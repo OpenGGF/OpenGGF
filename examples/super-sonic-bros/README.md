@@ -40,16 +40,26 @@ behind it.
 
 | Stage | Layout |
 | --- | --- |
-| Angel Island — Jungle Ledge | Three platforms (Battlefield) |
-| Hydrocity — Ruin Terrace | Twin platforms |
-| Marble Garden — Hilltop Shrine | Low triple |
-| Carnival Night — Bumper Deck | Two lifts moving up and down |
-| IceCap — Crystal Shelf | Twin platforms |
-| Launch Base — Gantry Walk | One shuttle platform sliding side to side |
-| Mushroom Hill — Toadstool Glade | Three platforms |
+| Angel Island — Jungle Ledge | Floating platforms swing side to side; the top one dips under a rider |
+| Hydrocity — Ruin Terrace | Twin platforms; the water rises after a geyser warning, then drains |
+| Marble Garden — Hilltop Shrine | Two ledges and a platform swinging round a chained pivot |
+| Carnival Night — Bumper Deck | Two lifts and two bumpers |
+| IceCap — Crystal Shelf | Twin ledges bobbing up and down |
+| Launch Base — Gantry Walk | One shuttle platform sliding across the stage |
+| Mushroom Hill — Toadstool Glade | Two mushroom caps that throw fighters up, and a top platform |
 | Sandopolis — Pyramid Steps | Low triple |
-| Sky Sanctuary — Temple in the Clouds | Twin platforms |
-| Death Egg — Final Platform | No platforms |
+| Sky Sanctuary — Temple in the Clouds | Two bouncy clouds |
+| Death Egg — Final Platform | Two floating pods rising and falling |
+
+Every moving part is the zone's own object, drawn from its ROM art and moved the way the game
+moves it (`StageLayouts` cites each routine): Angel Island's floating platforms and Launch
+Base's and Death Egg's platforms follow the game's shared oscillators (`OscillateNumDo`),
+Marble Garden's swinging platform turns one angle step a frame, Carnival Night's bumpers throw
+at `$700` away from their centre, Mushroom Hill's caps squash for five frames then throw at
+`$680` (more after a fast fall), and Sky Sanctuary's clouds hold a rider for seven frames on
+the ROM's sink table. Hydrocity's water uses the act's underwater palette and the ROM's
+underwater speeds, gravity and jump. **Stage hazards** on the Rules page (on by default)
+turns off the bumpers, bouncing platforms and water; the moving platforms stay.
 
 ## Classic
 
@@ -68,7 +78,7 @@ beaten for that fighter and the high score, and plays the ending theme.
 
 The Rules page also sets monitor frequency (off, low, medium, high) and which monitors can
 drop, team battle (red, blue, green) with optional friendly fire, up-to-jump, and a damage
-ratio. Rules are saved. Two rows switch the AI-generated example voices: **Fighter voices**
+ratio, and **Stage hazards** (bumpers, bouncing platforms and rising water). Rules are saved. Two rows switch the AI-generated example voices: **Fighter voices**
 (off by default) lets the fighters say their win lines, and **Announcer voice** (on by default)
 silences the announcer when off. Screens and the countdown keep their timing either way.
 
@@ -237,7 +247,11 @@ java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED \
   (with pause), results, move list, records and how to play.
 
 The mod's own tests (`src/test`) cover the simulation, the voice channel and the countdown's
-voice timing without a ROM. `view/StageArtTest` runs the ROM-backed checks when given
+voice timing without a ROM. `sim/StageGimmickTest` checks each stage mechanic: riders carried
+by swinging and circling platforms without slipping, the oscillators against the engine's
+`OscillationManager`, the floating platform's dip, the mushroom cap's and cloud's timing and
+throw, the bumpers' throw, water speeds and its rise and drain, the hazards rule, and level-9
+CPUs on every layout (they must meet the gimmick and not self-destruct). `view/StageArtTest` runs the ROM-backed checks when given
 `-Ds3k.rom.path=<absolute path>` (skipped without it): island carving on every stage (no wall
 texture or half-faded strip above a floor, no loose pixels, level platforms, standing art whole
 or not at all), IceCap's bobbing ledges, the Egg Mobile portrait and pose facing. The engine's

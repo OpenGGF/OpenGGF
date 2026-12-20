@@ -24,7 +24,18 @@ public final class Fighter {
 
     public final Match match;
     public final FighterDef def;
-    public final FighterDef.Stats st;
+    /** The fighter's handling: {@link #dry} on land, {@link #wet} under water. */
+    public FighterDef.Stats st;
+    private final FighterDef.Stats dry;
+    private final FighterDef.Stats wet;
+    /** True while the fighter's middle is below the stage's water line. */
+    public boolean underwater;
+    /** Frames since landing on a bouncing platform (-1 when not on one); the landing speed and run speed it keeps. */
+    public int bounceTimer = -1;
+    private double bounceImpact;
+    private double bounceVx;
+    /** Frames before a bumper can throw this fighter again. */
+    public int bumperCooldown;
     public final int port;
     public final int team;
     public final int costume;
@@ -121,7 +132,9 @@ public final class Fighter {
     Fighter(Match match, FighterDef def, int port, int team, int costume) {
         this.match = match;
         this.def = def;
-        this.st = def.stats;
+        this.dry = def.stats;
+        this.wet = underwater(def.stats);
+        this.st = dry;
         this.port = port;
         this.team = team;
         this.costume = costume;
@@ -182,10 +195,49 @@ public final class Fighter {
 
     // ------------------------------------------------------------------ setup
 
+    /**
+     * Handling under water, scaled as Sonic_InWater (sonic3k.asm) changes Sonic's: top speed $600
+     * to $300 and acceleration $C to 6, deceleration $80 to $40 (all halved), gravity $38 to $10
+     * (MoveSprite_TestGravity2 takes $28 off under water) and jump $680 to $380.
+     */
+    static FighterDef.Stats underwater(FighterDef.Stats s) {
+        double jump = 0x380 / (double) 0x680;
+        return new FighterDef.Stats(s.weight(), s.walk() * 0.5, s.run() * 0.5, s.groundAccel() * 0.5, s.friction() * 0.5,
+                s.airSpeed() * 0.5, s.airAccel() * 0.5, s.airFriction() * 0.5, s.gravity() * (0x10 / (double) 0x38), s.fall(),
+                s.fastFall(), s.jump() * jump, s.shortHop() * jump, s.airJump() * jump, s.airJumps(), s.width(), s.height(),
+                s.hover(), s.jumpSquat());
+    }
+
+    /**
+     * Into or out of the water, as Sonic_InWater and Sonic_OutWater (sonic3k.asm) do it: going in
+     * halves the run speed and quarters the fall; coming out doubles the climb unless it is
+     * already faster than $400 up, and caps it at $1000. Either way splashes, if moving.
+     */
+    private void checkWater() {
+        Arena.Water w = match.arena.water;
+        boolean in = w != null && onStage() && centerY() > w.level(match.frame);
+        if (in == underwater) return;
+        underwater = in;
+        st = in ? wet : dry;
+        if (in) {
+            vx *= 0.5;
+            vy *= 0.25;
+        } else if (vy >= -4) {
+            vy = Math.max(-16, vy * 2);
+        }
+        if (vy != 0 && state != State.RESPAWN) {
+            match.sound(Sfx.SPLASH);
+            match.event(Event.SPLASH, x, w.level(match.frame), 0, 0, port);
+        }
+    }
+
     void spawn(double sx, int face) {
         x = sx;
         y = match.arena.surfaceAt(sx);
         vx = vy = lx = ly = 0;
+        underwater = false;
+        st = dry;
+        bounceTimer = -1;
         facing = face;
         ground = 0;
         state = State.IDLE;
@@ -200,6 +252,9 @@ public final class Fighter {
         x = 0;
         y = match.arena.floorLevel() - 120;
         vx = vy = lx = ly = 0;
+        underwater = false;
+        st = dry;
+        bounceTimer = -1;
         ground = -1;
         state = State.RESPAWN;
         timer = 0;
@@ -266,6 +321,8 @@ public final class Fighter {
         if (barrierTimer > 0 && --barrierTimer == 0) barrier = 0;
         if (ledgeCooldown > 0) ledgeCooldown--;
         if (dropThrough > 0) dropThrough--;
+        if (bumperCooldown > 0) bumperCooldown--;
+        checkWater();
         if (!shielding() && shieldHp < SHIELD_MAX) shieldHp = Math.min(SHIELD_MAX, shieldHp + 0.08);
         timer++;
         think();
@@ -1038,6 +1095,7 @@ public final class Fighter {
                     if (state != State.ATTACK && state != State.HITSTUN) setState(State.AIR);
                 } else {
                     y = p.top(f);
+                    ride(p);
                 }
             }
             if (ly < -0.5) leaveGround();
@@ -1152,6 +1210,37 @@ public final class Fighter {
 
     void leaveGround() {
         ground = -1;
+        bounceTimer = -1;
+    }
+
+    /**
+     * A bumper throws the fighter away from it at {@code tx, ty} pixels a frame. The throw is
+     * a launch, so it slows the way knockback does and the fighter can still act and recover.
+     */
+    void bumped(double tx, double ty) {
+        leaveGround();
+        if (state == State.LEDGE) releaseLedge();
+        if (state != State.HITSTUN && state != State.ATTACK) setState(State.AIR);
+        vx = vy = 0;
+        lx = tx;
+        ly = ty;
+        fastFalling = false;
+        bumperCooldown = 8;
+    }
+
+    /** Rides a bouncing platform: wait out its sink, then be thrown up. */
+    private void ride(Arena.Platform p) {
+        Arena.Bounce b = p.bounce();
+        if (b == null || bounceTimer < 0) return;
+        if (++bounceTimer < b.hold()) return;
+        bounceTimer = -1;
+        leaveGround();
+        vy = -b.speedFor(bounceImpact);
+        ly = Math.min(0, ly);
+        if (b.holdX()) vx = bounceVx;
+        if (state != State.ATTACK && state != State.HITSTUN) setState(State.AIR);
+        p.thrown = 0;
+        match.sound(b.sfx());
     }
 
     private void land(int surface) {
@@ -1161,6 +1250,13 @@ public final class Fighter {
         vy = 0;
         fastFalling = false;
         if (!wasAir) return;
+        Arena.Bounce bounce = surface > 0 ? match.arena.platforms.get(surface - 1).bounce() : null;
+        if (bounce != null) {
+            bounceTimer = 0;
+            bounceImpact = impact;
+            bounceVx = vx;
+            if (bounce.holdX()) vx = 0;
+        }
         jumpsLeft = st.airJumps();
         airDodged = false;
         upSpecialUsed = sideSpecialUsed = homingUsed = false;

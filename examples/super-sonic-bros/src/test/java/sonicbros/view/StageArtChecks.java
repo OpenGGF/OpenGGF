@@ -35,6 +35,38 @@ public final class StageArtChecks {
         icecapPlatformsBobClearOfThePillars(rom);
         sandopolisSandIsTheTop(rom);
         groundEndsCleanlyOnEveryStage(rom);
+        hydrocityFloodsInItsWaterPalette(rom);
+    }
+
+    /**
+     * Below Hydrocity's water line the island, its platforms and the background are drawn again
+     * in Pal_HCZ1_Water: most of their pixels must change colour, or the rising water is invisible.
+     */
+    private static void hydrocityFloodsInItsWaterPalette(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("HYDROCITY")) stage = s;
+        require(stage != null, "the HYDROCITY stage");
+        StageBuilder.Built built = StageBuilder.build(rom, stage);
+        require(built.flood() != null, "Hydrocity has a flood");
+        require(changed(built.island(), built.flood().island()) > 0.5, "the flooded island changes colour ("
+                + changed(built.island(), built.flood().island()) + ")");
+        require(changed(built.backdrop().image(), built.flood().backdrop().image()) > 0.5,
+                "the flooded background changes colour (" + changed(built.backdrop().image(), built.flood().backdrop().image()) + ")");
+    }
+
+    /** The share of {@code a}'s opaque pixels that {@code b} draws in another colour. */
+    private static double changed(SceneImage a, SceneImage b) {
+        int opaque = 0;
+        int diff = 0;
+        for (int y = 0; y < a.height(); y++) {
+            for (int x = 0; x < a.width(); x++) {
+                int p = a.pixel(x, y);
+                if ((p >>> 24) == 0) continue;
+                opaque++;
+                if ((p & 0xFFFFFF) != (b.pixel(x, y) & 0xFFFFFF)) diff++;
+            }
+        }
+        return opaque == 0 ? 0 : diff / (double) opaque;
     }
 
     /** Every piece a stage draws (island first, then platforms), with its act column. */
@@ -45,7 +77,8 @@ public final class StageArtChecks {
         out.add(new Drawn(stage.name() + " island", stage.x(), built.island()));
         for (int i = 0; i < built.platforms().size(); i++) {
             StageBuilder.PlatformArt p = built.platforms().get(i);
-            out.add(new Drawn(stage.name() + " platform " + i, p.levelX(), p.image()));
+            // Zone objects (Marble Garden's rotating platform, Launch Base's shuttle ...) are sprites, not carved.
+            if (p.sprites() == null) out.add(new Drawn(stage.name() + " platform " + i, p.levelX(), p.image()));
         }
         return out;
     }
@@ -300,7 +333,9 @@ public final class StageArtChecks {
         double highest = 0;
         for (int i = 0; i < 2; i++) {
             Arena.Platform p = arena.platforms.get(i);
-            require(p.period() > 0 && p.ay() > 0 && p.ax() == 0, "IceCap ledge " + i + " bobs vertically");
+            require(p.motion() instanceof sonicbros.sim.Motion.Sine bob && bob.period() > 0 && bob.ay() > 0 && bob.ax() == 0,
+                    "IceCap ledge " + i + " bobs vertically");
+            int period = ((sonicbros.sim.Motion.Sine) p.motion()).period();
             StageBuilder.PlatformArt pa = built.platforms().get(i);
             require(pa.image().width() == (int) Math.round(p.x1() - p.x0()), "ledge " + i + " art spans its collision");
             // Neither IceCap ledge may carry stray cut crystal pixels above its snow fringe.
@@ -318,7 +353,7 @@ public final class StageArtChecks {
             require(stray == 0, "IceCap ledge " + i + " has stray cut pixels above its snow fringe (" + stray
                     + " at levelX=" + pa.levelX() + ")");
             int touching = 0;
-            for (long f = 0; f < p.period(); f++) {
+            for (long f = 0; f < period; f++) {
                 highest = Math.min(highest, p.top(f));
                 int ax = (int) Math.floor(p.left(f) + pa.offsetX());
                 int ay = (int) Math.floor(p.top(f) + pa.offsetY());
@@ -373,7 +408,7 @@ public final class StageArtChecks {
             f.state = Fighter.State.AIR;
             for (int t = 0; t < 60 && f.ground != i + 1; t++) m.step(idle);
             require(f.ground == i + 1, "a fighter dropped onto IceCap ledge " + i + " lands on it");
-            for (int t = 0; t < 2 * p.period(); t++) {
+            for (int t = 0; t < 2 * ((sonicbros.sim.Motion.Sine) p.motion()).period(); t++) {
                 m.step(idle);
                 require(f.ground == i + 1 && f.y == p.top(m.frame) && f.x == cx,
                         "the fighter rides IceCap ledge " + i + " at frame " + m.frame + ": y " + f.y + " top "

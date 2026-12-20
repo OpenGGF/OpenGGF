@@ -3322,6 +3322,10 @@ under the matching area heading; see the
   fighter descriptions no longer run off the right edge; the move list names the fighter in
   the menu letters above the list instead of the 28-row title-card face it ran under, and the
   title logo has a drop shadow so it stays readable over the drifting clouds.
+  On the character select screen the rules line sits under the roster instead of over the
+  title, the empty cards' join hints and the keyboard names fit inside their cards, and a
+  joining player's cursor waits inside their card rather than on its header. The move list's
+  fighter description has a backing plate, so the demo fighters no longer show through it.
   Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
@@ -3375,6 +3379,19 @@ under the matching area heading; see the
   IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
   and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
   one rides it, and every fighter's full jump from the island reaches it at its highest.
+  Eight stages now have a gimmick built from their zone's own objects, with the ROM's art,
+  motion and sounds. Angel Island's side platforms swing left and right on the game's shared
+  oscillators and its top platform dips under a rider. Hydrocity floods: after a geyser
+  warning the water rises up the island, turns everything below the line to the zone's
+  underwater palette, and makes fighters slow and floaty under it (half run speed, low
+  gravity, a splash on the way in and out) until it drains. Marble Garden's top platform
+  swings round a chained pivot. Carnival Night has two bumpers that throw a fighter away at
+  seven pixels a frame. Launch Base's shuttle slides across the full stage; Mushroom Hill's
+  two mushroom caps squash and throw a fighter up, harder after a fast fall; Sky Sanctuary's
+  clouds sink under a rider and throw them up with their run speed restored; Death Egg's
+  pods rise and fall. Fighters ride every moving platform, and CPU fighters use them. A new
+  **Stage hazards** rule (on by default, saved) turns off bumpers, bouncing platforms and
+  rising water, leaving the moving platforms.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.
