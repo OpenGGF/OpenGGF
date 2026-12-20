@@ -3026,7 +3026,8 @@ under the matching area heading; see the
   Stageplay Demo, Three Islands, Eggman's Sky, Starpost Valley, Putt Putt Paradise, Sitar Hero and
   Super Sonic Bros. are converted, with machine drafts for all 19 languages. Slay the Robotnik's
   English card text keeps its pixel font, and card names break between words, with a hyphen only
-  for a single word too wide for the card.
+  for a single word too wide for the card (using per-locale syllable/morpheme hyphenation tables
+  across all Latin-script translations).
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout

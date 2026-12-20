@@ -204,4 +204,59 @@ class CardLetteringTest {
         assertTrue(text.contains("\n"), "the Exhaust keyword sits on its own line: " + text);
         assertTrue(font.ownFont(text));
     }
+
+    @Test
+    void everyLocalePixelFaceWordNeedingAHyphenBreaksAtItsListedPoint() throws Exception {
+        Map<String, String> docs = new LinkedHashMap<>();
+        docs.put("source/slay-the-robotnik.arb",
+                Files.readString(MOD.resolve("i18n/source/slay-the-robotnik.arb"), StandardCharsets.UTF_8));
+        try (var stream = Files.list(MOD.resolve("i18n/locales"))) {
+            for (Path p : stream.filter(f -> f.toString().endsWith(".arb")).sorted().toList()) {
+                docs.put("locales/" + p.getFileName(), Files.readString(p, StandardCharsets.UTF_8));
+            }
+        }
+        ModMessageCatalog allLocales = ModMessageCatalog.fromDocuments(
+                "slay-the-robotnik", docs, ModInputLimits.production());
+        assertTrue(allLocales.findings().isEmpty(), "Catalog findings: " + allLocales.findings());
+        List<String> tags = List.of("ar", "bn", "de", "es", "es-419", "fr", "hi", "id", "it",
+                "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "ur", "zh-Hans", "zh-Hant");
+        try {
+            for (String tag : tags) {
+                UiMessages.selectLanguage(tag);
+                Map<String, Integer> table = CardRenderer.parseHyphenation(allLocales.text("card.name_hyphenation"));
+                java.util.Set<String> used = new java.util.HashSet<>();
+                for (Card card : everyCard()) {
+                    String name = Cards.name(allLocales, card);
+                    if (!font.ownFont(name)) {
+                        continue;
+                    }
+                    for (String word : name.trim().split(" +")) {
+                        if (word.contains("-") || font.fitsSqueezed(word, CardRenderer.HAND_NAME_W)) {
+                            continue;
+                        }
+                        String key = word.replace("+", "").toLowerCase(java.util.Locale.ROOT);
+                        Integer at = table.get(key);
+                        assertTrue(at != null,
+                                tag + ": '" + word + "' (" + name + ") needs a card.name_hyphenation entry");
+                        used.add(key);
+                        List<String> lines = CardRenderer.handNameLines(font, name, table);
+                        String head = word.substring(0, at) + "-";
+                        String tail = word.substring(at);
+                        int i = lines.indexOf(head) >= 0 ? lines.indexOf(head)
+                                : java.util.stream.IntStream.range(0, lines.size())
+                                        .filter(k -> lines.get(k).endsWith(" " + head))
+                                        .findFirst().orElse(-1);
+                        assertTrue(i >= 0 && i + 1 < lines.size() && lines.get(i + 1).startsWith(tail),
+                                tag + ": " + name + " should break as " + head + " / " + tail + " but got " + lines);
+                        assertWholeWords(name, lines, CardRenderer.HAND_NAME_W, tag + " hand card");
+                    }
+                    assertWholeWords(name, CardRenderer.bannerNameLines(font, name, table),
+                            CardRenderer.BANNER_NAME_W, tag + " zoomed card");
+                }
+                assertEquals(used, table.keySet(), tag + ": unused card.name_hyphenation entries");
+            }
+        } finally {
+            UiMessages.selectLanguage("en");
+        }
+    }
 }

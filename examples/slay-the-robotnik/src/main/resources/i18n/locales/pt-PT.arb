@@ -10700,5 +10700,13 @@
       "sourceHash": "644225e75f8fa07b79354dd91e94a05c59e9a17d8594b8697019f789021d60a5",
       "reviewed": false
     }
+  },
+  "card.name_hyphenation": "Acro-bacias Amolga-dela arremes-sada Assina-tura Bloque-ador Camba-lhota Cica-trizes Invenci-bilidade Marte-lada Queima-dura Recali-brar Reci-clador tele-guiado Tempes-tade",
+  "@card.name_hyphenation": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "24676c4bdd034a8ef9e26abddebb8dbad2d1ab859597e88f7e86063605418f37",
+      "reviewed": false
+    }
   }
 }
