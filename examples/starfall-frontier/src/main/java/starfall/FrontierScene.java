@@ -12,7 +12,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
     private SceneContext context;
     private World world, saved;
     private String screen="TITLE",returnScreen="PLAY";
-    private int cursor,recipe,inventoryCursor,presentation,saveTimer,mapX,mapY;
+    private int cursor,recipe,inventoryCursor,presentation,saveTimer,mapX,mapY,helpPage,journalPage;
     private boolean dirty,debug,existingSave,mouseAim;
     private int currentMusic=-1;
     private WorldSize worldSize=WorldSize.MEDIUM;
@@ -26,8 +26,8 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         if(ctx.art().rom()!=null)sonic=ctx.art().rom().character("sonic");
         Optional<World> primary=WorldSaves.read(ctx.storage(),"world.sav").flatMap(SaveCodec::decode);
         saved=primary.orElseGet(()->WorldSaves.read(ctx.storage(),"world-backup.sav").flatMap(SaveCodec::decode).orElse(null));
-        if(primary.isEmpty()&&saved!=null)status="Recovered your backup save.";
-        else if(saved==null&&ctx.storage().read("world.sav").isPresent())status="Save unreadable. Original files preserved.";
+        if(primary.isEmpty()&&saved!=null)status="status.recovered_backup";
+        else if(saved==null&&ctx.storage().read("world.sav").isPresent())status="status.save_unreadable";
         if(saved!=null)worldSize=WorldSize.forWidth(saved.width);
         world=new World(0x57A2FA11L);snapCamera(ctx);music(ctx,0x2F);
     }
@@ -37,18 +37,23 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         if(screen.equals("NEW")) {
             newWorldInput(ctx);return;
         }
-        if(screen.equals("HELP")) {if(back(ctx)||confirm(ctx)||ctx.keyPressed(SceneKeys.H))screen=returnScreen;return;}
+        if(screen.equals("HELP")) {
+            if(left(ctx)||up(ctx))helpPage=Math.max(0,helpPage-1);
+            if(right(ctx)||down(ctx))helpPage++;
+            if(back(ctx)||confirm(ctx)||ctx.keyPressed(SceneKeys.H))screen=returnScreen;
+            return;
+        }
         if(!screen.equals("PLAY")) {panelInput(ctx);return;}
         if(ctx.buttonPressed(SceneButtons.START)||ctx.keyPressed(SceneKeys.ESCAPE)||ctx.keyPressed(SceneKeys.P)) {screen="PAUSE";cursor=0;return;}
         if(ctx.keyPressed(SceneKeys.C)||ctx.buttonPressed(SceneButtons.B)){screen="CRAFT";return;}
         if(ctx.keyPressed(SceneKeys.TAB)||ctx.keyPressed(SceneKeys.I)){screen="INVENTORY";return;}
-        if(ctx.keyPressed(SceneKeys.J)){screen="JOURNAL";return;}
+        if(ctx.keyPressed(SceneKeys.J)){screen="JOURNAL";journalPage=-1;return;}
         if(ctx.keyPressed(SceneKeys.M)){openMap();return;}
         if(ctx.keyPressed(SceneKeys.F1)){help("PLAY");return;}
         if(ctx.mouse().leftPressed()) {
-            if(ctx.mouse().over(ctx.width()-170,7,162,30)){screen="JOURNAL";return;}
+            if(ctx.mouse().over(ctx.width()-170,7,162,30)){screen="JOURNAL";journalPage=-1;return;}
             if(ctx.mouse().over(8,210,212,14)) {
-                int mx=ctx.mouse().x();screen=mx<63?"INVENTORY":mx<115?"CRAFT":mx<174?"JOURNAL":"MAP";if(screen.equals("MAP"))openMap();return;
+                int mx=ctx.mouse().x();screen=mx<63?"INVENTORY":mx<115?"CRAFT":mx<174?"JOURNAL":"MAP";if(screen.equals("JOURNAL"))journalPage=-1;if(screen.equals("MAP"))openMap();return;
             }
         }
         for(int i=0;i<8;i++)if(ctx.keyPressed(SceneKeys.DIGIT_1+i))world.slot=i;
@@ -125,7 +130,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         saved=null;debug=false;dirty=true;saveTimer=0;snapCamera(ctx);save(ctx);music(ctx,world.musicId());
     }
     private void openMap(){screen="MAP";mapX=(int)(world.x/World.T);mapY=(int)(world.y/World.T);}
-    private void help(String from){returnScreen=from;screen="HELP";}
+    private void help(String from){returnScreen=from;screen="HELP";helpPage=0;}
     private void panelInput(SceneContext ctx) {
         if(screen.equals("PAUSE")) {
             if(back(ctx)||ctx.buttonPressed(SceneButtons.START)||ctx.keyPressed(SceneKeys.P)){screen="PLAY";return;}
@@ -136,7 +141,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             }
             switch(picked) {
                 case 0 -> screen="PLAY";case 1 -> screen="INVENTORY";case 2 -> screen="CRAFT";
-                case 3 -> screen="JOURNAL";case 4 -> openMap();
+                case 3 -> {screen="JOURNAL";journalPage=-1;}case 4 -> openMap();
                 case 5 -> {world.recall();snapCamera(ctx);music(ctx,world.musicId());screen="PLAY";dirty=true;}
                 case 6 -> help("PAUSE");
                 case 7 -> {if(save(ctx)||!dirty){saved=SaveCodec.decode(SaveCodec.encode(world)).orElse(null);screen="TITLE";cursor=0;music(ctx,0x2F);}}
@@ -148,7 +153,10 @@ public final class FrontierScene implements ModScene,DebuggableScene {
                 ||screen.equals("CRAFT")&&ctx.keyPressed(SceneKeys.C)
                 ||screen.equals("INVENTORY")&&(ctx.keyPressed(SceneKeys.TAB)||ctx.keyPressed(SceneKeys.I))
                 ||screen.equals("MAP")&&ctx.keyPressed(SceneKeys.M)||screen.equals("JOURNAL")&&ctx.keyPressed(SceneKeys.J)) {screen="PLAY";return;}
-        if(screen.equals("MAP")) {
+        if(screen.equals("JOURNAL")) {
+            if(left(ctx)||up(ctx))journalPage=Math.max(0,journalPage-1);
+            if(right(ctx)||down(ctx))journalPage++;
+        }else if(screen.equals("MAP")) {
             if(left(ctx))mapX-=16;if(right(ctx))mapX+=16;
             if(up(ctx))mapY-=8;if(down(ctx))mapY+=8;
             mapX+=ctx.mouse().wheel()*64;
@@ -174,7 +182,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             if(ctx.buttonPressed(SceneButtons.C))world.slot=(world.slot+1)%8;
             if(ctx.buttonPressed(SceneButtons.A)||ctx.keyPressed(SceneKeys.ENTER)||ctx.mouse().leftPressed()&&ctx.mouse().over(260,182,208,16)) {
                 Content.Item item=Content.Item.values()[inventoryCursor];
-                if(world.count(item)>0){world.equip(item);dirty=true;ctx.audio().playSfx(0x33);}else world.say("You have not collected this yet.");
+                if(world.count(item)>0){world.equip(item);dirty=true;ctx.audio().playSfx(0x33);}else world.say("notice.not_collected");
             }
             if(ctx.keyPressed(SceneKeys.H)){if(world.consume(Content.Item.values()[inventoryCursor])){dirty=true;ctx.audio().playSfx(0x33);}}
         }
@@ -182,8 +190,8 @@ public final class FrontierScene implements ModScene,DebuggableScene {
     private boolean save(SceneContext ctx) {
         if(debug)return true;
         String data=SaveCodec.encode(world);
-        if(!WorldSaves.write(ctx.storage(),data)){status="SAVE FAILED. Retry from the pause menu.";world.say(status);return false;}
-        dirty=false;existingSave=true;saveTimer=0;status="WORLD SAVED";return true;
+        if(!WorldSaves.write(ctx.storage(),data)){status="status.save_failed";world.say(status);return false;}
+        dirty=false;existingSave=true;saveTimer=0;status="status.world_saved";return true;
     }
     private void music(SceneContext ctx,int id){if(currentMusic!=id){currentMusic=id;ctx.audio().playMusic(id);}}
     private double targetCameraX(SceneContext ctx){return Math.max(0,Math.min(world.width*World.T-ctx.width(),world.x-ctx.width()*.46));}
@@ -196,28 +204,29 @@ public final class FrontierScene implements ModScene,DebuggableScene {
     private boolean left(SceneContext ctx){return ctx.buttonRepeated(SceneButtons.LEFT);}
     private boolean right(SceneContext ctx){return ctx.buttonRepeated(SceneButtons.RIGHT);}
     @Override public void draw(SceneContext ctx,SceneCanvas canvas) {
-        view.world(canvas,world,cameraX,cameraY,presentation);
+        var text=ctx.messages();
+        view.world(canvas,world,cameraX,cameraY,presentation,text);
         if(sonic!=null&&(!screen.equals("PLAY")||world.invulnerable%8<5)) {
             int anim=screen.equals("TITLE")?5:!world.grounded?2:Math.abs(world.vx)>4?1:Math.abs(world.vx)>.2?0:5;
             SceneSprite pose=AnimationSampling.frame(sonic,anim,world.ticks,new AnimationSampling.Timing(0,30,Math.max(1,8-(int)Math.abs(world.vx)),1));
             if(pose!=null)canvas.draw(pose,(float)(world.x-cameraX),(float)(world.y+10-cameraY-(pose.height()-pose.originY())*.65),
                     SceneDraw.plain().withScale(.65f).withFlipX(world.facingLeft));
         }
-        if(screen.equals("TITLE"))view.title(canvas,cursor,saved!=null,presentation,status);
-        else if(screen.equals("NEW"))view.confirmNew(canvas,worldSize,saved!=null||existingSave);
+        if(screen.equals("TITLE"))view.title(canvas,cursor,saved!=null,presentation,status,text);
+        else if(screen.equals("NEW"))view.confirmNew(canvas,worldSize,saved!=null||existingSave,text);
         else {
-            view.hud(canvas,world,status,presentation,screen.equals("PLAY"),cameraX,cameraY);
+            view.hud(canvas,world,status,presentation,screen.equals("PLAY"),cameraX,cameraY,text);
             switch(screen) {
-                case "CRAFT" -> view.crafting(canvas,world,recipe);
-                case "INVENTORY" -> view.inventory(canvas,world,inventoryCursor);
-                case "JOURNAL" -> view.journal(canvas,world);
-                case "MAP" -> view.map(canvas,world,mapX,mapY);
-                case "PAUSE" -> view.pause(canvas,cursor);
-                case "HELP" -> view.help(canvas);
+                case "CRAFT" -> view.crafting(canvas,world,recipe,text);
+                case "INVENTORY" -> view.inventory(canvas,world,inventoryCursor,text);
+                case "JOURNAL" -> journalPage=view.journal(canvas,world,journalPage,text);
+                case "MAP" -> view.map(canvas,world,mapX,mapY,text);
+                case "PAUSE" -> view.pause(canvas,cursor,text);
+                case "HELP" -> helpPage=view.help(canvas,helpPage,text);
                 default -> { }
             }
         }
-        if(screen.equals("HELP")&&returnScreen.equals("TITLE"))view.help(canvas);
+        if(screen.equals("HELP")&&returnScreen.equals("TITLE"))helpPage=view.help(canvas,helpPage,text);
     }
     @Override public void exit(SceneContext ctx){if(dirty&&world!=null)save(ctx);}
     @Override public boolean debugJump(String command) {

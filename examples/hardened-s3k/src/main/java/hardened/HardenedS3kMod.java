@@ -6,6 +6,7 @@ import com.openggf.game.*;
 import com.openggf.game.patch.*;
 import com.openggf.game.dataselect.DataSelectPresentationProvider;
 import com.openggf.level.LevelPlacementPlan;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
 import com.openggf.sprites.playable.SidekickCarryTrigger;
@@ -27,12 +28,15 @@ public final class HardenedS3kMod implements GgfMod {
                                 EncounterPlan.SENTRY_Y, 0, 0)),
                         List.of(new LevelPlacementPlan.RingAddition(EncounterPlan.SAFE_RING_X,
                                 EncounterPlan.SAFE_RING_Y))));
-        context.registerGamePatch(new Patch());
+        context.registerGamePatch(new Patch(context.messages()));
     }
 
     public static final class Patch implements GamePatch {
+        private final ModMessages messages;
+        public Patch() { this(null); }
+        Patch(ModMessages messages) { this.messages = messages; }
         @Override public String id() { return "hardened-s3k:post-two"; }
-        @Override public String displayName() { return "Post Two Ambush"; }
+        @Override public String displayName() { return messages != null ? messages.text("mod.name") : "Post Two Ambush"; }
         @Override public String baseGameId() { return "s3k"; }
         @Override public boolean activatesFor(GameplayLaunchRequest request) { return request.gameId().equals("s3k"); }
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S3K); }
@@ -42,7 +46,7 @@ public final class HardenedS3kMod implements GgfMod {
             requireSurveyedRom(context);
             if (base.gameplayFrameController() != null) throw new IllegalArgumentException(
                     "Post Two Ambush cannot share another gameplay mode. Disable the other mode and retry.");
-            return new Module(base);
+            return new Module(base, messages);
         }
         private static void requireSurveyedRom(PatchContext context) {
             try {
@@ -69,14 +73,21 @@ public final class HardenedS3kMod implements GgfMod {
 
     public static final class Module extends DelegatingGameModule {
         private final EncounterState encounter = new EncounterState();
-        private final Canvas canvas = new Canvas();
-        private final AmbushFlow flow = new AmbushFlow(encounter, canvas);
-        private final Title title = new Title(canvas, flow::newLaunch);
-        private final LevelInputOverlay input = handler -> {
-            flow.attachInput(handler);
-            return flow.ownsMenuInput(handler);
-        };
-        public Module(GameModule base) { super(base, "hardened-s3k:post-two"); }
+        private final Canvas canvas;
+        private final AmbushFlow flow;
+        private final Title title;
+        private final LevelInputOverlay input;
+        public Module(GameModule base) { this(base, null); }
+        Module(GameModule base, ModMessages messages) {
+            super(base, "hardened-s3k:post-two");
+            this.canvas = new Canvas(messages);
+            this.flow = new AmbushFlow(encounter, canvas, messages);
+            this.title = new Title(canvas, flow::newLaunch, messages);
+            this.input = handler -> {
+                flow.attachInput(handler);
+                return flow.ownsMenuInput(handler);
+            };
+        }
         @Override public boolean requiresNoSaveSession() { return true; }
         // The shelf starts after the native MHZ1 fly-in. Even solo Sonic otherwise
         // receives a temporary Tails who can pick up the recovery ring.

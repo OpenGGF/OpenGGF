@@ -1,0 +1,32 @@
+{
+  "@@locale": "ru",
+  "@@name": "Русский",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Second Strike",
+  "mod.description": "Экспериментальный режим повышенной сложности для Sonic 3 & Knuckles со слаженными врагами, скудными маршрутами колец и переработанными оригинальными атаками. Авторский контент сосредоточен на Angel Island и начале кампании.",
+  "title.badge": "SECOND STRIKE",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e085ebd288e8bb31caff2be5e0e8f55cd44e024c9dcd375ae9b039cb09bbf61f",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78458e056a34e511864e6c3365a96f158435433e3f0e25ff01f00ecdb1baa211",
+      "reviewed": false
+    }
+  },
+  "@title.badge": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bb12d9a4f8eca1de9045f7bd459cd9bf16996bae15c521facfc2897f0d2967db",
+      "reviewed": false
+    }
+  }
+}

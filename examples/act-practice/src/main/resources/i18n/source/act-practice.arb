@@ -1,0 +1,106 @@
+{
+  "@@locale": "en",
+  "mod.name": "Act Practice",
+  "@mod.name": {
+    "description": "The mod's descriptive name in the Mod Manager."
+  },
+  "mod.title_entry": "Act Practice",
+  "@mod.title_entry": {
+    "description": "Master-title menu entry added by this mod."
+  },
+  "mod.description": "Practise a stock act against your previous attempt. Adds an Act Practice entry to the master title; each run plays the shipped act, shows a timer, and races the ghost of your last try.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "scene.title": "ACT PRACTICE",
+  "@scene.title": {
+    "description": "Header title of the Act Practice menu screen."
+  },
+  "empty.heading": "No games to practise yet",
+  "@empty.heading": {
+    "description": "Heading when no ROMs are configured."
+  },
+  "empty.body": "Add your games from the title screen, then come back.",
+  "@empty.body": {
+    "description": "Body instruction when no ROMs are configured."
+  },
+  "intro.body": "Play a game's first act as it shipped. Special stages and rewind stay on, and your previous attempt races beside you.",
+  "@intro.body": {
+    "description": "Introductory paragraph explaining Act Practice."
+  },
+  "intro.retry": "During the act, R on the keyboard retries it.",
+  "@intro.retry": {
+    "description": "Hint explaining that keyboard key R retries the act."
+  },
+  "card.best": "First act, best {time}",
+  "@card.best": {
+    "description": "Subtitle on the game card showing the saved best time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "card.no_best": "First act, no best time yet",
+  "@card.no_best": {
+    "description": "Subtitle on the game card when no best time is saved yet."
+  },
+  "result.complete": "Act complete in {time}",
+  "@result.complete": {
+    "description": "Result notice after finishing the act.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "result.complete_best": "Act complete in {time}, a new best",
+  "@result.complete_best": {
+    "description": "Result notice after finishing the act with a new personal best.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "result.load_failed": "That act could not be loaded",
+  "@result.load_failed": {
+    "description": "Error notice if launching the act failed."
+  },
+  "hint.game": "Game",
+  "@hint.game": {
+    "description": "Short footer key-cap label for cycling between games."
+  },
+  "hint.practise": "Practise",
+  "@hint.practise": {
+    "description": "Short footer key-cap label for starting practice."
+  },
+  "hint.back": "Back",
+  "@hint.back": {
+    "description": "Short footer key-cap label for returning to the master title."
+  },
+  "ghost.last": "LAST",
+  "@ghost.last": {
+    "description": "Short label drawn over the ghost of your previous attempt."
+  },
+  "hud.timer_best": "{time}  BEST {best}",
+  "@hud.timer_best": {
+    "description": "Top-right in-level HUD overlay showing current time and personal best.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      }
+    }
+  },
+  "save.preserved": "Existing best preserved; this visit only",
+  "@save.preserved": {
+    "description": "Warning notice when a corrupted best-time file cannot be parsed and is left untouched."
+  },
+  "save.retrying": "Best not saved; retrying",
+  "@save.retrying": {
+    "description": "Warning notice when saving the new best time failed and will be retried."
+  }
+}
