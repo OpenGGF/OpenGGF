@@ -3360,6 +3360,10 @@ under the matching area heading; see the
   match HUD floats over the stage like the game's own, without grey plates; every fighter,
   CPU or not, keeps its slot colour on its pointer, HUD and stocks, and CPU fighters no longer
   carry a CPU label in play. Monitor and shield-break names no longer float over the fighters.
+  Text wraps by the wider ROM letters' measured width, so How to Play and the move list's
+  fighter descriptions no longer run off the right edge; the move list names the fighter in
+  the menu letters above the list instead of the 28-row title-card face it ran under, and the
+  title logo has a drop shadow so it stays readable over the drifting clouds.
   Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
@@ -3380,6 +3384,11 @@ under the matching area heading; see the
   page. **Fighter voices** (off by default) turns the fighters' win lines on; **Announcer voice**
   (on by default) silences every announcer line when off, while screen text, the countdown and
   round flow keep their timing. Both settings are saved.
+  The countdown's lines land on its beats again. The stage's name, said as the stage is picked,
+  was still talking when the 10-tick lead-in ran out, so "Three!" came on the second beep and
+  "Two!" between beeps; sudden death's line did the same to "Two!". The countdown now opens with
+  a one-second lead-in (with the voices on or off) and the battle drops a waiting line that could
+  not finish before "Three!"; sudden death counts down from three after the same lead-in.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
@@ -3396,8 +3405,15 @@ under the matching area heading; see the
   foot is filled with nearby clear ground from the act. Platform crops move so their ends
   do not cut through a prop. Before, the carver sliced this art at a fixed height or at a
   platform's end, which left crystal fragments, half-drawn flowers and the ratchet's shaft
-  on the stages. Walls are still trimmed to their foot, and wide rails and tree lines keep
-  the plain band.
+  on the stages. Wide rails and tree lines keep the plain band.
+  A wall or cave backdrop standing behind the floor is no longer cut into a strip on top of
+  the ground: the carver leaves out the wall's own colours above the floor and keeps only
+  ground art in front of it that stands on the floor. Sandopolis lost the band of
+  half-transparent dune stripes on top of every piece, Angel Island the dark haze above its
+  grass and a stub of jungle at its left end, and Hydrocity faded waterfall streaks. Only art
+  the keep line actually cuts through fades out, so Launch Base's gantry rail keeps a hard
+  top. Platforms are cut from level ground first: Angel Island's three were the same hillside
+  sloping 16 rows under flat collision, so fighters sank into one end.
   IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
   and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
   one rides it, and every fighter's full jump from the island reaches it at its highest.
