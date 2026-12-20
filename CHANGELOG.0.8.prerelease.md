@@ -1664,7 +1664,10 @@ under the matching area heading; see the
   too. Discord Rich Presence now speaks the player's UI language for menus,
   zones and acts and special, bonus and Blue Spheres stages; game, zone and
   character names stay as the games write them. Paths, file names, stage codes
-  and read errors stay exact.
+  and read errors stay exact. All 19 shipped locales include machine-draft
+  translations of those 363 messages as well (with Latin American Spanish
+  regional overrides in `es-419`), keeping zero missing or stale entries across
+  the host catalog.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
