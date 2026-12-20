@@ -3022,7 +3022,12 @@ under the matching area heading; see the
   counter, and a results tally laid out as a centred block above the fighters. Sonic 2 zones
   announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
   letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
-  and field control hints fade after a few seconds.
+  and field control hints fade after a few seconds. The title menu, the field HUD (area name,
+  map, party levels and HP/EP meters, prompts and notices) and the labels on the map now use the
+  same font and plates as the battles, and the results tally's labels stand on its digits'
+  baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
+  shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
+  Starposts were silent while those areas' music played.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
