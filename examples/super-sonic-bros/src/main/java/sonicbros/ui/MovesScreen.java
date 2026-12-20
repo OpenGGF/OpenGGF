@@ -52,6 +52,8 @@ public final class MovesScreen implements Screen {
         entries.add(new Entry(Slot.USPEC, "UP + SPECIAL", prefixed(u | b, u | j, 60)));
         entries.add(new Entry(Slot.DSPEC, "DOWN + SPECIAL", seq(d | b)));
         entries.add(new Entry(Slot.GRAB, "SHIELD + ATTACK, THEN A DIRECTION", seq(s | a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, r)));
+        // A debug jump may name any row; it opens on the nearest one.
+        this.cursor = Math.max(0, Math.min(entries.size() - 1, cursor));
     }
 
     private static int[] seq(int... bits) { return bits; }
