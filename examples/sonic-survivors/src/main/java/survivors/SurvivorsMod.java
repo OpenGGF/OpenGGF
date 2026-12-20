@@ -5,6 +5,7 @@ import com.openggf.data.Rom;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
 import com.openggf.level.Level;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.code.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SuperStateController;
@@ -36,6 +37,7 @@ public final class SurvivorsMod implements GgfMod {
         context.registerRomObjectArt(BOSS_EXPLOSION_ART, new RomArtRequest(
                 0x84890, RomArtCompression.NEMESIS, 0, 0x2D50A, 0, 0, 1));
         var storage = context.storage();
+        var messages = context.messages();
         context.registerServiceBundle("run", () -> {
             var profile = new Profile(storage).load();
             var frames = new FrameControl();
@@ -45,7 +47,7 @@ public final class SurvivorsMod implements GgfMod {
                     .service(Definitions.class, new Definitions())
                     .service(FrameControl.class, frames).frameController("frames", frames).build();
         });
-        context.registerGamePatch(new Patch());
+        context.registerGamePatch(new Patch(messages));
     }
 
     static long seed() {
@@ -54,6 +56,8 @@ public final class SurvivorsMod implements GgfMod {
     }
 
     public static final class Patch implements GamePatch {
+        private final ModMessages messages;
+        public Patch(ModMessages messages) { this.messages = messages; }
         @Override public String id() { return ID + ":arenas"; }
         @Override public String displayName() { return "Sonic Survivors"; }
         @Override public String baseGameId() { return "s2"; }
@@ -63,7 +67,7 @@ public final class SurvivorsMod implements GgfMod {
         }
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S2); }
         @Override public List<String> providedMainCharacters() { return List.of(); }
-        @Override public GameModule apply(GameModule base, PatchContext context) { return new Module(base); }
+        @Override public GameModule apply(GameModule base, PatchContext context) { return new Module(base, messages); }
     }
 
     /** No water anywhere in the arenas (Chemical Plant 2 and Aquatic Ruin are fought dry). */
@@ -91,6 +95,7 @@ public final class SurvivorsMod implements GgfMod {
         private boolean active;
         private Arena arena;
         private final RunState run;
+        private final ModMessages messages;
         private final MenuArt menuArt = new MenuArt();
         private final RingClusters ringClusters = new RingClusters();
         private ArenaZones zones;
@@ -107,8 +112,9 @@ public final class SurvivorsMod implements GgfMod {
 
         private final com.openggf.game.rules.GamePolicies arenaPolicies;
 
-        public Module(GameModule base) {
+        public Module(GameModule base, ModMessages messages) {
             super(base, ID + ":arenas");
+            this.messages = messages;
             run = java.util.Objects.requireNonNull(base.getGameService(RunState.class), "registered Survivors run");
             overlayInput = input -> {
                 liveInput = input;
@@ -196,7 +202,7 @@ public final class SurvivorsMod implements GgfMod {
         @Override public TitleScreenProvider getTitleScreenProvider() {
             TitleScreenProvider stock = super.getTitleScreenProvider();
             if (stock == null) return null;
-            if (title == null || title.base() != stock) title = new SurvivorsTitle(stock, this::profile);
+            if (title == null || title.base() != stock) title = new SurvivorsTitle(stock, this::profile, messages);
             return title;
         }
 
@@ -206,6 +212,7 @@ public final class SurvivorsMod implements GgfMod {
         @Override public boolean suppressesLevelSelect() { return true; }
 
         @Override public <T> T getGameService(Class<T> type) {
+            if (type == ModMessages.class) return type.cast(messages);
             if (type == LevelInputOverlay.class) return type.cast(overlayInput);
             if (type == RingClusters.class) return type.cast(ringClusters);
             if (type == MenuArt.class) return type.cast(menuArt);

@@ -1,0 +1,24 @@
+{
+  "@@locale": "ja",
+  "@@name": "日本語",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "OpenGGF Stageplay デモ",
+  "mod.description": "再利用可能な Stageplay データとして制作された15秒のシーンです。最初のステージが一時停止して演出が再生され、終了後に再開します。",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fbb79282691a9a7ca2ce8e188acb21c30887ed86b1c5cc44c9009d63a4c28ef3",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "reviewed": false
+    }
+  }
+}

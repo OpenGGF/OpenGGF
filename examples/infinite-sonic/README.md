@@ -295,3 +295,10 @@ where they cover the operation; review each retained bridge's owner and reopenin
 conditions in the
 [residual reference ledger](../../docs/architecture/validation/2026-10-12-mod-audit-remediation.md#final-residual-findings-actual-class-call-and-purpose)
 when rebuilding against matching engine/SDK artifacts.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/infinite-sonic.arb` with
+translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Text outside
+the bitmap font falls back to `LevelOverlayCanvas.text`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

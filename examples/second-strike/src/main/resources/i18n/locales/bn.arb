@@ -1,0 +1,32 @@
+{
+  "@@locale": "bn",
+  "@@name": "বাংলা",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Second Strike",
+  "mod.description": "সহযোগী শত্রু, সীমিত রিং পথ এবং নতুন করে সাজানো মূল আক্রমণসহ Sonic 3 & Knuckles-এর একটি পরীক্ষামূলক কঠিন মোড স্তর। তৈরি করা বিষয়বস্তু মূলত Angel Island এবং শুরুর অভিযানে কেন্দ্রীভূত।",
+  "title.badge": "SECOND STRIKE",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e085ebd288e8bb31caff2be5e0e8f55cd44e024c9dcd375ae9b039cb09bbf61f",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78458e056a34e511864e6c3365a96f158435433e3f0e25ff01f00ecdb1baa211",
+      "reviewed": false
+    }
+  },
+  "@title.badge": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bb12d9a4f8eca1de9045f7bd459cd9bf16996bae15c521facfc2897f0d2967db",
+      "reviewed": false
+    }
+  }
+}

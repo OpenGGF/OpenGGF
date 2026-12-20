@@ -1,0 +1,24 @@
+{
+  "@@locale": "ur",
+  "@@name": "اردو",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Emerald ریمکس",
+  "mod.description": "Sonic 2 جس میں آپ کے اپنے ROM کے لے آؤٹ سے تیار کردہ ریمکس شدہ Emerald Hill Act 1 اور Emerald Hill کے بعد ایک نیا زون Clover Valley شامل ہے۔",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a31ddd75418aeb96fe12ae009164c816d95abcf0210c73ec3db2c624d94b7cc",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4bcd82b8d552c4b283e099f49f87b7be6f57190209ab87f5ed72be2d6af3bd65",
+      "reviewed": false
+    }
+  }
+}

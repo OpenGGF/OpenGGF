@@ -1,0 +1,167 @@
+{
+  "@@locale": "en",
+  "mod.name": "Infinite Sonic",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager and patch list. Brand-like title."
+  },
+  "mod.description": "Escalating auto-scroll survival generated from any Sonic 1 zone before Final Zone, with rings, pits, ledges, elevation changes, zone badniks, hop-arc ring rows, split paths with high roads of stock platforms, zone hazards, session lives with continue or exit to title, shield and ring monitors, ring-toll hit protection, speed-based scoring, and saved per-zone top-10 leaderboards shown at each run's start and on the idle title.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "hud.top": "TOP {score}",
+  "@hud.top": {
+    "description": "Top-left HUD showing the zone's top score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.score": "SCORE {score}",
+  "@hud.score": {
+    "description": "Top-left HUD showing current score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.speed": "SPEED {speed}X",
+  "@hud.speed": {
+    "description": "Banner announcing the new speed multiplier.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.speed_next": "SPEED {speed}X  NEXT {seconds}",
+  "@hud.speed_next": {
+    "description": "HUD line showing current speed multiplier and seconds until the next speed-up.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.speed_max": "SPEED {speed}X  MAX SPEED",
+  "@hud.speed_max": {
+    "description": "HUD line when at maximum speed.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.rings": "RINGS {rings}",
+  "@hud.rings": {
+    "description": "HUD ring count.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.lives": "LIVES {lives}",
+  "@hud.lives": {
+    "description": "HUD remaining lives.",
+    "placeholders": {
+      "lives": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.speed_up_in": "SPEED UP IN {seconds}",
+  "@hud.speed_up_in": {
+    "description": "Centre countdown warning before speed increases.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.new_top_score": "NEW TOP SCORE!",
+  "@hud.new_top_score": {
+    "description": "Celebration callout when beating the zone's top score."
+  },
+  "hud.ready": "READY",
+  "@hud.ready": {
+    "description": "Prompt while waiting for the player to resume after continuing."
+  },
+  "hud.ready_hint": "RIGHT OR JUMP TO GO",
+  "@hud.ready_hint": {
+    "description": "Control hint under READY."
+  },
+  "hud.go": "GO!",
+  "@hud.go": {
+    "description": "Short callout when resumed play starts."
+  },
+  "hud.rank": "RANK {rank} OF {total}",
+  "@hud.rank": {
+    "description": "Death-screen callout showing the run's rank in the top-10 board.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.lives_left": "LIVES LEFT {lives}",
+  "@hud.lives_left": {
+    "description": "Death-screen header when spare lives remain.",
+    "placeholders": {
+      "lives": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.game_over": "GAME OVER",
+  "@hud.game_over": {
+    "description": "Death-screen header when out of lives."
+  },
+  "hud.press_space": "PRESS SPACE",
+  "@hud.press_space": {
+    "description": "Prompt below the death-screen menu options."
+  },
+  "menu.continue": "CONTINUE",
+  "@menu.continue": {
+    "description": "Death-screen option to rewind and spend a life to continue."
+  },
+  "menu.restart": "RESTART",
+  "@menu.restart": {
+    "description": "Death-screen option to start a fresh run in this zone."
+  },
+  "menu.exit": "EXIT",
+  "@menu.exit": {
+    "description": "Death-screen option to return to the title screen."
+  },
+  "board.zone_leaders": "ZONE LEADERS",
+  "@board.zone_leaders": {
+    "description": "Attract-mode leaderboard header showing each zone's top score."
+  },
+  "board.top_ten": "TOP 10",
+  "@board.top_ten": {
+    "description": "Subtitle on a zone's top-10 attract-mode page."
+  },
+  "board.top_ten_scores": "TOP 10 SCORES",
+  "@board.top_ten_scores": {
+    "description": "Heading of the opening in-level top-10 panel."
+  },
+  "save.preserved": "LEADERBOARD PRESERVED; RECORDS KEPT IN MEMORY",
+  "@save.preserved": {
+    "description": "Notice when an unreadable leaderboard file is preserved untouched."
+  },
+  "save.unavailable": "LEADERBOARD UNAVAILABLE; RECORDS KEPT IN MEMORY",
+  "@save.unavailable": {
+    "description": "Notice when leaderboard storage cannot be read."
+  },
+  "save.retrying": "COULD NOT SAVE LEADERBOARD; RETRYING",
+  "@save.retrying": {
+    "description": "Notice when saving the leaderboard failed and will retry."
+  }
+}

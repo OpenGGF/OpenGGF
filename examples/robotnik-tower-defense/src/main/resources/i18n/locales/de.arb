@@ -1,0 +1,1072 @@
+{
+  "@@locale": "de",
+  "@@name": "Deutsch",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Robotnik Tower Defence",
+  "mod.description": "Arbeitskampf! Schütze Robotniks Basis mit sechs Badnik-Geschützen vor gewerkschaftlichen Flickies.",
+  "title.subtitle": "TOWER DEFENCE",
+  "title.slogan": "ARBEITSKAMPF",
+  "title.tagline": "DIE BELEGSCHAFT HAT GENUG.",
+  "title.start": "BELAGERUNG STARTEN",
+  "title.help": "SO VERTEIDIGST DU",
+  "title.play_s3k": "SONIC 3 & KNUCKLES SPIELEN",
+  "title.stats": "REKORD {score}   WELLE {wave}   SIEGE {wins}",
+  "title.controls": "MAUS ODER PAD / PFEILE + ENTER",
+  "hud.door": "TOR",
+  "hud.scrap": "SCHROTT {scrap}",
+  "hud.wave": "WELLE {wave}/{total}",
+  "hud.pause": "[P] PAUSE",
+  "hud.jam": "STAU",
+  "door.hq": "BÖSES HQ",
+  "slogan.union": "STREIK",
+  "slogan.pay": "LOHN!",
+  "defense.0.name": "SNALE-BLASTER",
+  "defense.1.name": "AFFEN-MÖRSER",
+  "defense.2.name": "BUGGERNAUT",
+  "defense.3.name": "TURBO-STACHEL",
+  "defense.4.name": "ORBINAUT",
+  "defense.5.name": "EGG ROBO",
+  "defense.0.short": "BLASTER",
+  "defense.1.short": "MÖRSER",
+  "defense.2.short": "FLAK",
+  "defense.3.short": "STACHEL",
+  "defense.4.short": "ORBITS",
+  "defense.5.short": "EGG ROBO",
+  "defense.0.desc": "GÜNSTIGES DIREKTFEUER. BODEN + LUFT.",
+  "defense.1.desc": "BODEN-FLÄCHENSCHADEN. SPRENGT GRUPPEN.",
+  "defense.2.desc": "SCHNELLE FLUGABWEHR. IGNORIERT BODEN.",
+  "defense.3.desc": "DURCHSCHLAGSCHÜSSE. KNACKT SCHILDE.",
+  "defense.4.desc": "FLÄCHENSCHADEN + VERLANGSAMT. KURZE REICHWEITE.",
+  "defense.5.desc": "HOHE REICHWEITE. TRIFFT BIS ZU 3 ZIELE.",
+  "wave.1.name": "DIE STREIKPOSTEN",
+  "wave.2.name": "EILZUSTELLUNG",
+  "wave.3.name": "SCHUTZAUSRÜSTUNG",
+  "wave.4.name": "SOLIDARITÄT AUS DER LUFT",
+  "wave.5.name": "DIENST NACH VORSCHRIFT",
+  "wave.6.name": "DER BETRIEBSRAT",
+  "wave.7.name": "MASCHINEN ABSTELLEN",
+  "wave.8.name": "FLIEGENDES KOMMANDO",
+  "wave.9.name": "GESCHLOSSENE REIHEN",
+  "wave.10.name": "KEINE ÜBERSTUNDEN",
+  "wave.11.name": "KOORDINIERTE AKTION",
+  "wave.12.name": "SONDERLIEFERUNG",
+  "wave.13.name": "SITZSTREIK AM TOR",
+  "wave.14.name": "MORGEN ALLE RAUS",
+  "wave.15.name": "DER GENERALSTREIK",
+  "wave.1.tip": "STREIKPOSTEN: MIT DIREKTFEUER STARTEN.",
+  "wave.2.tip": "KURIERE SIND SCHNELL. BREMSE SIE AUS.",
+  "wave.3.tip": "SCHILDE: DURCHSCHLAG IGNORIERT PANZERUNG.",
+  "wave.4.tip": "FLIEGER: HOHE PLÄTZE + FLUGABWEHR.",
+  "wave.5.tip": "MISCHE GESCHÜTZE. PRÜFE BEIDE WEGE.",
+  "wave.6.tip": "ORGANISATOREN BESCHLEUNIGEN IHRE KOLLEGEN.",
+  "wave.7.tip": "SABOTEURE BLOCKIEREN NAHE MASCHINEN.",
+  "wave.8.tip": "FLIEGER: HOHE PLÄTZE + FLUGABWEHR.",
+  "wave.9.tip": "SCHILDREIHEN: STACHEL + MÖRSER.",
+  "wave.10.tip": "MISCHE GESCHÜTZE. PRÜFE BEIDE WEGE.",
+  "wave.11.tip": "MISCHE GESCHÜTZE. PRÜFE BEIDE WEGE.",
+  "wave.12.tip": "MISCHE GESCHÜTZE. PRÜFE BEIDE WEGE.",
+  "wave.13.tip": "MISCHE GESCHÜTZE. PRÜFE BEIDE WEGE.",
+  "wave.14.tip": "MISCHE GESCHÜTZE. PRÜFE BEIDE WEGE.",
+  "wave.15.tip": "ALLE ROLLEN. HALTE DIE BOMBE BEREIT!",
+  "detail.tower": "{name} ST{level}  SCH {damage}  RW {range}  AUF ${upgrade}  VK ${sell}",
+  "tip.select_upgrade": "WÄHLE EINEN TURM ZUM AUFWERTEN.",
+  "tip.max_level": "STUFE 3: MAXIMALE AUSBAUSTUFE.",
+  "tip.upgrade_to": "AUFWERTEN AUF ST{level}: ${cost}. MEHR SCHADEN, REICHWEITE + FEUERRATE.",
+  "tip.sell": "VERKAUFEN: ERSTATTET 75 % DER GESAMTKOSTEN. ${refund}",
+  "tip.repair": "REPARATUR ZWISCHEN WELLEN: $25 STELLEN 40 TOR-LP WIEDER HER.",
+  "tip.bomb": "BOMBE: SCHADEN + RÜCKSTOSS. 20 SEKUNDEN ABKLINGZEIT.",
+  "action.send_wave": "WELLE STARTEN",
+  "action.left": "ÜBRIG {count}",
+  "action.help": "[H] HILFE",
+  "action.max_lv3": "MAX ST3",
+  "action.upgrade": "[U] AUF ${cost}",
+  "action.sell": "[X] VK",
+  "action.repair": "[R] REP $25",
+  "action.bomb_ready": "[F] BOMBE BEREIT",
+  "action.bomb_cooldown": "[F] BOMBE {seconds}S",
+  "msg.pick_empty_site": "WÄHLE EINEN PLATZ. A / ENTER ÖFFNET DEN SHOP.",
+  "msg.built.0": "SNALE-BLASTER GEBAUT",
+  "msg.built.1": "AFFEN-MÖRSER GEBAUT",
+  "msg.built.2": "BUGGERNAUT GEBAUT",
+  "msg.built.3": "TURBO-STACHEL GEBAUT",
+  "msg.built.4": "ORBINAUT GEBAUT",
+  "msg.built.5": "EGG ROBO GEBAUT",
+  "msg.site_occupied": "PLATZ BELEGT. WÄHLE EINEN FREIEN PLATZ.",
+  "msg.not_enough_scrap": "NICHT GENUG SCHROTT.",
+  "msg.wave_clear": "WELLE GESCHAFFT! REPARIEREN, AUFWERTEN, DANN WEITER.",
+  "msg.upgraded": "AUFGEWERTET FÜR ${cost}",
+  "msg.select_tower": "WÄHLE ZUERST EINEN TURM.",
+  "msg.already_lv3": "BEREITS STUFE 3.",
+  "msg.upgrade_costs": "AUFWERTUNG KOSTET ${cost}",
+  "msg.sold": "VERKAUFT FÜR ${refund}",
+  "msg.repaired": "TOR REPARIERT: +40 LP.",
+  "msg.repair_rules": "REPARATUR: ZWISCHEN WELLEN, BESCHÄDIGTES TOR, $25.",
+  "msg.bomb_fired": "NOTFALLBOMBE!",
+  "msg.bomb_rules": "BOMBE: WÄHREND EINER WELLE, WENN AUFGELADEN.",
+  "save.preserved_visit": "VORHANDENE REKORDE ERHALTEN / NUR DIESE SITZUNG",
+  "save.retrying": "REKORDE NICHT GESPEICHERT – NEUER VERSUCH",
+  "help.rules.heading": "DEINE BÖSE BASIS VERTEIDIGEN",
+  "help.machines.heading": "KENNE DEINE MASCHINEN",
+  "help.rule.1": "ÜBERSTEHE 15 WELLEN. HALTE DAS TOR ÜBER NULL.",
+  "help.rule.2": "VÖGEL AM TOR PICKEN WEITER, BIS SIE VERTREIBEN SIND.",
+  "help.rule.3": "BAUE AUF DEN 10 NUMMERIERTEN PLÄTZEN. AUFWERTEN BIS ST3.",
+  "help.rule.4": "SCHROTT: VÖGEL VERTREIBEN + WELLEN SCHAFFEN. VK 75 %.",
+  "help.rule.5": "REPARATUR ZWISCHEN WELLEN: $25 HEILEN 40 TOR-LP.",
+  "help.rule.6": "MAUS: KARTE WÄHLEN, DANN FREIEN PLATZ ANKLICKEN.",
+  "help.rule.7": "TURM ANKLICKEN, DANN AUF / VK IN DER AKTIONSLEISTE.",
+  "help.rule.8": "PAD: PFEILE BEWEGEN. A/C BESTÄTIGEN. B ABBRUCH / PAUSE.",
+  "help.rule.9": "OBEN VON OBEREN PLÄTZEN: LADEN. UNTEN: AKTIONEN.",
+  "help.rule.10": "E WELLE. U AUFWERTEN. X VERKAUFEN. R REPARATUR. F BOMBE.",
+  "help.rule.11": "1–6 GESCHÜTZ WÄHLEN. P / START PAUSE. H ÖFFNET HILFE.",
+  "help.rule.12": "BOMBE: SCHADEN + RÜCKSTOSS. 20 SEKUNDEN LADEZEIT.",
+  "help.rule.13": "PAUSE UND HILFE HALTEN ALLE SPIELUHREN AN.",
+  "help.machine_header": "{name}  ${cost}",
+  "help.enemy.organisers": "ROTE FAHNEN: ORGANISATOREN BESCHLEUNIGEN KOLLEGEN.",
+  "help.enemy.saboteurs": "GRÜNES WERKZEUG: SABOTEURE STÖREN NAHE TÜRME.",
+  "help.footer": "LINKS / RECHTS: SEITE {page}/{total}   A / ENTER: ZURÜCK",
+  "pause.heading": "BETRIEB PAUSIERT",
+  "pause.resume": "WEITERSPIELEN",
+  "pause.restart": "BELAGERUNG NEU STARTEN",
+  "pause.title": "ZUM TITELBILD",
+  "result.won.heading": "BASIS GESICHERT!",
+  "result.lost.heading": "DAS TOR IST GEFALLEN!",
+  "result.won.quote": "ICH WERDE EIN SEHR DEUTLICHES MEMO VERFASSEN.",
+  "result.lost.quote": "DIE FLICKIES HABEN DIE PRODUKTIONSMITTEL ÜBERNOMMEN.",
+  "result.score_wave": "PUNKTE {score}   WELLE {wave}/{total}",
+  "result.repelled_door": "ABGEWEHRT {kills}   TOR {hp}/200",
+  "result.controls": "A / KLICK: NOCHMAL    B / RECHTSKLICK: TITEL",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "96f88e46bc5d6098faecbda771ed2a646e059bd50c4abd1a768fe8cbafe4d794",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e38ec4cd4ff43d17bda7578c3eeac6d1a423c64a7d3ff609408f9ed1aa60e1fb",
+      "reviewed": false
+    }
+  },
+  "@title.subtitle": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b0d04dbf984c232a3998e61bf16368a961a02184216b51ccdd9aec1d74347df9",
+      "reviewed": false
+    }
+  },
+  "@title.slogan": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0cee395f74fd85e9f9e76517f02399777eaebd8cddaad4b8eeffe16f6275866e",
+      "reviewed": false
+    }
+  },
+  "@title.tagline": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "00cb392e26482783c041efe8dbf3ea30306a50b0ab32bdd238348144b977369f",
+      "reviewed": false
+    }
+  },
+  "@title.start": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f16a00781e1f88c73b371e0ef99f9a6c54a17dba85b5e9927037c2c6ac7e5413",
+      "reviewed": false
+    }
+  },
+  "@title.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3884372e0c4fba6b87497e2d54cee403b1cf066017417926f56755be8afee884",
+      "reviewed": false
+    }
+  },
+  "@title.play_s3k": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "88a509692121835aa56d46db3a80667eba4ab7900de482ffa7c2922a71536398",
+      "reviewed": false
+    }
+  },
+  "@title.stats": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1ab07df076412b7cb08ca81c61524d32b0310995cce2c690ef589925714a17cb",
+      "reviewed": false
+    }
+  },
+  "@title.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "641e9416064fce5a0699265eed45ad231ff4c4ddcb6079a0dcc22c362bcc54ab",
+      "reviewed": false
+    }
+  },
+  "@hud.door": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c6c58edad30403f02aac3acb8b3b9a99f83502cdc1bdad645555dacc48be7c32",
+      "reviewed": false
+    }
+  },
+  "@hud.scrap": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2ff50b73234f1267985710d5e79856b49207a49dfe96b3c26e85b291559b97af",
+      "reviewed": false
+    }
+  },
+  "@hud.wave": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ee6657566a7493d333ff8a045fde6013135a8eaded16e79985b3e774cb70eee9",
+      "reviewed": false
+    }
+  },
+  "@hud.pause": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05262fa335d39463c52682a3b17ea6c320de5d61a31c09fdc45dd41dc97d1bf8",
+      "reviewed": false
+    }
+  },
+  "@hud.jam": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bf83f40abf26adb92a19de04cd6c3337a54dc125e8a8e2973e2dd360032a7946",
+      "reviewed": false
+    }
+  },
+  "@door.hq": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1b6d3d64b67b22486f90226ffba77289fa60fdb7550c1be22ee98763b03b39f3",
+      "reviewed": false
+    }
+  },
+  "@slogan.union": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "49aaa9b28ad37ddb29dee654084dd09287c99a36f814c1187e75c15ffe648039",
+      "reviewed": false
+    }
+  },
+  "@slogan.pay": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dad5eec1705678867df1b932ef45a9b39f2473954d0acfbf6876062cbe7704f2",
+      "reviewed": false
+    }
+  },
+  "@defense.0.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "99759da9446ecad29011bd1455999cfe687e1606c923513f146b5549252c1472",
+      "reviewed": false
+    }
+  },
+  "@defense.1.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b0db4ea3dfdc683fc384d2974cfa7b0c4227def533992e835f7d01053e9cfc6d",
+      "reviewed": false
+    }
+  },
+  "@defense.2.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "934c6d9f3c5229f22cac14e05bef34438b300ca91d0c17626aef2c849ad55e50",
+      "reviewed": false
+    }
+  },
+  "@defense.3.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2b44418d12526fc2841ba375c02701d1b175ec3411f99c26e9e27365a3c16d13",
+      "reviewed": false
+    }
+  },
+  "@defense.4.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c212470970291acfe4026bd08c0960b357929c658a85a2c2aeddfcd59ed92bcb",
+      "reviewed": false
+    }
+  },
+  "@defense.5.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9c64f3b8c9672687ca25cb029ce37600c8fb463f736deac7a955ea38d6374a77",
+      "reviewed": false
+    }
+  },
+  "@defense.0.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b128ae99ba6fb4466708929bf1fa056bf1cd1bfa221ead00747d582da53f50ae",
+      "reviewed": false
+    }
+  },
+  "@defense.1.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7496f9eadfde7db2a81d8c011192b52a14439f365ff983b2807dfd3da57eb890",
+      "reviewed": false
+    }
+  },
+  "@defense.2.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7217d944756962f1b9e398f8c58b40760bce981add66f0078f4bb82c2fb1dd89",
+      "reviewed": false
+    }
+  },
+  "@defense.3.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4669b10af5125502346ad7d5c0f2ee6e4bf4d3b19ed3c28d446341c3159208be",
+      "reviewed": false
+    }
+  },
+  "@defense.4.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "53b2b07f05a0111ce08ff39b5cf57df6a06bd47b9ce2a934005c733d29864ab0",
+      "reviewed": false
+    }
+  },
+  "@defense.5.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b841da0c679c721fb701be67ce9e27cc11d967f09fdb9e629d293b4315f66b76",
+      "reviewed": false
+    }
+  },
+  "@defense.0.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a90abd14bcf4945c798497f23750cc2954f8352c685d283a3ea8278ea8093bf7",
+      "reviewed": false
+    }
+  },
+  "@defense.1.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2d63726be88d573beeda5b448c42f6a8085cf80f5b36577bccfbd9efce69f491",
+      "reviewed": false
+    }
+  },
+  "@defense.2.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "03a659b060d5b5634e83f40a7313238da06a5924ebb79a94f6d056d1b57c262e",
+      "reviewed": false
+    }
+  },
+  "@defense.3.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5b5a4d0fa210411525da5a6a43a2ffd196d52f0bcf6749ab29b4df41920bae01",
+      "reviewed": false
+    }
+  },
+  "@defense.4.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f24f7608cb5f6df046ded7ce47bbdcd92e02e1c5ffabf33803f8c86ef708dd45",
+      "reviewed": false
+    }
+  },
+  "@defense.5.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a79d1828aa357beeab0811ebaa2307cd7fe488d77ea9da38942786fba77a152c",
+      "reviewed": false
+    }
+  },
+  "@wave.1.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6edc876dcac6cb63bdc83c2341089002811179ce6393f8373fed1423a905ffc7",
+      "reviewed": false
+    }
+  },
+  "@wave.2.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d333869e883bd4b27e57384be1e09f406d44c419bf84f86d0d415bf44dd01245",
+      "reviewed": false
+    }
+  },
+  "@wave.3.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9961f37e5d58140ca2e495296a6f260e84f5d04f992c578d30187592a547fa5a",
+      "reviewed": false
+    }
+  },
+  "@wave.4.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a545ab5c66f2cd43161b08c9ed5e13e03e0f9aa41da1f8a42fceff2d36741487",
+      "reviewed": false
+    }
+  },
+  "@wave.5.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd7717a81502adee5a49be791941eff871949eb18d3e0d92c3e712ad950d18be",
+      "reviewed": false
+    }
+  },
+  "@wave.6.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "401d0adc992bc75ab9e61971f9a2fd420bd4c849e4b5226a03aa782be69e1dd2",
+      "reviewed": false
+    }
+  },
+  "@wave.7.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2cf13d96a1a50bb069e2de20c161918b595e858946d8c1338fb97e0341b97ed2",
+      "reviewed": false
+    }
+  },
+  "@wave.8.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "82a0aa6497f4f2b3d21750bc15e8f2b0a0cd9837b530ccd4b34694ed8c6a8831",
+      "reviewed": false
+    }
+  },
+  "@wave.9.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "088cfdfb3449c29ea86d64b21b6269666a399535536d4d837f12c4ea1e3574b7",
+      "reviewed": false
+    }
+  },
+  "@wave.10.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1173da1c39e6607523dee9000be5d30a6d3a4d125bcffcf47737a01d18adb4b0",
+      "reviewed": false
+    }
+  },
+  "@wave.11.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d0d0abb88e15df9dd8ab6a1aaa0015f938b52f992bc26d46e43c5233567bda9d",
+      "reviewed": false
+    }
+  },
+  "@wave.12.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b1128395524fbc22fc4e6c95fc0e38ad07f6844f056ac677a424aa271f6ca0d0",
+      "reviewed": false
+    }
+  },
+  "@wave.13.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7a25c50493a2c684430bd5e879dcc7573d0d0326b50351066ff55f78b2b5a34b",
+      "reviewed": false
+    }
+  },
+  "@wave.14.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a6c3da550e84707b11f1ccad799eeedd18491591bf018c0e73d3e1bb10a89849",
+      "reviewed": false
+    }
+  },
+  "@wave.15.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "67d689ffc5769dbf9690d029ba7a6f94e40c3a62da9e9a24a33309bb82c17b45",
+      "reviewed": false
+    }
+  },
+  "@wave.1.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "72facb7dade068b5d46f5af2e03965338b983af04b85f1e4637617a4637f03cf",
+      "reviewed": false
+    }
+  },
+  "@wave.2.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "41dc68c40c049103492eff264c61622e4f8423bf6f819ef6ab63a414827fc623",
+      "reviewed": false
+    }
+  },
+  "@wave.3.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b964093c2aca98faf9e0439b8a442475f9ea221132131ed880e85896aaeb8ed3",
+      "reviewed": false
+    }
+  },
+  "@wave.4.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "55ee45f72e514c0c69ca15f70d93625c80a789c2b2c97b82f2b4231d393a6ce5",
+      "reviewed": false
+    }
+  },
+  "@wave.5.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "320cfc9735489b5cc92f8720d3bd4f4ff36f61327e780cf21eb96b722e66f57d",
+      "reviewed": false
+    }
+  },
+  "@wave.6.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f6f64c42b2dd505e9268dc5d0c81865914777f2b0ee4488f0cb6a958bedd6838",
+      "reviewed": false
+    }
+  },
+  "@wave.7.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d36478e3004dd7e9cd21990bd80a42d92057e5593a57be26da28fd0a938cc517",
+      "reviewed": false
+    }
+  },
+  "@wave.8.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bcea5fd5122448f3dc87de1f2ba0d916c31b288cf42d59c3af86c1a21fb15fe6",
+      "reviewed": false
+    }
+  },
+  "@wave.9.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d21ac39815fa3e5268c33b77505d57b77e17651501503553d788005c2a28b895",
+      "reviewed": false
+    }
+  },
+  "@wave.10.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "74a876f8262a6bda0fc3a504aa4864f184dcc0031651afc85f051e5686b55cf7",
+      "reviewed": false
+    }
+  },
+  "@wave.11.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c02686b6fdb088be065fda8cea1fd952d8c6da516d97ebf602c87373fc15c5e0",
+      "reviewed": false
+    }
+  },
+  "@wave.12.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0f3d873acf1708ae5cb42b77c8a08f9cbda17e0c3e05e9844e6e91d888870b06",
+      "reviewed": false
+    }
+  },
+  "@wave.13.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "89324d98396debf5f3bf18201a9502b126c2da0efb3e25a4178fe238c9b108a9",
+      "reviewed": false
+    }
+  },
+  "@wave.14.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fedb31fceeffa2059d18ab230fad633bc48bf80c27c066848363b1504b995a88",
+      "reviewed": false
+    }
+  },
+  "@wave.15.tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "65bfd9570438f063137ab4f0a609ffca8f1ac7b7c123cfa2f63cdf268acfc607",
+      "reviewed": false
+    }
+  },
+  "@detail.tower": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6ed21ad72635f7a969155567673eb2fd234a29de4192d7b9c5194a94dc9798a7",
+      "reviewed": false
+    }
+  },
+  "@tip.select_upgrade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "07919e68ee20f3408516959d999c6622c57087e8e9cb3659571a1a8f7e6ce511",
+      "reviewed": false
+    }
+  },
+  "@tip.max_level": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d4a2a81a3a1abd9b63cc862d4213ef8012946975ef1911e138d37afe04f5ab43",
+      "reviewed": false
+    }
+  },
+  "@tip.upgrade_to": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "17a8522958cc3d9d870f4f16b924bba4cbac6cb79f7b04be9c4b455630ad3bc6",
+      "reviewed": false
+    }
+  },
+  "@tip.sell": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1bb339f445e57caec2c7ed68dee3ca21a363288fb88d1850c83b20c63d352f73",
+      "reviewed": false
+    }
+  },
+  "@tip.repair": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "596022b8573a6405ff63fe4a321057c841f1250a487ba5099d74e0fad540de28",
+      "reviewed": false
+    }
+  },
+  "@tip.bomb": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b176b2f2503764ea7db3a3c720c255f4050db9da19bd813bec607456c527d486",
+      "reviewed": false
+    }
+  },
+  "@action.send_wave": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "df6fc7b4fddfa844fd9ee422d7d205a96dd9f0533332e7c266d7d877c5166535",
+      "reviewed": false
+    }
+  },
+  "@action.left": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7444bf55f566baea0bad808c0494830742a7a14d9c3193b005b9b0dc4989fcbf",
+      "reviewed": false
+    }
+  },
+  "@action.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "739446cd00fae63457fef9cab359a0b4d89f2abe01208d012c20f9bae23e0729",
+      "reviewed": false
+    }
+  },
+  "@action.max_lv3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9d6ef55f1e319227018eab26c9120ffe5645079dca4e69b3fc9dc9f702e5ede3",
+      "reviewed": false
+    }
+  },
+  "@action.upgrade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c20578c0453bb6c8c031a928105c9372d5b48d05efabc09abeacafed0033312d",
+      "reviewed": false
+    }
+  },
+  "@action.sell": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a7894ea0249090ccab1e23d379f8753c0033f265f152c3ff952d0a04c9467b2f",
+      "reviewed": false
+    }
+  },
+  "@action.repair": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f3ccde4835448d216548d29d39ff3bc11404b247b1677dc2a770030f75649c3d",
+      "reviewed": false
+    }
+  },
+  "@action.bomb_ready": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "36c420c8b24f2b71b938d657a52ab23adaed9e3f07418526337e2e19e7b07a2c",
+      "reviewed": false
+    }
+  },
+  "@action.bomb_cooldown": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "39453c83914571d67b45104a9d20291b5856483956ece1ee6cd510a6bc99beea",
+      "reviewed": false
+    }
+  },
+  "@msg.pick_empty_site": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ec5bdecbf1f32c6fe1b0d5e69d068d846958d58fae988ff07fac7274170ba5b3",
+      "reviewed": false
+    }
+  },
+  "@msg.built.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0b666c9b99189826e1a3662f28f0f394791e92cbfa55769cb1e8c5b676828419",
+      "reviewed": false
+    }
+  },
+  "@msg.built.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "101f3814502509734998e96275d1f113034dc0dba144ab9b0aa751d027d62795",
+      "reviewed": false
+    }
+  },
+  "@msg.built.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e9fa3c9727258b8297d7f753d23679e84116151fde0838c98a093d695c23331c",
+      "reviewed": false
+    }
+  },
+  "@msg.built.3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f91f96f9247f66305c1f4cba7d64e378bfc06b5dc7e4f4706a599e7d8b9ba2e9",
+      "reviewed": false
+    }
+  },
+  "@msg.built.4": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a8b48b053c4c240754b52e9c4905082f7af89717f566f9c493a9990bd786900f",
+      "reviewed": false
+    }
+  },
+  "@msg.built.5": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "372c3acf8726e6f2f73d58a9a0af6fb5c7c8fe89e85b46cb1b159a1f64f79ff4",
+      "reviewed": false
+    }
+  },
+  "@msg.site_occupied": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f00001811611d1456e47bde43857219812fada73918413c035764d8123bbfc9d",
+      "reviewed": false
+    }
+  },
+  "@msg.not_enough_scrap": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c71e4f6c01a54392a0cab1a738f387ad74d7ebb182f778ea88cf3abc5b839a19",
+      "reviewed": false
+    }
+  },
+  "@msg.wave_clear": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4beccfa8e2ee8bd1fd70204c8238269cb27d228ada1d7b1e418714b159aa9b58",
+      "reviewed": false
+    }
+  },
+  "@msg.upgraded": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "da703c7fc0e142659ab4bd9a4d86487de3c7bcae66d215dc405b7e244289563e",
+      "reviewed": false
+    }
+  },
+  "@msg.select_tower": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7238f60a1d473a1317b5b9c85da149be5dbc9548e02743ba3493ccdd89993b2e",
+      "reviewed": false
+    }
+  },
+  "@msg.already_lv3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "11f41389a1b40e1f69317c74bdbacd314dffccdd42a909bcf6fd4f0e21cb6cbf",
+      "reviewed": false
+    }
+  },
+  "@msg.upgrade_costs": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "95a2595d86cdf46df3d44e9261170b3b37f6d7b2aac3f0aafeb1272db56db787",
+      "reviewed": false
+    }
+  },
+  "@msg.sold": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0d3ad6757dbbdc6d5e041d7e8ded2c1165f6fc0616cab999e24b5c0333027186",
+      "reviewed": false
+    }
+  },
+  "@msg.repaired": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3d28d5b4fa901fd2d9e0cfea86be62182b623cafc1d5eda18b728905d743eef9",
+      "reviewed": false
+    }
+  },
+  "@msg.repair_rules": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "989cdcabf843a32b8c75d6c73cd34b6db2b944d50473a622813ee76c035326cf",
+      "reviewed": false
+    }
+  },
+  "@msg.bomb_fired": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5646e93fc3ce5371abc42a0cfb6f8011fedc51ec157f54ed632fe610f38f8c30",
+      "reviewed": false
+    }
+  },
+  "@msg.bomb_rules": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25b516f864b4cce6506b041e5588cebd7e856260cc5269c321abbc110e612d49",
+      "reviewed": false
+    }
+  },
+  "@save.preserved_visit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "10261c43bd0a5d9dba528bc143098463ab35763ba40448834bd699d9fba9ed63",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "af31e20fae9f20a5658a137a30c7a03442edd78f126c5b953c2c9355a3083325",
+      "reviewed": false
+    }
+  },
+  "@help.rules.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "588d80dfe7c13941dcca47dcdee0fb05f28896200e5f82d01abb69ccf783cb2a",
+      "reviewed": false
+    }
+  },
+  "@help.machines.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "94d7863dc56e01b551d797d3219a81539d924a4c3b4e0f2c18e9a53909424a1e",
+      "reviewed": false
+    }
+  },
+  "@help.rule.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2bae6d8dcc4abbd3e223cb5c0f27cebd818eed7df44dc988b603183bb400ef9c",
+      "reviewed": false
+    }
+  },
+  "@help.rule.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e6776d77ba3bb2f1f3032e89305d119cd6c464c22dfc2d2959bb0faab424d4d8",
+      "reviewed": false
+    }
+  },
+  "@help.rule.3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1f050163efcc1333c920f7c34dadc1048027196440e2b9cd78e447d618935381",
+      "reviewed": false
+    }
+  },
+  "@help.rule.4": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1677fc744b4a4379eb270a58465880cf8c2c4ace8ff5c5de674e4f6d258347de",
+      "reviewed": false
+    }
+  },
+  "@help.rule.5": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "13435a6313c00d329378d22df2be2b9a9708233788c4c4a03b4b41b517cbff05",
+      "reviewed": false
+    }
+  },
+  "@help.rule.6": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5d656f64c7d83ffc7bbb5735e9f1059c7269b5e8a45496619a453c61ff6672d0",
+      "reviewed": false
+    }
+  },
+  "@help.rule.7": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "de4ab62a3720cb31071fe8cf67cfc5d288e16d3f3e7f854824d4b318c0dc545c",
+      "reviewed": false
+    }
+  },
+  "@help.rule.8": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae112d1e1abdd4fd229068f5fd161f11d3cc9ae5aa957ceb6cb902a2de3ee6e0",
+      "reviewed": false
+    }
+  },
+  "@help.rule.9": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "37c9a373bbfe6c6eece489bffc5b3eff2d50c97e4be72c70fca96e0b6945a078",
+      "reviewed": false
+    }
+  },
+  "@help.rule.10": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b39743ad4eb9d303025ad49c0c7f1ae31881e55bee78acfe73d1173abfb2378",
+      "reviewed": false
+    }
+  },
+  "@help.rule.11": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "89203bdf165a0292e16d5df797d1918934b66bc3067da4d445b5a1ff649b145f",
+      "reviewed": false
+    }
+  },
+  "@help.rule.12": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5d50499357db34aaba475e20a24074ab7f5ff581a1a86efe699f25c1389378a9",
+      "reviewed": false
+    }
+  },
+  "@help.rule.13": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4b2228874bbe42f8aa1200789cab44e4f6346d7adfff02293c27e4be8fe0e62a",
+      "reviewed": false
+    }
+  },
+  "@help.machine_header": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e2abe51c8fb94cb42351e51c2b05682d4b2a23da39d4b88e3db238044beaf612",
+      "reviewed": false
+    }
+  },
+  "@help.enemy.organisers": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ccaaa2e33f3c3ee522cc238d5c518caa7691d5a5aba3debbd2084ec52f00a479",
+      "reviewed": false
+    }
+  },
+  "@help.enemy.saboteurs": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "be3835079c87df764c3e6afa68b860b0e419d86728bfeeeb3807fa4fc0e157cf",
+      "reviewed": false
+    }
+  },
+  "@help.footer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a2a283a9acf52bdcc262e602dd2fde82650d4f8b2f9a61ec49d44b5082c79555",
+      "reviewed": false
+    }
+  },
+  "@pause.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e64c4f07ca81cf91e7d24a0402ecbe9b906f82fa1e514eec789d47df0943ad55",
+      "reviewed": false
+    }
+  },
+  "@pause.resume": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "71beb0a1a19cd5444285e10535f0f09a35ef7c4aa0cbf57edc45016b36d8a31c",
+      "reviewed": false
+    }
+  },
+  "@pause.restart": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "51c8867963080b09e2016fea54039adf4d5dc060ad2122ceae03aaba34270083",
+      "reviewed": false
+    }
+  },
+  "@pause.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0c1bc007fff851812bfb4cb7a676b3ebce535ad3d07c35bf44512eb4ee8f5639",
+      "reviewed": false
+    }
+  },
+  "@result.won.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f84cdfd9ede07d309aea719143e90f999c4c41aec707bf8e0ccf8b20b5594ab3",
+      "reviewed": false
+    }
+  },
+  "@result.lost.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "680a6722381cf4fc6750c46ea6f1963368f678f08fdb1b42fa417d56177207ff",
+      "reviewed": false
+    }
+  },
+  "@result.won.quote": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b5616789e4a533b9ec24cd5fb42010887b1aa27dfa37197d276f1606f8e55e12",
+      "reviewed": false
+    }
+  },
+  "@result.lost.quote": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "418def0f12a2b7b7d136a7675bf4cf9ca2436991e5a794b3de9fe561fe964980",
+      "reviewed": false
+    }
+  },
+  "@result.score_wave": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c17aa6127132e648f1ccabafd54a207e6b5244db639765029733698fb340ccc8",
+      "reviewed": false
+    }
+  },
+  "@result.repelled_door": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b993c6697f089ea598ca667653d8e63e4b990627b88866be80f7caea67f06880",
+      "reviewed": false
+    }
+  },
+  "@result.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "reviewed": false
+    }
+  }
+}

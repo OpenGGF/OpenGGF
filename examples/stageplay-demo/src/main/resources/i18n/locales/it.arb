@@ -1,0 +1,24 @@
+{
+  "@@locale": "it",
+  "@@name": "Italiano",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Demo Stageplay di OpenGGF",
+  "mod.description": "Una scena di quindici secondi creata come dati Stageplay riutilizzabili. Il primo atto si mette in pausa per la rappresentazione e poi riprende.",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fbb79282691a9a7ca2ce8e188acb21c30887ed86b1c5cc44c9009d63a4c28ef3",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "reviewed": false
+    }
+  }
+}

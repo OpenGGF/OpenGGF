@@ -276,3 +276,11 @@ provide inspection views. `biome-angel_island`, `biome-marble_garden`,
 `enemy-biome-icecap`) to inspect its enemy too; debug visits never write player saves. The architecture
 and delivery evidence are recorded in the
 [design](../../docs/architecture/designs/2026-10-08-starfall-frontier.md).
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/starfall-frontier.arb` with
+translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Strings
+outside `src/main/resources/art/font.txt` fall back to `SceneCanvas.text` with line wrapping via
+`BreakIterator`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

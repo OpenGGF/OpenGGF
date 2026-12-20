@@ -1,0 +1,1488 @@
+{
+  "@@locale": "en",
+  "mod.description": "A bounce-driven survivors roguelike for Sonic 2. Survive escalating hordes of zone badniks with hitpoints in walled arenas cut from each act, chain bounces for combo damage and Fever, level up into bounce-triggered weapons and buffs, evolve maxed weapons from treasure chests, weather zone events and warden squads, beat each zone's boss and push through an increasingly hard route to the Death Egg. Bank rings for long-tail global power-ups, unlock upgrades through milestones, take on Eggman's Rules for bigger payouts, and play five-minute, ten-minute or unlimited runs.",
+  "@mod.description": {
+    "description": "Mod description in the Mod Manager."
+  },
+  "title.start_zone": "START: {zone}",
+  "@title.start_zone": {
+    "description": "Title screen start zone picker.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "title.bank_emeralds": "RING BANK {bank}   EMERALDS {emeralds}/7",
+  "@title.bank_emeralds": {
+    "description": "Title screen bank and emerald summary.",
+    "placeholders": {
+      "bank": {
+        "type": "int"
+      },
+      "emeralds": {
+        "type": "int"
+      }
+    }
+  },
+  "title.bank_emeralds_levels": "RING BANK {bank}   EMERALDS {emeralds}/7   +{levels} LEVEL UPS",
+  "@title.bank_emeralds_levels": {
+    "description": "Title screen bank, emeralds, and catch-up levels.",
+    "placeholders": {
+      "bank": {
+        "type": "int"
+      },
+      "emeralds": {
+        "type": "int"
+      },
+      "levels": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.lv": "LV{level}",
+  "@hud.lv": {
+    "description": "HUD level label.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.fever": "FEVER",
+  "@hud.fever": {
+    "description": "HUD fever gauge label."
+  },
+  "hud.revive": "REVIVE *{count}",
+  "@hud.revive": {
+    "description": "HUD remaining revives counter.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.ko": "KO {count}",
+  "@hud.ko": {
+    "description": "HUD defeated badnik count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.combo": "COMBO",
+  "@hud.combo": {
+    "description": "HUD bounce combo label."
+  },
+  "hud.evolution_ready": "EVOLUTION READY",
+  "@hud.evolution_ready": {
+    "description": "HUD notice when an evolution awaits a chest."
+  },
+  "boss.arz": "WHISP QUEEN",
+  "@boss.arz": {
+    "description": "Aquatic Ruin custom boss name."
+  },
+  "boss.wfz": "BALKIRY ACE",
+  "@boss.wfz": {
+    "description": "Wing Fortress custom boss name."
+  },
+  "boss.ooz": "OIL SENTINEL",
+  "@boss.ooz": {
+    "description": "Oil Ocean custom boss name."
+  },
+  "event.0": "COCONUT RAIN",
+  "@event.0": {
+    "description": "Emerald Hill zone event."
+  },
+  "event.1": "CHEMICAL DOWNPOUR",
+  "@event.1": {
+    "description": "Chemical Plant zone event."
+  },
+  "event.2": "WHISP STORM",
+  "@event.2": {
+    "description": "Aquatic Ruin zone event."
+  },
+  "event.3": "JACKPOT",
+  "@event.3": {
+    "description": "Casino Night zone event."
+  },
+  "event.4": "ERUPTION",
+  "@event.4": {
+    "description": "Hill Top zone event."
+  },
+  "event.5": "ROCKFALL",
+  "@event.5": {
+    "description": "Mystic Cave zone event."
+  },
+  "event.6": "OIL FLARE",
+  "@event.6": {
+    "description": "Oil Ocean zone event."
+  },
+  "event.7": "ASTERON FIELD",
+  "@event.7": {
+    "description": "Metropolis zone event."
+  },
+  "event.8": "AIR STRIKE",
+  "@event.8": {
+    "description": "Wing Fortress zone event."
+  },
+  "encounter.regroup": "REGROUP",
+  "@encounter.regroup": {
+    "description": "Wave lull beat name."
+  },
+  "encounter.surge": "SURGE",
+  "@encounter.surge": {
+    "description": "Wave surge beat name."
+  },
+  "encounter.crossfire": "CROSSFIRE",
+  "@encounter.crossfire": {
+    "description": "Wave pattern 1 name."
+  },
+  "encounter.air_raid": "AIR RAID",
+  "@encounter.air_raid": {
+    "description": "Wave pattern 2 name."
+  },
+  "encounter.stampede": "STAMPEDE",
+  "@encounter.stampede": {
+    "description": "Wave pattern 3 name."
+  },
+  "banner.wave": "WAVE {number}",
+  "@banner.wave": {
+    "description": "Wave announcement headline.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "banner.surge": "SURGE",
+  "@banner.surge": {
+    "description": "Surge warning headline."
+  },
+  "banner.surge_detail": "IN 3 SECONDS",
+  "@banner.surge_detail": {
+    "description": "Surge warning detail."
+  },
+  "banner.elite": "ELITE",
+  "@banner.elite": {
+    "description": "Elite enemy announcement headline."
+  },
+  "banner.elite_detail": "INCOMING",
+  "@banner.elite_detail": {
+    "description": "Elite enemy announcement detail."
+  },
+  "banner.horde": "HORDE",
+  "@banner.horde": {
+    "description": "Unlimited tier increase headline."
+  },
+  "banner.horde_detail": "GROWS STRONGER",
+  "@banner.horde_detail": {
+    "description": "Unlimited tier increase detail."
+  },
+  "banner.wardens": "WARDENS",
+  "@banner.wardens": {
+    "description": "Warden squad announcement headline."
+  },
+  "banner.wardens_detail": "A CHEST AWAITS",
+  "@banner.wardens_detail": {
+    "description": "Warden squad announcement detail."
+  },
+  "banner.warning": "WARNING",
+  "@banner.warning": {
+    "description": "Boss arrival warning headline."
+  },
+  "banner.fever": "FEVER",
+  "@banner.fever": {
+    "description": "Fever activation callout."
+  },
+  "banner.revived": "REVIVED",
+  "@banner.revived": {
+    "description": "Revive activation callout."
+  },
+  "banner.silver_sonic_down": "SILVER SONIC DOWN",
+  "@banner.silver_sonic_down": {
+    "description": "Silver Sonic defeated callout."
+  },
+  "banner.gotcha_eggman": "GOTCHA EGGMAN",
+  "@banner.gotcha_eggman": {
+    "description": "Final Eggman defeated callout."
+  },
+  "banner.boss_defeated": "BOSS DEFEATED",
+  "@banner.boss_defeated": {
+    "description": "Zone boss defeated callout."
+  },
+  "banner.eggman_escaping": "IS ESCAPING",
+  "@banner.eggman_escaping": {
+    "description": "Eggman escaping detail under EGGMAN headline."
+  },
+  "banner.chaos_emerald": "CHAOS EMERALD",
+  "@banner.chaos_emerald": {
+    "description": "Chaos Emerald collected callout."
+  },
+  "banner.unlock_rules": "CLEAR A BOSS TO UNLOCK EGGMANS RULES",
+  "@banner.unlock_rules": {
+    "description": "Notice when Eggman's Rules are locked."
+  },
+  "banner.dez_finale_only": "DEATH EGG IS ALWAYS THE BOSS FINALE",
+  "@banner.dez_finale_only": {
+    "description": "Notice when cycling mode at Death Egg."
+  },
+  "banner.unlock_modes": "CLEAR A BOSS TO UNLOCK LONGER MODES",
+  "@banner.unlock_modes": {
+    "description": "Notice when longer modes are locked."
+  },
+  "banner.shop_bought": "{item} {level}",
+  "@banner.shop_bought": {
+    "description": "Notice after buying a shop upgrade.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "intro.defeat_silver_sonic": "DEFEAT SILVER SONIC",
+  "@intro.defeat_silver_sonic": {
+    "description": "Intro goal for Death Egg."
+  },
+  "intro.survive": "SURVIVE",
+  "@intro.survive": {
+    "description": "Intro goal for unlimited mode."
+  },
+  "intro.survive_time": "SURVIVE {time}",
+  "@intro.survive_time": {
+    "description": "Intro goal for timed mode.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "intro.hint_endless": "BACK BANKS YOUR RINGS AND LEAVES",
+  "@intro.hint_endless": {
+    "description": "Intro hint in unlimited mode."
+  },
+  "intro.hint_bounce": "BOUNCE ON BADNIKS",
+  "@intro.hint_bounce": {
+    "description": "Intro hint in standard/long mode."
+  },
+  "levelup.title": "LEVEL UP",
+  "@levelup.title": {
+    "description": "Level-up overlay heading."
+  },
+  "levelup.more": "{count} MORE",
+  "@levelup.more": {
+    "description": "Remaining queued level-ups.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelup.reroll": "REROLL  {count} LEFT",
+  "@levelup.reroll": {
+    "description": "Reroll button label.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelup.slots": "WEAPONS {weapons} OF {maxWeapons}   BUFFS {buffs} OF {maxBuffs}",
+  "@levelup.slots": {
+    "description": "Build slots readout.",
+    "placeholders": {
+      "weapons": {
+        "type": "int"
+      },
+      "maxWeapons": {
+        "type": "int"
+      },
+      "buffs": {
+        "type": "int"
+      },
+      "maxBuffs": {
+        "type": "int"
+      }
+    }
+  },
+  "levelup.evolves_with": "EVOLVES WITH {partner}",
+  "@levelup.evolves_with": {
+    "description": "Evolution counterpart hint.",
+    "placeholders": {
+      "partner": {
+        "type": "String"
+      }
+    }
+  },
+  "levelup.footer": "UP DOWN CHOOSE   START CONFIRM",
+  "@levelup.footer": {
+    "description": "Level-up controls footer."
+  },
+  "card.overdrive.name": "OVERDRIVE",
+  "@card.overdrive.name": {
+    "description": "Fallback card when build is maxed."
+  },
+  "card.overdrive.taken": "{count} TAKEN",
+  "@card.overdrive.taken": {
+    "description": "Number of overdrive stacks taken.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "card.overdrive.effect": "BUILD MAXED. A LITTLE MORE DAMAGE",
+  "@card.overdrive.effect": {
+    "description": "Overdrive card description."
+  },
+  "card.ring_bonus.name": "RING BONUS",
+  "@card.ring_bonus.name": {
+    "description": "Fallback ring bonus card name."
+  },
+  "card.ring_bonus.effect": "BUILD MAXED. {count} RINGS NOW",
+  "@card.ring_bonus.effect": {
+    "description": "Fallback ring bonus card description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "card.new": "NEW",
+  "@card.new": {
+    "description": "Badge for a level 1 upgrade."
+  },
+  "card.level_up": "LV {from} TO {to}",
+  "@card.level_up": {
+    "description": "Badge showing upgrade rank transition.",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "chest.evolution": "EVOLUTION",
+  "@chest.evolution": {
+    "description": "Chest heading when an evolution triggers."
+  },
+  "chest.treasure": "TREASURE",
+  "@chest.treasure": {
+    "description": "Chest heading for normal prizes."
+  },
+  "chest.item_level": "{name} LV {level}",
+  "@chest.item_level": {
+    "description": "Chest upgrade prize with level.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "chest.new_kind": "NEW {kind}",
+  "@chest.new_kind": {
+    "description": "Chest prize detail for a newly acquired upgrade.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chest.ring_hoard": "RING HOARD",
+  "@chest.ring_hoard": {
+    "description": "Chest ring prize label."
+  },
+  "chest.rings_count": "{count} RINGS",
+  "@chest.rings_count": {
+    "description": "Chest ring prize amount.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chest.continue": "START CONTINUE",
+  "@chest.continue": {
+    "description": "Chest continue prompt."
+  },
+  "camp.zone_header": "CAMP  {zone}",
+  "@camp.zone_header": {
+    "description": "Camp header showing current zone.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "camp.start": "START RUN",
+  "@camp.start": {
+    "description": "Camp menu: start run."
+  },
+  "camp.tails_perk": "HOVER  WIDE MAGNET",
+  "@camp.tails_perk": {
+    "description": "Camp start detail for Tails."
+  },
+  "camp.sonic_perk": "QUICK FEVER  BIG COMBOS",
+  "@camp.sonic_perk": {
+    "description": "Camp start detail for Sonic."
+  },
+  "camp.shop": "RING SHOP",
+  "@camp.shop": {
+    "description": "Camp menu: ring shop."
+  },
+  "camp.shop_affordable": "{count} AFFORDABLE",
+  "@camp.shop_affordable": {
+    "description": "Shop detail showing affordable items.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "camp.shop_save_up": "SAVE UP RINGS",
+  "@camp.shop_save_up": {
+    "description": "Shop detail when nothing is affordable."
+  },
+  "camp.mode": "MODE  {mode}",
+  "@camp.mode": {
+    "description": "Camp menu: mode selector.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "camp.locked": "LOCKED",
+  "@camp.locked": {
+    "description": "Locked status label."
+  },
+  "camp.rules": "EGGMAN RULES",
+  "@camp.rules": {
+    "description": "Camp menu: Eggman's Rules."
+  },
+  "camp.rules_none": "NONE",
+  "@camp.rules_none": {
+    "description": "Rules detail when no rules are active."
+  },
+  "camp.rules_active": "{count} ON  {bonus} PERCENT BONUS",
+  "@camp.rules_active": {
+    "description": "Rules detail when rules are enabled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "camp.records": "RECORDS",
+  "@camp.records": {
+    "description": "Camp menu: records."
+  },
+  "camp.upgrades_unlocked": "{count} OF {total} UPGRADES",
+  "@camp.upgrades_unlocked": {
+    "description": "Records detail showing unlocked upgrades.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "camp.back_title": "BACK TO TITLE",
+  "@camp.back_title": {
+    "description": "Camp menu: return to title screen."
+  },
+  "camp.emeralds": "CHAOS EMERALDS {count} OF {total}",
+  "@camp.emeralds": {
+    "description": "Chaos Emeralds collected counter.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "camp.stats": "RUNS {runs}  WINS {wins}  BEST COMBO {combo}",
+  "@camp.stats": {
+    "description": "Camp lifetime summary line.",
+    "placeholders": {
+      "runs": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      },
+      "combo": {
+        "type": "int"
+      }
+    }
+  },
+  "camp.footer": "UP DOWN CHOOSE   START SELECT",
+  "@camp.footer": {
+    "description": "Camp controls footer."
+  },
+  "mode.0": "5 MINUTES",
+  "@mode.0": {
+    "description": "Standard 5-minute run mode."
+  },
+  "mode.1": "10 MINUTES",
+  "@mode.1": {
+    "description": "Long 10-minute run mode."
+  },
+  "mode.2": "UNLIMITED",
+  "@mode.2": {
+    "description": "Unlimited survival mode."
+  },
+  "mode.boss_finale": "BOSS FINALE",
+  "@mode.boss_finale": {
+    "description": "Death Egg boss finale mode label."
+  },
+  "common.back_to_camp": "BACK TO CAMP",
+  "@common.back_to_camp": {
+    "description": "Submenu return option."
+  },
+  "shop.title": "RING SHOP",
+  "@shop.title": {
+    "description": "Shop screen heading."
+  },
+  "shop.kept": "KEPT FOR EVERY RUN",
+  "@shop.kept": {
+    "description": "Shop note explaining permanent upgrades."
+  },
+  "shop.level_of": "{level} OF {max}",
+  "@shop.level_of": {
+    "description": "Shop item rank out of max.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shop.max": "MAX",
+  "@shop.max": {
+    "description": "Maxed shop item label."
+  },
+  "shop.footer": "START BUYS A LEVEL  PRICES RISE EACH TIME",
+  "@shop.footer": {
+    "description": "Shop footer hint."
+  },
+  "shop.0.name": "POWER UP",
+  "@shop.0.name": {
+    "description": "Shop item 0 name."
+  },
+  "shop.0.effect": "MORE DAMAGE",
+  "@shop.0.effect": {
+    "description": "Shop item 0 effect."
+  },
+  "shop.1.name": "RING START",
+  "@shop.1.name": {
+    "description": "Shop item 1 name."
+  },
+  "shop.1.effect": "5 MORE RINGS",
+  "@shop.1.effect": {
+    "description": "Shop item 1 effect."
+  },
+  "shop.2.name": "REROLL",
+  "@shop.2.name": {
+    "description": "Shop item 2 name."
+  },
+  "shop.2.effect": "EXTRA REROLL",
+  "@shop.2.effect": {
+    "description": "Shop item 2 effect."
+  },
+  "shop.3.name": "MAGNET",
+  "@shop.3.name": {
+    "description": "Shop item 3 name."
+  },
+  "shop.3.effect": "WIDER PULL",
+  "@shop.3.effect": {
+    "description": "Shop item 3 effect."
+  },
+  "shop.4.name": "GROWTH",
+  "@shop.4.name": {
+    "description": "Shop item 4 name."
+  },
+  "shop.4.effect": "MORE XP",
+  "@shop.4.effect": {
+    "description": "Shop item 4 effect."
+  },
+  "shop.5.name": "REVIVAL",
+  "@shop.5.name": {
+    "description": "Shop item 5 name."
+  },
+  "shop.5.effect": "EXTRA REVIVE",
+  "@shop.5.effect": {
+    "description": "Shop item 5 effect."
+  },
+  "shop.6.name": "TALENT",
+  "@shop.6.name": {
+    "description": "Shop item 6 name."
+  },
+  "shop.6.effect": "FOURTH CARD",
+  "@shop.6.effect": {
+    "description": "Shop item 6 effect."
+  },
+  "shop.7.name": "ARMOR PLATING",
+  "@shop.7.name": {
+    "description": "Shop item 7 name."
+  },
+  "shop.7.effect": "LIGHTER HITS",
+  "@shop.7.effect": {
+    "description": "Shop item 7 effect."
+  },
+  "shop.8.name": "TREASURE HUNTER",
+  "@shop.8.name": {
+    "description": "Shop item 8 name."
+  },
+  "shop.8.effect": "EXTRA PRIZE",
+  "@shop.8.effect": {
+    "description": "Shop item 8 effect."
+  },
+  "shop.9.name": "HEAD START",
+  "@shop.9.name": {
+    "description": "Shop item 9 name."
+  },
+  "shop.9.effect": "FREE LEVEL UP",
+  "@shop.9.effect": {
+    "description": "Shop item 9 effect."
+  },
+  "emerald.all_seven": "ALL SEVEN  A QUARTER MORE DAMAGE",
+  "@emerald.all_seven": {
+    "description": "Bonus for holding all 7 Chaos Emeralds."
+  },
+  "emerald.line": "{name} EMERALD  {effect}",
+  "@emerald.line": {
+    "description": "Emerald bonus line in camp.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "emerald.0.name": "GREEN",
+  "@emerald.0.name": {
+    "description": "Emerald 0 colour."
+  },
+  "emerald.0.effect": "A FREE LEVEL UP AT THE START",
+  "@emerald.0.effect": {
+    "description": "Emerald 0 bonus."
+  },
+  "emerald.1.name": "YELLOW",
+  "@emerald.1.name": {
+    "description": "Emerald 1 colour."
+  },
+  "emerald.1.effect": "AN EXTRA REROLL EACH ZONE",
+  "@emerald.1.effect": {
+    "description": "Emerald 1 bonus."
+  },
+  "emerald.2.name": "BLUE",
+  "@emerald.2.name": {
+    "description": "Emerald 2 colour."
+  },
+  "emerald.2.effect": "A HIGHER COMBO CAP",
+  "@emerald.2.effect": {
+    "description": "Emerald 2 bonus."
+  },
+  "emerald.3.name": "PINK",
+  "@emerald.3.name": {
+    "description": "Emerald 3 colour."
+  },
+  "emerald.3.effect": "AN EXTRA RING PER BADNIK",
+  "@emerald.3.effect": {
+    "description": "Emerald 3 bonus."
+  },
+  "emerald.4.name": "RED",
+  "@emerald.4.name": {
+    "description": "Emerald 4 colour."
+  },
+  "emerald.4.effect": "HITS COST FEWER RINGS",
+  "@emerald.4.effect": {
+    "description": "Emerald 4 bonus."
+  },
+  "emerald.5.name": "GREY",
+  "@emerald.5.name": {
+    "description": "Emerald 5 colour."
+  },
+  "emerald.5.effect": "A SHIELD AT EVERY ZONE START",
+  "@emerald.5.effect": {
+    "description": "Emerald 5 bonus."
+  },
+  "emerald.6.name": "CYAN",
+  "@emerald.6.name": {
+    "description": "Emerald 6 colour."
+  },
+  "emerald.6.effect": "AN EXTRA REVIVE EACH RUN",
+  "@emerald.6.effect": {
+    "description": "Emerald 6 bonus."
+  },
+  "rules.title": "EGGMAN RULES",
+  "@rules.title": {
+    "description": "Eggman's Rules screen heading."
+  },
+  "rules.subtitle_none": "HARDER RUNS BANK MORE RINGS",
+  "@rules.subtitle_none": {
+    "description": "Rules subtitle with 0% bonus."
+  },
+  "rules.subtitle_bonus": "HARDER RUNS BANK {bonus} PERCENT MORE RINGS",
+  "@rules.subtitle_bonus": {
+    "description": "Rules subtitle with active bonus.",
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.on": "ON  {bonus} PERCENT",
+  "@rules.on": {
+    "description": "Active rule state badge.",
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.off": "OFF  {bonus} PERCENT",
+  "@rules.off": {
+    "description": "Inactive rule state badge.",
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "rule.0.name": "HEAVY TOLL",
+  "@rule.0.name": {
+    "description": "Rule 0 name."
+  },
+  "rule.0.effect": "HITS COST HALF AGAIN AS MANY RINGS",
+  "@rule.0.effect": {
+    "description": "Rule 0 effect."
+  },
+  "rule.1.name": "NO FEVER",
+  "@rule.1.name": {
+    "description": "Rule 1 name."
+  },
+  "rule.1.effect": "BOUNCES NEVER CHARGE FEVER",
+  "@rule.1.effect": {
+    "description": "Rule 1 effect."
+  },
+  "rule.2.name": "ELITE HORDE",
+  "@rule.2.name": {
+    "description": "Rule 2 name."
+  },
+  "rule.2.effect": "ELITES ARRIVE TWICE AS OFTEN",
+  "@rule.2.effect": {
+    "description": "Rule 2 effect."
+  },
+  "rule.3.name": "TOUGH HIDES",
+  "@rule.3.name": {
+    "description": "Rule 3 name."
+  },
+  "rule.3.effect": "TOUGHER BADNIKS AND BOSSES",
+  "@rule.3.effect": {
+    "description": "Rule 3 effect."
+  },
+  "rule.4.name": "NO MAGNETS",
+  "@rule.4.name": {
+    "description": "Rule 4 name."
+  },
+  "rule.4.effect": "RING PULL ONLY FROM MONITORS",
+  "@rule.4.effect": {
+    "description": "Rule 4 effect."
+  },
+  "rule.5.name": "BRITTLE RINGS",
+  "@rule.5.name": {
+    "description": "Rule 5 name."
+  },
+  "rule.5.effect": "LOST RINGS NEVER SCATTER",
+  "@rule.5.effect": {
+    "description": "Rule 5 effect."
+  },
+  "tab.0": "RECORDS",
+  "@tab.0": {
+    "description": "Records tab 0."
+  },
+  "tab.1": "UPGRADES",
+  "@tab.1": {
+    "description": "Records tab 1."
+  },
+  "tab.2": "EVOLUTIONS",
+  "@tab.2": {
+    "description": "Records tab 2."
+  },
+  "tab.3": "BESTIARY",
+  "@tab.3": {
+    "description": "Records tab 3."
+  },
+  "records.runs": "RUNS",
+  "@records.runs": {
+    "description": "Records stat: total runs."
+  },
+  "records.wins": "WINS",
+  "@records.wins": {
+    "description": "Records stat: total wins."
+  },
+  "records.best_zones": "BEST ZONES CLEARED",
+  "@records.best_zones": {
+    "description": "Records stat: best zones cleared."
+  },
+  "records.best_combo": "BEST COMBO",
+  "@records.best_combo": {
+    "description": "Records stat: best bounce combo."
+  },
+  "records.best_level": "BEST LEVEL",
+  "@records.best_level": {
+    "description": "Records stat: highest level reached."
+  },
+  "records.best_kills": "BEST RUN BADNIKS",
+  "@records.best_kills": {
+    "description": "Records stat: best single-run kills."
+  },
+  "records.total_kills": "TOTAL BADNIKS",
+  "@records.total_kills": {
+    "description": "Records stat: lifetime kills."
+  },
+  "records.elites": "ELITES DEFEATED",
+  "@records.elites": {
+    "description": "Records stat: elites defeated."
+  },
+  "records.banked_total": "RINGS BANKED IN TOTAL",
+  "@records.banked_total": {
+    "description": "Records stat: lifetime rings banked."
+  },
+  "records.emeralds": "CHAOS EMERALDS",
+  "@records.emeralds": {
+    "description": "Records stat: emeralds label."
+  },
+  "records.emeralds_val": "{count} OF {total}",
+  "@records.emeralds_val": {
+    "description": "Records stat: emeralds value.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "records.longest_unlimited": "LONGEST UNLIMITED SURVIVAL",
+  "@records.longest_unlimited": {
+    "description": "Records subheading for unlimited times."
+  },
+  "records.evo_max": "MAX {weapon}",
+  "@records.evo_max": {
+    "description": "Evolution recipe base weapon.",
+    "placeholders": {
+      "weapon": {
+        "type": "String"
+      }
+    }
+  },
+  "records.evo_and": "AND {partner}",
+  "@records.evo_and": {
+    "description": "Evolution recipe partner buff.",
+    "placeholders": {
+      "partner": {
+        "type": "String"
+      }
+    }
+  },
+  "records.footer": "LEFT RIGHT TURN THE PAGE   START BACK",
+  "@records.footer": {
+    "description": "Records controls footer."
+  },
+  "clear.title": "{zone} CLEAR",
+  "@clear.title": {
+    "description": "Zone clear heading.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "results.badniks": "BADNIKS",
+  "@results.badniks": {
+    "description": "Results row: badniks defeated."
+  },
+  "results.best_combo": "BEST COMBO",
+  "@results.best_combo": {
+    "description": "Results row: best combo."
+  },
+  "results.level": "LEVEL",
+  "@results.level": {
+    "description": "Results row: player level."
+  },
+  "results.zones_cleared": "ZONES CLEARED",
+  "@results.zones_cleared": {
+    "description": "Results row: zones cleared."
+  },
+  "results.time": "TIME",
+  "@results.time": {
+    "description": "Results row: run time."
+  },
+  "clear.emerald_reward": "CHAOS EMERALD  {effect}",
+  "@clear.emerald_reward": {
+    "description": "Zone clear emerald bonus line.",
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "clear.unlocked": "UNLOCKED  {items}",
+  "@clear.unlocked": {
+    "description": "Zone clear newly unlocked upgrades.",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "clear.next_zone": "NEXT ZONE",
+  "@clear.next_zone": {
+    "description": "Zone clear route selector header."
+  },
+  "clear.retire": "RETIRE AND BANK YOUR RINGS",
+  "@clear.retire": {
+    "description": "Zone clear option to retire and bank rings."
+  },
+  "act.flavour.0": "NORMAL",
+  "@act.flavour.0": {
+    "description": "Act 1 difficulty label."
+  },
+  "act.flavour.1": "HARD  MORE RINGS",
+  "@act.flavour.1": {
+    "description": "Act 2 difficulty label."
+  },
+  "act.flavour.2": "BRUTAL  DOUBLE RINGS",
+  "@act.flavour.2": {
+    "description": "Act 3 difficulty label."
+  },
+  "unlock.list_two": "{first}  {second}",
+  "@unlock.list_two": {
+    "description": "Two newly unlocked upgrades.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "unlock.list_more": "{first}  {second}  {more} MORE",
+  "@unlock.list_more": {
+    "description": "More than two newly unlocked upgrades.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "gameover.victory": "YOU BEAT EGGMAN",
+  "@gameover.victory": {
+    "description": "Victory screen heading."
+  },
+  "gameover.defeat": "GAME OVER",
+  "@gameover.defeat": {
+    "description": "Game over screen heading."
+  },
+  "gameover.bank_total": "BANK TOTAL {total}",
+  "@gameover.bank_total": {
+    "description": "Total rings in bank.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameover.new_unlocks": "NEW  {items}",
+  "@gameover.new_unlocks": {
+    "description": "Game over newly unlocked upgrades.",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "gameover.rules_bonus": "EGGMAN RULES  {bonus} PERCENT BONUS",
+  "@gameover.rules_bonus": {
+    "description": "Game over Eggman's Rules bonus summary.",
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "gameover.try_again": "TRY AGAIN",
+  "@gameover.try_again": {
+    "description": "Game over retry option."
+  },
+  "gameover.title": "TITLE",
+  "@gameover.title": {
+    "description": "Game over return to title option."
+  },
+  "kind.0": "ON BOUNCE",
+  "@kind.0": {
+    "description": "Upgrade category: bounce weapon."
+  },
+  "kind.1": "AUTO",
+  "@kind.1": {
+    "description": "Upgrade category: automatic weapon."
+  },
+  "kind.2": "MOVE",
+  "@kind.2": {
+    "description": "Upgrade category: movement skill."
+  },
+  "kind.3": "PASSIVE",
+  "@kind.3": {
+    "description": "Upgrade category: passive buff."
+  },
+  "upgrade.0.name": "SHOCKWAVE",
+  "@upgrade.0.name": {
+    "description": "Upgrade 0 name."
+  },
+  "upgrade.0.effect": "BOUNCES BLAST NEARBY FOES. DAMAGE {damage}",
+  "@upgrade.0.effect": {
+    "description": "Upgrade 0 effect.",
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.1.name": "SPARK BURST",
+  "@upgrade.1.name": {
+    "description": "Upgrade 1 name."
+  },
+  "upgrade.1.effect": "BOUNCES THROW {count} SPARKS. DAMAGE {damage}",
+  "@upgrade.1.effect": {
+    "description": "Upgrade 1 effect.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.2.name": "CHAIN ZAP",
+  "@upgrade.2.name": {
+    "description": "Upgrade 2 name."
+  },
+  "upgrade.2.effect": "BOUNCES ZAP {count} FOES. DAMAGE {damage}",
+  "@upgrade.2.effect": {
+    "description": "Upgrade 2 effect.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.3.name": "HOMING RINGS",
+  "@upgrade.3.name": {
+    "description": "Upgrade 3 name."
+  },
+  "upgrade.3.effect": "{count, plural, one{{count} SEEKING RING A BOUNCE. DAMAGE {damage}} other{{count} SEEKING RINGS A BOUNCE. DAMAGE {damage}}}",
+  "@upgrade.3.effect": {
+    "description": "Upgrade 3 effect.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.4.name": "ORBIT RINGS",
+  "@upgrade.4.name": {
+    "description": "Upgrade 4 name."
+  },
+  "upgrade.4.effect": "{count} RINGS CIRCLE YOU. DAMAGE {damage}",
+  "@upgrade.4.effect": {
+    "description": "Upgrade 4 effect.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.5.name": "SONIC BOOM",
+  "@upgrade.5.name": {
+    "description": "Upgrade 5 name."
+  },
+  "upgrade.5.effect": "A PIERCING WAVE EVERY {seconds} SECONDS",
+  "@upgrade.5.effect": {
+    "description": "Upgrade 5 effect.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "upgrade.6.name": "FLICKY SQUAD",
+  "@upgrade.6.name": {
+    "description": "Upgrade 6 name."
+  },
+  "upgrade.6.effect": "{count, plural, one{{count} FLICKY DIVES EVERY {seconds} SECONDS} other{{count} FLICKIES DIVE EVERY {seconds} SECONDS}}",
+  "@upgrade.6.effect": {
+    "description": "Upgrade 6 effect.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "upgrade.7.name": "HOMING DASH",
+  "@upgrade.7.name": {
+    "description": "Upgrade 7 name."
+  },
+  "upgrade.7.effect": "JUMP IN THE AIR TO DASH AT A FOE",
+  "@upgrade.7.effect": {
+    "description": "Upgrade 7 effect."
+  },
+  "upgrade.8.name": "AIR JUMP",
+  "@upgrade.8.name": {
+    "description": "Upgrade 8 name."
+  },
+  "upgrade.8.effect": "{times, plural, one{JUMP AGAIN IN THE AIR} other{JUMP AGAIN IN THE AIR. {times} TIMES}}",
+  "@upgrade.8.effect": {
+    "description": "Upgrade 8 effect.",
+    "placeholders": {
+      "times": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.9.name": "GROUND POUND",
+  "@upgrade.9.name": {
+    "description": "Upgrade 9 name."
+  },
+  "upgrade.9.effect": "DOWN IN THE AIR SLAMS. DAMAGE {damage}",
+  "@upgrade.9.effect": {
+    "description": "Upgrade 9 effect.",
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.10.name": "POWER",
+  "@upgrade.10.name": {
+    "description": "Upgrade 10 name."
+  },
+  "upgrade.10.effect": "MORE DAMAGE FROM EVERY ATTACK",
+  "@upgrade.10.effect": {
+    "description": "Upgrade 10 effect."
+  },
+  "upgrade.11.name": "MAGNET",
+  "@upgrade.11.name": {
+    "description": "Upgrade 11 name."
+  },
+  "upgrade.11.effect": "PULL IN RINGS FROM FURTHER AWAY",
+  "@upgrade.11.effect": {
+    "description": "Upgrade 11 effect."
+  },
+  "upgrade.12.name": "ARMOR",
+  "@upgrade.12.name": {
+    "description": "Upgrade 12 name."
+  },
+  "upgrade.12.effect": "HITS COST FEWER RINGS",
+  "@upgrade.12.effect": {
+    "description": "Upgrade 12 effect."
+  },
+  "upgrade.13.name": "HASTE",
+  "@upgrade.13.name": {
+    "description": "Upgrade 13 name."
+  },
+  "upgrade.13.effect": "WEAPONS RECHARGE FASTER",
+  "@upgrade.13.effect": {
+    "description": "Upgrade 13 effect."
+  },
+  "upgrade.14.name": "GREED",
+  "@upgrade.14.name": {
+    "description": "Upgrade 14 name."
+  },
+  "upgrade.14.effect": "MORE RING DROPS. MORE XP",
+  "@upgrade.14.effect": {
+    "description": "Upgrade 14 effect."
+  },
+  "upgrade.15.name": "SPRING HEELS",
+  "@upgrade.15.name": {
+    "description": "Upgrade 15 name."
+  },
+  "upgrade.15.effect": "HIGHER BOUNCES. HARDER STOMPS",
+  "@upgrade.15.effect": {
+    "description": "Upgrade 15 effect."
+  },
+  "upgrade.16.name": "COMBO KEEPER",
+  "@upgrade.16.name": {
+    "description": "Upgrade 16 name."
+  },
+  "upgrade.16.effect": "YOUR COMBO SURVIVES LANDING",
+  "@upgrade.16.effect": {
+    "description": "Upgrade 16 effect."
+  },
+  "upgrade.17.name": "BARRIER",
+  "@upgrade.17.name": {
+    "description": "Upgrade 17 name."
+  },
+  "upgrade.17.effect": "A SHIELD RETURNS EVERY {seconds} SECONDS",
+  "@upgrade.17.effect": {
+    "description": "Upgrade 17 effect.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "upgrade.18.name": "TWIN LANCE",
+  "@upgrade.18.name": {
+    "description": "Upgrade 18 name."
+  },
+  "upgrade.18.effect": "BOUNCES FIRE TWIN LANCES. DAMAGE {damage}",
+  "@upgrade.18.effect": {
+    "description": "Upgrade 18 effect.",
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.19.name": "METEOR SHOWER",
+  "@upgrade.19.name": {
+    "description": "Upgrade 19 name."
+  },
+  "upgrade.19.effect": "{count} METEORS EVERY 3 SECONDS. DAMAGE {damage}",
+  "@upgrade.19.effect": {
+    "description": "Upgrade 19 effect.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.20.name": "PULSE FIELD",
+  "@upgrade.20.name": {
+    "description": "Upgrade 20 name."
+  },
+  "upgrade.20.effect": "A PULSE EVERY 2 SECONDS. DAMAGE {damage}",
+  "@upgrade.20.effect": {
+    "description": "Upgrade 20 effect.",
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "upgrade.21.name": "AMPLIFIER",
+  "@upgrade.21.name": {
+    "description": "Upgrade 21 name."
+  },
+  "upgrade.21.effect": "AREA WEAPONS REACH FURTHER",
+  "@upgrade.21.effect": {
+    "description": "Upgrade 21 effect."
+  },
+  "upgrade.22.name": "SECOND WIND",
+  "@upgrade.22.name": {
+    "description": "Upgrade 22 name."
+  },
+  "upgrade.22.effect": "LONGER PROTECTION AFTER A HIT",
+  "@upgrade.22.effect": {
+    "description": "Upgrade 22 effect."
+  },
+  "upgrade.23.name": "QUICK STUDY",
+  "@upgrade.23.name": {
+    "description": "Upgrade 23 name."
+  },
+  "upgrade.23.effect": "MORE EXPERIENCE FROM EVERY RING",
+  "@upgrade.23.effect": {
+    "description": "Upgrade 23 effect."
+  },
+  "unlock.2.short": "300 KOS",
+  "@unlock.2.short": {
+    "description": "Unlock milestone short label for Chain Zap."
+  },
+  "unlock.6.short": "CLEAR EHZ",
+  "@unlock.6.short": {
+    "description": "Unlock milestone short label for Flicky Squad."
+  },
+  "unlock.7.short": "15 COMBO",
+  "@unlock.7.short": {
+    "description": "Unlock milestone short label for Homing Dash."
+  },
+  "unlock.9.short": "CLEAR CPZ",
+  "@unlock.9.short": {
+    "description": "Unlock milestone short label for Ground Pound."
+  },
+  "unlock.16.short": "25 COMBO",
+  "@unlock.16.short": {
+    "description": "Unlock milestone short label for Combo Keeper."
+  },
+  "unlock.17.short": "CLEAR ARZ",
+  "@unlock.17.short": {
+    "description": "Unlock milestone short label for Barrier."
+  },
+  "unlock.18.short": "1500 KOS",
+  "@unlock.18.short": {
+    "description": "Unlock milestone short label for Twin Lance."
+  },
+  "unlock.19.short": "CLEAR HTZ",
+  "@unlock.19.short": {
+    "description": "Unlock milestone short label for Meteor Shower."
+  },
+  "unlock.20.short": "CLEAR CNZ",
+  "@unlock.20.short": {
+    "description": "Unlock milestone short label for Pulse Field."
+  },
+  "unlock.21.short": "20 ELITES",
+  "@unlock.21.short": {
+    "description": "Unlock milestone short label for Amplifier."
+  },
+  "unlock.22.short": "BANK 1500",
+  "@unlock.22.short": {
+    "description": "Unlock milestone short label for Second Wind."
+  },
+  "unlock.23.short": "LEVEL 20",
+  "@unlock.23.short": {
+    "description": "Unlock milestone short label for Quick Study."
+  },
+  "evo.0.name": "GRAND QUAKE",
+  "@evo.0.name": {
+    "description": "Evolution 0 name."
+  },
+  "evo.0.effect": "HUGE BLASTS. 2.5X DAMAGE",
+  "@evo.0.effect": {
+    "description": "Evolution 0 effect."
+  },
+  "evo.1.name": "STAR NOVA",
+  "@evo.1.name": {
+    "description": "Evolution 1 name."
+  },
+  "evo.1.effect": "TWICE THE SPARKS. PIERCING",
+  "@evo.1.effect": {
+    "description": "Evolution 1 effect."
+  },
+  "evo.2.name": "THUNDER LATTICE",
+  "@evo.2.name": {
+    "description": "Evolution 2 name."
+  },
+  "evo.2.effect": "12 FOES. LONG RANGE. 2.5X",
+  "@evo.2.effect": {
+    "description": "Evolution 2 effect."
+  },
+  "evo.3.name": "RING TEMPEST",
+  "@evo.3.name": {
+    "description": "Evolution 3 name."
+  },
+  "evo.3.effect": "6 PIERCING SEEKERS. 2X",
+  "@evo.3.effect": {
+    "description": "Evolution 3 effect."
+  },
+  "evo.4.name": "RING SATURN",
+  "@evo.4.name": {
+    "description": "Evolution 4 name."
+  },
+  "evo.4.effect": "8 WIDE RINGS. 2X DAMAGE",
+  "@evo.4.effect": {
+    "description": "Evolution 4 effect."
+  },
+  "evo.5.name": "SONIC CYCLONE",
+  "@evo.5.name": {
+    "description": "Evolution 5 name."
+  },
+  "evo.5.effect": "TWIN WAVES TWICE AS OFTEN",
+  "@evo.5.effect": {
+    "description": "Evolution 5 effect."
+  },
+  "evo.6.name": "FLICKY FLOCK",
+  "@evo.6.name": {
+    "description": "Evolution 6 name."
+  },
+  "evo.6.effect": "DOUBLE FLOCK. 8 DAMAGE",
+  "@evo.6.effect": {
+    "description": "Evolution 6 effect."
+  },
+  "evo.7.name": "CROSS LANCE",
+  "@evo.7.name": {
+    "description": "Evolution 7 name."
+  },
+  "evo.7.effect": "LANCES IN FOUR DIRECTIONS",
+  "@evo.7.effect": {
+    "description": "Evolution 7 effect."
+  },
+  "evo.8.name": "COMET STORM",
+  "@evo.8.name": {
+    "description": "Evolution 8 name."
+  },
+  "evo.8.effect": "DOUBLE COMETS EVERY 2 SECONDS",
+  "@evo.8.effect": {
+    "description": "Evolution 8 effect."
+  },
+  "evo.9.name": "GUARDIAN PULSE",
+  "@evo.9.name": {
+    "description": "Evolution 9 name."
+  },
+  "evo.9.effect": "WIDE PULSE POPS SHOTS",
+  "@evo.9.effect": {
+    "description": "Evolution 9 effect."
+  },
+  "evo.10.name": "LIGHT SPEED DASH",
+  "@evo.10.name": {
+    "description": "Evolution 10 name."
+  },
+  "evo.10.effect": "LONG DASH ENDS IN A BLAST",
+  "@evo.10.effect": {
+    "description": "Evolution 10 effect."
+  },
+  "evo.11.name": "IMPACT STAR",
+  "@evo.11.name": {
+    "description": "Evolution 11 name."
+  },
+  "evo.11.effect": "UNTOUCHABLE TRIPLE QUAKE",
+  "@evo.11.effect": {
+    "description": "Evolution 11 effect."
+  }
+}

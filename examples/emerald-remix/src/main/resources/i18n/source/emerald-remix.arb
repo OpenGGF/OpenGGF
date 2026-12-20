@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "mod.name": "Emerald Remix",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager and patch list."
+  },
+  "mod.description": "Sonic 2 with a remixed Emerald Hill Act 1 built from your own ROM's layout, and an original zone, Clover Valley, after Emerald Hill.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  }
+}
