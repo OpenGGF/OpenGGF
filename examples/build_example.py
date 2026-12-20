@@ -8,7 +8,8 @@ Usage:
   python3 examples/build_example.py flappy-tails/tutorial/part-4-flight --run   # a nested tutorial checkpoint
 
 It compiles the engine once through the Maven queue (unless --skip-engine), compiles the
-example's src/main/java against it with javac, copies src/main/resources beside the classes,
+example's src/main/java against it with javac, copies src/main/resources (including the
+i18n/ text catalog, checked first) beside the classes,
 and packages the jar with `ggfmod package`, which runs the mod validator. Needs Java 25.
 Examples use the player's ROM at runtime; some also ship original creator audio assets.
 
@@ -26,10 +27,24 @@ sys.path.insert(0, str(ROOT / "tools/modding"))
 import build_project as portable  # noqa: E402
 
 
+def check_catalog(project):
+    """Fail fast on a structurally broken i18n/ catalog; the packaged jar ships it at i18n/."""
+    root = project / "src/main/resources/i18n"
+    if not (root / "source").is_dir():
+        return
+    sys.path.insert(0, str(ROOT / "tools/i18n"))
+    import catalogs  # noqa: E402
+    try:
+        catalogs.inspect(root)
+    except catalogs.CatalogError as error:
+        sys.exit(f"Text catalog error: {error}\nCheck it with: python3 tools/i18n/catalogs.py --root {root} check")
+
+
 def build(name, run=False, skip_engine=False, engine=None, sdk=None, roms=None, output=None):
     project = ROOT / "examples" / name
     if not (project / "src/main/resources/META-INF/openggf-mod.yaml").exists():
         sys.exit(f"{project} is not an example mod (no src/main/resources/META-INF/openggf-mod.yaml)")
+    check_catalog(project)
     if engine or sdk:
         if not engine or not sdk:
             raise ValueError("Supply both --engine and --sdk from the same candidate commit")

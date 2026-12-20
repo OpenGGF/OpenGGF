@@ -40,15 +40,14 @@ class TestModMessageCatalog {
         assertTrue(catalog.findings().isEmpty(), catalog.findings()::toString);
         assertEquals("Hello, Tails!", catalog.text("greeting", Map.of("name", "Tails")));
         assertEquals("1 ring", catalog.text("rings", Map.of("count", 1)));
-        long english = catalog.revision();
+        assertEquals("en", catalog.languageTag());
 
         UiMessages.selectLanguage("de");
-        assertNotEquals(english, catalog.revision(), "a cached layout must notice the language change");
+        assertEquals("de", catalog.languageTag(), "a layout cached under the tag notices the change");
         assertEquals("Hallo, Tails!", catalog.text("greeting", Map.of("name", "Tails")));
         assertEquals("3 Ringe", catalog.text("rings", Map.of("count", 3)));
         assertEquals("Only in English", catalog.text("only.english"));
         assertEquals("Ringlabor", catalog.textOr(ModMessageCatalog.MOD_NAME, "Ring Lab"));
-        assertEquals("de", catalog.languageTag());
 
         UiMessages.selectLanguage("es-419");
         assertEquals("Laboratorio de anillos", catalog.textOr(ModMessageCatalog.MOD_NAME, "Ring Lab"));
@@ -56,7 +55,7 @@ class TestModMessageCatalog {
 
         UiMessages.selectLanguage("ja");
         assertEquals("Hello, Tails!", catalog.text("greeting", Map.of("name", "Tails")), "no ja catalog: English");
-        assertEquals("en", catalog.languageTag());
+        assertEquals("ja", catalog.languageTag(), "the player's language, even when the mod lacks it");
     }
 
     @Test
@@ -119,6 +118,27 @@ class TestModMessageCatalog {
         ModMessageCatalog catalog = ModMessageCatalog.fromDocuments("ring-lab", Map.of("source/mod.arb", SOURCE), limits);
         assertEquals(List.of("MOD_CATALOG_INVALID"), catalog.findings().stream().map(ModFinding::code).toList());
         assertFalse(catalog.present());
+    }
+
+    /** Hosted CI runs this without ROMs: every example mod catalog passes the runtime ICU parser. */
+    @Test
+    void everyExampleModCatalogLoadsWithoutFindings() throws Exception {
+        java.util.List<java.nio.file.Path> roots;
+        try (var examples = java.nio.file.Files.list(java.nio.file.Path.of("examples"))) {
+            roots = examples.map(example -> example.resolve("src/main/resources/i18n"))
+                    .filter(root -> java.nio.file.Files.isDirectory(root.resolve("source"))).sorted().toList();
+        }
+        assertFalse(roots.isEmpty(), "hello-scene is the reference conversion");
+        for (var root : roots) {
+            Map<String, String> documents = new java.util.TreeMap<>();
+            try (var files = java.nio.file.Files.walk(root)) {
+                for (var file : files.filter(f -> f.toString().endsWith(".arb")).toList())
+                    documents.put(root.relativize(file).toString().replace('\\', '/'), java.nio.file.Files.readString(file));
+            }
+            ModMessageCatalog loaded = ModMessageCatalog.fromDocuments("example", documents, ModInputLimits.production());
+            assertTrue(loaded.present(), root::toString);
+            assertTrue(loaded.findings().isEmpty(), () -> root + ": " + loaded.findings());
+        }
     }
 
     private static ModMessageCatalog catalog(Map<String, String> documents) {

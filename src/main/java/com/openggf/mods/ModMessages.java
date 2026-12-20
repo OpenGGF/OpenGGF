@@ -36,14 +36,9 @@ public interface ModMessages {
     String text(String id, Map<String, ?> arguments);
 
     /**
-     * Changes whenever the player picks another language. Cache laid-out text together with the
-     * revision it was made at, and rebuild it when this differs.
-     */
-    long revision();
-
-    /**
-     * The BCP 47 tag of the language this mod's text is currently in ({@code "de"}, {@code "es"}
-     * for a player using {@code es-419} when the mod has only Spanish, {@code "en"} otherwise).
+     * The player's OpenGGF language as a BCP 47 tag ({@code "de"}, {@code "es-419"}), which this
+     * mod's text follows when its catalog has that language. It changes exactly when the player
+     * picks another language: keep it beside cached laid-out text and rebuild when it differs.
      */
     String languageTag();
 }

@@ -1296,15 +1296,17 @@ so candidate notes belong here, rather than in descriptor comments. See the
 `ModMessages` (`com.openggf.mods`) is the owner-bound reader for a mod's own ARB
 catalog at `i18n/source/*.arb` and `i18n/locales/<tag>.arb`, reached only through
 `ModContext.messages()` and the default `SceneContext.messages()`. It adds four
-abstract members (`text(id)`, `text(id, arguments)`, `revision()`,
-`languageTag()`) and two accessors to the unpublished `0.7` pin. The implementation,
+abstract members (`text(id)`, `text(id, arguments)`, `languageTag()`)
+and two accessors to the unpublished `0.7` pin. The implementation,
 `ModMessageCatalog`, is engine-only: validation reads the catalog from the mod's
 bounded snapshot (64 documents, 1 MiB each, 8 MiB together, the collection-entry
 limit for messages), records problems as WARNING findings and degrades a broken
 locale or source to English. The host reads reserved `mod.*` and `mutator.*` IDs
 for its own mod text, so mutator descriptors and the manifest gain no fields.
-`languageTag()` returns a string because `java.util.Locale` is not on the platform
-allowlist. See the [creator workflow](../guide/contributing/translations.md#translate-a-mod).
+`languageTag()` is the player's language as a BCP 47 string (`java.util.Locale` is not
+on the platform allowlist); it doubles as the cache key for laid-out text, so there is no
+separate revision counter. Catalog content, language lists and message IDs are resources
+and internal code, outside the signature pin. See the [creator workflow](../guide/contributing/translations.md#translate-a-mod).
 
 ## Scene SFX candidate
 

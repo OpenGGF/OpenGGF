@@ -192,13 +192,8 @@ public final class ModMessageCatalog implements ModMessages {
     }
 
     @Override
-    public long revision() {
-        return UiMessages.revision();
-    }
-
-    @Override
     public String languageTag() {
-        return view().locale().toLanguageTag();
+        return UiMessages.locale().toLanguageTag();
     }
 
     private LocaleView view() {
