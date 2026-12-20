@@ -294,10 +294,11 @@ public final class SmallFont {
 
     /**
      * A short pixel-face label (a card name) on the fewest lines, at most {@code maxLines}, that each fit
-     * {@code maxWidth} once squeezed ({@link #fitsSqueezed}), breaking only at a space or after a hyphen, never
-     * inside a word; among layouts with that many lines, the one whose widest line is narrowest. Null when none fits.
+     * {@code maxWidth} (as drawn, or once squeezed by {@link #fitsSqueezed} when {@code squeeze} is set), breaking
+     * only at a space or after a hyphen, never inside a word; among layouts with that many lines, the one whose widest
+     * line is narrowest. Null when none fits.
      */
-    public List<String> wrapName(String text, int maxWidth, int maxLines) {
+    public List<String> wrapName(String text, int maxWidth, int maxLines, boolean squeeze) {
         if (text == null || text.isBlank()) {
             return List.of();
         }
@@ -330,7 +331,7 @@ public final class SmallFont {
                     cur.append(pieces.get(i));
                     if (i == n - 1 || (mask & (1 << i)) != 0) {
                         String line = cur.toString().stripTrailing();
-                        fits &= fitsSqueezed(line, maxWidth);
+                        fits &= squeeze ? fitsSqueezed(line, maxWidth) : width(null, line) <= maxWidth;
                         widest = Math.max(widest, width(null, line));
                         out.add(line);
                         cur.setLength(0);
