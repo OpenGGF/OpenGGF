@@ -171,11 +171,8 @@ public final class ModMessageCatalog implements ModMessages {
     /** Host-displayed text: the argument-free message {@code id}, or {@code fallback} when it is missing or unusable. */
     public String textOr(String id, String fallback) {
         if (!catalog.ids().contains(id) || !catalog.argumentNames(id).isEmpty()) return fallback;
-        try {
-            return view().text(id);
-        } catch (RuntimeException unusable) {
-            return fallback;
-        }
+        // Loading validated every pattern, so an argument-free message always formats.
+        return view().text(id);
     }
 
     @Override
