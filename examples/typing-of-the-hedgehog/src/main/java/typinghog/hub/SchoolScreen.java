@@ -331,13 +331,11 @@ final class SchoolScreen implements Screen {
     private void drawMenu(HubScene hub, SceneCanvas c, long t) {
         int w = c.width();
         List<Drill> allDrills = all();
-        String[] drillLabels = new String[allDrills.size()];
-        for (int i = 0; i < allDrills.size(); i++) drillLabels[i] = typinghog.ModText.drillName(hub.messages(), allDrills.get(i));
-        boolean gridOwn = hub.font.coversAll(drillLabels);
+        boolean english = "en".equalsIgnoreCase(hub.languageTag());
         String lessonsHead = hub.msg("school.lessons");
         String drillsHead = hub.msg("school.drills");
-        boolean colHeadOwn = gridOwn && hub.font.coversAll(lessonsHead, drillsHead);
-        int cellW = gridOwn ? CELL_W : (w >= 380 ? 100 : CELL_W);
+        boolean colHeadOwn = hub.font.coversAll(lessonsHead, drillsHead);
+        int cellW = english ? CELL_W : (w >= 380 ? 98 : CELL_W);
         int cellH = colHeadOwn ? CELL_H : 15;
         int gx = w - 2 * cellW - 6;
         String headerRight = School.examUnlocked(hub.profile)
@@ -377,12 +375,13 @@ final class SchoolScreen implements Screen {
                 boolean locked = d == Drill.FINAL_EXAM && !School.examUnlocked(hub.profile);
                 if (on) Gfx.highlight(c, x, y, cellW - 3, cellH - 2, t);
                 else Gfx.panel(c, x, y, cellW - 3, cellH - 2, 0xC0101C48, d.exam() ? Gfx.GOLD_DARK : 0xFF3058B0);
-                String raw = drillLabels[index];
-                String label = gridOwn ? raw.toUpperCase(java.util.Locale.ROOT) : raw;
-                String fitLabel = hub.font.fitSingleLine(c, label, cellW - 20, 1, gridOwn, hub.languageTag());
-                int ly = gridOwn ? y + 2 : y + (cellH - 2 - hub.font.height(c, fitLabel, 1, false)) / 2;
-                hub.font.drawText(c, fitLabel, x + 4, ly, locked ? 0xFF687088 : on ? Gfx.WHITE : Gfx.TEXT, 1, gridOwn);
-                if (gridOwn && on && words.matched(index) > 0 && words.spelling(index).equalsIgnoreCase(d.word)) {
+                // Grid cells always show the exact English typed keyword so players know what to type;
+                // the selected entry's full translated name appears in the info panel below.
+                String keyword = d.label.toUpperCase(java.util.Locale.ROOT);
+                String fitLabel = hub.font.fitSingleLine(c, keyword, cellW - 20, 1, true, "en");
+                int ly = y + (cellH - 2 - HubFont.H) / 2;
+                hub.font.shadow(c, fitLabel, x + 4, ly, locked ? 0xFF687088 : on ? Gfx.WHITE : Gfx.TEXT, 1);
+                if (on && words.matched(index) > 0 && words.spelling(index).equalsIgnoreCase(d.word)) {
                     hub.font.draw(c, fitLabel.substring(0, Math.min(fitLabel.length(), words.matched(index))), x + 4, ly,
                             Gfx.TYPED, 1);
                 }

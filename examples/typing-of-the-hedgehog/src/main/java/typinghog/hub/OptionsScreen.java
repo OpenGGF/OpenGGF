@@ -237,17 +237,34 @@ final class OptionsScreen implements Screen {
         String footerHint = hub.msg("options.footer");
         int footerY = hub.footerTop(c, footerHint);
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
+        boolean bilingual = !"en".equalsIgnoreCase(hub.languageTag());
+        String[] keywords = new String[ROWS];
         String[] labels = new String[ROWS];
         String[] values = new String[ROWS];
         boolean rowsOwn = true;
         for (int i = 0; i < ROWS; i++) {
+            keywords[i] = words.items().get(i).label();
             labels[i] = rowLabel(hub, i);
             values[i] = value(hub, i);
             if (!hub.font.covers(labels[i]) || !hub.font.covers(values[i])) rowsOwn = false;
         }
-        int x = rowsOwn ? (w >= 380 ? 40 : 20) : (w >= 380 ? 16 : 8);
+        int x = !bilingual && rowsOwn ? (w >= 380 ? 40 : 20) : (w >= 380 ? 16 : 8);
         int pw = w - 2 * x;
-        HubFont.Block descBlock = hub.font.layout(c, describe(hub, cursor), pw, 1, hub.languageTag(), false, 10);
+        // Decide upfront whether the selected row's gloss fits beside its keyword + value; if not, include it in the description.
+        boolean selectedGlossFits = !bilingual || labels[cursor].equalsIgnoreCase(keywords[cursor]);
+        if (bilingual && !selectedGlossFits) {
+            String selVal = values[cursor];
+            String selShown = !selVal.isEmpty() && (cursor == 0 || cursor == 8 || cursor == KEYBOARD)
+                    ? "< " + selVal + " >" : selVal;
+            int selValW = selShown.isEmpty() ? 0 : hub.font.measure(c, selShown, 1, rowsOwn);
+            int selKwW = hub.font.width(keywords[cursor], 1);
+            int selGlossW = hub.font.measure(c, labels[cursor], 1, rowsOwn);
+            int avail = pw - 16 - selKwW - selValW - (selShown.isEmpty() ? 10 : 20);
+            selectedGlossFits = selGlossW <= avail;
+        }
+        String descText = describe(hub, cursor);
+        if (bilingual && !selectedGlossFits) descText = labels[cursor] + ": " + descText;
+        HubFont.Block descBlock = hub.font.layout(c, descText, pw, 1, hub.languageTag(), false, 10);
         int wantedDescLines = Math.min(2, descBlock.lines().size());
         int descBoxH = wantedDescLines * descBlock.lineHeight() + 6;
         int rowH = ROW_H;
@@ -264,8 +281,12 @@ final class OptionsScreen implements Screen {
                 rowH = Math.max(15, Math.min(19, maxTextH - 1));
             }
         }
-        int maxListH = footerY - descBoxH - 10 - top;
-        visible = Math.max(5, Math.min(ROWS, maxListH / rowH));
+        if (!bilingual && rowsOwn) {
+            visible = ROWS;
+        } else {
+            int maxListH = footerY - descBoxH - 10 - top;
+            visible = Math.max(5, Math.min(ROWS, maxListH / rowH));
+        }
         if (cursor < scroll) scroll = cursor;
         if (cursor >= scroll + visible) scroll = cursor - visible + 1;
         scroll = Math.max(0, Math.min(scroll, ROWS - visible));
@@ -274,42 +295,53 @@ final class OptionsScreen implements Screen {
             int y = top + (i - scroll) * rowH;
             boolean on = i == cursor;
             if (on) Gfx.highlight(c, x + shake, y - 2, pw, rowH - 1, t);
-            String label = labels[i];
+            String keyword = keywords[i];
+            String gloss = labels[i];
             String value = values[i];
             String shown = !value.isEmpty() && (i == 0 || i == 8 || i == KEYBOARD) && on ? "< " + value + " >" : value;
             int valW = shown.isEmpty() ? 0 : hub.font.measure(c, shown, 1, rowsOwn);
-            int maxLabelW = shown.isEmpty() ? pw - 16 : Math.max(60, pw - valW - 22);
-            String fitLabel = hub.font.measure(c, label, 1, rowsOwn) > maxLabelW
-                    ? hub.font.fitSingleLine(c, label, maxLabelW, 1, rowsOwn, hub.languageTag()) : label;
-            int labelH = hub.font.height(c, fitLabel, 1, rowsOwn);
-            int ly = rowsOwn ? y + 1 : y - 2 + (rowH - 1 - labelH) / 2;
-            hub.font.drawText(c, fitLabel, x + 8 + shake, ly, on ? Gfx.WHITE : Gfx.TEXT, 1, rowsOwn);
-            if (rowsOwn && on && words.matched(i) > 0) {
+            int kwY = y - 2 + (rowH - 1 - HubFont.H) / 2;
+            if (!bilingual) {
+                kwY = y + 1;
+            }
+            hub.font.shadow(c, keyword, x + 8 + shake, kwY, on ? Gfx.WHITE : Gfx.TEXT, 1);
+            if (on && words.matched(i) > 0) {
                 String spelled = words.spelling(i).toUpperCase(java.util.Locale.ROOT);
-                int at = fitLabel.toUpperCase(java.util.Locale.ROOT).replace('-', ' ')
+                int at = keyword.toUpperCase(java.util.Locale.ROOT).replace('-', ' ')
                         .indexOf(spelled.substring(0, Math.min(spelled.length(), words.matched(i))));
-                if (at >= 0 && at + words.matched(i) <= fitLabel.length()) {
-                    hub.font.draw(c, fitLabel.substring(at, at + words.matched(i)), x + 8 + shake + at * HubFont.ADVANCE, ly,
+                if (at >= 0 && at + words.matched(i) <= keyword.length()) {
+                    hub.font.draw(c, keyword.substring(at, at + words.matched(i)), x + 8 + shake + at * HubFont.ADVANCE, kwY,
                             Gfx.TYPED, 1);
+                }
+            }
+            if (bilingual && !gloss.equalsIgnoreCase(keyword)) {
+                int kwW = hub.font.width(keyword, 1);
+                int availGloss = pw - 16 - kwW - valW - (shown.isEmpty() ? 10 : 20);
+                int glossW = hub.font.measure(c, gloss, 1, rowsOwn);
+                if (glossW <= availGloss) {
+                    int glossH = hub.font.height(c, gloss, 1, rowsOwn);
+                    int gy = rowsOwn ? kwY : y - 2 + (rowH - 1 - glossH) / 2;
+                    hub.font.drawText(c, gloss, x + 8 + kwW + 8 + shake, gy, on ? 0xFFD8E6FF : 0xFFA8BCE0, 1, rowsOwn);
                 }
             }
             boolean bump = on && t - changeTick < 8;
             int colour = isHighlighted(hub, i) ? Gfx.GOLD : (rowsOwn ? Gfx.DIM : 0xFFB0C0DC);
             if (!shown.isEmpty()) {
                 int valH = hub.font.height(c, shown, 1, rowsOwn);
-                int vy = rowsOwn ? y + 1 - (bump ? 1 : 0) : y - 2 + (rowH - 1 - valH) / 2 - (bump ? 1 : 0);
+                int vy = rowsOwn ? kwY - (bump ? 1 : 0) : y - 2 + (rowH - 1 - valH) / 2 - (bump ? 1 : 0);
                 hub.font.drawRight(c, shown, x + pw - 8 + shake, vy, colour, 1, rowsOwn);
             }
         }
         if (scroll > 0) hub.font.centred(c, "^", w / 2, top - 4, Gfx.GOLD, 1);
         if (scroll + visible < ROWS) hub.font.centred(c, "v", w / 2, top + visible * rowH - 5, Gfx.GOLD, 1);
-        int dy = top + visible * rowH + 6;
+        int dy = top + visible * rowH + (!bilingual && rowsOwn ? 4 : 6);
         var lines = new java.util.ArrayList<>(descBlock.lines());
-        while (lines.size() > 1 && dy + 6 + lines.size() * descBlock.lineHeight() > footerY - 1) lines.removeLast();
-        int boxH = Math.min(footerY - 1 - dy, lines.size() * descBlock.lineHeight() + 6);
+        int padY = !bilingual && rowsOwn ? 4 : 6;
+        while (lines.size() > 1 && dy + padY + lines.size() * descBlock.lineHeight() > footerY - 1) lines.removeLast();
+        int boxH = Math.min(footerY - 1 - dy, lines.size() * descBlock.lineHeight() + padY);
         Gfx.panel(c, x - 8, dy, pw + 16, boxH, 0xC0101830, 0xFF3058B0);
         HubFont.Block fitted = new HubFont.Block(lines, descBlock.ownFont(), descBlock.lineHeight());
-        hub.font.drawBlock(c, fitted, x, dy + 3, pw, Gfx.TEXT, 1, typinghog.ModText.isRtl(hub.languageTag()));
+        hub.font.drawBlock(c, fitted, x, dy + (padY / 2), pw, Gfx.TEXT, 1, typinghog.ModText.isRtl(hub.languageTag()));
         hub.footer(c, words.buffer(), footerHint);
     }
 }

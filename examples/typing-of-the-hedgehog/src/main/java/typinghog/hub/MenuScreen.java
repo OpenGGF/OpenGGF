@@ -163,18 +163,19 @@ final class MenuScreen implements Screen {
         int x = panelX(hub), pw = w - x - 10;
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
         int count = menu.items().size();
-        String[] labels = new String[count];
-        for (int i = 0; i < count; i++) labels[i] = itemLabel(hub, i);
-        boolean listOwn = hub.font.coversAll(labels);
-        int listScale = 2;
-        if (listOwn) {
-            for (String l : labels) if (hub.font.width(l, 2) > pw - 30) { listScale = 1; break; }
+        boolean bilingual = !"en".equalsIgnoreCase(hub.languageTag());
+        String[] keywords = new String[count];
+        String[] glosses = new String[count];
+        for (int i = 0; i < count; i++) {
+            keywords[i] = menu.items().get(i).label();
+            glosses[i] = itemLabel(hub, i);
         }
+        boolean glossOwn = !bilingual || hub.font.coversAll(glosses);
         int rowH = ROW_H;
         int top = TOP;
-        if (!listOwn) {
+        if (bilingual && !glossOwn) {
             int maxH = 10;
-            for (String l : labels) maxH = Math.max(maxH, hub.font.height(c, l, 1, false));
+            for (String g : glosses) maxH = Math.max(maxH, hub.font.height(c, g, 1, false));
             if (maxH >= 18) { rowH = 16; top = 26; }
         }
         Gfx.panel(c, x - 6 + shake, top, pw + 12, count * rowH + 12);
@@ -182,31 +183,43 @@ final class MenuScreen implements Screen {
         int fromY = top + 6 + previous * rowH, toY = top + 6 + menu.cursor() * rowH;
         int hy = Math.round(fromY + (toY - fromY) * glide);
         Gfx.highlight(c, x + shake, hy, pw, rowH - 1, t);
+        boolean selectedGlossShown = !bilingual;
         for (int i = 0; i < count; i++) {
             int y = top + 6 + i * rowH;
             boolean locked = locked(hub, i);
             boolean on = i == menu.cursor();
             SceneImage icon = hub.art.image(locked ? "lock" : "icon." + iconName(i));
             if (icon != null) c.draw(icon, x + 6 + shake, y + (rowH - 2 - icon.height()) / 2f);
-            String label = labels[i];
+            String keyword = keywords[i];
+            int kwScale = bilingual ? 1 : 2;
             int lx = x + 26 + shake;
-            int lh = hub.font.height(c, label, listScale, listOwn);
-            int ly = listOwn ? (listScale == 2 ? y + 1 : y + (rowH - HubFont.H) / 2)
-                    : y + (rowH - 1 - lh) / 2;
+            int kwY = bilingual ? y + (rowH - 1 - HubFont.H) / 2 : y + 1;
             int colour = locked ? 0xFF687088 : on ? Gfx.WHITE : Gfx.TEXT;
-            String fitted = hub.font.measure(c, label, listScale, listOwn) > pw - 30
-                    ? hub.font.fitSingleLine(c, label, pw - 30, listScale, listOwn, hub.languageTag()) : label;
-            hub.font.drawText(c, fitted, lx, ly, colour, listScale, listOwn);
-            if (on) {
-                // Light the letters typed so far when the label uses the hub face and contains the typed command.
-                if (listOwn) {
-                    int matched = menu.matched(i);
-                    String word = menu.spelling(i).toUpperCase(java.util.Locale.ROOT);
-                    int at = fitted.toUpperCase(java.util.Locale.ROOT).indexOf(word);
-                    if (matched > 0 && at >= 0 && at + matched <= fitted.length()) {
-                        hub.font.draw(c, fitted.substring(at, at + matched), lx + at * HubFont.ADVANCE * listScale, ly,
-                                Gfx.TYPED, listScale);
+            hub.font.shadow(c, keyword, lx, kwY, colour, kwScale);
+            if (bilingual) {
+                String gloss = glosses[i];
+                if (gloss.equalsIgnoreCase(keyword)) {
+                    if (on) selectedGlossShown = true;
+                } else {
+                    int kwW = hub.font.width(keyword, 1);
+                    int availGloss = pw - 32 - kwW - 6;
+                    int glossW = hub.font.measure(c, gloss, 1, glossOwn);
+                    if (glossW <= availGloss) {
+                        int gh = hub.font.height(c, gloss, 1, glossOwn);
+                        int gy = glossOwn ? kwY : y + (rowH - 1 - gh) / 2;
+                        int glossColour = locked ? 0xFF566078 : on ? 0xFFD8E6FF : 0xFFA8BCE0;
+                        hub.font.drawRight(c, gloss, x + pw - 6 + shake, gy, glossColour, 1, glossOwn);
+                        if (on) selectedGlossShown = true;
                     }
+                }
+            }
+            if (on) {
+                int matched = menu.matched(i);
+                String word = menu.spelling(i).toUpperCase(java.util.Locale.ROOT);
+                int at = keyword.toUpperCase(java.util.Locale.ROOT).indexOf(word);
+                if (matched > 0 && at >= 0 && at + matched <= keyword.length()) {
+                    hub.font.draw(c, keyword.substring(at, at + matched), lx + at * HubFont.ADVANCE * kwScale, kwY,
+                            Gfx.TYPED, kwScale);
                 }
                 hub.ring(c, x - 12 + shake, y + rowH / 2, t);
             }
@@ -214,6 +227,9 @@ final class MenuScreen implements Screen {
         String footerHint = hub.msg("menu.footer");
         int footerY = hub.footerTop(c, footerHint);
         String desc = locked(hub, menu.cursor()) ? hub.msg("menu.desc.locked") : describe(hub, menu.cursor());
+        if (bilingual && !selectedGlossShown) {
+            desc = glosses[menu.cursor()] + " — " + desc;
+        }
         int dy = top + count * rowH + 15;
         int availDescH = footerY - 2 - dy;
         int descX = x, descW = pw;

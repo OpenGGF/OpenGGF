@@ -82,24 +82,57 @@ final class RecordsScreen implements Screen {
         hub.backdrop(c, 0.6f);
         String title = hub.msg("records.title");
         hub.header(c, title, "");
-        String[] tabLabels = {hub.msg("records.tab.acts"), hub.msg("records.tab.school"), hub.msg("records.tab.keys")};
-        boolean tabsOwn = hub.font.coversAll(tabLabels);
-        int totalTabW = 0;
-        int[] tabWs = new int[tabLabels.length];
-        for (int i = 0; i < tabLabels.length; i++) {
-            tabWs[i] = hub.font.measure(c, tabLabels[i], 1, tabsOwn) + 12;
-            totalTabW += tabWs[i] + 4;
-        }
+        boolean bilingual = !"en".equalsIgnoreCase(hub.languageTag());
+        String[] tabKeywords = {words.items().get(0).label(), words.items().get(1).label(), words.items().get(2).label()};
+        String[] tabGlosses = {hub.msg("records.tab.acts"), hub.msg("records.tab.school"), hub.msg("records.tab.keys")};
+        boolean glossOwn = !bilingual || hub.font.coversAll(tabGlosses);
         int titleW = hub.font.measure(c, title, hub.font.covers(title) ? 2 : 1);
-        int x = Math.min(w - totalTabW - 4, Math.max(120, 14 + titleW + 8));
-        for (int i = 0; i < tabLabels.length; i++) {
-            String label = tabLabels[i];
+        int availTabsW = w - Math.max(110, 14 + titleW + 8) - 4;
+        boolean[] showGloss = new boolean[tabKeywords.length];
+        int[] tabWs = new int[tabKeywords.length];
+        if (!bilingual) {
+            for (int i = 0; i < tabKeywords.length; i++) tabWs[i] = hub.font.width(tabKeywords[i], 1) + 12;
+        } else {
+            int allTotal = 0;
+            for (int i = 0; i < tabKeywords.length; i++) {
+                boolean diff = !tabGlosses[i].equalsIgnoreCase(tabKeywords[i]);
+                int wFull = hub.font.width(tabKeywords[i], 1)
+                        + (diff ? 4 + hub.font.measure(c, tabGlosses[i], 1, glossOwn) : 0) + 10;
+                allTotal += wFull + 4;
+            }
+            boolean allFit = allTotal <= availTabsW;
+            int activeOnlyTotal = 0;
+            for (int i = 0; i < tabKeywords.length; i++) {
+                boolean diff = !tabGlosses[i].equalsIgnoreCase(tabKeywords[i]);
+                boolean useGloss = diff && (allFit || i == tab);
+                int pillW = hub.font.width(tabKeywords[i], 1)
+                        + (useGloss ? 4 + hub.font.measure(c, tabGlosses[i], 1, glossOwn) : 0) + 10;
+                activeOnlyTotal += pillW + 4;
+                showGloss[i] = useGloss;
+                tabWs[i] = pillW;
+            }
+            if (!allFit && activeOnlyTotal > availTabsW) {
+                showGloss[tab] = false;
+                tabWs[tab] = hub.font.width(tabKeywords[tab], 1) + 10;
+            }
+        }
+        int totalTabW = 0;
+        for (int tw : tabWs) totalTabW += tw + 4;
+        int x = Math.min(w - totalTabW - 2, Math.max(110, 14 + titleW + 8));
+        for (int i = 0; i < tabKeywords.length; i++) {
+            String kw = tabKeywords[i];
             int lw = tabWs[i];
             boolean on = i == tab;
             Gfx.panel(c, x, 3, lw, 17, on ? 0xF02858C8 : 0xC0142454, on ? Gfx.GOLD : 0xFF5A8CF0);
-            int lh = hub.font.height(c, label, 1, tabsOwn);
-            int ly = tabsOwn ? 7 : Math.max(1, 3 + (17 - lh) / 2);
-            hub.font.drawPlain(c, label, x + 6, ly, on ? Gfx.WHITE : Gfx.TEXT, 1, tabsOwn);
+            int pad = bilingual ? 5 : 6;
+            hub.font.draw(c, kw, x + pad, 7, on ? Gfx.WHITE : Gfx.TEXT, 1);
+            if (showGloss[i]) {
+                String g = tabGlosses[i];
+                int gx = x + pad + hub.font.width(kw, 1) + 4;
+                int gh = hub.font.height(c, g, 1, glossOwn);
+                int gy = glossOwn ? 7 : Math.max(1, 3 + (17 - gh) / 2);
+                hub.font.drawPlain(c, g, gx, gy, on ? 0xFFD8E6FF : 0xFFA8BCE0, 1, glossOwn);
+            }
             x += lw + 4;
         }
         switch (tab) {

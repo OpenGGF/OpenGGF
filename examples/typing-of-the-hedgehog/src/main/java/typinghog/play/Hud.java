@@ -67,15 +67,23 @@ public final class Hud {
         return true;
     }
 
+    private static final String HOST_MARKER = "\u2060";
+
+    private static String hostString(String text) {
+        if (text == null || text.isEmpty()) return "";
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) >= 0x80) return text;
+        return text + HOST_MARKER;
+    }
+
     private int textWidth(PixelCanvas canvas, String text, int scale, boolean own) {
         if (text == null || text.isEmpty()) return 0;
-        return own ? font.width(text) * scale : canvas.textWidth(text);
+        return own ? font.width(text) * scale : canvas.textWidth(hostString(text));
     }
 
     private void drawText(PixelCanvas canvas, String text, int x, int y, int colour, boolean own) {
         if (text == null || text.isEmpty()) return;
         if (own) font.shadowed(canvas, text, x, y, colour, SHADOW);
-        else canvas.text(text, x, y, colour);
+        else canvas.text(hostString(text), x, y, colour);
     }
 
     private int fallbackLineHeight() {
@@ -660,27 +668,59 @@ public final class Hud {
 
     private void drawPause(PixelCanvas canvas, int width, int height) {
         canvas.fill(0, 0, width, height, 0x90000000);
+        boolean bilingual = !"en".equalsIgnoreCase(languageTag());
         String pausedTitle = msg("hud.pause.title");
         String[] labels = new String[pauseKeys.length];
         for (int i = 0; i < pauseKeys.length; i++) labels[i] = msg(pauseKeys[i]);
         String hint = msg("hud.pause.hint");
-        boolean own = coversAll(labels) && coversAll(pausedTitle, hint);
-        int titleScale = own ? 2 : 1;
-        int tx = Math.max(4, (width - textWidth(canvas, pausedTitle, titleScale, own)) / 2);
-        if (own) drawScaled(canvas, pausedTitle, tx, 70, titleScale, WHITE);
-        else canvas.text(pausedTitle, tx, 70, WHITE);
-        int maxItemW = 0;
-        String[] rows = new String[labels.length];
-        for (int i = 0; i < labels.length; i++) {
-            rows[i] = (i == pauseIndex ? "> " : "  ") + labels[i];
-            maxItemW = Math.max(maxItemW, textWidth(canvas, rows[i], 1, own));
+        boolean titleOwn = font.covers(pausedTitle);
+        int titleScale = titleOwn ? 2 : 1;
+        int tx = Math.max(4, (width - textWidth(canvas, pausedTitle, titleScale, titleOwn)) / 2);
+        if (titleOwn) drawScaled(canvas, pausedTitle, tx, 70, titleScale, WHITE);
+        else drawText(canvas, pausedTitle, tx, 68, WHITE, false);
+        int itemStep = bilingual ? Math.max(16, fallbackLineHeight()) : 14;
+        if (!bilingual) {
+            int maxItemW = 0;
+            String[] rows = new String[pauseItems.length];
+            for (int i = 0; i < pauseItems.length; i++) {
+                rows[i] = (i == pauseIndex ? "> " : "  ") + pauseItems[i];
+                maxItemW = Math.max(maxItemW, font.width(rows[i]));
+            }
+            int itemX = Math.max(8, (width - maxItemW) / 2);
+            for (int i = 0; i < rows.length; i++) {
+                font.shadowed(canvas, rows[i], itemX, 104 + i * itemStep, i == pauseIndex ? GOLD : WHITE, SHADOW);
+            }
+        } else {
+            boolean glossOwn = coversAll(labels);
+            int maxKwW = 0;
+            int maxGlossW = 0;
+            String[] kws = new String[pauseItems.length];
+            for (int i = 0; i < pauseItems.length; i++) {
+                kws[i] = (i == pauseIndex ? "> " : "  ") + pauseItems[i];
+                maxKwW = Math.max(maxKwW, font.width(kws[i]));
+                if (!labels[i].equalsIgnoreCase(pauseItems[i])) {
+                    maxGlossW = Math.max(maxGlossW, textWidth(canvas, labels[i], 1, glossOwn));
+                }
+            }
+            int gap = maxGlossW > 0 ? 12 : 0;
+            int totalW = maxKwW + gap + maxGlossW;
+            int itemX = Math.max(8, (width - totalW) / 2);
+            int glossX = itemX + maxKwW + gap;
+            for (int i = 0; i < pauseItems.length; i++) {
+                int y = 100 + i * itemStep;
+                boolean on = i == pauseIndex;
+                int kwY = y + Math.max(0, (itemStep - PlateFont.HEIGHT) / 2);
+                font.shadowed(canvas, kws[i], itemX, kwY, on ? GOLD : WHITE, SHADOW);
+                if (!labels[i].equalsIgnoreCase(pauseItems[i])) {
+                    int gh = glossOwn ? PlateFont.HEIGHT : fallbackLineHeight();
+                    int gy = glossOwn ? kwY : y + Math.max(0, (itemStep - gh) / 2);
+                    drawText(canvas, labels[i], glossX, gy, on ? 0xFFD8E6FF : 0xFFA8BCE0, glossOwn);
+                }
+            }
         }
-        int itemX = Math.max(8, (width - maxItemW) / 2);
-        int itemStep = own ? 14 : Math.max(15, fallbackLineHeight());
-        for (int i = 0; i < rows.length; i++) {
-            drawText(canvas, rows[i], itemX, 104 + i * itemStep, i == pauseIndex ? GOLD : WHITE, own);
-        }
-        int hintY = Math.min(height - 24, 104 + rows.length * itemStep + 14);
-        drawText(canvas, hint, Math.max(4, (width - textWidth(canvas, hint, 1, own)) / 2), hintY, 0xFF9090A0, own);
+        boolean hintOwn = font.covers(hint);
+        int hintY = Math.min(height - 24, (bilingual ? 100 : 104) + pauseItems.length * itemStep + 14);
+        drawText(canvas, hint, Math.max(4, (width - textWidth(canvas, hint, 1, hintOwn)) / 2),
+                hintY, hintOwn ? 0xFF9090A0 : 0xFFC0D0EA, hintOwn);
     }
 }

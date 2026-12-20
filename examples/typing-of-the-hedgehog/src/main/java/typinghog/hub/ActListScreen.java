@@ -215,11 +215,18 @@ final class ActListScreen implements Screen {
             boolean on = i == cursor;
             if (on) Gfx.highlight(c, 9 + shake, y - 1, listW, ROW_H, t);
             if (row.header()) {
+                String kw = HubScene.gameName(row.game()) + " RUSH";
+                hub.font.shadow(c, kw, 14 + shake, y + 2, Gfx.GOLD, 1);
                 String rushLabel = hub.msg("actlist.game_rush", java.util.Map.of("game", HubScene.gameName(row.game())));
-                boolean rOwn = hub.font.covers(rushLabel);
-                String fitRush = hub.font.fitSingleLine(c, rushLabel, listW - 10, 1, rOwn, hub.languageTag());
-                int ry = rOwn ? y + 2 : y - 1 + (ROW_H - hub.font.height(c, fitRush, 1, false)) / 2;
-                hub.font.drawText(c, fitRush, 14 + shake, ry, Gfx.GOLD, 1, rOwn);
+                if (!"en".equalsIgnoreCase(hub.languageTag()) && !rushLabel.equalsIgnoreCase(kw)) {
+                    int kwW = hub.font.width(kw, 1);
+                    boolean rOwn = hub.font.covers(rushLabel);
+                    int rW = hub.font.measure(c, rushLabel, 1, rOwn);
+                    if (kwW + 8 + rW <= listW - 10) {
+                        int ry = rOwn ? y + 2 : y - 1 + (ROW_H - hub.font.height(c, rushLabel, 1, false)) / 2;
+                        hub.font.drawText(c, rushLabel, 14 + kwW + 8 + shake, ry, 0xFFD8E6FF, 1, rOwn);
+                    }
+                }
                 continue;
             }
             StoryBook.Stop stop = row.stop();
