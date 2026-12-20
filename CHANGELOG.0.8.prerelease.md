@@ -1652,9 +1652,12 @@ under the matching area heading; see the
   too: the hold-Esc toast, shader picker and shader-pack statuses, trace replay
   loading and failure pages, the replay plate hint, setup-guide scan notices,
   content import prompts, Stageplay route, export and position-picker text,
-  route-tape job statuses and the editor's host commands. New messages show in
-  English until each locale translates them. `TestHostUiLiteralGuard` fails when
-  a new English literal reaches a UI text call outside its reviewed list.
+  route-tape job statuses and the editor's host commands. All 19 shipped
+  locales now include machine-draft translations of those 130 host UI messages
+  (with Latin American Spanish regional overrides in `es-419`), leaving zero
+  missing or stale entries across the host catalog. `TestHostUiLiteralGuard`
+  fails when a new English literal reaches a UI text call outside its reviewed
+  list.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
