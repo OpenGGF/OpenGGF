@@ -62,6 +62,7 @@ public final class TitleScreen implements Screen {
                 game.audio.sfx(Audio.SFX_CURSOR);
             }
             if (game.controls.back()) {
+                game.audio.sfx(Audio.SFX_CURSOR);
                 confirmNew = false;
                 selected = 0;
             } else if (game.controls.accept()) {
@@ -70,6 +71,7 @@ public final class TitleScreen implements Screen {
                     game.audio.sfx(Audio.SFX_REGISTER);
                     game.newGame();
                 } else {
+                    game.audio.sfx(Audio.SFX_CURSOR);
                     selected = 0;
                 }
             }
@@ -90,6 +92,7 @@ public final class TitleScreen implements Screen {
             switch (selected) {
                 case 0 -> {
                     if (game.hasStoredSave()) {
+                        game.audio.sfx(Audio.SFX_CURSOR);
                         confirmNew = true;
                         selected = 1;
                     } else {
@@ -165,7 +168,8 @@ public final class TitleScreen implements Screen {
             int headerH = game.lettering.menuReady()
                     ? Math.max(14, game.lettering.lineHeight(c, panelName) + 4)
                     : Math.max(14, game.font.lineHeight(c, panelName) + 3);
-            c.fill(x + 1, 72, panelWidth - 2, headerH, 0xC0081020);
+            c.fill(x + 1, 72, panelWidth - 2, headerH, 0xD80A245C);
+            c.fill(x + 1, 72 + headerH - 1, panelWidth - 2, 1, accents[i]);
             if (game.lettering.menuReady()) {
                 game.lettering.centred(c, panelName, centre, 74, Lettering.Ink.YELLOW);
             } else {
@@ -273,15 +277,15 @@ public final class TitleScreen implements Screen {
                 widest = Math.max(widest, l.textWidth(c, option));
                 pitch = Math.max(pitch, l.lineHeight(c, option) + 2);
             }
-            int pw = Math.min(w - 16, widest + 30);
-            int ph = options.size() * pitch + 6;
-            int top = Math.min(156, h - footerH - ph - 2);
+            int pw = Math.min(w - 16, widest + 34);
+            int ph = options.size() * pitch + 8;
+            int top = Math.min(156, h - footerH - ph - 3);
             l.plate(c, (w - pw) / 2, top, pw, ph);
             for (int i = 0; i < options.size(); i++) {
                 boolean enabled = i != 1 || save.isPresent();
                 String label = options.get(i);
-                int y = top + 4 + i * pitch;
-                if (i == selected) l.highlight(c, (w - pw) / 2 + 3, y - 1, pw - 6, pitch - 1);
+                int y = top + 5 + i * pitch;
+                if (i == selected) l.highlight(c, (w - pw) / 2 + 4, y - 2, pw - 8, pitch - 1);
                 l.centred(c, label, w / 2, y, !enabled ? Lettering.Ink.GREY : i == selected ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
             }
         }

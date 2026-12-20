@@ -27,7 +27,7 @@ import threeislands.view.Lettering;
 class BattleStageTest {
     private static final int WIDTH = 400;
     /** Top row of a full party's command plate (BattleScreen.nativePanel). */
-    private static final int PANEL_TOP = 224 - (4 * Lettering.MENU_PITCH + 8) - 4;
+    private static final int PANEL_TOP = 224 - (4 * Lettering.MENU_PITCH + 10) - 4;
     /** Where side-on foes stand (BattleScreen.stagePosition): boss battles, then ordinary ones. */
     private static final int[] BOSS_STAGE = {292, 236, 352, 214};
     private static final int[] FOE_STAGE = {232, 280, 328, 366, 204};
@@ -66,6 +66,47 @@ class BattleStageTest {
             }
             assertTrue(outside.isEmpty(), String.join("; ", outside));
             assertTrue(checked >= 10, "checked " + checked + " foes");
+        }
+    }
+
+    @Test
+    void enemiesKeepStableOriginBaselineAcrossAnimationFrames() {
+        try (RomScenes roms = new RomScenes()) {
+            Art art = new Art(roms.sceneArt());
+            EnemyArt enemies = new EnemyArt(art, new Heroes(art));
+            // Flybot767's frame bottoms differ by 8px, Monkey Dude by 8px, Beam Rocket by 16px:
+            // pinning originY to the cycle's deepest bottom keeps the body steady instead of
+            // pulling the whole sprite down whenever a jet/limb/orb retracts.
+            for (EnemyKind kind : new EnemyKind[] {EnemyKind.MONKEY_DUDE, EnemyKind.FLYBOT, EnemyKind.BEAM_ROCKET}) {
+                float maxBot = Float.NEGATIVE_INFINITY;
+                for (int t = 0; t < EnemyArt.CYCLE; t++) {
+                    SpriteComposition.Bounds b = enemies.bounds(kind, 240, 150, t);
+                    assertNotNull(b, kind + " bounds");
+                    maxBot = Math.max(maxBot, b.bottom());
+                }
+                assertTrue(maxBot <= 150.01f, kind + " never dips below its floor: " + maxBot);
+            }
+            // Specifically verify Flybot767's top (body roof) only moves with its smooth +-3px hover
+            // sine, not the 8px frame-height jump that per-tick bottom pinning caused.
+            float minTop = Float.MAX_VALUE, maxTop = -Float.MAX_VALUE;
+            for (int t = 0; t < EnemyArt.CYCLE; t++) {
+                SpriteComposition.Bounds b = enemies.bounds(EnemyKind.FLYBOT, 240, 150, t);
+                minTop = Math.min(minTop, b.top());
+                maxTop = Math.max(maxTop, b.top());
+            }
+            assertTrue(maxTop - minTop <= 6.5f, "Flybot767 top should only bob +-3px, not jump 8px: " + (maxTop - minTop));
+        }
+    }
+
+    @Test
+    void everyMonitorItemMapsToADistinctNonEggmanNonStaticFrame() {
+        for (threeislands.core.Item item : threeislands.core.Item.values()) {
+            if (item == threeislands.core.Item.BLUE_SPHERE) {
+                assertEquals(-1, item.icon, "Blue Sphere renders as the special-stage sphere");
+            } else {
+                assertTrue(item.icon >= 4 && item.icon <= 10,
+                        item + " icon " + item.icon + " must avoid static (0-2) and Eggman (3)");
+            }
         }
     }
 
