@@ -228,34 +228,43 @@ class TestHostText {
     @Test
     void wrappedLinesKeepTheirParagraphDirection() {
         TextLanguage ar = TextLanguage.of("ar");
-        String arabic = "هذا المشروع غير تابع لشركة Sega ولا يحظى بتأييدها. Sonic the Hedgehog وكل الشخصيات "
-                + "والأسماء والعلامات التجارية ملك لشركة Sega Corporation. بيانات ROM يوفرها المستخدم.";
-        // A Latin-first paragraph stays left to right even when a wrapped line starts with Arabic.
-        String latin = "OpenGGF ROM Sonic the Hedgehog Sega Mega Drive حفظ الإعدادات الآن من فضلك قبل الخروج";
-        int latinStarts = 0;
-        int arabicStarts = 0;
-        for (boolean rightToLeft : new boolean[] {true, false}) {
-            String paragraph = rightToLeft ? arabic : latin;
+        record Case(String text, TextLanguage language, boolean rightToLeft, boolean mixed) { }
+        Case[] cases = {
+                new Case("هذا المشروع غير تابع لشركة Sega ولا يحظى بتأييدها. Sonic the Hedgehog وكل الشخصيات "
+                        + "والأسماء والعلامات التجارية ملك لشركة Sega Corporation. بيانات ROM يوفرها المستخدم.", ar, true, true),
+                // Translated messages often open with a key name or number: still right to left.
+                new Case("D-pad 2026 تحريك المؤشر، A اختيار، X مفتاح، Y عرض الممثل، Start الأوامر والخط الزمني", ar, true, true),
+                // An English interface keeps a Latin-first paragraph left to right.
+                new Case("OpenGGF ROM Sonic the Hedgehog Sega Mega Drive 2026 حفظ الإعدادات الآن من فضلك قبل الخروج", EN, false, true),
+                // Text with no right-to-left letters stays left to right in Arabic.
+                new Case("Sonic the Hedgehog 2 for the Sega Mega Drive / Genesis, 1992 ROM", ar, false, false)};
+        for (Case test : cases) {
+            int crossedStarts = 0;
             for (int width = 60; width <= 300; width += 4) {
-                List<String> lines = TEXT.wrap(paragraph, width, TextFace.COMPACT, ar);
+                List<String> lines = TEXT.wrap(test.text(), width, TextFace.COMPACT, test.language());
                 StringBuilder joined = new StringBuilder();
                 for (String line : lines) {
                     String visible = line.replace("\u200E", "").replace("\u200F", "");
-                    Character.UnicodeScript first = Character.UnicodeScript.of(visible.codePointAt(0));
-                    if (rightToLeft && first == Character.UnicodeScript.LATIN) latinStarts++;
-                    if (!rightToLeft && first == Character.UnicodeScript.ARABIC) arabicStarts++;
-                    ShapedLine shaped = TEXT.shape(line, TextFace.COMPACT, ar);
-                    assertEquals(rightToLeft, shaped.rightToLeft(), width + " px: " + visible);
+                    boolean ownRightToLeft = !new java.text.Bidi(visible, test.rightToLeft()
+                            ? java.text.Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT : java.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT)
+                            .baseIsLeftToRight();
+                    if (ownRightToLeft != test.rightToLeft()) crossedStarts++;
+                    ShapedLine shaped = TEXT.shape(line, TextFace.COMPACT, test.language());
+                    assertEquals(test.rightToLeft(), shaped.rightToLeft(), width + " px: " + visible);
                     assertTrue(shaped.complete(), width + " px: " + shaped.missing());
                     assertTrue(shaped.width() <= width, width + " px: " + visible);
+                    assertTrue(line.equals(visible) || line.length() == visible.length() + 1,
+                            "At most one leading mark: " + line);
                     joined.append(visible);
                 }
-                assertEquals(paragraph.replace(" ", ""), joined.toString().replace(" ", ""),
+                assertEquals(test.text().replace(" ", ""), joined.toString().replace(" ", ""),
                         "Wrapping loses no text at " + width + " px");
+                assertEquals(String.join(" ", lines).replace("\u200E", "").replace("\u200F", ""),
+                        HostText.joinWrapped(lines), "Rejoined lines carry no marks");
             }
+            // Mixed paragraphs must produce lines that would flip without the mark, or nothing was tested.
+            assertEquals(test.mixed(), crossedStarts > 0, test.text());
         }
-        assertTrue(latinStarts > 0, "No wrapped Arabic line started with Latin text, so nothing was tested");
-        assertTrue(arabicStarts > 0, "No wrapped Latin line started with Arabic text, so nothing was tested");
         for (String line : TEXT.wrap("Sonic the Hedgehog and friends run through the zone", 80, TextFace.COMPACT, EN))
             assertFalse(line.contains("\u200E") || line.contains("\u200F"), "Unmixed text gets no marks: " + line);
     }

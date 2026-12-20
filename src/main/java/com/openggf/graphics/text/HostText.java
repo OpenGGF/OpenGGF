@@ -177,8 +177,7 @@ public final class HostText {
                 out.add("");
                 continue;
             }
-            Boolean paragraphLeftToRight = language.direction() == TextDirection.AUTO
-                    ? new Bidi(paragraph, flags).baseIsLeftToRight() : null;
+            Boolean paragraphLeftToRight = paragraphLeftToRight(paragraph, language, flags);
             breaks.setText(paragraph);
             int lineStart = 0;
             int fitted = -1;
@@ -277,6 +276,36 @@ public final class HostText {
             case AUTO -> com.ibm.icu.util.ULocale.forLocale(language.locale()).isRightToLeft()
                     ? Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT : Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
         };
+    }
+
+    /**
+     * Base direction of a paragraph being wrapped, or null when the language fixes it. Under
+     * {@link TextDirection#AUTO} an Arabic or Urdu interface treats any paragraph holding
+     * right-to-left letters as right to left, because translated messages often open with a key
+     * name, number or product name ("D-pad", "F1", "OpenGGF"). Other paragraphs take their first
+     * strong character, as {@link #shape} does.
+     */
+    private static Boolean paragraphLeftToRight(String paragraph, TextLanguage language, int flags) {
+        if (language.direction() != TextDirection.AUTO) return null;
+        if (flags == Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT && containsRightToLeft(paragraph)) return false;
+        return new Bidi(paragraph, flags).baseIsLeftToRight();
+    }
+
+    private static boolean containsRightToLeft(String text) {
+        return text.codePoints().anyMatch(codePoint -> {
+            byte direction = Character.getDirectionality(codePoint);
+            return direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT
+                    || direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC;
+        });
+    }
+
+    /**
+     * Joins lines returned by {@link #wrap} back into one line, dropping the directional marks
+     * wrap added: inside a line they would split runs (an RLM between "Sega" and "Corporation"
+     * reverses the two words).
+     */
+    public static String joinWrapped(List<String> lines) {
+        return String.join(" ", lines).replace(LEFT_TO_RIGHT_MARK, "").replace(RIGHT_TO_LEFT_MARK, "");
     }
 
     /**
