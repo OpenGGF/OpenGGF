@@ -39,3 +39,10 @@ python3 examples/build_example.py act-practice --run
 ```
 
 `TestActPracticeExample` builds the example through `ggfmod`, opens its entry and drives a run.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/act-practice.arb` with translations
+for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod) for updating and
+validating mod catalogs with `tools/i18n/catalogs.py`.

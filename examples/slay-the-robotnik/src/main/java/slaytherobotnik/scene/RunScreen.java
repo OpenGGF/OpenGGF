@@ -4,10 +4,13 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.ActDef;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Relic;
 import slaytherobotnik.core.RunState;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.run.CombatRoom;
 import slaytherobotnik.run.EventRoom;
 import slaytherobotnik.run.GameOverRoom;
@@ -136,7 +139,7 @@ final class RunScreen implements Screen {
         boolean onMap = shownRoom instanceof MapRoom;
         int w = shell.width();
         if (in.deck || (in.mouse.leftPressed() && in.mouse.over(w - 46, 1, 20, 12))) {
-            openDeck(shell, "YOUR DECK", shell.run.state().deck());
+            openDeck(shell, Msg.of("deck.title.your_deck"), shell.run.state().deck());
             return true;
         }
         if (!onMap && (in.map || (in.mouse.leftPressed() && in.mouse.over(w - 24, 1, 20, 12)))) {
@@ -147,7 +150,7 @@ final class RunScreen implements Screen {
         return false;
     }
 
-    void openDeck(Shell shell, String title, List<slaytherobotnik.core.Card> cardsToShow) {
+    void openDeck(Shell shell, Msg title, List<slaytherobotnik.core.Card> cardsToShow) {
         deckViewer = new DeckViewer(title, cardsToShow);
         shell.sfx(Sounds.SFX_SWITCH);
     }
@@ -162,8 +165,8 @@ final class RunScreen implements Screen {
             case ShopRoom shop -> new ShopView(shop);
             case RestRoom rest -> new RestView(rest);
             case TreasureRoom treasure -> new TreasureView(treasure);
-            case GameOverRoom over -> new EndView(shell, over.killedBy(), over.score(), false);
-            case VictoryRoom win -> new EndView(shell, null, win.score(), true);
+            case GameOverRoom over -> new EndView(shell, over.killedById(), over.killedBy(), over.score(), false);
+            case VictoryRoom win -> new EndView(shell, null, null, win.score(), true);
         };
     }
 
@@ -339,9 +342,11 @@ final class RunScreen implements Screen {
         if (face != null) {
             Poses.centre(c, face, 11, y + 12, SceneDraw.plain()); // its screen box on rows 1-14
         }
-        String hero = s.character().name().toUpperCase();
+        String hero = s.character().name();
         if (mouse.over(2, 0, 20, TOP_BAR)) {
-            tooltip(hero, s.character().blurb() + " Key stat: " + s.character().primaryStat() + ".", 4, HUD_HEIGHT + 2);
+            tooltip(hero, shell.tr("hud.hero.tip", Map.of(
+                    "blurb", shell.tr(TextKeys.heroBlurb(heroId)),
+                    "stat", shell.tr(TextKeys.heroStat(heroId)))), 4, HUD_HEIGHT + 2);
         }
         String hp = Integer.toString(Math.max(0, s.hp()));
         boolean low = s.hp() * 3 < s.maxHp();
@@ -351,7 +356,7 @@ final class RunScreen implements Screen {
             x += text.hudDigitsWidth(hp);
         } else {
             f.drawShadowed(c, hp, x, digitsY + 4, low ? Colors.TEXT_BAD : Colors.TEXT);
-            x += f.width(hp);
+            x += f.width(c, hp);
         }
         f.drawOutlined(c, "/" + s.maxHp(), x + 1, digitsY + 6, Colors.STEEL_LIGHT, 1);
         int hpEnd = col[1] - 6;
@@ -359,8 +364,8 @@ final class RunScreen implements Screen {
                 low ? 0xFFFC4848 : 0xFFDA2424);
         HudArt.divider(c, hpEnd + 1, TOP_BAR);
         if (mouse.over(col[0], 0, col[1] - col[0] - 4, TOP_BAR)) {
-            tooltip("HP " + s.hp() + "/" + s.maxHp(), "Your health, carried from room to room. The run ends if it "
-                    + "reaches 0; rest at a Starpost to heal.", col[0], HUD_HEIGHT + 2);
+            tooltip(shell.tr("hud.hp.title", Map.of("hp", s.hp(), "maxHp", s.maxHp())),
+                    shell.tr("hud.hp.body"), col[0], HUD_HEIGHT + 2);
         }
         // Rings: the ROM ring spinning beside the HUD's count, which flashes red at zero as the
         // game's RINGS label does. The count is right-aligned in its three-digit column, as the
@@ -372,13 +377,12 @@ final class RunScreen implements Screen {
             int rx = Math.max(col[2], col[4] - text.hudDigitsWidth(ringText));
             text.hudDigits(c, ringText, rx, digitsY, noRings);
         } else {
-            int rx = Math.max(col[2], col[4] - f.width(ringText));
+            int rx = Math.max(col[2], col[4] - f.width(c, ringText));
             f.drawShadowed(c, ringText, rx, digitsY + 4, noRings ? Colors.TEXT_BAD : Colors.RING);
         }
         HudArt.divider(c, col[3] - 6, TOP_BAR);
         if (mouse.over(col[1], 0, col[3] - col[1] - 4, TOP_BAR)) {
-            tooltip("RINGS", "Won in fights and events. Spend them in the Egg Robo's shop on cards, relics and item "
-                    + "monitors.", col[1], HUD_HEIGHT + 2);
+            tooltip(shell.tr("hud.rings.title"), shell.tr("hud.rings.body"), col[1], HUD_HEIGHT + 2);
         }
         // Item monitors, in sockets.
         for (int i = 0; i < s.potionSlots(); i++) {
@@ -391,34 +395,36 @@ final class RunScreen implements Screen {
             }
             if (shell.in.mouse.over(px, 0, 14, TOP_BAR)) {
                 if (potion != null) {
-                    tooltip(potion.name().toUpperCase(), potion.describe(s.potionPotency(potion)), px, HUD_HEIGHT + 2);
+                    tooltip(shell.tr(potion.nameMsg()), shell.tr(potion.describeMsg(s.potionPotency(potion))),
+                            px, HUD_HEIGHT + 2);
                 } else {
-                    tooltip("EMPTY MONITOR SLOT", "Item monitors you win or buy wait here, ready to use in a fight.",
+                    tooltip(shell.tr("hud.empty_monitor.title"), shell.tr("hud.empty_monitor.body"),
                             px, HUD_HEIGHT + 2);
                 }
             }
         }
         // Right side: floor, deck, map.
-        ActDef act = shell.run.act();
+        String floorLabel = shell.tr("hud.floor");
         String floor = Integer.toString(Math.max(0, s.floor()));
-        int floorDigitsW = text != null ? text.hudDigitsWidth(floor) : f.width(floor);
-        int labelW = text != null ? text.menuWidth("FLOOR") : f.width("FLOOR");
+        int floorDigitsW = text != null ? text.hudDigitsWidth(floor) : f.width(c, floor);
+        int labelW = TitleWords.labelWidth(shell, c, floorLabel);
         int floorX = w - 54 - floorDigitsW;
         int whereX = floorX - 4 - labelW;
+        int labelY = f.ownFont(floorLabel) ? digitsY + 4 : Math.max(1, (TOP_BAR - f.height(c, floorLabel)) / 2);
+        TitleWords.label(shell, c, floorLabel, whereX, labelY, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
         if (text != null) {
-            text.menu(c, "FLOOR", whereX, digitsY + 4, slaytherobotnik.ui.Lettering.Tone.YELLOW);
             text.hudDigits(c, floor, floorX, digitsY, false);
         } else {
-            f.drawShadowed(c, "FLOOR", whereX, digitsY + 4, Colors.GOLD);
             f.drawShadowed(c, floor, floorX, digitsY + 4, Colors.TEXT);
         }
         HudArt.divider(c, whereX - 7, TOP_BAR);
         HudArt.divider(c, w - 50, TOP_BAR);
         if (mouse.over(whereX - 2, 0, w - 50 - whereX, TOP_BAR)) {
             int acts = shell.catalog.actCount();
-            tooltip(act.zoneName().toUpperCase(), "Act " + s.act() + " of " + acts + (s.act() >= acts ? ", the last" : "")
-                    + ". The floor counts every room you have reached; the act's boss waits at the far end of its "
-                    + "map (M).", w - 150, HUD_HEIGHT + 2);
+            tooltip(shell.tr(TextKeys.actZone(s.act())),
+                    shell.tr(s.act() >= acts ? "hud.act.body_last" : "hud.act.body",
+                            Map.of("act", s.act(), "acts", acts)),
+                    w - 160, HUD_HEIGHT + 2);
         }
         boolean overDeck = shell.in.mouse.over(w - 46, 0, 20, TOP_BAR);
         boolean overMap = shell.in.mouse.over(w - 24, 0, 20, TOP_BAR);
@@ -428,9 +434,9 @@ final class RunScreen implements Screen {
         var mapIcon = shell.art.icon("ui_map");
         c.draw(mapIcon, w - 24 + (20 - mapIcon.width()) / 2, y + (14 - mapIcon.height()) / 2);
         if (overDeck) {
-            tooltip("DECK (D)", "View your deck.", w - 120, HUD_HEIGHT + 2);
+            tooltip(shell.tr("hud.deck.title"), shell.tr("hud.deck.body"), w - 130, HUD_HEIGHT + 2);
         } else if (overMap) {
-            tooltip("MAP (M)", "View the map.", w - 120, HUD_HEIGHT + 2);
+            tooltip(shell.tr("hud.map.title"), shell.tr("hud.map.body"), w - 130, HUD_HEIGHT + 2);
         }
         // Relic tray.
         if (!s.relics().isEmpty()) {
@@ -440,7 +446,7 @@ final class RunScreen implements Screen {
         for (Relic relic : s.relics()) {
             HudIcons.relic(shell, c, relic, rx, TOP_BAR + 1);
             if (shell.in.mouse.over(rx, TOP_BAR + 1, 12, 12)) {
-                tooltip(relic.name().toUpperCase(), relic.description(), rx, HUD_HEIGHT + 2);
+                tooltip(shell.tr(relic.nameMsg()), shell.tr(relic.descriptionMsg()), rx, HUD_HEIGHT + 2);
             }
             rx += 14;
         }
@@ -453,17 +459,17 @@ final class RunScreen implements Screen {
 
     private void drawTooltip(Shell shell, SceneCanvas c) {
         SmallFont f = shell.font;
-        int width = 140;
-        List<String> lines = f.wrap(tooltipBody == null ? "" : tooltipBody, width - 10);
-        int h = 14 + lines.size() * SmallFont.LINE;
+        String body = tooltipBody == null ? "" : tooltipBody;
+        boolean hostText = f.needsHost(tooltipTitle, body);
+        int width = hostText ? 172 : 140;
+        List<String> lines = f.wrap(c, body, width - 10, hostText);
+        int titleH = f.height(c, tooltipTitle, 1, hostText);
+        int h = 6 + titleH + 3 + f.linesHeight(c, lines, hostText) + 4;
         int x = Math.max(2, Math.min(shell.width() - width - 2, tooltipX));
         int y = Math.max(2, Math.min(shell.height() - h - 2, tooltipAbove ? tooltipY - h - 2 : tooltipY));
         Gfx.panel(c, x, y, width, h, 0xF0081028, Colors.PANEL_EDGE);
-        f.drawShadowed(c, tooltipTitle, x + 5, y + 4, Colors.GOLD);
-        int ly = y + 12;
-        for (String line : lines) {
-            f.drawMarkup(c, line, x + 5, ly, Colors.TEXT);
-            ly += SmallFont.LINE;
-        }
+        f.drawShadowed(c, f.ellipsis(c, tooltipTitle, width - 10, hostText), x + 5, y + 4, Colors.GOLD, 1, hostText);
+        int ly = y + 4 + titleH + 3;
+        f.drawParagraph(c, lines, x + 5, ly, Colors.TEXT, hostText);
     }
 }

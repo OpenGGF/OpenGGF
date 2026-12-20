@@ -3,7 +3,9 @@ package slaytherobotnik.scene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
+import java.util.Map;
 import slaytherobotnik.core.RunStats;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Ease;
 import slaytherobotnik.ui.Gfx;
@@ -35,12 +37,14 @@ final class EndView implements RunScreen.RoomView {
     private static final int RUN_IN = 28;
     private static final int VICTORY_SUMMARY_AT = 40;
     private final boolean victory;
+    private final String killedById;
     private final String killedBy;
     private final int score;
     private int age;
 
-    EndView(Shell shell, String killedBy, int score, boolean victory) {
+    EndView(Shell shell, String killedById, String killedBy, int score, boolean victory) {
         this.victory = victory;
+        this.killedById = killedById;
         this.killedBy = killedBy;
         this.score = score;
         String id = shell.run.state().character().id();
@@ -87,9 +91,9 @@ final class EndView implements RunScreen.RoomView {
                 Poses.hero(shell, c, hero, Poses.VICTORY, age - RUN_IN, heroX, LevelStages.feet(stage, heroX, GROUND),
                         SceneDraw.plain());
             }
-            String title = "ROBOTNIK SLAIN!";
+            String title = shell.tr("end.victory_title");
             float drop = Math.min(1f, age / 30f);
-            f.drawOutlined(c, title, (w - f.width(title) * 3) / 2, Math.round(-30 + 54 * Ease.outBack(drop)),
+            f.drawOutlined(c, title, (w - f.width(c, title, 3)) / 2, Math.round(-30 + 54 * Ease.outBack(drop)),
                     Colors.GOLD, 3);
         } else {
             // The hero is knocked up and falls away, as when a life is lost.
@@ -99,9 +103,10 @@ final class EndView implements RunScreen.RoomView {
                 Poses.hero(shell, c, hero, Poses.DEATH, age, heroX, y, SceneDraw.plain());
             }
             drawGameOverWords(shell, c, w);
-            if (killedBy != null && age > SUMMARY_AT - 8) {
-                String line = "DEFEATED BY " + killedBy.toUpperCase();
-                f.drawShadowed(c, line, (w - f.width(line)) / 2, 66, Colors.alpha(Colors.TEXT,
+            if ((killedById != null || killedBy != null) && age > SUMMARY_AT - 8) {
+                String foe = killedById != null ? shell.tr(TextKeys.encounterName(killedById)) : killedBy;
+                String line = shell.tr("end.defeated_by", Map.of("foe", foe));
+                f.drawShadowed(c, line, (w - f.width(c, line)) / 2, 66, Colors.alpha(Colors.TEXT,
                         Math.min(1f, (age - SUMMARY_AT + 8) / 12f)));
             }
         }
@@ -118,8 +123,8 @@ final class EndView implements RunScreen.RoomView {
         SceneSprite game = shell.art.romFrame("game_over", 0);
         SceneSprite over = shell.art.romFrame("game_over", 1);
         if (game == null || over == null) {
-            String text = "GAME OVER";
-            shell.font.drawOutlined(c, text, (w - shell.font.width(text) * 3) / 2, 36, Colors.TEXT_BAD, 3);
+            String text = shell.tr("end.game_over");
+            shell.font.drawOutlined(c, text, (w - shell.font.width(c, text, 3)) / 2, 36, Colors.TEXT_BAD, 3);
             return;
         }
         int y = 44;
@@ -139,28 +144,40 @@ final class EndView implements RunScreen.RoomView {
         }
         var f = shell.font;
         float slide = 1f - Ease.outCubic(in);
-        int cx = victory ? w * 68 / 100 + Math.round(slide * (w * 32 / 100 + 90)) : w / 2;
-        int top = victory ? 84 : Math.round(118 + slide * 40);
+        int panelW = 216;
+        int cx = victory ? w * 68 / 100 + Math.round(slide * (w * 32 / 100 + panelW / 2)) : w / 2;
+        cx = Math.min(w - panelW / 2 - 4, Math.max(panelW / 2 + 4, cx));
         RunStats s = shell.run.state().stats();
-        Gfx.panel(c, cx - 90, top, 180, 76);
         String[][] rows = {
-                {"FLOORS CLIMBED", Integer.toString(shell.run.state().floor())},
-                {"ENEMIES DEFEATED", Integer.toString(s.enemiesDefeated)},
-                {"ELITES DEFEATED", Integer.toString(s.elitesDefeated)},
-                {"BOSSES DEFEATED", Integer.toString(s.bossesDefeated)},
-                {"RINGS COLLECTED", Integer.toString(s.ringsCollected)},
-                {"SCORE", Integer.toString(score)},
+                {shell.tr("end.stat.floors"), Integer.toString(shell.run.state().floor())},
+                {shell.tr("end.stat.enemies"), Integer.toString(s.enemiesDefeated)},
+                {shell.tr("end.stat.elites"), Integer.toString(s.elitesDefeated)},
+                {shell.tr("end.stat.bosses"), Integer.toString(s.bossesDefeated)},
+                {shell.tr("end.stat.rings"), Integer.toString(s.ringsCollected)},
+                {shell.tr("end.stat.score"), Integer.toString(score)},
         };
-        int y = top + 6;
+        int rowStep = 11;
         for (String[] row : rows) {
-            f.drawShadowed(c, row[0], cx - 82, y, Colors.TEXT_DIM);
-            f.drawShadowed(c, row[1], cx + 82 - f.width(row[1]), y,
-                    row[0].equals("SCORE") ? Colors.GOLD : Colors.TEXT);
-            y += 11;
+            rowStep = Math.max(rowStep, f.lineHeight(c, row[0]) + 1);
+        }
+        rowStep = Math.min(18, rowStep);
+        int panelH = 10 + rows.length * rowStep;
+        int baseTop = victory ? Math.min(84, shell.height() - panelH - 22) : Math.min(114, shell.height() - panelH - 20);
+        int top = victory ? baseTop : Math.round(baseTop + slide * 40);
+        Gfx.panel(c, cx - panelW / 2, top, panelW, panelH);
+        int y = top + 5;
+        for (int i = 0; i < rows.length; i++) {
+            String[] row = rows[i];
+            int valW = f.width(c, row[1]);
+            f.drawShadowed(c, f.ellipsis(c, row[0], panelW - 22 - valW), cx - panelW / 2 + 8, y, Colors.TEXT_DIM);
+            f.drawShadowed(c, row[1], cx + panelW / 2 - 8 - valW, y,
+                    i == rows.length - 1 ? Colors.GOLD : Colors.TEXT);
+            y += rowStep;
         }
         if (age > start + SUMMARY_RISE && (age / 30) % 2 == 0) {
-            String hint = "PRESS ANY BUTTON";
-            f.drawShadowed(c, hint, cx - f.width(hint) / 2, victory ? top + 82 : 206, Colors.TEXT_DIM);
+            String hint = shell.tr("ui.press_any_button");
+            f.drawShadowed(c, hint, cx - f.width(c, hint) / 2, Math.min(shell.height() - f.height(c, hint) - 2, top + panelH + 4),
+                    Colors.TEXT_DIM);
         }
     }
 

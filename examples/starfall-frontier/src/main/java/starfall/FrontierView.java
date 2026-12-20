@@ -1,7 +1,16 @@
 package starfall;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import com.openggf.mods.ui.AtlasFont;
+import java.nio.charset.StandardCharsets;
+import java.text.BreakIterator;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import static starfall.World.*;
 
 /** S3K biome scenery over a mutable creator world, with compact workshop panels. */
@@ -9,12 +18,15 @@ public final class FrontierView {
     private static final int INK=0xFF10184C, PANEL=0xF2182860, EDGE=0xFF4080B0,
             TEXT=0xFFFFFFFF, MUTED=0xFFA8C8F8, GOLD=0xFFFFDA28, MINT=0xFF80F860;
     private final AtlasFont font;
+    private final Set<Character> glyphs;
     private final AngelIslandArt art;
     private final EnemyArt enemyArt;
     private final BiomeArt[][] biomes;
     private final BackdropBlend background=new BackdropBlend();
     public FrontierView(byte[] bytes,SceneRomArt rom) {
-        font=AtlasFont.parse(bytes,5);art=rom==null?null:new AngelIslandArt(rom);
+        font=AtlasFont.parse(bytes,5);
+        glyphs=parseGlyphs(bytes);
+        art=rom==null?null:new AngelIslandArt(rom);
         enemyArt=rom==null?null:new EnemyArt(rom,art);
         biomes=new BiomeArt[Biome.values().length][2];
         if(rom!=null)for(Biome biome:Biome.values())if(biome!=Biome.ANGEL_ISLAND) {
@@ -22,6 +34,110 @@ public final class FrontierView {
             biomes[biome.ordinal()][1]=biome==Biome.SANDOPOLIS||biome==Biome.HYDROCITY||biome==Biome.LAVA_REEF?
                     new BiomeArt(rom,biome,1):biomes[biome.ordinal()][0];
         }
+    }
+    private Set<Character> parseGlyphs(byte[] bytes) {
+        Set<Character> set=new HashSet<>();
+        for(String line:new String(bytes,StandardCharsets.UTF_8).split("\\R")) {
+            if(line.startsWith("= ")&&line.length()>=3)set.add(line.charAt(2));
+        }
+        return Set.copyOf(set);
+    }
+    private boolean ownFont(String s) {
+        if(s==null)return true;
+        for(int i=0;i<s.length();i++) {
+            char ch=s.charAt(i);
+            if(ch==' ')continue;
+            char mapped=ch>='a'&&ch<='z'?(char)(ch-'a'+'A'):ch;
+            if(!glyphs.contains(mapped))return false;
+        }
+        return true;
+    }
+    private int width(SceneCanvas c,String s) {
+        if(s==null||s.isEmpty())return 0;
+        return ownFont(s)?font.width(s):c.textWidth(s);
+    }
+    private int lineHeight(SceneCanvas c,String s) {
+        if(s==null||s.isEmpty())return 6;
+        return ownFont(s)?6:c.textHeight(s);
+    }
+    private String fit(SceneCanvas c,String s,int maxWidth) {
+        if(s==null||width(c,s)<=maxWidth)return s==null?"":s;
+        String dots="...";
+        int dotsW=width(c,dots);
+        if(dotsW>=maxWidth)return "";
+        int end=s.length();
+        while(end>1&&width(c,s.substring(0,end))+dotsW>maxWidth)end--;
+        return s.substring(0,end).trim()+dots;
+    }
+    private List<String> wrap(SceneCanvas c,String s,int maxWidth,String langTag) {
+        if(s==null||s.isEmpty())return List.of("");
+        if(width(c,s)<=maxWidth)return List.of(s);
+        List<String> out=new ArrayList<>();
+        BreakIterator it=BreakIterator.getLineInstance(Locale.forLanguageTag(langTag==null||langTag.isBlank()?"en":langTag));
+        it.setText(s);
+        int lineStart=0;
+        int start=it.first();
+        int lastFit=start;
+        for(int end=it.next();end!=BreakIterator.DONE;start=end,end=it.next()) {
+            String candidate=s.substring(lineStart,end).stripTrailing();
+            if(width(c,candidate)<=maxWidth) {
+                lastFit=end;
+            }else {
+                if(lastFit>lineStart) {
+                    out.add(s.substring(lineStart,lastFit).stripTrailing());
+                    lineStart=lastFit;
+                    while(lineStart<s.length()&&s.charAt(lineStart)==' ')lineStart++;
+                    lastFit=lineStart;
+                    if(width(c,s.substring(lineStart,end).stripTrailing())<=maxWidth) {
+                        lastFit=end;
+                        continue;
+                    }
+                }
+                // Force-break overly long single token
+                int cut=lineStart+1;
+                while(cut<end&&width(c,s.substring(lineStart,cut+1))<=maxWidth)cut++;
+                out.add(s.substring(lineStart,cut).stripTrailing());
+                lineStart=cut;
+                while(lineStart<s.length()&&s.charAt(lineStart)==' ')lineStart++;
+                lastFit=lineStart;
+                if(lineStart<end&&width(c,s.substring(lineStart,end).stripTrailing())<=maxWidth)lastFit=end;
+            }
+        }
+        if(lineStart<s.length()) {
+            String tail=s.substring(lineStart).stripTrailing();
+            if(!tail.isEmpty())out.add(tail);
+        }
+        return out.isEmpty()?List.of(""):out;
+    }
+    private String itemName(ModMessages m,Content.Item i){return m.text("item."+i.name().toLowerCase(Locale.ROOT));}
+    private String recipeDesc(ModMessages m,Content.Recipe r){return m.text("recipe."+r.item().name().toLowerCase(Locale.ROOT));}
+    private String stationName(ModMessages m,int s) {
+        return m.text(switch(s) {
+            case World.BENCH -> "station.bench";
+            case World.FURNACE -> "station.furnace";
+            case World.ANVIL -> "station.anvil";
+            default -> "station.hand";
+        });
+    }
+    private String questName(ModMessages m,int q){return m.text("quest."+q+".name");}
+    private String questText(ModMessages m,int q){return m.text("quest."+q+".text");}
+    private String sizeName(ModMessages m,WorldSize s){return m.text("size."+s.name().toLowerCase(Locale.ROOT));}
+    private String noticeText(ModMessages m,World.Notice n) {
+        if(n==null||n.key()==null||n.key().isEmpty())return "";
+        return switch(n.key()) {
+            case "notice.crafted" -> m.text("notice.crafted",Map.of("count",n.arg(),"item",itemName(m,n.item())));
+            case "notice.equipped" -> m.text("notice.equipped",Map.of("item",itemName(m,n.item()),"slot",n.arg()));
+            case "notice.quest_next" -> m.text("notice.quest_next",Map.of("quest",questName(m,n.arg())));
+            default -> m.text(n.key());
+        };
+    }
+    private String biomeLabel(ModMessages m,World w) {
+        Biome biome=w.region();
+        int depth=(int)(w.y/T)-w.surface((int)(w.x/T));
+        String sub=biome==Biome.SANDOPOLIS&&depth>=w.depthTiles(8)?"subregion.tombs":
+                biome==Biome.LAVA_REEF&&depth>=w.depthTiles(45)?"subregion.crystal":
+                depth>=w.depthTiles(8)&&biome==Biome.HYDROCITY?"subregion.caverns":null;
+        return sub==null?biome.label:m.text("hud.biome_subregion",Map.of("biome",biome.label,"subregion",m.text(sub)));
     }
     public void snapBackdrop(World world){background.snap(world);}
     public void updateBackdrop(World world){background.update(world);}
@@ -61,13 +177,21 @@ public final class FrontierView {
     private BiomeArt terrain(World w,int tx,int ty) {
         Biome biome=Biome.at(w,tx,ty);return biomes[biome.ordinal()][biome.act(w,tx,ty)];
     }
-    private void text(SceneCanvas c,String s,int x,int y,int color){font.draw(c,s,x,y,color,1);}
-    private void center(SceneCanvas c,String s,int x,int y,int color,int scale){font.draw(c,s,x-font.width(s)*scale/2,y,color,scale);}
+    private void text(SceneCanvas c,String s,int x,int y,int color) {
+        if(s==null||s.isEmpty())return;
+        if(ownFont(s))font.draw(c,s,x,y,color,1);
+        else c.text(s,x,y,color);
+    }
+    private void center(SceneCanvas c,String s,int x,int y,int color,int scale) {
+        if(s==null||s.isEmpty())return;
+        if(scale>1||ownFont(s))font.draw(c,s,x-font.width(s)*scale/2,y,color,scale);
+        else c.text(s,x-c.textWidth(s)/2,y,color);
+    }
     private void box(SceneCanvas c,int x,int y,int w,int h){c.fill(x+2,y+3,w,h,0x50000000);c.fill(x,y,w,h,EDGE);c.fill(x+1,y+1,w-2,h-2,PANEL);c.fill(x+2,y+2,w-4,1,0xFF677C80);}
     private int hash(int x,int y){int v=x*374761393+y*668265263;v=(v^(v>>>13))*1274126177;return v^(v>>>16);}
     private int shade(int color,double k){int r=(int)(((color>>16)&255)*k),g=(int)(((color>>8)&255)*k),b=(int)((color&255)*k);return 0xFF000000|(r<<16)|(g<<8)|b;}
     private int mix(int a,int b,double t){int r=(int)(((a>>16)&255)*(1-t)+((b>>16)&255)*t),g=(int)(((a>>8)&255)*(1-t)+((b>>8)&255)*t),z=(int)((a&255)*(1-t)+(b&255)*t);return 0xFF000000|r<<16|g<<8|z;}
-    public void world(SceneCanvas c,World w,double cameraX,double cameraY,int tick) {
+    public void world(SceneCanvas c,World w,double cameraX,double cameraY,int tick,ModMessages m) {
         int width=c.width();
         double day=(Math.sin(w.ticks/21600.0*Math.PI*2)+1)*.5;
         double deep=Math.max(0,Math.min(1,(cameraY-300)/150));
@@ -133,7 +257,12 @@ public final class FrontierView {
         }
         for(World.Particle p:w.particles) {
             int sx=(int)(p.x-cameraX),sy=(int)(p.y-cameraY);
-            if(p.text==null)c.fill(sx,sy,2,2,p.color);else if(p.life>5)center(c,p.text,sx,sy,p.color,1);
+            if(p.lootItem!=null) {
+                if(p.life>5)center(c,m.text("popup.loot",Map.of("count",p.lootAmount,"item",itemName(m,p.lootItem))),sx,sy,p.color,1);
+            }else if(p.healed) {
+                if(p.life>5)center(c,m.text("popup.healed"),sx,sy,p.color,1);
+            }else if(p.text==null)c.fill(sx,sy,2,2,p.color);
+            else if(p.life>5)center(c,p.text,sx,sy,p.color,1);
         }
         if(deep>.2) {
             // Visible darkness around the explorer; lanterns and crystals illuminate local tile details.
@@ -267,100 +396,288 @@ public final class FrontierView {
         for(int row=-radius;row<=radius;row++){int r=radius-Math.abs(row);c.fill(x-r,y+row,r*2+1,1,color);}
     }
     private void glow(SceneCanvas c,int x,int y,int color) {disk(c,x,y,24,color);disk(c,x,y,15,color);disk(c,x,y,8,color);}
-    public void title(SceneCanvas c,int cursor,boolean saved,int tick,String status) {
+    public void title(SceneCanvas c,int cursor,boolean saved,int tick,String statusKey,ModMessages m) {
         c.fill(0,0,c.width(),224,0x45202B38);
-        center(c,"S3K EXPLORATION & CRAFTING",c.width()/2,25,0xFFDFE8CC,1);
+        String subtitle=fit(c,m.text("title.subtitle"),c.width()-16);
+        center(c,subtitle,c.width()/2,ownFont(subtitle)?25:18,0xFFDFE8CC,1);
         center(c,"STARFALL",c.width()/2+2,44,0xFF213F48,4);
         center(c,"STARFALL",c.width()/2,42,0xFFF1D6A3,4);
         center(c,"F R O N T I E R",c.width()/2,77,0xFFBAE0CA,2);
-        String[] choices={saved?"CONTINUE YOUR WORLD":"BEGIN YOUR ADVENTURE","NEW FRONTIER","FIELD GUIDE","RETURN TO OPEN GGF"};
+        String[] choices={
+                m.text(saved?"title.continue":"title.begin"),
+                m.text("title.new_frontier"),
+                m.text("title.field_guide"),
+                m.text("title.return")
+        };
+        int maxW=0;
+        for(String ch:choices)maxW=Math.max(maxW,width(c,ch));
+        int boxW=Math.min(c.width()-20,Math.max(194,maxW+36));
         for(int i=0;i<4;i++) {
-            if(i==cursor){box(c,c.width()/2-97,106+i*19,194,18);text(c,">",c.width()/2-88,111+i*19,GOLD);}
-            center(c,choices[i],c.width()/2,111+i*19,i==cursor?GOLD:TEXT,1);
+            String label=fit(c,choices[i],boxW-24);
+            int rowY=106+i*19;
+            int lh=lineHeight(c,label);
+            int ty=ownFont(label)?rowY+5:rowY+Math.max(1,(18-lh)/2);
+            if(i==cursor){box(c,c.width()/2-boxW/2,rowY,boxW,18);text(c,">",c.width()/2-boxW/2+9,rowY+6,GOLD);}
+            center(c,label,c.width()/2,ty,i==cursor?GOLD:TEXT,1);
         }
-        center(c,"MINE  /  CRAFT  /  BUILD  /  DISCOVER",c.width()/2,192,MINT,1);
-        center(c,status.isEmpty()?"ARROWS + ENTER OR CLICK TO CHOOSE":status.toUpperCase(),c.width()/2,207,TEXT,1);
+        String tagline=fit(c,m.text("title.tagline"),c.width()-16);
+        String footer=fit(c,statusKey==null||statusKey.isEmpty()?m.text("title.controls"):m.text(statusKey),c.width()-16);
+        int tagY=ownFont(tagline)?192:186;
+        int footY=ownFont(footer)?207:Math.min(206,223-lineHeight(c,footer));
+        if(footY<=tagY+lineHeight(c,tagline))tagY=Math.max(182,footY-lineHeight(c,tagline)-1);
+        center(c,tagline,c.width()/2,tagY,MINT,1);
+        center(c,footer,c.width()/2,footY,TEXT,1);
     }
-    public void hud(SceneCanvas c,World w,String status,int tick,boolean targeting,double cameraX,double cameraY) {
-        box(c,8,7,126,26);text(c,"VITALITY",15,12,MUTED);text(c,w.hp+" / "+w.maxHp,69,12,TEXT);
-        c.fill(15,23,110,4,0xFF34434C);c.fill(15,23,110*w.hp/w.maxHp,4,0xFFDBA39D);
-        c.fill(15,29,110,1,0xFF34434C);c.fill(15,29,110*w.mana/100,1,0xFF9ACDDA);
-        box(c,142,7,208,26);text(c,w.biome(),148,12,TEXT);text(c,(w.sheltered()?"SHELTERED":"DAY "+(1+w.ticks/21600))+"  |  DEPTH "+Math.max(0,(int)w.y/T-w.surface((int)w.x/T)),148,23,MUTED);
-        box(c,c.width()-170,7,162,30);
-        text(c,w.quest<7?"QUEST "+(w.quest+1)+" / 7":"STARLIGHT RESTORED",c.width()-162,12,GOLD);
-        text(c,w.quest<7?w.content.questNames.get(w.quest).toUpperCase():"KEEP EXPLORING AND BUILDING",c.width()-162,23,TEXT);
+    public void hud(SceneCanvas c,World w,String status,int tick,boolean targeting,double cameraX,double cameraY,ModMessages m) {
+        String vitLabel=m.text("hud.vitality");
+        String hpText=w.hp+" / "+w.maxHp;
+        int vitTextH=lineHeight(c,vitLabel);
+        int vitH=ownFont(vitLabel)?26:Math.max(26,vitTextH+13);
+        int vitW=Math.min(144,Math.max(126,width(c,vitLabel)+width(c,hpText)+22));
+        box(c,8,7,vitW,vitH);
+        text(c,fit(c,vitLabel,vitW-width(c,hpText)-18),14,ownFont(vitLabel)?12:9,MUTED);
+        text(c,hpText,8+vitW-width(c,hpText)-6,ownFont(vitLabel)?12:9+Math.max(0,(vitTextH-6)/2),TEXT);
+        int barW=vitW-16;
+        int barY=ownFont(vitLabel)?23:7+vitH-10;
+        c.fill(15,barY,barW,4,0xFF34434C);c.fill(15,barY,barW*w.hp/w.maxHp,4,0xFFDBA39D);
+        c.fill(15,barY+6,barW,1,0xFF34434C);c.fill(15,barY+6,barW*w.mana/100,1,0xFF9ACDDA);
+
+        int questW=162;
+        int questX=c.width()-questW-8;
+        int midX=8+vitW+6;
+        int midW=Math.max(120,questX-midX-6);
+        String biomeStr=biomeLabel(m,w);
+        int depth=Math.max(0,(int)w.y/T-w.surface((int)w.x/T));
+        String statusLine=w.sheltered()
+                ?m.text("hud.sheltered_depth",Map.of("depth",depth))
+                :m.text("hud.day_depth",Map.of("day",1+w.ticks/21600,"depth",depth));
+        int midH=ownFont(biomeStr)&&ownFont(statusLine)?26:Math.max(26,lineHeight(c,biomeStr)+lineHeight(c,statusLine)+6);
+        box(c,midX,7,midW,midH);
+        text(c,fit(c,biomeStr,midW-12),midX+6,ownFont(biomeStr)?12:9,TEXT);
+        text(c,fit(c,statusLine,midW-12),midX+6,ownFont(biomeStr)&&ownFont(statusLine)?23:9+lineHeight(c,biomeStr)+1,MUTED);
+
+        String qHead=w.quest<7?m.text("hud.quest_progress",Map.of("current",w.quest+1,"total",7)):m.text("hud.starlight_restored");
+        String qBody=w.quest<7?questName(m,w.quest):m.text("hud.keep_exploring");
+        int qH=ownFont(qHead)&&ownFont(qBody)?30:Math.max(30,lineHeight(c,qHead)+lineHeight(c,qBody)+6);
+        box(c,questX,7,questW,qH);
+        text(c,fit(c,qHead,questW-14),questX+8,ownFont(qHead)?12:9,GOLD);
+        text(c,fit(c,qBody,questW-14),questX+8,ownFont(qHead)&&ownFont(qBody)?23:9+lineHeight(c,qHead)+1,TEXT);
+
+        String hints=m.text("hud.hints");
+        String item=itemName(m,w.selected());
+        boolean bottomOwn=ownFont(hints)&&ownFont(item);
+        int bottomH=Math.max(lineHeight(c,hints),lineHeight(c,item));
+        int hotbarY=bottomOwn?182:Math.min(182,222-bottomH-29);
         int start=(c.width()-240)/2;
         for(int i=0;i<8;i++) {
-            c.fill(start+i*30+2,182,28,28,i==w.slot?GOLD:EDGE);c.fill(start+i*30+3,183,26,26,INK);
-            icon(c,w.hotbar[i],start+i*30+16,195,1);text(c,""+(i+1),start+i*30+5,184,MUTED);
-            int n=w.count(w.hotbar[i]);if(!w.hotbar[i].unique())text(c,""+n,start+i*30+5,202,n==0?0xFFB27678:TEXT);
+            c.fill(start+i*30+2,hotbarY,28,28,i==w.slot?GOLD:EDGE);c.fill(start+i*30+3,hotbarY+1,26,26,INK);
+            icon(c,w.hotbar[i],start+i*30+16,hotbarY+13,1);text(c,""+(i+1),start+i*30+5,hotbarY+2,MUTED);
+            int n=w.count(w.hotbar[i]);if(!w.hotbar[i].unique())text(c,""+n,start+i*30+5,hotbarY+20,n==0?0xFFB27678:TEXT);
         }
         if(w.noticeTicks>0) {
-            int width=font.width(w.notice.toUpperCase())+16;
-            box(c,(c.width()-width)/2,163,width,14);center(c,w.notice.toUpperCase(),c.width()/2,167,TEXT,1);
+            String notice=noticeText(m,w.noticeData);
+            if(!notice.isEmpty()) {
+                int maxNoticeW=c.width()-28;
+                List<String> lines=wrap(c,notice,maxNoticeW,m.languageTag());
+                if(lines.size()>2)lines=List.of(lines.get(0),fit(c,lines.get(1),maxNoticeW));
+                int nlW=0;for(String l:lines)nlW=Math.max(nlW,width(c,l));
+                int lh=lineHeight(c,notice);
+                int nBoxW=Math.min(c.width()-12,nlW+16);
+                int nBoxH=ownFont(notice)&&lines.size()==1?14:lines.size()*lh+6;
+                int nBoxY=ownFont(notice)&&lines.size()==1?hotbarY-19:Math.max(44,hotbarY-nBoxH-3);
+                box(c,(c.width()-nBoxW)/2,nBoxY,nBoxW,nBoxH);
+                for(int i=0;i<lines.size();i++) {
+                    center(c,lines.get(i),c.width()/2,nBoxY+(ownFont(notice)?4:3)+i*lh,TEXT,1);
+                }
+            }
         }
-        text(c,"[TAB] PACK  [C] CRAFT  [J] QUESTS  [M] MAP",8,214,MUTED);
-        String item=w.selected().label.toUpperCase();text(c,item,c.width()-font.width(item)-8,214,GOLD);
+        int bottomY=bottomOwn?214:Math.min(214,223-bottomH);
+        int itemW=Math.min(c.width()/3,width(c,item));
+        String itemFit=fit(c,item,c.width()/3);
+        int hintsMaxW=Math.max(80,c.width()-width(c,itemFit)-24);
+        text(c,fit(c,hints,hintsMaxW),8,bottomY,MUTED);
+        text(c,itemFit,c.width()-width(c,itemFit)-8,bottomY,GOLD);
         if(targeting) {
             int tx=(int)(w.aimX*T-cameraX),ty=(int)(w.aimY*T-cameraY),color=w.reachable(w.aimX,w.aimY)?0xFFDFD5B0:0xFFBC797D;
             c.fill(tx,ty,4,1,color);c.fill(tx,ty,1,4,color);c.fill(tx+8,ty,4,1,color);c.fill(tx+11,ty,1,4,color);
             c.fill(tx,ty+11,4,1,color);c.fill(tx,ty+8,1,4,color);c.fill(tx+8,ty+11,4,1,color);c.fill(tx+11,ty+8,1,4,color);
             if(w.mining>0){c.fill(tx,ty+14,12,2,INK);c.fill(tx,ty+14,Math.min(12,w.mining/2),2,GOLD);}
         }
+        int topHudBottom=7+Math.max(vitH,Math.max(midH,qH));
         for(World.Enemy e:w.enemies)if(e.kind==3) {
-            box(c,c.width()/2-110,42,220,22);center(c,new String[]{"EGGMAN / JUNGLE SENTINEL","EGGMAN / RUINS SENTINEL","EGGMAN / CORE SENTINEL"}[e.shrine],c.width()/2,46,GOLD,1);
-            c.fill(c.width()/2-102,57,204,3,INK);c.fill(c.width()/2-102,57,204*e.hp/e.maxHp,3,0xFFDBA39D);
+            String bossName=m.text("boss.sentinel."+Math.max(0,Math.min(2,e.shrine)));
+            int bossW=Math.min(c.width()-20,Math.max(220,width(c,bossName)+24));
+            int bossH=ownFont(bossName)?22:Math.max(22,lineHeight(c,bossName)+11);
+            int bossY=Math.max(42,topHudBottom+4);
+            box(c,c.width()/2-bossW/2,bossY,bossW,bossH);
+            center(c,fit(c,bossName,bossW-16),c.width()/2,bossY+(ownFont(bossName)?4:3),GOLD,1);
+            int hpW=bossW-16;
+            c.fill(c.width()/2-hpW/2,bossY+bossH-7,hpW,3,INK);
+            c.fill(c.width()/2-hpW/2,bossY+bossH-7,hpW*e.hp/e.maxHp,3,0xFFDBA39D);
         }
     }
-    private void overlay(SceneCanvas c,String title) {c.fill(0,0,c.width(),224,0xAA0C1826);box(c,42,30,444,175);text(c,title,54,39,GOLD);text(c,"B / BACKSPACE: CLOSE",360,39,MUTED);}
-    public void crafting(SceneCanvas c,World w,int selected) {
-        overlay(c,"THE WORKSHOP");
-        int top=Math.max(0,Math.min(w.content.recipes.size()-10,selected-4));
-        for(int i=0;i<10;i++) {
+    private int overlay(SceneCanvas c,String title,ModMessages m,int y,int h) {
+        c.fill(0,0,c.width(),224,0xAA0C1826);
+        box(c,30,y,468,h);
+        String close=m.text("ui.close");
+        int closeW=width(c,close);
+        int titleH=Math.max(lineHeight(c,title),lineHeight(c,close));
+        text(c,fit(c,title,444-closeW-12),42,y+(ownFont(title)?9:5),GOLD);
+        text(c,close,486-closeW,y+(ownFont(close)?9:5),MUTED);
+        return y+(ownFont(title)&&ownFont(close)?23:titleH+9);
+    }
+    public void crafting(SceneCanvas c,World w,int selected,ModMessages m) {
+        String title=m.text("craft.title");
+        boolean compact=ownFont(title)&&ownFont(itemName(m,w.content.recipes.get(selected).item()));
+        int boxY=compact?30:14,boxH=compact?175:198;
+        int bodyTop=overlay(c,title,m,boxY,boxH);
+        int listBottom=boxY+boxH-20;
+        int sampleH=lineHeight(c,itemName(m,w.content.recipes.get(selected).item()));
+        int rowH=compact?13:Math.max(15,sampleH+2);
+        int visible=Math.max(4,Math.min(10,(listBottom-bodyTop)/rowH));
+        int top=Math.max(0,Math.min(w.content.recipes.size()-visible,selected-visible/2));
+        for(int i=0;i<visible;i++) {
             int n=top+i;var r=w.content.recipes.get(n);
-            if(n==selected)c.fill(51,53+i*13,198,12,0xFF3B5059);
-            icon(c,r.item(),59,59+i*13,1);text(c,r.item().label.toUpperCase(),71,56+i*13,w.canCraft(r)?MINT:MUTED);
-            if(w.canCraft(r))text(c,"+",239,56+i*13,GOLD);
+            int ry=bodyTop+i*rowH;
+            if(n==selected)c.fill(39,ry,208,rowH-1,0xFF3B5059);
+            icon(c,r.item(),47,ry+rowH/2,1);
+            String name=itemName(m,r.item());
+            int ty=ownFont(name)?ry+3:ry+Math.max(0,(rowH-lineHeight(c,name))/2);
+            text(c,fit(c,name,176),59,ty,w.canCraft(r)?MINT:MUTED);
+            if(w.canCraft(r))text(c,"+",237,ry+Math.max(2,(rowH-6)/2),GOLD);
         }
-        c.fill(255,52,1,132,EDGE);var r=w.content.recipes.get(selected);
-        icon(c,r.item(),366,72,3);center(c,r.item().label.toUpperCase(),366,96,GOLD,1);
-        text(c,r.description().toUpperCase(),269,109,TEXT);text(c,"STATION: "+Content.stationName(r.station()).toUpperCase(),269,122,w.nearStation(r.station())?MINT:0xFFD4A19D);
+        c.fill(255,bodyTop,1,listBottom-bodyTop,EDGE);
+        var r=w.content.recipes.get(selected);
+        int rightX=265,rightW=222;
+        icon(c,r.item(),376,bodyTop+(compact?16:11),compact?3:2);
+        String selName=itemName(m,r.item());
+        int cy=bodyTop+(compact?43:22);
+        center(c,fit(c,selName,rightW),376,cy,GOLD,1);
+        cy+=lineHeight(c,selName)+(compact?7:1);
+        List<String> descLines=wrap(c,recipeDesc(m,r),rightW,m.languageTag());
+        int descStep=lineHeight(c,recipeDesc(m,r))+(compact?3:0);
+        int maxDesc=compact?2:(descStep>=19?1:2);
+        for(int i=0;i<Math.min(maxDesc,descLines.size());i++) {
+            text(c,descLines.get(i),rightX,cy,TEXT);
+            cy+=descStep;
+        }
+        String stationLine=m.text("craft.station",Map.of("station",stationName(m,r.station())));
+        text(c,fit(c,stationLine,rightW),rightX,cy,w.nearStation(r.station())?MINT:0xFFD4A19D);
+        cy+=lineHeight(c,stationLine)+(compact?6:1);
+        int btnH=compact?18:Math.max(18,lineHeight(c,m.text("craft.missing"))+2);
+        int btnY=listBottom-btnH;
         for(int i=0;i<r.costs().size();i++) {
-            var cost=r.costs().get(i);text(c,cost.item().label.toUpperCase()+"  "+w.count(cost.item())+" / "+cost.count(),269,135+i*11,w.count(cost.item())>=cost.count()?TEXT:0xFFD4A19D);
+            var cost=r.costs().get(i);
+            String line=m.text("craft.cost",Map.of("item",itemName(m,cost.item()),"have",w.count(cost.item()),"need",cost.count()));
+            int lh=lineHeight(c,line);
+            if(cy+lh>btnY)break;
+            text(c,fit(c,line,rightW),rightX,cy,w.count(cost.item())>=cost.count()?TEXT:0xFFD4A19D);
+            cy+=lh+(compact?5:0);
         }
-        box(c,268,166,198,18);center(c,w.canCraft(r)?"ENTER / A: CRAFT "+r.count():"RESOURCES OR STATION REQUIRED",367,172,w.canCraft(r)?MINT:MUTED,1);
-        text(c,"ARROWS / WHEEL: RECIPES   + = READY TO CRAFT",54,190,MUTED);
-        c.fill(250,54+(selected*126/w.content.recipes.size()),2,8,GOLD);
+        String btnText=w.canCraft(r)?m.text("craft.action",Map.of("count",r.count())):m.text("craft.missing");
+        box(c,266,btnY,220,btnH);
+        center(c,fit(c,btnText,208),376,btnY+(ownFont(btnText)?6:Math.max(1,(btnH-lineHeight(c,btnText))/2)),w.canCraft(r)?MINT:MUTED,1);
+        String hint=m.text("craft.hint");
+        text(c,fit(c,hint,444),42,boxY+boxH-(ownFont(hint)?15:Math.max(14,lineHeight(c,hint)+3)),MUTED);
+        c.fill(250,bodyTop+(selected*Math.max(1,listBottom-bodyTop-10)/w.content.recipes.size()),2,8,GOLD);
     }
-    public void inventory(SceneCanvas c,World w,int selected) {
-        overlay(c,"EXPLORER'S BACKPACK");
+    public void inventory(SceneCanvas c,World w,int selected,ModMessages m) {
+        String title=m.text("inventory.title");
+        Content.Item sel=Content.Item.values()[selected];
+        String selName=itemName(m,sel);
+        boolean compact=ownFont(title)&&ownFont(selName);
+        int boxY=compact?30:10,boxH=compact?175:206;
+        int bodyTop=overlay(c,title,m,boxY,boxH);
+        int gridTop=compact?55:bodyTop+2;
+        int rowStep=compact?28:26;
+        int cellH=compact?25:23;
         for(int i=0;i<Content.Item.values().length;i++) {
-            Content.Item item=Content.Item.values()[i];int x=51+i%8*53,y=55+i/8*28;
-            c.fill(x,y,49,25,i==selected?GOLD:EDGE);c.fill(x+1,y+1,47,23,w.count(item)>0?0xFF293E4C:INK);
-            icon(c,item,x+12,y+12,1);text(c,""+w.count(item),x+24,y+10,w.count(item)>0?TEXT:MUTED);
+            Content.Item item=Content.Item.values()[i];int x=51+i%8*53,y=gridTop+i/8*rowStep;
+            c.fill(x,y,49,cellH,i==selected?GOLD:EDGE);c.fill(x+1,y+1,47,cellH-2,w.count(item)>0?0xFF293E4C:INK);
+            icon(c,item,x+12,y+cellH/2,1);text(c,""+w.count(item),x+24,y+cellH/2-2,w.count(item)>0?TEXT:MUTED);
         }
-        Content.Item item=Content.Item.values()[selected];
-        text(c,item.label.toUpperCase(),54,173,item.color);text(c,"SLOT "+(w.slot+1)+"  Q / R / PAD C: SLOT",54,187,MUTED);
-        box(c,260,182,208,16);center(c,"ENTER / A: ASSIGN TO HOTBAR",364,187,MINT,1);
-        text(c,"H: USE SELECTED FOOD OR HEARTSTONE",260,172,MUTED);
+        int footTop=gridTop+4*rowStep+(compact?6:3);
+        String slotHint=m.text("inventory.slot",Map.of("slot",w.slot+1));
+        String healHint=m.text("inventory.use_food");
+        String assignBtn=m.text("inventory.assign");
+        text(c,fit(c,selName,195),42,footTop,sel.color);
+        text(c,fit(c,healHint,230),250,footTop,MUTED);
+        int row2Y=footTop+Math.max(compact?14:16,Math.max(lineHeight(c,selName),lineHeight(c,healHint))+2);
+        text(c,fit(c,slotHint,195),42,row2Y,MUTED);
+        int btnH=compact?16:Math.max(16,lineHeight(c,assignBtn)+4);
+        int btnY=Math.min(boxY+boxH-btnH-4,row2Y-2);
+        box(c,250,btnY,236,btnH);
+        center(c,fit(c,assignBtn,224),368,btnY+(ownFont(assignBtn)?5:Math.max(1,(btnH-lineHeight(c,assignBtn))/2)),MINT,1);
     }
-    public void journal(SceneCanvas c,World w) {
-        overlay(c,"THE STARFALL JOURNAL");
-        for(int i=0;i<7;i++) {
-            int y=55+i*18;
-            text(c,i<w.quest?"+":i==w.quest?">":".",54,y,i<w.quest?MINT:GOLD);
-            text(c,(i+1)+". "+w.content.questNames.get(i).toUpperCase(),67,y,i<=w.quest?GOLD:MUTED);
-            text(c,w.content.questText.get(i).toUpperCase(),67,y+9,i==w.quest?TEXT:MUTED);
+    public int journal(SceneCanvas c,World w,int requestedPage,ModMessages m) {
+        String title=m.text("journal.title");
+        boolean compact=ownFont(title)&&ownFont(questText(m,0));
+        int boxY=compact?30:12,boxH=compact?175:202;
+        int bodyTop=overlay(c,title,m,boxY,boxH);
+        if(w.won) {
+            String win=m.text("journal.victory");
+            int winH=ownFont(win)?16:lineHeight(c,win)+4;
+            c.fill(32,bodyTop-2,464,winH,0xFF466558);
+            center(c,fit(c,win,450),264,bodyTop+(ownFont(win)?3:0),0xFFFFE4AE,1);
+            bodyTop+=winH+2;
         }
-        text(c,"SENTINELS "+Integer.bitCount(w.wardens)+" / 3   BUILT "+w.blocksPlaced+"   FOES "+w.kills,54,190,MINT);
-        if(w.won){c.fill(43,31,442,21,0xFF466558);center(c,"ANGEL ISLAND SHINES AGAIN",264,38,0xFFFFE4AE,1);}
+        String stats=m.text("journal.stats",Map.of("sentinels",Integer.bitCount(w.wardens),"built",w.blocksPlaced,"foes",w.kills));
+        int footerH=lineHeight(c,stats);
+        int footerY=boxY+boxH-footerH-(compact?8:5);
+        int availH=footerY-bodyTop-4;
+
+        // Paginate quests based on measured line heights
+        List<int[]> pages=new ArrayList<>();
+        int q=0;
+        while(q<7) {
+            int start=q,used=0;
+            while(q<7) {
+                String qn=(q+1)+". "+questName(m,q);
+                List<String> qt=wrap(c,questText(m,q),424,m.languageTag());
+                int blockH=compact?18:(lineHeight(c,qn)+qt.size()*lineHeight(c,questText(m,q))+5);
+                if(q>start&&used+blockH>availH)break;
+                used+=blockH;
+                q++;
+            }
+            pages.add(new int[]{start,q});
+        }
+        int page=requestedPage;
+        if(page<0) {
+            page=0;
+            for(int p=0;p<pages.size();p++)if(w.quest>=pages.get(p)[0]&&w.quest<pages.get(p)[1]){page=p;break;}
+        }
+        page=Math.max(0,Math.min(pages.size()-1,page));
+        int[] range=pages.get(page);
+        int y=bodyTop;
+        for(int i=range[0];i<range[1];i++) {
+            String qn=(i+1)+". "+questName(m,i);
+            List<String> qt=wrap(c,questText(m,i),424,m.languageTag());
+            text(c,i<w.quest?"+":i==w.quest?">":".",44,y+(compact?0:Math.max(0,(lineHeight(c,qn)-6)/2)),i<w.quest?MINT:GOLD);
+            text(c,fit(c,qn,424),56,y,i<=w.quest?GOLD:MUTED);
+            y+=compact?9:lineHeight(c,qn)+1;
+            for(String line:qt) {
+                text(c,line,56,y,i==w.quest?TEXT:MUTED);
+                y+=compact?9:lineHeight(c,line);
+            }
+            if(!compact)y+=4;
+        }
+        String pageLabel=pages.size()>1?m.text("ui.page",Map.of("page",page+1,"total",pages.size())):"";
+        int pageW=pageLabel.isEmpty()?0:width(c,pageLabel)+10;
+        text(c,fit(c,stats,444-pageW),42,footerY,MINT);
+        if(!pageLabel.isEmpty())text(c,pageLabel,486-width(c,pageLabel),footerY,GOLD);
+        return page;
     }
-    public void map(SceneCanvas c,World w,int centerX,int centerY) {
-        c.fill(0,0,c.width(),224,0xEE132331);text(c,"ATLAS OF THE FRONTIER",12,10,GOLD);text(c,"M / B: CLOSE",430,10,MUTED);
+    public void map(SceneCanvas c,World w,int centerX,int centerY,ModMessages m) {
+        c.fill(0,0,c.width(),224,0xEE132331);
+        String title=m.text("map.title");
+        String close=m.text("map.close");
+        text(c,fit(c,title,c.width()-width(c,close)-30),12,ownFont(title)?10:4,GOLD);
+        text(c,close,c.width()-width(c,close)-12,ownFont(close)?10:4,MUTED);
         double scale=1.8;int left=33,top=52,columns=256,rows=82;
         int startX=Math.max(0,Math.min(w.width-columns,centerX-columns/2));
         int startY=Math.max(0,Math.min(w.height-rows,centerY-rows/2));
-        text(c,"WORLD "+w.width+" X "+w.height+"   LOCAL DISCOVERIES",33,24,MINT);
+        String sub=m.text("map.subtitle",Map.of("width",w.width,"height",w.height));
+        text(c,fit(c,sub,461),33,ownFont(sub)?24:19,MINT);
         for(int px=0;px<461;px++)c.fill(left+px,36,1,8,w.surfaceBiome(px*w.width/461).color);
         c.fill(left+(int)(w.x/T*461/w.width),34,2,12,TEXT);
         c.fill(left,top,461,148,0xFF132331);
@@ -379,47 +696,105 @@ public final class FrontierView {
             diamond(c,left+(int)((w.campTileX()-startX)*scale),top+(int)((w.campTileY()-startY)*scale),3,MINT);
         if(w.x/T>=startX&&w.x/T<startX+columns&&w.y/T>=startY&&w.y/T<startY+rows)
             c.fill(left+(int)((w.x/T-startX)*scale)-1,top+(int)((w.y/T-startY)*scale)-2,3,5,TEXT);
-        center(c,"ARROWS: PAN   WHITE: YOU   GREEN: CAMP   GOLD: SHRINE",c.width()/2,211,MUTED,1);
+        String legend=fit(c,m.text("map.legend"),c.width()-16);
+        center(c,legend,c.width()/2,ownFont(legend)?211:Math.min(208,223-lineHeight(c,legend)),MUTED,1);
     }
-    public void pause(SceneCanvas c,int cursor) {
-        c.fill(0,0,c.width(),224,0xAA132331);box(c,c.width()/2-112,25,224,170);center(c,"A MOMENT AT CAMP",c.width()/2,33,GOLD,1);
-        String[] choices={"RETURN TO THE FRONTIER","BACKPACK","CRAFTING","QUEST JOURNAL","WORLD MAP","RECALL TO CAMP","FIELD GUIDE","SAVE AND RETURN TO TITLE"};
+    public void pause(SceneCanvas c,int cursor,ModMessages m) {
+        c.fill(0,0,c.width(),224,0xAA132331);
+        String title=m.text("pause.title");
+        String[] choices={
+                m.text("pause.resume"),m.text("pause.backpack"),m.text("pause.crafting"),
+                m.text("pause.journal"),m.text("pause.map"),m.text("pause.recall"),
+                m.text("pause.guide"),m.text("pause.save_title")
+        };
+        boolean compact=ownFont(title);
+        int maxW=width(c,title);
+        for(String ch:choices){if(!ownFont(ch))compact=false;maxW=Math.max(maxW,width(c,ch));}
+        int boxW=Math.min(c.width()-20,Math.max(224,maxW+36));
+        int boxY=compact?25:10,boxH=compact?170:204;
+        int rowStep=compact?17:20,rowH=compact?15:18;
+        int listTop=compact?46:34;
+        box(c,c.width()/2-boxW/2,boxY,boxW,boxH);
+        center(c,fit(c,title,boxW-16),c.width()/2,compact?33:14,GOLD,1);
         for(int i=0;i<choices.length;i++) {
-            if(i==cursor)c.fill(c.width()/2-104,46+i*17,208,15,0xFF3B5059);
-            center(c,choices[i],c.width()/2,50+i*17,i==cursor?GOLD:TEXT,1);
+            String label=fit(c,choices[i],boxW-20);
+            int ry=listTop+i*rowStep;
+            if(i==cursor)c.fill(c.width()/2-boxW/2+8,ry,boxW-16,rowH,0xFF3B5059);
+            int ty=compact?ry+4:ry+Math.max(0,(rowH-lineHeight(c,label))/2);
+            center(c,label,c.width()/2,ty,i==cursor?GOLD:TEXT,1);
         }
     }
-    public void help(SceneCanvas c) {
-        overlay(c,"FIELD GUIDE");
-        String[] lines={"ARROWS / A,D: RUN   HOLD SPACE / W / PAD A: HIGH JUMP",
-            "MOUSE: AIM   HOLD LEFT / F / PAD C: USE SELECTED ITEM",
-            "RIGHT CLICK: BUILD   E / PAD UP: OPEN CACHE OR SHRINE",
-            "1-8 / WHEEL / Q,R: HOTBAR   TAB: BACKPACK   C: CRAFT",
-            "J: QUEST JOURNAL   M: MAP   H: HEAL   START / P: PAUSE",
-            "LAND ON BADNIKS TO SPIN ATTACK. DOWN: DROP THROUGH.",
-            "PACK: SELECT AN ITEM, Q/R/PAD C: SLOT, ENTER/A: ASSIGN",
-            "PACK H: CONSUME HEARTSTONES (+20 MAX HP) OR FOOD",
-            "PLACE STATIONS THEN STAND NEAR THEM TO CRAFT",
-            "BUILD A ROOF, 8 WALLS AND A LANTERN FOR A SAFE SHELTER",
-            "SIGILS AWAKEN SHRINE SENTINELS. FIND SHRINES UNDERGROUND.",
-            "PAUSE TO RECALL. DEATH KEEPS YOUR WORLD AND ITEMS."};
-        for(int i=0;i<lines.length;i++)text(c,lines[i],54,55+i*11,i<6?TEXT:MUTED);
-        text(c,"AUTOSAVES EVERY 30 SECONDS. SAVE FROM PAUSE TO LEAVE.",54,191,MINT);
+    public int help(SceneCanvas c,int requestedPage,ModMessages m) {
+        String title=m.text("help.title");
+        String[] raw=new String[12];
+        boolean compact=ownFont(title);
+        for(int i=0;i<12;i++){raw[i]=m.text("help.line."+i);if(!ownFont(raw[i]))compact=false;}
+        String footer=m.text("help.autosave");
+        if(!ownFont(footer))compact=false;
+        int boxY=compact?30:12,boxH=compact?175:202;
+        int bodyTop=overlay(c,title,m,boxY,boxH);
+        int footH=lineHeight(c,footer);
+        int footerY=boxY+boxH-footH-(compact?8:5);
+        int availH=footerY-bodyTop-4;
+
+        record Line(String text,int color,int h){}
+        List<Line> flat=new ArrayList<>();
+        for(int i=0;i<12;i++) {
+            int color=i<6?TEXT:MUTED;
+            List<String> wrapped=wrap(c,raw[i],444,m.languageTag());
+            int lh=compact?11:lineHeight(c,raw[i])+1;
+            for(String s:wrapped)flat.add(new Line(s,color,lh));
+        }
+        List<int[]> pages=new ArrayList<>();
+        int idx=0;
+        while(idx<flat.size()) {
+            int start=idx,used=0;
+            while(idx<flat.size()) {
+                int h=flat.get(idx).h();
+                if(idx>start&&used+h>availH)break;
+                used+=h;
+                idx++;
+            }
+            pages.add(new int[]{start,idx});
+        }
+        int page=Math.max(0,Math.min(pages.size()-1,requestedPage));
+        int[] range=pages.get(page);
+        int y=bodyTop;
+        for(int i=range[0];i<range[1];i++) {
+            Line l=flat.get(i);
+            text(c,l.text(),42,y,l.color());
+            y+=l.h();
+        }
+        String pageLabel=pages.size()>1?m.text("ui.page",Map.of("page",page+1,"total",pages.size())):"";
+        int pageW=pageLabel.isEmpty()?0:width(c,pageLabel)+10;
+        text(c,fit(c,footer,444-pageW),42,footerY,MINT);
+        if(!pageLabel.isEmpty())text(c,pageLabel,486-width(c,pageLabel),footerY,GOLD);
+        return page;
     }
-    public void confirmNew(SceneCanvas c,WorldSize selected,boolean replacing) {
+    public void confirmNew(SceneCanvas c,WorldSize selected,boolean replacing,ModMessages m) {
         c.fill(0,0,c.width(),224,0xAA142332);box(c,42,30,444,175);
-        center(c,"NEW FRONTIER",c.width()/2,40,GOLD,1);
-        center(c,replacing?"THIS REPLACES YOUR ACTIVE WORLD.":"CHOOSE YOUR WORLD SIZE",c.width()/2,57,TEXT,1);
+        String heading=m.text("new.title");
+        String prompt=m.text(replacing?"new.replace_warning":"new.choose_size");
+        center(c,fit(c,heading,420),c.width()/2,ownFont(heading)?40:34,GOLD,1);
+        center(c,fit(c,prompt,420),c.width()/2,ownFont(prompt)?57:50,TEXT,1);
         WorldSize[] sizes=WorldSize.values();
         for(int i=0;i<sizes.length;i++) {
             int y=74+i*24;WorldSize size=sizes[i];boolean active=size==selected;
             if(active)box(c,60,y,408,22);
-            text(c,active?"> "+size.label:"  "+size.label,72,y+7,active?GOLD:TEXT);
-            text(c,size.width+" X "+World.H+" TILES",254,y+7,active?MINT:MUTED);
+            String label=(active?"> ":"  ")+sizeName(m,size);
+            String tiles=m.text("new.tiles",Map.of("width",size.width,"height",World.H));
+            int tilesW=width(c,tiles);
+            text(c,fit(c,label,380-tilesW),72,ownFont(label)?y+7:y+Math.max(1,(22-lineHeight(c,label))/2),active?GOLD:TEXT);
+            text(c,tiles,456-tilesW,ownFont(tiles)?y+7:y+Math.max(1,(22-lineHeight(c,tiles))/2),active?MINT:MUTED);
         }
-        center(c,"BIOMES SCALE WITH WORLD LENGTH",c.width()/2,150,MINT,1);
-        box(c,c.width()/2-90,168,180,19);center(c,"ENTER / A: BEGIN",c.width()/2,174,GOLD,1);
-        center(c,"ARROWS: SIZE   B / BACKSPACE: CANCEL",c.width()/2,194,MUTED,1);
+        String note=fit(c,m.text("new.scale_note"),420);
+        center(c,note,c.width()/2,ownFont(note)?150:148,MINT,1);
+        String begin=m.text("new.begin");
+        int btnW=Math.min(408,Math.max(180,width(c,begin)+28));
+        box(c,c.width()/2-btnW/2,168,btnW,19);
+        center(c,fit(c,begin,btnW-12),c.width()/2,ownFont(begin)?174:168+Math.max(1,(19-lineHeight(c,begin))/2),GOLD,1);
+        String controls=fit(c,m.text("new.controls"),420);
+        center(c,controls,c.width()/2,ownFont(controls)?194:Math.min(191,203-lineHeight(c,controls)),MUTED,1);
     }
     public void icon(SceneCanvas c,Content.Item i,int x,int y,int scale) {
         int color=i.color;

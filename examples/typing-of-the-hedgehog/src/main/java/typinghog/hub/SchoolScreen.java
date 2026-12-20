@@ -43,7 +43,8 @@ final class SchoolScreen implements Screen {
     private int row;
     private WordMenu words;
     private DrillSession session;
-    private String speech = "";
+    private String speechKey = "";
+    private int speechVariant;
     private long speechTick;
     private long modeTick;
     private long shakeTick = -100;
@@ -69,7 +70,7 @@ final class SchoolScreen implements Screen {
         for (Drill d : all()) items.add(WordMenu.Item.of(d.label, d.word, d.label));
         items.add(WordMenu.Item.of("BACK", "back", "menu"));
         words = new WordMenu(items);
-        say(hub, hub.material.tails("welcome", (int) (hub.ticks / 7)));
+        say(hub, "welcome", (int) (hub.ticks / 7));
         hub.say(typinghog.audio.VoiceLine.TAILS_WELCOME);
         hub.audio.theme(HubAudio.Theme.SCHOOL);
     }
@@ -82,10 +83,41 @@ final class SchoolScreen implements Screen {
 
     private Drill selected() { return (col == 0 ? left : right).get(row); }
 
-    private void say(HubScene hub, String line) {
-        if (line == null || line.isEmpty() || line.equals(speech)) return;
-        speech = line;
+    private void say(HubScene hub, String key, int variant) {
+        if (key == null || key.isEmpty()) return;
+        if (key.equals(speechKey) && variant == speechVariant) return;
+        speechKey = key;
+        speechVariant = variant;
         speechTick = hub.ticks;
+    }
+
+    private String speechText(HubScene hub) {
+        if (speechKey.isEmpty()) return "";
+        return switch (speechKey) {
+            case "welcome" -> hub.msg("tails.welcome." + Math.floorMod(speechVariant, 3));
+            case "exam.locked" -> hub.msg("tails.exam.locked");
+            case "exam.open" -> hub.msg("tails.exam.open");
+            case "HOME_ROW" -> {
+                var args = typinghog.hub.model.SchoolMaterial.tailsArgs(hub.layout());
+                yield hub.msg("tails.home_row", java.util.Map.of(
+                        "homeLeft", args.get("homeLeft"), "homeRight", args.get("homeRight"),
+                        "bumpLeft", args.get("bumpLeft"), "bumpRight", args.get("bumpRight")));
+            }
+            case "BOTTOM_ROW" -> hub.msg("tails.bottom_row",
+                    java.util.Map.of("bottom", typinghog.hub.model.SchoolMaterial.tailsArgs(hub.layout()).get("bottom")));
+            case "quit" -> hub.msg("tails.quit");
+            case "cheer" -> hub.msg("tails.cheer." + Math.floorMod(speechVariant, 4));
+            case "oops" -> hub.msg("tails.oops." + Math.floorMod(speechVariant, 3));
+            case "round.won" -> hub.msg("tails.round.won." + Math.floorMod(speechVariant, 3));
+            case "round.lost" -> hub.msg("tails.round.lost." + Math.floorMod(speechVariant, 2));
+            default -> {
+                if (speechKey.startsWith("grade.")) {
+                    String g = speechKey.substring(6).toLowerCase(java.util.Locale.ROOT);
+                    yield hub.msg("tails.grade." + g + "." + Math.floorMod(speechVariant, 2));
+                }
+                yield hub.msg("tails." + speechKey.toLowerCase(java.util.Locale.ROOT));
+            }
+        };
     }
 
     @Override public void update(HubScene hub) {
@@ -127,7 +159,7 @@ final class SchoolScreen implements Screen {
         }
         if (selected() != before) {
             hub.audio.cue(HubAudio.Cue.MOVE);
-            say(hub, hint(hub, selected()));
+            sayHint(hub, selected());
         }
         if (in.accept()) start(hub, selected());
         else if (in.back()) {
@@ -143,33 +175,34 @@ final class SchoolScreen implements Screen {
         row = (col == 0 ? left : right).indexOf(d);
     }
 
-    private String hint(HubScene hub, Drill d) {
+    private void sayHint(HubScene hub, Drill d) {
         if (d == Drill.FINAL_EXAM) {
-            return hub.material.tails(School.examUnlocked(hub.profile) ? "exam.open" : "exam.locked", 0);
+            say(hub, School.examUnlocked(hub.profile) ? "exam.open" : "exam.locked", 0);
+        } else {
+            say(hub, d.name(), 0);
         }
-        return hub.material.tails(d.name(), 0);
     }
 
     /** Starts a drill (also the {@code drill:NAME} debug command). */
     void start(HubScene hub, Drill drill) {
         pointAt(all().indexOf(drill));
         if (drill == Drill.FINAL_EXAM && !School.examUnlocked(hub.profile)) {
-            hub.refuse("GET A C IN EVERY DRILL FIRST");
-            say(hub, hub.material.tails("exam.locked", 0));
+            hub.refuse(hub.msg("school.refuse.exam_locked"));
+            say(hub, "exam.locked", 0);
             return;
         }
         long seed = Handoff.seed(hub.profile.launches() * 31 + ++sessions, hub.ticks);
         List<DrillSession.Item> items = hub.material.items(drill, new SplittableRandom(seed), hub.profile.keyHits(),
-                hub.profile.keyMisses());
+                hub.profile.keyMisses(), hub.layout());
         if (items.isEmpty()) {
-            hub.refuse("NO WORDS FOR THIS DRILL");
+            hub.refuse(hub.msg("school.refuse.no_words"));
             return;
         }
         session = new DrillSession(drill, items, seed, hub.sessionPerfectCombo);
         mode = Mode.PLAY;
         modeTick = hub.ticks;
         typed = "";
-        say(hub, hub.material.tails(drill.name(), 0));
+        say(hub, drill.name(), 0);
         hub.say(HubScene.line("TAILS_" + drill.name()));
         hub.audio.cue(HubAudio.Cue.CONFIRM);
     }
@@ -184,7 +217,7 @@ final class SchoolScreen implements Screen {
             session.abandon();
             mode = Mode.MENU;
             modeTick = hub.ticks;
-            say(hub, hub.material.tails("quit", 0));
+            say(hub, "quit", 0);
             hub.audio.cue(HubAudio.Cue.BACK);
             return;
         }
@@ -198,15 +231,15 @@ final class SchoolScreen implements Screen {
     private void react(HubScene hub, DrillSession.Event e) {
         switch (e.signal()) {
             case KEY -> {
-                keyboard.flash(e.codePoint(), true, hub.ticks);
+                keyboard.flash(hub.layout(), e.codePoint(), true, hub.ticks);
                 hub.audio.cue(HubAudio.Cue.KEY);
             }
             case ERROR, RESTART -> {
-                keyboard.flash(e.codePoint(), false, hub.ticks);
+                keyboard.flash(hub.layout(), e.codePoint(), false, hub.ticks);
                 shakeTick = hub.ticks;
                 hub.audio.cue(HubAudio.Cue.ERROR);
                 if (e.signal() == DrillSession.Signal.RESTART || session.card().errors() % 4 == 1) {
-                    say(hub, hub.material.tails("oops", session.card().errors()));
+                    say(hub, "oops", session.card().errors());
                     hub.say(session.card().errors() % 8 == 1 ? typinghog.audio.VoiceLine.TAILS_KEEP_GOING
                             : typinghog.audio.VoiceLine.TAILS_SLOW_DOWN);
                 }
@@ -214,24 +247,24 @@ final class SchoolScreen implements Screen {
             case PERFECT_TIER -> {
                 int combo = e.codePoint();
                 int bonus = typinghog.core.Scorecard.perfectTierBonus(combo);
-                hub.toast("PERFECT x" + combo + "  +" + bonus, Gfx.GOLD);
+                hub.toast(hub.msg("toast.perfect_tier", java.util.Map.of("combo", combo, "bonus", bonus)), Gfx.GOLD);
                 hub.audio.cue(HubAudio.Cue.REGISTER);
             }
             case COMPLETE -> {
                 hub.audio.cue(HubAudio.Cue.CONFIRM);
                 int chain = session.card().chain();
                 if (chain > 0 && chain % 6 == 0) {
-                    say(hub, hub.material.tails("cheer", chain / 6));
+                    say(hub, "cheer", chain / 6);
                     hub.say(chain % 12 == 0 ? typinghog.audio.VoiceLine.TAILS_AWESOME : typinghog.audio.VoiceLine.TAILS_GREAT);
                 }
             }
             case ROUND_WON -> {
                 hub.audio.cue(HubAudio.Cue.REGISTER);
-                say(hub, hub.material.tails("round.won", session.successes()));
+                say(hub, "round.won", session.successes());
             }
             case ROUND_LOST, MISSED -> {
                 hub.audio.cue(HubAudio.Cue.ERROR);
-                if (e.signal() == DrillSession.Signal.ROUND_LOST) say(hub, hub.material.tails("round.lost", session.completed()));
+                if (e.signal() == DrillSession.Signal.ROUND_LOST) say(hub, "round.lost", session.completed());
             }
             default -> { }
         }
@@ -246,7 +279,7 @@ final class SchoolScreen implements Screen {
         improved = School.record(hub.profile, session);
         hub.save();
         DrillSession.Result r = session.result();
-        say(hub, hub.material.tails("grade." + r.grade(), (int) hub.ticks));
+        say(hub, "grade." + r.grade(), (int) hub.ticks);
         if (r.drill() == Drill.FINAL_EXAM && Grades.atLeast(r.grade(), "C")) {
             hub.say(typinghog.audio.VoiceLine.TAILS_EXAM_PASSED);
         } else {
@@ -272,7 +305,7 @@ final class SchoolScreen implements Screen {
             mode = Mode.MENU;
             modeTick = hub.ticks;
             hub.audio.cue(HubAudio.Cue.CONFIRM);
-            say(hub, hint(hub, selected()));
+            sayHint(hub, selected());
         }
     }
 
@@ -293,79 +326,116 @@ final class SchoolScreen implements Screen {
     private static int gridX(int width) { return width - 2 * CELL_W - 6; }
 
     /** Keycap size for the menu heatmap: smaller on narrow screens. */
-    private static int heatKey(int width) { return width >= 380 ? 12 : 10; }
+    private static int heatKey(int width) { return width >= 380 ? 10 : 8; }
 
     private void drawMenu(HubScene hub, SceneCanvas c, long t) {
         int w = c.width();
-        int gx = gridX(w);
-        hub.header(c, w >= 380 ? "TAILS' TYPING SCHOOL" : "TYPING SCHOOL", School.examUnlocked(hub.profile)
-                ? "FINAL EXAM OPEN" : School.drillsBelowC(hub.profile) + " DRILLS TO PASS");
-        Hero.instructor(c, hub.art, hub.game, t, 28, 132, t - speechTick < 60);
-        Hero.speech(c, hub.font, speech, 38, 26, gx - 44, 44, t - speechTick);
+        List<Drill> allDrills = all();
+        boolean english = "en".equalsIgnoreCase(hub.languageTag());
+        String lessonsHead = hub.msg("school.lessons");
+        String drillsHead = hub.msg("school.drills");
+        boolean colHeadOwn = hub.font.coversAll(lessonsHead, drillsHead);
+        int cellW = english ? CELL_W : (w >= 380 ? 98 : CELL_W);
+        int cellH = colHeadOwn ? CELL_H : 15;
+        int gx = w - 2 * cellW - 6;
+        String headerRight = School.examUnlocked(hub.profile)
+                ? hub.msg("school.header.exam_open")
+                : hub.msg("school.header.drills_to_pass", java.util.Map.of("count", School.drillsBelowC(hub.profile)));
+        hub.header(c, hub.msg(w >= 380 ? "school.title" : "school.title.short"), headerRight);
+        String speechLine = speechText(hub);
+        String yourKeys = hub.msg("school.your_keys");
+        boolean ykOwn = hub.font.covers(yourKeys);
+        int ykH = hub.font.height(c, yourKeys, 1, ykOwn);
+        int ykY = ykOwn ? 136 : Math.min(134, 148 - ykH);
+        int tailsY = ykOwn ? 132 : Math.min(126, ykY - 2);
+        Hero.instructor(c, hub.art, hub.game, t, 28, tailsY, t - speechTick < 60);
+        int bubbleX = 38, bubbleW = gx - 42;
+        if (hub.font.layout(c, speechLine, bubbleW - 10, 1, hub.languageTag()).height() + 8 > 66) {
+            bubbleX = 6;
+            bubbleW = gx - 10;
+        }
+        Hero.speech(c, hub.font, speechLine, bubbleX, 25, bubbleW, 24, t - speechTick, hub.languageTag());
         // The lifetime heatmap, and the selected drill beside it.
         int key = heatKey(w);
-        hub.font.shadow(c, "YOUR KEYS", 8, 136, Gfx.GOLD, 1);
-        keyboard.draw(c, hub.font, 12, 150, key, 9, -1, hub.profile, t);
+        hub.font.drawText(c, yourKeys, 8, ykY, Gfx.GOLD, 1, ykOwn);
+        keyboard.draw(c, hub.font, hub.layout(), 12, 150, key, 9, -1, hub.profile, t);
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
-        hub.font.shadow(c, "LESSONS", gx + 4, GRID_Y - 4, 0xFF80D0FF, 1);
-        hub.font.shadow(c, "DRILLS", gx + CELL_W + 4, GRID_Y - 4, 0xFF80D0FF, 1);
+        int headH = Math.max(hub.font.height(c, lessonsHead, 1, colHeadOwn), hub.font.height(c, drillsHead, 1, colHeadOwn));
+        int headY = colHeadOwn ? GRID_Y - 4 : 21;
+        int gridTop = colHeadOwn ? GRID_Y + 6 : Math.min(40, headY + headH - 1);
+        hub.font.drawText(c, lessonsHead, gx + 4, headY, 0xFF80D0FF, 1, colHeadOwn);
+        hub.font.drawText(c, drillsHead, gx + cellW + 4, headY, 0xFF80D0FF, 1, colHeadOwn);
         for (int ci = 0; ci < 2; ci++) {
             List<Drill> list = ci == 0 ? left : right;
             for (int ri = 0; ri < list.size(); ri++) {
                 Drill d = list.get(ri);
-                int x = gx + ci * CELL_W + shake, y = GRID_Y + 6 + ri * CELL_H;
+                int index = allDrills.indexOf(d);
+                int x = gx + ci * cellW + shake, y = gridTop + ri * cellH;
                 boolean on = ci == col && ri == row;
                 boolean locked = d == Drill.FINAL_EXAM && !School.examUnlocked(hub.profile);
-                if (on) Gfx.highlight(c, x, y, CELL_W - 3, CELL_H - 2, t);
-                else Gfx.panel(c, x, y, CELL_W - 3, CELL_H - 2, 0xC0101C48, d.exam() ? Gfx.GOLD_DARK : 0xFF3058B0);
-                String label = d.label.toUpperCase();
-                hub.font.shadow(c, label, x + 4, y + 2, locked ? 0xFF687088 : on ? Gfx.WHITE : Gfx.TEXT, 1);
-                int index = all().indexOf(d);
+                if (on) Gfx.highlight(c, x, y, cellW - 3, cellH - 2, t);
+                else Gfx.panel(c, x, y, cellW - 3, cellH - 2, 0xC0101C48, d.exam() ? Gfx.GOLD_DARK : 0xFF3058B0);
+                // Grid cells always show the exact English typed keyword so players know what to type;
+                // the selected entry's full translated name appears in the info panel below.
+                String keyword = d.label.toUpperCase(java.util.Locale.ROOT);
+                String fitLabel = hub.font.fitSingleLine(c, keyword, cellW - 20, 1, true, "en");
+                int ly = y + (cellH - 2 - HubFont.H) / 2;
+                hub.font.shadow(c, fitLabel, x + 4, ly, locked ? 0xFF687088 : on ? Gfx.WHITE : Gfx.TEXT, 1);
                 if (on && words.matched(index) > 0 && words.spelling(index).equalsIgnoreCase(d.word)) {
-                    hub.font.draw(c, label.substring(0, Math.min(label.length(), words.matched(index))), x + 4, y + 2,
+                    hub.font.draw(c, fitLabel.substring(0, Math.min(fitLabel.length(), words.matched(index))), x + 4, ly,
                             Gfx.TYPED, 1);
                 }
                 String grade = hub.profile.grade(d.name());
                 if (locked) {
                     SceneImage lock = hub.art.image("lock");
-                    if (lock != null) c.draw(lock, x + CELL_W - 15, y + 1);
+                    if (lock != null) c.draw(lock, x + cellW - 15, y + 1);
                 } else if (grade != null) {
-                    badge(hub, c, grade, x + CELL_W - 15, y);
+                    badge(hub, c, grade, x + cellW - 15, y);
                 }
             }
         }
+        String footerHint = hub.msg("school.footer");
+        int footerY = hub.footerTop(c, footerHint);
         Drill d = selected();
-        int ix = 12 + Keyboard.width(key) + 14, iy = GRID_Y + 6 + ROWS * CELL_H + 5, iw = w - ix - 6;
-        Gfx.panel(c, ix, iy, iw, 204 - iy);
-        hub.font.shadow(c, d.label.toUpperCase(), ix + 6, iy + 5, Gfx.GOLD, 1);
+        int ix = 12 + Keyboard.width(key) + 12, iy = gridTop + ROWS * cellH + 3, iw = w - ix - 6;
+        int infoBottom = footerY - 2;
+        Gfx.panel(c, ix, iy, iw, infoBottom - iy);
+        String selName = typinghog.ModText.drillName(hub.messages(), d);
         String best = hub.profile.grade(d.name());
-        hub.font.right(c, best == null ? "NOT TRIED" : "BEST " + best, w - 12, iy + 5, Grades.colour(best), 1);
-        int ly = iy + 17;
-        for (String line : hub.font.wrap(describe(d), iw - 12, 1)) {
-            if (ly > 204 - 12) break;
-            hub.font.shadow(c, line, ix + 6, ly, Gfx.TEXT, 1);
-            ly += 10;
+        String bestText = best == null ? hub.msg("school.not_tried")
+                : hub.msg("school.best_grade", java.util.Map.of("grade", best));
+        String descText = describe(hub, d, hub.layout());
+        boolean infoOwn = hub.font.coversAll(selName, bestText, descText);
+        String titleShown = infoOwn ? selName.toUpperCase(java.util.Locale.ROOT) : selName;
+        int bestW = hub.font.measure(c, bestText, 1, infoOwn);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, titleShown, Math.max(40, iw - bestW - 16), 1, infoOwn, hub.languageTag()),
+                ix + 6, iy + (infoOwn ? 5 : 2), Gfx.GOLD, 1, infoOwn);
+        hub.font.drawRight(c, bestText, w - 12, iy + (infoOwn ? 5 : 2), Grades.colour(best), 1, infoOwn);
+        int titleH = hub.font.height(c, titleShown, 1, infoOwn);
+        int ly = iy + (infoOwn ? 17 : Math.max(13, titleH - 5));
+        HubFont.Block descBlock = hub.font.layout(c, descText, iw - 12, 1, hub.languageTag(), !infoOwn, 10);
+        var descLines = new java.util.ArrayList<>(descBlock.lines());
+        int linePitch = infoOwn ? descBlock.lineHeight() : Math.max(12, descBlock.lineHeight() - 5);
+        while (descLines.size() > 1 && ly + (descLines.size() - 1) * linePitch + descBlock.lineHeight() - 5 > infoBottom) {
+            descLines.removeLast();
         }
-        hub.footer(c, words.buffer(), "TYPE A LESSON OR DRILL");
+        hub.font.drawBlock(c, new HubFont.Block(descLines, descBlock.ownFont(), linePitch),
+                ix + 6, ly, iw - 12, Gfx.TEXT, 1, typinghog.ModText.isRtl(hub.languageTag()));
+        hub.footer(c, words.buffer(), footerHint);
     }
 
-    private static String describe(Drill d) {
+    /** The row lessons name the player's own keys: Q S D F G H J K L M on AZERTY. */
+    private static String describe(HubScene hub, Drill d, typinghog.core.KeyLayout layout) {
         return switch (d) {
-            case HOME_ROW -> "Words from A S D F G H J K L only.";
-            case TOP_ROW -> "Reach up to Q W E R T Y U I O P.";
-            case BOTTOM_ROW -> "Reach down to Z X C V B N M.";
-            case NUMBERS -> "The digits on the top row.";
-            case CAPITALS -> "Names typed with Shift held: case counts here.";
-            case PUNCTUATION -> "Commas, stops and apostrophes all count.";
-            case RING_RUSH -> "Sixty seconds. As many words as you can.";
-            case SUDDEN_DEATH -> "Keep going until your first mistake.";
-            case REFLEX -> "Single letters flash up. Hit each before it fades.";
-            case LONG_WORDS -> "Tricky long words at a steady rhythm.";
-            case PHRASES -> "Whole phrases, spaces and all.";
-            case BOSS_TRAINING -> "Perfect phrases, talk-backs and Robotnik's quiz.";
-            case WEAK_KEYS -> "Words built on the keys you miss most.";
-            case FINAL_EXAM -> "Everything at once. Needs a C in every drill.";
+            case HOME_ROW -> hub.msg("school.desc.home_row", java.util.Map.of("keys", spaced(layout.homeRow())));
+            case TOP_ROW -> hub.msg("school.desc.top_row", java.util.Map.of("keys", spaced(layout.topRow())));
+            case BOTTOM_ROW -> hub.msg("school.desc.bottom_row", java.util.Map.of("keys", spaced(layout.bottomRow())));
+            default -> hub.msg("school.desc." + d.name().toLowerCase(java.util.Locale.ROOT));
         };
+    }
+
+    private static String spaced(String letters) {
+        return String.join(" ", letters.toUpperCase(java.util.Locale.ROOT).split(""));
     }
 
     private void badge(HubScene hub, SceneCanvas c, String grade, int x, int y) {
@@ -381,45 +451,69 @@ final class SchoolScreen implements Screen {
         String right;
         if (d.seconds > 0) {
             int left = Math.max(0, d.seconds * 60 - session.playRows());
-            right = String.format(java.util.Locale.ROOT, "TIME %d:%02d", left / 3600, left / 60 % 60);
+            String clock = String.format(java.util.Locale.ROOT, "%d:%02d", left / 3600, left / 60 % 60);
+            right = hub.msg("school.play.time", java.util.Map.of("time", clock));
         } else {
             right = Math.min(session.total(), session.completed() + (session.current() != null ? 1 : 0)) + " / "
                     + session.total();
         }
-        hub.header(c, d.label.toUpperCase(), right);
+        String drillTitle = typinghog.ModText.drillName(hub.messages(), d);
+        hub.header(c, hub.font.covers(drillTitle) ? drillTitle.toUpperCase(java.util.Locale.ROOT) : drillTitle, right);
         var card = session.card();
-        String hud = String.format(java.util.Locale.ROOT, "WPM %d  ACC %.0f%%  CHAIN %d",
-                Math.round(card.wpm()), card.accuracy() * 100, card.chain());
+        int wpmVal = (int) Math.round(card.wpm());
+        int accVal = (int) Math.round(card.accuracy() * 100);
+        int chainVal = card.chain();
+        int playBubbleW = hub.font.covers(speechText(hub)) ? 104 : 126;
+        int hudX = Math.max(ARENA_LEFT + 4, 6 + playBubbleW + 6);
+        int maxHudW = w - hudX - 6;
+        String hud;
         if (card.perfectCombo() >= 2) {
-            String perf = "PERF " + card.perfectCombo();
-            if (hub.font.width(hud + "  " + perf, 1) <= w - ARENA_LEFT - 8) hud += "  " + perf;
+            String full = hub.msg("school.play.hud.full", java.util.Map.of(
+                    "wpm", wpmVal, "acc", accVal, "chain", chainVal, "perf", card.perfectCombo(), "score", card.score()));
+            String withPerf = hub.msg("school.play.hud.perf", java.util.Map.of(
+                    "wpm", wpmVal, "acc", accVal, "chain", chainVal, "perf", card.perfectCombo()));
+            String base = hub.msg("school.play.hud.base", java.util.Map.of(
+                    "wpm", wpmVal, "acc", accVal, "chain", chainVal));
+            hud = hub.font.measure(c, full, 1) <= maxHudW ? full
+                    : hub.font.measure(c, withPerf, 1) <= maxHudW ? withPerf : base;
+        } else {
+            String withScore = hub.msg("school.play.hud.score", java.util.Map.of(
+                    "wpm", wpmVal, "acc", accVal, "chain", chainVal, "score", card.score()));
+            String base = hub.msg("school.play.hud.base", java.util.Map.of(
+                    "wpm", wpmVal, "acc", accVal, "chain", chainVal));
+            hud = hub.font.measure(c, withScore, 1) <= maxHudW ? withScore : base;
         }
-        String score = "SCORE " + card.score();
-        if (hub.font.width(hud + "  " + score, 1) <= w - ARENA_LEFT - 8) hud += "  " + score;
-        hub.font.shadow(c, hud, ARENA_LEFT + 4, 28, Gfx.TEXT, 1);
-        Hero.instructor(c, hub.art, hub.game, t, 24, 140, t - speechTick < 60);
-        Hero.speech(c, hub.font, speech, 6, 28, 104, 20, t - speechTick);
+        boolean hudOwn = hub.font.covers(hud);
+        String fitHud = hub.font.fitSingleLine(c, hud, maxHudW, 1, hudOwn, hub.languageTag());
+        int hudY = hudOwn ? 28 : 24;
+        hub.font.drawText(c, fitHud, hudX, hudY, Gfx.TEXT, 1, hudOwn);
+        int hudBottom = hudY + hub.font.height(c, fitHud, 1, hudOwn);
+        Hero.instructor(c, hub.art, hub.game, t, 24, 141, t - speechTick < 60);
+        Hero.speech(c, hub.font, speechText(hub), 6, 24, playBubbleW, 20, t - speechTick, hub.languageTag());
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
         int cx = ARENA_LEFT + (w - ARENA_LEFT - 6) / 2;
         if (session.phase() == DrillSession.Phase.READY) {
-            String word = session.rows() < 50 ? "READY?" : "GO!";
-            hub.font.outline(c, word, cx - hub.font.width(word, 3) / 2, 70, session.rows() < 50 ? Gfx.WHITE : Gfx.GOLD,
-                    0xFF0A1440, 3);
+            String word = hub.msg(session.rows() < 50 ? "school.play.ready" : "school.play.go");
+            boolean wOwn = hub.font.covers(word);
+            int wScale = wOwn && hub.font.width(word, 3) <= w - ARENA_LEFT - 12 ? 3 : 2;
+            int wx = Math.max(ARENA_LEFT + 4, cx - hub.font.measure(c, word, wScale, wOwn) / 2);
+            hub.font.drawOutline(c, word, wx, 70, session.rows() < 50 ? Gfx.WHITE : Gfx.GOLD,
+                    0xFF0A1440, wScale, wOwn);
         } else {
-            arena(hub, c, cx, shake, t);
+            arena(hub, c, cx, shake, t, hudBottom);
         }
-        int key = w >= 380 ? 18 : 16;
+        int key = w >= 380 ? 17 : 15;
         int kw = Keyboard.width(key);
-        keyboard.draw(c, hub.font, (w - kw) / 2, 144, key, 13, session.expected(), null, t);
+        keyboard.draw(c, hub.font, hub.layout(), (w - kw) / 2, 144, key, 13, session.expected(), null, t);
     }
 
-    private void arena(HubScene hub, SceneCanvas c, int cx, int shake, long t) {
+    private void arena(HubScene hub, SceneCanvas c, int cx, int shake, long t, int hudBottom) {
         DrillSession.Item item = session.current();
         List<TypingField.Target> targets = session.targets();
         int rowsLeft = session.rowsLeft();
         if (item == null || targets.isEmpty()) {
             if (session.drill() == typinghog.hub.model.Drill.REFLEX) {
-                hub.font.centred(c, "WAIT FOR IT...", cx, 80, 0x90FFFFFF, 1);
+                hub.font.drawCentred(c, hub.msg("school.play.wait"), cx, 80, 0x90FFFFFF, 1);
             }
             return;
         }
@@ -427,9 +521,13 @@ final class SchoolScreen implements Screen {
             case QUIZ -> {
                 int aw = c.width() - ARENA_LEFT - 6;
                 var question = hub.font.wrap(item.display(), aw - 12, 1);
-                Gfx.panel(c, ARENA_LEFT, 38, aw, 16 + question.size() * 10, 0xE0401018, 0xFFFF6040);
-                hub.font.shadow(c, "ROBOTNIK'S QUIZ", ARENA_LEFT + 6, 42, 0xFFFF9080, 1);
-                int qy = 53;
+                String quizTitle = hub.msg("school.play.quiz_title");
+                boolean qOwn = hub.font.covers(quizTitle);
+                int qTitleH = qOwn ? 11 : Math.max(12, hub.font.height(c, quizTitle, 1, false));
+                int topY = Math.max(38, hudBottom + 2);
+                Gfx.panel(c, ARENA_LEFT, topY, aw, qTitleH + 6 + question.size() * 10, 0xE0401018, 0xFFFF6040);
+                hub.font.drawText(c, quizTitle, ARENA_LEFT + 6, topY + (qOwn ? 4 : 1), 0xFFFF9080, 1, qOwn);
+                int qy = topY + qTitleH + 4;
                 for (String line : question) {
                     hub.font.shadow(c, line, ARENA_LEFT + 6, qy, Gfx.WHITE, 1);
                     qy += 10;
@@ -457,21 +555,28 @@ final class SchoolScreen implements Screen {
             }
             default -> {
                 String label = switch (item.kind()) {
-                    case PRACTICE -> "TYPE IT WITHOUT A MISTAKE";
-                    case TALK_BACK -> "ROBOTNIK SAYS... TYPE IT BACK!";
+                    case PRACTICE -> hub.msg("school.play.practice");
+                    case TALK_BACK -> hub.msg("school.play.talk_back");
                     default -> null;
                 };
-                if (label != null) hub.font.centred(c, label, cx, 48, item.kind() == DrillSession.Kind.TALK_BACK
-                        ? 0xFFFF9080 : 0xFF80D0FF, 1);
+                int plateY = 64;
+                if (label != null) {
+                    boolean lOwn = hub.font.covers(label);
+                    int labelY = Math.max(46, hudBottom + 2);
+                    hub.font.drawCentred(c, hub.font.fitSingleLine(c, label, c.width() - ARENA_LEFT - 12, 1, lOwn, hub.languageTag()),
+                            cx, labelY, item.kind() == DrillSession.Kind.TALK_BACK ? 0xFFFF9080 : 0xFF80D0FF, 1, lOwn);
+                    plateY = Math.max(64, labelY + hub.font.height(c, label, 1, lOwn) + 2);
+                }
                 TypingField.Target target = targets.getFirst();
                 String text = target.prompt().display();
                 int scale = hub.font.width(text, 2) + 16 > c.width() - ARENA_LEFT - 6 ? 1 : 2;
                 int progress = displayProgress(target, item);
-                Gfx.plate(c, hub.font, text, progress, cx, 64, target.id() == session.lockedId() ? Gfx.GOLD : 0xFFE0E0E0,
+                Gfx.plate(c, hub.font, text, progress, cx, plateY, target.id() == session.lockedId() ? Gfx.GOLD : 0xFFE0E0E0,
                         scale, shake);
                 List<String> next = session.upcoming(3);
-                int ny = 64 + Gfx.plateHeight(scale) + 8;
+                int ny = plateY + Gfx.plateHeight(scale) + 8;
                 for (int i = 0; i < next.size(); i++) {
+                    if (ny + i * 11 > 124) break;
                     int alpha = 200 - i * 60;
                     String upcoming = next.get(i);
                     int room = (c.width() - ARENA_LEFT - 12) / HubFont.ADVANCE;
@@ -508,61 +613,96 @@ final class SchoolScreen implements Screen {
         DrillSession.Result r = session.result();
         long age = t - modeTick;
         int w = c.width();
-        // The report card sits on the right, up to 200 wide; Tails reads it out on the left.
-        int pw = Math.min(200, w - 120), px = w - pw - 6;
-        hub.header(c, r.drill().label.toUpperCase(), "RESULTS");
-        Hero.instructor(c, hub.art, hub.game, t, 30, 132, t - speechTick < 60);
-        Hero.speech(c, hub.font, speech, 6, 30, Math.min(140, px - 12), 24, t - speechTick);
-        Gfx.panel(c, px, 30, pw, 152);
-        String[] labels = {"SPEED", "ACCURACY", "WORDS", "BEST CHAIN", "BEST PERFECT", "SCORE"};
-        String[] values = {Math.round(r.wpm()) + " WPM", String.format(java.util.Locale.ROOT, "%.1f%%", r.accuracy() * 100),
+        String drillTitle = typinghog.ModText.drillName(hub.messages(), r.drill());
+        hub.header(c, hub.font.covers(drillTitle) ? drillTitle.toUpperCase(java.util.Locale.ROOT) : drillTitle,
+                hub.msg("school.result.header"));
+        String[] labels = {hub.msg("school.result.label.speed"), hub.msg("school.result.label.accuracy"),
+                hub.msg("school.result.label.words"), hub.msg("school.result.label.best_chain"),
+                hub.msg("school.result.label.best_perfect"), hub.msg("school.result.label.score")};
+        String[] values = {hub.msg("common.wpm", java.util.Map.of("wpm", Math.round(r.wpm()))),
+                String.format(java.util.Locale.ROOT, "%.1f%%", r.accuracy() * 100),
                 r.completed() + (r.total() > 0 ? " / " + r.total() : ""), Integer.toString(r.bestChain()),
                 Integer.toString(r.bestPerfectCombo()), Long.toString(r.score())};
         if (r.drill() == Drill.REFLEX) {
-            labels[0] = "REACTION";
-            values[0] = Math.round(r.reactionMs()) + " MS";
-            labels[2] = "LETTERS HIT";
+            labels[0] = hub.msg("school.result.label.reaction");
+            values[0] = hub.msg("school.result.value.ms", java.util.Map.of("ms", Math.round(r.reactionMs())));
+            labels[2] = hub.msg("school.result.label.letters_hit");
         }
         if (r.drill() == Drill.BOSS_TRAINING) {
-            labels[2] = "ROUNDS WON";
+            labels[2] = hub.msg("school.result.label.rounds_won");
             values[2] = r.successes() + " / " + r.total();
         }
+        boolean statsOwn = hub.font.coversAll(labels) && hub.font.coversAll(values);
+        // The report card sits on the right, up to 200 wide (232 for wider scripts); Tails reads it out on the left.
+        int pw = Math.min(statsOwn ? 200 : 234, w - 120), px = w - pw - 6;
+        Hero.instructor(c, hub.art, hub.game, t, 30, 132, t - speechTick < 60);
+        Hero.speech(c, hub.font, speechText(hub), 6, 30, Math.min(140, px - 12), 24, t - speechTick, hub.languageTag());
+        Gfx.panel(c, px, 28, pw, 158);
         int tx = px + 8;
+        int valRight = w - 66;
+        int rowStep = statsOwn ? 12 : Math.min(15, Math.max(12, hub.font.height(c, labels[0], 1, false) - 2));
         for (int i = 0; i < labels.length; i++) {
             if (age < 6 + i * 4L) break;
-            hub.font.shadow(c, labels[i], tx, 38 + i * 12, Gfx.TEXT, 1);
-            hub.font.right(c, values[i], w - 70, 38 + i * 12, Gfx.WHITE, 1);
+            int ry = 35 + i * rowStep;
+            int valW = hub.font.measure(c, values[i], 1, statsOwn);
+            int maxLabelW = Math.max(40, valRight - tx - valW - 6);
+            hub.font.drawText(c, hub.font.fitSingleLine(c, labels[i], maxLabelW, 1, statsOwn, hub.languageTag()),
+                    tx, ry, Gfx.TEXT, 1, statsOwn);
+            hub.font.drawRight(c, values[i], valRight, ry, Gfx.WHITE, 1, statsOwn);
         }
-        if (r.failed()) hub.font.shadow(c, "ONE SLIP AND OUT!", tx, 112, Gfx.RED, 1);
+        int afterRows = 35 + labels.length * rowStep + 2;
+        if (r.failed()) {
+            String failed = hub.msg("school.result.failed");
+            hub.font.drawText(c, hub.font.fitSingleLine(c, failed, pw - 16, 1, hub.font.covers(failed), hub.languageTag()),
+                    tx, Math.min(130, afterRows), Gfx.RED, 1);
+            afterRows += 13;
+        }
         if (age >= 24) {
             long g = age - 24;
             int s = g < 8 ? (int) (5 + (8 - g)) : 5;
             String grade = r.grade();
-            int gx = w - 40 - hub.font.width(grade, s) / 2, gy = 64 - (HubFont.H * s) / 3;
+            int gx = w - 38 - hub.font.width(grade, s) / 2, gy = 64 - (HubFont.H * s) / 3;
             for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++)
                     if (dx != 0 || dy != 0) hub.font.draw(c, grade, gx + dx * 2, gy + dy * 2, 0xFF101028, s);
             hub.font.draw(c, grade, gx, gy, Grades.colour(grade), s);
-            hub.font.centred(c, "GRADE", w - 38, 36, Gfx.DIM, 1);
-            if (improved) hub.font.shadow(c, (t / 8) % 2 == 0 ? "NEW BEST GRADE!" : "", tx, 126, Gfx.GOLD, 1);
-            if (r.drill() == Drill.FINAL_EXAM && Grades.atLeast(r.grade(), "C")) {
-                hub.font.shadow(c, "GRADUATED! TYPING MASTER", tx, 140, 0xFF60FF70, 1);
+            String gradeHead = hub.msg("school.result.grade");
+            hub.font.drawCentred(c, gradeHead, w - 38, hub.font.covers(gradeHead) ? 36 : 31, Gfx.DIM, 1);
+            if (improved && (t / 8) % 2 == 0) {
+                String nb = hub.msg("school.result.new_best");
+                hub.font.drawText(c, hub.font.fitSingleLine(c, nb, pw - 16, 1, hub.font.covers(nb), hub.languageTag()),
+                        tx, Math.min(144, afterRows), Gfx.GOLD, 1);
+                afterRows += 14;
             }
-            if (School.examUnlocked(hub.profile) && r.drill() != Drill.FINAL_EXAM && improved) {
-                hub.font.shadow(c, "THE FINAL EXAM IS OPEN!", tx, 140, 0xFF80D0FF, 1);
+            if (r.drill() == Drill.FINAL_EXAM && Grades.atLeast(r.grade(), "C")) {
+                String grad = hub.msg("school.result.graduated");
+                hub.font.drawText(c, hub.font.fitSingleLine(c, grad, pw - 16, 1, hub.font.covers(grad), hub.languageTag()),
+                        tx, Math.min(156, afterRows), 0xFF60FF70, 1);
+            } else if (School.examUnlocked(hub.profile) && r.drill() != Drill.FINAL_EXAM && improved) {
+                String open = hub.msg("school.result.exam_open");
+                hub.font.drawText(c, hub.font.fitSingleLine(c, open, pw - 16, 1, hub.font.covers(open), hub.languageTag()),
+                        tx, Math.min(156, afterRows), 0xFF80D0FF, 1);
             }
         }
         // The keys this drill missed.
-        hub.font.shadow(c, "MISSED: " + missed(session), tx, 166, Gfx.DIM, 1);
-        if (age > 20 && (t / 20) % 3 != 0) hub.font.centred(c, "ENTER: BACK TO CLASS   AGAIN: TRY AGAIN", w / 2, 192,
-                Gfx.WHITE, 1);
+        String missedText = hub.msg("school.result.missed", java.util.Map.of("keys", missed(hub, session)));
+        boolean mOwn = hub.font.covers(missedText);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, missedText, pw - 16, 1, mOwn, hub.languageTag()),
+                tx, mOwn ? 168 : 164, Gfx.DIM, 1, mOwn);
+        if (age > 20 && (t / 20) % 3 != 0) {
+            String hint = hub.msg("school.result.hint");
+            HubFont.Block hintBlock = hub.font.layout(c, hint, w - 16, 1, hub.languageTag(), false, 10);
+            int hy = Math.min(c.height() - hintBlock.height() - 2, 192);
+            hub.font.drawBlockCentred(c, hintBlock, w / 2, hy, Gfx.WHITE, 1);
+        }
     }
 
-    private static String missed(DrillSession s) {
+    private static String missed(HubScene hub, DrillSession s) {
+        String space = hub.msg("school.result.space_key");
         StringBuilder out = new StringBuilder();
         s.misses().asMap().entrySet().stream().sorted((a, b) -> Long.compare(b.getValue(), a.getValue())).limit(6)
-                .forEach(e -> out.append(e.getKey() == ' ' ? "SPACE" : String.valueOf(Character.toUpperCase(e.getKey())))
+                .forEach(e -> out.append(e.getKey() == ' ' ? space : String.valueOf(Character.toUpperCase(e.getKey())))
                         .append(' '));
-        return out.isEmpty() ? "NONE!" : out.toString().strip();
+        return out.isEmpty() ? hub.msg("school.result.missed_none") : out.toString().strip();
     }
 }

@@ -1,5 +1,6 @@
 package practice;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunEndReason;
@@ -15,14 +16,17 @@ import com.openggf.mods.ui.LevelOverlayCanvas;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Times the act from the first input to the completion signal, records the player's pose every
  * step, and replays the previous attempt as a ghost. The best time per game is kept in storage.
  */
 public final class PracticeHost implements RunHost {
+    private static final String COMPACT_EXTRA = " .:-_/+><=!?%[]()*, '&;@$#";
     private RunHandle handle;
     private SceneStorage storage;
+    private ModMessages messages;
     private String game = "";
     private List<PlayerPose> previous = List.of();
     private final List<PlayerPose> current = new ArrayList<>();
@@ -31,13 +35,18 @@ public final class PracticeHost implements RunHost {
     private int lastTimeFrames = -1;
     private int bestFrames = -1;
     private boolean saveEligible = true;
-    private String saveNotice = "";
+    private String saveNoticeId = "";
     private final java.util.Map<String, Integer> dirtyBests = new java.util.LinkedHashMap<>();
     private final java.util.Set<String> rejectedFiles = new java.util.HashSet<>();
 
     void prepare(String game, SceneStorage storage) {
+        prepare(game, storage, null);
+    }
+
+    void prepare(String game, SceneStorage storage, ModMessages messages) {
         this.game = game;
         this.storage = storage;
+        this.messages = messages;
         try {
             var input = storage.read(bestFile());
             boolean present = input.isPresent() || storage.list().contains(bestFile());
@@ -49,7 +58,7 @@ public final class PracticeHost implements RunHost {
             int pending = dirtyBests.get(bestFile());
             bestFrames = bestFrames < 0 ? pending : Math.min(bestFrames, pending);
         }
-        saveNotice = saveEligible ? "" : "Existing best preserved; this visit only";
+        saveNoticeId = saveEligible ? "" : "save.preserved";
         retrySave();
     }
 
@@ -104,17 +113,48 @@ public final class PracticeHost implements RunHost {
             return List.of();
         }
         PlayerPose pose = previous.get(Math.min(current.size() - 1, previous.size() - 1));
-        return List.of(new GhostPose("previous", "sonic", pose, "LAST", 1f));
+        return List.of(new GhostPose("previous", "sonic", pose, t("ghost.last"), 1f));
     }
 
     @Override
     public void drawOverlay(LevelOverlayCanvas canvas) {
         int frames = finishStep >= 0 ? lastTimeFrames
                 : firstInputStep >= 0 ? current.size() - 1 - firstInputStep : 0;
-        String line = format(frames) + (bestFrames >= 0 ? "  BEST " + format(bestFrames) : "");
-        if (!saveNotice.isEmpty()) CompactFont.shadowed(canvas, saveNotice, 4, 16, 1, 0xFFFFDA24, 0xC0000000);
-        CompactFont.shadowed(canvas, line, canvas.width() - 4 - CompactFont.width(line, 1), 4, 1,
-                0xFFFFFFFF, 0xC0000000);
+        String line = bestFrames >= 0
+                ? t("hud.timer_best", Map.of("time", format(frames), "best", format(bestFrames)))
+                : format(frames);
+        String notice = persistenceNotice();
+        if (!notice.isEmpty()) drawText(canvas, notice, 4, 16, 0xFFFFDA24);
+        drawText(canvas, line, canvas.width() - 4 - measureText(canvas, line), 4, 0xFFFFFFFF);
+    }
+
+    private static void drawText(LevelOverlayCanvas canvas, String text, int x, int y, int argb) {
+        if (fitsCompact(text)) {
+            CompactFont.shadowed(canvas, text, x, y, 1, argb, 0xC0000000);
+        } else {
+            canvas.text(text, x, y, argb);
+        }
+    }
+
+    private static int measureText(LevelOverlayCanvas canvas, String text) {
+        return fitsCompact(text) ? CompactFont.width(text, 1) : canvas.textWidth(text);
+    }
+
+    private static boolean fitsCompact(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            boolean asciiAlnum = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+            if (!asciiAlnum && COMPACT_EXTRA.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
+
+    private String t(String id) {
+        return messages != null ? messages.text(id) : id;
+    }
+
+    private String t(String id, Map<String, ?> args) {
+        return messages != null ? messages.text(id, args) : id;
     }
 
     @Override
@@ -134,11 +174,12 @@ public final class PracticeHost implements RunHost {
             catch (RuntimeException unavailable) { written = false; }
             if (written) pending.remove();
         }
-        if (!saveEligible) saveNotice = "Existing best preserved; this visit only";
-        else saveNotice = dirtyBests.isEmpty() ? "" : "Best not saved; retrying";
+        if (!saveEligible) saveNoticeId = "save.preserved";
+        else saveNoticeId = dirtyBests.isEmpty() ? "" : "save.retrying";
     }
 
-    String persistenceNotice() { return saveNotice; }
+    String persistenceNotice() { return saveNoticeId.isEmpty() ? "" : t(saveNoticeId); }
+    String persistenceNoticeId() { return saveNoticeId; }
 
     /** The game the last practice run was prepared for, or empty. */
     String game() { return game; }

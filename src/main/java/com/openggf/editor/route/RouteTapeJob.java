@@ -355,7 +355,8 @@ public final class RouteTapeJob implements AutoCloseable {
                         var plan = record.plan();
                         publish(token, new Update(token, Phase.RUNNING, kind, plan.phase().equals("qualify") ? 2 : 1, 2,
                                 Math.max(0, plan.bestProgress()), Math.max(1, plan.target()), plan.phase().equals("qualify")
-                                ? "Qualifying the repaired rows" : "Searching: " + plan.expansions() + " expansions",
+                                ? UiMessages.text("editor.route_tape.job.qualifying")
+                                : UiMessages.text("editor.route_tape.job.searching", Map.of("count", plan.expansions())),
                                 content, -1, null, null));
                     } else if (record.span() != null) {
                         var span = record.span();

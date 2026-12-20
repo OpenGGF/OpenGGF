@@ -40,6 +40,25 @@ class TestSpeakerPacketFifo {
     }
 
     @Test
+    void recoveryBlendsBothChannelsAcrossRingWrapAndReprimesFromSilence() {
+        SpeakerPacketFifo fifo = new SpeakerPacketFifo(2_000);
+        short[] lead = sequence(0, 3_994);
+        fifo.offer(lead, 3_994);
+        fifo.drain(lead, 3_994);
+        fifo.offer(sequence(100, 10), 10);
+        fifo.skipWithCrossfade(4, true);
+        short[] tail = new short[12];
+        assertEquals(6, fifo.drain(tail, 6));
+        assertArrayEquals(new short[]{100, -100, 102, -102, 104, -104, 106, -106, 108, -108, 109, -109}, tail);
+
+        fifo.offer(sequence(100, 10), 10);
+        fifo.skipWithCrossfade(4, false);
+        assertEquals(6, fifo.drain(tail, 6));
+        assertArrayEquals(new short[]{0, 0, 26, -26, 53, -53, 80, -80, 108, -108, 109, -109}, tail);
+        assertEquals(8, fifo.droppedStereoFrames());
+    }
+
+    @Test
     void producerOfferNeverBlocksWhenConsumerStalls() {
         SpeakerPacketFifo fifo = new SpeakerPacketFifo(10);
         assertTimeoutPreemptively(Duration.ofSeconds(1), () -> {

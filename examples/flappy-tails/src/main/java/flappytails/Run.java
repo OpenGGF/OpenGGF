@@ -290,7 +290,7 @@ final class Run {
                 flight.setYVel(HURT_SPEED);
                 return;
             }
-            hit("THE GROUND", true);
+            hit("ground", true);
             return;
         }
         if (superTicks > 0) {
@@ -301,14 +301,14 @@ final class Run {
         for (Course.Gate gate : course.gates()) {
             if (!gate.smashed && tx + TOUCH_HALF_WIDTH > gate.x && tx - TOUCH_HALF_WIDTH < gate.right()
                     && (ty - TOUCH_HALF_HEIGHT < gate.top() || ty + TOUCH_HALF_HEIGHT > gate.bottom())) {
-                hit("A PILLAR", false);
+                hit("pillar", false);
                 return;
             }
         }
         for (Course.Badnik badnik : course.badniks()) {
             if (badnik.destroyedAt < 0 && Math.abs(badnik.x - tx) < TOUCH_HALF_WIDTH + 10
                     && Math.abs(badnik.y(ticks) - ty) < TOUCH_HALF_HEIGHT + 10) {
-                hit("A BADNIK", false);
+                hit("badnik", false);
                 return;
             }
         }

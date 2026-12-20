@@ -49,7 +49,7 @@ class RunTest {
         run.tick(true);
         while (run.phase() == Run.Phase.FLYING) run.tick(false);
         assertEquals(Run.Phase.CRASHED, run.phase());
-        assertEquals("THE GROUND", run.crashCause());
+        assertEquals("ground", run.crashCause());
         while (run.phase() != Run.Phase.OVER) run.tick(false);
     }
 

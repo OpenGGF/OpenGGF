@@ -122,28 +122,84 @@ final class Text {
         return out.toString().replaceAll(" {3,}", "  ");
     }
 
+    static boolean isMenuNative(String text) {
+        if (text == null) return true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (!(c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == ' ' || c == '*' || c == ':' || c == '.')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static boolean isCardNative(String text) {
+        if (text == null) return true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (!(c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == ' ' || c == ':')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int roleArgb(ObjectServices s, int role, float alpha) {
+        int rgb = switch (role) {
+            case YELLOW -> hudYellow(s);
+            case GREY -> 0xFFB8C0D0;
+            case RED -> 0xFFFF5040;
+            case BLUE -> 0xFF7090FF;
+            default -> 0xFFFFFFFF;
+        };
+        return alpha(rgb, alpha);
+    }
+
     static int menuWidth(String text) { return menuText(text).length() * CELL; }
 
+    static int menuWidth(ObjectServices s, String text) {
+        if (text == null || text.isEmpty()) return 0;
+        if (isMenuNative(text) && art(s).menu(s) != null) return text.length() * CELL;
+        return canvas(s).textWidth(text);
+    }
+
+    static String menuFit(ObjectServices s, String text, int maxWidth) {
+        if (text == null || text.isEmpty() || maxWidth <= 0) return "";
+        if (menuWidth(s, text) <= maxWidth) return text;
+        String dots = "...";
+        int dotsW = menuWidth(s, dots);
+        if (dotsW >= maxWidth) return "";
+        int end = text.length();
+        while (end > 1 && menuWidth(s, text.substring(0, end)) + dotsW > maxWidth) end--;
+        return text.substring(0, end).stripTrailing() + dots;
+    }
+
     static void menu(ObjectServices s, String text, int x, int y, int role, float alpha) {
-        NativeLettering font = art(s).menu(s);
-        if (font == null) return;
-        font.draw(canvas(s), menuText(text), x, y, 1, faded(recolour(s, role), alpha));
+        if (text == null || text.isEmpty()) return;
+        NativeLettering font = isMenuNative(text) ? art(s).menu(s) : null;
+        if (font != null) {
+            font.draw(canvas(s), text, x, y, 1, faded(recolour(s, role), alpha));
+        } else {
+            canvas(s).text(text, x, y - 1, roleArgb(s, role, alpha));
+        }
     }
 
     static void menuRight(ObjectServices s, String text, int right, int y, int role, float alpha) {
-        menu(s, text, right - menuWidth(text), y, role, alpha);
+        menu(s, text, right - menuWidth(s, text), y, role, alpha);
     }
 
     static void menuCentred(ObjectServices s, String text, int y, int role, float alpha) {
-        menu(s, text, (s.camera().getWidth() - menuWidth(text)) / 2, y, role, alpha);
+        menu(s, text, (s.camera().getWidth() - menuWidth(s, text)) / 2, y, role, alpha);
     }
 
     // ---- Title-card letters (with the HUD digits for numbers) ----
 
     /** Width of a heading: title-card letters, HUD digits, and eight-pixel spaces. */
     static int cardWidth(ObjectServices s, String text) {
-        NativeLettering letters = art(s).card(s), digits = art(s).digits(s);
-        if (letters == null || digits == null) return 0;
+        if (text == null || text.isEmpty()) return 0;
+        NativeLettering letters = isCardNative(text) ? art(s).card(s) : null;
+        NativeLettering digits = art(s).digits(s);
+        if (letters == null || digits == null) return canvas(s).textWidth(text);
         int w = 0;
         for (String run : cardRuns(text)) w += (isDigitRun(run) ? digits : letters).width(run);
         return w;
@@ -151,8 +207,13 @@ final class Text {
 
     /** A heading in title-card letters with their native spacing; digits and colons use the HUD counter font, other signs are dropped. */
     static void card(ObjectServices s, String text, int x, int y, float alpha) {
-        NativeLettering letters = art(s).card(s), digits = art(s).digits(s);
-        if (letters == null || digits == null) return;
+        if (text == null || text.isEmpty()) return;
+        NativeLettering letters = isCardNative(text) ? art(s).card(s) : null;
+        NativeLettering digits = art(s).digits(s);
+        if (letters == null || digits == null) {
+            canvas(s).text(text, x, y + 3, alpha(0xFFFFFFFF, alpha));
+            return;
+        }
         int[] colours = faded(line(s, 0), alpha);
         var c = canvas(s);
         int cx = x;

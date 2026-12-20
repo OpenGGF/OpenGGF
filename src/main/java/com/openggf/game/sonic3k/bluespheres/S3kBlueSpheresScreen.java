@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.bluespheres;
 
+import com.openggf.game.StageVisit;
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
@@ -95,12 +96,12 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
         // the displayed level and the player's independent character selection.
         return switch (phase) {
             case STAGE, RESULTS_FADE_IN, RESULTS, PERFECT -> {
-                String name = session.progressDisabled()
-                        ? String.format(Locale.ROOT, "Blue Spheres Stage %09d",
-                                S3kBlueSpheresLevels.packedStageNumber(session.seed))
-                        : "Blue Spheres Level " + (session.level + 1);
-                yield new StageDisplay(phase == Phase.STAGE ? name : name + " Results",
-                        session.character() == PlayerCharacter.KNUCKLES ? "Knuckles" : "Sonic");
+                var stage = session.progressDisabled()
+                        ? StageVisit.of(StageVisit.Kind.BLUE_SPHERES_CODE, String.format(Locale.ROOT, "%09d",
+                                S3kBlueSpheresLevels.packedStageNumber(session.seed)), phase != Phase.STAGE)
+                        : StageVisit.of(StageVisit.Kind.BLUE_SPHERES_LEVEL, String.valueOf(session.level + 1),
+                                phase != Phase.STAGE);
+                yield new StageDisplay(stage, session.character() == PlayerCharacter.KNUCKLES ? "Knuckles" : "Sonic");
             }
             default -> null;
         };

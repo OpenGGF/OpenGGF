@@ -52,8 +52,8 @@ public final class SelectScreen implements Screen {
         for (int i = 0; i < 4; i++) {
             Slot s = g.slots[i];
             if (s.kind == Slot.Kind.HUMAN) {
-                s.cursorX = panelX(i) + PANEL_W / 2.0;
-                s.cursorY = CELL_Y + CELL + 10;
+                s.cursorX = parkX(i);
+                s.cursorY = PARK_Y;
             }
         }
     }
@@ -61,6 +61,14 @@ public final class SelectScreen implements Screen {
     private int cells() { return g.roster.all().size() + 1; }
 
     private int cellX(int i) { return g.width() / 2 - cells() * CELL / 2 + i * CELL; }
+
+    /**
+     * Where a joining player's cursor waits: in their own panel's body under the header tab, at
+     * the right, clear of the tab's name and of CHOOSE! (a press there does nothing).
+     */
+    private static final int PARK_Y = 102; // PANEL_Y + 18
+
+    private double parkX(int i) { return panelX(i) + PANEL_W - 18; }
 
     private int panelX(int i) { return g.width() / 2 - (4 * PANEL_W + 3 * 6) / 2 + i * (PANEL_W + 6); }
 
@@ -115,8 +123,8 @@ public final class SelectScreen implements Screen {
             s.device = d;
             s.unpick();
             s.team = target % 2;
-            s.cursorX = panelX(target) + PANEL_W / 2.0;
-            s.cursorY = CELL_Y + CELL + 10;
+            s.cursorX = parkX(target);
+            s.cursorY = PARK_Y;
             g.sfx(Game.SFX_JOIN);
             // The press that joined should not also pick.
             return;
@@ -269,7 +277,8 @@ public final class SelectScreen implements Screen {
         g.menuBackground(c, 0);
         g.bigCentered(c, "CHOOSE YOUR FIGHTER", 2, w / 2, 5, 0xFFFFFFFF, 0xFFFFC040);
         String rule = g.rules.describe() + (g.rules.teams ? "  TEAMS" : "") + (g.rules.itemFrequency == 0 ? "  NO ITEMS" : "");
-        g.font.draw(c, rule, 4, 2, 0xA0FFFFFF);
+        // In the gap between the roster and the panels: at the top-left it ran into the title.
+        g.textCentered(c, rule, w / 2, CELL_Y + CELL + 1, 0xA0FFFFFF);
         drawRoster(c);
         for (int i = 0; i < 4; i++) drawPanel(c, i);
         if (ready()) {
@@ -341,10 +350,13 @@ public final class SelectScreen implements Screen {
             c.fill(x + PANEL_W - 13, y + 3, 8, 7, Costumes.teamColor(s.team));
         }
         if (!s.active()) {
-            g.textCentered(c, "PRESS ATTACK", x + PANEL_W / 2, y + 48, 0x80FFFFFF);
-            g.textCentered(c, "TO JOIN", x + PANEL_W / 2, y + 60, 0x80FFFFFF);
-            g.textCentered(c, "ATTACK HERE", x + PANEL_W / 2, y + 92, 0x60FFFFFF);
-            g.textCentered(c, "FOR A CPU", x + PANEL_W / 2, y + 103, 0x60FFFFFF);
+            // Wrapped to the panel: "PRESS ATTACK" in the ROM letters is wider than the card.
+            g.textCentered(c, "PRESS", x + PANEL_W / 2, y + 30, 0x80FFFFFF);
+            g.textCentered(c, "ATTACK", x + PANEL_W / 2, y + 41, 0x80FFFFFF);
+            g.textCentered(c, "TO JOIN", x + PANEL_W / 2, y + 52, 0x80FFFFFF);
+            g.textCentered(c, "ATTACK", x + PANEL_W / 2, y + 80, 0x60FFFFFF);
+            g.textCentered(c, "HERE FOR", x + PANEL_W / 2, y + 91, 0x60FFFFFF);
+            g.textCentered(c, "A CPU", x + PANEL_W / 2, y + 102, 0x60FFFFFF);
             return;
         }
         // Pedestal and fighter.

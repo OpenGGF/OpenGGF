@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * @param onChosen what to do with the picked cards
  */
 public record ChoiceRequest(
-        String prompt,
+        Msg prompt,
         Supplier<List<Card>> options,
         int min,
         int max,

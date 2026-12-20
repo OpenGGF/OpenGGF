@@ -18,6 +18,9 @@ under the matching area heading; see the
   object/boss art (and reload level-art sheets) off the frame thread via
   `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
   registration and falling back synchronously on miss.
+  If the game catches up after a stall, the speakers skip stale sound
+  with a short crossfade so effects stay in sync. Recordings and rewind
+  keep the full audio.
 - Sonic 2 can decode the next act on a worker during seamless transitions,
   with synchronous loading on the install frame if the build is unavailable.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
@@ -1658,6 +1661,16 @@ under the matching area heading; see the
   missing or stale entries across the host catalog. `TestHostUiLiteralGuard`
   fails when a new English literal reaches a UI text call outside its reviewed
   list.
+  The display hotkey toasts (interpolation, colour profile, shader), Sonic CD
+  disc setup and launch messages, the level editor's object property panel,
+  the route tape editor's remaining labels and Stageplay route summaries follow
+  too. Discord Rich Presence now speaks the player's UI language for menus,
+  zones and acts and special, bonus and Blue Spheres stages; game, zone and
+  character names stay as the games write them. Paths, file names, stage codes
+  and read errors stay exact. All 19 shipped locales include machine-draft
+  translations of those 363 messages as well (with Latin American Spanish
+  regional overrides in `es-419`), keeping zero missing or stale entries across
+  the host catalog.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -2998,7 +3011,12 @@ under the matching area heading; see the
   status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
   mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
-  `i18n/` catalog, with any catalog problem failing the build. Hello Scene is converted, with machine drafts for all 19 languages.
+  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Slay the Robotnik,
+  Typing of the Hedgehog (UI, menus, keyboard confirm screen, Tails' School lessons and speech
+  bubbles, HUD and results; typed English words and phrases stay English), Starfall Frontier,
+  Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened
+  S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay Demo are converted, with
+  machine drafts for all 19 languages.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout
@@ -3006,6 +3024,15 @@ under the matching area heading; see the
   `keyboardLayoutAvailable()` says whether the host can read it at all. Desktop builds read
   GLFW's layout-aware key names and notice a layout switch within half a second; headless
   runs and hosts without key names report no layout, so mods offer a manual choice.
+
+- **Typing of the Hedgehog follows your keyboard layout.** Tails' keyboard, the one on Sonic's
+  back and the next-key and Shift highlights draw your own layout, read from the operating
+  system (AUTO) or picked in OPTIONS > KEYBOARD: US or UK QWERTY, French AZERTY, German QWERTZ,
+  Spanish, Italian, Portuguese, Brazilian ABNT2, Japanese JIS, Dvorak or Colemak. Where the
+  layout cannot be read, AUTO guesses from OpenGGF's language and asks once to confirm. The
+  Typing School's row lessons use your board's rows (AZERTY's home row is `qsdfghjklm`), and
+  letters typed in another script show a "switch to a Latin layout" notice instead of counting
+  as misses.
 
 - **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
   translated strings instead of gaps: text outside the outlined menu font (accented Latin,
@@ -3412,6 +3439,10 @@ under the matching area heading; see the
   fighter descriptions no longer run off the right edge; the move list names the fighter in
   the menu letters above the list instead of the 28-row title-card face it ran under, and the
   title logo has a drop shadow so it stays readable over the drifting clouds.
+  On the character select screen the rules line sits under the roster instead of over the
+  title, the empty cards' join hints and the keyboard names fit inside their cards, and a
+  joining player's cursor waits inside their card rather than on its header. The move list's
+  fighter description has a backing plate, so the demo fighters no longer show through it.
   Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
@@ -3465,6 +3496,20 @@ under the matching area heading; see the
   IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
   and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
   one rides it, and every fighter's full jump from the island reaches it at its highest.
+  Eight stages now have a gimmick built from their zone's own objects, with the ROM's art,
+  motion and sounds. Angel Island's side platforms swing left and right on the game's shared
+  oscillators and its top platform dips under a rider. Hydrocity floods: after a geyser
+  warning the water rises up the island with Hydrocity's foaming surface on top. Below the
+  line the island, background, fighters and items take the zone's underwater palette, split
+  on the line's row as the game does, and fighters are slow and floaty (half run speed, low
+  gravity, a splash on the way in and out) until it drains. Marble Garden's top platform
+  swings round a chained pivot. Carnival Night has two bumpers that throw a fighter away at
+  seven pixels a frame. Launch Base's shuttle slides across the full stage; Mushroom Hill's
+  two mushroom caps squash and throw a fighter up, harder after a fast fall; Sky Sanctuary's
+  clouds sink under a rider and throw them up with their run speed restored; Death Egg's
+  pods rise and fall. Fighters ride every moving platform, and CPU fighters use them. A new
+  **Stage hazards** rule (on by default, saved) turns off bumpers, bouncing platforms and
+  rising water, leaving the moving platforms.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.

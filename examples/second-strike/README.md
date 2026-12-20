@@ -122,3 +122,9 @@ engine-reference warnings. Creator-kit builds pair the engine fatjar and SDK
 classifier from the same source; the SDK classifier contains tools/templates and
 is not a standalone runtime. Exported walkthroughs are ROM-free, and native
 creator tests require your original locked-on ROM (`--s3k`).
+
+## Translations
+
+Mod metadata and title badge strings live in `src/main/resources/i18n/source/second-strike.arb`
+with translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

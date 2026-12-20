@@ -1,0 +1,40 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "lesson.controls": "{confirm} COMENZAR   {back} VOLVER",
+  "menu.begin": "COMENZAR EMBOSCADA",
+  "result.paused.no_post": "REINTENTAR COMIENZA DE CERO",
+  "result.option.start_fresh": "COMENZAR DE CERO",
+  "@lesson.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "34f682da14caebe8863f8eccfe19d73e778eade0b0972bd275f55502064b3dde",
+      "reviewed": false
+    }
+  },
+  "@menu.begin": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "23578e773d4ddc4e6f12581cba9252d5d6d98c66cec3b30b654af21d683cfc02",
+      "reviewed": false
+    }
+  },
+  "@result.paused.no_post": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0c15f0b95396c09230e75ba448a5fee7823e8d4bf85752bf27f23f17505f7508",
+      "reviewed": false
+    }
+  },
+  "@result.option.start_fresh": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "99447d7628883a47b3ae0598dc655a6596807fd39612297ebaaf1dc28a63edcb",
+      "reviewed": false
+    }
+  }
+}

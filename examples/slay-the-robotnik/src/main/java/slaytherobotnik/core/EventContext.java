@@ -24,7 +24,7 @@ public interface EventContext {
     Rng rng();
 
     /** Replaces the current page. */
-    void page(String text, EventOption... options);
+    void page(Msg text, EventOption... options);
 
     /** A standard "[Leave]" option that ends the event. */
     EventOption leave();
@@ -33,7 +33,7 @@ public interface EventContext {
     void finish();
 
     /** Lets the player pick cards from {@code options} (the deck, or offered cards). */
-    void chooseCards(String prompt, List<Card> options, int min, int max, Consumer<List<Card>> then);
+    void chooseCards(Msg prompt, List<Card> options, int min, int max, Consumer<List<Card>> then);
 
     /** Adds rewards shown after the event ends (or after its fight). */
     void addReward(Reward reward);
@@ -41,7 +41,7 @@ public interface EventContext {
     /** Starts a fight; {@code then} runs after victory, before rewards. */
     void fight(String encounterId, Runnable then);
 
-    /** Obtains a random relic from the common/uncommon/rare pools and reports its name. */
+    /** Obtains a random relic from the common/uncommon/rare pools and returns its id, or null. */
     String obtainRandomRelic();
 
     /** Obtains a specific relic. */
@@ -54,7 +54,7 @@ public interface EventContext {
     CardDef randomCard(String rarity);
 
     /** Shows a short banner ("Obtained Speed Shoes!") over the event. */
-    void notify(String text);
+    void notify(Msg text);
 
     /** Lets the player remove {@code count} cards from the deck, then runs {@code then}. */
     void removeCards(int count, Runnable then);
@@ -68,10 +68,10 @@ public interface EventContext {
     /** Lets the player pick a card to copy into the deck. */
     void duplicateCard(Runnable then);
 
-    /** Obtains a random potion when a slot is free; returns its name, or null. */
+    /** Obtains a random potion when a slot is free; returns its id, or null. */
     String obtainRandomPotion();
 
-    /** Obtains a random relic of {@code tier} ({@link RelicTier}); returns its name, or null. */
+    /** Obtains a random relic of {@code tier} ({@link RelicTier}); returns its id, or null. */
     String obtainRelicOfTier(String tier);
 
     /**

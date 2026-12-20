@@ -1,0 +1,32 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "help.line.1": "Mouse: Apuntar   Mantén Izq / F / Pad C: Usar objeto",
+  "item.bow": "Arco de explorador",
+  "recipe.arrow": "Munición para el arco de explorador",
+  "@help.line.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fcb9232b2f984ab8ec6a19edd01564ec41135da1573b82a73abe12e94bd24e75",
+      "reviewed": false
+    }
+  },
+  "@item.bow": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7247aaf965cab6f7a6632f2c02529fe7155c6c1f381d380c2d4c2c737ede8e1f",
+      "reviewed": false
+    }
+  },
+  "@recipe.arrow": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "831162dc93c2be25a31e6dec718985f5a6f0301425c5e6635b595648c4dd01ee",
+      "reviewed": false
+    }
+  }
+}

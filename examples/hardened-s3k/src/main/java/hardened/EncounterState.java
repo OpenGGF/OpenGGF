@@ -55,7 +55,7 @@ public final class EncounterState implements RewindSnapshottable<EncounterState.
     /** Owner/controller faults end the run; already published hazards become harmless. */
     public void abort(String reason) {
         status = Status.ABORTED;
-        failureReason = reason == null || reason.isBlank() ? "Encounter unavailable" : reason;
+        failureReason = reason == null || reason.isBlank() ? "result.abort.unavailable" : reason;
     }
 
     /** The sentry publishes only its authored pattern state for player feedback. */
