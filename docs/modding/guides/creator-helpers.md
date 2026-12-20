@@ -28,6 +28,67 @@ UiPrimitives.meter(ui, 8, 36, 120, 6, health, maximumHealth,
         0xFF222222, 0xFF44DD66);
 ```
 
+### Text in every script
+
+`canvas.text(text, x, y, argb)` and `textWidth(text)` work on every `PixelCanvas`:
+scene canvases, `LevelOverlayCanvas` and the canvases of `drawOverlay` callbacks.
+Text that the engine's outlined menu font covers (A–Z, a–z, 0–9 and common
+punctuation) draws in its 9×10 cells exactly as before. Any other string
+(accented Latin, Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali,
+Thai) is shaped as a whole in the player's interface language with the host
+menus' fonts, joining, right-to-left order and fallback, and drawn with the same
+one-pixel dark outline. A scene canvas draws each string as one cached image;
+other canvases fill its pixel runs, so prefer a scene for long text.
+
+On a `SceneCanvas`, text draws inside `[x, x + textWidth) × [y, y + textHeight)`.
+`textHeight` is 10 for menu-font text, about 12 for accented Latin and Cyrillic,
+15 for CJK and 20–22 for Arabic, Urdu, Devanagari, Bengali and Thai, whose marks
+sit above and below the letters. Stack translated lines with it: a fixed 8–12
+pixel pitch makes those marks collide with the neighbouring line.
+
+A mod with its own ASCII bitmap font keeps it for what it can draw and falls back
+to the canvas for the rest. The mod already knows its glyph set: the `= A`
+headers of its `AtlasFont` text, the alphabet it passed to `BitmapFont.binary`,
+or `CompactFont`'s documented characters (`NativeLettering.has` and
+`NameFont.covers` check one character). Collect it once and route each string:
+
+```java
+private final java.util.Set<Character> glyphs = new java.util.HashSet<>();
+
+SmallFont(byte[] fontText) {
+    font = AtlasFont.parse(fontText, HEIGHT);
+    for (String line : new String(fontText, java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+        String header = line.strip();
+        if (header.length() == 3 && header.startsWith("= ")) glyphs.add(Character.toUpperCase(header.charAt(2)));
+    }
+}
+
+boolean ownFont(String text) {
+    for (int i = 0; i < text.length(); i++) {
+        char c = text.charAt(i);
+        if (c != ' ' && !glyphs.contains(Character.toUpperCase(c))) return false;
+    }
+    return true;
+}
+
+void draw(SceneCanvas canvas, String text, int x, int y, int argb) {
+    if (ownFont(text)) font.draw(canvas, text, x, y, argb, 1);
+    else canvas.text(text, x, y, argb);
+}
+
+int width(SceneCanvas canvas, String text) {
+    return ownFont(text) ? font.width(text) : canvas.textWidth(text);
+}
+
+int lineHeight(SceneCanvas canvas, String text) {
+    return ownFont(text) ? LINE : Math.max(LINE, canvas.textHeight(text));
+}
+```
+
+Measure and wrap with the same choice (`TextLayout.wrap(text, width, s ->
+width(canvas, s))`). `TextLayout.wrap` breaks at spaces, so pre-break Chinese,
+Japanese and Thai text where it should wrap.
+
 `NativeLettering` draws the host game's own lettering from the ROM onto any
 `PixelCanvas` inside a level. Pick a face: `MENU` (the 8x8 level-select font:
 digits, `*`, `:`, `.` and A–Z, with `@` for the copyright sign), `TITLE_CARD`
