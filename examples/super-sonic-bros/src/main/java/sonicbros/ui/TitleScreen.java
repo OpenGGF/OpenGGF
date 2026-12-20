@@ -71,9 +71,11 @@ public final class TitleScreen implements Screen {
         c.draw(top, topX, 40);
         c.draw(bros, brosX, 40);
         var m = g.messages();
-        var tagLines = BrosMessages.wrapLines(c, g.font, m.text("title.tagline"), w - 24, m.languageTag());
+        String tagText = m.text("title.tagline");
+        boolean tagHost = !g.font.coversSmall(tagText);
+        var tagLines = BrosMessages.wrapLines(c, g.font, tagText, w - 24, m.languageTag(), tagHost);
         int tagTotalH = 0;
-        for (String line : tagLines) tagTotalH += Math.max(10, g.font.lineHeight(c, line));
+        for (String line : tagLines) tagTotalH += Math.max(10, tagHost ? c.textHeight(line) : g.font.lineHeight(c, line));
         int tagY = h - tagTotalH - 2;
         if (t > 40 && (t / 30) % 2 == 0) {
             String press = m.text("title.press_start");
@@ -82,8 +84,13 @@ public final class TitleScreen implements Screen {
         }
         int curY = tagY;
         for (String line : tagLines) {
-            g.textCentered(c, line, w / 2, curY, 0x80FFFFFF);
-            curY += Math.max(10, g.font.lineHeight(c, line));
+            if (tagHost) {
+                c.text(line, w / 2 - c.textWidth(line) / 2, curY, 0x80FFFFFF);
+                curY += Math.max(10, c.textHeight(line));
+            } else {
+                g.textCentered(c, line, w / 2, curY, 0x80FFFFFF);
+                curY += Math.max(10, g.font.lineHeight(c, line));
+            }
         }
     }
 

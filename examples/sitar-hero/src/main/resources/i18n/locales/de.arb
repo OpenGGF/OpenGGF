@@ -249,7 +249,7 @@
   "settings.value.player": "S{player}",
   "settings.status_capture": "Taste, Knopf drücken oder Achse bewegen / ESC bricht ab",
   "settings.keys_capture": "Warte auf neue Belegung...",
-  "settings.status_default": "ENTER / A: BELEGEN    TAB: GERÄT    LINKS / RECHTS: ÄNDERN",
+  "settings.status_default": "ENTER: BELEGEN  TAB: GERÄT  LINKS/RECHTS: WERT",
   "settings.keys_default": "ENTF: LÖSCHEN    ESC / B: SPEICHERN UND ZURÜCK",
   "calibration.heading": "TAKT-KALIBRIERUNG",
   "calibration.instructions": "Höre auf die ROM-Schlagzeugschläge. Tippe {key} / dein PAD A im Takt. Mindestens 8 Schläge; der Median setzt deinen Eingabe-Versatz.",

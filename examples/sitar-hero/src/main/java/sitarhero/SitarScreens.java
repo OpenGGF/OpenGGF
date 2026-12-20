@@ -201,7 +201,8 @@ final class SitarScreens {
                 : screen == Screen.ROLES ? m().text("choose.instrument")
                 : screen == Screen.DIFFICULTY ? m().text("choose.difficulty")
                 : m().text("choose.song");
-        SitarUi.text(c, SitarUi.fit(c, heading, c.width() - 24), 12, 42, GOLD);
+        String fittedHeading = SitarUi.fit(c, heading, c.width() - 24);
+        SitarUi.text(c, fittedHeading, 12, headingY(c, fittedHeading), GOLD);
         int paneWidth = c.width() - 156;
         SitarUi.panel(c, 12, 55, paneWidth, 136);
         if (screen == Screen.CHARACTERS) drawList(c, s.roster.stream().map(Roster::label).toList(), 7, now);
@@ -285,10 +286,15 @@ final class SitarScreens {
 
     // ---------------------------------------------------------------- career
 
+    private static int headingY(SceneCanvas c, String text) {
+        return Math.max(34, Math.min(42, 54 - SitarUi.lineHeight(c, text)));
+    }
+
     private void drawCareerBoard(SceneCanvas c, SceneCanvas base, long now) {
         boolean tourMenu = s.screen == Screen.TOURS;
-        SitarUi.text(c, tourMenu ? m().text("career.choose_journey")
-                : SitarUi.fit(c, SitarMessages.tourTitle(m(), s.careerTour), c.width() - 230), 12, 42, GOLD);
+        String boardHeading = tourMenu ? m().text("career.choose_journey")
+                : SitarUi.fit(c, SitarMessages.tourTitle(m(), s.careerTour), c.width() - 230);
+        SitarUi.text(c, boardHeading, 12, headingY(c, boardHeading), GOLD);
         int pane = c.width() - 156, x = c.width() - 140;
         SitarUi.panel(c, 12, 55, pane, 136); SitarUi.panel(c, x, 55, 128, 136);
         if (tourMenu) {
@@ -717,7 +723,10 @@ final class SitarScreens {
             // A long heading (PRACTICE COMPLETE) grows rightwards, keeping its left edge on the panel's.
             int band = SitarUi.headingWidth(c, heading, 1) + 28;
             SitarUi.callout(c, "", heading, Math.max(12 + width / 2, 12 + band / 2), 31, open, failed);
-        } else SitarUi.text(c, SitarUi.fit(c, heading, width), 12, 42, GOLD);
+        } else {
+            String fittedRes = SitarUi.fit(c, heading, width);
+            SitarUi.text(c, fittedRes, 12, headingY(c, fittedRes), GOLD);
+        }
         SitarUi.panel(c, 12, 55, width, 136);
         SitarUi.text(c, SitarUi.fit(c, s.song.label() + " / " + s.shortRole(), width - 20), 22, 60, CREAM);
         long tallyStart = s.screenTick + SitarScene.TALLY_DELAY;
@@ -883,7 +892,8 @@ final class SitarScreens {
                 "player", s.settingsSecond ? 2 : 1,
                 "profile", s.settingsDrums ? "drums" : "frets",
                 "device", s.settingsPad ? "pad" : "keyboard"));
-        SitarUi.text(c, SitarUi.fit(c, head, c.width() - 24), 12, 40, GOLD);
+        String fittedHead = SitarUi.fit(c, head, c.width() - 24);
+        SitarUi.text(c, fittedHead, 12, headingY(c, fittedHead), GOLD);
         SitarUi.panel(c, 12, 55, c.width() - 24, 136);
         List<Integer> rows = s.settingsRows();
         int sampleH = Math.max(SitarUi.lineHeight(c, m().text("settings.row.input_offset")),

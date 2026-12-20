@@ -76,6 +76,7 @@ public final class NativeType {
 
     /** True when the given ROM face covers every character in {@code text}. */
     private boolean canDraw(char face, String text) {
+        if (face == 'H') return false;
         if (text == null || text.isEmpty()) return true;
         if (face == 'M') return asciiMenu(text);
         for (int i = 0; i < text.length(); i++) {

@@ -192,12 +192,21 @@ public final class BrosMessages {
 
     /**
      * Wraps {@code text} to fit {@code maxWidth} pixels using {@link BreakIterator} so CJK and
-     * Thai break cleanly without spaces.
+     * Thai break cleanly without spaces. When {@code forceHost} is true (or {@code text} itself
+     * contains glyphs the small bitmap font lacks), every line is measured with
+     * {@link SceneCanvas#textWidth} so the caller can render the entire block uniformly with
+     * {@link SceneCanvas#text}.
      */
     public static List<String> wrapLines(SceneCanvas c, BigFont font, String text, int maxWidth, String languageTag) {
+        return wrapLines(c, font, text, maxWidth, languageTag, !font.coversSmall(text));
+    }
+
+    public static List<String> wrapLines(SceneCanvas c, BigFont font, String text, int maxWidth,
+                                         String languageTag, boolean forceHost) {
         List<String> lines = new ArrayList<>();
         if (text == null || text.isEmpty()) return lines;
         int limit = Math.max(24, maxWidth);
+        java.util.function.ToIntFunction<String> measure = forceHost ? c::textWidth : s -> font.width(c, s);
         Locale locale = (languageTag == null || languageTag.isBlank())
                 ? Locale.ROOT : Locale.forLanguageTag(languageTag);
         for (String paragraph : text.split("\n", -1)) {
@@ -205,7 +214,7 @@ public final class BrosMessages {
                 lines.add("");
                 continue;
             }
-            if (font.width(c, paragraph) <= limit) {
+            if (measure.applyAsInt(paragraph) <= limit) {
                 lines.add(paragraph);
                 continue;
             }
@@ -216,17 +225,17 @@ public final class BrosMessages {
             for (int end = bi.next(); end != BreakIterator.DONE; start = end, end = bi.next()) {
                 String token = paragraph.substring(start, end);
                 String candidate = current + token;
-                if (!current.isEmpty() && font.width(c, candidate.stripTrailing()) > limit) {
+                if (!current.isEmpty() && measure.applyAsInt(candidate.stripTrailing()) > limit) {
                     lines.add(current.toString().stripTrailing());
                     current.setLength(0);
                     token = token.stripLeading();
                 }
-                if (font.width(c, token.stripTrailing()) > limit) {
+                if (measure.applyAsInt(token.stripTrailing()) > limit) {
                     // Very long unbroken token: break by code point.
                     for (int i = 0; i < token.length(); ) {
                         int cp = token.codePointAt(i);
                         String ch = new String(Character.toChars(cp));
-                        if (!current.isEmpty() && font.width(c, current + ch) > limit) {
+                        if (!current.isEmpty() && measure.applyAsInt(current + ch) > limit) {
                             lines.add(current.toString().stripTrailing());
                             current.setLength(0);
                         }

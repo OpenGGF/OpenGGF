@@ -111,7 +111,20 @@ public final class SitarUi {
 
     public static int wrapped(SceneCanvas c, String text, int x, int y, int area, int color, String languageTag) {
         if (text == null || text.isEmpty()) return y;
-        String t = nativeType(c) && NativeType.asciiMenu(text) ? NativeType.menuText(text) : text;
+        boolean nat = nativeType(c);
+        boolean blockCovered = nat ? NativeType.asciiMenu(text) : compactCovers(text);
+        if (!blockCovered) {
+            // Draw the entire multi-line block with host canvas text so lines never alternate fonts.
+            List<String> lines = SitarMessages.wrapLines(text, area,
+                    value -> nat ? c.textWidth(NativeType.styled('H', 1, value)) : c.textWidth(value), languageTag);
+            for (String line : lines) {
+                String payload = nat ? NativeType.styled('H', 1, line) : line;
+                c.text(payload, x, y, color);
+                y += Math.max(10, c.textHeight(payload) + 1);
+            }
+            return y;
+        }
+        String t = nat ? NativeType.menuText(text) : text;
         List<String> lines = SitarMessages.wrapLines(t, area, value -> width(c, value), languageTag);
         for (String line : lines) {
             text(c, line, x, y, color);

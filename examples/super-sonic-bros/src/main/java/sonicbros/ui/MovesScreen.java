@@ -188,10 +188,16 @@ public final class MovesScreen implements Screen {
         g.font.draw(c, stats, panelW + 6, h - statsH - 2, 0xFFA0C0FF);
         // The fighter's description, wrapped across the top inside the screen's edge using BreakIterator.
         String blurb = BrosMessages.fighterBlurb(msg, def.id);
+        boolean blurbHost = !g.font.coversSmall(blurb);
         int ty = 5;
-        for (String line : BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag())) {
-            g.font.draw(c, line, panelW + 6, ty, 0xFFFFFFFF);
-            ty += Math.max(10, g.font.lineHeight(c, line));
+        for (String line : BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag(), blurbHost)) {
+            if (blurbHost) {
+                c.text(line, panelW + 6, ty, 0xFFFFFFFF);
+                ty += Math.max(10, c.textHeight(line));
+            } else {
+                g.font.draw(c, line, panelW + 6, ty, 0xFFFFFFFF);
+                ty += Math.max(10, g.font.lineHeight(c, line));
+            }
         }
     }
 

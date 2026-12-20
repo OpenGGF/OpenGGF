@@ -398,7 +398,7 @@ public final class GolfMenu implements TitleScreenProvider {
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
         if (titleArt != null) titleArt.draw(graphics, width, animationTick);
         else backdrop(width); // Geometry-only preview and input fixtures need no ROM.
-        var c = new GolfCanvas(graphics, width, 224, unicodeLineHeight);
+        var c = new GolfCanvas(graphics, width, 224, unicodeLineHeight, unicodeLineHeight > 7);
         var layout = panelLayout();
         // The banner drops in and settles; the menu panel rises after it.
         float banner = GolfMotion.easeOutBack(GolfMotion.progress(animationTick, 22));
