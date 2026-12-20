@@ -861,6 +861,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		debugOverlayManager.setWindowHandle(window);
 		gameLoop.modSceneHost.installClipboardPlatform(
 				com.openggf.mods.scene.host.SceneClipboardPlatform.glfw(window));
+		gameLoop.modSceneHost.installKeyNames(new com.openggf.mods.scene.host.GlfwSceneKeyNames());
 
 		// Initial viewport uses physical framebuffer pixels, including high-DPI displays.
 		try (MemoryStack stack = stackPush()) {

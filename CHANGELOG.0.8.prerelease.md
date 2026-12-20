@@ -2961,6 +2961,13 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
+  character a `SceneKeys` key types without Shift in the player's operating-system layout
+  (`'q'` for the A-position key on AZERTY, `'ф'` on Russian), and
+  `keyboardLayoutAvailable()` says whether the host can read it at all. Desktop builds read
+  GLFW's layout-aware key names and notice a layout switch within half a second; headless
+  runs and hosts without key names report no layout, so mods offer a manual choice.
+
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the
   highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key

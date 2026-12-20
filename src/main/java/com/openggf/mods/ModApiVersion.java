@@ -119,6 +119,9 @@ public final class ModApiVersion {
      * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
      * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
      * player's HUD anchor (SceneContext.hudEdgeAnchored).
+     * Scenes can read the player's operating-system keyboard layout (SceneContext.
+     * keyboardLayoutAvailable and keyCharacter: the unshifted character of a SceneKeys key),
+     * behind an engine-internal key-name port that headless and other hosts leave unavailable.
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.
