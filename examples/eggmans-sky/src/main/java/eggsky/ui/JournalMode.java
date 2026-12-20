@@ -111,9 +111,9 @@ public final class JournalMode implements Mode {
             for (int i = start; i < Math.min(planets.size(), start + 10); i++) {
                 Entry e = planets.get(i);
                 int y = 36 + (i - start) * 15;
-                if (i == planetRow) Ui.focus(c, 12, y - 2, g.width - 24, 13, g.ticks);
+                if (i == planetRow) Ui.selection(c, 12, y - 2, g.width - 24, 13, g.ticks);
                 f.draw(c, shortText(g.player.names.getOrDefault(e.key, e.spec.name), 25), 18, y, Ui.WHITE);
-                f.draw(c, shortText(e.system.name, 22), 180, y, Ui.DIM);
+                f.draw(c, shortText(e.system.name, 22), 180, y, i == planetRow ? Ui.GREY : Ui.DIM);
             }
             Entry e = planets.get(planetRow);
             f.draw(c, shortText(e.spec.summary() + " / " + e.spec.stormName(), 60), 16, 190, Ui.CYAN);
@@ -131,7 +131,7 @@ public final class JournalMode implements Mode {
             for (int i = start; i < Math.min(list.size(), start + 10); i++) {
                 Species s = list.get(i);
                 int y = 52 + (i - start) * 14;
-                if (i == row) Ui.focus(c, 12, y - 2, 166, 12, g.ticks);
+                if (i == row) Ui.selection(c, 12, y - 2, 166, 12, g.ticks);
                 f.draw(c, g.player.discovered.contains(s.id) ? shortText(s.name, 26) : "??? UNDISCOVERED", 16, y, Ui.WHITE);
             }
             if (list.isEmpty()) f.draw(c, "No species in this category.", 16, 60, Ui.DIM);

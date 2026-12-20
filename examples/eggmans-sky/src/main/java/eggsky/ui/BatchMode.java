@@ -88,7 +88,7 @@ public final class BatchMode implements Mode {
             options.add(g.player.pinned == output ? "UNPIN RECIPE" : "PIN RECIPE AS OBJECTIVE");
         }
         for (int i = 0; i < options.size(); i++) {
-            if (i == row) Ui.focus(c, 34, 112 + i * 15, g.width - 68, 12, g.ticks);
+            if (i == row) Ui.selection(c, 34, 112 + i * 15, g.width - 68, 12, g.ticks);
             f.draw(c, options.get(i), 40, 114 + i * 15, i == row ? Ui.WHITE : Ui.DIM);
         }
         f.draw(c, "A/ENTER: SELECT   B/X: BACK", 38, 186, Ui.GREY);

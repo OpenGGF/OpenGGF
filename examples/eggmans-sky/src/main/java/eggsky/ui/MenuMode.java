@@ -314,10 +314,7 @@ public final class MenuMode implements Mode {
 
     private void listRow(Game g, SceneCanvas c, int i, int x, int y, int w) {
         if (i == row) {
-            // A solid lighter band under the pulsing frame: the frame's faint tint alone left the selected row
-            // hard to pick out on the navy panel.
-            c.fill(x, y - 1, w, 10, 0xFF24467A);
-            Ui.focus(c, x, y - 1, w, 10, g.ticks);
+            Ui.selection(c, x, y - 1, w, 10, g.ticks);
         }
     }
 
@@ -337,7 +334,7 @@ public final class MenuMode implements Mode {
             int slot = i - 1;
             int id = p.cargo.itemAt(slot);
             if (id == 0) {
-                f.draw(c, "- empty -", x0 + 10, ry, 0xFF404868);
+                f.draw(c, "- empty -", x0 + 10, ry, i == row ? Ui.WHITE : 0xFF404868);
                 continue;
             }
             Catalog.Item item = g.catalog.item(id);
@@ -345,7 +342,7 @@ public final class MenuMode implements Mode {
             String count = p.cargo.countAt(slot) + "/" + item.stack();
             int countX = x0 + 6 + listW - 4;
             f.draw(c, Ui.clip(f, item.name(), countX - f.width(count) - 6 - (x0 + 19)), x0 + 19, ry, Ui.WHITE);
-            f.right(c, count, countX, ry, Ui.GREY);
+            f.right(c, count, countX, ry, i == row ? Ui.WHITE : Ui.GREY);
         }
         // Details of the selected item.
         int dx = x0 + listW + 16;
@@ -430,8 +427,9 @@ public final class MenuMode implements Mode {
             c.fill(x0 + 10, ry + 1, 5, 5, out.colour());
             String status = (p.pinned == r.output() ? "PINNED  " : "") + (can ? "READY" : "NEEDS MATERIALS");
             f.draw(c, Ui.clip(f, out.name(), x0 + w - 12 - f.width(status) - 6 - (x0 + 19)), x0 + 19, ry,
-                    can ? Ui.WHITE : Ui.DIM);
-            f.right(c, status, x0 + w - 12, ry, can ? Ui.CYAN : Ui.DIM);
+                    can || i == row ? Ui.WHITE : Ui.DIM);
+            // Selected, a recipe short of materials keeps its cue in a bright warning colour rather than dim grey.
+            f.right(c, status, x0 + w - 12, ry, can ? Ui.CYAN : i == row ? 0xFFFFA080 : Ui.DIM);
         }
         if (row < list.size()) {
             Catalog.Item out = g.catalog.item(list.get(row).output());
@@ -456,7 +454,7 @@ public final class MenuMode implements Mode {
             float max = Vitals.max(p, which[i]);
             f.draw(c, Vitals.name(which[i]).toUpperCase(), x0 + 10, ry, Ui.WHITE);
             Ui.bar(c, barX, ry + 1, x0 + 260 - barX, 5, cur / max, colours[i], false);
-            f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, Ui.GREY);
+            f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, i == row ? Ui.WHITE : Ui.GREY);
             f.draw(c, "uses " + uses[i], x0 + 18, ry + 10, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
         }
     }
@@ -473,7 +471,9 @@ public final class MenuMode implements Mode {
             int lvl = p.level(i);
             // The pips start after the longest upgrade name, so no name reaches them.
             int pipX = f.isNative() ? x0 + 16 + f.width("MINING LASER POWER") : x0 + 130;
-            f.draw(c, Ui.clip(f, t.name(), pipX - 5 - (x0 + 10)), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
+            // Unbuilt upgrades read dim, except the selected one, which is white on its band; its empty pips still
+            // show it is not built yet.
+            f.draw(c, Ui.clip(f, t.name(), pipX - 5 - (x0 + 10)), x0 + 10, ry, lvl > 0 || i == row ? Ui.WHITE : Ui.DIM);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(pipX + k * 7, ry + 1, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
@@ -568,7 +568,7 @@ public final class MenuMode implements Mode {
             int ry = y + i * 16;
             int ow = g.font.width(options.get(i)) + 20;
             if (i == row) {
-                Ui.focus(c, g.width / 2 - ow / 2, ry - 3, ow, 13, g.ticks);
+                Ui.selection(c, g.width / 2 - ow / 2, ry - 3, ow, 13, g.ticks);
             }
             f.centre(c, options.get(i), g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
         }

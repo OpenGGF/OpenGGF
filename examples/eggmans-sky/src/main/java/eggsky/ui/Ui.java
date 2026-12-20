@@ -40,6 +40,18 @@ public final class Ui {
         c.fill(x + 1, y + 1, w - 2, 1, Colour.alpha(EDGE_LIGHT, 0x60));
     }
 
+    /** The solid band under a selected list row. Its text always draws in {@link #WHITE} or another bright colour. */
+    public static final int SELECTED_BAND = 0xFF24467A;
+
+    /**
+     * A selected list row: a solid lighter band under the pulsing {@link #focus} frame. The frame's faint tint
+     * alone left the selected row hard to pick out on the navy panels.
+     */
+    public static void selection(SceneCanvas c, int x, int y, int w, int h, long ticks) {
+        c.fill(x, y, w, h, SELECTED_BAND);
+        focus(c, x, y, w, h, ticks);
+    }
+
     /** A highlighted (focused) frame around a rectangle, pulsing with {@code ticks}. */
     public static void focus(SceneCanvas c, int x, int y, int w, int h, long ticks) {
         int a = 160 + (int) (Math.sin(ticks * 0.15) * 80);

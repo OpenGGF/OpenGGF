@@ -328,7 +328,7 @@ public final class SurfaceHud {
             int ow = g.font.width(options[i]) + 16;
             int ox = g.width / 2 - ow / 2;
             if (i == choice) {
-                Ui.focus(c, ox, ly - 2, ow, 11, g.ticks);
+                Ui.selection(c, ox, ly - 2, ow, 11, g.ticks);
             }
             f.centre(c, options[i], g.width / 2, ly, i == choice ? 0xFFFFFFFF : 0xFF8090B0);
             ly += 12;

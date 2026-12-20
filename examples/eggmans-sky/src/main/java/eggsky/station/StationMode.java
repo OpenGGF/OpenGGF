@@ -524,7 +524,7 @@ public final class StationMode implements Mode {
 
     private void cursor(Game g, SceneCanvas c, int i, int x, int y, int w) {
         if (i == row) {
-            Ui.focus(c, x, y - 1, w, 10, g.ticks);
+            Ui.selection(c, x, y - 1, w, 10, g.ticks);
         }
     }
 
@@ -597,7 +597,7 @@ public final class StationMode implements Mode {
         cursor(g, c, 0, px + 4, y, pw - 8);
         long[] active = Missions.active(p);
         if (active == null) {
-            f.draw(c, "NO ACTIVE MISSION", px + 8, y, Ui.DIM);
+            f.draw(c, "NO ACTIVE MISSION", px + 8, y, row == 0 ? Ui.WHITE : Ui.DIM);
         } else {
             boolean done = Missions.complete(g, active);
             f.draw(c, done ? "HAND IN MISSION!" : "ACTIVE (" + Missions.progress(g, active) + "/" + active[2] + ")", px + 8, y,

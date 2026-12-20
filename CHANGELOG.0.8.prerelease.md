@@ -3052,7 +3052,8 @@ under the matching area heading; see the
   and the station stacks notices on the hangar floor instead of over its trading lists, newest two
   only. Long toasts wrap in the right half of the screen instead of crossing the ship. Long
   item names stop short of their counts and prices. The menu's tabs spread evenly across it and the
-  station's sit in two rows of three; a menu's selected row stands out on a solid band; the visor's
+  station's sit in two rows of three; a selected row in any menu, station list or dialog stands out on a solid band, its text always
+  bright (locked upgrades and short recipes keep their pips and warning colour as the cue); the visor's
   catalogue card fits beside the Egg Mobile instead of over it; the station's title clears its plate,
   its rings and shards stay readable past a million rings, and its system details and the
   controls reminder sit on plates. The system voice (SYSTEM → AI VOICE, on by default) plays at
