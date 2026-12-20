@@ -84,47 +84,47 @@
    "camera": [
     {
      "frame": 0,
-     "x": 340.0,
+     "x": 300.0,
      "y": 448.0,
      "interpolation": "HOLD"
     },
     {
      "frame": 84,
-     "x": 340.0,
+     "x": 300.0,
      "y": 448.0,
      "interpolation": "SMOOTH"
     },
     {
      "frame": 140,
-     "x": 452.0,
+     "x": 412.0,
      "y": 544.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
      "frame": 778,
-     "x": 452.0,
+     "x": 412.0,
      "y": 544.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
      "frame": 888,
-     "x": 410.0,
+     "x": 370.0,
      "y": 544.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
      "frame": 986,
-     "x": 410.0,
+     "x": 370.0,
      "y": 544.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
      "frame": 1077,
-     "x": 500.0,
+     "x": 460.0,
      "y": 544.0,
      "interpolation": "HOLD",
      "zoom": 2
@@ -335,14 +335,14 @@
    "camera": [
     {
      "frame": 0,
-     "x": 940.0,
+     "x": 900.0,
      "y": 492.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
      "frame": 179,
-     "x": 952.0,
+     "x": 912.0,
      "y": 488.0,
      "interpolation": "HOLD",
      "zoom": 2
