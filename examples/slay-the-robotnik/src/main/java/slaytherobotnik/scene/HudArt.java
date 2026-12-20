@@ -179,10 +179,12 @@ final class HudArt {
      */
     static void pile(Shell shell, SceneCanvas c, Pile kind, int x, int y, int w, int h, int count) {
         int cw = 11;
-        int ch = Math.min(15, h - 2);
-        int layers = count <= 0 ? 0 : Math.min(3, count);
+        // The deck button's stack stays inside its frame: two cards, rows 2-12 of a 14-pixel button.
+        boolean button = kind == Pile.DECK;
+        int ch = button ? h - 5 : Math.min(15, h - 2);
+        int layers = count <= 0 ? 0 : Math.min(button ? 2 : 3, count);
         int bx = x + 1;
-        int by = y + h - ch - 1;
+        int by = y + h - ch - (button ? 2 : 1);
         if (layers == 0) {
             dashed(c, bx, by, cw, ch, 0x80B4B4B4);
         }

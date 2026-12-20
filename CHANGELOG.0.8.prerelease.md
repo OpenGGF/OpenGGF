@@ -3002,7 +3002,10 @@ under the matching area heading; see the
   gold ring set with one of the AIZ intro's seven Chaos Emeralds per point, dark once spent
   (the ring's sparkle bursts as one goes), around the count in HUD digits; the draw, discard
   and exhaust piles are small card stacks (backs, face-up cards, charred cards under an AIZ
-  bridge flame) with HUD-digit counts. Gameplay is unchanged.
+  bridge flame) with HUD-digit counts. The top bar's face, digits, ring, monitor sockets, FLOOR
+  label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline,
+  and combat popups such as a relic's name stay whole inside the screen instead of running off
+  its left edge. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss
