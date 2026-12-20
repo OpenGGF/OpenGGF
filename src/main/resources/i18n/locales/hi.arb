@@ -1421,20 +1421,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_hud.puppet_5urosi": "{value0} / पपेट",
+  "editor.stageplay_hud.puppet_5urosi": "{value0} / लाइव",
   "@editor.stageplay_hud.puppet_5urosi": {
     "x-openggf": {
-      "sourceHash": "2d32eb08202ab80a2b325367f5842a7ff64801de6fe4eb7d6d36bbaa6a471326",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "ac3d401743ad7c08f772747e61b5ec8bce099574d6e1d036cc7b70dd16cb5028",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_hud.poser_rojl83": "{value0} / पोज़र",
+  "editor.stageplay_hud.poser_rojl83": "{value0} / पोज़",
   "@editor.stageplay_hud.poser_rojl83": {
     "x-openggf": {
-      "sourceHash": "9f9d9825a8e47362ae9b93dffc5fd30944cb88160891e14ff43a218e2a0bd26d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "efbb60241a0aa8af54696f1c4ff09f7ebbcbf225e8b1834cade3ca93758b8b1d",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_hud.object_535wzx": "{value0} / ऑब्जेक्ट",
@@ -1581,20 +1581,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "पपेट रिकॉर्ड  /  A D चलें  /  W कूदें  /  छोड़ें या S ब्रेक  /  Space समाप्त",
+  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "लाइव रिकॉर्ड  /  A D चलें  /  W कूदें  /  छोड़ें या S ब्रेक  /  Space समाप्त",
   "@editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": {
     "x-openggf": {
-      "sourceHash": "80c00507c38ca94773707f088bec6b120c9ff864c633bbae95a200286b50ca1d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "88ce45c41b1a011fbbf3342d1b7ab6b8a26710eb54a30b63f8622be12a40f10a",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "पोज़र रिकॉर्ड  /  WASD चलें  /  Space या South रोकें",
+  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "पोज़ रिकॉर्ड  /  WASD चलें  /  Space या South रोकें",
   "@editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": {
     "x-openggf": {
-      "sourceHash": "459439bcb4b5ea58a8037e2defafa11bbb133f65f0be722e95050c0991f6c066",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "20cd2c4e5ad0dc6db2a73858f6397491f07d08fb493d1e50133c31fae7cf4ff7",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_hud.camera_wasd_arrows_pan_q_e_integer_zoom_k_key_r_record_193lecu": "कैमरा  WASD/तीर पैन  Q E पूर्णांक ज़ूम  K कीफ़्रेम  R रिकॉर्ड  C बाहर  F1 कमांड",
@@ -3301,12 +3301,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.puppet_actions_qleqlt": "पपेट क्रियाएँ",
+  "editor.stageplay_workspace.puppet_actions_qleqlt": "लाइव क्रियाएँ",
   "@editor.stageplay_workspace.puppet_actions_qleqlt": {
     "x-openggf": {
-      "sourceHash": "94d573850ecf905e867cc26ba7910053d19c1bc4853326ef0d6474c3eb6d27ce",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "c7a40ad8af01a5b6bee2588f560944308946d106d46170721418a55aed60b11c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.plan_route_fkwmnm": "मार्ग की योजना बनाएँ",
@@ -3613,20 +3613,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "रिकॉर्ड किए गए पपेट निर्देश। पूर्ववत करने पर पूरा टेक हट जाता है।",
+  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "लाइव निर्देश रिकॉर्ड हो गए। पूर्ववत पूरा टेक हटा देता है।",
   "@editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": {
     "x-openggf": {
-      "sourceHash": "0d4d7dc2ab3845675debf04873de6ee03575a1d86f1a0e4ace14ae0ddd123896",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "a33eca76259a53c207267f4fb0063c82a859b813653d9144903edddc6af51b8b",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "रिकॉर्ड किया गया पोज़र दृश्य टेक। पूर्ववत करने पर पूरा टेक हट जाता है।",
+  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "पोज़ दृश्य टेक रिकॉर्ड हो गया। पूर्ववत पूरा टेक हटा देता है।",
   "@editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": {
     "x-openggf": {
-      "sourceHash": "62ba8ea782b48ea7459cbfda083b91bb91302b83aa55819a26514c95095a6c5b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "07ca82fac1c79a90a057a2f483a0a75235e0274540371b9df4aab5014b6b4abe",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.playing_from_frame_seeking_is_visual_and_does_not_repla_a3odut": "फ़्रेम {value0} से चल रहा है; खोज केवल दृश्य है और ऑडियो दोबारा नहीं चलता।",
@@ -3637,20 +3637,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "पोज़र गति रिकॉर्ड हो रही है: WASD। Space रोकता है। पूर्ववत करने पर पूरा दृश्य टेक हट जाता है।",
+  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "पोज़ गति रिकॉर्ड हो रही है: WASD। Space रोकता है। पूर्ववत पूरा दृश्य टेक हटा देता है।",
   "@editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": {
     "x-openggf": {
-      "sourceHash": "8d3cf1c244d3c622bf4806070b1eb82fe8b162977517b6c614e4192a49b31aa5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "f3910699ed7147d6a88f2df72415ebd4a69a3d317bde343391099d283f90da12",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "पपेट क्रियाएँ रिकॉर्ड हो रही हैं: A/D चलें, छोड़ें/S रुकें, W कूदें। Space टेक समाप्त करता है। लक्ष्यों में मूल त्वरण उपयोग होता है।",
+  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "लाइव क्रियाएँ रिकॉर्ड हो रही हैं: A/D चलें, छोड़ें/S रुकें, W कूदें। Space टेक समाप्त करता है। लक्ष्य मूल त्वरण उपयोग करते हैं।",
   "@editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": {
     "x-openggf": {
-      "sourceHash": "37273cecc79a6f6b6831ce64030814559eca792746b612dcad037c99710428a5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "d5a538b47b56fb59e1cf1f36fcdd4471a97056a540f271039c6872a902214c64",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.select_a_cast_member_1cwgajc": "कलाकार चुनें",
@@ -3661,20 +3661,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.poser_x_y_i0793": "पोज़र x{value0} y{value1}",
+  "editor.stageplay_workspace.poser_x_y_i0793": "पोज़ x{value0} y{value1}",
   "@editor.stageplay_workspace.poser_x_y_i0793": {
     "x-openggf": {
-      "sourceHash": "ceb1faa419b42bc08b085892b7dec2c2d5364296367f05d7de21a1af6ed9ae46",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "6a05662e7a662eb7f8067ebceaa227282b8539a9a59a5a8968d54d3c0157d36b",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "पपेट पूर्वावलोकन उपलब्ध नहीं है",
+  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "लाइव पूर्वावलोकन उपलब्ध नहीं",
   "@editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": {
     "x-openggf": {
-      "sourceHash": "bc83b8d3d95b497bfedba1cbf201e63ac98dc40a6e4c39dc050609281e288cd8",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "7c34bdeabb0cb458a49bccb693877e0393c95cf896840be90f301f79380f2338",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.inactive_hidden_for_this_shot_12u672t": "निष्क्रिय / इस शॉट के लिए छिपा हुआ",
@@ -3685,12 +3685,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "इस अभिनेता को रिकॉर्ड करने से पहले पपेट पूर्वावलोकन उपलब्ध होना चाहिए",
+  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "इस अभिनेता को रिकॉर्ड करने से पहले लाइव पूर्वावलोकन उपलब्ध होना चाहिए",
   "@editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": {
     "x-openggf": {
-      "sourceHash": "faf2c8d05b54f374bbb9b6ef0f17294aecb90543aee0cc1f2720d43908177a90",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "e829042630bb063510876914d83ccf20836272d73cddc5477a6e76ce9bba115c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.make_this_actor_visible_during_the_shot_before_recordin_17lixvc": "भौतिकी रिकॉर्ड करने से पहले इस शॉट में अभिनेता को दृश्यमान बनाएँ",
@@ -4037,12 +4037,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "अभिनय: PUPPET / POSER",
+  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "मोड: LIVE / POSED",
   "@editor.stageplay_workspace.performance_puppet_poser_1l04nsq": {
     "x-openggf": {
-      "sourceHash": "1ec1d4e2124c4da5a8caf11f558735b3a402d6f6d4e7f0b67e33fc4579ff3fe0",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "ddc68b22ecd79ae0da47146a53b911df88fe3ebbebdea8a1159f3f5c4ae4a354",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.start_on_floor_true_false_kz0hnz": "ज़मीन पर शुरू करें: true / false",
@@ -4077,12 +4077,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "अभिनय PUPPET या POSER होना चाहिए",
+  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "मोड LIVE या POSED होना चाहिए",
   "@editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": {
     "x-openggf": {
-      "sourceHash": "ce7c1a8f7af0fa13c1078dd5c9f8e53d90724ceb0c616a01a8d5a8bc50c7ba13",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "07038ae80e8d398bc8d3f994fb93f87dc3b19b4ed26ccfa5288112b6433fa9ec",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.change_actor_performance_17c2aay": "अभिनेता का अभिनय बदलें?",
@@ -4093,20 +4093,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Puppet उपयोग करें; Poser गति कीफ़्रेम बदलें",
+  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "लाइव उपयोग करें; पोज़ गति कीफ़्रेम बदलें",
   "@editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": {
     "x-openggf": {
-      "sourceHash": "ff9a8b3a651cfba8f20b4615186506ef8b985a54dada79de88389bdce7b9832f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "418fc9f7146443ae430cdde081f2abdaaa27aec9133d9e1a9d253cb9fb04712c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Poser उपयोग करें; Puppet कमांड हटाएँ",
+  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "पोज़ उपयोग करें; लाइव क्रियाएँ हटाएँ",
   "@editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": {
     "x-openggf": {
-      "sourceHash": "1c962317532f93b608063fa696427e656fd6d04a7c74cd922d389a95559c591c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "1d3b8f8f1d733e8496bf19aa154a5fc7335fa999df250b2970f205bf7d909a39",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.keep_current_performance_155ccge": "मौजूदा अभिनय रखें",
@@ -4117,28 +4117,28 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "यह एक पूर्ववत करने योग्य बदलाव है। Puppet शॉट की स्थिति और दृश्यता रखता है; Poser उन्हीं स्थितियों से शुरू होता है। पूर्ववत करने पर सभी पिछले कीफ़्रेम और कमांड लौट आते हैं।",
+  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "यह एक पूर्ववत करने योग्य बदलाव है। लाइव शॉट के स्थान और दृश्यता बनाए रखता है; पोज़ उन्हीं स्थानों से शुरू होता है। पूर्ववत सभी पिछले कीफ़्रेम और आदेश वापस लाता है।",
   "@editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": {
     "x-openggf": {
-      "sourceHash": "4aedcb667f5fdc97dcba27e46b2bad6fdd3d941124850dc5e2f0e46b75aec676",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "c32e09de1f696adcce5d74a893ee85c0c478f4f13ae7ec0605186ffb72ed7cfe",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Puppet मूल गति और छलांग उपयोग करता है। ज़मीन पर चिपकाव पैरों के 14 पिक्सेल के भीतर ही काम करता है; व्यापक खोज के लिए \"ज़मीन पर रखें\" उपयोग करें, या हवा में शुरुआत के लिए इसे बंद करें। Poser स्थिति, एनिमेशन और फ़्रेम नियंत्रित करता है। मौजूदा दृश्य अपना मूल मोड रखते हैं।",
+  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "लाइव मूल गति और कूद उपयोग करता है। फ़्लोर स्नैप पैरों के 14 पिक्सेल के भीतर स्थानीय रूप से जुड़ता है; व्यापक क्षेत्र खोजने के लिए ज़मीन पर रखना उपयोग करें, या हवा से शुरू करने के लिए इसे बंद करें। पोज़ स्थिति, एनिमेशन और फ़्रेम नियंत्रित करता है। लाइव क्रियाएँ मेनू से किसी कीफ़्रेम पर इनके बीच बदलें। मौजूदा दृश्य अपना मूल मोड बनाए रखते हैं।",
   "@editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": {
     "x-openggf": {
-      "sourceHash": "3ecb8062898711884c1f0cd0199b1db2eb6ed21718d91949758bf10e27dbe578",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "186a4b2795664148bece9b07114ff655ce8f8af81b04b2703f73bfbba900faa8",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "मूल गति और छलांग क्रियाएँ निर्देशित करने के लिए अभिनेता गुण में PUPPET चुनें",
+  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "मूल गति और कूद क्रियाएँ निर्देशित करने के लिए अभिनेता गुणों में LIVE चुनें, या इस कीफ़्रेम पर लाइव को सौंपें",
   "@editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": {
     "x-openggf": {
-      "sourceHash": "7861d4bb524fc3d46dab192a887e0c6cde7d7c9d83b3d3f32ad03295e625f852",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "8efda0a2d2bee8ef717d783564fba0a7ddfa2553b55e19fdc31a1c4d54fb032b",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.move_to_destination_1ra2wag": "गंतव्य तक जाएँ",
@@ -5861,12 +5861,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "इस शॉट में ज़मीन पर रखना FREE या release-to-FREE ऑब्जेक्ट का स्थान नहीं बदल सकता",
+  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "इस शॉट में ज़मीन पर रखना लाइव या लाइव-को-मुक्त ऑब्जेक्ट का स्थान नहीं बदल सकता",
   "@editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": {
     "x-openggf": {
-      "sourceHash": "ec9d87103df31ceac8b9c2297bcf3dec1dd9c894dbf1918d63e91d11aabcb43c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "bd2825e5459b735a14b4701ffd30949ad47640137d7a4dff57579ab87c392454",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.check_inputs_and_apply_route_19uole7": "इनपुट जाँचें और मार्ग लागू करें",
@@ -6141,20 +6141,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "खिलाड़ी शॉट प्रवेश पर शुरू होते हैं। ऑब्जेक्ट उसी शॉट में मौजूदा दृश्य PUPPET कीफ़्रेम से शुरू होते हैं।",
+  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "खिलाड़ी शॉट प्रवेश या लाइव को सौंपने के स्थान से शुरू करते हैं। ऑब्जेक्ट उसी शॉट के किसी मौजूदा दृश्य HELD कीफ़्रेम से शुरू करते हैं।",
   "@editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": {
     "x-openggf": {
-      "sourceHash": "7c2bbae7302c17da6674ca3606dedca81ff8c46325cfdd23844f8258dec132c5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "20526ac60a55ebb9018bc61236e266ed4e92a44a1fbbebf2e6962a865c515efa",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Puppet अभिनेता / ऑब्जेक्ट ID",
+  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "लाइव खिलाड़ी / ऑब्जेक्ट ID",
   "@editor.stageplay_workspace.puppet_actor_object_id_msp184": {
     "x-openggf": {
-      "sourceHash": "5ba045f074b32564a26df1efc049e0ed263fbc854485d2e1d6d7402867866efa",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "dd405142fa9b1589ab91774d1e60322b4f84277e006abd4766dac0159845f6e4",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.attempt_frames_1tgqird": "प्रयास फ़्रेम",
@@ -6285,12 +6285,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "खिलाड़ी मार्ग शॉट-प्रवेश फ़्रेम से शुरू होते हैं",
+  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "खिलाड़ी मार्ग शॉट प्रवेश फ़्रेम या लाइव को सौंपने के स्थान पर शुरू होते हैं",
   "@editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": {
     "x-openggf": {
-      "sourceHash": "a2ad158ef3d79f9f10c2ecaa1ae848bab29c6a1b61fbba7097293e2c9faf1eee",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "f00028d0e468600b8b165e8bab370c90161d8635684ee27c065123c787a2914c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.saved_spindash_start_is_unavailable_for_this_actor_choo_u1v455": "सहेजा गया Spindash आरंभ इस अभिनेता के लिए उपलब्ध नहीं है; चलना या कूदें चुनें",
@@ -6493,12 +6493,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Free मूल रूटीन और उसके विश्व प्रभाव चलाता है। Puppet/Pose AI और संपर्क रोककर दृश्य हिस्सों को एनिमेट करते हैं। साफ़ करने के कमांड खिलाड़ियों, जुड़े प्रभावों और रिंग को सुरक्षित रखते हैं।",
+  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "लाइव मूल रूटीन और उसके विश्व प्रभाव चलाता है। रोका हुआ/पोज़ AI और संपर्क निलंबित रखकर दृश्य भागों को एनिमेट करते हैं। साफ़ करने के आदेश खिलाड़ियों, जुड़े प्रभावों और रिंगों को सुरक्षित रखते हैं।",
   "@editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": {
     "x-openggf": {
-      "sourceHash": "0b14adcb18ede470c756f1fc90a8062bee97c75f0aff9205ebed4c1284ca81ed",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "022332162e8078bf1175f9fc0b9451ac86042f60837c608097e0a72f56065b56",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.declared_appearance_exclusions_rknmmz": "घोषित दृश्य अपवाद",
@@ -6637,12 +6637,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "प्रारंभिक मोड: FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "प्रारंभिक मोड: LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": {
     "x-openggf": {
-      "sourceHash": "3df851bcb1e9ef5f320f3f649b9c10dbd48ce3bffaec735cc25e78c3b9a3df95",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "5f34d795fd3dbcc72b86448cefff94aa86778a70b8f679daf32119a231d8dc1f",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.source_anchor_properties_1nhvkc9": "स्रोत / एंकर / गुण",
@@ -6661,12 +6661,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Puppet गति / रुकने के कमांड",
+  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "रोका हुआ चलें / रुकें आदेश",
   "@editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": {
     "x-openggf": {
-      "sourceHash": "ff9efb6b6ac15a0440190fa5e7a71578dfc203ac9d92d79ba36fca9e11b1099f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "75ab474d1ec7243d1e07ab6aaadaecd268a3251a84a308d8582d506b2dce0d98",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.remove_from_world_at_playhead_1bw5ot5": "प्लेहेड पर दुनिया से हटाएँ",
@@ -6757,12 +6757,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.free_puppet_pose_1l334o9": {
     "x-openggf": {
-      "sourceHash": "d60d5583dbe10e71e1f3db2a5e666f3bb80d662f5c6a9677ad0a8533459a4626",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "157df115750bf52272846ae81eea4539933dafb4917b13b9d52383da9debf389",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.world_x_1gr5ctm": "विश्व X",
@@ -6901,12 +6901,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "हर हिस्सा पथ 256 अक्षर तक स्वीकार करता है; 256 ओवरराइड तक रखे जाते हैं। Free मूल दिखावट उपयोग करता है और ओवरराइड नहीं रख सकता।",
+  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "प्रत्येक भाग पथ अधिकतम 256 वर्ण स्वीकार करता है; अधिकतम 256 ओवरराइड रखे जाते हैं। लाइव मूल रूप उपयोग करता है और इसमें ओवरराइड नहीं हो सकते।",
   "@editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": {
     "x-openggf": {
-      "sourceHash": "40006c087525c8d18e446a01262d3d3df0345bf65d00c1f08f4afcad1a5b4deb",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "186cc917f2c28d7c46441a6ef1039bf9939643621d824619ba079ad24f10d698",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.add_object_part_override_14md4zb": "ऑब्जेक्ट हिस्सा-ओवरराइड जोड़ें",
@@ -6997,28 +6997,28 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "दृश्य Puppet कमांड",
+  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "रोका हुआ दृश्य आदेश",
   "@editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": {
     "x-openggf": {
-      "sourceHash": "9ac6ddc65b774d4cc7fdf87f21fb8cb41682a91a94f2bd5f0d223e2dececbf12",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "79584801273ef8427f17db71f87104919e582ed6197254b0b610420b2dd5a822",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO दृश्य एंकर को प्रति फ़्रेम speed पिक्सेल आगे बढ़ाता है। यह कोई नियंत्रक इनपुट नहीं देता और मूल ऑब्जेक्ट AI नहीं चलाता। लिखे गए फ़्रेम और चाइल्ड हिस्सों के ओवरराइड के लिए Pose कीफ़्रेम उपयोग करें।",
+  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO दृश्य एंकर को प्रति फ़्रेम speed पिक्सेल खिसकाता है। यह कोई नियंत्रक इनपुट नहीं देता और कभी मूल ऑब्जेक्ट AI नहीं चलाता। हस्तनिर्मित फ़्रेम और चाइल्ड भाग ओवरराइड के लिए पोज़ कीफ़्रेम उपयोग करें।",
   "@editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": {
     "x-openggf": {
-      "sourceHash": "c9081ebd385130572bc355ed547c7567c4ddd10a5d42d93457b8a0f7a32e3fff",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "0dba2678e077c10ad6b70cd47be1c025eac08cbec2a6d3afca47c47d83b3b1a6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "दृश्य Puppet निर्देश",
+  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "रोका हुआ दृश्य निर्देश",
   "@editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": {
     "x-openggf": {
-      "sourceHash": "30eaaef8c7ad8a9104d2d4abda584d3ac6ce77f6918f06e96e3baaf4d1ba203a",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "b9208cfd218b81fcdf9d8ac1e4ca93598b957073500b70b4bd5c87adcecdb2f6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.move_to_stop_12zy9ii": "MOVE_TO / STOP",
@@ -7125,28 +7125,28 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Free मूल रूटीन और विश्व प्रभाव चलाता है; अखाड़े से बँधे बॉस एंकर को अनदेखा करते हैं। कास्ट करने से पहले ROM ऑब्जेक्ट कवरेज जाँचें। Puppet/Pose AI रोकते हैं और दृश्य चाइल्ड फ़ॉलोअर उपयोग करते हैं।",
+  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "लाइव मूल रूटीन और विश्व प्रभाव चलाता है; अखाड़े से बंधे बॉस एंकर को अनदेखा करते हैं। कास्ट करने से पहले ROM ऑब्जेक्ट कवरेज जाँचें। रोका हुआ/पोज़ AI को निलंबित करते हैं और दृश्य चाइल्ड फ़ॉलोअर उपयोग करते हैं।",
   "@editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": {
     "x-openggf": {
-      "sourceHash": "7d72e972a166480732899352a9d0d6937a48a1293782a52219ff1d9c7de832e2",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "c19095499facc78ef19e7e1f04b35357535237d813eac08c9d1b3e6c404698db",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "रिलीज़ किया गया जानवर: स्रोत सेट मूल प्रजाति और आर्ट देता है। Free मूल जानवर रूटीन चलाता है; Puppet/Pose बिना मूल प्रभाव के दृश्य गति उपयोग करते हैं। सहायक रूटीन कवरेज देखें।",
+  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "मुक्त पशु: स्रोत सेट मूल प्रजाति और कला देता है। लाइव मूल पशु रूटीन चलाता है; रोका हुआ/पोज़ मूल प्रभावों के बिना दृश्य गति उपयोग करते हैं। सहायक रूटीन कवरेज देखें।",
   "@editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": {
     "x-openggf": {
-      "sourceHash": "54805ebca0a7febee9dd87fef23d1e868be5bba5cbdd42a715ece0dff48bb414",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "b480ff7cc177a7574c559d827be493b02b7ba3a5ae29184c126aaed0611c38bf",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}। Puppet/Pose AI रोकते हैं; स्टेट-मशीन दिखावट रोके/लिखे फ़्रेम उपयोग करती हैं।",
+  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}। रोका हुआ/पोज़ AI निलंबित करते हैं; स्टेट-मशीन रूप रोके गए/रचित फ़्रेम उपयोग करते हैं।",
   "@editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": {
     "x-openggf": {
-      "sourceHash": "44455f3bfccaf1e930ea8bcca159e1902302a658b903f324fc96ab2e3a9e5d1b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "bbe83f48ac7a27b276ebe3904eaaf7786e09fc2704537c790dd4132fe2f4e3b7",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.must_be_true_or_false_dba4ph": "{value0} true या false होना चाहिए",
@@ -8429,12 +8429,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Puppet भौतिकी से चलता है; Poser कीफ़्रेम का उपयोग करता है।",
+  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "लाइव फ़िज़िक्स के साथ चलता है; पोज़ कीफ़्रेम उपयोग करता है।",
   "@editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": {
     "x-openggf": {
-      "sourceHash": "7d645f03817c3804be2709d84d2f32302e410bc75c18070854988ad0a6a1b913",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "d9df9cbbc74b1a44d33dcb6a5b681d82ea7b4fbf0513b6b0d06f57d4b3fd17bd",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_menu_presentation.actor_11kb11": "अभिनेता",
@@ -9477,12 +9477,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Puppet पूर्वावलोकन उपलब्ध नहीं: {value0}",
+  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "लाइव पूर्वावलोकन उपलब्ध नहीं: {value0}",
   "@editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": {
     "x-openggf": {
-      "sourceHash": "1d407fee9f2b4ef7794a4af6a9bd545f53bdde6e4fded4cd4f72dc4bfa925871",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "8b6a865eb90d77c2ff9ae3e13db3ec971a02c21375e1aacfb1545ee791b14e6a",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.message_vnwjla": "{value0} (${value1})",
@@ -9565,12 +9565,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "इस फ़्रेम पर कोई प्रारंभ किया गया दृश्य ग्राफ़ उपलब्ध नहीं है। मूल सेट में Free से शुरू करें, फिर मूल दिखावट प्रारंभ होने पर स्विच करें।",
+  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "इस फ़्रेम पर कोई आरंभिक दृश्य ग्राफ़ उपलब्ध नहीं है। इसके मूल सेट में लाइव से शुरू करें, फिर मूल रूप आरंभ होने पर बदलें।",
   "@editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": {
     "x-openggf": {
-      "sourceHash": "bf2e3b7042e4d6710f8ca29e7b53b0942e286ff12b25193a7bad5e01a4e2396b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "91923cc124a885471874497f172e6b35e804787e09a5ec008f558d6fc8e766ea",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "mutator.mutator_configuration_screen.configure_mutators_1crs5gr": "म्यूटेटर कॉन्फ़िगर करें",
@@ -9845,12 +9845,12 @@
       "reviewed": false
     }
   },
-  "mutator.mutator_configuration_screen.d_pad_128gh6": "D-Pad",
+  "mutator.mutator_configuration_screen.d_pad_128gh6": "डी-पैड",
   "@mutator.mutator_configuration_screen.d_pad_128gh6": {
     "x-openggf": {
       "sourceHash": "693efc9078e63b638d2ebab0827b9f69771f1f10dc21e5e51e51409afecad186",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "mutator.mutator_configuration_screen.message_1iaymnk": "{value0} / {value1}",
@@ -10413,12 +10413,12 @@
       "reviewed": false
     }
   },
-  "editor.value.free": "मुक्त",
+  "editor.value.free": "लाइव",
   "@editor.value.free": {
     "x-openggf": {
-      "sourceHash": "cfb0a5ee3e1f2d16c51e49f47c7a0c5566452125c9a557521995c72d39de9c13",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "897091397d5166bf9e30a21f65fe4f163f1d91dcd4fd3052c3de6eb05d55d41d",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.value.gentle_stop": "नरम रुकना",
@@ -10592,9 +10592,9 @@
   "editor.value.pose": "पोज़",
   "@editor.value.pose": {
     "x-openggf": {
-      "sourceHash": "098362fa583b3d22bb976083d20de6e32d5e1e5e2f1ec2ec74d1cefbf119dba5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "fba745d1b04424bf4aab0c7af74ded98acf1508fee2ba89786792bde1b87aea1",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.value.proximity": "निकटता",
@@ -10605,12 +10605,12 @@
       "reviewed": false
     }
   },
-  "editor.value.puppet": "पपेट",
+  "editor.value.puppet": "रोका हुआ",
   "@editor.value.puppet": {
     "x-openggf": {
-      "sourceHash": "06978ed633f706c0363f52f4fe19c5e3dd7c308e947636c677a102fda914410f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "65fe584d20e65b4814b109a2aca6c8f44700e1b16e3f2b14c50769806ad299c6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.value.recovered": "ठीक हुआ",
@@ -11101,52 +11101,52 @@
       "reviewed": false
     }
   },
-  "menu.text.spc_caps": "SPC",
+  "menu.text.spc_caps": "स्पेस",
   "@menu.text.spc_caps": {
     "x-openggf": {
       "sourceHash": "532d7b4ca09ced2095405ac71954004dd6a1f4ddfa5ef1db694176d714d3e9db",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.del_caps": "DEL",
+  "menu.text.del_caps": "हटाएँ",
   "@menu.text.del_caps": {
     "x-openggf": {
       "sourceHash": "00c9bf5d8848d3377d6569fef6b20f685252d99b623b0c12025747385b63af0d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.clr_caps": "CLR",
+  "menu.text.clr_caps": "साफ़",
   "@menu.text.clr_caps": {
     "x-openggf": {
       "sourceHash": "26299a1e89a44aa6964901445c1b2b7cdf5134e8308b0328fd2acbb635f5eb34",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.rst_caps": "RST",
+  "menu.text.rst_caps": "रीसेट",
   "@menu.text.rst_caps": {
     "x-openggf": {
       "sourceHash": "0d110d49308b97eaf095db67067033868f80aaca54c2dd6a8138dd94de240c4e",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.def_caps": "DEF",
+  "menu.text.def_caps": "मूल",
   "@menu.text.def_caps": {
     "x-openggf": {
       "sourceHash": "be0a6aed7542352e216d40065bcc5b4ecb95ddaf84c1644a5b13227e9e333196",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.ok_caps": "OK",
+  "menu.text.ok_caps": "ठीक",
   "@menu.text.ok_caps": {
     "x-openggf": {
       "sourceHash": "34a62608cac63ef9127e8b37cc4077667447ed25259079db2021dd12d00f240e",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "menu.text.switch_keyboard_abc_abc_symbols": "कीबोर्ड बदलें: abc / ABC / प्रतीक",
@@ -18461,12 +18461,12 @@
       "reviewed": false
     }
   },
-  "hub.chip.mods": "{count, plural, one {# MOD} other {# MODS}}",
+  "hub.chip.mods": "{count, plural, one {# मॉड} other {# मॉड}}",
   "@hub.chip.mods": {
     "x-openggf": {
       "sourceHash": "e60085f58fc9c39afd09fdd9961d2dbca425c20c601ce30ddcf6bb1c35f40a59",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "hub.chip.more": "+{count,number,0} और",
@@ -20269,20 +20269,20 @@
       "reviewed": false
     }
   },
-  "editor.menu.stageplay_hud.rec_poser_take": "पोज़र टेक रिकॉर्ड",
+  "editor.menu.stageplay_hud.rec_poser_take": "पोज़ टेक रिकॉर्ड",
   "@editor.menu.stageplay_hud.rec_poser_take": {
     "x-openggf": {
-      "sourceHash": "f0439d427f6451abfdd83d8897cf7d8f5b6fa8b8a4b6a6cda51c38af148233a5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "43e376e3aac7a2ea35f83684308c53b6c3d24b43fff20cf1b8acd2e2688eeea6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.menu.stageplay_hud.rec_puppet_take": "कठपुतली टेक रिकॉर्ड",
+  "editor.menu.stageplay_hud.rec_puppet_take": "लाइव टेक रिकॉर्ड",
   "@editor.menu.stageplay_hud.rec_puppet_take": {
     "x-openggf": {
-      "sourceHash": "694193136f08916ff57bb59bc9a8b990a6c45af6491cb529748fdd5d7578870f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "ecb9bb5dffb3c181441e49fad365858384831a7f8d45ee70e231351fdada5116",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.menu.stageplay_hud.record": "रिकॉर्ड",
@@ -20341,20 +20341,20 @@
       "reviewed": false
     }
   },
-  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "पोज़र टेक रिकॉर्ड हो रहा है। अनडू पूरा दृश्य टेक हटा देता है।",
+  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "पोज़ टेक रिकॉर्ड हो रहा है। पूर्ववत पूरा दृश्य टेक हटा देता है।",
   "@editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": {
     "x-openggf": {
-      "sourceHash": "fb4845522c04d02ffa2dc0a0d48fc3620616bc594b1e8932454d7148fe656fdb",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "1391af9a25fdd6f3a506ea2b86b0a670987c7152a732f3309ea323abbd747ad7",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "कठपुतली टेक रिकॉर्ड हो रहा है। लक्ष्य नेटिव त्वरण का उपयोग करते हैं; अनडू पूरा टेक हटा देता है।",
+  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "लाइव टेक रिकॉर्ड हो रहा है। लक्ष्य मूल त्वरण उपयोग करते हैं; पूर्ववत पूरा टेक हटा देता है।",
   "@editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": {
     "x-openggf": {
-      "sourceHash": "a1db823430dad210fa91ff625b2f27ff7f7ab9327bebd9addf1919943f75bb7e",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "a1de16ce827cf373387bc7a7e0d468ddc851dd26e7ed83b3cfff5e3569f9ed08",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost": "असहेजे दृश्य संपादन खो जाएँगे",
@@ -27858,6 +27858,102 @@
     "x-openggf": {
       "sourceHash": "7e59b6e71a14c4616288ccffbec38348e7fa2b4c92f5a339264b03823cce4b01",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": "मोड LIVE, HELD या POSED होना चाहिए",
+  "@editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "82fd6fa0ecf35f533fa35b5f5505480805b655288701beb0a090151a818810e0",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.edit_posed_key": "पोज़ कीफ़्रेम संपादित करें",
+  "@editor.stageplay_workspace.edit_posed_key": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8d034e7e5b9b34cd7cb43acf45eeee2d9910d04fd661683dc5151dbfb72e968d",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.hand_back_to_live_here": "यहाँ लाइव को सौंपें",
+  "@editor.stageplay_workspace.hand_back_to_live_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25a5a22dafa5647ef9e986bc47551e8ef63ad6f81b6d6bea5be4b1222ad3b631",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_needs_live_player": "पोज़ पर जाने के लिए इस फ़्रेम पर एक लाइव खिलाड़ी चाहिए",
+  "@editor.stageplay_workspace.mode_switch_needs_live_player": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b25dd97582880bb62a28515edb4526e10ea326eaaa8c3ff0614b5fea1e859cf",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_needs_posed_player": "लाइव को वापस सौंपने के लिए इस फ़्रेम पर एक पोज़ खिलाड़ी चाहिए",
+  "@editor.stageplay_workspace.mode_switch_needs_posed_player": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e1f2163c237e1428c155b6214de62db1227f71a6bede8fe0910d5d1a5ac2e971",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_subtitle": "पोज़ गेम को रोकता है और आपके कीफ़्रेम से स्प्राइट दिखाता है। लाइव को सौंपने से पोज़ कीफ़्रेम से शून्य गति पर फ़िज़िक्स फिर शुरू होती है; गेम तय करता है कि खिलाड़ी उतरेगा या गिरेगा।",
+  "@editor.stageplay_workspace.mode_switch_subtitle": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bc4324ae7584b5c3627df3c3978475a5a1939f76a4a81db50d5152175dfd34be",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_title": "इस कीफ़्रेम पर लाइव / पोज़",
+  "@editor.stageplay_workspace.mode_switch_title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e89f3cb12747f090b5a0ea8b8a1319fd59973bdcdb99597a0c24e43e71df2190",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.remove_mode_switch_here": "यहाँ मोड बदलाव हटाएँ",
+  "@editor.stageplay_workspace.remove_mode_switch_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "53fa38234907988815acc186987917d537ade0b84ae36c1e4d0209d990ef7ac3",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.switch_to_posed_here": "यहाँ पोज़ पर बदलें",
+  "@editor.stageplay_workspace.switch_to_posed_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7d49c55740e781fe5bafbb00837a2e6d77c859a762db53cd961b1a92fa002229",
+      "reviewed": false
+    }
+  },
+  "editor.value.held": "रोका हुआ",
+  "@editor.value.held": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "63669f3449b2363b1ab580376a468bc5d63532564c98f96f35343d19bbe65407",
+      "reviewed": false
+    }
+  },
+  "editor.value.live": "लाइव",
+  "@editor.value.live": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d55bc497d0253f67a1708da63bdddffe501031920ad3c8efc6a0f3204ec26f72",
+      "reviewed": false
+    }
+  },
+  "editor.value.posed": "पोज़",
+  "@editor.value.posed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6d93d684e762236f07788cb6fd216b8e648b17b26ff0b794a2869a9dd52bc2d6",
       "reviewed": false
     }
   }
