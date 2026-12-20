@@ -919,6 +919,31 @@
                 </openggf.bundled.mods>
                 <openggf.bundled.default.enabled>false</openggf.bundled.default.enabled>
             </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <!-- The all-mods packager needs the generated victory bank alongside
+                                 its manifest before it validates the catalogue. -->
+                            <execution>
+                                <id>prepare-three-islands-bundled-resources</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <skip>${openggf.bundled.skip}</skip>
+                                    <executable>${bundled.python}</executable>
+                                    <arguments>
+                                        <argument>${project.basedir}/examples/three-islands/generate_resources.py</argument>
+                                        <argument>${project.build.directory}/bundled-mod-resources/examples/three-islands</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
 
         <!-- Release-only JVM distribution profile.
