@@ -1,7 +1,9 @@
 package com.openggf.game;
 
+import com.openggf.configuration.DisplayWindowPolicy;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
@@ -9,6 +11,8 @@ import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.TextFace;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.HostWindow;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -20,7 +24,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The first-run setup guide: choose a language, add games (Sonic CD included), choose how to play, then play.
+ * The first-run setup guide: choose a language, add games, choose how to play and, on an edge-to-edge
+ * touch display, choose the game's aspect ratio before playing.
  * It opens on its own once per run until it is finished or skipped ({@link SetupGuideSession}) and again from
  * Extras.
  *
@@ -35,7 +40,7 @@ import java.util.Objects;
  */
 public final class MenuSetupGuide {
     /** Steps; Play together replaces Ready as the last step on the multiplayer path. */
-    public enum Step { LANGUAGE, GAMES, STYLE, TOGETHER, READY }
+    public enum Step { LANGUAGE, GAMES, STYLE, ASPECT, TOGETHER, READY }
 
     /** How the guide ended and what the hub does next. */
     public enum Exit { PLAY, HUB, ONLINE, LOCAL_TWO_PLAYER, SKIPPED, CLOSED }
@@ -49,9 +54,17 @@ public final class MenuSetupGuide {
         boolean onlineAvailable();
         /** Called after the guide wrote games, so the hub refreshes its shelf. */
         void libraryChanged();
+
+        /** Gameplay uses the whole Android surface. Only the menu and touch controls avoid the insets. */
+        default HostWindow.Size gameplaySurface() {
+            var window = PlatformRuntime.window();
+            return window != null && window.edgeToEdge() && PlatformRuntime.capabilities().touch()
+                    ? window.framebufferSize() : null;
+        }
     }
 
     private enum Prompt { NONE, LEAVE, CONFLICT, APPLY, FOLDER_LIMIT }
+    private static final List<WidescreenAspect> ASPECTS = List.of(WidescreenAspect.values());
 
     private final SonicConfigurationService config;
     private final java.util.function.Function<SonicConfigurationService, SetupGuideLibrary.Current> libraryReader;
@@ -66,7 +79,9 @@ public final class MenuSetupGuide {
     private Step step = Step.LANGUAGE;
     private int focus;
     private SetupGuidePreset style;
-    private boolean styleAccepted;
+    private HostWindow.Size surface;
+    private WidescreenAspect bestFit;
+    private WidescreenAspect aspect;
     private Prompt prompt = Prompt.NONE;
     private int promptChoice;
     private String message;
@@ -101,11 +116,14 @@ public final class MenuSetupGuide {
         this.host = Objects.requireNonNull(host, "host");
         this.reentry = reentry;
         refreshLibrary();
+        refreshSurface();
         SetupGuideSession.Progress kept = session.progress();
         if (kept != null) {
             step = kept.step();
             style = kept.style();
             focus = kept.focus();
+            aspect = kept.aspect();
+            if (step == Step.ASPECT && surface == null) go(Step.STYLE, styles().indexOf(style));
         }
     }
 
@@ -125,11 +143,23 @@ public final class MenuSetupGuide {
         List<SetupGuidePreset> list = new ArrayList<>();
         if (offersKeep()) list.add(SetupGuidePreset.KEEP);
         list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED));
-        if (com.openggf.platform.PlatformRuntime.capabilities().multiplayer()) list.add(SetupGuidePreset.MULTIPLAYER);
+        if (PlatformRuntime.capabilities().multiplayer()) list.add(SetupGuidePreset.MULTIPLAYER);
         return list;
     }
 
     private SetupGuidePreset recommended() { return offersKeep() ? SetupGuidePreset.KEEP : SetupGuidePreset.BALANCED; }
+
+    /** A fold or resize may change the suggestion. Do not move a player's own selection. */
+    private void refreshSurface() {
+        var size = host.gameplaySurface();
+        if (size == null || size.width() <= 0 || size.height() <= 0 || size.equals(surface)) return;
+        boolean following = step == Step.ASPECT && aspect == null && ASPECTS.get(focus) == bestFit;
+        surface = size;
+        bestFit = DisplayWindowPolicy.bestFit(size.width(), size.height());
+        if (following) focus = ASPECTS.indexOf(bestFit);
+    }
+
+    private WidescreenAspect previewAspect() { return aspect == null ? bestFit : aspect; }
 
     private void refreshLibrary() { library = libraryReader.apply(config); }
 
@@ -159,7 +189,7 @@ public final class MenuSetupGuide {
     }
 
     private boolean folderPickerRestricted() {
-        var host = com.openggf.platform.PlatformRuntime.host();
+        var host = PlatformRuntime.host();
         return host != null && host.gameFolderPickerRestricted();
     }
 
@@ -192,7 +222,8 @@ public final class MenuSetupGuide {
             if (discovery.done()) finishDiscovery();
             return;
         }
-        if (step != Step.LANGUAGE && MenuInput.textDetails(input)) { openDetails(); return; }
+        if (prompt == Prompt.NONE && (step == Step.STYLE || step == Step.ASPECT)) refreshSurface();
+        if (step != Step.LANGUAGE && step != Step.ASPECT && MenuInput.textDetails(input)) { openDetails(); return; }
         int hovered = hovered(mouse);
         boolean click = mouse != null && mouse.click() && hovered >= 0;
         boolean back = MenuInput.textBack(input) || mouse != null && mouse.backClick();
@@ -206,6 +237,7 @@ public final class MenuSetupGuide {
             case LANGUAGE -> { }
             case GAMES -> updateGames(back, accept, previous, next);
             case STYLE -> updateStyle(back, accept, previous, next);
+            case ASPECT -> updateAspect(back, accept, previous, next);
             case TOGETHER -> updateTogether(back, accept, previous, next);
             case READY -> updateReady(back, accept, previous, next);
         }
@@ -222,6 +254,7 @@ public final class MenuSetupGuide {
             case LANGUAGE -> 1;
             case GAMES -> 3;
             case STYLE -> styles().size();
+            case ASPECT -> ASPECTS.size();
             case TOGETHER -> 2;
             case READY -> anyAvailable() ? 2 : 1;
         };
@@ -285,10 +318,25 @@ public final class MenuSetupGuide {
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         style = styles().get(Math.min(focus, styles().size() - 1));
-        styleAccepted = false;
         if (style == SetupGuidePreset.MULTIPLAYER) { go(Step.TOGETHER, 0); return; }
-        if (offersKeep() && !style.changes(config).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
-        styleAccepted = true;
+        if (style.offersAspectChoice() && surface != null) {
+            go(Step.ASPECT, ASPECTS.indexOf(previewAspect()));
+            return;
+        }
+        confirmStyle();
+    }
+
+    private void updateAspect(boolean back, boolean accept, boolean previous, boolean next) {
+        move(previous, next);
+        if (back) { go(Step.STYLE, styles().indexOf(style)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
+        if (!accept) return;
+        MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+        aspect = ASPECTS.get(focus);
+        confirmStyle();
+    }
+
+    private void confirmStyle() {
+        if (offersKeep() && !style.changes(config, aspect).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
         go(Step.READY, 0);
     }
 
@@ -307,7 +355,12 @@ public final class MenuSetupGuide {
 
     private void updateReady(boolean back, boolean accept, boolean previous, boolean next) {
         move(previous, next);
-        if (back) { go(Step.STYLE, styles().indexOf(style)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
+        if (back) {
+            if (aspect != null && style.offersAspectChoice() && surface != null) go(Step.ASPECT, ASPECTS.indexOf(aspect));
+            else go(Step.STYLE, styles().indexOf(style));
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+            return;
+        }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         String play = playGame();
@@ -331,7 +384,7 @@ public final class MenuSetupGuide {
 
     private void finish(SetupGuidePreset chosen, Outcome result) {
         try {
-            (chosen == null ? SetupGuidePreset.KEEP : chosen).finish(config);
+            (chosen == null ? SetupGuidePreset.KEEP : chosen).finish(config, aspect);
         } catch (IOException failure) {
             message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
@@ -347,7 +400,7 @@ public final class MenuSetupGuide {
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         if (outcome == null) {
-            session.keep(new SetupGuideSession.Progress(step, style, focus));
+            session.keep(new SetupGuideSession.Progress(step, style, focus, aspect));
             outcome = new Outcome(Exit.CLOSED, null);
         }
     }
@@ -395,7 +448,6 @@ public final class MenuSetupGuide {
             case APPLY -> {
                 if (!consequential) return;
                 MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-                styleAccepted = true;
                 go(Step.READY, 0);
             }
             default -> { }
@@ -408,7 +460,7 @@ public final class MenuSetupGuide {
         scanning = folder;
         message = null;
         notice = null;
-        var platform = com.openggf.platform.PlatformRuntime.host();
+        var platform = PlatformRuntime.host();
         if (platform != null) {
             choosingHostFiles = true;
             if (platform.pickGameFiles(folder, this::acceptHostFiles)) return;
@@ -563,17 +615,23 @@ public final class MenuSetupGuide {
         };
     }
 
-    static String styleNote(SetupGuidePreset preset) {
+    private String styleNote(SetupGuidePreset preset) {
         return switch (preset) {
             case KEEP -> UiMessages.text("menu.setup.style.keep_note");
             case STOCK -> UiMessages.text("menu.setup.style.stock_note");
-            case BALANCED -> UiMessages.text("menu.setup.style.balanced_note");
-            case ENHANCED -> UiMessages.text("menu.setup.style.enhanced_note");
+            case BALANCED, ENHANCED -> {
+                String ratio = (String) preset.writes(previewAspect()).get(SonicConfiguration.DISPLAY_ASPECT);
+                yield UiMessages.text(preset == SetupGuidePreset.BALANCED
+                        ? "menu.setup.style.balanced_note" : "menu.setup.style.enhanced_note",
+                        Map.of("aspect", HubSetupChips.aspectLabel(ratio)));
+            }
             case MULTIPLAYER -> UiMessages.text("menu.setup.style.multiplayer_note");
         };
     }
 
-    static List<String> caveats(SetupGuidePreset preset) {
+    private List<String> caveats(SetupGuidePreset preset) {
+        if (preset.offersAspectChoice() && previewAspect() == WidescreenAspect.NATIVE_4_3)
+            return preset == SetupGuidePreset.ENHANCED ? List.of(UiMessages.text("menu.setup.style.smooth_caveat")) : List.of();
         return switch (preset) {
             case STOCK -> List.of(UiMessages.text("menu.setup.style.stock_caveat"));
             case BALANCED -> List.of(UiMessages.text("menu.setup.style.native_scope"));
@@ -619,9 +677,9 @@ public final class MenuSetupGuide {
     }
 
     /** What a style sets, as {label, value} rows in display order. */
-    static List<String[]> presetRows(SetupGuidePreset preset) {
+    private List<String[]> presetRows(SetupGuidePreset preset) {
         List<String[]> rows = new ArrayList<>();
-        for (var entry : preset.writes().entrySet()) {
+        for (var entry : preset.writes(previewAspect()).entrySet()) {
             SonicConfiguration key = entry.getKey();
             rows.add(new String[] {settingLabel(key), valueLabel(key, String.valueOf(entry.getValue()))});
         }
@@ -641,6 +699,7 @@ public final class MenuSetupGuide {
                     ? UiMessages.text("menu.setup.upgrade.title_caps", Map.of("version", releaseLine()))
                     : UiMessages.text("menu.setup.games.title_caps");
             case STYLE -> UiMessages.text("menu.setup.style.title_caps");
+            case ASPECT -> upper(settingLabel(SonicConfiguration.DISPLAY_ASPECT));
             case TOGETHER -> UiMessages.text("menu.setup.mp.title_caps");
             case READY -> UiMessages.text("menu.setup.ready.title_caps");
         };
@@ -670,6 +729,7 @@ public final class MenuSetupGuide {
             case LANGUAGE -> languagePicker().renderBody(font, this.width);
             case GAMES -> renderGames(font);
             case STYLE -> renderStyle(font);
+            case ASPECT -> renderAspect(font);
             case TOGETHER -> renderTogether(font);
             case READY -> renderReady(font);
         }
@@ -690,13 +750,15 @@ public final class MenuSetupGuide {
     }
 
     private void dots(PixelFont font) {
-        int total = 4, current = switch (step) {
+        int total = surface == null ? 4 : 5;
+        int current = switch (step) {
             case LANGUAGE -> 0;
             case GAMES -> 1;
             case STYLE -> 2;
-            case TOGETHER, READY -> 3;
+            case ASPECT -> 3;
+            case TOGETHER, READY -> total - 1;
         };
-        int w = 2 * 4 + 8 + (total - 1) * 5;
+        int w = 8 + (total - 1) * (4 + 5);
         int x = width - 9 - w;
         for (int i = 0; i < total; i++) {
             boolean selected = i == current;
@@ -1065,6 +1127,46 @@ public final class MenuSetupGuide {
         if (message != null) paragraph(font, message, tx, y, tw, MenuChrome.AMBER, false);
     }
 
+    private void renderAspect(PixelFont font) {
+        int w = Math.min(width - 32, 336), x = (width - w) / 2;
+        String prompt = UiMessages.text("menu.setup.aspect.prompt",
+                Map.of("size", surface.width() + " × " + surface.height()));
+        String warning = UiMessages.text("launch.ui.21_9_and_32_9_are_experimental");
+        int y = paragraph(font, prompt, x, MenuChrome.HEADER_H + 6, w, MenuChrome.TEXT, true) + 6;
+        int gap = 5;
+        int room = BOTTOM - y - paragraphHeight(warning, w) - 7;
+        int h = (room + gap) / ASPECTS.size() - gap;
+        for (int i = 0; i < ASPECTS.size(); i++) {
+            WidescreenAspect choice = ASPECTS.get(i);
+            boolean focused = focus == i;
+            if (focused) MenuChrome.focus(font, x, y, w, h, frame);
+            else MenuChrome.panel(font, x, y, w, h);
+            renderFit(font, choice, x + 30, y + h / 2, h - 6, focused);
+            String tag = choice == bestFit ? UiMessages.text("menu.setup.aspect.best_fit_caps") : null;
+            int labelRoom = w - 62 - (tag == null ? 0 : MenuChrome.tagWidth(tag) + 8);
+            String label = valueLabel(SonicConfiguration.DISPLAY_ASPECT, choice.name());
+            MenuChrome.compact(font, MenuStyle.pageText(label, labelRoom, MenuStyle.COMPACT, frame),
+                    x + 54, y + (h - line()) / 2 + above(), focused ? MenuChrome.WHITE : MenuChrome.TEXT);
+            if (tag != null) MenuChrome.tag(font, x + w - MenuChrome.tagWidth(tag) - 8,
+                    y + (h - Math.max(10, line() + 2)) / 2, tag, MenuChrome.GOLD);
+            target(i, x, y, w, h);
+            y += h + gap;
+        }
+        paragraph(font, warning, x, y + 2, w, MenuChrome.AMBER, true);
+    }
+
+    /** A miniature of the same screen in each row. The dark area shows the borders left by each fit. */
+    private void renderFit(PixelFont font, WidescreenAspect choice, int cx, int cy, int height, boolean focused) {
+        double scale = Math.min(40.0 / surface.width(), (double) height / surface.height());
+        int sw = Math.max(1, (int) Math.round(surface.width() * scale));
+        int sh = Math.max(1, (int) Math.round(surface.height() * scale));
+        int pw = Math.max(1, Math.min(sw, sh * choice.pixelWidth() / MenuChrome.SCREEN_H));
+        int ph = Math.max(1, Math.min(sh, sw * MenuChrome.SCREEN_H / choice.pixelWidth()));
+        MenuChrome.fill(font, cx - sw / 2, cy - sh / 2, sw, sh, MenuChrome.INK);
+        MenuChrome.outline(font, cx - sw / 2 - 1, cy - sh / 2 - 1, sw + 2, sh + 2, MenuChrome.EDGE, 1f, 1);
+        MenuChrome.fill(font, cx - pw / 2, cy - ph / 2, pw, ph, focused ? MenuChrome.GOLD : MenuChrome.CYAN);
+    }
+
     private void renderTogether(PixelFont font) {
         int rw = Math.min(width - 48, 300), x = (width - rw) / 2, rh = MenuChrome.actionRowHeight();
         int y = MenuChrome.HEADER_H + 11;
@@ -1098,15 +1200,14 @@ public final class MenuSetupGuide {
         boolean games = playGame() != null;
         int y = MenuChrome.HEADER_H + 8;
         SetupGuidePreset effective = style == null ? SetupGuidePreset.KEEP : style;
-        String aspect = effective.writes().containsKey(SonicConfiguration.DISPLAY_ASPECT)
-                ? String.valueOf(effective.writes().get(SonicConfiguration.DISPLAY_ASPECT)) : config.getString(SonicConfiguration.DISPLAY_ASPECT);
-        String draw = effective.writes().containsKey(SonicConfiguration.WIDESCREEN_DRAW_MODE)
-                ? String.valueOf(effective.writes().get(SonicConfiguration.WIDESCREEN_DRAW_MODE)) : config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE);
+        var writes = effective.writes(aspect);
+        String ratio = (String) writes.getOrDefault(SonicConfiguration.DISPLAY_ASPECT, config.getString(SonicConfiguration.DISPLAY_ASPECT));
+        String draw = (String) writes.getOrDefault(SonicConfiguration.WIDESCREEN_DRAW_MODE, config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
         List<String> first = new ArrayList<>(), second = new ArrayList<>();
         if (games) first.add(upper(UiMessages.text("menu.setup.games.ready_count", Map.of("count", readyCount()))));
         first.add(upper(styleName(effective)));
-        second.add(upper(valueLabel(SonicConfiguration.DISPLAY_ASPECT, aspect)));
-        if (!"NATIVE_4_3".equalsIgnoreCase(aspect))
+        second.add(upper(valueLabel(SonicConfiguration.DISPLAY_ASPECT, ratio)));
+        if (!"NATIVE_4_3".equalsIgnoreCase(ratio))
             second.add(upper(settingLabel(SonicConfiguration.WIDESCREEN_DRAW_MODE) + ": " + valueLabel(SonicConfiguration.WIDESCREEN_DRAW_MODE, draw)));
         y = chips(font, first, y);
         y = chips(font, second, y + 3) + 10;
@@ -1231,7 +1332,7 @@ public final class MenuSetupGuide {
 
     private void renderApply(PixelFont font) {
         List<String[]> diff = new ArrayList<>();
-        for (var change : style.changes(config))
+        for (var change : style.changes(config, aspect))
             diff.add(new String[] {settingLabel(change.key()), valueLabel(change.key(), change.before()), valueLabel(change.key(), change.after())});
         renderChoice(font, UiMessages.text("menu.setup.apply.title_caps"), List.of(
                 UiMessages.text("menu.setup.style.others_kept"), UiMessages.text("menu.setup.apply.note")), diff,

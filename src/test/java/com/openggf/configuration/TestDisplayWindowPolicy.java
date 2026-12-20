@@ -7,6 +7,18 @@ import org.junit.jupiter.api.Test;
 class TestDisplayWindowPolicy {
 
     @Test
+    void bestFitUsesTheRenderedPixelShapeOnPhonesTabletsAndWideDisplays() {
+        assertEquals(WidescreenAspect.NATIVE_4_3, DisplayWindowPolicy.bestFit(1920, 1440));
+        assertEquals(WidescreenAspect.NATIVE_4_3, DisplayWindowPolicy.bestFit(900, 1200));
+        assertEquals(WidescreenAspect.WIDE_16_10, DisplayWindowPolicy.bestFit(2560, 1600));
+        assertEquals(WidescreenAspect.WIDE_16_9, DisplayWindowPolicy.bestFit(1920, 1080));
+        assertEquals(WidescreenAspect.WIDE_16_9, DisplayWindowPolicy.bestFit(2160, 1080));
+        assertEquals(WidescreenAspect.ULTRA_21_9, DisplayWindowPolicy.bestFit(2340, 1080));
+        assertEquals(WidescreenAspect.ULTRA_21_9, DisplayWindowPolicy.bestFit(2400, 1080));
+        assertEquals(WidescreenAspect.SUPER_32_9, DisplayWindowPolicy.bestFit(3840, 1080));
+    }
+
+    @Test
     void autosizeWidescreenDerivesWindowFromPixelWidth() {
         DisplayWindowPolicy.Resolved r =
                 DisplayWindowPolicy.resolve(WidescreenAspect.WIDE_16_9, true, 640, 448);

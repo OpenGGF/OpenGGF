@@ -35,7 +35,9 @@ matching area heading; see the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
   live diagnostics report late services and skipped pictures.
 
-- Android fills the screen height during Balanced gameplay on 20:9 phones.
+- Android setup shows your screen size and highlights the closest aspect ratio
+  for Balanced and Enhanced. Preview the borders and choose that ratio, Native
+  4:3 or another preset. Wide 16:9 fills the height of a 20:9 phone.
   Hold the floating pad and slide to steer. A cyan ring confirms contact and
   gold arrows show the active direction. The steering finger stays on the pad
   while a second finger can jump. Touch works with physical controllers off.

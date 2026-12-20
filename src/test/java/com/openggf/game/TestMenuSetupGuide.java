@@ -7,10 +7,18 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.InputBindingFactory;
 import com.openggf.control.InputHandler;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
+import com.openggf.game.launch.MasterTitleLaunchCoordinator;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.media.SyntheticProgramDisc;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.HostCapabilities;
+import com.openggf.platform.HostWindow;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.StorageLocations;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The setup guide driven through the real menu input path, keyboard and controller, with settings checked in
@@ -110,6 +120,168 @@ class TestMenuSetupGuide {
         assertEquals("WIDE_16_9", file.getString(SonicConfiguration.DISPLAY_ASPECT));
         assertEquals("NATIVE", file.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
         assertEquals(SetupGuidePreset.DONE, file.getString(SonicConfiguration.SETUP_GUIDE));
+    }
+
+    @Nested class AndroidDisplay {
+        private final HostWindow window = mock(HostWindow.class);
+        private SonicConfigurationService config;
+        private InputHandler input;
+
+        @BeforeEach void attachPhone() {
+            var host = mock(PlatformHost.class);
+            when(host.capabilities()).thenReturn(new HostCapabilities(false, false, false, false, false, false, true));
+            when(host.storage()).thenReturn(StorageLocations.rootedAt(dir));
+            when(window.edgeToEdge()).thenReturn(true);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(2400, 1080));
+            PlatformRuntime.install(host);
+            PlatformRuntime.attachWindow(window);
+            available.put("s2", dir.resolve("s2.gen"));
+            config = config();
+            input = keyboard(config);
+        }
+
+        @AfterEach void detachPhone() { PlatformRuntime.clear(); }
+
+        private MenuSetupGuide atStyle(SetupGuideSession session) {
+            var guide = guide(config, session, false);
+            keepLanguage(guide, input);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.STYLE, guide.step());
+            return guide;
+        }
+
+        private TestHubDialogGeometry.Recorder draw(MenuSetupGuide guide) {
+            var recorder = new TestHubDialogGeometry.Recorder();
+            guide.render(recorder.font, 320);
+            return recorder;
+        }
+
+        @Test void theSuggestedRatioIsPreviewedAndSavedOnlyOnFinish() throws Exception {
+            ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
+                    SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));
+            var guide = atStyle(new SetupGuideSession(false));
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().startsWith("21:9 picture")));
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
+            var page = draw(guide);
+            assertTrue(page.texts.stream().anyMatch(t -> t.text().contains("2400 × 1080")));
+            assertTrue(page.texts.stream().anyMatch(t -> t.text().equals("BEST FIT")));
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().equals("ULTRA-WIDE 21:9")));
+            assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+            key(guide, input, GLFW_KEY_ENTER);
+            var file = saved();
+            assertEquals("ULTRA_21_9", file.getString(SonicConfiguration.DISPLAY_ASPECT));
+            assertEquals(528, file.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+            assertEquals("NATIVE", file.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+            assertEquals("WIDE_16_10", file.getString(SonicConfiguration.LAUNCH_S2_ASPECT));
+            assertEquals(SetupGuidePreset.DONE, file.getString(SonicConfiguration.SETUP_GUIDE));
+
+            var launch = new MasterTitleLaunchCoordinator(config);
+            launch.prepareExit("s1", false);
+            assertEquals(528, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "first launch uses the new default");
+            launch.prepareExit("s2", false);
+            assertEquals(352, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "per-game aspect still wins");
+        }
+
+        @Test void backingOutAndSkippingDiscardsThePendingAspect() throws Exception {
+            ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9"));
+            var guide = atStyle(new SetupGuideSession(false));
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            for (int i = 0; i < 4; i++) key(guide, input, GLFW_KEY_ESCAPE);
+            assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step());
+            key(guide, input, GLFW_KEY_ESCAPE);
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Exit.SKIPPED, guide.outcome().exit());
+            assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+        }
+
+        @Test void tappingNativeKeepsEnhancedFeaturesAndSurvivesBackAndReopening() throws Exception {
+            ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
+                    SonicConfiguration.REWIND_BUDGET_SCOPE, "off"));
+            var session = new SetupGuideSession(false);
+            var guide = atStyle(session);
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(SetupGuidePreset.ENHANCED, guide.style());
+            var nativeRow = draw(guide).texts(t -> t.text().equals("Native 4:3")).getFirst();
+            guide.pointer(nativeRow.x(), nativeRow.y(), true, true, false, 0);
+            guide.update(input);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            guide.close();
+            assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+            guide = guide(config, session, true);
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().equals("NATIVE 4:3")));
+            key(guide, input, GLFW_KEY_ESCAPE);
+            assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
+            assertEquals(0, guide.focus(), "Back keeps the confirmed Native row");
+            key(guide, input, GLFW_KEY_ENTER);
+            assertTrue(guide.promptOpen(), "Extras applies the chosen settings only after confirmation");
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_ENTER);
+            var file = saved();
+            assertEquals("NATIVE_4_3", file.getString(SonicConfiguration.DISPLAY_ASPECT));
+            assertEquals("EDGE", file.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+            assertTrue(file.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION));
+            assertTrue(file.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED));
+        }
+
+        @Test void upgradingCanDeclineTheSuggestedChangeAndChooseAnotherRatio() throws Exception {
+            ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
+                    SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE"));
+            var guide = atStyle(new SetupGuideSession(true));
+            assertEquals(SetupGuidePreset.KEEP, guide.styles().get(guide.focus()));
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertTrue(guide.promptOpen(), "the chosen ratio is the only change");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
+            assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+            key(guide, input, GLFW_KEY_UP);
+            key(guide, input, GLFW_KEY_UP);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertTrue(guide.promptOpen());
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Exit.HUB, guide.outcome().exit());
+            assertEquals("WIDE_16_10", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+        }
+
+        @Test void resizingUpdatesTheDefaultButDoesNotReplaceAnExplicitSelection() {
+            var guide = atStyle(new SetupGuideSession(false));
+            key(guide, input, GLFW_KEY_ENTER);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1920, 1440));
+            guide.update(input);
+            assertEquals(0, guide.focus(), "the unfolded display fits Native");
+            key(guide, input, GLFW_KEY_ENTER);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(2400, 1080));
+            key(guide, input, GLFW_KEY_ESCAPE);
+            assertEquals(0, guide.focus(), "the accepted selection stays on Native");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            key(guide, input, GLFW_KEY_UP);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(SetupGuidePreset.STOCK, guide.style());
+            assertEquals(MenuSetupGuide.Step.READY, guide.step(), "Stock always means 4:3");
+        }
+
+        @Test void anUnavailableSurfaceLeavesTheUsualStyleFlowIntact() {
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(0, 0));
+            var guide = atStyle(new SetupGuideSession(false));
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+        }
     }
 
     @Test void skippingAsksFirstAndKeepsEverythingButTheGuideState() {
@@ -412,7 +584,7 @@ class TestMenuSetupGuide {
         var guide = guide(config, session, true);
         guide.showForTest(MenuSetupGuide.Step.STYLE, 1, SetupGuidePreset.ENHANCED);
         guide.close();
-        assertEquals(new SetupGuideSession.Progress(MenuSetupGuide.Step.STYLE, SetupGuidePreset.ENHANCED, 1), session.progress());
+        assertEquals(new SetupGuideSession.Progress(MenuSetupGuide.Step.STYLE, SetupGuidePreset.ENHANCED, 1, null), session.progress());
         var resumed = guide(config, session, true);
         assertEquals(MenuSetupGuide.Step.STYLE, resumed.step());
         assertEquals(SetupGuidePreset.ENHANCED, resumed.style());
@@ -420,7 +592,7 @@ class TestMenuSetupGuide {
         resumed.showForTest(MenuSetupGuide.Step.LANGUAGE, 0, SetupGuidePreset.ENHANCED);
         resumed.close();
         assertEquals(MenuSetupGuide.Step.LANGUAGE, guide(config, session, true).step());
-        assertThrows(NullPointerException.class, () -> new SetupGuideSession.Progress(null, null, 0),
+        assertThrows(NullPointerException.class, () -> new SetupGuideSession.Progress(null, null, 0, null),
                 "a step that cannot be named is refused when kept, never restored onto another page");
         assertNotNull(session.progress());
     }
