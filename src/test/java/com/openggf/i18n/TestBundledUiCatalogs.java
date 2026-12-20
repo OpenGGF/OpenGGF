@@ -33,7 +33,11 @@ class TestBundledUiCatalogs {
         }
     }
 
-    /** A mod's own i18n/ tree ahead of the engine on a creator test classpath must not shadow the host. */
+    /**
+     * A mod's own i18n/ tree ahead of the engine on a creator test, IDE or split
+     * classes/resources classpath must not shadow the host catalog, and no layout here
+     * relies on a .class resource (DEX and native-image hosts have none).
+     */
     @Test
     void modCatalogEarlierOnTheClasspathDoesNotShadowTheHostCatalog(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)
             throws Exception {
@@ -43,33 +47,68 @@ class TestBundledUiCatalogs {
         java.nio.file.Files.createDirectories(mod.resolve("i18n/source"));
         java.nio.file.Files.writeString(mod.resolve("i18n/source/mod.arb"), "{\"@@locale\": \"en\", \"mod.name\": \"Mod\"}");
         java.nio.file.Files.writeString(mod.resolve("i18n/catalogs.list"), "source/mod.arb\nlocales/ar.arb\n");
-        String index = getClass().getClassLoader().getResource("i18n/catalogs.list").toString();
-        java.net.URL engine = java.net.URI.create(index.substring(0, index.length() - "i18n/catalogs.list".length())).toURL();
-        try (var loader = new java.net.URLClassLoader(new java.net.URL[]{mod.toUri().toURL(), engine}, null)) {
-            assertEquals(locale.toUri().toURL(), loader.getResource("i18n/locales/ar.arb"), "the mod file comes first");
-            var repository = CatalogRepository.bundled(loader);
-            assertFalse(repository.ids().contains("mod.name"));
-            assertEquals(CatalogRepository.bundled().view("ar", 0).text("language.picker.title"),
-                    repository.view("ar", 0).text("language.picker.title"));
-        }
-        // An IDE run without the generated index reads the engine's own directory tree.
-        java.nio.file.Path engineTree = temp.resolve("engine");
-        java.nio.file.Path hostCatalog = java.nio.file.Path.of(java.net.URI.create(index)).getParent();
-        try (var files = java.nio.file.Files.walk(hostCatalog)) {
-            for (var file : files.filter(f -> f.toString().endsWith(".arb")).toList()) {
-                var target = engineTree.resolve("i18n").resolve(hostCatalog.relativize(file).toString());
+        var host = CatalogRepository.bundled();
+        String expected = host.view("ar", 0).text("language.picker.title");
+
+        String marker = getClass().getClassLoader().getResource("i18n/" + CatalogRepository.HOST_MARKER).toString();
+        java.nio.file.Path hostTree = java.nio.file.Path.of(java.net.URI.create(marker)).getParent();
+        java.nio.file.Path hostIndexed = temp.resolve("host-indexed");
+        try (var files = java.nio.file.Files.walk(hostTree)) {
+            for (var file : files.filter(java.nio.file.Files::isRegularFile).toList()) {
+                var target = hostIndexed.resolve("i18n").resolve(hostTree.relativize(file).toString());
                 java.nio.file.Files.createDirectories(target.getParent());
                 java.nio.file.Files.copy(file, target);
             }
         }
-        var marker = engineTree.resolve("com/openggf/i18n/CatalogRepository.class");
-        java.nio.file.Files.createDirectories(marker.getParent());
-        java.nio.file.Files.write(marker, new byte[]{0});
-        java.nio.file.Files.delete(mod.resolve("i18n/catalogs.list"));
-        try (var loader = new java.net.URLClassLoader(new java.net.URL[]{mod.toUri().toURL(), engineTree.toUri().toURL()}, null)) {
+        // Packaged or Maven resource layout: the host i18n/ tree holds the marker and the generated index.
+        assertHostCatalog(new java.net.URL[]{mod.toUri().toURL(), hostIndexed.toUri().toURL()}, locale, host, expected);
+
+        // Split classes/resources output with no generated index, mod resources first.
+        java.nio.file.Path classes = java.nio.file.Files.createDirectories(temp.resolve("classes/com/openggf")).getParent().getParent();
+        java.nio.file.Path resources = temp.resolve("resources");
+        try (var files = java.nio.file.Files.walk(hostTree)) {
+            for (var file : files.filter(java.nio.file.Files::isRegularFile).toList()) {
+                if (file.getFileName().toString().equals("catalogs.list")) continue;
+                var target = resources.resolve("i18n").resolve(hostTree.relativize(file).toString());
+                java.nio.file.Files.createDirectories(target.getParent());
+                java.nio.file.Files.copy(file, target);
+            }
+        }
+        assertHostCatalog(new java.net.URL[]{classes.toUri().toURL(), mod.toUri().toURL(), resources.toUri().toURL()},
+                locale, host, expected);
+
+        // Indexed mod JAR before an indexed host JAR, neither holding a .class resource.
+        assertHostCatalog(new java.net.URL[]{jar(mod, temp.resolve("mod.jar")), jar(hostIndexed, temp.resolve("host.jar"))},
+                null, host, expected);
+
+        // Without the host's marker nothing is mistaken for the host catalog.
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[]{classes.toUri().toURL(), mod.toUri().toURL()}, null)) {
+            assertThrows(java.io.UncheckedIOException.class, () -> CatalogRepository.bundled(loader));
+        }
+    }
+
+    private static java.net.URL jar(java.nio.file.Path tree, java.nio.file.Path out) throws Exception {
+        try (var zip = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(out));
+             var files = java.nio.file.Files.walk(tree)) {
+            for (var file : files.filter(java.nio.file.Files::isRegularFile).sorted().toList()) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(tree.relativize(file).toString().replace('\\', '/')));
+                java.nio.file.Files.copy(file, zip);
+                zip.closeEntry();
+            }
+        }
+        return out.toUri().toURL();
+    }
+
+    private static void assertHostCatalog(java.net.URL[] path, java.nio.file.Path modLocale, CatalogRepository host,
+                                          String expected) throws Exception {
+        try (var loader = new java.net.URLClassLoader(path, null)) {
+            assertTrue(loader.getResource("i18n/locales/ar.arb").toString().contains(
+                    modLocale == null ? "mod.jar!" : modLocale.toUri().toURL().toString()), "the mod file comes first");
+            assertNull(loader.getResource("com/openggf/i18n/CatalogRepository.class"), "no class resources");
             var repository = CatalogRepository.bundled(loader);
             assertFalse(repository.ids().contains("mod.name"));
-            assertTrue(repository.ids().contains("language.picker.title"));
+            assertEquals(host.ids(), repository.ids());
+            assertEquals(expected, repository.view("ar", 0).text("language.picker.title"));
         }
     }
 
