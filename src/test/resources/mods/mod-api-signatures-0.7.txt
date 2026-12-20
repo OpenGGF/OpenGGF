@@ -1301,6 +1301,9 @@ CF-ANNOTATION TYPE com.openggf.sprites.playable.TailsCarryController$Snapshot vi
 CF-ANNOTATION TYPE com.openggf.sprites.render.PlayerSpriteRenderer visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayControl visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayControl$Status visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayCutscene visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayCutscene$Outcome visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayCutscene$Result visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDialogue visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDialogue$Layout visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDialogue$Row visible @com.openggf.game.ModApi
@@ -2759,6 +2762,7 @@ CONSTRUCTOR com.openggf.sprites.playable.TailsCarryController public  <init>(com
 CONSTRUCTOR com.openggf.sprites.playable.TailsCarryController$Snapshot public  <init>(short,short,boolean,boolean,int,com.openggf.sprites.playable.TailsCarryController$CarryContext)
 CONSTRUCTOR com.openggf.sprites.render.PlayerSpriteRenderer public  <init>(com.openggf.sprites.art.SpriteArtSet)
 CONSTRUCTOR com.openggf.sprites.render.PlayerSpriteRenderer public  <init>(com.openggf.sprites.art.SpriteArtSet,com.openggf.graphics.GraphicsManager)
+CONSTRUCTOR com.openggf.stageplay.StageplayCutscene$Result public  <init>(java.lang.String,com.openggf.stageplay.StageplayCutscene$Outcome,int,java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.StageplayDialogue$Layout public  <init>(java.lang.String,int,int,int,int,int,int,java.util.List<com.openggf.stageplay.StageplayDialogue$Row>)
 CONSTRUCTOR com.openggf.stageplay.StageplayDialogue$Row public  <init>(java.lang.String,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument public  <init>(int,java.lang.String,int,int,int,com.openggf.stageplay.StageplayDocument$SetSource,java.util.List<com.openggf.stageplay.StageplayDocument$Actor>,java.util.List<com.openggf.stageplay.StageplayDocument$CameraKey>,java.util.List<com.openggf.stageplay.StageplayDocument$Caption>,java.util.List<com.openggf.stageplay.StageplayDocument$AudioCue>)
@@ -4765,6 +4769,9 @@ FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.open
 FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.openggf.stageplay.StageplayControl$Status PLAYING
 FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.openggf.stageplay.StageplayControl$Status REQUESTED
 FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.openggf.stageplay.StageplayControl$Status SKIPPED
+FIELD com.openggf.stageplay.StageplayCutscene$Outcome public,static,final com.openggf.stageplay.StageplayCutscene$Outcome COMPLETED
+FIELD com.openggf.stageplay.StageplayCutscene$Outcome public,static,final com.openggf.stageplay.StageplayCutscene$Outcome FAILED
+FIELD com.openggf.stageplay.StageplayCutscene$Outcome public,static,final com.openggf.stageplay.StageplayCutscene$Outcome SKIPPED
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int FONT_ADVANCE
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int GLYPH_HEIGHT
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int LINE_HEIGHT
@@ -13349,6 +13356,7 @@ METHOD com.openggf.mods.scene.ModScene public  void exit(com.openggf.mods.scene.
 METHOD com.openggf.mods.scene.ModScene public  void focusLost(com.openggf.mods.scene.SceneContext)
 METHOD com.openggf.mods.scene.ModScene public  void resume(com.openggf.mods.scene.SceneContext,com.openggf.mods.scene.ActResult)
 METHOD com.openggf.mods.scene.ModScene public  void resumed(com.openggf.mods.scene.SceneContext,com.openggf.mods.run.RunEndReason)
+METHOD com.openggf.mods.scene.ModScene public  void stageplayEnded(com.openggf.mods.scene.SceneContext,com.openggf.stageplay.StageplayCutscene$Result)
 METHOD com.openggf.mods.scene.ModScene public,abstract  void draw(com.openggf.mods.scene.SceneContext,com.openggf.mods.scene.SceneCanvas)
 METHOD com.openggf.mods.scene.ModScene public,abstract  void enter(com.openggf.mods.scene.SceneContext)
 METHOD com.openggf.mods.scene.ModScene public,abstract  void update(com.openggf.mods.scene.SceneContext)
@@ -13454,6 +13462,7 @@ METHOD com.openggf.mods.scene.SceneContext public  java.lang.String typedText()
 METHOD com.openggf.mods.scene.SceneContext public  java.util.Optional<java.lang.String> buttonLabel(com.openggf.control.ButtonPrompts$Button,boolean)
 METHOD com.openggf.mods.scene.SceneContext public  long focusLossGeneration()
 METHOD com.openggf.mods.scene.SceneContext public  void captureKeyboardText()
+METHOD com.openggf.mods.scene.SceneContext public  void playStageplay(com.openggf.stageplay.StageplayCutscene,boolean)
 METHOD com.openggf.mods.scene.SceneContext public  void startAct(com.openggf.mods.scene.ActLaunch)
 METHOD com.openggf.mods.scene.SceneContext public,abstract  boolean buttonDown(int)
 METHOD com.openggf.mods.scene.SceneContext public,abstract  boolean buttonPressed(int)
@@ -15745,6 +15754,19 @@ METHOD com.openggf.stageplay.StageplayControl public,abstract  void play()
 METHOD com.openggf.stageplay.StageplayControl public,abstract  void skip()
 METHOD com.openggf.stageplay.StageplayControl$Status public,static  com.openggf.stageplay.StageplayControl$Status valueOf(java.lang.String)
 METHOD com.openggf.stageplay.StageplayControl$Status public,static  com.openggf.stageplay.StageplayControl$Status[] values()
+METHOD com.openggf.stageplay.StageplayCutscene public  int durationFrames()
+METHOD com.openggf.stageplay.StageplayCutscene public  java.lang.String asset()
+METHOD com.openggf.stageplay.StageplayCutscene public  java.lang.String ownerModId()
+METHOD com.openggf.stageplay.StageplayCutscene public,static  com.openggf.stageplay.StageplayCutscene load(com.openggf.mods.code.ModContext,java.lang.String) THROWS java.io.IOException
+METHOD com.openggf.stageplay.StageplayCutscene$Outcome public,static  com.openggf.stageplay.StageplayCutscene$Outcome valueOf(java.lang.String)
+METHOD com.openggf.stageplay.StageplayCutscene$Outcome public,static  com.openggf.stageplay.StageplayCutscene$Outcome[] values()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  com.openggf.stageplay.StageplayCutscene$Outcome outcome()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  int frames()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  java.lang.String asset()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  java.lang.String failure()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.StageplayCutscene$Result public,final  int hashCode()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public,final  java.lang.String toString()
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDialogue$Layout layout(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDocument$DialogueSkin skin(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDocument$DialogueTyper typer(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
@@ -16829,6 +16851,8 @@ NESTED com.openggf.sprites.playable.SuperStateController com.openggf.sprites.pla
 NESTED com.openggf.sprites.playable.TailsCarryController com.openggf.sprites.playable.TailsCarryController$CarryContext
 NESTED com.openggf.sprites.playable.TailsCarryController com.openggf.sprites.playable.TailsCarryController$Snapshot
 NESTED com.openggf.stageplay.StageplayControl com.openggf.stageplay.StageplayControl$Status
+NESTED com.openggf.stageplay.StageplayCutscene com.openggf.stageplay.StageplayCutscene$Outcome
+NESTED com.openggf.stageplay.StageplayCutscene com.openggf.stageplay.StageplayCutscene$Result
 NESTED com.openggf.stageplay.StageplayDialogue com.openggf.stageplay.StageplayDialogue$Layout
 NESTED com.openggf.stageplay.StageplayDialogue com.openggf.stageplay.StageplayDialogue$Row
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$Actor
@@ -19699,6 +19723,10 @@ RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot cool
 RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot latchX short
 RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot latchY short
 RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot parentagePending boolean
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result asset java.lang.String
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result failure java.lang.String
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result frames int
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result outcome com.openggf.stageplay.StageplayCutscene$Outcome
 RECORD-COMPONENT com.openggf.stageplay.StageplayDialogue$Layout nameX int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDialogue$Layout nameY int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDialogue$Layout rows java.util.List<com.openggf.stageplay.StageplayDialogue$Row>
@@ -20248,6 +20276,7 @@ TYPE class public,final com.openggf.sprites.NativePositionOps SUPER java.lang.Ob
 TYPE class public,final com.openggf.sprites.managers.TailsFlightController SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.playable.HomingAttack SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.playable.TailsCarryController SUPER java.lang.Object
+TYPE class public,final com.openggf.stageplay.StageplayCutscene SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayDialogue SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayPlayback SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayTimeline SUPER java.lang.Object
@@ -20527,6 +20556,7 @@ TYPE enum public,static,final com.openggf.sprites.playable.SidekickCpuController
 TYPE enum public,static,final com.openggf.sprites.playable.SidekickCpuController$State SUPER java.lang.Enum<com.openggf.sprites.playable.SidekickCpuController$State>
 TYPE enum public,static,final com.openggf.sprites.playable.TailsCarryController$CarryContext SUPER java.lang.Enum<com.openggf.sprites.playable.TailsCarryController$CarryContext>
 TYPE enum public,static,final com.openggf.stageplay.StageplayControl$Status SUPER java.lang.Enum<com.openggf.stageplay.StageplayControl$Status>
+TYPE enum public,static,final com.openggf.stageplay.StageplayCutscene$Outcome SUPER java.lang.Enum<com.openggf.stageplay.StageplayCutscene$Outcome>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$AudioKind SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$AudioKind>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$ControllerLane>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$EndingAction SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$EndingAction>
@@ -21277,6 +21307,7 @@ TYPE record public,static,final com.openggf.sprites.playable.PlayableSpriteContr
 TYPE record public,static,final com.openggf.sprites.playable.SidekickCpuController$NormalStepDiagnostics SUPER java.lang.Record
 TYPE record public,static,final com.openggf.sprites.playable.SuperStateController$RewindState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.sprites.playable.TailsCarryController$Snapshot SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.StageplayCutscene$Result SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDialogue$Layout SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDialogue$Row SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$Actor SUPER java.lang.Record
@@ -22623,6 +22654,9 @@ TYPE-ANNOTATION com.openggf.sprites.playable.TailsCarryController$Snapshot @com.
 TYPE-ANNOTATION com.openggf.sprites.render.PlayerSpriteRenderer @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayControl @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayControl$Status @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayCutscene @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayCutscene$Outcome @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayCutscene$Result @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDialogue @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDialogue$Layout @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDialogue$Row @com.openggf.game.ModApi
