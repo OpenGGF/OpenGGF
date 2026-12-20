@@ -9,8 +9,14 @@ import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
+import com.openggf.mods.scene.SceneImage;
+import com.openggf.mods.scene.host.BenchRenderer;
+import com.openggf.mods.scene.host.SceneDrawOp;
 import com.openggf.platform.gl.GL;
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.List;
 import java.util.zip.CRC32;
 
 /** Trusted GLES 3 pbuffer. No window, compositor or display pacing is involved. */
@@ -49,6 +55,23 @@ final class Offscreen implements AutoCloseable {
         rgba.rewind();
         crc.update(rgba);
         checkGl();
+    }
+
+    /** Matching scene checksums alone cannot detect a projection flipped in every placement. */
+    void checkOrientation() throws IOException {
+        var marker = new SceneImage(1, 2, new int[]{0xFFFF0000, 0xFF0000FF});
+        try (var renderer = new BenchRenderer()) {
+            glClear(GL_COLOR_BUFFER_BIT);
+            renderer.render(List.of(new SceneDrawOp(marker, 0, 0, 1, 2, 0, 0, 1, 2, -1, 0, null)));
+            rgba.clear();
+            glReadPixels(0, HEIGHT - 2, 1, 2, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+            checkGl();
+            // GL returns the lower blue pixel first, then the top red one, both in RGBA order.
+            rgba.order(ByteOrder.BIG_ENDIAN);
+            if (rgba.getInt(0) != 0x0000FFFF || rgba.getInt(4) != 0xFF0000FF) {
+                throw new IllegalStateException("Incorrect scene orientation or pixel colour");
+            }
+        }
     }
 
     static void checkGl() {

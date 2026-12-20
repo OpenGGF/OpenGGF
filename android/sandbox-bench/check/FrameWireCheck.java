@@ -15,8 +15,12 @@ public final class FrameWireCheck {
     }
 
     private static void reject(ByteBuffer memory, int size) {
+        reject(new FrameWire.Reader(), memory, size);
+    }
+
+    private static void reject(FrameWire.Reader reader, ByteBuffer memory, int size) {
         try {
-            new FrameWire.Reader().read(memory, size);
+            reader.read(memory, size);
             throw new AssertionError("Malformed frame was accepted");
         } catch (IllegalArgumentException | BufferUnderflowException expected) {
             // A broken frame aborts the trial.
@@ -34,7 +38,8 @@ public final class FrameWireCheck {
         int size = writer.write(shared, ops);
         var decoded = reader.read(shared, size);
         var result = decoded.get(0);
-        shared.putInt(16, 99);
+        shared.putInt(20, 99);
+        require(result.image().isStreaming());
         require(result.image() == decoded.get(1).image() && result.image().pixel(0, 0) == 1);
         require(Arrays.equals(result.clip(), op.clip()) && result.x1() == 3 && result.flash() == 5);
         int reused = writer.write(shared, ops);
@@ -49,11 +54,29 @@ public final class FrameWireCheck {
         shared.clear();
         shared.putInt(8, Integer.MAX_VALUE);
         reject(shared, size);
-        shared.putInt(8, 2).putFloat(24, Float.NaN);
+        shared.putInt(8, 2).putInt(16, 2);
         reject(shared, size);
-        shared.putFloat(24, 0).putInt(0, -1);
+        shared.putInt(16, 1).putFloat(28, Float.NaN);
         reject(shared, size);
+        shared.putFloat(28, 0).putInt(0, -1);
+        reject(shared, size);
+        checkStaticImage(shared);
         for (var example : BenchLoop.Example.values()) roundTrip(example);
+    }
+
+    private static void checkStaticImage(ByteBuffer shared) {
+        var writer = new FrameWire.Writer();
+        var reader = new FrameWire.Reader();
+        var still = new SceneImage(1, 1, new int[]{0xFF123456});
+        var ops = List.of(new SceneDrawOp(still, 0, 0, 1, 1, 0, 0, 1, 1, -1, 0, null));
+        int size = writer.write(shared, ops);
+        var decoded = reader.read(shared, size).get(0).image();
+        require(!decoded.isStreaming() && decoded.pixel(0, 0) == 0xFF123456);
+        reject(reader, shared, size); // Redefining an immutable handle.
+        shared.putInt(16, 1);
+        reject(reader, shared, size); // Changing the same handle to streaming.
+        int reused = writer.write(shared, ops);
+        require(reused < size && reader.read(shared, reused).get(0).image() == decoded);
     }
 
     /** Rehearse each full input sequence without GL. This catches frame caps before a device run. */

@@ -1,6 +1,7 @@
 package com.openggf.mods.scene.host;
 
 import com.openggf.BenchLoop;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.mods.scene.SceneCanvas;
 import java.io.IOException;
 import java.util.List;
@@ -9,9 +10,8 @@ import java.util.List;
 public final class BenchRenderer implements AutoCloseable {
     private final SceneRenderer renderer = new SceneRenderer();
     private final int[] viewport = {0, 0, BenchLoop.WIDTH, BenchLoop.HEIGHT};
-    private final float[] projection = {
-            2f / BenchLoop.WIDTH, 0, 0, 0, 0, -2f / BenchLoop.HEIGHT, 0, 0,
-            0, 0, -1, 0, -1, 1, 0, 1};
+    // SceneRenderer already converts the scene's downward Y axis to screen space.
+    private final float[] projection = OrthoMatrix.ortho2D(0, BenchLoop.WIDTH, 0, BenchLoop.HEIGHT);
 
     public BenchRenderer() throws IOException {
         renderer.init();

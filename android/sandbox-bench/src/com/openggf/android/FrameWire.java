@@ -64,6 +64,8 @@ final class FrameWire {
             }
             revisions[id] = image.revision();
             out.putInt(-id).putInt(image.width()).putInt(image.height());
+            // Only immutable images are eligible for the renderer's texture atlas.
+            out.putInt(image.isStreaming() ? 1 : 0);
             int[] pixels = image.pixels();
             out.asIntBuffer().put(pixels);
             out.position(out.position() + pixels.length * 4);
@@ -118,18 +120,26 @@ final class FrameWire {
             check(handle >= -MAX_IMAGES && handle <= MAX_IMAGES);
             int id = Math.abs(handle);
             if (handle < 0) {
-                int w = snapshot.getInt(), h = snapshot.getInt();
+                int w = snapshot.getInt(), h = snapshot.getInt(), streaming = snapshot.getInt();
+                check(streaming == 0 || streaming == 1);
                 check(w > 0 && w <= 2048 && h > 0 && h <= 2048 && w * h <= snapshot.remaining() / 4);
                 if (images[id] == null) {
                     totalPixels += w * h;
                     check(totalPixels <= MAX_PIXELS);
-                    images[id] = SceneImage.streaming(w, h);
+                    if (streaming == 1) images[id] = SceneImage.streaming(w, h);
                     pixels[id] = new int[w * h];
+                } else {
+                    check(streaming == 1 && images[id].isStreaming());
+                    check(images[id].width() == w && images[id].height() == h);
                 }
-                check(images[id].width() == w && images[id].height() == h);
                 snapshot.asIntBuffer().get(pixels[id]);
                 snapshot.position(snapshot.position() + w * h * 4);
-                images[id].update(pixels[id]);
+                if (streaming == 1) {
+                    images[id].update(pixels[id]);
+                } else {
+                    images[id] = new SceneImage(w, h, pixels[id]);
+                    pixels[id] = null;
+                }
             }
             check(images[id] != null);
             return images[id];

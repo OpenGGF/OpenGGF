@@ -67,6 +67,7 @@ public final class SandboxBenchmark extends Instrumentation {
                         }
                     }
                 }
+                if (gl != null) gl.checkOrientation();
             }
             result.putString(REPORT_KEY_STREAMRESULT, "\nSANDBOX_COMPLETE\n");
             finish(Activity.RESULT_OK, result);

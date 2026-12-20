@@ -2,87 +2,146 @@
 
 Can we run an existing Java mod outside the Android app's trusted process
 and still afford a 60 Hz frame? We tried three unchanged example scenes on
-Android 12 and 14 emulators. A 60 Hz frame has 16.67 ms available.
+Android 12 and 14 emulators using `next` at `7e359afc18`. A 60 Hz frame
+has 16.67 ms available.
 
-**Start with an isolated game session for mods that need to share live engine
-objects.** It added 0.155–0.277 ms to the median rendered frame and kept
-the game loop next to the mod. A separate mod service with batched callbacks
-was close at 0.217–0.347 ms. It can give each independent mod its own
-identity. Sending update and draw separately cost 0.324–0.438 ms.
+**Start with an isolated session for mods that need live engine objects.**
+Keeping the game loop and mod together added 0.215–0.397 ms to the
+median rendered frame, about 1.3–2.4% of a 60 Hz frame budget. The
+isolated mod service added 0.262–0.432 ms with batched callbacks and
+0.341–0.512 ms with separate update and draw calls.
 
-The session was the fastest isolated design in five of six rendered
-comparisons. The two one-call designs were always within 0.10 ms. Their order
-can change across rounds. Choose the boundary according to what should
-be protected. A mod in the session can affect everything in that session.
+The session had the lowest median among the isolated designs in all
+12 comparisons across scenes, Android versions and runs. It beat the
+batched mod service by 0.010–0.107 ms. The order sometimes reversed in
+individual rounds. If two mods must be kept apart, give each its own
+worker. Mods in the same session can affect one another.
+
+Twelve of 69,120 paced frames took longer than 16.67 ms. All twelve
+used an isolated worker on the first Android 12 run. The repeat
+stayed within budget. We need physical phone measurements before
+drawing a conclusion about display pacing.
 
 ## Frame times
 
-Cells show **median / 99th percentile in milliseconds**, followed by the
-change in median from the matching in-process run. Differences use the
-unrounded samples. Percentiles use nearest rank.
+After seeing long frames on Android 12 we repeated the entire test on
+fresh emulators. Each row shows **median / 99th percentile in milliseconds**
+and the median change from the in-process result in that row. Differences
+use unrounded samples. Percentiles use nearest rank.
 
 ### Paced offscreen rendering
 
-| Android | Example | In process | Mod, two calls | Mod, batched | Session |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 12 | Hello Scene | 0.475 / 0.770 | 0.799 / 1.343 (+0.324) | 0.694 / 1.183 (+0.219) | 0.674 / 1.175 (+0.199) |
-| 12 | Flappy Tails | 1.403 / 2.268 | 1.831 / 2.844 (+0.427) | 1.729 / 2.959 (+0.325) | 1.653 / 2.631 (+0.249) |
-| 12 | Eggman’s Sky | 1.956 / 2.886 | 2.296 / 3.241 (+0.341) | 2.205 / 3.116 (+0.250) | 2.151 / 3.127 (+0.196) |
-| 14 | Hello Scene | 0.479 / 0.830 | 0.838 / 1.479 (+0.358) | 0.697 / 1.251 (+0.217) | 0.733 / 1.390 (+0.253) |
-| 14 | Flappy Tails | 1.362 / 2.396 | 1.800 / 3.526 (+0.438) | 1.710 / 3.663 (+0.347) | 1.640 / 3.345 (+0.277) |
-| 14 | Eggman’s Sky | 1.893 / 2.813 | 2.220 / 3.391 (+0.327) | 2.145 / 3.526 (+0.252) | 2.047 / 2.992 (+0.155) |
+| Run | Android | Example | In process | Mod, two calls | Mod, batched | Session |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 12 | Hello Scene | 0.641 / 0.995 | 0.982 / 2.668 (+0.341) | 0.930 / 1.618 (+0.289) | 0.856 / 5.588 (+0.215) |
+| 1 | 12 | Flappy Tails | 1.445 / 2.499 | 1.899 / 6.434 (+0.454) | 1.778 / 3.569 (+0.333) | 1.749 / 6.687 (+0.304) |
+| 1 | 12 | Eggman’s Sky | 1.658 / 2.810 | 2.121 / 3.436 (+0.463) | 2.028 / 3.174 (+0.370) | 2.014 / 3.170 (+0.355) |
+| 1 | 14 | Hello Scene | 0.629 / 0.914 | 1.033 / 1.543 (+0.404) | 0.950 / 1.373 (+0.321) | 0.890 / 1.400 (+0.261) |
+| 1 | 14 | Flappy Tails | 1.399 / 3.192 | 1.829 / 2.871 (+0.430) | 1.729 / 2.629 (+0.330) | 1.719 / 2.514 (+0.320) |
+| 1 | 14 | Eggman’s Sky | 1.781 / 2.467 | 2.167 / 3.043 (+0.385) | 2.044 / 3.010 (+0.262) | 2.023 / 2.830 (+0.242) |
+| 2 | 12 | Hello Scene | 0.618 / 0.937 | 0.969 / 1.369 (+0.351) | 0.889 / 1.423 (+0.271) | 0.837 / 1.191 (+0.220) |
+| 2 | 12 | Flappy Tails | 1.442 / 2.508 | 1.955 / 3.517 (+0.512) | 1.796 / 3.316 (+0.354) | 1.774 / 3.271 (+0.332) |
+| 2 | 12 | Eggman’s Sky | 1.695 / 2.472 | 2.145 / 2.986 (+0.451) | 2.020 / 2.866 (+0.326) | 1.978 / 2.790 (+0.284) |
+| 2 | 14 | Hello Scene | 0.614 / 0.986 | 1.004 / 1.534 (+0.391) | 0.911 / 1.305 (+0.298) | 0.878 / 1.403 (+0.264) |
+| 2 | 14 | Flappy Tails | 1.433 / 2.467 | 1.812 / 2.795 (+0.379) | 1.810 / 3.452 (+0.378) | 1.703 / 3.310 (+0.270) |
+| 2 | 14 | Eggman’s Sky | 1.668 / 2.448 | 2.180 / 3.356 (+0.512) | 2.100 / 3.132 (+0.432) | 2.065 / 3.288 (+0.397) |
 
-All 34,560 timed frames finished in under 16.67 ms. The slowest took
-6.315 ms. The tail deserves a closer look on a phone. On Android 14,
-Flappy Tails went from 2.396 ms at p99 to 3.663 ms with batched
-callbacks and 3.345 ms in an isolated session. The corresponding increases
-were 1.267 ms and 0.949 ms. These are differences between percentiles.
-Actual display pacing needs a device test.
+All twelve long frames came in the first two rounds on Android 12.
+Six used an isolated session, four used separate callbacks and two
+used batched callbacks. Eleven had already exceeded the budget when
+the host received the draw list. The slowest frame took 49.222 ms in
+Flappy Tails with batched callbacks, including 48.158 ms before GL.
+On the fresh Android 12 emulator the slowest frame took 5.851 ms.
+
+The Android 12 session median for Hello Scene barely changed between
+runs (0.856 and 0.837 ms), while its 99th percentile
+went from 5.588 to 1.191 ms. The timer includes worker scheduling and
+IPC waits. It cannot identify the cause of a stall.
 
 ### Unpaced frame preparation
 
-| Android | Example | In process | Mod, two calls | Mod, batched | Session |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 12 | Hello Scene | 0.019 / 0.070 | 0.208 / 0.291 (+0.189) | 0.147 / 0.226 (+0.128) | 0.125 / 0.173 (+0.106) |
-| 12 | Flappy Tails | 0.255 / 0.490 | 0.569 / 1.078 (+0.314) | 0.497 / 0.930 (+0.242) | 0.471 / 0.854 (+0.216) |
-| 12 | Eggman’s Sky | 0.716 / 1.045 | 0.984 / 1.559 (+0.269) | 0.902 / 1.352 (+0.186) | 0.882 / 1.394 (+0.166) |
-| 14 | Hello Scene | 0.018 / 0.069 | 0.227 / 0.320 (+0.209) | 0.152 / 0.222 (+0.134) | 0.135 / 0.260 (+0.117) |
-| 14 | Flappy Tails | 0.252 / 0.459 | 0.561 / 1.018 (+0.309) | 0.480 / 0.861 (+0.229) | 0.452 / 0.767 (+0.201) |
-| 14 | Eggman’s Sky | 0.733 / 1.057 | 0.955 / 1.449 (+0.223) | 0.887 / 1.417 (+0.154) | 0.866 / 1.256 (+0.133) |
+| Run | Android | Example | In process | Mod, two calls | Mod, batched | Session |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 12 | Hello Scene | 0.020 / 0.165 | 0.215 / 0.357 (+0.195) | 0.144 / 0.344 (+0.125) | 0.136 / 0.221 (+0.117) |
+| 1 | 12 | Flappy Tails | 0.256 / 0.761 | 0.593 / 1.317 (+0.337) | 0.550 / 1.354 (+0.294) | 0.494 / 1.545 (+0.238) |
+| 1 | 12 | Eggman’s Sky | 0.764 / 1.314 | 1.128 / 2.187 (+0.364) | 0.982 / 1.864 (+0.218) | 0.946 / 1.757 (+0.182) |
+| 1 | 14 | Hello Scene | 0.018 / 0.071 | 0.223 / 0.406 (+0.204) | 0.153 / 0.236 (+0.135) | 0.140 / 0.231 (+0.122) |
+| 1 | 14 | Flappy Tails | 0.240 / 0.575 | 0.570 / 1.150 (+0.330) | 0.471 / 0.842 (+0.230) | 0.452 / 0.877 (+0.211) |
+| 1 | 14 | Eggman’s Sky | 0.744 / 1.115 | 1.007 / 1.616 (+0.263) | 0.912 / 1.616 (+0.168) | 0.886 / 1.377 (+0.142) |
+| 2 | 12 | Hello Scene | 0.019 / 0.105 | 0.202 / 0.285 (+0.183) | 0.147 / 0.318 (+0.128) | 0.131 / 0.183 (+0.112) |
+| 2 | 12 | Flappy Tails | 0.232 / 0.564 | 0.573 / 1.074 (+0.341) | 0.497 / 1.002 (+0.264) | 0.470 / 0.986 (+0.237) |
+| 2 | 12 | Eggman’s Sky | 0.745 / 1.141 | 1.001 / 1.671 (+0.256) | 0.931 / 1.724 (+0.186) | 0.902 / 1.525 (+0.157) |
+| 2 | 14 | Hello Scene | 0.018 / 0.060 | 0.232 / 0.323 (+0.214) | 0.153 / 0.232 (+0.135) | 0.141 / 0.235 (+0.123) |
+| 2 | 14 | Flappy Tails | 0.238 / 0.493 | 0.557 / 1.057 (+0.319) | 0.471 / 0.809 (+0.233) | 0.448 / 0.801 (+0.210) |
+| 2 | 14 | Eggman’s Sky | 0.737 / 1.068 | 0.998 / 1.756 (+0.261) | 0.903 / 1.451 (+0.166) | 0.880 / 1.313 (+0.143) |
 
-One of 115,200 timed preparation samples exceeded a 60 Hz budget. It took
-17.529 ms in the Android 14 Eggman's Sky session. The cause is unknown.
-The same scene's p99 there was 1.256 ms. Across all six comparisons,
-batching saved 0.061–0.082 ms at the median. Moving the game loop into the
-worker saved another 0.017–0.028 ms.
+Twelve of 230,400 unpaced samples exceeded 16.67 ms. There were six
+on each Android 14 run and none on Android 12. One ran in process.
+The slowest took 22.249 ms in the Eggman’s Sky session. These are
+separate samples from the rendering test.
 
-Average handoff size was 3,028 bytes for Hello Scene, 64,343 for Flappy
-Tails and 104,670 for Eggman's Sky. Flappy Tails averaged 1,340 commands
-per frame against 314 for Eggman's Sky. The largest byte count did not
-produce the largest overhead.
+In this longer input sequence, the average transfer was 3,028 bytes
+for Hello Scene, 64,343 for Flappy Tails and 104,674 for Eggman’s Sky.
+Flappy Tails averaged 1,340 commands per frame against 314 for
+Eggman’s Sky. Despite moving fewer bytes, Flappy Tails had higher
+median session overhead in all four unpaced comparisons.
 
-## Startup and memory
+### Startup and memory
 
-| Android | Placement | Bind (ms) | First frame (ms) | Worker PSS (MiB) | Combined PSS (MiB) |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 12 | In process | – | 34.5 | – | 64.9 |
-| 12 | Mod, two calls | 13.2 | 75.6 | 32.0 | 82.4 |
-| 12 | Mod, batched | 13.6 | 76.1 | 31.7 | 83.0 |
-| 12 | Session | 14.2 | 79.7 | 37.1 | 84.5 |
-| 14 | In process | – | 41.3 | – | 57.5 |
-| 14 | Mod, two calls | 36.9 | 99.7 | 27.1 | 73.6 |
-| 14 | Mod, batched | 35.6 | 94.8 | 27.1 | 71.8 |
-| 14 | Session | 36.2 | 106.9 | 35.5 | 77.8 |
+| Run | Android | Placement | Bind (ms) | First frame (ms) | Worker PSS (MiB) | Combined PSS (MiB) |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 12 | In process | – | 44.4 | – | 68.2 |
+| 1 | 12 | Mod, two calls | 14.2 | 86.6 | 34.5 | 87.6 |
+| 1 | 12 | Mod, batched | 15.4 | 81.9 | 34.3 | 87.0 |
+| 1 | 12 | Session | 15.1 | 82.4 | 38.5 | 87.8 |
+| 1 | 14 | In process | – | 37.0 | – | 55.5 |
+| 1 | 14 | Mod, two calls | 30.9 | 97.6 | 26.9 | 72.5 |
+| 1 | 14 | Mod, batched | 31.9 | 90.9 | 26.7 | 72.5 |
+| 1 | 14 | Session | 33.2 | 111.5 | 35.3 | 76.4 |
+| 2 | 12 | In process | – | 36.0 | – | 69.0 |
+| 2 | 12 | Mod, two calls | 15.0 | 79.7 | 33.2 | 84.3 |
+| 2 | 12 | Mod, batched | 14.1 | 82.5 | 33.9 | 86.4 |
+| 2 | 12 | Session | 14.1 | 85.7 | 38.9 | 87.2 |
+| 2 | 14 | In process | – | 37.9 | – | 57.4 |
+| 2 | 14 | Mod, two calls | 32.1 | 103.6 | 26.7 | 71.1 |
+| 2 | 14 | Mod, batched | 36.2 | 95.0 | 26.6 | 72.8 |
+| 2 | 14 | Session | 33.7 | 104.6 | 35.5 | 74.7 |
 
-Each value is the median of 12 rendered trials per placement and Android
-version. First frame includes service binding where applicable, scene and
-renderer setup, and the first draw. The app and offscreen context are already
-running. Each trial gets a fresh worker while the host stays alive.
+Each value is the median of 12 rendered trials in one run for that
+placement and Android version. First frame includes service binding where
+applicable, scene and renderer setup, and the first draw. The app and
+offscreen context are already running. Each isolated trial gets a fresh
+worker while the host stays alive.
 Combined memory is the sum of the host and worker
 [proportional set sizes](https://developer.android.com/reference/android/os/Debug#getPss())
 per trial, sampled just before shutdown. Peak memory may be higher.
-A session added roughly 20 MiB and 45–66 ms to the first frame relative to
-in-process play.
+
+Across both runs an isolated session added 17.3–20.9 MiB of combined
+PSS and 38.0–74.4 ms to the first draw. The batched mod service added
+15.4–18.8 MiB and 37.5–57.0 ms. These are differences between the
+unrounded medians.
+
+## Why we reran the comparison on `next`
+
+[PR #986](https://github.com/OpenGGF/OpenGGF/pull/986) changed the renderer
+and callbacks after the original benchmark. The renderer can now pack
+small static pictures into one texture when their placement and the
+projection preserve the pixel grid. See the [rendering checks](2026-12-20-android-rendering-parity.md).
+
+We found two problems in the original probe (`f0385894ee`). The projection
+flipped the picture a second time. Every placement agreed on the same
+upside-down result, and the new renderer would have skipped the atlas.
+The receiver also recreated every image as a streaming image. Even with
+the projection corrected, that would have kept static artwork out of
+the atlas in the isolated runs.
+
+We now use the engine’s `OrthoMatrix.ortho2D` and carry the image type with
+each block of pixels. Reusing a static picture keeps its identity. Trying
+to change its pixels or type fails the trial. After the last timed draw we
+render a two-pixel marker and check for red above blue at the top left.
+The corrected APK passed. An Android 14 control build with the original
+projection failed this check. Both the probe and the engine
+changed, so these results supersede the original figures.
 
 ## What actually ran
 
@@ -128,25 +187,23 @@ The measured cost includes both copies and decoding.
 
 ## How we measured
 
-The base was `next` at `43d1c48ca0`. We used one non-debuggable, locally
-signed APK for both images. Its SHA-256 was
-`710ef5b3057f2ab7a8632c011f2f2156490ea605a9f89f33f4683dfe618dc7c5`.
-The build used JDK 25, Android build tools 37.0.0 and D8. The probe runs
-with ART's `speed` compilation mode. It does not use the game's R8 shrinker.
-A clean rebuild passed `apksigner verify`. The APK container hash changed,
-but all 4,456 extracted entries matched byte for byte, including the four
-DEX files.
+Both emulator images used the same non-debuggable, locally signed APK.
+Its SHA-256 was
+`0e2a3ecc7fdba4f2726920f1f5a20e50a9d1c7977f15f4bc6ae41c845cf74924`.
+The build used JDK 25, Android build tools 37.0.0 and D8.
+`apksigner verify` passed. The probe uses ART’s `speed` compilation
+mode and skips the game’s R8 shrinker.
 
-Each Android version ran in its own exclusive `agent-run` slot on a Ryzen 9
-9950X with KVM. Android Emulator 37.3.10 ran four virtual CPUs, with a
-400 × 224 GLES 3 pbuffer on SwiftShader. The Android 12 image was
-`SE1A.220826.006.A1` (API 31) and Android 14 was `UE1A.230829.036.A1`
-(API 34). These are x86-64 emulator results. Scheduling, memory pressure,
+We ran each full comparison twice, each time in its own exclusive
+`agent-run` slot on a Ryzen 9 9950X with KVM. Android Emulator 37.3.10
+used four x86-64 virtual CPUs and a 400 × 224 GLES 3 pbuffer on SwiftShader.
+Android 12 ran `SE1A.220826.006.A1` (API 31) and Android 14 ran
+`UE1A.230829.036.A1` (API 34). Scheduling, memory pressure,
 battery, heat and GPU behaviour on an ARM phone can differ.
 
 We rotated the four placements through each position once per example
 over four rounds. We used the same inputs from tick zero on each run.
-Each cell pools all four rounds for one scene, Android version and placement.
+Each cell pools four rounds for one scene, Android version and placement.
 Timing uses `System.nanoTime()` in the host, including IPC waits.
 
 - **Preparation** covers input delivery through the draw list being ready
@@ -156,14 +213,14 @@ Timing uses `System.nanoTime()` in the host, including IPC waits.
   `glFinish()`. Each trial ran 180 warm-up ticks and 360 measured ticks,
   with starts spaced at least 1/60 second apart. That gives 1,440 samples
   per cell. Sleeps are outside the timer. The pbuffer doesn't model Android's
-  compositor, frame queue or input latency. Compare placements within one
-  table because the two runs cover different parts of the input sequence.
+  compositor, frame queue or input latency. Compare placements within a row.
+  The preparation and rendering tests cover different lengths of play.
 
 After timing each frame we re-encoded the host's draw list and updated a
 CRC32 over all commands and changed pixels, including warm-up. We also
 checked the rendered RGBA pixels every 60 ticks and on the last tick.
 Those checks can still affect cache behaviour and garbage collection.
-All scene checksums matched between placements, rounds and both images.
+All scene checksums matched across placements, rounds, runs and both images.
 The JVM also round-tripped 1,600 frames per example byte for byte.
 Flappy Tails reached 2,879 draws. The first 2,048-draw cap confused the
 renderer batch size with a frame limit. The final limit is 4,096 draws
@@ -181,12 +238,13 @@ arbitrary Java references or engine patches.
 The isolation check requires `Process.isIsolated()`, a separate UID and
 PID, and failure to open a host-private file. The host reads a known byte
 before the test, compares the worker's path with its own and reads the
-byte again after each check. The first Android 14 preflight stopped on
+byte again after each check. The original Android 14 preflight stopped on
 `ENOENT`. [Android can omit the app's data directory from an isolated process](https://android.googlesource.com/platform/frameworks/base/%2B/refs/heads/android11-mainline-release/services/core/java/com/android/server/am/ProcessList.java#2037).
-All 144 worker trials returned `ENOENT`. The harness also accepts `EACCES`
-and `EPERM`.
+All 288 timed worker trials returned `ENOENT`. The harness also accepts
+`EACCES` and `EPERM`.
 
-The APK contains only fixed examples. A hostile worker could still hang a
+The game still admits only prelinked code on Android. The benchmark APK
+contains only fixed examples. A hostile worker could still hang a
 synchronous call, produce misleading frames or misuse a capability the
 host shares. A shipping design needs independently enforced deadlines,
 recovery on worker death, resource budgets and explicit mediation of file,
@@ -205,7 +263,7 @@ for a dedicated test device. The runner installs or replaces only
 
 ```sh
 python3 -B -m unittest discover -s android/sandbox-bench
-agent-run --label "OpenGGF isolated scene probe build" --cores 8 --mem 3G --est 3m --java-cores -- \
+agent-run --label "OpenGGF isolated scene probe build" --cores 13 --mem 3G --est 3m --java-cores -- \
   python3 android/sandbox-bench/build.py
 
 probe=android/sandbox-bench/run.py
@@ -218,7 +276,9 @@ agent-run --label "OpenGGF isolated scene GLES" --exclusive --cores 5 --mem 4G -
 python3 "$probe" --read "$out/render.json"
 ```
 
-Use new result paths per device and run. `--compile-speed` requests ART
-ahead-of-time compilation of the probe. A failed request stops the run.
-The two JSON files include the device build, APK digest and every frame
-duration. The reader rejects incomplete trials and mismatched output.
+Use different output paths for each device and run. Repeat both commands
+with the same APK on fresh emulators. Keep all flags unchanged. The
+`--compile-speed` option requests ART ahead-of-time compilation of the probe.
+A failed request stops the run. The JSON files include the device build,
+APK digest and every frame duration. The reader rejects incomplete trials
+and mismatched output.
