@@ -338,6 +338,7 @@ final class HostedRunController {
         // bases; clear them before the new level's first render.
         ghostRenderer.clearSlots();
         // The load built fresh player renderers; point them at the look before the first draw.
+        handle.clearSprite();
         refreshLocalLook();
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         stopSpectating();
@@ -408,7 +409,11 @@ final class HostedRunController {
 
     private static int romChecksumOrZero() {
         try {
-            return GameServices.rom().getRom().calculateChecksum();
+            // A disc-backed world has no cartridge. Do not open a default (or fingerprint
+            // a previous) cartridge just to report this run's optional ROM checksum.
+            var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+            var rom = world == null ? GameServices.rom().loadedRom() : world.getDataSource().rom().orElse(null);
+            return rom == null ? 0 : rom.calculateChecksum();
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Failed to compute ROM checksum for the run fingerprint", e);
             return 0;
@@ -752,6 +757,7 @@ final class HostedRunController {
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
+        handle.clearSprite();
         handle.closeMovementAudio();
         handle.active = false;
         var retiringLevel = GameServices.levelOrNull();
@@ -926,6 +932,7 @@ final class HostedRunController {
 
         private boolean active = true;
         private boolean levelReady;
+        private com.openggf.sprites.render.HostedPlayerBody body;
         private RemoteMovementAudio.Request movementRequest;
         private RemoteMovementAudio movementAudio;
 
@@ -1237,6 +1244,39 @@ final class HostedRunController {
         @Override
         public ShieldType playerShield() {
             return loadoutPlayer().getShieldType();
+        }
+
+        @Override
+        public PlayerMotion playerMotion() {
+            var player = loadoutPlayer();
+            var state = GameServices.gameStateOrNull();
+            return new PlayerMotion(player.getAngle() & 255, player.getGSpeed(), player.getXSpeed(),
+                    player.getYSpeed(), player.getYRadius(), player.getAir(),
+                    player.getDirection() == com.openggf.physics.Direction.LEFT,
+                    state != null && state.isReverseGravityActive(), player.getRolling(), player.isInWater());
+        }
+
+        @Override
+        public void setPlayerSprite(com.openggf.mods.scene.SceneSprite sprite) {
+            var player = loadoutPlayer();
+            if (sprite == null) {
+                clearSprite();
+                return;
+            }
+            int limit = com.openggf.sprites.render.HostedPlayerBody.LIMIT;
+            if (sprite.width() > limit || sprite.height() > limit
+                    || sprite.originX() < 0 || sprite.originX() >= sprite.width()
+                    || sprite.originY() < 0 || sprite.originY() >= sprite.height()) {
+                throw new IllegalArgumentException("Player picture must fit 96x96 and contain its origin");
+            }
+            if (body == null) body = new com.openggf.sprites.render.HostedPlayerBody();
+            body.submit(player.getSpriteRenderer(), sprite.width(), sprite.height(),
+                    sprite.originX(), sprite.originY(), sprite.image().pixels());
+        }
+
+        private void clearSprite() {
+            if (body != null) body.clear();
+            body = null;
         }
 
         private AbstractPlayableSprite loadoutPlayer() {

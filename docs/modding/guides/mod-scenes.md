@@ -579,11 +579,11 @@ ROM art, palettes, layouts and collision without publishing graphics or changing
 the running level; they do not run level animation/events/parallax. Unsupported
 requests return null or no stages, so query support before composing a scene.
 
-`ctx.art().availableGames()` lists configured, available stock ROMs.
-`ctx.art().rom("s1")`, `rom("s2")` and `rom("s3k")` open art from those supplied
-games independently of the song or active module. `rom()` retains its original
-active-game meaning. Additional ROM handles belong to the scene and close with
-it; the active session's borrowed ROM remains open. Missing games return null.
+`ctx.art().availableGames()` lists available stock sources. Ask for art by
+game ID with `ctx.art().rom(gameId)`. A master-title entry can open `s1`,
+`s2`, `s3k` and `scd` from the supplied games even though its active-game
+`rom()` is null. Additional readers close with the scene. The active
+session's borrowed ROM remains open. Missing games return null.
 
 ### Level kits: build terrain of your own
 
@@ -625,6 +625,16 @@ ggfmod sprites s3k.gen s3k knuckles.png char=knuckles   # a playable character, 
 ```
 
 ## 5. Audio and storage
+
+For short sounds you synthesise in code, call
+`ctx.audio().playGeneratedSfx(sampleRate, mono)` on the engine thread.
+Pass a non-empty `short[]` of signed mono samples at 8,000–48,000 Hz,
+up to half a second per cue. The scene copies the samples and mixes them
+over the current music at the configured sound-effect volume.
+A missing audio service, inactive scene or full
+voice pool can return false. Suspension, gameplay handoffs and closing
+the scene retire its cues. For recorded sounds use the scene owner's
+audio manifest and `playSfx(localName)`.
 
 `ctx.audio()` plays the base game's music and sound effects by driver ID (`playMusic`,
 `playSfx`, `fadeOutMusic`, `stopMusic`). "Base game" means the running game: in a

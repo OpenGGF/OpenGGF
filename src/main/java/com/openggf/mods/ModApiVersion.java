@@ -16,6 +16,7 @@ public final class ModApiVersion {
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
+     * Hosted acts expose player motion and optional private body art. SceneAudio can mix generated cues.
      * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
      * Stageplay dialogue skins may choose an engine-owned DialogueFont (scene font, S2 or S3K menu lettering).

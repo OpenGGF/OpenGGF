@@ -29,6 +29,8 @@ public class PlayerSpriteRenderer {
     private final PatternDesc reusableDesc = new PatternDesc();
     private RenderContext renderContext;
     private int lastFrame = -1;
+    private HostedPlayerBody hostedBody;
+
     private int headFragmentBase = -1;
     /** Set when a native owner models this bank's DPLC command path itself. */
     private boolean residentBankExternal;
@@ -104,10 +106,16 @@ public class PlayerSpriteRenderer {
         lastFrame = -1;
     }
 
+    void setHostedBody(HostedPlayerBody body) {
+        hostedBody = body;
+    }
+
     public void drawFrame(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip) {
         int displayedFrame = frameForDraw(frameIndex);
         SpriteMappingFrame frame = prepareFrame(displayedFrame);
         if (frame == null) return;
+        // Keep native art residency up to date, even while the run draws another body.
+        if (hostedBody != null && hostedBody.draw(originX, originY)) return;
         var subject = com.openggf.graphics.SpritePresentation.subject(graphicsManager);
         PlayerHeadProfile.FrameHead mask = headPresentationStatus(displayedFrame);
         boolean head = subject.part() == com.openggf.graphics.SpritePresentation.Part.BODY

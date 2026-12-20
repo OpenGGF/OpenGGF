@@ -13,6 +13,13 @@
   },
   "rules": [
     {
+      "match": "com.openggf.TestTractorFactorExample#discAloneReturnsFromTheNativeTallyToTheNextPresent",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestTractorFactorExample.java:26",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Drives the packaged title entry through a native act using CdTestMedia.usaCue."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#canonicalStage(CdStagePayload)[1]",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",

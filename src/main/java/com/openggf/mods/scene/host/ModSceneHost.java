@@ -168,6 +168,7 @@ public final class ModSceneHost {
         invalidateClipboardActivation();
         if (context.music != null) context.music.suspendPlayback();
         if (context.donorMusic != null) context.donorMusic.suspend();
+        context.releaseCues();
         releaseGpuResources();
     }
 
@@ -390,6 +391,7 @@ public final class ModSceneHost {
             return;
         }
         try {
+            context.releaseCues();
             scene.resumed(context, reason);
         } catch (RuntimeException | Error failure) {
             close();
@@ -514,6 +516,7 @@ public final class ModSceneHost {
         private String typed = "";
         private ManagedSceneMusic music;
         private SceneDonorMusic donorMusic;
+        private com.openggf.audio.AudioManager.SceneAudioSamples cues;
         private final ManagedSceneNetwork network = new ManagedSceneNetwork();
         private MenuRepeat repeat = new MenuRepeat();
         private int heldButtons;
@@ -556,12 +559,14 @@ public final class ModSceneHost {
                 @Override public com.openggf.mods.run.RunHandle launch(
                         com.openggf.mods.run.RunSpec spec, com.openggf.mods.run.RunHost host) {
                     requireLiveVisit();
+                    releaseCues();
                     return services.gameplay().launch(spec, host);
                 }
                 @Override public com.openggf.mods.run.RunHandle launchBehind(
                         com.openggf.mods.run.RunSpec spec, com.openggf.mods.run.RunHost host) {
                     requireLiveVisit();
                     if (stageplay != null) throw new IllegalStateException("A cutscene is pending or playing");
+                    releaseCues();
                     var handle = services.gameplay().launchBehind(spec, host);
                     runBehind = true;
                     return handle;
@@ -582,7 +587,7 @@ public final class ModSceneHost {
                 public List<String> availableGames() {
                     if (services != null && services.romLibrary() != null) return services.romLibrary().availableGames();
                     if (gameplay == null || rom() != null) return SceneArt.super.availableGames();
-                    return gameplay.availableGames().stream().filter(StockGameCatalog.cartridgeCodes()::contains).toList();
+                    return gameplay.availableGames().stream().filter(StockGameCatalog::isStockCode).toList();
                 }
 
                 @Override
@@ -601,9 +606,14 @@ public final class ModSceneHost {
                     var library = titleArt.get(gameId);
                     if (library == null) {
                         try {
-                            var identity = GameId.fromCode(gameId).romGame().identity();
-                            var reader = GameServices.rom().openLogicalRom(identity);
-                            library = SceneRomLibrary.openReaders(Map.of(gameId, reader));
+                            var media = SceneRomLibrary.configuredMediaPath(gameId);
+                            if (media.isPresent()) {
+                                library = SceneRomLibrary.open(Map.of(gameId, media.get()));
+                            } else {
+                                var identity = GameId.fromCode(gameId).romGame().identity();
+                                var reader = GameServices.rom().openLogicalRom(identity);
+                                library = SceneRomLibrary.openReaders(Map.of(gameId, reader));
+                            }
                             titleArt.put(gameId, library);
                         } catch (IOException | IllegalStateException unavailable) {
                             LOG.log(Level.WARNING, "Title scene art unavailable for " + gameId, unavailable);
@@ -655,6 +665,23 @@ public final class ModSceneHost {
                     var ref = new StreamedMusicPort.SfxRef(owner, localName);
                     return currentVisit() && services != null && services.audio() != null
                             && services.audio().playNamespacedSfx(ref);
+                }
+
+                @Override
+                public boolean playGeneratedSfx(int rate, short[] mono) {
+                    SceneAudio.super.playGeneratedSfx(rate, mono);
+                    if (!currentActiveVisit() || services == null || services.audio() == null) return false;
+                    requireCurrentVisit();
+                    try {
+                        if (cues == null) cues = services.audio().prepareSceneSamples(Map.of());
+                        cues.playGeneratedSfx(rate, mono);
+                        return true;
+                    } catch (IllegalStateException unavailable) {
+                        // The producer can change across a level load. An optional cue may also
+                        // run out of overlay or voice slots. Keep the existing voices in that case.
+                        if (cues != null && cues.expired()) releaseCues();
+                        return false;
+                    }
                 }
 
                 @Override
@@ -771,7 +798,13 @@ public final class ModSceneHost {
             }
         }
 
+        private void releaseCues() {
+            if (cues != null) cues.close();
+            cues = null;
+        }
+
         void retireCapabilities() {
+            releaseCues();
             if (textInputLease != null) { textInputLease.close(); textInputLease = null; }
             capabilitiesRetired = true;
             clipboard.retire();

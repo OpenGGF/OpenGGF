@@ -1,0 +1,137 @@
+package com.openggf;
+
+import com.openggf.game.GameMode;
+import com.openggf.game.GameServices;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.mods.run.RunHandle;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunLevelStart;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneContext;
+import com.openggf.mods.scene.SceneImage;
+import com.openggf.mods.scene.SceneSprite;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Layer, lifetime and snapshot semantics through the actual hosted level drawer. */
+@RequiresRom(SonicGame.SONIC_1)
+class TestHostedPlayerBody extends BossRushSceneFixture {
+    private RunHandle handle;
+    private int loads;
+
+    @Test void privateBodyTracksMotionAndKeepsTheGreenHillLoopInFront() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            try {
+                boot(true, List.of("s1"));
+                launch(new ModScene() {
+                    @Override public void enter(SceneContext ctx) {
+                        var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct().withFastRestarts());
+                        handle = ctx.gameplay().launchBehind(spec, new RunHost() {
+                            @Override public void onLevelReady(RunLevelStart start) { loads++; }
+                        });
+                    }
+                    @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+                    @Override public void update(SceneContext ctx) { }
+                }, () -> loads == 1);
+                waitForLevel();
+                var motion = handle.playerMotion();
+                assertEquals(player().getAngle() & 255, motion.angle());
+                assertEquals(player().getYRadius(), motion.yRadius());
+                assertFalse(motion.airborne());
+
+                int[] pixels = new int[41 * 35];
+                Arrays.fill(pixels, 0xffff00ff);
+                var image = SceneImage.streaming(41, 35);
+                image.update(pixels);
+                var sprite = new SceneSprite(image, 20, 17);
+                var stock = drawGameplay();
+                handle.setPlayerSprite(sprite);
+                Arrays.fill(pixels, 0xff00ffff);
+                image.update(pixels);
+                var first = drawGameplay();
+                assertEquals(41 * 35, magenta(first), "non-tile edges and the submitted snapshot");
+                assertEquals(motion, handle.playerMotion());
+                var view = handle.viewport();
+                int left = player().getCentreX() - view.left() - 20;
+                int top = player().getCentreY() - view.top() - 17;
+                assertEquals(0xffff00ff, first.argb(left, top));
+                assertEquals(0xffff00ff, first.argb(left + 40, top + 34));
+
+                assertThrows(IllegalArgumentException.class,
+                        () -> handle.setPlayerSprite(new SceneSprite(image, image.width(), 0)));
+                assertThrows(IllegalArgumentException.class,
+                        () -> handle.setPlayerSprite(SceneSprite.of(SceneImage.streaming(97, 1))));
+                assertThrows(IllegalArgumentException.class,
+                        () -> handle.setPlayerSprite(SceneSprite.of(new SceneImage(1, 1, new int[]{0x800000ff}))));
+                int[] tooMany = new int[16];
+                Arrays.setAll(tooMany, i -> 0xff000000 | i);
+                assertThrows(IllegalArgumentException.class,
+                        () -> handle.setPlayerSprite(SceneSprite.of(new SceneImage(16, 1, tooMany))));
+                assertArrayEquals(first.pixels(), drawGameplay().pixels(), "invalid submissions leave the last frame intact");
+                handle.setPlayerSprite(sprite);
+                assertEquals(0, magenta(drawGameplay()), "a new submission replaces the resident patterns");
+                handle.setPlayerSprite(null);
+                assertArrayEquals(stock.pixels(), drawGameplay().pixels(), "explicit release restores the native body");
+
+                Arrays.fill(pixels, 0xffff00ff);
+                image.update(pixels);
+                handle.setPlayerSprite(sprite);
+                var camera = GameServices.camera();
+                camera.setX((short) 5520);
+                camera.setY((short) 550);
+                // The foreground scroll is latched separately from the live camera.
+                GameServices.level().recomputeParallaxOnlyForCurrentFrame();
+                camera.captureRenderCopy();
+                NativePositionOps.writeYPosResetSubpixel(player(), 680);
+                int visible = 0, covered = 0;
+                for (int x : List.of(5580, 5680, 5740, 5800)) {
+                    NativePositionOps.writeXPosResetSubpixel(player(), x);
+                    player().setHighPriority(false);
+                    int behind = magenta(drawGameplay());
+                    player().setHighPriority(true);
+                    int front = magenta(drawGameplay());
+                    visible += behind;
+                    covered += front - behind;
+                }
+                assertTrue(visible > 100, "the picture must still be drawn");
+                assertTrue(covered > 100, "the foreground must occlude the low-priority body");
+                handle.retry();
+                advanceUntil(() -> loads == 2, 180, "reload");
+                waitForLevel();
+                assertEquals(0, magenta(drawGameplay()), "a retry must shed the picture");
+                handle.leave();
+                advanceUntil(() -> !handle.isActive(), 100, "retire handle");
+                assertThrows(IllegalStateException.class, handle::playerMotion);
+                assertThrows(IllegalStateException.class, () -> handle.setPlayerSprite(sprite));
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    private void waitForLevel() throws Exception {
+        advanceUntil(() -> loop.getCurrentGameMode() == GameMode.LEVEL, 300, "title card");
+        // Let the native palette fade up before comparing the body against the terrain.
+        for (int i = 0; i < 40; i++) tick();
+    }
+
+    private static int magenta(RgbaImage frame) {
+        int count = 0;
+        for (int c : frame.pixels()) if (c == 0xffff00ff) count++;
+        return count;
+    }
+}

@@ -297,6 +297,32 @@ public interface RunHandle {
         throw new IllegalStateException("The run has no loaded act");
     }
 
+    /**
+     * Motion for drawing the act's main player. The surface angle is clockwise in 256ths of
+     * a turn, before gravity inversion. Speeds are signed 8.8, the current radius is in pixels.
+     * Facing is the player's direction, independent of mapping flips on a wall or ceiling.
+     */
+    @ModApi
+    record PlayerMotion(int angle, int groundSpeed, int xSpeed, int ySpeed, int yRadius,
+                        boolean airborne, boolean facingLeft, boolean reverseGravity,
+                        boolean rolling, boolean inWater) { }
+
+    /** Read the current motion at level ready or after a step. Requires a loaded act. */
+    default PlayerMotion playerMotion() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /**
+     * Replace just the local player's body picture, already oriented, at the native render
+     * centre. The player's sprite priority, visibility, physics and touch box still apply.
+     * The engine snapshots at most 96 by 96 pixels with an origin inside the picture and
+     * up to 15 opaque colours plus transparency. Null, reload and run end restore native art.
+     * Submit from a loaded act's level-ready or step callback, never from drawing.
+     */
+    default void setPlayerSprite(com.openggf.mods.scene.SceneSprite sprite) {
+        throw new UnsupportedOperationException("This run has no player sprite presentation");
+    }
+
     /** The current camera's drawn world rectangle in logical pixels. */
     @ModApi
     record Viewport(int left, int top, int width, int height) { }

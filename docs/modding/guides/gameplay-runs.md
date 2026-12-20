@@ -31,8 +31,10 @@ public final class DrillsMod implements GgfMod {
   require a single base game.
 - The entry never replaces a game's title screen. The master title shows **EXTRAS** and a
   chooser for registered entries, including when only one mod contributes an entry.
-- The scene opens without a loaded game, so ROM art (`SceneContext.art().rom()`) is not
-  available to title-entry scenes; draw with `SceneCanvas` text and shapes or PNGs from your mod.
+- The scene opens without a loaded game, so `ctx.art().rom()` is null.
+  Use `ctx.art().availableGames()` and `ctx.art().rom(gameId)` to draw from a
+  supplied cartridge or disc. The host opens each source on demand and
+  owns it until the scene closes. Handle a missing reader with a null check.
 - `exitToMasterTitle()` (and `exitToGameTitle()`) return to the master title.
 - While a scene takes keyboard text (a name, an address, chat), return `true` from
   `ModScene.capturesTextInput()`: the engine then holds back its global keyboard shortcuts
@@ -45,9 +47,11 @@ RunSpec spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.isolatedAct())
 RunHandle handle = ctx.gameplay().launch(spec, myHost);
 ```
 
-- `ctx.gameplay().availableGames()` lists the games whose ROMs are configured, and
-  `ctx.gameplay().determinismFingerprint(gameId)` gives the fingerprint a run of that game will
-  report, before any run starts (empty without the ROM) — use it to match rooms or recordings.
+- `ctx.gameplay().availableGames()` lists available stock games including
+  `scd` when the disc is present. A hosted CD act returns after its native
+  tally. Use `ctx.gameplay().determinismFingerprint(gameId)` to match rooms
+  or recordings for cartridges. Treat an absent cartridge fingerprint
+  as unavailable.
 - The character must be a stock character of that game.
 - The scene is suspended while the run plays (no `update`/`draw`) and is resumed through
   `ModScene.resumed(ctx, reason)` when it ends: `ACT_COMPLETED`, `LEFT`, `ABORTED` (the player
@@ -110,6 +114,27 @@ the edge in the full screen picture. The outgoing stock HUD remains
 to its left and the incoming HUD appears from that column onward.
 The two HUDs keep their respective palettes. Screen coordinates
 already include the widescreen inset and shake.
+
+### A player picture that follows the terrain
+
+In a loaded act, read `handle.playerMotion()` from `onLevelReady` or
+`afterStep`. One clockwise turn is 256 angle units. Ground, X and Y
+speeds are signed 8.8 values. Use the Y radius in pixels to align the
+tyres or feet when the player rolls. Facing, air, water and reverse
+gravity are separate flags.
+
+Submit an already oriented `SceneSprite` with `handle.setPlayerSprite(sprite)`.
+The engine snapshots the image, so you can reuse a streaming image on
+the next step. Keep the origin inside the picture, both dimensions at
+most 96 pixels, and the palette to 15 opaque colours plus transparency.
+Partly transparent pixels are rejected. The normal player draw supplies
+the centre, visibility and priority, including foreground cover in a loop.
+Collision and movement keep using the native player. Passing null, loading
+another act, retrying or finishing the run restores the original art.
+
+[Tractor Factor](../../../examples/tractor-factor/README.md) uses this for
+the tractor and its rider. The scene draws the visiting mechanic and
+upgrade meter over the level with `launchBehind`.
 
 ## The run policy
 
