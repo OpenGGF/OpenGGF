@@ -132,10 +132,7 @@ class TestBundledModPackager {
         assertEquals(List.of("a", "b/c"), BundledModPackager.projects("a, b/c\n"));
     }
 
-    /** Bundled racing/boss-rush mods ship i18n/ like examples; a broken catalog fails the build. */
-    @Test void bundledProjectsPackTheirTextCatalogAndRejectABrokenOne() throws Exception {
-        Path checkout = temp.resolve("checkout");
-        Path project = checkout.resolve("racing/translated");
+    private static void copyHelloScene(Path project) throws Exception {
         try (var files = Files.walk(BASEDIR.resolve("examples/hello-scene/src/main"))) {
             for (Path source : files.toList()) {
                 Path destination = project.resolve("src/main").resolve(
@@ -144,6 +141,58 @@ class TestBundledModPackager {
                 else Files.copy(source, destination);
             }
         }
+    }
+
+    @Test void onlyTrustedBuildsGenerateResourcesAndValidateTheResult() throws Exception {
+        Path checkout = temp.resolve("test checkout");
+        String name = "examples/translated";
+        Path project = checkout.resolve(name);
+        copyHelloScene(project);
+        Path script = project.resolve("generate_resources.py");
+        Files.writeString(script, """
+                import os, sys
+                from pathlib import Path
+                output = Path(sys.argv[1])
+                assert output.is_absolute() and os.environ["OPENGGF_CLI_CLASSPATH"]
+                assert (output / "i18n/locales/de.arb").is_file()
+                (output / "generated.txt").write_bytes(Path("input.txt").read_bytes())
+                """);
+        Path out = temp.resolve("out");
+        String classpath = System.getProperty("java.class.path");
+        // The ordinary entry point must not run a project script. Its input doesn't even exist yet.
+        var plain = BundledModPackager.packageProjects(checkout, out, temp.resolve("plain.json"),
+                List.of(name), classpath, System.out);
+        Files.writeString(project.resolve("input.txt"), "built asset");
+        String python = System.getProperty("bundled.python",
+                System.getProperty("os.name", "").startsWith("Windows") ? "python" : "python3");
+        var generated = BundledModPackager.packageProjects(checkout, out, temp.resolve("generated.json"),
+                List.of(name), null, "true", python, classpath, System.out);
+        var entry = generated.mods().getFirst();
+        assertNotEquals(plain.mods().getFirst().sha256(), entry.sha256());
+        try (var jar = new java.util.jar.JarFile(out.resolve(entry.file()).toFile())) {
+            assertEquals("built asset", new String(jar.getInputStream(jar.getJarEntry("generated.txt")).readAllBytes(),
+                    StandardCharsets.UTF_8));
+        }
+        assertFalse(Files.exists(project.resolve("src/main/resources/generated.txt")));
+
+        Files.writeString(script, "import sys, pathlib\npathlib.Path(sys.argv[1], 'i18n/locales/de.arb').write_text('{')");
+        Path rejected = temp.resolve("rejected.json");
+        ByteArrayOutputStream log = new ByteArrayOutputStream();
+        assertThrows(IllegalStateException.class, () -> BundledModPackager.packageProjects(checkout, out,
+                rejected, List.of(name), null, "true", python, classpath, new PrintStream(log)));
+        assertTrue(log.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_LOCALE_INVALID"));
+        Files.writeString(script, "raise SystemExit(7)");
+        var failure = assertThrows(java.io.IOException.class, () -> BundledModPackager.packageProjects(checkout,
+                out, rejected, List.of(name), null, "true", python, classpath, System.out));
+        assertTrue(failure.getMessage().contains("exit 7"), failure::getMessage);
+        assertFalse(Files.exists(rejected));
+    }
+
+    /** Bundled racing/boss-rush mods ship i18n/ like examples; a broken catalog fails the build. */
+    @Test void bundledProjectsPackTheirTextCatalogAndRejectABrokenOne() throws Exception {
+        Path checkout = temp.resolve("checkout");
+        Path project = checkout.resolve("racing/translated");
+        copyHelloScene(project);
         Path output = temp.resolve("out");
         BundledModManifest manifest = BundledModPackager.packageProjects(checkout, output,
                 temp.resolve("m.json"), List.of("racing/translated"), System.getProperty("java.class.path"),
