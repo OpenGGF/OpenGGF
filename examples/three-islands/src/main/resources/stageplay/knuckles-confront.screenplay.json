@@ -84,33 +84,33 @@
    "camera": [
     {
      "frame": 0,
-     "x": 6400.0,
+     "x": 6360.0,
      "y": 878.0,
      "interpolation": "HOLD"
     },
     {
      "frame": 174,
-     "x": 6400.0,
+     "x": 6360.0,
      "y": 878.0,
      "interpolation": "SMOOTH"
     },
     {
      "frame": 220,
-     "x": 6466.0,
+     "x": 6377.0,
      "y": 960.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
      "frame": 858,
-     "x": 6466.0,
+     "x": 6377.0,
      "y": 960.0,
      "interpolation": "LINEAR",
      "zoom": 2
     },
     {
      "frame": 897,
-     "x": 6513.33,
+     "x": 6433.33,
      "y": 974.67,
      "interpolation": "HOLD",
      "zoom": 3
@@ -130,7 +130,7 @@
     "sonic": [
      {
       "frame": 0,
-      "x": 6420,
+      "x": 6400,
       "y": 1050,
       "facing": "RIGHT"
      }
@@ -138,7 +138,7 @@
     "tails": [
      {
       "frame": 0,
-      "x": 6384,
+      "x": 6380,
       "y": 1050,
       "facing": "RIGHT"
      }
@@ -157,7 +157,7 @@
      {
       "frame": 6,
       "kind": "MOVE_TO",
-      "x": 6486,
+      "x": 6440,
       "y": 1050,
       "urgency": 0.5,
       "motion": {
@@ -182,7 +182,7 @@
      {
       "frame": 16,
       "kind": "MOVE_TO",
-      "x": 6460,
+      "x": 6412,
       "y": 1050,
       "urgency": 0.5,
       "motion": {
@@ -210,7 +210,7 @@
      {
       "frame": 252,
       "kind": "MOVE_TO",
-      "x": 6444,
+      "x": 6396,
       "y": 1050,
       "urgency": 0.3,
       "motion": {
@@ -242,7 +242,7 @@
      {
       "frame": 54,
       "kind": "GLIDE_TO",
-      "x": 6596,
+      "x": 6560,
       "y": 1050,
       "urgency": 1.0
      },
@@ -286,7 +286,7 @@
      {
       "frame": 865,
       "kind": "MOVE_TO",
-      "x": 6486,
+      "x": 6440,
       "y": 1050,
       "urgency": 1.0
      }

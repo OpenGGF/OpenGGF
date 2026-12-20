@@ -84,21 +84,21 @@
    "camera": [
     {
      "frame": 0,
-     "x": 6466.0,
+     "x": 6377.0,
      "y": 960.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
      "frame": 806,
-     "x": 6466.0,
+     "x": 6377.0,
      "y": 960.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
      "frame": 882,
-     "x": 6416.0,
+     "x": 6327.0,
      "y": 878.0,
      "interpolation": "HOLD"
     }
@@ -107,7 +107,7 @@
     "tails": [
      {
       "frame": 0,
-      "x": 6452,
+      "x": 6412,
       "y": 1050,
       "facing": "RIGHT"
      }
@@ -115,7 +115,7 @@
     "sonic": [
      {
       "frame": 0,
-      "x": 6480,
+      "x": 6440,
       "y": 1050,
       "facing": "RIGHT"
      }
@@ -123,7 +123,7 @@
     "knuckles": [
      {
       "frame": 0,
-      "x": 6600,
+      "x": 6560,
       "y": 1050,
       "facing": "LEFT"
      }
@@ -139,7 +139,7 @@
      {
       "frame": 404,
       "kind": "MOVE_TO",
-      "x": 6514,
+      "x": 6496,
       "y": 1050,
       "urgency": 1.0,
       "motion": {
@@ -173,7 +173,7 @@
      {
       "frame": 214,
       "kind": "MOVE_TO",
-      "x": 6488,
+      "x": 6448,
       "y": 1050,
       "urgency": 0.2,
       "motion": {
