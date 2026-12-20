@@ -10700,5 +10700,13 @@
       "sourceHash": "644225e75f8fa07b79354dd91e94a05c59e9a17d8594b8697019f789021d60a5",
       "reviewed": false
     }
+  },
+  "card.name_hyphenation": "Altar-opfer Ausweich-rolle Ausweich-schritt Bananen-schale Blasen-prall Boden-schlag Bomben-beutel Bomben-hagel Donner-schuss Donner-sprung Doppel-schlag Doppel-schweif Drift-wende Ein-stecken Energie-kanone Ent-waffnen Faust-hagel Faust-kampf Fels-brecher Fern-roboter Flug-abwehr Funken-schuss Geistes-blitz Hammer-schlag Hammer-tipp Kampf-narben Kavalier-start Ketten-reaktion Klauen-hiebe Krims-krams Licht-angriff Licht-tempo Master-plan Meister-schlag Nach-brenner Napalm-bombe Neukali-brieren Prall-angriff Propeller-flug Protonen-bombe Raketen-boost Rauch-bombe rein-gelegt Ring-attrappe Rutsch-kick Schall-wind Schatz-suche Schnell-feuer Schulter-ramme Schwach-stelle Schweif-abwehr Schweif-hieb Schweif-streich Selbst-zweifel Siede-punkt Smaragd-radar Sofort-schild Spreng-falle Spreng-radius Sprung-falle Sprung-feder Tempo-linien Tief-schlag Unbesieg-bar Unzer-brechlich Urahnen-zorn Verbren-nung Ver-geltung Ver-knotet Verstau-chung Voll-bremsung Wand-klettern Wand-sprung Warte-schleife Wirbel-angriff Wirbel-kugel Wirbel-zyklon Ziel-angriff Ziel-erfassung",
+  "@card.name_hyphenation": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "24676c4bdd034a8ef9e26abddebb8dbad2d1ab859597e88f7e86063605418f37",
+      "reviewed": false
+    }
   }
 }
