@@ -33,7 +33,9 @@ the same fighter appear more than once.
 
 Ten stages, each a floating island carved from a real act: the floor line comes from the act's
 collision, a little of the art standing on it is kept (grass, crystals, flowers) and the earth
-beneath tapers into a shaded underside. The zone's own parallax background and music play
+beneath tapers into a shaded underside. A wall or backdrop behind the floor (Sandopolis's
+dunes, Angel Island's jungle) is left out above the floor, so the ground is each piece's top,
+and platforms are cut from level ground to match their flat collision. The zone's own parallax background and music play
 behind it.
 
 | Stage | Layout |
@@ -155,7 +157,10 @@ speech length comes from the clip's `SPEECH_SAMPLES` Vorbis comment (written by 
 the whole length from its Ogg pages; `ui/VoiceClips` reads both when the mod registers, and a clip
 without the tag speaks for its whole length. A player's newer pick replaces their lines that have not
 started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
-lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
+lines the old screen queued before it asked to leave. The countdown opens with a one-second
+lead-in, the announcer's room to name the stage or call sudden death; a line still waiting when
+the battle starts that could not finish before "Three!" is dropped, so the countdown's lines land
+on its beats. A line the host does not start (no audio, or
 the clip is unavailable) holds nothing. Fighter lines (`voice-*`) are dropped unless Fighter
 voices is on (`ui/Settings`, off by default), and announcer lines (`ann-*`) are dropped when
 Announcer voice is off (on by default). A dropped line never enters the channel, so nothing waits
@@ -231,10 +236,12 @@ java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED \
 - `ui` — the screens: title, main menu, Classic, rules, character select, stage select, battle
   (with pause), results, move list, records and how to play.
 
-`TestSuperSonicBrosScene` (engine test tree, needs the S3K ROM) drives the menus and character
-select by keyboard, builds and fights on every stage, plays a four-CPU battle to the results and
-opens the move list for every fighter, and loses a Classic round through to the continue
-screen and game over.
+The mod's own tests (`src/test`) cover the simulation, the voice channel and the countdown's
+voice timing without a ROM. `view/StageArtTest` runs the ROM-backed checks when given
+`-Ds3k.rom.path=<absolute path>` (skipped without it): island carving on every stage (no wall
+texture or half-faded strip above a floor, no loose pixels, level platforms, standing art whole
+or not at all), IceCap's bobbing ledges, the Egg Mobile portrait and pose facing. The engine's
+scene test that drove the menus by keyboard was removed in the 2026-10 test-suite cut.
 
 ### Animation facing
 
@@ -247,5 +254,5 @@ orientation because the simulation has already accepted the new facing direction
 
 A multipart pose mirrors both its pixels and child offsets using the final draw flip. Small
 flames are authored horizontally, so x-flip can aim fire/exhaust in either direction.
-`TestSuperSonicBrosScene#romPoseFacingAndMultipartOrigins` checks both facings with real ROM
+`view/StageArtTest#poseFacingAndMultipartOrigins` checks both facings with real ROM
 art, including Super Sonic hangs, rear attacks, skid/lying poses and Egg Robo spin offsets.

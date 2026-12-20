@@ -127,7 +127,8 @@ public final class Game {
             }
             mode.enter(this);
         }
-        toasts.update(mode != null && mode.live());
+        eggsky.ui.Toasts.Layout notices = mode != null ? mode.notices(this) : null;
+        toasts.update(notices != null && mode.live() && notices.banners(), notices == null || notices.warnings());
         if (player != null) voice.vitals(player, mode instanceof SurfaceMode, mode instanceof SpaceMode,
                 mode != null && mode.live());
         voice.update(ctx.audio(), ticks);
@@ -280,7 +281,6 @@ public final class Game {
     }
 
     public void dock() {
-        voice.say(VoiceLine.DOCKING);
         save();
         setMode(new StationMode());
     }

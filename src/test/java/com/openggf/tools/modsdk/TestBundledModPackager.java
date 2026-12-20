@@ -164,6 +164,18 @@ class TestBundledModPackager {
         assertTrue(failure.getMessage().contains("warnings are errors"), failure.getMessage());
         assertTrue(log.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_LOCALE_INVALID"),
                 () -> log.toString(StandardCharsets.UTF_8));
+
+        // Only the engine build may carry the host catalog marker.
+        Files.copy(BASEDIR.resolve("examples/hello-scene/src/main/resources/i18n/locales/de.arb"),
+                project.resolve("src/main/resources/i18n/locales/de.arb"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(project.resolve("src/main/resources/" + com.openggf.i18n.ScopedCatalog.HOST_MARKER_ENTRY), "#");
+        ByteArrayOutputStream markerLog = new ByteArrayOutputStream();
+        assertThrows(IllegalStateException.class, () ->
+                BundledModPackager.packageProjects(checkout, output, temp.resolve("m.json"),
+                        List.of("racing/translated"), System.getProperty("java.class.path"),
+                        new PrintStream(markerLog, true, StandardCharsets.UTF_8)));
+        assertTrue(markerLog.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_HOST_MARKER"),
+                () -> markerLog.toString(StandardCharsets.UTF_8));
     }
 
     @Test void validatorWarningsFailUnlessTheExampleIsOnTheMigrationList() throws Exception {

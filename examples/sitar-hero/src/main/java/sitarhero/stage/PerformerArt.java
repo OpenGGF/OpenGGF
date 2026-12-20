@@ -159,7 +159,9 @@ public final class PerformerArt {
             c.draw(foot.turn(0), x + foot.x, y + bob + foot.y + kick / 2, style);
         }
         int contactY = y + bob + rig.contactY;
-        instrument(c, x, contactY - 3, role);
+        // The kick pedal rests on the performer's own floor row, under its feet.
+        int pedalY = y + bob + footOffset() - 3;
+        instrument(c, x, contactY - 3, pedalY, role);
         if (role == Role.SYNTH) for (int lane = 0; lane < 5; lane++) {
             if (motion.age(role, 1 << lane, ticks) < 4) c.fill(x - 21 + lane * 10, contactY + 4, 5, 3, 0xFF9DE6FF);
         }
@@ -178,16 +180,16 @@ public final class PerformerArt {
             int dy = role == Role.SITAR || role == Role.HARP ? stroke / 2 : stroke;
             c.draw(limb.turn(rest + Integer.signum(turn)), x + limb.x + dx, y + bob + limb.y + dy, style);
         }
-        accents(c, x, contactY, role, ticks);
+        accents(c, x, contactY, pedalY, role, ticks);
     }
 
-    private void accents(SceneCanvas c, int x, int y, Role role, long ticks) {
+    private void accents(SceneCanvas c, int x, int y, int pedalY, Role role, long ticks) {
         if (role == Role.BONGOS) {
             ring(c, x - 13, y, motion.age(role, 5, ticks), 0xFFFFD090);
             ring(c, x + 13, y, motion.age(role, 10, ticks), 0xFFFFD090);
             int age = motion.age(role, 16, ticks);
-            if (age < 7) c.fill(x - 4, y + 25 + (age < 4 ? 2 : 0), 8, 2, 0xFFFFE6A0);
-            ring(c, x, y + 25, age, 0xFF93DFFF);
+            if (age < 7) c.fill(x - 4, pedalY - 2 + (age < 4 ? 2 : 0), 8, 2, 0xFFFFE6A0);
+            ring(c, x, pedalY - 2, age, 0xFF93DFFF);
         } else {
             for (int lane = 0; lane < 5; lane++) {
                 int age = motion.age(role, 1 << lane, ticks);
@@ -206,22 +208,23 @@ public final class PerformerArt {
         c.fill(x - radius + 1, y - 5, 2, 1, argb); c.fill(x + radius - 2, y - 5, 2, 1, argb);
     }
 
-    private void instrument(SceneCanvas c, int x, int y, Role role) {
+    private void instrument(SceneCanvas c, int x, int y, int pedalY, Role role) {
         switch (role) {
             case BONGOS -> {
+                // Behind the drums: it shows only where the floor is below their shells.
+                c.fill(x - 5, pedalY, 10, 4, 0xFF555575);
                 for (int i = 0; i < 2; i++) {
                     c.fill(x - 24 + i * 25, y + 4, 22, 17, 0xFF8D4424);
                     c.fill(x - 24 + i * 25, y + 3, 22, 5, 0xFFFFD090);
                     c.fill(x - 22 + i * 25, y + 9, 3, 10, 0xFFE8A04B);
                 }
-                c.fill(x - 5, y + 27, 10, 4, 0xFF555575);
             }
             case SYNTH -> {
                 c.fill(x - 30, y + 3, 60, 15, 0xFF283850);
-                for (int i = 0; i < 8; i++) {
-                    c.fill(x - 27 + i * 7, y + 6, 6, 9, 0xFFFFF4DB);
-                    if (i % 3 != 0) c.fill(x - 24 + i * 7, y + 5, 3, 6, 0xFF141C32);
-                }
+                // An octave, C to C: eight white keys parted by the case colour, with the
+                // black keys over the C-D, D-E, F-G, G-A and A-B partings.
+                for (int i = 0; i < 8; i++) c.fill(x - 28 + i * 7, y + 6, 6, 10, 0xFFFFF4DB);
+                for (int gap = 1; gap < 7; gap++) if (gap != 3) c.fill(x - 28 + gap * 7 - 2, y + 6, 3, 6, 0xFF141C32);
                 c.fill(x - 25, y + 18, 3, 15, 0xFF8DA0BC); c.fill(x + 22, y + 18, 3, 15, 0xFF8DA0BC);
             }
             case HARP -> {

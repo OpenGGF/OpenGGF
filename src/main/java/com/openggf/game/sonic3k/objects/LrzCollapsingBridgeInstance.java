@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectPresentationAccess;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
@@ -94,9 +95,9 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
     private static final int POST_COLLAPSE_SOLID_FRAMES = 0x2A;
     /** ROM {@code move.w #$80,priority(a0)} (sonic3k.asm:77428). */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x80);
-    /** ROM {@code word_39E20} (sonic3k.asm:77589). Verified header {@code 0015} = 22 entries. */
+    /** ROM {@code word_39E20} (sonic3k.asm:77599). Verified header {@code 0015} = 22 entries. */
     private static final int DEBRIS_TABLE_ADDR = 0x00039E20;
-    /** ROM {@code move.b #7,anim_frame_timer(a0)} in {@code loc_39D4E} (sonic3k.asm:77518). */
+    /** ROM {@code move.b #7,anim_frame_timer(a0)} in {@code loc_39D4E} (sonic3k.asm:77524-77527). */
     private static final int DEBRIS_ANIM_PERIOD = 7;
     /** ROM {@code move.b #$20,width_pixels(a1)} (sonic3k.asm:77572). */
     private static final int DEBRIS_HALF_WIDTH = 0x20;
@@ -265,14 +266,16 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
 
         // loc_39E08 (sonic3k.asm:77588-77593): bclr #7 on the respawn table entry
         // so the bridge is eligible to load again.
-        ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, getSpawn());
+        ObjectManager manager = services().objectManager();
+        DormantObjectPresentationAccess.recordBreakup(manager, this);
+        ObjectLifetimeOps.releaseSpawnForRespawn(manager, this, getSpawn());
 
         // loc_39E18 (sonic3k.asm:77595-77597).
         services().playSfx(Sonic3kSfx.COLLAPSE.id);
     }
 
     /**
-     * ROM {@code word_39E20} (sonic3k.asm:77589): a {@code dc.w} count of
+     * ROM {@code word_39E20} (sonic3k.asm:77599) starts with a {@code dc.w} count of
      * {@code entries - 1} followed by {@code dx, dy, mapping_frame, delay}
      * quadruplets consumed by the {@code dbf} loop at {@code :77578}.
      */

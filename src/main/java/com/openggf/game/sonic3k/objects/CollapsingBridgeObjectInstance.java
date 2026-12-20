@@ -15,6 +15,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractFallingFragment;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectPresentationAccess;
 import com.openggf.level.objects.GravityDebrisChild;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
@@ -638,7 +639,7 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean usesPlatformObjectLandingSnap() {
-        // Obj_CollapsingBridge calls SolidObjectTop (sonic3k.asm:45210-45215),
+        // loc_209B8 (sonic3k.asm:45206-45212) calls SolidObjectTop,
         // whose loc_1E45A landing writes y_pos += d0 + 3 before
         // Player_TouchFloor restores the default radii (41996-42039). It does
         // not use PlatformObject_ChkYRange's absolute surface re-seat.
@@ -775,9 +776,8 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 updateWaveCollapse(player);
             }
             case 3 -> { // Parent falling
-                // Obj_PlatformCollapseFall consumes the render_flags sign bit
-                // retained from the preceding Render_Sprites pass before it
-                // calls MoveSprite (sonic3k.asm:45357-45366).
+                // Obj_PlatformCollapseFall (sonic3k.asm:45362-45366) checks the
+                // previous render_flags sign bit before calling MoveSprite.
                 if (!romRenderFlag) {
                     if (mode == CollapseMode.TRIGGER) {
                         // loc_20B40 (sonic3k.asm:45339-45347) clears the
@@ -1046,11 +1046,11 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
     }
 
     private void releasePlacementForRespawn() {
-        try {
-            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, getSpawn());
-        } catch (Exception e) {
-            // Focused reflection tests may instantiate the bridge without services.
-        }
+        var objectServices = tryServices();
+        if (objectServices == null) return;
+        ObjectManager manager = objectServices.objectManager();
+        DormantObjectPresentationAccess.recordBreakup(manager, this);
+        ObjectLifetimeOps.releaseSpawnForRespawn(manager, this, getSpawn());
     }
 
     private void clearMgzStompStandingState(AbstractPlayableSprite player) {
