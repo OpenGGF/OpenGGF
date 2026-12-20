@@ -21,4 +21,22 @@ class PopupClampTest {
     void popupWellInsideStaysCentred() {
         assertEquals(170, CombatView.popupLeft(60, 200, 400));
     }
+
+    @Test
+    void moveNameAboveATallBossStaysBelowTheHud() {
+        // Screw Mobile's "DEPTH CHARGES" pops 24 px above a sprite whose top is near the HUD.
+        assertEquals(RunScreen.HUD_HEIGHT + CombatView.POPUP_MARGIN_BELOW_HUD, CombatView.popupTop(18));
+        assertEquals(RunScreen.HUD_HEIGHT + CombatView.POPUP_MARGIN_BELOW_HUD, CombatView.popupTop(-6.5f));
+    }
+
+    @Test
+    void intentBobbingAtTheClampNeverTouchesTheHud() {
+        float lowest = RunScreen.HUD_HEIGHT + CombatView.POPUP_MARGIN_BELOW_HUD - 1.5f;
+        assertEquals(RunScreen.HUD_HEIGHT + CombatView.POPUP_MARGIN_BELOW_HUD, CombatView.popupTop(lowest));
+    }
+
+    @Test
+    void popupWellBelowTheHudKeepsItsHeight() {
+        assertEquals(120, CombatView.popupTop(120.2f));
+    }
 }

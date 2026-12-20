@@ -3089,7 +3089,7 @@ under the matching area heading; see the
   label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline;
   the ring count is right-aligned in a three-digit column, so a small count sits clear of the
   ring; and combat popups such as a relic's name stay whole inside the screen instead of running off
-  its left edge. Gameplay is unchanged.
+  its left edge, and a tall boss's move name and intent stay below the top bar instead of behind it. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss
