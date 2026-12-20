@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -59,9 +61,9 @@ class TestOpenAlPcmSink {
             assertEquals(remaining, sink.queuedStereoFrames());
             sink.onReverseBoundary();
             assertEquals(0, sink.queuedStereoFrames());
-            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            assertThrows(IllegalArgumentException.class,
                     () -> sink.acceptStereoPcm(new short[3]));
-            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            assertThrows(IllegalArgumentException.class,
                     () -> sink.acceptStereoPcm(new short[96_002]));
         } finally { sink.close(); }
     }
@@ -334,6 +336,7 @@ class TestOpenAlPcmSink {
                     assertEquals(nominal.transactionFingerprint().history(), producer.transactionFingerprint().history());
                 }
                 assertTrue(regulated.playbackRate() > 1, "the speaker servo must actually trim during this witness");
+                assertTrue(regulated.droppedStereoFrames() > 0, "speaker recovery must leave the recording intact");
                 assertEquals(1.0, control.playbackRate());
                 producer.beginReverse(1);
                 nominal.beginReverse(1);
@@ -350,6 +353,44 @@ class TestOpenAlPcmSink {
         assertEquals(regulatedDevice.enqueuedFrames, controlDevice.enqueuedFrames);
         for (int packet = 0; packet < regulatedDevice.enqueuedSamples.size(); packet++) {
             assertArrayEquals(controlDevice.enqueuedSamples.get(packet), regulatedDevice.enqueuedSamples.get(packet));
+        }
+    }
+
+    @Test
+    void catchUpKeepsQueuedAudioAndSplicesTheNewestTailAtTheAudibleBoundary() {
+        FakeDevice device = new FakeDevice(48_000);
+        try (OpenAlPcmSink sink = sink(device)) {
+            short[] ramp = stereoRamp(10_240);
+            sink.acceptStereoPcm(java.util.Arrays.copyOf(ramp, 4_096 * 2));
+            sink.updateDevice();
+            device.consumed = 3_072;
+            device.queuedBuffers = 0;
+            sink.acceptStereoPcm(java.util.Arrays.copyOfRange(ramp, 4_096 * 2, 7_168 * 2));
+            sink.updateDevice();
+            sink.acceptStereoPcm(java.util.Arrays.copyOfRange(ramp, 7_168 * 2, ramp.length));
+            sink.updateDevice();
+            assertEquals(4_096, sink.backlogStereoFrames());
+            assertEquals(3_072, sink.droppedStereoFrames());
+            assertEquals(6, device.enqueuedFrames.size(), "leave all three restarted buffers alone");
+            device.consumed = 4_096;
+            device.queuedBuffers = 2;
+            sink.updateDevice();
+            short[] splice = device.enqueuedSamples.getLast();
+            assertEquals(ramp[6_144 * 2], splice[0], "start without a step after the last queued sample");
+            assertArrayEquals(java.util.Arrays.copyOfRange(ramp, (9_216 + 128) * 2, ramp.length),
+                    java.util.Arrays.copyOfRange(splice, 128 * 2, splice.length),
+                    "after the short blend the newest stereo samples must be intact");
+            device.consumed = 6_143;
+            assertEquals(6_143, sink.consumedStereoFrames());
+            device.consumed++;
+            assertEquals(9_216, sink.consumedStereoFrames(), "count the skipped interval exactly once");
+            assertEquals(9_216, sink.consumedStereoFrames());
+
+            sink.onReverseBoundary();
+            sink.acceptStereoPcm(new short[6_144 * 2]);
+            sink.updateDevice();
+            assertEquals(3_072, sink.droppedStereoFrames(), "a new transport starts outside stall recovery");
+            assertEquals(0, sink.consumedStereoFrames());
         }
     }
 
@@ -527,6 +568,20 @@ class TestOpenAlPcmSink {
         assertEquals(1, failures.get());
         assertEquals(1, device.closeCount);
         assertEquals(0, sink.queuedStereoFrames());
+    }
+
+    @Test
+    void rateControlProgrammingFaultDoesNotRetireTheDevice() {
+        FakeDevice device = new FakeDevice(48_000);
+        device.supportsRate = true;
+        var fault = new IllegalArgumentException("bad clock input");
+        List<Throwable> failures = new ArrayList<>();
+        try (var sink = new OpenAlPcmSink(device, failures::add,
+                () -> { throw fault; }, ignored -> { })) {
+            assertSame(fault, assertThrows(IllegalArgumentException.class, sink::updateDevice));
+            assertTrue(failures.isEmpty());
+            assertEquals(0, device.closeCount);
+        }
     }
 
     @Test

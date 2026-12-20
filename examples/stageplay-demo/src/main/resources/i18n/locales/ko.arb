@@ -1,0 +1,24 @@
+{
+  "@@locale": "ko",
+  "@@name": "한국어",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "OpenGGF Stageplay 데모",
+  "mod.description": "재사용 가능한 Stageplay 데이터로 제작된 15초 장면입니다. 첫 번째 액트가 공연 동안 일시 정지되었다가 다시 이어집니다.",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fbb79282691a9a7ca2ce8e188acb21c30887ed86b1c5cc44c9009d63a4c28ef3",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "reviewed": false
+    }
+  }
+}

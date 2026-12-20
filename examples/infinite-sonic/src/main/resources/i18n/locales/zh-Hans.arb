@@ -1,0 +1,224 @@
+{
+  "@@locale": "zh-Hans",
+  "@@name": "简体中文",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Infinite Sonic",
+  "mod.description": "基于《Sonic 1》Final Zone 之前任意区域生成的加速自动卷轴生存模式：包含金环、深坑、高低分岔路、机械兵、区域陷阱、残机与续关、护盾与金环监视器、速度计分，以及每个区域保存的前 10 排行榜。",
+  "hud.top": "最高 {score}",
+  "hud.score": "得分 {score}",
+  "hud.speed": "速度 {speed}X",
+  "hud.speed_next": "速度 {speed}X  下次 {seconds}",
+  "hud.speed_max": "速度 {speed}X  最高速",
+  "hud.rings": "金环 {rings}",
+  "hud.lives": "生命 {lives}",
+  "hud.speed_up_in": "{seconds} 秒后加速",
+  "hud.new_top_score": "新最高分！",
+  "hud.ready": "准备",
+  "hud.ready_hint": "按右或跳跃出发",
+  "hud.go": "出发！",
+  "hud.rank": "第 {rank} / {total} 名",
+  "hud.lives_left": "剩余生命 {lives}",
+  "hud.game_over": "游戏结束",
+  "hud.press_space": "按空格键",
+  "menu.continue": "继续",
+  "menu.restart": "重新开始",
+  "menu.exit": "退出",
+  "board.zone_leaders": "各区榜首",
+  "board.top_ten": "前 10 名",
+  "board.top_ten_scores": "前 10 得分",
+  "save.preserved": "已保留原排行榜；纪录暂存内存",
+  "save.unavailable": "排行榜不可用；纪录暂存内存",
+  "save.retrying": "无法保存排行榜；正在重试",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f8faa670c7ca7d415851803f0acf7b4e0e1df387923c8bf5b8653895b6f4039b",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c754ecfa112435000ecb17ade2aad57df9615921a6c92c816392be1c4dfa279e",
+      "reviewed": false
+    }
+  },
+  "@hud.top": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e78b2c1439e37b9339ecfb8ddeeade0c65b000dafbe639625bef10b8f8b05e74",
+      "reviewed": false
+    }
+  },
+  "@hud.score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c25f42b84956e251fb3aa7e8a213a3a770836958528f1381c5bb09a7d640ee17",
+      "reviewed": false
+    }
+  },
+  "@hud.speed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "536af3dd6452386e4496b051b43281d2c5525d7fc9c5a59bf516e98af3db1a09",
+      "reviewed": false
+    }
+  },
+  "@hud.speed_next": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "16619ea8f9a094db99d701ea1adf70741d51368e5396a152bea5cef0df6fb0e6",
+      "reviewed": false
+    }
+  },
+  "@hud.speed_max": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "752373495ce7ee29ff66968ed7e4b5e60ad5ed76a56769861892d13d047d4ed2",
+      "reviewed": false
+    }
+  },
+  "@hud.rings": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "68ab23e02f7b73e1b1ad50b461a94bda85bb9b70c0a8e0b8df4777e782f4652a",
+      "reviewed": false
+    }
+  },
+  "@hud.lives": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bf6bcbc00987383ae842d8f87283e4a58b92e40813ee54b219356f73f1f04c59",
+      "reviewed": false
+    }
+  },
+  "@hud.speed_up_in": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1ff80f8c7f1ceb64ab3f8910d96d407b8394253b7111b00e032bfe0a3024ab8c",
+      "reviewed": false
+    }
+  },
+  "@hud.new_top_score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7f12f0d3b64216037d476ade0e60ec1e022facfd2a74742ad7fcf0fb0dc5bc63",
+      "reviewed": false
+    }
+  },
+  "@hud.ready": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a8a588fb0d18081c23b41718bca06a9957df83a7a288eb5b0e26902684c01829",
+      "reviewed": false
+    }
+  },
+  "@hud.ready_hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5d94ff1c67ed9d45ff435affdbdebea0ff6667e7cec198caf035514961cc59b2",
+      "reviewed": false
+    }
+  },
+  "@hud.go": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8764a6291fe65cf70f774be2d44cc6b15466b79c9512692fd69d63d204328397",
+      "reviewed": false
+    }
+  },
+  "@hud.rank": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78722546e59fa89ff38dd810803f4bee71ec2b8a5f91c5058b853c32b67ebc1a",
+      "reviewed": false
+    }
+  },
+  "@hud.lives_left": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "feaa1cc149789b5bc5d925fe5be47d9f1975b7732d3d6cef37340b992c22dfb9",
+      "reviewed": false
+    }
+  },
+  "@hud.game_over": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "556ea1b0aa7d7d824de30af0e5a9a6e0be110969bedd3db03dd69c480eda4429",
+      "reviewed": false
+    }
+  },
+  "@hud.press_space": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8bcb47a1ee6ba1dbf9faf9aa8ebe29a2002d557863b4b3015466f49243b7dc45",
+      "reviewed": false
+    }
+  },
+  "@menu.continue": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "66f5ac9c7266c349be483932089038007803a5c252b0ff86d194d615ffc4fb9f",
+      "reviewed": false
+    }
+  },
+  "@menu.restart": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5673f5f8519395164c08021b53cc33695b5a6a09ef612b44b0d08359ff69aa5e",
+      "reviewed": false
+    }
+  },
+  "@menu.exit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aea97f89ec8ce1066a80614eadeaff7e077eaf035df67b93ec74d2a2a3f744d9",
+      "reviewed": false
+    }
+  },
+  "@board.zone_leaders": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb3b2972c818679bf58c7ef2382f85c72ac5834435e20ec0c28229582b5d2479",
+      "reviewed": false
+    }
+  },
+  "@board.top_ten": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9b37565378d21a8829d800d34f27d6d7c70505f9eb921241e817683a8aa515b7",
+      "reviewed": false
+    }
+  },
+  "@board.top_ten_scores": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f14fa842123b1f06893b06dc2a2ad27bba83e171f5dc578b9982a5ad85d8fbb9",
+      "reviewed": false
+    }
+  },
+  "@save.preserved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1a706d3e63d9afb8bac3881178f3949adb51322dbb061775779f7e0fa1aef2d4",
+      "reviewed": false
+    }
+  },
+  "@save.unavailable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "209ae53c88aea29d5893dfeb40ebd85dbb11851df41f0c2abf40bee22e4c5218",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05bc17fcf8d10e8693434bd83417ad8ee180a9b346a2a6ed77d597e3e1fcad52",
+      "reviewed": false
+    }
+  }
+}

@@ -10,6 +10,7 @@ import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
 import com.openggf.level.Level;
 import com.openggf.level.MutableLevel;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.code.BakedLevelRef;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
@@ -39,14 +40,15 @@ public final class EmeraldRemixMod implements GgfMod {
         context.registerZone(ModZoneContribution.singleAct("clover-valley",
                 new BakedLevelRef("levels/clover-valley/level.json"), "ehz2", null, false)
                 .withRuntime(CloverValley::runtime));
-        context.registerGamePatch(new Patch(recipe));
+        context.registerGamePatch(new Patch(recipe, context.messages()));
     }
 
     public static final class Patch implements GamePatch {
         private final RemixRecipe recipe;
-        Patch(RemixRecipe recipe) { this.recipe = recipe; }
+        private final ModMessages messages;
+        Patch(RemixRecipe recipe, ModMessages messages) { this.recipe = recipe; this.messages = messages; }
         @Override public String id() { return ID + ":layout"; }
-        @Override public String displayName() { return "Emerald Remix"; }
+        @Override public String displayName() { return messages != null ? messages.text("mod.name") : "Emerald Remix"; }
         @Override public String baseGameId() { return "s2"; }
         @Override public boolean activatesFor(GameplayLaunchRequest request) { return request.gameId().equals("s2"); }
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S2); }

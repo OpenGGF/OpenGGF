@@ -221,3 +221,11 @@ Rings remain separately owned. Supply all three ROMs to simulate or render it
 with the Stageplay CLI. All examples use `LIVE`; there are no format migrations
 or legacy world modes. The original opening deliberately uses manual Posed keys;
 physical examples use native Live players.
+
+## Translations
+
+Mod Manager metadata (`mod.name`, `mod.description`) lives in
+`src/main/resources/i18n/source/stageplay-demo.arb` with translations for all 19 OpenGGF
+languages under `src/main/resources/i18n/locales/`. Stageplay screenplay captions and dialogue
+remain inside the `.screenplay.json`/`.stageplay` scene files. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

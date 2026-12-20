@@ -1,5 +1,6 @@
 package flappytails;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSpriteSet;
@@ -122,7 +123,7 @@ final class Effects {
         return (int) Math.round(Math.cos(ticks * 3.1) * shakeStrength * Math.min(1, shake / 8.0));
     }
 
-    void draw(SceneCanvas canvas) {
+    void draw(SceneCanvas canvas, ModMessages messages) {
         for (Burst burst : bursts) {
             int frame = burst.firstFrame + Math.min(burst.frames - 1, burst.age / burst.frameTicks);
             canvas.draw(burst.set.frame(frame), burst.x, burst.y, SceneDraw.plain());
@@ -130,7 +131,8 @@ final class Effects {
         for (Popup popup : popups) {
             float alpha = popup.age < 35 ? 1f : 1f - (popup.age - 35) / 15f;
             int argb = Math.round(alpha * 255) << 24 | popup.color;
-            Hud.outlined(canvas, popup.text, Math.round(popup.x - Hud.width(popup.text, 1) / 2f),
+            String label = messages != null ? messages.text(popup.text) : popup.text;
+            Hud.outlined(canvas, label, Math.round(popup.x - Hud.width(canvas, label, 1) / 2f),
                     Math.round(popup.y), 1, argb);
         }
     }

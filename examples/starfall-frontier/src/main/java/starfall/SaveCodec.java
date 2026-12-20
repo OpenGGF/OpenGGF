@@ -80,7 +80,7 @@ public final class SaveCodec {
                     s.life=bounded(in.readInt(),1,100);s.hostile=in.readBoolean();s.magic=in.readBoolean();w.shots.add(s);
                 }
                 if(in.read()!=-1||w.hp>w.maxHp||w.ticks<0||w.randomState==0)return Optional.empty();
-                w.say("Welcome back. Your frontier awaits.");return Optional.of(w);
+                w.say("notice.welcome_back");return Optional.of(w);
             }
         }catch(IOException|IllegalArgumentException e){return Optional.empty();}
     }

@@ -3,7 +3,9 @@ package survivors;
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.PixelCanvas;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -17,14 +19,16 @@ final class SurvivorsTitle implements TitleScreenProvider {
     private final com.openggf.mods.ui.BitmapFont font = Draw.createFont();
     private final TitleScreenProvider base;
     private final Supplier<Profile> profile;
+    private final ModMessages messages;
     private int selected;
     private int activeFrames;
     private int kick;
     private InputHandler input;
 
-    SurvivorsTitle(TitleScreenProvider base, Supplier<Profile> profile) {
+    SurvivorsTitle(TitleScreenProvider base, Supplier<Profile> profile, ModMessages messages) {
         this.base = base;
         this.profile = profile;
+        this.messages = messages;
     }
 
     TitleScreenProvider base() { return base; }
@@ -99,21 +103,62 @@ final class SurvivorsTitle implements TitleScreenProvider {
     private void drawPicker(PixelCanvas canvas, int width, float alpha) {
         Profile p = profile.get();
         int stage = Math.min(selected, unlocked());
-        String label = "START: " + Stages.name(stage);
-        int y = 182;
-        int labelW = Draw.width(label, 1);
-        rect(canvas, (width - labelW) / 2 - 18, y - 4, labelW + 36, 15, 0x0A1440, alpha * 0.85f);
-        text(canvas, label, (width - labelW) / 2, y, 1, 0xFFD030, alpha);
+        String label = messages != null
+                ? messages.text("title.start_zone", Map.of("zone", Stages.name(stage)))
+                : "START: " + Stages.name(stage);
+        int y = 180;
+        boolean nativeLabel = ownFont(label);
+        int labelW = measure(canvas, label);
+        int labelH = nativeLabel ? 7
+                : (canvas instanceof com.openggf.mods.scene.SceneCanvas sc ? Math.max(10, sc.textHeight(label)) : 14);
+        int boxH = nativeLabel ? 15 : labelH + 4;
+        int boxTop = y - 4;
+        rect(canvas, (width - labelW) / 2 - 18, boxTop, labelW + 36, boxH, 0x0A1440, alpha * 0.85f);
+        drawText(canvas, label, (width - labelW) / 2, nativeLabel ? y : boxTop + (boxH - labelH) / 2, 0xFFD030, alpha);
         if (unlocked() > 0) {
             int bob = kick / 2;
-            text(canvas, "<", (width - labelW) / 2 - 12 - bob, y, 1, 0xFFFFFF, alpha);
-            text(canvas, ">", (width + labelW) / 2 + 7 + bob, y, 1, 0xFFFFFF, alpha);
+            int arrowY = boxTop + (boxH - 7) / 2;
+            text(canvas, "<", (width - labelW) / 2 - 12 - bob, arrowY, 1, 0xFFFFFF, alpha);
+            text(canvas, ">", (width + labelW) / 2 + 7 + bob, arrowY, 1, 0xFFFFFF, alpha);
         }
         if (p != null) {
-            String info = "RING BANK " + p.bank + "   EMERALDS " + p.emeraldCount() + "/7"
-                    + (stage > 0 ? "   +" + 2 * stage + " LEVEL UPS" : "");
-            text(canvas, info, (width - Draw.width(info, 1)) / 2, y + 14, 1, 0xA0C8FF, alpha);
+            String info;
+            if (messages != null) {
+                info = stage > 0
+                        ? messages.text("title.bank_emeralds_levels",
+                                Map.of("bank", p.bank, "emeralds", p.emeraldCount(), "levels", 2 * stage))
+                        : messages.text("title.bank_emeralds",
+                                Map.of("bank", p.bank, "emeralds", p.emeraldCount()));
+            } else {
+                info = "RING BANK " + p.bank + "   EMERALDS " + p.emeraldCount() + "/7"
+                        + (stage > 0 ? "   +" + 2 * stage + " LEVEL UPS" : "");
+            }
+            int infoW = measure(canvas, info);
+            if (infoW > width - 8) {
+                info = info.replace("   ", " ").replace("  ", " ");
+                infoW = measure(canvas, info);
+            }
+            int infoY = boxTop + boxH + 2;
+            drawText(canvas, info, Math.max(4, (width - infoW) / 2), infoY, 0xA0C8FF, alpha);
         }
+    }
+
+    private boolean ownFont(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == ' ') continue;
+            if (Draw.CHARS.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
+
+    private int measure(PixelCanvas canvas, String s) {
+        return ownFont(s) ? Draw.width(s, 1) : canvas.textWidth(s);
+    }
+
+    private void drawText(PixelCanvas canvas, String s, int x, int y, int rgb, float alpha) {
+        if (ownFont(s)) font.draw(canvas, s, x, y, 1, argb(rgb, alpha));
+        else canvas.text(s, x, y, argb(rgb, alpha));
     }
 
     private void text(PixelCanvas canvas, String text, int x, int y, int scale, int rgb, float alpha) {
