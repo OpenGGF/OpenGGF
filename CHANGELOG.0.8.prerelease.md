@@ -2969,6 +2969,15 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
+  translated strings instead of gaps: text outside the outlined menu font (accented Latin,
+  Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
+  player's interface language with the host menus' fonts, joining and right-to-left order, and
+  drawn with the same dark outline; text the menu font covers looks exactly as before. Every
+  `PixelCanvas` gains `text` and `textWidth`, and `SceneCanvas` gains `textHeight`, the line
+  pitch for taller scripts. A mod's own bitmap font can fall back to the canvas for characters
+  it lacks (see the creator-helpers guide). Each string is shaped and rasterized once.
+
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the
   highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key

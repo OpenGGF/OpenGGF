@@ -27,20 +27,38 @@ final class SceneFontAtlas {
             "$“”^&☺½¾&Δ"
     };
 
-    private final SceneImage image;
-    private final Map<Character, int[]> glyphs = new HashMap<>();
+    private static final Map<Character, int[]> GLYPHS = new HashMap<>();
 
-    private SceneFontAtlas(SceneImage image) {
-        this.image = image;
+    static {
         for (int row = 0; row < ROWS.length; row++) {
             String chars = ROWS[row];
             for (int col = 0; col < chars.length(); col++) {
-                glyphs.putIfAbsent(chars.charAt(col),
+                GLYPHS.putIfAbsent(chars.charAt(col),
                         new int[] {col * CELL_W + OFFSET_X, row * CELL_H + OFFSET_Y});
             }
         }
-        glyphs.putIfAbsent('\'', glyphs.get('’'));
-        glyphs.putIfAbsent('"', glyphs.get('”'));
+        GLYPHS.putIfAbsent('\'', GLYPHS.get('’'));
+        GLYPHS.putIfAbsent('"', GLYPHS.get('”'));
+    }
+
+    private static final class Shared {
+        static final SceneFontAtlas ATLAS = load();
+    }
+
+    private final SceneImage image;
+
+    private SceneFontAtlas(SceneImage image) {
+        this.image = image;
+    }
+
+    /** One process-wide decoded atlas for canvases that do not hold their own (null if absent). */
+    static SceneFontAtlas shared() {
+        return Shared.ATLAS;
+    }
+
+    /** True when the atlas has a cell for {@code c}. */
+    static boolean covers(char c) {
+        return GLYPHS.containsKey(c);
     }
 
     static SceneFontAtlas load() {
@@ -60,7 +78,7 @@ final class SceneFontAtlas {
 
     /** Top-left of the glyph in the atlas, or null for characters the font lacks (drawn as gaps). */
     int[] glyph(char c) {
-        return glyphs.get(c);
+        return GLYPHS.get(c);
     }
 
     static int width(String text) {
