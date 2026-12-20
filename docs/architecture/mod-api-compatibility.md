@@ -104,10 +104,10 @@ earlier constructors remain and supply `null`, which restores no roles. `InputHa
 preserved; the mutable `0.7` signature pin and the `ModApiVersion` description include the
 additions, and the descriptor remains unpublished candidate `0.7.0`.
 
-`SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` adds the saved
-`display.japaneseGraphics` preference. Appending it preserves existing
-ordinals. The signature pin and `ModApiVersion` reflect the addition on
-the unpublished 0.7 candidate. The release descriptor stays at `0.7.0`.
+The engine saves `display.japaneseGraphics` and shows it in Display settings.
+Appending `SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` preserves existing
+ordinals. Java enum iteration can expose this value, but `@EngineOnly` excludes
+the field from the Mod API signature and supported mod references.
 
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,
