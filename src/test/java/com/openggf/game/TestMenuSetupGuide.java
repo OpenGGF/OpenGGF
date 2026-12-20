@@ -290,6 +290,12 @@ class TestMenuSetupGuide {
             when(window.framebufferSize()).thenReturn(new HostWindow.Size(1200, 900));
             guide.update(input);
             assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus());
+
+            // The hub remaps the last touch into the resized viewport, even after the finger was lifted.
+            var oldTap = draw(guide).texts(t -> t.text().equals("Wide 16:10")).getFirst();
+            guide.pointer(oldTap.x(), oldTap.y(), true, false, false, 0);
+            guide.update(input);
+            assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus(), "no new tap");
         }
 
         @Test void resizingUpdatesTheDefaultButDoesNotReplaceAnExplicitSelection() {
