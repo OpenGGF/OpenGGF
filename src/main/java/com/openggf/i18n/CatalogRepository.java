@@ -39,28 +39,68 @@ final class CatalogRepository {
     }
 
     static CatalogRepository bundled() {
-        ClassLoader loader = CatalogRepository.class.getClassLoader();
-        try (InputStream index = loader.getResourceAsStream("i18n/catalogs.list")) {
-            if (index == null) return unindexedDirectory(loader);
+        return bundled(CatalogRepository.class.getClassLoader());
+    }
+
+    /**
+     * Reads the host catalog only from the classpath root that holds the engine's own classes.
+     * A mod project's {@code i18n/} tree (same layout, other messages) sits earlier on a creator
+     * test or IDE classpath and must never shadow the host catalog by name, so the index is chosen
+     * by root and every indexed document is read beside it.
+     */
+    static CatalogRepository bundled(ClassLoader loader) {
+        try {
+            java.net.URL indexUrl = hostResource(loader, "i18n/catalogs.list");
+            if (indexUrl == null) return unindexedDirectory(loader);
+            return indexed(indexUrl);
+        } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
+    }
+
+    /**
+     * The {@code name} resource from the classpath root that also holds this class. Where class
+     * files are not resources (a native image), no root matches and the ordinary lookup applies;
+     * such a build has no mod classpath to shadow it.
+     */
+    private static java.net.URL hostResource(ClassLoader loader, String name) throws IOException {
+        String marker = CatalogRepository.class.getName().replace('.', '/') + ".class";
+        for (java.net.URL url : java.util.Collections.list(loader.getResources(name))) {
+            String text = url.toString();
+            if (!text.endsWith(name)) continue;
+            String root = text.substring(0, text.length() - name.length());
+            try (InputStream ignored = java.net.URI.create(root + marker).toURL().openStream()) {
+                return url;
+            } catch (java.io.FileNotFoundException otherRoot) {
+                // A mod or other project root: keep looking for the engine's own.
+            }
+        }
+        return loader.getResource(name);
+    }
+
+    private static CatalogRepository indexed(java.net.URL indexUrl) throws IOException {
+        String base = indexUrl.toString();
+        base = base.substring(0, base.length() - "catalogs.list".length());
+        try (InputStream index = indexUrl.openStream()) {
             Map<String, String> documents = new TreeMap<>();
             for (String item : new String(index.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
                 String name = item.strip().replace('\\', '/');
                 if (name.isEmpty()) continue;
                 if (!(name.startsWith("source/") || name.startsWith("locales/")) || name.contains(".."))
                     throw new IOException("Invalid catalog index entry: " + name);
-                try (InputStream resource = loader.getResourceAsStream("i18n/" + name)) {
-                    if (resource == null) throw new IOException("Missing catalog: " + name);
+                InputStream opened;
+                try { opened = java.net.URI.create(base + name).toURL().openStream(); }
+                catch (java.io.FileNotFoundException missing) { throw new IOException("Missing catalog: " + name, missing); }
+                try (InputStream resource = opened) {
                     documents.put(name, StandardCharsets.UTF_8.newDecoder().decode(
                             java.nio.ByteBuffer.wrap(resource.readAllBytes())).toString());
                 }
             }
             return fromDocuments(documents);
-        } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
+        }
     }
 
     /** IDE launches skip Maven's generate-resources step, so read the catalog tree directly. */
     private static CatalogRepository unindexedDirectory(ClassLoader loader) throws IOException {
-        java.net.URL url = loader.getResource("i18n/source");
+        java.net.URL url = hostResource(loader, "i18n/source");
         if (url == null || !"file".equals(url.getProtocol()))
             throw new IOException("Missing generated i18n/catalogs.list; run Maven compile");
         try {

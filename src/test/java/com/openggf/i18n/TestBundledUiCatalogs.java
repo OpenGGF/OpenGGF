@@ -33,6 +33,46 @@ class TestBundledUiCatalogs {
         }
     }
 
+    /** A mod's own i18n/ tree ahead of the engine on a creator test classpath must not shadow the host. */
+    @Test
+    void modCatalogEarlierOnTheClasspathDoesNotShadowTheHostCatalog(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)
+            throws Exception {
+        java.nio.file.Path mod = temp.resolve("mod");
+        java.nio.file.Path locale = java.nio.file.Files.createDirectories(mod.resolve("i18n/locales")).resolve("ar.arb");
+        java.nio.file.Files.writeString(locale, "{\"@@locale\": \"ar\", \"mod.name\": \"x\"}");
+        java.nio.file.Files.createDirectories(mod.resolve("i18n/source"));
+        java.nio.file.Files.writeString(mod.resolve("i18n/source/mod.arb"), "{\"@@locale\": \"en\", \"mod.name\": \"Mod\"}");
+        java.nio.file.Files.writeString(mod.resolve("i18n/catalogs.list"), "source/mod.arb\nlocales/ar.arb\n");
+        String index = getClass().getClassLoader().getResource("i18n/catalogs.list").toString();
+        java.net.URL engine = java.net.URI.create(index.substring(0, index.length() - "i18n/catalogs.list".length())).toURL();
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[]{mod.toUri().toURL(), engine}, null)) {
+            assertEquals(locale.toUri().toURL(), loader.getResource("i18n/locales/ar.arb"), "the mod file comes first");
+            var repository = CatalogRepository.bundled(loader);
+            assertFalse(repository.ids().contains("mod.name"));
+            assertEquals(CatalogRepository.bundled().view("ar", 0).text("language.picker.title"),
+                    repository.view("ar", 0).text("language.picker.title"));
+        }
+        // An IDE run without the generated index reads the engine's own directory tree.
+        java.nio.file.Path engineTree = temp.resolve("engine");
+        java.nio.file.Path hostCatalog = java.nio.file.Path.of(java.net.URI.create(index)).getParent();
+        try (var files = java.nio.file.Files.walk(hostCatalog)) {
+            for (var file : files.filter(f -> f.toString().endsWith(".arb")).toList()) {
+                var target = engineTree.resolve("i18n").resolve(hostCatalog.relativize(file).toString());
+                java.nio.file.Files.createDirectories(target.getParent());
+                java.nio.file.Files.copy(file, target);
+            }
+        }
+        var marker = engineTree.resolve("com/openggf/i18n/CatalogRepository.class");
+        java.nio.file.Files.createDirectories(marker.getParent());
+        java.nio.file.Files.write(marker, new byte[]{0});
+        java.nio.file.Files.delete(mod.resolve("i18n/catalogs.list"));
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[]{mod.toUri().toURL(), engineTree.toUri().toURL()}, null)) {
+            var repository = CatalogRepository.bundled(loader);
+            assertFalse(repository.ids().contains("mod.name"));
+            assertTrue(repository.ids().contains("language.picker.title"));
+        }
+    }
+
     @Test
     void everyResolvedMessageFormatsAndShapesWithoutMissingGlyphs() {
         var repository = CatalogRepository.bundled();
