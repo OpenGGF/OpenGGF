@@ -51,7 +51,8 @@
    "panelArgb": -334490582,
    "borderArgb": -12947496,
    "padding": 7,
-   "pointer": true
+   "pointer": true,
+   "font": "s3k-menu"
   },
   {
    "id": "tails",
@@ -60,7 +61,8 @@
    "panelArgb": -334490582,
    "borderArgb": -2586070,
    "padding": 7,
-   "pointer": true
+   "pointer": true,
+   "font": "s3k-menu"
   },
   {
    "id": "knuckles",
@@ -69,13 +71,14 @@
    "panelArgb": -334490582,
    "borderArgb": -3657174,
    "padding": 7,
-   "pointer": true
+   "pointer": true,
+   "font": "s3k-menu"
   }
  ],
  "shots": [
   {
    "id": "confront",
-   "durationFrames": 898,
+   "durationFrames": 1081,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -102,14 +105,14 @@
      "zoom": 2
     },
     {
-     "frame": 858,
+     "frame": 953,
      "x": 6377.0,
      "y": 960.0,
      "interpolation": "LINEAR",
      "zoom": 2
     },
     {
-     "frame": 897,
+     "frame": 1080,
      "x": 6433.33,
      "y": 974.67,
      "interpolation": "HOLD",
@@ -118,8 +121,8 @@
    ],
    "cameraEffects": [
     {
-     "startFrame": 872,
-     "endFrame": 898,
+     "startFrame": 1055,
+     "endFrame": 1081,
      "amplitudeX": 2,
      "amplitudeY": 2,
      "frequency": 20,
@@ -168,12 +171,12 @@
       }
      },
      {
-      "frame": 730,
+      "frame": 825,
       "kind": "CROUCH",
       "holdFrames": 132
      },
      {
-      "frame": 866,
+      "frame": 1049,
       "kind": "JUMP",
       "holdFrames": 14
      }
@@ -225,11 +228,11 @@
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 660,
+      "frame": 755,
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 730,
+      "frame": 825,
       "kind": "FACE_RIGHT"
      }
     ],
@@ -271,20 +274,20 @@
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 448,
+      "frame": 504,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 608,
+      "frame": 703,
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 864,
+      "frame": 1047,
       "kind": "JUMP",
       "holdFrames": 12
      },
      {
-      "frame": 865,
+      "frame": 1048,
       "kind": "MOVE_TO",
       "x": 6440,
       "y": 1050,
@@ -301,7 +304,7 @@
    "dialogue": [
     {
      "startFrame": 202,
-     "endFrame": 388,
+     "endFrame": 444,
      "speakerActor": "knuckles",
      "text": "Don't touch that anchor.",
      "x": 194,
@@ -311,8 +314,8 @@
      "skinId": "knuckles"
     },
     {
-     "startFrame": 398,
-     "endFrame": 600,
+     "startFrame": 454,
+     "endFrame": 695,
      "speakerActor": "sonic",
      "text": "Knuckles, he's lying to you.",
      "x": 10,
@@ -322,8 +325,8 @@
      "skinId": "sonic"
     },
     {
-     "startFrame": 610,
-     "endFrame": 860,
+     "startFrame": 705,
+     "endFrame": 1043,
      "speakerActor": "knuckles",
      "text": "I'm not risking the island on your word.",
      "x": 194,
