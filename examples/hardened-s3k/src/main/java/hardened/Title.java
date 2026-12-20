@@ -5,12 +5,15 @@ import com.openggf.control.MenuInput;
 import com.openggf.audio.AudioManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.mods.ModMessages;
+import java.util.Map;
 
 /** Animated encounter lesson and title; selection is held by its session module. */
 public final class Title implements TitleScreenProvider {
     private static final int RISE_TICKS = 24, LESSON_TOP = 86, MENU_TOP = 92;
     private final Canvas canvas;
     private final Runnable launch;
+    private final ModMessages messages;
     private State state = State.INACTIVE;
     private int ticks;
     private boolean lesson;
@@ -18,7 +21,13 @@ public final class Title implements TitleScreenProvider {
     /** Rows since the lesson page opened or closed; drives its short page slide. */
     private int pageTicks;
 
-    Title(Canvas canvas, Runnable launch) { this.canvas = canvas; this.launch = launch; }
+    Title(Canvas canvas, Runnable launch, ModMessages messages) {
+        this.canvas = canvas;
+        this.launch = launch;
+        this.messages = messages;
+    }
+    private String t(String id) { return messages != null ? messages.text(id) : id; }
+    private String t(String id, Map<String, ?> args) { return messages != null ? messages.text(id, args) : id; }
     @Override public void initialize() {
         state = State.ACTIVE; ticks = 0; lesson = false; selected = 0; pageTicks = RISE_TICKS;
     }
@@ -78,34 +87,35 @@ public final class Title implements TitleScreenProvider {
         }
         canvas.rect(0, 0, Canvas.WIDTH, 3, 0xFFCF74);
         canvas.rect(0, Canvas.HEIGHT - 3, Canvas.WIDTH, 3, 0xFFCF74);
-        canvas.center("POST TWO AMBUSH", 13, Canvas.GOLD, 2);
-        canvas.center("MUSHROOM HILL ZONE  ACT 1", 39, Canvas.SAGE);
+        canvas.headline(t("title.heading"), 13, Canvas.GOLD);
+        canvas.center(t("title.zone"), 39, Canvas.SAGE);
         canvas.warning(160, 70 + (ticks / 20 % 2), ticks, true);
         int rise = Math.max(0, RISE_TICKS - ticks) * 4;
         // Lesson and menu pages share one panel; switching nudges the page up into place.
         int page = Math.max(0, 6 - pageTicks) * 3;
         if (lesson) {
             int top = LESSON_TOP + rise + page;
-            canvas.panel(top, 116);
-            canvas.center("WATCH. WAIT. MOVE.", top + 7, Canvas.AMBER);
-            canvas.label("1 TOUCH THE STARPOST", 22, top + 25, Canvas.MINT);
+            canvas.panel(top, 118);
+            canvas.center(t("lesson.heading"), top + 6, Canvas.AMBER);
+            canvas.label(t("lesson.step1"), 16, top + 24, Canvas.MINT);
             // Shape, motion and sound carry each rule; colour only reinforces them.
-            canvas.label("2 A SIGHT CLOSES IN ON YOU", 22, top + 38, Canvas.MINT);
-            canvas.label("3 IT FLASHES AND LOCKS: MOVE!", 22, top + 51, Canvas.MINT);
-            canvas.label("4 DODGE 2 VOLLEYS, THEN EXIT", 22, top + 64, Canvas.MINT);
-            canvas.center("THE RING BY THE POST SAVES YOU", top + 81, Canvas.AMBER);
-            canvas.center(canvas.confirmPrompt() + " BEGIN   " + canvas.backPrompt() + " BACK", top + 100, Canvas.SAGE);
+            canvas.label(t("lesson.step2"), 16, top + 38, Canvas.MINT);
+            canvas.label(t("lesson.step3"), 16, top + 52, Canvas.MINT);
+            canvas.label(t("lesson.step4"), 16, top + 66, Canvas.MINT);
+            canvas.center(t("lesson.tip"), top + 82, Canvas.AMBER);
+            canvas.center(t("lesson.controls", Map.of("confirm", canvas.confirmPrompt(), "back", canvas.backPrompt())),
+                    top + 100, Canvas.SAGE);
         } else {
             int top = MENU_TOP + rise + page;
             canvas.panel(top, 104);
-            canvas.center("SOLO SONIC  /  NO SAVE", top + 8, Canvas.SAGE);
+            canvas.center(t("menu.subtitle"), top + 8, Canvas.SAGE);
             for (int row = 0; row < 2; row++) {
-                canvas.option(row == 0 ? "BEGIN AMBUSH" : "HOW TO PLAY", top + 31 + row * 21, row == selected, ticks);
+                canvas.option(t(row == 0 ? "menu.begin" : "menu.how_to_play"), top + 31 + row * 21, row == selected, ticks);
             }
-            canvas.center(canvas.directionPrompt() + " CHOOSE   " + canvas.confirmPrompt() + " SELECT",
+            canvas.center(t("menu.controls", Map.of("direction", canvas.directionPrompt(), "confirm", canvas.confirmPrompt())),
                     top + 86, Canvas.SAGE);
         }
-        if (rise == 0) canvas.center(canvas.startPrompt() + " IN PLAY: RETRY MENU", 207, Canvas.SAGE);
+        if (rise == 0) canvas.center(t("title.retry_hint", Map.of("start", canvas.startPrompt())), 207, Canvas.SAGE);
     }
     @Override public void setClearColor() { }
     @Override public void reset() { state = State.INACTIVE; }

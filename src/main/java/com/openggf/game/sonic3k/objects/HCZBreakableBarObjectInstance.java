@@ -10,6 +10,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectPresentationAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -562,6 +563,9 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     private void performBreak(NativePlayerSlots players) {
         if (broken) return;
         broken = true;
+        // HCZBreakableBar_SpawnDebris (sonic3k.asm:43165-43170) turns
+        // this slot into the first piece. It later unloads by distance.
+        DormantObjectPresentationAccess.recordBreakup(services().objectManager(), this);
 
         // ROM: loc_1EEEC / loc_1F09A — release both players if captured
         if (nativeStates[0].captured && players.p1() != null) {

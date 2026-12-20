@@ -2,6 +2,8 @@ package infinite;
 
 import com.openggf.control.InputHandler;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.mods.ModMessages;
+import com.openggf.mods.ui.LevelOverlayCanvas;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -40,6 +42,7 @@ final class LeaderboardScreen {
 
     private final List<String> zoneNames;
     private final Supplier<Leaderboard> leaderboard;
+    private final ModMessages messages;
     private int idle;
     // Frames since the board appeared, or -1 while the title shows.
     private int shown = -1;
@@ -47,9 +50,16 @@ final class LeaderboardScreen {
     private final List<Integer> pages = new ArrayList<>();
 
     LeaderboardScreen(List<String> zoneNames, Supplier<Leaderboard> leaderboard) {
+        this(zoneNames, leaderboard, null);
+    }
+
+    LeaderboardScreen(List<String> zoneNames, Supplier<Leaderboard> leaderboard, ModMessages messages) {
         this.zoneNames = List.copyOf(zoneNames);
         this.leaderboard = leaderboard;
+        this.messages = messages;
     }
+
+    private String t(String id) { return messages != null ? messages.text(id) : id; }
 
     boolean showing() { return shown >= 0; }
     /** -1 for ZONE LEADERS, otherwise the zone whose top 10 is showing. */
@@ -105,16 +115,16 @@ final class LeaderboardScreen {
         fill(graphics, 0, 40, viewport, CHROME, alpha);
         fill(graphics, 0, 41, viewport, OUTLINE, alpha);
         int zone = pageZone();
-        if (zone < 0) drawLeaders(graphics, cx, content);
-        else drawTopTen(graphics, cx, zone, content);
+        if (zone < 0) drawLeaders(graphics, viewport, cx, content);
+        else drawTopTen(graphics, viewport, cx, zone, content);
         // Page pips, as under the zone picker.
         int first = cx - (pages.size() - 1) * 6;
         int page = Math.min(pages.size() - 1, shown / PAGE_FRAMES);
         for (int i = 0; i < pages.size(); i++) fill(graphics, first + i * 12 - 1, 214, 3, i == page ? GOLD : DIM, alpha);
     }
 
-    private void drawLeaders(GraphicsManager graphics, int cx, float alpha) {
-        centred(graphics, "ZONE LEADERS", cx, 14, 2, GOLD, alpha);
+    private void drawLeaders(GraphicsManager graphics, int viewport, int cx, float alpha) {
+        centredLabel(graphics, viewport, t("board.zone_leaders"), cx, 14, 2, GOLD, alpha);
         var board = leaderboard.get();
         for (int zone = 0; zone < zoneNames.size(); zone++) {
             int y = 56 + zone * 24;
@@ -125,9 +135,9 @@ final class LeaderboardScreen {
         }
     }
 
-    private void drawTopTen(GraphicsManager graphics, int cx, int zone, float alpha) {
+    private void drawTopTen(GraphicsManager graphics, int viewport, int cx, int zone, float alpha) {
         centred(graphics, zoneNames.get(zone), cx, 6, 2, GOLD, alpha);
-        centred(graphics, "TOP 10", cx, 26, 1, PALE, alpha);
+        centredLabel(graphics, viewport, t("board.top_ten"), cx, 24, 1, PALE, alpha);
         var top = leaderboard.get().top(zone);
         for (int i = 0; i < Leaderboard.SIZE; i++) {
             int y = 50 + i * 16;
@@ -137,6 +147,25 @@ final class LeaderboardScreen {
             var entry = top.get(i);
             right(graphics, Integer.toString(entry.score()), cx + 40, y, 2, rgb, alpha);
             right(graphics, String.format(Locale.ROOT, "%.2fX", entry.speed()), cx + 140, y, 2, rgb, alpha);
+        }
+    }
+
+    private static boolean fitsBitmap(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = Character.toUpperCase(value.charAt(i));
+            if (c != ' ' && glyph(c) == null) return false;
+        }
+        return true;
+    }
+
+    private static void centredLabel(GraphicsManager graphics, int viewport, String label,
+                                     int cx, int y, int scale, int rgb, float alpha) {
+        if (fitsBitmap(label)) {
+            centred(graphics, label, cx, y, scale, rgb, alpha);
+        } else {
+            LevelOverlayCanvas overlay = new LevelOverlayCanvas(graphics, viewport, 224);
+            int argb = Math.round(Math.clamp(alpha, 0f, 1f) * 255) << 24 | (rgb & 0xFFFFFF);
+            overlay.text(label, Math.max(4, cx - overlay.textWidth(label) / 2), y, argb);
         }
     }
 

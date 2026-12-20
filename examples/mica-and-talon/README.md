@@ -276,3 +276,10 @@ ordinary word is too wide. No glyph ink, shadow, portrait pixels or palettes
 change; MICA's name and the S1/S2 words keep their original composition. The
 S2 special-stage HUD also retains full TALON. No new art is generated or stored. All three hosts preserve the native lower
 counter row, including ×; S3K now replaces only the upper name tiles.
+
+## Translations
+
+Mod metadata and Gilded form mutator strings live in
+`src/main/resources/i18n/source/mica-and-talon.arb` with translations for all 19 OpenGGF
+languages under `src/main/resources/i18n/locales/`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

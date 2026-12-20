@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "mod.name": "OpenGGF Stageplay Demo",
+  "@mod.name": {
+    "description": "The mod's descriptive name in the Mod Manager."
+  },
+  "mod.description": "A fifteen-second scene authored as reusable Stageplay data. The first act pauses for the performance, then resumes.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  }
+}

@@ -16,7 +16,7 @@ public final class MicaMod implements GgfMod {
     public void register(ModContext context) {
         context.registerMutator(GildedSettings.definition());
         for (String game : List.of("s1", "s2", "s3k"))
-            context.registerGamePatch(new GildedSettings.Patch(game));
+            context.registerGamePatch(new GildedSettings.Patch(game, context.messages()));
         try {
             byte[] bytes =
                     context.modAssets()

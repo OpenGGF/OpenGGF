@@ -188,8 +188,7 @@ public final class EffectiveCatalogBuilder {
     }
 
     private static ModDescriptor withFindings(ModDescriptor descriptor, List<ModFinding> findings) {
-        return new ModDescriptor(descriptor.jarPath(), descriptor.manifest(), descriptor.sha256(),
-                descriptor.containsCode(), findings, descriptor.retainedSource());
+        return descriptor.withFindings(findings);
     }
 
     private ModEligibility evaluate(ModDescriptor descriptor, Map<String, ModDescriptor> descriptors,

@@ -18,6 +18,9 @@ under the matching area heading; see the
   object/boss art (and reload level-art sheets) off the frame thread via
   `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
   registration and falling back synchronously on miss.
+  If the game catches up after a stall, the speakers skip stale sound
+  with a short crossfade so effects stay in sync. Recordings and rewind
+  keep the full audio.
 - Sonic 2 can decode the next act on a worker during seamless transitions,
   with synchronous loading on the install frame if the build is unavailable.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
@@ -2161,8 +2164,9 @@ under the matching area heading; see the
   write the same flag without the water timer masking later bomb writes. Water
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
-  If you rewind past the terrain change after Sonic’s intro, running forward
-  again now loads the main level art each time.
+  Running forward after rewinding past Sonic’s intro loads the main level
+  art each time. Spikes and springs stay visible when the terrain changes,
+  and rings still appear after a trip to Blue Spheres and past the signpost.
 
 - S3K headless capture and route planning preserve the camera set by the
   native level load before player placement.
@@ -2491,11 +2495,13 @@ under the matching area heading; see the
   up yet are drawn where they start in either margin, in normal colours by default
   (set `display.widescreenDormantStyle` to `GREYSCALE` or `HIDDEN` to change their
   appearance). Objects that animate in place play their animation there; anything that
-  moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
-  that was standing still keeps the look it had, and one that moved goes back to where
-  it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, and collected rings stay gone. Sonic 1 shows every
-  uncollected ring in a dormant group at its original spacing. Title cards and
+  moves is drawn still. They come to life when the original screen reaches them.
+  When it leaves them, an object that was standing still keeps the look it had,
+  and one that moved goes back to where it starts. Destroyed objects, including
+  collapsed platforms and broken Hydrocity bars, stay out of the margins
+  until the game respawns them. Rings waiting in the extra width spin in
+  step with the live rings, and collected rings stay gone. Sonic 1 shows
+  every uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred
   in the wider picture instead of one margin's width to the right. The HUD stays
@@ -2992,6 +2998,23 @@ under the matching area heading; see the
     five laps.
 
 ## Modding and tools
+
+- **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
+  (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and
+  reads it through `ModContext.messages()` or `SceneContext.messages()`: ICU messages with named
+  arguments, in the player's language as Settings change it, falling back through `@@parents` to
+  the mod's English. The reserved `mod.name`, `mod.description` and `mod.title_entry` IDs
+  translate the Mod Manager, game-card chips and master-title entry, and `mutator.<id>...` IDs
+  translate mutator titles, help, option labels and choices. Validation checks the catalog with
+  the runtime parser and reports problems as Mod Manager warnings; a broken catalog or language
+  falls back to English. `catalogs.py --root <mod i18n>` runs the host's init, check, stamp and
+  status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
+  mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
+  checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
+  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Starfall Frontier,
+  Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened
+  S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay Demo are converted, with
+  machine drafts for all 19 languages.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout

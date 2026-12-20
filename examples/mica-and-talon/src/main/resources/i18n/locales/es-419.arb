@@ -1,0 +1,24 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "mutator.gilded.description": "Reemplaza las reglas de la forma potenciada de MICA en la siguiente carga completa.",
+  "mutator.gilded.music.choice.special-stage": "Etapa especial",
+  "@mutator.gilded.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fd9b30ea8ed006d365751c5b2cce2e8743a0bd99b82ac47e2256f1e81e96b619",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.music.choice.special-stage": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "97eca080f573b385ab33f8ea2098bed631e7a6c1383fb83c04371f2ca2c1b3f1",
+      "reviewed": false
+    }
+  }
+}

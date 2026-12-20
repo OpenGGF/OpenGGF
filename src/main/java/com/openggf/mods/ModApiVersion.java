@@ -120,6 +120,10 @@ public final class ModApiVersion {
      * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
      * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
      * player's HUD anchor (SceneContext.hudEdgeAnchored).
+     * Mods ship their own ARB text catalog at i18n/ and read it through the owner-bound
+     * ModMessages (ModContext.messages, SceneContext.messages): ICU named arguments, the
+     * player's live language with @@parents and English fallback, and reserved mod.* and
+     * mutator.* IDs that translate host-displayed names, descriptions and mutator text.
      * Scenes can read the player's operating-system keyboard layout (SceneContext.
      * keyboardLayoutAvailable and keyCharacter: the unshifted character of a SceneKeys key),
      * behind an engine-internal key-name port that headless and other hosts leave unavailable.

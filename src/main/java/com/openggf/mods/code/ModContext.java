@@ -42,6 +42,7 @@ public final class ModContext {
     private final Map<String, java.util.function.Supplier<com.openggf.game.GameServiceBundle>> serviceBundles = new LinkedHashMap<>();
     private final Map<String, com.openggf.level.LevelPatch> decodedLevelPatches = new LinkedHashMap<>();
     private com.openggf.mods.ModStorage storage;
+    private com.openggf.mods.ModMessageCatalog messages;
     private final List<ModZoneContribution> zones = new ArrayList<>();
     private final java.util.Set<String> zoneKeys = new java.util.HashSet<>();
     private final Map<com.openggf.game.ZoneKey.Mod, com.openggf.game.GameplayLaunchTeam> launchTeams
@@ -102,6 +103,26 @@ public final class ModContext {
     public synchronized com.openggf.mods.ModStorage storage() {
         if (storage == null) storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(storageRoot, owner);
         return storage;
+    }
+
+    /**
+     * This mod's translatable text from its {@code i18n/} catalog, following the player's language.
+     * The handle may be retained by objects, patches and scenes; a mod without a catalog gets IDs back.
+     */
+    public synchronized com.openggf.mods.ModMessages messages() {
+        return messageCatalog();
+    }
+
+    /** Engine-internal: the runtime installs the owner's validated catalog before {@code register}. */
+    synchronized void installMessages(com.openggf.mods.ModMessageCatalog catalog) {
+        Objects.requireNonNull(catalog, "catalog");
+        if (!catalog.ownerModId().equals(owner)) throw new IllegalArgumentException("Catalog belongs to another mod");
+        messages = catalog;
+    }
+
+    synchronized com.openggf.mods.ModMessageCatalog messageCatalog() {
+        if (messages == null) messages = com.openggf.mods.ModMessageCatalog.none(owner);
+        return messages;
     }
 
     /** Creates one shared service/rewind graph for each module application, inside this owner's fault boundary. */
@@ -417,7 +438,7 @@ public final class ModContext {
                 throw failure("Mutators require a stock-game patch owner");
             }
             com.openggf.mods.mutators.OwnedMutator owned =
-                    new com.openggf.mods.mutators.OwnedMutator(owner, definition);
+                    new com.openggf.mods.mutators.OwnedMutator(owner, definition, messageCatalog());
             if (mutators.size() >= 32 || mutators.putIfAbsent(owned.key(), owned) != null) {
                 throw failure("Too many mutators or duplicate mutator key: " + owned.key());
             }

@@ -409,6 +409,7 @@ public final class ModSceneHost {
     /** The context handed to the scene for one visit. */
     private final class Context implements SceneContext {
         private final String owner;
+        private final com.openggf.mods.ModMessageCatalog messages;
         private final SceneServices services;
         private final SceneArt art;
         // Master-title entries have no running module. Keep each requested
@@ -448,6 +449,7 @@ public final class ModSceneHost {
 
         Context(OwnedSceneFactory factory, SceneServices services) {
             this.owner = factory.ownerModId();
+            this.messages = factory.messages();
             String owner = this.owner;
             this.clipboard = new ManagedSceneClipboard(clipboardPlatform,
                     () -> updating && context == this && !capabilitiesRetired && !exiting && !suspended
@@ -888,6 +890,11 @@ public final class ModSceneHost {
         @Override
         public SceneStorage storage() {
             return storage;
+        }
+
+        @Override
+        public com.openggf.mods.ModMessages messages() {
+            return messages;
         }
 
         @Override
