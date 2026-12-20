@@ -7,7 +7,9 @@ import com.openggf.game.internal.BackgroundLayoutWorkspace;
 import com.openggf.game.internal.EncodedCollisionLayout;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.events.S3kSeamlessMutationExecutor;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.level.SolidProfileDecoder;
 import com.openggf.level.*;
 import com.openggf.level.objects.ObjectSpawn;
@@ -794,9 +796,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         if (graphics == null || !graphics.isGlInitialized()) {
             return;
         }
-        for (int i = 0; i < palettes.length; i++) {
-            graphics.cachePaletteTexture(palettes[i], i);
-        }
+        publishPalettes(graphics);
         graphics.beginPatternAtlasBatch();
         try {
             for (int i = 0; i < patternCount; i++) {
@@ -906,8 +906,23 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         }
 
         if (publishGraphicsOnLoad && graphicsMan.isGlInitialized()) {
-            for (int i = 0; i < palettes.length; i++) {
-                graphicsMan.cachePaletteTexture(palettes[i], i);
+            publishPalettes(graphicsMan);
+        }
+    }
+
+    private void publishPalettes(GraphicsManager graphics) {
+        // loc_4FD62 (sonic3k.asm:104776-104797) loads PalID_AIZFire and patches
+        // its six flame colours before VInt_8_NoFlash (sonic3k.asm:748-752)
+        // displays them. Queue both writes for the same picture during this reload.
+        var manager = GameServices.levelOrNull();
+        var request = manager == null ? null : manager.getExecutingSeamlessTransitionRequest();
+        boolean fireReload = request != null
+                && S3kSeamlessMutationExecutor.MUTATION_AIZ1_POST_RELOAD_ACT2.equals(request.mutationKey());
+        for (int i = 0; i < palettes.length; i++) {
+            if (fireReload) {
+                PaletteUploadPresentation.cacheLevelPalette(graphics, palettes[i], i);
+            } else {
+                graphics.cachePaletteTexture(palettes[i], i);
             }
         }
     }
