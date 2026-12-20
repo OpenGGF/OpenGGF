@@ -4,6 +4,7 @@ import com.openggf.mods.scene.DebuggableScene;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import com.openggf.stageplay.StageplayCutscene;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -34,7 +35,8 @@ import threeislands.screen.ShopScreen;
  *   <li>{@code field:<zone>[:<fraction of the route>]} with zone keys ghz slz syz ehz cpz mcz aiz hcz lbz dez</li>
  *   <li>{@code dungeon:<zone>}, {@code position:<x>:<y>} for interior captures</li>
  *   <li>{@code battle:<zone>[:KIND,KIND,...]}, {@code boss:<zone>}, {@code win}</li>
- *   <li>{@code story:<scene>}, {@code level:<n>}, {@code emeralds}</li>
+ *   <li>{@code story:<scene>}, {@code cutscene:<scene>} (plays a story scene's cutscene again),
+ *       {@code level:<n>}, {@code emeralds}</li>
  *   <li>{@code audiostate}: writes {@code audio.txt} (what music is wanted, playing or unavailable)</li>
  *   <li>{@code routestats}: writes {@code routes.txt} to the mod's storage with each act's kit size,
  *       route span, airborne columns and floor range, for judging how well the route finder
@@ -48,16 +50,27 @@ public final class IslandsScene implements ModScene, DebuggableScene {
 
     private final byte[] font;
     private final byte[] story;
+    private final Cutscenes cutscenes;
     private Game game;
 
     public IslandsScene(byte[] font, byte[] story) {
+        this(font, story, Cutscenes.none());
+    }
+
+    public IslandsScene(byte[] font, byte[] story, Cutscenes cutscenes) {
         this.font = font;
         this.story = story;
+        this.cutscenes = cutscenes;
     }
 
     @Override
     public void enter(SceneContext ctx) {
-        game = new Game(ctx, font, story);
+        game = new Game(ctx, font, story, cutscenes);
+    }
+
+    @Override
+    public void stageplayEnded(SceneContext ctx, StageplayCutscene.Result result) {
+        game.stageplayEnded(result);
     }
 
     @Override
@@ -155,6 +168,11 @@ public final class IslandsScene implements ModScene, DebuggableScene {
                 case "story" -> {
                     Screen under = game.screen();
                     game.replayStory(parts[1], under, () -> game.swap(under));
+                }
+                case "cutscene" -> {
+                    if (!game.hasCutscene(parts[1])) return false;
+                    Screen under = game.screen();
+                    game.playCutscene(parts[1], under, () -> game.swap(under));
                 }
                 case "trace" -> game.startTrace();
                 case "quiet" -> game.setQuiet();
