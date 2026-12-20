@@ -153,7 +153,7 @@ final class StoryScreen implements Screen {
 
     private void jump(HubScene hub, String g) {
         if (!hub.available(g)) {
-            hub.refuse("SUPPLY THE " + HubScene.gameName(g) + " ROM FIRST");
+            hub.refuse(hub.msg("toast.need_rom", java.util.Map.of("game", HubScene.gameName(g))));
             return;
         }
         load(hub, g, -1);
@@ -167,8 +167,10 @@ final class StoryScreen implements Screen {
     private void launch(HubScene hub) {
         StoryBook.Stop stop = stops.get(cursor);
         switch (state(hub, cursor)) {
-            case UNDER_CONSTRUCTION -> hub.refuse(stop.title().toUpperCase() + " IS UNDER CONSTRUCTION");
-            case LOCKED -> hub.refuse("CLEAR THE STOPS BEFORE " + stop.title().toUpperCase());
+            case UNDER_CONSTRUCTION -> hub.refuse(hub.msg("story.refuse.construction",
+                    java.util.Map.of("zone", stop.title().toUpperCase(java.util.Locale.ROOT))));
+            case LOCKED -> hub.refuse(hub.msg("story.refuse.locked",
+                    java.util.Map.of("zone", stop.title().toUpperCase(java.util.Locale.ROOT))));
             default -> hub.play(LaunchIntent.Mode.STORY, stop.game(), stop.zone(), stop.act(), 1);
         }
     }
@@ -200,11 +202,11 @@ final class StoryScreen implements Screen {
         } else {
             hub.backdrop(c, 0.6f);
         }
-        hub.header(c, "STORY", "");
+        hub.header(c, hub.msg("story.title"), "");
         hub.emeralds(c, w - 84, 6, hub.profile.emeraldCount(chapter));
         tabs(hub, c);
         if (stops.isEmpty()) {
-            hub.font.centred(c, "NO STORY FOR THIS GAME", w / 2, 100, Gfx.TEXT, 1);
+            hub.font.drawCentred(c, hub.msg("story.empty"), w / 2, 100, Gfx.TEXT, 1);
             return;
         }
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
@@ -218,7 +220,7 @@ final class StoryScreen implements Screen {
         Hero.sonic(c, hub.art, chapter, running ? HubArt.ANIM_RUN : HubArt.ANIM_WAIT, t, sx + shake, sy - 6,
                 running && b[0] < a[0], 1f);
         info(hub, c, w, t);
-        hub.footer(c, words.buffer(), "TYPE A ZONE, THEN GO    UP/DOWN: GAME");
+        hub.footer(c, words.buffer(), hub.msg("story.footer"));
     }
 
     /** The stop's badnik waits in the panel's bay with its name on a word plate: a preview of the act. */
@@ -249,10 +251,11 @@ final class StoryScreen implements Screen {
             hub.font.draw(c, label, x + 7, y + 3, on ? Gfx.WHITE : have ? Gfx.TEXT : 0x70808898, 1);
             x += lw + 4;
         }
-        String more = "MORE ROMS, MORE CHAPTERS";
+        String more = hub.msg("story.more_roms");
+        boolean moreOwn = hub.font.covers(more);
         if ((!hub.available("s1") || !hub.available("s2") || !hub.available("s3k"))
-                && x + hub.font.width(more, 1) + 8 < c.width()) {
-            hub.font.right(c, more, c.width() - 8, 31, Gfx.DIM, 1);
+                && x + hub.font.measure(c, more, 1, moreOwn) + 8 < c.width()) {
+            hub.font.drawRight(c, more, c.width() - 8, moreOwn ? 31 : 27, Gfx.DIM, 1, moreOwn);
         }
     }
 
@@ -343,17 +346,15 @@ final class StoryScreen implements Screen {
     private void info(HubScene hub, SceneCanvas c, int w, long t) {
         StoryBook.Stop stop = stops.get(cursor);
         StoryBook.State s = state(hub, cursor);
-        int y = PANEL_Y, h = 52;
-        Gfx.panel(c, 8, y, w - 16, h);
-        hub.font.outline(c, stop.title().toUpperCase(), 16, y + 5, Gfx.WHITE, 0xFF0A1440, 2);
-        String act = "ACT " + (stop.act() + 1) + "  " + HubScene.gameName(stop.game());
-        if (!stop.game().equals(hub.game) && s != StoryBook.State.UNDER_CONSTRUCTION) act += "  (SWITCHES GAME)";
-        hub.font.shadow(c, act, 16, y + 23, Gfx.DIM, 1);
+        String act = !stop.game().equals(hub.game) && s != StoryBook.State.UNDER_CONSTRUCTION
+                ? hub.msg("common.act_game_switch", java.util.Map.of("act", stop.act() + 1, "game", HubScene.gameName(stop.game())))
+                : hub.msg("common.act_game", java.util.Map.of("act", stop.act() + 1, "game", HubScene.gameName(stop.game())));
         String status = switch (s) {
-            case CLEARED -> hub.profile.hasEmerald(stop.game(), stop.zone(), stop.act()) ? "CLEARED - EMERALD WON" : "CLEARED";
-            case OPEN -> "TYPE GO TO PLAY";
-            case LOCKED -> "LOCKED: CLEAR THE STOPS BEFORE IT";
-            case UNDER_CONSTRUCTION -> "UNDER CONSTRUCTION";
+            case CLEARED -> hub.msg(hub.profile.hasEmerald(stop.game(), stop.zone(), stop.act())
+                    ? "story.status.cleared_emerald" : "story.status.cleared");
+            case OPEN -> hub.msg("story.status.open");
+            case LOCKED -> hub.msg("story.status.locked");
+            case UNDER_CONSTRUCTION -> hub.msg("story.status.construction");
         };
         int statusColour = switch (s) {
             case CLEARED -> Gfx.GOLD;
@@ -361,13 +362,48 @@ final class StoryScreen implements Screen {
             case LOCKED -> 0xFF8890A0;
             case UNDER_CONSTRUCTION -> 0xFFE0A020;
         };
-        hub.font.shadow(c, status, 16, y + 33, statusColour, 1);
         Profile.Entry best = hub.profile.bestForAct(stop.game(), stop.zone(), stop.act());
-        if (best != null) {
-            hub.font.shadow(c, "BEST " + best.score() + "  RANK " + best.grade() + "  " + Math.round(best.wpm()) + " WPM",
-                    16, y + 43, Gfx.TEXT, 1);
-        } else if (s == StoryBook.State.UNDER_CONSTRUCTION) {
-            hub.font.shadow(c, "THIS ACT'S RAIL IS STILL BEING BUILT", 16, y + 43, Gfx.DIM, 1);
+        String detail = best != null
+                ? hub.msg("story.best_run", java.util.Map.of("score", best.score(), "grade", best.grade(),
+                        "wpm", Math.round(best.wpm())))
+                : s == StoryBook.State.UNDER_CONSTRUCTION ? hub.msg("story.construction_detail") : "";
+        boolean own = hub.font.coversAll(act, status, detail);
+        int textH = own ? 10 : Math.max(hub.font.height(c, act, 1, false),
+                Math.max(hub.font.height(c, status, 1, false), detail.isEmpty() ? 10 : hub.font.height(c, detail, 1, false)));
+        int footerY = hub.footerTop(c, hub.msg("story.footer"));
+        int y = textH > 13 ? 148 : PANEL_Y;
+        int h = Math.min(footerY - 2 - y, textH > 13 ? 56 : 52);
+        Gfx.panel(c, 8, y, w - 16, h);
+        int maxTextW = w - 24 - BAY;
+        String zoneTitle = stop.title().toUpperCase(java.util.Locale.ROOT);
+        if (own) {
+            hub.font.outline(c, zoneTitle, 16, y + 5, Gfx.WHITE, 0xFF0A1440, 2);
+            hub.font.shadow(c, act, 16, y + 23, Gfx.DIM, 1);
+            hub.font.shadow(c, status, 16, y + 33, statusColour, 1);
+            if (!detail.isEmpty()) hub.font.shadow(c, detail, 16, y + 43, best != null ? Gfx.TEXT : Gfx.DIM, 1);
+        } else if (textH > 16) {
+            // Taller scripts (Arabic/Thai/Indic): place Act+Game beside the zone title so 3 rows fit cleanly.
+            hub.font.outline(c, zoneTitle, 16, y + 4, Gfx.WHITE, 0xFF0A1440, 1);
+            int actX = 16 + hub.font.width(zoneTitle, 1) + 8;
+            String fitAct = hub.font.fitSingleLine(c, act, Math.max(40, w - 16 - BAY - actX), 1, false, hub.languageTag());
+            hub.font.drawText(c, fitAct, actX, y + 1, Gfx.DIM, 1, false);
+            String fitStatus = hub.font.fitSingleLine(c, status, maxTextW, 1, false, hub.languageTag());
+            hub.font.drawText(c, fitStatus, 16, y + 17, statusColour, 1, false);
+            if (!detail.isEmpty()) {
+                String fitDetail = hub.font.fitSingleLine(c, detail, maxTextW, 1, false, hub.languageTag());
+                hub.font.drawText(c, fitDetail, 16, y + 34, best != null ? Gfx.TEXT : Gfx.DIM, 1, false);
+            }
+        } else {
+            int step = Math.max(11, textH);
+            hub.font.outline(c, zoneTitle, 16, y + 3, Gfx.WHITE, 0xFF0A1440, step <= 12 ? 1 : 1);
+            String fitAct = hub.font.fitSingleLine(c, act, maxTextW, 1, false, hub.languageTag());
+            String fitStatus = hub.font.fitSingleLine(c, status, maxTextW, 1, false, hub.languageTag());
+            hub.font.drawText(c, fitAct, 16, y + 14, Gfx.DIM, 1, false);
+            hub.font.drawText(c, fitStatus, 16, y + 14 + step, statusColour, 1, false);
+            if (!detail.isEmpty()) {
+                String fitDetail = hub.font.fitSingleLine(c, detail, maxTextW, 1, false, hub.languageTag());
+                hub.font.drawText(c, fitDetail, 16, y + 14 + step * 2, best != null ? Gfx.TEXT : Gfx.DIM, 1, false);
+            }
         }
         bay(hub, c, stop, s, w - 8 - BAY / 2, y + h - 4, t);
     }

@@ -489,7 +489,7 @@ public final class Boss implements BossFight {
                 answerIds[i] = field.add(Prompt.of(words[i], intent.capitals(), false), baseRows);
                 if (i == motion.occupied) correctId = answerIds[i];
             }
-            question = "HIT ROBOTNIK'S PILLAR";
+            question = course.msg("boss.fz.hit_pillar");
             windowRows = baseRows;
             stateRow = 0;
             return;
@@ -607,7 +607,7 @@ public final class Boss implements BossFight {
             course.say(VoiceLine.ANNOUNCER_BOSS_DEFEATED);
             course.say(new VoiceLine[] {VoiceLine.ROBOTNIK_DEFEAT_A, VoiceLine.ROBOTNIK_DEFEAT_B,
                     VoiceLine.ROBOTNIK_DEFEAT_C}[course.random().nextInt(3)]);
-            course.hud().banner("BOSS DEFEATED!", 0xFFFFD000);
+            course.hud().banner(course.msg("hud.banner.boss_defeated"), 0xFFFFD000);
         }
         stateRow = 0;
     }

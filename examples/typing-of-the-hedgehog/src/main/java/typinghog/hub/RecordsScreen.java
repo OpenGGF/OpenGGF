@@ -80,14 +80,26 @@ final class RecordsScreen implements Screen {
         long t = hub.ticks;
         int w = c.width();
         hub.backdrop(c, 0.6f);
-        hub.header(c, "RECORDS", "");
-        int x = 120;
-        for (int i = 0; i < tabs.size(); i++) {
-            String label = tabs.get(i);
-            int lw = hub.font.width(label, 1) + 14;
+        String title = hub.msg("records.title");
+        hub.header(c, title, "");
+        String[] tabLabels = {hub.msg("records.tab.acts"), hub.msg("records.tab.school"), hub.msg("records.tab.keys")};
+        boolean tabsOwn = hub.font.coversAll(tabLabels);
+        int totalTabW = 0;
+        int[] tabWs = new int[tabLabels.length];
+        for (int i = 0; i < tabLabels.length; i++) {
+            tabWs[i] = hub.font.measure(c, tabLabels[i], 1, tabsOwn) + 12;
+            totalTabW += tabWs[i] + 4;
+        }
+        int titleW = hub.font.measure(c, title, hub.font.covers(title) ? 2 : 1);
+        int x = Math.min(w - totalTabW - 4, Math.max(120, 14 + titleW + 8));
+        for (int i = 0; i < tabLabels.length; i++) {
+            String label = tabLabels[i];
+            int lw = tabWs[i];
             boolean on = i == tab;
-            Gfx.panel(c, x, 4, lw, 15, on ? 0xF02858C8 : 0xC0142454, on ? Gfx.GOLD : 0xFF5A8CF0);
-            hub.font.draw(c, label, x + 7, 7, on ? Gfx.WHITE : Gfx.TEXT, 1);
+            Gfx.panel(c, x, 3, lw, 17, on ? 0xF02858C8 : 0xC0142454, on ? Gfx.GOLD : 0xFF5A8CF0);
+            int lh = hub.font.height(c, label, 1, tabsOwn);
+            int ly = tabsOwn ? 7 : Math.max(1, 3 + (17 - lh) / 2);
+            hub.font.drawPlain(c, label, x + 6, ly, on ? Gfx.WHITE : Gfx.TEXT, 1, tabsOwn);
             x += lw + 4;
         }
         switch (tab) {
@@ -95,7 +107,7 @@ final class RecordsScreen implements Screen {
             case 1 -> school(hub, c, w);
             default -> keys(hub, c, w, t);
         }
-        hub.footer(c, words.buffer(), "LEFT/RIGHT: PAGE" + (tab == 0 ? "   UP/DOWN: GAME" : ""));
+        hub.footer(c, words.buffer(), hub.msg(tab == 0 ? "records.footer.acts" : "records.footer.page"));
     }
 
     private void acts(HubScene hub, SceneCanvas c, int w, long t) {
@@ -106,20 +118,27 @@ final class RecordsScreen implements Screen {
         Gfx.panel(c, 6, 42, w - 12, 162);
         // Columns scale with the width: 150/214/250/304 on a 400-pixel screen.
         int best = w * 3 / 8, rank = w * 107 / 200, speed = w * 5 / 8, boss = w * 76 / 100;
-        hub.font.shadow(c, "ZONE", 14, 47, Gfx.DIM, 1);
-        hub.font.shadow(c, "BEST", best, 47, Gfx.DIM, 1);
-        hub.font.shadow(c, "RANK", rank - 8, 47, Gfx.DIM, 1);
-        hub.font.shadow(c, "SPEED", speed, 47, Gfx.DIM, 1);
-        hub.font.shadow(c, "BOSS", boss, 47, Gfx.DIM, 1);
+        String[] cols = {hub.msg("records.col.zone"), hub.msg("records.col.best"), hub.msg("records.col.rank"),
+                hub.msg("records.col.speed"), hub.msg("records.col.boss")};
+        boolean colsOwn = hub.font.coversAll(cols);
+        int colY = colsOwn ? 47 : 43;
+        hub.font.drawText(c, cols[0], 14, colY, Gfx.DIM, 1, colsOwn);
+        hub.font.drawText(c, cols[1], best, colY, Gfx.DIM, 1, colsOwn);
+        hub.font.drawText(c, cols[2], rank - 8, colY, Gfx.DIM, 1, colsOwn);
+        hub.font.drawText(c, cols[3], speed, colY, Gfx.DIM, 1, colsOwn);
+        hub.font.drawText(c, cols[4], boss, colY, Gfx.DIM, 1, colsOwn);
+        int rowTop = colsOwn ? 59 : 60;
         int rowH = stops.size() > 11 ? 11 : 13;
         SceneImage gem = hub.art.image("emerald");
         SceneImage star = hub.art.image("star");
+        String sampleWpm = hub.msg("common.wpm", java.util.Map.of("wpm", 99));
+        boolean wpmOwn = hub.font.covers(sampleWpm);
         int emerald = 0;
         for (int i = 0; i < stops.size(); i++) {
             StoryBook.Stop s = stops.get(i);
-            int y = 59 + i * rowH;
+            int y = rowTop + i * rowH;
             boolean cleared = hub.profile.isCleared(g, s.zone(), s.act());
-            String name = s.title().toUpperCase() + " " + (s.act() + 1);
+            String name = s.title().toUpperCase(java.util.Locale.ROOT) + " " + (s.act() + 1);
             int room = (best - 20) / HubFont.ADVANCE;
             if (name.length() > room) name = name.substring(0, Math.max(1, room - 1)).strip() + ".";
             hub.font.shadow(c, name, 14, y, cleared ? Gfx.WHITE : 0xFF8890A0, 1);
@@ -127,7 +146,9 @@ final class RecordsScreen implements Screen {
             if (top != null) {
                 hub.font.shadow(c, Long.toString(top.score()), best, y, Gfx.GOLD, 1);
                 hub.font.shadow(c, top.grade(), rank, y, Grades.colour(top.grade()), 1);
-                hub.font.shadow(c, Math.round(top.wpm()) + " WPM", speed, y, Gfx.TEXT, 1);
+                String wpm = hub.msg("common.wpm", java.util.Map.of("wpm", Math.round(top.wpm())));
+                int wy = wpmOwn ? y : y - Math.max(0, (hub.font.height(c, wpm, 1, false) - 10) / 2);
+                hub.font.drawText(c, wpm, speed, wy, Gfx.TEXT, 1, wpmOwn);
             } else {
                 hub.font.shadow(c, "-", best, y, 0x80808898, 1);
             }
@@ -144,52 +165,81 @@ final class RecordsScreen implements Screen {
 
     private void school(HubScene hub, SceneCanvas c, int w) {
         Gfx.panel(c, 6, 28, w - 12, 176);
-        int i = 0;
-        for (Drill d : Drill.values()) {
+        Drill[] drills = Drill.values();
+        String[] names = new String[drills.length];
+        for (int i = 0; i < drills.length; i++) names[i] = typinghog.ModText.drillName(hub.messages(), drills[i]);
+        boolean own = hub.font.coversAll(names);
+        int colW = (w - 12) / 2;
+        for (int i = 0; i < drills.length; i++) {
+            Drill d = drills[i];
             int col = i < 7 ? 0 : 1;
             int y = 36 + (i % 7) * 20;
-            int x = 16 + col * ((w - 12) / 2);
+            int x = 16 + col * colW;
             String grade = hub.profile.grade(d.name());
-            hub.font.shadow(c, d.label.toUpperCase(), x, y + 3, d.exam() ? Gfx.GOLD : Gfx.TEXT, 1);
-            int gx = x + 120;
+            String label = own ? names[i].toUpperCase(java.util.Locale.ROOT) : names[i];
+            int gx = x + colW - 30;
+            String fitLabel = hub.font.fitSingleLine(c, label, gx - x - 6, 1, own, hub.languageTag());
+            int ly = own ? y + 3 : y + (15 - hub.font.height(c, fitLabel, 1, false)) / 2;
+            hub.font.drawText(c, fitLabel, x, ly, d.exam() ? Gfx.GOLD : Gfx.TEXT, 1, own);
             c.fill(gx, y, 14, 15, 0xFF000000);
             c.fill(gx + 1, y + 1, 12, 13, Gfx.mix(Grades.colour(grade), 0xFF000000, 0.55f));
             hub.font.draw(c, grade == null ? "-" : grade, gx + 4, y + 3, Grades.colour(grade), 1);
-            i++;
         }
-        hub.font.shadow(c, typinghog.hub.model.School.examUnlocked(hub.profile) ? "FINAL EXAM OPEN"
-                : typinghog.hub.model.School.drillsBelowC(hub.profile) + " DRILLS STILL NEED A C", 16, 182, 0xFF80D0FF, 1);
+        String status = typinghog.hub.model.School.examUnlocked(hub.profile)
+                ? hub.msg("records.school.exam_open")
+                : hub.msg("records.school.drills_need_c",
+                        java.util.Map.of("count", typinghog.hub.model.School.drillsBelowC(hub.profile)));
+        boolean sOwn = hub.font.covers(status);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, status, w - 32, 1, sOwn, hub.languageTag()),
+                16, sOwn ? 182 : 178, 0xFF80D0FF, 1, sOwn);
     }
 
     private void keys(HubScene hub, SceneCanvas c, int w, long t) {
         Profile p = hub.profile;
         Gfx.panel(c, 6, 28, w - 12, 176);
-        int key = Math.min(22, (w - 42) / 14);
-        int kw = Keyboard.width(key);
-        keyboard.draw(c, hub.font, hub.layout(), (w - kw) / 2, 40, key, 16, -1, p, t);
-        int y = 40 + Keyboard.height(16) + 10;
-        String[] labels = {"LIFETIME SPEED", "ACCURACY", "WORDS TYPED", "ACTS CLEARED"};
-        String[] values = {Math.round(p.lifetimeWpm()) + " WPM",
+        String[] labels = {hub.msg("records.keys.lifetime_speed"), hub.msg("records.keys.accuracy"),
+                hub.msg("records.keys.words_typed"), hub.msg("records.keys.acts_cleared")};
+        String[] values = {hub.msg("common.wpm", java.util.Map.of("wpm", Math.round(p.lifetimeWpm()))),
                 String.format(java.util.Locale.ROOT, "%.1f%%", p.lifetimeAccuracy() * 100),
                 Long.toString(p.lifeWords()), p.actsCleared() + " / " + p.actsPlayed()};
+        String weak = SchoolMaterial.weakKeys(p.keyHits(), p.keyMisses(), 5).toUpperCase(java.util.Locale.ROOT);
+        String practise = hub.msg("records.keys.practise", java.util.Map.of("keys", String.join(" ", weak.split(""))));
+        String legend = hub.msg("records.keys.legend");
+        String bestPerf = p.bestPerfectCombo() > 0
+                ? hub.msg("records.keys.best_perfect", java.util.Map.of("count", p.bestPerfectCombo())) : "";
+        boolean statsOwn = hub.font.coversAll(labels) && hub.font.coversAll(values)
+                && hub.font.coversAll(practise, legend, bestPerf);
+        int keyH = statsOwn ? 16 : 12;
+        int kbY = statsOwn ? 40 : 33;
+        int key = Math.min(22, (w - 42) / 14);
+        int kw = Keyboard.width(key);
+        keyboard.draw(c, hub.font, hub.layout(), (w - kw) / 2, kbY, key, keyH, -1, p, t);
+        int y = kbY + Keyboard.height(keyH) + (statsOwn ? 10 : 4);
+        int statStep = statsOwn ? 12 : Math.min(18, Math.max(13, hub.font.height(c, labels[0], 1, false) - 1));
+        int halfW = (w - 32) / 2;
         for (int i = 0; i < labels.length; i++) {
-            int x = 20 + (i % 2) * ((w - 40) / 2);
-            int ly = y + (i / 2) * 12;
-            hub.font.shadow(c, labels[i], x, ly, Gfx.TEXT, 1);
-            hub.font.right(c, values[i], x + (w - 40) / 2 - 16, ly, Gfx.GOLD, 1);
+            int x = 16 + (i % 2) * halfW;
+            int ly = y + (i / 2) * statStep;
+            int valW = hub.font.measure(c, values[i], 1, statsOwn);
+            String fitL = hub.font.fitSingleLine(c, labels[i], Math.max(40, halfW - valW - 10), 1, statsOwn, hub.languageTag());
+            hub.font.drawText(c, fitL, x, ly, Gfx.TEXT, 1, statsOwn);
+            hub.font.drawRight(c, values[i], x + halfW - 6, ly, Gfx.GOLD, 1, statsOwn);
         }
-        String weak = SchoolMaterial.weakKeys(p.keyHits(), p.keyMisses(), 5).toUpperCase();
-        hub.font.shadow(c, "PRACTISE: " + String.join(" ", weak.split("")) + "   (TYPING SCHOOL: WEAK KEYS)", 20, y + 28,
-                0xFF80D0FF, 1);
+        int py = y + statStep * 2 + (statsOwn ? 4 : 2);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, practise, w - 36, 1, statsOwn, hub.languageTag()),
+                20, py, 0xFF80D0FF, 1, statsOwn);
         // Legend.
-        int lx = 20, ly = y + 40;
+        int lx = 20, ly = Math.min(190, py + (statsOwn ? 12 : statStep));
         for (double a : new double[] {0.75, 0.85, 0.92, 0.99}) {
-            c.fill(lx, ly, 10, 7, Keyboard.heatColour(a));
+            c.fill(lx, ly + (statsOwn ? 0 : 4), 10, 7, Keyboard.heatColour(a));
             lx += 12;
         }
-        hub.font.shadow(c, "MISSED  ...  CLEAN", lx + 4, ly, Gfx.DIM, 1);
-        if (p.bestPerfectCombo() > 0) {
-            hub.font.right(c, "BEST PERFECT  " + p.bestPerfectCombo(), w - 20, ly, Gfx.GOLD, 1);
+        int bestW = bestPerf.isEmpty() ? 0 : hub.font.measure(c, bestPerf, 1, statsOwn);
+        int legAvail = w - 24 - lx - (bestW > 0 ? bestW + 8 : 0);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, legend, Math.max(40, legAvail), 1, statsOwn, hub.languageTag()),
+                lx + 4, ly, Gfx.DIM, 1, statsOwn);
+        if (!bestPerf.isEmpty()) {
+            hub.font.drawRight(c, bestPerf, w - 20, ly, Gfx.GOLD, 1, statsOwn);
         }
     }
 }

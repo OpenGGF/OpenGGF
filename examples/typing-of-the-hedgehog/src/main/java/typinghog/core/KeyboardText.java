@@ -64,4 +64,45 @@ public final class KeyboardText {
             default -> id;
         };
     }
+
+    /** Catalog message ID for a layout's display name ({@code "DETECTED"} or a manual layout id), or null. */
+    public static String layoutKey(String nameId) {
+        if (nameId == null) return null;
+        return switch (nameId) {
+            case "US", "UK", "AZERTY", "QWERTZ", "ES", "IT", "PT", "ABNT2", "JIS", "DVORAK", "COLEMAK", "DETECTED" ->
+                    "keyboard.layout." + nameId.toLowerCase(Locale.ROOT);
+            default -> null;
+        };
+    }
+
+    /** Catalog message ID for a non-Latin script's player-facing name, or null for uncommon scripts. */
+    public static String scriptKey(Character.UnicodeScript script) {
+        if (script == null) return null;
+        return switch (script) {
+            case HAN -> "keyboard.script.han";
+            case HIRAGANA, KATAKANA -> "keyboard.script.kana";
+            case HANGUL -> "keyboard.script.hangul";
+            case CYRILLIC -> "keyboard.script.cyrillic";
+            case ARABIC -> "keyboard.script.arabic";
+            case DEVANAGARI -> "keyboard.script.devanagari";
+            case BENGALI -> "keyboard.script.bengali";
+            case THAI -> "keyboard.script.thai";
+            case GREEK -> "keyboard.script.greek";
+            case HEBREW -> "keyboard.script.hebrew";
+            case ARMENIAN -> "keyboard.script.armenian";
+            case GEORGIAN -> "keyboard.script.georgian";
+            case GURMUKHI -> "keyboard.script.gurmukhi";
+            case GUJARATI -> "keyboard.script.gujarati";
+            case TAMIL -> "keyboard.script.tamil";
+            case TELUGU -> "keyboard.script.telugu";
+            case KANNADA -> "keyboard.script.kannada";
+            case MALAYALAM -> "keyboard.script.malayalam";
+            case MYANMAR -> "keyboard.script.myanmar";
+            case KHMER -> "keyboard.script.khmer";
+            case LAO -> "keyboard.script.lao";
+            case TIBETAN -> "keyboard.script.tibetan";
+            case ETHIOPIC -> "keyboard.script.ethiopic";
+            default -> null;
+        };
+    }
 }

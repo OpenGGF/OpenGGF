@@ -89,7 +89,7 @@ final class MenuScreen implements Screen {
 
     private void choose(HubScene hub, int item) {
         if (locked(hub, item)) {
-            hub.refuse("CLEAR A STORY ACT FIRST");
+            hub.refuse(hub.msg("menu.refuse.locked"));
             return;
         }
         hub.audio.cue(HubAudio.Cue.CONFIRM);
@@ -123,18 +123,31 @@ final class MenuScreen implements Screen {
     /** Sonic waits in the space left of the panel. */
     private static int sonicX(HubScene hub) { return Math.min(70, (panelX(hub) - 6) / 2); }
 
+    private static String itemLabel(HubScene hub, int item) {
+        return hub.msg(switch (item) {
+            case 0 -> "menu.item.story";
+            case 1 -> "menu.item.arcade";
+            case 2 -> "menu.item.boss_rush";
+            case 3 -> "menu.item.endless";
+            case 4 -> "menu.item.school";
+            case 5 -> "menu.item.records";
+            case 6 -> "menu.item.options";
+            default -> "menu.item.quit";
+        });
+    }
+
     /** One line on a 400-pixel screen, two at most on a 320-pixel one. */
-    private static String describe(int item) {
-        return switch (item) {
-            case 0 -> "Every zone of every Sonic you own. Type the badniks down!";
-            case 1 -> "Replay a cleared act for a top-10 score.";
-            case 2 -> "Robotnik's machines back to back. Each win adds a star.";
-            case 3 -> "One stand, wave after wave, until the rings run out.";
-            case 4 -> "Tails teaches touch typing: lessons, drills, Final Exam.";
-            case 5 -> "Best scores, drill grades and your keyboard heatmap.";
-            case 6 -> "Difficulty, dictionaries, voice and assists.";
-            default -> "Back to the OpenGGF title screen.";
-        };
+    private static String describe(HubScene hub, int item) {
+        return hub.msg(switch (item) {
+            case 0 -> "menu.desc.story";
+            case 1 -> "menu.desc.arcade";
+            case 2 -> "menu.desc.boss_rush";
+            case 3 -> "menu.desc.endless";
+            case 4 -> "menu.desc.school";
+            case 5 -> "menu.desc.records";
+            case 6 -> "menu.desc.options";
+            default -> "menu.desc.quit";
+        });
     }
 
     @Override public void draw(HubScene hub, SceneCanvas c) {
@@ -144,48 +157,80 @@ final class MenuScreen implements Screen {
         int sx = sonicX(hub);
         int floor = hub.stage.floorRow(sx, t);
         Hero.sonic(c, hub.art, hub.game, HubArt.ANIM_WAIT, t, sx, floor, false, 1f);
-        hub.header(c, "MAIN MENU", "EMERALDS " + hub.profile.totalEmeralds() + "   LIFETIME WPM "
-                + Math.round(hub.profile.lifetimeWpm()));
+        hub.header(c, hub.msg("menu.title"), hub.msg("menu.header.stats", java.util.Map.of(
+                "emeralds", hub.profile.totalEmeralds(),
+                "wpm", Math.round(hub.profile.lifetimeWpm()))));
         int x = panelX(hub), pw = w - x - 10;
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
-        Gfx.panel(c, x - 6 + shake, TOP, pw + 12, menu.items().size() * ROW_H + 16);
+        int count = menu.items().size();
+        String[] labels = new String[count];
+        for (int i = 0; i < count; i++) labels[i] = itemLabel(hub, i);
+        boolean listOwn = hub.font.coversAll(labels);
+        int listScale = 2;
+        if (listOwn) {
+            for (String l : labels) if (hub.font.width(l, 2) > pw - 30) { listScale = 1; break; }
+        }
+        int rowH = ROW_H;
+        int top = TOP;
+        if (!listOwn) {
+            int maxH = 10;
+            for (String l : labels) maxH = Math.max(maxH, hub.font.height(c, l, 1, false));
+            if (maxH >= 18) { rowH = 16; top = 26; }
+        }
+        Gfx.panel(c, x - 6 + shake, top, pw + 12, count * rowH + 12);
         float glide = Math.min(1, (t - moveTick) / 5f);
-        int fromY = TOP + 8 + previous * ROW_H, toY = TOP + 8 + menu.cursor() * ROW_H;
+        int fromY = top + 6 + previous * rowH, toY = top + 6 + menu.cursor() * rowH;
         int hy = Math.round(fromY + (toY - fromY) * glide);
-        Gfx.highlight(c, x + shake, hy, pw, ROW_H - 1, t);
-        for (int i = 0; i < menu.items().size(); i++) {
-            int y = TOP + 8 + i * ROW_H;
-            WordMenu.Item item = menu.items().get(i);
+        Gfx.highlight(c, x + shake, hy, pw, rowH - 1, t);
+        for (int i = 0; i < count; i++) {
+            int y = top + 6 + i * rowH;
             boolean locked = locked(hub, i);
             boolean on = i == menu.cursor();
             SceneImage icon = hub.art.image(locked ? "lock" : "icon." + iconName(i));
-            if (icon != null) c.draw(icon, x + 6 + shake, y + (ROW_H - 2 - icon.height()) / 2f);
-            String label = item.label();
-            int lx = x + 26 + shake, ly = y + 1;
+            if (icon != null) c.draw(icon, x + 6 + shake, y + (rowH - 2 - icon.height()) / 2f);
+            String label = labels[i];
+            int lx = x + 26 + shake;
+            int lh = hub.font.height(c, label, listScale, listOwn);
+            int ly = listOwn ? (listScale == 2 ? y + 1 : y + (rowH - HubFont.H) / 2)
+                    : y + (rowH - 1 - lh) / 2;
             int colour = locked ? 0xFF687088 : on ? Gfx.WHITE : Gfx.TEXT;
-            hub.font.shadow(c, label, lx, ly, colour, 2);
+            String fitted = hub.font.measure(c, label, listScale, listOwn) > pw - 30
+                    ? hub.font.fitSingleLine(c, label, pw - 30, listScale, listOwn, hub.languageTag()) : label;
+            hub.font.drawText(c, fitted, lx, ly, colour, listScale, listOwn);
             if (on) {
-                // Light the letters typed so far, wherever the spelled word sits in the label.
-                int matched = menu.matched(i);
-                String word = menu.spelling(i).toUpperCase();
-                int at = label.indexOf(word);
-                if (matched > 0 && at >= 0) {
-                    hub.font.draw(c, label.substring(at, at + matched), lx + at * HubFont.ADVANCE * 2, ly,
-                            Gfx.TYPED, 2);
+                // Light the letters typed so far when the label uses the hub face and contains the typed command.
+                if (listOwn) {
+                    int matched = menu.matched(i);
+                    String word = menu.spelling(i).toUpperCase(java.util.Locale.ROOT);
+                    int at = fitted.toUpperCase(java.util.Locale.ROOT).indexOf(word);
+                    if (matched > 0 && at >= 0 && at + matched <= fitted.length()) {
+                        hub.font.draw(c, fitted.substring(at, at + matched), lx + at * HubFont.ADVANCE * listScale, ly,
+                                Gfx.TYPED, listScale);
+                    }
                 }
-                hub.ring(c, x - 12 + shake, y + 8, t);
+                hub.ring(c, x - 12 + shake, y + rowH / 2, t);
             }
         }
-        String desc = locked(hub, menu.cursor()) ? "Clear a story act to open this mode." : describe(menu.cursor());
-        int dy = TOP + menu.items().size() * ROW_H + 20;
-        var lines = hub.font.wrap(desc, pw - 8, 1);
-        while (lines.size() > 1 && dy + lines.size() * 11 + 3 > c.height() - 17) lines.removeLast();
-        Gfx.panel(c, x - 6, dy - 3, pw + 12, lines.size() * 11 + 6, 0xD0101830, 0xFF3058B0);
-        for (String line : lines) {
-            hub.font.shadow(c, line, x, dy, Gfx.TEXT, 1);
-            dy += 11;
+        String footerHint = hub.msg("menu.footer");
+        int footerY = hub.footerTop(c, footerHint);
+        String desc = locked(hub, menu.cursor()) ? hub.msg("menu.desc.locked") : describe(hub, menu.cursor());
+        int dy = top + count * rowH + 15;
+        int availDescH = footerY - 2 - dy;
+        int descX = x, descW = pw;
+        HubFont.Block block = hub.font.layout(c, desc, descW - 8, 1, hub.languageTag());
+        if (block.height() + 6 > availDescH && descW < w - 24) {
+            // Span wider below Sonic if a taller script wraps past the right-side column height.
+            descX = 14;
+            descW = w - 28;
+            block = hub.font.layout(c, desc, descW - 8, 1, hub.languageTag());
         }
-        hub.footer(c, menu.buffer(), "TYPE A MODE OR USE THE ARROWS");
+        var lines = new java.util.ArrayList<>(block.lines());
+        while (lines.size() > 1 && dy + lines.size() * block.lineHeight() + 6 > footerY - 1) lines.removeLast();
+        int panelH = Math.min(availDescH, lines.size() * block.lineHeight() + 6);
+        Gfx.panel(c, descX - 6, dy - 2, descW + 12, panelH, 0xD0101830, 0xFF3058B0);
+        HubFont.Block trimmed = new HubFont.Block(lines, block.ownFont(), block.lineHeight());
+        hub.font.drawBlock(c, trimmed, descX, dy + 1, descW - 4, Gfx.TEXT, 1, typinghog.ModText.isRtl(hub.languageTag()));
+        hub.footer(c, menu.buffer(), footerHint);
     }
 
     private static String iconName(int i) {

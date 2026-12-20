@@ -24,10 +24,12 @@ public final class Hud {
     static final int RING_DARK = 0xFFB07000;
     static final int CYAN = 0xFF80F0FF;
     private final String[] pauseItems = {"RESUME", "RETRY", "QUIT"};
+    private final String[] pauseKeys = {"hud.pause.resume", "hud.pause.retry", "hud.pause.quit"};
     static final int TALLY_ROWS = 420;
     static final int CALLOUT_ROWS = 90;
 
     private final CourseAssets assets;
+    private final com.openggf.mods.ModMessages messages;
     private final Plates plates;
     private final KeyboardPack keyboard = new KeyboardPack();
     private final PlateFont font;
@@ -47,10 +49,40 @@ public final class Hud {
     private Character.UnicodeScript foreign;
     private int foreignRows;
 
-    Hud(CourseAssets assets) {
+    Hud(CourseAssets assets, com.openggf.mods.ModMessages messages) {
         this.assets = assets;
+        this.messages = messages;
         this.plates = assets.plates();
         this.font = assets.font();
+    }
+
+    private String msg(String id) { return messages != null ? messages.text(id) : id; }
+
+    private String msg(String id, java.util.Map<String, ?> args) { return messages != null ? messages.text(id, args) : id; }
+
+    private String languageTag() { return messages != null ? messages.languageTag() : "en"; }
+
+    private boolean coversAll(String... texts) {
+        for (String t : texts) if (!font.covers(t)) return false;
+        return true;
+    }
+
+    private int textWidth(PixelCanvas canvas, String text, int scale, boolean own) {
+        if (text == null || text.isEmpty()) return 0;
+        return own ? font.width(text) * scale : canvas.textWidth(text);
+    }
+
+    private void drawText(PixelCanvas canvas, String text, int x, int y, int colour, boolean own) {
+        if (text == null || text.isEmpty()) return;
+        if (own) font.shadowed(canvas, text, x, y, colour, SHADOW);
+        else canvas.text(text, x, y, colour);
+    }
+
+    private int fallbackLineHeight() {
+        String lang = java.util.Locale.forLanguageTag(languageTag()).getLanguage();
+        if (lang.equals("ar") || lang.equals("ur") || lang.equals("hi") || lang.equals("bn") || lang.equals("th")) return 18;
+        if (lang.equals("ja") || lang.equals("zh") || lang.equals("ko")) return 15;
+        return 13;
     }
 
     void banner(String text, int colour) {
@@ -61,8 +93,8 @@ public final class Hud {
 
     /** Short callout for PERFECT x10/x20/... tiers; kept independent of wave/boss banners. */
     void perfectCallout(int combo, int bonus) {
-        callout = "PERFECT x" + combo;
-        calloutSub = "BONUS " + bonus;
+        callout = msg("hud.perfect_callout", java.util.Map.of("combo", combo));
+        calloutSub = msg("hud.perfect_bonus", java.util.Map.of("bonus", bonus));
         calloutRows = CALLOUT_ROWS;
     }
 
@@ -149,8 +181,9 @@ public final class Hud {
         if (course.paused()) drawPause(canvas, width, height);
         drawForeignNotice(canvas, width);
         if (course.intent().demo() && (presented / 32) % 2 == 0) {
-            String demo = "DEMO - PRESS ANY KEY";
-            font.shadowed(canvas, demo, (width - font.width(demo)) / 2, 206, GOLD, SHADOW);
+            String demo = msg("hud.demo");
+            boolean own = font.covers(demo);
+            drawText(canvas, demo, Math.max(4, (width - textWidth(canvas, demo, 1, own)) / 2), own ? 206 : 202, GOLD, own);
         }
         if (flashRows > 0) {
             flashRows--;
@@ -163,15 +196,18 @@ public final class Hud {
     private void drawForeignNotice(PixelCanvas canvas, int width) {
         if (foreignRows <= 0 || foreign == null) return;
         foreignRows--;
-        String text = typinghog.core.KeyboardText.foreignScript(foreign);
-        String[] lines = font.width(text) <= width - 16 ? new String[] {text}
-                : text.split(": ", 2).length == 2 ? new String[] {text.split(": ", 2)[0] + ":", text.split(": ", 2)[1]}
-                : new String[] {text};
-        int h = lines.length * 11 + 6, y = 186 - h;
+        String text = messages != null
+                ? typinghog.ModText.foreignScript(messages, foreign)
+                : typinghog.core.KeyboardText.foreignScript(foreign);
+        boolean own = font.covers(text);
+        int lineH = own ? 11 : fallbackLineHeight();
+        java.util.List<String> lines = typinghog.ModText.wrap(text, width - 16, s -> textWidth(canvas, s, 1, own), languageTag());
+        int h = lines.size() * lineH + 6, y = 186 - h;
         canvas.fill(0, y, width, h, 0xE0101830);
         canvas.fill(0, y, width, 1, 0xFFFF6050);
-        for (int i = 0; i < lines.length; i++) {
-            font.shadowed(canvas, lines[i], (width - font.width(lines[i])) / 2, y + 4 + i * 11, WHITE, SHADOW);
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            drawText(canvas, line, Math.max(4, (width - textWidth(canvas, line, 1, own)) / 2), y + 4 + i * lineH, WHITE, own);
         }
     }
 
@@ -183,26 +219,31 @@ public final class Hud {
             int y = 72 - Math.max(0, bannerRows - 80) * 3;
             drawBanner(canvas, banner, y, bannerColour);
         } else if (ready) {
-            drawBanner(canvas, "GET READY", 48, (presented / 24) % 2 == 0 ? GOLD : WHITE);
+            drawBanner(canvas, msg("hud.get_ready"), 48, (presented / 24) % 2 == 0 ? GOLD : WHITE);
         }
     }
 
     private void drawBanner(PixelCanvas canvas, String text, int y, int colour) {
-        int scale = font.width(text) * 2 <= canvas.width() - 16 ? 2 : 1;
-        int width = font.width(text) * scale;
+        boolean own = font.covers(text);
+        int scale = own && font.width(text) * 2 <= canvas.width() - 16 ? 2 : 1;
+        int w = textWidth(canvas, text, scale, own);
+        int textH = own ? PlateFont.HEIGHT * scale : fallbackLineHeight();
         // The travel cue sits beneath the score panel, above Sonic and the terrain.
-        canvas.fill(0, y - 4, canvas.width(), PlateFont.HEIGHT * scale + 8, 0x90000000);
-        drawScaled(canvas, text, (canvas.width() - width) / 2, y, scale, colour);
+        canvas.fill(0, y - 4, canvas.width(), textH + 8, 0x90000000);
+        int x = Math.max(4, (canvas.width() - w) / 2);
+        if (own) drawScaled(canvas, text, x, y, scale, colour);
+        else canvas.text(text, x, y, colour);
     }
 
     private void drawCallout(PixelCanvas canvas, Course course, int width) {
         if (calloutRows <= 0) return;
         calloutRows--;
-        int mainScale = font.width(callout) * 2 + font.width(calloutSub) + 28 <= width ? 2 : 1;
-        int mainW = font.width(callout) * mainScale;
-        int subW = calloutSub.isEmpty() ? 0 : font.width(calloutSub) + 6;
-        int boxW = mainW + subW + 16;
-        int boxH = PlateFont.HEIGHT * mainScale + 8;
+        boolean own = coversAll(callout, calloutSub);
+        int mainScale = own && font.width(callout) * 2 + font.width(calloutSub) + 28 <= width ? 2 : 1;
+        int mainW = textWidth(canvas, callout, mainScale, own);
+        int subW = calloutSub.isEmpty() ? 0 : textWidth(canvas, calloutSub, 1, own) + 6;
+        int boxW = Math.min(width - 8, mainW + subW + 16);
+        int boxH = (own ? PlateFont.HEIGHT * mainScale : fallbackLineHeight()) + 8;
         int x = (width - boxW) / 2;
         boolean bossQuestion = course.encounter() != null && course.encounter().bossFight() != null
                 && !course.encounter().bossFight().question().isEmpty();
@@ -212,9 +253,16 @@ public final class Hud {
         canvas.fill(x, y, boxW, 1, GOLD);
         canvas.fill(x, y + boxH - 1, boxW, 1, GOLD);
         int colour = calloutRows > CALLOUT_ROWS - 16 && (calloutRows & 2) != 0 ? WHITE : GOLD;
-        drawScaled(canvas, callout, x + 8, y + 4, mainScale, colour);
-        if (!calloutSub.isEmpty()) {
-            font.shadowed(canvas, calloutSub, x + 8 + mainW + 6, y + boxH - 4 - PlateFont.HEIGHT, CYAN, SHADOW);
+        if (own) {
+            drawScaled(canvas, callout, x + 8, y + 4, mainScale, colour);
+            if (!calloutSub.isEmpty()) {
+                font.shadowed(canvas, calloutSub, x + 8 + mainW + 6, y + boxH - 4 - PlateFont.HEIGHT, CYAN, SHADOW);
+            }
+        } else {
+            canvas.text(callout, x + 8, y + 3, colour);
+            if (!calloutSub.isEmpty()) {
+                canvas.text(calloutSub, x + 8 + mainW + 6, y + 3, CYAN);
+            }
         }
     }
 
@@ -290,10 +338,15 @@ public final class Hud {
             drawScaled(canvas, count, (width - w) / 2, (canvas.height() - h) / 2 - 16, scale, into < 6 ? WHITE : GOLD);
         } else if (startRows > 0) {
             startRows--;
-            int scale = 4;
-            int w = font.width("START!") * scale, h = PlateFont.HEIGHT * scale;
+            String start = msg("hud.start");
+            boolean own = font.covers(start);
+            int scale = own && font.width(start) * 4 <= width - 16 ? 4 : own ? 2 : 1;
+            int w = textWidth(canvas, start, scale, own);
+            int h = own ? PlateFont.HEIGHT * scale : fallbackLineHeight();
             if ((startRows / 4) % 2 == 0 || startRows > 24) {
-                drawScaled(canvas, "START!", (width - w) / 2, (canvas.height() - h) / 2 - 16, scale, GOLD);
+                int sx = Math.max(4, (width - w) / 2), sy = (canvas.height() - h) / 2 - 16;
+                if (own) drawScaled(canvas, start, sx, sy, scale, GOLD);
+                else canvas.text(start, sx, sy, GOLD);
             }
         }
     }
@@ -365,15 +418,17 @@ public final class Hud {
         int questionBottom = 42;
         if (!boss.question().isEmpty()) {
             // Below the score panel, wrapped to the screen: trivia can run longer than the viewport.
-            java.util.List<String> lines = wrap(boss.question(), width - 32);
-            int lineHeight = PlateFont.HEIGHT + 3;
+            String q = boss.question();
+            boolean qOwn = font.covers(q);
+            java.util.List<String> lines = typinghog.ModText.wrap(q, width - 32, s -> textWidth(canvas, s, 1, qOwn), languageTag());
+            int lineHeight = qOwn ? PlateFont.HEIGHT + 3 : fallbackLineHeight();
             int top = 46;
             int boxH = lines.size() * lineHeight + 6;
             canvas.fill(10, top - 4, width - 20, boxH, 0xC0201040);
             questionBottom = top - 4 + boxH;
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
-                font.shadowed(canvas, line, (width - font.width(line)) / 2, top + i * lineHeight, WHITE, SHADOW);
+                drawText(canvas, line, Math.max(12, (width - textWidth(canvas, line, 1, qOwn)) / 2), top + i * lineHeight, WHITE, qOwn);
             }
         }
         int n = targets.length;
@@ -480,22 +535,36 @@ public final class Hud {
 
     private void drawPanel(PixelCanvas canvas, Course course, int width) {
         Scorecard card = course.card();
-        label(canvas, "SCORE", 12, 8);
-        number(canvas, Long.toString(card.score()), 60, 8);
-        label(canvas, "RINGS", 12, 20);
+        String scoreLbl = msg("hud.score");
+        String ringsLbl = msg("hud.rings");
+        String wpmLbl = msg("hud.wpm");
+        boolean lblOwn = coversAll(scoreLbl, ringsLbl, wpmLbl);
+        int maxLblW = Math.max(textWidth(canvas, scoreLbl, 1, lblOwn),
+                Math.max(textWidth(canvas, ringsLbl, 1, lblOwn), textWidth(canvas, wpmLbl, 1, lblOwn)));
+        int numX = Math.max(60, 12 + maxLblW + 8);
+        int step = lblOwn ? 12 : Math.min(15, Math.max(12, fallbackLineHeight() - 2));
+        drawText(canvas, scoreLbl, 12, 8, GOLD, lblOwn);
+        number(canvas, Long.toString(card.score()), numX, 8);
+        drawText(canvas, ringsLbl, 12, 8 + step, GOLD, lblOwn);
         number(canvas, Integer.toString(Math.max(0, course.rings())),
-                60, 20, course.rings() <= 0 && (presented & 16) != 0 ? 0xFFFF4040 : WHITE);
-        label(canvas, "WPM", 12, 32);
-        number(canvas, Integer.toString((int) Math.round(card.wpm())), 60, 32);
-        String chain = card.chain() >= 2 ? card.chain() + " CHAIN  x" + String.format("%.2f", Scorecard.multiplier(card.chain())) : "";
-        if (!chain.isEmpty()) font.shadowed(canvas, chain, width - font.width(chain) - 12, 8, GOLD, SHADOW);
-        if (card.perfectCombo() >= 2) {
-            String perfect = "PERFECT " + card.perfectCombo();
-            boolean boss = course.encounter() != null && course.encounter().bossFight() != null;
-            font.shadowed(canvas, perfect, width - font.width(perfect) - 12, boss ? 30 : 20, CYAN, SHADOW);
+                numX, 8 + step, course.rings() <= 0 && (presented & 16) != 0 ? 0xFFFF4040 : WHITE);
+        drawText(canvas, wpmLbl, 12, 8 + step * 2, GOLD, lblOwn);
+        number(canvas, Integer.toString((int) Math.round(card.wpm())), numX, 8 + step * 2);
+        String chain = card.chain() >= 2 ? msg("hud.chain", java.util.Map.of("chain", card.chain(),
+                "mult", String.format(java.util.Locale.ROOT, "%.2f", Scorecard.multiplier(card.chain())))) : "";
+        if (!chain.isEmpty()) {
+            boolean cOwn = font.covers(chain);
+            drawText(canvas, chain, width - textWidth(canvas, chain, 1, cOwn) - 12, 8, GOLD, cOwn);
         }
-        String lives = "SONIC x" + Math.max(0, course.lives());
-        font.shadowed(canvas, lives, 12, 206, WHITE, SHADOW);
+        if (card.perfectCombo() >= 2) {
+            String perfect = msg("hud.perfect", java.util.Map.of("combo", card.perfectCombo()));
+            boolean pOwn = font.covers(perfect);
+            boolean boss = course.encounter() != null && course.encounter().bossFight() != null;
+            drawText(canvas, perfect, width - textWidth(canvas, perfect, 1, pOwn) - 12, boss ? 30 : 20, CYAN, pOwn);
+        }
+        String lives = msg("hud.lives", java.util.Map.of("lives", Math.max(0, course.lives())));
+        boolean lOwn = font.covers(lives);
+        drawText(canvas, lives, 12, lOwn ? 206 : 202, WHITE, lOwn);
         String accuracy = Math.round(card.accuracy() * 100) + "%";
         font.shadowed(canvas, accuracy, width - font.width(accuracy) - 12, 206, WHITE, SHADOW);
     }
@@ -534,24 +603,36 @@ public final class Hud {
     }
 
     private void drawTally(PixelCanvas canvas, Course course, int width, int rows) {
-        canvas.fill(0, 40, width, 150, 0xB0000020);
-        String title = "SONIC TYPED THROUGH";
-        drawBig(canvas, title, (width - font.width(title) * 2) / 2, 46, GOLD);
-        String[] labels = {"SPEED BONUS", "ACCURACY BONUS", "RING BONUS", "RESCUE BONUS", "PERFECT BONUS"};
+        String title = msg("hud.tally.title");
+        String[] labels = {msg("hud.tally.speed_bonus"), msg("hud.tally.accuracy_bonus"),
+                msg("hud.tally.ring_bonus"), msg("hud.tally.rescue_bonus"), msg("hud.tally.perfect_bonus")};
+        String bestLbl = msg("hud.tally.best_perfect");
+        boolean own = coversAll(labels) && coversAll(title, bestLbl);
+        int panelTop = own ? 40 : 32;
+        int panelH = own ? 150 : 168;
+        canvas.fill(0, panelTop, width, panelH, 0xB0000020);
+        int titleScale = own && font.width(title) * 2 <= width - 16 ? 2 : 1;
+        int titleX = Math.max(4, (width - textWidth(canvas, title, titleScale, own)) / 2);
+        if (own) drawScaled(canvas, title, titleX, panelTop + 6, titleScale, GOLD);
+        else canvas.text(title, titleX, panelTop + 4, GOLD);
         long[] values = {tally.speedBonus(), tally.accuracyBonus(), tally.ringBonus(), tally.rescueBonus(), tally.perfectBonus()};
+        int step = own ? 12 : Math.min(15, Math.max(12, fallbackLineHeight() - 2));
+        int listTop = own ? 72 : 56;
+        int leftX = Math.max(12, width / 2 - (own ? 110 : 124));
+        int rightX = Math.min(width - 12, width / 2 + (own ? 110 : 124));
         for (int i = 0; i < labels.length; i++) {
             if (rows < 40 + i * 30) break;
-            int y = 72 + i * 12;
-            font.shadowed(canvas, labels[i], width / 2 - 110, y, GOLD, SHADOW);
+            int y = listTop + i * step;
+            drawText(canvas, labels[i], leftX, y, GOLD, own);
             long shown = Math.min(values[i], Math.max(0, (rows - 40 - i * 30)) * Math.max(1, values[i] / 30));
             String v = Long.toString(shown);
-            font.shadowed(canvas, v, width / 2 + 110 - font.width(v), y, WHITE, SHADOW);
+            font.shadowed(canvas, v, rightX - font.width(v), y, WHITE, SHADOW);
         }
+        int bestY = listTop + labels.length * step + 4;
         if (rows >= 190) {
-            int y = 136;
-            font.shadowed(canvas, "BEST PERFECT", width / 2 - 110, y, CYAN, SHADOW);
+            drawText(canvas, bestLbl, leftX, bestY, CYAN, own);
             String best = Integer.toString(course.card().bestPerfectCombo());
-            font.shadowed(canvas, best, width / 2 + 110 - font.width(best), y, WHITE, SHADOW);
+            font.shadowed(canvas, best, rightX - font.width(best), bestY, WHITE, SHADOW);
         }
         if (rows > 220) {
             if (!rankCalled) {
@@ -566,18 +647,40 @@ public final class Hud {
                 });
                 if (tally.perfectBonus() > 0) course.say(typinghog.audio.VoiceLine.ANNOUNCER_PERFECT);
             }
-            String grade = "RANK " + tally.grade();
-            drawBig(canvas, grade, (width - font.width(grade) * 2) / 2, 160, tally.grade().equals("S") ? GOLD : WHITE);
+            String grade = msg("hud.tally.rank", java.util.Map.of("grade", tally.grade()));
+            boolean gOwn = font.covers(grade);
+            int gScale = gOwn && font.width(grade) * 2 <= width - 16 ? 2 : 1;
+            int gx = Math.max(4, (width - textWidth(canvas, grade, gScale, gOwn)) / 2);
+            int gy = Math.min(panelTop + panelH - 22, bestY + step + 6);
+            int colour = tally.grade().equals("S") ? GOLD : WHITE;
+            if (gOwn) drawScaled(canvas, grade, gx, gy, gScale, colour);
+            else canvas.text(grade, gx, gy, colour);
         }
     }
 
     private void drawPause(PixelCanvas canvas, int width, int height) {
         canvas.fill(0, 0, width, height, 0x90000000);
-        drawBig(canvas, "PAUSED", (width - font.width("PAUSED") * 2) / 2, 70, WHITE);
-        for (int i = 0; i < pauseItems.length; i++) {
-            String item = (i == pauseIndex ? "> " : "  ") + pauseItems[i];
-            font.shadowed(canvas, item, width / 2 - 30, 104 + i * 14, i == pauseIndex ? GOLD : WHITE, SHADOW);
+        String pausedTitle = msg("hud.pause.title");
+        String[] labels = new String[pauseKeys.length];
+        for (int i = 0; i < pauseKeys.length; i++) labels[i] = msg(pauseKeys[i]);
+        String hint = msg("hud.pause.hint");
+        boolean own = coversAll(labels) && coversAll(pausedTitle, hint);
+        int titleScale = own ? 2 : 1;
+        int tx = Math.max(4, (width - textWidth(canvas, pausedTitle, titleScale, own)) / 2);
+        if (own) drawScaled(canvas, pausedTitle, tx, 70, titleScale, WHITE);
+        else canvas.text(pausedTitle, tx, 70, WHITE);
+        int maxItemW = 0;
+        String[] rows = new String[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            rows[i] = (i == pauseIndex ? "> " : "  ") + labels[i];
+            maxItemW = Math.max(maxItemW, textWidth(canvas, rows[i], 1, own));
         }
-        font.shadowed(canvas, "TYPE A WORD, THEN ENTER", width / 2 - 66, 160, 0xFF9090A0, SHADOW);
+        int itemX = Math.max(8, (width - maxItemW) / 2);
+        int itemStep = own ? 14 : Math.max(15, fallbackLineHeight());
+        for (int i = 0; i < rows.length; i++) {
+            drawText(canvas, rows[i], itemX, 104 + i * itemStep, i == pauseIndex ? GOLD : WHITE, own);
+        }
+        int hintY = Math.min(height - 24, 104 + rows.length * itemStep + 14);
+        drawText(canvas, hint, Math.max(4, (width - textWidth(canvas, hint, 1, own)) / 2), hintY, 0xFF9090A0, own);
     }
 }

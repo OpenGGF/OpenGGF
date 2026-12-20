@@ -71,11 +71,22 @@ public final class SchoolMaterial {
     public String tails(String key, int n, KeyLayout layout) {
         String line = tails(key, n);
         if (line.indexOf('{') < 0) return line;
-        return line.replace("{homeLeft}", letters(layout, 2, 0, 4))
-                .replace("{homeRight}", letters(layout, 2, 6, 10))
-                .replace("{bumpLeft}", layout.label(2, 3))
-                .replace("{bumpRight}", layout.label(2, 6))
-                .replace("{bottom}", letters(layout, 3, 0, 10));
+        Map<String, String> args = tailsArgs(layout);
+        return line.replace("{homeLeft}", args.get("homeLeft"))
+                .replace("{homeRight}", args.get("homeRight"))
+                .replace("{bumpLeft}", args.get("bumpLeft"))
+                .replace("{bumpRight}", args.get("bumpRight"))
+                .replace("{bottom}", args.get("bottom"));
+    }
+
+    /** Layout-derived key arguments for Tails' home-row and bottom-row hints. */
+    public static Map<String, String> tailsArgs(KeyLayout layout) {
+        return Map.of(
+                "homeLeft", letters(layout, 2, 0, 4),
+                "homeRight", letters(layout, 2, 6, 10),
+                "bumpLeft", layout.label(2, 3),
+                "bumpRight", layout.label(2, 6),
+                "bottom", letters(layout, 3, 0, 10));
     }
 
     /** The letter caps in columns {@code from..to-1} of a row, spaced. */
