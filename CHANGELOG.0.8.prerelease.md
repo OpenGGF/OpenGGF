@@ -3131,6 +3131,8 @@ under the matching area heading; see the
 
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. A hosted CD tally now hands the clear back to the mod.
+  A run's fingerprint uses only its own cartridge. Disc runs leave the
+  cartridge checksum at zero.
   Fast restarts return to the chosen act even after Angel Island changes
   terrain midway through Act 1.
   Act hosts can read player motion and replace the body sprite in the

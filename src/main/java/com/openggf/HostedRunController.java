@@ -11,6 +11,7 @@ import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.RemoteMovementAudio;
 import com.openggf.game.GameServices;
+import com.openggf.game.RomDataSource;
 import com.openggf.game.ShieldType;
 import com.openggf.game.ghost.GhostRenderRegistry;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
@@ -410,13 +411,12 @@ final class HostedRunController {
     }
 
     private static int romChecksumOrZero() {
-        // A disc-backed world has no cartridge. Do not open a default or fingerprint
-        // a previous cartridge. A read failure on a present ROM is a different case.
+        // Cartridge launches pin their reader. Asking a bootstrap world's source
+        // for a ROM can open the configured default just to describe the run.
         var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
-        var rom = world == null ? null : world.getDataSource().rom().orElse(null);
-        if (rom == null) return 0;
+        if (world == null || !(world.getDataSource() instanceof RomDataSource cartridge)) return 0;
         try {
-            return rom.calculateChecksum();
+            return cartridge.rom().orElseThrow().calculateChecksum();
         } catch (IOException failure) {
             throw new UncheckedIOException("Could not read the cartridge for the run fingerprint", failure);
         }

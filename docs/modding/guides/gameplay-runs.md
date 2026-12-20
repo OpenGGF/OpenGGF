@@ -588,7 +588,11 @@ overload retains its existing preview and dissolve.
 
 ## Determinism and fairness
 
-Because runs admit no mod content and record their policy, two players with the same engine
-build and ROM produce the same simulation from the same inputs; `RunLevelStart.determinismFingerprint()`
-names that pair. Record the admitted `RunStep.heldMask()` per step and any loadouts your host
-applies to replay or verify a run.
+`RunLevelStart.determinismFingerprint()` combines the engine build and the checksum
+of the cartridge attached to the run. Computing it never opens the default
+cartridge. Without a cartridge the checksum is zero, so a Sonic CD fingerprint
+alone cannot identify the disc.
+
+Hosted runs use stock gameplay and record their policy. To replay or verify a
+run, keep the same game data, build and policy. Record the admitted
+`RunStep.heldMask()` per step and any loadouts your host applies.
