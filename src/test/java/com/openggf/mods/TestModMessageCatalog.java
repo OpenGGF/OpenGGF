@@ -123,14 +123,19 @@ class TestModMessageCatalog {
     /** Hosted CI runs this without ROMs: every first-party mod catalog passes the runtime ICU parser. */
     @Test
     void everyFirstPartyModCatalogLoadsWithoutFindings() throws Exception {
-        java.util.List<java.nio.file.Path> roots = new java.util.ArrayList<>();
-        // Examples plus the bundled racing and boss-rush mods, as catalogs.py checks them.
-        for (String area : java.util.List.of("examples", "racing", "bossrush")) {
-            try (var projects = java.nio.file.Files.list(java.nio.file.Path.of(area))) {
-                projects.map(project -> project.resolve("src/main/resources/i18n"))
-                        .filter(root -> java.nio.file.Files.isDirectory(root.resolve("source"))).forEach(roots::add);
-            }
+        // Every examples/* project plus each project pom.xml bundles, as catalogs.py finds them.
+        java.util.Set<java.nio.file.Path> projects = new java.util.TreeSet<>();
+        try (var examples = java.nio.file.Files.list(java.nio.file.Path.of("examples"))) {
+            examples.forEach(projects::add);
         }
+        var bundled = java.util.regex.Pattern.compile("<openggf\\.bundled\\.mods>(.*?)</openggf\\.bundled\\.mods>",
+                java.util.regex.Pattern.DOTALL).matcher(java.nio.file.Files.readString(java.nio.file.Path.of("pom.xml")));
+        while (bundled.find()) {
+            for (String name : bundled.group(1).split(",")) if (!name.isBlank()) projects.add(java.nio.file.Path.of(name.strip()));
+        }
+        assertTrue(projects.contains(java.nio.file.Path.of("racing/time-attack")), "pom.xml bundles Time Attack");
+        java.util.List<java.nio.file.Path> roots = projects.stream().map(project -> project.resolve("src/main/resources/i18n"))
+                .filter(root -> java.nio.file.Files.isDirectory(root.resolve("source"))).toList();
         assertFalse(roots.isEmpty(), "hello-scene is the reference conversion");
         for (var root : roots) {
             Map<String, String> documents = new java.util.TreeMap<>();

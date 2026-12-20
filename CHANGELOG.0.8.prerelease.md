@@ -2978,8 +2978,8 @@ under the matching area heading; see the
   translate mutator titles, help, option labels and choices. Validation checks the catalog with
   the runtime parser and reports problems as Mod Manager warnings; a broken catalog or language
   falls back to English. `catalogs.py --root <mod i18n>` runs the host's init, check, stamp and
-  status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example,
-  racing and boss-rush mod. New starter projects include an English catalog, `build_example.py`
+  status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
+  mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
   `i18n/` catalog, with any catalog problem failing the build. Hello Scene is converted, with machine drafts for all 19 languages.
 
