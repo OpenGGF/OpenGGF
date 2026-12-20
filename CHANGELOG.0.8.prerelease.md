@@ -3129,8 +3129,11 @@ under the matching area heading; see the
 
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. A hosted CD tally now hands the clear back to the mod.
+  Fast restarts return to the chosen act even after Angel Island changes
+  terrain midway through Act 1.
   Act hosts can read player motion and replace the body sprite in the
-  normal priority pass. Scenes can mix short generated sound effects.
+  normal priority pass, including IceCap's snowboard descent. Scenes
+  can mix short generated sound effects.
 
 - **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
   use the level-select font, the wordmark, song cards and callouts use title-card letters on

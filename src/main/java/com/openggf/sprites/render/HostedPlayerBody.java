@@ -8,6 +8,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.render.SpriteSheet;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,6 +36,12 @@ public final class HostedPlayerBody implements SpriteSheet<SpriteMappingFrame> {
 
     public HostedPlayerBody() {
         Arrays.setAll(tiles, i -> new Pattern());
+    }
+
+    /** A scripted ride can own the entire picture while the regular player draw is hidden. */
+    public static boolean drawRider(AbstractPlayableSprite rider, int x, int y) {
+        var renderer = rider == null ? null : rider.getSpriteRenderer();
+        return renderer != null && renderer.drawHostedBody(x, y);
     }
 
     /** Takes ownership of the caller's fresh ARGB copy, never a mod's mutable buffer. */

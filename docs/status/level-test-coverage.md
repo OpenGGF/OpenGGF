@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
+follows a hosted player picture from Sonic to the board and back.
+
+A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
+must return a hosted run to the Angel Island Act 1 entrance.
+
 The [December five-game replay sweep](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 counts each installed recording once. The [disc matrix](../architecture/validation/levels/scd-stages.md)
 includes the two standalone stage recordings and the run checks.

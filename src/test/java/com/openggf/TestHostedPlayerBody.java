@@ -26,27 +26,62 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Layer, lifetime and snapshot semantics through the actual hosted level drawer. */
-@RequiresRom(SonicGame.SONIC_1)
 class TestHostedPlayerBody extends BossRushSceneFixture {
     private RunHandle handle;
     private int loads;
 
-    @Test void privateBodyTracksMotionAndKeepsTheGreenHillLoopInFront() throws Exception {
+    private void start(String code, int zone) throws Exception {
+        boot(true, List.of(code));
+        launch(new ModScene() {
+            @Override public void enter(SceneContext ctx) {
+                var spec = new RunSpec(code, zone, 0, "sonic", GameplayRunPolicy.isolatedAct().withFastRestarts());
+                handle = ctx.gameplay().launchBehind(spec, new RunHost() {
+                    @Override public void onLevelReady(RunLevelStart start) { loads++; }
+                });
+            }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+            @Override public void update(SceneContext ctx) { }
+        }, () -> loads == 1);
+        waitForLevel();
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void iceCapCarriesTheBodyThroughTheSnowboardAndBackToThePlayer() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
             try {
-                boot(true, List.of("s1"));
-                launch(new ModScene() {
-                    @Override public void enter(SceneContext ctx) {
-                        var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct().withFastRestarts());
-                        handle = ctx.gameplay().launchBehind(spec, new RunHost() {
-                            @Override public void onLevelReady(RunLevelStart start) { loads++; }
-                        });
-                    }
-                    @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
-                    @Override public void update(SceneContext ctx) { }
-                }, () -> loads == 1);
-                waitForLevel();
+                start("s3k", 5);
+                advanceUntil(() -> player().isHidden() && player().isObjectMappingFrameControl(),
+                        360, "snowboard owns Sonic's picture");
+                int[] pixels = new int[24 * 24];
+                Arrays.fill(pixels, 0xffff00ff);
+                var sprite = new SceneSprite(new SceneImage(24, 24, pixels), 12, 12);
+                handle.setPlayerSprite(sprite);
+                // The board passes behind trees. Check for visible rider pixels during the
+                // descent without assuming any one update clears the foreground.
+                advanceUntil(() -> magenta(drawGameplay()) > 100, 40, "hosted body on the board");
+                assertTrue(player().isHidden());
+                handle.setPlayerSprite(null);
+                tick();
+                assertTrue(player().isHidden());
+                assertEquals(0, magenta(drawGameplay()), "release restores the stock snowboard");
+                handle.setPlayerSprite(sprite);
+                advanceUntil(() -> !player().isHidden(), 1400, "the snowboard crashes");
+                assertFalse(player().isObjectMappingFrameControl());
+                advanceUntil(() -> magenta(drawGameplay()) > 100, 40, "hosted body after dismount");
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void privateBodyTracksMotionAndKeepsTheGreenHillLoopInFront() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            try {
+                start("s1", 0);
                 var motion = handle.playerMotion();
                 assertEquals(player().getAngle() & 255, motion.angle());
                 assertEquals(player().getYRadius(), motion.yRadius());

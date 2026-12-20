@@ -40,6 +40,23 @@ rejected S1 and S2 as Knuckles donors in all 20 negative cases. These
 positioned checks leave full Knuckles routes, followers and comparison
 with native video open.
 
+## Hosted restart after the fire
+
+Angel Island loads the next layout before Sonic finishes Act 1. A death
+here used to restart a fast run on that second map. In Tractor Factor,
+Sonic fell to his death repeatedly without any input.
+
+[`TestS3kAiz1RoutePilot.fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire`](../../../../src/test/java/com/openggf/game/sonic3k/objects/TestS3kAiz1RoutePilot.java)
+uses the locked-on game, Sonic and Tails, a 320-pixel view and no donor.
+The recorded pad input takes an isolated run to the layout change.
+The signpost still belongs to Act 1. A fast death restart must restore
+the selected zone, both act numbers and an empty checkpoint.
+
+The solo Tractor Factor playtest also drowned Sonic after the fire,
+waited for the restart and drove right from the waterfall with a
+level-one tractor. These checks cover the restart. Other teams, wider
+views, ordinary checkpoint resets and later transitions remain separate.
+
 ## Rewinding the intro terrain swap
 
 On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues

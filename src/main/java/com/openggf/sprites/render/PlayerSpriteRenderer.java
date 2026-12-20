@@ -110,12 +110,16 @@ public class PlayerSpriteRenderer {
         hostedBody = body;
     }
 
+    boolean drawHostedBody(int originX, int originY) {
+        return hostedBody != null && hostedBody.draw(originX, originY);
+    }
+
     public void drawFrame(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip) {
         int displayedFrame = frameForDraw(frameIndex);
         SpriteMappingFrame frame = prepareFrame(displayedFrame);
         if (frame == null) return;
         // Keep native art residency up to date, even while the run draws another body.
-        if (hostedBody != null && hostedBody.draw(originX, originY)) return;
+        if (drawHostedBody(originX, originY)) return;
         var subject = com.openggf.graphics.SpritePresentation.subject(graphicsManager);
         PlayerHeadProfile.FrameHead mask = headPresentationStatus(displayedFrame);
         boolean head = subject.part() == com.openggf.graphics.SpritePresentation.Part.BODY

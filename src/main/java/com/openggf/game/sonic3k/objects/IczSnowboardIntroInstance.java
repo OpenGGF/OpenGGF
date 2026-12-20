@@ -15,6 +15,7 @@ import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.render.HostedPlayerBody;
 import java.util.List;
 
 /**
@@ -182,6 +183,8 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (sonicSnowboardOverlayActive) {
+            // During the descent the object owns Sonic's entire picture, including the board.
+            if (HostedPlayerBody.drawRider(ownedPlayer, currentX, currentY)) return;
             if (IczSnowboardArtLoader.drawCustomPlayer(services(), currentMappingFrame, currentX, currentY)) return;
             PatternSpriteRenderer sonicRenderer = IczSnowboardArtLoader.sonicSnowboardRenderer(services());
             if (sonicRenderer != null && sonicRenderer.isReady()) {
