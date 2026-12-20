@@ -54,6 +54,8 @@ public final class ProjectScaffolder {
                 writeSimpleProject(staging, kind, modId, javaPackage);
             }
             writeTestSupport(staging, modId, javaPackage);
+            writeStarterCatalog(staging, kind.equals("scene")
+                    ? Map.of("scene.ticks", "MY SCENE {ticks}") : Map.of());
             writeText(staging.resolve("README.md"), "# " + displayName(modId) + "\n\n"
                     + "Complete " + kind + " starter for Mod API " + ModApiVersion.CURRENT + ".\n\n"
                     + "Use Java 25 and matching engine/SDK jars from the same commit. Build twice after an edit:\n\n"
@@ -70,6 +72,34 @@ public final class ProjectScaffolder {
             Files.move(staging, output);
             return output;
         } catch (IOException | RuntimeException failure) { deleteTree(staging, failure); throw failure; }
+    }
+
+    /**
+     * The mod's English text catalog at src/main/resources/i18n/source/mod.arb: the manifest's name
+     * and description as mod.name/mod.description, plus the starter's own messages. Translations go
+     * in i18n/locales/<tag>.arb (tools/i18n/catalogs.py --root src/main/resources/i18n init <tag>).
+     */
+    private static void writeStarterCatalog(Path root, Map<String, String> messages) throws IOException {
+        com.openggf.mods.ModManifest manifest;
+        try {
+            manifest = new com.openggf.mods.ModManifestParser().parse(
+                    Files.readAllBytes(root.resolve("src/main/resources/META-INF/openggf-mod.yaml")));
+        } catch (com.openggf.mods.ModManifestException invalid) {
+            throw new IOException("Starter manifest is invalid: " + invalid.getMessage(), invalid);
+        }
+        var document = new LinkedHashMap<String, Object>();
+        document.put("@@locale", "en");
+        document.put("mod.name", manifest.name());
+        document.put("@mod.name", Map.of("description", "The mod's name in the Mod Manager. Read by OpenGGF; no arguments."));
+        document.put("mod.description", manifest.description());
+        document.put("@mod.description", Map.of("description", "The mod's description in the Mod Manager. Read by OpenGGF; no arguments."));
+        for (var message : new java.util.TreeMap<>(messages).entrySet()) {
+            document.put(message.getKey(), message.getValue());
+            document.put("@" + message.getKey(), Map.of("description", "Starter text drawn by the scene.",
+                    "placeholders", Map.of("ticks", Map.of("type", "int"))));
+        }
+        writeText(root.resolve("src/main/resources/i18n/source/mod.arb"), new com.fasterxml.jackson.databind.ObjectMapper()
+                .writerWithDefaultPrettyPrinter().writeValueAsString(document) + "\n");
     }
 
     public Path scaffold(Path outputDirectory, String modId, String javaPackage) throws IOException {
@@ -109,6 +139,7 @@ public final class ProjectScaffolder {
             writeSamplePng(staging.resolve("src/main/mod/sample.png"));
             writeMinimalLevel(staging.resolve("src/main/mod/level-source"), modId);
             writeTestSupport(staging, modId, javaPackage);
+            writeStarterCatalog(staging, Map.of());
             Files.move(staging, output);
             return output;
         } catch (ScaffoldFailure failure) {
@@ -142,7 +173,7 @@ public final class ProjectScaffolder {
             String entry = pkg + ".SceneMod";
             manifestExtras = "entrypoint: " + entry + "\nartOverrides: {}\n";
             writeText(root.resolve("src/main/java/" + pkg.replace('.', '/') + "/SceneMod.java"), "package " + pkg + ";\nimport com.openggf.mods.code.GgfMod;\nimport com.openggf.mods.code.ModContext;\npublic final class SceneMod implements GgfMod { public void register(ModContext context) { context.registerStartupScene(StarterScene::new); } }\n");
-            writeText(root.resolve("src/main/java/" + pkg.replace('.', '/') + "/StarterScene.java"), "package " + pkg + ";\nimport com.openggf.mods.scene.*;\npublic final class StarterScene implements ModScene { private int ticks; public void enter(SceneContext ctx) { } public void update(SceneContext ctx) { ticks++; if (ctx.buttonPressed(SceneButtons.B)) ctx.exitToGameTitle(); } public void draw(SceneContext ctx, SceneCanvas canvas) { canvas.clear(0x102040); canvas.text(\"MY SCENE \" + ticks, 16, 16, 0xFFFFFFFF); } }\n");
+            writeText(root.resolve("src/main/java/" + pkg.replace('.', '/') + "/StarterScene.java"), "package " + pkg + ";\nimport com.openggf.mods.scene.*;\npublic final class StarterScene implements ModScene { private int ticks; public void enter(SceneContext ctx) { } public void update(SceneContext ctx) { ticks++; if (ctx.buttonPressed(SceneButtons.B)) ctx.exitToGameTitle(); } public void draw(SceneContext ctx, SceneCanvas canvas) { canvas.clear(0x102040); canvas.text(ctx.messages().text(\"scene.ticks\", java.util.Map.of(\"ticks\", ticks)), 16, 16, 0xFFFFFFFF); } }\n");
         }
         writeText(root.resolve("src/main/resources/META-INF/openggf-mod.yaml"), "formatVersion: 1\nid: \"" + id + "\"\nname: \"" + displayName(id) + "\"\nversion: 1.0.0\nauthors: [Mod Author]\ndescription: Original " + kind + " starter.\nengineApiRange: \"" + starterApiRange() + "\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: " + (kind.equals("music") ? "{129: theme}" : "{}") + "\n" + manifestExtras);
         String pom = render("simple-pom.xml.template", Map.of("{{MOD_ID}}", id, "{{PACKAGE}}", pkg, "{{CONVERSION}}", conversion));

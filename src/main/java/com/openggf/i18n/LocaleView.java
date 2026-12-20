@@ -24,6 +24,11 @@ public final class LocaleView {
         return pattern.format(arguments);
     }
 
+    /** True when this view has a message for {@code id}. */
+    public boolean has(String id) {
+        return messages.containsKey(id);
+    }
+
     public Locale locale() {
         return locale;
     }

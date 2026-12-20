@@ -134,6 +134,13 @@ public interface SceneContext {
     /** Small text files kept for this mod across sessions (saves, settings, high scores). */
     SceneStorage storage();
 
+    /**
+     * This mod's translatable text from its {@code i18n/} catalog, in the player's language and
+     * following language changes while the scene is open. The same catalog as
+     * {@code ModContext.messages()}; contexts without one return message IDs.
+     */
+    default com.openggf.mods.ModMessages messages() { return com.openggf.mods.ModMessageCatalog.none(ownerModId()); }
+
     /** Suspends this visit and launches an owned, registered mod act at the next frame boundary.
      * The same scene and context receive {@link ModScene#resume} when it exits. */
     default void startAct(ActLaunch launch) {
