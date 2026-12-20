@@ -10,6 +10,7 @@ import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
+import com.openggf.graphics.SpriteMotionProjection;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.pipeline.UiRenderPipeline;
 import com.openggf.level.Pattern;
@@ -127,20 +128,44 @@ class TestHudPresentationRuntime {
         config.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
         var nativeCamera = new Camera(config);
         nativeCamera.setMaxX((short) 2000);
-        nativeCamera.setX((short) 600);
         when(context.getCamera()).thenReturn(nativeCamera);
         camera = nativeCamera;
         installHud();
         HudProfileAccess.bindWorld(hud, world);
         for (boolean leftEdge : new boolean[]{false, true}) {
+            nativeCamera.setX((short) 600);
             HudProfileAccess.setScreenLeftAnchorEnabled(hud, leftEdge);
             activate(SHUFFLE, 7);
-            var nativeFrame = prepare();
-            var projected = HudProfileAccess.projectPresentation(world, nativeFrame, -inset);
-            double stockLeft = nativeFrame.tiles().stream().mapToDouble(tile -> tile.x() + inset).min().orElseThrow();
-            double plaqueLeft = projected.tiles().stream().mapToDouble(tile -> tile.x() + inset).min().orElseThrow();
+            var capture = SpriteMotionInternalAccess.collect(graphics, nativeCamera.getX(), 0, this::prepare);
+            var nativeFrame = capture.frame();
+            var projected = replayHud(capture, inset);
+            assertTrue(projected.subject(0).id().startsWith("projected-"), "replay must apply the compact HUD");
+            double stockLeft = nativeFrame.tiles().stream().mapToDouble(SpritePresentation.Tile::x).min().orElseThrow();
+            double plaqueLeft = projected.tiles().stream().mapToDouble(SpritePresentation.Tile::x).min().orElseThrow();
             assertEquals(16 + (leftEdge ? 0 : inset), stockLeft, .001);
             assertEquals(stockLeft, plaqueLeft, .001);
+            // Both HUD layers must retain the same picture coordinates when the
+            // simulation window moves to either edge of the widescreen picture.
+            nativeCamera.setX(nativeCamera.getMinX());
+            assertEquals(nativeFrame, prepare(), "left limit");
+            nativeCamera.setX(nativeCamera.getMaxX());
+            assertEquals(nativeFrame, prepare(), "right limit");
+        }
+    }
+
+    private SpritePresentation.Frame replayHud(SpriteMotionInternalAccess.Capture capture, int inset) {
+        var delta = new SpriteMotionProjection.Offset(-3, 0);
+        var projection = new SpriteMotionProjection(capture.motion(), Map.of(), .5, delta);
+        // Capture the replay relative to the same raster origin the deferred flush subtracts.
+        int x = capture.motion().cameraX();
+        SpriteMotionInternalAccess.installCameraOffset(graphics, delta);
+        try {
+            return SpritePresentationRenderer.prepare(graphics, x + delta.x() - inset, 0, () ->
+                    SpriteMotionInternalAccess.withProjection(graphics, projection, () ->
+                            SpritePresentationRenderer.drawNative(graphics, capture.frame(), x, 0,
+                                    SpritePresentation.Layer::isHud, null, inset)));
+        } finally {
+            SpriteMotionInternalAccess.clearProjection(graphics);
         }
     }
 
