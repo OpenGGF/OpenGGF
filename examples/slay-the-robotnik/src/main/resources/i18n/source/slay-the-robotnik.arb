@@ -1010,6 +1010,10 @@
       }
     }
   },
+  "card.name_hyphenation": "Aero-batics After-burner After-image Brain-storm Fisti-cuffs Invinci-bility Recali-brate Unbreak-able",
+  "@card.name_hyphenation": {
+    "description": "Where a card-name word too wide for a hand card may break with a hyphen: space-separated words, each written with one hyphen at a syllable or morpheme boundary (e.g. After-image). Only words that do not fit the card are looked up; list this language's long card-name words, or leave it empty."
+  },
   "card.keyword_inline": "{keyword}.",
   "@card.keyword_inline": {
     "description": "Standalone keyword sentence printed on a card (e.g. Exhaust.).",

@@ -2,6 +2,7 @@ package slaytherobotnik.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardColor;
 import slaytherobotnik.core.CardDef;
@@ -129,15 +130,13 @@ public final class CardRenderer {
         String name = Cards.name(shell.messages(), card);
         int nameColor = card.upgraded() ? Colors.TEXT_GOOD : Colors.TEXT;
         if (f.ownFont(name)) {
-            art.draw(c, card, x + 4, y + 9, SMALL_W - 8, 28);
-            c.fill(x + 4, y + 38, SMALL_W - 8, 2, stripe);
-            List<String> nameLines = f.wrap(c, name, SMALL_W - 6);
-            if (nameLines.size() > 2) {
-                nameLines = List.of(abbreviate(c, name, SMALL_W - 6));
-            }
-            int ny = nameLines.size() == 1 ? y + 46 : y + 42;
+            List<String> nameLines = handNameLines(f, name, hyphenation());
+            boolean three = nameLines.size() > 2; // a third line takes rows from the picture
+            art.draw(c, card, x + 4, y + (three ? 8 : 9), SMALL_W - 8, three ? 20 : 28);
+            c.fill(x + 4, y + (three ? 29 : 38), SMALL_W - 8, 2, stripe);
+            int ny = three ? y + 34 : nameLines.size() == 1 ? y + 46 : y + 42;
             for (String line : nameLines) {
-                f.drawShadowed(c, line, x + (SMALL_W - f.width(c, line)) / 2, ny, nameColor);
+                f.drawFitted(c, line, x + (SMALL_W - f.fittedWidth(line, HAND_NAME_W)) / 2, ny, nameColor, HAND_NAME_W);
                 ny += SmallFont.LINE;
             }
         } else {
@@ -210,17 +209,95 @@ public final class CardRenderer {
         c.fill(artX, Math.round(y + 38 * scale), w - Math.round(8 * scale), Math.max(1, Math.round(2 * scale)), stripe);
     }
 
-    private String abbreviate(SceneCanvas c, String name, int width) {
-        SmallFont f = shell.font;
-        if (f.width(c, name) <= width) {
-            return name;
+    /** Room for a hand card's name in the pixel face. */
+    static final int HAND_NAME_W = SMALL_W - 6;
+
+    /**
+     * A hand card's name in the pixel face: up to three lines broken at spaces or after hyphens, never inside a word
+     * ("HAYMAKER+" squeezes its letter gaps rather than wrapping as "HAYMAKE / R+"). Only a word too wide for the card
+     * even squeezed takes a visible hyphen, at its listed point in {@code hyphenation} when it has one; a name that
+     * will not fit even so shows its last word.
+     */
+    private String hyphenationSource;
+    private Map<String, Integer> hyphenationTable = Map.of();
+
+    /** The active language's card-name hyphenation points ({@code card.name_hyphenation}), parsed once per text. */
+    private Map<String, Integer> hyphenation() {
+        String text = shell.tr("card.name_hyphenation");
+        if (!text.equals(hyphenationSource)) {
+            hyphenationSource = text;
+            hyphenationTable = parseHyphenation(text);
         }
-        String[] words = name.replace("+", "").split(" ");
-        String last = words[words.length - 1];
-        if (f.width(c, last) <= width) {
-            return last + (name.endsWith("+") ? "+" : "");
+        return hyphenationTable;
+    }
+
+    /**
+     * Parses a hyphenation table: space-separated words each written with one hyphen at its break point
+     * ("After-image"), keyed by the lower-case word without the hyphen, valued by the letters before the break.
+     */
+    static Map<String, Integer> parseHyphenation(String table) {
+        Map<String, Integer> points = new java.util.HashMap<>();
+        if (table == null) {
+            return points;
         }
-        return f.ellipsis(c, name, width);
+        for (String entry : table.trim().split("\\s+")) {
+            int at = entry.indexOf('-');
+            if (at > 0 && at < entry.length() - 1 && entry.indexOf('-', at + 1) < 0) {
+                points.put(entry.replace("-", "").toLowerCase(java.util.Locale.ROOT), at);
+            }
+        }
+        return points;
+    }
+
+    static List<String> handNameLines(SmallFont f, String name, Map<String, Integer> hyphenation) {
+        List<String> lines = f.wrapName(name, HAND_NAME_W, 3);
+        if (lines != null) {
+            return lines;
+        }
+        // Last resort for a word too wide even squeezed ("Invincibility"): a visible hyphen at the language's listed
+        // break point (card.name_hyphenation: "Invinci-bility"), else where the two halves are closest in width, at
+        // least three letters each.
+        StringBuilder hyphenated = new StringBuilder();
+        for (String word : name.trim().split(" +")) {
+            if (hyphenated.length() > 0) {
+                hyphenated.append(' ');
+            }
+            int cut = -1;
+            Integer listed = hyphenation.get(word.replace("+", "").toLowerCase(java.util.Locale.ROOT));
+            if (!f.fitsSqueezed(word, HAND_NAME_W) && listed != null
+                    && f.fitsSqueezed(word.substring(0, listed) + "-", HAND_NAME_W)
+                    && f.fitsSqueezed(word.substring(listed), HAND_NAME_W)) {
+                cut = listed;
+            } else if (!f.fitsSqueezed(word, HAND_NAME_W)) {
+                int bestGap = Integer.MAX_VALUE;
+                for (int k = 3; k <= word.replace("+", "").length() - 3; k++) {
+                    String head = word.substring(0, k) + "-";
+                    String tail = word.substring(k);
+                    int gap = Math.abs(f.width(null, head) - f.width(null, tail));
+                    if (f.fitsSqueezed(head, HAND_NAME_W) && f.fitsSqueezed(tail, HAND_NAME_W) && gap < bestGap) {
+                        bestGap = gap;
+                        cut = k;
+                    }
+                }
+            }
+            hyphenated.append(cut < 0 ? word : word.substring(0, cut) + "-" + word.substring(cut));
+        }
+        lines = f.wrapName(hyphenated.toString(), HAND_NAME_W, 3);
+        if (lines != null) {
+            return lines;
+        }
+        String[] words = name.replace("+", "").trim().split(" +");
+        String last = words[words.length - 1] + (name.endsWith("+") ? "+" : "");
+        return List.of(f.fitsSqueezed(last, HAND_NAME_W) ? last : f.ellipsis(null, last, HAND_NAME_W));
+    }
+
+    /** Room for a big card's name banner in the pixel face (right of the cost gem). */
+    static final int BANNER_NAME_W = BIG_W - 14 - 5;
+
+    /** A big card's name in the pixel face: one line when it fits, else two broken at spaces or hyphens. */
+    static List<String> bannerNameLines(SmallFont f, String name) {
+        List<String> lines = f.wrapName(name, BANNER_NAME_W, 2);
+        return lines != null ? lines : List.of(f.ellipsis(null, name, BANNER_NAME_W));
     }
 
     /** A full-size card with text; numbers reflect {@code combat} and {@code target} when given. */
@@ -249,18 +326,15 @@ public final class CardRenderer {
         int bannerH;
         if (!nameHost) {
             int nameLeft = x + 14;
-            int nameRoom = BIG_W - 14 - 5;
-            List<String> nameLines = f.width(c, name) <= nameRoom ? List.of(name) : f.wrap(c, name, nameRoom);
-            if (nameLines.size() > 2) {
-                nameLines = List.of(f.ellipsis(c, name, nameRoom));
-            }
+            int nameRoom = BANNER_NAME_W;
+            List<String> nameLines = bannerNameLines(f, name);
             bannerH = nameLines.size() > 1 ? 16 : 10;
             c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
             c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
             int ny = y + 7;
             for (String line : nameLines) {
-                int lx = nameLeft + Math.max(0, (nameRoom - f.width(c, line)) / 2);
-                f.drawShadowed(c, line, lx, ny, nameColor);
+                int lx = nameLeft + Math.max(0, (nameRoom - f.fittedWidth(line, nameRoom)) / 2);
+                f.drawFitted(c, line, lx, ny, nameColor, nameRoom);
                 ny += SmallFont.LINE;
             }
         } else {
