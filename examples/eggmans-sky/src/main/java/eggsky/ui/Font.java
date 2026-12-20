@@ -34,6 +34,29 @@ public final class Font {
     private NativeLettering menu;
     private NativeLettering title;
     private int[] titleColours;
+    private SceneCanvas canvas;
+
+    /** Binds the active frame's canvas so text metrics can query SceneCanvas for non-ASCII scripts. */
+    public void bind(SceneCanvas c) {
+        this.canvas = c;
+    }
+
+    /** True when every character can be drawn by the ROM or built-in 5x7 bitmap font. */
+    public static boolean ownFont(String text) {
+        if (text == null || text.isEmpty()) {
+            return true;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == ' ') {
+                continue;
+            }
+            if (ch > 0x7E || CHARS.indexOf(Character.toUpperCase(ch)) <= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     public Font() {
         int count = CHARS.length();
@@ -93,12 +116,32 @@ public final class Font {
         if (text == null || text.isEmpty()) {
             return 0;
         }
+        if (!ownFont(text)) {
+            return canvas != null ? canvas.textWidth(text) : text.length() * NATIVE_ADVANCE;
+        }
         return menu != null ? text.length() * NATIVE_ADVANCE - 1 : text.length() * ADVANCE - 1;
     }
 
     /** Glyph height at scale 1. */
     public int height() {
         return menu != null ? menu.height() : HEIGHT;
+    }
+
+    /** Line pitch (height + spacing) for {@code text}, honouring script height for non-ASCII scripts. */
+    public int lineHeight(String text) {
+        if (!ownFont(text)) {
+            return canvas != null ? Math.max(height() + 2, canvas.textHeight(text) + 2) : 14;
+        }
+        return height() + 2;
+    }
+
+    /** Line pitch for any of the given lines. */
+    public int lineHeight(java.util.List<String> lines) {
+        int h = height() + 2;
+        for (String line : lines) {
+            h = Math.max(h, lineHeight(line));
+        }
+        return h;
     }
 
     /** How many characters fit in {@code pixels}. */
@@ -129,7 +172,17 @@ public final class Font {
 
     /** Text at {@code scale}, top-left at (x, y), outlined. */
     public void draw(SceneCanvas c, String text, float x, float y, int colour, float scale) {
-        if (text == null) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        this.canvas = c;
+        if (!ownFont(text)) {
+            int ix = Math.round(x);
+            int iy = Math.round(y);
+            int a = colour >>> 24;
+            int shadow = (a << 24) | 0x060A18;
+            c.text(text, ix + 1, iy + 1, shadow);
+            c.text(text, ix, iy, colour);
             return;
         }
         SceneDraw style = SceneDraw.plain().withScale(scale).withTint(colour);
@@ -176,6 +229,20 @@ public final class Font {
      * gradient from {@code top} to {@code bottom}, drawn as horizontal slices.
      */
     public void drawBig(SceneCanvas c, String text, float cx, float y, int scale, int top, int bottom, int alpha) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        this.canvas = c;
+        if (!ownFont(text)) {
+            int w = width(text);
+            int ix = Math.round(cx - w / 2f);
+            int iy = Math.round(y);
+            int col = (alpha << 24) | (eggsky.core.Colour.lerp(top, bottom, 0.45f) & 0xFFFFFF);
+            int shadow = (alpha << 24) | 0x080418;
+            c.text(text, ix + 1, iy + 1, shadow);
+            c.text(text, ix, iy, col);
+            return;
+        }
         if (title != null && drawTitleCard(c, text, cx, y, scale, alpha)) {
             return;
         }
@@ -227,18 +294,30 @@ public final class Font {
 
     /** Width of {@link #drawBig} text at {@code scale}. */
     public int bigWidth(String text, int scale) {
+        if (text == null || text.isEmpty()) {
+            return 0;
+        }
+        if (!ownFont(text)) {
+            return width(text);
+        }
         int w = titleWidth(text);
         return w >= 0 ? w * Math.max(1, scale / 2) : (text.length() * ADVANCE - 1) * scale;
     }
 
     /** Height of {@link #drawBig} text at {@code scale}. */
     public int bigHeight(String text, int scale) {
+        if (text == null || text.isEmpty()) {
+            return HEIGHT * scale;
+        }
+        if (!ownFont(text)) {
+            return canvas != null ? canvas.textHeight(text) : 14;
+        }
         return titleWidth(text) >= 0 ? title.height() * Math.max(1, scale / 2) : HEIGHT * scale;
     }
 
     /** Pixels {@code text} spans in title-card letters at scale 1, or -1 if the face lacks a letter. */
     public int titleWidth(String text) {
-        if (title == null) {
+        if (title == null || !ownFont(text)) {
             return -1;
         }
         for (int i = 0; i < text.length(); i++) {

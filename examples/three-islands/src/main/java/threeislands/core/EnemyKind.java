@@ -155,4 +155,21 @@ public enum EnemyKind {
         for (int i = 0; i < parts.length; i++) out[i] = Integer.parseInt(parts[i].trim());
         return out;
     }
+
+    public String key() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Translates mod-authored boss/enemy titles while keeping classic SEGA character/badnik names intact. */
+    public String label(com.openggf.mods.ModMessages messages) {
+        if (messages == null) return label;
+        return switch (this) {
+            case BOMB, GIGA_MOTOBUG, BOMB_KING, COCONUTS_CHIEF, GRABBER_QUEEN,
+                    FLAME_CRAFT, SCREW_MOBILE, BEAM_ROCKET, CONVERGENCE_ENGINE -> messages.text("enemy." + key());
+            default -> label;
+        };
+    }
+
+    public String attackSingleKey() { return "enemy.attack." + key(); }
+    public String attackSweepKey() { return "enemy.sweep." + key(); }
 }

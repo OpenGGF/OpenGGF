@@ -19,12 +19,7 @@ import eggsky.core.Sound;
 public final class IntroMode implements Mode {
     private static final int LENGTH = 520;
     private int age;
-    private final String[] log = {
-            "DR. EGGMAN'S LOG. STARDATE 0.7.",
-            "THAT BLASTED HEDGEHOG CHASED ME OFF MOBIUS ENTIRELY.",
-            "NO MATTER. OUT HERE, A GENIUS CAN CLAIM A WHOLE GALAXY.",
-            "...WHAT'S THAT NOISE? NOT THE TORNADO AGAIN!",
-    };
+    private final String[] logKeys = {"intro.log.0", "intro.log.1", "intro.log.2", "intro.log.3"};
 
     @Override
     public boolean live() {
@@ -49,7 +44,7 @@ public final class IntroMode implements Mode {
         }
         if (age >= LENGTH || g.in.confirmPressed && age > 20) {
             g.land(0, true);
-            g.banner(VoiceLine.CRASH_LANDING, "CRASH LANDED", "Repair the Egg Mobile's launch thrusters", 0xFFFF8040);
+            g.banner(VoiceLine.CRASH_LANDING, g.t("intro.crash.title"), g.t("intro.crash.sub"), 0xFFFF8040);
         }
     }
 
@@ -97,29 +92,35 @@ public final class IntroMode implements Mode {
                 c.fill((int) tx + 40 + (age - 300) * 3, (int) ty, 8, 2, 0xFFFFFF60);
             }
         }
-        // Each log entry wraps to the panel, so the wider level-select font never runs off screen.
-        int chars = g.font.chars(g.width - 32);
+        int maxW = g.width - 32;
         int rows = 0;
-        for (String entry : log) {
-            rows += Ui.wrap(entry, chars).size();
+        int lineH = 10;
+        java.util.List<java.util.List<String>> wrapped = new java.util.ArrayList<>(logKeys.length);
+        for (String key : logKeys) {
+            java.util.List<String> parts = Ui.wrap(g.font, g.t(key), maxW, g.langTag());
+            wrapped.add(parts);
+            rows += parts.size();
+            lineH = Math.max(lineH, g.font.lineHeight(parts));
         }
-        int panelH = rows * 10 + 6;
-        int panelY = g.height - 8 - panelH;
+        int panelH = rows * lineH + 8;
+        int panelY = Math.max(16, g.height - 8 - panelH);
         Ui.panel(c, 10, panelY, g.width - 20, panelH, 0xD0081020);
-        int lines = Math.min(log.length, 1 + age / 80);
+        int lines = Math.min(logKeys.length, 1 + age / 80);
         int row = 0;
         for (int i = 0; i < lines; i++) {
-            String text = log[i];
-            int shown = i == lines - 1 ? Math.min(text.length(), (age - i * 80) / 2) : text.length();
-            for (String part : Ui.wrap(text, chars)) {
+            java.util.List<String> parts = wrapped.get(i);
+            int totalChars = 0;
+            for (String part : parts) totalChars += part.length() + 1;
+            int shown = i == lines - 1 ? Math.min(totalChars, (age - i * 80) / 2) : totalChars;
+            for (String part : parts) {
                 int take = Math.min(part.length(), Math.max(0, shown));
                 if (take > 0) {
-                    g.font.draw(c, part.substring(0, take), 16, panelY + 5 + row * 10, i == 3 ? 0xFFFF8060 : 0xFFE0E8FF);
+                    g.font.draw(c, part.substring(0, take), 16, panelY + 5 + row * lineH, i == 3 ? 0xFFFF8060 : 0xFFE0E8FF);
                 }
                 shown -= part.length() + 1;
                 row++;
             }
         }
-        g.font.right(c, "CONFIRM: SKIP", g.width - 6, 4, 0xFF606890);
+        g.font.right(c, g.t("intro.skip"), g.width - 6, 4, 0xFF606890);
     }
 }

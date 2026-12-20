@@ -4,21 +4,14 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.ui.NativeLettering;
 import com.openggf.mods.ui.NativeLettering.Face;
+import java.util.List;
 
 /**
  * Sonic 3 &amp; Knuckles' own lettering, decoded from the player's ROM through
  * {@link NativeLettering}, for the screens that copy the stock game's presentation: act title
- * cards, the results tally and battle numbers.
- * <ul>
- * <li>Title-card letters (no J, Q, W or X) in {@code Pal_SonicTails} line 0, the line every card
- * piece selects.</li>
- * <li>HUD counter digits in {@code Pal_AIZ} line 1 (Map_HUD's line): the results tally's and the
- * HUD's numbers.</li>
- * <li>The level-select font in {@code Pal_S2Menu}: line 0 for white rows, line 3's highlight for
- * yellow.</li>
- * </ul>
- * Any face the ROM cannot supply stays null; callers check {@link #titleFits} and the
- * {@code ready} methods and fall back to the mod's own font.
+ * cards, the results tally and battle numbers. Strings containing characters outside the ROM
+ * level-select face and its drawn punctuation marks fall back to {@link SceneCanvas#text} so
+ * translated text in any script renders legibly at its script's own line pitch.
  */
 public final class Lettering {
     private static final int PAL_SONIC_TAILS = 0x0A8A3C; // Pal_SonicTails, line 0
@@ -63,7 +56,6 @@ public final class Lettering {
         digitColours = rom == null ? new int[16] : rom.palette(PAL_AIZ_LINE_1, 16);
         int[] plain = rom == null ? new int[16] : rom.palette(PAL_S2_MENU, 16);
         int[] lit = rom == null ? new int[16] : rom.palette(PAL_S2_MENU + 3 * 32, 16);
-        // The level-select font draws 6 for the letter, 7 for its shading and 1 for its shadow.
         menuWhite = menuLine(plain[6], plain[7], plain[1]);
         menuYellow = menuLine(lit[6], lit[7], plain[1]);
         menuGrey = menuLine(plain[8], plain[9], plain[1]);
@@ -152,13 +144,19 @@ public final class Lettering {
         };
     }
 
+    private int inkArgb(Ink ink) {
+        int c = ink(ink)[6];
+        if ((c >>> 24) != 0) return c;
+        return switch (ink) {
+            case WHITE -> 0xFFFCFCFC;
+            case YELLOW -> 0xFFFCFC00;
+            case GREY -> 0xFFB0B0B0;
+            case RED -> 0xFFFC4848;
+        };
+    }
+
     public boolean menuReady() { return menu != null; }
 
-    /**
-     * The few marks the level-select font never needed (! ? ' , - " ;), drawn in its own
-     * construction: 3-pixel strokes, one-row bars, the letter colour inside a black edge.
-     * Rows are the glyph's 8-pixel cell; '#' is letter, anything else clear.
-     */
     private static String mark(char ch) {
         return switch (ch) {
             case '!' -> "###|###|###|###|...|###";
@@ -179,6 +177,18 @@ public final class Lettering {
         };
     }
 
+    /** True when every character in {@code text} is covered by the ROM level-select face or its drawn marks. */
+    public boolean textFits(String text) {
+        if (menu == null || text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == ' ') continue;
+            char up = Character.toUpperCase(ch);
+            if (!menu.has(up) && mark(ch) == null) return false;
+        }
+        return true;
+    }
+
     private int charWidth(char ch) {
         char up = Character.toUpperCase(ch);
         if (ch == ' ') return menu.width(" ");
@@ -187,7 +197,7 @@ public final class Lettering {
         return m == null ? 0 : m.indexOf('|') < 0 ? m.length() + 2 : m.substring(0, m.indexOf('|')).length() + 2;
     }
 
-    /** Width of {@code text} in the level-select font, with the drawn marks; unknown characters vanish. */
+    /** Width of {@code text} in the level-select font (ASCII/marks only). */
     public int textWidth(String text) {
         if (menu == null) return 0;
         int w = 0;
@@ -195,11 +205,24 @@ public final class Lettering {
         return w;
     }
 
-    /** Draws {@code text} in the level-select font (lowercase as capitals) with the missing marks. */
+    /** Width of {@code text} using the level-select font when covered, otherwise {@link SceneCanvas#textWidth}. */
+    public int textWidth(SceneCanvas c, String text) {
+        return textFits(text) ? textWidth(text) : c.textWidth(text);
+    }
+
+    /** Line pitch for {@code text}: {@value #MENU_PITCH} for ROM lettering, or {@link SceneCanvas#textHeight} + 1. */
+    public int lineHeight(SceneCanvas c, String text) {
+        return textFits(text) ? MENU_PITCH : Math.max(MENU_PITCH, c.textHeight(text) + 1);
+    }
+
+    /** Draws {@code text} in the level-select font when covered, otherwise {@link SceneCanvas#text}. */
     public void text(SceneCanvas c, String text, int x, int y, Ink ink) {
-        if (menu == null) return;
+        if (text == null || text.isEmpty()) return;
+        if (!textFits(text)) {
+            c.text(text, x, y, inkArgb(ink));
+            return;
+        }
         int[] colours = ink(ink);
-        int run = 0;
         int px = x;
         StringBuilder segment = new StringBuilder();
         for (int i = 0; i <= text.length(); i++) {
@@ -219,7 +242,6 @@ public final class Lettering {
             String m = mark(ch);
             if (m == null) continue;
             String[] rows = m.split("\\|");
-            // Edge first, then the letter colour, as the font's own glyphs are built.
             for (int r = 0; r < rows.length; r++) {
                 for (int k = 0; k < rows[r].length(); k++) {
                     if (rows[r].charAt(k) == '#') c.fill(px + k - 1 + 1, y + r - 1, 3, 3, colours[1]);
@@ -236,34 +258,16 @@ public final class Lettering {
 
     /** {@link #text} centred on {@code centreX}. */
     public void centred(SceneCanvas c, String text, int centreX, int y, Ink ink) {
-        text(c, text, centreX - textWidth(text) / 2, y, ink);
+        text(c, text, centreX - textWidth(c, text) / 2, y, ink);
     }
 
-    /** Splits {@code text} into lines no wider than {@code width} in the level-select font, at spaces. */
-    public java.util.List<String> wrap(String text, int width) {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        StringBuilder line = new StringBuilder();
-        for (String word : text.split(" ")) {
-            String trial = line.length() == 0 ? word : line + " " + word;
-            if (line.length() > 0 && textWidth(trial) > width) {
-                out.add(line.toString());
-                line.setLength(0);
-                line.append(word);
-            } else {
-                line.setLength(0);
-                line.append(trial);
-            }
-        }
-        if (line.length() > 0) out.add(line.toString());
-        return out;
+    /** Locale-aware wrap to {@code width} pixels using the active font choice. */
+    public List<String> wrap(SceneCanvas c, String text, int width, String languageTag) {
+        return TextWrap.wrap(text, width, s -> textWidth(c, s), languageTag);
     }
 
     // ------------------------------------------------------------------ plates
 
-    /**
-     * A screen plate in the level select's own colours: a dark field edged top and bottom with the
-     * menu's blue and its lighter line, sized by the caller to its contents.
-     */
     public void plate(SceneCanvas c, int x, int y, int w, int h) {
         c.fill(x, y, w, h, 0xC0000000);
         c.fill(x, y, w, 1, menuEdge);
@@ -272,7 +276,6 @@ public final class Lettering {
         c.fill(x, y + h - 1, w, 1, menuEdge);
     }
 
-    /** The level select's highlight bar behind a chosen row. */
     public void highlight(SceneCanvas c, int x, int y, int w, int h) {
         c.fill(x, y, w, h, (0xA0 << 24) | (menuBlue & 0xFFFFFF));
     }
@@ -285,14 +288,12 @@ public final class Lettering {
 
     public int labelsWidth(String text) { return labels == null ? 0 : labels.width(text); }
 
-    /** The HUD's SCORE / TIME / RINGS letters in its own yellow (Pal_AIZ line 1). */
     public void label(SceneCanvas c, String text, int x, int y) {
         if (labels != null) labels.draw(c, text, x, y, 1, digitColours);
     }
 
     // ------------------------------------------------------------------ Sonic 2 title card
 
-    /** Whether Sonic 2's own title-card letters can set {@code text}. */
     public boolean s2TitleFits(String text) {
         if (s2Title == null) return false;
         for (int i = 0; i < text.length(); i++) if (!s2Title.has(text.charAt(i))) return false;

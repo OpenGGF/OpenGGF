@@ -1,5 +1,6 @@
 package eggsky;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneLevelKit;
@@ -28,6 +29,7 @@ import eggsky.world.PlanetSpec;
 import eggsky.world.StarSystem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The whole game: shared services (input, art, sound, fonts, catalogue), the persistent
@@ -144,6 +146,7 @@ public final class Game {
     }
 
     public void draw(SceneContext ctx, SceneCanvas c) {
+        font.bind(c);
         if (mode != null) {
             mode.draw(this, c);
         }
@@ -195,16 +198,35 @@ public final class Game {
         voice.say(line);
     }
 
+    public ModMessages messages() {
+        return ctx == null ? null : ctx.messages();
+    }
+
+    public String t(String id) {
+        ModMessages m = messages();
+        return m == null ? id : m.text(id);
+    }
+
+    public String t(String id, Map<String, Object> args) {
+        ModMessages m = messages();
+        return m == null ? id : m.text(id, args);
+    }
+
+    public String langTag() {
+        ModMessages m = messages();
+        return m == null ? "en" : m.languageTag();
+    }
+
     public void toggleVoice() {
         voice.enabled(!voice.enabled());
         try {
             String other = ctx.storage().read(SETTINGS_FILE).orElse("").lines()
                     .filter(line -> !line.startsWith("voice=")).collect(java.util.stream.Collectors.joining("\n"));
             if (!ctx.storage().write(SETTINGS_FILE, other+(other.isEmpty() ? "" : "\n")+"voice="+voice.enabled()+"\n")) {
-                toast("SETTINGS COULD NOT BE SAVED", 0xFFFF5050);
+                toast(t("notice.settings_save_failed"), 0xFFFF5050);
             }
         } catch (RuntimeException failed) {
-            toast("SETTINGS COULD NOT BE SAVED", 0xFFFF5050);
+            toast(t("notice.settings_save_failed"), 0xFFFF5050);
         }
     }
 
@@ -261,7 +283,7 @@ public final class Game {
         if (fromSpace) voice.say(VoiceLine.LANDING);
         PlanetSpec spec = planetSpec(index);
         String title = spec == null ? "" : displayName(spec);
-        setMode(new LoadingMode("ENTERING ATMOSPHERE", title, () -> {
+        setMode(new LoadingMode(t("loading.entering_atmosphere"), title, () -> {
             Planet p = buildPlanet(index);
             player.planet = index;
             SurfaceMode surface = new SurfaceMode(p, fromSpace ? SurfaceMode.ARRIVE_DESCEND : SurfaceMode.ARRIVE_RESUME);
@@ -329,7 +351,7 @@ public final class Game {
     private void rejectSave() {
         saveEligible = false;
         if (!rejectionNoticed) {
-            toast("SAVE UNREADABLE: NEW EXPEDITION REPLACES IT", 0xFFFF5050);
+            toast(t("notice.save_unreadable"), 0xFFFF5050);
             rejectionNoticed = true;
         }
     }
@@ -340,12 +362,12 @@ public final class Game {
         }
         try {
             if (!ctx.storage().write(SAVE_FILE, player.encode())) {
-                toast(VoiceLine.SAVE_FAILED, "SAVE FAILED", 0xFFFF5050);
+                toast(VoiceLine.SAVE_FAILED, t("notice.save_failed"), 0xFFFF5050);
                 return false;
             }
             return true;
         } catch (RuntimeException failed) {
-            toast(VoiceLine.SAVE_FAILED, "SAVE FAILED", 0xFFFF5050);
+            toast(VoiceLine.SAVE_FAILED, t("notice.save_failed"), 0xFFFF5050);
             return false;
         }
     }
@@ -491,7 +513,9 @@ public final class Game {
                     return false;
                 }
                 for (int id : catalog.itemIds()) {
-                    if (catalog.name(id).toLowerCase(java.util.Locale.ROOT).replace(' ', '_').equals(p[1])) {
+                    Catalog.Item it = catalog.item(id);
+                    if (it.key().equals(p[1])
+                            || it.name().toLowerCase(java.util.Locale.ROOT).replace(' ', '_').equals(p[1])) {
                         player.cargo.add(id, p.length > 2 ? Integer.parseInt(p[2]) : 1);
                         return true;
                     }

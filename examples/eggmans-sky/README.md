@@ -263,3 +263,12 @@ space: `wing[:n[:hull]]` (a pirate wing in formation), `face:i|station` and `div
 Generic provider state/closed-handle faults propagate to the scene owner. Documented
 ROM decoder failures with a direct I/O cause remain bounded, retryable `UNAVAILABLE`
 status; invalid decode arguments and missing optional ROM retain their own categories.
+
+## Localisation
+
+Player-visible text is loaded through `ModMessages` from
+`src/main/resources/i18n/source/eggmans-sky.arb` and `locales/<tag>.arb` across all 19 OpenGGF
+locales. When the active locale contains glyphs outside the Sonic 3 & Knuckles `NativeLettering`
+faces, `eggsky/ui/Font` falls back to `SceneCanvas.text` / `textWidth` / `textHeight` and wraps
+text with `BreakIterator`. The `"EGGMAN'S SKY"` title wordmark, procedurally generated planet and
+species names, and the prerecorded Alice voice announcements remain unlocalised.

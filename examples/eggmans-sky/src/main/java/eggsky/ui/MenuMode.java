@@ -12,6 +12,7 @@ import eggsky.game.Player;
 import eggsky.game.Vitals;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The pause menu over the surface or cockpit: cargo, the portable refiner, crafting, recharging
@@ -19,7 +20,15 @@ import java.util.List;
  * Left/right changes tab, up/down picks a row, confirm acts, back closes.
  */
 public final class MenuMode implements Mode {
-    private final String[] tabs = {"CARGO", "REFINE", "CRAFT", "RECHARGE", "TECH", "LOG", "SYSTEM"};
+    private final String[] tabKeys = {
+            "menu.tab.cargo", "menu.tab.refine", "menu.tab.craft", "menu.tab.recharge",
+            "menu.tab.tech", "menu.tab.log", "menu.tab.system"
+    };
+
+    private enum SystemOption {
+        RESUME, GALAXY_MAP, VOICE, SAVE, SAVE_QUIT, RENAME_PLANET
+    }
+
     private final Mode back;
     private int tab;
     private int row;
@@ -100,7 +109,7 @@ public final class MenuMode implements Mode {
         }
         if (in.leftPressed || in.rightPressed) {
             remember(g);
-            tab = Math.floorMod(tab + (in.rightPressed ? 1 : -1), tabs.length);
+            tab = Math.floorMod(tab + (in.rightPressed ? 1 : -1), tabKeys.length);
             restore(g);
             confirmDiscard = -1;
             g.sound.sfx(Sound.SWITCH, 3);
@@ -135,7 +144,7 @@ public final class MenuMode implements Mode {
                 else g.player.reserves.put(id, g.player.cargo.count(id));
                 boolean reserved = g.player.reserves.containsKey(id);
                 g.toast(reserved ? VoiceLine.RESERVE_ON : VoiceLine.RESERVE_OFF,
-                        reserved ? "CARGO RESERVED" : "RESERVE CLEARED", Ui.CYAN);
+                        g.t(reserved ? "menu.cargo.reserved_on" : "menu.cargo.reserved_off"), Ui.CYAN);
             }
         } else if (in.confirmPressed && age > 2) {
             remember(g);
@@ -152,23 +161,34 @@ public final class MenuMode implements Mode {
             case 3 -> 5;
             case 4 -> Catalog.TECH_COUNT;
             case 5 -> 1;
-            default -> systemOptions(g).size();
+            default -> systemOptions().size();
         };
     }
 
-    private List<String> systemOptions(Game g) {
-        List<String> out = new ArrayList<>();
-        out.add("RESUME");
+    private List<SystemOption> systemOptions() {
+        List<SystemOption> out = new ArrayList<>();
+        out.add(SystemOption.RESUME);
         if (inSpace()) {
-            out.add("GALAXY MAP");
+            out.add(SystemOption.GALAXY_MAP);
         }
-        out.add("VOICE: " + (g.voice.enabled() ? "ON" : "OFF"));
-        out.add("SAVE");
-        out.add("SAVE AND QUIT TO TITLE");
+        out.add(SystemOption.VOICE);
+        out.add(SystemOption.SAVE);
+        out.add(SystemOption.SAVE_QUIT);
         if (back instanceof eggsky.surface.SurfaceMode) {
-            out.add("RENAME THIS PLANET");
+            out.add(SystemOption.RENAME_PLANET);
         }
         return out;
+    }
+
+    private String systemLabel(Game g, SystemOption opt) {
+        return switch (opt) {
+            case RESUME -> g.t("menu.sys.resume");
+            case GALAXY_MAP -> g.t("menu.sys.galaxy_map");
+            case VOICE -> g.t("menu.sys.voice", Map.of("enabled", g.voice.enabled() ? "on" : "off"));
+            case SAVE -> g.t("menu.sys.save");
+            case SAVE_QUIT -> g.t("menu.sys.save_quit");
+            case RENAME_PLANET -> g.t("menu.sys.rename_planet");
+        };
     }
 
     private List<Catalog.Refine> refinable(Game g) {
@@ -195,11 +215,13 @@ public final class MenuMode implements Mode {
                     return;
                 }
                 if (p.reserves.containsKey(p.cargo.itemAt(slot))) {
-                    g.toast(VoiceLine.RESERVE_LOCKED, "CLEAR RESERVE WITH C BEFORE DISCARDING", Ui.RED);
+                    g.toast(VoiceLine.RESERVE_LOCKED, g.t("menu.cargo.clear_reserve_first"), Ui.RED);
                     return;
                 }
                 if (confirmDiscard == slot) {
-                    g.toast(VoiceLine.DISCARDED, "DISCARDED " + p.cargo.countAt(slot) + " " + g.catalog.name(p.cargo.itemAt(slot)), 0xFFFF8080);
+                    g.toast(VoiceLine.DISCARDED, g.t("menu.cargo.discarded", Map.of(
+                            "count", p.cargo.countAt(slot),
+                            "item", g.catalog.name(g.messages(), p.cargo.itemAt(slot)))), 0xFFFF8080);
                     p.cargo.set(slot, 0, 0);
                     confirmDiscard = -1;
                     g.sound.sfx(Sound.BREAK);
@@ -221,44 +243,43 @@ public final class MenuMode implements Mode {
             }
             case 4 -> {
                 p.pinned = p.pinned == -row - 1 ? 0 : -row - 1;
-                g.toast(p.pinned == 0 ? VoiceLine.OBJECTIVE_UNPINNED : VoiceLine.OBJECTIVE_PINNED, p.pinned == 0 ? "OBJECTIVE UNPINNED" : "UPGRADE PINNED", Ui.CYAN);
+                g.toast(p.pinned == 0 ? VoiceLine.OBJECTIVE_UNPINNED : VoiceLine.OBJECTIVE_PINNED,
+                        g.t(p.pinned == 0 ? "menu.tech.unpinned" : "menu.tech.pinned"), Ui.CYAN);
             }
             case 5 -> g.setMode(new JournalMode(this));
             case 3 -> {
                 int[] which = {Vitals.LIFE, Vitals.HAZARD, Vitals.LAUNCH, Vitals.HULL, Vitals.SHIP_SHIELD};
-                String msg = Vitals.recharge(p, which[row]);
-                if (msg == null) {
+                Vitals.RechargeResult res = Vitals.recharge(p, which[row]);
+                if (res == null) {
                     boolean full = Vitals.current(p, which[row]) >= Vitals.max(p, which[row]) - 0.5f;
                     g.toast(full ? VoiceLine.SYSTEMS_FULL : VoiceLine.RECHARGE_UNAVAILABLE,
-                            full ? "ALREADY FULL" : "NOTHING TO RECHARGE WITH", 0xFFFF8080);
+                            g.t(full ? "menu.recharge.already_full" : "menu.recharge.nothing"), 0xFFFF8080);
                     g.sound.sfx(Sound.ERROR, 4);
                 } else {
                     g.voice.recharged(p, which[row]);
-                    g.toast(Vitals.name(which[row]).toUpperCase() + " " + msg, 0xFF80FFFF);
+                    g.toast(Vitals.formatRecharge(g.messages(), g.catalog, which[row], res), 0xFF80FFFF);
                     g.sound.sfx(Sound.SHIELD);
                 }
             }
             case 6 -> {
-                String option = systemOptions(g).get(row);
+                SystemOption option = systemOptions().get(row);
                 switch (option) {
-                    case "RESUME" -> g.setMode(back);
-                    case "GALAXY MAP" -> g.setMode(new eggsky.space.GalaxyMode(back));
-                    case "VOICE: ON", "VOICE: OFF" -> g.toggleVoice();
-                    case "SAVE" -> {
+                    case RESUME -> g.setMode(back);
+                    case GALAXY_MAP -> g.setMode(new eggsky.space.GalaxyMode(back));
+                    case VOICE -> g.toggleVoice();
+                    case SAVE -> {
                         if (g.save()) {
-                            g.toast(VoiceLine.SAVE_COMPLETE, "SAVED", 0xFF80FF80);
+                            g.toast(VoiceLine.SAVE_COMPLETE, g.t("menu.sys.saved"), 0xFF80FF80);
                             g.sound.sfx(Sound.STARPOST);
                         }
                     }
-                    case "SAVE AND QUIT TO TITLE" -> {
+                    case SAVE_QUIT -> {
                         back.exit(g);
                         g.save();
                         g.setMode(new TitleMode());
                     }
-                    case "RENAME THIS PLANET" -> g.setMode(new NameEntryMode(this,
+                    case RENAME_PLANET -> g.setMode(new NameEntryMode(this,
                             ((eggsky.surface.SurfaceMode) back).planet));
-                    default -> {
-                    }
                 }
             }
             default -> {
@@ -279,18 +300,25 @@ public final class MenuMode implements Mode {
         Ui.panel(c, x0, y0, w, h);
         // Tabs.
         int tx = x0 + 6;
-        for (int i = 0; i < tabs.length; i++) {
+        int tabH = 11;
+        for (int i = 0; i < tabKeys.length; i++) {
+            String label = g.t(tabKeys[i]);
+            tabH = Math.max(tabH, f.lineHeight(label) + 1);
             int pad = f.isNative() ? 3 : 5;
-            int tw = g.font.width(tabs[i]) + pad * 2;
-            if (i == tab) {
-                Ui.focus(c, tx, y0 + 5, tw, 11, g.ticks);
+            int tw = f.width(label) + pad * 2;
+            if (tx + tw > x0 + w - 22 && i != tab) {
+                continue;
             }
-            f.draw(c, tabs[i], tx + pad, y0 + 7, i == tab ? Ui.WHITE : Ui.DIM);
+            if (i == tab) {
+                Ui.focus(c, tx, y0 + 5, tw, tabH, g.ticks);
+            }
+            f.draw(c, label, tx + pad, y0 + 7, i == tab ? Ui.WHITE : Ui.DIM);
             tx += tw + (f.isNative() ? 1 : 3);
         }
         f.right(c, "< >", x0 + w - 6, y0 + 7, Ui.DIM);
-        Ui.rule(c, x0 + 6, y0 + 20, w - 12);
-        int ly = y0 + 26;
+        int ruleY = y0 + 9 + tabH;
+        Ui.rule(c, x0 + 6, ruleY, w - 12);
+        int ly = ruleY + 6;
         switch (tab) {
             case 0 -> drawCargo(g, c, x0, ly, w);
             case 1 -> drawRefine(g, c, x0, ly, w);
@@ -300,69 +328,90 @@ public final class MenuMode implements Mode {
             case 5 -> drawLog(g, c, x0, ly, w);
             default -> drawSystem(g, c, x0, ly, w);
         }
-        f.draw(c, "BACK: B/X", x0 + 6, y0 + h - 10, Ui.DIM);
-        f.right(c, Ui.num(p.rings) + " RINGS   " + Ui.num(p.shards) + " SHARDS", x0 + w - 6, y0 + h - 10, Ui.GOLD);
+        String backHint = g.t("menu.back_hint");
+        String currencies = g.t("menu.currencies", Map.of("rings", Ui.num(p.rings), "shards", Ui.num(p.shards)));
+        int footY = y0 + h - Math.max(10, Math.max(f.lineHeight(backHint), f.lineHeight(currencies)));
+        f.draw(c, backHint, x0 + 6, footY, Ui.DIM);
+        f.right(c, currencies, x0 + w - 6, footY, Ui.GOLD);
     }
 
-    private void listRow(Game g, SceneCanvas c, int i, int x, int y, int w) {
+    private void listRow(Game g, SceneCanvas c, int i, int x, int y, int w, int rowH) {
         if (i == row) {
-            Ui.focus(c, x, y - 1, w, 10, g.ticks);
+            Ui.focus(c, x, y - 1, w, rowH, g.ticks);
         }
     }
 
     private void drawCargo(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, "CARGO " + p.cargo.usedSlots() + "/" + p.cargo.slots(), x0 + 8, y, Ui.GOLD);
-        y += 11;
+        String heading = g.t("menu.cargo.title", Map.of("used", p.cargo.usedSlots(), "total", p.cargo.slots()));
+        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(11, f.lineHeight(heading));
         int listW = 190;
-        for (int i = scroll; i < Math.min(rowCount(g), scroll + 12); i++) {
-            int ry = y + (i - scroll) * 11;
-            listRow(g, c, i, x0 + 6, ry, listW);
+        int step = Math.max(11, f.lineHeight(g.t("menu.cargo.sort")));
+        int maxVis = Math.max(1, (192 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, rowCount(g) - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        for (int i = start; i < Math.min(rowCount(g), start + maxVis); i++) {
+            int ry = y + (i - start) * step;
+            listRow(g, c, i, x0 + 6, ry, listW, step - 1);
             if (i == 0) {
-                f.draw(c, "[SORT CARGO]", x0 + 10, ry, Ui.CYAN);
+                f.draw(c, g.t("menu.cargo.sort"), x0 + 10, ry, Ui.CYAN);
                 continue;
             }
             int slot = i - 1;
             int id = p.cargo.itemAt(slot);
             if (id == 0) {
-                f.draw(c, "- empty -", x0 + 10, ry, 0xFF404868);
+                f.draw(c, g.t("menu.cargo.empty_slot"), x0 + 10, ry, 0xFF404868);
                 continue;
             }
             Catalog.Item item = g.catalog.item(id);
             c.fill(x0 + 10, ry + 1, 5, 5, item.colour());
-            f.draw(c, item.name(), x0 + 19, ry, Ui.WHITE);
+            f.draw(c, g.catalog.name(g.messages(), id), x0 + 19, ry, Ui.WHITE);
             f.right(c, p.cargo.countAt(slot) + "/" + item.stack(), x0 + 6 + listW - 4, ry, Ui.GREY);
         }
         // Details of the selected item.
-        int dx = x0 + listW + 16;
+        int dx = x0 + listW + 14;
+        int detailW = x0 + w - 8 - dx;
         if (row > 0 && p.cargo.itemAt(row - 1) != 0) {
             Catalog.Item item = g.catalog.item(p.cargo.itemAt(row - 1));
-            f.draw(c, item.name().toUpperCase(), dx, y, item.colour());
-            int ly = y + 12;
-            for (String line : Ui.wrap(item.info(), Math.min(g.font.fit(28), g.font.chars(x0 + w - 8 - dx)))) {
+            String name = g.catalog.name(g.messages(), item.id());
+            f.draw(c, name, dx, y, item.colour());
+            int ly = y + Math.max(12, f.lineHeight(name));
+            for (String line : Ui.wrap(f, g.catalog.info(g.messages(), item.id()), detailW, g.langTag())) {
                 f.draw(c, line, dx, ly, Ui.GREY);
-                ly += 9;
+                ly += Math.max(9, f.lineHeight(line));
             }
             ly += 4;
-            f.draw(c, "VALUE " + Ui.num(item.value()) + " EACH", dx, ly, Ui.GOLD);
-            ly += 9;
+            String val = g.t("menu.cargo.value", Map.of("value", Ui.num(item.value())));
+            f.draw(c, val, dx, ly, Ui.GOLD);
+            ly += Math.max(9, f.lineHeight(val));
             Catalog.Refine r = g.catalog.refineFor(item.id());
             if (r != null) {
-                f.draw(c, "REFINES: " + r.inCount() + " > " + r.outCount() + " " + g.catalog.name(r.output()), dx, ly, 0xFF80FFC0);
-                ly += 9;
+                String ref = g.t("menu.cargo.refines", Map.of(
+                        "inCount", r.inCount(), "outCount", r.outCount(),
+                        "output", g.catalog.name(g.messages(), r.output())));
+                for (String line : Ui.wrap(f, ref, detailW, g.langTag())) {
+                    f.draw(c, line, dx, ly, 0xFF80FFC0);
+                    ly += Math.max(9, f.lineHeight(line));
+                }
             }
-            ly += 6;
-            f.draw(c, "C: " + (p.reserves.containsKey(item.id()) ? "UNRESERVE " + p.reserves.get(item.id()) : "RESERVE STOCK"), dx, ly, Ui.CYAN);
-            ly += 12;
-            f.draw(c, confirmDiscard == row - 1 ? "CONFIRM AGAIN TO DISCARD" : "CONFIRM: DISCARD", dx, ly,
-                    confirmDiscard == row - 1 ? Ui.RED : Ui.DIM);
+            ly += 4;
+            String resLine = p.reserves.containsKey(item.id())
+                    ? g.t("menu.cargo.unreserve", Map.of("count", p.reserves.get(item.id())))
+                    : g.t("menu.cargo.reserve");
+            f.draw(c, resLine, dx, ly, Ui.CYAN);
+            ly += Math.max(11, f.lineHeight(resLine));
+            String discLine = g.t(confirmDiscard == row - 1 ? "menu.cargo.confirm_discard" : "menu.cargo.discard");
+            for (String line : Ui.wrap(f, discLine, detailW, g.langTag())) {
+                f.draw(c, line, dx, ly, confirmDiscard == row - 1 ? Ui.RED : Ui.DIM);
+                ly += Math.max(9, f.lineHeight(line));
+            }
         } else {
             int hy = y;
-            for (String line : Ui.wrap("Mine, harvest and loot to fill your cargo. Capsules and stations add more slots.",
-                    g.font.chars(x0 + w - 8 - dx))) {
+            for (String line : Ui.wrap(f, g.t("menu.cargo.help"), detailW, g.langTag())) {
                 f.draw(c, line, dx, hy, Ui.GREY);
-                hy += 9;
+                hy += Math.max(9, f.lineHeight(line));
             }
         }
     }
@@ -370,101 +419,133 @@ public final class MenuMode implements Mode {
     private void drawRefine(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, "PORTABLE REFINER", x0 + 8, y, Ui.GOLD);
-        y += 12;
+        String heading = g.t("menu.refine.title");
+        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(12, f.lineHeight(heading));
         List<Catalog.Refine> list = refinable(g);
         if (list.isEmpty()) {
-            f.draw(c, "Nothing in cargo can be refined yet.", x0 + 10, y, Ui.GREY);
-            y += 12;
+            f.draw(c, g.t("menu.refine.empty"), x0 + 10, y, Ui.GREY);
+            return;
         }
-        for (int i = scroll; i < Math.min(list.size(), scroll + 10); i++) {
+        int step = Math.max(11, f.lineHeight(g.catalog.name(g.messages(), list.get(0).input())));
+        int maxVis = Math.max(1, (182 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, list.size() - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        for (int i = start; i < Math.min(list.size(), start + maxVis); i++) {
             Catalog.Refine r = list.get(i);
-            int ry = y + (i - scroll) * 11;
-            listRow(g, c, i, x0 + 6, ry, w - 12);
+            int ry = y + (i - start) * step;
+            listRow(g, c, i, x0 + 6, ry, w - 12, step - 1);
             Catalog.Item in = g.catalog.item(r.input());
             Catalog.Item out = g.catalog.item(r.output());
             c.fill(x0 + 10, ry + 1, 5, 5, in.colour());
-            f.draw(c, r.inCount() + " " + in.name(), x0 + 19, ry, Ui.WHITE);
+            f.draw(c, r.inCount() + " " + g.catalog.name(g.messages(), r.input()), x0 + 19, ry, Ui.WHITE);
             f.draw(c, ">", x0 + 160, ry, Ui.GOLD);
             c.fill(x0 + 172, ry + 1, 5, 5, out.colour());
-            f.draw(c, r.outCount() + " " + out.name(), x0 + 181, ry, out.colour());
+            f.draw(c, r.outCount() + " " + g.catalog.name(g.messages(), r.output()), x0 + 181, ry, out.colour());
             f.right(c, "x" + p.cargo.count(r.input()) / r.inCount(), x0 + w - 12, ry, Ui.GREY);
         }
-        f.draw(c, "A/ENTER: CHOOSE 1 / 5 / MAX", x0 + 8, y + 116, Ui.DIM);
+        String hint = g.t("menu.refine.hint");
+        f.draw(c, hint, x0 + 8, 194 - f.lineHeight(hint), Ui.DIM);
     }
 
     private void drawCraft(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, "FABRICATOR", x0 + 8, y, Ui.GOLD);
-        y += 12;
+        String heading = g.t("menu.craft.title");
+        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(12, f.lineHeight(heading));
         List<Catalog.Recipe> list = g.catalog.recipes();
-        for (int i = scroll; i < Math.min(list.size(), scroll + 9); i++) {
+        int step = Math.max(13, f.lineHeight(g.t("menu.craft.ready")) + 1);
+        int maxVis = Math.max(1, (182 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, list.size() - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        for (int i = start; i < Math.min(list.size(), start + maxVis); i++) {
             Catalog.Recipe r = list.get(i);
-            int ry = y + (i - scroll) * 13;
-            listRow(g, c, i, x0 + 6, ry, w - 12);
+            int ry = y + (i - start) * step;
+            listRow(g, c, i, x0 + 6, ry, w - 12, step - 2);
             Catalog.Item out = g.catalog.item(r.output());
             boolean can = true;
             for (int k = 0; k < r.inputs().length; k++) {
                 can &= p.cargo.has(r.inputs()[k], r.counts()[k]);
             }
             c.fill(x0 + 10, ry + 1, 5, 5, out.colour());
-            f.draw(c, out.name(), x0 + 19, ry, can ? Ui.WHITE : Ui.DIM);
-            f.right(c, (p.pinned == r.output() ? "PINNED  " : "") + (can ? "READY" : "NEEDS MATERIALS"),
-                    x0 + w - 12, ry, can ? Ui.CYAN : Ui.DIM);
+            f.draw(c, g.catalog.name(g.messages(), r.output()), x0 + 19, ry, can ? Ui.WHITE : Ui.DIM);
+            boolean pinned = p.pinned == r.output();
+            String statusKey = pinned ? (can ? "menu.craft.pinned_ready" : "menu.craft.pinned_needs")
+                    : (can ? "menu.craft.ready" : "menu.craft.needs");
+            f.right(c, g.t(statusKey), x0 + w - 12, ry, can ? Ui.CYAN : Ui.DIM);
         }
         if (row < list.size()) {
-            Catalog.Item out = g.catalog.item(list.get(row).output());
-            f.draw(c, "A/ENTER: QUANTITY / PIN RECIPE", x0 + 8, y + 140, Ui.CYAN);
+            String hint = g.t("menu.craft.hint");
+            f.draw(c, hint, x0 + 8, 194 - f.lineHeight(hint), Ui.CYAN);
         }
     }
 
     private void drawRecharge(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, f.isNative() ? "RECHARGE SYSTEMS" : "RECHARGE SYSTEMS   (KEYS 1-4 WORK WHILE FLYING)", x0 + 8, y, Ui.GOLD);
-        int barX = f.isNative() ? x0 + 16 + f.width("HAZARD PROTECTION") : x0 + 140;
-        y += 14;
+        var m = g.messages();
+        String heading = g.t(f.isNative() ? "menu.recharge.title" : "menu.recharge.title_keys");
+        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
         int[] which = {Vitals.LIFE, Vitals.HAZARD, Vitals.LAUNCH, Vitals.HULL, Vitals.SHIP_SHIELD};
-        String[] uses = {"Oxygen / Life Support Gel", "Sodium / Ion Battery", "Di-hydrogen, Jelly / Egg Fuel",
-                "Ferrite, Pure Ferrite / Plating", "Sodium / Shield Cell"};
-        int[] colours = {0xFF60FF80, 0xFFFFC040, 0xFFFF9020, 0xFFFF6040, 0xFF40E8FF};
+        String[] labels = new String[which.length];
+        int maxLabelW = 0;
         for (int i = 0; i < which.length; i++) {
-            int ry = y + i * 22;
-            listRow(g, c, i, x0 + 6, ry, w - 12);
+            labels[i] = Vitals.name(m, which[i]);
+            maxLabelW = Math.max(maxLabelW, f.width(labels[i]));
+        }
+        int barX = Math.min(x0 + 210, x0 + 16 + maxLabelW);
+        y += Math.max(14, f.lineHeight(heading) + 2);
+        String[] uses = {
+                g.t("vitals.uses.life", Map.of("oxygen", g.catalog.name(m, Catalog.OXYGEN), "gel", g.catalog.name(m, Catalog.LIFE_GEL))),
+                g.t("vitals.uses.hazard", Map.of("sodium", g.catalog.name(m, Catalog.SODIUM), "battery", g.catalog.name(m, Catalog.ION_BATTERY))),
+                g.t("vitals.uses.launch", Map.of("dihydrogen", g.catalog.name(m, Catalog.DIHYDROGEN), "jelly", g.catalog.name(m, Catalog.DIHYDROGEN_JELLY), "fuel", g.catalog.name(m, Catalog.EGG_FUEL))),
+                g.t("vitals.uses.hull", Map.of("ferrite", g.catalog.name(m, Catalog.FERRITE), "pure", g.catalog.name(m, Catalog.PURE_FERRITE), "plating", g.catalog.name(m, Catalog.METAL_PLATING))),
+                g.t("vitals.uses.ship_shield", Map.of("sodium", g.catalog.name(m, Catalog.SODIUM), "cell", g.catalog.name(m, Catalog.SHIELD_CELL)))
+        };
+        int[] colours = {0xFF60FF80, 0xFFFFC040, 0xFFFF9020, 0xFFFF6040, 0xFF40E8FF};
+        int lh = Math.max(10, f.lineHeight(labels[0]));
+        int rowStep = Math.min(28, Math.max(22, lh * 2 + 2));
+        for (int i = 0; i < which.length; i++) {
+            int ry = y + i * rowStep;
+            listRow(g, c, i, x0 + 6, ry, w - 12, lh);
             float cur = Vitals.current(p, which[i]);
             float max = Vitals.max(p, which[i]);
-            f.draw(c, Vitals.name(which[i]).toUpperCase(), x0 + 10, ry, Ui.WHITE);
-            Ui.bar(c, barX, ry + 1, x0 + 260 - barX, 5, cur / max, colours[i], false);
+            f.draw(c, labels[i], x0 + 10, ry, Ui.WHITE);
+            int barW = Math.max(30, x0 + w - 68 - barX);
+            Ui.bar(c, barX, ry + 2, barW, 5, cur / max, colours[i], false);
             f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, Ui.GREY);
-            f.draw(c, "uses " + uses[i], x0 + 18, ry + 10, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
+            f.draw(c, uses[i], x0 + 18, ry + lh, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
         }
     }
 
     private void drawTech(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, "TECHNOLOGY - A/ENTER: PIN NEXT UPGRADE", x0 + 8, y, Ui.GOLD);
-        y += 12;
-        for (int i = scroll; i < Math.min(Catalog.TECH_COUNT, scroll + 12); i++) {
+        var m = g.messages();
+        String heading = g.t("menu.tech.title");
+        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(12, f.lineHeight(heading));
+        int step = Math.max(11, f.lineHeight(g.catalog.techName(m, 0)));
+        int maxVis = Math.max(1, (192 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, Catalog.TECH_COUNT - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        int pipX = x0 + 170;
+        for (int i = start; i < Math.min(Catalog.TECH_COUNT, start + maxVis); i++) {
             Catalog.Tech t = g.catalog.tech(i);
-            int ry = y + (i - scroll) * 11;
-            listRow(g, c, i, x0 + 6, ry, w - 12);
+            int ry = y + (i - start) * step;
+            listRow(g, c, i, x0 + 6, ry, w - 12, step - 1);
             int lvl = p.level(i);
-            f.draw(c, t.name(), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
-            int pipX = f.isNative() ? x0 + 16 + f.width("LIFE SUPPORT TANK") : x0 + 130;
+            f.draw(c, g.catalog.techName(m, i), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
             for (int k = 0; k < t.max(); k++) {
-                c.fill(pipX + k * 7, ry + 1, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
+                c.fill(pipX + k * 7, ry + 2, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
-            if (!f.isNative()) {
-                f.draw(c, t.info(), x0 + 180, ry, Ui.GREY);
-            } else if (i == row) {
-                // The native letters are wider: the selected upgrade's effect sits beside the list.
-                int ix = pipX + 7 * 6 + 8;
+            if (i == row) {
+                int ix = pipX + 7 * 6 + 6;
                 int iy = y;
-                for (String line : Ui.wrap(t.info(), f.chars(x0 + w - 8 - ix))) {
+                for (String line : Ui.wrap(f, g.catalog.techInfo(m, i), x0 + w - 8 - ix, g.langTag())) {
                     f.draw(c, line, ix, iy, Ui.GREY);
-                    iy += 9;
+                    iy += Math.max(9, f.lineHeight(line));
                 }
             }
         }
@@ -473,57 +554,69 @@ public final class MenuMode implements Mode {
     private void drawLog(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, "A/ENTER: DISCOVERY JOURNAL - GALAXY " + p.galaxyNumber, x0 + 8, y, Ui.GOLD);
-        y += 13;
+        String heading = g.t("menu.log.title", Map.of("number", p.galaxyNumber));
+        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(13, f.lineHeight(heading) + 1);
         // Chaos Emeralds.
-        f.draw(c, "CHAOS EMERALDS", x0 + 10, y, Ui.WHITE);
+        String emLabel = g.t("menu.log.emeralds");
+        f.draw(c, emLabel, x0 + 10, y, Ui.WHITE);
+        int emStart = x0 + 18 + f.width(emLabel);
         for (int i = 0; i < 7; i++) {
             boolean have = (p.emeralds & (1 << i)) != 0;
             int col = emerald(i);
-            int ex = (f.isNative() ? x0 + 18 + f.width("CHAOS EMERALDS") : x0 + 110) + i * 16;
+            int ex = emStart + i * 16;
             c.fill(ex, y, 10, 8, have ? col : 0xFF303848);
             c.fill(ex + 2, y + 1, 4, 2, have ? 0xFFFFFFFF : 0xFF404858);
         }
-        y += 13;
-        String signal = p.shrineSystem == Long.MIN_VALUE ? "None. Read echidna ruins to find one."
-                : g.galaxy.system(p.shrineSystem) == null ? "?" : g.galaxy.system(p.shrineSystem).name + ", planet "
-                + (p.shrinePlanet + 1);
-        for (String line : Ui.wrap("EMERALD SIGNAL: " + signal, f.chars(w - 20))) {
-            f.draw(c, line, x0 + 10, y, 0xFF80FF90);
-            y += 9;
+        y += Math.max(13, f.lineHeight(emLabel) + 1);
+        String signalLine;
+        if (p.shrineSystem == Long.MIN_VALUE) {
+            signalLine = g.t("menu.log.signal_none");
+        } else {
+            var sys = g.galaxy.system(p.shrineSystem);
+            signalLine = g.t("menu.log.signal_where", Map.of(
+                    "system", sys == null ? "?" : sys.displayName(g.messages()),
+                    "planet", p.shrinePlanet + 1));
         }
-        y += 4;
+        for (String line : Ui.wrap(f, signalLine, w - 20, g.langTag())) {
+            f.draw(c, line, x0 + 10, y, 0xFF80FF90);
+            y += Math.max(9, f.lineHeight(line));
+        }
+        y += 3;
         String[][] stats = {
-                {"Species discovered", Integer.toString(p.statSpecies)},
-                {"Planets visited", Integer.toString(p.statPlanets)},
-                {"Systems visited", Integer.toString(p.visitedSystems.size())},
-                {"Warps", Integer.toString(p.statWarps)},
-                {"Things mined", Integer.toString(p.statMined)},
-                {"Heroes repelled", Integer.toString(p.statSonicRepelled)},
-                {"Pirates destroyed", Integer.toString(p.statPirates)},
-                {"Rings earned", Ui.num(p.statRingsEarned)},
-                {"Times rebuilt", Integer.toString(p.statDeaths)},
-                {"Distance to core", Ui.num((long) g.system().distanceToCore()) + " ly"},
-                {"Time played", (p.playTicks / 3600) + " min"},
+                {g.t("menu.log.stat.species"), Integer.toString(p.statSpecies)},
+                {g.t("menu.log.stat.planets"), Integer.toString(p.statPlanets)},
+                {g.t("menu.log.stat.systems"), Integer.toString(p.visitedSystems.size())},
+                {g.t("menu.log.stat.warps"), Integer.toString(p.statWarps)},
+                {g.t("menu.log.stat.mined"), Integer.toString(p.statMined)},
+                {g.t("menu.log.stat.heroes"), Integer.toString(p.statSonicRepelled)},
+                {g.t("menu.log.stat.pirates"), Integer.toString(p.statPirates)},
+                {g.t("menu.log.stat.rings"), Ui.num(p.statRingsEarned)},
+                {g.t("menu.log.stat.deaths"), Integer.toString(p.statDeaths)},
+                {g.t("menu.log.stat.core"), g.t("menu.log.stat.core_val", Map.of("distance", Ui.num((long) g.system().distanceToCore())))},
+                {g.t("menu.log.stat.time"), g.t("menu.log.stat.time_val", Map.of("minutes", p.playTicks / 3600))},
         };
-        int valueX = f.isNative() ? x0 + 16 + f.width("DISTANCE TO CORE 99,999 LY") : x0 + 200;
+        int valueX = x0 + 215;
+        int statY0 = y;
+        int statStep = Math.max(9, Math.min(11, (194 - statY0) / stats.length));
         for (String[] s : stats) {
+            if (y + 8 > 196) break;
             f.draw(c, s[0], x0 + 10, y, Ui.GREY);
             f.right(c, s[1], valueX, y, Ui.WHITE);
-            y += 9;
+            y += statStep;
         }
-        drawMission(g, c, valueX + 14, y - 9 * stats.length, x0 + w - 8);
+        drawMission(g, c, valueX + 12, statY0, x0 + w - 8);
     }
 
     private void drawMission(Game g, SceneCanvas c, int x, int y, int right) {
         Font f = g.font;
-        f.draw(c, "MISSION", x, y, Ui.GOLD);
+        String title = g.t("menu.log.mission_title");
+        f.draw(c, title, x, y, Ui.GOLD);
         String text = Missions.describeActive(g);
-        int ly = y + 11;
-        for (String line : Ui.wrap(text == null ? "None. Take one at an Egg Station." : text,
-                Math.min(g.font.fit(26), g.font.chars(right - x)))) {
+        int ly = y + Math.max(11, f.lineHeight(title));
+        for (String line : Ui.wrap(f, text == null ? g.t("menu.log.mission_none") : text, right - x, g.langTag())) {
             f.draw(c, line, x, ly, Ui.WHITE);
-            ly += 9;
+            ly += Math.max(9, f.lineHeight(line));
         }
     }
 
@@ -541,17 +634,27 @@ public final class MenuMode implements Mode {
 
     private void drawSystem(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
-        List<String> options = systemOptions(g);
-        y += 10;
-        for (int i = 0; i < options.size(); i++) {
-            int ry = y + i * 16;
-            int ow = g.font.width(options.get(i)) + 20;
-            if (i == row) {
-                Ui.focus(c, g.width / 2 - ow / 2, ry - 3, ow, 13, g.ticks);
-            }
-            f.centre(c, options.get(i), g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
+        List<SystemOption> options = systemOptions();
+        y += 8;
+        int step = 16;
+        for (SystemOption opt : options) {
+            step = Math.max(step, f.lineHeight(systemLabel(g, opt)) + 4);
         }
-        f.centre(c, f.isNative() ? "Also saves at Starposts, landings and docking."
-                : "The game also saves at Starposts, landings, launches and docking.", g.width / 2, y + 110, Ui.DIM);
+        for (int i = 0; i < options.size(); i++) {
+            String label = systemLabel(g, options.get(i));
+            int ry = y + i * step;
+            int ow = f.width(label) + 20;
+            if (i == row) {
+                Ui.focus(c, g.width / 2 - ow / 2, ry - 3, ow, step - 3, g.ticks);
+            }
+            f.centre(c, label, g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
+        }
+        List<String> note = Ui.wrap(f, g.t("menu.sys.autosave_note"), w - 20, g.langTag());
+        int nlh = f.lineHeight(note);
+        int ny = 190 - note.size() * nlh;
+        for (String line : note) {
+            f.centre(c, line, g.width / 2, ny, Ui.DIM);
+            ny += nlh;
+        }
     }
 }

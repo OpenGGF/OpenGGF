@@ -1,5 +1,6 @@
 package eggsky;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import eggsky.art.Art;
 import eggsky.world.Biome;
@@ -50,9 +51,15 @@ final class ArtFixture {
             public SceneRomArt rom(){return primaryAvailable?rom:null;}
             public SceneRomArt rom(String game){return primaryAvailable&&game.equals("s3k")?rom:null;}
         };
+        ModMessages messages=new ModMessages() {
+            public String text(String id){return id;}
+            public String text(String id, Map<String,?> args){return id;}
+            public String languageTag(){return "en";}
+        };
         context=(SceneContext)Proxy.newProxyInstance(SceneContext.class.getClassLoader(),new Class<?>[]{SceneContext.class},
                 (proxy,method,args)->switch(method.getName()) {
                     case "art"->art;case "storage"->storage;case "ownerModId"->"eggmans-sky";
+                    case "messages"->messages;
                     case "width"->400;case "height"->224;case "ticks"->ticks;
                     default->throw new UnsupportedOperationException(method.getName());
                 });

@@ -1,12 +1,16 @@
 package eggsky.world;
 
+import com.openggf.mods.ModMessages;
+import java.util.Map;
+
 /**
  * A stock act a planet's terrain is remixed from, with the climate it implies.
  *
  * @param game     "s1", "s2" or "s3k"
  * @param zone     public zone id in that game
  * @param act      zero-based act
- * @param title    the biome's descriptive name ("Frozen", "Volcanic"...)
+ * @param titleKey message suffix for {@code biome.<titleKey>}
+ * @param title    the biome's descriptive fallback name ("Frozen", "Volcanic"...)
  * @param climate  one of the {@code CLIMATE_} constants
  * @param weather  one of the {@code WEATHER_} constants (the planet's storms)
  * @param music    S3K music id played on the surface
@@ -15,8 +19,13 @@ package eggsky.world;
  * @param plainSky draw a procedural sky instead of the act's background (whose detached art is
  *                 incomplete)
  */
-public record Biome(String game, int zone, int act, String title, int climate, int weather, int music, int flora,
-        int lush, boolean plainSky) {
+public record Biome(String game, int zone, int act, String titleKey, String title, int climate, int weather, int music,
+        int flora, int lush, boolean plainSky) {
+    public Biome(String game, int zone, int act, String title, int climate, int weather, int music, int flora,
+            int lush, boolean plainSky) {
+        this(game, zone, act, title.toLowerCase(java.util.Locale.ROOT).replace(' ', '_'), title, climate, weather,
+                music, flora, lush, plainSky);
+    }
     public static final int CLIMATE_TEMPERATE = 0;
     public static final int CLIMATE_LUSH = 1;
     public static final int CLIMATE_HOT = 2;
@@ -46,9 +55,25 @@ public record Biome(String game, int zone, int act, String title, int climate, i
     public static final int FLORA_CORAL = 6;
     public static final int FLORA_EMBER = 7;
 
+    public String title(ModMessages m) {
+        return m == null ? title : m.text("biome." + titleKey);
+    }
+
     /** "Frozen Glacial" style summary without repeating a word ("Scorched Scorched Jungle"). */
     public String describe(String climate) {
         return title.toLowerCase().contains(climate.toLowerCase()) ? title : climate + " " + title;
+    }
+
+    public String describe(ModMessages m, String climateKey, String climateLabel) {
+        String t = title(m);
+        if (titleKey.equals(climateKey)
+                || (titleKey.equals("scorched_jungle") && climateKey.equals("hot"))
+                || (titleKey.equals("frozen") && climateKey.equals("cold"))
+                || (titleKey.equals("paradise") && climateKey.equals("paradise"))) {
+            return t;
+        }
+        return m == null ? climateLabel + " " + t
+                : m.text("planet.summary", Map.of("climate", climateLabel, "biome", t));
     }
 
     public String key() {
@@ -59,6 +84,20 @@ public record Biome(String game, int zone, int act, String title, int climate, i
     public boolean hazardous() {
         return climate == CLIMATE_HOT || climate == CLIMATE_COLD || climate == CLIMATE_TOXIC
                 || climate == CLIMATE_RADIOACTIVE;
+    }
+
+    public static String climateKey(int climate) {
+        return switch (climate) {
+            case CLIMATE_LUSH -> "lush";
+            case CLIMATE_HOT -> "hot";
+            case CLIMATE_COLD -> "cold";
+            case CLIMATE_TOXIC -> "toxic";
+            case CLIMATE_RADIOACTIVE -> "radioactive";
+            case CLIMATE_EXOTIC -> "exotic";
+            case CLIMATE_BARREN -> "barren";
+            case CLIMATE_DEAD -> "dead";
+            default -> "temperate";
+        };
     }
 
     public static String climateName(int climate) {
@@ -75,6 +114,10 @@ public record Biome(String game, int zone, int act, String title, int climate, i
         };
     }
 
+    public static String climateName(ModMessages m, int climate) {
+        return m == null ? climateName(climate) : m.text("climate." + climateKey(climate));
+    }
+
     /** The hazard the climate threatens, for the HUD. */
     public static String hazardName(int climate) {
         return switch (climate) {
@@ -83,6 +126,44 @@ public record Biome(String game, int zone, int act, String title, int climate, i
             case CLIMATE_TOXIC -> "TOXIN";
             case CLIMATE_RADIOACTIVE -> "RADIATION";
             default -> "";
+        };
+    }
+
+    public static String hazardName(ModMessages m, int climate) {
+        String key = switch (climate) {
+            case CLIMATE_HOT -> "hazard.hot";
+            case CLIMATE_COLD -> "hazard.cold";
+            case CLIMATE_TOXIC -> "hazard.toxic";
+            case CLIMATE_RADIOACTIVE -> "hazard.radioactive";
+            default -> null;
+        };
+        if (key == null) return "";
+        return m == null ? hazardName(climate) : m.text(key);
+    }
+
+    public static String hazardShortName(ModMessages m, int climate) {
+        String key = switch (climate) {
+            case CLIMATE_HOT -> "hazard.short.hot";
+            case CLIMATE_COLD -> "hazard.short.cold";
+            case CLIMATE_TOXIC -> "hazard.short.toxic";
+            case CLIMATE_RADIOACTIVE -> "hazard.short.radioactive";
+            default -> null;
+        };
+        if (key == null) return "";
+        return m == null ? hazardName(climate) : m.text(key);
+    }
+
+    public static String weatherKey(int weather) {
+        return switch (weather) {
+            case WEATHER_RAIN -> "rain";
+            case WEATHER_SNOW -> "snow";
+            case WEATHER_EMBERS -> "embers";
+            case WEATHER_SAND -> "sand";
+            case WEATHER_SPORES -> "spores";
+            case WEATHER_ACID -> "acid";
+            case WEATHER_ASH -> "ash";
+            case WEATHER_SPARKS -> "sparks";
+            default -> "none";
         };
     }
 
@@ -98,5 +179,9 @@ public record Biome(String game, int zone, int act, String title, int climate, i
             case WEATHER_SPARKS -> "Electrical storms";
             default -> "Calm";
         };
+    }
+
+    public static String weatherName(ModMessages m, int weather) {
+        return m == null ? weatherName(weather) : m.text("weather." + weatherKey(weather));
     }
 }

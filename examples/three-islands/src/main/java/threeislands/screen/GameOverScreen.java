@@ -45,15 +45,21 @@ public final class GameOverScreen implements Screen {
         int h = c.height();
         c.clear(0x000000);
         int drop = (int) Math.max(0, 60 - ticks * 2);
-        int word = game.font.width("GAME") * 3;
-        game.font.shadowed(c, "GAME", w / 2 - word - 6, 60 - drop, Ui.BAD, 3);
-        game.font.shadowed(c, "OVER", w / 2 + 6, 60 + drop, Ui.BAD, 3);
+        String leftWord = game.messages.text("gameover.game");
+        String rightWord = game.messages.text("gameover.over");
+        int scale = game.font.ownFont(leftWord) && game.font.ownFont(rightWord) ? 3 : 1;
+        int word = game.font.width(c, leftWord) * scale;
+        game.font.shadowed(c, leftWord, w / 2 - word - 6, 60 - drop, Ui.BAD, scale);
+        game.font.shadowed(c, rightWord, w / 2 + 6, 60 + drop, Ui.BAD, scale);
         if (ticks < 60) return;
-        List<String> options = List.of("Retry from last save", "Return to title");
+        List<String> options = List.of(
+                game.messages.text("gameover.retry"),
+                game.messages.text("gameover.title"));
+        int pitch = Math.max(14, game.ui.rowPitch(c, options) + 3);
         for (int i = 0; i < options.size(); i++) {
-            int y = 130 + i * 14;
+            int y = 130 + i * pitch;
             String label = options.get(i);
-            int x = w / 2 - game.font.width(label) / 2;
+            int x = w / 2 - game.font.width(c, label) / 2;
             game.font.draw(c, label, x, y, i == selected ? Ui.GOLD : Ui.TEXT);
             if (i == selected) game.ui.cursor(c, x - 4, y, ticks);
         }

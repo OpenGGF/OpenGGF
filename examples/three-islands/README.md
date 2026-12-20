@@ -270,6 +270,22 @@ including layered parallax and ripples. Emerald Hill retains its fixed vertical 
 retains its stationary view and native widescreen wall extension, and wrapping fills every screen row.
 Battle and exploration share this renderer. Sonic the Hedgehog is a trademark of SEGA; this is an unofficial fan project.
 
+## Localisation
+
+All player-visible mod text (menus, battles, skills, items, accessories, dungeon puzzles,
+journal entries and story dialogue) reads from `src/main/resources/i18n/` through
+`ModMessages` in OpenGGF's selected language, covering all 19 OpenGGF locales. ROM title
+cards and lettering stay native to the loaded ROMs; strings using characters outside the
+bitmap font fall back to `SceneCanvas.text` with locale-aware line wrapping. Check or update
+the catalogs with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/three-islands/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/three-islands/src/main/resources/i18n check --runtime
+```
+
+See the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Source tour
 
 | Path | What it is |

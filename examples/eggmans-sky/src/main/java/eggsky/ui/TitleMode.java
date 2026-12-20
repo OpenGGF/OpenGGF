@@ -17,13 +17,26 @@ import eggsky.world.PlanetSpec;
 import eggsky.world.StarSystem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The title: a planet made from Angel Island's own blocks turning in space, the Egg Mobile
  * cruising past, the logo, and Continue / New Expedition / How to Play / the stock game.
  */
 public final class TitleMode implements Mode {
-    private final List<String> options = new ArrayList<>();
+    enum MenuItem {
+        CONTINUE("title.menu.continue"),
+        NEW_EXPEDITION("title.menu.new_expedition"),
+        HOW_TO_PLAY("title.menu.how_to_play");
+
+        final String key;
+
+        MenuItem(String key) {
+            this.key = key;
+        }
+    }
+
+    private final List<MenuItem> options = new ArrayList<>();
     private int choice;
     private int age;
     private boolean confirmNew;
@@ -40,13 +53,13 @@ public final class TitleMode implements Mode {
     }
 
     /** The title menu: the mod's own entries only (Back leaves for the stock game, see {@link #update}). */
-    static List<String> menu(boolean hasSave) {
-        List<String> out = new ArrayList<>();
+    static List<MenuItem> menu(boolean hasSave) {
+        List<MenuItem> out = new ArrayList<>();
         if (hasSave) {
-            out.add("CONTINUE");
+            out.add(MenuItem.CONTINUE);
         }
-        out.add("NEW EXPEDITION");
-        out.add("HOW TO PLAY");
+        out.add(MenuItem.NEW_EXPEDITION);
+        out.add(MenuItem.HOW_TO_PLAY);
         return out;
     }
 
@@ -126,16 +139,16 @@ public final class TitleMode implements Mode {
         }
         if (in.mouseMoved) {
             for (int i = 0; i < options.size(); i++) {
-                int y = 150 + i * 14;
-                if (in.mouseY >= y - 3 && in.mouseY < y + 10 && Math.abs(in.mouseX - g.width / 2) < 90) {
+                int y = 150 + i * 16;
+                if (in.mouseY >= y - 3 && in.mouseY < y + 12 && Math.abs(in.mouseX - g.width / 2) < 90) {
                     choice = i;
                 }
             }
         }
         if (in.confirmPressed && age > 10) {
-            String option = options.get(choice);
+            MenuItem option = options.get(choice);
             switch (option) {
-                case "CONTINUE" -> {
+                case CONTINUE -> {
                     if (g.load()) {
                         g.sound.sfx(Sound.STARPOST);
                         if (g.player.planet >= 0) {
@@ -145,7 +158,7 @@ public final class TitleMode implements Mode {
                         }
                     }
                 }
-                case "NEW EXPEDITION" -> {
+                case NEW_EXPEDITION -> {
                     if (g.hasStoredSave() && !confirmNew) {
                         confirmNew = true;
                         g.sound.sfx(Sound.ERROR);
@@ -155,11 +168,9 @@ public final class TitleMode implements Mode {
                     g.newExpedition(g.newSeed(), 1, null);
                     g.setMode(new IntroMode());
                 }
-                case "HOW TO PLAY" -> {
+                case HOW_TO_PLAY -> {
                     help = true;
                     helpPage = 0;
-                }
-                default -> {
                 }
             }
         }
@@ -186,20 +197,20 @@ public final class TitleMode implements Mode {
         if (body != null) {
             c.draw(body, shipX, sy, SceneDraw.plain().withFlipX(true));
         }
-        // Logo.
+        // Logo (brand title stays "EGGMAN'S SKY" in native S3K title-card letters).
         float drop = Math.min(1, age / 40f);
         float logoY = -50 + 66 * (1 - (1 - drop) * (1 - drop));
+        String tagline = g.t("title.tagline");
         if (f.titleWidth("EGGMAN'S") > 0) {
-            // Sonic 3 & Knuckles' own title-card letters, stacked as an act card stacks its name.
             f.drawBig(c, "EGGMAN'S SKY", g.width / 2f, logoY + 6, 4, 0, 0, 255);
             if (age > 40) {
-                f.centre(c, "A GALAXY OF WORLDS REMIXED FROM EVERY ZONE", g.width / 2, (int) logoY + 64, 0xFFFFFFFF);
+                f.centre(c, tagline, g.width / 2, (int) logoY + 64, 0xFFFFFFFF);
             }
         } else {
             f.drawBig(c, "EGGMAN'S", g.width / 2f, logoY, 3, 0xFFFFF0A0, 0xFFE08020, 255);
             f.drawBig(c, "SKY", g.width / 2f, logoY + 26, 7, 0xFFFFFFFF, 0xFF40A0FF, 255);
             if (age > 40) {
-                f.centre(c, "A GALAXY OF WORLDS REMIXED FROM EVERY ZONE", g.width / 2, (int) logoY + 82, 0xFFC0D8FF);
+                f.centre(c, tagline, g.width / 2, (int) logoY + 82, 0xFFC0D8FF);
             }
         }
         if (g.cinema) {
@@ -210,15 +221,19 @@ public final class TitleMode implements Mode {
             drawHelp(g, c);
             return;
         }
+        int step = 14;
+        for (MenuItem item : options) {
+            step = Math.max(step, f.lineHeight(g.t(item.key)) + 3);
+        }
+        int baseY = Math.min(150, g.height - options.size() * step - 8);
         for (int i = 0; i < options.size(); i++) {
-            int y = 150 + i * 14;
-            String text = options.get(i);
-            if (text.equals("NEW EXPEDITION") && confirmNew && i == choice) {
-                text = "OVERWRITE SAVE? CONFIRM AGAIN";
-            }
+            int y = baseY + i * step;
+            MenuItem item = options.get(i);
+            String text = (item == MenuItem.NEW_EXPEDITION && confirmNew && i == choice)
+                    ? g.t("title.confirm_overwrite") : g.t(item.key);
             int w = g.font.width(text) + 16;
             if (i == choice) {
-                Ui.focus(c, g.width / 2 - w / 2, y - 3, w, 13, g.ticks);
+                Ui.focus(c, g.width / 2 - w / 2, y - 3, w, step - 1, g.ticks);
             }
             f.centre(c, text, g.width / 2, y, i == choice ? 0xFFFFFFFF : 0xFF90A0C8);
         }
@@ -226,62 +241,28 @@ public final class TitleMode implements Mode {
 
     private void drawHelp(Game g, SceneCanvas c) {
         Font f = g.font;
-        int x = 30;
-        int y = 104 - (h(g) - 112);
-        int w = g.width - 60;
-        Ui.panel(c, x, y, w, h(g));
-        String[] lines = switch (helpPage) {
-            case 0 -> new String[] {
-                    "ON A PLANET",
-                    "ARROWS/WASD FLY THE EGG MOBILE. IT HOVERS OVER THE GROUND.",
-                    "SPACE/Z (OR MOUSE) FIRES THE MINING LASER. MIND THE HEAT.",
-                    "X TAPS A SCAN PULSE. HOLD X FOR THE ANALYSIS VISOR:",
-                    "  CATALOGUE CREATURES, PLANTS AND ROCKS FOR RINGS.",
-                    "C BOOSTS. HOLD UP + C TO LAUNCH (NEEDS LAUNCH FUEL).",
-                    "KEYS 1-4 RECHARGE LIFE, HAZARD, FUEL AND HULL.",
-                    "ENTER OPENS THE MENU: REFINE, CRAFT, RECHARGE, LOG."};
-            case 1 -> new String[] {
-                    "SURVIVAL AND SENTINELS",
-                    "LIFE SUPPORT DRAINS EVERYWHERE; HOT, COLD, TOXIC AND",
-                    "IRRADIATED WORLDS DRAIN HAZARD PROTECTION. CAVES SHELTER.",
-                    "MINING TOO GREEDILY OR HARMING ANIMALS RAISES YOUR",
-                    "WANTED LEVEL: FLICKIES, TAILS, SONIC, KNUCKLES... THEN",
-                    "SUPER SONIC. LASER THEM TO KNOCK THEIR RINGS LOOSE,",
-                    "OR HIDE UNDERGROUND UNTIL THEY GIVE UP.",
-                    "MONITORS, EGG CAPSULES AND STARPOSTS HELP YOU."};
-            default -> new String[] {
-                    "IN SPACE AND BEYOND",
-                    "STEER WITH ARROWS OR MOUSE. SPACE FIRES. HOLD C TO",
-                    "BOOST, KEEP HOLDING TO ENGAGE THE PULSE DRIVE.",
-                    "DIVE INTO A PLANET TO LAND. FLY INTO THE EGG STATION",
-                    "TO TRADE, UPGRADE AND TAKE MISSIONS.",
-                    "CRAFT WARP CELLS AND WARP FROM THE GALAXY MAP (MENU).",
-                    "ECHIDNA RUINS REVEAL CHAOS EMERALD SHRINES. BRING ALL",
-                    "SEVEN TO THE GALACTIC CORE. GLORY TO THE EGGMAN EMPIRE!"};
-        };
-        f.drawBig(c, lines[0], g.width / 2f, y + 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
-        // The page's lines rewrapped to the panel, so the wider native font still fits.
-        java.util.List<String> body = new java.util.ArrayList<>();
-        for (int i = 1; i < lines.length; i++) {
-            String line = lines[i].strip();
-            if (lines[i].startsWith("  ") || body.isEmpty()) {
-                body.add(line);
-            } else {
-                body.set(body.size() - 1, body.get(body.size() - 1) + " " + line);
+        int x = 18;
+        int w = g.width - 36;
+        String heading = g.t("title.help." + helpPage + ".title");
+        String bodyText = g.t("title.help." + helpPage + ".body");
+        List<String> lines = Ui.wrap(f, bodyText, w - 20, g.langTag());
+        int titleH = f.bigHeight(heading, 2);
+        int lineH = Math.max(10, f.lineHeight(lines));
+        String footer = g.t("title.help.footer", Map.of("page", helpPage + 1));
+        int footH = f.lineHeight(footer);
+        int panelH = Math.min(g.height - 16, Math.max(112, titleH + 22 + lines.size() * lineH + footH + 4));
+        int y = Math.max(8, g.height - 8 - panelH);
+        Ui.panel(c, x, y, w, panelH);
+        f.drawBig(c, heading, g.width / 2f, y + 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
+        int ly = y + 12 + titleH;
+        int maxY = y + panelH - footH - 4;
+        for (String line : lines) {
+            if (ly + lineH - 2 > maxY) {
+                break;
             }
+            f.draw(c, line, x + 10, ly, 0xFFE0E8FF);
+            ly += lineH;
         }
-        int ly = y + 26;
-        for (String para : body) {
-            for (String line : Ui.wrap(para, (w - 20) / (f.width("MM") - f.width("M")))) {
-                f.draw(c, line, x + 10, ly, 0xFFE0E8FF);
-                ly += 10;
-            }
-        }
-        f.right(c, (helpPage + 1) + "/3  CONFIRM: NEXT", x + w - 6, y + h(g) - 10, Ui.DIM);
-    }
-
-    /** The help panel's height: taller for the native font's wider letters. */
-    private static int h(Game g) {
-        return g.font.isNative() ? 150 : 112;
+        f.right(c, footer, x + w - 6, y + panelH - footH - 2, Ui.DIM);
     }
 }
