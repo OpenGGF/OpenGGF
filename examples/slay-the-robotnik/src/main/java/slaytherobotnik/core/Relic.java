@@ -38,6 +38,10 @@ public abstract class Relic implements CombatListener {
         return "";
     }
 
+    public Msg nameMsg() { return Msg.of(TextKeys.relicName(id)); }
+    public Msg descriptionMsg() { return Msg.of(TextKeys.relicDesc(id)); }
+    public Msg flavorMsg() { return flavor().isEmpty() ? Msg.empty() : Msg.of(TextKeys.relicFlavor(id)); }
+
     public String id() { return id; }
     public String name() { return name; }
     public String tier() { return tier; }

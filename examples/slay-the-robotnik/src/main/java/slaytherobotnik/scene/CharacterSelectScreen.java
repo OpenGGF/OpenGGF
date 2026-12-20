@@ -4,9 +4,11 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.CardColor;
 import slaytherobotnik.core.CharacterDef;
 import slaytherobotnik.core.Relic;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.run.Run;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
@@ -26,15 +28,15 @@ final class CharacterSelectScreen implements Screen {
 
     private void layout(Shell shell) {
         spots.clear();
-        int pw = 118;
-        int gap = 10;
+        int pw = 124;
+        int gap = 6;
         int total = 3 * pw + 2 * gap;
         int x = (shell.width() - total) / 2;
         for (int i = 0; i < 3; i++) {
-            spots.add("char" + i, x + i * (pw + gap), 29, pw, 169);
+            spots.add("char" + i, x + i * (pw + gap), 28, pw, 170);
         }
-        spots.add("embark", shell.width() / 2 + 6, 203, 90, 16);
-        spots.add("back", shell.width() / 2 - 96, 203, 90, 16);
+        spots.add("embark", shell.width() / 2 + 6, 202, 104, 18);
+        spots.add("back", shell.width() / 2 - 110, 202, 104, 18);
     }
 
     @Override
@@ -98,7 +100,7 @@ final class CharacterSelectScreen implements Screen {
     public void draw(Shell shell, SceneCanvas c) {
         Backdrops.menu(c, shell.width(), shell.height(), shell.ticks);
         SmallFont f = shell.font;
-        String title = "CHOOSE YOUR HERO";
+        String title = shell.tr("char_select.title");
         TitleWords.heading(shell, c, title, shell.width() / 2, 1);
         layout(shell);
         List<CharacterDef> chars = shell.catalog.characters();
@@ -112,9 +114,11 @@ final class CharacterSelectScreen implements Screen {
                     + (embark - RELEASE) * 12f, s.y() + 67, SceneDraw.plain());
         }
         Hotspots.Spot go = spots.spot("embark");
-        Gfx.button(c, f, "EMBARK!", go.x(), go.y(), go.w(), go.h(), spots.isFocused("embark"), true, shell.ticks);
+        Gfx.button(c, f, shell.tr("char_select.embark"), go.x(), go.y(), go.w(), go.h(), spots.isFocused("embark"),
+                true, shell.ticks);
         Hotspots.Spot back = spots.spot("back");
-        Gfx.button(c, f, "BACK", back.x(), back.y(), back.w(), back.h(), spots.isFocused("back"), true, shell.ticks);
+        Gfx.button(c, f, shell.tr("ui.back"), back.x(), back.y(), back.w(), back.h(), spots.isFocused("back"), true,
+                shell.ticks);
     }
 
     private void drawPanel(Shell shell, SceneCanvas c, CharacterDef def, Hotspots.Spot s, boolean active) {
@@ -127,33 +131,42 @@ final class CharacterSelectScreen implements Screen {
             Gfx.focusFrame(c, s.x(), s.y(), s.w(), s.h(), shell.ticks);
         }
         SmallFont f = shell.font;
-        String name = def.name().toUpperCase();
-        f.drawOutlined(c, name, s.x() + (s.w() - f.width(name) * 2) / 2, s.y() + 6, Colors.WHITE, 2);
-        int floor = s.y() + 66;
+        String name = def.name();
+        f.drawOutlined(c, name, s.x() + (s.w() - f.width(c, name, 2)) / 2, s.y() + 6, Colors.WHITE, 2);
+        int floor = s.y() + 64;
         c.fill(s.x() + 20, floor, s.w() - 40, 2, Colors.alpha(Colors.BLACK, 0.4f));
         if (!(active && embark >= RELEASE)) {
-            // Once released, the rolling hero is drawn over every panel (see draw).
             int pose = !active ? Poses.WAIT : embark < 0 ? Poses.WALK : Poses.SPINDASH;
             Poses.hero(shell, c, def.id(), pose, active && embark >= 0 ? embark : shell.ticks, s.x() + s.w() / 2f,
                     floor + 1, SceneDraw.plain().withTint(active ? Colors.WHITE : 0xFFB0B0B0));
         }
-        int y = floor + 6;
-        f.drawShadowed(c, "HP " + def.maxHp(), s.x() + 8, y, Colors.TEXT);
-        String stat = def.primaryStat().toUpperCase();
-        f.drawShadowed(c, stat, s.x() + s.w() - 8 - f.width(stat), y, Colors.GOLD);
-        y += 10;
-        for (String line : f.wrap(def.blurb().toUpperCase(), s.w() - 14)) {
-            f.drawShadowed(c, line, s.x() + 7, y, Colors.TEXT);
-            y += SmallFont.LINE;
-        }
+        int y = floor + 5;
+        String hpLabel = shell.tr("char_select.hp", Map.of("hp", def.maxHp()));
+        String stat = shell.tr(TextKeys.heroStat(def.id()));
+        f.drawShadowed(c, hpLabel, s.x() + 6, y, Colors.TEXT);
+        f.drawShadowed(c, stat, s.x() + s.w() - 6 - f.width(c, stat), y, Colors.GOLD);
+        y += Math.max(10, Math.max(f.height(c, hpLabel), f.height(c, stat)) + 2);
+
         Relic relic = shell.catalog.newRelic(def.startingRelic());
-        y = s.y() + s.h() - 34;
-        c.fill(s.x() + 4, y - 3, s.w() - 8, 1, Colors.alpha(Colors.WHITE, 0.25f));
-        f.drawShadowed(c, relic.name().toUpperCase(), s.x() + 7, y, Colors.GOLD);
-        y += SmallFont.LINE;
-        for (String line : f.wrap(relic.description().toUpperCase(), s.w() - 14)) {
-            f.drawShadowed(c, line, s.x() + 7, y, Colors.TEXT_DIM);
-            y += SmallFont.LINE;
-        }
+        String relicName = shell.tr(relic.nameMsg());
+        String relicDesc = shell.tr(relic.descriptionMsg());
+        boolean relicHost = f.needsHost(relicName, relicDesc);
+        List<String> relicLines = f.wrap(c, relicDesc, s.w() - 12, relicHost);
+        int relicSectionH = f.lineHeight(c, relicName, relicHost) + f.linesHeight(c, relicLines, relicHost) + 6;
+        int relicTop = Math.max(y + 18, s.y() + s.h() - Math.min(54, relicSectionH));
+
+        String blurb = shell.tr(TextKeys.heroBlurb(def.id()));
+        boolean blurbHost = f.needsHost(blurb);
+        c.clip(s.x() + 3, y, s.w() - 6, Math.max(0, relicTop - 4 - y));
+        f.drawParagraph(c, f.wrap(c, blurb, s.w() - 12, blurbHost), s.x() + 6, y, Colors.TEXT, blurbHost);
+        c.unclip();
+
+        c.fill(s.x() + 4, relicTop - 3, s.w() - 8, 1, Colors.alpha(Colors.WHITE, 0.25f));
+        c.clip(s.x() + 3, relicTop, s.w() - 6, Math.max(0, s.y() + s.h() - 3 - relicTop));
+        f.drawShadowed(c, f.ellipsis(c, relicName, s.w() - 12, relicHost), s.x() + 6, relicTop, Colors.GOLD, 1,
+                relicHost);
+        int ry = relicTop + f.lineHeight(c, relicName, relicHost);
+        f.drawParagraph(c, relicLines, s.x() + 6, ry, Colors.TEXT_DIM, relicHost);
+        c.unclip();
     }
 }

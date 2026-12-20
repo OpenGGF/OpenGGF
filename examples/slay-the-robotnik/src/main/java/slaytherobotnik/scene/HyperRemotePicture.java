@@ -281,7 +281,9 @@ final class HyperRemotePicture extends TimedPicture {
                 }
                 default -> {
                     BaseInterior.robotnikIcon(shell, c, scx, scy - 2, 2f, wx, wy, ww, wh);
-                    shell.font.draw(c, "HYPER", scx - shell.font.width("HYPER") / 2, sy + sh - 8,
+                    String tag = shell.font.ellipsis(c, shell.tr("pic.hyper"), sw - 4);
+                    shell.font.draw(c, tag, scx - shell.font.width(c, tag) / 2,
+                            sy + sh - Math.max(8, shell.font.height(c, tag) + 1),
                             (t / 30) % 2 == 0 ? 0xFFFF4848 : 0xFF902424);
                 }
             }
