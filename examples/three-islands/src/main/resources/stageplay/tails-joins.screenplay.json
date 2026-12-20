@@ -1,0 +1,394 @@
+{
+ "version": 8,
+ "name": "Tails joins",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic"
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails"
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles"
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "sonic",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "tails",
+   "framesPerGrapheme": 2,
+   "punctuationPauseFrames": 8,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "knuckles",
+   "framesPerGrapheme": 2,
+   "punctuationPauseFrames": 10,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -8407809,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -12947496,
+   "padding": 7,
+   "pointer": true
+  },
+  {
+   "id": "tails",
+   "nameArgb": -15798,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -2586070,
+   "padding": 7,
+   "pointer": true
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -38310,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -3657174,
+   "padding": 7,
+   "pointer": true
+  }
+ ],
+ "shots": [
+  {
+   "id": "arrive",
+   "durationFrames": 1078,
+   "set": {
+    "gameId": "s2",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 300.0,
+     "y": 448.0,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 84,
+     "x": 300.0,
+     "y": 448.0,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 140,
+     "x": 412.0,
+     "y": 544.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 778,
+     "x": 412.0,
+     "y": 544.0,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 888,
+     "x": 370.0,
+     "y": 544.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 986,
+     "x": 370.0,
+     "y": 544.0,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 1077,
+     "x": 460.0,
+     "y": 544.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    }
+   ],
+   "actors": {
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 430,
+      "y": 624,
+      "facing": "LEFT"
+     }
+    ],
+    "tails": [
+     {
+      "frame": 0,
+      "x": 730,
+      "y": 515,
+      "facing": "LEFT",
+      "mode": "POSED",
+      "animation": 33,
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 70,
+      "x": 628,
+      "y": 572,
+      "facing": "LEFT",
+      "animation": 33,
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 104,
+      "x": 575,
+      "y": 614,
+      "facing": "LEFT",
+      "animation": 32,
+      "interpolation": "HOLD"
+     },
+     {
+      "frame": 106,
+      "x": 575,
+      "y": 614,
+      "facing": "LEFT",
+      "mode": "LIVE"
+     }
+    ]
+   },
+   "actions": {
+    "tails": [
+     {
+      "frame": 400,
+      "kind": "MOVE_TO",
+      "x": 549,
+      "y": 624,
+      "urgency": 0.3,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "WALK",
+       "endingAction": "GENTLE_STOP",
+       "endingFacing": "LEFT"
+      }
+     },
+     {
+      "frame": 762,
+      "kind": "JUMP",
+      "holdFrames": 10
+     },
+     {
+      "frame": 763,
+      "kind": "WAIT",
+      "condition": "GROUNDED",
+      "timeoutFrames": 60
+     },
+     {
+      "frame": 764,
+      "kind": "MOVE_TO",
+      "x": 414,
+      "y": 624,
+      "urgency": 0.45,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "RUN",
+       "endingAction": "HARD_STOP",
+       "endingFacing": "RIGHT"
+      }
+     },
+     {
+      "frame": 765,
+      "kind": "WAIT",
+      "condition": "ARRIVED",
+      "timeoutFrames": 150
+     },
+     {
+      "frame": 766,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 998,
+      "kind": "MOVE_TO",
+      "x": 740,
+      "y": 624,
+      "urgency": 0.7
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 46,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 194,
+      "kind": "MOVE_TO",
+      "x": 452,
+      "y": 624,
+      "urgency": 0.25,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "WALK",
+       "endingAction": "GENTLE_STOP",
+       "endingFacing": "RIGHT"
+      }
+     },
+     {
+      "frame": 634,
+      "kind": "LOOK_UP",
+      "holdFrames": 50
+     },
+     {
+      "frame": 986,
+      "kind": "MOVE_TO",
+      "x": 760,
+      "y": 624,
+      "urgency": 0.7
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 124,
+     "endFrame": 318,
+     "speakerActor": "tails",
+     "text": "You heard my transmission!",
+     "x": 194,
+     "y": 10,
+     "width": 196,
+     "typerId": "tails",
+     "skinId": "tails"
+    },
+    {
+     "startFrame": 330,
+     "endFrame": 512,
+     "speakerActor": "sonic",
+     "text": "Loud enough. I'm Sonic.",
+     "x": 10,
+     "y": 10,
+     "width": 196,
+     "typerId": "sonic",
+     "skinId": "sonic"
+    },
+    {
+     "startFrame": 524,
+     "endFrame": 726,
+     "speakerActor": "tails",
+     "text": "I'm Tails. I'd like to come.",
+     "x": 194,
+     "y": 10,
+     "width": 196,
+     "typerId": "tails",
+     "skinId": "tails"
+    },
+    {
+     "startFrame": 738,
+     "endFrame": 968,
+     "speakerActor": "sonic",
+     "text": "Alright. Show me what you've found.",
+     "x": 10,
+     "y": 10,
+     "width": 196,
+     "typerId": "sonic",
+     "skinId": "sonic"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s2",
+     "soundId": 130
+    }
+   ]
+  },
+  {
+   "id": "watcher",
+   "durationFrames": 180,
+   "set": {
+    "gameId": "s2",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 900.0,
+     "y": 492.0,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 179,
+     "x": 912.0,
+     "y": 488.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    }
+   ],
+   "actors": {
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 1010,
+      "y": 556,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 0,
+      "kind": "CROUCH",
+      "holdFrames": 84
+     },
+     {
+      "frame": 96,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 108,
+      "kind": "JUMP",
+      "holdFrames": 16
+     },
+     {
+      "frame": 109,
+      "kind": "MOVE_TO",
+      "x": 1200,
+      "y": 557,
+      "urgency": 1.0
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_OBJECTS"
+    }
+   ]
+  }
+ ]
+}

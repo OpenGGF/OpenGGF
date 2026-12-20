@@ -1,9 +1,10 @@
 # Mod API compatibility surface
 
 OpenGGF Mod API 0.7 (`0.7.0`) is the unpublished, mutable compiled-mod candidate
-carried by `develop` and `next` after the 0.6 release rollover. No Mod API baseline
-has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
-annotation marks its roots.
+on both development branches. The branches can expose different signatures
+under that version. Build a mod with the SDK from the same commit as its
+engine. The runtime-visible, type-only `com.openggf.game.ModApi` annotation
+marks the API roots.
 
 `com.openggf.mods.ui.MenuSounds` lets creator title providers and level input overlays
 play menu sounds where no gameplay observation callback exists. `playNative(int)` plays
@@ -104,10 +105,10 @@ earlier constructors remain and supply `null`, which restores no roles. `InputHa
 preserved; the mutable `0.7` signature pin and the `ModApiVersion` description include the
 additions, and the descriptor remains unpublished candidate `0.7.0`.
 
-`SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` adds the saved
-`display.japaneseGraphics` preference. Appending it preserves existing
-ordinals. The signature pin and `ModApiVersion` reflect the addition on
-the unpublished 0.7 candidate. The release descriptor stays at `0.7.0`.
+The engine saves `display.japaneseGraphics` and shows it in Display settings.
+Appending `SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` preserves existing
+ordinals. Java enum iteration can expose this value, but `@EngineOnly` excludes
+the field from the Mod API signature and supported mod references.
 
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,
@@ -306,13 +307,12 @@ checking. Master and published policies cannot have aliases, and a candidate API
 cannot lead either the primary or any aliased engine line. Feature-branch pushes
 validate the descriptor without a destination; pull requests check their base.
 
-Currently `targetBranch=develop` and `candidateBranchAliases=next` let both branches
-carry `0.7.prerelease` with the unpublished `0.7.0` API candidate. `nextLine=0.8`
-reserves the later independent line; it does not change the shared POM version.
-To split `next` onto 0.8 again, clear aliases in both descriptors, set its primary
-target to `next`, and update its POM, bundle version and runnable examples together.
-Before master promotion, clear aliases and select `targetBranch=master` with the
-matching release/API policy. No baseline is published by branch synchronization.
+For the December 25 release, `develop` builds `0.8.prerelease` and `next`
+builds `0.9.prerelease`, including the Android work. Each branch sets its
+own `targetBranch` and omits `candidateBranchAliases`. At promotion follow
+the [0.8.0 publication runbook](../project/v0.8-mod-api-publication-runbook.md)
+to publish the reviewed signatures on `master` and carry that baseline onto
+both development branches.
 
 Creator manifests should declare the maintained candidate range:
 
@@ -1513,6 +1513,24 @@ other hosts and sheets without it keep `RUN`. Existing enum positions are
 unchanged. The mutable `0.7` pin gains only those two fields; the candidate
 remains `0.7.0`, and descriptor topology/status and published baselines are
 unchanged.
+
+### Scene Stageplay cutscenes (2026-12-20)
+
+A full-screen mod scene can play a Stageplay scene and get control back on the same scene
+instance. `StageplayCutscene.load(ModContext, String)` reads a compiled `.stageplay` and the
+files it names through the owner's bounded `ModAssetRoot` and typed `LoadOp`s during
+registration, recording the owner from the context (never from creator input).
+`SceneContext.playStageplay(StageplayCutscene, boolean skippable)` starts it after the current
+callback; the scene host plays it full-screen through the scene's ROM library, and the same
+scene and context receive `ModScene.stageplayEnded(SceneContext, StageplayCutscene.Result)` once,
+inside the owner's fault boundary. `Result` carries the asset, an `Outcome`
+(`COMPLETED`, `SKIPPED` by player 1 Start, `FAILED` when the scene cannot read a ROM the
+cutscene needs), the frames shown and a failure message; other stage failures are engine faults
+and propagate. Input is reset at both ends and driver music is restored.
+Actors are detached; native player binding stays with `StageplayPlayback`. The mutable `0.7`
+pin gains the `StageplayCutscene` type with its nested `Outcome` and `Result`, one
+`SceneContext` default and one `ModScene` default; the candidate remains `0.7.0`, and
+descriptor topology/status and published baselines are unchanged.
 
 ### Scene keyboard layout (2026-12-20)
 

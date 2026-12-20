@@ -28,7 +28,8 @@ public final class VistaScreen implements Screen {
 
     /** Exit counter value at which each card object starts to leave: 1, 3, 5, 7. */
     private static int exitTick(int element) { return element * 2 + 1; }
-    private static final int HOLD = 90;
+    private static final int SLIDE_IN = 28;
+    private static final int HOLD = 36;
 
     private final BattleArena arena;
     private final List<HeroId> cast;
@@ -78,13 +79,14 @@ public final class VistaScreen implements Screen {
     @Override
     public String name() { return "VISTA"; }
 
-    private int cardLength() { return 28 + HOLD + exitTick(3) + 22; }
+    private int cardLength() { return SLIDE_IN + HOLD + exitTick(3) + 20; }
 
     @Override
     public void update(Game game) {
         ticks++;
         if (started || then == null) return;
-        if (!hasCard() ? ticks >= 20 : ticks >= cardLength()) {
+        boolean skip = hasCard() && ticks >= SLIDE_IN && (game.controls.accept() || game.controls.menu());
+        if (skip || (!hasCard() ? ticks >= 4 : ticks >= cardLength())) {
             started = true;
             then.run();
         }
@@ -109,11 +111,11 @@ public final class VistaScreen implements Screen {
      */
     private void drawSonic2Name(SceneCanvas c) {
         int right = c.width() / 2 + 126;
-        long exit = ticks - (28 + HOLD);
+        long exit = ticks - (SLIDE_IN + HOLD);
         for (int i = 0; i < 2; i++) {
             String text = i == 0 ? composedName : "ZONE";
             long in = Math.max(0, ticks - i * 2);
-            double px = Math.max(0, 640 - 16 * in);
+            double px = Math.max(0, 320 - 16 * in);
             if (exit >= exitTick(i + 1)) px = 32 * (exit - exitTick(i + 1));
             int top = i == 0 ? 72 : 72 + lettering.s2TitleHeight() + 4;
             lettering.s2Title(c, text, (int) (right + px) - lettering.s2TitleWidth(text), top);
@@ -122,7 +124,7 @@ public final class VistaScreen implements Screen {
 
     private void drawCard(SceneCanvas c) {
         int offset = (c.width() - 320) / 2;
-        long exit = ticks - (28 + HOLD);
+        long exit = ticks - (SLIDE_IN + HOLD);
         for (int i = 0; i < 4 && i < card.frameCount(); i++) {
             int[] p = card(i);
             double px = p[0], py = p[1];

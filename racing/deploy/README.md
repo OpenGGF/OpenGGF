@@ -639,6 +639,37 @@ start/stop/restart/update and console reading. The branch's GitHub environment
 the catalogue; an old `MULTI_ENDPOINT` environment variable is no longer read.
 Every deploy restarts the master, which disconnects rooms (see below).
 
+### Check the installed testbed build
+
+Dev and Next can speak the same protocol. A successful room browse or
+WebSocket upgrade alone cannot tell you which build AMP installed. At a
+branch rollover or after changing the template, check both instances.
+
+1. Match the instance's **ReleaseTag** in AMP and the GitHub environment's
+   `RELEASE_TAG` to the [branch table](#multiplayer-testbed-amp). Check each
+   tag against the last successful **Integration smoke** deployment on its
+   branch. A recent push can still be waiting for the quiet period.
+
+   ```bash
+   git ls-remote --refs https://github.com/OpenGGF/OpenGGF.git \
+     refs/tags/multi-dev-latest refs/tags/multi-next-latest
+   ```
+
+2. From each instance's `openggf-multi/` directory, read the installed engine.
+   Expect the branch's POM version, the corresponding tag's short commit
+   and `app.dirty=false`.
+
+   ```bash
+   unzip -p server/lib/openggf-engine.jar version.properties | grep -E '^app\.(version|commit|dirty)='
+   ```
+
+3. If a build differs, check the tag used by the instance's update task.
+   Before switching a live instance, test the corresponding server archive
+   on [isolated staging](#production-master-amp). Verify that a first host
+   can create a room under the intended admission policy, a guest can join
+   and moderation still works. Keep the previous build available for rollback.
+   A build that requires past races to host needs a way to open the first room.
+
 ## Production master (AMP)
 
 The 0.8 public service runs as the AMP instance **OpenGGF Multi (Production)**

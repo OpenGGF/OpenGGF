@@ -15,6 +15,11 @@ public final class ModContextTestAccess {
     private ModContextTestAccess() {
     }
 
+    /** An open registration context over {@code assets}, for registration-time loaders such as cutscenes. */
+    public static ModContext openContext(String owner, String baseGame, ModAssetRoot assets) {
+        return new ModContext(owner, baseGame, assets);
+    }
+
     public static ModRegistrationPlan freezeWithStartupScene(String owner, String baseGame, ModSceneFactory factory) {
         ModContext context = new ModContext(owner, baseGame, ModAssetRoot.forTests(owner));
         context.registerStartupScene(factory);

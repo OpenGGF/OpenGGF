@@ -953,7 +953,19 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     /** Explicit title-first host observation; legacy route rows keep their input-last schema. */
     public String stateLineWithHostState(int frame, Bk2FrameInput input) {
-        return stateLine(frame, input) + "," + (loop.isPaused() ? 1 : 0) + "," + mutatorRevision();
+        return stateLine(frame, input) + "," + (loop.isPaused() ? 1 : 0) + "," + mutatorRevision()
+                + "," + stageplayDialogueColumns(com.openggf.ModSceneCaptureAccess.stageplayDialogue(loop));
+    }
+
+    /** A mod scene's cutscene: asset path, active dialogue line (-1 none), fully revealed, last frame of the line. */
+    static String stageplayDialogueColumns(com.openggf.stageplay.StageplayCutsceneRun.DialogueState state) {
+        if (state == null) return ",-1,0,0";
+        return csvField(state.asset()) + "," + state.line() + "," + (state.ready() ? 1 : 0) + "," + (state.end() ? 1 : 0);
+    }
+
+    private static String csvField(String value) {
+        return value.indexOf(',') < 0 && value.indexOf('"') < 0 && value.indexOf('\n') < 0 ? value
+                : '"' + value.replace("\"", "\"\"") + '"';
     }
 
     private long mutatorRevision() {
@@ -966,7 +978,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     }
 
     public static String stateHeaderWithHostState() {
-        return stateHeader() + ",host_paused,mutator_revision";
+        return stateHeader() + ",host_paused,mutator_revision,stageplay,dialogue_line,dialogue_ready,dialogue_end";
     }
 
     private static Bk2FrameInput neutral(Bk2FrameInput previous) {

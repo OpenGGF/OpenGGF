@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class ModApiVersion {
-    // Candidate 0.7 appends the DISPLAY_JAPANESE_GRAPHICS presentation preference.
+    // DISPLAY_JAPANESE_GRAPHICS is an engine-only preference outside the candidate API.
     // Candidate 0.7 exposes CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT for render-flag eligibility.
     // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
@@ -126,6 +126,8 @@ public final class ModApiVersion {
      * ModMessages (ModContext.messages, SceneContext.messages): ICU named arguments, the
      * player's live language with @@parents and English fallback, and reserved mod.* and
      * mutator.* IDs that translate host-displayed names, descriptions and mutator text.
+     * Mod scenes play owned Stageplay cutscenes (StageplayCutscene.load at registration,
+     * SceneContext.playStageplay, ModScene.stageplayEnded with a COMPLETED/SKIPPED/FAILED result).
      * Scenes can read the player's operating-system keyboard layout (SceneContext.
      * keyboardLayoutAvailable and keyCharacter: the unshifted character of a SceneKeys key),
      * behind an engine-internal key-name port that headless and other hosts leave unavailable.

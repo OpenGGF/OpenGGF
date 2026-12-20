@@ -2,6 +2,7 @@ package threeislands.screen;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.ui.SceneMenuChrome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -98,9 +99,16 @@ public final class MenuScreen implements Screen {
             case ROOT -> {
                 RootAction[] actions = RootAction.values();
                 int n = actions.length;
-                if (game.controls.up()) root = (root + n - 1) % n;
-                if (game.controls.down()) root = (root + 1) % n;
+                if (game.controls.up()) {
+                    root = (root + n - 1) % n;
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down()) {
+                    root = (root + 1) % n;
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
                 if (game.controls.back() || game.controls.menu()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
                     game.swap(under);
                     return;
                 }
@@ -108,12 +116,12 @@ public final class MenuScreen implements Screen {
                     switch (actions[root]) {
                         case ITEMS -> {
                             if (items(game).isEmpty()) say(game, TextRef.of("menu.msg.bag_empty", "Your bag is empty."));
-                            else mode = Mode.ITEMS;
+                            else { game.audio.sfx(Audio.SFX_CURSOR); mode = Mode.ITEMS; }
                         }
-                        case SKILLS -> mode = Mode.SKILL_HERO;
+                        case SKILLS -> { game.audio.sfx(Audio.SFX_CURSOR); mode = Mode.SKILL_HERO; }
                         case EQUIP -> {
                             if (game.progress.gearMask() == 0) say(game, TextRef.of("menu.msg.no_gear", "No accessories yet. Look for treasure or visit Pocky."));
-                            else mode = Mode.EQUIP_HERO;
+                            else { game.audio.sfx(Audio.SFX_CURSOR); mode = Mode.EQUIP_HERO; }
                         }
                         case SAVE -> {
                             if (onMap) {
@@ -126,12 +134,14 @@ public final class MenuScreen implements Screen {
                                 say(game, TextRef.of("menu.msg.save_at_starpost", "Interact with a Starpost to rest and save."));
                             }
                         }
-                        case QUIT -> mode = Mode.CONFIRM_QUIT;
+                        case QUIT -> { game.audio.sfx(Audio.SFX_CURSOR); mode = Mode.CONFIRM_QUIT; }
                         case JOURNAL -> {
-                            if (under instanceof FieldScreen field) field.journal(game);
-                            else say(game, TextRef.of("menu.msg.journal_in_zone", "Enter a zone to investigate its rift echoes."));
+                            if (under instanceof FieldScreen field) {
+                                game.audio.sfx(Audio.SFX_CURSOR);
+                                field.journal(game);
+                            } else say(game, TextRef.of("menu.msg.journal_in_zone", "Enter a zone to investigate its rift echoes."));
                         }
-                        case CLOSE -> game.swap(under);
+                        case CLOSE -> { game.audio.sfx(Audio.SFX_CURSOR); game.swap(under); }
                     }
                 }
             }
@@ -142,40 +152,74 @@ public final class MenuScreen implements Screen {
                     return;
                 }
                 itemIndex = Math.min(itemIndex, items.size() - 1);
-                if (game.controls.up()) itemIndex = (itemIndex + items.size() - 1) % items.size();
-                if (game.controls.down()) itemIndex = (itemIndex + 1) % items.size();
-                if (game.controls.back()) mode = Mode.ROOT;
-                else if (game.controls.accept()) {
+                if (game.controls.up()) {
+                    itemIndex = (itemIndex + items.size() - 1) % items.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down()) {
+                    itemIndex = (itemIndex + 1) % items.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.ROOT;
+                } else if (game.controls.accept()) {
                     Item item = items.get(itemIndex);
                     if (!fieldUsable(item)) say(game, TextRef.of("menu.msg.use_in_battle", "Use that in battle."));
                     else if (item.target == Kinds.ALL_ALLIES) useItem(game, item, null);
                     else {
+                        game.audio.sfx(Audio.SFX_CURSOR);
                         mode = Mode.ITEM_TARGET;
                         target = 0;
                     }
                 }
             }
             case ITEM_TARGET -> {
-                if (game.controls.up() || game.controls.left()) target = (target + party.size() - 1) % party.size();
-                if (game.controls.down() || game.controls.right()) target = (target + 1) % party.size();
-                if (game.controls.back()) mode = Mode.ITEMS;
-                else if (game.controls.accept()) useItem(game, items(game).get(itemIndex), party.get(target));
+                if (game.controls.up() || game.controls.left()) {
+                    target = (target + party.size() - 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down() || game.controls.right()) {
+                    target = (target + 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.ITEMS;
+                } else if (game.controls.accept()) useItem(game, items(game).get(itemIndex), party.get(target));
             }
             case SKILL_HERO -> {
-                if (game.controls.up() || game.controls.left()) heroIndex = (heroIndex + party.size() - 1) % party.size();
-                if (game.controls.down() || game.controls.right()) heroIndex = (heroIndex + 1) % party.size();
-                if (game.controls.back()) mode = Mode.ROOT;
-                else if (game.controls.accept()) {
+                if (game.controls.up() || game.controls.left()) {
+                    heroIndex = (heroIndex + party.size() - 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down() || game.controls.right()) {
+                    heroIndex = (heroIndex + 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.ROOT;
+                } else if (game.controls.accept()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
                     mode = Mode.SKILLS;
                     skillIndex = 0;
                 }
             }
             case SKILLS -> {
                 List<Skill> skills = skills(game, party.get(heroIndex));
-                if (game.controls.up()) skillIndex = (skillIndex + skills.size() - 1) % skills.size();
-                if (game.controls.down()) skillIndex = (skillIndex + 1) % skills.size();
-                if (game.controls.back()) mode = Mode.SKILL_HERO;
-                else if (game.controls.accept()) {
+                if (game.controls.up()) {
+                    skillIndex = (skillIndex + skills.size() - 1) % skills.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down()) {
+                    skillIndex = (skillIndex + 1) % skills.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.SKILL_HERO;
+                } else if (game.controls.accept()) {
                     Skill skill = skills.get(skillIndex);
                     Hero caster = party.get(heroIndex);
                     if (!fieldUsable(skill)) say(game, TextRef.of("menu.msg.skill_in_battle", "That skill is for battle."));
@@ -183,25 +227,43 @@ public final class MenuScreen implements Screen {
                             Map.of("hero", caster.id.label, "ep", skill.ep), caster.id.label + " needs " + skill.ep + " EP."));
                     else if (skill.target == Kinds.ALL_ALLIES) useSkill(game, skill, caster, null);
                     else {
+                        game.audio.sfx(Audio.SFX_CURSOR);
                         mode = Mode.SKILL_TARGET;
                         target = 0;
                     }
                 }
             }
             case SKILL_TARGET -> {
-                if (game.controls.up() || game.controls.left()) target = (target + party.size() - 1) % party.size();
-                if (game.controls.down() || game.controls.right()) target = (target + 1) % party.size();
-                if (game.controls.back()) mode = Mode.SKILLS;
-                else if (game.controls.accept()) {
+                if (game.controls.up() || game.controls.left()) {
+                    target = (target + party.size() - 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down() || game.controls.right()) {
+                    target = (target + 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.SKILLS;
+                } else if (game.controls.accept()) {
                     Hero caster = party.get(heroIndex);
                     useSkill(game, skills(game, caster).get(skillIndex), caster, party.get(target));
                 }
             }
             case EQUIP_HERO -> {
-                if (game.controls.up() || game.controls.left()) heroIndex = (heroIndex + party.size() - 1) % party.size();
-                if (game.controls.down() || game.controls.right()) heroIndex = (heroIndex + 1) % party.size();
-                if (game.controls.back()) mode = Mode.ROOT;
-                else if (game.controls.accept()) {
+                if (game.controls.up() || game.controls.left()) {
+                    heroIndex = (heroIndex + party.size() - 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down() || game.controls.right()) {
+                    heroIndex = (heroIndex + 1) % party.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.ROOT;
+                } else if (game.controls.accept()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
                     mode = Mode.EQUIP;
                     List<Gear> choices = gearChoices(game);
                     gearIndex = Math.max(0, choices.indexOf(party.get(heroIndex).gear()));
@@ -209,10 +271,18 @@ public final class MenuScreen implements Screen {
             }
             case EQUIP -> {
                 List<Gear> choices = gearChoices(game);
-                if (game.controls.up()) gearIndex = (gearIndex + choices.size() - 1) % choices.size();
-                if (game.controls.down()) gearIndex = (gearIndex + 1) % choices.size();
-                if (game.controls.back()) mode = Mode.EQUIP_HERO;
-                else if (game.controls.accept()) {
+                if (game.controls.up()) {
+                    gearIndex = (gearIndex + choices.size() - 1) % choices.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.down()) {
+                    gearIndex = (gearIndex + 1) % choices.size();
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                }
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.EQUIP_HERO;
+                } else if (game.controls.accept()) {
                     Hero hero = party.get(heroIndex);
                     Gear chosen = choices.get(gearIndex);
                     game.progress.equip(hero, chosen);
@@ -221,13 +291,15 @@ public final class MenuScreen implements Screen {
                             ? TextRef.of("menu.msg.unequipped", Map.of("hero", hero.id.label), hero.id.label + " removed the accessory.")
                             : TextRef.of("menu.msg.equipped", Map.of("hero", hero.id.label, "gear", chosen.label(game.messages)),
                                     hero.id.label + " equipped the " + chosen.label + ".");
-                    messageTicks = 90;
+                    messageTicks = Ui.textHoldTicks(message.format(game.messages));
                     mode = Mode.EQUIP_HERO;
                 }
             }
             case CONFIRM_QUIT -> {
-                if (game.controls.back()) mode = Mode.ROOT;
-                else if (game.controls.accept()) game.title();
+                if (game.controls.back()) {
+                    game.audio.sfx(Audio.SFX_CURSOR);
+                    mode = Mode.ROOT;
+                } else if (game.controls.accept()) game.title();
             }
             default -> mode = Mode.ROOT;
         }
@@ -259,8 +331,8 @@ public final class MenuScreen implements Screen {
 
     private void say(Game game, TextRef text) {
         message = text;
-        messageTicks = 120;
-        game.audio.sfx(Audio.SFX_CURSOR);
+        messageTicks = Ui.textHoldTicks(text == null ? "" : text.format(game.messages));
+        game.audio.sfx(Audio.SFX_ERROR);
     }
 
     private void useItem(Game game, Item item, Hero hero) {
@@ -297,7 +369,7 @@ public final class MenuScreen implements Screen {
         progress.takeItem(item);
         game.audio.sfx(Audio.SFX_RING);
         message = TextRef.of("menu.msg.used_item", Map.of("item", item.label(game.messages)), "Used a " + item.label + ".");
-        messageTicks = 90;
+        messageTicks = Ui.textHoldTicks(message.format(game.messages));
         mode = items(game).isEmpty() ? Mode.ROOT : Mode.ITEMS;
     }
 
@@ -322,7 +394,7 @@ public final class MenuScreen implements Screen {
         message = TextRef.of("menu.msg.used_skill",
                 Map.of("hero", caster.id.label, "skill", skill.label(game.messages)),
                 caster.id.label + " used " + skill.label + ".");
-        messageTicks = 90;
+        messageTicks = Ui.textHoldTicks(message.format(game.messages));
         mode = Mode.SKILLS;
     }
 
@@ -331,32 +403,38 @@ public final class MenuScreen implements Screen {
         under.draw(game, c);
         int w = c.width();
         int h = c.height();
-        c.fill(0, 0, w, h, 0x80000010);
-        List<String> roots = rootLabels(game);
-        int rootPitch = game.ui.rowPitch(c, roots);
-        int leftW = 112;
-        for (String r : roots) leftW = Math.max(leftW, game.font.width(c, r) + 22);
-        leftW = Math.min(168, leftW);
-        int rootRows = Math.min(roots.size(), Math.max(4, (h - 72) / rootPitch));
-        int rootBoxH = rootRows * rootPitch + 12;
-        game.ui.window(c, 8, 8, leftW, rootBoxH);
-        game.ui.list(c, 14, 14, leftW - 12, rootRows, roots, null, root, null, mode == Mode.ROOT ? ticks : 0);
+        c.fill(0, 0, w, h, 0x8802081C);
         Progress progress = game.progress;
-        String ringText = game.messages.text("menu.stat.rings", Map.of("count", progress.rings()));
-        String emText = game.messages.text("menu.stat.emeralds", Map.of("count", progress.emeraldCount()));
-        long minutes = progress.playTicks() / 3600;
-        String timeText = game.messages.text("menu.stat.time",
-                Map.of("hours", (int) (minutes / 60), "minutes", String.format("%02d", minutes % 60)));
-        int statPitch = Math.max(12, Math.max(game.font.lineHeight(c, ringText), game.font.lineHeight(c, emText)));
-        int statTop = Math.min(8 + rootBoxH + 4, h - statPitch * 3 - 12);
-        game.ui.window(c, 8, statTop, leftW, statPitch * 3 + 10);
-        game.font.draw(c, ringText, 14, statTop + 5, Ui.GOLD);
-        game.font.draw(c, emText, 14, statTop + 5 + statPitch, Ui.TEXT);
-        game.font.draw(c, timeText, 14, statTop + 5 + statPitch * 2, Ui.DIM);
-        // Party cards.
-        int cardX = 8 + leftW + 6;
         List<Hero> party = progress.party();
-        int cardH = 62;
+        // Clean two-column MenuChrome layout: left column holds navigation or the active submenu,
+        // right column holds party cards (54px each, max 170px total for 3 heroes), leaving the
+        // bottom band (y = 184..218) clear for descriptions and notices with zero overlap.
+        int leftW = 156;
+        int cardX = 8 + leftW + 6;
+        int cardW = w - cardX - 8;
+        boolean subMenu = mode == Mode.ITEMS || mode == Mode.ITEM_TARGET
+                || mode == Mode.SKILLS || mode == Mode.SKILL_TARGET || mode == Mode.EQUIP;
+        if (!subMenu) {
+            List<String> roots = rootLabels(game);
+            int rootPitch = game.ui.rowPitch(c, roots);
+            int rootRows = Math.min(roots.size(), Math.max(4, 114 / rootPitch));
+            int rootBoxH = rootRows * rootPitch + 12;
+            game.ui.window(c, 8, 8, leftW, rootBoxH);
+            game.ui.list(c, 14, 14, leftW - 12, rootRows, roots, null, root, null, mode == Mode.ROOT ? ticks : -1);
+            String ringText = game.messages.text("menu.stat.rings", Map.of("count", progress.rings()));
+            String emText = game.messages.text("menu.stat.emeralds", Map.of("count", progress.emeraldCount()));
+            long minutes = progress.playTicks() / 3600;
+            String timeText = game.messages.text("menu.stat.time",
+                    Map.of("hours", (int) (minutes / 60), "minutes", String.format("%02d", minutes % 60)));
+            int statPitch = Math.max(12, Math.max(game.font.lineHeight(c, ringText), game.font.lineHeight(c, emText)));
+            int statTop = Math.min(8 + rootBoxH + 4, 178 - (statPitch * 3 + 12));
+            game.ui.window(c, 8, statTop, leftW, statPitch * 3 + 12);
+            game.font.draw(c, ringText, 16, statTop + 6, Ui.GOLD);
+            game.font.draw(c, emText, 16, statTop + 6 + statPitch, Ui.TEXT);
+            game.font.draw(c, timeText, 16, statTop + 6 + statPitch * 2, Ui.DIM);
+        }
+        // Party cards (right column, strictly clear of left column and bottom footer).
+        int cardH = 54;
         String hpLabel = game.messages.text("battle.stat.hp");
         String epLabel = game.messages.text("battle.stat.ep");
         for (int i = 0; i < party.size(); i++) {
@@ -365,32 +443,35 @@ public final class MenuScreen implements Screen {
             boolean picked = (mode == Mode.ITEM_TARGET || mode == Mode.SKILL_TARGET) && i == target
                     || (mode == Mode.SKILL_HERO || mode == Mode.SKILLS || mode == Mode.EQUIP_HERO || mode == Mode.EQUIP)
                     && i == heroIndex;
-            game.ui.window(c, cardX, y, w - cardX - 8, cardH, picked ? 0xF02C4C9C : 0xF0182868, 0xF0081030);
+            game.ui.window(c, cardX, y, cardW, cardH, picked ? Ui.PLATE_HEAD : Ui.MODAL_FILL,
+                    picked ? Ui.GOLD : Ui.PLATE_EDGE);
             String g = game.heroes.gameFor(progress.island().game, hero.id);
-            game.heroes.draw(c, g, hero.id, hero.hp() > 0 ? Heroes.IDLE : Heroes.DOWN, cardX + 24, y + 50, false, ticks,
+            game.heroes.draw(c, g, hero.id, hero.hp() > 0 ? Heroes.IDLE : Heroes.DOWN, cardX + 22, y + 46, false, ticks,
                     SceneDraw.plain(), -1);
-            int tx = cardX + 52;
-            game.font.shadowed(c, hero.id.label, tx, y + 5, Ui.GOLD);
+            int tx = cardX + 46;
+            game.font.shadowed(c, hero.id.label, tx, y + 4, Ui.GOLD);
             String lv = game.messages.text("menu.stat.lv", Map.of("level", hero.level()));
-            game.font.draw(c, lv, tx + Math.max(54, game.font.width(c, hero.id.label) + 8), y + 5, Ui.TEXT);
-            int barX = tx + Math.max(16, Math.max(game.font.width(c, hpLabel), game.font.width(c, epLabel)) + 4);
-            int barW = Math.max(36, Math.min(60, w - barX - 68));
-            game.font.draw(c, hpLabel, tx, y + 18, Ui.DIM);
-            game.ui.bar(c, barX, y + 21, barW, 4, hero.hp(), hero.maxHp(), 0);
-            game.font.draw(c, hero.hp() + "/" + hero.maxHp(), barX + barW + 4, y + 18, Ui.TEXT);
-            game.font.draw(c, epLabel, tx, y + 30, Ui.DIM);
-            game.ui.bar(c, barX, y + 33, barW, 4, hero.ep(), hero.maxEp(), Ui.EP);
-            game.font.draw(c, hero.ep() + "/" + hero.maxEp(), barX + barW + 4, y + 30, Ui.TEXT);
+            game.font.draw(c, lv, tx + Math.max(50, game.font.width(c, hero.id.label) + 6), y + 4, Ui.TEXT);
+            int labelW = Math.max(16, Math.max(game.font.width(c, hpLabel), game.font.width(c, epLabel)) + 4);
+            int barX = tx + labelW;
+            int barW = Math.max(36, Math.min(58, cardX + cardW - barX - 58));
+            game.font.draw(c, hpLabel, tx, y + 15, Ui.DIM);
+            game.ui.bar(c, barX, y + 18, barW, 4, hero.hp(), hero.maxHp(), 0);
+            game.font.draw(c, hero.hp() + "/" + hero.maxHp(), barX + barW + 4, y + 15, Ui.TEXT);
+            game.font.draw(c, epLabel, tx, y + 25, Ui.DIM);
+            game.ui.bar(c, barX, y + 28, barW, 4, hero.ep(), hero.maxEp(), Ui.EP);
+            game.font.draw(c, hero.ep() + "/" + hero.maxEp(), barX + barW + 4, y + 25, Ui.TEXT);
             String statsLine = game.messages.text("menu.stat.stats",
                     Map.of("atk", hero.atk(), "def", hero.def(), "spd", hero.spd()));
-            game.font.draw(c, statsLine, tx, y + 41, Ui.DIM);
+            game.font.draw(c, statsLine, tx, y + 35, Ui.MUTED);
             String gearText = hero.gear() == null ? game.messages.text("menu.stat.no_accessory") : hero.gear().label(game.messages);
-            game.font.draw(c, gearText, tx, y + 51, hero.gear() == null ? Ui.DIM : Ui.GOLD);
+            game.font.draw(c, gearText, tx, y + 44, hero.gear() == null ? Ui.DIM : Ui.GOLD);
             if (hero.level() < Hero.MAX_LEVEL) {
                 String next = game.messages.text("menu.stat.next_xp", Map.of("xp", Hero.xpToNext(hero.level()) - hero.xp()));
-                game.font.draw(c, next, w - 14 - game.font.width(c, next), y + 5, Ui.DIM);
+                game.font.draw(c, next, cardX + cardW - 8 - game.font.width(c, next), y + 4, Ui.DIM);
             }
         }
+        String footerText = null;
         if (mode == Mode.ITEMS || mode == Mode.ITEM_TARGET) {
             List<Item> items = items(game);
             List<String> labels = new ArrayList<>();
@@ -401,15 +482,9 @@ public final class MenuScreen implements Screen {
                 counts.add("x" + progress.count(item));
                 enabled.add(fieldUsable(item));
             }
-            int pitch = game.ui.rowPitch(c, labels);
-            int rows = Math.min(Math.max(1, items.size()), Math.max(3, (h - 90) / pitch));
-            int lw = 150;
-            for (int i = 0; i < labels.size(); i++) lw = Math.max(lw, game.font.width(c, labels.get(i)) + game.font.width(c, counts.get(i)) + 26);
-            lw = Math.min(w - 40, lw);
-            game.ui.window(c, 20, 36, lw, rows * pitch + 12);
-            game.ui.list(c, 26, 42, lw - 12, rows, labels, enabled, Math.min(itemIndex, items.size() - 1), counts,
-                    mode == Mode.ITEMS ? ticks : 0);
-            if (!items.isEmpty()) footer(game, c, items.get(Math.min(itemIndex, items.size() - 1)).description(game.messages));
+            drawSubList(game, c, game.messages.text("menu.root.items"), leftW, labels, enabled,
+                    Math.min(itemIndex, Math.max(0, items.size() - 1)), counts, mode == Mode.ITEMS ? ticks : -1);
+            if (!items.isEmpty()) footerText = items.get(Math.min(itemIndex, items.size() - 1)).description(game.messages);
         }
         if (mode == Mode.SKILLS || mode == Mode.SKILL_TARGET) {
             List<Skill> skills = skills(game, party.get(heroIndex));
@@ -421,14 +496,9 @@ public final class MenuScreen implements Screen {
                 costs.add(game.messages.text("battle.stat.ep_cost", Map.of("ep", skill.ep)));
                 enabled.add(fieldUsable(skill));
             }
-            int pitch = game.ui.rowPitch(c, labels);
-            int rows = Math.min(skills.size(), Math.max(3, (h - 90) / pitch));
-            int lw = 170;
-            for (int i = 0; i < labels.size(); i++) lw = Math.max(lw, game.font.width(c, labels.get(i)) + game.font.width(c, costs.get(i)) + 26);
-            lw = Math.min(w - 40, lw);
-            game.ui.window(c, 20, 36, lw, rows * pitch + 12);
-            game.ui.list(c, 26, 42, lw - 12, rows, labels, enabled, skillIndex, costs, mode == Mode.SKILLS ? ticks : 0);
-            footer(game, c, skills.get(skillIndex).description(game.messages));
+            drawSubList(game, c, game.messages.text("menu.root.skills"), leftW, labels, enabled,
+                    skillIndex, costs, mode == Mode.SKILLS ? ticks : -1);
+            footerText = skills.get(skillIndex).description(game.messages);
         }
         if (mode == Mode.EQUIP) {
             List<Gear> choices = gearChoices(game);
@@ -441,43 +511,53 @@ public final class MenuScreen implements Screen {
                 Hero wearer = gear == null ? null : progress.wearer(gear);
                 owners.add(wearer == null ? null : wearer.id.label);
             }
-            int pitch = game.ui.rowPitch(c, labels);
-            int rows = Math.min(choices.size(), Math.max(3, (h - 90) / pitch));
-            int lw = 190;
-            for (int i = 0; i < labels.size(); i++) {
-                int rw = owners.get(i) == null ? 0 : game.font.width(c, owners.get(i));
-                lw = Math.max(lw, game.font.width(c, labels.get(i)) + rw + 26);
-            }
-            lw = Math.min(w - 40, lw);
-            game.ui.window(c, 20, 36, lw, rows * pitch + 12);
-            game.ui.list(c, 26, 42, lw - 12, rows, labels, null, Math.min(gearIndex, choices.size() - 1), owners, ticks);
+            drawSubList(game, c, game.messages.text("menu.root.equip"), leftW, labels, null,
+                    Math.min(gearIndex, choices.size() - 1), owners, ticks);
             Gear chosen = choices.get(Math.min(gearIndex, choices.size() - 1));
             String stats = preview(game, hero, chosen);
-            String desc = chosen == null
+            footerText = chosen == null
                     ? game.messages.text("menu.equip.remove_preview", Map.of("stats", stats))
                     : game.messages.text("menu.equip.gear_preview", Map.of("desc", chosen.description(game.messages), "stats", stats));
-            footer(game, c, desc);
         }
         if (mode == Mode.CONFIRM_QUIT) {
             String ask = game.messages.text("menu.confirm_quit");
             String hint = game.messages.text("menu.confirm_quit_hint");
             int lh = Math.max(game.font.lineHeight(c, ask), game.font.lineHeight(c, hint));
-            int pw = Math.min(w - 16, Math.max(220, Math.max(game.font.width(c, ask), game.font.width(c, hint)) + 20));
-            int ph = lh * 2 + 18;
-            game.ui.window(c, (w - pw) / 2, (h - ph) / 2, pw, ph);
-            game.font.centered(c, ask, w / 2, (h - ph) / 2 + 6, Ui.TEXT);
-            game.font.centered(c, hint, w / 2, (h - ph) / 2 + 10 + lh, Ui.GOLD);
+            int pw = Math.min(w - 16, Math.max(230, Math.max(game.font.width(c, ask) + 14, game.font.width(c, hint)) + 24));
+            int ph = lh * 2 + 22;
+            int px = (w - pw) / 2;
+            int py = (h - ph) / 2;
+            game.ui.window(c, px, py, pw, ph, Ui.MODAL_FILL, Ui.AMBER);
+            int askW = game.font.width(c, ask);
+            int ax = w / 2 - (askW + 10) / 2;
+            SceneMenuChrome.icon(c, SceneMenuChrome.Tone.WARNING, ax, py + 8);
+            game.font.draw(c, ask, ax + 10, py + 7, Ui.TEXT);
+            game.font.centered(c, hint, w / 2, py + 12 + lh, Ui.GOLD);
         }
-        if (messageTicks > 0 && message != null) footer(game, c, message.format(game.messages));
+        if (messageTicks > 0 && message != null) footerText = message.format(game.messages);
+        if (footerText != null) footer(game, c, footerText);
+    }
+
+    private void drawSubList(Game game, SceneCanvas c, String heading, int leftW, List<String> labels,
+            List<Boolean> enabled, int selected, List<String> right, long focusTicks) {
+        int headH = Math.max(16, game.font.lineHeight(c, heading) + 6);
+        int pitch = game.ui.rowPitch(c, labels);
+        int maxH = 170;
+        int rows = Math.min(Math.max(1, labels.size()), Math.max(3, (maxH - headH - 12) / pitch));
+        int boxH = Math.min(maxH, headH + rows * pitch + 12);
+        game.ui.window(c, 8, 8, leftW, boxH);
+        game.ui.headerBand(c, 8, 8, leftW, headH);
+        game.font.shadowed(c, heading, 16, 11, Ui.GOLD);
+        game.ui.list(c, 14, 8 + headH + 6, leftW - 12, rows, labels, enabled, selected, right, focusTicks);
     }
 
     private void footer(Game game, SceneCanvas c, String text) {
         int w = c.width();
         int h = c.height();
-        int th = game.ui.paragraphHeight(c, text, w - 30, 3, game.lang());
-        int boxH = Math.max(24, th + 12);
+        int th = game.ui.paragraphHeight(c, text, w - 32, 2, game.lang());
+        int boxH = Math.max(24, Math.min(34, th + 12));
         int top = h - boxH - 6;
         game.ui.window(c, 8, top, w - 16, boxH);
-        game.ui.paragraph(c, text, 14, top + 6, w - 30, Ui.TEXT, 3, game.lang());
+        game.ui.paragraph(c, text, 16, top + (boxH - th) / 2, w - 32, Ui.TEXT, 2, game.lang());
     }
 }

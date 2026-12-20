@@ -95,13 +95,35 @@ public final class EnemyArt {
     }
 
     private final java.util.Map<EnemyKind, Integer> reach = new java.util.EnumMap<>(EnemyKind.class);
+    private final java.util.Map<EnemyKind, Float> restBottom = new java.util.EnumMap<>(EnemyKind.class);
 
     private static double hover(EnemyKind kind, long ticks) {
-        // Badniks float clear of the floor; a boss is heavy, so it only bobs, keeping the
-        // largest ones inside the stage (BattleScreen.CEILING) at the ROM's own size.
-        if (kind.motion == Kinds.FLY) return (kind.boss ? 12 : 26) + Math.sin(ticks / 18.0) * 3;
+        // Badniks float clear of the floor; a boss is heavy, so it only bobs gently, keeping the
+        // largest ones below the turn strip (BattleScreen.CEILING) at the ROM's own size.
+        if (kind.motion == Kinds.FLY) return (kind.boss ? 8 : 26) + Math.sin(ticks / 18.0) * (kind.boss ? 2 : 3);
         if (kind.motion == Kinds.HOP) return Math.abs(Math.sin(ticks / 14.0)) * 6;
         return 0;
+    }
+
+    /**
+     * Deepest local bottom pixel of {@code kind} across its full animation cycle. Pinning
+     * {@code originY} to this constant baseline keeps the foe's body rock-steady instead of
+     * jittering vertically whenever a limb, jet or orbiting orb shifts the frame's bottom edge.
+     */
+    private float restBottom(EnemyKind kind) {
+        Float known = restBottom.get(kind);
+        if (known != null) return known;
+        float deepest = Float.NEGATIVE_INFINITY;
+        for (int t = 0; t < CYCLE; t++) {
+            List<Part> frameParts = parts(kind, t);
+            if (frameParts.isEmpty()) return 0f;
+            var comp = new SpriteComposition(frameParts.stream().map(p -> new SpriteComposition.Part(
+                    p.sprite(), p.dx(), p.dy(), p.flip())).toList());
+            deepest = Math.max(deepest, comp.bounds().bottom());
+        }
+        float value = Float.isFinite(deepest) ? deepest : 0f;
+        restBottom.put(kind, value);
+        return value;
     }
 
     private SpriteComposition.Placement placement(EnemyKind kind, double x, double floorY, long ticks, SceneDraw style) {
@@ -110,7 +132,7 @@ public final class EnemyArt {
         float scale = kind.scale / 100f;
         var composition = new SpriteComposition(parts.stream().map(p -> new SpriteComposition.Part(
                 p.sprite(), p.dx(), p.dy(), p.flip())).toList());
-        float originY = (float) (floorY - hover(kind, ticks) - composition.bounds().bottom() * scale);
+        float originY = (float) (floorY - hover(kind, ticks) - restBottom(kind) * scale);
         // Recipes own their facing; the caller's tint/flash remains local styling.
         return composition.place((float) x, originY, style.withScale(scale).withFlipX(false).withFlipY(false));
     }

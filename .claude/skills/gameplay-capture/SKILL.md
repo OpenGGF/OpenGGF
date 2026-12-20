@@ -201,7 +201,9 @@ times (each picture for one 60 fps frame) to show the difference on a 60 Hz vide
 Read `state.csv` before opening any image. Columns: frame, x, y, xvel, yvel, gspeed,
 air, rolling, spindash, hurt, dead, rings, mapping_frame, cam_x, cam_y,
 sk_present, sk_x, sk_y, high_priority, mode, input. Title-first capture appends
-host_paused and mutator_revision; direct-level route callers retain the input-last
+host_paused, mutator_revision and a mod scene's cutscene columns (stageplay asset,
+dialogue_line, dialogue_ready, dialogue_end; empty/-1/0/0 when none plays, so dialogue
+holds can be measured); direct-level route callers retain the input-last
 schema. Do not extend their rows silently: authoring comparators remove only the
 final input column.
 Find the frame of interest (first `dead=1`, a stall where `x` stops rising, the frame

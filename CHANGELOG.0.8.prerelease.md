@@ -3069,6 +3069,14 @@ under the matching area heading; see the
   for a single word too wide for the card (using per-locale syllable/morpheme hyphenation tables
   across all Latin-script translations).
 
+- **Mod scenes can play Stageplay cutscenes.** A mod loads a compiled `.stageplay` with
+  `StageplayCutscene.load(context, path)` during registration and plays it full-screen from its
+  scene with `SceneContext.playStageplay(cutscene, skippable)`. The same scene instance gets
+  `ModScene.stageplayEnded` once with `COMPLETED`, `SKIPPED` (player 1 Start) or `FAILED`, with
+  input reset and the driver music restored; a cutscene needing a ROM the player has not
+  supplied fails at once so the story can continue. Title-first gameplay captures add the playing cutscene and its dialogue
+  line, reveal and line-end state to `state.csv`.
+
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout
   (`'q'` for the A-position key on AZERTY, `'ф'` on Russian), and
@@ -3163,8 +3171,21 @@ under the matching area heading; see the
   baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
   shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
   Starposts were silent while those areas' music played. Bosses stay whole on screen: they bob just above the
-  floor below the message and RINGS plates, and the Convergence Engine is drawn at the ROM's own
+  floor below the message, RINGS and turn-order plates, and the Convergence Engine is drawn at the ROM's own
   size, so its dome no longer runs off the top of the screen.
+  Battle plates, the turn strip, menus, shop, results tally, field HUD and dialogue boxes share
+  the MenuChrome navy plate language with inset focus bands and divider rules; pause menus lay
+  out in two non-overlapping columns so party cards remain unobstructed beside open submenus,
+  ring prices and footer icons sit cleanly inside their plates, and the idle field control hint
+  fits on one row. Item monitors match Sonic 3 & Knuckles' `Map_Monitor` frames (with Blue
+  Spheres drawn as spheres), Tails draws his separate tail only on idle and roll poses instead
+  of doubling up while walking or running, and animated enemies anchor to a steady per-kind
+  ground baseline so frame-height changes no longer jitter them vertically. Arrival vistas slide
+  Sonic 2's title card directly onto the screen, hold briskly and accept skip once landed;
+  screen fades and victory tallies move snappily (press Accept to finish counting early) while
+  keeping notices readable; cursor sounds respond across every battle, menu, shop and title
+  navigation step; and **High Tide** is balanced to sit cleanly under the tally and register
+  sound effects.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
