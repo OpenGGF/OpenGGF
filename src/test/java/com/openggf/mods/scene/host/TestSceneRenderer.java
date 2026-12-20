@@ -7,6 +7,7 @@ import com.openggf.platform.gl.GL;
 import com.openggf.platform.gl.GlDriver;
 import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.util.FboHelper;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import org.junit.jupiter.api.AfterEach;
@@ -30,12 +31,11 @@ class TestSceneRenderer {
     private GlDriver calls;
 
     @BeforeEach void open() throws Exception {
-        context = PresentationOffscreenTestContext.openConfigured(W, H, CORE_41);
+        context = PresentationOffscreenTestContext.openConfigured(320, 224, CORE_41);
         driver = GL.driver();
         renderer.init();
         calls = mock(GlDriver.class, delegatesTo(driver));
         GL.install(calls);
-        glViewport(0, 0, W, H);
         glClearColor(0, 0, 0, 1);
     }
 
@@ -48,10 +48,16 @@ class TestSceneRenderer {
     }
 
     private ByteBuffer render(RecordingCanvas canvas) {
+        return render(canvas, W, H, W, H);
+    }
+
+    private ByteBuffer render(RecordingCanvas canvas, int width, int height, int outputWidth, int outputHeight) {
+        glViewport(0, 0, outputWidth, outputHeight);
         glClear(GL_COLOR_BUFFER_BIT);
-        renderer.render(canvas.ops(), OrthoMatrix.ortho2D(0, W, 0, H), W, H, new int[] {0, 0, W, H});
-        ByteBuffer pixels = MemoryUtil.memAlloc(W * H * 4);
-        glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        renderer.render(canvas.ops(), OrthoMatrix.ortho2D(0, width, 0, height), width, height,
+                new int[] {0, 0, outputWidth, outputHeight});
+        ByteBuffer pixels = MemoryUtil.memAlloc(outputWidth * outputHeight * 4);
+        glReadPixels(0, 0, outputWidth, outputHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         assertEquals(GL_NO_ERROR, glGetError());
         return pixels;
     }
@@ -138,7 +144,7 @@ class TestSceneRenderer {
         assertEquals(0x112233, rgb(actual, 0, 4), "zero alpha leaves the backing fill unchanged");
         assertEquals(0x112233, rgb(actual, 4, 4), "the original sub-0.004 cutoff includes alpha 1/255");
         assertEquals(0x1344EA, rgb(actual, 8, 4));
-        assertEquals(0x1344EA, rgb(actual, 36, 2), "flipped right edge samples the repeated border");
+        assertEquals(0x1344EA, rgb(actual, 36, 2), "flipped rightmost texel");
         ByteBuffer reference = render(picture(dedicated, neighbour));
         for (int y = 0; y < H; y++) {
             for (int x = 0; x < W; x++) {
@@ -154,11 +160,8 @@ class TestSceneRenderer {
         canvas.clear(0x112233);
         canvas.draw(image, 0, 0, PLAIN.withScale(4));
         canvas.draw(neighbour, 12, 0, PLAIN.withScale(8));
-        // Keep internal boundaries off pixel centres: nearest ties between two different
-        // texels can round either way with width 3 vs 1024. Hit the outer edge exactly
-        // with a separate flipped, one-texel region where both must clamp to the same colour.
-        canvas.draw(image, 20.25f, 0.25f, PLAIN.withScale(4).withFlipX(true).withFlipY(true));
-        canvas.drawRegion(image, 2, 1, 1, 1, 36.5f, 0, 8, 8, PLAIN.withFlipX(true));
+        canvas.draw(image, 20, 0, PLAIN.withScale(4).withFlipX(true).withFlipY(true));
+        canvas.drawRegion(image, 2, 1, 1, 1, 36, 0, 8, 8, PLAIN.withFlipX(true));
         canvas.drawRegion(image, 1, 0, 2, 2, 0, 12, 18, 12, PLAIN.withFlipX(true));
         canvas.drawRegion(image, 0, 1, 3, 1, 21, 12, 36, 16, PLAIN.withFlash(0x80AA1100));
         return canvas;
@@ -174,6 +177,67 @@ class TestSceneRenderer {
         assertEquals(0x12AB34, rgb(pixels, 0, 0));
         assertEquals(0x5678EF, rgb(pixels, 1, 0));
         for (int x = 0; x < 20; x++) assertEquals(x < 12 ? 0x12AB34 : 0x5678EF, rgb(pixels, x, 2));
+    }
+
+    @Test void transparentPixelsDoNotHideTheNextDrawWhenDepthWritesAreEnabled() {
+        var target = FboHelper.createWithDepth(W, H, GL_CLAMP_TO_EDGE);
+        assertNotNull(target);
+        try {
+            glBindFramebuffer(GL_FRAMEBUFFER, target.fboId());
+            glEnable(GL_DEPTH_TEST);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            var canvas = new RecordingCanvas(W, H, null);
+            canvas.draw(new SceneImage(3, 1, new int[] {0x00FF0000, 0x01FF0000, 0xFFFF0000}), 0, 0);
+            canvas.fill(0, 0, 3, 1, 0xFF00FF00);
+            ByteBuffer pixels = render(canvas);
+            assertEquals(0x00FF00, rgb(pixels, 0, 0), "Transparent texel must leave depth untouched");
+            assertEquals(0x00FF00, rgb(pixels, 1, 0), "The original cutoff also discards alpha 1/255");
+            assertEquals(0xFF0000, rgb(pixels, 2, 0), "Opaque texel wins the equal-depth test");
+        } finally {
+            glDisable(GL_DEPTH_TEST);
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            FboHelper.destroy(target);
+        }
+    }
+
+    @Test void nearestSamplingMatchesStandaloneAtInternalTexelBoundaries() {
+        // A tie can resolve differently on each driver. Use its original, standalone texture
+        // path as the oracle, including when a later draw changes how an earlier one is stored.
+        compareSampling(320, 224, 320, 224, 20, 0, 1.5f, false);
+        compareSampling(64, 40, 64, 40, 7.5f, 0.5f, 2, true);
+        compareSampling(64, 40, 64, 40, 20.25f, 0.25f, 4, true);
+        compareSampling(64, 40, 64, 40, 7, 0, 0.5f, true);
+        compareSampling(64, 40, 96, 60, 20, 0, 1, false);
+        compareSampling(64, 40, 160, 60, 7, 0, 1, true);
+    }
+
+    private void compareSampling(int w, int h, int outputWidth, int outputHeight, float x, float y,
+                                 float scale, boolean flip) {
+        int[] colors = {0xFF900080, 0xFF808080, 0xFF0000FF, 0xFFFF0000, 0xFF00FF00, 0xFFFFFFFF};
+        var image = new SceneImage(3, 2, colors);
+        var standalone = SceneImage.streaming(3, 2);
+        standalone.update(colors);
+        var style = PLAIN.withScale(scale).withFlipX(flip).withFlipY(flip);
+        var actual = new RecordingCanvas(w, h, null);
+        var reference = new RecordingCanvas(w, h, null);
+        actual.clear(0x112233);
+        reference.clear(0x112233);
+        actual.draw(image, 0, 8);
+        reference.draw(standalone, 0, 8);
+        actual.draw(image, x, y, style);
+        reference.draw(standalone, x, y, style);
+        ByteBuffer pixels = render(actual, w, h, outputWidth, outputHeight);
+        ByteBuffer expected = render(reference, w, h, outputWidth, outputHeight);
+        int centreX = (int) ((x + 1.5f * scale) * outputWidth / w);
+        int centreY = (int) ((y + scale) * outputHeight / h);
+        assertNotEquals(expected.getInt(0), expected.getInt(((outputHeight - 1 - centreY) * outputWidth + centreX) * 4),
+                "The reference draw must cover the sample");
+        int mismatch = pixels.mismatch(expected);
+        if (mismatch >= 0) {
+            int pixel = mismatch / 4;
+            fail("Scale " + scale + " at " + outputWidth + "x" + outputHeight + " differs at ("
+                    + pixel % outputWidth + ", " + (outputHeight - 1 - pixel / outputWidth) + ")");
+        }
     }
 
     @Test void streamingUpdatesReuseTheTextureAndNativeBufferUntilRelease() {
@@ -198,5 +262,9 @@ class TestSceneRenderer {
         verify(calls).glDeleteTextures(anyInt());
         assertEquals(updated, render(canvas));
         verify(calls, times(2)).glGenTextures();
+        var uploads = ArgumentCaptor.forClass(ByteBuffer.class);
+        verify(calls, times(2)).glTexImage2D(eq(GL_TEXTURE_2D), eq(0), eq(GL_RGBA8), eq(2), eq(1),
+                eq(0), eq(GL_RGBA), eq(GL_UNSIGNED_BYTE), uploads.capture());
+        assertNotSame(data.getValue(), uploads.getValue(), "A new scene must not retain the old upload buffer");
     }
 }

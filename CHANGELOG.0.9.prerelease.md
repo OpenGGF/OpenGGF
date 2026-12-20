@@ -58,8 +58,9 @@ matching area heading; see the
 - Improve gameplay, stage-load and title-screen performance across Sonic 1,
   Sonic 3 & Knuckles and Android OpenGL ES:
   - Trim Sonic 1 background tilemaps to their native height, scan only active
-    columns during incremental shifts, batch title-screen layers, cut redundant
-    Special Stage GL queries, and gate zone-specific object art loads.
+    columns during incremental shifts, batch title-screen layers and cut redundant
+    Special Stage GL queries. Standalone enemy and scenery art stays available
+    for cross-zone placements in the editor and during gameplay.
   - Index dormant sprite poses and formation parts by priority, share Sonic 1
     ring draw handles, and remove per-object callback and primitive-boxing
     allocations on ring and touch-response hot paths.
@@ -76,9 +77,9 @@ matching area heading; see the
   the bundled Vorbis voice clips.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
-    compact font glyphs, pack scene images into a shared RGBA8 atlas with
-    value-equal clip batching, and remove per-upload image cloning and fragment
-    shader `discard`.
+    compact font glyphs and batch pixel-aligned scene images in a shared RGBA8
+    atlas. Fractional scales and positions retain standalone texture sampling.
+    Reuse upload memory within a scene and release it when the scene closes.
   - Cache mod callback reflection without retaining unloaded classloaders,
     avoid redundant Android caller stack walks, reuse per-tick mutator snapshots,
     verify bundled mod JARs in a single SHA-256 pass, and reuse asynchronous

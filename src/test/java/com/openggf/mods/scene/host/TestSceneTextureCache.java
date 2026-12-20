@@ -43,7 +43,8 @@ class TestSceneTextureCache {
 
     private SceneTextureCache.Region draw(SceneImage image) {
         cache.prepare(new SceneDrawOp(image, 0, 0, image == null ? 0 : image.width(),
-                image == null ? 0 : image.height(), 0, 0, 1, 1, -1, 0, null));
+                image == null ? 0 : image.height(), 0, 0, image == null ? 1 : image.width(),
+                image == null ? 1 : image.height(), -1, 0, null), true);
         return cache.region(image);
     }
 
@@ -129,6 +130,20 @@ class TestSceneTextureCache {
         var reopened = draw(overflow);
         assertEquals(draw(null).texture(), reopened.texture(), "the new scene starts with an empty page");
         assertNotEquals(page, reopened.texture());
+    }
+
+    @Test
+    void fractionalDrawPromotesOnceAndReturnsTheAtlasSlot() {
+        var image = image(3, 2);
+        var original = draw(image);
+        cache.endFrame();
+        cache.prepare(new SceneDrawOp(image, 0, 0, 3, 2, 0, 0, 4.5f, 3, -1, 0, null), true);
+        var dedicated = cache.region(image);
+        assertNotEquals(original.texture(), dedicated.texture());
+        assertEquals(original, draw(image(3, 2)), "The vacated slot should be reusable");
+        cache.endFrame();
+        assertSame(dedicated, draw(image), "Alternating scales must not upload every frame");
+        assertEquals(2, texturesCreated);
     }
 
     @Test

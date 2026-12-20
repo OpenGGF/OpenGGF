@@ -130,9 +130,8 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
         // Upload and resolve any atlas promotions before drawing. Uploads rebind texture unit zero.
-        for (SceneDrawOp op : ops) {
-            textures.prepare(op);
-        }
+        boolean pixelAligned = pixelAlignedCanvas(projection, logicalWidth, logicalHeight, viewport);
+        for (SceneDrawOp op : ops) textures.prepare(op, pixelAligned);
         SceneDrawOp batchClip = null;
         int quads = 0;
         vertices.clear();
@@ -160,6 +159,13 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         bindTexture(0);
         shader.stop();
+    }
+
+    /** The usual orthographic canvas with an integer number of framebuffer pixels per logical pixel. */
+    private static boolean pixelAlignedCanvas(float[] p, int width, int height, int[] viewport) {
+        return width > 0 && height > 0 && viewport[2] % width == 0 && viewport[3] % height == 0
+                && p[0] == 2f / width && p[5] == 2f / height && p[12] == -1 && p[13] == -1
+                && p[1] == 0 && p[4] == 0 && p[3] == 0 && p[7] == 0 && p[15] == 1;
     }
 
     private void flush(int quads) {
@@ -194,7 +200,7 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
         if (op.image() == null) {
             u0 = v0 = u1 = v1 = 0.5f / SceneTextureCache.ATLAS_SIZE;
         } else {
-            // Texel edges keep nearest sampling exact for native-size, scaled and flipped regions.
+            // Dedicated textures retain the original UV arithmetic, including nearest-sampling ties.
             float w = region.textureWidth(), h = region.textureHeight();
             u0 = (region.x() + op.u0()) / w;
             u1 = (region.x() + op.u1()) / w;
@@ -303,9 +309,13 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
         glDeleteTextures(texture);
     }
 
-    /** Deletes the scene's textures (the shader and buffers are kept for the next visit). */
+    /** Release image storage, including the largest upload, while keeping the shader and vertex buffers. */
     void releaseTextures() {
         textures.releaseAll();
+        if (pixels != null) {
+            MemoryUtil.memFree(pixels);
+            pixels = null;
+        }
     }
 
     void cleanup() {
@@ -315,10 +325,6 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
             glDeleteVertexArrays(vao);
             shader.cleanup();
             shader = null;
-        }
-        if (pixels != null) {
-            MemoryUtil.memFree(pixels);
-            pixels = null;
         }
         if (vertices != null) {
             MemoryUtil.memFree(vertices);

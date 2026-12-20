@@ -140,18 +140,13 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load signpost art
         loadSignpostArt(art);
 
-        // PLC_GHZ/PLC_GHZ2 and PLC_SLZ2 (_inc/Pattern Load Cues.asm). The editor
-        // previews Scenery with the bridge stump even for SLZ launcher placements.
-        // LevelManager uses -1 for authored stages, which have no native PLC restrictions.
-        boolean ghz = zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_GHZ;
-        boolean slz = zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_SLZ;
-        if (ghz || slz) loadBridgeArt(art);
-        if (slz) loadSlzCannonArt(art);
-        if (ghz) {
-            loadGhzEdgeWallArt(art);
-            loadPurpleRockArt(art);
-        }
-        if (ghz || slz) loadBreakableWallArt(art, zoneIndex);
+        // Native edits and runtime spawns keep their source zone. Its stock placement
+        // list cannot determine which standalone sheets the editor or a mod will use.
+        loadBridgeArt(art); // Scenery subtype 3 uses the bridge stump.
+        loadSlzCannonArt(art);
+        loadGhzEdgeWallArt(art);
+        loadPurpleRockArt(art);
+        loadBreakableWallArt(art, zoneIndex);
 
         // Load spike art
         loadSpikeArt(art);
@@ -178,17 +173,14 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load Crabmeat art (GHZ/SYZ badnik + projectile)
         loadCrabmeatArt(art);
 
-        // PLC_GHZ, PLC_MZ and PLC_SYZ each have exclusive enemies. Keep shared
-        // sheets (including Yadrin and Caterkiller) and the authored-zone roster.
-        if (ghz) {
-            loadChopperArt(art);
-            loadMotobugArt(art); // also supplies the exhaust smoke
-            loadNewtronArt(art);
-        }
+        // All of these badniks can be placed across zones, including in native playtests.
+        loadChopperArt(art);
+        loadMotobugArt(art); // also supplies the exhaust smoke
+        loadNewtronArt(art);
         loadCaterkillerArt(art);
-        if (zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_MZ) loadBatbrainArt(art);
+        loadBatbrainArt(art);
         loadYadrinArt(art);
-        if (zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_SYZ) loadRollerArt(art);
+        loadRollerArt(art);
 
         // Load results screen art (reuses title card + HUD text)
         loadResultsScreenArt(art);

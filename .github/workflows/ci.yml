@@ -4,7 +4,7 @@ name: CI
 #
 #   non-draft PR         ci.yml (this file): branch policy, plus ONE single
 #                        `test` job that compiles once, runs the lean Main
-#                        Suite under surfaceless EGL, runs structural guards
+#                        Suite and focused GLES pixels under surfaceless EGL, runs structural guards
 #                        (-Pguards) against the same compiled classes, and
 #                        emits non-blocking i18n translation gap warnings.
 #                        Draft PRs run nothing until marked ready for review.
@@ -171,7 +171,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
+          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri
 
       - name: Verify local test runner and translation catalogs
         if: steps.pr_state.outputs.skip != 'true'
@@ -248,6 +248,15 @@ jobs:
 
           print(f"Main suite coverage: executed={executed} total={total} skipped={skipped}")
           PY
+
+      - name: Check rendering pixels on OpenGL ES
+        if: steps.pr_state.outputs.skip != 'true'
+        shell: bash
+        run: |
+          env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -B surefire:test \
+            -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.headless.egl.api=es \
+            -Dopenggf.surefire.reports=target/gles-reports \
+            -Dtest=TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay
 
       - name: Run structural and architectural guards
         if: steps.pr_state.outputs.skip != 'true'

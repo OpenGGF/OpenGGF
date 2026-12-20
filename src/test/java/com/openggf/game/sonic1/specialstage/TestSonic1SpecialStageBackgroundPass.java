@@ -59,10 +59,12 @@ class TestSonic1SpecialStageBackgroundPass {
                 GL.install(calls);
                 pass.open(48, 8, 320, 224);
                 try {
-                    // Empty FBOs let the rear layer supply the backdrop while the front discards.
+                    // Overlap two opaque stripes with transparent edges on both layers.
                     bg.beginTilePass(224);
+                    stripe(64, 96, 0, 1, 0);
                     bg.endTilePass();
                     fg.beginTilePass(224);
+                    stripe(128, 96, 1, 1, 0);
                     fg.endTilePass();
                     bg.renderWithShader(0);
                     fg.renderWithShader(0);
@@ -89,6 +91,9 @@ class TestSonic1SpecialStageBackgroundPass {
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, host.fboId());
                 assertEquals(0x0000ffff, pixel(47));
                 assertEquals(0xff0000ff, pixel(48));
+                assertEquals(0x00ff00ff, pixel(48 + 80), "rear through transparent foreground");
+                assertEquals(0xffff00ff, pixel(48 + 144), "foreground wins the overlap");
+                assertEquals(0xffff00ff, pixel(48 + 192), "foreground above the backdrop");
                 assertEquals(0xff0000ff, pixel(367));
                 assertEquals(0x0000ffff, pixel(368));
 
@@ -117,6 +122,14 @@ class TestSonic1SpecialStageBackgroundPass {
                 FboHelper.destroy(host);
             }
         }
+    }
+
+    private static void stripe(int x, int width, float r, float g, float b) {
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(x, 0, width, 512);
+        glClearColor(r, g, b, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_SCISSOR_TEST);
     }
 
     private static int pixel(int x) {

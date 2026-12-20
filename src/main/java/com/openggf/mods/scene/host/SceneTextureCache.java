@@ -63,8 +63,8 @@ final class SceneTextureCache {
         rows.set(0); // White stays at the centre of texel (0, 0) for the lifetime of the page.
     }
 
-    /** Prepare all operations before looking up regions, as a later source can require edge clamping. */
-    void prepare(SceneDrawOp op) {
+    /** Resolve promotions for the whole frame before emitting any vertices for an image. */
+    void prepare(SceneDrawOp op, boolean pixelAlignedCanvas) {
         SceneImage image = op.image();
         if (image == null) {
             ensureAtlas();
@@ -72,18 +72,15 @@ final class SceneTextureCache {
             return;
         }
         Entry entry = textures.get(image);
-        if (entry != null && entry.shelf != null && !op.sourceInBounds()) {
-            // Clamping only the two UV endpoints would stretch the visible part of the source.
-            // Promote once, before any vertices for this frame have been submitted.
+        boolean packable = (entry == null || entry.shelf != null) && pixelAlignedCanvas && !image.isStreaming()
+                && image.width() * image.height() <= MAX_IMAGE_AREA && op.atlasCompatible();
+        if (entry != null && entry.shelf != null && !packable) {
             freeSlot(entry);
             textures.remove(image);
             entry = null;
         }
         if (entry == null) {
-            if (!image.isStreaming() && image.width() * image.height() <= MAX_IMAGE_AREA
-                    && op.sourceInBounds()) {
-                entry = pack(image);
-            }
+            if (packable) entry = pack(image);
             if (entry == null) {
                 entry = new Entry(new Region(gpu.upload(image), 0, 0, image.width(), image.height()), null, 0);
             }

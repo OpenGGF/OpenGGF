@@ -34,9 +34,19 @@ public record SceneDrawOp(
     int clipWidth() { return clip[2]; }
     int clipHeight() { return clip[3]; }
 
-    /** Out-of-image sources need the dedicated texture's full GL_CLAMP_TO_EDGE semantics. */
-    boolean sourceInBounds() {
-        return u0 >= 0 && u0 <= image.width() && u1 >= 0 && u1 <= image.width()
-                && v0 >= 0 && v0 <= image.height() && v1 >= 0 && v1 <= image.height();
+    /**
+     * Remapping UVs to a larger texture can change nearest sampling when a fragment
+     * centre lands on a texel boundary. Only pack whole, pixel-aligned texels.
+     * Sources beyond the image also need the standalone texture's full edge clamp.
+     */
+    boolean atlasCompatible() {
+        return alignedAxis(u0, u1, image.width(), x0, x1) && alignedAxis(v0, v1, image.height(), y0, y1);
+    }
+
+    private static boolean alignedAxis(float from, float to, int size, float start, float end) {
+        if (from < 0 || from > size || to < 0 || to > size || from == to) return false;
+        float step = (end - start) / (to - from);
+        return from == (int) from && to == (int) to && start == (int) start
+                && end == (int) end && step == (int) step;
     }
 }

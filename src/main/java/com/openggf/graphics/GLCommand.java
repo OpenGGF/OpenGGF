@@ -216,16 +216,24 @@ public class GLCommand implements GLCommandable {
 	public static GLCommand screenSpaceRect(GraphicsManager graphics, int logicalHeight,
 			int x, int y, int width, int height, int argb) {
 		requireScreenGraphics(graphics);
-		if (logicalHeight <= 0 || width <= 0 || height <= 0) {
-			throw new IllegalArgumentException("Screen rectangle dimensions must be positive");
-		}
+		int displayHeight = validateScreenRect(graphics, logicalHeight, y, width, height);
 		int right = Math.addExact(x, width), bottom = Math.addExact(y, height);
-		int displayHeight = screenDisplayHeight(graphics, logicalHeight);
-		Math.subtractExact(displayHeight, y);
-		Math.subtractExact(displayHeight, bottom);
 		return new GLCommand(CommandType.RECTI, 0, BlendType.ONE_MINUS_SRC_ALPHA,
 				((argb >>> 16) & 255) / 255f, ((argb >>> 8) & 255) / 255f, (argb & 255) / 255f,
 				(argb >>> 24) / 255f, x, y, right, bottom, graphics, displayHeight, logicalHeight);
+	}
+
+	// Validate during the submitting mod's callback. Execution still resolves the
+	// current display height because a prepared primitive can be replayed later.
+	private static int validateScreenRect(GraphicsManager graphics, int logicalHeight,
+			int top, int width, int height) {
+		if (logicalHeight <= 0 || width <= 0 || height <= 0) {
+			throw new IllegalArgumentException("Screen rectangle dimensions must be positive");
+		}
+		int displayHeight = screenDisplayHeight(graphics, logicalHeight);
+		Math.subtractExact(displayHeight, top);
+		Math.subtractExact(displayHeight, Math.addExact(top, height));
+		return displayHeight;
 	}
 
 	private static GraphicsManager requireScreenGraphics(GraphicsManager graphics) {
@@ -247,13 +255,15 @@ public class GLCommand implements GLCommandable {
 	static void queueScreenRect(GraphicsManager graphics, int logicalHeight,
 			int left, int top, int right, int bottom, int argb) {
 		requireScreenGraphics(graphics);
+		int width = Math.subtractExact(right, left), height = Math.subtractExact(bottom, top);
 		if (graphics.spritePresentationBuilder != null || PreparedLevelGraphics.hasActiveBuild()) {
 			// CPU sprite preparation needs individual immutable geometry. Level preparation
 			// must still go through the host's draw admission check.
 			graphics.registerCommand(screenSpaceRect(graphics, logicalHeight,
-					left, top, right - left, bottom - top, argb));
+					left, top, width, height, argb));
 			return;
 		}
+		validateScreenRect(graphics, logicalHeight, top, width, height);
 		List<GLCommandable> queue = graphics.activeCommandQueue();
 		if (queue != null && !queue.isEmpty() && queue.getLast() instanceof ScreenRectBatch batch
 				&& batch.logicalHeight == logicalHeight && batch.rectangles != null) {

@@ -12,36 +12,20 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_1)
 class TestSonic1ObjectArtZones {
     @Test
-    void stockZoneTransitionsKeepTheirSceneryAndAuthoredStagesKeepTheFullEnemyRoster() throws Exception {
+    void nativeAndAuthoredStagesKeepStandaloneArtAcrossZoneChanges() throws Exception {
         HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
         var art = new Sonic1ObjectArtProvider();
 
-        art.loadArtForZone(ZONE_GHZ);
-        requireSheets(art, BRIDGE, ROCK, GHZ_EDGE_WALL, BREAKABLE_WALL, CHOPPER, MOTOBUG, NEWTRON, BUZZ_BOMBER);
-        assertNull(art.getSheet(SCENERY));
-        assertNull(art.getSheet(BATBRAIN));
-        assertNull(art.getSheet(ROLLER));
-
-        art.loadArtForZone(ZONE_SLZ);
-        requireSheets(art, SCENERY, BRIDGE, BREAKABLE_WALL);
-        assertNull(art.getSheet(ROCK));
-        assertNull(art.getSheet(MOTOBUG));
-
-        art.loadArtForZone(ZONE_MZ);
-        requireSheets(art, BATBRAIN, BUZZ_BOMBER, CATERKILLER, YADRIN);
-        assertNull(art.getSheet(BREAKABLE_WALL));
-        assertNull(art.getSheet(SCENERY));
-
-        art.loadArtForZone(ZONE_SYZ);
-        requireSheets(art, ROLLER, YADRIN, BUZZ_BOMBER, CRABMEAT);
-        assertNull(art.getSheet(BATBRAIN));
-
-        art.loadArtForZone(-1);
-        requireSheets(art, CRABMEAT, BUZZ_BOMBER, CHOPPER, MOTOBUG, NEWTRON, CATERKILLER, BATBRAIN, YADRIN, ROLLER);
+        for (int zone : new int[] {ZONE_GHZ, ZONE_SLZ, ZONE_MZ, ZONE_SYZ, ZONE_LZ, ZONE_SBZ, -1}) {
+            art.loadArtForZone(zone);
+            requireSheets(art, SCENERY, BRIDGE, ROCK, GHZ_EDGE_WALL, BREAKABLE_WALL);
+            requireSheets(art, CRABMEAT, BUZZ_BOMBER, CHOPPER, MOTOBUG, NEWTRON, CATERKILLER, BATBRAIN, YADRIN, ROLLER);
+        }
     }
 
     private static void requireSheets(Sonic1ObjectArtProvider art, String... keys) {
         for (String key : keys) {
+            assertNotNull(art.getSheet(key), key);
             assertTrue(art.getSheet(key).getPatterns().length > 0, key);
             assertNotNull(art.getRenderer(key), key);
         }

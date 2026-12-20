@@ -7,9 +7,13 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.WorldPlcLifecycleAccess;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AniPlcScriptState;
+import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.resources.KosinskiModuleQueue;
+import com.openggf.level.resources.PlcParser;
 import com.openggf.platform.gl.GL;
 import com.openggf.platform.gl.GlDriver;
 import com.openggf.sprites.playable.Sonic;
@@ -17,9 +21,12 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.junit.jupiter.api.Test;
+import com.openggf.tools.RgbaTextureTestReadback;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
@@ -30,8 +37,9 @@ import static org.mockito.Mockito.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kPatternAtlasBatches {
-    @Test
-    void clientMemoryFlushesOncePerPlcOrMixedVBlank() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void mixedVBlankPublishesFinalPixelsOnceAndRestoresPendingAnimation(boolean unpackOffsets) throws Exception {
         var graphics = GameServices.graphics();
         graphics.initHeadless();
         var sonic = new Sonic("sonic", (short) 100, (short) 400);
@@ -50,19 +58,29 @@ class TestS3kPatternAtlasBatches {
         int table = Sonic3kConstants.OFFS_PLC_ADDR;
         plc.appendRaw(table + rom.read16BitAddr(table + 2 * Sonic3kPlcLoader.fbzLevelPlcIds(0)[0]));
         plc.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
-        int remaining = plc.capture().activeEntry().remainingPatterns();
+        var entry = plc.capture().activeEntry();
+        int remaining = entry.remainingPatterns();
         assertTrue(remaining > 6);
+        // The second ordinary VBlank starts three tiles into this real Nemesis archive.
+        int overlap = entry.destinationTile() + 3;
+        byte[] archive = PlcParser.decompressEntryRaw(rom, new PlcParser.PlcEntry(
+                entry.sourceAddress(), entry.destinationTile()));
+        var ordinary = new Pattern();
+        ordinary.fromSegaFormat(Arrays.copyOfRange(archive, 3 * 32, 4 * 32));
 
         var kosm = new KosinskiModuleQueue();
         Sonic3kPlcLoader.bindRuntimePatternDmaTarget(kosm, services);
         var cloud = Sonic3kPlcLoader.fbz2SubbossDefeatKosmEntries().getFirst();
-        assertTrue(kosm.enqueue(rom, cloud.sourceAddress(), cloud.destinationVramBytes()));
+        // Send a real module, an animation and the ordinary PLC to the same destination.
+        assertTrue(kosm.enqueue(rom, cloud.sourceAddress(), overlap * 32));
         kosm.processNativeFrame();
+        var module = new Pattern();
+        module.fromSegaFormat(Arrays.copyOf(kosm.capture().pendingModuleData(), Pattern.PATTERN_SIZE_IN_ROM));
 
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224, CORE_41)) {
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
-            doReturn(false).when(calls).supportsPixelUnpackOffsets();
+            doReturn(unpackOffsets).when(calls).supportsPixelUnpackOffsets();
             graphics.setHeadlessMode(false);
             try {
                 graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
@@ -73,24 +91,36 @@ class TestS3kPatternAtlasBatches {
                 verify(calls).glBindTexture(GL_TEXTURE_2D, atlas);
                 clearInvocations(calls);
 
-                // Adjacent allocations should reach the client-memory path as a single rectangle.
+                // Adjacent allocations should reach both upload paths as a single rectangle.
                 byte[] tile = new byte[32];
                 tile[0] = 0x12;
                 Sonic3kPlcLoader.applyPreDecompressed(List.of(
                         new Sonic3kPlcLoader.PreDecompressedEntry(1, tile),
                         new Sonic3kPlcLoader.PreDecompressedEntry(2, tile)), level);
                 verify(calls).glBindTexture(GL_TEXTURE_2D, atlas);
-                verify(calls).glTexSubImage2D(eq(GL_TEXTURE_2D), eq(0), anyInt(), anyInt(),
-                        eq(16), eq(8), eq(GL_RED), eq(GL_UNSIGNED_BYTE), any(ByteBuffer.class));
+                if (unpackOffsets) {
+                    verify(calls).glTexSubImage2D(eq(GL_TEXTURE_2D), eq(0), anyInt(), anyInt(),
+                            eq(16), eq(8), eq(GL_RED), eq(GL_UNSIGNED_BYTE), anyLong());
+                } else {
+                    verify(calls).glTexSubImage2D(eq(GL_TEXTURE_2D), eq(0), anyInt(), anyInt(),
+                            eq(16), eq(8), eq(GL_RED), eq(GL_UNSIGNED_BYTE), any(ByteBuffer.class));
+                }
 
                 clearInvocations(calls);
                 plc.publishOrdinaryPatterns(manager, services.kosinskiModuleQueue());
                 assertEquals(remaining - 3, plc.capture().activeEntry().remainingPatterns());
                 verify(calls).glBindTexture(GL_TEXTURE_2D, atlas);
 
+                // Cache independent sprite copies. Refreshing the level slot alone must fail this test.
+                Sonic3kPlcLoader.applyPreDecompressed(List.of(
+                        new Sonic3kPlcLoader.PreDecompressedEntry(overlap, tile)), level);
+                int animatedSprite = cacheSpriteCopy(level, 1, "animated", PatternAtlasRange.OBJECTS.endExclusive() - 2);
+                int overlapSprite = cacheSpriteCopy(level, overlap, "overlap", animatedSprite + 1);
+                var original = new Pattern();
+                original.fromSegaFormat(tile);
                 var source = new Pattern();
                 source.setPixel(0, 0, (byte) 7);
-                for (int destination : new int[] {1, 2}) {
+                for (int destination : new int[] {1, 2, overlap}) {
                     animator.tickScript(new AniPlcScriptState((byte) 1, destination,
                             new int[] {0}, null, 1, new Pattern[] {source}));
                 }
@@ -100,13 +130,16 @@ class TestS3kPatternAtlasBatches {
                 byte[] innerBytes = new byte[inner.getInt()];
                 inner.get(innerBytes);
                 assertArrayEquals(animator.capture().extra(), innerBytes);
+                assertPixels(original, 1, 2, overlap, animatedSprite, overlapSprite);
 
                 clearInvocations(calls);
                 var frame = new PlcFrameLifecycleCoordinator(plc).latchBeforeFadeUpdate();
                 assertTrue(frame.claim(PlcLifecyclePhase.ORDINARY_LEVEL));
                 assertTrue(frame.dispatchGameVBlank(() -> {
                     kosm.processNativeFrame();
+                    assertTile(module, level.getPattern(overlap));
                     animator.publishAniPlcAtVBlank();
+                    assertTile(source, level.getPattern(overlap));
                 }, manager, services.kosinskiModuleQueue()));
                 frame.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
                 frame.finish();
@@ -115,14 +148,52 @@ class TestS3kPatternAtlasBatches {
                 assertEquals(7, level.getPattern(2).getPixel(0, 0));
                 assertEquals(remaining - 6, plc.capture().activeEntry().remainingPatterns());
                 verify(calls).glBindTexture(GL_TEXTURE_2D, atlas);
+                assertPixels(source, 1, 2, animatedSprite);
+                assertTile(ordinary, level.getPattern(overlap));
+                assertPixels(ordinary, overlap, overlapSprite);
                 animations.restore(before);
                 assertArrayEquals(before.extra(), animations.capture().extra());
                 assertEquals(1, level.getPattern(1).getPixel(0, 0));
+                assertTile(original, level.getPattern(overlap));
+                assertPixels(original, 1, 2, overlap, animatedSprite, overlapSprite);
+                animator.publishAniPlcAtVBlank();
+                assertTile(source, level.getPattern(overlap));
+                assertPixels(source, 1, 2, animatedSprite, overlap, overlapSprite);
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);
                 graphics.cleanup();
                 graphics.initHeadless();
+            }
+        }
+    }
+
+    private static int cacheSpriteCopy(Sonic3kLevel level, int tile, String key, int slot) {
+        var provider = Sonic3kObjectArtProvider.of(GameServices.level().getObjectRenderManager().getArtProvider());
+        var art = new Sonic3kObjectArt(level);
+        var frame = new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 1, 1, 0, false, false, 0)));
+        provider.refreshLevelArtSheet(key, art.buildLevelArtSheet(tile, 0, List.of(frame), 0, 1), art);
+        provider.getRenderer(key).ensurePatternsCached(GameServices.graphics(), slot);
+        return slot;
+    }
+
+    private static void assertTile(Pattern expected, Pattern actual) {
+        byte[] wanted = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        byte[] found = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        expected.copyInto(wanted, 0);
+        actual.copyInto(found, 0);
+        assertArrayEquals(wanted, found);
+    }
+
+    private static void assertPixels(Pattern expected, int... ids) {
+        var atlas = GameServices.graphics().getPatternAtlas();
+        for (int id : ids) {
+            var entry = atlas.getEntry(id);
+            assertNotNull(entry, "Missing atlas entry " + id);
+            byte[] rgba = RgbaTextureTestReadback.read(atlas.getTextureId(entry.atlasIndex()),
+                    entry.tileX() * 8, entry.tileY() * 8, 8, 8);
+            for (int i = 0; i < 64; i++) {
+                assertEquals(expected.getPixel(i % 8, i / 8), rgba[i * 4], "Atlas id " + id + ", pixel " + i);
             }
         }
     }

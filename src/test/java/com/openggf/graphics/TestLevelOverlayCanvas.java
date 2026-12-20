@@ -1,5 +1,6 @@
 package com.openggf.graphics;
 
+import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.platform.gl.GL;
@@ -44,6 +45,41 @@ class TestLevelOverlayCanvas {
         canvas.fill(0, 0, 1, 1, -1);
         assertEquals(1, graphics.commands.size());
         assertNotSame(first, graphics.commands.getFirst());
+        graphics.discardQueuedCommands();
+    }
+
+    @Test
+    void invalidProjectionFailsInsideTheOverlayCallbackEvenWhenAppending() {
+        var graphics = new GraphicsManager();
+        var canvas = new LevelOverlayCanvas(graphics, WIDTH, HEIGHT);
+        var projection = mock(RenderProjection.class);
+        graphics.setProjectionSource(projection);
+        when(projection.getCurrentDisplayHeight()).thenReturn(0, HEIGHT, 0);
+        assertThrows(IllegalStateException.class, () -> canvas.fill(0, 0, 1, 1, -1));
+        assertTrue(graphics.commands.isEmpty());
+        canvas.fill(0, 0, 1, 1, -1);
+        assertThrows(IllegalStateException.class, () -> canvas.fill(1, 0, 1, 1, -1));
+        graphics.discardQueuedCommands();
+    }
+
+    @Test
+    void pendingBatchCannotSwallowPreparedGeometryOrBypassTheLevelBuildGuard() {
+        var graphics = new GraphicsManager();
+        var canvas = new LevelOverlayCanvas(graphics, WIDTH, HEIGHT);
+        canvas.fill(1, 2, 3, 4, -1);
+        var frame = SpritePresentationRenderer.prepare(graphics, 100, 200, () -> {
+            canvas.fill(5, 6, 7, 8, -1);
+            canvas.fill(7, 8, 9, 10, -1);
+        });
+        assertEquals(2, frame.primitives().size());
+        var shape = assertInstanceOf(GLCommand.PresentationPrimitive.class,
+                frame.primitives().getFirst().primitive());
+        assertEquals(5, shape.x1());
+        assertEquals(6, shape.y1());
+        assertEquals(HEIGHT, shape.screenSpaceHeight());
+        var reservation = new PreparedLevelGraphics.Reservation(graphics);
+        assertThrows(IllegalStateException.class, () -> reservation.prepare(() -> canvas.fill(0, 0, 1, 1, -1)));
+        assertEquals(1, graphics.commands.size());
         graphics.discardQueuedCommands();
     }
 
