@@ -43,6 +43,19 @@ public final class GolfCanvas implements PixelCanvas {
     public GolfCanvas fade(float opacity) { return new GolfCanvas(graphics, width, height, dx, dy, alpha * opacity, unicodeLineHeight, forceUnicode); }
     public GolfCanvas uniformUnicode(boolean enabled) { return new GolfCanvas(graphics, width, height, dx, dy, alpha, unicodeLineHeight, enabled); }
 
+    private static final String ATLAS_EXTRA = "\u00A3\u20AC\u00A9\u00AE\u00B0\u00BF\u00A1\u00AB\u00BB"
+            + "\u2018\u2019\u201C\u201D\u00AC\u00D7\u00F7\u00BD\u00BE\u0394\u263A";
+
+    /** Forces ASCII/atlas-only strings onto the proportional host face when uniformUnicode is active. */
+    private String hostText(String text) {
+        if (!forceUnicode || text == null || text.isEmpty()) return text;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch > 126 && ATLAS_EXTRA.indexOf(ch) < 0) return text;
+        }
+        return text + "\u2060";
+    }
+
     private boolean useCompact(String text, int scale) {
         return scale > 1 ? GolfText.covers(text) : !forceUnicode && GolfText.covers(text);
     }
@@ -76,7 +89,7 @@ public final class GolfCanvas implements PixelCanvas {
 
     public int textWidth(String text, int scale) {
         if (text == null || text.isEmpty()) return 0;
-        return useCompact(text, scale) ? GolfText.width(text, scale) : PixelCanvas.super.textWidth(text);
+        return useCompact(text, scale) ? GolfText.width(text, scale) : PixelCanvas.super.textWidth(hostText(text));
     }
 
     public int textHeight(String text, int scale) {
@@ -87,7 +100,7 @@ public final class GolfCanvas implements PixelCanvas {
     public String fit(String text, int pixels, int scale) {
         if (text == null || text.isEmpty()) return "";
         if (useCompact(text, scale)) return GolfText.fit(text, pixels, scale);
-        return TextLayout.ellipsis(text, Math.max(0, pixels), PixelCanvas.super::textWidth);
+        return TextLayout.ellipsis(text, Math.max(0, pixels), s -> PixelCanvas.super.textWidth(hostText(s)));
     }
 
     public void text(String text, int x, int y, int scale, int rgb) { text(text, x, y, scale, rgb, 1); }
@@ -97,7 +110,7 @@ public final class GolfCanvas implements PixelCanvas {
             GolfText.glyphs(text, x, y, scale, (rx, ry, w, h) -> rect(rx, ry, w, h, rgb, opacity));
         } else {
             int a = Math.clamp(Math.round(opacity * 255f), 0, 255);
-            if (a > 0) PixelCanvas.super.text(text, x, y, (a << 24) | (rgb & 0xFFFFFF));
+            if (a > 0) PixelCanvas.super.text(hostText(text), x, y, (a << 24) | (rgb & 0xFFFFFF));
         }
     }
     /** Drop-shadowed text keeps small HUD lettering readable over bright EHZ sky and grass. */

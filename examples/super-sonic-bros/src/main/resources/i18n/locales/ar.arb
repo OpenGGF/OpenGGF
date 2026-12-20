@@ -14,7 +14,7 @@
   "common.back": "رجوع",
   "common.random": "عشوائي",
   "common.cpu": "CPU",
-  "common.player": "ل{number}",
+  "common.player": "P{number}",
   "title.press_start": "اضغط START",
   "title.tagline": "لعبة قتال من صنع المعجبين. كل رسم وموسيقى من ملف ROM الخاص بك",
   "menu.versus": "قتال مباشر",

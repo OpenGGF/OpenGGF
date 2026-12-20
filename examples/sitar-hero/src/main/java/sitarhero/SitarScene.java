@@ -48,6 +48,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
 
     /** Title menu rows: shared by mouse hit-testing here and drawing in {@link SitarScreens}. */
     static final int TITLE_X = 12, TITLE_TOP = 58, TITLE_WIDTH = 168, TITLE_ROW = 13;
+    int settingsVisible = 8, settingsRowPitch = 16;
+    int resultsMenuTop = 123, resultsMenuPitch = 16;
 
     // Fields are package-private so SitarScreens can read them; only this class writes them.
     SceneContext context;
@@ -424,7 +426,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (context.keyPressed(SceneKeys.TAB)) { settingsReturn = screen; screen = Screen.SETTINGS; selected = 0; return; }
         if (screen == Screen.TOURS || screen == Screen.WORLDS || screen == Screen.STORY) { careerMenu(); return; }
         if (screen == Screen.RESULTS) {
-            menuMove(4); mouseRows(4, 18, 123, context.width() - 168, 16);
+            menuMove(4); mouseRows(4, 18, resultsMenuTop, context.width() - 168, resultsMenuPitch);
             if (accept()) {
                 if (selected == 0) retry();
                 else if (selected == 1) returnToSongs();
@@ -988,11 +990,13 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (settingsDrums && selected >= 5 && selected <= 7) selected = selected < previous ? 4 : 8;
         if (context.keyPressed(SceneKeys.TAB)) { settingsPad = !settingsPad; house.cue(Cue.MOVE); }
         var rows = settingsRows();
-        int first = Math.max(0, Math.min(rows.size() - 8, rows.indexOf(selected) - 3));
+        int vis = Math.max(4, Math.min(8, settingsVisible));
+        int pitch = Math.max(16, settingsRowPitch);
+        int first = Math.max(0, Math.min(rows.size() - vis, rows.indexOf(selected) - vis / 2));
         SceneMouse mouse = context.mouse();
         if (mouse.wheel() != 0) { selected = rows.get(Math.floorMod(rows.indexOf(selected) - mouse.wheel(), rows.size())); return; }
-        for (int row = first; row < Math.min(rows.size(), first + 8); row++) {
-            if (mouse.over(18, 60 + (row - first) * 16, context.width() - 36, 15) && (mouse.moved() || mouse.leftPressed())) {
+        for (int row = first; row < Math.min(rows.size(), first + vis); row++) {
+            if (mouse.over(18, 59 + (row - first) * pitch, context.width() - 36, pitch - 1) && (mouse.moved() || mouse.leftPressed())) {
                 selected = rows.get(row); mouseAccepted = mouse.leftPressed();
             }
         }

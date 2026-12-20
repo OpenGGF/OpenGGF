@@ -155,19 +155,26 @@ public final class RulesScreen implements Screen {
         ModMessages m = g.messages();
         g.menuBackground(c, 0);
         g.bigCentered(c, m.text("rules.heading"), 3, w / 2, 8, 0xFFFFFFFF, 0xFF80B0FF);
-        String foot = BrosMessages.fitWidth(c, g.font, m.text("rules.footer"), w - 12);
-        int footH = g.font.lineHeight(c, foot);
+        int rows = rows();
+        boolean listHost = false;
+        for (int r = 0; r < rows; r++) {
+            if (!g.font.coversSmall(label(m, r)) || !g.font.coversSmall(value(m, r))) { listHost = true; break; }
+        }
+        String rawFoot = m.text("rules.footer");
+        String rawHelp = help(m, cursor);
+        if (!g.font.coversSmall(rawFoot) || !g.font.coversSmall(rawHelp)) listHost = true;
+        String foot = BrosMessages.fitBlockWidth(c, g.font, rawFoot, w - 12, listHost);
+        int footH = BrosMessages.heightBlock(c, g.font, foot, listHost);
         int footY = g.height() - Math.max(11, footH + 1);
-        String hText = BrosMessages.fitWidth(c, g.font, help(m, cursor), w - 12);
-        int helpH = hText.isEmpty() ? 10 : g.font.lineHeight(c, hText);
+        String hText = BrosMessages.fitBlockWidth(c, g.font, rawHelp, w - 12, listHost);
+        int helpH = hText.isEmpty() ? 10 : BrosMessages.heightBlock(c, g.font, hText, listHost);
         int helpY = footY - Math.max(13, helpH + 2);
-        int sampleH = g.font.lineHeight(c, label(m, 0));
-        int rowH = Math.max(15, Math.min(18, sampleH + 2));
+        int sampleH = BrosMessages.heightBlock(c, g.font, label(m, 0), listHost);
+        int rowH = Math.max(15, Math.min(20, sampleH + 2));
         int step = rowH + 2;
-        visibleRows = Math.max(6, Math.min(9, (helpY - 46) / step));
+        visibleRows = Math.max(5, Math.min(9, (helpY - 46) / step));
         if (cursor < scroll) scroll = cursor;
         if (cursor >= scroll + visibleRows) scroll = cursor - visibleRows + 1;
-        int rows = rows();
         int px = w / 2 - 156;
         int pw = 312;
         for (int i = 0; i < visibleRows && scroll + i < rows; i++) {
@@ -179,19 +186,20 @@ public final class RulesScreen implements Screen {
             String lbl = label(m, row);
             String v = value(m, row);
             String shown = v.isEmpty() ? "" : (sel ? m.text("rules.value.selected", Map.of("value", v)) : v);
-            int vw = shown.isEmpty() ? 0 : g.font.width(c, shown);
+            int vw = shown.isEmpty() ? 0 : BrosMessages.widthBlock(c, g.font, shown, listHost);
             int lblMax = pw - 20 - vw;
-            int ty = y + Math.max(2, (rowH - g.font.lineHeight(c, lbl)) / 2);
-            g.font.draw(c, BrosMessages.fitWidth(c, g.font, lbl, lblMax), px + 8, ty, sel ? 0xFFFFFFFF : 0xFFB0B8D0);
+            int ty = y + Math.max(1, (rowH - BrosMessages.heightBlock(c, g.font, lbl, listHost)) / 2);
+            BrosMessages.drawBlockLine(c, g.font, BrosMessages.fitBlockWidth(c, g.font, lbl, lblMax, listHost),
+                    px + 8, ty, sel ? 0xFFFFFFFF : 0xFFB0B8D0, listHost);
             if (!shown.isEmpty()) {
-                int vty = y + Math.max(2, (rowH - g.font.lineHeight(c, shown)) / 2);
-                g.font.draw(c, shown, px + pw - 8 - vw, vty, sel ? 0xFFFFE040 : 0xFFE0E0E0);
+                int vty = y + Math.max(1, (rowH - BrosMessages.heightBlock(c, g.font, shown, listHost)) / 2);
+                BrosMessages.drawBlockLine(c, g.font, shown, px + pw - 8 - vw, vty, sel ? 0xFFFFE040 : 0xFFE0E0E0, listHost);
             }
         }
         if (scroll > 0) g.textCentered(c, "^", w / 2, 30, 0xFFFFFFFF);
         if (scroll + visibleRows < rows) g.textCentered(c, "v", w / 2, 38 + visibleRows * step, 0xFFFFFFFF);
-        if (!hText.isEmpty()) g.textCentered(c, hText, w / 2, helpY, 0xFFFFF0A0);
-        g.textCentered(c, foot, w / 2, footY, 0xA0FFFFFF);
+        if (!hText.isEmpty()) BrosMessages.drawBlockCentered(c, g.font, hText, w / 2, helpY, 0xFFFFF0A0, listHost);
+        BrosMessages.drawBlockCentered(c, g.font, foot, w / 2, footY, 0xA0FFFFFF, listHost);
     }
 
     @Override public String name() { return "rules"; }

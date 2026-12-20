@@ -115,7 +115,7 @@
   "costume.verdant": "เขียวมรกต",
   "costume.cobalt": "โคบอลต์",
   "costume.obsidian": "ออบซิเดียน",
-  "device.keys_arrows": "คีย์บอร์ด (ลูกศร)",
+  "device.keys_arrows": "ปุ่มลูกศร",
   "device.keys_wasd": "คีย์บอร์ด (WASD)",
   "device.pad": "จอย {number}",
   "device.gamepad": "เกมแพด {number}",

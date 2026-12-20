@@ -101,12 +101,20 @@ public final class GolfOverlay {
     public static void draw(GolfCanvas canvas, View view, Motion motion, ModMessages messages) {
         Objects.requireNonNull(view, "view"); Objects.requireNonNull(motion, "motion");
         ModMessages m = messages == null ? GolfMessages.fallback() : messages;
-        topBar(canvas, view, motion, m);
-        if (view.results()) { scorecard(canvas, view, motion, m); return; }
+        boolean forceUnicode = !GolfText.covers(m.text("hud.hole", Map.of("hole", view.actIndex() + 1)))
+                || !GolfText.covers(modeLabel(view.mode(), m))
+                || !GolfText.covers(GolfHud.stageLabel(view.stage(), m))
+                || !GolfText.covers(view.message())
+                || !GolfText.covers(m.text("results.col.golfer"))
+                || !GolfText.covers(m.text("results.col.strokes"))
+                || !GolfText.covers(m.text("results.col.total"));
+        GolfCanvas c = forceUnicode ? canvas.uniformUnicode(true) : canvas;
+        topBar(c, view, motion, m);
+        if (view.results()) { scorecard(c, view, motion, m); return; }
         if (view.paused()) return; // GolfOverlay.pause draws the menu over a dimmed course.
         float shown = motion.hudShown();
-        if (shown > 0.001f) controls(canvas.offset(0, Math.round((1 - shown) * 56)), view, motion, m);
-        if (shown < 0.999f && motion.pill()) watchPill(canvas.fade(1 - shown), view, motion, m);
+        if (shown > 0.001f) controls(c.offset(0, Math.round((1 - shown) * 56)), view, motion, m);
+        if (shown < 0.999f && motion.pill()) watchPill(c.fade(1 - shown), view, motion, m);
     }
 
     // ---- top bar ------------------------------------------------------------------------
@@ -344,56 +352,82 @@ public final class GolfOverlay {
     // ---- results ------------------------------------------------------------------------
     private static void scorecard(GolfCanvas c, View view, Motion motion, ModMessages m) {
         if (motion.resultsAge() < 0) return; // A finish celebration plays before the card drops.
-        int width = c.width(), panelWidth = Math.min(width - 24, 312), left = (width - panelWidth) / 2;
+        int width = c.width(), panelWidth = Math.min(width - 16, 336), left = (width - panelWidth) / 2;
         float drop = GolfMotion.easeOutBack(GolfMotion.progress(motion.resultsAge(), GolfFeedback.CARD_DROP));
         String title = view.players().stream().anyMatch(PlayerScore::dnf) ? m.text("results.title.over")
                 : view.players().size() > 1 ? m.text("results.title.match") : m.text("results.title.hole");
-        int headerH = c.textHeight(m.text("results.col.golfer"), 1);
-        int rowPitch = Math.max(18, headerH + 5);
-        int headerY = 66;
-        int rowsStart = headerY + Math.max(12, headerH + 3);
+        String golferHead = m.text("results.col.golfer");
+        String strokesHead = m.text("results.col.strokes");
+        String penHead = m.text("results.col.pen");
+        String totalHead = m.text("results.col.total");
+        int headerH = c.textHeight(golferHead, 1);
+        int titleScale = GolfText.covers(title) && GolfText.width(title, 2) <= panelWidth - 16 ? 2 : 1;
+        int titleBarH = Math.max(20, c.textHeight(title, titleScale) + 4);
+        int rowPitch = headerH <= 7 ? 18 : Math.min(22, headerH + 2);
+        int headerY = 40 + titleBarH + 3;
+        int rowsStart = headerY + Math.max(12, headerH + 2);
         int rowsEnd = rowsStart + view.players().size() * rowPitch;
-        int footerH = Math.max(34, headerH * 2 + 16);
+        int footerH = headerH <= 7 ? 34 : Math.max(34, headerH * 2 + 8);
         int height = rowsEnd + footerH - 40;
-        int baseTop = Math.max(32, Math.min(40, (224 - height) / 2));
+        int topBarH = headerH <= 7 ? 25 : Math.max(25, 4 + headerH + 1 + headerH + 5);
+        int minTop = Math.min(58, Math.max(32, 4 + topBarH + 2));
+        int baseTop = Math.max(minTop, Math.min(58, (224 - height) / 2));
+        if (baseTop + height > 222) baseTop = Math.max(32, 222 - height);
         int top = GolfMotion.lerp(-height - 10, baseTop, drop);
         c.rect(0, 0, width, 224, NIGHT, 0.35f * Math.min(1, motion.resultsAge() / 20f));
         var card = c.offset(0, top - 40);
         card.panel(left, 40, panelWidth, height, NIGHT, 0.95f, GolfText.GOLD);
         card.frame(left, 40, panelWidth, height, GolfText.GOLD);
-        card.rect(left, 40, panelWidth, 22, 0xAC2638, 0.95f);
-        int titleScale = GolfText.covers(title) && GolfText.width(title, 2) <= panelWidth - 16 ? 2 : 1;
+        card.rect(left, 40, panelWidth, titleBarH, 0xAC2638, 0.95f);
         card.centeredShadowed(card.fit(title, panelWidth - 16, titleScale),
-                40 + Math.max(2, (22 - card.textHeight(title, titleScale)) / 2), titleScale, GolfText.GOLD);
+                40 + Math.max(1, (titleBarH - card.textHeight(title, titleScale)) / 2), titleScale, GolfText.GOLD);
         int winner = winner(view.players());
-        card.text(card.fit(m.text("results.col.golfer"), panelWidth - 170, 1), left + 12, headerY, 1, MUTED);
-        card.text(card.fit(m.text("results.col.strokes"), 56, 1), left + panelWidth - 150, headerY, 1, MUTED);
-        card.text(card.fit(m.text("results.col.pen"), 42, 1), left + panelWidth - 92, headerY, 1, MUTED);
-        card.text(card.fit(m.text("results.col.total"), 44, 1), left + panelWidth - 48, headerY, 1, MUTED);
+        int totalColW = Math.max(40, Math.min(68, card.textWidth(totalHead, 1) + 4));
+        int penColW = Math.max(34, Math.min(56, card.textWidth(penHead, 1) + 4));
+        int strokesColW = Math.max(50, Math.min(78, card.textWidth(strokesHead, 1) + 4));
+        int totalRight = left + panelWidth - 10;
+        int penRight = totalRight - totalColW - 8;
+        int strokesRight = penRight - penColW - 8;
+        int golferMax = Math.max(76, strokesRight - strokesColW - (left + 16) - 6);
+        String fittedTotalH = card.fit(totalHead, totalColW, 1);
+        String fittedPenH = card.fit(penHead, penColW, 1);
+        String fittedStrokesH = card.fit(strokesHead, strokesColW, 1);
+        card.text(card.fit(golferHead, golferMax, 1), left + 12, headerY, 1, MUTED);
+        card.text(fittedStrokesH, strokesRight - card.textWidth(fittedStrokesH, 1), headerY, 1, MUTED);
+        card.text(fittedPenH, penRight - card.textWidth(fittedPenH, 1), headerY, 1, MUTED);
+        card.text(fittedTotalH, totalRight - card.textWidth(fittedTotalH, 1), headerY, 1, MUTED);
+        int strokesCenter = strokesRight - card.textWidth(fittedStrokesH, 1) / 2;
+        int penCenter = penRight - card.textWidth(fittedPenH, 1) / 2;
+        int totalCenter = totalRight - card.textWidth(fittedTotalH, 1) / 2;
         for (int i = 0; i < view.players().size(); i++) {
             var golfer = view.players().get(i);
             int rowY = rowsStart + i * rowPitch;
             boolean win = motion.tallyDone() && i == winner && view.players().size() > 1;
-            if (win) card.rect(left + 6, rowY - 3, panelWidth - 12, rowPitch - 2, GolfText.GOLD, GolfMotion.blink(motion.clock(), 30) ? 0.3f : 0.18f);
-            card.rect(left + 8, rowY - 2, 3, Math.min(15, rowPitch - 4), characterColour(golfer.name()));
-            String playerLabel = card.fit(m.text("hud.player_chip", Map.of("player", i + 1, "name", golfer.name())), panelWidth - 172, 1);
-            card.text(playerLabel, left + 16, rowY + 1, 1, GolfText.CREAM);
+            if (win) card.rect(left + 6, rowY - 2, panelWidth - 12, rowPitch - 2, GolfText.GOLD, GolfMotion.blink(motion.clock(), 30) ? 0.3f : 0.18f);
+            card.rect(left + 8, rowY - 1, 3, Math.min(15, rowPitch - 4), characterColour(golfer.name()));
+            String playerLabel = card.fit(m.text("hud.player_chip", Map.of("player", i + 1, "name", golfer.name())), golferMax, 1);
+            int labelY = rowY + Math.max(0, (rowPitch - 4 - card.textHeight(playerLabel, 1)) / 2);
+            card.text(playerLabel, left + 16, labelY, 1, GolfText.CREAM);
             int counted = Math.min(golfer.total(), motion.tally());
-            card.text(Integer.toString(Math.min(golfer.strokes(), counted)), left + panelWidth - 136, rowY + 1, 1, GolfText.CREAM);
-            card.text(Integer.toString(golfer.penalties()), left + panelWidth - 86, rowY + 1, 1, golfer.penalties() > 0 ? 0xFFA0A0 : GolfText.CREAM);
+            String sText = Integer.toString(Math.min(golfer.strokes(), counted));
+            String pText = Integer.toString(golfer.penalties());
+            int numY = rowY + Math.max(0, (rowPitch - 4 - card.textHeight(sText, 1)) / 2);
+            card.text(sText, strokesCenter - card.textWidth(sText, 1) / 2, numY, 1, GolfText.CREAM);
+            card.text(pText, penCenter - card.textWidth(pText, 1) / 2, numY, 1, golfer.penalties() > 0 ? 0xFFA0A0 : GolfText.CREAM);
             String total = golfer.dnf() ? m.text("hud.status.dnf") : Integer.toString(counted);
             int totalScale = GolfText.covers(total) ? 2 : 1;
-            card.shadowed(total, left + panelWidth - 44, rowY - (totalScale == 2 ? 1 : 0), totalScale, golfer.dnf() ? RED : GolfText.GOLD);
+            int totY = rowY + Math.max(-1, (rowPitch - 4 - card.textHeight(total, totalScale)) / 2);
+            card.shadowed(total, totalCenter - card.textWidth(total, totalScale) / 2, totY, totalScale, golfer.dnf() ? RED : GolfText.GOLD);
         }
         String verdict = !motion.tallyDone() ? "" : view.players().size() == 1
                 ? (view.players().getFirst().dnf() ? m.text("results.verdict.conceded")
                         : m.text("results.verdict.solo", Map.of("strokes", view.players().getFirst().total())))
                 : winner < 0 ? m.text("results.verdict.draw")
                 : m.text("results.verdict.winner", Map.of("player", winner + 1, "name", view.players().get(winner).name()));
-        int verdictY = rowsEnd + 4;
+        int verdictY = rowsEnd + 3;
         if (!verdict.isEmpty()) card.centeredShadowed(card.fit(verdict, panelWidth - 16, 1), verdictY, 1, GolfText.GOLD);
         String prompt = view.message().isEmpty() ? m.text("results.prompt.menu") : view.message();
-        int promptY = verdictY + Math.max(14, card.textHeight(verdict, 1) + 4);
+        int promptY = verdictY + Math.max(13, card.textHeight(verdict, 1) + 2);
         if (motion.tallyDone() && GolfMotion.blink(motion.clock(), 40))
             card.centered(card.fit(prompt, panelWidth - 16, 1), promptY, 1, GolfText.CREAM);
     }

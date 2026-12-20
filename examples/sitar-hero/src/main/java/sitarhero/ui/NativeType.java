@@ -59,7 +59,23 @@ public final class NativeType {
     /** Whether {@code c} (or the canvas it transforms) draws native lettering. */
     static boolean isNative(SceneCanvas c) { return c.textWidth(PROBE) == NATIVE; }
 
-    /** A styled text string: {@code face} is M(enu), T(itle card), D(igits) or L(abels). */
+    private static final String ATLAS_EXTRA = "\u00A3\u20AC\u00A9\u00AE\u00B0\u00BF\u00A1\u00AB\u00BB"
+            + "\u2018\u2019\u201C\u201D\u00AC\u00D7\u00F7\u00BD\u00BE\u0394\u263A";
+
+    /**
+     * Marks an ASCII/atlas-only line so host {@link SceneCanvas#text} shapes it with the host
+     * font rather than switching back to the fixed-cell atlas mid-block.
+     */
+    static String hostText(String text) {
+        if (text == null || text.isEmpty()) return "";
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch > 126 && ATLAS_EXTRA.indexOf(ch) < 0) return text;
+        }
+        return text + "\u2060";
+    }
+
+    /** A styled text string: {@code face} is M(enu), T(itle card), D(igits), L(abels) or H(ost). */
     static String styled(char face, int scale, String text) {
         return STYLE + "" + face + (char) ('0' + Math.max(1, Math.min(8, scale))) + text;
     }
@@ -179,7 +195,8 @@ public final class NativeType {
         if (argb >>> 24 == 0) return;
         if (!canDraw(face, raw)) {
             int alpha = argb & 0xFF000000;
-            target.text(raw, x, y, alpha | (gameColour(argb) & 0xFFFFFF));
+            String shaped = face == 'H' ? hostText(raw) : raw;
+            target.text(shaped, x, y, alpha | (gameColour(argb) & 0xFFFFFF));
             return;
         }
         PixelCanvas pixels = new PixelCanvas() {
@@ -196,7 +213,7 @@ public final class NativeType {
             char face = text.charAt(1);
             int scale = text.charAt(2) - '0';
             String raw = text.substring(3);
-            return canDraw(face, raw) ? width(face, scale, raw) : target.textWidth(raw);
+            return canDraw(face, raw) ? width(face, scale, raw) : target.textWidth(face == 'H' ? hostText(raw) : raw);
         }
         return canDraw('M', text) ? menu.width(menuText(text)) : target.textWidth(text);
     }
@@ -206,7 +223,7 @@ public final class NativeType {
             char face = text.charAt(1);
             int scale = text.charAt(2) - '0';
             String raw = text.substring(3);
-            return canDraw(face, raw) ? (face == 'M' ? 8 : 16) * scale : target.textHeight(raw);
+            return canDraw(face, raw) ? (face == 'M' ? 8 : 16) * scale : target.textHeight(face == 'H' ? hostText(raw) : raw);
         }
         return canDraw('M', text) ? 8 : target.textHeight(text);
     }

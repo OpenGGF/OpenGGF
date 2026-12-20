@@ -115,7 +115,7 @@
   "costume.verdant": "ヴァーダント",
   "costume.cobalt": "コバルト",
   "costume.obsidian": "オブシディアン",
-  "device.keys_arrows": "キーボード（矢印）",
+  "device.keys_arrows": "矢印キー",
   "device.keys_wasd": "キーボード（WASD）",
   "device.pad": "パッド {number}",
   "device.gamepad": "ゲームパッド {number}",

@@ -52,7 +52,7 @@
   "hud.status.dnf": "AUFG.",
   "hud.strokes_unit": "{count, plural, one {SCHLAG} other {SCHLÄGE}}",
   "hud.penalty_short": "+{count} STR.",
-  "hud.penalty_done": "+{count} STR. FERTIG",
+  "hud.penalty_done": "+{count} STR. OK",
   "hud.penalty_dnf": "+{count} STR. AUFG.",
   "hud.score_label": "S{player} {total}",
   "hud.score_label.pen": "S{player} {total} (+{penalties} STR.)",

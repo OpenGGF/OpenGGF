@@ -116,15 +116,21 @@ public final class ResultsScreen implements Screen {
                 m.text("results.col.sd"),
                 m.text("results.col.dmg")
         };
+        boolean headHost = false;
+        for (String hd : heads) if (!g.font.coversSmall(hd)) { headHost = true; break; }
         int[] rights = new int[heads.length];
         int right = x0 + 254;
+        int headH = 10;
         for (int i = heads.length - 1; i >= 0; i--) {
             rights[i] = right;
-            right -= Math.max(20, g.font.width(c, heads[i])) + 8;
+            right -= Math.max(20, BrosMessages.widthBlock(c, g.font, heads[i], headHost)) + 8;
+            headH = Math.max(headH, BrosMessages.heightBlock(c, g.font, heads[i], headHost));
         }
-        int headH = g.font.lineHeight(c, heads[0]);
         for (int i = 0; i < heads.length; i++) {
-            g.font.draw(c, heads[i], rights[i] - g.font.width(c, heads[i]), y0 - Math.max(11, headH + 1), label);
+            int hw = BrosMessages.widthBlock(c, g.font, heads[i], headHost);
+            int hh = BrosMessages.heightBlock(c, g.font, heads[i], headHost);
+            int hy = y0 - Math.max(11, hh + 1);
+            BrosMessages.drawBlockLine(c, g.font, heads[i], rights[i] - hw, hy, label, headHost);
         }
         for (int i = 0; i < order.size(); i++) {
             Fighter f = order.get(i);

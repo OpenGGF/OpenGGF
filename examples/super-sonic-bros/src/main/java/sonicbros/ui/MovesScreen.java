@@ -142,62 +142,63 @@ public final class MovesScreen implements Screen {
         c.fill(0, 0, panelW, h, 0xB0081028);
         // The name in the menu letters: the title card's face is 28 rows tall and ran under the list.
         g.font.drawCentered(c, "< " + def.name.toUpperCase() + " >", panelW / 2, 5, 0xFFFFE040);
-        String firstMoveName = BrosMessages.moveName(msg, def.move(entries.get(0).slot()).id, def.move(entries.get(0).slot()).name);
-        int rowH = Math.max(11, Math.min(16, g.font.lineHeight(c, firstMoveName) + 1));
+        String[] moveNames = new String[entries.size()];
+        boolean listHost = false;
+        for (int i = 0; i < entries.size(); i++) {
+            var mv = def.move(entries.get(i).slot());
+            moveNames[i] = BrosMessages.moveName(msg, mv.id, mv.name);
+            if (!g.font.coversSmall(moveNames[i])) listHost = true;
+        }
+        int rowH = Math.max(11, Math.min(18, BrosMessages.heightBlock(c, g.font, moveNames[0], listHost) + 1));
         int listTop = 18;
         int visible = Math.max(1, (h - listTop - 4) / rowH);
         if (cursor < scroll) scroll = cursor;
         if (cursor >= scroll + visible) scroll = cursor - visible + 1;
         int y = listTop;
         for (int i = scroll; i < entries.size() && i < scroll + visible; i++) {
-            Entry e = entries.get(i);
             boolean sel = i == cursor;
             if (sel) c.fill(2, y - 1, panelW - 4, rowH - 1, 0xC03060C0);
-            var mv = def.move(e.slot());
-            String name = BrosMessages.fitWidth(c, g.font, BrosMessages.moveName(msg, mv.id, mv.name), panelW - 10);
-            g.font.draw(c, name, 6, y, sel ? 0xFFFFE040 : 0xFFD0D8E8);
+            String name = BrosMessages.fitBlockWidth(c, g.font, moveNames[i], panelW - 10, listHost);
+            BrosMessages.drawBlockLine(c, g.font, name, 6, y, sel ? 0xFFFFE040 : 0xFFD0D8E8, listHost);
             y += rowH;
         }
         Entry sel = entries.get(cursor);
         var m = def.move(sel.slot());
-        String info = BrosMessages.fitWidth(c, g.font, msg.text(sel.inputKey()), w - panelW - 12);
+        String rawInfo = msg.text(sel.inputKey());
         double dmg = m.maxDamage();
-        String stats;
+        String rawStats;
         if (sel.slot() == Slot.GRAB) {
-            stats = msg.text("moves.stats.throws", Map.of(
+            rawStats = msg.text("moves.stats.throws", Map.of(
                     "forward", Math.round(def.forwardThrow.damage()),
                     "back", Math.round(def.backThrow.damage()),
                     "up", Math.round(def.upThrow.damage()),
                     "down", Math.round(def.downThrow.damage())));
         } else if (dmg > 0) {
-            stats = msg.text("moves.stats.damage", Map.of(
+            rawStats = msg.text("moves.stats.damage", Map.of(
                     "damage", Math.round(dmg),
                     "startup", Math.max(0, m.startup() + 1),
                     "length", m.duration));
         } else {
-            stats = msg.text("moves.stats.no_damage", Map.of(
+            rawStats = msg.text("moves.stats.no_damage", Map.of(
                     "startup", Math.max(0, m.startup() + 1),
                     "length", m.duration));
         }
-        stats = BrosMessages.fitWidth(c, g.font, stats, w - panelW - 12);
-        int infoH = g.font.lineHeight(c, info);
-        int statsH = g.font.lineHeight(c, stats);
+        boolean boxHost = !g.font.coversSmall(rawInfo) || !g.font.coversSmall(rawStats);
+        String info = BrosMessages.fitBlockWidth(c, g.font, rawInfo, w - panelW - 12, boxHost);
+        String stats = BrosMessages.fitBlockWidth(c, g.font, rawStats, w - panelW - 12, boxHost);
+        int infoH = BrosMessages.heightBlock(c, g.font, info, boxHost);
+        int statsH = BrosMessages.heightBlock(c, g.font, stats, boxHost);
         int boxH = Math.max(26, infoH + statsH + 6);
         c.fill(panelW, h - boxH, w - panelW, boxH, 0xB0081028);
-        g.font.draw(c, info, panelW + 6, h - boxH + 3, 0xFFFFFFFF);
-        g.font.draw(c, stats, panelW + 6, h - statsH - 2, 0xFFA0C0FF);
+        BrosMessages.drawBlockLine(c, g.font, info, panelW + 6, h - boxH + 3, 0xFFFFFFFF, boxHost);
+        BrosMessages.drawBlockLine(c, g.font, stats, panelW + 6, h - statsH - 2, 0xFFA0C0FF, boxHost);
         // The fighter's description, wrapped across the top inside the screen's edge using BreakIterator.
         String blurb = BrosMessages.fighterBlurb(msg, def.id);
         boolean blurbHost = !g.font.coversSmall(blurb);
         int ty = 5;
         for (String line : BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag(), blurbHost)) {
-            if (blurbHost) {
-                c.text(line, panelW + 6, ty, 0xFFFFFFFF);
-                ty += Math.max(10, c.textHeight(line));
-            } else {
-                g.font.draw(c, line, panelW + 6, ty, 0xFFFFFFFF);
-                ty += Math.max(10, g.font.lineHeight(c, line));
-            }
+            BrosMessages.drawBlockLine(c, g.font, line, panelW + 6, ty, 0xFFFFFFFF, blurbHost);
+            ty += Math.max(10, BrosMessages.heightBlock(c, g.font, line, blurbHost));
         }
     }
 

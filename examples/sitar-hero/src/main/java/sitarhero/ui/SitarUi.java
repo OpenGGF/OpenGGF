@@ -105,26 +105,64 @@ public final class SitarUi {
         c.text(TextLayout.ellipsis(text, Math.max(0, area), c::textWidth), x, y, color);
     }
 
+    public static boolean coversBlock(SceneCanvas c, String text) {
+        return nativeType(c) ? NativeType.asciiMenu(text) : compactCovers(text);
+    }
+
+    public static String uniformPayload(SceneCanvas c, String text, boolean forceHost) {
+        if (!forceHost) return text;
+        return nativeType(c) ? NativeType.styled('H', 1, text) : NativeType.hostText(text);
+    }
+
+    public static int widthUniform(SceneCanvas c, String text, boolean forceHost) {
+        if (text == null || text.isEmpty()) return 0;
+        return forceHost ? c.textWidth(uniformPayload(c, text, true)) : width(c, text);
+    }
+
+    public static int heightUniform(SceneCanvas c, String text, boolean forceHost) {
+        if (text == null || text.isEmpty()) return 8;
+        return forceHost ? c.textHeight(uniformPayload(c, text, true)) : lineHeight(c, text);
+    }
+
+    public static String fitUniform(SceneCanvas c, String text, int pixels, boolean forceHost) {
+        if (!forceHost) return fit(c, text, pixels);
+        if (text == null || text.isEmpty()) return "";
+        return TextLayout.ellipsis(text, Math.max(0, pixels), v -> widthUniform(c, v, true));
+    }
+
+    public static void drawUniform(SceneCanvas c, String text, int x, int y, int color, boolean forceHost) {
+        if (text == null || text.isEmpty()) return;
+        if (forceHost) c.text(uniformPayload(c, text, true), x, y, color);
+        else text(c, text, x, y, color);
+    }
+
+    public static int wrappedHeight(SceneCanvas c, String text, int area, String languageTag) {
+        if (text == null || text.isEmpty()) return 0;
+        boolean forceHost = !coversBlock(c, text);
+        String source = (!forceHost && nativeType(c)) ? NativeType.menuText(text) : text;
+        List<String> lines = SitarMessages.wrapLines(source, area, v -> widthUniform(c, v, forceHost), languageTag);
+        int h = 0;
+        for (String line : lines) h += Math.max(10, heightUniform(c, line, forceHost) + 1);
+        return h;
+    }
+
     public static int wrapped(SceneCanvas c, String text, int x, int y, int area, int color) {
         return wrapped(c, text, x, y, area, color, "en");
     }
 
     public static int wrapped(SceneCanvas c, String text, int x, int y, int area, int color, String languageTag) {
         if (text == null || text.isEmpty()) return y;
-        boolean nat = nativeType(c);
-        boolean blockCovered = nat ? NativeType.asciiMenu(text) : compactCovers(text);
-        if (!blockCovered) {
-            // Draw the entire multi-line block with host canvas text so lines never alternate fonts.
-            List<String> lines = SitarMessages.wrapLines(text, area,
-                    value -> nat ? c.textWidth(NativeType.styled('H', 1, value)) : c.textWidth(value), languageTag);
+        boolean forceHost = !coversBlock(c, text);
+        if (forceHost) {
+            // Draw the entire multi-line block uniformly in one host font face.
+            List<String> lines = SitarMessages.wrapLines(text, area, v -> widthUniform(c, v, true), languageTag);
             for (String line : lines) {
-                String payload = nat ? NativeType.styled('H', 1, line) : line;
-                c.text(payload, x, y, color);
-                y += Math.max(10, c.textHeight(payload) + 1);
+                drawUniform(c, line, x, y, color, true);
+                y += Math.max(10, heightUniform(c, line, true) + 1);
             }
             return y;
         }
-        String t = nat ? NativeType.menuText(text) : text;
+        String t = nativeType(c) ? NativeType.menuText(text) : text;
         List<String> lines = SitarMessages.wrapLines(t, area, value -> width(c, value), languageTag);
         for (String line : lines) {
             text(c, line, x, y, color);
@@ -240,27 +278,50 @@ public final class SitarUi {
         c.fill(x, y, 6, h - 3, CARD_RED);
     }
 
+    /** Height in pixels of the footer band that {@link #footer} draws. */
+    public static int footerHeight(SceneCanvas c, String first, String second, String languageTag) {
+        boolean footHost = !coversBlock(c, first) || (!second.isEmpty() && !coversBlock(c, second));
+        int h1 = heightUniform(c, first, footHost);
+        int h2 = second.isEmpty() ? 0 : heightUniform(c, second, footHost);
+        boolean tall = h1 > 10 || h2 > 10;
+        boolean nativeLook = nativeType(c);
+        int room = c.width() - 24;
+        if (second.isEmpty()) {
+            if (nativeLook && widthUniform(c, first, footHost) > room) {
+                List<String> lines = SitarMessages.wrapLines(first, room, s -> widthUniform(c, s, footHost), languageTag);
+                if (lines.size() >= 2) {
+                    int lh = Math.max(10, heightUniform(c, lines.get(0), footHost) + 1);
+                    return Math.max(24, lh * 2 + 4);
+                }
+            }
+            return tall ? h1 + 5 : 14;
+        }
+        if (tall) return h1 + h2 + 5;
+        return nativeLook ? 24 : 26;
+    }
+
     /** The bottom band: a status line, then a second line ({@code second} empty for a one-line band). */
     public static void footer(SceneCanvas c, String first, String second) {
         footer(c, first, second, "en");
     }
 
     public static void footer(SceneCanvas c, String first, String second, String languageTag) {
-        int h1 = lineHeight(c, first);
-        int h2 = second.isEmpty() ? 0 : lineHeight(c, second);
+        boolean footHost = !coversBlock(c, first) || (!second.isEmpty() && !coversBlock(c, second));
+        int h1 = heightUniform(c, first, footHost);
+        int h2 = second.isEmpty() ? 0 : heightUniform(c, second, footHost);
         boolean tall = h1 > 10 || h2 > 10;
         boolean nativeLook = nativeType(c);
         int room = c.width() - 24;
         if (second.isEmpty()) {
-            if (nativeLook && width(c, first) > room) {
-                List<String> lines = SitarMessages.wrapLines(first, room, s -> width(c, s), languageTag);
+            if (nativeLook && widthUniform(c, first, footHost) > room) {
+                List<String> lines = SitarMessages.wrapLines(first, room, s -> widthUniform(c, s, footHost), languageTag);
                 if (lines.size() >= 2) {
-                    int lh = Math.max(10, lineHeight(c, lines.get(0)) + 1);
+                    int lh = Math.max(10, heightUniform(c, lines.get(0), footHost) + 1);
                     int bandH = Math.max(24, lh * 2 + 4);
                     int top = 224 - bandH;
                     c.fill(0, top, c.width(), bandH, 0xE0000024); c.fill(0, top, c.width(), 1, CARD_BLUE);
-                    text(c, lines.get(0), 12, top + 3, DIM);
-                    text(c, fit(c, lines.get(1), room), 12, top + 3 + lh, DIM);
+                    drawUniform(c, lines.get(0), 12, top + 3, DIM, footHost);
+                    drawUniform(c, fitUniform(c, lines.get(1), room, footHost), 12, top + 3 + lh, DIM, footHost);
                     return;
                 }
             }
@@ -268,7 +329,7 @@ public final class SitarUi {
             int top = 224 - bandH;
             c.fill(0, top, c.width(), bandH, nativeLook ? 0xE0000024 : 0xF5030B22);
             c.fill(0, top, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
-            text(c, fit(c, first, room), 12, top + (tall ? 2 : 3), nativeLook ? DIM : CYAN);
+            drawUniform(c, fitUniform(c, first, room, footHost), 12, top + (tall ? 2 : 3), nativeLook ? DIM : CYAN, footHost);
             return;
         }
         if (tall) {
@@ -276,19 +337,19 @@ public final class SitarUi {
             int top = 224 - bandH;
             c.fill(0, top, c.width(), bandH, nativeLook ? 0xE0000024 : 0xF5030B22);
             c.fill(0, top, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
-            text(c, fit(c, first, room), 12, top + 2, nativeLook ? DIM : CYAN);
-            text(c, fit(c, second, room), 12, top + 3 + h1, CREAM);
+            drawUniform(c, fitUniform(c, first, room, footHost), 12, top + 2, nativeLook ? DIM : CYAN, footHost);
+            drawUniform(c, fitUniform(c, second, room, footHost), 12, top + 3 + h1, CREAM, footHost);
             return;
         }
         if (nativeLook) {
             c.fill(0, 200, c.width(), 24, 0xE0000024); c.fill(0, 200, c.width(), 1, CARD_BLUE);
-            text(c, fit(c, first, room), 12, 203, DIM);
-            text(c, fit(c, second, room), 12, 213, CREAM);
+            drawUniform(c, fitUniform(c, first, room, footHost), 12, 203, DIM, footHost);
+            drawUniform(c, fitUniform(c, second, room, footHost), 12, 213, CREAM, footHost);
             return;
         }
         c.fill(0, 198, c.width(), 26, 0xF5030B22); c.fill(0, 198, c.width(), 1, 0xFF365E95);
-        text(c, fit(c, first, room), 12, 202, CYAN);
-        text(c, fit(c, second, room), 12, 213, CREAM);
+        drawUniform(c, fitUniform(c, first, room, footHost), 12, 202, CYAN, footHost);
+        drawUniform(c, fitUniform(c, second, room, footHost), 12, 213, CREAM, footHost);
     }
 
     public static void logo(SceneCanvas c, int x, int y) { logo(c, x, y, 2); }
@@ -336,6 +397,14 @@ public final class SitarUi {
     public static void hudLabel(SceneCanvas c, String word, int x, int y, int color) {
         if (nativeType(c)) c.text(NativeType.styled('L', 1, word), x, y, color);
         else text(c, word, x, y + 4, color);
+    }
+
+    public static int hudLabelWidth(SceneCanvas c, String word) {
+        return nativeType(c) ? c.textWidth(NativeType.styled('L', 1, word)) : width(c, word);
+    }
+
+    public static int hudLabelHeight(SceneCanvas c, String word) {
+        return nativeType(c) ? c.textHeight(NativeType.styled('L', 1, word)) : lineHeight(c, word);
     }
 
     public static void big(SceneCanvas c, String text, int centreX, int y, int scale, int color) {

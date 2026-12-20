@@ -190,12 +190,70 @@ public final class BrosMessages {
         return key.equals(resolved) ? fallbackName : resolved;
     }
 
+    private static final String ATLAS_EXTRA = "\u00A3\u20AC\u00A9\u00AE\u00B0\u00BF\u00A1\u00AB\u00BB"
+            + "\u2018\u2019\u201C\u201D\u00AC\u00D7\u00F7\u00BD\u00BE\u0394\u263A";
+
+    /**
+     * Marks an ASCII/atlas-only line so {@link SceneCanvas#text} shapes it with the host font
+     * rather than switching back to the wide fixed-cell atlas mid-block. Strings that already
+     * contain non-atlas characters (accented Latin, CJK, Arabic, Thai, etc.) pass through unchanged.
+     */
+    public static String hostText(String text) {
+        if (text == null || text.isEmpty()) return "";
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch > 126 && ATLAS_EXTRA.indexOf(ch) < 0) return text;
+        }
+        return text + "\u2060";
+    }
+
+    public static int widthBlock(SceneCanvas c, BigFont font, String text, boolean forceHost) {
+        if (text == null || text.isEmpty()) return 0;
+        return forceHost ? c.textWidth(hostText(text)) : font.width(c, text);
+    }
+
+    public static int heightBlock(SceneCanvas c, BigFont font, String text, boolean forceHost) {
+        if (text == null || text.isEmpty()) return 8;
+        return forceHost ? c.textHeight(hostText(text)) : font.lineHeight(c, text);
+    }
+
+    public static void drawBlockLine(SceneCanvas c, BigFont font, String text, int x, int y, int argb, boolean forceHost) {
+        if (text == null || text.isEmpty()) return;
+        if (forceHost) c.text(hostText(text), x, y, argb);
+        else font.draw(c, text, x, y, argb);
+    }
+
+    public static void drawBlockCentered(SceneCanvas c, BigFont font, String text, int cx, int y, int argb, boolean forceHost) {
+        if (text == null || text.isEmpty()) return;
+        if (forceHost) {
+            String h = hostText(text);
+            c.text(h, cx - c.textWidth(h) / 2, y, argb);
+        } else {
+            font.drawCentered(c, text, cx, y, argb);
+        }
+    }
+
+    public static String fitBlockWidth(SceneCanvas c, BigFont font, String text, int maxWidth, boolean forceHost) {
+        if (text == null || text.isEmpty() || widthBlock(c, font, text, forceHost) <= maxWidth) return text;
+        String dots = "...";
+        int dotsW = widthBlock(c, font, dots, forceHost);
+        if (dotsW >= maxWidth) return "";
+        int end = text.length();
+        while (end > 0) {
+            int prev = text.offsetByCodePoints(end, -1);
+            String sub = text.substring(0, prev).stripTrailing();
+            if (widthBlock(c, font, sub, forceHost) + dotsW <= maxWidth) return sub + dots;
+            end = prev;
+        }
+        return dots;
+    }
+
     /**
      * Wraps {@code text} to fit {@code maxWidth} pixels using {@link BreakIterator} so CJK and
      * Thai break cleanly without spaces. When {@code forceHost} is true (or {@code text} itself
      * contains glyphs the small bitmap font lacks), every line is measured with
-     * {@link SceneCanvas#textWidth} so the caller can render the entire block uniformly with
-     * {@link SceneCanvas#text}.
+     * {@link SceneCanvas#textWidth} via {@link #hostText} so the caller can render the entire
+     * block uniformly in one host font face.
      */
     public static List<String> wrapLines(SceneCanvas c, BigFont font, String text, int maxWidth, String languageTag) {
         return wrapLines(c, font, text, maxWidth, languageTag, !font.coversSmall(text));
@@ -206,7 +264,8 @@ public final class BrosMessages {
         List<String> lines = new ArrayList<>();
         if (text == null || text.isEmpty()) return lines;
         int limit = Math.max(24, maxWidth);
-        java.util.function.ToIntFunction<String> measure = forceHost ? c::textWidth : s -> font.width(c, s);
+        java.util.function.ToIntFunction<String> measure = forceHost
+                ? s -> c.textWidth(hostText(s)) : s -> font.width(c, s);
         Locale locale = (languageTag == null || languageTag.isBlank())
                 ? Locale.ROOT : Locale.forLanguageTag(languageTag);
         for (String paragraph : text.split("\n", -1)) {
