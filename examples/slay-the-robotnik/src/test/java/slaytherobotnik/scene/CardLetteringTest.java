@@ -31,6 +31,7 @@ class CardLetteringTest {
     private static final Path MOD = Path.of("examples/slay-the-robotnik/src/main/resources");
     private static ModMessageCatalog messages;
     private static SmallFont font;
+    private static Map<String, Integer> hyphenation;
     private static String previousLocale;
 
     @BeforeAll
@@ -42,6 +43,7 @@ class CardLetteringTest {
         font = new SmallFont(Files.readAllBytes(MOD.resolve("art/font.txt")));
         previousLocale = UiMessages.locale().toLanguageTag();
         UiMessages.selectLanguage("en");
+        hyphenation = CardRenderer.parseHyphenation(messages.text("card.name_hyphenation"));
     }
 
     @AfterAll
@@ -87,19 +89,51 @@ class CardLetteringTest {
 
     @Test
     void hyphenatedNameBreaksAfterItsHyphen() {
-        assertEquals(List.of("Self-", "Doubt+"), CardRenderer.handNameLines(font, "Self-Doubt+"));
+        assertEquals(List.of("Self-", "Doubt+"), CardRenderer.handNameLines(font, "Self-Doubt+", hyphenation));
     }
 
     @Test
-    void aWordTooWideEvenSqueezedTakesAVisibleHyphen() {
-        List<String> lines = CardRenderer.handNameLines(font, "Invincibility+");
+    void aWordTooWideEvenSqueezedBreaksAtItsListedPoint() {
+        assertEquals(List.of("Invinci-", "bility+"), CardRenderer.handNameLines(font, "Invincibility+", hyphenation));
+        assertEquals(List.of("After-", "image"), CardRenderer.handNameLines(font, "Afterimage", hyphenation));
+        assertEquals(List.of("Unbreak-", "able+"), CardRenderer.handNameLines(font, "Unbreakable+", hyphenation));
+    }
+
+    @Test
+    void everyEnglishNameNeedingAHyphenBreaksExactlyAtItsTablePoint() {
+        int checked = 0;
+        for (Card card : everyCard()) {
+            String name = Cards.name(messages, card);
+            for (String word : name.split(" ")) {
+                if (word.contains("-") || font.fitsSqueezed(word, CardRenderer.HAND_NAME_W)) {
+                    continue; // fits, or already breaks at its own hyphen ("Self- / Doubt+")
+                }
+                Integer at = hyphenation.get(word.replace("+", "").toLowerCase(java.util.Locale.ROOT));
+                assertTrue(at != null, "'" + word + "' (" + name + ") needs a hyphen but has no card.name_hyphenation entry");
+                List<String> lines = CardRenderer.handNameLines(font, name, hyphenation);
+                String head = word.substring(0, at) + "-";
+                String tail = word.substring(at);
+                int i = lines.indexOf(head) >= 0 ? lines.indexOf(head)
+                        : java.util.stream.IntStream.range(0, lines.size()).filter(k -> lines.get(k).endsWith(" " + head))
+                                .findFirst().orElse(-1);
+                assertTrue(i >= 0 && i + 1 < lines.size() && lines.get(i + 1).startsWith(tail),
+                        name + " should break as " + head + " / " + tail + " but shows " + lines);
+                checked++;
+            }
+        }
+        assertTrue(checked >= 14, "the 14 long English names are covered, checked " + checked);
+    }
+
+    @Test
+    void wordsMissingFromTheTableFallBackToABalancedCut() {
+        List<String> lines = CardRenderer.handNameLines(font, "Invincibility+", Map.of());
         assertTrue(lines.size() == 2 && lines.get(0).endsWith("-"), "hyphenated: " + lines);
         assertEquals("Invincibility+", lines.get(0).replace("-", "") + lines.get(1));
     }
 
     @Test
     void haymakerPlusStaysOneWordOnAHandCard() {
-        assertEquals(List.of("Haymaker+"), CardRenderer.handNameLines(font, "Haymaker+"));
+        assertEquals(List.of("Haymaker+"), CardRenderer.handNameLines(font, "Haymaker+", hyphenation));
         assertTrue(font.width(null, "Haymaker+") > CardRenderer.HAND_NAME_W, "the case needs squeezing");
         assertEquals(CardRenderer.HAND_NAME_W, font.fittedWidth("Haymaker+", CardRenderer.HAND_NAME_W));
     }
@@ -107,7 +141,7 @@ class CardLetteringTest {
     @Test
     void longestEnglishNamesShowWholeOnHandAndZoomedCards() {
         for (String name : longestNames(8)) {
-            assertWholeWords(name, CardRenderer.handNameLines(font, name), CardRenderer.HAND_NAME_W, "hand card");
+            assertWholeWords(name, CardRenderer.handNameLines(font, name, hyphenation), CardRenderer.HAND_NAME_W, "hand card");
             assertWholeWords(name, CardRenderer.bannerNameLines(font, name), CardRenderer.BANNER_NAME_W,
                     "zoomed card");
         }
@@ -117,7 +151,7 @@ class CardLetteringTest {
     void everyEnglishHandCardNameShowsWholeWithoutBreakingAWord() {
         for (Card card : everyCard()) {
             String name = Cards.name(messages, card);
-            List<String> lines = CardRenderer.handNameLines(font, name);
+            List<String> lines = CardRenderer.handNameLines(font, name, hyphenation);
             assertTrue(lines.size() <= 3, "hand card " + name + " takes " + lines);
             assertWholeWords(name, lines, CardRenderer.HAND_NAME_W, "hand card");
         }

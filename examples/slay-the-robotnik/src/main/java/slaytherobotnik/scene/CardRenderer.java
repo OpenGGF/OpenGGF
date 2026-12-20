@@ -2,6 +2,7 @@ package slaytherobotnik.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardColor;
 import slaytherobotnik.core.CardDef;
@@ -129,7 +130,7 @@ public final class CardRenderer {
         String name = Cards.name(shell.messages(), card);
         int nameColor = card.upgraded() ? Colors.TEXT_GOOD : Colors.TEXT;
         if (f.ownFont(name)) {
-            List<String> nameLines = handNameLines(f, name);
+            List<String> nameLines = handNameLines(f, name, hyphenation());
             boolean three = nameLines.size() > 2; // a third line takes rows from the picture
             art.draw(c, card, x + 4, y + (three ? 8 : 9), SMALL_W - 8, three ? 20 : 28);
             c.fill(x + 4, y + (three ? 29 : 38), SMALL_W - 8, 2, stripe);
@@ -214,22 +215,60 @@ public final class CardRenderer {
     /**
      * A hand card's name in the pixel face: up to three lines broken at spaces or after hyphens, never inside a word
      * ("HAYMAKER+" squeezes its letter gaps rather than wrapping as "HAYMAKE / R+"). Only a word too wide for the card
-     * even squeezed takes a visible hyphen; a name that will not fit even so shows its last word.
+     * even squeezed takes a visible hyphen, at its listed point in {@code hyphenation} when it has one; a name that
+     * will not fit even so shows its last word.
      */
-    static List<String> handNameLines(SmallFont f, String name) {
+    private String hyphenationSource;
+    private Map<String, Integer> hyphenationTable = Map.of();
+
+    /** The active language's card-name hyphenation points ({@code card.name_hyphenation}), parsed once per text. */
+    private Map<String, Integer> hyphenation() {
+        String text = shell.tr("card.name_hyphenation");
+        if (!text.equals(hyphenationSource)) {
+            hyphenationSource = text;
+            hyphenationTable = parseHyphenation(text);
+        }
+        return hyphenationTable;
+    }
+
+    /**
+     * Parses a hyphenation table: space-separated words each written with one hyphen at its break point
+     * ("After-image"), keyed by the lower-case word without the hyphen, valued by the letters before the break.
+     */
+    static Map<String, Integer> parseHyphenation(String table) {
+        Map<String, Integer> points = new java.util.HashMap<>();
+        if (table == null) {
+            return points;
+        }
+        for (String entry : table.trim().split("\\s+")) {
+            int at = entry.indexOf('-');
+            if (at > 0 && at < entry.length() - 1 && entry.indexOf('-', at + 1) < 0) {
+                points.put(entry.replace("-", "").toLowerCase(java.util.Locale.ROOT), at);
+            }
+        }
+        return points;
+    }
+
+    static List<String> handNameLines(SmallFont f, String name, Map<String, Integer> hyphenation) {
         List<String> lines = f.wrapName(name, HAND_NAME_W, 3);
         if (lines != null) {
             return lines;
         }
-        // Last resort for a word too wide even squeezed ("Invincibility"): a visible hyphen where the two halves are
-        // closest in width, at least three letters each.
+        // Last resort for a word too wide even squeezed ("Invincibility"): a visible hyphen at the language's listed
+        // break point (card.name_hyphenation: "Invinci-bility"), else where the two halves are closest in width, at
+        // least three letters each.
         StringBuilder hyphenated = new StringBuilder();
         for (String word : name.trim().split(" +")) {
             if (hyphenated.length() > 0) {
                 hyphenated.append(' ');
             }
             int cut = -1;
-            if (!f.fitsSqueezed(word, HAND_NAME_W)) {
+            Integer listed = hyphenation.get(word.replace("+", "").toLowerCase(java.util.Locale.ROOT));
+            if (!f.fitsSqueezed(word, HAND_NAME_W) && listed != null
+                    && f.fitsSqueezed(word.substring(0, listed) + "-", HAND_NAME_W)
+                    && f.fitsSqueezed(word.substring(listed), HAND_NAME_W)) {
+                cut = listed;
+            } else if (!f.fitsSqueezed(word, HAND_NAME_W)) {
                 int bestGap = Integer.MAX_VALUE;
                 for (int k = 3; k <= word.replace("+", "").length() - 3; k++) {
                     String head = word.substring(0, k) + "-";
