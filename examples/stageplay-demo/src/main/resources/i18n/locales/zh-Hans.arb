@@ -1,0 +1,24 @@
+{
+  "@@locale": "zh-Hans",
+  "@@name": "简体中文",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "OpenGGF Stageplay 演示",
+  "mod.description": "一段时长十五秒的场景，以可复用的 Stageplay 数据编写。第一关会暂停以播放演出，随后继续。",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fbb79282691a9a7ca2ce8e188acb21c30887ed86b1c5cc44c9009d63a4c28ef3",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "reviewed": false
+    }
+  }
+}

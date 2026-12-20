@@ -1421,20 +1421,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_hud.puppet_5urosi": "{value0} / Lalka",
+  "editor.stageplay_hud.puppet_5urosi": "{value0} / Aktywny",
   "@editor.stageplay_hud.puppet_5urosi": {
     "x-openggf": {
-      "sourceHash": "2d32eb08202ab80a2b325367f5842a7ff64801de6fe4eb7d6d36bbaa6a471326",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "ac3d401743ad7c08f772747e61b5ec8bce099574d6e1d036cc7b70dd16cb5028",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_hud.poser_rojl83": "{value0} / Poser",
+  "editor.stageplay_hud.poser_rojl83": "{value0} / Pozowany",
   "@editor.stageplay_hud.poser_rojl83": {
     "x-openggf": {
-      "sourceHash": "9f9d9825a8e47362ae9b93dffc5fd30944cb88160891e14ff43a218e2a0bd26d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "efbb60241a0aa8af54696f1c4ff09f7ebbcbf225e8b1834cade3ca93758b8b1d",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_hud.object_535wzx": "{value0} / Obiekt",
@@ -1581,20 +1581,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "UJĘCIE LALKI  /  A D ruch  /  W skok  /  puść lub S hamowanie  /  Spacja kończy",
+  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "UJĘCIE AKTYWNE  /  A D ruch  /  W skok  /  puść lub S hamowanie  /  Spacja kończy",
   "@editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": {
     "x-openggf": {
-      "sourceHash": "80c00507c38ca94773707f088bec6b120c9ff864c633bbae95a200286b50ca1d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "88ce45c41b1a011fbbf3342d1b7ab6b8a26710eb54a30b63f8622be12a40f10a",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "UJĘCIE POSERA  /  WASD ruch  /  Spacja lub South zatrzymuje",
+  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "UJĘCIE POZOWANE  /  WASD ruch  /  Spacja lub South zatrzymuje",
   "@editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": {
     "x-openggf": {
-      "sourceHash": "459439bcb4b5ea58a8037e2defafa11bbb133f65f0be722e95050c0991f6c066",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "20cd2c4e5ad0dc6db2a73858f6397491f07d08fb493d1e50133c31fae7cf4ff7",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_hud.camera_wasd_arrows_pan_q_e_integer_zoom_k_key_r_record_193lecu": "KAMERA  WASD/strzałki przesuwają  Q E zoom całkowity  K klatka kluczowa  R nagrywaj  C wyjście  F1 polecenia",
@@ -3301,12 +3301,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.puppet_actions_qleqlt": "Akcje lalki",
+  "editor.stageplay_workspace.puppet_actions_qleqlt": "Akcje aktywne",
   "@editor.stageplay_workspace.puppet_actions_qleqlt": {
     "x-openggf": {
-      "sourceHash": "94d573850ecf905e867cc26ba7910053d19c1bc4853326ef0d6474c3eb6d27ce",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "c7a40ad8af01a5b6bee2588f560944308946d106d46170721418a55aed60b11c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.plan_route_fkwmnm": "Zaplanuj trasę",
@@ -3613,20 +3613,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "Nagrane instrukcje Lalki. Cofnięcie usuwa całe ujęcie.",
+  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "Nagrano instrukcje (Aktywny). Cofnij usuwa całe ujęcie.",
   "@editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": {
     "x-openggf": {
-      "sourceHash": "0d4d7dc2ab3845675debf04873de6ee03575a1d86f1a0e4ace14ae0ddd123896",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "a33eca76259a53c207267f4fb0063c82a859b813653d9144903edddc6af51b8b",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "Nagrane ujęcie wizualne Posera. Cofnięcie usuwa całe ujęcie.",
+  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "Nagrano ujęcie wizualne (Pozowany). Cofnij usuwa całe ujęcie.",
   "@editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": {
     "x-openggf": {
-      "sourceHash": "62ba8ea782b48ea7459cbfda083b91bb91302b83aa55819a26514c95095a6c5b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "07ca82fac1c79a90a057a2f483a0a75235e0274540371b9df4aab5014b6b4abe",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.playing_from_frame_seeking_is_visual_and_does_not_repla_a3odut": "Odtwarzanie od klatki {value0}; przewijanie jest wizualne i nie odtwarza ponownie dźwięku.",
@@ -3637,20 +3637,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "Nagrywanie ruchu Posera: WASD. Spacja zatrzymuje. Cofnięcie usuwa całe ujęcie wizualne.",
+  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "Nagrywanie ruchu (Pozowany): WASD. Spacja zatrzymuje. Cofnij usuwa całe ujęcie wizualne.",
   "@editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": {
     "x-openggf": {
-      "sourceHash": "8d3cf1c244d3c622bf4806070b1eb82fe8b162977517b6c614e4192a49b31aa5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "f3910699ed7147d6a88f2df72415ebd4a69a3d317bde343391099d283f90da12",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "Nagrywanie akcji Lalki: A/D ruch, puść/S zatrzymanie, W skok. Spacja kończy ujęcie. Cele używają natywnego przyspieszenia.",
+  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "Nagrywanie akcji aktywnych: A/D ruch, puść/S zatrzymanie, W skok. Spacja kończy ujęcie. Cele używają natywnego przyspieszenia.",
   "@editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": {
     "x-openggf": {
-      "sourceHash": "37273cecc79a6f6b6831ce64030814559eca792746b612dcad037c99710428a5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "d5a538b47b56fb59e1cf1f36fcdd4471a97056a540f271039c6872a902214c64",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.select_a_cast_member_1cwgajc": "Wybierz członka obsady",
@@ -3661,20 +3661,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.poser_x_y_i0793": "Poser x{value0} y{value1}",
+  "editor.stageplay_workspace.poser_x_y_i0793": "Pozowany x{value0} y{value1}",
   "@editor.stageplay_workspace.poser_x_y_i0793": {
     "x-openggf": {
-      "sourceHash": "ceb1faa419b42bc08b085892b7dec2c2d5364296367f05d7de21a1af6ed9ae46",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "6a05662e7a662eb7f8067ebceaa227282b8539a9a59a5a8968d54d3c0157d36b",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "Podgląd Lalki jest niedostępny",
+  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "Podgląd aktywny niedostępny",
   "@editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": {
     "x-openggf": {
-      "sourceHash": "bc83b8d3d95b497bfedba1cbf201e63ac98dc40a6e4c39dc050609281e288cd8",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "7c34bdeabb0cb458a49bccb693877e0393c95cf896840be90f301f79380f2338",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.inactive_hidden_for_this_shot_12u672t": "NIEAKTYWNY / ukryty w tym ujęciu",
@@ -3685,12 +3685,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "Podgląd Lalki musi być dostępny przed nagraniem tego aktora",
+  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "Podgląd aktywny musi być dostępny przed nagraniem tego aktora",
   "@editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": {
     "x-openggf": {
-      "sourceHash": "faf2c8d05b54f374bbb9b6ef0f17294aecb90543aee0cc1f2720d43908177a90",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "e829042630bb063510876914d83ccf20836272d73cddc5477a6e76ce9bba115c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.make_this_actor_visible_during_the_shot_before_recordin_17lixvc": "Ustaw tego aktora jako widocznego w trakcie ujęcia przed nagraniem fizyki",
@@ -4037,12 +4037,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "Wykonanie: PUPPET / POSER",
+  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "Tryb: LIVE / POSED",
   "@editor.stageplay_workspace.performance_puppet_poser_1l04nsq": {
     "x-openggf": {
-      "sourceHash": "1ec1d4e2124c4da5a8caf11f558735b3a402d6f6d4e7f0b67e33fc4579ff3fe0",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "ddc68b22ecd79ae0da47146a53b911df88fe3ebbebdea8a1159f3f5c4ae4a354",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.start_on_floor_true_false_kz0hnz": "Start na podłodze: true / false",
@@ -4077,12 +4077,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "Wykonanie musi być PUPPET lub POSER",
+  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "Tryb musi mieć wartość LIVE lub POSED",
   "@editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": {
     "x-openggf": {
-      "sourceHash": "ce7c1a8f7af0fa13c1078dd5c9f8e53d90724ceb0c616a01a8d5a8bc50c7ba13",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "07038ae80e8d398bc8d3f994fb93f87dc3b19b4ed26ccfa5288112b6433fa9ec",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.change_actor_performance_17c2aay": "Zmienić wykonanie aktora?",
@@ -4093,20 +4093,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Użyj Lalki; zastąp klatki kluczowe ruchu Posera",
+  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Użyj Aktywny; zastąp klatki kluczowe ruchu pozowanego",
   "@editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": {
     "x-openggf": {
-      "sourceHash": "ff9a8b3a651cfba8f20b4615186506ef8b985a54dada79de88389bdce7b9832f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "418fc9f7146443ae430cdde081f2abdaaa27aec9133d9e1a9d253cb9fb04712c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Użyj Posera; usuń polecenia Lalki",
+  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Użyj Pozowany; usuń akcje aktywne",
   "@editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": {
     "x-openggf": {
-      "sourceHash": "1c962317532f93b608063fa696427e656fd6d04a7c74cd922d389a95559c591c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "1d3b8f8f1d733e8496bf19aa154a5fc7335fa999df250b2970f205bf7d909a39",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.keep_current_performance_155ccge": "Zachowaj bieżące wykonanie",
@@ -4117,28 +4117,28 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "To jedna zmiana podlegająca cofnięciu. Lalka zachowuje rozmieszczenie i widoczność z ujęcia; Poser zaczyna od tych położeń. Cofnięcie przywraca wszystkie poprzednie klatki kluczowe i polecenia.",
+  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "To jest jedna zmiana możliwa do cofnięcia. Aktywny zachowuje rozmieszczenie i widoczność w ujęciu; Pozowany zaczyna od tego rozmieszczenia. Cofnij przywraca wszystkie poprzednie klatki kluczowe i polecenia.",
   "@editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": {
     "x-openggf": {
-      "sourceHash": "4aedcb667f5fdc97dcba27e46b2bad6fdd3d941124850dc5e2f0e46b75aec676",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "c32e09de1f696adcce5d74a893ee85c0c478f4f13ae7ec0605186ffb72ed7cfe",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Lalka używa natywnego ruchu i skoków. Przyciąganie do podłogi przyczepia lokalnie w promieniu 14 pikseli od stóp; użyj Umieść na podłodze, aby przeszukać szerszy pas, albo wyłącz je dla startu w powietrzu. Poser kontroluje położenie, animację i klatki. Istniejące sceny zachowują pierwotny tryb.",
+  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Aktywny używa natywnego ruchu i skoków. Przyciąganie do podłoża działa lokalnie w promieniu 14 pikseli od stóp; użyj Umieść na podłodze, aby przeszukać szerszy pas, lub wyłącz je dla startu w powietrzu. Pozowany steruje pozycją, animacją i klatkami. Przełączaj między nimi w klatce kluczowej z menu Akcje aktywne. Istniejące sceny zachowują swój pierwotny tryb.",
   "@editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": {
     "x-openggf": {
-      "sourceHash": "3ecb8062898711884c1f0cd0199b1db2eb6ed21718d91949758bf10e27dbe578",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "186a4b2795664148bece9b07114ff655ce8f8af81b04b2703f73bfbba900faa8",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "Wybierz PUPPET we Właściwościach aktora, aby reżyserować natywne akcje ruchu i skoku",
+  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "Wybierz LIVE we właściwościach aktora lub przekaż tutaj do trybu Aktywny w tej klatce kluczowej, aby kierować natywnym ruchem i skokami",
   "@editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": {
     "x-openggf": {
-      "sourceHash": "7861d4bb524fc3d46dab192a887e0c6cde7d7c9d83b3d3f32ad03295e625f852",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "8efda0a2d2bee8ef717d783564fba0a7ddfa2553b55e19fdc31a1c4d54fb032b",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.move_to_destination_1ra2wag": "Przejdź do celu",
@@ -5413,12 +5413,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.panel_argb_hex_st2ykj": "Panel ARGB hex",
+  "editor.stageplay_workspace.panel_argb_hex_st2ykj": "ARGB hex panelu",
   "@editor.stageplay_workspace.panel_argb_hex_st2ykj": {
     "x-openggf": {
       "sourceHash": "6b3c14adabfb1d929618fb5c6c391d182fe31e1c78145a37e2d51421b0f89c0a",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.border_argb_hex_d8slcr": "Obramowanie ARGB hex",
@@ -5861,12 +5861,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "Umieść na podłodze nie może przenieść obiektów FREE ani obiektów przechodzących do FREE w tym ujęciu",
+  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "Umieść na podłodze nie może przenieść obiektów Aktywny ani obiektów przechodzących do Aktywny w tym ujęciu",
   "@editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": {
     "x-openggf": {
-      "sourceHash": "ec9d87103df31ceac8b9c2297bcf3dec1dd9c894dbf1918d63e91d11aabcb43c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "bd2825e5459b735a14b4701ffd30949ad47640137d7a4dff57579ab87c392454",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.check_inputs_and_apply_route_19uole7": "Sprawdź dane wejściowe i zastosuj trasę",
@@ -6141,20 +6141,20 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "Gracze startują przy wejściu w ujęcie. Obiekty startują od istniejącej widocznej klatki kluczowej PUPPET w tym samym ujęciu.",
+  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "Gracze zaczynają na wejściu ujęcia lub przy przekazaniu do trybu Aktywny. Obiekty zaczynają w istniejącej widocznej klatce kluczowej HELD w tym samym ujęciu.",
   "@editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": {
     "x-openggf": {
-      "sourceHash": "7c2bbae7302c17da6674ca3606dedca81ff8c46325cfdd23844f8258dec132c5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "20526ac60a55ebb9018bc61236e266ed4e92a44a1fbbebf2e6962a865c515efa",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Identyfikator aktora / obiektu Lalki",
+  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Aktywny gracz / ID obiektu",
   "@editor.stageplay_workspace.puppet_actor_object_id_msp184": {
     "x-openggf": {
-      "sourceHash": "5ba045f074b32564a26df1efc049e0ed263fbc854485d2e1d6d7402867866efa",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "dd405142fa9b1589ab91774d1e60322b4f84277e006abd4766dac0159845f6e4",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.attempt_frames_1tgqird": "Klatki próby",
@@ -6285,12 +6285,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "Trasy graczy zaczynają się od klatki wejścia w ujęcie",
+  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "Trasy gracza zaczynają się w klatce wejścia ujęcia lub przy przekazaniu do trybu Aktywny",
   "@editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": {
     "x-openggf": {
-      "sourceHash": "a2ad158ef3d79f9f10c2ecaa1ae848bab29c6a1b61fbba7097293e2c9faf1eee",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "f00028d0e468600b8b165e8bab370c90161d8635684ee27c065123c787a2914c",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.saved_spindash_start_is_unavailable_for_this_actor_choo_u1v455": "Zapisany start spindasha jest niedostępny dla tego aktora; wybierz Chód lub Skok",
@@ -6493,12 +6493,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Free uruchamia natywną procedurę i jej efekty świata. Lalka/Poser animują części wizualne przy wstrzymanej SI i kontaktach. Polecenia czyszczenia zachowują graczy, dołączone efekty i pierścienie.",
+  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Aktywny uruchamia natywną procedurę i jej efekty w świecie. Przytrzymany/Pozowany animują części wizualne przy wstrzymanej SI i kontaktach. Polecenia czyszczenia zachowują graczy, dołączone efekty i pierścienie.",
   "@editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": {
     "x-openggf": {
-      "sourceHash": "0b14adcb18ede470c756f1fc90a8062bee97c75f0aff9205ebed4c1284ca81ed",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "022332162e8078bf1175f9fc0b9451ac86042f60837c608097e0a72f56065b56",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.declared_appearance_exclusions_rknmmz": "Zadeklarowane wykluczenia wyglądu",
@@ -6637,12 +6637,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "Początkowy tryb: FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "Tryb początkowy: LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": {
     "x-openggf": {
-      "sourceHash": "3df851bcb1e9ef5f320f3f649b9c10dbd48ce3bffaec735cc25e78c3b9a3df95",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "5f34d795fd3dbcc72b86448cefff94aa86778a70b8f679daf32119a231d8dc1f",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.source_anchor_properties_1nhvkc9": "Źródło / zakotwiczenie / właściwości",
@@ -6661,12 +6661,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Polecenia ruchu / zatrzymania Lalki",
+  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Polecenia ruchu / zatrzymania (Przytrzymany)",
   "@editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": {
     "x-openggf": {
-      "sourceHash": "ff9efb6b6ac15a0440190fa5e7a71578dfc203ac9d92d79ba36fca9e11b1099f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "75ab474d1ec7243d1e07ab6aaadaecd268a3251a84a308d8582d506b2dce0d98",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.remove_from_world_at_playhead_1bw5ot5": "Usuń ze świata w bieżącym punkcie odtwarzania",
@@ -6757,12 +6757,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.free_puppet_pose_1l334o9": {
     "x-openggf": {
-      "sourceHash": "d60d5583dbe10e71e1f3db2a5e666f3bb80d662f5c6a9677ad0a8533459a4626",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "157df115750bf52272846ae81eea4539933dafb4917b13b9d52383da9debf389",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.world_x_1gr5ctm": "Świat X",
@@ -6901,12 +6901,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "Każda ścieżka części przyjmuje do 256 znaków; zachowywanych jest do 256 nadpisań. Free używa natywnego wyglądu i nie może mieć nadpisań.",
+  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "Każda ścieżka części przyjmuje do 256 znaków; zachowywanych jest do 256 nadpisań. Aktywny używa natywnego wyglądu i nie może mieć nadpisań.",
   "@editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": {
     "x-openggf": {
-      "sourceHash": "40006c087525c8d18e446a01262d3d3df0345bf65d00c1f08f4afcad1a5b4deb",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "186cc917f2c28d7c46441a6ef1039bf9939643621d824619ba079ad24f10d698",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.add_object_part_override_14md4zb": "Dodaj nadpisanie części obiektu",
@@ -6997,28 +6997,28 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "Polecenia wizualnej Lalki",
+  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "Wizualne polecenia (Przytrzymany)",
   "@editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": {
     "x-openggf": {
-      "sourceHash": "9ac6ddc65b774d4cc7fdf87f21fb8cb41682a91a94f2bd5f0d223e2dececbf12",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "79584801273ef8427f17db71f87104919e582ed6197254b0b610420b2dd5a822",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO przesuwa wizualne zakotwiczenie o prędkość pikseli na klatkę. Nie dostarcza danych wejściowych kontrolera i nigdy nie uruchamia natywnej SI obiektu. Użyj klatek kluczowych Pose dla klatek autorskich i nadpisań części potomnych.",
+  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO przesuwa wizualną kotwicę o speed pikseli na klatkę. Nie przekazuje wejścia kontrolera i nigdy nie uruchamia natywnej SI obiektu. Użyj klatek kluczowych Pozowany do własnych klatek i nadpisań części podrzędnych.",
   "@editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": {
     "x-openggf": {
-      "sourceHash": "c9081ebd385130572bc355ed547c7567c4ddd10a5d42d93457b8a0f7a32e3fff",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "0dba2678e077c10ad6b70cd47be1c025eac08cbec2a6d3afca47c47d83b3b1a6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "Instrukcja wizualnej Lalki",
+  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "Wizualna instrukcja (Przytrzymany)",
   "@editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": {
     "x-openggf": {
-      "sourceHash": "30eaaef8c7ad8a9104d2d4abda584d3ac6ce77f6918f06e96e3baaf4d1ba203a",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "b9208cfd218b81fcdf9d8ac1e4ca93598b957073500b70b4bd5c87adcecdb2f6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.move_to_stop_12zy9ii": "MOVE_TO / STOP",
@@ -7125,28 +7125,28 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Free uruchamia natywne procedury i efekty świata; bossowie związani areną ignorują zakotwiczenie. Przed obsadą sprawdź pokrycie obiektów ROM. Lalka/Poser wstrzymują SI i używają wizualnych podążających części potomnych.",
+  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Aktywny uruchamia natywne procedury i efekty świata; bossowie przypisani do areny ignorują kotwicę. Sprawdź pokrycie obiektów ROM przed obsadzeniem. Przytrzymany/Pozowany wstrzymują SI i używają wizualnych elementów podrzędnych.",
   "@editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": {
     "x-openggf": {
-      "sourceHash": "7d72e972a166480732899352a9d0d6937a48a1293782a52219ff1d9c7de832e2",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "c19095499facc78ef19e7e1f04b35357535237d813eac08c9d1b3e6c404698db",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "Wypuszczone zwierzę: zestaw źródłowy dostarcza natywny gatunek i grafikę. Free uruchamia natywną procedurę zwierzęcia; Lalka/Poser używają ruchu wizualnego bez natywnych efektów. Zobacz pokrycie procedur pomocniczych.",
+  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "Uwolnione zwierzę: zestaw źródłowy dostarcza natywny gatunek i grafikę. Aktywny uruchamia natywną procedurę zwierzęcia; Przytrzymany/Pozowany używają ruchu wizualnego bez efektów natywnych. Zobacz pokrycie procedur pomocniczych.",
   "@editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": {
     "x-openggf": {
-      "sourceHash": "54805ebca0a7febee9dd87fef23d1e868be5bba5cbdd42a715ece0dff48bb414",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "b480ff7cc177a7574c559d827be493b02b7ba3a5ae29184c126aaed0611c38bf",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}. Lalka/Poser wstrzymują SI; wygląd z maszyną stanów używa przytrzymanych lub autorskich klatek.",
+  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}. Przytrzymany/Pozowany wstrzymują SI; wyglądy oparte na automacie stanów używają klatek przytrzymanych/autorskich.",
   "@editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": {
     "x-openggf": {
-      "sourceHash": "44455f3bfccaf1e930ea8bcca159e1902302a658b903f324fc96ab2e3a9e5d1b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "bbe83f48ac7a27b276ebe3904eaaf7786e09fc2704537c790dd4132fe2f4e3b7",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_object_authoring.must_be_true_or_false_dba4ph": "{value0} musi mieć wartość true lub false",
@@ -8429,12 +8429,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Lalka porusza się fizycznie; Poser używa klatek kluczowych.",
+  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Aktywny porusza się z fizyką; Pozowany używa klatek kluczowych.",
   "@editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": {
     "x-openggf": {
-      "sourceHash": "7d645f03817c3804be2709d84d2f32302e410bc75c18070854988ad0a6a1b913",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "d9df9cbbc74b1a44d33dcb6a5b681d82ea7b4fbf0513b6b0d06f57d4b3fd17bd",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_menu_presentation.actor_11kb11": "Aktor",
@@ -9477,12 +9477,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Podgląd Lalki niedostępny: {value0}",
+  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Podgląd aktywny niedostępny: {value0}",
   "@editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": {
     "x-openggf": {
-      "sourceHash": "1d407fee9f2b4ef7794a4af6a9bd545f53bdde6e4fded4cd4f72dc4bfa925871",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "8b6a865eb90d77c2ff9ae3e13db3ec971a02c21375e1aacfb1545ee791b14e6a",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.stageplay_workspace.message_vnwjla": "{value0} (${value1})",
@@ -9565,12 +9565,12 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "W tej klatce nie ma zainicjowanego grafu wizualnego. Zacznij w trybie Free w natywnej scenografii, a potem przełącz, gdy natywny wygląd zostanie zainicjowany.",
+  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "W tej klatce nie ma dostępnego zainicjalizowanego grafu wizualnego. Zacznij w trybie Aktywny w jego natywnym zestawie, a potem przełącz, gdy natywny wygląd zostanie zainicjalizowany.",
   "@editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": {
     "x-openggf": {
-      "sourceHash": "bf2e3b7042e4d6710f8ca29e7b53b0942e286ff12b25193a7bad5e01a4e2396b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "91923cc124a885471874497f172e6b35e804787e09a5ec008f558d6fc8e766ea",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "mutator.mutator_configuration_screen.configure_mutators_1crs5gr": "Konfiguruj modyfikatory",
@@ -10413,12 +10413,12 @@
       "reviewed": false
     }
   },
-  "editor.value.free": "Wolny",
+  "editor.value.free": "Aktywny",
   "@editor.value.free": {
     "x-openggf": {
-      "sourceHash": "cfb0a5ee3e1f2d16c51e49f47c7a0c5566452125c9a557521995c72d39de9c13",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "897091397d5166bf9e30a21f65fe4f163f1d91dcd4fd3052c3de6eb05d55d41d",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.value.gentle_stop": "Łagodne zatrzymanie",
@@ -10589,12 +10589,12 @@
       "reviewed": false
     }
   },
-  "editor.value.pose": "Poza",
+  "editor.value.pose": "Pozowany",
   "@editor.value.pose": {
     "x-openggf": {
-      "sourceHash": "098362fa583b3d22bb976083d20de6e32d5e1e5e2f1ec2ec74d1cefbf119dba5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "fba745d1b04424bf4aab0c7af74ded98acf1508fee2ba89786792bde1b87aea1",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.value.proximity": "Bliskość",
@@ -10605,12 +10605,12 @@
       "reviewed": false
     }
   },
-  "editor.value.puppet": "Lalka",
+  "editor.value.puppet": "Przytrzymany",
   "@editor.value.puppet": {
     "x-openggf": {
-      "sourceHash": "06978ed633f706c0363f52f4fe19c5e3dd7c308e947636c677a102fda914410f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "65fe584d20e65b4814b109a2aca6c8f44700e1b16e3f2b14c50769806ad299c6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.value.recovered": "Odzyskano kontrolę",
@@ -11101,44 +11101,44 @@
       "reviewed": false
     }
   },
-  "menu.text.spc_caps": "SPC",
+  "menu.text.spc_caps": "SPAC",
   "@menu.text.spc_caps": {
     "x-openggf": {
       "sourceHash": "532d7b4ca09ced2095405ac71954004dd6a1f4ddfa5ef1db694176d714d3e9db",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.del_caps": "DEL",
+  "menu.text.del_caps": "USUŃ",
   "@menu.text.del_caps": {
     "x-openggf": {
       "sourceHash": "00c9bf5d8848d3377d6569fef6b20f685252d99b623b0c12025747385b63af0d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.clr_caps": "CLR",
+  "menu.text.clr_caps": "WYCZ",
   "@menu.text.clr_caps": {
     "x-openggf": {
       "sourceHash": "26299a1e89a44aa6964901445c1b2b7cdf5134e8308b0328fd2acbb635f5eb34",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.rst_caps": "RST",
+  "menu.text.rst_caps": "ZER",
   "@menu.text.rst_caps": {
     "x-openggf": {
       "sourceHash": "0d110d49308b97eaf095db67067033868f80aaca54c2dd6a8138dd94de240c4e",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "menu.text.def_caps": "DEF",
+  "menu.text.def_caps": "DOM",
   "@menu.text.def_caps": {
     "x-openggf": {
       "sourceHash": "be0a6aed7542352e216d40065bcc5b4ecb95ddaf84c1644a5b13227e9e333196",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "menu.text.ok_caps": "OK",
@@ -16301,18 +16301,18 @@
       "reviewed": false
     }
   },
-  "settings.key.discord_rich_presence_show_zone.label": "Pokaż strefę i akt w Discordzie",
+  "settings.key.discord_rich_presence_show_zone.label": "Pokaż strefę lub etap w Discordzie",
   "@settings.key.discord_rich_presence_show_zone.label": {
     "x-openggf": {
-      "sourceHash": "9cacbb217e87bb5a923379c34642103a1c7c6f1e81d32e39088c7109ea8f4ff6",
+      "sourceHash": "3f8a1e530b60b42f3721609591d2cfcafacbc7fd3ec2e3ce32108c3aa476c463",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
   },
-  "settings.key.discord_rich_presence_show_zone.help": "Pokaż w Discordzie strefę i akt.",
+  "settings.key.discord_rich_presence_show_zone.help": "Pokaż w Discordzie strefę i akt, numer etapu specjalnego lub nazwę etapu bonusowego.",
   "@settings.key.discord_rich_presence_show_zone.help": {
     "x-openggf": {
-      "sourceHash": "3ddfd766bfb9d78f8cd264150542e7539a1ba43fcd0bd4485d13d62f5e882181",
+      "sourceHash": "22c5c9735e2bc03ed6b8e9944a7ec6f0945252eef83930434d124beb2d4fb9ce",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -17557,12 +17557,12 @@
       "reviewed": false
     }
   },
-  "settings.value.auto": "Auto",
+  "settings.value.auto": "Automatycznie",
   "@settings.value.auto": {
     "x-openggf": {
       "sourceHash": "185cb63d1829ae8c7d4862d03f9457f12b98444d0166506c2bf843cf8cc6fb49",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "settings.value.NATIVE_4_3": "Natywny 4:3",
@@ -20269,20 +20269,20 @@
       "reviewed": false
     }
   },
-  "editor.menu.stageplay_hud.rec_poser_take": "NAGRYWANIE UJĘCIA POSERA",
+  "editor.menu.stageplay_hud.rec_poser_take": "NAGRYWANIE UJĘCIA POZOWANEGO",
   "@editor.menu.stageplay_hud.rec_poser_take": {
     "x-openggf": {
-      "sourceHash": "f0439d427f6451abfdd83d8897cf7d8f5b6fa8b8a4b6a6cda51c38af148233a5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "43e376e3aac7a2ea35f83684308c53b6c3d24b43fff20cf1b8acd2e2688eeea6",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.menu.stageplay_hud.rec_puppet_take": "NAGRYWANIE UJĘCIA LALKI",
+  "editor.menu.stageplay_hud.rec_puppet_take": "NAGRYWANIE UJĘCIA AKTYWNEGO",
   "@editor.menu.stageplay_hud.rec_puppet_take": {
     "x-openggf": {
-      "sourceHash": "694193136f08916ff57bb59bc9a8b990a6c45af6491cb529748fdd5d7578870f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "ecb9bb5dffb3c181441e49fad365858384831a7f8d45ee70e231351fdada5116",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.menu.stageplay_hud.record": "Nagraj",
@@ -20341,20 +20341,20 @@
       "reviewed": false
     }
   },
-  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "Nagrywanie ujęcia Posera. Cofnięcie usuwa całe ujęcie wizualne.",
+  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "Nagrywanie ujęcia pozowanego. Cofnij usuwa całe ujęcie wizualne.",
   "@editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": {
     "x-openggf": {
-      "sourceHash": "fb4845522c04d02ffa2dc0a0d48fc3620616bc594b1e8932454d7148fe656fdb",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "1391af9a25fdd6f3a506ea2b86b0a670987c7152a732f3309ea323abbd747ad7",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
-  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "Nagrywanie ujęcia lalki. Cele używają natywnego przyspieszenia; Cofnij usuwa całe ujęcie.",
+  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "Nagrywanie ujęcia aktywnego. Cele używają natywnego przyspieszenia; Cofnij usuwa całe ujęcie.",
   "@editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": {
     "x-openggf": {
-      "sourceHash": "a1db823430dad210fa91ff625b2f27ff7f7ab9327bebd9addf1919943f75bb7e",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "sourceHash": "a1de16ce827cf373387bc7a7e0d468ddc851dd26e7ed83b3cfff5e3569f9ed08",
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost": "Niezapisane zmiany sceny zostaną utracone",
@@ -20901,12 +20901,12 @@
       "reviewed": false
     }
   },
-  "menu.contentimportscreen.mod_jar": "MOD JAR",
+  "menu.contentimportscreen.mod_jar": "JAR MODA",
   "@menu.contentimportscreen.mod_jar": {
     "x-openggf": {
       "sourceHash": "7cac12a536ef0f7c6900aa81a14862f4d24c3a137ca8102e43c254d41effeee6",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "menu.contentimportscreen.mod_mutator": "MOD / MODYFIKATOR",
@@ -21237,12 +21237,12 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.id": "Id: {id}",
+  "menu.mods.merge.id": "ID: {id}",
   "@menu.mods.merge.id": {
     "x-openggf": {
       "sourceHash": "8dc0af5eda2f4bbe9cfe7b0c48cfc852d2379ff5675825dbe254bc22c115411c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "menu.mods.merge.installed_count": "Zainstalowane: {count, plural, one {# mod} few {# mody} many {# modów} other {# mody}}, włączonych: {enabled,number,0}",
@@ -22133,12 +22133,12 @@
       "reviewed": false
     }
   },
-  "menu.text.start_caps": "START",
+  "menu.text.start_caps": "POCZĄTEK",
   "@menu.text.start_caps": {
     "x-openggf": {
       "sourceHash": "5f0f03e0dc3a2813f9e9e72b5cbef33e0e0118ee25dce7bc81481c90458a52fe",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "menu.text.undo": "Cofnij",
@@ -27733,12 +27733,12 @@
       "reviewed": false
     }
   },
-  "settings.value.AUTO": "Auto",
+  "settings.value.AUTO": "Automatycznie",
   "@settings.value.AUTO": {
     "x-openggf": {
       "sourceHash": "00daca4e8ad4b0ab25674e2e068ee8956d2add792889e4c4d0d9528d4babf215",
-      "origin": "gemini-4-neon",
-      "reviewed": false
+      "reviewed": false,
+      "origin": "gemini-4-neon"
     }
   },
   "settings.value.EXACT": "Dokładne",
@@ -27858,6 +27858,1142 @@
     "x-openggf": {
       "sourceHash": "7e59b6e71a14c4616288ccffbec38348e7fa2b4c92f5a339264b03823cce4b01",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": "Tryb musi mieć wartość LIVE, HELD lub POSED",
+  "@editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "82fd6fa0ecf35f533fa35b5f5505480805b655288701beb0a090151a818810e0",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.edit_posed_key": "Edytuj klatkę kluczową pozy",
+  "@editor.stageplay_workspace.edit_posed_key": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8d034e7e5b9b34cd7cb43acf45eeee2d9910d04fd661683dc5151dbfb72e968d",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.hand_back_to_live_here": "Przekaż tutaj do trybu Aktywny",
+  "@editor.stageplay_workspace.hand_back_to_live_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25a5a22dafa5647ef9e986bc47551e8ef63ad6f81b6d6bea5be4b1222ad3b631",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_needs_live_player": "Przełączenie na Pozowany wymaga gracza w trybie Aktywny w tej klatce",
+  "@editor.stageplay_workspace.mode_switch_needs_live_player": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b25dd97582880bb62a28515edb4526e10ea326eaaa8c3ff0614b5fea1e859cf",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_needs_posed_player": "Przekazanie do trybu Aktywny wymaga gracza w trybie Pozowany w tej klatce",
+  "@editor.stageplay_workspace.mode_switch_needs_posed_player": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e1f2163c237e1428c155b6214de62db1227f71a6bede8fe0910d5d1a5ac2e971",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_subtitle": "Tryb Pozowany zatrzymuje grę i wyświetla sprite na podstawie twoich klatek kluczowych. Przekazanie do trybu Aktywny wznawia fizykę od klatki kluczowej pozy z zerową prędkością; gra decyduje, czy gracz wyląduje, czy spadnie.",
+  "@editor.stageplay_workspace.mode_switch_subtitle": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bc4324ae7584b5c3627df3c3978475a5a1939f76a4a81db50d5152175dfd34be",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.mode_switch_title": "Aktywny / Pozowany w tej klatce kluczowej",
+  "@editor.stageplay_workspace.mode_switch_title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e89f3cb12747f090b5a0ea8b8a1319fd59973bdcdb99597a0c24e43e71df2190",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.remove_mode_switch_here": "Usuń przełączenie trybu tutaj",
+  "@editor.stageplay_workspace.remove_mode_switch_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "53fa38234907988815acc186987917d537ade0b84ae36c1e4d0209d990ef7ac3",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_workspace.switch_to_posed_here": "Przełącz tutaj na Pozowany",
+  "@editor.stageplay_workspace.switch_to_posed_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7d49c55740e781fe5bafbb00837a2e6d77c859a762db53cd961b1a92fa002229",
+      "reviewed": false
+    }
+  },
+  "editor.value.held": "Przytrzymany",
+  "@editor.value.held": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "63669f3449b2363b1ab580376a468bc5d63532564c98f96f35343d19bbe65407",
+      "reviewed": false
+    }
+  },
+  "editor.value.live": "Aktywny",
+  "@editor.value.live": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d55bc497d0253f67a1708da63bdddffe501031920ad3c8efc6a0f3204ec26f72",
+      "reviewed": false
+    }
+  },
+  "editor.value.posed": "Pozowany",
+  "@editor.value.posed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6d93d684e762236f07788cb6fd216b8e648b17b26ff0b794a2869a9dd52bc2d6",
+      "reviewed": false
+    }
+  },
+  "editor.host.import_content": "Importuj zawartość",
+  "editor.host.stageplay_workspace": "Obszar Stageplay",
+  "editor.host.route_tapes_workspace": "Obszar taśm tras",
+  "editor.host.playtest_finished": "Test rozgrywki zakończony: {reason, select, act_completed {akt ukończony} left {przerwano przejście} aborted {zatrzymano} load_failed {nie udało się wczytać poziomu} other {zakończono}}",
+  "editor.host.project_error": "Błąd projektu: {error}",
+  "editor.placement_gizmo.object": "Obiekt",
+  "editor.placement_gizmo.camera": "Kamera",
+  "editor.placement_gizmo.music": "Muzyka",
+  "editor.placement_gizmo.warp": "Teleport",
+  "editor.project.omitted_native_definitions": "Pominięto {chunks, plural, one {# natywny fragment} few {# natywne fragmenty} many {# natywnych fragmentów} other {# natywnego fragmentu}} i {blocks, plural, one {# blok} few {# bloki} many {# bloków} other {# bloku}} bez dostępnych danych grafiki lub kompozycji. Wybierz inną bibliotekę zasobów dla tych definicji.",
+  "menu.escape_toast.hold": "Przytrzymaj, by wrócić do gier",
+  "menu.escape_toast.leaving": "Powrót do gier",
+  "menu.shader_picker.title_caps": "SHADER WYŚWIETLANIA",
+  "menu.shader_picker.library_tag": "BIBLIOTEKA",
+  "menu.shader_picker.filter_label": "Filtr:",
+  "menu.shader_picker.filter_placeholder": "Wpisz, aby filtrować",
+  "menu.shader_picker.empty_library": "Brak zainstalowanych presetów shaderów",
+  "menu.shader_picker.empty_library_hint": "Pobierz pakiet libretro poniżej.",
+  "menu.shader_picker.no_matches": "Brak pasujących presetów ani folderów",
+  "menu.shader_picker.no_matches_hint": "Spróbuj innego filtra.",
+  "menu.shader_picker.download_caps": "POBIERZ",
+  "menu.shader_picker.filter_caps": "FILTRUJ",
+  "menu.shader_picker.details_caps": "SZCZEGÓŁY",
+  "menu.shader_picker.up_caps": "W GÓRĘ",
+  "menu.shader_picker.delete_caps": "USUŃ",
+  "menu.shader_picker.move_caps": "PRZESUŃ",
+  "menu.shader_picker.close_caps": "ZAMKNIJ",
+  "menu.shader_picker.active_tag": "AKTYWNY",
+  "menu.shader_picker.open_caps": "OTWÓRZ",
+  "menu.shader_picker.select_caps": "WYBIERZ",
+  "menu.shader_picker.apply_caps": "ZASTOSUJ",
+  "menu.shader_picker.parent_folder": "Folder nadrzędny",
+  "menu.shader_picker.folder": "Folder",
+  "menu.shader_picker.original_image": "Oryginalny obraz gry",
+  "menu.shader_pack.already_downloading": "Libretro GLSL: pobieranie już trwa",
+  "menu.shader_pack.invalid_root": "Błąd Libretro GLSL: nieprawidłowy folder shaderów",
+  "menu.shader_pack.checking": "Libretro GLSL: sprawdzanie",
+  "menu.shader_pack.installed": "Libretro GLSL: zainstalowano",
+  "menu.shader_pack.up_to_date": "Libretro GLSL: aktualny",
+  "menu.shader_pack.failed": "Błąd Libretro GLSL: {reason}",
+  "menu.shader_pack.downloading_percent": "Libretro GLSL: pobieranie {percent}%",
+  "menu.shader_pack.downloading": "Libretro GLSL: pobieranie",
+  "menu.shader_pack.extracting": "Libretro GLSL: rozpakowywanie {count}",
+  "menu.shader_pack.complete": "Libretro GLSL: gotowe",
+  "menu.shader_pack.complete_detail": "Libretro GLSL: {detail}",
+  "import.blocked.project_dialog": "Zakończ bieżące okno projektu przed importem zawartości.",
+  "import.blocked.shader_picker": "Zamknij wybór shadera wyświetlania przed importem zawartości.",
+  "import.blocked.transition": "Poczekaj na koniec przejścia ekranu przed importem zawartości.",
+  "import.blocked.other_screen": "Wróć do huba gier lub edytora i zamknij inne okna, aby zaimportować zawartość.",
+  "menu.setup_scan.limit_unreadable_none": "Zatrzymano wcześnie, pominięto nieczytelne pliki; przeskanuj ich folder",
+  "menu.setup_scan.limit_unreadable_some": "Zatrzymano wcześnie, pominięto nieczytelne pliki; przeskanuj resztę",
+  "menu.setup_scan.limit_none": "Zatrzymano wcześnie; przeskanuj folder, w którym są gry",
+  "menu.setup_scan.limit_some": "Zatrzymano wcześnie; przeskanuj folder z pozostałymi",
+  "menu.setup_scan.unreadable_none": "Niektórych plików nie udało się odczytać; sprawdź uprawnienia",
+  "menu.setup_scan.unreadable_some": "Pominięto nieczytelne pliki; sprawdź uprawnienia",
+  "import.ui.drop_here": "Upuść tutaj poziom, projekt, mod lub modyfikator",
+  "import.ui.project_detail": "Kompletny projekt, edytowalny tak jak został zapisany",
+  "import.ui.level_size": "{width} × {height} bloków",
+  "import.ui.level_detail": "Staje się nowym edytowalnym projektem w edytorze",
+  "import.ui.mod_next_step": "{code, select, yes {Potem włącz go i zaufaj jego kodowi w Modach} other {Potem włącz go w Modach}}",
+  "import.ui.invalid_path": "Nie można zaimportować tej ścieżki: {reason}",
+  "menu.playback.trace_failure.not_started": "Nie udało się uruchomić śladu",
+  "menu.playback.trace_failure.ended_before_start": "Sesja śladu zakończyła się przed rozpoczęciem",
+  "menu.playback.trace_failure.file_unreadable": "Nie udało się odczytać pliku śladu",
+  "menu.playback.trace_failure.out_of_memory": "Za mało pamięci, aby wczytać ślad",
+  "menu.trace_feedback.title_caps": "ODTWARZANIE ŚLADU",
+  "menu.trace_feedback.subtitle_caps": "ZGODNOŚĆ Z ROM",
+  "menu.trace_feedback.summary": "Odtwarza nagranie i porównuje je z ROM-em",
+  "menu.trace_feedback.loading_caps": "WCZYTYWANIE ŚLADU",
+  "menu.trace_feedback.trace_tag": "ŚLAD",
+  "menu.trace_feedback.step_selected": "Wybrano ślad",
+  "menu.trace_feedback.step_preparing": "Przygotowywanie nagranej gry i zespołu",
+  "menu.trace_feedback.step_autostart": "Odtwarzanie rozpocznie się samo",
+  "menu.trace_feedback.details_tip": "Podczas odtwarzania Tab otwiera szczegóły.",
+  "menu.trace_feedback.cancel_caps": "ANULUJ",
+  "menu.trace_feedback.failed_caps": "BŁĄD ŚLADU",
+  "menu.trace_feedback.launch_failed_caps": "NIE UDAŁO SIĘ URUCHOMIĆ ŚLADU",
+  "menu.trace_feedback.page": "Strona {page} z {pages}",
+  "menu.trace_feedback.page_caps": "STRONA",
+  "menu.trace_feedback.back_to_list_caps": "WRÓĆ DO LISTY",
+  "menu.trace_feedback.field.segment": "Segment",
+  "menu.trace_feedback.field.expected": "Oczekiwane",
+  "menu.trace_feedback.field.actual": "Rzeczywiste",
+  "menu.trace_feedback.field.error": "Błąd",
+  "menu.trace_feedback.field.cursor": "Kursor",
+  "menu.trace_feedback.field.steps": "Kroki",
+  "menu.trace_feedback.field.trace": "Ślad",
+  "menu.trace_feedback.stopped_matching": "Odtwarzanie przestało być zgodne z nagraniem",
+  "menu.trace_feedback.stopped_early": "Odtwarzanie zakończyło się przed końcem",
+  "menu.transport.tab_details": "Tab: Szczegóły",
+  "menu.recording.play_caps": "ODTWÓRZ",
+  "editor.route_tape.job.starting": "Uruchamianie procesu trasy",
+  "editor.route_tape.job.replaying": "Odtwarzanie trasy",
+  "editor.route_tape.job.cancelled": "Zadanie trasy anulowane",
+  "editor.route_tape.edit_leg": "Edytuj {leg}",
+  "editor.route_tape.field_leg": "Odcinek",
+  "editor.stageplay_route.applied": "Trasa zastosowana",
+  "editor.stageplay_route.proposed": "Trasa zaproponowana",
+  "editor.stageplay_route.incomplete": "Trasa niekompletna",
+  "editor.stageplay_route.reason.verified_applied": "Porównaj ścieżkę podczas odtwarzania.",
+  "editor.stageplay_route.reason.verified": "Natywne odtwarzanie sprawdzone. Przejrzyj, potem wybierz Zastosuj.",
+  "editor.stageplay_route.reason.visual_terrain": "Tylko wizualny teren. Natywna SI obiektu pozostaje wyłączona.",
+  "editor.stageplay_route.reason.budget_exceeded": "Osiągnięto limit wyszukiwania. Osiągalność nadal nieznana. {detail}",
+  "editor.stageplay_route.reason.search_exhausted": "Nie znaleziono trasy w tym wyszukiwaniu. {detail}",
+  "editor.stageplay_route.reason.unsupported": "Ta trasa nie jest obsługiwana. {detail}",
+  "editor.stageplay_route.reason.cancelled": "Planowanie trasy anulowane.",
+  "editor.stageplay_route.reason.verification_failed": "Odtwarzanie nie potwierdziło tej trasy. {detail}",
+  "editor.stageplay_route.reason.stale_input": "Scena lub zasoby się zmieniły. Zaplanuj trasę ponownie.",
+  "editor.stageplay_route.status.applied": "Trasa zastosowana.",
+  "editor.stageplay_route.status.proposed": "Trasa zaproponowana.",
+  "editor.stageplay_route.status.budget_exceeded": "Osiągnięto limit wyszukiwania trasy.",
+  "editor.stageplay_route.status.stale_input": "Trasa wymaga ponownego zaplanowania.",
+  "editor.stageplay_route.status.failed": "Nie udało się ukończyć trasy.",
+  "editor.stageplay_route.visual_walking_object": "Obiekt idący wizualnie",
+  "editor.stageplay_route.job.planning": "Planowanie w osobnym procesie logicznym",
+  "editor.stageplay_route.job.stale_scene": "Nieaktualna trasa: zmieniła się scena lub zasoby; zaplanuj ponownie",
+  "editor.stageplay_route.job.checking": "Sprawdzanie bieżącego ROM-u i projektu przed Zastosuj",
+  "editor.stageplay_route.job.verified": "Dane wejściowe trasy sprawdzone dla Zastosuj",
+  "editor.stageplay_route.job.cancelled": "Próba trasy anulowana",
+  "editor.stageplay_export.done": "Wyeksportowano film: {path}",
+  "editor.stageplay_export.failed": "Eksport filmu nie powiódł się (kod {code}): {detail}",
+  "editor.stageplay_preview.unavailable": "Podgląd Stageplay niedostępny",
+  "editor.stageplay_preview.unavailable_hint": "Sprawdź scenografię / ROM i właściwości aktora.",
+  "editor.stageplay_position_picker.hint": "Arrows Ruch  Shift Precyzja  S Przyciągaj  Enter Wybierz  Esc Anuluj",
+  "editor.stageplay_position_picker.no_floor_detail": "Brak użytecznego podłoża pod tym punktem.",
+  "editor.stageplay_position_picker.terrain_floor": "Podłoże terenu; sprawdź ustawienie podczas odtwarzania.",
+  "editor.stageplay_position_picker.floor_unavailable": "Podgląd podłoża niedostępny: {error}",
+  "editor.stageplay_position_picker.no_floor": "Brak podłoża",
+  "editor.stageplay_position_picker.snap_off": "Przyciąganie wył.",
+  "editor.stageplay_position_picker.snap_at": "Przyciąganie {y}",
+  "@editor.host.import_content": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9fddac75fac9d5ec666e9d0e77a80d7bb886007f776c0e328169fb82d3221889",
+      "reviewed": false
+    }
+  },
+  "@editor.host.playtest_finished": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5310b22146ba64c53c76994c1097af0bab4f40f13217770f97bb1fda6e51f085",
+      "reviewed": false
+    }
+  },
+  "@editor.host.project_error": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5353c6c106f7440346d5c9d6dda5a6b6308b00fb705fe5a9e292f30e7c8ab695",
+      "reviewed": false
+    }
+  },
+  "@editor.host.route_tapes_workspace": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c1d90e6cad6642cbde9a58286f84c71997613e4417a96c0fda941a74ebeba9ac",
+      "reviewed": false
+    }
+  },
+  "@editor.host.stageplay_workspace": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c36a3ab84f779eb25d4faceac06e977e42267391106f42adc734ab3868cdb8eb",
+      "reviewed": false
+    }
+  },
+  "@editor.placement_gizmo.camera": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d12fd8aa0308c563df74f910d47bc8e937b95cb6decfd579f99036eac8ae3d9d",
+      "reviewed": false
+    }
+  },
+  "@editor.placement_gizmo.music": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3ea11fab2e176bc092dcd395becba423cd31971f7509bd335c02214927e3ec85",
+      "reviewed": false
+    }
+  },
+  "@editor.placement_gizmo.object": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e23597a622c7c8dc3ea7839ba49b4e66869368420db3c479f8c76f5674dcc140",
+      "reviewed": false
+    }
+  },
+  "@editor.placement_gizmo.warp": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "27fb613b39c822d40e29cf886bee88ac6f76d2ed2c6e7ec96c937e534aa47ee9",
+      "reviewed": false
+    }
+  },
+  "@editor.project.omitted_native_definitions": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78fc9d5fabd589b12138f4a736eae67ec952d6a3947b7f8f0ced0101be005057",
+      "reviewed": false
+    }
+  },
+  "@editor.route_tape.edit_leg": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f2d333d87898ef58fc258d24c5a627160799c478b29cfe2c823ed676c61082c1",
+      "reviewed": false
+    }
+  },
+  "@editor.route_tape.field_leg": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b7f6bcf54e12eff316a66e5566212f2386fcdc189c7f1e0428f949ac36041ed6",
+      "reviewed": false
+    }
+  },
+  "@editor.route_tape.job.cancelled": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "11e22dcfa97200f3eaf8a3793bc1e71ebacabd43777c82e7bbb4a2c97975269b",
+      "reviewed": false
+    }
+  },
+  "@editor.route_tape.job.replaying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ecf202808b21eb3e06bbbc76d70523c1d8729f3a2291071dbcdbc7ad6a8d63b7",
+      "reviewed": false
+    }
+  },
+  "@editor.route_tape.job.starting": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8e14cfe7750e3d4139735c54a9cc4fc72ccf725d4b4865abd12bd9cb224dc157",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_export.done": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "51a558e0f0bc7fb2ff8b26eca72c8afd511e03673392a0e723b102737dbd313f",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_export.failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "578cd0ac4c6b76f9affc1617ac0cfac9f6ed91a262bfd8e6d696c2a353c81e10",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.floor_unavailable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "82501310abf7b05f108f9778283dbb22c6e3860ed9b0fcbd3d29d5a51a1b40e5",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d5ebe240b5b279f1abd6ea2efca25012465c6ce46f498d446450866f7aca2214",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.no_floor": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f022a3ac86ce4eb1bba963ca3c6fdc56f407f79db5c65100e21671cf83a4337f",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.no_floor_detail": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "025b3300a22723ca77edbdfeaafa9e8a4cae1cb6fb04f2014290ab3bed71b188",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.snap_at": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "276fa30c2d3c2d9beeefc78f14bad95b4c8a3153beae316e58f4624a12abc881",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.snap_off": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9a54777099b4960c6f39b93ddd317ba67ea708fb72c1507e702c1a624207dcfc",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_position_picker.terrain_floor": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4681c300e660fe9f7f9c1bc03ff3f829c12e5622e7b40ee79c82bf4778d02c6e",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_preview.unavailable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0b520a21dd453b474c3547913405b8172ef13b31de37e1e247ff38f1d12dcd7f",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_preview.unavailable_hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "729ff3a1bea072f92a58c8bdc254586237faef99d968af5dc3846a3b69252b0c",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.applied": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2d78026c7a887107f4db63fe70fb23962dfbc634a788a47289071be11ebe8b63",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.incomplete": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ecacc4bb07f1581f848d29fab201ce42019ea8cf7d76dcedd21b253c2b78dc4f",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.cancelled": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "62ea24b9ff3bec05bfb30835cd5b8af6c311cd538eb9a95391e39304c4e62af7",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.checking": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "14468e5b4349e3a4361a420a4df4fd1dff925de38bedabb7345749654eff3a16",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.planning": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d68d59c1c9e2d360d3d6c75c8f90f626012f76de4c3ac6eaa236ad227b3785de",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.stale_scene": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a26be09cd2230067d2e48293d01e437c9470005d190e7209f0b866c9f9de2686",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.verified": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b763f9578806d9bab1ade6202e87d304f66f532d6d5c2b56b36f2c557c4ae210",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.proposed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a2ed2d08cbf45649337e9fd8ce031acb81d2bd626c903b2a9b58dfd556d9eb08",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.budget_exceeded": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8aa4d0add5424cf8795f7ee29ebd7a16edee5491c817d99da6ab30e1a211ec5e",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.cancelled": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dd20fcdd3ca383903aa1f443c0fce5867d8b37d70d971999037c76eb660fdc36",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.search_exhausted": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "da167d95b225f4d33ba741fbfbe422496ed2277a588653fc663167e00debc419",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.stale_input": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb58abee3f4e7b06c9049f167c29b8c2838ce2f51d17f1e422e1a088977db714",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.unsupported": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4f9bd75f6242a0f13a260e1d199fe132763d722ecdd4356d0ce7df62b4dc7861",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.verification_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d318336dafebcb9ee895bec23f0411156fee161963d948c8c3180afa5b6c6b42",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.verified": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "459116afbf6f571bc3dfcc4c8e4c81387c613ff2a72ee97ca622dbf1919cbd41",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.verified_applied": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2662124cb40c6c37e8cee7bc20348b451664bd87fb5abcbb931bd8e229fecc36",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.visual_terrain": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b3dfd3847eba61237dca54a998eb3c76e721f99bd227ca6c56845fd69f1ca589",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.status.applied": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e665a740674f4afe4904dd0b940779ba1943079b7d57c76177693bdff2fa76e2",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.status.budget_exceeded": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e7d4d56d5ef525b48a7f0b352bc05fa8d79c2367fc605c0d0e5a209f44559205",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.status.failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a1f368f36ade72332d241baf62b06c6589cbdc71b022692590eecb7a9ecb7b0f",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.status.proposed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8a712100276cf864b065fae5df9adf9c2a81e7744f03426884a03cb0bf6641d0",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.status.stale_input": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4b4b8356434d2bf1a718de2142a3b7be3d0491da0bd193f50048fa2777f6f919",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.visual_walking_object": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ac15ccb84091177fa40c6f14e37e7f580c246a205e885fd9d9bdb057807455af",
+      "reviewed": false
+    }
+  },
+  "@import.blocked.other_screen": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1835a466be466ecbd635aeb93750dff6f4c407de667d38191d01b1f778a765af",
+      "reviewed": false
+    }
+  },
+  "@import.blocked.project_dialog": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e1275ba4e9c22cd8870991e796fb3aad3d9234b8765a8f9f6b49f19a5e56fdce",
+      "reviewed": false
+    }
+  },
+  "@import.blocked.shader_picker": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b3ecfe76f4caf11caa6a97a19ab1ef9663cb904f05a9b5d2d1bf2161c3eb9c2b",
+      "reviewed": false
+    }
+  },
+  "@import.blocked.transition": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f33f7bfe8782bbd7820d4cb6dc65578a591e5ed4ef33bed00fe99489d0d99a83",
+      "reviewed": false
+    }
+  },
+  "@import.ui.drop_here": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f40bc97053b0eee2737668a386ea75a495fd900fafa7101cd335d38fa2913adc",
+      "reviewed": false
+    }
+  },
+  "@import.ui.invalid_path": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dd46bde326e6a2a5b1017db221d1bdb1e744f1bce250bbf0d859c36843d48e07",
+      "reviewed": false
+    }
+  },
+  "@import.ui.level_detail": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "143133830095c5933449c2a3743a4971824551ccccbc20261bf003694979e3de",
+      "reviewed": false
+    }
+  },
+  "@import.ui.level_size": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "41c1aa46aab09adc6f8e2bf5ca779621365a21228fa6dd343764a929c3aedc81",
+      "reviewed": false
+    }
+  },
+  "@import.ui.mod_next_step": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "83cc60fab04811af2feb2664139c494216b7e9b707079701e4af4601219dccff",
+      "reviewed": false
+    }
+  },
+  "@import.ui.project_detail": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "03a34ac40e55ea39fe187d08894042fb385ed0a5d34bb31ca1ce2f8a2b55f902",
+      "reviewed": false
+    }
+  },
+  "@menu.escape_toast.hold": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f3257487327fa0d6cacc9c629e2356525319a28c0c320049d2ca022900e1e8d2",
+      "reviewed": false
+    }
+  },
+  "@menu.escape_toast.leaving": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7d15b429c7881821f33ee25e29a12c8ae3a295610d6887debb0545d42b8779a1",
+      "reviewed": false
+    }
+  },
+  "@menu.playback.trace_failure.ended_before_start": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a6aeba54b62f83b27017fea9391626d3a3a39f9aa73139d719570ffd85220c6",
+      "reviewed": false
+    }
+  },
+  "@menu.playback.trace_failure.file_unreadable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "83a024d1ba4c9ffe5ab20495b5b0ac3b4e46e7d524455152a0c3f96d4e05cee6",
+      "reviewed": false
+    }
+  },
+  "@menu.playback.trace_failure.not_started": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dc8cd67f92b7f052a4b42c4d3e76a679f155b7adbec9369cab3fb1e32948d134",
+      "reviewed": false
+    }
+  },
+  "@menu.playback.trace_failure.out_of_memory": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "486b51bbda2452f7451a9246f3816ef95c2a67265dc104bd026c08513856031d",
+      "reviewed": false
+    }
+  },
+  "@menu.recording.play_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bb91b42dd6967db389169c235401a358470cd209af1a1847a219205bc0cb4a77",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1d80896948da765c07e2bd8c70fc5e75c2cefef1d835cfca7e80351bf1646fc8",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "24614a467c953b2761d84d1fd923348f5361dedfa709de9be6a8cd8c285d9db2",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_unreadable_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "123013a5b613befc67a2c482fd28d05d1a27519a78ed78bc6ab5ac6fd53620a4",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_unreadable_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5ab91fc0955e95a91318882f55d85295fb468ff936413c933911334c67c09140",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.unreadable_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "acc50d791ea7df81c84cb1ca9ba4aed4f2cdea10e6666b2436d5e7276f0d0369",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.unreadable_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b55f7da3beccebac351f22223bde7e724f827612cf8cc611bf3f77e69c5f8475",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.already_downloading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "620eda7c149ee256bb6be9db0309679bf3930746d5c93fa9f1cbb5d8ef52343a",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.checking": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "58e0117cd30b36b70c0f48aa1da2e99d8e28757608ef5d58ebaa314f816aa938",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.complete": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "80f4e4d15f3b52dd75743bdfbb7a731507f3b7d9dcb17033e263e7920a697d1a",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.complete_detail": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cf45e95a26db300fcb55b1dbfa716a5941122b3fa00ce5a7249e9b7e05e211b8",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.downloading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9e272d516ecdafb3dbee03cd7a2f3a59582d3c30e1b5e2e1534fe68e5393fe01",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.downloading_percent": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e906d690e12b70e5f62eeff0eb1bc9ada6afabb41cf3cd92a2bcfe9d5fa86d54",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.extracting": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f48d6beb96fb727e87ff74abd5865f67bbcaac708239fc3644be7d186f564894",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d0dad200c25cd56ca1c6548a55cab17b4e3cd33e13d98cb2ea9ffea0764e7df1",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.installed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e7d1d476b1a045b66adbac47d37436457a1a2e77d8e3a3650dc3b55fb7f45711",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.invalid_root": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c675dc0472b781ed4ca2ca12aca9754d02b5e5e31ee6f65e3b2d7e9434551b64",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.up_to_date": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a08f64c5dd68acd0b36d793f21188e6d63dd3a3500688047ae1600e86eb95134",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.active_tag": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d6582157e17139bf9f95a774aebc2e933a7f4568f27a5f72ecfef7b1394b8776",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.apply_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ca40e249d212368494d593925dc5cccdd89a6e6792b50ffee28f0dd0fe994f98",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.close_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1f4977cd01da31967130834bd3f9bb4fe5357274fd25a02fa7a412866139e74d",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.delete_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05a954da082b0ba07b2d17eba245efa5bec99d9aeeb4c9ebf95befbb5f8cdd6c",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.details_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b2c7ca647fe6a46a3dd7cb27a99e7dd0a9e4a39fa2cc0657b98e5c6a66eb64ab",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.download_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "27b710aa65a1720dcc110f843e154a598c98083e3b8a5a4022a3f80ef10b7f28",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.empty_library": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a11cb08affa21ffdcef4b45c63bf665fb2ebf237eed1dece41cce06fc67fd31",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.empty_library_hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "289ecb0bda3b257389ff980a1bea11d29c3999ff301e351100dfa2a82390f395",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.filter_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c409354eb3e400d7db9547b335a3ced722a3c048e5997dcedb509d31484a5281",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.filter_label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0ff43e1b7478c2f2de98941ea1699373484fe7d25c8a9142aa9c4997b24c4ee6",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.filter_placeholder": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f6187ebc95bdc0e7ac0753cdf830dc15a6451a0d919f793fd75c7f592768de14",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.folder": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5fe348f763a15162d14dffc2b95ad0ebfe9395aea01efb4ac08d25e938327596",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.library_tag": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "90c3a05e1afaf494bcf95e502fea43b2fb0f23bc727723e7f8e2e0337289becb",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.move_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0a2116d246beeee04f5d296df5e34da06309437cc61a3266cd4fba71c7ef07d8",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.no_matches": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "77099b67527667e3d109447493238cb4554629f48ff5a513dca777c915f6c304",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.no_matches_hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5dffe8dc9b4055ba79ece07a47b1aeef9c7c615c95ece8ab1078f0fc7f4af677",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.open_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d9ba38f80b9ebe8aa63fbd542d6b5dc9118726ea06d8b05b1124f316ebacdd33",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.original_image": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f8ec2fe5f28a72a6b4dd85c2da3c166ee841052d98d1941cfcee5e5a8c444c6f",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.parent_folder": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2c2f65a91618fe44640762657e13c9046901cda1c6ec13b1c7d9c42918984ab4",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.select_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8e0300e16f45794255f385a55aec96f50c21c506199da145a4855d0cc300148b",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.title_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "91bdc525fd1891d9b68b971ad696f239f6f499c4a0a8711afb551a1958879f81",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_picker.up_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8c6c8531dec31c09fa65b831cf96472c5ea4790a519a86dd587f94d4b4803fa0",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.back_to_list_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b19f6d18d66b0fa8ab2956baa348428abc57aa5d27c85628366f8a0fbbd6086a",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.cancel_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7f95c5ad3acb704a8b264c90bdc5831ba2a772a8b221b368b784e4ec4c183c44",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.details_tip": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "17510d92ae3bb3f3f81951fd4d736f547c01a2fef253bdc95a7c590527b1623a",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.failed_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "76f56f5c3b2dba286145f4343a981acbf4a8653dcd2e6a4dcf8850b034b63d68",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.actual": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "96bc19c8d299ff190b9c6a6ac48ddffda63ef1b690353872bbbf4d5568b1d201",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.cursor": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8308645b8dfcac26f61663c025ff94a3fbbb70fa4821fa9fb3b15ac8c938eecb",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.error": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "48be541efa877f46ed44e0cca50cbe618bf991ffa99a6d77540c38ecf472f946",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.expected": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8a18ea9c0e3f2d4daabacdbc8a3886a252214fb3c59303998ee4d3eefec77176",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.segment": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d39ed8e677fd1782f40f0b99d7eaf29463114f9179bd2fbfe6545882ad617e63",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.steps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5bbb1684777afa541b0ddebfdcafffc01287fa872c883a594b0a2ec5bce3b693",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.field.trace": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eff2980054bcc14782a4ab59a4ca06393cd0134ebee0c506fc4615c9af339abf",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.launch_failed_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "55516b2f219cacb725f0c544d4ea90d57db232c948900cdccba8828227c95ad5",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.loading_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1158860ad4fc650496e566aeb217382f5de36e3d0daca8deba0913b5dc069076",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.page": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "366985325671daaba473de95532204db0e1278b939cb7e4dd3d143d39c82a29c",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.page_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "70c1c837693600a033aa9eadf3a34a8108186df61bedd191cdff48d8df2f2756",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.step_autostart": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ddc728b29259e203b7a7cf5f59e1b7878084753b45e545cdac9ef9fe9a34604b",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.step_preparing": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6cdb223983a4d5b4e8ed5998cc86d4a418c74b8df4664244832ef073612e4678",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.step_selected": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "525c04b2e46905cf5b5f941d5c14e80e945393fe30e8d273dd115f5a64a6dccd",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.stopped_early": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0d77e8f55211c52fd000d987e38d3fc2b40289fdc257910aea96d950c3b2ec8d",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.stopped_matching": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b06f71ee8ebd0c9320f51d22185d6861d9f35b0c3f4efc02e293032216f8a65b",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.subtitle_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4eec7ae4cbfe87438b7f3f861af72231db73354725757da69a840294330a8dbc",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.summary": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "828c1775fd25a48dab692f9edf4f6289f9c61b8a87433991ec510c103ea41795",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.title_caps": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4b1f2a4d8ded2a24a2746a631f9044521b278f08fc46f21cc2eb20d77d0fb2d7",
+      "reviewed": false
+    }
+  },
+  "@menu.trace_feedback.trace_tag": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4d37621e98262d9194583dedd6a19c8672a5fbcb353de37b4d0c9c87aa474c1d",
+      "reviewed": false
+    }
+  },
+  "@menu.transport.tab_details": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a6f0e1e7b541346e61c2c688a81c5039b860a56bb1fd3a11d9d6c2e802350ac4",
       "reviewed": false
     }
   }

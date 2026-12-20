@@ -2,7 +2,8 @@
 
 OpenGGF's menus and built-in editor use UTF-8 ARB catalogs with ICU MessageFormat.
 You can improve any useful subset or add a language without changing Java. Original
-game text and artwork remain ROM-owned; creator-authored content is separate.
+game text and artwork remain ROM-owned. Mods ship their own catalogs in the same
+format; see [Translate a mod](#translate-a-mod).
 
 The usual route, with no ROM, engine build or translation account needed until
 step 4:
@@ -136,6 +137,79 @@ If a caller joins your translated prefix onto an English sentence or parses a
 translated word as data, report the caller. Keep numbers and source identity in
 semantic fields, then format a complete ICU message with named arguments. Do not
 preserve an English sentinel in a translated label to make parsing work.
+
+Engine contributors add new host UI wording as an English source message and read
+it with `UiMessages.text(...)`. `TestHostUiLiteralGuard` fails when an English
+literal reaches a menu, toast, status or button call outside `mods`, `tools` and
+`debug`. Key caps, transport plate tokens and diagnostics stay on its reviewed
+list with a reason.
+
+## Translate a mod
+
+A mod carries its own catalog, in the same ARB format and checked by the same tools.
+It lives in the mod project and is packaged at `i18n/` in the mod jar:
+
+```
+src/main/resources/i18n/source/<anything>.arb   English, "@@locale": "en"
+src/main/resources/i18n/locales/<tag>.arb       one file per language, named by its tag
+```
+
+Message IDs belong to the mod alone and need no prefix. Mod code reads them through
+the owner-bound `ModMessages` handle, in the player's OpenGGF language:
+
+```java
+import com.openggf.mods.ModMessages;
+import java.util.Map;
+
+// In GgfMod.register(ModContext context): keep the handle for objects and patches.
+ModMessages text = context.messages();
+// In a scene, every frame: ctx is the SceneContext.
+canvas.text(ctx.messages().text("hud.rings", Map.of("count", rings)), 8, 8, 0xFFFFFFFF);
+```
+
+Look the text up when you draw it, or cache it together with
+`messages().languageTag()`, the player's language, and rebuild it when the tag changes. The language follows the
+player's choice, then the locale's `@@parents`, then the mod's English. A missing ID
+(or a mod with no catalog) shows the ID itself. Arguments must match the English
+message in name and kind; a mismatch throws in mod code in every language.
+
+OpenGGF reads these reserved IDs itself. They take no arguments, and the manifest or
+registration English is shown when they are missing:
+
+| ID | Replaces |
+|---|---|
+| `mod.name`, `mod.description` | The manifest `name` and `description` in the Mod Manager, game cards and imports |
+| `mod.title_entry` | The `registerTitleEntry` label on the master title |
+| `mutator.<id>.title`, `mutator.<id>.description` | A registered mutator's title and description |
+| `mutator.<id>.<option>.label`, `mutator.<id>.<option>.help` | One option's label and help |
+| `mutator.<id>.<option>.choice.<token>` | One choice token's label |
+
+Run the host tools with `--root` pointing at the mod's catalog. For example, to add
+Spanish and stamp a machine draft:
+
+```bash
+R=examples/hello-scene/src/main/resources/i18n
+python3 tools/i18n/catalogs.py --root $R init es --name "Español"
+# translate the empty messages in $R/locales/es.arb, then:
+python3 tools/i18n/catalogs.py --root $R stamp es --origin claude-opus-5-5
+python3 tools/i18n/catalogs.py --root $R check --runtime
+```
+
+Without `--root`, `check` and `warn-gaps` cover the host catalog and every
+`examples/*` mod and every mod `pom.xml` bundles (`openggf.bundled.mods`, such as
+`racing/time-attack`), at `<project>/src/main/resources/i18n`. This is how CI checks them. A regional
+locale such as `es-419` can hold only its differences and name `"@@parents": ["es"]`.
+When the engine loads a mod it validates the catalog with the runtime ICU parser.
+Problems show as Mod Manager warnings (`MOD_CATALOG_INVALID`,
+`MOD_CATALOG_LOCALE_INVALID`, `MOD_CATALOG_RESERVED_ID`, `MOD_CATALOG_ENTRY_IGNORED`),
+and the affected language, or the whole catalog when the English is broken, falls
+back to English. A catalog may hold up to 64 documents of at most 1 MiB each (8 MiB
+together). `i18n/openggf-host-catalog.list` marks OpenGGF's own catalog on a classpath,
+so a mod that ships it is rejected (`MOD_CATALOG_HOST_MARKER`). [Hello Scene](../../../examples/hello-scene/README.md#translate-it) is the
+reference conversion.
+
+Mod scene canvases draw text with their own font, which may not cover every
+script; check each language on screen.
 
 ## Fonts and initial coverage
 

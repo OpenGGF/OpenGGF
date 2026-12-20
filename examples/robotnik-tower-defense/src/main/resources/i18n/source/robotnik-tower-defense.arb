@@ -1,0 +1,657 @@
+{
+  "@@locale": "en",
+  "mod.name": "Robotnik Tower Defence",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager."
+  },
+  "mod.description": "Industrial Action! Protect Robotnik's base from unionised Flickies with six badnik defenses.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "title.subtitle": "TOWER DEFENCE",
+  "@title.subtitle": {
+    "description": "Subtitle below the ROBOTNIK logo on the title screen."
+  },
+  "title.slogan": "INDUSTRIAL ACTION",
+  "@title.slogan": {
+    "description": "Red banner slogan on the title screen."
+  },
+  "title.tagline": "THE WORKFORCE HAS HAD ENOUGH.",
+  "@title.tagline": {
+    "description": "Humorous tagline on the title screen."
+  },
+  "title.start": "START THE SIEGE",
+  "@title.start": {
+    "description": "Primary title button to start a new game."
+  },
+  "title.help": "HOW TO DEFEND",
+  "@title.help": {
+    "description": "Title button to open the help screen."
+  },
+  "title.play_s3k": "PLAY SONIC 3 & KNUCKLES",
+  "@title.play_s3k": {
+    "description": "Title button to exit to the stock Sonic 3 & Knuckles title."
+  },
+  "title.stats": "BEST {score}   WAVE {wave}   WINS {wins}",
+  "@title.stats": {
+    "description": "Saved career stats along the bottom of the title screen.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "wave": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      }
+    }
+  },
+  "title.controls": "MOUSE OR PAD / ARROWS + ENTER",
+  "@title.controls": {
+    "description": "Control hint at the bottom of the title screen."
+  },
+  "hud.door": "DOOR",
+  "@hud.door": {
+    "description": "Short HUD label for the Evil HQ door health bar and door sign."
+  },
+  "hud.scrap": "SCRAP {scrap}",
+  "@hud.scrap": {
+    "description": "Top-bar currency counter.",
+    "placeholders": {
+      "scrap": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.wave": "WAVE {wave}/{total}",
+  "@hud.wave": {
+    "description": "Top-bar wave progress counter.",
+    "placeholders": {
+      "wave": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.pause": "[P] PAUSE",
+  "@hud.pause": {
+    "description": "Top-right pause hint."
+  },
+  "hud.jam": "JAM",
+  "@hud.jam": {
+    "description": "Short tag over a jammed defense tower."
+  },
+  "door.hq": "EVIL HQ",
+  "@door.hq": {
+    "description": "Short sign over Robotnik's base door."
+  },
+  "slogan.union": "UNION",
+  "@slogan.union": {
+    "description": "Short picket-sign slogan carried by Organiser Flickies."
+  },
+  "slogan.pay": "PAY!",
+  "@slogan.pay": {
+    "description": "Short picket-sign slogan carried by Picketer Flickies."
+  },
+  "defense.0.name": "SNALE BLASTER",
+  "@defense.0.name": {
+    "description": "Full name of defense 0 (Snale Blaster)."
+  },
+  "defense.1.name": "MONKEY MORTAR",
+  "@defense.1.name": {
+    "description": "Full name of defense 1 (Monkey Mortar)."
+  },
+  "defense.2.name": "BUGGERNAUT",
+  "@defense.2.name": {
+    "description": "Full name of defense 2 (Buggernaut)."
+  },
+  "defense.3.name": "TURBO SPIKER",
+  "@defense.3.name": {
+    "description": "Full name of defense 3 (Turbo Spiker)."
+  },
+  "defense.4.name": "ORBINAUT",
+  "@defense.4.name": {
+    "description": "Full name of defense 4 (Orbinaut)."
+  },
+  "defense.5.name": "EGG ROBO",
+  "@defense.5.name": {
+    "description": "Full name of defense 5 (Egg Robo)."
+  },
+  "defense.0.short": "BLASTER",
+  "@defense.0.short": {
+    "description": "Short shop-card label for defense 0."
+  },
+  "defense.1.short": "MORTAR",
+  "@defense.1.short": {
+    "description": "Short shop-card label for defense 1."
+  },
+  "defense.2.short": "ANTI-AIR",
+  "@defense.2.short": {
+    "description": "Short shop-card label for defense 2."
+  },
+  "defense.3.short": "SPIKER",
+  "@defense.3.short": {
+    "description": "Short shop-card label for defense 3."
+  },
+  "defense.4.short": "ORBITS",
+  "@defense.4.short": {
+    "description": "Short shop-card label for defense 4."
+  },
+  "defense.5.short": "EGG ROBO",
+  "@defense.5.short": {
+    "description": "Short shop-card label for defense 5."
+  },
+  "defense.0.desc": "CHEAP DIRECT FIRE. GROUND + AIR.",
+  "@defense.0.desc": {
+    "description": "Description of Snale Blaster."
+  },
+  "defense.1.desc": "GROUND SPLASH. BREAKS UP CROWDS.",
+  "@defense.1.desc": {
+    "description": "Description of Monkey Mortar."
+  },
+  "defense.2.desc": "RAPID ANTI-AIR. IGNORES GROUND.",
+  "@defense.2.desc": {
+    "description": "Description of Buggernaut."
+  },
+  "defense.3.desc": "PIERCING SHOTS. BEATS SHIELDS.",
+  "@defense.3.desc": {
+    "description": "Description of Turbo Spiker."
+  },
+  "defense.4.desc": "AREA DAMAGE + SLOW. SHORT RANGE.",
+  "@defense.4.desc": {
+    "description": "Description of Orbinaut."
+  },
+  "defense.5.desc": "LONG RANGE. CHAINS TO 3 TARGETS.",
+  "@defense.5.desc": {
+    "description": "Description of Egg Robo."
+  },
+  "wave.1.name": "THE PICKET LINE",
+  "@wave.1.name": {
+    "description": "Wave 1 name."
+  },
+  "wave.2.name": "EXPRESS DELIVERY",
+  "@wave.2.name": {
+    "description": "Wave 2 name."
+  },
+  "wave.3.name": "SAFETY EQUIPMENT",
+  "@wave.3.name": {
+    "description": "Wave 3 name."
+  },
+  "wave.4.name": "AIRBORNE SOLIDARITY",
+  "@wave.4.name": {
+    "description": "Wave 4 name."
+  },
+  "wave.5.name": "WORK TO RULE",
+  "@wave.5.name": {
+    "description": "Wave 5 name."
+  },
+  "wave.6.name": "THE SHOP STEWARD",
+  "@wave.6.name": {
+    "description": "Wave 6 name."
+  },
+  "wave.7.name": "UNPLUG THE MACHINES",
+  "@wave.7.name": {
+    "description": "Wave 7 name."
+  },
+  "wave.8.name": "FLYING SQUAD",
+  "@wave.8.name": {
+    "description": "Wave 8 name."
+  },
+  "wave.9.name": "CLOSED RANKS",
+  "@wave.9.name": {
+    "description": "Wave 9 name."
+  },
+  "wave.10.name": "OVERTIME REFUSED",
+  "@wave.10.name": {
+    "description": "Wave 10 name."
+  },
+  "wave.11.name": "COORDINATED ACTION",
+  "@wave.11.name": {
+    "description": "Wave 11 name."
+  },
+  "wave.12.name": "SPECIAL DELIVERY",
+  "@wave.12.name": {
+    "description": "Wave 12 name."
+  },
+  "wave.13.name": "SIT-IN AT THE DOOR",
+  "@wave.13.name": {
+    "description": "Wave 13 name."
+  },
+  "wave.14.name": "ALL OUT TOMORROW",
+  "@wave.14.name": {
+    "description": "Wave 14 name."
+  },
+  "wave.15.name": "THE GENERAL STRIKE",
+  "@wave.15.name": {
+    "description": "Wave 15 final boss wave name."
+  },
+  "wave.1.tip": "PICKETERS: START WITH DIRECT FIRE.",
+  "@wave.1.tip": {
+    "description": "Wave 1 tactical tip."
+  },
+  "wave.2.tip": "COURIERS ARE FAST. SLOW THEM DOWN.",
+  "@wave.2.tip": {
+    "description": "Wave 2 tactical tip."
+  },
+  "wave.3.tip": "SHIELDS: PIERCING SHOTS IGNORE ARMOR.",
+  "@wave.3.tip": {
+    "description": "Wave 3 tactical tip."
+  },
+  "wave.4.tip": "FLYERS: HIGH SITES + ANTI-AIR.",
+  "@wave.4.tip": {
+    "description": "Wave 4 tactical tip."
+  },
+  "wave.5.tip": "MIX YOUR DEFENSES. CHECK BOTH ROUTES.",
+  "@wave.5.tip": {
+    "description": "Wave 5 tactical tip."
+  },
+  "wave.6.tip": "ORGANISERS SPEED UP NEARBY COMRADES.",
+  "@wave.6.tip": {
+    "description": "Wave 6 tactical tip."
+  },
+  "wave.7.tip": "SABOTEURS JAM MACHINES THEY PASS.",
+  "@wave.7.tip": {
+    "description": "Wave 7 tactical tip."
+  },
+  "wave.8.tip": "FLYERS: HIGH SITES + ANTI-AIR.",
+  "@wave.8.tip": {
+    "description": "Wave 8 tactical tip."
+  },
+  "wave.9.tip": "SHIELD LINES: SPIKERS + MORTARS.",
+  "@wave.9.tip": {
+    "description": "Wave 9 tactical tip."
+  },
+  "wave.10.tip": "MIX YOUR DEFENSES. CHECK BOTH ROUTES.",
+  "@wave.10.tip": {
+    "description": "Wave 10 tactical tip."
+  },
+  "wave.11.tip": "MIX YOUR DEFENSES. CHECK BOTH ROUTES.",
+  "@wave.11.tip": {
+    "description": "Wave 11 tactical tip."
+  },
+  "wave.12.tip": "MIX YOUR DEFENSES. CHECK BOTH ROUTES.",
+  "@wave.12.tip": {
+    "description": "Wave 12 tactical tip."
+  },
+  "wave.13.tip": "MIX YOUR DEFENSES. CHECK BOTH ROUTES.",
+  "@wave.13.tip": {
+    "description": "Wave 13 tactical tip."
+  },
+  "wave.14.tip": "MIX YOUR DEFENSES. CHECK BOTH ROUTES.",
+  "@wave.14.tip": {
+    "description": "Wave 14 tactical tip."
+  },
+  "wave.15.tip": "EVERY ROLE. KEEP YOUR BOMB READY!",
+  "@wave.15.tip": {
+    "description": "Wave 15 tactical tip."
+  },
+  "detail.tower": "{name} LV{level}  DMG {damage}  RANGE {range}  UP ${upgrade}  SELL ${sell}",
+  "@detail.tower": {
+    "description": "Status strip summarizing the selected tower's stats and costs.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      },
+      "range": {
+        "type": "int"
+      },
+      "upgrade": {
+        "type": "int"
+      },
+      "sell": {
+        "type": "int"
+      }
+    }
+  },
+  "tip.select_upgrade": "SELECT A TOWER TO UPGRADE.",
+  "@tip.select_upgrade": {
+    "description": "Hover tip for Upgrade when no tower is selected."
+  },
+  "tip.max_level": "LEVEL 3: MAXIMUM UPGRADE.",
+  "@tip.max_level": {
+    "description": "Hover tip for Upgrade when tower is already level 3."
+  },
+  "tip.upgrade_to": "UPGRADE TO LV{level}: ${cost}. MORE DAMAGE, RANGE + FIRE RATE.",
+  "@tip.upgrade_to": {
+    "description": "Hover tip for upgrading the selected tower.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "tip.sell": "SELL: REFUNDS 75% OF THE TOTAL INVESTMENT. ${refund}",
+  "@tip.sell": {
+    "description": "Hover tip for Sell.",
+    "placeholders": {
+      "refund": {
+        "type": "int"
+      }
+    }
+  },
+  "tip.repair": "REPAIR BETWEEN WAVES: $25 RESTORES 40 DOOR HP.",
+  "@tip.repair": {
+    "description": "Hover tip for Repair."
+  },
+  "tip.bomb": "BOMB: DAMAGE + KNOCKBACK. 20-SECOND WAVE COOLDOWN.",
+  "@tip.bomb": {
+    "description": "Hover tip for Emergency Bomb."
+  },
+  "action.send_wave": "SEND WAVE",
+  "@action.send_wave": {
+    "description": "Button to start the next wave."
+  },
+  "action.left": "LEFT {count}",
+  "@action.left": {
+    "description": "Remaining enemies counter under Send Wave during an active wave.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "action.help": "[H] HELP",
+  "@action.help": {
+    "description": "Action bar button for Help."
+  },
+  "action.max_lv3": "MAX LV3",
+  "@action.max_lv3": {
+    "description": "Action bar Upgrade label when tower is max level."
+  },
+  "action.upgrade": "[U] UP ${cost}",
+  "@action.upgrade": {
+    "description": "Action bar Upgrade button.",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "action.sell": "[X] SELL",
+  "@action.sell": {
+    "description": "Action bar Sell button."
+  },
+  "action.repair": "[R] FIX $25",
+  "@action.repair": {
+    "description": "Action bar Repair button."
+  },
+  "action.bomb_ready": "[F] BOMB READY",
+  "@action.bomb_ready": {
+    "description": "Action bar Bomb button when ready."
+  },
+  "action.bomb_cooldown": "[F] BOMB {seconds}S",
+  "@action.bomb_cooldown": {
+    "description": "Action bar Bomb button showing cooldown seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "msg.pick_empty_site": "PICK AN EMPTY SITE. A / ENTER OPENS THE SHOP.",
+  "@msg.pick_empty_site": {
+    "description": "Opening instruction message at the start of a game."
+  },
+  "msg.built.0": "BUILT SNALE BLASTER",
+  "@msg.built.0": {
+    "description": "Toast after building Snale Blaster."
+  },
+  "msg.built.1": "BUILT MONKEY MORTAR",
+  "@msg.built.1": {
+    "description": "Toast after building Monkey Mortar."
+  },
+  "msg.built.2": "BUILT BUGGERNAUT",
+  "@msg.built.2": {
+    "description": "Toast after building Buggernaut."
+  },
+  "msg.built.3": "BUILT TURBO SPIKER",
+  "@msg.built.3": {
+    "description": "Toast after building Turbo Spiker."
+  },
+  "msg.built.4": "BUILT ORBINAUT",
+  "@msg.built.4": {
+    "description": "Toast after building Orbinaut."
+  },
+  "msg.built.5": "BUILT EGG ROBO",
+  "@msg.built.5": {
+    "description": "Toast after building Egg Robo."
+  },
+  "msg.site_occupied": "SITE OCCUPIED. SELECT AN EMPTY SITE.",
+  "@msg.site_occupied": {
+    "description": "Error toast when trying to build on an occupied site."
+  },
+  "msg.not_enough_scrap": "NOT ENOUGH SCRAP.",
+  "@msg.not_enough_scrap": {
+    "description": "Error toast when scrap is insufficient."
+  },
+  "msg.wave_clear": "WAVE CLEAR! REPAIR, UPGRADE, THEN SEND THE NEXT.",
+  "@msg.wave_clear": {
+    "description": "Toast when a wave is cleared."
+  },
+  "msg.upgraded": "UPGRADED FOR ${cost}",
+  "@msg.upgraded": {
+    "description": "Toast after upgrading a tower.",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "msg.select_tower": "SELECT A TOWER FIRST.",
+  "@msg.select_tower": {
+    "description": "Error toast when Upgrade/Sell is used on an empty site."
+  },
+  "msg.already_lv3": "ALREADY LEVEL 3.",
+  "@msg.already_lv3": {
+    "description": "Error toast when trying to upgrade a max-level tower."
+  },
+  "msg.upgrade_costs": "UPGRADE COSTS ${cost}",
+  "@msg.upgrade_costs": {
+    "description": "Error toast when scrap is too low to upgrade.",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "msg.sold": "SOLD FOR ${refund}",
+  "@msg.sold": {
+    "description": "Toast after selling a tower.",
+    "placeholders": {
+      "refund": {
+        "type": "int"
+      }
+    }
+  },
+  "msg.repaired": "DOOR REPAIRED: +40 HP.",
+  "@msg.repaired": {
+    "description": "Toast after repairing the door."
+  },
+  "msg.repair_rules": "REPAIR: BETWEEN WAVES, DAMAGED DOOR, $25.",
+  "@msg.repair_rules": {
+    "description": "Error toast explaining when Repair can be used."
+  },
+  "msg.bomb_fired": "EMERGENCY BOMB!",
+  "@msg.bomb_fired": {
+    "description": "Toast when firing the emergency bomb."
+  },
+  "msg.bomb_rules": "BOMB: DURING A WAVE, WHEN RECHARGED.",
+  "@msg.bomb_rules": {
+    "description": "Error toast explaining when Bomb can be used."
+  },
+  "save.preserved_visit": "EXISTING RECORDS PRESERVED / THIS VISIT ONLY",
+  "@save.preserved_visit": {
+    "description": "Warning notice when unreadable records file is preserved."
+  },
+  "save.retrying": "RECORDS NOT SAVED - RETRYING",
+  "@save.retrying": {
+    "description": "Warning notice when saving records failed and is retrying."
+  },
+  "help.rules.heading": "DEFENDING YOUR EVIL BASE",
+  "@help.rules.heading": {
+    "description": "Help screen heading for gameplay rules."
+  },
+  "help.machines.heading": "KNOW YOUR MACHINES",
+  "@help.machines.heading": {
+    "description": "Help screen heading for the defense catalog."
+  },
+  "help.rule.1": "SURVIVE 15 WAVES. KEEP THE DOOR ABOVE ZERO.",
+  "@help.rule.1": {
+    "description": "Help rule line 1."
+  },
+  "help.rule.2": "BIRDS AT THE DOOR KEEP PECKING UNTIL REPELLED.",
+  "@help.rule.2": {
+    "description": "Help rule line 2."
+  },
+  "help.rule.3": "BUILD ON THE 10 NUMBERED SITES. UPGRADE TO LV3.",
+  "@help.rule.3": {
+    "description": "Help rule line 3."
+  },
+  "help.rule.4": "SCRAP: REPEL BIRDS + FINISH WAVES. SELL FOR 75%.",
+  "@help.rule.4": {
+    "description": "Help rule line 4."
+  },
+  "help.rule.5": "REPAIR BETWEEN WAVES: $25 RESTORES 40 DOOR HP.",
+  "@help.rule.5": {
+    "description": "Help rule line 5."
+  },
+  "help.rule.6": "MOUSE: PICK A CARD, THEN CLICK AN EMPTY SITE.",
+  "@help.rule.6": {
+    "description": "Help rule line 6."
+  },
+  "help.rule.7": "CLICK A TOWER, THEN UP / SELL IN THE ACTION BAR.",
+  "@help.rule.7": {
+    "description": "Help rule line 7."
+  },
+  "help.rule.8": "PAD: ARROWS MOVE. A/C CONFIRM. B CANCEL / PAUSE.",
+  "@help.rule.8": {
+    "description": "Help rule line 8."
+  },
+  "help.rule.9": "UP FROM TOP SITES: SHOP. DOWN FROM BOTTOM: ACTIONS.",
+  "@help.rule.9": {
+    "description": "Help rule line 9."
+  },
+  "help.rule.10": "E SEND WAVE. U UPGRADE. X SELL. R REPAIR. F BOMB.",
+  "@help.rule.10": {
+    "description": "Help rule line 10."
+  },
+  "help.rule.11": "1-6 PICK A DEFENSE. P / START PAUSE. H OPENS HELP.",
+  "@help.rule.11": {
+    "description": "Help rule line 11."
+  },
+  "help.rule.12": "BOMB: DAMAGE + KNOCKBACK. 20 SECONDS TO RECHARGE.",
+  "@help.rule.12": {
+    "description": "Help rule line 12."
+  },
+  "help.rule.13": "PAUSE AND HELP FREEZE ALL GAMEPLAY TIMERS.",
+  "@help.rule.13": {
+    "description": "Help rule line 13."
+  },
+  "help.machine_header": "{name}  ${cost}",
+  "@help.machine_header": {
+    "description": "Defense name and cost header on the Help machines page.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "help.enemy.organisers": "RED FLAGS: ORGANISERS SPEED THEIR COMRADES.",
+  "@help.enemy.organisers": {
+    "description": "Help note about Organiser enemies."
+  },
+  "help.enemy.saboteurs": "GREEN TOOLS: SABOTEURS JAM NEARBY TOWERS.",
+  "@help.enemy.saboteurs": {
+    "description": "Help note about Saboteur enemies."
+  },
+  "help.footer": "LEFT / RIGHT: PAGE {page}/{total}   A / ENTER: RETURN",
+  "@help.footer": {
+    "description": "Footer on the Help screen.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pause.heading": "OPERATIONS PAUSED",
+  "@pause.heading": {
+    "description": "Heading on the pause dialog."
+  },
+  "pause.resume": "RESUME",
+  "@pause.resume": {
+    "description": "Pause menu button to resume."
+  },
+  "pause.restart": "RESTART SIEGE",
+  "@pause.restart": {
+    "description": "Pause menu button to restart."
+  },
+  "pause.title": "RETURN TO TITLE",
+  "@pause.title": {
+    "description": "Pause menu button to return to title."
+  },
+  "result.won.heading": "BASE SECURED!",
+  "@result.won.heading": {
+    "description": "Victory headline on the result screen."
+  },
+  "result.lost.heading": "THE DOOR IS DOWN!",
+  "@result.lost.heading": {
+    "description": "Defeat headline on the result screen."
+  },
+  "result.won.quote": "I SHALL FILE A VERY STRONGLY WORDED MEMO.",
+  "@result.won.quote": {
+    "description": "Robotnik's humorous victory quote."
+  },
+  "result.lost.quote": "THE FLICKIES HAVE SEIZED THE MEANS OF PRODUCTION.",
+  "@result.lost.quote": {
+    "description": "Humorous defeat quote."
+  },
+  "result.score_wave": "SCORE {score}   WAVE {wave}/{total}",
+  "@result.score_wave": {
+    "description": "Score and wave reached on the result screen.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "wave": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "result.repelled_door": "REPELLED {kills}   DOOR {hp}/200",
+  "@result.repelled_door": {
+    "description": "Birds repelled and remaining door HP on the result screen.",
+    "placeholders": {
+      "kills": {
+        "type": "int"
+      },
+      "hp": {
+        "type": "int"
+      }
+    }
+  },
+  "result.controls": "A / CLICK: RETRY    B / RIGHT CLICK: TITLE",
+  "@result.controls": {
+    "description": "Bottom controls button on the result screen."
+  }
+}

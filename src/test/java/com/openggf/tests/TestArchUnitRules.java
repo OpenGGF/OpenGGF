@@ -150,6 +150,7 @@ class TestArchUnitRules {
             // activates only the graphics text context; it owns no gameplay service.
             "editor -> i18n",
             "game -> i18n",
+            "testmode -> i18n",
             "i18n -> graphics",
             "audio -> configuration",
             "audio -> data",
@@ -849,9 +850,11 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayRomTransport", Set.of("data")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldModule", Set.of("game", "level")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldPresentation", Set.of("graphics", "level", "util")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayEditorSession", Set.of("audio", "data", "game", "mods")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayExportJob", Set.of("data")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteJob", Set.of("data")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayEditorSession", Set.of("audio", "data", "game", "i18n", "mods")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayExportJob", Set.of("data", "i18n")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteJob", Set.of("data", "i18n")),
+            // Authoring-only route review wording; it reads host catalog text and no runtime service.
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteOverlay", Set.of("i18n")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayVisualSupport", Set.of("physics")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayObjectRoutePlanner", Set.of("level", "physics")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayRouteAssets", Set.of("io")),

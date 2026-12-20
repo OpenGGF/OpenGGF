@@ -10,6 +10,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractFallingFragment;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectPresentationAccess;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -508,6 +509,9 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
             return;
         }
         fragmented = true;
+        // FragmentsDrawAndPlaySfx (sonic3k.asm:45477-45483) clears the
+        // respawn bit. The original platform stays gone until another load.
+        DormantObjectPresentationAccess.recordBreakup(services().objectManager(), this);
 
         // The original slot keeps supporting riders while the other fragments fall.
         // ROM: ObjPlatformCollapse_SmashObject writes collapseDelays[0] into the parent's $38,
@@ -567,11 +571,6 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
                     config.halfWidth, config.halfHeight);
             spawnDynamicObject(fragment);
         }
-
-        // ROM uses Delete_Current_Sprite (not Remember_Sprite), so the platform
-        // respawns when the player scrolls away and returns. The Placement system
-        // handles this: state 3 retires the falling parent, and
-        // the destroyedInWindow latch clears once the spawn leaves the window.
 
         // The final solid pass releases riders when solidStayTimer expires.
     }

@@ -12,6 +12,7 @@ import threeislands.audio.Audio;
 import threeislands.core.HeroId;
 import threeislands.core.Progress;
 import threeislands.core.Zone;
+import threeislands.view.Lettering;
 import threeislands.view.Ui;
 
 /**
@@ -128,7 +129,8 @@ public final class TitleScreen implements Screen {
         } else {
             drawFallbackTitle(game, c, title, w);
         }
-        game.font.centered(c, "Three shores. One adventure.", w / 2, 51, 0xFFB8CCE0);
+        if (game.lettering.menuReady()) game.lettering.centred(c, "Three shores. One adventure.", w / 2, 50, Lettering.Ink.WHITE);
+        else game.font.centered(c, "Three shores. One adventure.", w / 2, 51, 0xFFB8CCE0);
         drawPanels(game, c, w, h);
     }
 
@@ -161,7 +163,13 @@ public final class TitleScreen implements Screen {
                 c.drawBackdrop(sky, x + 1, 72, panelWidth - 2, 76, top, ticks * 0.25, ticks);
             }
             c.fill(x + 1, 72, panelWidth - 2, 14, 0xC0081020);
-            game.font.centered(c, islandNames[i], centre, 75, accents[i]);
+            if (game.lettering.menuReady()) {
+                // The level-select cells are 8 pixels: WEST SIDE ISLAND overruns a panel, so the
+                // headers name the place alone, all three alike.
+                String name = islandNames[i].toUpperCase().replace(" ISLAND", "");
+                game.lettering.centred(c, name, centre, 75, Lettering.Ink.YELLOW);
+            }
+            else game.font.centered(c, islandNames[i], centre, 75, accents[i]);
             // An opaque plinth grounds the party and closes the scenery above the menu.
             c.fill(x + 1, 137, panelWidth - 2, 11, 0xFF101C30);
             c.fill(x + 8, 137, panelWidth - 16, 1, accents[i]);
@@ -179,6 +187,10 @@ public final class TitleScreen implements Screen {
                 int y = 8 + (int) Math.round(Math.sin(ticks * 0.035 + i * 0.6));
                 c.draw(emeralds.frame(i), x, y, SceneDraw.plain().withScale(0.5f));
             }
+        }
+        if (game.lettering.menuReady()) {
+            nativeMenu(game, c, w, h);
+            return;
         }
         if (confirmNew) {
             game.ui.window(c, w / 2 - 116, 157, 232, 47);
@@ -205,5 +217,42 @@ public final class TitleScreen implements Screen {
         game.font.draw(c, "Enter / A: select", 6, h - 11, 0x90FFFFFF);
         String credit = "A Sonic RPG adventure";
         game.font.draw(c, credit, w - game.font.width(credit) - 6, h - 11, 0x90FFFFFF);
+    }
+
+    /** The menu and footers in the level-select font on Pal_S2Menu plates, as the battles set them. */
+    private void nativeMenu(Game game, SceneCanvas c, int w, int h) {
+        Lettering l = game.lettering;
+        int pitch = Lettering.MENU_PITCH + 4;
+        if (confirmNew) {
+            String ask = "Start over? Your save will be replaced.";
+            int pw = l.textWidth(ask) + 14;
+            l.plate(c, (w - pw) / 2, 156, pw, 2 * pitch + 8);
+            l.centred(c, ask, w / 2, 161, Lettering.Ink.WHITE);
+            String[] answers = {"YES", "NO"};
+            for (int i = 0; i < 2; i++) {
+                int cx = w / 2 + (i == 0 ? -32 : 32);
+                int y = 161 + pitch;
+                if (selected == i) l.highlight(c, cx - l.textWidth(answers[i]) / 2 - 3, y - 2, l.textWidth(answers[i]) + 6, Lettering.MENU_PITCH + 1);
+                l.centred(c, answers[i], cx, y, selected == i ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+            }
+        } else {
+            List<String> options = options();
+            int widest = 0;
+            for (String option : options) widest = Math.max(widest, l.textWidth(option.toUpperCase()));
+            int pw = widest + 30;
+            l.plate(c, (w - pw) / 2, 156, pw, options.size() * pitch + 6);
+            for (int i = 0; i < options.size(); i++) {
+                boolean enabled = i != 1 || save.isPresent();
+                String label = options.get(i).toUpperCase();
+                int y = 161 + i * pitch;
+                if (i == selected) l.highlight(c, (w - pw) / 2 + 3, y - 2, pw - 6, Lettering.MENU_PITCH + 1);
+                l.centred(c, label, w / 2, y, !enabled ? Lettering.Ink.GREY : i == selected ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+            }
+        }
+        List<String> notices = game.notices();
+        for (int i = 0; i < notices.size(); i++) l.text(c, notices.get(i), 6, 4 + i * Lettering.MENU_PITCH, Lettering.Ink.RED);
+        if (!game.quiet()) l.text(c, "Enter / A: select", 6, h - 12, Lettering.Ink.GREY);
+        String credit = "A Sonic RPG adventure";
+        l.text(c, credit, w - 6 - l.textWidth(credit), h - 12, Lettering.Ink.GREY);
     }
 }

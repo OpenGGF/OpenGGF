@@ -1032,11 +1032,11 @@
   "@settings.key.discord_rich_presence_show_timer.help": {
     "description": "Settings help for stable configuration key DISCORD_RICH_PRESENCE_SHOW_TIMER. Technical YAML documentation remains separate."
   },
-  "settings.key.discord_rich_presence_show_zone.label": "Show zone and act in Discord",
+  "settings.key.discord_rich_presence_show_zone.label": "Show zone or stage in Discord",
   "@settings.key.discord_rich_presence_show_zone.label": {
     "description": "Settings label for stable configuration key DISCORD_RICH_PRESENCE_SHOW_ZONE (discord.showZone)."
   },
-  "settings.key.discord_rich_presence_show_zone.help": "Show the zone and act in Discord.",
+  "settings.key.discord_rich_presence_show_zone.help": "Show the zone and act, special stage number or bonus stage name in Discord.",
   "@settings.key.discord_rich_presence_show_zone.help": {
     "description": "Settings help for stable configuration key DISCORD_RICH_PRESENCE_SHOW_ZONE. Technical YAML documentation remains separate."
   },

@@ -27,6 +27,7 @@ public final class GameModuleRouting {
         names.put(GameId.S1, "Sonic the Hedgehog");
         names.put(GameId.S2, "Sonic 2");
         names.put(GameId.S3K, "Sonic 3 & Knuckles");
+        names.put(GameId.SCD, "Sonic CD");
         return Map.copyOf(names);
     }
 }

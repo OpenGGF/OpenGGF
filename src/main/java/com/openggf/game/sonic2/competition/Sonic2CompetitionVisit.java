@@ -70,6 +70,7 @@ public final class Sonic2CompetitionVisit implements NativeMenuScreen {
     public Sonic2CompetitionSession session() { return screen.session(); }
     public Sonic2NativeControlState controls() { return controls; }
     @Override public GameMode mode() { return screen.mode(); }
+    @Override public StageDisplay stageDisplay() { return screen.stageDisplay(); }
     @Override public void initialize() {
         if (closed) throw new IllegalStateException("Competition visit closed");
         // TitleScreen's Camera_RAM clear is the actual menu-entry event. A new

@@ -1,0 +1,306 @@
+{
+  "@@locale": "en",
+  "mod.name": "Flappy Tails",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager. Brand-like pun title."
+  },
+  "mod.description": "Tails flaps through five Sonic 3 & Knuckles zones on the ROM's own flight physics: pillars cut from each act's ground, title cards, badniks, medals and records. Everything you see and hear comes from your own ROM.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "mode.classic.label": "CLASSIC",
+  "@mode.classic.label": {
+    "description": "Name of Classic rules mode."
+  },
+  "mode.classic.blurb": "ONE TOUCH AND YOU'RE DONE",
+  "@mode.classic.blurb": {
+    "description": "Short hint explaining Classic mode."
+  },
+  "mode.sonic.label": "SONIC RULES",
+  "@mode.sonic.label": {
+    "description": "Name of Sonic Rules mode."
+  },
+  "mode.sonic.blurb": "RINGS SAVE YOU. FLIGHT TIRES",
+  "@mode.sonic.blurb": {
+    "description": "Short hint explaining Sonic Rules mode."
+  },
+  "medal.bronze": "BRONZE",
+  "@medal.bronze": {
+    "description": "Tier 1 medal name."
+  },
+  "medal.silver": "SILVER",
+  "@medal.silver": {
+    "description": "Tier 2 medal name."
+  },
+  "medal.gold": "GOLD",
+  "@medal.gold": {
+    "description": "Tier 3 medal name."
+  },
+  "medal.platinum": "PLATINUM",
+  "@medal.platinum": {
+    "description": "Tier 4 medal name."
+  },
+  "medal.super": "SUPER",
+  "@medal.super": {
+    "description": "Tier 5 medal name."
+  },
+  "medal.none": "NO MEDAL",
+  "@medal.none": {
+    "description": "Shown when no medal has been earned yet."
+  },
+  "toast.ring.bronze": "BRONZE RING!",
+  "@toast.ring.bronze": {
+    "description": "Banner toast when earning the Bronze Ring milestone."
+  },
+  "toast.ring.silver": "SILVER RING!",
+  "@toast.ring.silver": {
+    "description": "Banner toast when earning the Silver Ring milestone."
+  },
+  "toast.ring.gold": "GOLD RING!",
+  "@toast.ring.gold": {
+    "description": "Banner toast when earning the Gold Ring milestone."
+  },
+  "toast.ring.platinum": "PLATINUM RING!",
+  "@toast.ring.platinum": {
+    "description": "Banner toast when earning the Platinum Ring milestone."
+  },
+  "toast.ring.super": "SUPER RING!",
+  "@toast.ring.super": {
+    "description": "Banner toast when earning the Super Ring milestone."
+  },
+  "toast.gates": "{count} GATES",
+  "@toast.gates": {
+    "description": "Sub-line in the medal toast showing gates cleared.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "popup.ouch": "OUCH!",
+  "@popup.ouch": {
+    "description": "Floating popup when Tails takes a hit while holding rings."
+  },
+  "popup.whisker": "BY A WHISKER!",
+  "@popup.whisker": {
+    "description": "Floating popup for an extremely close call past a pillar."
+  },
+  "popup.close": "CLOSE!",
+  "@popup.close": {
+    "description": "Floating popup for a close call past a pillar."
+  },
+  "banner.super_tails": "SUPER TAILS",
+  "@banner.super_tails": {
+    "description": "Banner announcing Super Tails transformation."
+  },
+  "save.preserved": "EXISTING RECORDS PRESERVED",
+  "@save.preserved": {
+    "description": "Notice when unreadable records file is left untouched."
+  },
+  "save.preserved_visit": "EXISTING RECORDS PRESERVED / THIS VISIT ONLY",
+  "@save.preserved_visit": {
+    "description": "Notice on finish when unreadable records file is preserved."
+  },
+  "save.retrying": "RECORDS NOT SAVED - RETRYING",
+  "@save.retrying": {
+    "description": "Notice when saving records failed and will retry."
+  },
+  "pause.heading": "PAUSE",
+  "@pause.heading": {
+    "description": "Large heading on the pause overlay."
+  },
+  "pause.controls": "START: CARRY ON    B: BACK TO THE TITLE",
+  "@pause.controls": {
+    "description": "Controls line on the pause overlay."
+  },
+  "hud.flight": "FLIGHT",
+  "@hud.flight": {
+    "description": "Label beside Tails' flight stamina bar in Sonic Rules mode."
+  },
+  "hud.best": "BEST {score}",
+  "@hud.best": {
+    "description": "Top-right best score indicator during flight.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.lap": "LAP {lap}",
+  "@hud.lap": {
+    "description": "Lap indicator after completing a full tour of all five zones.",
+    "placeholders": {
+      "lap": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.practice": "PRACTICE",
+  "@hud.practice": {
+    "description": "Small bottom-left indicator during practice runs and on the results medal."
+  },
+  "ready.heading": "GET READY",
+  "@ready.heading": {
+    "description": "Prompt before the first flap of a run."
+  },
+  "ready.controls": "A, B, C, SPACE OR CLICK TO FLAP",
+  "@ready.controls": {
+    "description": "Control prompt before the first flap."
+  },
+  "menu.play": "PLAY   < {mode} >",
+  "@menu.play": {
+    "description": "Title menu item to play the selected mode.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.practice": "PRACTICE   < {zone} >",
+  "@menu.practice": {
+    "description": "Title menu item to practise a specific unlocked zone.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.records": "RECORDS",
+  "@menu.records": {
+    "description": "Title menu item to open the records screen."
+  },
+  "menu.exit": "EXIT",
+  "@menu.exit": {
+    "description": "Title menu item to return to Sonic 3 & Knuckles."
+  },
+  "menu.hint.practice": "PRACTICE FROM ANY ZONE YOU HAVE REACHED. NO RECORDS",
+  "@menu.hint.practice": {
+    "description": "Hint under the title menu when Practice is highlighted."
+  },
+  "menu.hint.records": "BESTS, MEDALS AND TOTALS",
+  "@menu.hint.records": {
+    "description": "Hint under the title menu when Records is highlighted."
+  },
+  "menu.hint.exit": "BACK TO SONIC 3 & KNUCKLES",
+  "@menu.hint.exit": {
+    "description": "Hint under the title menu when Exit is highlighted."
+  },
+  "title.tagline": "THE ROM'S OWN FLIGHT. ONE BUTTON. NO MERCY.",
+  "@title.tagline": {
+    "description": "Subtitle under the Flappy Tails title logo."
+  },
+  "title.bests": "BEST  CLASSIC {classic}   SONIC RULES {sonic}",
+  "@title.bests": {
+    "description": "Bottom line on the title screen showing best scores for both modes.",
+    "placeholders": {
+      "classic": {
+        "type": "int"
+      },
+      "sonic": {
+        "type": "int"
+      }
+    }
+  },
+  "results.game_over": "GAME OVER",
+  "@results.game_over": {
+    "description": "Headline on the results screen."
+  },
+  "results.score": "SCORE",
+  "@results.score": {
+    "description": "Score label on the results panel."
+  },
+  "results.best": "BEST",
+  "@results.best": {
+    "description": "Best score label on the results panel."
+  },
+  "results.rings": "RINGS {count}",
+  "@results.rings": {
+    "description": "Rings collected on this run.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "results.fell_in": "FELL IN {zone}",
+  "@results.fell_in": {
+    "description": "Which zone Tails crashed in.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "results.hit.ground": "HIT THE GROUND",
+  "@results.hit.ground": {
+    "description": "Crash cause when hitting the ground."
+  },
+  "results.hit.pillar": "HIT A PILLAR",
+  "@results.hit.pillar": {
+    "description": "Crash cause when hitting a pillar."
+  },
+  "results.hit.badnik": "HIT A BADNIK",
+  "@results.hit.badnik": {
+    "description": "Crash cause when hitting a badnik."
+  },
+  "results.medal": "MEDAL",
+  "@results.medal": {
+    "description": "Medal column label on the results panel."
+  },
+  "results.new_best": "NEW BEST!",
+  "@results.new_best": {
+    "description": "Flashing callout when the run set a new personal best."
+  },
+  "results.controls": "A: FLY AGAIN     B: TITLE",
+  "@results.controls": {
+    "description": "Bottom controls hint on the results screen."
+  },
+  "records.heading": "RECORDS",
+  "@records.heading": {
+    "description": "Heading on the records screen."
+  },
+  "records.best_medal": "BEST {score}   {medal}",
+  "@records.best_medal": {
+    "description": "Best score and earned medal name for one mode on the records screen.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "medal": {
+        "type": "String"
+      }
+    }
+  },
+  "records.furthest": "FURTHEST  {zone}",
+  "@records.furthest": {
+    "description": "Furthest zone reached on the records screen.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "records.totals": "FLIGHTS {flights}   GATES {gates}   RINGS {rings}",
+  "@records.totals": {
+    "description": "Cumulative totals on the records screen.",
+    "placeholders": {
+      "flights": {
+        "type": "int"
+      },
+      "gates": {
+        "type": "int"
+      },
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "records.medals_note": "MEDALS: A RING FOR EVERY TEN GATES, UP TO SUPER AT FIFTY",
+  "@records.medals_note": {
+    "description": "Footnote explaining how medals are earned."
+  },
+  "records.back": "B: BACK",
+  "@records.back": {
+    "description": "Bottom control hint on the records screen."
+  }
+}

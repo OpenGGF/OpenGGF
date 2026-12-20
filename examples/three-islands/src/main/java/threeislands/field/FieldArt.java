@@ -168,7 +168,9 @@ public final class FieldArt {
                 } else if (field.layout != null) {
                     terrace(c, field, x, y, (float) (x - cameraX), (float) (y - cameraY), ticks);
                 } else c.draw(tile, (float) (x - cameraX), (float) (y - cameraY),
-                        SceneDraw.plain().withScale(16f / tile.width(), 16f / tile.height()).withAlpha(greenHill ? 1f : wet ? 0.3f : 0.6f));
+                        // The ground is solid: a part-transparent floor let the act's parallax
+                        // background show through every walkable tile as a coloured wash.
+                        SceneDraw.plain().withScale(16f / tile.width(), 16f / tile.height()).withAlpha(wet && !greenHill ? 0.3f : 1f));
             }
         }
         if (field.layout != null) {
@@ -231,7 +233,8 @@ public final class FieldArt {
     private void terrace(SceneCanvas c, Field field, int x, int y, float sx, float sy, long ticks) {
         SceneDraw fit = SceneDraw.plain().withScale(16f / ground.width(), 16f / ground.height());
         if (!field.water(x + 8, y + 8)) {
-            c.draw(ground, sx, sy, fit.withAlpha(0.7f));
+            // Opaque, as the ROM draws its ground: the background stays beyond the terrace edges.
+            c.draw(ground, sx, sy, fit);
             if (field.water(x + 8, y - 8)) c.fill((int) sx, (int) sy, 16, 5, 0x58000000);
             if (field.water(x - 8, y + 8)) c.fill((int) sx, (int) sy, 3, 16, 0x30000000);
             return;

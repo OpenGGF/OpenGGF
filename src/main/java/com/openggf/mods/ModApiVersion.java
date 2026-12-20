@@ -17,6 +17,7 @@ public final class ModApiVersion {
     /**
      * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
+     * PixelCanvas text and textWidth draw every host script; SceneCanvas.textHeight gives the line pitch of taller scripts.
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
@@ -119,6 +120,13 @@ public final class ModApiVersion {
      * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
      * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
      * player's HUD anchor (SceneContext.hudEdgeAnchored).
+     * Mods ship their own ARB text catalog at i18n/ and read it through the owner-bound
+     * ModMessages (ModContext.messages, SceneContext.messages): ICU named arguments, the
+     * player's live language with @@parents and English fallback, and reserved mod.* and
+     * mutator.* IDs that translate host-displayed names, descriptions and mutator text.
+     * Scenes can read the player's operating-system keyboard layout (SceneContext.
+     * keyboardLayoutAvailable and keyCharacter: the unshifted character of a SceneKeys key),
+     * behind an engine-internal key-name port that headless and other hosts leave unavailable.
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.

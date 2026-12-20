@@ -32,6 +32,17 @@ class, the enum and their members. `load(SceneRomArt, Face)` gives mod scenes th
 through the scene host's ROM art (internal `NativeLetteringHost`); it returns null for ROM art
 the host did not build from a game module.
 
+`PixelCanvas` gains default `text` and `textWidth`, so canvases that creators receive only
+as `PixelCanvas` (`LevelOverlayCanvas`, `GameplayObserver.drawOverlay`,
+`TitleScreenProvider.drawOverlay`) draw text in every script the host interface supports;
+`SceneCanvas` keeps both abstract. `SceneCanvas` gains default `textHeight`, the line pitch of
+a string, because Arabic, Urdu, Devanagari, Bengali and Thai need 20-22 pixels where menu-font
+text needs 10. Strings covered by the outlined menu atlas keep its cells; other strings are
+shaped by host text in the active interface language and drawn as one cached image (scene
+canvases) or its pixel runs (fill-only canvases), through the engine-internal `SceneText`.
+Mod bitmap fonts decide fallback from their own glyph sets; no coverage query is added. The
+three members extend the unpublished candidate `0.7.0`, and the signature pin includes them.
+
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend
@@ -1291,6 +1302,23 @@ so candidate notes belong here, rather than in descriptor comments. See the
 [creator recipe](../modding/guides/creator-helpers.md#rom-art-without-repeated-decoding) and the
 [design note](designs/2026-10-09-starpost-valley.md#20-rom-art-polish-lane).
 
+## Mod text catalog candidate
+
+`ModMessages` (`com.openggf.mods`) is the owner-bound reader for a mod's own ARB
+catalog at `i18n/source/*.arb` and `i18n/locales/<tag>.arb`, reached only through
+`ModContext.messages()` and the default `SceneContext.messages()`. It adds four
+abstract members (`text(id)`, `text(id, arguments)`, `languageTag()`)
+and two accessors to the unpublished `0.7` pin. The implementation,
+`ModMessageCatalog`, is engine-only: validation reads the catalog from the mod's
+bounded snapshot (64 documents, 1 MiB each, 8 MiB together, the collection-entry
+limit for messages), records problems as WARNING findings and degrades a broken
+locale or source to English. The host reads reserved `mod.*` and `mutator.*` IDs
+for its own mod text, so mutator descriptors and the manifest gain no fields.
+`languageTag()` is the player's language as a BCP 47 string (`java.util.Locale` is not
+on the platform allowlist); it doubles as the cache key for laid-out text, so there is no
+separate revision counter. Catalog content, language lists and message IDs are resources
+and internal code, outside the signature pin. See the [creator workflow](../guide/contributing/translations.md#translate-a-mod).
+
 ## Scene SFX candidate
 
 `SceneAudio.playSfx(String)` plays a declared one-shot using the scene owner's
@@ -1480,6 +1508,21 @@ other hosts and sheets without it keep `RUN`. Existing enum positions are
 unchanged. The mutable `0.7` pin gains only those two fields; the candidate
 remains `0.7.0`, and descriptor topology/status and published baselines are
 unchanged.
+
+### Scene keyboard layout (2026-12-20)
+
+Two default `SceneContext` methods extend the candidate. `keyboardLayoutAvailable()`
+reports whether the host can read the player's operating-system keyboard layout, and
+`keyCharacter(int key)` returns the code point an existing `SceneKeys` key (a US
+position) types without Shift in that layout, or 0. There are no new types, key
+constants, layout tables, script or language values in the SDK: mods derive a script
+with `Character.UnicodeScript` and keep their own layout lists. The desktop host
+installs the engine-internal `SceneKeyNames` port backed by GLFW's
+`glfwGetKeyName(key, 0)` on the main thread; headless runs, tests and hosts without
+layout-aware key names keep `SceneKeyNames.unavailable()`, so both methods report
+nothing. The host snapshot rereads at most every 30 ticks while a scene asks and on
+focus gain. The mutable `0.7` pin gains only those two method lines; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are unchanged.
 
 ### Stageplay unified worlds (2026-10-22)
 

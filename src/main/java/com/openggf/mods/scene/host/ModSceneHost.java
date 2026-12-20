@@ -65,6 +65,7 @@ public final class ModSceneHost {
     private ModScene scene;
     private Context context;
     private SceneClipboardPlatform clipboardPlatform = SceneClipboardPlatform.unavailable();
+    private SceneKeyboardLayout keyboardLayout = new SceneKeyboardLayout(SceneKeyNames.unavailable());
     private int width = 320;
     private int height = 224;
     private boolean exiting;
@@ -78,12 +79,29 @@ public final class ModSceneHost {
         clipboardPlatform = java.util.Objects.requireNonNull(platform);
     }
 
+    /**
+     * Install the keyboard-layout port on its owning (GLFW main) thread before opening a scene.
+     * Headless hosts and hosts without layout-aware key names keep {@link SceneKeyNames#unavailable()}.
+     */
+    public void installKeyNames(SceneKeyNames keyNames) {
+        if (scene != null) throw new IllegalStateException("Close the scene before replacing its key names");
+        keyboardLayout = new SceneKeyboardLayout(keyNames);
+    }
+
+    /** Install the desktop window's GLFW clipboard and key names, on GLFW's main thread. */
+    public void installGlfwPlatform(long window) {
+        installClipboardPlatform(SceneClipboardPlatform.glfw(window));
+        installKeyNames(new GlfwSceneKeyNames());
+    }
+
     /** Drain writes on the GLFW event thread after event polling, including while updates pause. */
     public void flushClipboardWrites() {
         if (context != null) context.clipboard.flush();
     }
 
     public void windowFocusChanged(boolean focused) {
+        // The layout may have been switched while another window had focus.
+        if (focused) keyboardLayout.invalidate();
         boolean lost = clipboardPlatform.focusChanged(focused);
         invalidateClipboardActivation();
         if (lost) notifyFocusLost();
@@ -169,6 +187,7 @@ public final class ModSceneHost {
         if (font == null) {
             font = SceneFontAtlas.load();
         }
+        keyboardLayout.invalidate();
         context = new Context(factory, services);
         exiting = false;
         try {
@@ -390,6 +409,7 @@ public final class ModSceneHost {
     /** The context handed to the scene for one visit. */
     private final class Context implements SceneContext {
         private final String owner;
+        private final com.openggf.mods.ModMessageCatalog messages;
         private final SceneServices services;
         private final SceneArt art;
         // Master-title entries have no running module. Keep each requested
@@ -429,6 +449,7 @@ public final class ModSceneHost {
 
         Context(OwnedSceneFactory factory, SceneServices services) {
             this.owner = factory.ownerModId();
+            this.messages = factory.messages();
             String owner = this.owner;
             this.clipboard = new ManagedSceneClipboard(clipboardPlatform,
                     () -> updating && context == this && !capabilitiesRetired && !exiting && !suspended
@@ -834,6 +855,16 @@ public final class ModSceneHost {
         }
 
         @Override
+        public boolean keyboardLayoutAvailable() {
+            return keyboardLayout.available(ticks);
+        }
+
+        @Override
+        public int keyCharacter(int key) {
+            return keyboardLayout.character(key, ticks);
+        }
+
+        @Override
         public SceneMouse mouse() {
             return mouse;
         }
@@ -859,6 +890,11 @@ public final class ModSceneHost {
         @Override
         public SceneStorage storage() {
             return storage;
+        }
+
+        @Override
+        public com.openggf.mods.ModMessages messages() {
+            return messages;
         }
 
         @Override

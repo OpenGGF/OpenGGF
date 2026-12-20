@@ -122,6 +122,11 @@ class TestPurposeStarters {
             assertEquals(com.openggf.mods.VersionRange.parse(ProjectScaffolder.starterApiRange()),
                     manifest.engineApiRange(), kind);
             assertTrue(manifest.engineApiRange().contains(com.openggf.mods.ModApiVersion.CURRENT), kind);
+            Path catalog = project.resolve("src/main/resources/i18n/source/mod.arb");
+            var text = com.openggf.mods.ModMessageCatalog.fromDocuments(manifest.id(),
+                    java.util.Map.of("source/mod.arb", Files.readString(catalog)), com.openggf.io.ModInputLimits.production());
+            assertTrue(text.findings().isEmpty(), () -> kind + ": " + text.findings());
+            assertEquals(manifest.name(), text.textOr("mod.name", "?"), kind);
             String pom = Files.readString(project.resolve("pom.xml"));
             assertTrue(pom.contains("<version>3.14.0</version>"), kind);
             assertTrue(pom.contains("<phase>initialize</phase>"), kind);

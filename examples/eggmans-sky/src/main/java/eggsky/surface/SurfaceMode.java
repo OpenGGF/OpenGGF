@@ -511,7 +511,7 @@ public final class SurfaceMode implements Mode {
             if (p.launchFuel < 25) {
                 if (noFuelToast <= 0) {
                     g.toast(VoiceLine.LAUNCH_EMPTY, "LAUNCH THRUSTERS NEED FUEL", 0xFFFF6040);
-                    g.toast("Recharge with Di-hydrogen or Egg Fuel", 0xFFFFC080);
+                    g.toast("Refuel: Di-hydrogen or Egg Fuel", 0xFFFFC080);
                     noFuelToast = 180;
                     g.sound.sfx(Sound.ERROR, 30);
                 }
@@ -519,6 +519,7 @@ public final class SurfaceMode implements Mode {
             } else if (ship.launchHold == 1) {
                 g.sound.sfx(Sound.LAUNCH_READY, 20);
             } else if (ship.launchHold >= LAUNCH_HOLD) {
+                g.voice.leftSurface();
                 g.voice.say(VoiceLine.LAUNCHING);
                 p.launchFuel -= 25;
                 phase = LAUNCH;
@@ -2600,6 +2601,21 @@ public final class SurfaceMode implements Mode {
     @Override
     public boolean live() {
         return phase == PLAY;
+    }
+
+    /**
+     * Banners and warnings use the column beside the vitals panel, under the planet's name, rather than covering
+     * the vitals or the Egg Mobile; only a banner title too wide for that column drops below the vitals panel.
+     * All notifications wait while the analysis visor's catalogue card or a dialog (echidna ruins, a capsule) is
+     * up: both take the same space. The vitals' own red flashing still shows a low system meanwhile, and the
+     * system voice announces it.
+     */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        boolean free = !visor && dialogTitle == null;
+        return new eggsky.ui.Toasts.Layout(SurfaceHud.VITALS_RIGHT + 3, g.width - 3,
+                SurfaceHud.locationBottom(this, g) + 3, false, 90, live() && free, free,
+                SurfaceHud.vitalsBottom(this, g) - 2);
     }
 
     // Accessors for the HUD.

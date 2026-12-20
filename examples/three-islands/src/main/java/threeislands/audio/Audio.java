@@ -10,7 +10,8 @@ public final class Audio {
     public static final int MUS_KNUCKLES = 0x1F;
     public static final int MUS_TITLE = 0x25;
     public static final int MUS_GAME_OVER = 0x27;
-    public static final int MUS_ACT_CLEAR = 0x29;
+    /** The mod maps S3K's act-clear slot (41) to the looping High Tide package. */
+    public static final int MUS_VICTORY = 0x29;
     public static final int MUS_EMERALD = 0x2B;
     public static final int MUS_FINAL_BOSS = 0x30;
     public static final int MUS_ENDING = 0x32;
@@ -43,14 +44,22 @@ public final class Audio {
     private int wantId = -1, playingId = -1;
     private boolean liveRom, musicFailed;
     private String lastError;
+    /** Capture cue log (debug jump {@code trace}): every request, for timing evidence; null when off. */
+    private java.util.function.Consumer<String> cueLog;
 
     public Audio(SceneContext ctx) { this.ctx = ctx; }
+
+    /** Logs every music, jingle and effect request to {@code log} (capture traces only). */
+    public void logCues(java.util.function.Consumer<String> log) { this.cueLog = log; }
+
+    private void cue(String what) { if (cueLog != null) cueLog.accept(what); }
 
     public void music(String game, int id) { music(game, id, -1); }
 
     /** Requests are idempotent across field updates, dialogue, menus and save restores. */
     public void music(String game, int id, int fallback) {
         if (game.equals(wantGame) && id == wantId) return;
+        cue("music " + game + ":" + Integer.toHexString(id));
         wantGame = game;
         wantId = id;
         musicFailed = false;
@@ -92,6 +101,7 @@ public final class Audio {
     }
 
     public void fadeOut() {
+        cue("fadeout");
         ctx.audio().fadeOutMusic();
         wantGame = null;
         wantId = -1;
@@ -100,8 +110,13 @@ public final class Audio {
         liveRom = false;
     }
 
+    /**
+     * A ROM effect. It plays over every song, including another game's area music: that music
+     * takes the donor route, which keeps the base driver's effects audible ({@code SceneAudio}).
+     */
     public void sfx(int id) {
-        if (!liveRom) ctx.audio().playSfx(id);
+        cue("sfx " + Integer.toHexString(id));
+        ctx.audio().playSfx(id);
     }
 
     public boolean playerActive() { return liveRom; }

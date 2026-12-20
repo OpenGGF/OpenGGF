@@ -81,7 +81,7 @@ public final class Leaderboard {
             var text = storage.read("leaderboard.txt");
             if (text.isEmpty()) {
                 writable = !storage.list().contains("leaderboard.txt");
-                if (!writable) notice = "LEADERBOARD PRESERVED; RECORDS KEPT IN MEMORY";
+                if (!writable) notice = "save.preserved";
                 return entries;
             }
             for (String line : text.get().split("\\R")) {
@@ -104,7 +104,7 @@ public final class Leaderboard {
             entries = kept;
         } catch (UncheckedIOException unavailable) {
             writable = false;
-            notice = "LEADERBOARD UNAVAILABLE; RECORDS KEPT IN MEMORY";
+            notice = "save.unavailable";
         }
         return entries;
     }
@@ -124,7 +124,7 @@ public final class Leaderboard {
                 dirty = false; notice = null; return true;
             }
         } catch (UncheckedIOException unavailable) { /* Keep the same in-memory table for retry. */ }
-        notice = "COULD NOT SAVE LEADERBOARD; RETRYING";
+        notice = "save.retrying";
         return false;
     }
 }

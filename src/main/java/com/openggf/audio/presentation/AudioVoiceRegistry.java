@@ -2,6 +2,8 @@ package com.openggf.audio.presentation;
 
 import com.openggf.audio.AudioDiagnosticObserverException;
 import com.openggf.audio.ChannelType;
+import com.openggf.audio.GameAudioProfile.MusicDuringOverridePolicy;
+import com.openggf.audio.GameAudioProfile.SystemCommandDuringOverridePolicy;
 import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
 import com.openggf.audio.driver.SmpsRequestAdmissionPolicy;
@@ -140,6 +142,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
                 AudioVoiceRegistry.this.sfxBlockHeldThroughFadeIn;
         private final boolean pendingRestore =
                 AudioVoiceRegistry.this.pendingRestore;
+        private final ReplaceMusic deferredMusic = AudioVoiceRegistry.this.deferredMusic;
         private final boolean speedShoesEnabled =
                 AudioVoiceRegistry.this.speedShoesEnabled;
         private final int speedMultiplier =
@@ -249,6 +252,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
      */
     private boolean sfxBlockHeldThroughFadeIn;
     private boolean pendingRestore;
+    private ReplaceMusic deferredMusic;
     private boolean speedShoesEnabled;
     private int speedMultiplier = 1;
     private int fmMuteMask;
@@ -754,6 +758,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         sfxBlocked = state.sfxBlocked;
         sfxBlockHeldThroughFadeIn = state.sfxBlockHeldThroughFadeIn;
         pendingRestore = state.pendingRestore;
+        deferredMusic = state.deferredMusic;
         speedShoesEnabled = state.speedShoesEnabled;
         speedMultiplier = state.speedMultiplier;
         fmMuteMask = state.fmMuteMask;
@@ -787,6 +792,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         java.util.Arrays.fill(sampleSfx, null);
         sampleSfxCount = 0;
         pendingRestore = false;
+        deferredMusic = null;
         releaseOverrideSfx();
         speedShoesEnabled = false;
         speedMultiplier = 1;
@@ -948,6 +954,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
                 sfxBlocked,
                 sfxBlockHeldThroughFadeIn,
                 pendingRestore,
+                deferredMusic,
                 speedShoesEnabled,
                 speedMultiplier,
                 ringLeft,
@@ -1051,6 +1058,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
             sfxBlocked = snapshot.sfxBlocked();
             sfxBlockHeldThroughFadeIn = snapshot.sfxBlockHeldThroughFadeIn();
             pendingRestore = snapshot.pendingRestore();
+            deferredMusic = snapshot.deferredMusic();
             speedShoesEnabled = snapshot.speedShoesEnabled();
             speedMultiplier = snapshot.speedMultiplier();
             ringLeft = snapshot.ringLeft();
@@ -1239,6 +1247,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         sfxBlocked = false;
         sfxBlockHeldThroughFadeIn = false;
         pendingRestore = false;
+        deferredMusic = null;
         speedShoesEnabled = false;
         speedMultiplier = 1;
         ringLeft = true;
@@ -1274,6 +1283,38 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
 
     boolean musicOverrideRestorePending() {
         return pendingRestore;
+    }
+
+    private boolean musicOverrideActive() {
+        // A jingle started from silence has no saved song. Its SFX block
+        // still covers the jingle itself, distinct from a post-restore fade.
+        return overrideCount != 0 || (activeMusicMetadataUsesSession()
+                && sfxBlocked && !sfxBlockHeldThroughFadeIn);
+    }
+
+    /** Decide once, before either the sequencer or its voice metadata changes. */
+    boolean consumeDuringMusicOverride(AudioPresentationCommand command) {
+        assertOwnerBoundary();
+        return switch (command) {
+            case ReplaceMusic replace when replace.musicDuringOverridePolicy()
+                    == MusicDuringOverridePolicy.DEFER_UNTIL_RESTORE
+                    && (musicOverrideActive() || smpsSession.restoredMusicOverrideInLiveMutation()) -> {
+                // A request arriving on the restore pass also waits. There
+                // is one song slot, so the last request replaces the earlier one.
+                deferredMusic = replace;
+                nextVoiceId = Math.max(nextVoiceId, replace.music().voiceDescriptor().voiceId() + 1);
+                yield true;
+            }
+            case FadeMusic fade -> fade.systemCommandDuringOverridePolicy()
+                    == SystemCommandDuringOverridePolicy.DISCARD && musicOverrideActive();
+            case StopMusic stop -> stop.systemCommandDuringOverridePolicy()
+                    == SystemCommandDuringOverridePolicy.DISCARD && musicOverrideActive();
+            default -> false;
+        };
+    }
+
+    ReplaceMusic readyDeferredMusic() {
+        return deferredMusic != null && !musicOverrideActive() ? deferredMusic : null;
     }
 
     private void blockOverrideSfx() {
@@ -1740,6 +1781,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         }
         overrideCount = 0;
         pendingRestore = false;
+        deferredMusic = null;
         releaseOverrideSfx();
     }
 

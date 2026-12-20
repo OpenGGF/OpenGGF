@@ -1,0 +1,24 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "popup.whisker": "¡DE MILAGRO!",
+  "records.back": "B: VOLVER",
+  "@popup.whisker": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "81b68fb013a48b1a4af5dcc68ba4e619cef657e08f1d764ae637a8744a7e35bc",
+      "reviewed": false
+    }
+  },
+  "@records.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4f0ab06b9327f2559afab8d1d5dbf8b4a76895d0a4ddcebef9f7714e717881f3",
+      "reviewed": false
+    }
+  }
+}

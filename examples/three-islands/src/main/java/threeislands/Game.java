@@ -121,7 +121,10 @@ public final class Game {
 
     /** Starts the capture trace: each tick's screen and state, written to storage as trace.txt. */
     public void startTrace() {
-        if (trace == null) trace = new StringBuilder();
+        if (trace == null) {
+            trace = new StringBuilder();
+            audio.logCues(cue -> trace.append(ticks).append(" CUE ").append(cue).append('\n'));
+        }
     }
     public Screen screen() { return screen; }
 

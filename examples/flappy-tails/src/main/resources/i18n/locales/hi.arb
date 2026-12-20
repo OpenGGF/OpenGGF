@@ -1,0 +1,480 @@
+{
+  "@@locale": "hi",
+  "@@name": "हिन्दी",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Flappy Tails",
+  "mod.description": "ROM की असली उड़ान भौतिकी पर Tails पांच Sonic 3 & Knuckles ज़ोन में उड़ता है: हर एक्ट की ज़मीन से बने खंभे, टाइटल कार्ड, बैडनिक, पदक और रिकॉर्ड। जो कुछ आप देखते और सुनते हैं वह आपकी अपनी ROM से आता है।",
+  "mode.classic.label": "क्लासिक",
+  "mode.classic.blurb": "एक छूते ही खेल खत्म",
+  "mode.sonic.label": "Sonic नियम",
+  "mode.sonic.blurb": "रिंग बचाती हैं। उड़ान थकती है",
+  "medal.bronze": "कांस्य",
+  "medal.silver": "रजत",
+  "medal.gold": "स्वर्ण",
+  "medal.platinum": "प्लैटिनम",
+  "medal.super": "सुपर",
+  "medal.none": "कोई पदक नहीं",
+  "toast.ring.bronze": "कांस्य रिंग!",
+  "toast.ring.silver": "रजत रिंग!",
+  "toast.ring.gold": "स्वर्ण रिंग!",
+  "toast.ring.platinum": "प्लैटिनम रिंग!",
+  "toast.ring.super": "सुपर रिंग!",
+  "toast.gates": "{count} द्वार",
+  "popup.ouch": "उफ़!",
+  "popup.whisker": "बाल-बाल बचे!",
+  "popup.close": "बहुत करीब!",
+  "banner.super_tails": "SUPER TAILS",
+  "save.preserved": "मौजूदा रिकॉर्ड सुरक्षित रखे गए",
+  "save.preserved_visit": "मौजूदा रिकॉर्ड सुरक्षित / केवल इस सत्र के लिए",
+  "save.retrying": "रिकॉर्ड सेव नहीं हुए - पुनः प्रयास",
+  "pause.heading": "रुका हुआ",
+  "pause.controls": "START: जारी रखें    B: शीर्षक पर लौटें",
+  "hud.flight": "उड़ान",
+  "hud.best": "सर्वश्रेष्ठ {score}",
+  "hud.lap": "चक्कर {lap}",
+  "hud.practice": "अभ्यास",
+  "ready.heading": "तैयार रहें",
+  "ready.controls": "उड़ने के लिए A, B, C, SPACE या क्लिक",
+  "menu.play": "खेलें   < {mode} >",
+  "menu.practice": "अभ्यास   < {zone} >",
+  "menu.records": "रिकॉर्ड",
+  "menu.exit": "बाहर निकलें",
+  "menu.hint.practice": "पहुंचे हुए किसी भी ज़ोन से अभ्यास करें। रिकॉर्ड नहीं",
+  "menu.hint.records": "सर्वश्रेष्ठ स्कोर, पदक और कुल आँकड़े",
+  "menu.hint.exit": "Sonic 3 & Knuckles पर लौटें",
+  "title.tagline": "ROM की अपनी उड़ान। एक बटन। कोई रहम नहीं।",
+  "title.bests": "सर्वश्रेष्ठ  क्लासिक {classic}   Sonic नियम {sonic}",
+  "results.game_over": "गेम ओवर",
+  "results.score": "स्कोर",
+  "results.best": "सर्वश्रेष्ठ",
+  "results.rings": "रिंग {count}",
+  "results.fell_in": "{zone} में गिरे",
+  "results.hit.ground": "ज़मीन से टकराए",
+  "results.hit.pillar": "खंभे से टकराए",
+  "results.hit.badnik": "बैडनिक से टकराए",
+  "results.medal": "पदक",
+  "results.new_best": "नया रिकॉर्ड!",
+  "results.controls": "A: फिर उड़ें     B: शीर्षक",
+  "records.heading": "रिकॉर्ड",
+  "records.best_medal": "सर्वश्रेष्ठ {score}   {medal}",
+  "records.furthest": "सबसे दूर  {zone}",
+  "records.totals": "उड़ानें {flights}   द्वार {gates}   रिंग {rings}",
+  "records.medals_note": "पदक: हर दस द्वार पर एक रिंग, पचास पर सुपर",
+  "records.back": "B: वापस",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1524ebf1cb03f1c4ff86be6730c1acbedf9e7ececdce5a26abe7eb72c927a232",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "125b971979a2a4e338a3ffb22cfd11fd142c37bdd39f980ecba3f7901e320627",
+      "reviewed": false
+    }
+  },
+  "@mode.classic.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8f3e726d9694c39c0ed95ad169c3a10a9846cbdfecea8da98874db7db90ed447",
+      "reviewed": false
+    }
+  },
+  "@mode.classic.blurb": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b9c77ae73ea00b86e6302012f4b29086eb3e88e5efa7756ad4e812badd6fabe8",
+      "reviewed": false
+    }
+  },
+  "@mode.sonic.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4fcfe94dc6ad8c008fa2a4144456747bda208950202e30cb2f7fbf383989f953",
+      "reviewed": false
+    }
+  },
+  "@mode.sonic.blurb": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a00a50e0a0451ed490f14428e73f40e4cdf516a1078a37d6b02c0c67dd86d94d",
+      "reviewed": false
+    }
+  },
+  "@medal.bronze": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9c45df4e8e7608a4d5997d43b95a52ddc8bef3efa641a34194e673475019f1e2",
+      "reviewed": false
+    }
+  },
+  "@medal.silver": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d3264426de079987d0ba04739ca71ea2db8bb55d0180c67f3a3db23b6702025b",
+      "reviewed": false
+    }
+  },
+  "@medal.gold": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2176ac5f88358cc01f1b1361f711a0d5836afa16ebc6e29a383f47087168bcbf",
+      "reviewed": false
+    }
+  },
+  "@medal.platinum": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f642bba58956dde254f46aa7da92cae06366b221716679f89e2999ae6088b1e4",
+      "reviewed": false
+    }
+  },
+  "@medal.super": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6901295db1d2e6edb206ce048b183f037a2e6fc640dcd055dfdc1b562a702686",
+      "reviewed": false
+    }
+  },
+  "@medal.none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "061cd3d7b045f1605dc4507b6681276fad4f77fce4ef5764e38aa91ae715c8d9",
+      "reviewed": false
+    }
+  },
+  "@toast.ring.bronze": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "217970cf35bc8d75beabd80b943c2e5f6a8402cebac31eca7b7f562ac75ccedb",
+      "reviewed": false
+    }
+  },
+  "@toast.ring.silver": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6975a482e8039b41eafaec8f9586e448da9cdb692c120cf090109fb3950064d0",
+      "reviewed": false
+    }
+  },
+  "@toast.ring.gold": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1b66dd84c04e03e3e504194599cfa9d5ce7cbea7d98307d5800ba081636c3740",
+      "reviewed": false
+    }
+  },
+  "@toast.ring.platinum": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5f4997df16655fc2ff2865c768713c34f866b42dd2085c411fb8fc9fec637055",
+      "reviewed": false
+    }
+  },
+  "@toast.ring.super": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "01b06d7eb21abb2eac9e7d3f4fe7e48b7255a21e5bd2958d5c86787f4a6e45b7",
+      "reviewed": false
+    }
+  },
+  "@toast.gates": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ab62baa206dc6f938e12771931d06a502b902401e2bf6f017dc6d96b93ab9332",
+      "reviewed": false
+    }
+  },
+  "@popup.ouch": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9b103b39471911ec9922abb024279ee86d788ea194f89f84375713f0a67961eb",
+      "reviewed": false
+    }
+  },
+  "@popup.whisker": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "81b68fb013a48b1a4af5dcc68ba4e619cef657e08f1d764ae637a8744a7e35bc",
+      "reviewed": false
+    }
+  },
+  "@popup.close": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "19cab4433b64e967d5d50b4fa24e939cabc6d1006b07d193b551c54867e12a68",
+      "reviewed": false
+    }
+  },
+  "@banner.super_tails": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b4d4e99cecbe4c8a6bdf8227cb1c4403cfc3afd9e13e327cb73fa7b7dd7df1bc",
+      "reviewed": false
+    }
+  },
+  "@save.preserved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "762a93bc1d1921b774d792e857adb99ff5437f8b118f60a70ba2819490cf1c5d",
+      "reviewed": false
+    }
+  },
+  "@save.preserved_visit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d46c5a5289c568ea1b51de03d459b114dd0083c12e8531219d9b6640af675d67",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f2f1e50c0f61b348dd9e90fb3c24d087ba6f25cfb7c4eff23d00ec80615e4d0d",
+      "reviewed": false
+    }
+  },
+  "@pause.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8690bb58b8522bdcf66c322a1261628e561ca4b506934ce3bb68aef063a2a920",
+      "reviewed": false
+    }
+  },
+  "@pause.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b94308756caf37c8b51fa2e6a169058d14868318f1ec50cc99537202d8092e58",
+      "reviewed": false
+    }
+  },
+  "@hud.flight": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "84897a15dae83c4ed6e3adad64e4b5e461eae2d8c73664f47d84b12675e4bbcc",
+      "reviewed": false
+    }
+  },
+  "@hud.best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3c3e1e458407a3cb3bde6e9500c2e48e2ba3683537c5dbb78e62b3a5f94ed909",
+      "reviewed": false
+    }
+  },
+  "@hud.lap": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "99d80d3c0bb69158d82291f42b1b9d8eef53aae1dab85fce7b57f83e2ac10b0c",
+      "reviewed": false
+    }
+  },
+  "@hud.practice": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3c9e6c9985f8d9a86bf1be4db062ad3ff497fc9e18901f969b4eb47e95c8c307",
+      "reviewed": false
+    }
+  },
+  "@ready.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d9d10946c8f1787828910eb2c216290d68e6cb17c8e3ce25dbf35b356336ed6b",
+      "reviewed": false
+    }
+  },
+  "@ready.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "373a59bf6e073aab22886bd29a96c99a47bb8b1e19ea55038e8d5bd0010dda4d",
+      "reviewed": false
+    }
+  },
+  "@menu.play": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2d597febec112c58425186aee215d64f6ce8820cb5d06eb4f5299ac34d36974d",
+      "reviewed": false
+    }
+  },
+  "@menu.practice": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "913a2b09c4e4a12fec7436d85c0976ad8824ceb99bce617f1fed72b5a71a3990",
+      "reviewed": false
+    }
+  },
+  "@menu.records": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "767e8e477166922a9fd8f05cfa45423a610655dfa1301991c47af9973074339c",
+      "reviewed": false
+    }
+  },
+  "@menu.exit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e3961e471e49ec76fc123429aefa28b0ab11dc6bcb4217d1ab5875d3c2faf55b",
+      "reviewed": false
+    }
+  },
+  "@menu.hint.practice": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "94b1839f3de603921a209608e68c34d1e524ef2a2a418ef6bbaa8d7fe656e044",
+      "reviewed": false
+    }
+  },
+  "@menu.hint.records": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "29c061609d3033d1db76f7c18bd7f8808b32461e091cf6315c5f2f23935aa594",
+      "reviewed": false
+    }
+  },
+  "@menu.hint.exit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "060a04318f63c3ce109203938b37d97b1e4de1371df6662f1a0b7490aa1da9bf",
+      "reviewed": false
+    }
+  },
+  "@title.tagline": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e9d5f04016bb4c557402904836f595c621d32474dcdd26bf996d4e015cd61b44",
+      "reviewed": false
+    }
+  },
+  "@title.bests": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "245ad584eca2993eb6da8a4a39f63e48654c2467527b43eb5afd315e222d37c5",
+      "reviewed": false
+    }
+  },
+  "@results.game_over": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4d46e2e198f7872feb82d3788dfcaca3f01b9a0f863bbc17ad530de8f8787386",
+      "reviewed": false
+    }
+  },
+  "@results.score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2fe84c8240633da8471bd9b6c0e00f2dd91b6838a0bb0b98b5d684c4cc7c5cf5",
+      "reviewed": false
+    }
+  },
+  "@results.best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "30639b209a96a4174616dc36c75fcbb9402ae0e902fc2789d7f1ff3cf36c9e25",
+      "reviewed": false
+    }
+  },
+  "@results.rings": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d6d96beca0fb1195084c6624e6c09991db501b54131de8fad3b3d04cb625873c",
+      "reviewed": false
+    }
+  },
+  "@results.fell_in": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b05c969aa8e084fee145938ec8007d3e3f34b2db01955b31246efe4b3de80d9",
+      "reviewed": false
+    }
+  },
+  "@results.hit.ground": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1c9d5ac275d17a4978c07d63867faae30d61a5b8b831f5442e61c117d7dcb20f",
+      "reviewed": false
+    }
+  },
+  "@results.hit.pillar": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9ae7bda8a5b04b9865d1df0e3c7f8231d6725a758781d672de90f96a38cb981d",
+      "reviewed": false
+    }
+  },
+  "@results.hit.badnik": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bc495c177420ee9efb8dcc8e7cb08cd21d7ef9e59fba964ffa7454eb04c1719f",
+      "reviewed": false
+    }
+  },
+  "@results.medal": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aec88fa10fb4dab242d306e23f885c0cf31bf3c8cd3f125a91eb11bdf9cb8e4d",
+      "reviewed": false
+    }
+  },
+  "@results.new_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "877d9a1705981084ccc5bf62a13afcf719ada84cd178e10df21d3b838beb105c",
+      "reviewed": false
+    }
+  },
+  "@results.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c00d810d05144ada3f5ba17a3b39908ed71fb565a87d6a394b047f430548009f",
+      "reviewed": false
+    }
+  },
+  "@records.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fd4161c932ac7c8fee5091f922f3e759fbf08014f32066b92c484bac747e4e50",
+      "reviewed": false
+    }
+  },
+  "@records.best_medal": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d6097d0e8274274aa20cefeac069b7143775e7c24775eee6bdb0db2d21fe29e7",
+      "reviewed": false
+    }
+  },
+  "@records.furthest": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "90970dc70621036e1aadf2eeaf1a66be43ea026cb71bc6f6b27db65520d54c17",
+      "reviewed": false
+    }
+  },
+  "@records.totals": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "37b20d7d4eda08a51ed81d7ca7bb8fe6d508efbe40f0a0cc64e935ca121d9a43",
+      "reviewed": false
+    }
+  },
+  "@records.medals_note": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "28a63a0a45433fab8409e4e046aaec1c43c0f2261e5cb7b3aa0210f3edfc32bc",
+      "reviewed": false
+    }
+  },
+  "@records.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4f0ab06b9327f2559afab8d1d5dbf8b4a76895d0a4ddcebef9f7714e717881f3",
+      "reviewed": false
+    }
+  }
+}

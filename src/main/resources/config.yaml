@@ -199,7 +199,7 @@ launch:
 discord:
   enabled: true    # Enable Discord Rich Presence updates
   showTimer: true   # Show the level timer in Rich Presence
-  showZone: true   # Show the zone and act in Rich Presence
+  showZone: true   # Show zone, act and stage details in Rich Presence
 
 # ── Trace Capture ──
 capture:

@@ -12,6 +12,8 @@ import com.openggf.game.sonic2.levelselect.LevelSelectManager;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.integration.presence.PresenceFormatter;
+import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -149,22 +151,7 @@ class TestSonic2NativeMenuLaunch {
         try (var session = new GameplayCaptureSession(settings)) {
             session.startAtTitle();
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
-            var modes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
-            assertTrue(modes.competitionAvailable(), "production qualification offers 2 PLAYER");
-            waitForTitle(session);
-            press(session, INPUT_DOWN, false);
-            assertEquals(1, ((TitleScreenManager) session.loop().getTitleScreenProvider()).getNativeMenuSelection());
-            assertNonblank(session.render());
-            press(session, 0, true);
-            for (int i=0;i<8;i++) session.step(null);
-            assertEquals(GameMode.TITLE_SCREEN,session.loop().getCurrentGameMode(),"2P title stays visible during its 22 ROM fade waits");
-            assertEquals(0,session.render().argb(0,0)&0xffffff,"a pure-blue backdrop fades by its own nonzero channel");
-            for (int i = 0; i < 300 && session.loop().getCurrentGameMode() != GameMode.COMPETITION_MENU; i++) {
-                session.step(null);
-            }
-            assertEquals(GameMode.COMPETITION_MENU, session.loop().getCurrentGameMode());
-            for (int i = 0; i < 60; i++) session.step(null);
-            assertNonblank(session.render());
+            enterTwoPlayerMenu(session);
             // LevelSelect2P: Start on the default EHZ cell (s2.asm:11844-11849).
             press(session, 0, true);
             for (int i = 0; i < 600 && session.loop().getCurrentGameMode() != GameMode.COMPETITION; i++) {
@@ -175,6 +162,51 @@ class TestSonic2NativeMenuLaunch {
             assertEquals(GameMode.COMPETITION, session.loop().getCurrentGameMode());
             assertNonblank(session.render());
         }
+    }
+
+    @Test
+    void twoPlayerHalfpipeReportsTheStageThroughTheNativeVisitAndResults() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            enterTwoPlayerMenu(session);
+            var presence = new RuntimePresenceSnapshotProvider(session.loop(), GameServices.configuration());
+            var formatter = new PresenceFormatter();
+            // The bottom-right cell starts the three-stage competition on layout 5.
+            press(session, INPUT_DOWN | INPUT_RIGHT, true);
+            for (int i = 0; i < 600 && session.loop().getCurrentGameMode() != GameMode.COMPETITION; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.COMPETITION, session.loop().getCurrentGameMode());
+            assertEquals("2P Special Stage 5", formatter.format(presence.capture(), true, true).state());
+            for (int i = 0; i < 11_000 && session.loop().getCurrentGameMode() == GameMode.COMPETITION; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.COMPETITION_RESULTS, session.loop().getCurrentGameMode());
+            assertEquals("2P Special Stage 5 Results", formatter.format(presence.capture(), true, true).state());
+        }
+    }
+
+    private static void enterTwoPlayerMenu(GameplayCaptureSession session) {
+        var modes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+        assertTrue(modes.competitionAvailable(), "production qualification offers 2 PLAYER");
+        waitForTitle(session);
+        press(session, INPUT_DOWN, false);
+        assertEquals(1, ((TitleScreenManager) session.loop().getTitleScreenProvider()).getNativeMenuSelection());
+        assertNonblank(session.render());
+        press(session, 0, true);
+        for (int i = 0; i < 8; i++) session.step(null);
+        assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode(),
+                "2P title stays visible during its 22 ROM fade waits");
+        assertEquals(0, session.render().argb(0, 0) & 0xffffff,
+                "a pure-blue backdrop fades by its own nonzero channel");
+        for (int i = 0; i < 300 && session.loop().getCurrentGameMode() != GameMode.COMPETITION_MENU; i++) {
+            session.step(null);
+        }
+        assertEquals(GameMode.COMPETITION_MENU, session.loop().getCurrentGameMode());
+        for (int i = 0; i < 60; i++) session.step(null);
+        assertNonblank(session.render());
     }
 
     private static void enterOptions(GameplayCaptureSession session) {

@@ -6,20 +6,20 @@ package flappytails;
  */
 enum Mode {
     /** One touch ends the flight, and Tails never tires: the native Flappy sample's rules. */
-    CLASSIC("CLASSIC", "ONE TOUCH AND YOU'RE DONE", false),
+    CLASSIC("mode.classic.label", "mode.classic.blurb", false),
     /**
      * Sonic's rules: rings protect you, as in the games, and Tails tires after the ROM's eight
      * seconds of flight unless rings top him up.
      */
-    SONIC("SONIC RULES", "RINGS SAVE YOU. FLIGHT TIRES", true);
+    SONIC("mode.sonic.label", "mode.sonic.blurb", true);
 
-    final String label;
-    final String blurb;
+    final String labelId;
+    final String blurbId;
     final boolean sonicRules;
 
-    Mode(String label, String blurb, boolean sonicRules) {
-        this.label = label;
-        this.blurb = blurb;
+    Mode(String labelId, String blurbId, boolean sonicRules) {
+        this.labelId = labelId;
+        this.blurbId = blurbId;
         this.sonicRules = sonicRules;
     }
 }

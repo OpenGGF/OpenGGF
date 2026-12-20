@@ -39,32 +39,61 @@ final class CatalogRepository {
     }
 
     static CatalogRepository bundled() {
-        ClassLoader loader = CatalogRepository.class.getClassLoader();
-        try (InputStream index = loader.getResourceAsStream("i18n/catalogs.list")) {
-            if (index == null) return unindexedDirectory(loader);
+        return bundled(CatalogRepository.class.getClassLoader());
+    }
+
+    /** Host-only resource that marks the root of OpenGGF's own catalog; mods never ship it. */
+    static final String HOST_MARKER = "openggf-host-catalog.list";
+
+    /**
+     * Reads the host catalog only from the {@code i18n/} directory that holds {@link #HOST_MARKER}.
+     * A mod project's {@code i18n/} tree (same layout, other messages) can come earlier on a
+     * creator test, IDE or split classes/resources classpath, and must never shadow the host
+     * catalog by name. The marker is a resource, not a class file, so DEX and native-image hosts
+     * find it too. With no marked root the host catalog is missing, which is an error.
+     */
+    static CatalogRepository bundled(ClassLoader loader) {
+        try {
+            java.net.URL marker = loader.getResource("i18n/" + HOST_MARKER);
+            if (marker == null) throw new IOException("No OpenGGF host catalog (i18n/" + HOST_MARKER + ") on the classpath");
+            String text = marker.toString();
+            String base = text.substring(0, text.length() - HOST_MARKER.length());
+            java.net.URL index = java.net.URI.create(base + "catalogs.list").toURL();
+            InputStream opened;
+            try { opened = index.openStream(); }
+            catch (java.io.FileNotFoundException unindexed) { return unindexedDirectory(marker); }
+            try (InputStream ignored = opened) { return indexed(index); }
+        } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
+    }
+
+    private static CatalogRepository indexed(java.net.URL indexUrl) throws IOException {
+        String base = indexUrl.toString();
+        base = base.substring(0, base.length() - "catalogs.list".length());
+        try (InputStream index = indexUrl.openStream()) {
             Map<String, String> documents = new TreeMap<>();
             for (String item : new String(index.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
                 String name = item.strip().replace('\\', '/');
                 if (name.isEmpty()) continue;
                 if (!(name.startsWith("source/") || name.startsWith("locales/")) || name.contains(".."))
                     throw new IOException("Invalid catalog index entry: " + name);
-                try (InputStream resource = loader.getResourceAsStream("i18n/" + name)) {
-                    if (resource == null) throw new IOException("Missing catalog: " + name);
+                InputStream opened;
+                try { opened = java.net.URI.create(base + name).toURL().openStream(); }
+                catch (java.io.FileNotFoundException missing) { throw new IOException("Missing catalog: " + name, missing); }
+                try (InputStream resource = opened) {
                     documents.put(name, StandardCharsets.UTF_8.newDecoder().decode(
                             java.nio.ByteBuffer.wrap(resource.readAllBytes())).toString());
                 }
             }
             return fromDocuments(documents);
-        } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
+        }
     }
 
-    /** IDE launches skip Maven's generate-resources step, so read the catalog tree directly. */
-    private static CatalogRepository unindexedDirectory(ClassLoader loader) throws IOException {
-        java.net.URL url = loader.getResource("i18n/source");
-        if (url == null || !"file".equals(url.getProtocol()))
+    /** IDE launches skip Maven's generate-resources step, so read the marked catalog tree directly. */
+    private static CatalogRepository unindexedDirectory(java.net.URL marker) throws IOException {
+        if (!"file".equals(marker.getProtocol()))
             throw new IOException("Missing generated i18n/catalogs.list; run Maven compile");
         try {
-            return directory(Path.of(url.toURI()).getParent());
+            return directory(Path.of(marker.toURI()).getParent());
         } catch (java.net.URISyntaxException e) { throw new IOException(e); }
     }
 
@@ -78,13 +107,28 @@ final class CatalogRepository {
     }
 
     static CatalogRepository fromDocuments(Map<String, String> documents) {
+        return fromDocuments(documents, null);
+    }
+
+    /**
+     * With a {@code rejected} sink, a broken locale document (or one whose fallback chain is broken)
+     * is reported and left out, so the rest still load; English source errors always throw.
+     * Without a sink every error throws, as the bundled host catalogs require.
+     */
+    static CatalogRepository fromDocuments(Map<String, String> documents,
+                                           java.util.function.Consumer<String> rejected) {
         Map<String, JsonNode> parsed = new TreeMap<>();
         documents.forEach((path, document) -> {
             try {
                 JsonNode node = JSON.readTree(document);
                 if (node == null || !node.isObject()) throw new IllegalArgumentException("Catalog must be an object: " + path);
                 parsed.put(path, node);
-            } catch (IOException e) { throw new IllegalArgumentException("Invalid JSON catalog " + path, e); }
+            } catch (IOException | IllegalArgumentException e) {
+                IllegalArgumentException failure = e instanceof IllegalArgumentException invalid ? invalid
+                        : new IllegalArgumentException("Invalid JSON catalog " + path, e);
+                if (rejected == null || !path.startsWith("locales/")) throw failure;
+                rejected.accept(failure.getMessage());
+            }
         });
         Map<String, Source> source = new LinkedHashMap<>();
         parsed.forEach((path, document) -> {
@@ -106,42 +150,64 @@ final class CatalogRepository {
         Map<String, Pack> packs = new LinkedHashMap<>();
         parsed.forEach((path, document) -> {
             if (!path.startsWith("locales/")) return;
-            String tag = canonicalTag(document.path("@@locale").asText());
-            if (tag.equals("en") || !path.equals("locales/" + tag + ".arb"))
-                throw new IllegalArgumentException("Locale tag must match filename: " + path);
-            List<String> parents = new ArrayList<>();
-            JsonNode parentNode = document.path("@@parents");
-            if (!parentNode.isMissingNode() && !parentNode.isArray()) throw new IllegalArgumentException("@@parents must be an array: " + path);
-            parentNode.forEach(parent -> parents.add(canonicalTag(parent.asText())));
-            if (!parents.contains("en")) parents.add("en");
-            Map<String, CatalogPattern> messages = new LinkedHashMap<>();
-            int[] stale = {0};
-            document.fields().forEachRemaining(entry -> {
-                String id = entry.getKey();
-                if (id.startsWith("@")) return;
-                Source original = source.get(id);
-                if (original == null) throw new IllegalArgumentException("Unknown message " + id + " in " + path);
-                requireMessage(id, entry.getValue());
-                String pattern = entry.getValue().asText();
-                if (pattern.isEmpty()) return;
-                CatalogPattern compiled = checkedPattern(path, id, pattern, JSON.createObjectNode(),
-                        ULocale.forLanguageTag(tag), original.compiled().arguments());
-                try { compiled.validateTranslationOf(original.compiled()); }
-                catch (IllegalArgumentException e) { throw new IllegalArgumentException(path + ": " + id + ": " + e.getMessage(), e); }
-                JsonNode stamp = document.path("@" + id).path("x-openggf");
-                if (!original.hash().equals(stamp.path("sourceHash").asText())) { stale[0]++; return; }
-                if (pattern.equals(original.pattern())) return; // English copies do not inflate translated coverage.
-                boolean critical = original.metadata().path("x-openggf").path("critical").asBoolean(false);
-                boolean reviewed = stamp.path("reviewed").asBoolean(false)
-                        && hash(pattern).equals(stamp.path("translationHash").asText());
-                if (!critical || reviewed) messages.put(id, compiled);
-            });
-            Pack pack = new Pack(tag, document.path("@@name").asText(tag),
-                    document.path("@@quality").asText("community draft"), List.copyOf(parents), Map.copyOf(messages), stale[0]);
-            if (packs.putIfAbsent(tag, pack) != null) throw new IllegalArgumentException("Duplicate locale " + tag);
+            try {
+                addPack(path, document, source, packs);
+            } catch (IllegalArgumentException e) {
+                if (rejected == null) throw e;
+                String message = String.valueOf(e.getMessage());
+                rejected.accept(message.startsWith(path) ? message : path + ": " + message);
+            }
         });
-        for (Pack pack : packs.values()) validateParents(pack.tag(), packs, new HashSet<>());
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Pack pack : List.copyOf(packs.values())) {
+                try { validateParents(pack.tag(), packs, new HashSet<>()); }
+                catch (IllegalArgumentException e) {
+                    if (rejected == null) throw e;
+                    rejected.accept("locales/" + pack.tag() + ".arb: " + e.getMessage());
+                    packs.remove(pack.tag());
+                    changed = true;
+                }
+            }
+        }
         return new CatalogRepository(source, packs);
+    }
+
+    private static void addPack(String path, JsonNode document, Map<String, Source> source, Map<String, Pack> packs) {
+        String tag = canonicalTag(document.path("@@locale").asText());
+        if (tag.equals("en") || !path.equals("locales/" + tag + ".arb"))
+            throw new IllegalArgumentException("Locale tag must match filename: " + path);
+        List<String> parents = new ArrayList<>();
+        JsonNode parentNode = document.path("@@parents");
+        if (!parentNode.isMissingNode() && !parentNode.isArray()) throw new IllegalArgumentException("@@parents must be an array: " + path);
+        parentNode.forEach(parent -> parents.add(canonicalTag(parent.asText())));
+        if (!parents.contains("en")) parents.add("en");
+        Map<String, CatalogPattern> messages = new LinkedHashMap<>();
+        int[] stale = {0};
+        document.fields().forEachRemaining(entry -> {
+            String id = entry.getKey();
+            if (id.startsWith("@")) return;
+            Source original = source.get(id);
+            if (original == null) throw new IllegalArgumentException("Unknown message " + id + " in " + path);
+            requireMessage(id, entry.getValue());
+            String pattern = entry.getValue().asText();
+            if (pattern.isEmpty()) return;
+            CatalogPattern compiled = checkedPattern(path, id, pattern, JSON.createObjectNode(),
+                    ULocale.forLanguageTag(tag), original.compiled().arguments());
+            try { compiled.validateTranslationOf(original.compiled()); }
+            catch (IllegalArgumentException e) { throw new IllegalArgumentException(path + ": " + id + ": " + e.getMessage(), e); }
+            JsonNode stamp = document.path("@" + id).path("x-openggf");
+            if (!original.hash().equals(stamp.path("sourceHash").asText())) { stale[0]++; return; }
+            if (pattern.equals(original.pattern())) return; // English copies do not inflate translated coverage.
+            boolean critical = original.metadata().path("x-openggf").path("critical").asBoolean(false);
+            boolean reviewed = stamp.path("reviewed").asBoolean(false)
+                    && hash(pattern).equals(stamp.path("translationHash").asText());
+            if (!critical || reviewed) messages.put(id, compiled);
+        });
+        Pack pack = new Pack(tag, document.path("@@name").asText(tag),
+                document.path("@@quality").asText("community draft"), List.copyOf(parents), Map.copyOf(messages), stale[0]);
+        if (packs.putIfAbsent(tag, pack) != null) throw new IllegalArgumentException("Duplicate locale " + tag);
     }
 
     private static void requireMessage(String id, JsonNode value) {
