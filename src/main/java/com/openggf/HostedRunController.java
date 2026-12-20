@@ -33,6 +33,8 @@ import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.version.AppVersion;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -408,15 +410,15 @@ final class HostedRunController {
     }
 
     private static int romChecksumOrZero() {
+        // A disc-backed world has no cartridge. Do not open a default or fingerprint
+        // a previous cartridge. A read failure on a present ROM is a different case.
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        var rom = world == null ? null : world.getDataSource().rom().orElse(null);
+        if (rom == null) return 0;
         try {
-            // A disc-backed world has no cartridge. Do not open a default (or fingerprint
-            // a previous) cartridge just to report this run's optional ROM checksum.
-            var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
-            var rom = world == null ? GameServices.rom().loadedRom() : world.getDataSource().rom().orElse(null);
-            return rom == null ? 0 : rom.calculateChecksum();
-        } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to compute ROM checksum for the run fingerprint", e);
-            return 0;
+            return rom.calculateChecksum();
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Could not read the cartridge for the run fingerprint", failure);
         }
     }
 
