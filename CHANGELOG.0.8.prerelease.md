@@ -3478,8 +3478,9 @@ under the matching area heading; see the
   Eight stages now have a gimmick built from their zone's own objects, with the ROM's art,
   motion and sounds. Angel Island's side platforms swing left and right on the game's shared
   oscillators and its top platform dips under a rider. Hydrocity floods: after a geyser
-  warning the water rises up the island, turns everything below the line to the zone's
-  underwater palette, and makes fighters slow and floaty under it (half run speed, low
+  warning the water rises up the island with Hydrocity's foaming surface on top. Below the
+  line the island, background, fighters and items take the zone's underwater palette, split
+  on the line's row as the game does, and fighters are slow and floaty (half run speed, low
   gravity, a splash on the way in and out) until it drains. Marble Garden's top platform
   swings round a chained pivot. Carnival Night has two bumpers that throw a fighter away at
   seven pixels a frame. Launch Base's shuttle slides across the full stage; Mushroom Hill's

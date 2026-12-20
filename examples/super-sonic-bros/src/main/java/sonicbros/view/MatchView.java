@@ -312,11 +312,14 @@ public final class MatchView {
         drawBackdrop(c, stage.backdrop(), true);
         drawStage(c, false);
         drawWater(c);
-        drawItems(c);
-        for (Fighter f : match.fighters) drawShadow(c, f);
-        for (Fighter f : match.fighters) drawFighter(c, f);
-        drawProjectiles(c);
-        drawParticles(c, false);
+        // Under Hydrocity's water everything in the world takes the water palette below the line.
+        SceneCanvas w = world(c);
+        drawItems(w);
+        for (Fighter f : match.fighters) drawShadow(w, f);
+        for (Fighter f : match.fighters) drawFighter(w, f);
+        drawProjectiles(w);
+        drawSurface(c);
+        drawParticles(w, false);
         for (Fighter f : match.fighters) drawTag(c, f);
         drawOffscreen(c);
         drawParticles(c, true);
@@ -338,6 +341,48 @@ public final class MatchView {
         drawBackdrop(c, stage.flood().backdrop(), false);
         drawStage(c, true);
         c.unclip();
+    }
+
+    private WaterCanvas waterCanvas;
+
+    /** The canvas for the world's sprites: split at the water line while there is water on screen. */
+    private SceneCanvas world(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null) return c;
+        int wy = waterRow();
+        if (wy >= height) return c;
+        if (waterCanvas == null) waterCanvas = new WaterCanvas(stage.flood().recolour());
+        waterCanvas.forget();
+        waterCanvas.target(c, wy);
+        return waterCanvas;
+    }
+
+    private int waterRow() {
+        return (int) Math.max(0, Math.round(sy(match.arena.water.level(match.frame))));
+    }
+
+    /**
+     * Obj_HCZWaveSplash (sonic3k.asm:43206-43266) on the water line: mapping frames 1-3, one step
+     * every ten frames, one piece every $C0 pixels from the camera's 32-pixel column. The ROM shifts
+     * the pieces $20 on odd frames so that, flickering at 30 Hz, they fill each other's gaps; both
+     * shifts are drawn every frame here, which is the band the eye sees, without the flicker.
+     */
+    private void drawSurface(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null || stage.flood().surface() == null) return;
+        int wy = waterRow();
+        if (wy >= height || wy <= 0) return;
+        double level = match.arena.water.level(match.frame);
+        var set = stage.flood().surface();
+        int frame = 1 + (int) ((match.frame / 10) % 3);
+        if (frame >= set.frameCount()) return;
+        double left = camX - width / 2.0 / zoom;
+        double right = camX + width / 2.0 / zoom;
+        double x0 = Math.floor(left / 32) * 32 - 0xC0 + 0x60;
+        SceneDraw style = SceneDraw.plain().withScale((float) zoom);
+        for (int shift = 0; shift <= 0x20; shift += 0x20) {
+            for (double x = x0 + shift; x < right + 0xC0; x += 0xC0) {
+                c.draw(set.frame(frame), (float) sx(x), (float) sy(level), style);
+            }
+        }
     }
 
     private void drawBackdrop(SceneCanvas c, com.openggf.mods.scene.SceneBackdrop bd, boolean clear) {

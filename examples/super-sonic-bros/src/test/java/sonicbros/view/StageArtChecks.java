@@ -36,6 +36,7 @@ public final class StageArtChecks {
         sandopolisSandIsTheTop(rom);
         groundEndsCleanlyOnEveryStage(rom);
         hydrocityFloodsInItsWaterPalette(rom);
+        skySanctuarySkyIsUntouched(rom);
     }
 
     /**
@@ -52,6 +53,30 @@ public final class StageArtChecks {
                 + changed(built.island(), built.flood().island()) + ")");
         require(changed(built.backdrop().image(), built.flood().backdrop().image()) > 0.5,
                 "the flooded background changes colour (" + changed(built.backdrop().image(), built.flood().backdrop().image()) + ")");
+        // Sprites below the line take the water palette too: Sonic's blue turns.
+        int blue = 0x2449DB;
+        require(built.flood().recolour().colour(blue) != blue, "a fighter's blue changes under water");
+        // Obj_HCZWaveSplash's surface frames 1-3 draw something.
+        for (int f = 1; f <= 3; f++) {
+            SceneImage img = built.flood().surface().frame(f).image();
+            require(img.width() >= 32 && changed(img, new SceneImage(img.width(), img.height(), new int[img.width() * img.height()])) > 0,
+                    "water surface frame " + f + " draws (" + img.width() + "x" + img.height() + ")");
+        }
+    }
+
+    /**
+     * Sky Sanctuary's sky is drawn as the act has it: no wash over the backdrop, and loading the
+     * bouncy clouds' art leaves the backdrop's colours alone. A 0x38001040 wash added for the
+     * clouds had turned the whole sky grey-blue.
+     */
+    private static void skySanctuarySkyIsUntouched(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("SKY SANCTUARY")) stage = s;
+        require(stage != null, "the SKY SANCTUARY stage");
+        require(stage.tint() == 0, "Sky Sanctuary draws its sky without a wash");
+        StageBuilder.Built built = StageBuilder.build(rom, stage);
+        SceneImage plain = rom.levelKit(stage.zone(), stage.act()).backdrop().image();
+        require(changed(plain, built.backdrop().image()) == 0, "the clouds leave the Sky Sanctuary backdrop's colours alone");
     }
 
     /** The share of {@code a}'s opaque pixels that {@code b} draws in another colour. */

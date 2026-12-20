@@ -57,8 +57,9 @@ Base's and Death Egg's platforms follow the game's shared oscillators (`Oscillat
 Marble Garden's swinging platform turns one angle step a frame, Carnival Night's bumpers throw
 at `$700` away from their centre, Mushroom Hill's caps squash for five frames then throw at
 `$680` (more after a fast fall), and Sky Sanctuary's clouds hold a rider for seven frames on
-the ROM's sink table. Hydrocity's water uses the act's underwater palette and the ROM's
-underwater speeds, gravity and jump. **Stage hazards** on the Rules page (on by default)
+the ROM's sink table. Hydrocity's water draws `Obj_HCZWaveSplash`'s surface, swaps everything
+below the line (stage, background and sprites) to the act's underwater palette, and uses the
+ROM's underwater speeds, gravity and jump. **Stage hazards** on the Rules page (on by default)
 turns off the bumpers, bouncing platforms and water; the moving platforms stay.
 
 ## Classic

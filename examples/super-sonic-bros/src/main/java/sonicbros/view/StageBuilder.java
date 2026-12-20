@@ -61,7 +61,12 @@ public final class StageBuilder {
      * palette to its water palette, drawn below the water line as the game's H-blank palette swap
      * does.
      */
-    public record Flood(SceneImage island, List<SceneImage> platforms, SceneBackdrop backdrop) { }
+    /**
+     * Hydrocity's flooded pictures, the palette swap for anything else drawn below the line, and
+     * Obj_HCZWaveSplash's water surface (sonic3k.asm:43206-43266).
+     */
+    public record Flood(SceneImage island, List<SceneImage> platforms, SceneBackdrop backdrop, Recolour recolour,
+            SceneSpriteSet surface) { }
 
     /** Everything a match on this stage needs. */
     public record Built(Stages.Stage stage, Arena arena, SceneImage island, double islandX, double islandY,
@@ -196,6 +201,10 @@ public final class StageBuilder {
      * $100, sonic3k.asm), at ROM $A8E5C: four lines, recolouring the stage below the water line.
      */
     static final int PAL_HCZ1_WATER = 0xA8E5C;
+    /** ArtNem_HCZWaveSplash (Nemesis, 16 tiles). */
+    static final int ART_NEM_HCZ_WAVE_SPLASH = 0x38FBB4;
+    /** Map_HCZWaveSplash (sonic3k.asm:43268). */
+    static final int MAP_HCZ_WAVE_SPLASH = 0x01F2CE;
 
     private static Flood flood(SceneRomArt rom, Stages.Stage s, int[] pal, SceneImage island, List<PlatformArt> arts,
             SceneBackdrop backdrop) {
@@ -203,7 +212,11 @@ public final class StageBuilder {
         Recolour map = new Recolour(pal, water);
         List<SceneImage> ps = new ArrayList<>();
         for (PlatformArt a : arts) ps.add(map.apply(a.image()));
-        return new Flood(map.apply(island), ps, new SceneBackdrop(map.apply(backdrop.image()), backdrop.bands()));
+        // Obj_HCZWaveSplash: Map_HCZWaveSplash over ArtNem_HCZWaveSplash at ArtTile_HCZWaveSplash,
+        // palette line 0, drawn on Water_level (sonic3k.asm:43206-43266).
+        SceneSpriteSet surface = rom.sprites(RomSpriteRequest.of(ART_NEM_HCZ_WAVE_SPLASH, RomSpriteRequest.Compression.NEMESIS,
+                MAP_HCZ_WAVE_SPLASH, 0), pal);
+        return new Flood(map.apply(island), ps, new SceneBackdrop(map.apply(backdrop.image()), backdrop.bands()), map, surface);
     }
 
     /**
@@ -211,7 +224,7 @@ public final class StageBuilder {
      * always the palette's exact values (the underside is shaded), so each colour takes the
      * nearest entry of {@code from} and moves by that entry's change to {@code to}, keeping its shading.
      */
-    static final class Recolour {
+    public static final class Recolour {
         private final int[] from;
         private final int[] to;
         private final java.util.Map<Integer, Integer> cache = new java.util.HashMap<>();
@@ -226,7 +239,8 @@ public final class StageBuilder {
             if (hit != null) return hit;
             int best = 0;
             long bestD = Long.MAX_VALUE;
-            for (int i = 0; i < Math.min(from.length, to.length); i++) {
+            // From the last line down, so a colour several lines share takes the level lines' swap.
+            for (int i = Math.min(from.length, to.length) - 1; i >= 0; i--) {
                 if (i % 16 == 0) continue; // each line's first entry is transparent
                 long d = dist(rgb, from[i]);
                 if (d < bestD) { bestD = d; best = i; }

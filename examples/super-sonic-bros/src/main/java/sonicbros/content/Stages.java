@@ -69,7 +69,7 @@ public final class Stages {
         stages.add(new Stage("LAUNCH BASE", "Gantry Walk", 6, 0, 5280, 248, 288, Layout.SHUTTLE, 0x0D, 40, 0));
         stages.add(new Stage("MUSHROOM HILL", "Toadstool Glade", 7, 0, 6080, 1600, 288, Layout.CAPS, 0x0F, 250, 0));
         stages.add(new Stage("SANDOPOLIS", "Pyramid Steps", 8, 0, 12928, 952, 304, Layout.TRIPLE, 0x11, 60, 0, "0,1024;0-226,262-512"));
-        stages.add(new Stage("SKY SANCTUARY", "Temple in the Clouds", 10, 0, 336, 2168, 288, Layout.CLOUDS, 0x15, 640, 0x38001040));
+        stages.add(new Stage("SKY SANCTUARY", "Temple in the Clouds", 10, 0, 336, 2168, 288, Layout.CLOUDS, 0x15, 640, 0));
         stages.add(new Stage("DEATH EGG", "Final Platform", 11, 0, 11328, 1080, 320, Layout.PODS, 0x16, 16, 0x30000000, "0,256;0-256"));
     }
 
