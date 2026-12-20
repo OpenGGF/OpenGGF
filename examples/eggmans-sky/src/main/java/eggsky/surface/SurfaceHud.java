@@ -67,7 +67,7 @@ public final class SurfaceHud {
         f.right(c, s.planet.spec.summary().toUpperCase(), g.width - 5, 5 + lh, 0xFF80C0FF);
         String status = s.weather.timeOfDay() + (s.weather.stormActive ? "  STORM" : "");
         f.right(c, status, g.width - 5, 5 + lh * 2, s.weather.stormActive ? 0xFFFF8060 : 0xFFA0B0D0);
-        if (s.sheltered() && s.hazardDrain() == 0 && s.planet.spec.biome.hazardous()) {
+        if (showsSheltered(s)) {
             f.right(c, "SHELTERED", g.width - 5, 5 + lh * 3, 0xFF80FF80);
         }
         // Objective, bottom left.
@@ -99,12 +99,16 @@ public final class SurfaceHud {
         // Controls reminder for a little while after landing.
         if (p.pinned == 0 && p.tutorial <= 1 && s.playing() && (g.ticks / 240) % 3 != 2) {
             String controls = "ARROWS FLY  SPACE LASER  X SCAN/VISOR  C BOOST  ENTER MENU";
-            if (f.width(controls) <= g.width - 8) {
-                f.centre(c, controls, g.width / 2, g.height - 36, 0xC0FFFFFF);
+            // On a plate like the other HUD text: bare letters were lost over bright stone and foliage.
+            if (f.width(controls) <= g.width - 16) {
+                Ui.panel(c, g.width / 2 - f.width(controls) / 2 - 5, g.height - 39, f.width(controls) + 10, 13, 0xA0081028);
+                f.centre(c, controls, g.width / 2, g.height - 36, 0xFFFFFFFF);
             } else {
                 // The level-select font is wider than the 5x7 one: split rather than run off both edges.
-                f.centre(c, "ARROWS FLY  SPACE LASER  X SCAN/VISOR", g.width / 2, g.height - 46, 0xC0FFFFFF);
-                f.centre(c, "C BOOST  ENTER MENU", g.width / 2, g.height - 36, 0xC0FFFFFF);
+                String first = "ARROWS FLY  SPACE LASER  X SCAN/VISOR";
+                Ui.panel(c, g.width / 2 - f.width(first) / 2 - 5, g.height - 49, f.width(first) + 10, 23, 0xA0081028);
+                f.centre(c, first, g.width / 2, g.height - 46, 0xFFFFFFFF);
+                f.centre(c, "C BOOST  ENTER MENU", g.width / 2, g.height - 36, 0xFFFFFFFF);
             }
         }
     }
@@ -219,8 +223,21 @@ public final class SurfaceHud {
         }
     }
 
+    private static boolean showsSheltered(SurfaceMode s) {
+        return s.sheltered() && s.hazardDrain() == 0 && s.planet.spec.biome.hazardous();
+    }
+
+    /** Bottom edge of the planet, climate and time lines at the top right. */
+    static int locationBottom(SurfaceMode s, Game g) {
+        int lines = showsSheltered(s) ? 4 : 3;
+        return 5 + (lines - 1) * (g.font.height() + 2) + g.font.height();
+    }
+
+    /** Right edge of the top-left vitals panel. */
+    static final int VITALS_RIGHT = 125;
+
     /** Bottom edge of the top-left vitals panel. */
-    private static int vitalsBottom(SurfaceMode s, Game g) {
+    static int vitalsBottom(SurfaceMode s, Game g) {
         int rows = 4 + (s.planet.spec.biome.hazardous() ? 1 : 0) + (g.player.maxShield() > 0 ? 1 : 0);
         return 3 + 22 + rows * (g.font.height() + 2);
     }

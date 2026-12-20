@@ -93,6 +93,11 @@ public final class JournalMode implements Mode {
     private static String shortText(String text, int length) {
         return text.length() <= length ? text : text.substring(0, length - 3) + "...";
     }
+    /** Notifications sit at the foot of the journal, clear of its heading and lists. */
+    @Override public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(12, g.width - 12, g.height - 10);
+    }
+
     @Override public void draw(Game g, SceneCanvas c) {
         c.fill(0, 0, g.width, g.height, 0xFF080C20);
         Ui.panel(c, 6, 6, g.width - 12, g.height - 12);

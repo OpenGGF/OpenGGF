@@ -162,7 +162,7 @@ public final class MenuMode implements Mode {
         if (inSpace()) {
             out.add("GALAXY MAP");
         }
-        out.add("VOICE: " + (g.voice.enabled() ? "ON" : "OFF"));
+        out.add("AI VOICE: " + (g.voice.enabled() ? "ON" : "OFF"));
         out.add("SAVE");
         out.add("SAVE AND QUIT TO TITLE");
         if (back instanceof eggsky.surface.SurfaceMode) {
@@ -243,7 +243,7 @@ public final class MenuMode implements Mode {
                 switch (option) {
                     case "RESUME" -> g.setMode(back);
                     case "GALAXY MAP" -> g.setMode(new eggsky.space.GalaxyMode(back));
-                    case "VOICE: ON", "VOICE: OFF" -> g.toggleVoice();
+                    case "AI VOICE: ON", "AI VOICE: OFF" -> g.toggleVoice();
                     case "SAVE" -> {
                         if (g.save()) {
                             g.toast(VoiceLine.SAVE_COMPLETE, "SAVED", 0xFF80FF80);
@@ -264,6 +264,12 @@ public final class MenuMode implements Mode {
             default -> {
             }
         }
+    }
+
+    /** Notifications replace the hint line above the footer, never covering the tabs or the lists. */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(16, g.width - 16, g.height - 23);
     }
 
     @Override
@@ -331,8 +337,10 @@ public final class MenuMode implements Mode {
             }
             Catalog.Item item = g.catalog.item(id);
             c.fill(x0 + 10, ry + 1, 5, 5, item.colour());
-            f.draw(c, item.name(), x0 + 19, ry, Ui.WHITE);
-            f.right(c, p.cargo.countAt(slot) + "/" + item.stack(), x0 + 6 + listW - 4, ry, Ui.GREY);
+            String count = p.cargo.countAt(slot) + "/" + item.stack();
+            int countX = x0 + 6 + listW - 4;
+            f.draw(c, Ui.clip(f, item.name(), countX - f.width(count) - 6 - (x0 + 19)), x0 + 19, ry, Ui.WHITE);
+            f.right(c, count, countX, ry, Ui.GREY);
         }
         // Details of the selected item.
         int dx = x0 + listW + 16;
@@ -384,11 +392,13 @@ public final class MenuMode implements Mode {
             Catalog.Item in = g.catalog.item(r.input());
             Catalog.Item out = g.catalog.item(r.output());
             c.fill(x0 + 10, ry + 1, 5, 5, in.colour());
-            f.draw(c, r.inCount() + " " + in.name(), x0 + 19, ry, Ui.WHITE);
+            f.draw(c, Ui.clip(f, r.inCount() + " " + in.name(), x0 + 160 - 6 - (x0 + 19)), x0 + 19, ry, Ui.WHITE);
             f.draw(c, ">", x0 + 160, ry, Ui.GOLD);
             c.fill(x0 + 172, ry + 1, 5, 5, out.colour());
-            f.draw(c, r.outCount() + " " + out.name(), x0 + 181, ry, out.colour());
-            f.right(c, "x" + p.cargo.count(r.input()) / r.inCount(), x0 + w - 12, ry, Ui.GREY);
+            String batches = "x" + p.cargo.count(r.input()) / r.inCount();
+            f.draw(c, Ui.clip(f, r.outCount() + " " + out.name(), x0 + w - 12 - f.width(batches) - 6 - (x0 + 181)),
+                    x0 + 181, ry, out.colour());
+            f.right(c, batches, x0 + w - 12, ry, Ui.GREY);
         }
         f.draw(c, "A/ENTER: CHOOSE 1 / 5 / MAX", x0 + 8, y + 116, Ui.DIM);
     }
@@ -409,9 +419,10 @@ public final class MenuMode implements Mode {
                 can &= p.cargo.has(r.inputs()[k], r.counts()[k]);
             }
             c.fill(x0 + 10, ry + 1, 5, 5, out.colour());
-            f.draw(c, out.name(), x0 + 19, ry, can ? Ui.WHITE : Ui.DIM);
-            f.right(c, (p.pinned == r.output() ? "PINNED  " : "") + (can ? "READY" : "NEEDS MATERIALS"),
-                    x0 + w - 12, ry, can ? Ui.CYAN : Ui.DIM);
+            String status = (p.pinned == r.output() ? "PINNED  " : "") + (can ? "READY" : "NEEDS MATERIALS");
+            f.draw(c, Ui.clip(f, out.name(), x0 + w - 12 - f.width(status) - 6 - (x0 + 19)), x0 + 19, ry,
+                    can ? Ui.WHITE : Ui.DIM);
+            f.right(c, status, x0 + w - 12, ry, can ? Ui.CYAN : Ui.DIM);
         }
         if (row < list.size()) {
             Catalog.Item out = g.catalog.item(list.get(row).output());
@@ -451,8 +462,9 @@ public final class MenuMode implements Mode {
             int ry = y + (i - scroll) * 11;
             listRow(g, c, i, x0 + 6, ry, w - 12);
             int lvl = p.level(i);
-            f.draw(c, t.name(), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
-            int pipX = f.isNative() ? x0 + 16 + f.width("LIFE SUPPORT TANK") : x0 + 130;
+            // The pips start after the longest upgrade name, so no name reaches them.
+            int pipX = f.isNative() ? x0 + 16 + f.width("MINING LASER POWER") : x0 + 130;
+            f.draw(c, Ui.clip(f, t.name(), pipX - 5 - (x0 + 10)), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(pipX + k * 7, ry + 1, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
@@ -551,7 +563,11 @@ public final class MenuMode implements Mode {
             }
             f.centre(c, options.get(i), g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
         }
-        f.centre(c, f.isNative() ? "Also saves at Starposts, landings and docking."
-                : "The game also saves at Starposts, landings, launches and docking.", g.width / 2, y + 110, Ui.DIM);
+        // Wrapped inside the panel: on one line the native letters ran into both of its edges.
+        int ny = y + 110;
+        for (String line : Ui.wrap("The game also saves at Starposts, landings, launches and docking.", f.chars(w - 40))) {
+            f.centre(c, line, g.width / 2, ny, Ui.DIM);
+            ny += 9;
+        }
     }
 }

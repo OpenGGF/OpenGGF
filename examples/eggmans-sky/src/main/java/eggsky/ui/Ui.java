@@ -105,6 +105,18 @@ public final class Ui {
         return (n < 0 ? "-" : "") + sb;
     }
 
+    /**
+     * {@code text} shortened to fit {@code pixels} in {@code f}, ending in a full stop when cut, so a long name
+     * stops short of the value column beside it instead of running into it.
+     */
+    public static String clip(Font f, String text, int pixels) {
+        if (f.width(text) <= pixels) {
+            return text;
+        }
+        int keep = Math.max(0, f.chars(pixels) - 1);
+        return text.substring(0, Math.min(keep, text.length())).stripTrailing() + ".";
+    }
+
     /** Word-wraps {@code text} to lines of at most {@code chars} characters. */
     public static java.util.List<String> wrap(String text, int chars) {
         java.util.List<String> lines = new java.util.ArrayList<>();

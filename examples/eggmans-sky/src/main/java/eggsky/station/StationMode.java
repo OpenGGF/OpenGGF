@@ -42,6 +42,15 @@ public final class StationMode implements Mode {
     private String quip;
     private int quipTicks;
 
+    /**
+     * Notifications stand on the hangar floor in the left column, above the rings panel, instead of over the
+     * trading lists on the right.
+     */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(6, 200, g.height - 26);
+    }
+
     @Override
     public boolean live() {
         return false;
@@ -423,7 +432,8 @@ public final class StationMode implements Mode {
                 w = Math.max(w, g.font.width(line));
             }
             int bx = 196 - w - 10;
-            int by = 60;
+            // Just below the system details plate.
+            int by = 14 + f.bigHeight("EGG STATION", 2) + (f.height() + 1) * 3;
             Ui.panel(c, bx, by, w + 10, 8 + lines.size() * 9, 0xF0182850);
             c.fill(bx + w - 6, by + 8 + lines.size() * 9, 6, 4, 0xF0182850);
             int ly = by + 4;
@@ -435,24 +445,35 @@ public final class StationMode implements Mode {
         f.drawBig(c, "EGG STATION", 8 + f.bigWidth("EGG STATION", 2) / 2f + (f.isNative() ? 8 : 0), 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
         int hy = 10 + f.bigHeight("EGG STATION", 2);
         int lh = f.height() + 1;
+        // A backing plate keeps the system details legible over the bright station interior.
+        String wants = "WANTS: " + g.catalog.name(system.demand).toUpperCase();
+        int infoW = Math.max(f.width(wants), Math.max(f.width(system.name.toUpperCase()),
+                f.width(system.wealthName().toUpperCase() + " ECONOMY"))) + 8;
+        Ui.panel(c, 4, hy - 3, Math.min(infoW, 196), lh * 3 + 4, 0xC0081028);
         f.draw(c, system.name.toUpperCase(), 8, hy, Ui.GREY);
         f.draw(c, system.wealthName().toUpperCase() + " ECONOMY", 8, hy + lh, Ui.GREY);
-        f.draw(c, "WANTS: " + g.catalog.name(system.demand).toUpperCase(), 8, hy + lh * 2, 0xFF80FF80);
+        f.draw(c, Ui.clip(f, wants, 188), 8, hy + lh * 2, 0xFF80FF80);
         // Menu panel.
         int px = 206;
         int py = 6;
         int pw = g.width - px - 6;
         int ph = g.height - 12;
         Ui.panel(c, px, py, pw, ph);
+        // The tabs spread across the panel's width, evenly spaced, instead of crowding its left side.
+        String[] labels = f.isNative() ? nativeTabs : tabs;
+        int used = 0;
+        for (String label : labels) {
+            used += f.width(label) + 4;
+        }
+        int gap = Math.max(0, (pw - 10 - used) / (labels.length - 1));
         int tx = px + 5;
-        for (int i = 0; i < tabs.length; i++) {
-            String label = f.isNative() ? nativeTabs[i] : tabs[i];
-            int tw = g.font.width(label) + 4;
+        for (int i = 0; i < labels.length; i++) {
+            int tw = f.width(labels[i]) + 4;
             if (i == tab) {
                 Ui.focus(c, tx - 1, py + 4, tw, 10, g.ticks);
             }
-            f.draw(c, label, tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + (f.isNative() ? 0 : 2);
+            f.draw(c, labels[i], tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
+            tx += tw + gap;
         }
         Ui.rule(c, px + 4, py + 17, pw - 8);
         int ly = py + 22;
@@ -469,9 +490,27 @@ public final class StationMode implements Mode {
                 }
             }
         }
+        // Rings and Chaos Shards, marked as on the surface HUD (a ring and a shard) when the words no longer fit
+        // beside large balances: a million rings used to print over the shard count.
         Ui.panel(c, 6, g.height - 22, 194, 16, 0xE0081020);
-        f.draw(c, Ui.num(p.rings) + " RINGS", 11, g.height - 18, Ui.GOLD);
-        f.right(c, Ui.num(p.shards) + " SHARDS", 195, g.height - 18, 0xFF80FFE0);
+        String rings = Ui.num(p.rings) + " RINGS";
+        String shards = Ui.num(p.shards) + " SHARDS";
+        int fy = g.height - 18;
+        if (f.width(rings) + f.width(shards) + 10 <= 184) {
+            f.draw(c, rings, 11, fy, Ui.GOLD);
+            f.right(c, shards, 195, fy, 0xFF80FFE0);
+        } else {
+            SceneSprite ring = g.art.frame("ring", (int) ((g.ticks / 8) % 4));
+            if (ring != null) {
+                c.draw(ring, 15, fy + 3, SceneDraw.plain());
+            }
+            f.draw(c, Ui.num(p.rings), 25, fy, Ui.GOLD);
+            String count = Ui.num(p.shards);
+            int sx = 195 - f.width(count) - 9;
+            c.fill(sx, fy, 5, 5, 0xFF80FFE0);
+            c.fill(sx + 1, fy - 1, 3, 7, 0xFF80FFE0);
+            f.right(c, count, 195, fy, 0xFF80FFE0);
+        }
     }
 
     private void cursor(Game g, SceneCanvas c, int i, int x, int y, int w) {
@@ -493,8 +532,10 @@ public final class StationMode implements Mode {
             cursor(g, c, i, px + 4, ry, pw - 8);
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
-            f.draw(c, item.name(), px + 16, ry, id == system.demand ? 0xFF80FF80 : Ui.WHITE);
-            f.right(c, g.player.available(id) + "x" + price(g, id, true), px + pw - 6, ry, Ui.GOLD);
+            String offer = g.player.available(id) + "x" + price(g, id, true);
+            f.draw(c, Ui.clip(f, item.name(), pw - 6 - f.width(offer) - 6 - 16), px + 16, ry,
+                    id == system.demand ? 0xFF80FF80 : Ui.WHITE);
+            f.right(c, offer, px + pw - 6, ry, Ui.GOLD);
         }
         f.draw(c, f.isNative() ? "CONFIRM: SELL STOCK" : "SELL UNRESERVED STOCK: A/ENTER", px + 8, y + 126, Ui.DIM);
     }
@@ -507,8 +548,9 @@ public final class StationMode implements Mode {
             cursor(g, c, i, px + 4, ry, pw - 8);
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
-            f.draw(c, item.name(), px + 16, ry, Ui.WHITE);
-            f.right(c, Ui.num(price(g, id, false)), px + pw - 6, ry, Ui.GOLD);
+            String cost = Ui.num(price(g, id, false));
+            f.draw(c, Ui.clip(f, item.name(), pw - 6 - f.width(cost) - 6 - 16), px + 16, ry, Ui.WHITE);
+            f.right(c, cost, px + pw - 6, ry, Ui.GOLD);
         }
         f.draw(c, f.isNative() ? "CONFIRM: BUY 25" : "CONFIRM: BUY 25 (SHIFT: 100) / 1", px + 8, y + 126, Ui.DIM);
     }
@@ -521,7 +563,7 @@ public final class StationMode implements Mode {
             int ry = y + (i - scroll) * 11;
             cursor(g, c, i, px + 4, ry, pw - 8);
             int lvl = p.level(i);
-            f.draw(c, t.name(), px + 8, ry, lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
+            f.draw(c, Ui.clip(f, t.name(), pw - 8 - t.max() * 6 - 6 - 8), px + 8, ry, lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(px + pw - 8 - (t.max() - k) * 6, ry + 1, 4, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }

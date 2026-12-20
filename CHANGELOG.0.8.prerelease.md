@@ -3045,6 +3045,19 @@ under the matching area heading; see the
   dithered rather than banded. Landing seeks open ground with sky above (it used to set down
   inside Aquatic Ruin's waterfalls), and the launch keeps the planet in view on the way out. A
   distant Sandworm can burrow along the horizon behind the colossus (`farworm`).
+  A final polish pass keeps notifications clear of the HUD. On a planet, banners and red
+  warnings sit beside the vitals panel under the planet's name (they used to cover the vitals,
+  as "LAUNCH THRUSTERS NEED FUEL" did in launch shots) and wait while the visor's catalogue card
+  or an echidna-ruins dialog is up. Menus and the batch dialog show warnings on their hint line,
+  and the station stacks notices on the hangar floor instead of over its trading lists, newest two
+  only. Long toasts wrap in the right half of the screen instead of crossing the ship. Long
+  item names stop short of their counts and prices; the station's tabs spread across its panel,
+  its rings and shards stay readable past a million rings, and its system details and the
+  controls reminder sit on plates. The system voice (SYSTEM → AI VOICE, on by default) plays at
+  0.35 gain, at or below the ROM music and effects, which it never ducks. Launching drops a
+  landing's queued announcements, "docking" plays as the bay door opens rather than after
+  the ship is already inside, and an emptied pulse drive no longer stutters back on,
+  replaying its ignition every half second.
 
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one

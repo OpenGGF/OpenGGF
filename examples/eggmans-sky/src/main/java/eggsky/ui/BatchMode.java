@@ -63,6 +63,11 @@ public final class BatchMode implements Mode {
         }
     }
 
+    /** Notifications replace the dialog's hint line, clear of its title and choices. */
+    @Override public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(28, g.width - 28, 200);
+    }
+
     @Override public void draw(Game g, SceneCanvas c) {
         back.draw(g, c);
         Ui.dim(c, 0xC0);
