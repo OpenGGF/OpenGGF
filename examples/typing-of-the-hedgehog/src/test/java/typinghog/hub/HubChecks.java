@@ -43,7 +43,9 @@ public final class HubChecks {
         lessonsUseTheirRows();
         textArtParses();
         perfectComboPersistsInProfileAndCarriesThroughSchool();
-        System.out.println("18 hub checks passed");
+        lessonsFollowTheLayout();
+        profileKeepsTheKeyboardChoice();
+        System.out.println("20 hub checks passed");
     }
 
     private static void eq(Object expected, Object actual) {
@@ -420,6 +422,52 @@ public final class HubChecks {
         var items = material.items(Drill.WEAK_KEYS, new java.util.SplittableRandom(3), hits, misses);
         eq(15, items.size());
         for (var item : items) yes(item.display().matches(".*[pm].*|.*[qzxjk].*"), "weak words use weak keys: " + item);
+    }
+
+    /** Row lessons use the active layout's physical rows, topped up with key groups when words run short. */
+    public static void lessonsFollowTheLayout() {
+        Lexicon lexicon = new Lexicon().pool("common", "flask\nsalad\nquote\npower\nzebra\nmax\nhello\nask\n"
+                + "outside\nnoted\nsaint\nhonest\ntension\nstudent\n");
+        var material = new SchoolMaterial(lexicon, "[home]\nasdf jkl\n[top]\ntype\n");
+        var random = new java.util.SplittableRandom(7);
+        var azerty = typinghog.core.KeyLayout.byId("AZERTY");
+        var home = material.items(Drill.HOME_ROW, random, new KeyTally(), new KeyTally(), azerty);
+        eq(Drill.HOME_ROW.count, home.size());
+        for (var item : home) yes(item.display().matches("[qsdfghjklm ]+"), "AZERTY home row only: " + item.display());
+        yes(home.stream().noneMatch(i -> i.display().equals("asdf jkl")), "QWERTY lines do not fit AZERTY");
+        var dvorak = typinghog.core.KeyLayout.byId("DVORAK");
+        var dhome = material.items(Drill.HOME_ROW, random, new KeyTally(), new KeyTally(), dvorak);
+        for (var item : dhome) yes(item.display().matches("[aoeuidhtns ]+"), "Dvorak home row only: " + item.display());
+        yes(dhome.stream().anyMatch(i -> i.display().equals("noted") || i.display().equals("tension")
+                || i.display().equals("student") || i.display().equals("honest")), "Dvorak's home row spells words");
+        for (var item : material.items(Drill.BOTTOM_ROW, random, new KeyTally(), new KeyTally(), azerty)) {
+            yes(item.display().matches("[qsdfghjklmwxcvbn ]+"), "AZERTY bottom lesson: " + item.display());
+            yes(item.display().matches(".*[wxcvbn].*"), "uses the bottom row: " + item.display());
+        }
+        // The US default is unchanged: the authored QWERTY line still leads.
+        yes(material.items(Drill.HOME_ROW, new java.util.SplittableRandom(1), new KeyTally(), new KeyTally()).stream()
+                .anyMatch(i -> i.display().equals("asdf jkl")), "US keeps its authored lines");
+    }
+
+    public static void profileKeepsTheKeyboardChoice() {
+        Profile fresh = Profile.decode(null);
+        eq("AUTO", fresh.keyboard());
+        yes(!fresh.keyboardConfirmed(), "not asked yet");
+        Profile p = new Profile();
+        p.keyboard("dvorak");
+        p.keyboardConfirmed(true);
+        int[] reading = typinghog.core.KeyLayout.read(key -> key >= 'A' && key <= 'Z' ? Character.toLowerCase(key) : 0);
+        yes(p.keyboardReading(reading), "a new reading is worth saving");
+        yes(!p.keyboardReading(reading), "the same reading is not");
+        Profile back = Profile.decode(p.encode());
+        eq("DVORAK", back.keyboard());
+        yes(back.keyboardConfirmed(), "confirmation persists");
+        yes(java.util.Arrays.equals(reading, back.keyboardReading()), "reading persists for the course");
+        eq("DVORAK", back.keyboardLayout("fr").layout().id());
+        yes(back.keyboardReading(null), "an unreadable host clears the reading");
+        eq(null, Profile.decode(back.encode()).keyboardReading());
+        eq("AUTO", Profile.decode("keyboard=nonsense\n").keyboard());
+        eq("AZERTY", Profile.decode("keyboard=AUTO\n").keyboardLayout("fr").layout().id());
     }
 
     public static void lessonsUseTheirRows() {
