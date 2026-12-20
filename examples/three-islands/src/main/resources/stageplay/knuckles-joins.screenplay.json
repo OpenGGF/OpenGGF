@@ -75,7 +75,7 @@
  "shots": [
   {
    "id": "join",
-   "durationFrames": 898,
+   "durationFrames": 1154,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -90,14 +90,14 @@
      "zoom": 2
     },
     {
-     "frame": 806,
+     "frame": 1040,
      "x": 6377.0,
      "y": 960.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
-     "frame": 882,
+     "frame": 1138,
      "x": 6327.0,
      "y": 878.0,
      "interpolation": "HOLD"
@@ -137,7 +137,7 @@
       "holdFrames": 160
      },
      {
-      "frame": 404,
+      "frame": 516,
       "kind": "MOVE_TO",
       "x": 6496,
       "y": 1050,
@@ -150,7 +150,7 @@
       }
      },
      {
-      "frame": 764,
+      "frame": 998,
       "kind": "FACE_RIGHT"
      }
     ],
@@ -164,7 +164,7 @@
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 714,
+      "frame": 948,
       "kind": "JUMP",
       "holdFrames": 4
      }
@@ -212,7 +212,7 @@
    "dialogue": [
     {
      "startFrame": 24,
-     "endFrame": 322,
+     "endFrame": 434,
      "speakerActor": "knuckles",
      "text": "He told me it was being repaired. I let him take it.",
      "x": 150,
@@ -223,8 +223,8 @@
      "height": 64
     },
     {
-     "startFrame": 334,
-     "endFrame": 632,
+     "startFrame": 446,
+     "endFrame": 866,
      "speakerActor": "knuckles",
      "text": "I'm coming with you. I need the Master Emerald back.",
      "x": 150,
@@ -235,8 +235,8 @@
      "height": 64
     },
     {
-     "startFrame": 644,
-     "endFrame": 826,
+     "startFrame": 878,
+     "endFrame": 1082,
      "speakerActor": "sonic",
      "text": "We could use your help.",
      "x": 10,

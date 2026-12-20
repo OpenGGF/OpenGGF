@@ -76,7 +76,7 @@
  "shots": [
   {
    "id": "warn",
-   "durationFrames": 1060,
+   "durationFrames": 1214,
    "set": {
     "gameId": "s3k",
     "zone": 11,
@@ -108,33 +108,33 @@
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 510,
+     "frame": 586,
      "x": 80,
      "y": 2390,
      "zoom": 2,
      "interpolation": "HOLD"
     },
     {
-     "frame": 764,
+     "frame": 840,
      "x": 80,
      "y": 2390,
      "zoom": 2,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 796,
+     "frame": 933,
      "x": 0,
      "y": 2286,
      "interpolation": "HOLD"
     },
     {
-     "frame": 970,
+     "frame": 1124,
      "x": 0,
      "y": 2286,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 1040,
+     "frame": 1194,
      "x": 50,
      "y": 2306,
      "interpolation": "HOLD"
@@ -186,14 +186,14 @@
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 506,
+      "frame": 582,
       "kind": "MOVE_TO",
       "x": 206,
       "y": 2476,
       "urgency": 0.2
      },
      {
-      "frame": 968,
+      "frame": 1122,
       "kind": "MOVE_TO",
       "x": 262,
       "y": 2476,
@@ -226,19 +226,19 @@
       "holdFrames": 90
      },
      {
-      "frame": 726,
+      "frame": 802,
       "kind": "JUMP",
       "holdFrames": 6
      },
      {
-      "frame": 784,
+      "frame": 921,
       "kind": "MOVE_TO",
       "x": 124,
       "y": 2476,
       "urgency": 0.3
      },
      {
-      "frame": 978,
+      "frame": 1132,
       "kind": "MOVE_TO",
       "x": 222,
       "y": 2476,
@@ -266,12 +266,12 @@
       "holdFrames": 60
      },
      {
-      "frame": 812,
+      "frame": 949,
       "kind": "CROUCH",
       "holdFrames": 16
      },
      {
-      "frame": 972,
+      "frame": 1126,
       "kind": "MOVE_TO",
       "x": 304,
       "y": 2476,
@@ -288,7 +288,7 @@
    "dialogue": [
     {
      "startFrame": 84,
-     "endFrame": 464,
+     "endFrame": 540,
      "text": "Stay back! Disconnect that engine and you'll bring the whole ship down!",
      "typerId": "talk",
      "skinId": "eggman",
@@ -299,8 +299,8 @@
      "speakerName": "Eggman"
     },
     {
-     "startFrame": 470,
-     "endFrame": 766,
+     "startFrame": 546,
+     "endFrame": 903,
      "text": "You've had enough chances. We're shutting it down.",
      "typerId": "talk",
      "skinId": "sonic",
@@ -311,8 +311,8 @@
      "speakerActor": "sonic"
     },
     {
-     "startFrame": 772,
-     "endFrame": 964,
+     "startFrame": 909,
+     "endFrame": 1118,
      "text": "I can still finish this!",
      "typerId": "talk",
      "skinId": "eggman",
@@ -333,16 +333,16 @@
      "seed": 3
     },
     {
-     "startFrame": 772,
-     "endFrame": 842,
+     "startFrame": 909,
+     "endFrame": 979,
      "amplitudeX": 2,
      "amplitudeY": 2,
      "frequency": 12,
      "seed": 5
     },
     {
-     "startFrame": 960,
-     "endFrame": 982,
+     "startFrame": 1097,
+     "endFrame": 1136,
      "amplitudeX": 3,
      "amplitudeY": 3,
      "frequency": 16,
@@ -361,19 +361,19 @@
      "soundId": 190
     },
     {
-     "frame": 772,
+     "frame": 909,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 204
     },
     {
-     "frame": 960,
+     "frame": 1097,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 145
     },
     {
-     "frame": 994,
+     "frame": 1148,
      "kind": "ROM_MUSIC",
      "gameId": "s3k",
      "music": "BOSS"

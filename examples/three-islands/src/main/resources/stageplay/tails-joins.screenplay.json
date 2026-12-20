@@ -75,7 +75,7 @@
  "shots": [
   {
    "id": "arrive",
-   "durationFrames": 1078,
+   "durationFrames": 1286,
    "set": {
     "gameId": "s2",
     "zone": 0,
@@ -102,28 +102,28 @@
      "zoom": 2
     },
     {
-     "frame": 778,
+     "frame": 940,
      "x": 412.0,
      "y": 544.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
-     "frame": 888,
+     "frame": 1050,
      "x": 370.0,
      "y": 544.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
-     "frame": 986,
+     "frame": 1194,
      "x": 370.0,
      "y": 544.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
-     "frame": 1077,
+     "frame": 1285,
      "x": 460.0,
      "y": 544.0,
      "interpolation": "HOLD",
@@ -177,7 +177,7 @@
    "actions": {
     "tails": [
      {
-      "frame": 400,
+      "frame": 450,
       "kind": "MOVE_TO",
       "x": 549,
       "y": 624,
@@ -190,18 +190,18 @@
       }
      },
      {
-      "frame": 762,
+      "frame": 924,
       "kind": "JUMP",
       "holdFrames": 10
      },
      {
-      "frame": 763,
+      "frame": 925,
       "kind": "WAIT",
       "condition": "GROUNDED",
       "timeoutFrames": 60
      },
      {
-      "frame": 764,
+      "frame": 926,
       "kind": "MOVE_TO",
       "x": 414,
       "y": 624,
@@ -214,17 +214,17 @@
       }
      },
      {
-      "frame": 765,
+      "frame": 927,
       "kind": "WAIT",
       "condition": "ARRIVED",
       "timeoutFrames": 150
      },
      {
-      "frame": 766,
+      "frame": 928,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 998,
+      "frame": 1206,
       "kind": "MOVE_TO",
       "x": 740,
       "y": 624,
@@ -250,12 +250,12 @@
       }
      },
      {
-      "frame": 634,
+      "frame": 718,
       "kind": "LOOK_UP",
       "holdFrames": 50
      },
      {
-      "frame": 986,
+      "frame": 1194,
       "kind": "MOVE_TO",
       "x": 760,
       "y": 624,
@@ -272,7 +272,7 @@
    "dialogue": [
     {
      "startFrame": 124,
-     "endFrame": 318,
+     "endFrame": 368,
      "speakerActor": "tails",
      "text": "You heard my transmission!",
      "x": 194,
@@ -282,8 +282,8 @@
      "skinId": "tails"
     },
     {
-     "startFrame": 330,
-     "endFrame": 512,
+     "startFrame": 380,
+     "endFrame": 596,
      "speakerActor": "sonic",
      "text": "Loud enough. I'm Sonic.",
      "x": 10,
@@ -293,8 +293,8 @@
      "skinId": "sonic"
     },
     {
-     "startFrame": 524,
-     "endFrame": 726,
+     "startFrame": 608,
+     "endFrame": 888,
      "speakerActor": "tails",
      "text": "I'm Tails. I'd like to come.",
      "x": 194,
@@ -304,8 +304,8 @@
      "skinId": "tails"
     },
     {
-     "startFrame": 738,
-     "endFrame": 968,
+     "startFrame": 900,
+     "endFrame": 1176,
      "speakerActor": "sonic",
      "text": "Alright. Show me what you've found.",
      "x": 10,
