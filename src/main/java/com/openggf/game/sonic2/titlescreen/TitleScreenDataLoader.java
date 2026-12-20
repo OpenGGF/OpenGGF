@@ -322,10 +322,8 @@ public class TitleScreenDataLoader {
                         i * SEGA_GIANT_SONIC_SCALED_TILES_PER_FRAME);
             }
             LOGGER.info("Loaded S2 SEGA giant Sonic scaled tile bank");
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warning("Failed to load S2 SEGA giant Sonic art: " + e.getMessage());
-            segaGiantSonicPatterns = null;
-            segaGiantSonicMappingFrames = null;
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot load ObjB1 SEGA screen art", e);
         }
     }
 
