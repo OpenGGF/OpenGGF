@@ -158,3 +158,9 @@ Controls use the physical display density and stay clear of the system's gesture
 The separate [ART feasibility probe](art-feasibility/) exercises the engine
 without the Android UI. Its [measurements and commands](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)
 cover simulation, audio synthesis and heap usage.
+
+The [mod sandbox benchmark](sandbox-bench/) compares in-process Java scenes
+with an isolated mod and an isolated game session. Its
+[results and device instructions](../docs/architecture/validation/performance/2026-12-20-android-mod-sandbox.md)
+cover frame times, startup and memory. The probe runs three bundled examples
+in its own APK and leaves the game's mod settings alone.

@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.openggf.android.sandboxbench">
+    <uses-sdk android:targetSdkVersion="37" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <application android:allowBackup="false" android:label="OpenGGF sandbox benchmark">
+        <service android:name="com.openggf.android.SceneWorker"
+            android:isolatedProcess="true" android:exported="false" />
+    </application>
+    <instrumentation android:name="com.openggf.android.SandboxBenchmark"
+        android:targetPackage="com.openggf.android.sandboxbench" />
+</manifest>

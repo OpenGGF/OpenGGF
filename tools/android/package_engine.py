@@ -123,7 +123,7 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
             add_example_mods(output, classes, seen)
 
 
-def package_engine(build_dir, *, with_example_mods=False):
+def package_engine(build_dir, *, with_example_mods=False, destination=None):
     classes = build_dir / "classes"
     if not classes.is_dir():
         raise SystemExit("Compile the engine before packaging.")
@@ -149,7 +149,8 @@ def package_engine(build_dir, *, with_example_mods=False):
                        check=True)
         java_source("PackageRecords.java", [tool("asm.jar")], work / "engine.jar",
                     work / "jackson", work / "indexed.jar")
-        destination = EXAMPLES_JAR if with_example_mods else JAR
+        if destination is None:
+            destination = EXAMPLES_JAR if with_example_mods else JAR
         (work / "indexed.jar").replace(destination)
     print(f"{destination.relative_to(ROOT)}: {destination.stat().st_size:,} bytes")
 
