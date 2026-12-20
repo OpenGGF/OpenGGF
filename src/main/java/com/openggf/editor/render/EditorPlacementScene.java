@@ -1,5 +1,6 @@
 package com.openggf.editor.render;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.editor.EditorHierarchyDepth;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.EditorStockObjectPalette;
@@ -88,11 +89,12 @@ public final class EditorPlacementScene {
         }
     }
     public static String gizmoLabel(String key) {
-        if (key == null) return "Object";
+        if (key == null) return UiMessages.text("editor.placement_gizmo.object");
         return switch (key) {
-            case "openggf:camera-zone" -> "Camera";
-            case "openggf:music-zone" -> "Music";
-            case "openggf:warp" -> "Warp";
+            case "openggf:camera-zone" -> UiMessages.text("editor.placement_gizmo.camera");
+            case "openggf:music-zone" -> UiMessages.text("editor.placement_gizmo.music");
+            case "openggf:warp" -> UiMessages.text("editor.placement_gizmo.warp");
+            // Product name.
             case "openggf:stageplay-trigger" -> "Stageplay";
             default -> EditorStockObjectPalette.displayName(key);
         };

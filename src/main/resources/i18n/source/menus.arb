@@ -5054,5 +5054,255 @@
   "import.ui.native_project_disc_required": "Requires the matching disc to open in the editor",
   "@import.ui.native_project_disc_required": {
     "description": "Content import notice for a source-backed editor export"
+  },
+  "menu.escape_toast.hold": "Hold to return to games",
+  "@menu.escape_toast.hold": {
+    "description": "Gameplay toast shown while the player holds Escape (or the controller back button). Keeping it held leaves the game for the OpenGGF game hub. Keep it short: it shares a one-row plate with a key cap."
+  },
+  "menu.escape_toast.leaving": "Returning to games",
+  "@menu.escape_toast.leaving": {
+    "description": "Gameplay toast shown after the Escape hold completes, while OpenGGF fades back to the game hub. Keep it short: one-row plate."
+  },
+  "menu.shader_picker.title_caps": "DISPLAY SHADER",
+  "@menu.shader_picker.title_caps": {
+    "description": "Title of the in-game display shader picker, which applies a post-processing preset (CRT, scanlines, etc.) to the game picture."
+  },
+  "menu.shader_picker.library_tag": "LIBRARY",
+  "@menu.shader_picker.library_tag": {
+    "description": "Small capital tag beside the shader picker title: the list shows the installed shader preset library."
+  },
+  "menu.shader_picker.filter_label": "Filter:",
+  "@menu.shader_picker.filter_label": {
+    "description": "Label before the text the player types to filter shader presets by name."
+  },
+  "menu.shader_picker.filter_placeholder": "Type to filter",
+  "@menu.shader_picker.filter_placeholder": {
+    "description": "Placeholder in the empty shader filter field."
+  },
+  "menu.shader_picker.empty_library": "No shader presets installed",
+  "@menu.shader_picker.empty_library": {
+    "description": "Shown when the shader library folder has no presets."
+  },
+  "menu.shader_picker.empty_library_hint": "Download the libretro pack below.",
+  "@menu.shader_picker.empty_library_hint": {
+    "description": "Hint under the empty shader library: the F5 action below downloads the libretro GLSL shader pack. libretro is a project name."
+  },
+  "menu.shader_picker.no_matches": "No matching presets or folders",
+  "@menu.shader_picker.no_matches": {
+    "description": "Shown when the typed filter matches no shader preset or folder."
+  },
+  "menu.shader_picker.no_matches_hint": "Try a different filter.",
+  "@menu.shader_picker.no_matches_hint": {
+    "description": "Hint under the empty filtered shader list."
+  },
+  "menu.shader_picker.download_caps": "DOWNLOAD",
+  "@menu.shader_picker.download_caps": {
+    "description": "Shader picker action beside the F5 key cap: download or update the libretro shader pack."
+  },
+  "menu.shader_picker.filter_caps": "FILTER",
+  "@menu.shader_picker.filter_caps": {
+    "description": "Shader picker action beside the A-Z key cap: typing letters filters the list."
+  },
+  "menu.shader_picker.details_caps": "DETAILS",
+  "@menu.shader_picker.details_caps": {
+    "description": "Shader picker action beside the F1/R3 key cap: open the complete text reader."
+  },
+  "menu.shader_picker.up_caps": "UP",
+  "@menu.shader_picker.up_caps": {
+    "description": "Shader picker action and row tag: go up to the parent folder."
+  },
+  "menu.shader_picker.delete_caps": "DELETE",
+  "@menu.shader_picker.delete_caps": {
+    "description": "Shader picker action beside the Backspace key cap: delete the last typed filter character."
+  },
+  "menu.shader_picker.move_caps": "MOVE",
+  "@menu.shader_picker.move_caps": {
+    "description": "Shader picker footer action beside the up/down arrows: move the selection."
+  },
+  "menu.shader_picker.close_caps": "CLOSE",
+  "@menu.shader_picker.close_caps": {
+    "description": "Shader picker footer action beside the Esc key cap: close the picker."
+  },
+  "menu.shader_picker.active_tag": "ACTIVE",
+  "@menu.shader_picker.active_tag": {
+    "description": "Row tag on the shader preset that is currently applied."
+  },
+  "menu.shader_picker.open_caps": "OPEN",
+  "@menu.shader_picker.open_caps": {
+    "description": "Shader picker action and row tag for a folder: open it."
+  },
+  "menu.shader_picker.select_caps": "SELECT",
+  "@menu.shader_picker.select_caps": {
+    "description": "Shader picker confirm action when nothing is focused."
+  },
+  "menu.shader_picker.apply_caps": "APPLY",
+  "@menu.shader_picker.apply_caps": {
+    "description": "Shader picker confirm action on a preset: apply it to the game picture now."
+  },
+  "menu.shader_picker.parent_folder": "Parent folder",
+  "@menu.shader_picker.parent_folder": {
+    "description": "Row label for the entry that goes up one folder in the shader library."
+  },
+  "menu.shader_picker.folder": "Folder",
+  "@menu.shader_picker.folder": {
+    "description": "Detail line for a focused folder row in the shader library."
+  },
+  "menu.shader_picker.original_image": "Original game image",
+  "@menu.shader_picker.original_image": {
+    "description": "Detail line for the system row that turns display shaders off and shows the unprocessed game picture."
+  },
+  "menu.shader_pack.already_downloading": "Libretro GLSL: already downloading",
+  "@menu.shader_pack.already_downloading": {
+    "description": "Shader picker status: the libretro GLSL shader pack download is already running. Libretro GLSL is a product name."
+  },
+  "menu.shader_pack.invalid_root": "Libretro GLSL failed: invalid shader root",
+  "@menu.shader_pack.invalid_root": {
+    "description": "Shader picker status: the configured shader library folder is not a valid path, so the pack cannot be installed."
+  },
+  "menu.shader_pack.checking": "Libretro GLSL: checking",
+  "@menu.shader_pack.checking": {
+    "description": "Shader picker status: checking whether a newer libretro GLSL shader pack is available."
+  },
+  "menu.shader_pack.installed": "Libretro GLSL: installed",
+  "@menu.shader_pack.installed": {
+    "description": "Shader picker status: the libretro GLSL shader pack was downloaded and installed."
+  },
+  "menu.shader_pack.up_to_date": "Libretro GLSL: up to date",
+  "@menu.shader_pack.up_to_date": {
+    "description": "Shader picker status: the installed libretro GLSL shader pack is already the newest."
+  },
+  "menu.shader_pack.failed": "Libretro GLSL failed: {reason}",
+  "@menu.shader_pack.failed": {
+    "description": "Shader picker status when the shader pack download failed. reason is an exact failure code and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "NETWORK"
+      }
+    }
+  },
+  "menu.shader_pack.downloading_percent": "Libretro GLSL: downloading {percent}%",
+  "@menu.shader_pack.downloading_percent": {
+    "description": "Shader picker status while the shader pack downloads. percent is 0-100; keep the percent sign where your language places it.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "menu.shader_pack.downloading": "Libretro GLSL: downloading",
+  "@menu.shader_pack.downloading": {
+    "description": "Shader picker status while the shader pack downloads with an unknown size."
+  },
+  "menu.shader_pack.extracting": "Libretro GLSL: extracting {count}",
+  "@menu.shader_pack.extracting": {
+    "description": "Shader picker status while the shader pack archive is unpacked. count is the number of files extracted so far.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+  "menu.shader_pack.complete": "Libretro GLSL: complete",
+  "@menu.shader_pack.complete": {
+    "description": "Shader picker status when the shader pack operation finished."
+  },
+  "menu.shader_pack.complete_detail": "Libretro GLSL: {detail}",
+  "@menu.shader_pack.complete_detail": {
+    "description": "Shader picker status when the shader pack operation finished; detail is an exact folder path or state token and stays untranslated.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "shaders/libretro-glsl"
+      }
+    }
+  },
+  "import.blocked.project_dialog": "Finish the current project dialog before importing content.",
+  "@import.blocked.project_dialog": {
+    "description": "Notice when a dropped or requested content import cannot open because an editor project dialog is open."
+  },
+  "import.blocked.shader_picker": "Close the display shader picker before importing content.",
+  "@import.blocked.shader_picker": {
+    "description": "Notice when content import cannot open because the display shader picker is open."
+  },
+  "import.blocked.transition": "Wait for the screen transition before importing content.",
+  "@import.blocked.transition": {
+    "description": "Notice when content import cannot open during a screen fade."
+  },
+  "import.blocked.other_screen": "Return to the master title or editor and close other dialogs to import content.",
+  "@import.blocked.other_screen": {
+    "description": "Notice when content import is requested from a screen that cannot accept it. The master title is OpenGGF's game hub screen."
+  },
+  "menu.setup_scan.limit_unreadable_none": "Stopped early, skipped unreadable files; scan their folder",
+  "@menu.setup_scan.limit_unreadable_none": {
+    "description": "Setup guide notice after a ROM search found no games, hit its file limit and skipped unreadable files: the player should search the specific folder that holds the games."
+  },
+  "menu.setup_scan.limit_unreadable_some": "Stopped early, skipped unreadable files; scan the rest",
+  "@menu.setup_scan.limit_unreadable_some": {
+    "description": "Setup guide notice after a ROM search found some games, hit its file limit and skipped unreadable files: search again for the remaining games."
+  },
+  "menu.setup_scan.limit_none": "Stopped early; scan the folder that holds them",
+  "@menu.setup_scan.limit_none": {
+    "description": "Setup guide notice after a ROM search hit its file limit before finding any game: search the folder that holds the game files."
+  },
+  "menu.setup_scan.limit_some": "Stopped early; scan the folder with the rest",
+  "@menu.setup_scan.limit_some": {
+    "description": "Setup guide notice after a ROM search hit its file limit having found some games: search the folder with the remaining game files."
+  },
+  "menu.setup_scan.unreadable_none": "Some files could not be read; check access to them",
+  "@menu.setup_scan.unreadable_none": {
+    "description": "Setup guide notice after a ROM search found no games and could not read some files (permissions)."
+  },
+  "menu.setup_scan.unreadable_some": "Skipped files that could not be read; check access to them",
+  "@menu.setup_scan.unreadable_some": {
+    "description": "Setup guide notice after a ROM search found some games but skipped files it could not read (permissions)."
+  },
+  "import.ui.drop_here": "Drop a level, project, mod or mutator here",
+  "@import.ui.drop_here": {
+    "description": "Content import drop target prompt, wrapped over two short rows. The player drags files from the desktop onto the window. A mutator is an optional gameplay-changing rule set."
+  },
+  "import.ui.project_detail": "A complete project, editable as saved",
+  "@import.ui.project_detail": {
+    "description": "Content import preview line for an editor project file: it opens exactly as it was saved."
+  },
+  "import.ui.level_size": "{width} x {height} blocks",
+  "@import.ui.level_size": {
+    "description": "Content import preview line giving a level's size in level blocks (terrain tiles). Numbers stay as given.",
+    "placeholders": {
+      "width": {
+        "type": "int",
+        "example": "64"
+      },
+      "height": {
+        "type": "int",
+        "example": "16"
+      }
+    }
+  },
+  "import.ui.level_detail": "Becomes a new editable project in the editor",
+  "@import.ui.level_detail": {
+    "description": "Content import preview line for a standalone level file: importing creates a new editor project from it."
+  },
+  "import.ui.mod_next_step": "{code, select, yes {Afterwards, turn it on and trust its code in Mods} other {Afterwards, turn it on in Mods}}",
+  "@import.ui.mod_next_step": {
+    "description": "Content import preview line for a mod: the install button installs it disabled; this says what to do next on the Mods screen. code is yes when the mod contains executable code the player must trust.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "yes"
+      }
+    }
+  },
+  "import.ui.invalid_path": "Cannot import this path: {reason}",
+  "@import.ui.invalid_path": {
+    "description": "Notice when a dropped file path is invalid. reason is the exact system diagnostic and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Illegal char <:> at index 2"
+      }
+    }
   }
 }

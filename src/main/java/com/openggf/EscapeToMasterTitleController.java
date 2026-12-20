@@ -1,5 +1,7 @@
 package com.openggf;
 
+import com.openggf.i18n.UiMessages;
+
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.MenuChrome;
@@ -21,8 +23,8 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
  * hold still takes {@link #HOLD_FRAMES} from the press.
  */
 public final class EscapeToMasterTitleController {
-    public static final String MESSAGE = "Hold to return to games";
-    public static final String LEAVING_MESSAGE = "Returning to games";
+    public static final String MESSAGE_ID = "menu.escape_toast.hold";
+    public static final String LEAVING_MESSAGE_ID = "menu.escape_toast.leaving";
     /** How long the toast lingers after Escape is released. */
     public static final int PROMPT_MINIMUM_FRAMES = 120;
     public static final int HOLD_FRAMES = 60;
@@ -88,7 +90,7 @@ public final class EscapeToMasterTitleController {
     }
 
     public String message() {
-        return transitionStarted ? LEAVING_MESSAGE : MESSAGE;
+        return UiMessages.text(transitionStarted ? "menu.escape_toast.leaving" : "menu.escape_toast.hold");
     }
 
     public double progress() {

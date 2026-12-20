@@ -1,5 +1,7 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
+import java.util.Map;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
 import com.openggf.stageplay.StageplayDocument;
@@ -80,7 +82,9 @@ final class StageplayExportJob implements AutoCloseable {
         int code=process.exitValue(); cleanupOwnedFiles(); process=null; reader=null;
         String message;
         synchronized(tail) { message=String.join(" | ",tail); tail.clear(); }
-        return code==0 ? "Exported film: "+output : "Film export failed (exit "+code+"): "+message;
+        // The output path and worker tail stay exact diagnostic arguments.
+        return code==0 ? UiMessages.text("editor.stageplay_export.done", Map.of("path", String.valueOf(output)))
+                : UiMessages.text("editor.stageplay_export.failed", Map.of("code", Integer.toString(code), "detail", message));
     }
 
     private void cleanupOwnedFiles() {
