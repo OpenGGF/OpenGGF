@@ -81,7 +81,10 @@ public final class SmallFont {
         this.lettering = lettering;
     }
 
-    /** True when every non-space character in {@code text} (after stripping markup tags) is in {@code art/font.txt}. */
+    /**
+     * True when every character in {@code text} other than spaces and line breaks (after stripping markup tags) is in
+     * {@code art/font.txt}.
+     */
     public boolean ownFont(String text) {
         if (text == null || text.isEmpty()) {
             return true;
@@ -89,7 +92,8 @@ public final class SmallFont {
         String plain = strip(text);
         for (int i = 0; i < plain.length(); i++) {
             char c = plain.charAt(i);
-            if (c != ' ' && !glyphs.contains(Character.toUpperCase(c))) {
+            // Line breaks are layout, not glyphs: a keyword on its own line ("\nExhaust.") keeps the pixel face.
+            if (c != ' ' && c != '\n' && !glyphs.contains(Character.toUpperCase(c))) {
                 return false;
             }
         }
@@ -286,6 +290,96 @@ public final class SmallFont {
             total += lineHeight(canvas, line, forceHost);
         }
         return total;
+    }
+
+    /**
+     * A short pixel-face label (a card name) on the fewest lines, at most {@code maxLines}, that each fit
+     * {@code maxWidth} once squeezed ({@link #fitsSqueezed}), breaking only at a space or after a hyphen, never
+     * inside a word; among layouts with that many lines, the one whose widest line is narrowest. Null when none fits.
+     */
+    public List<String> wrapName(String text, int maxWidth, int maxLines) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+        // Pieces end at a break opportunity: "Self-" + "Doubt+", "Light " + "Speed " + "Attack+".
+        List<String> pieces = new ArrayList<>();
+        String t = text.trim().replaceAll(" +", " ");
+        int start = 0;
+        for (int i = 0; i < t.length(); i++) {
+            char ch = t.charAt(i);
+            if ((ch == ' ' || (ch == '-' && i > start && i + 1 < t.length() && t.charAt(i + 1) != ' '))) {
+                pieces.add(t.substring(start, i + 1));
+                start = i + 1;
+            }
+        }
+        pieces.add(t.substring(start));
+        int n = pieces.size();
+        for (int lines = 1; lines <= Math.min(maxLines, n); lines++) {
+            List<String> best = null;
+            int bestW = Integer.MAX_VALUE;
+            // Every way to cut the pieces into `lines` runs (names are a handful of words).
+            for (int mask = 0; mask < (1 << (n - 1)); mask++) {
+                if (Integer.bitCount(mask) != lines - 1) {
+                    continue;
+                }
+                List<String> out = new ArrayList<>(lines);
+                StringBuilder cur = new StringBuilder();
+                int widest = 0;
+                boolean fits = true;
+                for (int i = 0; i < n; i++) {
+                    cur.append(pieces.get(i));
+                    if (i == n - 1 || (mask & (1 << i)) != 0) {
+                        String line = cur.toString().stripTrailing();
+                        fits &= fitsSqueezed(line, maxWidth);
+                        widest = Math.max(widest, width(null, line));
+                        out.add(line);
+                        cur.setLength(0);
+                    }
+                }
+                if (fits && widest < bestW) {
+                    bestW = widest;
+                    best = out;
+                }
+            }
+            if (best != null) {
+                return best;
+            }
+        }
+        return null;
+    }
+
+    /** True when pixel-face {@code text} fits {@code maxWidth}, squeezing its letter gaps if it must. */
+    public boolean fitsSqueezed(String text, int maxWidth) {
+        return width(null, text) - Math.max(0, text.length() - 1) <= maxWidth;
+    }
+
+    /** Width {@link #drawFitted} uses for pixel-face {@code text} within {@code maxWidth}. */
+    public int fittedWidth(String text, int maxWidth) {
+        int w = width(null, text);
+        return w <= maxWidth ? w : Math.max(w - Math.max(0, text.length() - 1), maxWidth);
+    }
+
+    /**
+     * Draws pixel-face {@code text} with its 1-pixel drop shadow, narrowing it to {@code maxWidth} when it is wider
+     * by dropping just enough letter gaps, spread evenly through the word (the glyphs stay whole).
+     */
+    public void drawFitted(SceneCanvas canvas, String text, int x, int y, int argb, int maxWidth) {
+        int w = width(null, text);
+        int gaps = Math.max(0, text.length() - 1);
+        if (w <= maxWidth || gaps == 0) {
+            drawShadowed(canvas, text, x, y, argb);
+            return;
+        }
+        int drop = Math.min(gaps, w - maxWidth);
+        int cx = x;
+        for (int i = 0; i < text.length(); i++) {
+            String ch = String.valueOf(text.charAt(i));
+            font.draw(canvas, ch, cx + 1, y + 1, 0xC0000000, 1);
+            font.draw(canvas, ch, cx, y, argb, 1);
+            int j = i + 1; // the gap after glyph i
+            boolean dropped = j <= gaps && (j * drop) / gaps != ((j - 1) * drop) / gaps;
+            cx += font.width(ch) + (dropped ? 0 : 1);
+        }
     }
 
     /** Truncates plain {@code text} with an ellipsis so it fits within {@code maxWidth}. */
