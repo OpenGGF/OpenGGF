@@ -1,0 +1,1810 @@
+{
+  "@@locale": "en",
+  "mod.name": "Typing of the Hedgehog",
+  "@mod.name": {
+    "description": "The mod's name in the Mod Manager and on mod lists. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "mod.description": "A Typing of the Dead homage. Sonic runs the real stock acts of every Sonic 1, Sonic 2 and Sonic 3 & Knuckles ROM you own with a keyboard on his back; badniks carry words, and typing them spin-attacks them. Story, Arcade, Boss Rush, Endless and Tails' Typing School.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "mod.title_entry": "Typing of the Hedgehog",
+  "@mod.title_entry": {
+    "description": "The mod's entry label on the master title screen. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "difficulty.easy": "EASY",
+  "@difficulty.easy": {
+    "description": "Easy difficulty setting label."
+  },
+  "difficulty.normal": "NORMAL",
+  "@difficulty.normal": {
+    "description": "Normal difficulty setting label."
+  },
+  "difficulty.hard": "HARD",
+  "@difficulty.hard": {
+    "description": "Hard difficulty setting label."
+  },
+  "difficulty.expert": "EXPERT",
+  "@difficulty.expert": {
+    "description": "Expert difficulty setting label."
+  },
+  "voice.megadrive": "MEGA DRIVE",
+  "@voice.megadrive": {
+    "description": "Voice option: Mega Drive sound chip DAC rendering."
+  },
+  "voice.clean": "CLEAN",
+  "@voice.clean": {
+    "description": "Voice option: clean voice rendering without DAC filter."
+  },
+  "voice.off": "OFF",
+  "@voice.off": {
+    "description": "Voice option: voice announcements muted."
+  },
+  "mode.story": "STORY",
+  "@mode.story": {
+    "description": "Story game mode name."
+  },
+  "mode.arcade": "ARCADE",
+  "@mode.arcade": {
+    "description": "Arcade game mode name."
+  },
+  "mode.boss_rush": "BOSS RUSH",
+  "@mode.boss_rush": {
+    "description": "Boss Rush game mode name."
+  },
+  "mode.endless": "ENDLESS",
+  "@mode.endless": {
+    "description": "Endless game mode name."
+  },
+  "common.on": "ON",
+  "@common.on": {
+    "description": "Toggle option enabled value."
+  },
+  "common.off": "OFF",
+  "@common.off": {
+    "description": "Toggle option disabled value."
+  },
+  "common.none": "NONE",
+  "@common.none": {
+    "description": "Value shown when the user word list has no entries."
+  },
+  "common.back": "BACK",
+  "@common.back": {
+    "description": "Menu row that returns to the previous screen."
+  },
+  "common.wpm": "{wpm} WPM",
+  "@common.wpm": {
+    "description": "Typing speed counter in words per minute.",
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "common.act_game": "ACT {act}  {game}",
+  "@common.act_game": {
+    "description": "Act number and game title on the Story info panel.",
+    "placeholders": {
+      "act": {
+        "type": "int"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "common.act_game_switch": "ACT {act}  {game}  (SWITCHES GAME)",
+  "@common.act_game_switch": {
+    "description": "Act number and game title when launching it will switch to another Sonic ROM.",
+    "placeholders": {
+      "act": {
+        "type": "int"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "common.act_diff_game": "ACT {act}   {difficulty}   {game}",
+  "@common.act_diff_game": {
+    "description": "Act number, difficulty and game title on the act results screen.",
+    "placeholders": {
+      "act": {
+        "type": "int"
+      },
+      "difficulty": {
+        "type": "String"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "common.zone_fallback": "ZONE {zone}",
+  "@common.zone_fallback": {
+    "description": "Fallback zone title when a zone index is not in the story table.",
+    "placeholders": {
+      "zone": {
+        "type": "int"
+      }
+    }
+  },
+  "card.demo": "DEMO",
+  "@card.demo": {
+    "description": "Transition card heading when launching an attract demo."
+  },
+  "card.now_entering": "NOW ENTERING",
+  "@card.now_entering": {
+    "description": "Transition card heading when switching games to enter an act."
+  },
+  "toast.save_failed": "COULD NOT SAVE YOUR PROFILE",
+  "@toast.save_failed": {
+    "description": "Error toast when saving the player profile fails."
+  },
+  "toast.need_rom": "SUPPLY THE {game} ROM FIRST",
+  "@toast.need_rom": {
+    "description": "Refusal toast when the player tries to open a game whose ROM is not present.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "toast.unsupported_mode": "THIS STAGE DOES NOT SUPPORT {mode}",
+  "@toast.unsupported_mode": {
+    "description": "Refusal toast when the chosen stage cannot be played in the requested mode.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "toast.switch_team_failed": "COULD NOT SWITCH TO {game} WITH THE RIGHT TEAM",
+  "@toast.switch_team_failed": {
+    "description": "Refusal toast when relaunching into another game with the required character team failed.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "toast.switch_game_failed": "COULD NOT SWITCH TO {game}",
+  "@toast.switch_game_failed": {
+    "description": "Refusal toast when relaunching into another game failed.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "toast.act_cannot_start": "THIS ACT CANNOT START HERE",
+  "@toast.act_cannot_start": {
+    "description": "Refusal toast when the host could not launch the stock act."
+  },
+  "toast.perfect_tier": "PERFECT x{combo}  +{bonus}",
+  "@toast.perfect_tier": {
+    "description": "Toast shown in Typing School on every tenth consecutive clean word.",
+    "placeholders": {
+      "combo": {
+        "type": "int"
+      },
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "keyboard.option": "KEYBOARD",
+  "@keyboard.option": {
+    "description": "Options row label for choosing the on-screen keyboard layout."
+  },
+  "keyboard.option_help": "The layout Tails' keyboard shows. AUTO follows your computer's layout when it can be read.",
+  "@keyboard.option_help": {
+    "description": "Help text for the KEYBOARD row in Options."
+  },
+  "keyboard.auto": "AUTO: {layout}",
+  "@keyboard.auto": {
+    "description": "Value shown when KEYBOARD is set to AUTO, naming the resolved layout.",
+    "placeholders": {
+      "layout": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboard.layout.detected": "YOUR LAYOUT",
+  "@keyboard.layout.detected": {
+    "description": "Fallback name for a detected OS keyboard layout that matches none of the listed presets."
+  },
+  "keyboard.layout.us": "US QWERTY",
+  "@keyboard.layout.us": {
+    "description": "US QWERTY keyboard layout name."
+  },
+  "keyboard.layout.uk": "UK QWERTY",
+  "@keyboard.layout.uk": {
+    "description": "UK QWERTY keyboard layout name."
+  },
+  "keyboard.layout.azerty": "FRENCH AZERTY",
+  "@keyboard.layout.azerty": {
+    "description": "French AZERTY keyboard layout name."
+  },
+  "keyboard.layout.qwertz": "GERMAN QWERTZ",
+  "@keyboard.layout.qwertz": {
+    "description": "German QWERTZ keyboard layout name."
+  },
+  "keyboard.layout.es": "SPANISH",
+  "@keyboard.layout.es": {
+    "description": "Spanish keyboard layout name."
+  },
+  "keyboard.layout.it": "ITALIAN",
+  "@keyboard.layout.it": {
+    "description": "Italian keyboard layout name."
+  },
+  "keyboard.layout.pt": "PORTUGUESE",
+  "@keyboard.layout.pt": {
+    "description": "Portuguese keyboard layout name."
+  },
+  "keyboard.layout.abnt2": "BRAZILIAN ABNT2",
+  "@keyboard.layout.abnt2": {
+    "description": "Brazilian ABNT2 keyboard layout name."
+  },
+  "keyboard.layout.jis": "JAPANESE JIS",
+  "@keyboard.layout.jis": {
+    "description": "Japanese JIS keyboard layout name."
+  },
+  "keyboard.layout.dvorak": "DVORAK",
+  "@keyboard.layout.dvorak": {
+    "description": "Dvorak keyboard layout name."
+  },
+  "keyboard.layout.colemak": "COLEMAK",
+  "@keyboard.layout.colemak": {
+    "description": "Colemak keyboard layout name."
+  },
+  "keyboard.confirm.title": "YOUR KEYBOARD",
+  "@keyboard.confirm.title": {
+    "description": "Header title of the one-time keyboard layout confirmation screen."
+  },
+  "keyboard.confirm.body": "Tails guessed your keyboard from your language. Is this the keyboard you type on?",
+  "@keyboard.confirm.body": {
+    "description": "Body prompt on the first-launch keyboard layout confirmation screen."
+  },
+  "keyboard.confirm.later": "You can change it later in OPTIONS.",
+  "@keyboard.confirm.later": {
+    "description": "Secondary note on the keyboard layout confirmation screen."
+  },
+  "keyboard.confirm.hint": "LEFT/RIGHT CHANGES IT, ENTER CONFIRMS",
+  "@keyboard.confirm.hint": {
+    "description": "Footer control hint on the keyboard layout confirmation screen."
+  },
+  "keyboard.foreign_script": "YOUR KEYBOARD IS TYPING {script}: SWITCH TO A LATIN LAYOUT TO PLAY",
+  "@keyboard.foreign_script": {
+    "description": "Warning banner shown when the player's keyboard or IME is sending a non-Latin script.",
+    "placeholders": {
+      "script": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboard.script.han": "CHINESE CHARACTERS",
+  "@keyboard.script.han": {
+    "description": "Script name shown in the non-Latin keyboard notice for Han/Chinese characters."
+  },
+  "keyboard.script.kana": "JAPANESE KANA",
+  "@keyboard.script.kana": {
+    "description": "Script name shown in the non-Latin keyboard notice for Hiragana or Katakana."
+  },
+  "keyboard.script.hangul": "KOREAN HANGUL",
+  "@keyboard.script.hangul": {
+    "description": "Script name shown in the non-Latin keyboard notice for Korean Hangul."
+  },
+  "keyboard.script.cyrillic": "CYRILLIC",
+  "@keyboard.script.cyrillic": {
+    "description": "Script name shown in the non-Latin keyboard notice for Cyrillic."
+  },
+  "keyboard.script.arabic": "ARABIC",
+  "@keyboard.script.arabic": {
+    "description": "Script name shown in the non-Latin keyboard notice for Arabic."
+  },
+  "keyboard.script.devanagari": "DEVANAGARI",
+  "@keyboard.script.devanagari": {
+    "description": "Script name shown in the non-Latin keyboard notice for Devanagari."
+  },
+  "keyboard.script.bengali": "BENGALI",
+  "@keyboard.script.bengali": {
+    "description": "Script name shown in the non-Latin keyboard notice for Bengali."
+  },
+  "keyboard.script.thai": "THAI",
+  "@keyboard.script.thai": {
+    "description": "Script name shown in the non-Latin keyboard notice for Thai."
+  },
+  "keyboard.script.greek": "GREEK",
+  "@keyboard.script.greek": {
+    "description": "Script name shown in the non-Latin keyboard notice for Greek."
+  },
+  "keyboard.script.hebrew": "HEBREW",
+  "@keyboard.script.hebrew": {
+    "description": "Script name shown in the non-Latin keyboard notice for Hebrew."
+  },
+  "keyboard.script.armenian": "ARMENIAN",
+  "@keyboard.script.armenian": {
+    "description": "Script name shown in the non-Latin keyboard notice for Armenian."
+  },
+  "keyboard.script.georgian": "GEORGIAN",
+  "@keyboard.script.georgian": {
+    "description": "Script name shown in the non-Latin keyboard notice for Georgian."
+  },
+  "keyboard.script.gurmukhi": "GURMUKHI",
+  "@keyboard.script.gurmukhi": {
+    "description": "Script name shown in the non-Latin keyboard notice for Gurmukhi."
+  },
+  "keyboard.script.gujarati": "GUJARATI",
+  "@keyboard.script.gujarati": {
+    "description": "Script name shown in the non-Latin keyboard notice for Gujarati."
+  },
+  "keyboard.script.tamil": "TAMIL",
+  "@keyboard.script.tamil": {
+    "description": "Script name shown in the non-Latin keyboard notice for Tamil."
+  },
+  "keyboard.script.telugu": "TELUGU",
+  "@keyboard.script.telugu": {
+    "description": "Script name shown in the non-Latin keyboard notice for Telugu."
+  },
+  "keyboard.script.kannada": "KANNADA",
+  "@keyboard.script.kannada": {
+    "description": "Script name shown in the non-Latin keyboard notice for Kannada."
+  },
+  "keyboard.script.malayalam": "MALAYALAM",
+  "@keyboard.script.malayalam": {
+    "description": "Script name shown in the non-Latin keyboard notice for Malayalam."
+  },
+  "keyboard.script.myanmar": "MYANMAR",
+  "@keyboard.script.myanmar": {
+    "description": "Script name shown in the non-Latin keyboard notice for Myanmar."
+  },
+  "keyboard.script.khmer": "KHMER",
+  "@keyboard.script.khmer": {
+    "description": "Script name shown in the non-Latin keyboard notice for Khmer."
+  },
+  "keyboard.script.lao": "LAO",
+  "@keyboard.script.lao": {
+    "description": "Script name shown in the non-Latin keyboard notice for Lao."
+  },
+  "keyboard.script.tibetan": "TIBETAN",
+  "@keyboard.script.tibetan": {
+    "description": "Script name shown in the non-Latin keyboard notice for Tibetan."
+  },
+  "keyboard.script.ethiopic": "ETHIOPIC",
+  "@keyboard.script.ethiopic": {
+    "description": "Script name shown in the non-Latin keyboard notice for Ethiopic."
+  },
+  "title.prompt": "TYPE START  OR PRESS ENTER",
+  "@title.prompt": {
+    "description": "Title screen prompt below the START word plate. Keep START in English because the player types START on the plate."
+  },
+  "title.tagline": "AN OPENGGF EXAMPLE MOD",
+  "@title.tagline": {
+    "description": "Small subtitle at the bottom left of the title screen."
+  },
+  "menu.title": "MAIN MENU",
+  "@menu.title": {
+    "description": "Main menu header title."
+  },
+  "menu.header.stats": "EMERALDS {emeralds}   LIFETIME WPM {wpm}",
+  "@menu.header.stats": {
+    "description": "Main menu header right-side summary showing total Chaos Emeralds and lifetime WPM.",
+    "placeholders": {
+      "emeralds": {
+        "type": "int"
+      },
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.item.story": "STORY",
+  "@menu.item.story": {
+    "description": "Main menu item: Story mode."
+  },
+  "menu.item.arcade": "ARCADE",
+  "@menu.item.arcade": {
+    "description": "Main menu item: Arcade mode."
+  },
+  "menu.item.boss_rush": "BOSS RUSH",
+  "@menu.item.boss_rush": {
+    "description": "Main menu item: Boss Rush mode."
+  },
+  "menu.item.endless": "ENDLESS",
+  "@menu.item.endless": {
+    "description": "Main menu item: Endless mode."
+  },
+  "menu.item.school": "TYPING SCHOOL",
+  "@menu.item.school": {
+    "description": "Main menu item: Tails' Typing School."
+  },
+  "menu.item.records": "RECORDS",
+  "@menu.item.records": {
+    "description": "Main menu item: Records screen."
+  },
+  "menu.item.options": "OPTIONS",
+  "@menu.item.options": {
+    "description": "Main menu item: Options screen."
+  },
+  "menu.item.quit": "QUIT",
+  "@menu.item.quit": {
+    "description": "Main menu item: return to OpenGGF title screen."
+  },
+  "menu.desc.story": "Every zone of every Sonic you own. Type the badniks down!",
+  "@menu.desc.story": {
+    "description": "Main menu description for Story mode."
+  },
+  "menu.desc.arcade": "Replay a cleared act for a top-10 score.",
+  "@menu.desc.arcade": {
+    "description": "Main menu description for Arcade mode."
+  },
+  "menu.desc.boss_rush": "Robotnik's machines back to back. Each win adds a star.",
+  "@menu.desc.boss_rush": {
+    "description": "Main menu description for Boss Rush mode."
+  },
+  "menu.desc.endless": "One stand, wave after wave, until the rings run out.",
+  "@menu.desc.endless": {
+    "description": "Main menu description for Endless mode."
+  },
+  "menu.desc.school": "Tails teaches touch typing: lessons, drills, Final Exam.",
+  "@menu.desc.school": {
+    "description": "Main menu description for Typing School."
+  },
+  "menu.desc.records": "Best scores, drill grades and your keyboard heatmap.",
+  "@menu.desc.records": {
+    "description": "Main menu description for Records."
+  },
+  "menu.desc.options": "Difficulty, dictionaries, voice and assists.",
+  "@menu.desc.options": {
+    "description": "Main menu description for Options."
+  },
+  "menu.desc.quit": "Back to the OpenGGF title screen.",
+  "@menu.desc.quit": {
+    "description": "Main menu description for Quit."
+  },
+  "menu.desc.locked": "Clear a story act to open this mode.",
+  "@menu.desc.locked": {
+    "description": "Main menu description when hovering a locked mode."
+  },
+  "menu.refuse.locked": "CLEAR A STORY ACT FIRST",
+  "@menu.refuse.locked": {
+    "description": "Refusal toast when selecting Arcade, Boss Rush or Endless before clearing any story act."
+  },
+  "menu.footer": "TYPE A MODE OR USE THE ARROWS",
+  "@menu.footer": {
+    "description": "Main menu footer hint."
+  },
+  "story.title": "STORY",
+  "@story.title": {
+    "description": "Story chapter map header title."
+  },
+  "story.empty": "NO STORY FOR THIS GAME",
+  "@story.empty": {
+    "description": "Message shown if the selected game has no story stops."
+  },
+  "story.more_roms": "MORE ROMS, MORE CHAPTERS",
+  "@story.more_roms": {
+    "description": "Hint beside chapter tabs when not all three Sonic ROMs are supplied."
+  },
+  "story.status.cleared_emerald": "CLEARED - EMERALD WON",
+  "@story.status.cleared_emerald": {
+    "description": "Story stop status when cleared with its Chaos Emerald."
+  },
+  "story.status.cleared": "CLEARED",
+  "@story.status.cleared": {
+    "description": "Story stop status when cleared without an emerald."
+  },
+  "story.status.open": "TYPE GO TO PLAY",
+  "@story.status.open": {
+    "description": "Story stop status when open to play. Keep GO as the typed English command or explain it clearly."
+  },
+  "story.status.locked": "LOCKED: CLEAR THE STOPS BEFORE IT",
+  "@story.status.locked": {
+    "description": "Story stop status when earlier stops must be cleared first."
+  },
+  "story.status.construction": "UNDER CONSTRUCTION",
+  "@story.status.construction": {
+    "description": "Story stop status when the act has no course yet."
+  },
+  "story.best_run": "BEST {score}  RANK {grade}  {wpm} WPM",
+  "@story.best_run": {
+    "description": "Best run summary on the Story stop panel.",
+    "placeholders": {
+      "score": {
+        "type": "long"
+      },
+      "grade": {
+        "type": "String"
+      },
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "story.construction_detail": "THIS ACT'S RAIL IS STILL BEING BUILT",
+  "@story.construction_detail": {
+    "description": "Detail line for a story stop that is under construction."
+  },
+  "story.refuse.construction": "{zone} IS UNDER CONSTRUCTION",
+  "@story.refuse.construction": {
+    "description": "Refusal toast when trying to launch a stop that is under construction.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "story.refuse.locked": "CLEAR THE STOPS BEFORE {zone}",
+  "@story.refuse.locked": {
+    "description": "Refusal toast when trying to launch a locked story stop.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "story.footer": "TYPE A ZONE, THEN GO    UP/DOWN: GAME",
+  "@story.footer": {
+    "description": "Footer control hint on the Story chapter map."
+  },
+  "actlist.title.arcade": "ARCADE",
+  "@actlist.title.arcade": {
+    "description": "Header title on the Arcade act list screen."
+  },
+  "actlist.title.endless": "ENDLESS",
+  "@actlist.title.endless": {
+    "description": "Header title on the Endless act list screen."
+  },
+  "actlist.title.boss_rush": "BOSS RUSH",
+  "@actlist.title.boss_rush": {
+    "description": "Header title on the Boss Rush act list screen."
+  },
+  "actlist.title.acts": "ACTS",
+  "@actlist.title.acts": {
+    "description": "Fallback header title on the act list screen."
+  },
+  "actlist.header.difficulty": "DIFFICULTY  < {difficulty} >",
+  "@actlist.header.difficulty": {
+    "description": "Right-side difficulty selector in the act list header.",
+    "placeholders": {
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "actlist.empty.title": "CLEAR STORY ACTS TO PLAY THEM HERE",
+  "@actlist.empty.title": {
+    "description": "Empty-state message when no acts are available in Arcade, Endless or Boss Rush."
+  },
+  "actlist.empty.back": "PRESS ENTER TO GO BACK",
+  "@actlist.empty.back": {
+    "description": "Empty-state prompt to return to the main menu."
+  },
+  "actlist.subtitle.arcade": "PICK A CLEARED ACT. BEAT YOUR BEST.",
+  "@actlist.subtitle.arcade": {
+    "description": "Subtitle on the Arcade act list screen."
+  },
+  "actlist.subtitle.endless": "ONE STAND. ENDLESS WAVES.",
+  "@actlist.subtitle.endless": {
+    "description": "Subtitle on the Endless act list screen."
+  },
+  "actlist.subtitle.boss_rush": "ROBOTNIK'S MACHINES, BACK TO BACK.",
+  "@actlist.subtitle.boss_rush": {
+    "description": "Subtitle on the Boss Rush act list screen."
+  },
+  "actlist.game_rush": "{game} RUSH",
+  "@actlist.game_rush": {
+    "description": "Row label for a full-game Boss Rush gauntlet (for example SONIC 1 RUSH).",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "actlist.boss_count": "{count, plural, one {# BOSS BACK TO BACK} other {# BOSSES BACK TO BACK}}",
+  "@actlist.boss_count": {
+    "description": "Panel heading showing how many bosses are in a full-game Boss Rush.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actlist.star_level": "STAR LEVEL {stars}",
+  "@actlist.star_level": {
+    "description": "Panel heading showing a boss's current Boss Rush star level.",
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "actlist.top_ten": "TOP 10  {difficulty}",
+  "@actlist.top_ten": {
+    "description": "Panel heading for an act's local top-10 leaderboard at the chosen difficulty.",
+    "placeholders": {
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "actlist.boss_stars_desc": "Each win against {zone}'s boss adds a star. Higher stars mean harder phrases and faster fights.",
+  "@actlist.boss_stars_desc": {
+    "description": "Explanation of Boss Rush star progression for the selected zone's boss.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "actlist.footer.boss_rush": "TYPE A BOSS OR A GAME, THEN GO",
+  "@actlist.footer.boss_rush": {
+    "description": "Footer hint on the Boss Rush screen."
+  },
+  "actlist.footer.act": "TYPE AN ACT, THEN GO",
+  "@actlist.footer.act": {
+    "description": "Footer hint on the Arcade and Endless screens."
+  },
+  "options.title": "OPTIONS",
+  "@options.title": {
+    "description": "Options screen header title."
+  },
+  "options.header.saved": "SAVED AS YOU GO",
+  "@options.header.saved": {
+    "description": "Header right-side note on Options stating changes save immediately."
+  },
+  "options.row.difficulty": "DIFFICULTY",
+  "@options.row.difficulty": {
+    "description": "Options row: difficulty."
+  },
+  "options.row.lore": "SONIC LORE WORDS",
+  "@options.row.lore": {
+    "description": "Options row: mix Sonic lore words into the word pool."
+  },
+  "options.row.tricky": "TRICKY WORDS",
+  "@options.row.tricky": {
+    "description": "Options row: mix tricky long words into the word pool."
+  },
+  "options.row.user_words": "YOUR WORD LIST",
+  "@options.row.user_words": {
+    "description": "Options row: toggle the player's custom words.txt list."
+  },
+  "options.row.capitals": "CAPITALS",
+  "@options.row.capitals": {
+    "description": "Options row: require capital letters with Shift."
+  },
+  "options.row.punctuation": "PUNCTUATION",
+  "@options.row.punctuation": {
+    "description": "Options row: require punctuation marks when typing."
+  },
+  "options.row.no_fail": "NO-FAIL",
+  "@options.row.no_fail": {
+    "description": "Options row: No-Fail assist."
+  },
+  "options.row.slow_motion": "SLOW-MOTION",
+  "@options.row.slow_motion": {
+    "description": "Options row: Slow-Motion assist."
+  },
+  "options.row.voice": "VOICE",
+  "@options.row.voice": {
+    "description": "Options row: voice cast audio mode."
+  },
+  "options.value.on_count": "ON ({count})",
+  "@options.value.on_count": {
+    "description": "Custom word list enabled with its entry count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "options.value.off_count": "OFF ({count})",
+  "@options.value.off_count": {
+    "description": "Custom word list disabled with its entry count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "options.desc.difficulty": "Easy: slow badniks, short words. Expert: fast, long words and phrases.",
+  "@options.desc.difficulty": {
+    "description": "Help text for the Difficulty option."
+  },
+  "options.desc.lore": "Mix in names from the games you own: zones, badniks, bosses and items.",
+  "@options.desc.lore": {
+    "description": "Help text for the Sonic Lore Words option."
+  },
+  "options.desc.tricky": "Mix in long, awkward words with double letters and far reaches.",
+  "@options.desc.tricky": {
+    "description": "Help text for the Tricky Words option."
+  },
+  "options.desc.user_words": "Your own list, one word per line, in {path}.",
+  "@options.desc.user_words": {
+    "description": "Help text for Your Word List option, showing the file path.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "options.desc.capitals": "Capital letters must be typed with Shift.",
+  "@options.desc.capitals": {
+    "description": "Help text for the Capitals option."
+  },
+  "options.desc.punctuation": "Commas, stops and apostrophes must be typed too.",
+  "@options.desc.punctuation": {
+    "description": "Help text for the Punctuation option."
+  },
+  "options.desc.no_fail": "Running out of rings never ends the act.",
+  "@options.desc.no_fail": {
+    "description": "Help text for the No-Fail option."
+  },
+  "options.desc.slow_motion": "Badniks approach at 60% speed.",
+  "@options.desc.slow_motion": {
+    "description": "Help text for the Slow-Motion option."
+  },
+  "options.desc.voice": "The announcer, Robotnik and Tails: Mega Drive sound chip, clean, or silent.",
+  "@options.desc.voice": {
+    "description": "Help text for the Voice option."
+  },
+  "options.desc.back": "Back to the main menu.",
+  "@options.desc.back": {
+    "description": "Help text for the Back row in Options."
+  },
+  "options.refuse.user_words": "ADD WORDS TO {path}",
+  "@options.refuse.user_words": {
+    "description": "Refusal toast when trying to enable an empty custom word list.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "options.footer": "TYPE AN OPTION TO TOGGLE IT",
+  "@options.footer": {
+    "description": "Footer hint on the Options screen."
+  },
+  "records.title": "RECORDS",
+  "@records.title": {
+    "description": "Records screen header title."
+  },
+  "records.tab.acts": "ACTS",
+  "@records.tab.acts": {
+    "description": "Records tab: per-act best runs."
+  },
+  "records.tab.school": "SCHOOL",
+  "@records.tab.school": {
+    "description": "Records tab: Typing School drill grades."
+  },
+  "records.tab.keys": "KEYS",
+  "@records.tab.keys": {
+    "description": "Records tab: lifetime keyboard heatmap and typing stats."
+  },
+  "records.col.zone": "ZONE",
+  "@records.col.zone": {
+    "description": "Acts records table column header: zone name."
+  },
+  "records.col.best": "BEST",
+  "@records.col.best": {
+    "description": "Acts records table column header: best score."
+  },
+  "records.col.rank": "RANK",
+  "@records.col.rank": {
+    "description": "Acts records table column header: grade/rank."
+  },
+  "records.col.speed": "SPEED",
+  "@records.col.speed": {
+    "description": "Acts records table column header: typing speed."
+  },
+  "records.col.boss": "BOSS",
+  "@records.col.boss": {
+    "description": "Acts records table column header: Boss Rush star count."
+  },
+  "records.school.exam_open": "FINAL EXAM OPEN",
+  "@records.school.exam_open": {
+    "description": "Status line on the School records tab when the Final Exam is unlocked."
+  },
+  "records.school.drills_need_c": "{count, plural, one {# DRILL STILL NEEDS A C} other {# DRILLS STILL NEED A C}}",
+  "@records.school.drills_need_c": {
+    "description": "Status line on the School records tab showing how many drills still need grade C or better.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "records.keys.lifetime_speed": "LIFETIME SPEED",
+  "@records.keys.lifetime_speed": {
+    "description": "Keys records stat label: lifetime average WPM."
+  },
+  "records.keys.accuracy": "ACCURACY",
+  "@records.keys.accuracy": {
+    "description": "Keys records stat label: lifetime accuracy."
+  },
+  "records.keys.words_typed": "WORDS TYPED",
+  "@records.keys.words_typed": {
+    "description": "Keys records stat label: total words typed."
+  },
+  "records.keys.acts_cleared": "ACTS CLEARED",
+  "@records.keys.acts_cleared": {
+    "description": "Keys records stat label: acts cleared out of acts played."
+  },
+  "records.keys.practise": "PRACTISE: {keys}   (TYPING SCHOOL: WEAK KEYS)",
+  "@records.keys.practise": {
+    "description": "Suggested weak keys line on the Keys records tab.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "records.keys.legend": "MISSED  ...  CLEAN",
+  "@records.keys.legend": {
+    "description": "Heatmap colour legend from frequently missed (red) to clean (green)."
+  },
+  "records.keys.best_perfect": "BEST PERFECT  {count}",
+  "@records.keys.best_perfect": {
+    "description": "Best lifetime consecutive perfect-word combo on the Keys records tab.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "records.footer.page": "LEFT/RIGHT: PAGE",
+  "@records.footer.page": {
+    "description": "Footer hint on Records tabs other than Acts."
+  },
+  "records.footer.acts": "LEFT/RIGHT: PAGE   UP/DOWN: GAME",
+  "@records.footer.acts": {
+    "description": "Footer hint on the Records Acts tab."
+  },
+  "results.head.endless": "WAVES SURVIVED",
+  "@results.head.endless": {
+    "description": "Results screen heading for Endless mode."
+  },
+  "results.head.boss_win": "BOSS DOWN!",
+  "@results.head.boss_win": {
+    "description": "Results screen heading after defeating a Boss Rush boss."
+  },
+  "results.head.boss_lose": "THE BOSS GOT AWAY",
+  "@results.head.boss_lose": {
+    "description": "Results screen heading after losing a Boss Rush fight."
+  },
+  "results.head.clear": "SONIC TYPED THROUGH",
+  "@results.head.clear": {
+    "description": "Results screen heading after clearing a Story or Arcade act."
+  },
+  "results.head.game_over": "GAME OVER",
+  "@results.head.game_over": {
+    "description": "Results screen heading after failing a Story or Arcade act."
+  },
+  "results.label.score": "SCORE",
+  "@results.label.score": {
+    "description": "Act results stat label: total score."
+  },
+  "results.label.speed": "SPEED",
+  "@results.label.speed": {
+    "description": "Act results stat label: typing speed."
+  },
+  "results.label.accuracy": "ACCURACY",
+  "@results.label.accuracy": {
+    "description": "Act results stat label: typing accuracy."
+  },
+  "results.label.best_chain": "BEST CHAIN",
+  "@results.label.best_chain": {
+    "description": "Act results stat label: highest kill chain."
+  },
+  "results.label.best_perfect": "BEST PERFECT",
+  "@results.label.best_perfect": {
+    "description": "Act results stat label: highest consecutive error-free word streak."
+  },
+  "results.label.badniks": "BADNIKS",
+  "@results.label.badniks": {
+    "description": "Act results stat label: badniks defeated."
+  },
+  "results.badniks_rescued": "{kills}  +{rescues} RESCUED",
+  "@results.badniks_rescued": {
+    "description": "Badnik kills count plus rescued animals count on the results screen.",
+    "placeholders": {
+      "kills": {
+        "type": "int"
+      },
+      "rescues": {
+        "type": "int"
+      }
+    }
+  },
+  "results.rank": "RANK",
+  "@results.rank": {
+    "description": "Label above the large S-E rank letter on the act results screen."
+  },
+  "results.badge.new_record": "NEW RECORD!",
+  "@results.badge.new_record": {
+    "description": "Results badge when the player beat the #1 score."
+  },
+  "results.badge.top_ten": "TOP 10: #{place}",
+  "@results.badge.top_ten": {
+    "description": "Results badge when the run placed in the local top 10.",
+    "placeholders": {
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "results.badge.emerald": "CHAOS EMERALD!",
+  "@results.badge.emerald": {
+    "description": "Results badge when the player won a Chaos Emerald."
+  },
+  "results.badge.next_open": "NEXT STOP OPEN",
+  "@results.badge.next_open": {
+    "description": "Results badge when clearing the act unlocked the next story stop."
+  },
+  "results.badge.star_level": "STAR LEVEL {stars}",
+  "@results.badge.star_level": {
+    "description": "Results badge showing the new Boss Rush star level.",
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "results.badge.rush_progress": "RUSH: {won} DOWN, {remaining} TO GO",
+  "@results.badge.rush_progress": {
+    "description": "Results badge showing Boss Rush progress mid-gauntlet.",
+    "placeholders": {
+      "won": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "results.badge.rush_complete": "RUSH COMPLETE! {score}",
+  "@results.badge.rush_complete": {
+    "description": "Results badge when finishing a Boss Rush gauntlet without top-10 placement.",
+    "placeholders": {
+      "score": {
+        "type": "long"
+      }
+    }
+  },
+  "results.badge.rush_complete_place": "RUSH COMPLETE! {score}  #{place}",
+  "@results.badge.rush_complete_place": {
+    "description": "Results badge when finishing a Boss Rush gauntlet with a top-10 placement.",
+    "placeholders": {
+      "score": {
+        "type": "long"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "results.badge.rush_over": "RUSH OVER  {score}",
+  "@results.badge.rush_over": {
+    "description": "Results badge when a Boss Rush gauntlet ends in defeat without top-10 placement.",
+    "placeholders": {
+      "score": {
+        "type": "long"
+      }
+    }
+  },
+  "results.badge.rush_over_place": "RUSH OVER  {score}  #{place}",
+  "@results.badge.rush_over_place": {
+    "description": "Results badge when a Boss Rush gauntlet ends in defeat with a top-10 placement.",
+    "placeholders": {
+      "score": {
+        "type": "long"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "results.hint.next_boss": "ENTER: NEXT BOSS",
+  "@results.hint.next_boss": {
+    "description": "Bottom prompt on Results during a Boss Rush gauntlet."
+  },
+  "results.hint.story_clear": "ENTER: MAP   NEXT: NEXT STOP   AGAIN: REPLAY",
+  "@results.hint.story_clear": {
+    "description": "Bottom prompt on Results after clearing a Story act. Keep NEXT and AGAIN as the typed English commands or label them clearly."
+  },
+  "results.hint.continue": "ENTER: CONTINUE   AGAIN: REPLAY",
+  "@results.hint.continue": {
+    "description": "Bottom prompt on Results for other modes. Keep AGAIN as the typed English command."
+  },
+  "results.refuse.no_next": "NO OPEN STOP AFTER THIS ONE",
+  "@results.refuse.no_next": {
+    "description": "Refusal toast when typing NEXT on the last open stop in a chapter."
+  },
+  "school.title": "TAILS' TYPING SCHOOL",
+  "@school.title": {
+    "description": "Full header title for Tails' Typing School on wide viewports."
+  },
+  "school.title.short": "TYPING SCHOOL",
+  "@school.title.short": {
+    "description": "Short header title for Tails' Typing School on narrow viewports."
+  },
+  "school.header.exam_open": "FINAL EXAM OPEN",
+  "@school.header.exam_open": {
+    "description": "Typing School header right-side status when the Final Exam is unlocked."
+  },
+  "school.header.drills_to_pass": "{count, plural, one {# DRILL TO PASS} other {# DRILLS TO PASS}}",
+  "@school.header.drills_to_pass": {
+    "description": "Typing School header right-side status showing how many drills still need grade C or better.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "school.your_keys": "YOUR KEYS",
+  "@school.your_keys": {
+    "description": "Label above the lifetime key-accuracy heatmap keyboard in Typing School."
+  },
+  "school.lessons": "LESSONS",
+  "@school.lessons": {
+    "description": "Column heading for the 6 typing lessons and Final Exam in Typing School."
+  },
+  "school.drills": "DRILLS",
+  "@school.drills": {
+    "description": "Column heading for the 7 graded drills in Typing School."
+  },
+  "school.not_tried": "NOT TRIED",
+  "@school.not_tried": {
+    "description": "Grade badge text for a lesson or drill the player has not attempted yet."
+  },
+  "school.best_grade": "BEST {grade}",
+  "@school.best_grade": {
+    "description": "Best achieved grade for the selected lesson or drill.",
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "school.footer": "TYPE A LESSON OR DRILL",
+  "@school.footer": {
+    "description": "Footer hint on the Typing School menu."
+  },
+  "school.refuse.exam_locked": "GET A C IN EVERY DRILL FIRST",
+  "@school.refuse.exam_locked": {
+    "description": "Refusal toast when trying to start the Final Exam before earning C in every drill."
+  },
+  "school.refuse.no_words": "NO WORDS FOR THIS DRILL",
+  "@school.refuse.no_words": {
+    "description": "Refusal toast if a drill has no prompts available."
+  },
+  "school.drill.home_row": "Home Row",
+  "@school.drill.home_row": {
+    "description": "Typing School lesson name: Home Row."
+  },
+  "school.drill.top_row": "Top Row",
+  "@school.drill.top_row": {
+    "description": "Typing School lesson name: Top Row."
+  },
+  "school.drill.bottom_row": "Bottom Row",
+  "@school.drill.bottom_row": {
+    "description": "Typing School lesson name: Bottom Row."
+  },
+  "school.drill.numbers": "Numbers",
+  "@school.drill.numbers": {
+    "description": "Typing School lesson name: Numbers."
+  },
+  "school.drill.capitals": "Capitals",
+  "@school.drill.capitals": {
+    "description": "Typing School lesson name: Capitals."
+  },
+  "school.drill.punctuation": "Punctuation",
+  "@school.drill.punctuation": {
+    "description": "Typing School lesson name: Punctuation."
+  },
+  "school.drill.ring_rush": "Ring Rush",
+  "@school.drill.ring_rush": {
+    "description": "Typing School drill name: Ring Rush (60-second sprint)."
+  },
+  "school.drill.sudden_death": "Sudden Death",
+  "@school.drill.sudden_death": {
+    "description": "Typing School drill name: Sudden Death (ends on first mistake)."
+  },
+  "school.drill.reflex": "Reflex",
+  "@school.drill.reflex": {
+    "description": "Typing School drill name: Reflex (single-letter reaction speed)."
+  },
+  "school.drill.long_words": "Long Words",
+  "@school.drill.long_words": {
+    "description": "Typing School drill name: Long Words."
+  },
+  "school.drill.phrases": "Phrases",
+  "@school.drill.phrases": {
+    "description": "Typing School drill name: Phrases."
+  },
+  "school.drill.boss_training": "Boss Training",
+  "@school.drill.boss_training": {
+    "description": "Typing School drill name: Boss Training."
+  },
+  "school.drill.weak_keys": "Weak Keys",
+  "@school.drill.weak_keys": {
+    "description": "Typing School drill name: Weak Keys."
+  },
+  "school.drill.final_exam": "Final Exam",
+  "@school.drill.final_exam": {
+    "description": "Typing School Final Exam name."
+  },
+  "school.desc.home_row": "Words from {keys} only.",
+  "@school.desc.home_row": {
+    "description": "Description of the Home Row lesson; {keys} lists the active layout's home-row keys.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "school.desc.top_row": "Reach up to {keys}.",
+  "@school.desc.top_row": {
+    "description": "Description of the Top Row lesson; {keys} lists the active layout's top-row keys.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "school.desc.bottom_row": "Reach down to {keys}.",
+  "@school.desc.bottom_row": {
+    "description": "Description of the Bottom Row lesson; {keys} lists the active layout's bottom-row keys.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "school.desc.numbers": "The digits on the top row.",
+  "@school.desc.numbers": {
+    "description": "Description of the Numbers lesson."
+  },
+  "school.desc.capitals": "Names typed with Shift held: case counts here.",
+  "@school.desc.capitals": {
+    "description": "Description of the Capitals lesson."
+  },
+  "school.desc.punctuation": "Commas, stops and apostrophes all count.",
+  "@school.desc.punctuation": {
+    "description": "Description of the Punctuation lesson."
+  },
+  "school.desc.ring_rush": "Sixty seconds. As many words as you can.",
+  "@school.desc.ring_rush": {
+    "description": "Description of the Ring Rush drill."
+  },
+  "school.desc.sudden_death": "Keep going until your first mistake.",
+  "@school.desc.sudden_death": {
+    "description": "Description of the Sudden Death drill."
+  },
+  "school.desc.reflex": "Single letters flash up. Hit each before it fades.",
+  "@school.desc.reflex": {
+    "description": "Description of the Reflex drill."
+  },
+  "school.desc.long_words": "Tricky long words at a steady rhythm.",
+  "@school.desc.long_words": {
+    "description": "Description of the Long Words drill."
+  },
+  "school.desc.phrases": "Whole phrases, spaces and all.",
+  "@school.desc.phrases": {
+    "description": "Description of the Phrases drill."
+  },
+  "school.desc.boss_training": "Perfect phrases, talk-backs and Robotnik's quiz.",
+  "@school.desc.boss_training": {
+    "description": "Description of the Boss Training drill."
+  },
+  "school.desc.weak_keys": "Words built on the keys you miss most.",
+  "@school.desc.weak_keys": {
+    "description": "Description of the Weak Keys drill."
+  },
+  "school.desc.final_exam": "Everything at once. Needs a C in every drill.",
+  "@school.desc.final_exam": {
+    "description": "Description of the Final Exam."
+  },
+  "school.play.time": "TIME {time}",
+  "@school.play.time": {
+    "description": "Countdown timer shown in the header during timed Typing School drills.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "school.play.hud.base": "WPM {wpm}  ACC {acc}%  CHAIN {chain}",
+  "@school.play.hud.base": {
+    "description": "Compact HUD line during a Typing School drill: speed, accuracy and chain.",
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      },
+      "acc": {
+        "type": "int"
+      },
+      "chain": {
+        "type": "int"
+      }
+    }
+  },
+  "school.play.hud.score": "WPM {wpm}  ACC {acc}%  CHAIN {chain}  SCORE {score}",
+  "@school.play.hud.score": {
+    "description": "HUD line during a Typing School drill with score.",
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      },
+      "acc": {
+        "type": "int"
+      },
+      "chain": {
+        "type": "int"
+      },
+      "score": {
+        "type": "long"
+      }
+    }
+  },
+  "school.play.hud.perf": "WPM {wpm}  ACC {acc}%  CHAIN {chain}  PERF {perf}",
+  "@school.play.hud.perf": {
+    "description": "HUD line during a Typing School drill with active perfect-word streak.",
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      },
+      "acc": {
+        "type": "int"
+      },
+      "chain": {
+        "type": "int"
+      },
+      "perf": {
+        "type": "int"
+      }
+    }
+  },
+  "school.play.hud.full": "WPM {wpm}  ACC {acc}%  CHAIN {chain}  PERF {perf}  SCORE {score}",
+  "@school.play.hud.full": {
+    "description": "Full HUD line during a Typing School drill with perfect-word streak and score.",
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      },
+      "acc": {
+        "type": "int"
+      },
+      "chain": {
+        "type": "int"
+      },
+      "perf": {
+        "type": "int"
+      },
+      "score": {
+        "type": "long"
+      }
+    }
+  },
+  "school.play.ready": "READY?",
+  "@school.play.ready": {
+    "description": "Pre-drill countdown cue: Ready?"
+  },
+  "school.play.go": "GO!",
+  "@school.play.go": {
+    "description": "Pre-drill start cue: Go!"
+  },
+  "school.play.wait": "WAIT FOR IT...",
+  "@school.play.wait": {
+    "description": "Prompt shown between letters in the Reflex drill."
+  },
+  "school.play.quiz_title": "ROBOTNIK'S QUIZ",
+  "@school.play.quiz_title": {
+    "description": "Panel heading for trivia rounds in Boss Training."
+  },
+  "school.play.practice": "TYPE IT WITHOUT A MISTAKE",
+  "@school.play.practice": {
+    "description": "Instruction label above a perfect-phrase round in Boss Training."
+  },
+  "school.play.talk_back": "ROBOTNIK SAYS... TYPE IT BACK!",
+  "@school.play.talk_back": {
+    "description": "Instruction label above a talk-back taunt round in Boss Training."
+  },
+  "school.result.header": "RESULTS",
+  "@school.result.header": {
+    "description": "Right-side header label on the Typing School drill results screen."
+  },
+  "school.result.label.speed": "SPEED",
+  "@school.result.label.speed": {
+    "description": "School drill results stat label: typing speed."
+  },
+  "school.result.label.reaction": "REACTION",
+  "@school.result.label.reaction": {
+    "description": "School Reflex drill results stat label: average reaction time."
+  },
+  "school.result.value.ms": "{ms} MS",
+  "@school.result.value.ms": {
+    "description": "Reaction time in milliseconds.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "school.result.label.accuracy": "ACCURACY",
+  "@school.result.label.accuracy": {
+    "description": "School drill results stat label: typing accuracy."
+  },
+  "school.result.label.words": "WORDS",
+  "@school.result.label.words": {
+    "description": "School drill results stat label: words completed."
+  },
+  "school.result.label.letters_hit": "LETTERS HIT",
+  "@school.result.label.letters_hit": {
+    "description": "School Reflex drill results stat label: letters hit."
+  },
+  "school.result.label.rounds_won": "ROUNDS WON",
+  "@school.result.label.rounds_won": {
+    "description": "School Boss Training results stat label: rounds won."
+  },
+  "school.result.label.best_chain": "BEST CHAIN",
+  "@school.result.label.best_chain": {
+    "description": "School drill results stat label: highest chain."
+  },
+  "school.result.label.best_perfect": "BEST PERFECT",
+  "@school.result.label.best_perfect": {
+    "description": "School drill results stat label: highest perfect-word streak."
+  },
+  "school.result.label.score": "SCORE",
+  "@school.result.label.score": {
+    "description": "School drill results stat label: score."
+  },
+  "school.result.failed": "ONE SLIP AND OUT!",
+  "@school.result.failed": {
+    "description": "Notice on Sudden Death results when a mistake ended the drill."
+  },
+  "school.result.grade": "GRADE",
+  "@school.result.grade": {
+    "description": "Label above the large A-E grade letter on Typing School results."
+  },
+  "school.result.new_best": "NEW BEST GRADE!",
+  "@school.result.new_best": {
+    "description": "Celebration line when the player beat their previous grade on a drill."
+  },
+  "school.result.graduated": "GRADUATED! TYPING MASTER",
+  "@school.result.graduated": {
+    "description": "Celebration line when passing the Final Exam with grade C or better."
+  },
+  "school.result.exam_open": "THE FINAL EXAM IS OPEN!",
+  "@school.result.exam_open": {
+    "description": "Celebration line when a drill grade unlocks the Final Exam."
+  },
+  "school.result.missed": "MISSED: {keys}",
+  "@school.result.missed": {
+    "description": "Summary of the keys most frequently missed during the drill.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "school.result.missed_none": "NONE!",
+  "@school.result.missed_none": {
+    "description": "Shown after MISSED: when the player made zero mistakes in the drill."
+  },
+  "school.result.space_key": "SPACE",
+  "@school.result.space_key": {
+    "description": "Display name for the Spacebar in the missed-keys summary."
+  },
+  "school.result.hint": "ENTER: BACK TO CLASS   AGAIN: TRY AGAIN",
+  "@school.result.hint": {
+    "description": "Bottom control hint on Typing School results. Keep AGAIN as the typed English command."
+  },
+  "tails.welcome.0": "Hi Sonic! Welcome to my Typing School!",
+  "@tails.welcome.0": {
+    "description": "Tails speech bubble greeting 1 on entering Typing School."
+  },
+  "tails.welcome.1": "Ready for class? Pick a lesson or a drill!",
+  "@tails.welcome.1": {
+    "description": "Tails speech bubble greeting 2 on entering Typing School."
+  },
+  "tails.welcome.2": "Fingers on the home row and let's go!",
+  "@tails.welcome.2": {
+    "description": "Tails speech bubble greeting 3 on entering Typing School."
+  },
+  "tails.exam.locked": "Get a C or better in every drill to open the Final Exam!",
+  "@tails.exam.locked": {
+    "description": "Tails speech bubble hint when hovering the locked Final Exam."
+  },
+  "tails.exam.open": "You're ready for the Final Exam. Good luck!",
+  "@tails.exam.open": {
+    "description": "Tails speech bubble hint when hovering the unlocked Final Exam."
+  },
+  "tails.home_row": "Rest your fingers on {homeLeft} and {homeRight}. Feel the bumps on {bumpLeft} and {bumpRight}!",
+  "@tails.home_row": {
+    "description": "Tails speech bubble for the Home Row lesson; the arguments are keys from the active keyboard layout.",
+    "placeholders": {
+      "homeLeft": {
+        "type": "String"
+      },
+      "homeRight": {
+        "type": "String"
+      },
+      "bumpLeft": {
+        "type": "String"
+      },
+      "bumpRight": {
+        "type": "String"
+      }
+    }
+  },
+  "tails.top_row": "Reach up from the home row, then come right back down!",
+  "@tails.top_row": {
+    "description": "Tails speech bubble for the Top Row lesson."
+  },
+  "tails.bottom_row": "Curl your fingers down for {bottom}.",
+  "@tails.bottom_row": {
+    "description": "Tails speech bubble for the Bottom Row lesson; {bottom} lists the active layout's bottom-row keys.",
+    "placeholders": {
+      "bottom": {
+        "type": "String"
+      }
+    }
+  },
+  "tails.numbers": "Numbers live up on the top row. Stretch!",
+  "@tails.numbers": {
+    "description": "Tails speech bubble for the Numbers lesson."
+  },
+  "tails.capitals": "Hold Shift with your other hand for capitals!",
+  "@tails.capitals": {
+    "description": "Tails speech bubble for the Capitals lesson."
+  },
+  "tails.punctuation": "Commas, apostrophes and shouting! Type them all this time.",
+  "@tails.punctuation": {
+    "description": "Tails speech bubble for the Punctuation lesson."
+  },
+  "tails.ring_rush": "Sixty seconds. Type every word you can!",
+  "@tails.ring_rush": {
+    "description": "Tails speech bubble for the Ring Rush drill."
+  },
+  "tails.sudden_death": "One mistake and it's over. Careful, Sonic!",
+  "@tails.sudden_death": {
+    "description": "Tails speech bubble for the Sudden Death drill."
+  },
+  "tails.reflex": "Letters will flash up. Hit them fast!",
+  "@tails.reflex": {
+    "description": "Tails speech bubble for the Reflex drill."
+  },
+  "tails.long_words": "Big words! Keep a steady rhythm.",
+  "@tails.long_words": {
+    "description": "Tails speech bubble for the Long Words drill."
+  },
+  "tails.phrases": "Whole phrases. Don't forget the spaces!",
+  "@tails.phrases": {
+    "description": "Tails speech bubble for the Phrases drill."
+  },
+  "tails.boss_training": "Practise for Robotnik: perfect phrases, talk-backs and his silly quiz!",
+  "@tails.boss_training": {
+    "description": "Tails speech bubble for the Boss Training drill."
+  },
+  "tails.weak_keys": "I watched your typing. Let's train the keys you miss most!",
+  "@tails.weak_keys": {
+    "description": "Tails speech bubble for the Weak Keys drill."
+  },
+  "tails.final_exam": "This is it! Everything you've learned, all at once.",
+  "@tails.final_exam": {
+    "description": "Tails speech bubble when starting the Final Exam."
+  },
+  "tails.grade.a.0": "Amazing! You're as fast as you run!",
+  "@tails.grade.a.0": {
+    "description": "Tails speech bubble reaction 1 for grade A."
+  },
+  "tails.grade.a.1": "Wow, Sonic! Top marks!",
+  "@tails.grade.a.1": {
+    "description": "Tails speech bubble reaction 2 for grade A."
+  },
+  "tails.grade.b.0": "Great job! Almost perfect!",
+  "@tails.grade.b.0": {
+    "description": "Tails speech bubble reaction 1 for grade B."
+  },
+  "tails.grade.b.1": "Really good! Keep it up!",
+  "@tails.grade.b.1": {
+    "description": "Tails speech bubble reaction 2 for grade B."
+  },
+  "tails.grade.c.0": "Not bad! A bit more practice and you'll fly!",
+  "@tails.grade.c.0": {
+    "description": "Tails speech bubble reaction 1 for grade C."
+  },
+  "tails.grade.c.1": "That's a pass. Nice!",
+  "@tails.grade.c.1": {
+    "description": "Tails speech bubble reaction 2 for grade C."
+  },
+  "tails.grade.d.0": "Hmm, keep practising. You'll get it!",
+  "@tails.grade.d.0": {
+    "description": "Tails speech bubble reaction 1 for grade D."
+  },
+  "tails.grade.d.1": "Slow down a little and aim for accuracy.",
+  "@tails.grade.d.1": {
+    "description": "Tails speech bubble reaction 2 for grade D."
+  },
+  "tails.grade.e.0": "Don't give up, Sonic! Try that one again.",
+  "@tails.grade.e.0": {
+    "description": "Tails speech bubble reaction 1 for grade E."
+  },
+  "tails.grade.e.1": "Even I crashed the Tornado my first time!",
+  "@tails.grade.e.1": {
+    "description": "Tails speech bubble reaction 2 for grade E."
+  },
+  "tails.quit": "Come back soon!",
+  "@tails.quit": {
+    "description": "Tails speech bubble when abandoning a drill early."
+  },
+  "tails.cheer.0": "Nice streak!",
+  "@tails.cheer.0": {
+    "description": "Tails speech bubble cheer 1 during a drill streak."
+  },
+  "tails.cheer.1": "You're on fire!",
+  "@tails.cheer.1": {
+    "description": "Tails speech bubble cheer 2 during a drill streak."
+  },
+  "tails.cheer.2": "Way past cool!",
+  "@tails.cheer.2": {
+    "description": "Tails speech bubble cheer 3 during a drill streak."
+  },
+  "tails.cheer.3": "Keep it rolling!",
+  "@tails.cheer.3": {
+    "description": "Tails speech bubble cheer 4 during a drill streak."
+  },
+  "tails.oops.0": "Oops! Steady now.",
+  "@tails.oops.0": {
+    "description": "Tails speech bubble reaction 1 after typing mistakes."
+  },
+  "tails.oops.1": "Eyes on the next letter!",
+  "@tails.oops.1": {
+    "description": "Tails speech bubble reaction 2 after typing mistakes."
+  },
+  "tails.oops.2": "Shake it off!",
+  "@tails.oops.2": {
+    "description": "Tails speech bubble reaction 3 after typing mistakes."
+  },
+  "tails.round.won.0": "Got him!",
+  "@tails.round.won.0": {
+    "description": "Tails speech bubble reaction 1 when winning a Boss Training round."
+  },
+  "tails.round.won.1": "Robotnik won't like that!",
+  "@tails.round.won.1": {
+    "description": "Tails speech bubble reaction 2 when winning a Boss Training round."
+  },
+  "tails.round.won.2": "Perfect!",
+  "@tails.round.won.2": {
+    "description": "Tails speech bubble reaction 3 when winning a Boss Training round."
+  },
+  "tails.round.lost.0": "He got away! Next one!",
+  "@tails.round.lost.0": {
+    "description": "Tails speech bubble reaction 1 when losing a Boss Training round."
+  },
+  "tails.round.lost.1": "Too slow! Keep going!",
+  "@tails.round.lost.1": {
+    "description": "Tails speech bubble reaction 2 when losing a Boss Training round."
+  },
+  "hud.score": "SCORE",
+  "@hud.score": {
+    "description": "Gameplay HUD top-left label: score."
+  },
+  "hud.rings": "RINGS",
+  "@hud.rings": {
+    "description": "Gameplay HUD top-left label: rings."
+  },
+  "hud.wpm": "WPM",
+  "@hud.wpm": {
+    "description": "Gameplay HUD top-left label: words per minute."
+  },
+  "hud.chain": "{chain} CHAIN  x{mult}",
+  "@hud.chain": {
+    "description": "Gameplay HUD top-right active kill chain and score multiplier.",
+    "placeholders": {
+      "chain": {
+        "type": "int"
+      },
+      "mult": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.perfect": "PERFECT {combo}",
+  "@hud.perfect": {
+    "description": "Gameplay HUD top-right active consecutive clean-word combo.",
+    "placeholders": {
+      "combo": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.perfect_callout": "PERFECT x{combo}",
+  "@hud.perfect_callout": {
+    "description": "Transient callout banner for reaching a multiple of 10 perfect words.",
+    "placeholders": {
+      "combo": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.perfect_bonus": "BONUS {bonus}",
+  "@hud.perfect_bonus": {
+    "description": "Bonus points text beside the PERFECT x10/x20 callout.",
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.lives": "SONIC x{lives}",
+  "@hud.lives": {
+    "description": "Gameplay HUD bottom-left lives counter.",
+    "placeholders": {
+      "lives": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.demo": "DEMO - PRESS ANY KEY",
+  "@hud.demo": {
+    "description": "Flashing bottom banner during an attract demo run."
+  },
+  "hud.get_ready": "GET READY",
+  "@hud.get_ready": {
+    "description": "Pulsing travel cue banner shown while Sonic runs between fights."
+  },
+  "hud.start": "START!",
+  "@hud.start": {
+    "description": "Launch banner shown at the end of the 3-2-1 countdown."
+  },
+  "hud.banner.warning": "WARNING!",
+  "@hud.banner.warning": {
+    "description": "Alert banner when entering a boss fight."
+  },
+  "hud.banner.fight": "FIGHT {number}",
+  "@hud.banner.fight": {
+    "description": "Banner announcing a regular stand fight number.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.banner.wave": "WAVE {number}",
+  "@hud.banner.wave": {
+    "description": "Banner announcing the next wave in Endless mode.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.banner.wave_clear": "WAVE CLEAR!",
+  "@hud.banner.wave_clear": {
+    "description": "Banner shown when every badnik in a stand has been defeated."
+  },
+  "hud.banner.go": "GO!",
+  "@hud.banner.go": {
+    "description": "Banner shown when Sonic resumes running after clearing a stand."
+  },
+  "hud.banner.try_again": "TRY AGAIN!",
+  "@hud.banner.try_again": {
+    "description": "Banner shown when retrying a stand after losing a life."
+  },
+  "hud.banner.rail_fault": "RAIL FAULT",
+  "@hud.banner.rail_fault": {
+    "description": "Error banner when a forward rail hits an unexpected native fault."
+  },
+  "hud.banner.section_fault": "SECTION FAULT",
+  "@hud.banner.section_fault": {
+    "description": "Error banner when a selected section hits an unexpected fault."
+  },
+  "hud.banner.shield": "SHIELD!",
+  "@hud.banner.shield": {
+    "description": "Power-up banner after typing a shield monitor."
+  },
+  "hud.banner.slow_motion": "SLOW MOTION!",
+  "@hud.banner.slow_motion": {
+    "description": "Power-up banner after typing a speed shoes monitor."
+  },
+  "hud.banner.invincible": "INVINCIBLE!",
+  "@hud.banner.invincible": {
+    "description": "Power-up banner after typing an invincibility monitor."
+  },
+  "hud.banner.super_ring": "SUPER RING!",
+  "@hud.banner.super_ring": {
+    "description": "Power-up banner after typing a super ring monitor."
+  },
+  "hud.banner.extra_life": "1-UP!",
+  "@hud.banner.extra_life": {
+    "description": "Power-up banner after typing an extra life monitor."
+  },
+  "hud.banner.shield_lost": "SHIELD LOST",
+  "@hud.banner.shield_lost": {
+    "description": "Banner shown when Sonic's shield absorbs a hit."
+  },
+  "hud.banner.ouch": "OUCH!",
+  "@hud.banner.ouch": {
+    "description": "Banner shown when Sonic takes a hit and spills rings."
+  },
+  "hud.banner.too_slow": "TOO SLOW!",
+  "@hud.banner.too_slow": {
+    "description": "Banner shown when Sonic is hit with zero rings and still has lives (or No-Fail)."
+  },
+  "hud.banner.game_over": "GAME OVER",
+  "@hud.banner.game_over": {
+    "description": "Banner shown when Sonic loses his last life."
+  },
+  "hud.banner.trap": "IT'S A TRAP!",
+  "@hud.banner.trap": {
+    "description": "Banner shown when the player accidentally types the Eggman decoy monitor."
+  },
+  "hud.banner.boss_defeated": "BOSS DEFEATED!",
+  "@hud.banner.boss_defeated": {
+    "description": "Banner shown when the act's boss is defeated."
+  },
+  "boss.fz.hit_pillar": "HIT ROBOTNIK'S PILLAR",
+  "@boss.fz.hit_pillar": {
+    "description": "Instruction banner in the Final Zone boss fight telling the player to type the word on Robotnik's cylinder."
+  },
+  "hud.tally.title": "SONIC TYPED THROUGH",
+  "@hud.tally.title": {
+    "description": "Heading of the end-of-act score tally overlay."
+  },
+  "hud.tally.speed_bonus": "SPEED BONUS",
+  "@hud.tally.speed_bonus": {
+    "description": "Act tally row label: speed bonus."
+  },
+  "hud.tally.accuracy_bonus": "ACCURACY BONUS",
+  "@hud.tally.accuracy_bonus": {
+    "description": "Act tally row label: accuracy bonus."
+  },
+  "hud.tally.ring_bonus": "RING BONUS",
+  "@hud.tally.ring_bonus": {
+    "description": "Act tally row label: ring bonus."
+  },
+  "hud.tally.rescue_bonus": "RESCUE BONUS",
+  "@hud.tally.rescue_bonus": {
+    "description": "Act tally row label: rescued animals bonus."
+  },
+  "hud.tally.perfect_bonus": "PERFECT BONUS",
+  "@hud.tally.perfect_bonus": {
+    "description": "Act tally row label: no-hit perfect bonus."
+  },
+  "hud.tally.best_perfect": "BEST PERFECT",
+  "@hud.tally.best_perfect": {
+    "description": "Act tally row label: highest consecutive perfect-word streak."
+  },
+  "hud.tally.rank": "RANK {grade}",
+  "@hud.tally.rank": {
+    "description": "Act tally final grade banner.",
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.pause.title": "PAUSED",
+  "@hud.pause.title": {
+    "description": "Gameplay pause menu heading."
+  },
+  "hud.pause.resume": "RESUME",
+  "@hud.pause.resume": {
+    "description": "Pause menu item: resume playing."
+  },
+  "hud.pause.retry": "RETRY",
+  "@hud.pause.retry": {
+    "description": "Pause menu item: retry the current fight."
+  },
+  "hud.pause.quit": "QUIT",
+  "@hud.pause.quit": {
+    "description": "Pause menu item: quit back to the hub."
+  },
+  "hud.pause.hint": "TYPE A WORD, THEN ENTER",
+  "@hud.pause.hint": {
+    "description": "Pause menu bottom hint."
+  }
+}

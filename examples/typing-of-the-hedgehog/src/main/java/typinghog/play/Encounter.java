@@ -124,7 +124,7 @@ public final class Encounter {
                     species.archetype() == Species.Archetype.DIVER));
             at += gap + random.nextInt(gap);
         }
-        course.hud().banner("WAVE " + (wave + 1), 0xFFFFD000);
+        course.hud().banner(course.msg("hud.banner.wave", java.util.Map.of("number", wave + 1)), 0xFFFFD000);
     }
 
     int wave() { return wave; }
@@ -329,7 +329,7 @@ public final class Encounter {
             switch (pickup.kind) {
                 case DECOY -> course.homing().strike(() -> x, () -> y, () -> {
                     course.stagehand().remove(pickup.visual);
-                    course.hud().banner("IT'S A TRAP!", 0xFFFF4040);
+                    course.hud().banner(course.msg("hud.banner.trap"), 0xFFFF4040);
                     course.say(typinghog.audio.VoiceLine.ROBOTNIK_TRAP_TYPED);
                     course.hitSonic();
                 });

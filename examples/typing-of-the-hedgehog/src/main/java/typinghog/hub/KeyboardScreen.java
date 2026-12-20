@@ -57,28 +57,38 @@ final class KeyboardScreen implements Screen {
         long t = hub.ticks;
         int w = c.width();
         hub.backdrop(c, 0.6f);
-        hub.header(c, KeyboardText.CONFIRM_TITLE, null);
+        hub.header(c, hub.msg("keyboard.confirm.title"), null);
+        String bodyText = hub.msg("keyboard.confirm.body");
+        String laterText = hub.msg("keyboard.confirm.later");
+        String footerHint = hub.msg("keyboard.confirm.hint");
+        int footerY = hub.footerTop(c, footerHint);
         int x = 16, pw = w - 32;
-        List<String> body = hub.font.wrap(KeyboardText.CONFIRM_BODY, pw - 16, 1);
-        List<String> later = hub.font.wrap(KeyboardText.CONFIRM_LATER, pw - 16, 1);
-        Gfx.panel(c, x, 30, pw, (body.size() + later.size()) * 10 + 13);
-        int y = 35;
-        for (String line : body) {
-            hub.font.shadow(c, line, x + 8, y, Gfx.TEXT, 1);
-            y += 10;
-        }
-        y += 3;
-        for (String line : later) {
-            hub.font.shadow(c, line, x + 8, y, Gfx.DIM, 1);
-            y += 10;
-        }
+        boolean forceFallback = !hub.font.coversAll(bodyText, laterText);
+        HubFont.Block body = hub.font.layout(c, bodyText, pw - 16, 1, hub.languageTag(), forceFallback, 10);
+        HubFont.Block later = hub.font.layout(c, laterText, pw - 16, 1, hub.languageTag(), forceFallback, 10);
+        boolean rtl = typinghog.ModText.isRtl(hub.languageTag());
+        int panelTop = 27;
+        int gap = forceFallback ? 2 : 3;
+        int panelH = body.height() + later.height() + gap + 8;
+        Gfx.panel(c, x, panelTop, pw, panelH);
+        int y = panelTop + 4;
+        hub.font.drawBlock(c, body, x + 8, y, pw - 16, Gfx.TEXT, 1, rtl);
+        y += body.height() + gap;
+        hub.font.drawBlock(c, later, x + 8, y, pw - 16, forceFallback ? 0xFFC0D0EA : Gfx.DIM, 1, rtl);
+        y = panelTop + panelH;
         KeyboardChoice.Active active = shown == null ? resolve(hub) : shown;
-        String label = "< " + active.label() + " >";
-        hub.font.centred(c, label, w / 2, y + 12, Gfx.GOLD, 1);
+        String label = "< " + typinghog.ModText.keyboardLabel(hub.messages(), active) + " >";
+        boolean labelOwn = hub.font.covers(label);
+        int labelH = hub.font.height(c, label, 1, labelOwn);
+        int labelY = y + (labelOwn ? 8 : 3);
+        hub.font.drawCentred(c, label, w / 2, labelY, Gfx.GOLD, 1, labelOwn);
+        int kbTop = labelY + labelH + (labelOwn ? 10 : 5);
+        int availKbH = footerY - 5 - kbTop;
+        int keyH = Math.max(9, Math.min(13, (availKbH - 8) / 5 - 2));
         int key = w >= 380 ? 17 : 15;
         int kw = Keyboard.width(key);
-        keyboard.draw(c, hub.font, active.layout(), (w - kw) / 2, y + 34, key, 13, -1, null, t);
-        hub.footer(c, "", KeyboardText.CONFIRM_HINT);
+        keyboard.draw(c, hub.font, active.layout(), (w - kw) / 2, kbTop + 4, key, keyH, -1, null, t);
+        hub.footer(c, "", footerHint);
     }
 
     /** The layout the screen currently offers (for tests and tools). */
