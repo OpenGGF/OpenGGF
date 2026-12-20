@@ -832,6 +832,7 @@ CF-ANNOTATION TYPE com.openggf.level.rings.SpillAnimationState visible @com.open
 CF-ANNOTATION TYPE com.openggf.level.scroll.BgTilemapUpdateMode visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.scroll.ZoneScrollHandler visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.spawn.SpawnPoint visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.ModMessages visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ModStorage visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.TrackKey visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.assets.PresentationImages visible @com.openggf.game.ModApi
@@ -12494,6 +12495,9 @@ METHOD com.openggf.level.scroll.ZoneScrollHandler public,abstract  short getVscr
 METHOD com.openggf.level.scroll.ZoneScrollHandler public,abstract  void update(int[],int,int,int,int)
 METHOD com.openggf.level.spawn.SpawnPoint public,abstract  int x()
 METHOD com.openggf.level.spawn.SpawnPoint public,abstract  int y()
+METHOD com.openggf.mods.ModMessages public,abstract  java.lang.String languageTag()
+METHOD com.openggf.mods.ModMessages public,abstract  java.lang.String text(java.lang.String)
+METHOD com.openggf.mods.ModMessages public,abstract  java.lang.String text(java.lang.String,java.util.Map<java.lang.String,?>)
 METHOD com.openggf.mods.ModStorage public,abstract  boolean delete(java.lang.String)
 METHOD com.openggf.mods.ModStorage public,abstract  boolean write(java.lang.String,java.lang.String)
 METHOD com.openggf.mods.ModStorage public,abstract  boolean writeBytes(java.lang.String,byte[])
@@ -12541,6 +12545,7 @@ METHOD com.openggf.mods.code.ModContext public  void registerTitleEntry(java.lan
 METHOD com.openggf.mods.code.ModContext public  void registerZone(com.openggf.mods.code.ModZoneContribution)
 METHOD com.openggf.mods.code.ModContext public  void requireDisplayWidth(int)
 METHOD com.openggf.mods.code.ModContext public <T> void registerService(java.lang.String,java.lang.Class<T>,T)
+METHOD com.openggf.mods.code.ModContext public,synchronized  com.openggf.mods.ModMessages messages()
 METHOD com.openggf.mods.code.ModContext public,synchronized  com.openggf.mods.ModStorage storage()
 METHOD com.openggf.mods.code.ModHudProfileContribution public  com.openggf.game.ZoneKey destination()
 METHOD com.openggf.mods.code.ModHudProfileContribution public  com.openggf.level.objects.HudProfile profile()
@@ -13438,6 +13443,7 @@ METHOD com.openggf.mods.scene.SceneContext public  boolean multiplayerChatDisabl
 METHOD com.openggf.mods.scene.SceneContext public  boolean relaunch(com.openggf.mods.scene.SceneLaunch)
 METHOD com.openggf.mods.scene.SceneContext public  boolean startStockAct(int,int)
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.control.PhysicalInput physicalInput()
+METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.ModMessages messages()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneClipboard clipboard()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneGameplay gameplay()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneLaunch currentLaunch()
@@ -20652,6 +20658,7 @@ TYPE interface public,abstract com.openggf.level.render.SpriteFramePiece SUPER <
 TYPE interface public,abstract com.openggf.level.render.SpriteSheet<F extends com.openggf.level.render.SpriteFrame<? extends com.openggf.level.render.SpriteFramePiece>> SUPER <none>
 TYPE interface public,abstract com.openggf.level.scroll.ZoneScrollHandler SUPER <none>
 TYPE interface public,abstract com.openggf.level.spawn.SpawnPoint SUPER <none>
+TYPE interface public,abstract com.openggf.mods.ModMessages SUPER <none>
 TYPE interface public,abstract com.openggf.mods.ModStorage SUPER <none>
 TYPE interface public,abstract com.openggf.mods.code.GgfMod SUPER <none>
 TYPE interface public,abstract com.openggf.mods.code.RewindableZoneEvents<S> SUPER <none>
@@ -22147,6 +22154,7 @@ TYPE-ANNOTATION com.openggf.level.rings.SpillAnimationState @com.openggf.game.Mo
 TYPE-ANNOTATION com.openggf.level.scroll.BgTilemapUpdateMode @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.scroll.ZoneScrollHandler @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.spawn.SpawnPoint @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.ModMessages @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ModStorage @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.TrackKey @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.assets.PresentationImages @com.openggf.game.ModApi

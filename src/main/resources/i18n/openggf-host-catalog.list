@@ -1,0 +1,3 @@
+# Marks the classpath root that holds OpenGGF's own UI catalog. CatalogRepository reads the
+# host catalog only beside this file, so a mod's i18n/ tree elsewhere on a creator, IDE or
+# split classes/resources classpath can never shadow it. Mods must not ship this file.
