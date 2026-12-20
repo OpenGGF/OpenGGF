@@ -2,5 +2,5 @@ formatVersion: 2
 tracks:
   - id: victory
     smpsPackage: audio/smps/victory/
-    gain: 1.0
+    gain: 0.78
     tempoEffects: false
