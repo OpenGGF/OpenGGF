@@ -1552,7 +1552,9 @@ under the matching area heading; see the
   ahead of the reload in Hydrocity, Marble Garden, Flying Battery, Launch
   Base and Lava Reef. The live terrain handoff and visible act switch stay
   on the original frame. Angel Island also prepares the fire transition's
-  object sprite sheets during the approach to the reload.
+  object sprite sheets during the approach to the reload. The flames at
+  the Act 1 miniboss now stay yellow and orange through the change to
+  Act 2 without flashing red.
 
 - **Sonic 3 & Knuckles zone changes:** prepare the destination level’s ROM
   data during the entry fade for installation on the original handoff frame.
