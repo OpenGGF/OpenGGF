@@ -86,11 +86,17 @@ public interface SceneCanvas extends com.openggf.mods.ui.PixelCanvas {
 
     /**
      * Draws text with the engine's outlined menu font (9x10 glyphs on a 10-pixel advance,
-     * letters, digits and common punctuation). {@code argb} tints it.
+     * letters, digits and common punctuation). {@code argb} tints it. A string with any other
+     * character is shaped as a whole in the player's interface language, with the host menus'
+     * fonts, joining, bidi and fallback, and drawn as one outlined image; see
+     * {@link com.openggf.mods.ui.PixelCanvas#text}. Either way it draws inside
+     * {@code [x, x + textWidth) x [y, y + textHeight)}.
      */
+    @Override
     void text(String text, int x, int y, int argb);
 
     /** Width in pixels of {@link #text} output. */
+    @Override
     int textWidth(String text);
 
     /**

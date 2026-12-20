@@ -15,6 +15,19 @@ public final class CompactFont {
     private static void scale(int scale) {
         if (scale < 1 || scale > 8) throw new IllegalArgumentException("Font scale must be 1..8");
     }
+    /**
+     * True when every character of {@code text} has its own glyph, case-insensitively (others
+     * draw as {@code ?}). When it is false, draw the string with {@link PixelCanvas#text}, which
+     * covers every script the host interface supports.
+     */
+    public static boolean covers(String text) {
+        Objects.requireNonNull(text, "text");
+        for (int i = 0; i < text.length(); i++) {
+            char c = Character.toUpperCase(text.charAt(i));
+            if (c != ' ' && ALPHABET.indexOf(c) < 0 && PUNCTUATION.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
     public static int width(String text, int scale) {
         Objects.requireNonNull(text, "text"); scale(scale);
         return text.isEmpty() ? 0 : Math.multiplyExact(text.length(), 6 * scale) - scale;

@@ -276,3 +276,34 @@ guard rerun still used an incomplete permission-table edit; correcting both
 utility edges made all 43 architecture/review cases pass. The other 143 cases
 in that focused guard selection had already passed, including source budgets,
 resource metadata, production closure, catalog use and Mod API signatures.
+
+## Mod canvas text
+
+Starts from develop `e42da1874`. Mod scene canvases drew `text` only from the ASCII
+`pixel-font.png` atlas and skipped other characters, so translated mod strings
+drew as gaps. The engine-internal `com.openggf.mods.scene.host.SceneText` now owns
+mod canvas text for `SceneCanvas` and every `PixelCanvas`:
+
+- A string whose every character the atlas covers keeps the original per-glyph
+  atlas ops (9x10 cells, 10-pixel advance), so existing mod screenshots are
+  unchanged.
+- Any other string is shaped as a whole by `HostText` (bold `LABEL` role, scale 1,
+  active `HostTextContext` language). `HostTextRaster` rasterizes the
+  `ShapedLine` on the CPU, placing native cells, rasterized glyphs, native
+  symbols and missing boxes as `MenuPixelFont` does. A one-pixel dark ring (the
+  eight-neighbour coverage maximum) matches the atlas outline, and tinting
+  multiplies the white fill as it does for atlas cells.
+- The result is cached per (text, language) as one `SceneImage` plus horizontal
+  pixel runs. A scene records one `SceneDrawOp` against that image, which keeps
+  recorded frames replayable without GL state; fill-only canvases (level
+  overlays, mod rasters) emit the runs. A language change clears the cache.
+- Both paths draw inside `[x, x + textWidth) x [y, y + textHeight)`. The host box
+  is the shaped advance box, its line metrics and all ink, plus the ring.
+
+Rejected: per-character fallback inside one string (it splits shaping context
+and mixes baselines), drawing through `MenuPixelFont`'s GL glyph pages (scene ops
+must stay plain images), and a creator-supplied language argument (mod text
+follows the player's interface language; catalog lookup belongs to the mod
+localisation API). `TestModCanvasHostText` covers atlas op and pixel identity,
+Japanese/Arabic/Hindi measured-box rendering on surfaceless EGL, fill-run
+equality and caching.

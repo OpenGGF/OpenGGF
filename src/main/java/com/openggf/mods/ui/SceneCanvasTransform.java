@@ -97,6 +97,7 @@ public final class SceneCanvasTransform implements SceneCanvas, AutoCloseable {
     }
     @Override public void text(String text, int x, int y, int argb) { target.text(text, x(x), y(y), fade(argb)); }
     @Override public int textWidth(String text) { open(); return target.textWidth(text); }
+    @Override public int textHeight(String text) { open(); return target.textHeight(text); }
     @Override public void clip(int x, int y, int w, int h) {
         int tx = x(x), ty = y(y); rect(tx, ty, w, h); target.clip(tx, ty, w, h);
     }

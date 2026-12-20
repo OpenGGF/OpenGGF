@@ -17,6 +17,7 @@ public final class ModApiVersion {
     /**
      * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
+     * PixelCanvas text, textWidth and textHeight draw every host script; AtlasFont, BitmapFont and CompactFont covers() report fallback.
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.

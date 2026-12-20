@@ -28,6 +28,42 @@ UiPrimitives.meter(ui, 8, 36, 120, 6, health, maximumHealth,
         0xFF222222, 0xFF44DD66);
 ```
 
+### Text in every script
+
+`canvas.text(text, x, y, argb)`, `textWidth(text)` and `textHeight(text)` work on
+every `PixelCanvas`: scene canvases, `LevelOverlayCanvas` and a mod's own
+canvases. Text that the engine's outlined menu font covers (A–Z, a–z, 0–9 and
+common punctuation) draws in its 9×10 cells exactly as before. Any other string
+(accented Latin, Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali,
+Thai) is shaped as a whole in the player's interface language with the host
+menus' fonts, joining, right-to-left order and fallback, and drawn with the same
+one-pixel dark outline. Both draw inside `[x, x + textWidth) × [y, y + textHeight)`.
+`textHeight` is 10 for menu-font text and up to about 20 for tall scripts, so
+stack translated lines with it rather than a fixed pitch. A scene canvas draws each
+string as one cached image; other canvases fill its pixel runs, so prefer a scene
+for long text.
+
+A mod with its own ASCII bitmap font keeps it for what it can draw and falls back
+to the canvas for the rest. `AtlasFont.covers`, `BitmapFont.covers` and
+`CompactFont.covers` say whether every character has its own glyph
+(`NativeLettering.has` and `NameFont.covers` check one character):
+
+```java
+void label(SceneCanvas canvas, String text, int x, int y, int argb) {
+    if (font.covers(text)) font.draw(canvas, text, x, y, argb, 1);
+    else canvas.text(text, x, y, argb);
+}
+
+int labelWidth(SceneCanvas canvas, String text) {
+    return font.covers(text) ? font.width(text) : canvas.textWidth(text);
+}
+```
+
+Measure and wrap with the same choice (`TextLayout.wrap(text, width, s ->
+labelWidth(canvas, s))`), and use the larger of the font's line pitch and
+`canvas.textHeight(line)` between wrapped lines. `TextLayout.wrap` breaks at
+spaces, so pre-break Chinese, Japanese and Thai text where it should wrap.
+
 `NativeLettering` draws the host game's own lettering from the ROM onto any
 `PixelCanvas` inside a level. Pick a face: `MENU` (the 8x8 level-select font:
 digits, `*`, `:`, `.` and A–Z, with `@` for the copyright sign), `TITLE_CARD`

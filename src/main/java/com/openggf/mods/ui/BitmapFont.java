@@ -48,6 +48,20 @@ public final class BitmapFont {
     public int glyphHeight() { return glyphHeight; }
     public int advance() { return advance; }
 
+    /**
+     * True when the alphabet holds every character of {@code text} (spaces are blank cells
+     * either way). When it is false, draw the string with {@link PixelCanvas#text}, which covers
+     * every script the host interface supports.
+     */
+    public boolean covers(String text) {
+        Objects.requireNonNull(text, "text");
+        for (int i = 0; i < text.length(); i++) {
+            char character = text.charAt(i);
+            if (character != ' ' && alphabet.indexOf(character) < 0) return false;
+        }
+        return true;
+    }
+
     /** Measured grid extent without a trailing inter-character gap. Unknown characters still advance. */
     public int width(String text, int scale) {
         Objects.requireNonNull(text, "text");
