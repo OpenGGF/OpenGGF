@@ -50,7 +50,7 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
     private final Sonic3kSpecialStageProvider stages;
     private final AudioManager audio;
     private final GraphicsManager graphics;
-    private final S3kBlueSpheresSession session = new S3kBlueSpheresSession();
+    private final S3kBlueSpheresSession session;
     private final S3kBlueSpheresPalette palette = new S3kBlueSpheresPalette();
     private NativeMenuRasterRenderer renderer;
     private Phase phase = Phase.TITLE_FADE_OUT;
@@ -66,7 +66,8 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
     private Exit exit = Exit.NONE;
 
     S3kBlueSpheresScreen(Rom rom, S3kBlueSpheresAssets assets, Sonic3kSpecialStageProvider stages,
-                         AudioManager audio, GraphicsManager graphics) {
+                         AudioManager audio, GraphicsManager graphics, boolean japaneseGraphics) {
+        this.session = new S3kBlueSpheresSession(japaneseGraphics);
         this.rom = Objects.requireNonNull(rom, "rom");
         this.assets = Objects.requireNonNull(assets, "assets");
         this.stages = Objects.requireNonNull(stages, "stages");

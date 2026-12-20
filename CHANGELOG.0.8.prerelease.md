@@ -66,6 +66,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Japanese graphics** in Settings → Display lets you use the original Miles
+  artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
+  takes effect next time you start a game and leaves your menu language and
+  PAL or NTSC timing alone.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &

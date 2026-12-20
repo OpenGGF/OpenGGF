@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.bluespheres;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
@@ -61,6 +62,7 @@ public final class S3kBlueSpheresExtra implements NativeExtra {
             throw new IOException("The attached cartridge does not unlock the full Blue Spheres game");
         }
         return new S3kBlueSpheresScreen(rom, new S3kBlueSpheresAssets(sk), stages,
-                engine.audio(), engine.graphics());
+                engine.audio(), engine.graphics(),
+                engine.configuration().getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS));
     }
 }

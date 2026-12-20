@@ -3,9 +3,13 @@ package com.openggf.game.sonic2.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.save.SaveReason;
+import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.graphics.GLCommand;
@@ -351,11 +355,7 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Native name + GOT (frames 0..2), sliding left to right.
         int gotX = nameSlideX();
-        var nativeModes = services().gameService(
-                com.openggf.game.sonic2.options.Sonic2NativeModeProvider.class);
-        renderer.drawFrameIndex(nativeNameFrame(
-                com.openggf.game.session.ActiveGameplayTeamResolver.resolvePlayerCharacter(services().configuration()),
-                nativeModes == null || nativeModes.overseasGraphics()), worldBaseX + gotX, worldBaseY + TEXT_Y_GOT_THROUGH, false, false);
+        renderer.drawFrameIndex(nativeNameFrame(), worldBaseX + gotX, worldBaseY + TEXT_Y_GOT_THROUGH, false, false);
 
         // "THROUGH" (frame 3) - slides from right: start=384, target=128, distance=256
         int throughOffset = getSlideOffset(256);
@@ -406,8 +406,12 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
     }
 
     /** loc_14102 (s2.asm:27836-27843): only Tails alone advances the name frame. */
-    static int nativeNameFrame(com.openggf.game.PlayerCharacter character, boolean overseas) {
-        return character == com.openggf.game.PlayerCharacter.TAILS_ALONE ? (overseas ? 2 : 1) : 0;
+    private int nativeNameFrame() {
+        var config = services().configuration();
+        if (ActiveGameplayTeamResolver.resolvePlayerCharacter(config) != PlayerCharacter.TAILS_ALONE) return 0;
+        var modes = services().gameService(Sonic2NativeModeProvider.class);
+        return (modes == null ? Sonic2TailsName.from(config)
+                : Sonic2TailsName.forOverseas(modes.overseasGraphics())).nameFrame;
     }
 
     private void updateBonusPatterns(ObjectRenderManager renderManager) {

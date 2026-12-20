@@ -775,6 +775,9 @@ public enum SonicConfiguration {
 	/** Heroes mode: key that hands control to the previous team member. Appended to preserve ordinals. */
 	HEROES_SWITCH_BACK_KEY,
 	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
-	HEROES_SWITCH_FORWARD_KEY;
+	HEROES_SWITCH_FORWARD_KEY,
+
+	/** Use the Japanese cartridge graphics where supported. Independent of PAL/NTSC timing. */
+	DISPLAY_JAPANESE_GRAPHICS;
 
 }

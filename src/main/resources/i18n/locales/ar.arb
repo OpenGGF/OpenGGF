@@ -23173,6 +23173,22 @@
       "reviewed": false
     }
   },
+  "settings.key.display_japanese_graphics.label": "الرسومات اليابانية",
+  "@settings.key.display_japanese_graphics.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b99921c3ca46424dcae11d5490bf6e029a86ec0e43f0ec173e948c191bc1fd11",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_japanese_graphics.help": "اعرض اسم Miles بدلًا من Tails وأخفِ رموز العلامات التجارية في Sonic 2 وSonic 3 & Knuckles.",
+  "@settings.key.display_japanese_graphics.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fb04d57bf68941d4a82bc1709fdc00686c87aead836fcbd9de4f4e63877d680c",
+      "reviewed": false
+    }
+  },
   "settings.key.display_sprite_scanline_limit.label": "حد السبرايتات لكل سطر مسح",
   "@settings.key.display_sprite_scanline_limit.label": {
     "x-openggf": {

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.ending;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.internal.EndingFormController;
 
 import com.openggf.game.GameOverExit;
@@ -428,10 +429,10 @@ public final class S3kPostCreditsObjectInstance extends AbstractObjectInstance i
     /**
      * loc_5F4FA (sonic3k.asm:126028): ObjDat3_60130's TM, mapping frame 2, placed by
      * loc_5FFD4 at byte_5F520[subtype] from its parent. loc_5F20A passes subtype 2 and
-     * loc_5F26C subtype 4. Its Graphics_flags bit-7 gate deletes it on Japanese
-     * hardware; like the title screen's TM, the engine models overseas hardware.
+     * loc_5F26C subtype 4. Graphics_flags bit 7 controls its visibility.
      */
     private void drawTrademark(int subtype) {
+        if (services().configuration().getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS)) return;
         try {
             var rom=services().romReader();
             int offset=S3kEndingResources.TM_OFFSETS+subtype;

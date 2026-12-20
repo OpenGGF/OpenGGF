@@ -209,8 +209,60 @@ class TestSonic2NativeMenuLaunch {
         assertNonblank(session.render());
     }
 
+    @Test
+    void japaneseGraphicsChangesOnlyTheMarksAndThePlayerText() throws Exception {
+        var overseas = regionalScreens(false);
+        var japan = regionalScreens(true);
+        assertOnlyAreaChanged(overseas.sega(), japan.sega(), 236, 84, 16, 8, "SEGA trademark");
+        assertOnlyAreaChanged(overseas.title(), japan.title(), 248, 112, 16, 8, "title trademark");
+        assertOnlyAreaChanged(overseas.team(), japan.team(), 96, 56, 128, 8, "team name");
+        assertOnlyAreaChanged(overseas.solo(), japan.solo(), 96, 56, 128, 8, "solo name");
+    }
+
+    private record RegionalScreens(RgbaImage sega, RgbaImage title, RgbaImage team, RgbaImage solo) { }
+
+    private static RegionalScreens regionalScreens(boolean japanese) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, japanese);
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            for (int i = 0; i < 120; i++) session.step(null);
+            assertEquals(TitleScreenProvider.State.SEGA_LOGO, session.loop().getTitleScreenProvider().getState());
+            var sega = session.render();
+            waitForTitle(session);
+            var title = session.render();
+            selectOptions(session);
+            var team = session.render();
+            press(session, INPUT_RIGHT, false);
+            press(session, INPUT_RIGHT, false);
+            var modes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+            assertEquals(!japanese, modes.overseasGraphics());
+            assertEquals(2, modes.optionsState().playerOption());
+            return new RegionalScreens(sega, title, team, session.render());
+        }
+    }
+
+    private static void assertOnlyAreaChanged(RgbaImage a, RgbaImage b, int x, int y, int w, int h, String name) {
+        boolean changed = false;
+        for (int row = 0; row < a.height(); row++) {
+            for (int col = 0; col < a.width(); col++) {
+                if (a.argb(col, row) == b.argb(col, row)) continue;
+                if (col < x || col >= x + w || row < y || row >= y + h) {
+                    fail(name + " changed a pixel outside its bounds at " + col + "," + row);
+                }
+                changed = true;
+            }
+        }
+        assertTrue(changed, name);
+    }
+
     private static void enterOptions(GameplayCaptureSession session) {
         waitForTitle(session);
+        selectOptions(session);
+    }
+
+    private static void selectOptions(GameplayCaptureSession session) {
         // ONE PLAYER -> 2 PLAYER -> OPTIONS: the 2 PLAYER row is offered now that Competition is qualified.
         press(session, INPUT_DOWN, false);
         assertEquals(1, ((TitleScreenManager) session.loop().getTitleScreenProvider()).getNativeMenuSelection());

@@ -20,6 +20,7 @@ stays off during that session. Close the game, check that the file is
 accessible, then restart before saving any changes.
 
 - [How do I change the interface language?](#how-do-i-change-the-interface-language)
+- [How do I show Miles instead of Tails?](#how-do-i-show-miles-instead-of-tails)
 - [How do I change the window size?](#how-do-i-change-the-window-size)
 - [How do I change fullscreen mode?](#how-do-i-change-fullscreen-mode)
 - [How do I skip the title screen?](#how-do-i-skip-the-title-screen)
@@ -49,6 +50,17 @@ can be chosen before any ROM loads. Confirming there saves immediately. The pref
 is `ui.language` in `config.yaml`; `auto`, `pt-BR` and `zh-Hant` are examples.
 Original game text remains ROM-owned. A partial translation uses English for missing
 or outdated messages.
+
+## How do I show Miles instead of Tails?
+
+Turn on **Settings > Display > Picture > Japanese graphics**, save your
+changes and start Sonic 2 or Sonic 3 & Knuckles. The games use the Japanese
+artwork from your ROM, including the Miles name on the lives counter and
+results screens. They also hide the trademark symbols the Japanese versions
+omit. You can keep any menu language and your usual PAL or NTSC timing.
+
+The setting is off by default. In `config.yaml`, set `display.japaneseGraphics`
+to `true` to enable it. A suspended game keeps its original graphics.
 
 ## How do I change the window size?
 

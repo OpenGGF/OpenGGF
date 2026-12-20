@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.specialstage;
 
 import com.openggf.game.SpecialStageDebugProvider;
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
@@ -1025,7 +1026,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
     private void setupRenderer() throws IOException {
         GraphicsManager graphicsManager = graphicsManager();
-        renderer = new Sonic2SpecialStageRenderer(graphicsManager);
+        renderer = new Sonic2SpecialStageRenderer(graphicsManager, Sonic2TailsName.from(configuration()));
         renderer.setDataLoader(dataLoader);
         renderer.loadCharacterStageArt();
         renderer.setSpecialStageViewport(specialStageViewport);
