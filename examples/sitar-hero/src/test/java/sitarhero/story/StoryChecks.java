@@ -123,8 +123,8 @@ public final class StoryChecks {
         catch (UnsupportedOperationException expected) { }
         invalid(() -> new CareerStory.Line(Roster.SONIC, "", false));
         invalid(() -> new CareerStory.Line(Roster.SONIC, "bad\nline", false));
-        invalid(() -> new CareerStory.Line(Roster.SONIC, "\u00e9", false));
-        invalid(() -> new CareerStory.Line(Roster.SONIC, "x".repeat(151), false));
+        eq("\u00e9", new CareerStory.Line(Roster.SONIC, "\u00e9", false).text());
+        invalid(() -> new CareerStory.Line(Roster.SONIC, "x".repeat(301), false));
         invalid(() -> new CareerStory.Line(null, "A voice without a speaker.", false));
         invalid(() -> new CareerStory.Scene("", "Title", List.of()));
         invalid(() -> new CareerStory.Scene("test", "", List.of()));

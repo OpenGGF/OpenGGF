@@ -1,9 +1,11 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneImage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import sonicbros.sim.Fighter;
 import sonicbros.sim.Match;
 import sonicbros.sim.Pad;
@@ -25,7 +27,6 @@ public final class ClassicScreen implements Screen {
     private final Game g;
     private final String device;
     private final Slot[] saved = new Slot[4];
-    private final String[] difficulties = {"EASY", "NORMAL", "HARD", "VERY HARD", "INTENSE"};
     private final int[] baseLevel = {2, 4, 6, 7, 9};
     private Phase phase = Phase.SETUP;
     private int fighter;
@@ -63,8 +64,8 @@ public final class ClassicScreen implements Screen {
         if (phase == Phase.INTRO) {
             g.forceMusic(Game.MUS_SELECT);
             g.voice(round >= ROUNDS - 1 ? "ann-final-round" : "ann-round-" + (round + 1));
-            if (roundTitle().startsWith("TAG")) g.voice("ann-tag-team");
-            if (roundTitle().startsWith("HANDICAP")) g.voice("ann-handicap");
+            if (round == 2) g.voice("ann-tag-team");
+            if (round == 3) g.voice("ann-handicap");
             g.voice("ann-vs");
         }
         if (phase == Phase.CONTINUE) { g.forceMusic(0x28); g.voice("ann-continue"); }   // mus_Continue
@@ -125,7 +126,7 @@ public final class ClassicScreen implements Screen {
         int d = g.controls.repeated(device, Pad.LEFT) ? -1 : g.controls.repeated(device, Pad.RIGHT) ? 1 : 0;
         if (d != 0) {
             if (row == 0) fighter = Math.floorMod(fighter + d, n);
-            else difficulty = Math.max(0, Math.min(difficulties.length - 1, difficulty + d));
+            else difficulty = Math.max(0, Math.min(baseLevel.length - 1, difficulty + d));
             g.sfx(Game.SFX_MOVE);
         }
         if (g.controls.pressed(device, Pad.SPECIAL)) { g.sfx(Game.SFX_BACK); leave(); return; }
@@ -188,13 +189,7 @@ public final class ClassicScreen implements Screen {
     }
 
     private String roundTitle() {
-        return switch (round) {
-            case 2 -> "TAG TEAM";
-            case 3 -> "HANDICAP: TWO AT ONCE";
-            case 4 -> "STEEL RIVAL";
-            case 5 -> "FINAL ROUND: THE DEATH EGG";
-            default -> "VERSUS";
-        };
+        return BrosMessages.roundTitle(g.messages(), round);
     }
 
     private void startRound() {
@@ -231,7 +226,9 @@ public final class ClassicScreen implements Screen {
         }
         // Several opponents (handicap, finale) bring one stock each; the player and partner keep theirs.
         if (opponents.size() > 1 && ally < 0) for (int i = 1; i < next; i++) g.slots[i].stocks = 1;
-        g.go(new BattleScreen(g, stageFor(round), rules, "ROUND " + (round + 1) + "  " + roundTitle(), this::finished));
+        String bannerText = g.messages().text("classic.round_banner",
+                Map.of("round", round + 1, "title", roundTitle()));
+        g.go(new BattleScreen(g, stageFor(round), rules, bannerText, this::finished));
         g.seed++;
     }
 
@@ -275,16 +272,18 @@ public final class ClassicScreen implements Screen {
             case CLEAR -> drawClear(c, w, h);
             case GAME_OVER -> {
                 c.clear(0);
-                g.bigCentered(c, "GAME OVER", 5, w / 2, h / 2 - 30, 0xFFFF8080, 0xFFB02020);
-                g.font.drawCentered(c, "SCORE " + score, w / 2, h / 2 + 20, 0xFFFFFFFF);
+                ModMessages m = g.messages();
+                g.bigCentered(c, m.text("classic.game_over"), 5, w / 2, h / 2 - 30, 0xFFFF8080, 0xFFB02020);
+                g.font.drawCentered(c, m.text("classic.score", Map.of("score", score)), w / 2, h / 2 + 20, 0xFFFFFFFF);
             }
         }
     }
 
     private void drawSetup(SceneCanvas c, int w, int h) {
+        ModMessages m = g.messages();
         g.menuBackground(c, 0);
-        g.bigCentered(c, "CLASSIC", 3, w / 2, 6, 0xFFFFFFFF, 0xFFFFC040);
-        g.font.drawCentered(c, "SIX ROUNDS ACROSS THE ISLANDS. HOW FAR CAN YOU GO?", w / 2, 32, 0xFFC0D0FF);
+        g.bigCentered(c, m.text("classic.heading"), 3, w / 2, 6, 0xFFFFFFFF, 0xFFFFC040);
+        g.font.drawCentered(c, BrosMessages.fitWidth(c, g.font, m.text("classic.subtitle"), w - 12), w / 2, 32, 0xFFC0D0FF);
         int n = g.roster.all().size();
         for (int i = 0; i < n; i++) {
             int x = w / 2 - n * 40 / 2 + i * 40;
@@ -295,34 +294,51 @@ public final class ClassicScreen implements Screen {
             long best = g.records.get("classic." + g.roster.get(i).id + ".best");
             if (best > 0) c.fill(x + 30, 48, 6, 6, 0xFFFFD020);
         }
-        g.drawVictory(c, fighter, 0, w / 2.0, 150, 2.0, t);
-        g.bigCentered(c, g.roster.get(fighter).name, 2, w / 2, 156, row == 0 ? 0xFFFFFFFF : 0xFFA0A8C0, row == 0 ? 0xFFFFE040 : 0xFF606880);
-        String diff = "< " + difficulties[difficulty] + " >";
-        g.panel(c, w / 2 - 80, 178, 160, 18, row == 1 ? 0xFFFFE040 : 0xFF405080);
-        g.font.drawCentered(c, diff, w / 2, 183, row == 1 ? 0xFFFFE040 : 0xFFB0B8D0);
+        g.drawVictory(c, fighter, 0, w / 2.0, 148, 2.0, t);
+        g.bigCentered(c, g.roster.get(fighter).name, 2, w / 2, 152, row == 0 ? 0xFFFFFFFF : 0xFFA0A8C0, row == 0 ? 0xFFFFE040 : 0xFF606880);
+        String diff = m.text("classic.diff.selector", Map.of("difficulty", BrosMessages.difficultyName(m, difficulty)));
+        int diffH = Math.max(18, g.font.lineHeight(c, diff) + 2);
+        int diffW = Math.min(w - 20, Math.max(160, g.font.width(c, diff) + 20));
+        g.panel(c, w / 2 - diffW / 2, 174, diffW, diffH, row == 1 ? 0xFFFFE040 : 0xFF405080);
+        g.font.drawCentered(c, diff, w / 2, 174 + Math.max(2, (diffH - g.font.lineHeight(c, diff)) / 2), row == 1 ? 0xFFFFE040 : 0xFFB0B8D0);
         long best = g.records.get("classic." + g.roster.get(fighter).id + ".best");
-        String rec = best > 0 ? "CLEARED ON " + difficulties[(int) best - 1] : "NOT YET CLEARED";
-        g.font.drawCentered(c, rec + "   HIGH SCORE " + g.records.get("classic.hiscore"), w / 2, h - 22, 0xA0FFFFFF);
-        g.font.drawCentered(c, "LEFT/RIGHT CHOOSE   UP/DOWN ROW   ATTACK START", w / 2, h - 11, 0x90FFFFFF);
+        String rec = best > 0
+                ? m.text("classic.cleared_summary", Map.of("difficulty", BrosMessages.difficultyName(m, (int) best - 1), "score", g.records.get("classic.hiscore")))
+                : m.text("classic.not_cleared_summary", Map.of("score", g.records.get("classic.hiscore")));
+        String foot = BrosMessages.fitWidth(c, g.font, m.text("classic.setup_footer"), w - 12);
+        int footH = g.font.lineHeight(c, foot);
+        int footY = h - Math.max(11, footH + 1);
+        rec = BrosMessages.fitWidth(c, g.font, rec, w - 12);
+        int recY = Math.min(h - 22, footY - Math.max(11, g.font.lineHeight(c, rec) + 1));
+        g.font.drawCentered(c, rec, w / 2, recY, 0xA0FFFFFF);
+        g.font.drawCentered(c, foot, w / 2, footY, 0x90FFFFFF);
     }
 
     private void drawIntro(SceneCanvas c, int w, int h) {
+        ModMessages m = g.messages();
         var stage = g.stage(stageFor(round));
         c.clear(0);
         if (stage != null) MatchView.preview(c, stage, 0, 0, w, h, t);
         c.fill(0, 0, w, h, 0x90000010);
         int slide = Math.max(0, 40 - timer) * 8;
-        g.bigCentered(c, "ROUND " + (round + 1), 4, w / 2 - slide, 14, 0xFFFFFFFF, 0xFFFFC040);
-        g.font.drawCentered(c, roundTitle(), w / 2 + slide, 48, 0xFFFFE040);
+        g.bigCentered(c, m.text("classic.round_num", Map.of("round", round + 1)), 4, w / 2 - slide, 14, 0xFFFFFFFF, 0xFFFFC040);
+        g.font.drawCentered(c, BrosMessages.fitWidth(c, g.font, roundTitle(), w - 16), w / 2 + slide, 48, 0xFFFFE040);
         // Your side on the left, theirs on the right.
         List<Integer> left = new ArrayList<>();
         left.add(fighter);
         if (ally >= 0) left.add(ally);
         drawSide(c, left, w / 4, 0xFFF03838);
         drawSide(c, opponents, w * 3 / 4, 0xFF3880F8);
-        g.bigCentered(c, "VS", 4, w / 2, 100, 0xFFFFFFFF, 0xFFFF4040);
-        g.font.drawCentered(c, g.stages.get(stageFor(round)).name() + " ZONE", w / 2, h - 30, 0xFFFFFFFF);
-        g.font.drawCentered(c, "SCORE " + score + (continues > 0 ? "   CONTINUES " + continues : ""), w / 2, h - 16, 0xA0FFFFFF);
+        g.bigCentered(c, m.text("classic.vs"), 4, w / 2, 100, 0xFFFFFFFF, 0xFFFF4040);
+        String zoneLine = m.text("classic.stage_zone", Map.of("zone", g.stages.get(stageFor(round)).name()));
+        String scoreLine = continues > 0
+                ? m.text("classic.score_continues", Map.of("score", score, "continues", continues))
+                : m.text("classic.score", Map.of("score", score));
+        int scH = g.font.lineHeight(c, scoreLine);
+        int scY = h - Math.max(16, scH + 2);
+        int zY = Math.min(h - 30, scY - Math.max(12, g.font.lineHeight(c, zoneLine) + 2));
+        g.font.drawCentered(c, BrosMessages.fitWidth(c, g.font, zoneLine, w - 16), w / 2, zY, 0xFFFFFFFF);
+        g.font.drawCentered(c, BrosMessages.fitWidth(c, g.font, scoreLine, w - 16), w / 2, scY, 0xA0FFFFFF);
     }
 
     private void drawSide(SceneCanvas c, List<Integer> fighters, int cx, int color) {
@@ -339,30 +355,47 @@ public final class ClassicScreen implements Screen {
     }
 
     private void drawContinue(SceneCanvas c, int w, int h) {
+        ModMessages m = g.messages();
         g.menuBackground(c, 1);
         int secs = Math.max(0, 10 - timer / 60);
-        g.bigCentered(c, "CONTINUE?", 4, w / 2, 24, 0xFFFFFFFF, 0xFFFF8040);
+        g.bigCentered(c, m.text("classic.continue_heading"), 4, w / 2, 24, 0xFFFFFFFF, 0xFFFF8040);
         g.bigCentered(c, Integer.toString(secs), 6, w / 2, 64, 0xFFFFF080, 0xFFF08010);
-        String[] items = {"YES", "NO"};
+        String[] items = {m.text("common.yes"), m.text("common.no")};
+        int bw = Math.max(100, Math.max(g.font.width(c, items[0]), g.font.width(c, items[1])) + 24);
+        int bh = Math.max(20, Math.max(g.font.lineHeight(c, items[0]), g.font.lineHeight(c, items[1])) + 4);
         for (int i = 0; i < 2; i++) {
             boolean sel = i == continueCursor;
-            g.panel(c, w / 2 - 50, 130 + i * 24, 100, 20, sel ? 0xFFFFE040 : 0xFF405080);
-            g.font.drawCentered(c, items[i], w / 2, 136 + i * 24, sel ? 0xFFFFE040 : 0xFFB0B8D0);
+            int by = 128 + i * (bh + 4);
+            g.panel(c, w / 2 - bw / 2, by, bw, bh, sel ? 0xFFFFE040 : 0xFF405080);
+            g.font.drawCentered(c, items[i], w / 2, by + Math.max(2, (bh - g.font.lineHeight(c, items[i])) / 2), sel ? 0xFFFFE040 : 0xFFB0B8D0);
         }
         g.drawFighter(c, fighter, 0, w / 2.0 - 120, 190, 1.6, 1, (int) (t / 10 % 2 == 0 ? 0x40000000 : 0));
-        g.font.drawCentered(c, "CONTINUING COSTS 2000 POINTS", w / 2, h - 16, 0xA0FFFFFF);
+        String cost = BrosMessages.fitWidth(c, g.font, m.text("classic.continue_cost", Map.of("points", 2000)), w - 16);
+        g.font.drawCentered(c, cost, w / 2, h - Math.max(16, g.font.lineHeight(c, cost) + 2), 0xA0FFFFFF);
     }
 
     private void drawClear(SceneCanvas c, int w, int h) {
+        ModMessages m = g.messages();
         var stage = g.stage(8);
         c.clear(0);
         if (stage != null) MatchView.preview(c, stage, 0, 0, w, h, t);
         c.fill(0, 0, w, h, 0x60000010);
-        g.bigCentered(c, "CONGRATULATIONS!", 3, w / 2, 14, 0xFFFFFFFF, 0xFFFFC040);
-        g.drawVictory(c, fighter, 0, w / 2.0, 150, 2.2, t);
-        g.font.drawCentered(c, g.roster.get(fighter).name + " CLEARED CLASSIC ON " + difficulties[difficulty], w / 2, 160, 0xFFFFE040);
-        g.font.drawCentered(c, "SCORE " + score + (continues > 0 ? "   (" + continues + " CONTINUES)" : "   NO CONTINUES!"), w / 2, 174, 0xFFFFFFFF);
-        g.font.drawCentered(c, "THANKS FOR PLAYING", w / 2, h - 16, (t / 30) % 2 == 0 ? 0xFFFFFFFF : 0x80FFFFFF);
+        g.bigCentered(c, m.text("classic.congratulations"), 3, w / 2, 14, 0xFFFFFFFF, 0xFFFFC040);
+        g.drawVictory(c, fighter, 0, w / 2.0, 148, 2.2, t);
+        String summary = BrosMessages.fitWidth(c, g.font, m.text("classic.clear_summary",
+                Map.of("fighter", g.roster.get(fighter).name, "difficulty", BrosMessages.difficultyName(m, difficulty))), w - 12);
+        String scoreLine = continues > 0
+                ? m.text("classic.clear_score_continues", Map.of("score", score, "continues", continues))
+                : m.text("classic.clear_score_no_continues", Map.of("score", score));
+        scoreLine = BrosMessages.fitWidth(c, g.font, scoreLine, w - 12);
+        String thanks = BrosMessages.fitWidth(c, g.font, m.text("classic.thanks"), w - 12);
+        int thanksH = g.font.lineHeight(c, thanks);
+        int thanksY = h - Math.max(16, thanksH + 2);
+        int scoreY = Math.min(174, thanksY - Math.max(14, g.font.lineHeight(c, scoreLine) + 2));
+        int sumY = Math.min(160, scoreY - Math.max(14, g.font.lineHeight(c, summary) + 2));
+        g.font.drawCentered(c, summary, w / 2, sumY, 0xFFFFE040);
+        g.font.drawCentered(c, scoreLine, w / 2, scoreY, 0xFFFFFFFF);
+        g.font.drawCentered(c, thanks, w / 2, thanksY, (t / 30) % 2 == 0 ? 0xFFFFFFFF : 0x80FFFFFF);
     }
 
     @Override public String name() { return "classic-" + phase.name().toLowerCase(); }

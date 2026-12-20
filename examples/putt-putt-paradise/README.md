@@ -337,6 +337,20 @@ and its limits. Scene parity is a presentation check; it does not certify stock
 ROM timing or every possible shot through every object.
 
 
+## Translate it
+
+Player-facing strings live in `src/main/resources/i18n/source/putt-putt-paradise.arb` (English)
+and `src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
+`ModContext.messages()`. `GolfCanvas` falls back to host-shaped `PixelCanvas.text` for scripts
+outside its compact 5x7 font. Check or stamp edits with:
+
+```sh
+python3 tools/i18n/catalogs.py --root examples/putt-putt-paradise/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/putt-putt-paradise/src/main/resources/i18n check --runtime
+```
+
+See [the translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Use matching creator artifacts
 
 See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:

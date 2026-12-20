@@ -42,7 +42,7 @@ class PersistenceTest {
         Object scene = scene("sitar-hero", "sitarhero.SitarScene"); SceneContext ctx = context(storage);
         call(scene, "enter", ctx); call(field(scene, "settings"), "inputOffsetMs", 37);
         call(scene, "saveSettings");
-        assertTrue(field(scene, "notice").toString().contains("could not"));
+        assertEquals("notice.save_failed", field(scene, "noticeKey"));
         call(scene, "exit", ctx);
         assertTrue(storage.files.getOrDefault("settings.txt", "").contains("input=37"));
     }
@@ -148,7 +148,7 @@ class PersistenceTest {
         set(scene, "player", Proxy.newProxyInstance(SceneMusicPlayer.class.getClassLoader(), new Class<?>[]{SceneMusicPlayer.class},
                 (proxy, method, args) -> method.getReturnType() == boolean.class ? false : method.getReturnType() == long.class ? 0L : null));
         set(scene, "context", context(storage, SceneKeys.ENTER)); call(scene, "calibrate");
-        assertNotEquals("Calibration saved", field(scene, "notice"));
+        assertEquals("notice.calibration_unsaved", field(scene, "noticeKey"));
         assertEquals(1, storage.writes);
         assertFalse(storage.files.containsKey("settings.txt"));
     }

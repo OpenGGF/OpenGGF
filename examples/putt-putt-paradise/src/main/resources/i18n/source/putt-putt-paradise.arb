@@ -1,0 +1,856 @@
+{
+  "@@locale": "en",
+  "mod.name": "Putt Putt Paradise",
+  "@mod.name": {
+    "description": "Brand title of the Sonic 2 Mini Golf mod in the Mod Manager. Keep the pun title intact."
+  },
+  "mod.description": "Sonic 2 Mini Golf. Putt or chip Sonic and Tails through Emerald Hill, with timed spindash charges and alternating turns.",
+  "@mod.description": {
+    "description": "Mod Manager description for Putt Putt Paradise."
+  },
+  "title.banner": "PUTT PUTT PARADISE",
+  "@title.banner": {
+    "description": "Main title banner on the title screen. Keep the brand title intact."
+  },
+  "title.subtitle": "SONIC 2 MINI GOLF",
+  "@title.subtitle": {
+    "description": "Subtitle below the main title banner."
+  },
+  "menu.controls.keyboard": "ARROWS / MOUSE  ENTER SELECT  ESC BACK",
+  "@menu.controls.keyboard": {
+    "description": "Footer controls hint on the title menu when using keyboard or mouse."
+  },
+  "menu.controls.gamepad": "{directions}  {confirm} SELECT  {back} BACK",
+  "@menu.controls.gamepad": {
+    "description": "Footer controls hint on the title menu when using a gamepad.",
+    "placeholders": {
+      "directions": { "type": "String" },
+      "confirm": { "type": "String" },
+      "back": { "type": "String" }
+    }
+  },
+  "menu.modes.heading": "FULL EMERALD HILL ACTS 1 + 2",
+  "@menu.modes.heading": {
+    "description": "Heading inside the mode-picker panel describing the two-hole Emerald Hill course."
+  },
+  "menu.modes.tagline": "PUTT. CHIP. ROLL TO THE FINISH.",
+  "@menu.modes.tagline": {
+    "description": "Short tagline at the bottom of the mode-picker panel."
+  },
+  "mode.practice": "PRACTICE",
+  "@mode.practice": {
+    "description": "Title menu option for solo practice mode."
+  },
+  "mode.local": "LOCAL TWO PLAYERS",
+  "@mode.local": {
+    "description": "Title menu option for local alternating two-player match."
+  },
+  "mode.host": "HOST ONLINE MATCH",
+  "@mode.host": {
+    "description": "Title menu option to host a direct-connect online match."
+  },
+  "mode.join": "JOIN ONLINE MATCH",
+  "@mode.join": {
+    "description": "Title menu option to join a direct-connect online match."
+  },
+  "setup.your_character": "YOUR CHARACTER",
+  "@setup.your_character": {
+    "description": "Setup row label for picking Sonic or Tails in online modes."
+  },
+  "setup.player_one": "PLAYER 1",
+  "@setup.player_one": {
+    "description": "Setup row label for Player 1 character choice."
+  },
+  "setup.player_two": "PLAYER 2",
+  "@setup.player_two": {
+    "description": "Setup row label for Player 2 character choice."
+  },
+  "setup.practice_act": "PRACTICE ACT",
+  "@setup.practice_act": {
+    "description": "Setup row label for choosing Emerald Hill Act 1 or Act 2 in Practice."
+  },
+  "setup.viewport": "VIEWPORT",
+  "@setup.viewport": {
+    "description": "Setup row label for choosing logical screen width."
+  },
+  "setup.address": "HOST/IP#CODE",
+  "@setup.address": {
+    "description": "Setup row label for entering the host IP/hostname and optional #invite code."
+  },
+  "setup.port": "PORT",
+  "@setup.port": {
+    "description": "Setup row label for the TCP port."
+  },
+  "setup.host_access": "HOST ACCESS",
+  "@setup.host_access": {
+    "description": "Setup row label for choosing Loopback Only vs LAN + Invite."
+  },
+  "setup.rewinds_hole": "REWINDS / HOLE",
+  "@setup.rewinds_hole": {
+    "description": "Setup row label for shot rewind budget per hole."
+  },
+  "setup.rewinds_turn": "REWINDS / TURN",
+  "@setup.rewinds_turn": {
+    "description": "Setup row label for shot rewind budget per turn."
+  },
+  "setup.start": "READY - START",
+  "@setup.start": {
+    "description": "Setup action row to launch the golf match."
+  },
+  "setup.back": "BACK TO MODES",
+  "@setup.back": {
+    "description": "Setup action row to return to the mode picker."
+  },
+  "setup.value.act": "EHZ {act}",
+  "@setup.value.act": {
+    "description": "Practice act value in setup (Emerald Hill Zone act 1 or 2).",
+    "placeholders": {
+      "act": { "type": "int" }
+    }
+  },
+  "setup.value.viewport": "{width} PX",
+  "@setup.value.viewport": {
+    "description": "Viewport width option value in pixels.",
+    "placeholders": {
+      "width": { "type": "int" }
+    }
+  },
+  "setup.value.off": "OFF",
+  "@setup.value.off": {
+    "description": "Option value when shot rewinds are disabled."
+  },
+  "setup.value.lan_invite": "LAN + INVITE",
+  "@setup.value.lan_invite": {
+    "description": "Host access option enabling LAN binding with an invitation code."
+  },
+  "setup.value.loopback_only": "LOOPBACK ONLY",
+  "@setup.value.loopback_only": {
+    "description": "Host access option binding only localhost (127.0.0.1)."
+  },
+  "setup.error.address": "ENTER AN IP OR HOSTNAME",
+  "@setup.error.address": {
+    "description": "Validation error when the host address field is blank."
+  },
+  "setup.error.port": "PORT MUST BE 1-65535",
+  "@setup.error.port": {
+    "description": "Validation error when the port number is out of range."
+  },
+  "setup.error.launch": "CHECK ADDRESS AND PORT",
+  "@setup.error.launch": {
+    "description": "Validation error when attempting to launch with an invalid address or port."
+  },
+  "setup.help.editing": "TYPE TO REPLACE  BACKSPACE TO EDIT",
+  "@setup.help.editing": {
+    "description": "Setup help line while editing the address or port text field."
+  },
+  "setup.help.rewinds": "* UNLIMITED  BUDGET PER GOLFER",
+  "@setup.help.rewinds": {
+    "description": "Setup help line explaining that '*' means unlimited rewinds per golfer."
+  },
+  "setup.help.online": "MATCH ROM, VIEWPORT + REWIND RULES",
+  "@setup.help.online": {
+    "description": "Setup help line for online modes reminding peers to match settings."
+  },
+  "setup.help.options": "LEFT/RIGHT CHANGES OPTIONS",
+  "@setup.help.options": {
+    "description": "Default setup help line for changing option values."
+  },
+  "hud.hole": "EMERALD HILL {hole}",
+  "@hud.hole": {
+    "description": "Top-left hole chip and handoff header showing Emerald Hill hole 1 or 2.",
+    "placeholders": {
+      "hole": { "type": "int" }
+    }
+  },
+  "hud.mode.practice": "PRACTICE",
+  "@hud.mode.practice": {
+    "description": "Mode label in the top-left HUD chip during Practice."
+  },
+  "hud.mode.local": "LOCAL MATCH",
+  "@hud.mode.local": {
+    "description": "Mode label in the top-left HUD chip during a local two-player match."
+  },
+  "hud.mode.host": "ONLINE HOST",
+  "@hud.mode.host": {
+    "description": "Mode label in the top-left HUD chip when hosting online."
+  },
+  "hud.mode.join": "ONLINE GUEST",
+  "@hud.mode.join": {
+    "description": "Mode label in the top-left HUD chip when joined as an online guest."
+  },
+  "hud.player_chip": "P{player} {name}",
+  "@hud.player_chip": {
+    "description": "Player number and character name on HUD score chips and scorecard rows.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "hud.player_short": "P{player}",
+  "@hud.player_short": {
+    "description": "Compact player tag bobbing above the active golfer.",
+    "placeholders": {
+      "player": { "type": "int" }
+    }
+  },
+  "hud.status.done": "DONE",
+  "@hud.status.done": {
+    "description": "Short tag on a golfer's chip once they have finished the current hole."
+  },
+  "hud.status.dnf": "DNF",
+  "@hud.status.dnf": {
+    "description": "Did Not Finish / conceded marker on HUD and scorecard."
+  },
+  "hud.strokes_unit": "{count, plural, one {STROKE} other {STROKES}}",
+  "@hud.strokes_unit": {
+    "description": "Stroke unit label beside the numeric stroke total on a player chip.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hud.penalty_short": "+{count} PEN",
+  "@hud.penalty_short": {
+    "description": "Short penalty indicator on a player chip showing included penalty strokes.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hud.penalty_done": "+{count} PEN DONE",
+  "@hud.penalty_done": {
+    "description": "Penalty indicator plus finished marker on a player chip.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hud.penalty_dnf": "+{count} PEN DNF",
+  "@hud.penalty_dnf": {
+    "description": "Penalty indicator plus DNF marker on a player chip.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hud.score_label": "P{player} {total}",
+  "@hud.score_label": {
+    "description": "Compact one-line score label for a player without penalties.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "hud.score_label.pen": "P{player} {total} (+{penalties} PEN)",
+  "@hud.score_label.pen": {
+    "description": "Compact one-line score label showing that total already includes penalties.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "total": { "type": "int" },
+      "penalties": { "type": "int" }
+    }
+  },
+  "hud.score_label.done": "P{player} {total} DONE",
+  "@hud.score_label.done": {
+    "description": "Compact one-line score label for a finished player without penalties.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "hud.score_label.pen_done": "P{player} {total} (+{penalties} PEN) DONE",
+  "@hud.score_label.pen_done": {
+    "description": "Compact one-line score label for a finished player with penalties.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "total": { "type": "int" },
+      "penalties": { "type": "int" }
+    }
+  },
+  "hud.score_label.dnf": "P{player} {total} DNF",
+  "@hud.score_label.dnf": {
+    "description": "Compact one-line score label for a conceded/DNF player without penalties.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "hud.score_label.pen_dnf": "P{player} {total} (+{penalties} PEN) DNF",
+  "@hud.score_label.pen_dnf": {
+    "description": "Compact one-line score label for a conceded/DNF player with penalties.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "total": { "type": "int" },
+      "penalties": { "type": "int" }
+    }
+  },
+  "stage.aim": "AIM SHOT",
+  "@stage.aim": {
+    "description": "Shot stage badge while aiming direction and loft."
+  },
+  "stage.spin": "HIT POINT",
+  "@stage.spin": {
+    "description": "Shot stage badge while timing the ball contact point (topspin/backspin)."
+  },
+  "stage.power": "SET POWER",
+  "@stage.power": {
+    "description": "Shot stage badge while timing the power meter sweep."
+  },
+  "stage.charging": "CHARGING",
+  "@stage.charging": {
+    "description": "Shot stage badge while the spindash shot charges."
+  },
+  "stage.ready": "READY",
+  "@stage.ready": {
+    "description": "Shot stage badge right before the shot releases."
+  },
+  "stage.watch": "WATCH SHOT",
+  "@stage.watch": {
+    "description": "Stage badge while watching the ball roll and fly."
+  },
+  "stage.rewind": "REWIND",
+  "@stage.rewind": {
+    "description": "Stage badge while rewinding a shot back to its lie."
+  },
+  "stage.waiting": "WAITING",
+  "@stage.waiting": {
+    "description": "Stage badge while waiting for the other golfer."
+  },
+  "stage.handoff": "GET READY",
+  "@stage.handoff": {
+    "description": "Stage badge during the incoming golfer's ready handoff."
+  },
+  "hud.shot.putt_left": "< PUTT",
+  "@hud.shot.putt_left": {
+    "description": "Shot panel readout for a flat ground putt aimed left."
+  },
+  "hud.shot.putt_right": "> PUTT",
+  "@hud.shot.putt_right": {
+    "description": "Shot panel readout for a flat ground putt aimed right."
+  },
+  "hud.shot.chip_left": "< CHIP {degrees} DEG",
+  "@hud.shot.chip_left": {
+    "description": "Shot panel readout for a lofted chip shot aimed left.",
+    "placeholders": {
+      "degrees": { "type": "int" }
+    }
+  },
+  "hud.shot.chip_right": "> CHIP {degrees} DEG",
+  "@hud.shot.chip_right": {
+    "description": "Shot panel readout for a lofted chip shot aimed right.",
+    "placeholders": {
+      "degrees": { "type": "int" }
+    }
+  },
+  "hud.pill.putt": "PUTT {percent}%",
+  "@hud.pill.putt": {
+    "description": "Watch pill badge showing a committed putt and its power percentage.",
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "hud.pill.chip": "CHIP {degrees} {percent}%",
+  "@hud.pill.chip": {
+    "description": "Watch pill badge showing a committed chip angle and its power percentage.",
+    "placeholders": {
+      "degrees": { "type": "int" },
+      "percent": { "type": "int" }
+    }
+  },
+  "hud.meter.spin": "SPIN {value}",
+  "@hud.meter.spin": {
+    "description": "Meter value readout during spin selection, e.g. SPIN +50 or SPIN -25.",
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "hud.meter.power": "POWER {percent}%",
+  "@hud.meter.power": {
+    "description": "Meter value readout during power selection.",
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "hud.spin.top": "TOP",
+  "@hud.spin.top": {
+    "description": "Top label on the ball hit-point diagram (topspin)."
+  },
+  "hud.spin.back": "BACK",
+  "@hud.spin.back": {
+    "description": "Bottom label on the ball hit-point diagram (backspin)."
+  },
+  "hud.guide.putt": "GUIDE: FULL-POWER PUTT",
+  "@hud.guide.putt": {
+    "description": "Label above the shot panel noting the dotted trajectory guide shows a full-power putt."
+  },
+  "hud.guide.chip": "GUIDE: FULL POWER + SPIN",
+  "@hud.guide.chip": {
+    "description": "Label above the shot panel noting the dotted trajectory guide shows full power with selected spin."
+  },
+  "hint.rewinding": "REWINDING SHOT TO ITS START",
+  "@hint.rewinding": {
+    "description": "HUD hint while rewinding a shot."
+  },
+  "hint.other_turn": "OTHER PLAYER'S TURN - START PAUSE",
+  "@hint.other_turn": {
+    "description": "HUD hint while watching the other golfer's turn."
+  },
+  "hint.other_turn_short": "OTHER PLAYER'S TURN",
+  "@hint.other_turn_short": {
+    "description": "Compact HUD hint when width is tight while watching the other golfer's turn."
+  },
+  "hint.watch": "WATCH THE BALL - START PAUSE",
+  "@hint.watch": {
+    "description": "HUD hint while the ball is in play and rewind is unavailable."
+  },
+  "hint.watch_short": "WATCH THE BALL",
+  "@hint.watch_short": {
+    "description": "Compact HUD hint when width is tight while the ball is in play."
+  },
+  "hint.aim": "UP/DOWN LOFT  LEFT/RIGHT AIM  A SHOT",
+  "@hint.aim": {
+    "description": "Shot panel control hint during aiming."
+  },
+  "hint.spin": "UP/DOWN HIT POINT  A STOP MARKER",
+  "@hint.spin": {
+    "description": "Shot panel control hint during chip contact-point selection."
+  },
+  "hint.power": "A STOP POWER - ONE RISE AND FALL",
+  "@hint.power": {
+    "description": "Shot panel control hint during the single power sweep."
+  },
+  "hint.missed_power": "MISSED POWER - SOFT SHOT",
+  "@hint.missed_power": {
+    "description": "Shot panel notice when the power gauge sweep timed out."
+  },
+  "hint.full_power": "FULL POWER - RELEASING",
+  "@hint.full_power": {
+    "description": "Shot panel notice when locked at maximum power."
+  },
+  "hint.committed": "SHOT COMMITTED - RELEASING",
+  "@hint.committed": {
+    "description": "Shot panel notice after locking a normal power shot."
+  },
+  "hint.survey": "SURVEY TERRAIN: ARROWS PAN  C RETURN",
+  "@hint.survey": {
+    "description": "HUD hint while panning the camera in terrain survey mode."
+  },
+  "hint.rewind_menu": "START MENU TO REWIND",
+  "@hint.rewind_menu": {
+    "description": "Watch hint when no direct rewind key is bound; the Start pause menu still rewinds."
+  },
+  "hint.rewind_menu_left": "{count, plural, one {START MENU TO REWIND (# LEFT)} other {START MENU TO REWIND (# LEFT)}}",
+  "@hint.rewind_menu_left": {
+    "description": "Watch hint when no direct rewind key is bound, with remaining rewind count.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hint.rewind_menu_unlimited": "START MENU TO REWIND (UNLIMITED)",
+  "@hint.rewind_menu_unlimited": {
+    "description": "Watch hint when no direct rewind key is bound and rewinds are unlimited."
+  },
+  "hint.rewind_control": "{control} REWIND  START PAUSE",
+  "@hint.rewind_control": {
+    "description": "Watch hint naming the player's rewind button and Start to pause.",
+    "placeholders": {
+      "control": { "type": "String" }
+    }
+  },
+  "hint.rewind_control_short": "{control} REWIND",
+  "@hint.rewind_control_short": {
+    "description": "Compact watch hint naming the player's rewind button.",
+    "placeholders": {
+      "control": { "type": "String" }
+    }
+  },
+  "hint.rewind_control_left": "{count, plural, one {{control} REWIND (# LEFT)  START PAUSE} other {{control} REWIND (# LEFT)  START PAUSE}}",
+  "@hint.rewind_control_left": {
+    "description": "Watch hint naming the rewind button, remaining rewind count, and Start to pause.",
+    "placeholders": {
+      "control": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "hint.rewind_control_left_short": "{count, plural, one {{control} REWIND (# LEFT)} other {{control} REWIND (# LEFT)}}",
+  "@hint.rewind_control_left_short": {
+    "description": "Compact watch hint naming the rewind button and remaining rewind count.",
+    "placeholders": {
+      "control": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "hint.rewind_control_unlimited": "{control} REWIND (UNLIMITED)  START PAUSE",
+  "@hint.rewind_control_unlimited": {
+    "description": "Watch hint naming the rewind button with unlimited rewinds and Start to pause.",
+    "placeholders": {
+      "control": { "type": "String" }
+    }
+  },
+  "hint.rewind_control_unlimited_short": "{control} REWIND (UNLIMITED)",
+  "@hint.rewind_control_unlimited_short": {
+    "description": "Compact watch hint naming the rewind button with unlimited rewinds.",
+    "placeholders": {
+      "control": { "type": "String" }
+    }
+  },
+  "hint.handoff_waiting": "WAITING FOR P{player} {name} - START PAUSE",
+  "@hint.handoff_waiting": {
+    "description": "HUD hint for a spectator waiting for the incoming golfer to confirm readiness.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "hint.handoff_waiting_short": "WAITING FOR P{player} {name}",
+  "@hint.handoff_waiting_short": {
+    "description": "Compact HUD hint for a spectator waiting for the incoming golfer.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "hint.handoff_requested": "READY - WAITING FOR THE HOST",
+  "@hint.handoff_requested": {
+    "description": "HUD hint for an online guest who has pressed ready and is awaiting host acceptance."
+  },
+  "hint.handoff_ready": "{button} WHEN READY  START PAUSE",
+  "@hint.handoff_ready": {
+    "description": "HUD hint prompting the incoming golfer to press their action button when ready.",
+    "placeholders": {
+      "button": { "type": "String" }
+    }
+  },
+  "hint.handoff_ready_short": "{button} WHEN READY",
+  "@hint.handoff_ready_short": {
+    "description": "Compact HUD hint prompting the incoming golfer to press their action button.",
+    "placeholders": {
+      "button": { "type": "String" }
+    }
+  },
+  "card.hole.title": "EMERALD HILL",
+  "@card.hole.title": {
+    "description": "Zone title on the hole-intro sweep card. Keep the Sonic 2 zone proper name."
+  },
+  "card.hole.practice": "HOLE {hole}  -  {name} PRACTICE",
+  "@card.hole.practice": {
+    "description": "Subtitle on the hole-intro card in Practice mode.",
+    "placeholders": {
+      "hole": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "card.handoff.player": "PLAYER {player}",
+  "@card.handoff.player": {
+    "description": "Top-left player header on the turn handoff card.",
+    "placeholders": {
+      "player": { "type": "int" }
+    }
+  },
+  "card.handoff.next_turn": "NEXT TURN",
+  "@card.handoff.next_turn": {
+    "description": "Top-right header on the turn handoff card after the first turn of a hole."
+  },
+  "card.handoff.turn": "{name, select, TAILS {TAILS' TURN} other {{name}'S TURN}}",
+  "@card.handoff.turn": {
+    "description": "Large headline on the turn handoff card announcing whose turn it is.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "card.handoff.waiting": "WAITING FOR P{player} {name}",
+  "@card.handoff.waiting": {
+    "description": "Prompt on the handoff card when spectating the other golfer.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "card.handoff.requested": "READY! WAITING FOR THE HOST",
+  "@card.handoff.requested": {
+    "description": "Prompt on the handoff card after an online guest confirms readiness."
+  },
+  "card.handoff.press_ready": "PRESS {button} WHEN READY",
+  "@card.handoff.press_ready": {
+    "description": "Prompt on the handoff card instructing the incoming golfer which button to press.",
+    "placeholders": {
+      "button": { "type": "String" }
+    }
+  },
+  "toast.tee_off": "TEE OFF!",
+  "@toast.tee_off": {
+    "description": "Brief golf callout after the incoming golfer confirms readiness."
+  },
+  "toast.penalty.title": "PENALTY +1",
+  "@toast.penalty.title": {
+    "description": "Banner headline when a golfer incurs a one-stroke penalty."
+  },
+  "toast.penalty.damage": "OUCH! BALL RETURNS TO ITS LIE",
+  "@toast.penalty.damage": {
+    "description": "Penalty subtitle after taking enemy or hazard damage."
+  },
+  "toast.penalty.lost": "OUT OF BOUNDS - BALL RETURNS",
+  "@toast.penalty.lost": {
+    "description": "Penalty subtitle after falling out of bounds."
+  },
+  "toast.penalty.time": "TIME LIMIT - BALL RETURNS",
+  "@toast.penalty.time": {
+    "description": "Penalty subtitle when a shot exceeds the shot time limit."
+  },
+  "toast.penalty.generic": "PENALTY STROKE - BALL RETURNS",
+  "@toast.penalty.generic": {
+    "description": "Generic penalty subtitle for remote or unspecified penalties."
+  },
+  "toast.finish.hole_complete": "HOLE COMPLETE!",
+  "@toast.finish.hole_complete": {
+    "description": "Celebration banner when the hole finishes."
+  },
+  "toast.finish.in_the_hole": "IN THE HOLE!",
+  "@toast.finish.in_the_hole": {
+    "description": "Celebration banner when one golfer finishes while the other still plays."
+  },
+  "toast.finish.solo_summary": "{name} - {strokes, plural, one {# STROKE} other {# STROKES}}",
+  "@toast.finish.solo_summary": {
+    "description": "Subtitle under the finish banner with golfer name and hole stroke count.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "strokes": { "type": "int" }
+    }
+  },
+  "toast.finish.next_plays": "{name} - {strokes, plural, one {# STROKE} other {# STROKES}} - P{next} PLAYS ON",
+  "@toast.finish.next_plays": {
+    "description": "Subtitle under the finish banner when the other golfer continues playing the hole.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "strokes": { "type": "int" },
+      "next": { "type": "int" }
+    }
+  },
+  "toast.refund.unlimited": "STROKE REFUNDED - UNLIMITED REWINDS",
+  "@toast.refund.unlimited": {
+    "description": "Toast after rewinding a shot when rewinds are unlimited."
+  },
+  "toast.refund.limited": "STROKE REFUNDED - {count, plural, one {# REWIND LEFT} other {# REWINDS LEFT}}",
+  "@toast.refund.limited": {
+    "description": "Toast after rewinding a shot with a finite remaining hole budget.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "pause.title": "PAUSED",
+  "@pause.title": {
+    "description": "Pause overlay heading."
+  },
+  "pause.resume": "RESUME",
+  "@pause.resume": {
+    "description": "Pause menu item to resume play."
+  },
+  "pause.rewind": "REWIND SHOT",
+  "@pause.rewind": {
+    "description": "Pause menu item to rewind the current shot."
+  },
+  "pause.rewind_unavailable": "REWIND UNAVAILABLE",
+  "@pause.rewind_unavailable": {
+    "description": "Disabled pause menu label when no rewind can be used."
+  },
+  "pause.concede": "CONCEDE",
+  "@pause.concede": {
+    "description": "Pause menu item to concede the hole or match."
+  },
+  "pause.main_menu": "MAIN MENU",
+  "@pause.main_menu": {
+    "description": "Pause menu item to return to the Putt Putt Paradise title menu."
+  },
+  "pause.rewinds_left": "REWINDS LEFT  HOLE {hole}  TURN {turn}",
+  "@pause.rewinds_left": {
+    "description": "Footer inside the pause menu showing remaining rewind allowances.",
+    "placeholders": {
+      "hole": { "type": "String" },
+      "turn": { "type": "String" }
+    }
+  },
+  "pause.hint": "ARROWS CHOOSE  A SELECT  START RESUME",
+  "@pause.hint": {
+    "description": "HUD hint while paused."
+  },
+  "results.title.over": "MATCH OVER",
+  "@results.title.over": {
+    "description": "Scorecard header when a match ended by concession or DNF."
+  },
+  "results.title.match": "MATCH RESULT",
+  "@results.title.match": {
+    "description": "Scorecard header for a completed two-player match."
+  },
+  "results.title.hole": "HOLE COMPLETE",
+  "@results.title.hole": {
+    "description": "Scorecard header for a completed solo Practice hole."
+  },
+  "results.col.golfer": "GOLFER",
+  "@results.col.golfer": {
+    "description": "Scorecard table column header for player name."
+  },
+  "results.col.strokes": "STROKES",
+  "@results.col.strokes": {
+    "description": "Scorecard table column header for stroke count."
+  },
+  "results.col.pen": "PEN",
+  "@results.col.pen": {
+    "description": "Scorecard table column header for penalty strokes."
+  },
+  "results.col.total": "TOTAL",
+  "@results.col.total": {
+    "description": "Scorecard table column header for combined total score."
+  },
+  "results.verdict.conceded": "CONCEDED",
+  "@results.verdict.conceded": {
+    "description": "Scorecard verdict line when a solo player conceded."
+  },
+  "results.verdict.solo": "{strokes, plural, one {# STROKE - WELL PLAYED!} other {# STROKES - WELL PLAYED!}}",
+  "@results.verdict.solo": {
+    "description": "Scorecard verdict line for a completed solo Practice hole.",
+    "placeholders": {
+      "strokes": { "type": "int" }
+    }
+  },
+  "results.verdict.draw": "DRAW!",
+  "@results.verdict.draw": {
+    "description": "Scorecard verdict line when both golfers tie."
+  },
+  "results.verdict.winner": "P{player} {name} WINS!",
+  "@results.verdict.winner": {
+    "description": "Scorecard verdict line naming the winning golfer.",
+    "placeholders": {
+      "player": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "results.prompt.menu": "PRESS START FOR THE MENU",
+  "@results.prompt.menu": {
+    "description": "Blinking prompt at the bottom of the scorecard."
+  },
+  "results.message.dnf": "DNF - START FOR MENU",
+  "@results.message.dnf": {
+    "description": "Scorecard prompt after a DNF/concession."
+  },
+  "results.message.room_ended": "ROOM ENDED - START FOR MENU",
+  "@results.message.room_ended": {
+    "description": "Scorecard prompt when an online room ended early."
+  },
+  "online.lan.header": "LAN HOST - PORT {port}",
+  "@online.lan.header": {
+    "description": "Header of the LAN invite panel shown while waiting for a guest.",
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "online.lan.invite": "INVITE {code}",
+  "@online.lan.invite": {
+    "description": "Line displaying the 32-digit hexadecimal LAN invitation code.",
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "online.lan.join_hint": "JOIN: HOST IP#INVITE + SAME PORT",
+  "@online.lan.join_hint": {
+    "description": "Instruction telling the guest how to format the Join address field."
+  },
+  "online.lan.warning": "SHARE PRIVATELY - PLAINTEXT LAN",
+  "@online.lan.warning": {
+    "description": "Security reminder that the invite is for a trusted LAN over plaintext TCP."
+  },
+  "online.paused": "PAUSED - START TO RESUME",
+  "@online.paused": {
+    "description": "Status message when an online match is paused."
+  },
+  "online.status.waiting_for_peer": "WAITING FOR PEER",
+  "@online.status.waiting_for_peer": {
+    "description": "Online room status while the host waits for a guest to connect."
+  },
+  "online.status.connecting": "CONNECTING",
+  "@online.status.connecting": {
+    "description": "Online room status while the guest connects to the host."
+  },
+  "online.status.reconnecting": "RECONNECTING",
+  "@online.status.reconnecting": {
+    "description": "Online room status while reconnecting after a disconnect."
+  },
+  "online.status.waiting_for_ready": "WAITING FOR READY",
+  "@online.status.waiting_for_ready": {
+    "description": "Online room status during handshake confirmation."
+  },
+  "online.status.ready": "READY",
+  "@online.status.ready": {
+    "description": "Online room status when connected and ready."
+  },
+  "online.status.paused": "PAUSED",
+  "@online.status.paused": {
+    "description": "Online room status while paused."
+  },
+  "online.status.fingerprints_mismatch": "RULES OR VERSION MISMATCH",
+  "@online.status.fingerprints_mismatch": {
+    "description": "Online rejection notice when host and guest rules, ROM, or viewport do not match."
+  },
+  "online.status.room_occupied": "ROOM OCCUPIED",
+  "@online.status.room_occupied": {
+    "description": "Online rejection notice when another guest is already in the room."
+  },
+  "online.status.reconnect_character_mismatch": "RECONNECT CHARACTER MISMATCH",
+  "@online.status.reconnect_character_mismatch": {
+    "description": "Online rejection notice when reconnecting with a different character."
+  },
+  "online.status.invalid_handshake": "INVALID ROOM HANDSHAKE",
+  "@online.status.invalid_handshake": {
+    "description": "Online rejection notice for an invalid room handshake."
+  },
+  "online.status.reconnect_expired": "RECONNECT WINDOW EXPIRED",
+  "@online.status.reconnect_expired": {
+    "description": "Online notice when the 30-second reconnect window expired."
+  },
+  "online.status.guest_left": "GUEST LEFT",
+  "@online.status.guest_left": {
+    "description": "Online notice when the guest disconnected or left."
+  },
+  "online.status.host_left": "HOST LEFT",
+  "@online.status.host_left": {
+    "description": "Online notice when the host left the room."
+  },
+  "online.status.conceded": "CONCEDED",
+  "@online.status.conceded": {
+    "description": "Online notice when a player conceded."
+  },
+  "online.status.room_held": "ROOM HELD",
+  "@online.status.room_held": {
+    "description": "Online notice when a shot was rejected because the room is held."
+  },
+  "online.status.not_ready": "NOT READY",
+  "@online.status.not_ready": {
+    "description": "Online notice when a shot arrived before readiness confirmation."
+  },
+  "online.status.host_closed": "HOST CLOSED THE CONNECTION - CHECK MATCHING VERSIONS",
+  "@online.status.host_closed": {
+    "description": "Online notice when the host closed the connection during handshake."
+  },
+  "online.status.connect_failed": "CONNECT FAILED",
+  "@online.status.connect_failed": {
+    "description": "Online notice when the TCP connection failed."
+  },
+  "online.status.remote_closed": "REMOTE CLOSED",
+  "@online.status.remote_closed": {
+    "description": "Online notice when the remote peer closed the socket."
+  },
+  "error.spawn_unsettled": "COURSE SPAWN DID NOT SETTLE",
+  "@error.spawn_unsettled": {
+    "description": "Error shown if the golfer fails to settle on the tee at hole start."
+  },
+  "error.room": "ROOM: {detail}",
+  "@error.room": {
+    "description": "Error shown when starting or joining an online room fails.",
+    "placeholders": {
+      "detail": { "type": "String" }
+    }
+  },
+  "error.invalid_view": "INVALID COURSE VIEW",
+  "@error.invalid_view": {
+    "description": "Error shown when a received online course view packet is malformed."
+  },
+  "error.view_too_large": "COURSE VIEW TOO LARGE",
+  "@error.view_too_large": {
+    "description": "Error shown when a serialized online course view exceeds the size limit."
+  }
+}

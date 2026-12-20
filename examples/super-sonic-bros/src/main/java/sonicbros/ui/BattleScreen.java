@@ -1,9 +1,11 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import sonicbros.sim.Event;
 import sonicbros.sim.Fighter;
@@ -78,14 +80,15 @@ public final class BattleScreen implements Screen {
             int st = g.slots[slotOfPort.get(p)].stocks;
             if (st > 0 && match.rules.mode == sonicbros.sim.Rules.Mode.STOCK) match.fighters.get(p).stocks = st;
         }
-        view = new MatchView(g.art, g.font, built, match);
+        view = new MatchView(g.art, g.font, built, match, g.messages());
         if (g.debugSuper) for (var f : match.fighters) f.superTimer = 60 * 60;
         String[] tags = new String[entrants.size()];
         int[] colors = new int[entrants.size()];
+        ModMessages m = g.messages();
         for (int p = 0; p < entrants.size(); p++) {
             int slot = slotOfPort.get(p);
             boolean cpu = g.slots[slot].kind == Slot.Kind.CPU;
-            tags[p] = cpu ? "CPU" : "P" + (slot + 1);
+            tags[p] = cpu ? m.text("common.cpu") : m.text("common.player", Map.of("number", slot + 1));
             colors[p] = Costumes.playerColor(slot, cpu);
         }
         view.setPlayers(tags, colors);
@@ -229,21 +232,29 @@ public final class BattleScreen implements Screen {
         view.draw(c, paused);
         if (banner != null && match.countdown > 0) {
             int w = g.width();
-            c.fill(0, 16, w, 16, 0xA0000000);
-            g.font.drawCentered(c, banner, w / 2, 20, 0xFFFFE040);
+            String shownBanner = BrosMessages.fitWidth(c, g.font, banner, w - 16);
+            int bh = Math.max(16, g.font.lineHeight(c, shownBanner) + 4);
+            c.fill(0, 16, w, bh, 0xA0000000);
+            g.font.drawCentered(c, shownBanner, w / 2, 16 + Math.max(2, (bh - g.font.lineHeight(c, shownBanner)) / 2), 0xFFFFE040);
         }
         if (paused) {
+            ModMessages m = g.messages();
             int w = g.width();
             int h = g.height();
             c.fill(0, 0, w, h, 0x80000000);
-            g.bigCentered(c, "PAUSE", 4, w / 2, 50, 0xFFFFFFFF, 0xFF80B0FF);
-            String[] items = {"CONTINUE", "QUIT MATCH"};
+            g.bigCentered(c, m.text("pause.heading"), 4, w / 2, 50, 0xFFFFFFFF, 0xFF80B0FF);
+            String[] items = {m.text("pause.continue"), m.text("pause.quit_match")};
+            int bw = Math.min(w - 40, Math.max(140, Math.max(g.font.width(c, items[0]), g.font.width(c, items[1])) + 28));
+            int bh = Math.max(20, Math.max(g.font.lineHeight(c, items[0]), g.font.lineHeight(c, items[1])) + 4);
             for (int i = 0; i < 2; i++) {
                 boolean sel = i == pauseCursor;
-                g.panel(c, w / 2 - 70, 100 + i * 24, 140, 20, sel ? 0xFFFFE040 : 0xFF405080);
-                g.textCentered(c, items[i], w / 2, 106 + i * 24, sel ? 0xFFFFE040 : 0xFFB0B8D0);
+                int by = 98 + i * (bh + 4);
+                g.panel(c, w / 2 - bw / 2, by, bw, bh, sel ? 0xFFFFE040 : 0xFF405080);
+                g.textCentered(c, items[i], w / 2, by + Math.max(2, (bh - g.font.lineHeight(c, items[i])) / 2), sel ? 0xFFFFE040 : 0xFFB0B8D0);
             }
-            g.textCentered(c, "PAUSED BY " + sonicbros.input.Controls.deviceName(pausedBy), w / 2, 160, 0x90FFFFFF);
+            String byLine = BrosMessages.fitWidth(c, g.font,
+                    m.text("pause.by", Map.of("device", BrosMessages.deviceName(m, pausedBy))), w - 20);
+            g.textCentered(c, byLine, w / 2, 160, 0x90FFFFFF);
         }
     }
 
