@@ -158,15 +158,19 @@ public final class RuinsPresentation {
         if(session.shell()!=null) starpost.scene.PlayScreen.drawHud(session.shell(),canvas,session.shell().ticks+session.ticks());
         int rings=services.camera().getFocusedSprite()==null?0:services.camera().getFocusedSprite().getRingCount();
         var hud=starpost.ui.HudFrame.of(canvas,session.shell());
-        Text.shadow(canvas,"HEALTH RINGS "+rings,hud.left()+16,40,Text.GREY);
-        Text.right(canvas,"CHAMBER "+chamber.number,hud.right()-8,40,Text.YELLOW);
+        var m=session.shell()==null?null:session.shell().messages();
+        Text.shadow(canvas,starpost.core.Msg.text(m,"ruins.health_rings",Map.of("count",rings),"HEALTH RINGS "+rings),hud.left()+16,40,Text.GREY);
+        Text.right(canvas,starpost.core.Msg.text(m,"ruins.chamber_option",Map.of("number",chamber.number),"CHAMBER "+chamber.number),hud.right()-8,40,Text.YELLOW);
         if(!session.notice().isEmpty()) Text.centred(canvas,session.notice(),56,Text.YELLOW);
         var player=services.camera().getFocusedSprite();
         if(player!=null && !player.getAir()) {
             int x=player.getCentreX(),feet=player.getCentreY()+player.getYRadius()-RuinsLevel.ORIGIN;
-            String label=Math.abs(x-chamber.entryX)<32 && Math.abs(feet-chamber.entryY)<16?"UP: CLIMB OUT":
-                chamber.exitX>=0 && Math.abs(x-chamber.exitX)<32 && Math.abs(feet-chamber.exitY)<16?"DOWN: CHAMBER "+(chamber.number+1):
-                chamber.elevatorX>=0 && Math.abs(x-chamber.elevatorX)<32?"UP: ELEVATOR":"";
+            String label=Math.abs(x-chamber.entryX)<32 && Math.abs(feet-chamber.entryY)<16
+                    ? starpost.core.Msg.text(m,"ruins.prompt.climb_out","UP: CLIMB OUT")
+                : chamber.exitX>=0 && Math.abs(x-chamber.exitX)<32 && Math.abs(feet-chamber.exitY)<16
+                    ? starpost.core.Msg.text(m,"ruins.prompt.next_chamber",Map.of("number",chamber.number+1),"DOWN: CHAMBER "+(chamber.number+1))
+                : chamber.elevatorX>=0 && Math.abs(x-chamber.elevatorX)<32
+                    ? starpost.core.Msg.text(m,"ruins.prompt.elevator","UP: ELEVATOR") : "";
             if(!label.isEmpty()) Text.centred(canvas,label,canvas.height()-24,Text.YELLOW);
         }
     }

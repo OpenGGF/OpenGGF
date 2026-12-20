@@ -58,14 +58,15 @@ abstract class ListMenu implements Screen {
 
     @Override
     public void draw(Shell shell, SceneCanvas canvas) {
-        int w = 300, h = 34 + ROWS * 20 + 18, x = (canvas.width() - w) / 2, y = 22;
+        int w = 316, h = 34 + ROWS * 20 + 18, x = (canvas.width() - w) / 2, y = 22;
         Text.panel(canvas, x, y, w, h);
         Text.shadow(canvas, title(shell), x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, shell.game.rings + " RINGS", x + w - 10, y + 8, Text.WHITE);
+        Text.right(canvas, shell.t("ui.rings_count", java.util.Map.of("count", shell.game.rings)), x + w - 10, y + 8, Text.WHITE);
         List<Item> rows = rows(shell);
         if (rows.isEmpty()) {
-            Text.centred(canvas, "NOTHING HERE", y + 60, Text.GREY);
+            Text.centred(canvas, shell.t("ui.nothing_here"), y + 60, Text.GREY);
         }
+        var m = shell.messages();
         for (int i = top; i < Math.min(rows.size(), top + ROWS); i++) {
             Item item = rows.get(i);
             int ry = y + 26 + (i - top) * 20;
@@ -73,13 +74,13 @@ abstract class ListMenu implements Screen {
                 canvas.fill(x + 6, ry - 2, w - 12, 19, 0x60B66D24);
             }
             shell.art.icons.draw(canvas, item, x + 10, ry, SceneDraw.plain());
-            Text.shadow(canvas, Text.fit(canvas, item.name(), w - 120), x + 32, ry + 4, i == cursor ? Text.YELLOW : Text.WHITE);
+            Text.shadow(canvas, Text.fit(canvas, starpost.core.Msg.itemName(m, item), w - 120), x + 32, ry + 4, i == cursor ? Text.YELLOW : Text.WHITE);
             Text.right(canvas, right(shell, item), x + w - 10, ry + 4, Text.WHITE);
         }
         if (!rows.isEmpty()) {
             Item item = rows.get(Math.min(cursor, rows.size() - 1));
-            Text.note(canvas, item.text(), x + 10, y + h - 30, w - 20, Text.GREY);
+            Text.note(canvas, starpost.core.Msg.itemText(m, item), x + 10, y + h - 30, w - 20, Text.GREY);
         }
-        Text.shadow(canvas, footer(shell), x + 10, y + h - 16, Text.BLUE);
+        Text.shadow(canvas, Text.fit(canvas, footer(shell), w - 20), x + 10, y + h - 16, Text.BLUE);
     }
 }

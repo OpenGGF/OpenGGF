@@ -1,0 +1,4736 @@
+{
+  "@@locale": "ko",
+  "@@name": "한국어",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Eggman's Sky",
+  "@mod.name": {
+    "x-openggf": {
+      "sourceHash": "92160c325784c3a2be8b16ae29707ab224d95e9e17ea3d6116143c45695ab020",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mod.description": "Dr. Eggman이 주인공인 No Man's Sky 스타일 탐험 게임입니다. 보유한 모든 Sonic ROM의 존을 리믹스한 절차적 은하의 행성들을 Egg Mobile로 누비며 외계 배드닉과 식물을 스캔하고, 자원을 채굴·정제하고, 기체를 강화하고, Sonic의 수배 순찰대를 따돌리며 은하 중심으로 워프하세요. Sonic 3 & Knuckles 필수이며, Sonic 1과 Sonic 2가 있으면 더 많은 행성이 추가됩니다.",
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "8b483f57dc7cf87f4dc8b0f88ea47cb2b99595acdb70cefbf074f70f0a66e5d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "notice.settings_save_failed": "설정을 저장할 수 없습니다",
+  "@notice.settings_save_failed": {
+    "x-openggf": {
+      "sourceHash": "d0391063b5b544ab01788c9d0b66838d882f224adf4f2785c8f2c33cde63c098",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "notice.save_unreadable": "저장 파일 읽기 실패: 새 원정으로 덮어씁니다",
+  "@notice.save_unreadable": {
+    "x-openggf": {
+      "sourceHash": "844b003d8bfcc3937047e6bb7ac72a25334418f0414b18e467d066e7f9155f2f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "notice.save_failed": "저장에 실패했습니다",
+  "@notice.save_failed": {
+    "x-openggf": {
+      "sourceHash": "fe5ad0825306c01b67f5a45e1009c7037d761393b7a09b74a92e0bb3646ed102",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "loading.entering_atmosphere": "대기권 진입 중",
+  "@loading.entering_atmosphere": {
+    "x-openggf": {
+      "sourceHash": "82ba82026ffec9aa5adcd3b455c24339c46e52f8fc82de37c62eb81fe7d8015e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.tagline": "모든 존을 리믹스한 행성들의 은하",
+  "@title.tagline": {
+    "x-openggf": {
+      "sourceHash": "eb944c7e1e8af0c188059799a83d16a125981b7797d0b2f9528bdb65f15659c7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.menu.continue": "이어하기",
+  "@title.menu.continue": {
+    "x-openggf": {
+      "sourceHash": "ff81fd9e767b3f598a11cba2b2928ab14ec46f1201d87b75037f38ceffe28d09",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.menu.new_expedition": "새 원정",
+  "@title.menu.new_expedition": {
+    "x-openggf": {
+      "sourceHash": "ec9781c0d1191a07c57ffb50cd34d1e96cb29373e8e5970e026ca83e7827acd0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.menu.how_to_play": "플레이 방법",
+  "@title.menu.how_to_play": {
+    "x-openggf": {
+      "sourceHash": "1fe20b5d566e80f73cb524f19967f3a58d07c7eda4c25416e575128d9a0b698c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.confirm_overwrite": "저장을 덮어쓸까요? 다시 확인하세요",
+  "@title.confirm_overwrite": {
+    "x-openggf": {
+      "sourceHash": "c464f9f50e42b2b01acdbf5687298273927c40df04865510f646f597d575ec59",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.0.title": "행성 위에서",
+  "@title.help.0.title": {
+    "x-openggf": {
+      "sourceHash": "66cc4122c69af9e27e244cc14d4db666f51a0811b3841f4a32c60a998f9c44b1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.0.body": "방향키/WASD로 지면 위를 떠다니는 Egg Mobile을 조종합니다. Space/Z(또는 마우스)로 채굴 레이저를 쏩니다. 과열에 주의하세요. X를 짧게 눌러 스캔 펄스. X를 길게 눌러 분석 바이저: 생물·식물·암석을 등록해 링을 얻으세요. C는 부스트. 위 + C 길게 누르기로 이륙(발사 연료 필요). 1-4 키로 생명 유지, 위험 방호, 연료, 선체를 충전합니다. Enter로 메뉴: 정제, 제작, 충전, 일지.",
+  "@title.help.0.body": {
+    "x-openggf": {
+      "sourceHash": "7603419e46a93309add46884eb92ffd2f93d0bdc399bc0b87a65c2e466a10671",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.1.title": "생존과 감시자",
+  "@title.help.1.title": {
+    "x-openggf": {
+      "sourceHash": "8818dd3001d2fb1d442353b41977a7cb7cb33397a1611d40d07d30696f2c2df4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.1.body": "생명 유지는 어디서나 소모되며, 작열·극한·독성·방사능 행성은 위험 방호를 소모합니다. 동굴은 피난처입니다. 지나치게 채굴하거나 동물을 해치면 수배 단계가 올라 Flickies, Tails, Sonic, Knuckles... 그리고 Super Sonic까지 나타납니다. 레이저로 링을 떨어뜨리거나 포기할 때까지 지하에 숨으세요. 모니터, Egg Capsule, Starpost가 도움이 됩니다.",
+  "@title.help.1.body": {
+    "x-openggf": {
+      "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.2.title": "우주와 그 너머",
+  "@title.help.2.title": {
+    "x-openggf": {
+      "sourceHash": "590ba6c524c1574b3614863f34522c67e145be4e765c1fce595b89b75b777bcc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.2.body": "방향키나 마우스로 조종하고 Space로 사격합니다. C를 길게 눌러 부스트, 계속 누르면 펄스 드라이브가 켜집니다. 행성으로 돌진해 착륙하세요. Egg Station에 들어가 거래·강화·임무를 진행하세요. 워프 셀을 제작해 은하 지도(메뉴)에서 워프하세요. 에키드나 유적은 Chaos Emerald 성소를 알려줍니다. 일곱 개를 모두 모아 은하 중심으로. Eggman 제국에 영광을!",
+  "@title.help.2.body": {
+    "x-openggf": {
+      "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.footer": "{page}/3  확인: 다음",
+  "@title.help.footer": {
+    "x-openggf": {
+      "sourceHash": "c42dd988b8ed73b49d628c20e6273664014f7ed33440b5144c9c48d970402234",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.log.0": "Dr. Eggman의 일지. 성력 0.7.",
+  "@intro.log.0": {
+    "x-openggf": {
+      "sourceHash": "67bb4794d4f63552697e3f133e2c613d1f3da2d0c3f3d8270502e647d17eae3d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.log.1": "그 지긋지긋한 고슴도치 녀석이 나를 Mobius에서 완전히 쫓아냈어.",
+  "@intro.log.1": {
+    "x-openggf": {
+      "sourceHash": "d49d53fc8f26870297b829fe8b60fd51fcf7bcb1eec43777c494072810adb249",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.log.2": "상관없다. 여기 우주에서는 천재가 은하 하나쯤 통째로 차지할 수 있지.",
+  "@intro.log.2": {
+    "x-openggf": {
+      "sourceHash": "06fec0b503b8688fbd46adfa44a3f06dff74489999c18493ab795c8220e9d898",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.log.3": "...무슨 소리지? 또 Tornado는 아니겠지!",
+  "@intro.log.3": {
+    "x-openggf": {
+      "sourceHash": "a06461b1f4a5d48abafa1d5375e87f41db3502ed1d913b883564729a613a65f0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.skip": "확인: 건너뛰기",
+  "@intro.skip": {
+    "x-openggf": {
+      "sourceHash": "1f586d83b8bbb7f0c05fb9c1712d4c1b8c03c365ab78f827bc1844fbfdf28297",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.crash.title": "불시착",
+  "@intro.crash.title": {
+    "x-openggf": {
+      "sourceHash": "67c3d37fea19ba3d2b3aeb5679a927f01d08c4232971decab5dddb232f4ce021",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "intro.crash.sub": "Egg Mobile의 발사 추진기를 수리하세요",
+  "@intro.crash.sub": {
+    "x-openggf": {
+      "sourceHash": "a82df4157c493c257b1b149a68ec207ddace0e916ae38c280af79b777d15aa76",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.title": "Eggman 제국",
+  "@ending.title": {
+    "x-openggf": {
+      "sourceHash": "f8fa263cc74556e8fc3243bd60ff386002674e56a3d106febb2d7626f171d440",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.quote": "\"호호호! 은하는 내 것이다!\"",
+  "@ending.quote": {
+    "x-openggf": {
+      "sourceHash": "31b0a26c7971f1b0027960b3912a8fe274cfa3909ecc63d669a9e782aafac977",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.stats.discovery": "등록한 종: {species}    행성: {planets}",
+  "@ending.stats.discovery": {
+    "x-openggf": {
+      "sourceHash": "fb8e005f7359053f663402dbacfd54846c4e81eae9a2009f061f0f5e378ac97e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.stats.combat": "워프: {warps}    격퇴한 영웅: {heroes}",
+  "@ending.stats.combat": {
+    "x-openggf": {
+      "sourceHash": "a4637b0ca33e4f640bfc8217cef9b4fda5ddc3866cabd69f317e5e318c2fa160",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.stats.rings": "획득한 링: {rings}",
+  "@ending.stats.rings": {
+    "x-openggf": {
+      "sourceHash": "27d4d834efcd9bf81fc1c285147c94d75805e4504850b8186638733ba9082104",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.continue": "확인: 다음 은하 정복하기",
+  "@ending.continue": {
+    "x-openggf": {
+      "sourceHash": "cfea9fdb3b7d3262076eeacbf68f541e0e32c7934c5783f4b48039a94d42cbae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.next_galaxy.title": "제{number}은하",
+  "@ending.next_galaxy.title": {
+    "x-openggf": {
+      "sourceHash": "405355140b5f648ee88721fa291a60300c46a6d55ee0683c8d740d354fe61077",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.next_galaxy.sub": "Eggman 제국이 확장됩니다",
+  "@ending.next_galaxy.sub": {
+    "x-openggf": {
+      "sourceHash": "900b884c666499aac2a085ca5cbfccf34f89f64f3dc062df6acc305b4116c617",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.jungle": "정글",
+  "@biome.jungle": {
+    "x-openggf": {
+      "sourceHash": "e4d51b55b2f6bb3ca1bb831186df9dd79ced29bdd399e95ae9fdaac91c3e1917",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.scorched_jungle": "불탄 정글",
+  "@biome.scorched_jungle": {
+    "x-openggf": {
+      "sourceHash": "4b62f9d86e192060235b09fede212a0e4b04c8c0dd17238750e76cb3f5ff9cad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.aquatic": "수중",
+  "@biome.aquatic": {
+    "x-openggf": {
+      "sourceHash": "9e504ed60f730904400ca7b540fac92dd6b1e6e1424c83c88fdd45f5241d789f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.ancient_ruins": "고대 유적",
+  "@biome.ancient_ruins": {
+    "x-openggf": {
+      "sourceHash": "a7af158775feb13fd9d2f1d73d203ec5ade4db0dc4018239fa27fc66da703181",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.neon_carnival": "네온 카니발",
+  "@biome.neon_carnival": {
+    "x-openggf": {
+      "sourceHash": "956cdfe72a74ec790e343fcc710ddc344722607ae3a07715294df60b800a401c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.derelict_fortress": "폐허 요새",
+  "@biome.derelict_fortress": {
+    "x-openggf": {
+      "sourceHash": "327fc01103b489de6b66c87987ba9dff79f848670a49745a4a220f10084073c3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.frozen": "동결",
+  "@biome.frozen": {
+    "x-openggf": {
+      "sourceHash": "7d2adce1b893c426baffd79b57a311cf078ef44eac0ebffd9adcfb47e5d76b56",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.glacial": "빙하",
+  "@biome.glacial": {
+    "x-openggf": {
+      "sourceHash": "66566d5812f43598c2bd3cb6b3ad8d2c5c5351375dcfc7941e689184afb6211e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.industrial": "산업 지대",
+  "@biome.industrial": {
+    "x-openggf": {
+      "sourceHash": "c6bedafcb2d70a203687165a8b25d84cf8312850b5223ca924401e78c9dd8ab5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.fungal_forest": "버섯 숲",
+  "@biome.fungal_forest": {
+    "x-openggf": {
+      "sourceHash": "84d083c7cc003252092ed4218063d7c7205808d0ac322d77796c5837b1d8fa13",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.autumn_forest": "가을 숲",
+  "@biome.autumn_forest": {
+    "x-openggf": {
+      "sourceHash": "cd3a80443f9a659c8d3fcfd0873e440848e7df590e165ea320065f900f324e87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.desert": "사막",
+  "@biome.desert": {
+    "x-openggf": {
+      "sourceHash": "d33d86678a4808e7c3fdbcbd1db4007ec3f1c08fa5d45d8cabd4eeb163b1508d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.tomb_world": "무덤 행성",
+  "@biome.tomb_world": {
+    "x-openggf": {
+      "sourceHash": "457556390bcba7b7d1d25e4e33f19b8667571febfd2304edabcf3c5d8de38f89",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.volcanic": "화산",
+  "@biome.volcanic": {
+    "x-openggf": {
+      "sourceHash": "8cbaa2bd4301e1f6166297eef6f0395a4da027ad73e4bcaee0b5b8e1fbfa1536",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.magma_caverns": "마그마 동굴",
+  "@biome.magma_caverns": {
+    "x-openggf": {
+      "sourceHash": "32c1e1014a4cbe46fb4a6d468f0e5e38014b0ba50de22d92becdff06eea6ec08",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.sky_islands": "하늘 섬",
+  "@biome.sky_islands": {
+    "x-openggf": {
+      "sourceHash": "43a29619fabe3c89f6376de6eca00bdfc117c9a4da7887990c0bdc8134586fdf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.mechanical": "기계 세계",
+  "@biome.mechanical": {
+    "x-openggf": {
+      "sourceHash": "dfe5956a3d5ff8f8dced115865e15afe341d470f8b321d3f7c2d69e4a6439313",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.crystal_caverns": "수정 동굴",
+  "@biome.crystal_caverns": {
+    "x-openggf": {
+      "sourceHash": "f38a47fefc23a198055ec9f84f0099f271e299d2fa69228f21e04a236bf0f715",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.paradise": "낙원",
+  "@biome.paradise": {
+    "x-openggf": {
+      "sourceHash": "43957c214a6d8fcd1bcf4e5f15c8e92705e12760140e7121de134c5a17b3edfe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.chemical": "화학 지대",
+  "@biome.chemical": {
+    "x-openggf": {
+      "sourceHash": "0806514ac8094d0e5cd6a99df4aaf437bd3ca12db68f37c43407c4a152d45532",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.overgrown_ruins": "우거진 유적",
+  "@biome.overgrown_ruins": {
+    "x-openggf": {
+      "sourceHash": "71677f8672fa260ed3d8511515a916a82a611673a3ed1aea6df76d2aae97387a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.casino": "카지노",
+  "@biome.casino": {
+    "x-openggf": {
+      "sourceHash": "0b6a3111886fb6d2ecb428da1a8eca6daade326d70bfdad68748ba3efe652c80",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.crystal_mines": "수정 광산",
+  "@biome.crystal_mines": {
+    "x-openggf": {
+      "sourceHash": "750e0fa44f018c64ac41a140c09a9885421b78a1d72323b2cd460525f9b1bc8f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.oil_sea": "석유 바다",
+  "@biome.oil_sea": {
+    "x-openggf": {
+      "sourceHash": "fce55215816d9a7dd4ae143815ca74af54065789a4b495cb5bd243f307d4617a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.factory": "공장",
+  "@biome.factory": {
+    "x-openggf": {
+      "sourceHash": "883074a5ebcbc93e0917382fc75e28d8ad7c765b2c69c8d8563809f4dc6c6506",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.green_hills": "초록 언덕",
+  "@biome.green_hills": {
+    "x-openggf": {
+      "sourceHash": "976dc956fd229709d4b967245c2bc008447f996ad2ebcab73d6f698f16aca99f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.marble_ruins": "대리석 유적",
+  "@biome.marble_ruins": {
+    "x-openggf": {
+      "sourceHash": "37bd8285558decb6e332c32794deeeaf715bd81197701c2c18dbdfe635c13bca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.neon_city": "네온 도시",
+  "@biome.neon_city": {
+    "x-openggf": {
+      "sourceHash": "b5a3b84f4ee55a9fddb9dee7661fc65f2dad9f43fa897ff8a0b2f3eb641b0642",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.drowned_labyrinth": "수몰 미궁",
+  "@biome.drowned_labyrinth": {
+    "x-openggf": {
+      "sourceHash": "7a87e5db7f9d51a2bfac15cf302c3590504cf2c4175f154b70c9bcfad0764782",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.starlight_ruins": "별빛 유적",
+  "@biome.starlight_ruins": {
+    "x-openggf": {
+      "sourceHash": "14032c037b6643a659f0b8887839ced492c68d5c9f2616ef0dacbb250e290cb6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.scrapyard": "고철장",
+  "@biome.scrapyard": {
+    "x-openggf": {
+      "sourceHash": "a84d59ea9615b8ef3da95a4387340f8ac1b271d76f055f5a11c3c702e093493b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.temperate": "온화",
+  "@climate.temperate": {
+    "x-openggf": {
+      "sourceHash": "e5e9a15d944bf66693cbc2b9916f364eb40487d176f74742b6fb374c33d02b40",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.lush": "풍요",
+  "@climate.lush": {
+    "x-openggf": {
+      "sourceHash": "96666944c3b71071f47e0ce2d7a3083cfd0dcb64c61ccb3de6bd913e0d11cbbf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.hot": "작열",
+  "@climate.hot": {
+    "x-openggf": {
+      "sourceHash": "b6d7753bdc944eec10dd32005064cae6dbb35e464a6e5002f16f42fe898a6ab5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.cold": "극한",
+  "@climate.cold": {
+    "x-openggf": {
+      "sourceHash": "14b3cd07aa1067caadf4b5df690608798e7e6322a269f365814f4aa588d4530c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.toxic": "독성",
+  "@climate.toxic": {
+    "x-openggf": {
+      "sourceHash": "fc12f2e184aa332b2db900151b24bd99399e85799a3ada920224568a7600b994",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.radioactive": "방사능",
+  "@climate.radioactive": {
+    "x-openggf": {
+      "sourceHash": "3d636d0bbfc3d02d3e7918cb73c1afc58e71ba0eb2f1fb709710c4744ab81a19",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.exotic": "이색",
+  "@climate.exotic": {
+    "x-openggf": {
+      "sourceHash": "c6351ee4434b57dd672fcdc5c1234a977fbd9445eb906d78d6bddddda5749140",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.barren": "척박",
+  "@climate.barren": {
+    "x-openggf": {
+      "sourceHash": "82a2ef0d6ab2fcd94ee14fb11fa0ad5e20ad5b1776d8755900dbb5dc57bd5512",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.dead": "죽음",
+  "@climate.dead": {
+    "x-openggf": {
+      "sourceHash": "c8e565b4f6f4c6e02ab702a0ee5c7da80266981cd8fae8f5c233ac66cdcdb811",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "climate.paradise": "낙원형",
+  "@climate.paradise": {
+    "x-openggf": {
+      "sourceHash": "75f60c6a99fe80a0de470bd88ca793bd21a58ab4408579ae1e0ad692e795ceef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.hot": "고열",
+  "@hazard.hot": {
+    "x-openggf": {
+      "sourceHash": "5c0b29055c0e6f9fa4adbdb9107c427d7ebea343c400e39767b7f9b63dfe0c39",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.cold": "혹한",
+  "@hazard.cold": {
+    "x-openggf": {
+      "sourceHash": "5d1fc4f6e00486f80606de868cf4162fe359fb663c066e128b5fc32943f9b47b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.toxic": "독소",
+  "@hazard.toxic": {
+    "x-openggf": {
+      "sourceHash": "cadc0ddfc02eda2389f3ff632294e80dac99060348b1e9a775b7e5f623e2e6c6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.radioactive": "방사선",
+  "@hazard.radioactive": {
+    "x-openggf": {
+      "sourceHash": "0d0b7586edf25395ab780503d254fdc0a5e7a2ae0affb6536cf564c796534c29",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.short.hot": "고열",
+  "@hazard.short.hot": {
+    "x-openggf": {
+      "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.short.cold": "혹한",
+  "@hazard.short.cold": {
+    "x-openggf": {
+      "sourceHash": "ad5d2c5d5404551a314b4c5d4018cca122c43b5ab70712f8363733477d698496",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.short.toxic": "독소",
+  "@hazard.short.toxic": {
+    "x-openggf": {
+      "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hazard.short.radioactive": "방사",
+  "@hazard.short.radioactive": {
+    "x-openggf": {
+      "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.none": "평온",
+  "@weather.none": {
+    "x-openggf": {
+      "sourceHash": "8fee2131fca922e96db4f575b7d605ccae8b0c82b5d8102303a49673e4a157b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.rain": "폭우",
+  "@weather.rain": {
+    "x-openggf": {
+      "sourceHash": "2de105833a8105532a23aba8ca894568b39411116eee6f48eb306a0194da2d55",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.snow": "눈보라",
+  "@weather.snow": {
+    "x-openggf": {
+      "sourceHash": "d4e84800e4581c542b6760da54333ab20da8363447bbe6cf2a7174028177daef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.embers": "화염 폭풍",
+  "@weather.embers": {
+    "x-openggf": {
+      "sourceHash": "d8b1509acd145e81fa6df617fa63634eec92cb1d2b4467f768d3d4db2153c2a7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.sand": "모래 폭풍",
+  "@weather.sand": {
+    "x-openggf": {
+      "sourceHash": "d46ffd17aa309de5e81e8714244cb48d2c7f17754b2630f0e419f47211719dc2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.spores": "포자 구름",
+  "@weather.spores": {
+    "x-openggf": {
+      "sourceHash": "1e8120526dd666fa1ec8b690ee286bb30ea85ee9d4a86557565db42589b0a040",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.acid": "산성비",
+  "@weather.acid": {
+    "x-openggf": {
+      "sourceHash": "eb2205b4e2cab128d2370b05e299eb6214b5bc3267b874ad18e787ad8a194c67",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.ash": "화산재 폭풍",
+  "@weather.ash": {
+    "x-openggf": {
+      "sourceHash": "eee0995762db81f0c5d9829caee01c8c2a0963c9c4f96117f39edb53fe3821e2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.sparks": "전기 폭풍",
+  "@weather.sparks": {
+    "x-openggf": {
+      "sourceHash": "701c2eafe72dee2728354ffecbb055709ea7a4f5e521b6282723b9206dd04bc5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.approaching": "폭풍 접근 중",
+  "@weather.approaching": {
+    "x-openggf": {
+      "sourceHash": "ccf6690102303863fef4772bdd2e50cdeaeaadd41dcffab1a74c8153ab93c6ff",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.active": "{weather}!",
+  "@weather.active": {
+    "x-openggf": {
+      "sourceHash": "0668481a6e6fcbb473a6720b7cd4d5e8959ee0b557f354d05a784c2b9501537c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.passed": "폭풍이 지나갔습니다",
+  "@weather.passed": {
+    "x-openggf": {
+      "sourceHash": "9cb177ec6080ffd56699bfaf485e35e4d36e358d1c0d66c271161a3af5241928",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.time.dawn": "새벽",
+  "@weather.time.dawn": {
+    "x-openggf": {
+      "sourceHash": "cd816d99dc13f5d1274dd1695250c64d978abad1771c611a10da9bc2db81d345",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.time.day": "낮",
+  "@weather.time.day": {
+    "x-openggf": {
+      "sourceHash": "9d2c95dda16aff0cf175e42bb64a22624b2f259e1abfc85fbcc62ced822c1491",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.time.dusk": "황혼",
+  "@weather.time.dusk": {
+    "x-openggf": {
+      "sourceHash": "2f09266c5e820713b60cd7267e97958c6a4cdd4d24e177d83efdd445e23e60f1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.time.night": "밤",
+  "@weather.time.night": {
+    "x-openggf": {
+      "sourceHash": "531ab8afe0e70b5a6b052766e8651975a818183cd54b3de5fa9e98318517573b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "weather.status.storm": "{time}  폭풍",
+  "@weather.status.storm": {
+    "x-openggf": {
+      "sourceHash": "a8f30caf27ce663d8b8d0a61803ab7c898ba63421738d0df73c41a959e1811e2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "planet.summary": "{climate} · {biome}",
+  "@planet.summary": {
+    "x-openggf": {
+      "sourceHash": "4446d416e448abd354b47a24354adfb6a6aec8ca43ab767658f046f1f78ccbe2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "planet.sentinels.0": "영웅 적음",
+  "@planet.sentinels.0": {
+    "x-openggf": {
+      "sourceHash": "e62d18dc5114ade23cc3a894a57e61ba7cd14bac70afd3f6a92b26d923fff541",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "planet.sentinels.1": "영웅 순찰 중",
+  "@planet.sentinels.1": {
+    "x-openggf": {
+      "sourceHash": "aa569f904b8df5387e2fcf25d36ea832e69edbf88c70cf5d1773fdea89212e1a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "planet.sentinels.2": "공격적인 영웅",
+  "@planet.sentinels.2": {
+    "x-openggf": {
+      "sourceHash": "b8644c8dcb8f169f47b445653cf95486320df6589f1507d94e19e21f8c9f2b47",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "planet.sentinels.3": "광분한 영웅",
+  "@planet.sentinels.3": {
+    "x-openggf": {
+      "sourceHash": "2a80d5cc99e22fe153b4b9f53d00204694f15389b731026cfdc205b725936d4b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "planet.storm": "{level, select, calm {평온} occasional {간헐적 {weather}} frequent {잦은 {weather}} other {극심한 {weather}}}",
+  "@planet.storm": {
+    "x-openggf": {
+      "sourceHash": "1cc7471feb0383b5165bee9f73f42f1befba9040a555577f4077e0035832903a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.core_name": "은하 중심",
+  "@system.core_name": {
+    "x-openggf": {
+      "sourceHash": "86bd44960e17969d0bd862d82a54530db3c2cd734e8c16a983c6679b7d6d3f42",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.class.yellow": "황색 항성",
+  "@system.class.yellow": {
+    "x-openggf": {
+      "sourceHash": "77034d6a5c11b5f012e0f7e85491d9b9f6bc39f7ed1b1c9ba1d827c0cb570b18",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.class.red": "적색 왜성",
+  "@system.class.red": {
+    "x-openggf": {
+      "sourceHash": "2d2c6fc8446a325ed017db396c234733b8356930ec4c3be637ecd88c404dd7bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.class.green": "녹색 항성",
+  "@system.class.green": {
+    "x-openggf": {
+      "sourceHash": "9538e511e98ee69e6908b88d084aaa1b1487a944a9598c1cbdfe2fc4ab1f8ecb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.class.blue": "청색 거성",
+  "@system.class.blue": {
+    "x-openggf": {
+      "sourceHash": "adef7293f24f0ea7343ad8bb330ad7d2643215f114bebff3a79729e1ac94b166",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.class.black_hole": "블랙홀",
+  "@system.class.black_hole": {
+    "x-openggf": {
+      "sourceHash": "0dc51a3254e96eb1ffe1cc9b9f4652faac53aa9e9b18242924cb9e108c229d0b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.class.core": "은하 중심",
+  "@system.class.core": {
+    "x-openggf": {
+      "sourceHash": "743bb39996e248b2beb59bd30083698f0712562769ef6b835593d188b73fc10a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.wealth.0": "침체",
+  "@system.wealth.0": {
+    "x-openggf": {
+      "sourceHash": "9025ae6a94fea809dc95da99086ae96722e16828758ab5ce3a7c3cf4dec49b6a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.wealth.1": "발전 중",
+  "@system.wealth.1": {
+    "x-openggf": {
+      "sourceHash": "ea5780dd5aad936e7b9b5204dd87a944d2d3937a1006fb5d5eabd984221c69fd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.wealth.2": "부유",
+  "@system.wealth.2": {
+    "x-openggf": {
+      "sourceHash": "8bf2e0655a0c83a5ec9760b586db852ff17f48f153680abadc0e6cf37c8d148c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.conflict.0": "평화",
+  "@system.conflict.0": {
+    "x-openggf": {
+      "sourceHash": "1e89fd945b37ca1888a8ea14531d4e7112819cb687a1a4402a4a6066e73d8975",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.conflict.1": "해적 목격",
+  "@system.conflict.1": {
+    "x-openggf": {
+      "sourceHash": "5ab852a50b211e5d1f5b9bd03c953f48b7df01bc9a25de1d8b849b9ea830af71",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "system.conflict.2": "해적 소굴",
+  "@system.conflict.2": {
+    "x-openggf": {
+      "sourceHash": "18355e82630c65f5f5502daab33472a7dcb40240d341348035dc5e93650c1c47",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.kind.fauna": "동물",
+  "@species.kind.fauna": {
+    "x-openggf": {
+      "sourceHash": "c41efcc352cdf0766b36512a8929592d639e5270471e57d3641f6a3e2c84c11a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.kind.robotic_fauna": "로봇 동물",
+  "@species.kind.robotic_fauna": {
+    "x-openggf": {
+      "sourceHash": "01883b9a1edbfa3166c75e2c429bbf4bdc90634f82c13f6c2cbc6612a4a5f82b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.kind.flora": "식물",
+  "@species.kind.flora": {
+    "x-openggf": {
+      "sourceHash": "375d1ebb149309f9549506900ef17803e3db1b83d3a945a0a96eb8fa3f02cb11",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.kind.mineral": "광물",
+  "@species.kind.mineral": {
+    "x-openggf": {
+      "sourceHash": "c27e529ecea66cf32005091c21aa15da372ce9b03844e9818b6a6fe37598681a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.temper.skittish": "겁 많음",
+  "@species.temper.skittish": {
+    "x-openggf": {
+      "sourceHash": "28a6a96c74a32a9fabe4a7735cf1d6d0cca3ed4e318a48586ddcd6d389237e4e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.temper.passive": "온순함",
+  "@species.temper.passive": {
+    "x-openggf": {
+      "sourceHash": "510db79f5698ea1d25b8097989406b4513aeeeddfe146a414a681f13ccb6ac5f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.temper.aggressive": "공격적",
+  "@species.temper.aggressive": {
+    "x-openggf": {
+      "sourceHash": "f0c220de3514dc80bf637fc0d932c072adbd4a34a927d9c6d848620c900ec4f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "species.temper.predatory": "포식성",
+  "@species.temper.predatory": {
+    "x-openggf": {
+      "sourceHash": "246c29e66d155158439bd3928ca8a0ce033d79baa1eece690217f33c93ee820c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.herbivore": "초식",
+  "@fauna.diet.herbivore": {
+    "x-openggf": {
+      "sourceHash": "55ae7ec7f4b94c04a20fd08024523172186a2e143b38b505fe747f7961d86eba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.omnivore": "잡식",
+  "@fauna.diet.omnivore": {
+    "x-openggf": {
+      "sourceHash": "d648491a150ffd7297a71c500fcffb302883968f6148101eb09c75eedcb79054",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.seed_eater": "씨앗 식성",
+  "@fauna.diet.seed_eater": {
+    "x-openggf": {
+      "sourceHash": "f6ea5beb1858274498532305aa70c06c78d84ae2e3db0c54df3034b47c45fa17",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.nectar_feeder": "꿀 섭취",
+  "@fauna.diet.nectar_feeder": {
+    "x-openggf": {
+      "sourceHash": "1d904b836c29ba50a35aa169095256a6c1f094da2ec44fa62052f2965368688d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.scrap_eater": "고철 식성",
+  "@fauna.diet.scrap_eater": {
+    "x-openggf": {
+      "sourceHash": "cc3a1560132debd3621fa924b031558e598724fcfe3ba3e349b2a2a74a599c93",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.lithovore": "암석 식성",
+  "@fauna.diet.lithovore": {
+    "x-openggf": {
+      "sourceHash": "bbb49227b56781b6d681fc7bb372b7ad6631b49d214739ab127acee41b907b6d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.battery_grazer": "배터리 갉아먹음",
+  "@fauna.diet.battery_grazer": {
+    "x-openggf": {
+      "sourceHash": "977488b1c758b8def6ea73e7a2efaf473ab42ecbefe765064a56cb08ad4289b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.sunlight": "햇빛 흡수",
+  "@fauna.diet.sunlight": {
+    "x-openggf": {
+      "sourceHash": "60e94c6d6a7f227341399436c80021d8125a636b20333472928303d5d0f0e5fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.carnivore": "육식",
+  "@fauna.diet.carnivore": {
+    "x-openggf": {
+      "sourceHash": "4da53a050c4bd0c5bf9b3ce0b88c530aae62642441a81c020fffb39455a1189f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.diet.oil_drinker": "기름 섭취",
+  "@fauna.diet.oil_drinker": {
+    "x-openggf": {
+      "sourceHash": "185da11b51a04426abfa0d999c9f183b0cd5da7d5b9a21419249dec9d1ede4f8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.hums": "기분이 좋으면 콧노래를 부름",
+  "@fauna.note.hums": {
+    "x-openggf": {
+      "sourceHash": "25d709c1c3933d1eadde84190b7a159f9346cca29d8777f46a9cf16684d898b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.sparks": "불꽃이 튐",
+  "@fauna.note.sparks": {
+    "x-openggf": {
+      "sourceHash": "0c0001ae3e7bd35482646672e6478dc23304075e1dab899328c5d369d65310ab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.capsule": "최근 캡슐에서 탈출함",
+  "@fauna.note.capsule": {
+    "x-openggf": {
+      "sourceHash": "d1fca025c6d08e3f31fdd8feff5c19484ceac0ef42e6dba853d63de5e83ebf01",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.moustaches": "콧수염을 무서워함",
+  "@fauna.note.moustaches": {
+    "x-openggf": {
+      "sourceHash": "aa10341c4ddb86d9662b0f73b0ced4e36dc6dee72a54d007c74dc7a7c07d1f09",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.bolts": "볼트로 둥지를 지음",
+  "@fauna.note.bolts": {
+    "x-openggf": {
+      "sourceHash": "60c3776f06d9e65755667bdaa41718829c618c25a70b27937bf5ce58eb8ab21d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.upside_down": "거꾸로 매달려 잠",
+  "@fauna.note.upside_down": {
+    "x-openggf": {
+      "sourceHash": "f2760d8d1b04b839e260cee34564dc66ec26b4b6a4ec2293feaa2681d280cf53",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.rings": "링을 모아둠",
+  "@fauna.note.rings": {
+    "x-openggf": {
+      "sourceHash": "9ab41482623a5a455a045cc8698ca33c730f52af77aa2301f800e393da9814c6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.hedgehogs": "파란 고슴도치를 싫어함",
+  "@fauna.note.hedgehogs": {
+    "x-openggf": {
+      "sourceHash": "b870581e5ba5eca1bc0283e7a6eeaf824dd5bbfb6557d9689d7230822d82ceb7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.morse": "모스 부호로 끽끽거림",
+  "@fauna.note.morse": {
+    "x-openggf": {
+      "sourceHash": "fecd7ad323e7ba09546e646bee0f11f3d98bf18c030d5900d5f37336529bc2e0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.migrates": "해 질 녘에 이동함",
+  "@fauna.note.migrates": {
+    "x-openggf": {
+      "sourceHash": "5964036c787550618d4bc843241f025e43b95ae4c0d3d8c1bd52749edc6c04ee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.ancient": "행성의 달보다 오래됨",
+  "@fauna.note.ancient": {
+    "x-openggf": {
+      "sourceHash": "7696c4e4edebef9328391edd94634de0be1aecb9f1dfa77f34cef2083e55510a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fauna.note.whistling": "휘파람에 반응함",
+  "@fauna.note.whistling": {
+    "x-openggf": {
+      "sourceHash": "f57c06fb9302a3c3112dab165f6fe6dc3fc431702bb6b1f8e6690db9d815ffa2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.carbon.name": "탄소",
+  "@item.carbon.name": {
+    "x-openggf": {
+      "sourceHash": "78050e845243e106b0c7b8d20cf22bce5733d0b3f51ca665dc3628b3afbec7b6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.carbon.info": "식물에서 채집. 응축 탄소로 정제됩니다.",
+  "@item.carbon.info": {
+    "x-openggf": {
+      "sourceHash": "8dfeb09ab66ad6293e43cbcedb6715b2a691fd8a9feab72e52183b55728a323f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.condensed_carbon.name": "응축 탄소",
+  "@item.condensed_carbon.name": {
+    "x-openggf": {
+      "sourceHash": "606c122d38b7c23beb001cbc105595feefc8561160897d29ae6375e1f2073884",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.condensed_carbon.info": "반물질과 젤에 쓰이는 고밀도 탄소.",
+  "@item.condensed_carbon.info": {
+    "x-openggf": {
+      "sourceHash": "825e034b83f6f2b2d886f90dc3b99d5163e514a3c3eaadff2c6f4419f9d4642a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.ferrite.name": "페라이트 가루",
+  "@item.ferrite.name": {
+    "x-openggf": {
+      "sourceHash": "c11c2defbcc900efecfeb39b8f337b0834ac8cfaf0ceae915165dfdae20a93ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.ferrite.info": "암석과 지형에서 채굴.",
+  "@item.ferrite.info": {
+    "x-openggf": {
+      "sourceHash": "223385678374920a43da64d178d5584aca2312d704b86f278625c9fbf6b778b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.pure_ferrite.name": "순수 페라이트",
+  "@item.pure_ferrite.name": {
+    "x-openggf": {
+      "sourceHash": "6d73b83ab1969051ed5219bba947ec53d3c647fa1a1c5c7ef7d71ac96bc94117",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.pure_ferrite.info": "장갑판과 연료에 쓰이는 정제 페라이트.",
+  "@item.pure_ferrite.info": {
+    "x-openggf": {
+      "sourceHash": "36ef01b6346008432ab4566e82f50b3b428331b91d0e952e2a5946c86185e418",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.magnetised_ferrite.name": "자화 페라이트",
+  "@item.magnetised_ferrite.name": {
+    "x-openggf": {
+      "sourceHash": "ec015bdab9074123f56c5e90af0e55062a81e64904681f1fb66390ec08dd8302",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.magnetised_ferrite.info": "하이퍼드라이브 등급 금속.",
+  "@item.magnetised_ferrite.info": {
+    "x-openggf": {
+      "sourceHash": "17f67904c9756b6d7d26d1468c8d794d8f444ce45127e2310d7e7e0904995ce9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.oxygen.name": "산소",
+  "@item.oxygen.name": {
+    "x-openggf": {
+      "sourceHash": "a830c2b454b9dd33a2fcc5347ba2e1060eaf126151f5dc6f9a8acce5e8b4b55f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.oxygen.info": "산소 식물에서 채집. 생명 유지를 충전합니다.",
+  "@item.oxygen.info": {
+    "x-openggf": {
+      "sourceHash": "44653441312568264d31693fdc75054e88362312fe9f7ad7880910a69b22cd07",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.sodium.name": "나트륨",
+  "@item.sodium.name": {
+    "x-openggf": {
+      "sourceHash": "d863322cc00c94e521adec94c00f9c5ae27806443455a9201555c465ea75a8ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.sodium.info": "나트륨 식물에서 채집. 위험 방호를 충전합니다.",
+  "@item.sodium.info": {
+    "x-openggf": {
+      "sourceHash": "946068ae7ba686108bd1a500e401d7f9ce76dc14f31da3eb14135227b3e9fd78",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.dihydrogen.name": "이수소",
+  "@item.dihydrogen.name": {
+    "x-openggf": {
+      "sourceHash": "8560f84e534690412a388ae77064bb309dda02351fd65b03fba9094045b40b96",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.dihydrogen.info": "푸른 결정. 이륙 연료로 사용됩니다.",
+  "@item.dihydrogen.info": {
+    "x-openggf": {
+      "sourceHash": "e1afbd75df2bb20f3752b0c3b6da55b91e823e6984ab584a9a341ba2e33eb79d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.dihydrogen_jelly.name": "이수소 젤리",
+  "@item.dihydrogen_jelly.name": {
+    "x-openggf": {
+      "sourceHash": "54d5b6035fe8650472fa27760af93bb8e45fd024efcf82928adbc70afb3e57bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.dihydrogen_jelly.info": "정제된 발사 연료 기반.",
+  "@item.dihydrogen_jelly.info": {
+    "x-openggf": {
+      "sourceHash": "7ef793dfe16cb2f174a1a7e7a45980267d677d003c257f6076608c7ec5822fe9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.cobalt.name": "코발트",
+  "@item.cobalt.name": {
+    "x-openggf": {
+      "sourceHash": "e088e80b28ddd92c5d50efcac9fccfe53faa7d3b0e73172f19108b1c09efb7ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.cobalt.info": "동굴 깊은 곳에서 발견. 이온 배터리에 사용.",
+  "@item.cobalt.info": {
+    "x-openggf": {
+      "sourceHash": "5f05dd5fa7a8d1c5e521945914da01eaf4a16be09a747eb1a640cfe0f7d4d82f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.gold.name": "금",
+  "@item.gold.name": {
+    "x-openggf": {
+      "sourceHash": "4bd9ade26a29af699acf5cc8b5f9e4d7850ecb74c609c6a4403676a1b2dff450",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.gold.info": "귀금속. 비싸게 팔립니다.",
+  "@item.gold.info": {
+    "x-openggf": {
+      "sourceHash": "0da7050cdce567bcff278b93f187a5fb9aeefc699dd95ee53598821445f61476",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.silver.name": "은",
+  "@item.silver.name": {
+    "x-openggf": {
+      "sourceHash": "b63b4f84f447008f86ff0b2d88934c11be3031320fb2038a7efce21a4da736bd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.silver.info": "귀금속. 비싸게 팔립니다.",
+  "@item.silver.info": {
+    "x-openggf": {
+      "sourceHash": "0da7050cdce567bcff278b93f187a5fb9aeefc699dd95ee53598821445f61476",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.copper.name": "구리",
+  "@item.copper.name": {
+    "x-openggf": {
+      "sourceHash": "407951fe23e89fedc8cf88c07aadc799e593d249f2d8a772f39537bcaef7ac25",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.copper.info": "황색 항성 금속. 크로마틱 금속으로 정제.",
+  "@item.copper.info": {
+    "x-openggf": {
+      "sourceHash": "62c798c85eec9c2612ce2c98f7dd4ed8523cd66dfea4a1de69455445f8f997f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.cadmium.name": "카드뮴",
+  "@item.cadmium.name": {
+    "x-openggf": {
+      "sourceHash": "61c5278a614febcdc184d8d7b0c3ee43705c3dea14c1c810b4ef29113119061a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.cadmium.info": "적색 항성 금속. 크로마틱 수율이 높음.",
+  "@item.cadmium.info": {
+    "x-openggf": {
+      "sourceHash": "8590ec8498a7795dde1db9bacc75fa6a8233515895405288160b285cd6d693fc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.emeril.name": "에메릴",
+  "@item.emeril.name": {
+    "x-openggf": {
+      "sourceHash": "58a044099d09980fd302dfb5d39cb70833d976f9a999637a2745be3e828c07e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.emeril.info": "녹색 항성 금속. 더욱 풍부함.",
+  "@item.emeril.info": {
+    "x-openggf": {
+      "sourceHash": "0753a3cff935f89943c206cf404b0107c012e417f4e25e1d263f444f8e7ac58d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.indium.name": "인듐",
+  "@item.indium.name": {
+    "x-openggf": {
+      "sourceHash": "737e360749f4fd3fad5b90572260d5d2d1d2fb03c7dbbe618bd4fc89fa67a7e4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.indium.info": "청색 항성 금속. 가장 풍부함.",
+  "@item.indium.info": {
+    "x-openggf": {
+      "sourceHash": "ab90a4164c96bf0667331e9ab042dbef1700be4738f0cc10bb1a696eeee8555d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.chromatic_metal.name": "크로마틱 금속",
+  "@item.chromatic_metal.name": {
+    "x-openggf": {
+      "sourceHash": "623271fbabafec4fbe8332e2e427ee4304ecda5df6dda7f900b8360d684c5beb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.chromatic_metal.info": "워프 기술에 쓰이는 변색 금속.",
+  "@item.chromatic_metal.info": {
+    "x-openggf": {
+      "sourceHash": "17a50b65106df0d63d4ccb41d5b74b03a25aafa070bd586be2a379e57e66446e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.storm_crystal.name": "폭풍 수정",
+  "@item.storm_crystal.name": {
+    "x-openggf": {
+      "sourceHash": "d7fb0cdab669710507bcc7e84a0526bd10718ec5b44ee5b88c84f6b5c5a68001",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.storm_crystal.info": "폭풍 중에만 자랍니다. 매우 귀중함.",
+  "@item.storm_crystal.info": {
+    "x-openggf": {
+      "sourceHash": "bbc12725f5dd70398eb035e76f2d855704d086997d7fadcf4ad6a0d68fae57d9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.badnik_scrap.name": "배드닉 고철",
+  "@item.badnik_scrap.name": {
+    "x-openggf": {
+      "sourceHash": "7c687939ed12cca0fd88e19c0c9c4a78bd5836a4474f86b68fe72aa83a192e5a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.badnik_scrap.info": "회수한 로봇 부품.",
+  "@item.badnik_scrap.info": {
+    "x-openggf": {
+      "sourceHash": "9f211b2511df84179e68bee2078a44df247aaad5b4492ef3b20e09bd1ff2457d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.echidna_relic.name": "에키드나 유물",
+  "@item.echidna_relic.name": {
+    "x-openggf": {
+      "sourceHash": "2df3450852d648be6bc6727b8fb8dd694a759833f922f9ff8ddd4a2b50d68aa6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.echidna_relic.info": "유적에서 찾은 고대 유물.",
+  "@item.echidna_relic.info": {
+    "x-openggf": {
+      "sourceHash": "3b19614e40e983a9bb6f4fa7dd9b7f72ce41bc2717c056322d4295722f94fac1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.solanium.name": "솔라늄",
+  "@item.solanium.name": {
+    "x-openggf": {
+      "sourceHash": "f8da552c75fbe65c29588836ad70294c41777b4a3dc31d2d03db1a983a4d7a6b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.solanium.info": "열을 좋아하는 식물 물질.",
+  "@item.solanium.info": {
+    "x-openggf": {
+      "sourceHash": "464b0000e07055d3672f50c88c793e0384ccacd50efe46c160b8b4d52837414a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.frost_crystal.name": "서리 수정",
+  "@item.frost_crystal.name": {
+    "x-openggf": {
+      "sourceHash": "8babb62c3e78fd0ba9af294d33e02aee9767818d8921de1869a86592d2f1f9ef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.frost_crystal.info": "얼음에 갇힌 광물.",
+  "@item.frost_crystal.info": {
+    "x-openggf": {
+      "sourceHash": "83896a15291e964bf015f91ae5565c9c3adc6244bb1b241fc7929534f99a51db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.fungal_mould.name": "균류 곰팡이",
+  "@item.fungal_mould.name": {
+    "x-openggf": {
+      "sourceHash": "312bae5a5424e8ac8555f7ad449c975090a4c76044bde05e7e6f8f2774e6cb20",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.fungal_mould.info": "독성 균사체.",
+  "@item.fungal_mould.info": {
+    "x-openggf": {
+      "sourceHash": "8412d5e9548eb3e9060d9bd70f5a277b44b79649eaa5771be009b515177c1d0a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.gamma_root.name": "감마 뿌리",
+  "@item.gamma_root.name": {
+    "x-openggf": {
+      "sourceHash": "5df2079a33f5471da2b7b2f747bbb2d3795b43afc9b4dca9b4aec3290edc0983",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.gamma_root.info": "방사성 덩이줄기.",
+  "@item.gamma_root.info": {
+    "x-openggf": {
+      "sourceHash": "4f2dae83224ed347d30eadd4c3ad71932488c12d8e869fb11d862b90f72366d2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.star_bulb.name": "별 구근",
+  "@item.star_bulb.name": {
+    "x-openggf": {
+      "sourceHash": "6b7692dab7dc31f6527a0d17d62720f9b49d52f89ebd18615b9bb05dc2fec02f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.star_bulb.info": "빛나는 이색 씨앗.",
+  "@item.star_bulb.info": {
+    "x-openggf": {
+      "sourceHash": "0b4e14284bed64a9c35e046a7c8e6bc32e5516d258ea906b07af497af25965ef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.egg_fuel.name": "Egg Fuel",
+  "@item.egg_fuel.name": {
+    "x-openggf": {
+      "sourceHash": "04fb2f4fdf9e7d69afad6bd290c0aa3478750708083d08983a79ea53940ceaad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.egg_fuel.info": "발사 추진기를 채웁니다.",
+  "@item.egg_fuel.info": {
+    "x-openggf": {
+      "sourceHash": "b09e61d22938506723a6d46b6f20a4e13b4bc6e869a2f49debff3f227c743ef8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.life_gel.name": "생명 유지 젤",
+  "@item.life_gel.name": {
+    "x-openggf": {
+      "sourceHash": "5741f2df73e88fdceb4435d054be1b8ce817c92d7c241b0c6a8193aa0f8a7884",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.life_gel.info": "생명 유지를 완전히 충전합니다.",
+  "@item.life_gel.info": {
+    "x-openggf": {
+      "sourceHash": "3ac9071babf36b95e7c3da008980a02467e0be9f143e3118b0b5718c650cca06",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.ion_battery.name": "이온 배터리",
+  "@item.ion_battery.name": {
+    "x-openggf": {
+      "sourceHash": "5fedebda15beead842c05e4d990c5594daabb64da4110d2fcc9e75f6f5c9cb9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.ion_battery.info": "위험 방호를 완전히 충전합니다.",
+  "@item.ion_battery.info": {
+    "x-openggf": {
+      "sourceHash": "c07cc18459144cf4a22e7fc2490ec544430d088240411667934a39366e858f68",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.antimatter.name": "반물질",
+  "@item.antimatter.name": {
+    "x-openggf": {
+      "sourceHash": "9ae4d2bb5e290221c400ecbc929866dd3ae949383c067526cd492d6be5118272",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.antimatter.info": "워프 셀에 쓰이는 불안정 물질.",
+  "@item.antimatter.info": {
+    "x-openggf": {
+      "sourceHash": "3a254bdc52e864439fa7b27b61ddee471125ccb7034f2125f73c24b5d8007c2c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.antimatter_housing.name": "반물질 하우징",
+  "@item.antimatter_housing.name": {
+    "x-openggf": {
+      "sourceHash": "2586049088fc0ef0a661c58aaf65b6bcfb0db4420421c989f658ffab84233531",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.antimatter_housing.info": "반물질을 담는 용기.",
+  "@item.antimatter_housing.info": {
+    "x-openggf": {
+      "sourceHash": "f39f9c33971b474c6146a3c5a84334f84c4c57d3bb90846c0d985fef4d253cc5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.warp_cell.name": "워프 셀",
+  "@item.warp_cell.name": {
+    "x-openggf": {
+      "sourceHash": "6cf18c6216188deab92e6f3509c419c7975a5e4bcb248018051785d0b74871cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.warp_cell.info": "하이퍼드라이브 1회 도약 동력.",
+  "@item.warp_cell.info": {
+    "x-openggf": {
+      "sourceHash": "d865b8d6e626bcc4590405b0174280645334265fbf13575e4ae354ef4f908d1d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.metal_plating.name": "금속 장갑판",
+  "@item.metal_plating.name": {
+    "x-openggf": {
+      "sourceHash": "a91ad3a2ee556991c3806b4b1128189dba231c807644736eedded6a202a4165e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.metal_plating.info": "Egg Mobile의 선체를 수리합니다.",
+  "@item.metal_plating.info": {
+    "x-openggf": {
+      "sourceHash": "40a130db6aec1438989c2ff108468cbdb1e60cf8b8e4b319acd49e39ef36ed3d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.badnik_core.name": "배드닉 코어",
+  "@item.badnik_core.name": {
+    "x-openggf": {
+      "sourceHash": "4ef359adde5e4ee1a5cc0113ea264d2da52bb760b7ac740bff2d080c1dd0438d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.badnik_core.info": "로봇의 심장. 고급 기술에 사용됩니다.",
+  "@item.badnik_core.info": {
+    "x-openggf": {
+      "sourceHash": "94e3e2b27be0aa18d5c5684f6dd1aec4fd72ff6d8ab8ce2552251d10bff94ce0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.starship_repair.name": "수리 키트",
+  "@item.starship_repair.name": {
+    "x-openggf": {
+      "sourceHash": "1bd24e1ce25c6a512963d2ab1eb098364b65bd2cb8d9521a34612d27f89b9675",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.starship_repair.info": "손상된 시스템을 즉시 수리합니다.",
+  "@item.starship_repair.info": {
+    "x-openggf": {
+      "sourceHash": "49a50db60a85062f7290cf0b10c5264ca459f98159643f67796571b09a393e7b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.shield_cell.name": "실드 셀",
+  "@item.shield_cell.name": {
+    "x-openggf": {
+      "sourceHash": "00b8748f5ab5cb8bd55c6d16d914d496bb352ebc76f81296ab4711f17d5ad7e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.shield_cell.info": "비행 중 디플렉터를 충전합니다.",
+  "@item.shield_cell.info": {
+    "x-openggf": {
+      "sourceHash": "d501a2c65f470b0097b66224c7733af3f1b582c5effd7b15d9bce51df571424c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.hull.name": "선체 장갑",
+  "@tech.hull.name": {
+    "x-openggf": {
+      "sourceHash": "2fc6cd683fef1703b377b6287ccb119b391d5aa23fbe96f826790882b95052d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.hull.info": "레벨당 선체 +25",
+  "@tech.hull.info": {
+    "x-openggf": {
+      "sourceHash": "a73bc7a680a3098ab36eb3b7246e7cb3d351cbb1a5b3feba84e4596942bca9b4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.shield.name": "Egg Barrier",
+  "@tech.shield.name": {
+    "x-openggf": {
+      "sourceHash": "0ed46ab4a3900fad18f1f0b2d6d803c3b7419b041fb173a38f93223c279d0dd9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.shield.info": "개인 보호막; 충전 속도 증가",
+  "@tech.shield.info": {
+    "x-openggf": {
+      "sourceHash": "b76dd8ab45f140b81f9b744f2fa8d4e2606eef96af62e22c7eebfb8d92228405",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.life.name": "생명 유지 탱크",
+  "@tech.life.name": {
+    "x-openggf": {
+      "sourceHash": "b9e7ecb92ec693e68f5bb040684ce31a69b9b402df14fbb372ce993fe21c41fc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.life.info": "생명 유지 +30%",
+  "@tech.life.info": {
+    "x-openggf": {
+      "sourceHash": "64f53707aee369f4d6fbcf81111a139000ac19b539fb7d94b293807b6336af35",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.hazard.name": "위험 차폐막",
+  "@tech.hazard.name": {
+    "x-openggf": {
+      "sourceHash": "5d7ff168e508e7b336ce899d1018a95e2cafcfc4d013f1298493e6d2d9b98630",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.hazard.info": "위험 소모 속도 25% 감소",
+  "@tech.hazard.info": {
+    "x-openggf": {
+      "sourceHash": "87f5fb7cdb1f81b17c5102eb5eb5a19a595e67962c53344f815216ec94ae6356",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.beam.name": "채굴 레이저 출력",
+  "@tech.beam.name": {
+    "x-openggf": {
+      "sourceHash": "759c71a07f401ed8ccdac283c5b53548addc71f79de96a643927f20a1eab5c7a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.beam.info": "채굴 속도 35% 증가",
+  "@tech.beam.info": {
+    "x-openggf": {
+      "sourceHash": "040aba56e609d55a37c8f340ff8594428cee895b30cf5736daf47ab0d63042b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cooler.name": "레이저 냉각기",
+  "@tech.cooler.name": {
+    "x-openggf": {
+      "sourceHash": "2c62d0c2dc9e570521134f67f21fb348958e69b37066c929363af1ce50451e3d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cooler.info": "레이저 과열 30% 지연",
+  "@tech.cooler.info": {
+    "x-openggf": {
+      "sourceHash": "7dcb1bcbce7668beb718e6422fa14c757f0ea8c2614438911632fc7b8f135179",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.scanner.name": "스캐너 범위",
+  "@tech.scanner.name": {
+    "x-openggf": {
+      "sourceHash": "3b9aa0d53a146ed985fe705e3db1fe0294692d18341c3badfd349fb3d3840092",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.scanner.info": "스캔 펄스 확대, 분석 가속",
+  "@tech.scanner.info": {
+    "x-openggf": {
+      "sourceHash": "49be72dd2772e00ed57e0eaa3b94157871c7bff887e588aefc94a9198ea6e3e8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.survey.name": "탐사 보너스",
+  "@tech.survey.name": {
+    "x-openggf": {
+      "sourceHash": "2a50e5e64002617c3f0de5c1f7083a2ce7a2a7c83b03aa8c292a366bc76145d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.survey.info": "발견 보상 링 +40%",
+  "@tech.survey.info": {
+    "x-openggf": {
+      "sourceHash": "0019b94d2092ad2076746b50a1a9da2eff9575508bd959f1be925261cc385341",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.jets.name": "호버 제트",
+  "@tech.jets.name": {
+    "x-openggf": {
+      "sourceHash": "a0b33258143623332ead496330f7d16afc68818bc2580ab9b2d8bc48906620f8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.jets.info": "제트 에너지 +35%",
+  "@tech.jets.info": {
+    "x-openggf": {
+      "sourceHash": "7263c3b92aa76d5608616bc210318a27ffe80cc8e8fbb478b43af52df3d7b793",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.thrusters.name": "추진기",
+  "@tech.thrusters.name": {
+    "x-openggf": {
+      "sourceHash": "5b7e19f3c0b49c0d0e5933e960abe6005fb7d643fdb60ae096e62f9ff8f79c41",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.thrusters.info": "속도 +15%",
+  "@tech.thrusters.info": {
+    "x-openggf": {
+      "sourceHash": "943017fbe0d31deefbccfcaa75fe864354bcb4ec30bf5940b4bee9046f201601",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cargo.name": "화물 포드",
+  "@tech.cargo.name": {
+    "x-openggf": {
+      "sourceHash": "a6976ff69864f46fe285d9673a0b713eb7642be9061ac0733cd3174f0a8ea9db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cargo.info": "화물 칸 +4",
+  "@tech.cargo.info": {
+    "x-openggf": {
+      "sourceHash": "061f7d0464c25790f1ec80e6dab4ed1030d4dc0b81023ef9278093bd722ee3f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.blaster.name": "Egg Blaster",
+  "@tech.blaster.name": {
+    "x-openggf": {
+      "sourceHash": "716b43b4f97e1d40e1b37777e4e0be7285a03223a39fe15f0b6d4499aa6d777b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.blaster.info": "사격 유지 시 에너지탄도 발사",
+  "@tech.blaster.info": {
+    "x-openggf": {
+      "sourceHash": "25a7e96cdc9b711a2946ea11109f3a14334120a889477f8f610e7bfe9b8d3355",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.shaper.name": "지형 조각기",
+  "@tech.shaper.name": {
+    "x-openggf": {
+      "sourceHash": "b0627419b5c15224bd930d7c541352520dfde45abb814f15e01dc47ac93e753a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.shaper.info": "레이저로 지형을 굴착",
+  "@tech.shaper.info": {
+    "x-openggf": {
+      "sourceHash": "04214267803373c33125ee1f7c8cb10a0be98134e5c27578a6f620056f24d278",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.auto.name": "자동 충전기",
+  "@tech.auto.name": {
+    "x-openggf": {
+      "sourceHash": "ca4dc1ab61c3b077443f806e4ec43fce2dcc88851905c85bfae37f26410bdfac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.auto.info": "산소와 나트륨을 자동 사용",
+  "@tech.auto.info": {
+    "x-openggf": {
+      "sourceHash": "5161f5dc0e001ff4ece50dffcf63737bac6d8cfa354589de374cc7d01ed63afb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.magnet.name": "링 자석",
+  "@tech.magnet.name": {
+    "x-openggf": {
+      "sourceHash": "195b228bc2584365439e4000332b5a24bb4bbc1e5edf403c1aa809d13ecc562b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.magnet.info": "멀리 있는 링과 전리품을 끌어당김",
+  "@tech.magnet.info": {
+    "x-openggf": {
+      "sourceHash": "5007f93ca541013bd4281ae71add96956371bdbc44ebebc3c860df5656c11819",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cloak.name": "감시자 교란기",
+  "@tech.cloak.name": {
+    "x-openggf": {
+      "sourceHash": "23fd099629176b6af03a0cfe1ea99515358fb42662ef2f7f8f8fbfde4487359e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cloak.info": "수배 단계 상승 속도 30% 감소",
+  "@tech.cloak.info": {
+    "x-openggf": {
+      "sourceHash": "e4eb8b865257c39dc22c640147bb3f54d3ff8562fb149a82bd5f56d47836dd0d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.pulse.name": "펄스 엔진",
+  "@tech.pulse.name": {
+    "x-openggf": {
+      "sourceHash": "191dc5574a51676d99f30e9c6e563973b7e694f8b215ead01fa10872aaaa1399",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.pulse.info": "우주 속도 +25%",
+  "@tech.pulse.info": {
+    "x-openggf": {
+      "sourceHash": "960d1f550146632a7f88b6351c4aace55ad716caea4afc719645bdd946bcdb64",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.deflector.name": "디플렉터",
+  "@tech.deflector.name": {
+    "x-openggf": {
+      "sourceHash": "23eee6fc5671fce0f61730347cfe1aaaa006e3f86116ad8ee45769891f0f24a4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.deflector.info": "함선 보호막 +40%",
+  "@tech.deflector.info": {
+    "x-openggf": {
+      "sourceHash": "671415394bda0251e7e8d3afaa51ea1b2e05274e6b2d10f0b4efd1ceb9952d23",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cannon.name": "광자포",
+  "@tech.cannon.name": {
+    "x-openggf": {
+      "sourceHash": "3acae3ac3395617e36560232582a8426bed214f1cef5c9a687937020e1246663",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.cannon.info": "함선 공격력 +40%",
+  "@tech.cannon.info": {
+    "x-openggf": {
+      "sourceHash": "b92eeda4b39a396dddc4cae4e24d994edea87db3ece2056c5bd21386ee943cd4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.hyperdrive.name": "하이퍼드라이브 범위",
+  "@tech.hyperdrive.name": {
+    "x-openggf": {
+      "sourceHash": "89afabd683ff2416d4e663970afd2a7e7b2deadd13d429e6ccc2c86f3bef84fa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.hyperdrive.info": "도약당 거리 +120광년",
+  "@tech.hyperdrive.info": {
+    "x-openggf": {
+      "sourceHash": "a57470c13311097968a359a360f428f123417d2a7b7803bf26b31ac140024b71",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.red_drive.name": "카드뮴 드라이브",
+  "@tech.red_drive.name": {
+    "x-openggf": {
+      "sourceHash": "1e310b4be30589fb58dc419ceae8f05946895b9a66dac89f7a15da8b567c2a95",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.red_drive.info": "적색 항성으로 워프",
+  "@tech.red_drive.info": {
+    "x-openggf": {
+      "sourceHash": "f8aac217372bf87a4ff6ed26f4968437bdbaf6c8118ec461bc1655544c604d85",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.green_drive.name": "에메릴 드라이브",
+  "@tech.green_drive.name": {
+    "x-openggf": {
+      "sourceHash": "7a8fda043ebca1f92ace6d9ee1a0c004dc709ae97af392bcdca06f96b33e673e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.green_drive.info": "녹색 항성으로 워프",
+  "@tech.green_drive.info": {
+    "x-openggf": {
+      "sourceHash": "9edfdb579fa5396c2d2d56e9eab114523353095b46e6125d2e19cec70b11ce4c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.blue_drive.name": "인듐 드라이브",
+  "@tech.blue_drive.name": {
+    "x-openggf": {
+      "sourceHash": "1148eb7a6bc0bdf32a7f2e94b7e6fe28ea1b1524f7ff0cb5621824c57b3bc38d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "tech.blue_drive.info": "청색 항성으로 워프",
+  "@tech.blue_drive.info": {
+    "x-openggf": {
+      "sourceHash": "667a6eba269093fd68652923773f7024ae5e38f7fa859fe10bfd6a7b62897bea",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.life": "생명 유지",
+  "@vitals.life": {
+    "x-openggf": {
+      "sourceHash": "1f59889b5c6ca747b0a55d22fa548b93320e189c2f47def2bdc44a6753c38e9d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.hazard": "위험 방호",
+  "@vitals.hazard": {
+    "x-openggf": {
+      "sourceHash": "aeb973e3e240e467b4f1fceb53db40c6904a3f4c5aabeba078be4df8b8f6feb4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.launch": "발사 추진기",
+  "@vitals.launch": {
+    "x-openggf": {
+      "sourceHash": "4e7471569388a4a8eb357d3684ba635c5b23c70be9099d773024f9a89e1a4692",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.hull": "선체",
+  "@vitals.hull": {
+    "x-openggf": {
+      "sourceHash": "bf94b5e6010d8e7bad09bab443c016a3406ef024a41cb331b34608b2b6025a6a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.ship_shield": "디플렉터",
+  "@vitals.ship_shield": {
+    "x-openggf": {
+      "sourceHash": "9939a6df8a7bfd7f5f09025022b73fa5357d72fcad50953e1b180bed843b8414",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.recharged": "{system}: -{count} {item}",
+  "@vitals.recharged": {
+    "x-openggf": {
+      "sourceHash": "3218a53f3416c8038edc998cfde4a0e815dd8aade4bf130d519cf84c1ac00c88",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.auto_recharged": "자동: -{count} {item}",
+  "@vitals.auto_recharged": {
+    "x-openggf": {
+      "sourceHash": "66f00287162ee77ae8f6a89764942275031ac2d81c7359c779567ada8bfd033c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.nothing_for": "{system} 충전 재료가 없습니다",
+  "@vitals.nothing_for": {
+    "x-openggf": {
+      "sourceHash": "e8441f63f7d9676b6e58c283362217046a70c146b7707c94bc738019569de957",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.uses.life": "사용: {oxygen} / {gel}",
+  "@vitals.uses.life": {
+    "x-openggf": {
+      "sourceHash": "aba7e37258776101dd7efdedfdace3cde324ce7e51b0a5a4e4a13ed7072665f5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.uses.hazard": "사용: {sodium} / {battery}",
+  "@vitals.uses.hazard": {
+    "x-openggf": {
+      "sourceHash": "e59e4e6e2837653a0d92484f13adaad881fc7de2ca16c5ec54b379030345c0de",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.uses.launch": "사용: {dihydrogen}, {jelly} / {fuel}",
+  "@vitals.uses.launch": {
+    "x-openggf": {
+      "sourceHash": "35ab58aeab54861952d326357ada24d75f9f31d7df5f89de631b8cffc5dbeb87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.uses.hull": "사용: {ferrite}, {pure} / {plating}",
+  "@vitals.uses.hull": {
+    "x-openggf": {
+      "sourceHash": "3b1d33d35f224efd1e165e29abec88c66940d306ef136dbe17f99d9df9cfc5f5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "vitals.uses.ship_shield": "사용: {sodium} / {cell}",
+  "@vitals.uses.ship_shield": {
+    "x-openggf": {
+      "sourceHash": "82b90da7eea1a8efd2bbb68f4c37a568a0ad2d33d02890528c9ca76de27eb41f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.deliver": "아무 Egg Station에 {item} {count}개 배달",
+  "@mission.deliver": {
+    "x-openggf": {
+      "sourceHash": "24c7002fb8a8784efba92ae04c0656b8bcee6476ef1cda004da681397487d27d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.survey": "{count, plural, other {새로운 종 #종 분석}}",
+  "@mission.survey": {
+    "x-openggf": {
+      "sourceHash": "80693664fb64585d136f66f5eec1d3d39955f8c5249bb24482bc28d913eed74f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.repel": "{count, plural, other {Sonic의 친구 #명 격퇴}}",
+  "@mission.repel": {
+    "x-openggf": {
+      "sourceHash": "f34119712cb83f802e1a01ad1673e711373e700c18d3dd49daffb723bdfe6c69",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.pirates": "{count, plural, other {해적선 #척 파괴}}",
+  "@mission.pirates": {
+    "x-openggf": {
+      "sourceHash": "e50db5266366a9e395d353371f274ed519ed1048ea932b76c4d58eaf3c2d0f51",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.mine": "{count, plural, other {광맥 #곳 채굴 또는 채집}}",
+  "@mission.mine": {
+    "x-openggf": {
+      "sourceHash": "9af0656de2eb3c8a05ee32210182a08d8f7021e067823ccc24cda8c44c1edacb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.explore": "{count, plural, other {새로운 행성 #곳 착륙}}",
+  "@mission.explore": {
+    "x-openggf": {
+      "sourceHash": "dab751c950f37301f911430745ae4e1eec0e3edceccd2c57597e875abdd50b45",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.reward": "{rings}링, {shards}샤드",
+  "@mission.reward": {
+    "x-openggf": {
+      "sourceHash": "dcd3f79382523f14fd1117db66d5e1c89f9e5669cbd0d5b4d35be0f51a78341b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.reward_bonus": "{rings}링, {shards}샤드, {bonusItem} {bonusCount}개",
+  "@mission.reward_bonus": {
+    "x-openggf": {
+      "sourceHash": "24267976d44d17c5d69e897b3b2d418d730dc3f9f55bdbfad4e761b9ff30318a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mission.active_progress": "{desc} ({done}/{total})",
+  "@mission.active_progress": {
+    "x-openggf": {
+      "sourceHash": "61e87b41f40b095882c7fa251f38bb3a0a16139505406af4e18c854bcc0a1528",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "pinned.complete": "{tech} 완료",
+  "@pinned.complete": {
+    "x-openggf": {
+      "sourceHash": "d9616de0e8986ee1af2b05d5da0eb5a6b87ac6cc05bbb5f24c3c254bfd694136",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "pinned.upgrade": "{tech} 업그레이드",
+  "@pinned.upgrade": {
+    "x-openggf": {
+      "sourceHash": "0d3920cc9762ca977a6719f4a32a70fb70759da7b70d2f3220d11b0557cab7b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "pinned.shards": "샤드 {have}/{cost}",
+  "@pinned.shards": {
+    "x-openggf": {
+      "sourceHash": "aaa326e02d46092374240acbd01d85a04dae9286c3d31259dea7bbc562c1aa63",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.discovered.title": "행성 발견",
+  "@surface.discovered.title": {
+    "x-openggf": {
+      "sourceHash": "4fa666d9fdeaf4b24f9d3d80e9016b62bf2a482eba5ae6658ba939a428fa6686",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.discovered.sub": "{planet}  +{rings}링",
+  "@surface.discovered.sub": {
+    "x-openggf": {
+      "sourceHash": "bd02ab12fb33db5290669d0278a6987fbe854d36233c1fa0ec8d7691c7722c4c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.hazard_toast": "위험: {hazard}",
+  "@surface.hazard_toast": {
+    "x-openggf": {
+      "sourceHash": "74db764cb6e851a22470091cec331ce88521bfaee16dc56391c5962b34125148",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.launch_need_fuel": "발사 추진기 연료 부족",
+  "@surface.launch_need_fuel": {
+    "x-openggf": {
+      "sourceHash": "3fc23671a5c781631b4fe3e8b18d5064d86571eb16aee169d526ef498440819b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.launch_recharge_hint": "{dihydrogen} 또는 {fuel}로 충전",
+  "@surface.launch_recharge_hint": {
+    "x-openggf": {
+      "sourceHash": "6b8f849a72ddc5945e6f609e2ad2d143f2c6887e05e4dbc7aadf1c28a7eda4e5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.laser_overheated": "레이저 과열",
+  "@surface.laser_overheated": {
+    "x-openggf": {
+      "sourceHash": "c14cc9d367902a5d6e51c52359931c2b9eaf82b51c913d46d0e76529f56f8e2f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.salvaged_wreck": "배드닉 잔해 회수",
+  "@surface.salvaged_wreck": {
+    "x-openggf": {
+      "sourceHash": "8d2e6932dc1248c2ddd2cb9cd3dde11974816033b4c94ec6352425cebb7e75a7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.wildlife_harmed": "야생 동물을 해쳤습니다!",
+  "@surface.wildlife_harmed": {
+    "x-openggf": {
+      "sourceHash": "b8faa6f61c50dcc9d688164a4957a3e8bedfd38f56baf45ac5b3f0773eb0ca50",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.species_discovered.title": "새 발견",
+  "@surface.species_discovered.title": {
+    "x-openggf": {
+      "sourceHash": "620e1211dc645ab6aee56c8c89adfb0879e45d1d8db9a37c914fbf5bdffa3f3c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.species_discovered.sub": "{name}  +{rings}링  +{shards}샤드",
+  "@surface.species_discovered.sub": {
+    "x-openggf": {
+      "sourceHash": "ab6aaae85c9d7bc41178a0dfa09d1fdab04b1d57a7e7b5b5acbf18fcd72e878f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.survey_complete.title": "행성 100% 탐사 완료",
+  "@surface.survey_complete.title": {
+    "x-openggf": {
+      "sourceHash": "8d048de8081e64087767f3e4cda952933ee7f29d629f82d1e9b78a37529c0eb6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.survey_complete.sub": "+{rings}링  +{shards}샤드",
+  "@surface.survey_complete.sub": {
+    "x-openggf": {
+      "sourceHash": "55eeea5f3aece87accf951f5afc40a0f0b8fda6727fa04a16a832242b1539951",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.life_depleted": "생명 유지 고갈!",
+  "@surface.life_depleted": {
+    "x-openggf": {
+      "sourceHash": "bf67c9fe8d9b0cd54ba1caca7cc03cbb2dab9f663a17d6f248a1438feb3748fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.life_low": "생명 유지 부족 - 1 키 누르기",
+  "@surface.life_low": {
+    "x-openggf": {
+      "sourceHash": "07f6e7b9ccb6d2dbf1351e788d38e23f6c142aeec56e128a633872146fc2251d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.hazard_failed": "위험 방호 해제!",
+  "@surface.hazard_failed": {
+    "x-openggf": {
+      "sourceHash": "e0998ce6b4f83faee8fab645f9f44ceae5738a2b419e0ed5bb15c47387a8bc55",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.hazard_low": "위험 방호 부족 - 2 키 누르기",
+  "@surface.hazard_low": {
+    "x-openggf": {
+      "sourceHash": "85c33524b9ecbe8c130bd474079b08ec2e0339d355ed9ded9ea9d1425338c326",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.rebuilt.title": "Egg Mobile 재조립",
+  "@surface.rebuilt.title": {
+    "x-openggf": {
+      "sourceHash": "77de32f0190aa1a02efd3b6f77a0a613509cc1e7f734c11ba1a19a71d298dfa8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.rebuilt.sub": "화물은 잔해에 남아 있습니다",
+  "@surface.rebuilt.sub": {
+    "x-openggf": {
+      "sourceHash": "de0cd6719c51a51c1a76e3f86b63da730dc66d9d2b83bf3891867f809b0c49cc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.wanted_level": "수배 단계 {level}",
+  "@surface.wanted_level": {
+    "x-openggf": {
+      "sourceHash": "b799c8e3e05d5e2b516960d6e99d80513e4c17bdd94ea6a035e4031b8f4c9363",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.wanted_cleared": "수배 해제",
+  "@surface.wanted_cleared": {
+    "x-openggf": {
+      "sourceHash": "466d651c85c6c626d1b3e13fa23e887ea7142a4cf02310cb3ea0f7fc27b0fa03",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.sonic_coming.title": "Sonic이 온다!",
+  "@surface.sonic_coming.title": {
+    "x-openggf": {
+      "sourceHash": "6644e710a2b697dd5951cb4f13507df7921ba86d1067270890b2c8467a3cc462",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.sonic_coming.sub": "영웅들을 격퇴하거나 도망치세요",
+  "@surface.sonic_coming.sub": {
+    "x-openggf": {
+      "sourceHash": "8259275cebfd4ea8f8090d302eca901fc9148aa0afa766d35903c78aa27b9e9f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.hero_repelled": "{hero} 격퇴!",
+  "@surface.hero_repelled": {
+    "x-openggf": {
+      "sourceHash": "998c061587cc7df4e3ac7a21dd5952ce452efce8faeea743b566062318e486f4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.cargo_full": "화물칸 가득 참",
+  "@surface.cargo_full": {
+    "x-openggf": {
+      "sourceHash": "8c6887cca75134180a303e20d40668de67db5c84368d879e97e6e7f79c486de6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.cargo_recovered": "화물 회수 ({count})",
+  "@surface.cargo_recovered": {
+    "x-openggf": {
+      "sourceHash": "95276ab88d0e3bb60f7ad49cf037138098df1d00eaf22b9b3dbcdfb5e9344ce2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.progress_saved": "진행 상황 저장됨",
+  "@surface.progress_saved": {
+    "x-openggf": {
+      "sourceHash": "33b50834d67944bb2b1d4c7c284ec1e6bc5e1d7dc0d66f715f1550176fd160ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.monitor.super_ring": "슈퍼 링!",
+  "@surface.monitor.super_ring": {
+    "x-openggf": {
+      "sourceHash": "f59e555309d14265ac0032d9e6f191dab4e44517bab42e0ce01a65036b99f4cb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.monitor.fire_barrier": "파이어 배리어!",
+  "@surface.monitor.fire_barrier": {
+    "x-openggf": {
+      "sourceHash": "82ef0a3843cb7710ca8bceac2cdaedae2d441f53bbb978173e30b172324ac1ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.monitor.thunder_barrier": "썬더 배리어!",
+  "@surface.monitor.thunder_barrier": {
+    "x-openggf": {
+      "sourceHash": "973ae76e0b861fc999f0b0ba7e8c6d45c2e1dd60038b5c95f6ee2bc7803affc4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.monitor.invincible": "무적!",
+  "@surface.monitor.invincible": {
+    "x-openggf": {
+      "sourceHash": "5b95fd788cee36b13f0ba41695b3cacefeb15ce9d3171af7da6b97ba0ceafff7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.monitor.trap": "함정이다!",
+  "@surface.monitor.trap": {
+    "x-openggf": {
+      "sourceHash": "6e4b6dce2005f2e44095e62e0b90ed6d06df91b34c7cce4c14e86707fcc26ce3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.monitor.eggman": "Eggman 모니터! 카오스 샤드!",
+  "@surface.monitor.eggman": {
+    "x-openggf": {
+      "sourceHash": "e5f845dbba11f448f48529b4c0724497777cf34138db26f01d9fe7053027c6b3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.capsule.expanded.title": "화물 포드 확장",
+  "@surface.capsule.expanded.title": {
+    "x-openggf": {
+      "sourceHash": "cc604a0fb360c6e498c8bf40a6d5bd18f1aeb88980bb969f24b42aab25694fcd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.capsule.expanded.sub": "Egg Mobile 화물: {slots}칸",
+  "@surface.capsule.expanded.sub": {
+    "x-openggf": {
+      "sourceHash": "15a9b26ea6eff58ef71ddbff6d1c6992cd4027e92032871123e54e5fdda0bdab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.capsule.salvaged.title": "캡슐 회수",
+  "@surface.capsule.salvaged.title": {
+    "x-openggf": {
+      "sourceHash": "7f40ffce8e324d9f8b93df700049e6764deedc29f11b11fc88f1c363869f488c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.capsule.salvaged.sub": "+{shards} 카오스 샤드",
+  "@surface.capsule.salvaged.sub": {
+    "x-openggf": {
+      "sourceHash": "b5fcd13c21e43b4dd8752ca74f2cf0dea8e9e81432d5305299b51d585c90cb81",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.title": "에키드나 유적",
+  "@surface.ruins.title": {
+    "x-openggf": {
+      "sourceHash": "b4b45f07e2bc68651bec189e788fed38e471812733c4aafafb6df1f844878ec3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.signal_heading": "문양이 녹색으로 빛납니다: Chaos Emerald 신호입니다!",
+  "@surface.ruins.signal_heading": {
+    "x-openggf": {
+      "sourceHash": "85d5d42cf96d0ed585521dbf9fd8ef749429602ce99282c283bcab643912ccee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.signal_where": "신호: {system}, 행성 {planet}",
+  "@surface.ruins.signal_where": {
+    "x-openggf": {
+      "sourceHash": "50719e0a917113e7893681d8620108a6eda9a61359bbf2000c32aa2ff62786b4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.relic": "돌에서 유물이 떨어져 나옵니다.",
+  "@surface.ruins.relic": {
+    "x-openggf": {
+      "sourceHash": "467473563b9b408aa88d668a54d6807dbc0b65ad5b9740625ea17a1d038bc05f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.shards": "조각에서 카오스 에너지가 흘러나옵니다.",
+  "@surface.ruins.shards": {
+    "x-openggf": {
+      "sourceHash": "4fe94cc7f68ca4d83dc9f7289ac8ec6b90330814905a401652ab562234c98de8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.continue": "계속",
+  "@surface.ruins.continue": {
+    "x-openggf": {
+      "sourceHash": "e3b4ff5acd9454b6e6845b5d75fd44bd1976b91aafaf795b01a2178cb9088e09",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.0": "고대인들은 별을 묶는 일곱 보석을 기록했다. 은하가 도는 곳에 그 주인이 기다린다.",
+  "@surface.ruins.lore.0": {
+    "x-openggf": {
+      "sourceHash": "05fc961b1a7f1d40da82866dab3ac2a84af112a28434641b8022635fca9e2c73",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.1": "수호자들은 멋진 콧수염을 가진 사내로부터 에메랄드를 봉인했다. 소용없었다.",
+  "@surface.ruins.lore.1": {
+    "x-openggf": {
+      "sourceHash": "efb821be91aea2f3f9bcc8a5ad95823eb3b85fd6491384d17a97ebcec85e94de",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.2": "푸른 바람을 조심하라. 생각보다 빠르게 움직이며 기계를 증오한다.",
+  "@surface.ruins.lore.2": {
+    "x-openggf": {
+      "sourceHash": "cae00380fe917125684deab933c8a5229c096e1715661d6393dcf8c0b0e8eb2b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.3": "은하의 심장은 일곱 빛을 갈망한다. 그것을 가져오면 별들이 무릎 꿇으리라.",
+  "@surface.ruins.lore.3": {
+    "x-openggf": {
+      "sourceHash": "921ef3efbe10531d60c87e30e906eaa59a4d1b492c6eb7d2c057ab4d4a8e3766",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.4": "우리 민족은 황금 링으로 이 세계들을 오갔다. 링은 중심으로 가는 길을 기억한다.",
+  "@surface.ruins.lore.4": {
+    "x-openggf": {
+      "sourceHash": "9099fdfd8e7580a559e70714780758ddf8dddabd0103b2188ba1522ccb15f254",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.5": "카오스는 힘, 마음으로 풍요로워지는 힘. 일곱 카오스가 그 매개체이니.",
+  "@surface.ruins.lore.5": {
+    "x-openggf": {
+      "sourceHash": "602040ee78c9ab484615e6806fe5d4c44c1d542a4b9a72e3383818c1dbc77523",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.6": "기록 석판: 에메랄드 7, 마스터 1, 고슴도치 출입 금지.",
+  "@surface.ruins.lore.6": {
+    "x-openggf": {
+      "sourceHash": "6f4c8b579fd60d98c7285a6a4f77539b099e67d958bd42ea084b13364730a775",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.ruins.lore.7": "지나친 탐욕으로 파헤치는 자는 수호자의 북소리를 들으리라.",
+  "@surface.ruins.lore.7": {
+    "x-openggf": {
+      "sourceHash": "ac29239ac2a63ad8310adece67aad0fd3db6e6d24da63f3e7b9860b84ed98051",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.giant_ring.title": "거대 링",
+  "@surface.giant_ring.title": {
+    "x-openggf": {
+      "sourceHash": "ffdc31f0835a0dd0b43e02e5669ee030757c4d65bc385e8aa7ad8f0075e09a93",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.giant_ring.line1": "훔친 카오스 에너지로 링이 웅웅거립니다.",
+  "@surface.giant_ring.line1": {
+    "x-openggf": {
+      "sourceHash": "1f8918a6c5b915802a285a16a37f01122bad8628afc825511e5700519a816c6d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.giant_ring.line2": "은하 중심을 향해 타고 가시겠습니까?",
+  "@surface.giant_ring.line2": {
+    "x-openggf": {
+      "sourceHash": "3a7b3d194d24fe3570185b7ab0d255fdbe2c6f038d43487949472c15f9082c52",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.giant_ring.line3": "(어느 하이퍼드라이브보다 멀리 가는 무료 도약)",
+  "@surface.giant_ring.line3": {
+    "x-openggf": {
+      "sourceHash": "48476ba6dd0cdc55c39e2c6c4d720c8a28686d79e56d2fcdbdb71efc14ee5c97",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.giant_ring.enter": "링으로 진입",
+  "@surface.giant_ring.enter": {
+    "x-openggf": {
+      "sourceHash": "d7da5504a0e0c10430eadd9514d25d24e5bb5040538f3fcec2ca7d049423fe95",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.giant_ring.cancel": "아직은",
+  "@surface.giant_ring.cancel": {
+    "x-openggf": {
+      "sourceHash": "91370f0e6023ff9a035b8f95bd25d4030ad72804b94e1dee04ae50ddcf9a38ed",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.emerald.all.title": "일곱 Chaos Emerald 완성!",
+  "@surface.emerald.all.title": {
+    "x-openggf": {
+      "sourceHash": "6618fc4c80cf57d9c9e8705a6d5dcb360e1de3e5d6818d06cf53a6ee1080627c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.emerald.all.sub": "은하 중심으로 가는 길이 열렸습니다",
+  "@surface.emerald.all.sub": {
+    "x-openggf": {
+      "sourceHash": "4aaa390cdd4c4517f105c4097a764fddaee443e109e87de8d90515067cc6ccfd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.emerald.found.title": "Chaos Emerald {count} / 7",
+  "@surface.emerald.found.title": {
+    "x-openggf": {
+      "sourceHash": "9333d6510ed83ea2210062dfaf9b738df2622af5d2d66dee334d1889b93207c0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.emerald.found.sub": "다음 신호를 위해 에키드나 유적을 더 찾으세요",
+  "@surface.emerald.found.sub": {
+    "x-openggf": {
+      "sourceHash": "90fe1a5450f42b60849e45eb237f50ce7b4114a49805750363d80c055aa9ce63",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.0": "바위에서 {ferrite} 채굴: Space / Z 길게 누르기 (30)",
+  "@surface.objective.0": {
+    "x-openggf": {
+      "sourceHash": "65a6d6dbb5338ee94cdf8af8928627afbb4d83869045c45d562c758db64ff6ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.1": "푸른 {dihydrogen} 결정을 레이저로 채굴 (40)",
+  "@surface.objective.1": {
+    "x-openggf": {
+      "sourceHash": "ee82ea9aaad71ff9349725bbbd8c1d6a1758081a9dc11fa85701087c79999e0c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.2": "Enter: 메뉴 > {dihydrogen} 및 {ferrite} 정제",
+  "@surface.objective.2": {
+    "x-openggf": {
+      "sourceHash": "1ae5ceff082f3b23b539a581db18388841c363126829f8c692c131f969822e91",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.3": "메뉴 > 제작: {fuel} 제작",
+  "@surface.objective.3": {
+    "x-openggf": {
+      "sourceHash": "23362981e6f2317d54c2d4e70a4c87bcf62fb785d2da77bfe6c7dd9678c6a7e4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.4": "3 키로 연료 충전, 위 + C 길게 눌러 이륙",
+  "@surface.objective.4": {
+    "x-openggf": {
+      "sourceHash": "87aed8b2c4a63c58eaac33440ecdf27811a31cf5382bcd97a48669491a20f890",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.shrine": "Chaos Emerald 신호: {where}",
+  "@surface.objective.shrine": {
+    "x-openggf": {
+      "sourceHash": "5623bdff0a377b2b1aba6606a17d4ef662538959778596c6d1c6e242bcae02da",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.shrine_here": "이 성계의 행성 {planet}",
+  "@surface.objective.shrine_here": {
+    "x-openggf": {
+      "sourceHash": "b51e91bf1515b74ce21de066b96970c2feb23021f75ebf37948e1881510fe295",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.scan.pod": "포드",
+  "@surface.scan.pod": {
+    "x-openggf": {
+      "sourceHash": "d6ad307a8c4b7dda627ce60522089c4c151112fd8126d2f99d3726853de268bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.scan.ruin": "유적",
+  "@surface.scan.ruin": {
+    "x-openggf": {
+      "sourceHash": "edff917dc80bf70e375271c2e986d88a624886b47621e366625573223d4c7746",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.scan.save": "저장",
+  "@surface.scan.save": {
+    "x-openggf": {
+      "sourceHash": "f04db858aa1be84247fef599bf5d95f668aaf164072eb3f72c389792b1f056ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.scan.ring": "링",
+  "@surface.scan.ring": {
+    "x-openggf": {
+      "sourceHash": "30adaf23e535b73c2211902aedc5e5d227eab0d7bc8ef042ea9883ab8cae8606",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.scan.emerald": "에메랄드",
+  "@surface.scan.emerald": {
+    "x-openggf": {
+      "sourceHash": "41c19909d474fb9cf2dca1ea7ff09e83a67aa297d02672330b736f780bcace1b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.scan.wreck": "잔해",
+  "@surface.scan.wreck": {
+    "x-openggf": {
+      "sourceHash": "6a833b403de762fa96d4525bfda6f525600a2785f2a7119c4d7c70c37c8a668b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.vital.hull": "선체",
+  "@hud.vital.hull": {
+    "x-openggf": {
+      "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.vital.shld": "방호",
+  "@hud.vital.shld": {
+    "x-openggf": {
+      "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.vital.life": "생명",
+  "@hud.vital.life": {
+    "x-openggf": {
+      "sourceHash": "a0f9d3399a74c56b4572dc0a05469b760fb86ca7baf2ed59f37afb7264f0dce0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.vital.jets": "제트",
+  "@hud.vital.jets": {
+    "x-openggf": {
+      "sourceHash": "fbc3378a0b88384f7f5bd89a190780a21de9c558a1b459badeb3965aa4499ea5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.vital.fuel": "연료",
+  "@hud.vital.fuel": {
+    "x-openggf": {
+      "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.vital.pulse": "펄스",
+  "@hud.vital.pulse": {
+    "x-openggf": {
+      "sourceHash": "072772dcb430959c1812728ac4132cda0b7934907dadaff17d6e08da21f86d79",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.sheltered": "대피 중",
+  "@hud.sheltered": {
+    "x-openggf": {
+      "sourceHash": "849da3bfd9c7637c9fe61f6e2f206069cf79ae63f010294905e61e97951e3bbb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.objective": "목표",
+  "@hud.objective": {
+    "x-openggf": {
+      "sourceHash": "2ac3d7d6d38c40a2490eb4b3acc8ac963eb723f2c1e8e9502fc1611fcbf4da50",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.launch": "이륙",
+  "@hud.launch": {
+    "x-openggf": {
+      "sourceHash": "f04182334f195a6ee46dbac8aaa056697b2b4bb13cd11400af1c9e019a62060c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.invincible": "무적 {seconds}",
+  "@hud.invincible": {
+    "x-openggf": {
+      "sourceHash": "30ba2fb7721d357eac097428db4627aee29b1931d7a966706d86309043045766",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.surface_controls": "방향 비행  Space 레이저  X 스캔/바이저  C 부스트  Enter 메뉴",
+  "@hud.surface_controls": {
+    "x-openggf": {
+      "sourceHash": "415f70161b4f43a70e79fecfe4d85e851f3ea0fb5576387b7f6c23a9eb6c49ef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.label": "분석 바이저",
+  "@hud.visor.label": {
+    "x-openggf": {
+      "sourceHash": "97597d105a463bc3aacd7992da1aad6245fe42f333c836e8aafb34a702d5f576",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.no_target": "대상 없음 - 생물, 식물 또는 바위를 겨누세요",
+  "@hud.visor.no_target": {
+    "x-openggf": {
+      "sourceHash": "35787011a99376683a6f0e4333f16427ebbb0326a66eff7859b0e24694cf4371",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.unknown_fauna": "미확인 생물",
+  "@hud.visor.unknown_fauna": {
+    "x-openggf": {
+      "sourceHash": "35bbb7f8d76c6bcc24d76c51a8df15d6775601d0e11f5997950b6d4a299b1ea0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.unknown_flora": "미확인 식물",
+  "@hud.visor.unknown_flora": {
+    "x-openggf": {
+      "sourceHash": "a7cdd80f8a7ad140773f513932c7d625305a7f24bdca5949c8170a027be9fd0d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.unknown_mineral": "미확인 광물",
+  "@hud.visor.unknown_mineral": {
+    "x-openggf": {
+      "sourceHash": "0a981595f41d8fc0875378bbfcb24fed5ae377a6998892e6db44ab8f9aaf8404",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.body": "체형: {body}",
+  "@hud.visor.body": {
+    "x-openggf": {
+      "sourceHash": "e6ac7250aef10d8ff4cc73ada4913c9d59c57deb41e3a824d8dea2e685ccc5c8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.temper": "성격: {temper}",
+  "@hud.visor.temper": {
+    "x-openggf": {
+      "sourceHash": "96e087f5fc9540c6bde0ff9e34fd75abfc054353eb96b3b739dec92a7253c47a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.temper_unknown": "성격: ???",
+  "@hud.visor.temper_unknown": {
+    "x-openggf": {
+      "sourceHash": "33d21be35558067e9104bdf2f6d0de3917006049c31e97412f872c2ad688cc02",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.diet": "식성: {diet}",
+  "@hud.visor.diet": {
+    "x-openggf": {
+      "sourceHash": "3e79451b5ecbb18c555a59605f021685ec44ee4d648d573b3b3d973d98718484",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.diet_unknown": "식성: ???",
+  "@hud.visor.diet_unknown": {
+    "x-openggf": {
+      "sourceHash": "17c1d5502a990fb7474c19629666be4eae26af8d521b0285b9ea03a003d93c93",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.size": "{height}m  {weight}kg",
+  "@hud.visor.size": {
+    "x-openggf": {
+      "sourceHash": "30882d3556f5ff05234db8bdd641aec45280a24371d949c36c429eacfe674c5c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.size_unknown": "크기: ???",
+  "@hud.visor.size_unknown": {
+    "x-openggf": {
+      "sourceHash": "a6822daf6d7957474510f3e104670ae9acc2929eefdadf9ebd7ca6dbf16a79f5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.yields": "산출: {item}",
+  "@hud.visor.yields": {
+    "x-openggf": {
+      "sourceHash": "f1ff970da2055244e1269a8d579201c7af0771d24dc9ff982d24ddb944d31df8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.catalogued": "등록됨",
+  "@hud.visor.catalogued": {
+    "x-openggf": {
+      "sourceHash": "37eeba517a959803769cbb5787b4aab809b3619ecfcaa05292e85c2119c7c5ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.hold_scan": "스캔을 길게 눌러 분석",
+  "@hud.visor.hold_scan": {
+    "x-openggf": {
+      "sourceHash": "a3d1e60a3361a9a422a3fcebb21440d224625703903c4c1b2342bc59ce3451ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hud.visor.discovered": "발견됨",
+  "@hud.visor.discovered": {
+    "x-openggf": {
+      "sourceHash": "0f3e35a66d3c090d3ed807b3cb9a64012afa113a1ee09213faffd8c470683159",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.cargo": "화물",
+  "@menu.tab.cargo": {
+    "x-openggf": {
+      "sourceHash": "31de99a183a58dc6c9b65097af379367e77908bd31b2c9a66dc5263c659e9533",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.refine": "정제",
+  "@menu.tab.refine": {
+    "x-openggf": {
+      "sourceHash": "7b91bc11996031ae5dce4adbc30a9a76c79c8e7f358fad776161ddf10199ae34",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.craft": "제작",
+  "@menu.tab.craft": {
+    "x-openggf": {
+      "sourceHash": "570dc6a83d2baf38711c1a939bbf91a482e310c9f578737b2190f687b4278857",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.recharge": "충전",
+  "@menu.tab.recharge": {
+    "x-openggf": {
+      "sourceHash": "2b1f332ef239a65a13589d2de7e265315b74adc352c29e729b9dbb24df9979fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.tech": "기술",
+  "@menu.tab.tech": {
+    "x-openggf": {
+      "sourceHash": "6fd9e2a5b8afc6a5522308a789beaaf9756b90423ef32e630ff6f0af68558e92",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.log": "일지",
+  "@menu.tab.log": {
+    "x-openggf": {
+      "sourceHash": "5298057c1850e04cd8233e74f7369898fe22e7b10406e834b54d27b7e6f4158a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tab.system": "시스템",
+  "@menu.tab.system": {
+    "x-openggf": {
+      "sourceHash": "f62eda94938e6ba46e4c485065598ee230af9f2157156e9769bb5b53ed59668a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.back_hint": "뒤로: B/X",
+  "@menu.back_hint": {
+    "x-openggf": {
+      "sourceHash": "1b0ea4494bb88e6a65153ea97fa04e9c78b4298d68a992b3fd1b7cb1b65acc64",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.currencies": "{rings}링   {shards}샤드",
+  "@menu.currencies": {
+    "x-openggf": {
+      "sourceHash": "60ef8ad2d6ae7994f3b13bd89ffaceff16e05bb93ab56a339e1b47c92f510762",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.title": "화물 {used}/{total}",
+  "@menu.cargo.title": {
+    "x-openggf": {
+      "sourceHash": "64fd756538dfe2425bc5845d3d0b1de38b9455275432cb9c660fc415739c68ef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.sort": "[화물 정렬]",
+  "@menu.cargo.sort": {
+    "x-openggf": {
+      "sourceHash": "2689dd34278548302226f2968eff431528efc52491c15f5d8281d2e3a79a9e8d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.empty_slot": "- 비어 있음 -",
+  "@menu.cargo.empty_slot": {
+    "x-openggf": {
+      "sourceHash": "ff18723aaf30d5d89f90afeec3f94a3ed3ac6e96afe7ef13d5abd86b80da7431",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.value": "개당 가치 {value}",
+  "@menu.cargo.value": {
+    "x-openggf": {
+      "sourceHash": "53e39480f4548ff916d59b5fd0bd5b84855e34902fcbf86d123961b1f1054f29",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.refines": "정제: {inCount} > {outCount} {output}",
+  "@menu.cargo.refines": {
+    "x-openggf": {
+      "sourceHash": "d053d47c05920f36ccb7348b4c8e5b7a2301dc23b11d40e1e96ed81a2d4ca3e6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.unreserve": "C: {count} 예약 해제",
+  "@menu.cargo.unreserve": {
+    "x-openggf": {
+      "sourceHash": "d5839668a521b5878abe14a4fb8550cb30266ca50e5ff81a860c9ebc4f322f49",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.reserve": "C: 재고 예약",
+  "@menu.cargo.reserve": {
+    "x-openggf": {
+      "sourceHash": "710b005df4a1bef59b1b9c69ee612b6e5f13a00e4a7bf6a0c4c31ccf02da4d6d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.confirm_discard": "버리려면 다시 확인",
+  "@menu.cargo.confirm_discard": {
+    "x-openggf": {
+      "sourceHash": "c6ebe72508a5b9397dfd5fa06ef3d7c3608335f4f620661c9493d970db44d662",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.discard": "확인: 버리기",
+  "@menu.cargo.discard": {
+    "x-openggf": {
+      "sourceHash": "ef31550ce53dc0470084841beec3d043383f546b3148ba123e2845a5fb9f685b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.help": "채굴, 채집, 노획으로 화물을 채우세요. 캡슐과 정거장에서 칸이 늘어납니다.",
+  "@menu.cargo.help": {
+    "x-openggf": {
+      "sourceHash": "1346b9ededf508682d89471bbed4ae34d52f1373dedca8c0b9676acd928e9ec9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.reserved_on": "화물 예약됨",
+  "@menu.cargo.reserved_on": {
+    "x-openggf": {
+      "sourceHash": "94522b62c6193546feef9d890bd8eec9854fa190925ba36aae95b34136c587be",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.reserved_off": "예약 해제됨",
+  "@menu.cargo.reserved_off": {
+    "x-openggf": {
+      "sourceHash": "d8a8932ca67f39b5b603bde8e5df637405f7137700830348510eeb47c6aa8dcd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.clear_reserve_first": "버리기 전에 C로 예약을 해제하세요",
+  "@menu.cargo.clear_reserve_first": {
+    "x-openggf": {
+      "sourceHash": "4cf96870b295a9cd33b0cd145e4a14857e178426d373a1e34b394aa376dc5bfb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.cargo.discarded": "{item} {count}개 버림",
+  "@menu.cargo.discarded": {
+    "x-openggf": {
+      "sourceHash": "49f5e3e2dbb3d3d84c495505b9565e0dd8da8882c8c16ea00cc16df4f2f8b2fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.refine.title": "휴대용 정제기",
+  "@menu.refine.title": {
+    "x-openggf": {
+      "sourceHash": "8ff45d6017674388c36c28484f3fb83466d72f625031fae35065c9a4a87e1806",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.refine.empty": "화물에 아직 정제할 물품이 없습니다.",
+  "@menu.refine.empty": {
+    "x-openggf": {
+      "sourceHash": "cf82d9261748904df7ec74a3fb434e5f76666934c7931dffe5746467e97d9dd9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.refine.hint": "A/Enter: 1 / 5 / 최대 선택",
+  "@menu.refine.hint": {
+    "x-openggf": {
+      "sourceHash": "fe8f8a957a146c8ff107e71b17e0118d3fc81e79a97fd4b39876eec616b48625",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.craft.title": "제작기",
+  "@menu.craft.title": {
+    "x-openggf": {
+      "sourceHash": "f2037aeed3d29c03c0a9f51bf6202f7b2126992f95c794d4feec7cc55507e1f8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.craft.ready": "준비됨",
+  "@menu.craft.ready": {
+    "x-openggf": {
+      "sourceHash": "8498188f9759ea3f1c7569e59bd97859d846bd2bee0d73d63662f2318c867428",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.craft.needs": "재료 부족",
+  "@menu.craft.needs": {
+    "x-openggf": {
+      "sourceHash": "b0d62f23b4606be0aa961d73fe980932845da5c586793a031cf20c4c35fa73cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.craft.pinned_ready": "고정됨  준비됨",
+  "@menu.craft.pinned_ready": {
+    "x-openggf": {
+      "sourceHash": "80fbc64eb0600a75d8e5279b208d23fd71b6e35ee167c3247323e21b9b69de77",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.craft.pinned_needs": "고정됨  재료 부족",
+  "@menu.craft.pinned_needs": {
+    "x-openggf": {
+      "sourceHash": "2918a76ed92116e50d5a596510d650284dd9621449f9734e71a86b71e925b052",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.craft.hint": "A/Enter: 수량 / 도면 고정",
+  "@menu.craft.hint": {
+    "x-openggf": {
+      "sourceHash": "3533db0a09d55edf7ded015cf4cf935b9b29b9526b470be266deb0d876b7fb61",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.recharge.title": "시스템 충전",
+  "@menu.recharge.title": {
+    "x-openggf": {
+      "sourceHash": "685c2818e0fc5015bffc71c55945541022b570ed5c066ec88950e34a858746b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.recharge.title_keys": "시스템 충전  (비행 중 1-4 키 사용 가능)",
+  "@menu.recharge.title_keys": {
+    "x-openggf": {
+      "sourceHash": "7cdf63e84fb6d08f30a0b0379eacc620b1d571c19baa4677136faa3fc79f184b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.recharge.already_full": "이미 가득 참",
+  "@menu.recharge.already_full": {
+    "x-openggf": {
+      "sourceHash": "1734423acdb505bf058d2e1b36d1e9e455311251c05b1f3b1687ebfe0de056b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.recharge.nothing": "충전할 재료가 없습니다",
+  "@menu.recharge.nothing": {
+    "x-openggf": {
+      "sourceHash": "7f44ad80ffcb4b695150d564df27234c8ed9ca78a72b22d1c36bc6bd09ebfb58",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tech.title": "기술 - A/Enter: 다음 업그레이드 고정",
+  "@menu.tech.title": {
+    "x-openggf": {
+      "sourceHash": "831f806560a9d281cad0b1ca8dc70640f1c024864da5f8dee0eba7b0de78f282",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tech.pinned": "업그레이드 고정됨",
+  "@menu.tech.pinned": {
+    "x-openggf": {
+      "sourceHash": "57edcf691a2cd4c3644a7a5fa14ca17726558aa45a73fe5228d041c39eb87eb7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.tech.unpinned": "목표 고정 해제됨",
+  "@menu.tech.unpinned": {
+    "x-openggf": {
+      "sourceHash": "39933f937cc9e3a7b876dbc869d40c82628741dd8bb263acb3ace85de912f56f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.title": "A/Enter: 발견 도감 - 제{number}은하",
+  "@menu.log.title": {
+    "x-openggf": {
+      "sourceHash": "6e5ab9111dcd078da8039c2310302d71b4a353806ae3188585887e20bf2ef368",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.emeralds": "Chaos Emerald",
+  "@menu.log.emeralds": {
+    "x-openggf": {
+      "sourceHash": "e9883d5386f8a6dc0ce5b9d4d67e3962a13e86a8ac98d6900b8b46b9159f45e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.signal_none": "에메랄드 신호: 없음. 에키드나 유적을 조사하세요.",
+  "@menu.log.signal_none": {
+    "x-openggf": {
+      "sourceHash": "afcc442b8e7ea849efdf6fbfebab9dddba74865a087d456689165f66e49394a6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.signal_where": "에메랄드 신호: {system}, 행성 {planet}",
+  "@menu.log.signal_where": {
+    "x-openggf": {
+      "sourceHash": "35a8baca04034823c3d65d7715b4f3eeaadfbe1c8de3170323743daaa4b1ae97",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.species": "발견한 종",
+  "@menu.log.stat.species": {
+    "x-openggf": {
+      "sourceHash": "b49d3db44236f2595bbe0fdb0115d3b426721c7a8dd8888109501ed6c7496a4e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.planets": "방문한 행성",
+  "@menu.log.stat.planets": {
+    "x-openggf": {
+      "sourceHash": "90282d18fc096585f48c8d2dacaebbd78ba34b6f0260fa6021c5b77e56940b80",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.systems": "방문한 성계",
+  "@menu.log.stat.systems": {
+    "x-openggf": {
+      "sourceHash": "0396831403e9303aeb704494e894350e48ba1b4b8a3ebea2f285e755f4ec3808",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.warps": "워프 횟수",
+  "@menu.log.stat.warps": {
+    "x-openggf": {
+      "sourceHash": "4dc9509164dd2fcae304b4c3d80d83c227b4a032f0190ca969d56ff40c42dad3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.mined": "채굴 횟수",
+  "@menu.log.stat.mined": {
+    "x-openggf": {
+      "sourceHash": "826c239a400f16e6af2204d678f2b49b026739a5446e7e81a7e6ba7e3d95e294",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.heroes": "격퇴한 영웅",
+  "@menu.log.stat.heroes": {
+    "x-openggf": {
+      "sourceHash": "0171f96c6c691b59914cada437e5ba01670748f823ae5f88ebb32aba345cbc75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.pirates": "파괴한 해적",
+  "@menu.log.stat.pirates": {
+    "x-openggf": {
+      "sourceHash": "44e578e32dbb3e5ee61fe28f3ea7eb8083b0bd88afce7e604c387001834ef21d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.rings": "획득한 링",
+  "@menu.log.stat.rings": {
+    "x-openggf": {
+      "sourceHash": "2427ee6d5b7c596c043232e18eee7b97bf5b5b69776fc8f54fdf2f3653a1812b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.deaths": "재조립 횟수",
+  "@menu.log.stat.deaths": {
+    "x-openggf": {
+      "sourceHash": "c732a294676290ac51860a4173fcb0bb666f8ac989e51e8c7ba2a18396d2143c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.core": "중심까지 거리",
+  "@menu.log.stat.core": {
+    "x-openggf": {
+      "sourceHash": "b508471e88b3a6636fe355e01ed6325d676d373670cfd66bd9c24812f2ec72b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.core_val": "{distance}광년",
+  "@menu.log.stat.core_val": {
+    "x-openggf": {
+      "sourceHash": "c4196853b23a0c0828443d2b156556bfd4d579e05acea8fe8b2d3f48db4b66e3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.time": "플레이 시간",
+  "@menu.log.stat.time": {
+    "x-openggf": {
+      "sourceHash": "1a98a26310c2ef95d728b17ce6a54b3251c4d8bef6c03088d620faa7956ff4f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.stat.time_val": "{minutes}분",
+  "@menu.log.stat.time_val": {
+    "x-openggf": {
+      "sourceHash": "22451ef3b56d294481b4738600ad607311d08ba56496db69827bc82876a9fc88",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.mission_title": "임무",
+  "@menu.log.mission_title": {
+    "x-openggf": {
+      "sourceHash": "b122b562131cbdcc8e66cc87603fb1d5c7e0bb515a30a16108417c86dd05c9f7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.log.mission_none": "없음. Egg Station에서 수락하세요.",
+  "@menu.log.mission_none": {
+    "x-openggf": {
+      "sourceHash": "72f6d397a80214322b0ffad8947783e0da2e02a39c4ece0f18a02a67aebe11fe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.resume": "계속하기",
+  "@menu.sys.resume": {
+    "x-openggf": {
+      "sourceHash": "15399d6c38791ebf0239074daca8036c9873240e5ac9ba2443dbcf873e904a7a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.galaxy_map": "은하 지도",
+  "@menu.sys.galaxy_map": {
+    "x-openggf": {
+      "sourceHash": "c3948cd3223f99258811d3bbfa4ef89c38470effc2e998b98882cfe3c536aa18",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.voice": "{enabled, select, on {음성: 켜짐} other {음성: 꺼짐}}",
+  "@menu.sys.voice": {
+    "x-openggf": {
+      "sourceHash": "5b3ea4976add231c01450b583e04130840d85d2a3f1c211b187c4f1b3e4966fe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.save": "저장",
+  "@menu.sys.save": {
+    "x-openggf": {
+      "sourceHash": "9e48868f826f4271cac381bf4126a12f7ca87f9e111d704b15e13eb35887cbcc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.saved": "저장됨",
+  "@menu.sys.saved": {
+    "x-openggf": {
+      "sourceHash": "8b430ce4f19938b13f3863e35349b8785370349908ac864a8b6028e65e1796a7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.save_quit": "저장하고 타이틀로",
+  "@menu.sys.save_quit": {
+    "x-openggf": {
+      "sourceHash": "29307b02880dfabaf2df2f63a42505c754b669e1138d4f8a7a90c70bf89aade9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.rename_planet": "이 행성 이름 바꾸기",
+  "@menu.sys.rename_planet": {
+    "x-openggf": {
+      "sourceHash": "3e4d9c68e6b16c458cb2ac37e5123298f1e764d058fa6cb32817b38d965d8983",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.sys.autosave_note": "Starpost, 착륙, 이륙, 도킹 시에도 자동 저장됩니다.",
+  "@menu.sys.autosave_note": {
+    "x-openggf": {
+      "sourceHash": "ec458fb0bcd4f417c2252a3680fe42fd544f97b36c449983338a5f46a2eda032",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.title.craft": "{item} 제작",
+  "@batch.title.craft": {
+    "x-openggf": {
+      "sourceHash": "2e7cce80a0dfbb726817d106c83c6cf9ca90f16a03582a5b3291480ef5c6c02f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.title.refine": "{item} 정제",
+  "@batch.title.refine": {
+    "x-openggf": {
+      "sourceHash": "b87f7836bca813ea463fa68b9bcc31931d18c07d89ab90672e615a0905df49cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.output": "결과 {output}   최대 {max}회",
+  "@batch.output": {
+    "x-openggf": {
+      "sourceHash": "bd6cc790d0a9216696c87083fb6819476e8d5e700f3016ee3b93e89288686693",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.reserved_note": "예약된 화물은 재료에서 제외됩니다.",
+  "@batch.reserved_note": {
+    "x-openggf": {
+      "sourceHash": "ded008fd10f8e79d309946a5cdbeacd0d2e432089980b0460b8d81392bb82137",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.make_one": "1회 제작",
+  "@batch.make_one": {
+    "x-openggf": {
+      "sourceHash": "1970ffc788617487643e52cc2cd2addde8f8eef966a279ad1a3c76276e3ab9f3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.make_five": "5회 제작",
+  "@batch.make_five": {
+    "x-openggf": {
+      "sourceHash": "d5a6b8c20744dd5c048e0f45ea12099a16129c2ab4d720c66f0330d1fd8faa15",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.make_max": "최대 제작 ({max})",
+  "@batch.make_max": {
+    "x-openggf": {
+      "sourceHash": "972802cc8793bc6998436d0dc1620bd72d797f6ecba0acbbfa8460c494ff3be6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.pin": "도면을 목표로 고정",
+  "@batch.pin": {
+    "x-openggf": {
+      "sourceHash": "1a61ec8715550583545ceb365dc18a40ab9076524aeb762a5407cd5e390436d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.unpin": "도면 고정 해제",
+  "@batch.unpin": {
+    "x-openggf": {
+      "sourceHash": "2579b267c3024430c9711bf4336b265644a8a3adea10bece1535237289afd464",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.pinned": "도면 고정됨",
+  "@batch.pinned": {
+    "x-openggf": {
+      "sourceHash": "e06740f4da75cf9768aaa17835bcb74c5d35f8e2ab3f42401088b880d0b39a13",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.crafted": "{item} {count}개 제작됨",
+  "@batch.crafted": {
+    "x-openggf": {
+      "sourceHash": "2f5bcc9181dacb2eae488a34ed814b91ce5673b151c1246ad4c296f1701bddeb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.refined": "{item} {count}개 정제됨",
+  "@batch.refined": {
+    "x-openggf": {
+      "sourceHash": "f83204d854f0f55f00b513754f224ea6cf3fd6d47c744987a7e551abac677796",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.failed": "재료, 예약 및 화물 공간을 확인하세요",
+  "@batch.failed": {
+    "x-openggf": {
+      "sourceHash": "287757f2dd4f85b3e42224d1232c0dd2a8adb232a893bed2ce2813f9dbb9801f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "batch.footer": "A/Enter: 선택   B/X: 뒤로",
+  "@batch.footer": {
+    "x-openggf": {
+      "sourceHash": "2e442644803c6cac89136754900bba5aa33759d0b297f8332f505c70fe65ce34",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.title": "발견 도감",
+  "@journal.title": {
+    "x-openggf": {
+      "sourceHash": "0d0180db2cb3156f3e9c10f648f7e3d0da6b7cd4f854a0b20e10f94138efd6af",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.empty": "행성에 착륙하면 도감이 시작됩니다.",
+  "@journal.empty": {
+    "x-openggf": {
+      "sourceHash": "04146842137fff050a6ae5c5f6925f6afebe921a4a09c1997ebe162d40d35907",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.planet_count": "{count, plural, other {행성 #개}}",
+  "@journal.planet_count": {
+    "x-openggf": {
+      "sourceHash": "edea27f4ac068f5744cb74d66df3da40f7bbcf6410178d867106c3c50d7579a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.tab.fauna": "동물 {known}/{total}",
+  "@journal.tab.fauna": {
+    "x-openggf": {
+      "sourceHash": "f539d12b121ce67720cb3e22f6b01297b690a88b6d9450b01f5060113cd2098d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.tab.flora": "식물 {known}/{total}",
+  "@journal.tab.flora": {
+    "x-openggf": {
+      "sourceHash": "a8324cf212bd64c87f3728737016b4a2c0093a562319faf449ac94a7a4cb6966",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.tab.minerals": "광물 {known}/{total}",
+  "@journal.tab.minerals": {
+    "x-openggf": {
+      "sourceHash": "6c580d6973d88b562b3bc07e6b8c64b694c7f33083a32fe03d6214ee2fba3f05",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.undiscovered": "??? 미발견",
+  "@journal.undiscovered": {
+    "x-openggf": {
+      "sourceHash": "001b4fd8fa685d378e34fdaf5c05297fb9d29be1bc5de4690787f59d154a7f87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.no_species": "이 분류에 종이 없습니다.",
+  "@journal.no_species": {
+    "x-openggf": {
+      "sourceHash": "f1952b18cd6de2366c91349fe095dca18c98bf8a8041b7822338039c68a348aa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.unknown_title": "미확인 종",
+  "@journal.unknown_title": {
+    "x-openggf": {
+      "sourceHash": "75447be3f57b3ae9140bc30eca8922d02b92fb372b3d3568e77ae8be5d606542",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.unknown_hint": "분석 바이저로 등록하세요.",
+  "@journal.unknown_hint": {
+    "x-openggf": {
+      "sourceHash": "ec0d041a48b3b0bd70eae83105099bf318bd4163d8f582886a379bac3c866537",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.yields": "산출: {item}",
+  "@journal.yields": {
+    "x-openggf": {
+      "sourceHash": "84187e58585ec0cdb309a409976535c302459e9080076e90927ef31e19e8553d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.typical_yield": "평균 산출량: {count}",
+  "@journal.typical_yield": {
+    "x-openggf": {
+      "sourceHash": "13d81dbb0d0617c0cf549c640ed885dc8ca7410ec38d42301fa48c7a82c033ba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.footer_planets": "A/Enter: 조사   B/X: 뒤로",
+  "@journal.footer_planets": {
+    "x-openggf": {
+      "sourceHash": "0dac665a09b623a3ac44f13d933738f8e799ec4106312b5fea969444efc7c58b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "journal.footer_species": "좌/우: 분류   B/X: 행성",
+  "@journal.footer_species": {
+    "x-openggf": {
+      "sourceHash": "d1c4639fa52a2797fd8567e2f945ef1fb3155945daf5c51c41f9a3f89b91d21f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "rename.title": "이 행성 이름 짓기",
+  "@rename.title": {
+    "x-openggf": {
+      "sourceHash": "9580879203077dcb04d5c4e96bfaa61183be3a61a355d21cd79e8662e3d8c103",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "rename.hint": "이름을 입력 후 Enter로 저장 (비우면 복원)",
+  "@rename.hint": {
+    "x-openggf": {
+      "sourceHash": "c12208415fe79404cce7e6988ccf1202bec317a5202cd6968d0ec05e7ee22b87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "rename.toast": "행성 이름: {name}",
+  "@rename.toast": {
+    "x-openggf": {
+      "sourceHash": "1dac98d4f9223ca49cbecc4005e12bc598e798aa46d65ae75f718d68be1a34af",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.left_planet": "{planet} 이탈",
+  "@space.left_planet": {
+    "x-openggf": {
+      "sourceHash": "1bd893be0f90a6eed72069b74977da4a97f67cfa42819d6e26ed8a1297504c18",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.left_orbit": "궤도 이탈",
+  "@space.left_orbit": {
+    "x-openggf": {
+      "sourceHash": "192183634ae2ad2ca97b043df3698d59ce15e310dbf276662c46bff3816ff8db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.tutorial_dock": "Egg Station으로 비행해 도킹하세요",
+  "@space.tutorial_dock": {
+    "x-openggf": {
+      "sourceHash": "590db1b2abcd758f55e9823309bc26297f3c91e2e83ad34ca74bd0aa83ba5c27",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.pulse_jammed": "펄스 방해: 근처에 적기 있음",
+  "@space.pulse_jammed": {
+    "x-openggf": {
+      "sourceHash": "d920649a858d66ed1ad24114b022f4c0dce1ba9edffde7dc0ce5940ffd5321ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.pulse_too_close": "펄스 사용에 너무 가까움",
+  "@space.pulse_too_close": {
+    "x-openggf": {
+      "sourceHash": "082827607e747b276e40f535e33ebe27ae1a250312569416238e0e3157848325",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.destroyed.title": "Egg Mobile 파괴됨",
+  "@space.destroyed.title": {
+    "x-openggf": {
+      "sourceHash": "8e396d8628cbfcf6d616d94363eda258755d99b04c1198cef649479273c24ecf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.destroyed.sub": "정거장으로 예인됨. 화물 절반을 잃었습니다.",
+  "@space.destroyed.sub": {
+    "x-openggf": {
+      "sourceHash": "181ebcd9be8064274ea629c3f2b20d5593889daa811b02ba57b7f4502d5837f7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.tornado.title": "Tornado 출현!",
+  "@space.tornado.title": {
+    "x-openggf": {
+      "sourceHash": "95942f1c79b04f694d6c6f3024be7754d9c8d7cbb163f570ca8c4de7a4a36fb1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.tornado.sub": "Sonic과 Tails가 뒤쫓고 있습니다",
+  "@space.tornado.sub": {
+    "x-openggf": {
+      "sourceHash": "9a95cfec250f16a6a11ad664260435a79d7d6b158ea608d7b822e58ff5013c0b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.pirates.title": "해적 접근 중!",
+  "@space.pirates.title": {
+    "x-openggf": {
+      "sourceHash": "cbb80302fc3224b7e3a4b3751a359fabd8b344f9fa9f13a4567f2f48cc5d94ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.pirates.sub": "{count, plural, other {배드닉 해적 #기}}",
+  "@space.pirates.sub": {
+    "x-openggf": {
+      "sourceHash": "688255e904e6b4fe7bcd5421722a87169722c8111c568c54bbcbe8d9fb10a92a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.tornado_downed.title": "Tornado 격추!",
+  "@space.tornado_downed.title": {
+    "x-openggf": {
+      "sourceHash": "f3c84c4854337256aa9ce32944e3f028a3c920318cdf4329b9668be6ce5c2592",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.tornado_downed.sub": "Sonic과 Tails가 탈출합니다. +{rings}링",
+  "@space.tornado_downed.sub": {
+    "x-openggf": {
+      "sourceHash": "498b749f376342b21dc92447364e593670870d5736925527091ba96c6e991dad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.loot_rings": "+{rings}링",
+  "@space.loot_rings": {
+    "x-openggf": {
+      "sourceHash": "2b716fe0e42d43528e6a576a4bd83c941bbab6b693e8a2f2080328456a516829",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.loot_shards": "+{shards} 카오스 샤드",
+  "@space.loot_shards": {
+    "x-openggf": {
+      "sourceHash": "f02f7d8fd146ff18eefb82ff8c00d918038662e85898517d5997062cb19005cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.marker.station": "Egg Station",
+  "@space.marker.station": {
+    "x-openggf": {
+      "sourceHash": "000cf858ce8a4cdf715fc1fa4c8fd7bdb7815edbaf0fb891dbd4ab9a5ac36447",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.marker.rock": "소행성",
+  "@space.marker.rock": {
+    "x-openggf": {
+      "sourceHash": "87c48f3d05e694156491f5bd54db5311feefcaa8a87b4c924ded1decbe1eb3e8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.docking": "도킹 중...",
+  "@space.docking": {
+    "x-openggf": {
+      "sourceHash": "e16acd616ecf12a2a8b5c63490214aa5b6e1a4d1d35441baef36002cd6ca407c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.speed_pulse": "펄스",
+  "@space.speed_pulse": {
+    "x-openggf": {
+      "sourceHash": "5413f1508c29d9e4913395f9e8e8e21af9c3d195faebefcb5bb4b22799a28cbb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.speed_units": "{speed} u/s",
+  "@space.speed_units": {
+    "x-openggf": {
+      "sourceHash": "2ab6d005958a6827fea63d98e12f941b11e24f94e761903d086d32a95411e88f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.shards_short": "{shards} CS",
+  "@space.shards_short": {
+    "x-openggf": {
+      "sourceHash": "34283e399abc5242d58d0d4a7d15dc4f2f78ee0965ed20fd451fe13f4d379810",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.core_distance": "중심 {distance}광년",
+  "@space.core_distance": {
+    "x-openggf": {
+      "sourceHash": "b6666af3e07036daf67c832ee0b4bccc80d81fee1e98cea504d8aca425e9e5e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "space.controls": "방향 조종  Space 사격  C 길게 부스트/펄스  X 스캔  Enter 메뉴",
+  "@space.controls": {
+    "x-openggf": {
+      "sourceHash": "9c262e4a991d98025b012657f50ab4d69d7619a36debbb64c591766bdb671522",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.title": "은하 지도",
+  "@galaxy.title": {
+    "x-openggf": {
+      "sourceHash": "70201efa0b87945e243ca06398085577a64b0083ba7fd8defbd74ffa190a3258",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.core_edge": "중심",
+  "@galaxy.core_edge": {
+    "x-openggf": {
+      "sourceHash": "d775d16d4da4d6a96d18fe2dc7b79036c600e9f2db3a0329a3b8c23e26bfeb1b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.you_are_here": "현재 위치",
+  "@galaxy.you_are_here": {
+    "x-openggf": {
+      "sourceHash": "e70e2e8f3c30f69645aef219a2619497cb329b9f83663b0add231ca6f47f9438",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.core_locked": "중심이 당신을 밀어냅니다. 일곱 Chaos Emerald를 모두 모으세요.",
+  "@galaxy.core_locked": {
+    "x-openggf": {
+      "sourceHash": "20b1aeeb713f1dcbba730dcc6302960c7e24ce9c789c0842701b21fa48dfce80",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.out_of_range_core": "사거리 밖: 하이퍼드라이브를 강화하세요",
+  "@galaxy.out_of_range_core": {
+    "x-openggf": {
+      "sourceHash": "3594425cd0b62ac05b21d0c5255fb20d49cb57663535587121bdc6f6f99a91b1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.out_of_range": "사거리 밖 ({dist} / {range}광년)",
+  "@galaxy.out_of_range": {
+    "x-openggf": {
+      "sourceHash": "457c6966b564c423e1e5adcf8ed1cf3c020bb9ed6ff2bf66f738e70247cb6a82",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.needs_drive": "이 항성에는 {drive} 필요",
+  "@galaxy.needs_drive": {
+    "x-openggf": {
+      "sourceHash": "9f38e578bddbbeb0fa16a803fd67588b5000ffe3b90534ccd55a8f5acbc0f086",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.no_warp_cell": "워프 셀 없음: 제작(반물질 + 하우징)하거나 구매하세요",
+  "@galaxy.no_warp_cell": {
+    "x-openggf": {
+      "sourceHash": "cb4ca7bbd00324617ae94165ee87aab42a457ce7bd3063bf21fa48ee952a2d9a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.distance_ly": "{dist}광년",
+  "@galaxy.distance_ly": {
+    "x-openggf": {
+      "sourceHash": "c5ccf799f70c6ace07f20ea01ec79924e4325b928ccf6923fa12faf2a34b8078",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.planets": "{count, plural, other {행성 #개}}",
+  "@galaxy.planets": {
+    "x-openggf": {
+      "sourceHash": "943b77856913528ab3cb5a403f487f69f532069b10a96dc7bba002f7cc10caa9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.visited": "방문함",
+  "@galaxy.visited": {
+    "x-openggf": {
+      "sourceHash": "083ae23998cb7f1f3cdc4579e1190f473690114ce56029ece6711dcebc2c9129",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.unexplored": "미탐사",
+  "@galaxy.unexplored": {
+    "x-openggf": {
+      "sourceHash": "f496581ddfdd247cb4c41ceef05b0cd9566eb378fb2e4f25f1ec7f26ba63fb64",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.emerald_signal": "에메랄드 신호!",
+  "@galaxy.emerald_signal": {
+    "x-openggf": {
+      "sourceHash": "f98df5bdb383367146e311e8e396435c6a9501a953e2f5a29f3e9a750575dca4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.needs_drive_short": "드라이브 강화 필요",
+  "@galaxy.needs_drive_short": {
+    "x-openggf": {
+      "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.warp_cells": "워프 셀: {count}",
+  "@galaxy.warp_cells": {
+    "x-openggf": {
+      "sourceHash": "5e8feb9bf561bed572d406a40ef6d2276f4dc627e165a62b77de438e74429cfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.range": "사거리 {range}광년",
+  "@galaxy.range": {
+    "x-openggf": {
+      "sourceHash": "004918a63fc3c591396a9f89a88c32382bc6e2485282d2057ed63ff4421433d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.footer": "방향 선택  Enter 워프  휠/+- 확대  X 뒤로",
+  "@galaxy.footer": {
+    "x-openggf": {
+      "sourceHash": "80f32bf412af63ce917424e7025a41831670a6e02afca988a76a0e6752eb4a5e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "warp.giant_ring": "거대 링 워프",
+  "@warp.giant_ring": {
+    "x-openggf": {
+      "sourceHash": "405729b28963ee4535da7cf150aab63ea3aa23f515a9d97a5f274e8d5dd158c0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "warp.hyperdrive": "하이퍼드라이브 가동",
+  "@warp.hyperdrive": {
+    "x-openggf": {
+      "sourceHash": "b2d053d4546fa9b48930f09400d0182ca95ad918fa448c69ed1a1d96541a625b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "warp.destination": "목적지: {system}",
+  "@warp.destination": {
+    "x-openggf": {
+      "sourceHash": "3d836acf78eaa6b76156f67ab8c716f4807be8c0657af482beccddb4a73bf88d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "warp.black_hole.title": "블랙홀 통과",
+  "@warp.black_hole.title": {
+    "x-openggf": {
+      "sourceHash": "5acbc145db68245752b55ab9bbecf17876c2d5f6526520cd7a9b5177f624a81d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "warp.black_hole.sub": "중심 방향으로 {dist}광년 도약",
+  "@warp.black_hole.sub": {
+    "x-openggf": {
+      "sourceHash": "9685070740ef34ba6cf05ec44b27728b49303b10be8f1fe3c93c26ca706beda6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "warp.system_discovered": "성계 발견  +{rings}링",
+  "@warp.system_discovered": {
+    "x-openggf": {
+      "sourceHash": "ebd5bce432bc507c72d28f5009fa945cb7122031267006b339b82c629ae61d66",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.title": "Egg Station",
+  "@station.title": {
+    "x-openggf": {
+      "sourceHash": "57c1b42bb9cd1e0ce15fc60e17fce9afd4d9e2ebccb90d8a14ecd9f6c026ce40",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.economy": "경제: {wealth}",
+  "@station.economy": {
+    "x-openggf": {
+      "sourceHash": "84cac27df7c1ef68b90cc1ad25e874d70ac7bee04b14478c5cdd430c70d495b6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.wants": "수요: {item}",
+  "@station.wants": {
+    "x-openggf": {
+      "sourceHash": "467fab0e7a6d4c00f5fffcb1e8452322a19b81019da4a33bdf95600cc79c340f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tab.sell": "판매",
+  "@station.tab.sell": {
+    "x-openggf": {
+      "sourceHash": "98c2141fe507d3943259869d20add0106ae0aa328c5f0cae72b5a3d2c565554e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tab.buy": "구매",
+  "@station.tab.buy": {
+    "x-openggf": {
+      "sourceHash": "21f631aaca52d5d91ce6420bf8769ce5087951b0757742b12fe91ed6311d30c3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tab.tech": "기술",
+  "@station.tab.tech": {
+    "x-openggf": {
+      "sourceHash": "fc316e928b939d8153af8ea2e63978b77ffe114a39ab8ffc498e71cfc5a8c356",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tab.jobs": "임무",
+  "@station.tab.jobs": {
+    "x-openggf": {
+      "sourceHash": "37547d0b17ad4260f65388af844802c6200ae2c562070a51de1a9a94175b8c9c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tab.fix": "정비",
+  "@station.tab.fix": {
+    "x-openggf": {
+      "sourceHash": "540c325ef29b20c061f1214beca8b743acf688c7701ae0d980d767f0ebec2502",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tab.go": "출항",
+  "@station.tab.go": {
+    "x-openggf": {
+      "sourceHash": "b21d92867804f18a2e70f4179a10e3c6a0f879ea91c9c384f71b980eedfa01cb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.rings": "{rings}링",
+  "@station.rings": {
+    "x-openggf": {
+      "sourceHash": "e27f5022d39a6c7ef3b2dfd915a638d6a3949a0b12dc7c05a630f59ccef7becf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.shards": "{shards}샤드",
+  "@station.shards": {
+    "x-openggf": {
+      "sourceHash": "997707f3f9e79f12fb5840419cc0f121ad3204e2fa8efb0425f21a175c83e763",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tutorial_hint": "화물을 팔고 기술을 산 뒤 은하 지도에서 워프하세요",
+  "@station.tutorial_hint": {
+    "x-openggf": {
+      "sourceHash": "c941ab30958c33007ee328dfb4a8fcbb17e67121f978d1509314592641fc4c00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.0": "돌아오셨군요, 박사님! 전리품은 있나요?",
+  "@station.greeting.0": {
+    "x-openggf": {
+      "sourceHash": "a558c0daf1c3846935e4559493d2d667b216d20c99f3b9a2e1a2f90a34fc9366",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.1": "Egg Station이 대기 중입니다, 각하!",
+  "@station.greeting.1": {
+    "x-openggf": {
+      "sourceHash": "2c09ff651cc8de2c364a5c4b868d4e93708f45e9b3d59905e71bb5c142528b93",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.2": "박사님! 오늘 콧수염이 참 멋지시네요.",
+  "@station.greeting.2": {
+    "x-openggf": {
+      "sourceHash": "461f254a346b663fbfd32f9a95b68e1e6185916a47e7636b89454e35577bdc1b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.3": "워프 셀 있습니다! 아주 합법적인 물건이죠!",
+  "@station.greeting.3": {
+    "x-openggf": {
+      "sourceHash": "f71a40e45fa62c3c6a9983cd99167a425492241d872452e684ea521654053e7f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.4": "Sonic이 여기 와서 찾더군요. 아무 말도 안 했습니다!",
+  "@station.greeting.4": {
+    "x-openggf": {
+      "sourceHash": "3b74fb922cb95e9446a34232be0e5a2d631fd08f6b44d1bd976cab7328e8064b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.5": "부츠 좀 닦아 주세요. 고슴도치 가시가 온 사방에 있네요.",
+  "@station.greeting.5": {
+    "x-openggf": {
+      "sourceHash": "f0cf55e0b7b3aacbb911806b0ad2769bada484d3468538b46f0516bc911e54df",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.quip.big_sale": "오, 큰손 손님이시군요! 아니... 큰손 판매자님!",
+  "@station.quip.big_sale": {
+    "x-openggf": {
+      "sourceHash": "8c6a11eaba2e66791b51ec0b5fd3bb9a523730cb3e14cbc054aa5301df2b2368",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.quip.no_rings": "링 없으면 물건도 없습니다. 박사님이라도요.",
+  "@station.quip.no_rings": {
+    "x-openggf": {
+      "sourceHash": "41ff40f21e348808b9204726f0fca00ed5a9b132c508ee41ef8084ba426567d1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.quip.installed": "장착 완료! 시험 중에는 딱 두 번만 폭발했습니다.",
+  "@station.quip.installed": {
+    "x-openggf": {
+      "sourceHash": "e6dfabd086555c67da6e7655222dc786b6eddcb5a6591bf5ae31078cbdf038eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.quip.mission_accepted": "훌륭합니다! 아무 Egg Station에 보고하세요.",
+  "@station.quip.mission_accepted": {
+    "x-openggf": {
+      "sourceHash": "2123010dcaff715bf3b1101ddaaf9abf74dd5b373c536d833f109aa940421cfd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.sell.empty": "화물칸이 비어 있습니다.",
+  "@station.sell.empty": {
+    "x-openggf": {
+      "sourceHash": "a1c33138b233f0c2b4ea4a6229d4a66227c555d57c0e0dc86f480eba1c2676b6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.sell.hint": "확인: 미예약 재고 판매",
+  "@station.sell.hint": {
+    "x-openggf": {
+      "sourceHash": "d9b8220c099e9d8ebcf6869a727dd344b051b43b8bed2d21e929de7d6c32201f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.sell.reserved": "예약된 재고 - 화물 메뉴에서 해제",
+  "@station.sell.reserved": {
+    "x-openggf": {
+      "sourceHash": "b95899bd99f461edfbdb4d4373fc0bd327274de409c485ea4d04a173f2b07556",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.sell.sold": "{item} {count}개 판매 +{rings}",
+  "@station.sell.sold": {
+    "x-openggf": {
+      "sourceHash": "7467d7db25d54fe41993fd4f8c429143cb59bae2d234873409ce86e7525929ad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.buy.hint": "확인: 25개 구매 (Shift: 100) / 1개",
+  "@station.buy.hint": {
+    "x-openggf": {
+      "sourceHash": "303a3b6fd3a2229ed5f62bbbb582c2b2aa18d2a96e11a1efa917344970ce2f39",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.buy.no_rings": "링이 부족합니다",
+  "@station.buy.no_rings": {
+    "x-openggf": {
+      "sourceHash": "e9eda73106d3727599ad4a56d05eb2900d85562868a5c9ddf0d9e36f96c60830",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.buy.bought": "{item} {count}개 구매",
+  "@station.buy.bought": {
+    "x-openggf": {
+      "sourceHash": "b0b6ae48befac79028cb1ae72594f19faf18235d8bfbd0c6be449dfff49d48aa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tech.maxed_toast": "최대 업그레이드 완료",
+  "@station.tech.maxed_toast": {
+    "x-openggf": {
+      "sourceHash": "5390a603dcca18ba703bbec286b4c40ab19bfd8d93ae4663e39d6f93a28295f2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tech.need": "필요: {shards}샤드 + {item} {count}개",
+  "@station.tech.need": {
+    "x-openggf": {
+      "sourceHash": "5e8833221a67e6d365a47ebe069faf283980344686f343adef4f36ddf48ba68a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tech.installed.title": "장착됨",
+  "@station.tech.installed.title": {
+    "x-openggf": {
+      "sourceHash": "e31055999b2a66b99820c6b044f7239ffa165419b2bb66e340ed9ad2b94fd35e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tech.installed.sub": "{tech} {tier}",
+  "@station.tech.installed.sub": {
+    "x-openggf": {
+      "sourceHash": "6690c020b4907558483163b9aa1c12e911e88f29438e372c776be84d20fe4e3f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tech.cost": "{shards}샤드 + {code} {count}개",
+  "@station.tech.cost": {
+    "x-openggf": {
+      "sourceHash": "fb78baa17ea1ff3983412a88708c1e295d37d1edf835499d725e67256817308e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.tech.max_level": "최대 레벨",
+  "@station.tech.max_level": {
+    "x-openggf": {
+      "sourceHash": "8a7e8fca93bcee753eb9e26506952e207c6a7964383812fcd535a81c59ced4d8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.complete.title": "임무 완료",
+  "@station.jobs.complete.title": {
+    "x-openggf": {
+      "sourceHash": "55cc685f3dd37c18f926dc917e79b163d8f0b179c26765921daf8a3923d4195f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.incomplete": "임무 미완료",
+  "@station.jobs.incomplete": {
+    "x-openggf": {
+      "sourceHash": "e45effec769bb842853c5e8f5bc0ad0200cc7fe925f28f88184b1400f9d48ce7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.finish_first": "먼저 현재 임무를 완료하세요",
+  "@station.jobs.finish_first": {
+    "x-openggf": {
+      "sourceHash": "a161ee4def84cb82772a385b2e80d99b1f3b980fc849639594dab811900e8c80",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.accepted": "임무 수락됨",
+  "@station.jobs.accepted": {
+    "x-openggf": {
+      "sourceHash": "095277becd07afdbd39e829215631ec3dbdbfc20a3ca185447562cbadf259521",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.none": "진행 중인 임무 없음",
+  "@station.jobs.none": {
+    "x-openggf": {
+      "sourceHash": "52394a7c52a06d02036fc30b5b72745f4c8ae6b7bdce09e468f2767882b24dd0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.hand_in": "임무 완료 보고!",
+  "@station.jobs.hand_in": {
+    "x-openggf": {
+      "sourceHash": "649ca8955e4fc69ffdc3a7159af698f3f1615bd18e3a2e7e49711c01d0a2cd5c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.jobs.active": "진행 중 ({done}/{total})",
+  "@station.jobs.active": {
+    "x-openggf": {
+      "sourceHash": "2cd6eaa19146480d8e4c27df96bd1f6c180c31e61df2a83f15a3a00c5da88d41",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.repair_hull": "선체 수리",
+  "@station.service.repair_hull": {
+    "x-openggf": {
+      "sourceHash": "12a9fbec5e426d00126cf298be18775de34bd17c118442ac9bbd09775551d861",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.fill_launch": "발사 연료 보충",
+  "@station.service.fill_launch": {
+    "x-openggf": {
+      "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.shield_life": "보호막 & 생명 유지",
+  "@station.service.shield_life": {
+    "x-openggf": {
+      "sourceHash": "19ccaeb44b75f6e678b321fbd58f18a3d9f49830147516c509830514da38441e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.sell_valuables": "귀중품 판매",
+  "@station.service.sell_valuables": {
+    "x-openggf": {
+      "sourceHash": "65c9c61469b72fae8e10bf7b8b71a79931d7371aee6c5a002954b0038568f4bb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.free": "무료",
+  "@station.service.free": {
+    "x-openggf": {
+      "sourceHash": "89393294e6099916dee3cd84c6a78d561ed2332f418459f1e26150c7338546dd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.hull_perfect": "선체가 이미 완벽합니다",
+  "@station.service.hull_perfect": {
+    "x-openggf": {
+      "sourceHash": "98750f064ae18139822d7659ccbe88378510a0ec2b140675e29432ab9f4dbf04",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.no_rings_cost": "링 부족 ({cost})",
+  "@station.service.no_rings_cost": {
+    "x-openggf": {
+      "sourceHash": "4f4ec9c066bb18413424beb68e252266faf8c59b8d6d33d6feb72df85356317b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.hull_repaired": "선체 수리됨",
+  "@station.service.hull_repaired": {
+    "x-openggf": {
+      "sourceHash": "c9d04657c7724e67df8a79e7fdad91b23b62efccbe1a5167593dcfc06fa6425e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.thrusters_full": "추진기 이미 가득 참",
+  "@station.service.thrusters_full": {
+    "x-openggf": {
+      "sourceHash": "7e5df50cd0fd99dcd5486c9f530c4e3b8f1e03621589eebd30848d3d1f99a2dc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.thrusters_filled": "발사 추진기 보충됨",
+  "@station.service.thrusters_filled": {
+    "x-openggf": {
+      "sourceHash": "c93058a16390ff1df2c0b633b62d0df3351e79d3f32149ad0036f5e39cfc3ef5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.recharged": "보호막과 생명 유지 충전됨",
+  "@station.service.recharged": {
+    "x-openggf": {
+      "sourceHash": "928381e3bc680cd1b65a51e6e485c1312c839d38e18301b9f0f38f4677c104d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.sold_valuables": "귀중품 판매 +{rings}",
+  "@station.service.sold_valuables": {
+    "x-openggf": {
+      "sourceHash": "90443b63ecd2b0f9f3ff5835a3d8eed8465c81a76e07aa60137a8ee154cb6dbe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.no_valuables": "화물에 귀중품이 없습니다",
+  "@station.service.no_valuables": {
+    "x-openggf": {
+      "sourceHash": "e108cad9cd1cacc72fd034472b5520014f2528c22d4e6fe38b7fe30b4a18d936",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.bar_hull": "선체",
+  "@station.service.bar_hull": {
+    "x-openggf": {
+      "sourceHash": "f2945ccb9bbb2859de2e073c5c04a53482b382904c72103cf12e7a08be526104",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.service.bar_launch": "발사 연료",
+  "@station.service.bar_launch": {
+    "x-openggf": {
+      "sourceHash": "864b3b579a77f104de2f38243222736dae69816e20ed85b7fb1df4ea32c5506e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.leave.confirm": "확인: 출항",
+  "@station.leave.confirm": {
+    "x-openggf": {
+      "sourceHash": "4fd37eb46ddec5dea2f6df81aa58c0e77a17a807d3796edf4c1b0f987384f2db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.leave.back_hint": "뒤로 가기도 출항을 선택합니다",
+  "@station.leave.back_hint": {
+    "x-openggf": {
+      "sourceHash": "c50b9c95a279db4804c540a9531483f1f6d766e61acafdb8c552f6b4d020349f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  }
+}

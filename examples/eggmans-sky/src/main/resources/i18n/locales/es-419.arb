@@ -1,0 +1,104 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "title.help.0.body": "Flechas/WASD pilotan el Egg Mobile, que flota sobre el suelo. Space/Z (o mouse) dispara el láser minero. Vigila el calor. X emite un pulso de escáner. Mantén X para el visor de análisis: cataloga criaturas, plantas y rocas por anillos. C da turbo. Mantén Arriba + C para despegar (requiere combustible). Las teclas 1-4 recargan soporte vital, protección, combustible y casco. Enter abre el menú: refinar, fabricar, recargar y diario.",
+  "@title.help.0.body": {
+    "x-openggf": {
+      "sourceHash": "7603419e46a93309add46884eb92ffd2f93d0bdc399bc0b87a65c2e466a10671",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "title.help.2.body": "Dirige con flechas o mouse. Space dispara. Mantén C para acelerar y sigue manteniéndolo para activar el motor de pulso. Lánzate hacia un planeta para aterrizar. Entra en la Egg Station para comerciar, mejorar y aceptar misiones. Fabrica celdas de salto y viaja desde el mapa galáctico (menú). Las ruinas equidnas revelan santuarios de Chaos Emeralds. Lleva las siete al núcleo galáctico. ¡Gloria al Imperio Eggman!",
+  "@title.help.2.body": {
+    "x-openggf": {
+      "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "biome.scrapyard": "Chatarrería",
+  "@biome.scrapyard": {
+    "x-openggf": {
+      "sourceHash": "a84d59ea9615b8ef3da95a4387340f8ac1b271d76f055f5a11c3c702e093493b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.antimatter.info": "Materia inestable para celdas de salto.",
+  "@item.antimatter.info": {
+    "x-openggf": {
+      "sourceHash": "3a254bdc52e864439fa7b27b61ddee471125ccb7034f2125f73c24b5d8007c2c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.warp_cell.name": "Celda de salto",
+  "@item.warp_cell.name": {
+    "x-openggf": {
+      "sourceHash": "6cf18c6216188deab92e6f3509c419c7975a5e4bcb248018051785d0b74871cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.shield_cell.name": "Celda de escudo",
+  "@item.shield_cell.name": {
+    "x-openggf": {
+      "sourceHash": "00b8748f5ab5cb8bd55c6d16d914d496bb352ebc76f81296ab4711f17d5ad7e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.life_low": "Soporte vital bajo - presiona 1",
+  "@surface.life_low": {
+    "x-openggf": {
+      "sourceHash": "07f6e7b9ccb6d2dbf1351e788d38e23f6c142aeec56e128a633872146fc2251d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.hazard_low": "Protección baja - presiona 2",
+  "@surface.hazard_low": {
+    "x-openggf": {
+      "sourceHash": "85c33524b9ecbe8c130bd474079b08ec2e0339d355ed9ded9ea9d1425338c326",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "surface.objective.4": "Presiona 3 para combustible, mantén Arriba + C para despegar",
+  "@surface.objective.4": {
+    "x-openggf": {
+      "sourceHash": "87aed8b2c4a63c58eaac33440ecdf27811a31cf5382bcd97a48669491a20f890",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.no_warp_cell": "Sin celda de salto: fabrica una (Antimateria + Carcasa) o cómprala",
+  "@galaxy.no_warp_cell": {
+    "x-openggf": {
+      "sourceHash": "cb4ca7bbd00324617ae94165ee87aab42a457ce7bd3063bf21fa48ee952a2d9a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "galaxy.warp_cells": "Celdas de salto: {count}",
+  "@galaxy.warp_cells": {
+    "x-openggf": {
+      "sourceHash": "5e8feb9bf561bed572d406a40ef6d2276f4dc627e165a62b77de438e74429cfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "station.greeting.3": "¡Tenemos celdas de salto! ¡Muy legales!",
+  "@station.greeting.3": {
+    "x-openggf": {
+      "sourceHash": "f71a40e45fa62c3c6a9983cd99167a425492241d872452e684ea521654053e7f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  }
+}

@@ -3015,8 +3015,8 @@ under the matching area heading; see the
   Typing of the Hedgehog (UI, menus, keyboard confirm screen, Tails' School lessons and speech
   bubbles, HUD and results; typed English words and phrases stay English), Starfall Frontier,
   Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened
-  S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay Demo are converted, with
-  machine drafts for all 19 languages.
+  S3K, MICA and TALON, Second Strike, Emerald Remix, Stageplay Demo, Three Islands, Eggman's Sky
+  and Starpost Valley are converted, with machine drafts for all 19 languages.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout

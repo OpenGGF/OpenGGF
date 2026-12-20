@@ -50,4 +50,12 @@ public record Dungeon(Zone zone, String label, int artZone, int artAct, int musi
     }
 
     public String completionKey() { return zone.key + "-dungeon-complete"; }
+
+    public String label(com.openggf.mods.ModMessages messages) {
+        return messages == null ? label : messages.text("dungeon." + zone.key + ".name");
+    }
+
+    public String goal(com.openggf.mods.ModMessages messages) {
+        return messages == null ? goal : messages.text("dungeon." + zone.key + ".goal");
+    }
 }

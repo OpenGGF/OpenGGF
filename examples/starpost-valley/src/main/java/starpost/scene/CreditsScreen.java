@@ -21,15 +21,16 @@ final class CreditsScreen implements Screen {
         this.next = next;
     }
 
-    private String[] lines() {
+    private String[] lines(Shell shell) {
         return new String[] {
             "STARPOST VALLEY", "",
-            "THE VALLEY AFTER THE CREDITS", "", "",
-            "A FARMING STORY", "IN GREEN HILL", "", "",
-            "EVERY TILE, SPRITE AND NOTE", "COMES FROM YOUR OWN", "SONIC 1 AND SONIC 3 & KNUCKLES", "", "",
-            "BUILT AS AN OPENGGF", "EXAMPLE MOD", "", "",
-            egg ? "ROBOTNIK THANKS YOU" : "THE ANIMALS THANK YOU", egg ? "FOR YOUR BUSINESS." : "FOR A HOME.", "", "",
-            "YEAR TWO BEGINS..."
+            shell.t("title.subtitle"), "", "",
+            shell.t("credits.line.0"), shell.t("credits.line.1"), "", "",
+            shell.t("credits.line.2"), shell.t("credits.line.3"), shell.t("credits.line.4"), "", "",
+            shell.t("credits.line.5"), shell.t("credits.line.6"), "", "",
+            shell.t(egg ? "credits.egg.0" : "credits.animals.0"),
+            shell.t(egg ? "credits.egg.1" : "credits.animals.1"), "", "",
+            shell.t("credits.year_two")
         };
     }
 
@@ -42,7 +43,7 @@ final class CreditsScreen implements Screen {
     @Override
     public void update(Shell shell) {
         long age = shell.ticks - opened;
-        if (age > lines().length * 22 + 360 || shell.in.menu && age > 60) {
+        if (age > lines(shell).length * 22 + 360 || shell.in.menu && age > 60) {
             shell.go(next.get());
         }
     }
@@ -53,7 +54,7 @@ final class CreditsScreen implements Screen {
         long age = shell.ticks - opened;
         canvas.drawBackdrop(shell.art.season((int) (age / 400 % 4)).backdrop(0), 0, 0, w, h, 0, age * 0.8, shell.ticks);
         canvas.fill(0, 0, w, h, 0x60000018);
-        String[] lines = lines();
+        String[] lines = lines(shell);
         float scroll = h + 10 - age * 0.5f;
         for (int i = 0; i < lines.length; i++) {
             float y = scroll + i * 22;
@@ -67,7 +68,7 @@ final class CreditsScreen implements Screen {
             }
         }
         if (score >= 4 && !egg) {
-            Text.right(canvas, "PERFECT", w - 10, h - 16, Text.YELLOW);
+            Text.right(canvas, shell.t("credits.perfect"), w - 10, h - 16, Text.YELLOW);
         }
     }
 }

@@ -10,6 +10,7 @@ import starpost.festivals.FestivalSystem;
 public final class TownBridge {
     private TownBridge() {}
     public static void prepare(TownSession town,Shell shell,PlayScreen play) {
+        town.messages(shell.messages());
         town.bind(shell.game,starpost.realvalley.TownTerrain.layout(play.valley().valley),
             new TownPresentation(shell.art,FestivalSystem.forPlay(play),play,shell));
     }

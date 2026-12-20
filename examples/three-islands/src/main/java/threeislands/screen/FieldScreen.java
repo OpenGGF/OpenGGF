@@ -5,15 +5,19 @@ import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSpriteSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import threeislands.Game;
 import threeislands.art.Heroes;
 import threeislands.audio.Audio;
 import threeislands.core.Hero;
 import threeislands.core.HeroId;
+import threeislands.core.Item;
 import threeislands.core.Story;
+import threeislands.core.TextRef;
 import threeislands.core.Zone;
-import threeislands.field.Field;
 import threeislands.field.DungeonArt;
+import threeislands.field.Field;
+import threeislands.field.MechanismPuzzle;
 import threeislands.field.Stage;
 import threeislands.view.Lettering;
 import threeislands.view.Ui;
@@ -25,7 +29,7 @@ public final class FieldScreen implements Screen {
     private final Field field;
     private final Zone zone;
     private long ticks;
-    private String toast;
+    private TextRef toast;
     private int toastTicks;
     private boolean entranceQueued;
     private int exitCooldown;
@@ -70,8 +74,8 @@ public final class FieldScreen implements Screen {
         if (field.dungeon == null && exitCooldown == 0 && ((dx < 0 && field.atStart())
                 || (dx > 0 && field.x() >= field.exitX() - (game.canTravelForward(zone) ? 0 : 18) && Math.abs(field.y() - 336) < 44))) {
             if (!game.travel(this, dx > 0)) {
-                if (dx > 0) speak(game, "Sonic", "The barrier's still powered. I can't get through here yet.");
-                else say("The trail disappears into the surf.");
+                if (dx > 0) speak(game, "Sonic", TextRef.of("field.barrier_powered", "The barrier's still powered. I can't get through here yet."));
+                else say(TextRef.of("field.trail_surf", "The trail disappears into the surf."));
                 exitCooldown = 90;
             }
             return;
@@ -108,7 +112,7 @@ public final class FieldScreen implements Screen {
     private void touch(Game game, Field.Spot spot) {
         switch (spot.kind) {
             case MECHANISM -> {
-                String response = field.mechanism(game.progress, spot);
+                String response = field.mechanism(game.progress, spot, game.messages);
                 game.audio.sfx(Audio.SFX_STARPOST);
                 game.save();
                 game.swap(new StoryScreen(game, List.of(new Story.Line(null, response)), this, () -> game.swap(this)));
@@ -117,33 +121,33 @@ public final class FieldScreen implements Screen {
                 if (spot.id.equals("route-note") || spot.id.equals("dungeon-note")) {
                     field.complete(game.progress, spot);
                     game.save();
-                    speak(game, null, field.puzzle.instructions());
+                    game.swap(new StoryScreen(game, List.of(new Story.Line(null, field.puzzle.instructions(game.messages))), this, () -> game.swap(this)));
                     return;
                 }
                 game.replayStory(zone.key + "-" + spot.id, this, () -> {
-                if (!spot.done && spot.id.equals("orchard-letter")) game.progress.addItem(threeislands.core.Item.ONE_UP, 1);
-                field.complete(game.progress, spot);
-                game.save();
-                game.swap(this);
-            });
+                    if (!spot.done && spot.id.equals("orchard-letter")) game.progress.addItem(Item.ONE_UP, 1);
+                    field.complete(game.progress, spot);
+                    game.save();
+                    game.swap(this);
+                });
             }
             case DUNGEON -> game.enterDungeon(this);
             case GUARDIAN -> game.battle(this, spot, spot.group);
             case RELIC -> {
                 if (!field.relicReady()) {
-                    say("The inner chamber needs its sentries defeated and its mechanisms restored.");
+                    say(TextRef.of("field.relic_locked", "The inner chamber needs its sentries defeated and its mechanisms restored."));
                     return;
                 }
                 game.replayStory(zone.key + "-memory", this, () -> {
                     game.completeDungeon(this, spot);
-                    say("The party catches its breath.");
+                    say(TextRef.of("field.party_breathe", "The party catches its breath."));
                 });
             }
             case MERCHANT -> game.swap(new ShopScreen(game, this));
             case CHEST -> {
                 if (spot.done || game.progress.owns(spot.gear)) {
                     field.complete(game.progress, spot);
-                    say("The monitor is empty.");
+                    say(TextRef.of("field.monitor_empty", "The monitor is empty."));
                     return;
                 }
                 field.complete(game.progress, spot);
@@ -151,7 +155,9 @@ public final class FieldScreen implements Screen {
                 game.audio.sfx(Audio.SFX_BREAK);
                 game.save();
                 game.playStory("gear-tutorial", this, () -> game.swap(this));
-                say("Found the " + spot.gear.label + "! " + spot.gear.description + " Equip it from the menu.");
+                say(TextRef.of("field.found_gear",
+                        Map.of("gear", spot.gear.label(game.messages), "desc", spot.gear.description(game.messages)),
+                        "Found the " + spot.gear.label + "! " + spot.gear.description + " Equip it from the menu."));
             }
             case ANIMAL -> {
                 if (spot.done) return;
@@ -165,11 +171,15 @@ public final class FieldScreen implements Screen {
                     if (gift != null && game.progress.addGear(gift)) {
                         game.save();
                         game.replayStory("animals-" + count, this, () -> {
-                            say("Received the " + gift.label + "! " + gift.description);
+                            say(TextRef.of("field.rescue_gift",
+                                    Map.of("gear", gift.label(game.messages), "desc", gift.description(game.messages)),
+                                    "Received the " + gift.label + "! " + gift.description));
                             game.swap(this);
                         });
                     } else {
-                        say(Field.animalName(zone) + " heads for home. Animals rescued: " + count + "/10. +50 rings.");
+                        say(TextRef.of("field.rescue_animal",
+                                Map.of("animal", Field.animalName(zone), "count", count),
+                                Field.animalName(zone) + " heads for home. Animals rescued: " + count + "/10. +50 rings."));
                         game.swap(this);
                     }
                 };
@@ -180,7 +190,9 @@ public final class FieldScreen implements Screen {
                 field.complete(game.progress, spot);
                 game.progress.addItem(spot.item, 2);
                 game.audio.sfx(Audio.SFX_BREAK);
-                say("Found 2 " + spot.item.label + "!");
+                say(TextRef.of("field.found_items",
+                        Map.of("count", 2, "item", spot.item.label(game.messages)),
+                        "Found 2 " + spot.item.label + "!"));
             }
             case STARPOST -> {
                 field.complete(game.progress, spot);
@@ -190,24 +202,26 @@ public final class FieldScreen implements Screen {
                 boolean saved = game.save();
                 game.audio.sfx(Audio.SFX_STARPOST);
                 if (field.dungeon != null) {
-                    say(saved ? "Party restored. Journey saved inside the dungeon."
-                            : "Party restored. Could not save; progress kept in memory.");
+                    say(saved ? TextRef.of("field.rest_saved_dungeon", "Party restored. Journey saved inside the dungeon.")
+                            : TextRef.of("field.rest_save_failed", "Party restored. Could not save; progress kept in memory."));
                     return;
                 }
                 game.playStory(zone.key + "-camp", this, () -> {
                     boolean published = game.save();
-                    say(published ? "Party restored. Journey saved."
-                            : "Party restored. Could not save; progress kept in memory.");
+                    say(published ? TextRef.of("field.rest_saved", "Party restored. Journey saved.")
+                            : TextRef.of("field.rest_save_failed", "Party restored. Could not save; progress kept in memory."));
                     game.swap(this);
                 });
             }
             case FRIEND -> {
                 boolean helped = !spot.done;
                 field.complete(game.progress, spot);
-                if (helped) game.progress.addItem(threeislands.core.Item.SUPER_RING, 2);
+                if (helped) game.progress.addItem(Item.SUPER_RING, 2);
                 game.save();
                 Runnable returnToField = () -> {
-                    if (helped) say("Received 2 Super Rings.");
+                    if (helped) say(TextRef.of("field.friend_gift",
+                            Map.of("count", 2, "item", Item.SUPER_RING.label(game.messages)),
+                            "Received 2 Super Ring."));
                     game.swap(this);
                 };
                 boolean followUp = zone == Zone.GREEN_HILL ? game.progress.seen("ghz-rescue")
@@ -221,7 +235,6 @@ public final class FieldScreen implements Screen {
                 }
                 game.replayStory(zone.key + "-" + spot.id, this, () -> {
                     field.complete(game.progress, spot);
-                    // Discoveries carry progression so avoiding optional battles never requires grinding.
                     for (Hero hero : game.progress.party()) {
                         int target = zone.level + (field.discoveries() == 2 ? 1 : 0);
                         if (hero.level() < target) hero.setLevel(target);
@@ -229,7 +242,7 @@ public final class FieldScreen implements Screen {
                     game.progress.restAll();
                     game.progress.setResume(zone, spot.id.equals("signal") ? 2 : 1);
                     game.save();
-                    say("Journal updated. The party is restored.");
+                    say(TextRef.of("field.journal_updated", "Journal updated. The party is restored."));
                     game.swap(this);
                 });
             }
@@ -243,27 +256,29 @@ public final class FieldScreen implements Screen {
             }
             case BOSS -> {
                 if (!field.anchorExposed()) { shielded(game); return; }
-                if (!field.bossReady()) { speak(game, "Sonic", "That other machine's still covering it. I can't get close yet."); return; }
+                if (!field.bossReady()) {
+                    speak(game, "Sonic", TextRef.of("field.midboss_covering", "That other machine's still covering it. I can't get close yet."));
+                    return;
+                }
                 if (!game.chapterBossReady(zone)) {
-                    say("The shield pulses in time with the island's other anchors.");
+                    say(TextRef.of("field.other_anchors", "The shield pulses in time with the island's other anchors."));
                     return;
                 }
                 game.battle(this, spot, spot.group, zone.key + "-boss");
             }
         }
     }
-    private void speak(Game game, String speaker, String text) {
-        game.swap(new StoryScreen(game, List.of(new Story.Line(speaker, text)), this, () -> game.swap(this)));
+    private void speak(Game game, String speaker, TextRef ref) {
+        game.swap(new StoryScreen(game, List.of(new Story.Line(speaker, ref)), this, () -> game.swap(this)));
     }
     private void shielded(Game game) {
-        speak(game, "Sonic", "That light throws me back before I can touch it. Something else is feeding its shield.");
+        speak(game, "Sonic", TextRef.of("field.shield_blocks", "That light throws me back before I can touch it. Something else is feeding its shield."));
     }
-    private void say(String text) { toast = text; toastTicks = 210; }
+    private void say(TextRef text) { toast = text; toastTicks = 210; }
     public void afterBattle(Game game, Field.Spot spot, boolean won) {
         afterBattle(game, spot, won, this);
     }
 
-    /** As {@link #afterBattle(Game, Field.Spot, boolean)}; a boss's clear scene plays over {@code stage}. */
     public void afterBattle(Game game, Field.Spot spot, boolean won, Screen stage) {
         if (won) {
             field.complete(game.progress, spot);
@@ -271,7 +286,9 @@ public final class FieldScreen implements Screen {
                 game.progress.setResume(zone, 1);
                 game.progress.setResumeDungeon(true);
                 game.save();
-                say(spot.kind == Field.Kind.GUARDIAN ? "The sentries fall. The gate opens." : "Caught your breath: recovered HP and EP.");
+                say(spot.kind == Field.Kind.GUARDIAN
+                        ? TextRef.of("field.sentries_fall", "The sentries fall. The gate opens.")
+                        : TextRef.of("field.recovered", "Caught your breath: recovered HP and EP."));
                 game.swap(this);
                 return;
             }
@@ -279,15 +296,17 @@ public final class FieldScreen implements Screen {
             if (spot.kind == Field.Kind.ECHO) {
                 game.progress.addGear(spot.gear);
                 game.progress.addRings(300);
-                game.progress.addItem(threeislands.core.Item.ONE_UP, 1);
+                game.progress.addItem(Item.ONE_UP, 1);
                 game.save();
                 game.replayStory("echo-clear", this, () -> {
-                    say("The echo leaves behind the " + spot.gear.label + "! " + spot.gear.description + " +300 rings, 1-Up.");
+                    say(TextRef.of("field.echo_prize",
+                            Map.of("gear", spot.gear.label(game.messages), "desc", spot.gear.description(game.messages)),
+                            "The echo leaves behind the " + spot.gear.label + "! " + spot.gear.description + " +300 rings, 1-Up."));
                     game.swap(this);
                 });
                 return;
             }
-            say("Caught your breath: recovered HP and EP.");
+            say(TextRef.of("field.recovered", "Caught your breath: recovered HP and EP."));
         } else field.retreat(spot);
         game.swap(this);
     }
@@ -297,10 +316,6 @@ public final class FieldScreen implements Screen {
         if (game.screen() == this) hud(game, c);
     }
 
-    /**
-     * Battles keep this exact world and camera, without its landmarks, labels or walkers, and
-     * slightly dimmed so the fighters read clearly against any terrain.
-     */
     public void drawBattleground(Game game, SceneCanvas c) {
         terrain(game, c);
         if (dungeonArt == null) {
@@ -317,7 +332,6 @@ public final class FieldScreen implements Screen {
         else stage.fieldArt.draw(c, field, cameraX, cameraY, game.ticks());
     }
 
-    /** The battle and dialogue keep this exact world and camera underneath their actors/UI. */
     public void drawWorld(Game game, SceneCanvas c, Field.Spot hidden, boolean showParty) {
         terrain(game, c);
         if (field.dungeon == null && field.sealed(field.exitX(), 336)) {
@@ -327,12 +341,14 @@ public final class FieldScreen implements Screen {
                 c.fill(edge + i * 6, sy(88), 2, field.height() - 136, 0xB0ACCFFF);
             }
         }
-        if (field.dungeon != null) label(game, c, "< Exit", sx(60), sy(312), Ui.GOLD, false);
+        if (field.dungeon != null) label(game, c, game.messages.text("field.exit_dungeon"), sx(60), sy(312), Ui.GOLD, false);
         if (hidden == null && field.dungeon == null) {
             Zone next = null;
             for (Zone candidate : Zone.values()) if (candidate.ordinal() > zone.ordinal() && game.art.has(candidate.game)) { next = candidate; break; }
             if (next != null) {
-                String label = game.canTravelForward(zone) ? "To " + next.label + " ->" : "Rift-sealed trail";
+                String label = game.canTravelForward(zone)
+                        ? game.messages.text("field.to_zone", Map.of("zone", next.label))
+                        : game.messages.text("field.rift_sealed");
                 label(game, c, label, sx(field.exitX()) - 54, sy(288), Ui.GOLD, true);
                 if (next.island() != zone.island() && game.canTravelForward(zone)) {
                     SceneSpriteSet ring = game.art.sprites("s3k:ring");
@@ -343,12 +359,10 @@ public final class FieldScreen implements Screen {
         if (showParty && field.dungeon != null && zone == Zone.GREEN_HILL && field.dungeonComplete()) {
             sprite(game, c, "s1:flicky", (int) (ticks / 8 % 2), sx(field.followerX(1)), sy(field.followerY(1)) - 8);
         }
-        // World objects and followers share a depth order; feet are the sorting point.
         List<double[]> order = new ArrayList<>();
         for (int i = 0; i < field.spots.size(); i++) if (field.spots.get(i) != hidden) order.add(new double[] {field.spots.get(i).homeY, i});
         List<Hero> party = game.progress.party();
         for (int i = 0; showParty && i < party.size(); i++) order.add(new double[] {i == 0 ? field.y() : field.followerY(i), -1 - i});
-        // Palms, rocks and lamps stand at their bases: walkers pass in front of or behind them.
         if (dungeonArt == null) {
             for (int i = 0; i < stage.fieldArt.propCount(); i++) {
                 if (visible(c, stage.fieldArt.propX(i), stage.fieldArt.propY(i))) order.add(new double[] {stage.fieldArt.propY(i), -100 - i});
@@ -385,11 +399,10 @@ public final class FieldScreen implements Screen {
         switch (spot.kind) {
             case ECHO -> {
                 if (!field.echoAwake()) break;
-                // A flickering violet afterimage of both remembered machines.
                 SceneDraw ghost = SceneDraw.plain().withTint(0xFFC090FF).withAlpha(ticks / 4 % 6 == 0 ? 0.45f : 0.8f);
                 int tall = game.enemies.draw(c, spot.group.get(1), x + 14, y, ticks, ghost);
                 tall = Math.max(tall, game.enemies.draw(c, spot.group.get(0), x - 14, y + 4, ticks + 20, ghost));
-                labelCentred(game, c, "Rift echo", x, y - tall - 12, 0xFFC090FF);
+                labelCentred(game, c, field.spotLabel(spot, game.messages), x, y - tall - 12, 0xFFC090FF);
             }
             case ENCOUNTER, MIDBOSS, BOSS, GUARDIAN -> {
                 if ((spot.kind == Field.Kind.BOSS || spot.kind == Field.Kind.MIDBOSS) && !field.anchorExposed()) {
@@ -404,13 +417,11 @@ public final class FieldScreen implements Screen {
             }
             case MONITOR -> sprite(game, c, "s3k:monitor", spot.done ? 11 : Math.max(0, spot.item.icon), x, y - 15);
             case CHEST -> {
-                // A Super monitor holds an accessory; it stays broken once looted.
                 sprite(game, c, "s3k:monitor", spot.done ? 11 : 9, x, y - 15);
                 if (!spot.done && ticks / 20 % 3 == 0) c.fill(x - 1, y - 38, 3, 3, Ui.GOLD);
             }
             case ANIMAL -> {
                 if (spot.done) break;
-                // Lost animals hop about nervously in their hiding place.
                 int hop = (int) Math.abs(Math.sin(ticks / 9.0 + spot.homeX) * 5);
                 sprite(game, c, Field.animalArt(zone), (int) (ticks / 8 % 2), x, y - 8 - hop);
             }
@@ -420,7 +431,7 @@ public final class FieldScreen implements Screen {
             }
             case MERCHANT -> {
                 sprite(game, c, zone.game + ":pocky", 0, x, y - 8);
-                labelCentred(game, c, "Shop", x, y - 30, Ui.GOLD);
+                labelCentred(game, c, game.messages.text("field.shop_label"), x, y - 30, Ui.GOLD);
             }
             case FRIEND -> {
                 if (zone == Zone.EMERALD_HILL && !game.progress.hasJoined(HeroId.TAILS)) {
@@ -429,35 +440,47 @@ public final class FieldScreen implements Screen {
                 if (zone == Zone.GREEN_HILL && game.progress.seen("ghz-dungeon-complete")) {
                     sprite(game, c, "s1:flicky", 1, x + 18, y - 8);
                 }
-
             }
             case CLUE -> {
-                // Small stone plinths: a local invitation, not a map-wide quest marker.
                 c.fill(x - 9, y - 12, 18, 12, 0xFF777E89);
                 c.fill(x - 7, y - 12, 14, 3, spot.done ? 0xFFAAA894 : 0xFFDED5AF);
             }
             case MECHANISM -> {
                 sprite(game, c, "s3k:starpost", spot.done ? 2 : 1, x, y - 16);
                 int control = spot.id.contains("-switch-") ? Integer.parseInt(spot.id.substring(spot.id.lastIndexOf('-') + 1)) : -1;
-                String dial = control >= 0 && field.puzzle.rule == threeislands.field.MechanismPuzzle.Rule.ROTATE && !spot.done
-                        ? " (" + threeislands.field.MechanismPuzzle.direction(field.puzzle.facing(control)) + ")" : "";
-                String mark = spot.id.contains("-switch-") ? spot.done ? "Set" : spot.label + dial : spot.id.startsWith("bell-") ? switch (spot.id) {
-                    case "bell-dawn" -> "Sunrise"; case "bell-noon" -> "High sun"; default -> "Sunset";
-                } : spot.done ? "Closed" : "Open";
+                String mark;
+                if (spot.id.contains("-switch-")) {
+                    if (spot.done) mark = game.messages.text("field.mark.set");
+                    else if (control >= 0 && field.puzzle.rule == MechanismPuzzle.Rule.ROTATE) {
+                        mark = game.messages.text("field.mark.dial", Map.of(
+                                "label", field.puzzle.label(control, game.messages),
+                                "direction", MechanismPuzzle.direction(field.puzzle.facing(control), game.messages)));
+                    } else {
+                        mark = field.spotLabel(spot, game.messages);
+                    }
+                } else if (spot.id.startsWith("bell-")) {
+                    mark = switch (spot.id) {
+                        case "bell-dawn" -> game.messages.text("field.mark.sunrise");
+                        case "bell-noon" -> game.messages.text("field.mark.high_sun");
+                        default -> game.messages.text("field.mark.sunset");
+                    };
+                } else {
+                    mark = game.messages.text(spot.done ? "field.mark.closed" : "field.mark.open");
+                }
                 labelCentred(game, c, mark, x, y - 42, Ui.DIM);
             }
-            case DUNGEON -> {
-                labelCentred(game, c, spot.label, x, y - 124, Ui.GOLD);
-            }
+            case DUNGEON -> labelCentred(game, c, field.spotLabel(spot, game.messages), x, y - 124, Ui.GOLD);
             case RELIC -> {
                 if (zone == Zone.GREEN_HILL) {
                     if (!spot.done) sprite(game, c, "s1:flicky", (int) (ticks / 8 % 2), x, y - 8);
                 } else sprite(game, c, "s3k:ring", (int) (ticks / 8 % 4), x, y - 18);
-                labelCentred(game, c, spot.done ? "Recorded" : spot.label, x, y - 38, Ui.GOLD);
+                labelCentred(game, c, spot.done ? game.messages.text("field.mark.recorded") : field.spotLabel(spot, game.messages),
+                        x, y - 38, Ui.GOLD);
             }
             case DISCOVERY -> {
                 sprite(game, c, "s3k:ring", (int) (ticks / 8 % 4), x, y - 18);
-                labelCentred(game, c, spot.done ? "Recorded" : spot.label, x, y - 38, spot.done ? Ui.DIM : Ui.GOLD);
+                labelCentred(game, c, spot.done ? game.messages.text("field.mark.recorded") : field.spotLabel(spot, game.messages),
+                        x, y - 38, spot.done ? Ui.DIM : Ui.GOLD);
             }
         }
     }
@@ -465,22 +488,20 @@ public final class FieldScreen implements Screen {
         SceneSpriteSet set = game.art.sprites(key);
         if (set != null) c.draw(set.frame(frame), x, y, SceneDraw.plain());
     }
-    /** A world label in the level-select font (the mod's own font without the ROM face). */
     private static void label(Game game, SceneCanvas c, String text, int x, int y, int colour, boolean rightAligned) {
         if (game.lettering.menuReady()) {
-            int tw = game.lettering.textWidth(text);
+            int tw = game.lettering.textWidth(c, text);
             game.lettering.text(c, text, rightAligned ? x - tw : x, y, ink(colour));
         } else {
-            game.font.shadowed(c, text, rightAligned ? x - game.font.width(text) : x, y, colour);
+            game.font.shadowed(c, text, rightAligned ? x - game.font.width(c, text) : x, y, colour);
         }
     }
 
     private static void labelCentred(Game game, SceneCanvas c, String text, int centreX, int y, int colour) {
-        int tw = game.lettering.menuReady() ? game.lettering.textWidth(text) : game.font.width(text);
+        int tw = game.lettering.menuReady() ? game.lettering.textWidth(c, text) : game.font.width(c, text);
         label(game, c, text, centreX - tw / 2, y, colour, false);
     }
 
-    /** The level-select inks: gold reads yellow, the dim marks grey, warnings red. */
     private static Lettering.Ink ink(int colour) {
         if (colour == Ui.GOLD) return Lettering.Ink.YELLOW;
         if (colour == Ui.DIM) return Lettering.Ink.GREY;
@@ -493,55 +514,70 @@ public final class FieldScreen implements Screen {
             fallbackHud(game, c);
             return;
         }
-        // The battles' screen language: level-select letters on Pal_S2Menu plates sized to them.
         Lettering l = game.lettering;
         int w = c.width(), h = c.height();
-        String place = field.dungeon == null ? zone.label.toUpperCase() : field.dungeon.label().toUpperCase();
-        l.plate(c, 4, 4, l.textWidth(place) + 14, Lettering.MENU_PITCH + 8);
-        l.text(c, place, 11, 9, Lettering.Ink.YELLOW);
-        // As wide as the longest name and level (KNUCKLES L30), never narrower than the map.
+        String place = field.dungeon == null ? zone.label : field.dungeon.label(game.messages);
+        int placeH = l.lineHeight(c, place) + 8;
+        l.plate(c, 4, 4, l.textWidth(c, place) + 14, placeH);
+        l.text(c, place, 11, 8, Lettering.Ink.YELLOW);
+        String lvPrefix = game.messages.text("field.hud.level_prefix");
         int panelW = 76;
         for (Hero hero : game.progress.party()) {
-            panelW = Math.max(panelW, l.textWidth(hero.id.label.toUpperCase()) + 8 + l.textWidth("L" + hero.level()) + 2 + 14);
+            panelW = Math.max(panelW, l.textWidth(c, hero.id.label) + 8
+                    + l.textWidth(c, lvPrefix + hero.level()) + 2 + 14);
         }
         int panelX = w - panelW - 4;
         l.plate(c, panelX, 4, panelW, 51);
         miniMapCells(c, panelX + (panelW - 60) / 2, 4 + (51 - 40) / 2);
         List<Hero> party = game.progress.party();
-        int rowH = Lettering.MENU_PITCH + 9;
+        int namePitch = Math.max(Lettering.MENU_PITCH, l.lineHeight(c, lvPrefix));
+        int rowH = namePitch + 9;
         int py = 4 + 51 + 2;
         l.plate(c, panelX, py, panelW, party.size() * rowH + 7);
         for (int i = 0; i < party.size(); i++) {
             Hero hero = party.get(i);
             int ry = py + 5 + i * rowH;
-            l.text(c, hero.id.label.toUpperCase(), panelX + 7, ry, Lettering.Ink.WHITE);
+            l.text(c, hero.id.label, panelX + 7, ry, Lettering.Ink.WHITE);
             String level = String.valueOf(hero.level());
-            int lx = panelX + panelW - 7 - l.textWidth(level);
+            int lx = panelX + panelW - 7 - l.textWidth(c, level);
             l.text(c, level, lx, ry, Lettering.Ink.WHITE);
-            l.text(c, "L", lx - 2 - l.textWidth("L"), ry, Lettering.Ink.YELLOW);
-            meter(c, panelX + 7, ry + Lettering.MENU_PITCH, panelW - 14, hero.hp(), hero.maxHp(), false);
-            meter(c, panelX + 7, ry + Lettering.MENU_PITCH + 5, panelW - 14, hero.ep(), hero.maxEp(), true);
+            l.text(c, lvPrefix, lx - 2 - l.textWidth(c, lvPrefix), ry, Lettering.Ink.YELLOW);
+            meter(c, panelX + 7, ry + namePitch, panelW - 14, hero.hp(), hero.maxHp(), false);
+            meter(c, panelX + 7, ry + namePitch + 5, panelW - 14, hero.ep(), hero.maxEp(), true);
         }
         Field.Spot nearby = field.nearby(ticks);
-        // The controls line shows for the first few seconds in an area, then only beside things to use.
         if (nearby != null || (ticks < 180 && !game.quiet())) {
-            String prompt = nearby != null ? "A / Enter: " + nearby.label : "Arrows: explore   Shift: run   M: menu / journal";
-            int pw = l.textWidth(prompt) + 14;
-            int plateH = Lettering.MENU_PITCH + 8;
-            l.plate(c, (w - pw) / 2, h - plateH - 4, pw, plateH);
-            l.centred(c, prompt, w / 2, h - plateH + 1, nearby != null ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+            String prompt = nearby != null
+                    ? game.messages.text("field.hud.prompt", Map.of("label", field.spotLabel(nearby, game.messages)))
+                    : game.messages.text("field.hud.controls");
+            List<String> lines = l.wrap(c, prompt, w - 24, game.lang());
+            int pitch = l.lineHeight(c, prompt);
+            int pw = 0;
+            for (String line : lines) {
+                pw = Math.max(pw, l.textWidth(c, line));
+                pitch = Math.max(pitch, l.lineHeight(c, line));
+            }
+            int plateH = lines.size() * pitch + 8;
+            l.plate(c, (w - (pw + 14)) / 2, h - plateH - 4, pw + 14, plateH);
+            for (int i = 0; i < lines.size(); i++) {
+                l.centred(c, lines.get(i), w / 2, h - plateH + i * pitch, nearby != null ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+            }
         }
         if (toastTicks > 0 && toast != null) {
-            List<String> lines = l.wrap(toast, panelX - 4 - 8 - 14);
+            String msg = toast.format(game.messages);
+            List<String> lines = l.wrap(c, msg, panelX - 4 - 8 - 14, game.lang());
             int tw = 0;
-            for (String line : lines) tw = Math.max(tw, l.textWidth(line));
-            int top = 4 + Lettering.MENU_PITCH + 8 + 2;
-            l.plate(c, 4, top, tw + 14, lines.size() * Lettering.MENU_PITCH + 8);
-            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, top + 5 + i * Lettering.MENU_PITCH, Lettering.Ink.WHITE);
+            int pitch = l.lineHeight(c, msg);
+            for (String line : lines) {
+                tw = Math.max(tw, l.textWidth(c, line));
+                pitch = Math.max(pitch, l.lineHeight(c, line));
+            }
+            int top = 4 + placeH + 2;
+            l.plate(c, 4, top, tw + 14, lines.size() * pitch + 8);
+            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, top + 4 + i * pitch, Lettering.Ink.WHITE);
         }
     }
 
-    /** HP (white, red when low) or EP (the menu's blue) as the battle panel draws them: a black trough. */
     private static void meter(SceneCanvas c, int x, int y, int w, int value, int max, boolean ep) {
         c.fill(x, y, w, ep ? 3 : 4, 0xFF000000);
         int fill = max <= 0 ? 0 : (int) Math.round((w - 2) * Math.max(0, Math.min(1, value / (double) max)));
@@ -551,28 +587,35 @@ public final class FieldScreen implements Screen {
 
     private void fallbackHud(Game game, SceneCanvas c) {
         int w = c.width(), h = c.height();
-        c.fill(0, 0, w, 17, 0xE0102030);
-        game.font.draw(c, field.dungeon == null ? zone.label.toUpperCase() : field.dungeon.label().toUpperCase(), 8, 5, Ui.GOLD);
+        String place = field.dungeon == null ? zone.label : field.dungeon.label(game.messages);
+        int barH = Math.max(17, game.font.lineHeight(c, place) + 6);
+        c.fill(0, 0, w, barH, 0xE0102030);
+        game.font.draw(c, place, 8, 4, Ui.GOLD);
         miniMap(c, w - 82, 40);
+        String lvPrefix = game.messages.text("field.hud.level_prefix");
         int py = 95;
         for (Hero hero : game.progress.party()) {
             c.fill(w - 82, py, 76, 22, 0xC0102030);
-            game.font.draw(c, hero.id.label + " L" + hero.level(), w - 78, py + 2, Ui.TEXT);
+            game.font.draw(c, hero.id.label + " " + lvPrefix + hero.level(), w - 78, py + 2, Ui.TEXT);
             game.ui.bar(c, w - 78, py + 13, 66, 3, hero.hp(), hero.maxHp(), 0);
             game.ui.bar(c, w - 78, py + 18, 66, 2, hero.ep(), hero.maxEp(), Ui.EP);
             py += 25;
         }
         Field.Spot nearby = field.nearby(ticks);
-        // The controls line shows for the first few seconds in an area, then only beside things to use.
         if (nearby != null || (ticks < 180 && !game.quiet())) {
-            String prompt = nearby != null ? "A / Enter: " + nearby.label : "Arrows: explore   Shift: run   M: menu / journal";
-            c.fill(0, h - 17, w, 17, 0xE0102030);
-            game.font.centered(c, prompt, w / 2, h - 12, nearby != null ? Ui.GOLD : Ui.TEXT);
+            String prompt = nearby != null
+                    ? game.messages.text("field.hud.prompt", Map.of("label", field.spotLabel(nearby, game.messages)))
+                    : game.messages.text("field.hud.controls");
+            int ph = Math.max(17, game.font.lineHeight(c, prompt) + 6);
+            c.fill(0, h - ph, w, ph, 0xE0102030);
+            game.font.centered(c, prompt, w / 2, h - ph + 4, nearby != null ? Ui.GOLD : Ui.TEXT);
         }
         if (toastTicks > 0 && toast != null) {
-            List<String> lines = game.font.wrap(toast, w - 40);
-            game.ui.window(c, 12, 35, w - 24, lines.size() * 11 + 12);
-            for (int i = 0; i < lines.size(); i++) game.font.draw(c, lines.get(i), 20, 41 + i * 11, Ui.TEXT);
+            String msg = toast.format(game.messages);
+            List<String> lines = game.font.wrap(c, msg, w - 40, game.lang());
+            int pitch = game.font.lineHeight(c, msg);
+            game.ui.window(c, 12, 35, w - 24, lines.size() * pitch + 12);
+            for (int i = 0; i < lines.size(); i++) game.font.draw(c, lines.get(i), 20, 41 + i * pitch, Ui.TEXT);
         }
     }
     private void miniMap(SceneCanvas c, int x, int y) {
@@ -580,13 +623,11 @@ public final class FieldScreen implements Screen {
         miniMapCells(c, x + 8, y + 5);
     }
 
-    /** The 60x40 terrain map with its top-left at ({@code x}, {@code y}). */
     private void miniMapCells(SceneCanvas c, int x, int y) {
         double scaleX = field.width() / 60.0, scaleY = field.height() / 40.0;
         for (int my = 0; my < 40; my++) for (int mx = 0; mx < 60; mx++) {
             if (field.walkable((mx + 0.5) * scaleX, (my + 0.5) * scaleY)) c.fill(x + mx, y + my, 1, 1, 0xFF4B776D);
         }
-        // Geography and your own position remain useful; unseen secrets are not advertised.
         for (Field.Spot spot : field.spots) {
             if (!spot.done || spot.hostile() || spot.kind == Field.Kind.MONITOR) continue;
             c.fill(x - 1 + (int) (spot.homeX / scaleX), y - 1 + (int) (spot.homeY / scaleY), 2, 2, Ui.DIM);
@@ -597,7 +638,6 @@ public final class FieldScreen implements Screen {
     public void journal(Game game) {
         List<Story.Line> lines = new ArrayList<>();
         lines.addAll(game.story.scene(zone.island().key() + "-purpose"));
-        // Recorded observations only; opening the journal cannot discover content for the player.
         for (String id : new String[] {"memory", "signal", "garden-verse", "garden-song", "orchard-note", "orchard-letter", "horizon"}) {
             if (game.progress.seen(zone.key + "-field-" + id) || game.progress.seen(zone.key + "-" + id)) {
                 lines.addAll(game.story.scene(zone.key + "-" + id));
@@ -605,13 +645,16 @@ public final class FieldScreen implements Screen {
         }
         int rescued = game.progress.rescued();
         if (rescued > 0) {
-            String next = rescued >= 10 ? "Every lost animal is home." : rescued < 3 ? "The Flicky sisters promised a reward at 3."
-                    : rescued < 6 ? "The animals hint at another gift at 6." : "One more gift waits for all 10.";
-            lines.add(new Story.Line(null, "Lost animals rescued: " + rescued + " of 10. " + next));
+            String tier = rescued >= 10 ? "all" : rescued < 3 ? "under3" : rescued < 6 ? "under6" : "under10";
+            lines.add(new Story.Line(null, TextRef.of("field.journal.animals",
+                    Map.of("tier", tier, "count", rescued),
+                    "Lost animals rescued: " + rescued + " of 10.")));
         }
         String note = field.dungeon == null ? "route-note" : "dungeon-note";
-        if (game.progress.seen(zone.key + "-field-" + note)) lines.add(new Story.Line(null, field.puzzle.instructions()));
-        if (lines.isEmpty()) lines.add(new Story.Line(null, "The pages are still blank."));
+        if (game.progress.seen(zone.key + "-field-" + note)) {
+            lines.add(new Story.Line(null, field.puzzle.instructions(game.messages)));
+        }
+        if (lines.isEmpty()) lines.add(new Story.Line(null, TextRef.of("field.journal.blank", "The pages are still blank.")));
         game.swap(new StoryScreen(game, lines, this, () -> game.swap(new MenuScreen(game, this, false))));
     }
 }

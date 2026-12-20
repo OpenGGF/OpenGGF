@@ -15,6 +15,8 @@ package starpost.people;
  */
 public final class Line {
     private final String text;
+    private String messageKey;
+    private java.util.Map<String, ?> messageArgs;
     private String[] pictures;
     private int seasons = 15;
     private int weather = Schedule.ANY;
@@ -44,6 +46,33 @@ public final class Line {
 
     public String text() {
         return text;
+    }
+
+    public String messageKey() {
+        return messageKey;
+    }
+
+    public Line messageKey(String key) {
+        this.messageKey = key;
+        return this;
+    }
+
+    public java.util.Map<String, ?> messageArgs() {
+        return messageArgs;
+    }
+
+    public Line messageArgs(java.util.Map<String, ?> args) {
+        this.messageArgs = args;
+        return this;
+    }
+
+    /** Resolves this line through {@code messages} when keyed, otherwise falls back to {@link #text}. */
+    public String resolve(com.openggf.mods.ModMessages messages, starpost.core.Game game) {
+        if (messages != null && messageKey != null) {
+            java.util.Map<String, Object> args = starpost.core.Msg.speechArgs(messages, game, text, messageArgs);
+            return args.isEmpty() ? messages.text(messageKey) : messages.text(messageKey, args);
+        }
+        return People.words(text, game);
     }
 
     /** The authored picture version (tokens for {@link Pictures}), or null to read it from the words. */

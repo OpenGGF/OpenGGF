@@ -1,5 +1,6 @@
 package threeislands;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.state.ModSaveSlot;
 import com.openggf.mods.state.ModSaveCodec;
 import com.openggf.mods.state.ModSaveLoadResult;
@@ -46,6 +47,7 @@ public final class Game {
     public static final String BACKUP = "save.bak";
 
     public final SceneContext ctx;
+    public final ModMessages messages;
     public final Art art;
     public final Heroes heroes;
     public final EnemyArt enemies;
@@ -63,16 +65,17 @@ public final class Game {
     private long ticks;
     /** Per-tick screen states for capture scripting (debug jump {@code trace}); null when off. */
     private StringBuilder trace;
-    private final List<String> notices = new ArrayList<>();
+    private final List<Island> missingIslands = new ArrayList<>();
     private Stage cachedStage;
     public enum SaveStatus { ABSENT, VALID, RECOVERED, INCOMPATIBLE, CORRUPT, UNREADABLE }
     private SaveStatus saveStatus = SaveStatus.ABSENT;
     private final ModSaveSlot<Progress> saveSlot;
-    private String saveNotice;
+    private String saveNoticeKey;
     private final java.util.Map<Zone, DungeonArt> dungeonArt = new java.util.EnumMap<>(Zone.class);
 
     public Game(SceneContext ctx, byte[] font, byte[] script) {
         this.ctx = ctx;
+        this.messages = ctx.messages();
         this.saveSlot = new ModSaveSlot<>(ctx.storage(), SAVE, BACKUP, new ModSaveCodec<>() {
             public ModSaveLoadResult<Progress> decode(String text) {
                 if (incompatible(text)) return ModSaveLoadResult.rejected(ModSaveLoadResult.Status.INCOMPATIBLE);
@@ -94,7 +97,7 @@ public final class Game {
         this.progress = new Progress(1);
         controls.bind(ctx);
         for (Island island : Island.values()) {
-            if (!art.has(island.game)) notices.add(name(island.game) + " ROM not found: " + island.label + " will be skipped.");
+            if (!art.has(island.game)) missingIslands.add(island);
         }
         swap(new TitleScreen(this));
     }
@@ -107,7 +110,15 @@ public final class Game {
         };
     }
 
-    public List<String> notices() { return List.copyOf(notices); }
+    public List<String> notices() {
+        List<String> out = new ArrayList<>(missingIslands.size());
+        for (Island island : missingIslands) {
+            out.add(messages.text("notice.rom_missing", java.util.Map.of("game", name(island.game), "island", island.label(messages))));
+        }
+        return out;
+    }
+
+    public String lang() { return messages.languageTag(); }
     public int width() { return ctx.width(); }
     public int height() { return ctx.height(); }
     public long ticks() { return ticks; }
@@ -164,7 +175,11 @@ public final class Game {
 
     public void draw(SceneCanvas canvas) {
         screen.draw(this, canvas);
-        if (saveNotice != null) font.centered(canvas, saveNotice, width() / 2, height() - 11, Ui.BAD);
+        String notice = saveNotice();
+        if (notice != null) {
+            int lh = font.lineHeight(canvas, notice);
+            font.centered(canvas, notice, width() / 2, height() - lh, Ui.BAD);
+        }
         if (fade > 0) {
             int alpha = fade <= 12 ? fade * 255 / 12 : (24 - fade) * 255 / 12;
             canvas.fill(0, 0, canvas.width(), canvas.height(), Math.max(0, Math.min(255, alpha)) << 24);
@@ -184,14 +199,14 @@ public final class Game {
     public Optional<Progress> readSave() {
         var result = saveSlot.load();
         saveStatus = SaveStatus.valueOf(result.status().name());
-        if (saveStatus == SaveStatus.RECOVERED) saveNotice = "Recovered the last valid save.";
+        if (saveStatus == SaveStatus.RECOVERED) saveNoticeKey = "save.recovered";
         else if (saveStatus != SaveStatus.ABSENT && saveStatus != SaveStatus.VALID)
-            saveNotice = "Save preserved. Choose New Game to replace it.";
+            saveNoticeKey = "save.preserved";
         return result.value();
     }
 
     public SaveStatus saveStatus() { return saveStatus; }
-    public String saveNotice() { return saveNotice; }
+    public String saveNotice() { return saveNoticeKey == null ? null : messages.text(saveNoticeKey); }
     public boolean hasStoredSave() { return saveStatus != SaveStatus.ABSENT; }
 
     private static boolean incompatible(String text) {
@@ -205,9 +220,8 @@ public final class Game {
     public boolean flushSave() { return !saveSlot.pending() || saved(saveSlot.retry().saved()); }
 
     private boolean saved(boolean success) {
-        if (success) { saveStatus = SaveStatus.VALID; saveNotice = null; }
-        else saveNotice = saveSlot.writable() ? "Could not save. Progress kept in memory; retrying."
-                : "Save preserved. Choose New Game to replace it.";
+        if (success) { saveStatus = SaveStatus.VALID; saveNoticeKey = null; }
+        else saveNoticeKey = saveSlot.writable() ? "save.retrying" : "save.preserved";
         return success;
     }
 

@@ -59,6 +59,11 @@ public final class Feast {
      * present received, a full stomach and everyone's friendship. Returns notices.
      */
     public static List<String> reward(Game game, Festivals festivals, String friend, Item gift, String giver) {
+        return reward(game, festivals, friend, gift, giver, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, String friend, Item gift, String giver,
+            com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         People people = game.section(People.class);
         int points = 0;
@@ -68,14 +73,22 @@ public final class Feast {
             game.inventory.remove(gift.id(), 1);
             people.add(friend, points);
             Taste taste = v.taste(gift);
-            notices.add(v.name + (taste == Taste.LOVE ? " LOVED IT!" : taste == Taste.LIKE ? " LIKED IT."
-                    : taste == Taste.NEUTRAL ? " SAID THANK YOU." : " TRIED TO SMILE."));
+            String who = starpost.core.Msg.text(m, "people." + v.id + ".name", v.name);
+            String key = switch (taste) {
+                case LOVE -> "fest.feast.loved";
+                case LIKE -> "fest.feast.liked";
+                case NEUTRAL -> "fest.feast.thanks";
+                default -> "fest.feast.smile";
+            };
+            String fallback = v.name + (taste == Taste.LOVE ? " LOVED IT!" : taste == Taste.LIKE ? " LIKED IT."
+                    : taste == Taste.NEUTRAL ? " SAID THANK YOU." : " TRIED TO SMILE.");
+            notices.add(starpost.core.Msg.text(m, key, java.util.Map.of("name", who), fallback));
         }
         if (giver != null) {
             String[] present = present(giver);
             String id = game.catalog.hasItem(present[0]) ? present[0] : "chili_dog";
             int count = game.catalog.hasItem(present[0]) ? Integer.parseInt(present[1]) : 1;
-            Prizes.give(game, festivals, id, count, notices);
+            Prizes.give(game, festivals, id, count, notices, m);
         }
         game.momentum = game.maxMomentum;
         Prizes.everyone(game, EVERYONE);

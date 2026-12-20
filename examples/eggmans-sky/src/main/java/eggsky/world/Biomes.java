@@ -79,12 +79,16 @@ public final class Biomes {
 
     private void add(String game, int zone, int act, String title, int climate, int weather, int music, int flora,
             int lush) {
-        all.add(new Biome(game, zone, act, title, climate, weather, music, flora, lush, false));
+        all.add(new Biome(game, zone, act, titleKey(title), title, climate, weather, music, flora, lush, false));
     }
 
     private void plain(String game, int zone, int act, String title, int climate, int weather, int music, int flora,
             int lush) {
-        all.add(new Biome(game, zone, act, title, climate, weather, music, flora, lush, true));
+        all.add(new Biome(game, zone, act, titleKey(title), title, climate, weather, music, flora, lush, true));
+    }
+
+    private static String titleKey(String title) {
+        return title.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
     }
 
     public List<Biome> all() {

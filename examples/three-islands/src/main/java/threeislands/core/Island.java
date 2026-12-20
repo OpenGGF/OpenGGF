@@ -29,4 +29,8 @@ public enum Island {
     public String key() {
         return name().toLowerCase(java.util.Locale.ROOT);
     }
+
+    public String label(com.openggf.mods.ModMessages messages) {
+        return messages == null ? label : messages.text("island." + key());
+    }
 }

@@ -45,14 +45,14 @@ public final class LakeState {
             NativePositionOps.writeXPosResetSubpixel(player,40);
             NativePositionOps.writeYPosResetSubpixel(player,floor.applyAsInt(40)-player.getYRadius());
             player.setAir(false); player.setXSpeed((short)0); player.setYSpeed((short)0); player.setGSpeed((short)0);
-            notice="BACK TO THE SHORE"; shell.sfx(0x39); return;
+            notice=shell.t("lake.back_to_shore"); shell.sfx(0x39); return;
         }
         if(player.getCentreX()<12 && !holding()) { done=true; return; }
         if(bar!=null) {
             if(barResult==BubbleBar.PLAYING) barResult=bar.step(held,game.rng);
             else if(++endTicks>=50) {
-                if(barResult==BubbleBar.CAUGHT) land(hooked,bar.perfect);
-                else notice="IT GOT AWAY";
+                if(barResult==BubbleBar.CAUGHT) land(shell,hooked,bar.perfect);
+                else notice=shell.t("fish.bar.escaped");
                 bar=null; hooked=null; line.reelIn(); cooldown=30;
             }
             return;
@@ -61,7 +61,7 @@ public final class LakeState {
             if(action) {
                 if(line.strike() && hooked!=null) {
                     var def=table.get(hooked);
-                    if(def==null) { land(hooked,false); line.reelIn(); cooldown=30; }
+                    if(def==null) { land(shell,hooked,false); line.reelIn(); cooldown=30; }
                     else { bar=new BubbleBar(def.difficulty(),def.motion(),Fishing.bubbleHalf(game),game.rng); barResult=0; endTicks=0; }
                 } else line.reelIn();
                 return;
@@ -71,14 +71,14 @@ public final class LakeState {
             if(event==Line.SPLASH || event==Line.MISSED) { if(contest) line.timer=Math.max(30,line.timer/2); shell.sfx(0x39); }
             if(event==Line.BITE_NOW) {
                 hooked=table.choose(FishTable.Waters.of(game,FishDef.LAKE,line.depth,Fishing.section(game).landedOnce()),game.rng);
-                notice="B / X: STRIKE!"; shell.sfx(0x39);
+                notice=shell.t("lake.strike_prompt"); shell.sfx(0x39);
             }
         } else if(charging) {
             if(held) charge++;
             else {
                 charging=false;
                 float tx=player.getCentreX()+36+30+power()*230;
-                if(tx<264 || player.getDirection()==com.openggf.physics.Direction.LEFT) { notice="THE LINE LANDS ON THE BANK"; return; }
+                if(tx<264 || player.getDirection()==com.openggf.physics.Direction.LEFT) { notice=shell.t("lake.lands_on_bank"); return; }
                 tx=Math.min(752,tx);
                 int depth=Math.round((tx-256)*100/496);
                 line.cast(player.getCentreX()+36,feet-30,tx,poolY,depth,Fishing.level(game)); hooked=null;
@@ -86,11 +86,11 @@ public final class LakeState {
             }
         } else if(action && cooldown==0 && !player.getAir()) {
             if(contest || Fishing.holdingRod(game)) { charging=true; charge=0; }
-            else notice="HOLD THE FISHING ROD TO CAST";
+            else notice=shell.t("lake.hold_rod");
         }
     }
-    private void land(String id,boolean perfect) {
-        var landed=Fishing.land(game,id,perfect); notice=landed.message();
+    private void land(Shell shell,String id,boolean perfect) {
+        var landed=Fishing.land(game,id,perfect,shell.messages()); notice=landed.message();
         if(contest) score+=Fishing.contestPoints(table.get(id));
     }
     public record Snapshot(Line.Snapshot line,BubbleBar.Snapshot bar,String hooked,int charge,int left,int score,

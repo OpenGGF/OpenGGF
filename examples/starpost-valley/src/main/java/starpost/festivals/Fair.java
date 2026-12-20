@@ -118,23 +118,29 @@ public final class Fair {
      * respect. Second: an honourable mention. Returns notices.
      */
     public static List<String> reward(Game game, Festivals festivals, int score) {
+        return reward(game, festivals, score, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, int score, com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         int place = place(score);
         festivals.record(FestivalBook.FAIR, game.calendar.year(), place, score);
         if (place == 1) {
             int purse = festivals.takePrize("trophy." + FestivalBook.FAIR) ? FIRST_PURSE : REPEAT_PURSE;
             if (purse == FIRST_PURSE) {
-                notices.add("A BUMPER FOR THE TROPHY STAND");
+                notices.add(starpost.core.Msg.text(m, "fest.fair.trophy", "A BUMPER FOR THE TROPHY STAND"));
             }
             game.rings += purse;
-            notices.add(0, "+" + purse + " RINGS");
+            notices.add(0, starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", purse), "+" + purse + " RINGS"));
             Prizes.friendship(game, "robotnik", 120);
         } else if (place == 2) {
             game.rings += SECOND_PURSE;
-            notices.add("+" + SECOND_PURSE + " RINGS. SO CLOSE.");
+            notices.add(starpost.core.Msg.text(m, "fest.fair.second_rings", java.util.Map.of("count", SECOND_PURSE),
+                    "+" + SECOND_PURSE + " RINGS. SO CLOSE."));
         } else if (place == 3) {
             game.rings += THIRD_PURSE;
-            notices.add("+" + THIRD_PURSE + " RINGS. AN HONOURABLE MENTION.");
+            notices.add(starpost.core.Msg.text(m, "fest.fair.third_rings", java.util.Map.of("count", THIRD_PURSE),
+                    "+" + THIRD_PURSE + " RINGS. AN HONOURABLE MENTION."));
         }
         Prizes.everyone(game, 20);
         return notices;

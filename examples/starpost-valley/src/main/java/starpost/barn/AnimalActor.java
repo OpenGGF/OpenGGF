@@ -160,16 +160,18 @@ final class AnimalActor implements Actor {
         if (pond() && animal.holding != null) {
             String id = sys.barn.takeCatch(game, animal);
             if (id != null) {
-                shell.toast(animal.name + " BRINGS YOU A " + game.item(id).name() + "!");
+                shell.toast(shell.t("barn.rocky_brings", java.util.Map.of(
+                        "name", animal.name, "item", starpost.core.Msg.itemName(shell.messages(), game.item(id)))));
                 shell.sfx(SFX_SPLASH);
                 return true;
             }
-            shell.toast("NO ROOM FOR " + animal.name + "'S FISH");
+            shell.toast(shell.t("barn.rocky_no_room", java.util.Map.of("name", animal.name)));
             shell.sfx(Sfx.ERROR);
             return true;
         }
         boolean first = sys.barn.pet(game, animal);
-        shell.toast(animal.name + (first ? " LOVES THAT!" : animal.fed ? " IS HAPPY" : " IS HUNGRY..."));
+        String key = first ? "barn.animal_loves" : animal.fed ? "barn.animal_happy" : "barn.animal_hungry";
+        shell.toast(shell.t(key, java.util.Map.of("name", animal.name)));
         shell.sfx(first ? SFX_PET : Sfx.SWITCH);
         return true;
     }

@@ -21,15 +21,20 @@ final class TitleScreen implements Screen {
         shell.music.want("s1", Music.S1_GHZ);
     }
 
-    private String[] options() {
-        return new String[] {"NEW GAME", "CONTINUE", "OPTIONS", "PLAY SONIC 3 & KNUCKLES"};
+    private String[] options(Shell shell) {
+        return new String[] {
+            shell.t("title.new_game"),
+            shell.t("title.continue"),
+            shell.t("title.options"),
+            shell.t("title.play_stock")
+        };
     }
 
     @Override
     public void update(Shell shell) {
         run.set(Anim.RUN, 1);
         run.tick();
-        int n = options().length;
+        int n = 4;
         if (shell.in.downPressed) {
             cursor = (cursor + 1) % n;
             if (cursor == 1 && !hasSave) {
@@ -45,7 +50,7 @@ final class TitleScreen implements Screen {
         } else if (shell.in.confirm || shell.in.menu) {
             switch (cursor) {
                 case 0 -> {
-                    if (shell.hasStoredFarm()) shell.push(new ConfirmMenu("REPLACE EXISTING FARM?", () -> shell.push(new FarmerSelect())));
+                    if (shell.hasStoredFarm()) shell.push(new ConfirmMenu(shell.t("title.replace_farm"), () -> shell.push(new FarmerSelect())));
                     else shell.push(new FarmerSelect());
                 }
                 case 1 -> {
@@ -81,12 +86,12 @@ final class TitleScreen implements Screen {
         Text.panel(canvas, w / 2 - 92, 22 - drop, 184, 66);
         shell.art.cardFont.centred(canvas, "STARPOST", 30 - drop, SceneDraw.plain());
         shell.art.cardFont.centred(canvas, "VALLEY", 58 - drop, SceneDraw.plain());
-        Text.centred(canvas, "THE VALLEY AFTER THE CREDITS", 96, Text.YELLOW);
-        String[] options = options();
+        Text.centred(canvas, shell.t("title.subtitle"), 96, Text.YELLOW);
+        String[] options = options(shell);
         for (int i = 0; i < options.length; i++) {
             boolean disabled = i == 1 && !hasSave;
             String label = (i == cursor ? "> " : "  ") + (i == 1 && shell.farmSavePending()
-                    ? "CONTINUE (SAVE PENDING)" : options[i]);
+                    ? shell.t("title.continue_pending") : options[i]);
             Text.centred(canvas, label, 116 + i * 14, disabled ? 0xFF6D6D6D : i == cursor ? Text.YELLOW : Text.WHITE);
         }
     }

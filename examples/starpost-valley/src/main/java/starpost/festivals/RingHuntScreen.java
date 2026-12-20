@@ -10,9 +10,10 @@ final class RingHuntScreen extends RealFestivalScreen {
     void result(ActResult result) {
         int farmer=value(result,"rings"),champion=value(result,"champion");
         boolean won=RingHunt.farmerWins(farmer,champion);
-        var lines=new ArrayList<String>(); lines.add("YOURS "+farmer+" - CHAMPION "+champion);
-        lines.addAll(RingHunt.reward(shell.game,festivals,farmer,champion));
+        var lines=new ArrayList<String>();
+        lines.add(shell.t("fest.hunt.score_line", java.util.Map.of("yours", farmer, "champion", champion)));
+        lines.addAll(RingHunt.reward(shell.game,festivals,farmer,champion,shell.messages()));
         Prizes.friendship(shell.game,RingHunt.champion(shell.game),won?60:30);
-        finish(won?"NEW CHAMPION!":"CHAMPION WINS",lines);
+        finish(shell.t(won?"fest.hunt.head.win":"fest.hunt.head.lose"),lines);
     }
 }

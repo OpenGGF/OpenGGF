@@ -1,5 +1,6 @@
 package eggsky.surface;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import eggsky.Game;
 import eggsky.core.VoiceLine;
@@ -8,6 +9,7 @@ import eggsky.core.Rng;
 import eggsky.core.Sound;
 import eggsky.world.Biome;
 import eggsky.world.PlanetSpec;
+import java.util.Map;
 
 /**
  * A planet's sky: the day-night cycle (a multiply tint over the world, stars at night) and
@@ -61,7 +63,7 @@ public final class Weather {
         timer--;
         if (!stormActive && timer < 60 * 10 && !warned && spec.storms > 0) {
             warned = true;
-            g.toast(VoiceLine.STORM_APPROACHING, "STORM APPROACHING", 0xFFFFC040);
+            g.toast(VoiceLine.STORM_APPROACHING, g.t("weather.approaching"), 0xFFFFC040);
             g.sound.sfx(Sound.ALARM, 60);
         }
         if (timer <= 0) {
@@ -80,9 +82,10 @@ public final class Weather {
                     case Biome.WEATHER_ASH -> VoiceLine.ASH_STORM;
                     default -> VoiceLine.ELECTRICAL_STORM;
                 });
-                g.toast(Biome.weatherName(spec.biome.weather()).toUpperCase() + "!", 0xFFFF7050);
+                g.toast(g.t("weather.active", Map.of("weather", Biome.weatherName(g.messages(), spec.biome.weather()))),
+                        0xFFFF7050);
             } else {
-                g.toast(VoiceLine.STORM_PASSED, "THE STORM HAS PASSED", 0xFF80FF90);
+                g.toast(VoiceLine.STORM_PASSED, g.t("weather.passed"), 0xFF80FF90);
             }
         }
         storm += ((stormActive ? 1 : 0) - storm) * 0.01f;
@@ -255,16 +258,29 @@ public final class Weather {
     }
 
     public String timeOfDay() {
+        return timeOfDay(null);
+    }
+
+    public String timeOfDay(ModMessages m) {
         float p = dayPhase;
+        String key;
         if (p < 0.05f || p > 0.95f) {
-            return "DAWN";
+            key = "weather.time.dawn";
+        } else if (p < 0.45f) {
+            key = "weather.time.day";
+        } else if (p < 0.55f) {
+            key = "weather.time.dusk";
+        } else {
+            key = "weather.time.night";
         }
-        if (p < 0.45f) {
-            return "DAY";
+        if (m != null) {
+            return m.text(key);
         }
-        if (p < 0.55f) {
-            return "DUSK";
-        }
-        return "NIGHT";
+        return switch (key) {
+            case "weather.time.dawn" -> "DAWN";
+            case "weather.time.day" -> "DAY";
+            case "weather.time.dusk" -> "DUSK";
+            default -> "NIGHT";
+        };
     }
 }

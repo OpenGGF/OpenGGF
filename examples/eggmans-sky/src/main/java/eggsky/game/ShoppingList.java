@@ -1,5 +1,6 @@
 package eggsky.game;
 
+import com.openggf.mods.ModMessages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,11 +12,20 @@ public final class ShoppingList {
     private ShoppingList() { }
 
     public static String title(Player p) {
+        return title(p, null);
+    }
+
+    public static String title(Player p, ModMessages m) {
         if (p.pinned < 0) {
             Catalog.Tech t = p.catalog().tech(-p.pinned - 1);
-            return t.name() + (p.level(t.id()) >= t.max() ? " COMPLETE" : " UPGRADE");
+            String name = p.catalog().techName(m, t.id());
+            boolean done = p.level(t.id()) >= t.max();
+            if (m == null) {
+                return name + (done ? " COMPLETE" : " UPGRADE");
+            }
+            return m.text(done ? "pinned.complete" : "pinned.upgrade", Map.of("tech", name));
         }
-        return p.pinned == 0 ? "" : p.catalog().name(p.pinned);
+        return p.pinned == 0 ? "" : p.catalog().name(m, p.pinned);
     }
 
     public static List<Need> needs(Player p) {

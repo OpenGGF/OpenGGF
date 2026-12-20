@@ -69,7 +69,7 @@ final class SlotsScreen implements Screen {
         if (next < 0) {
             if (game.rings < Fair.SPIN_COST) {
                 shell.sfx(Sfx.ERROR);
-                result = "NOT ENOUGH RINGS";
+                result = shell.t("shop.no_rings");
                 resultAt = shell.ticks;
                 return;
             }
@@ -100,22 +100,25 @@ final class SlotsScreen implements Screen {
         if (pay < 0) {
             int taken = Math.min(game.rings, -pay);
             game.rings -= taken;
-            result = "ROBOTNIK! -" + taken + " RINGS";
+            result = shell.t("fest.slots.robotnik", java.util.Map.of("count", taken));
             resultColour = Text.RED;
             shell.sfx(Sfx.RING_LOSS);
-            fair.caption("robotnik", "HO HO HO! THE HOUSE ALWAYS WINS. I AM THE HOUSE.");
+            fair.captionKey("robotnik", "fest.slots.robotnik_line");
             return;
         }
         game.rings += pay;
         resultColour = pay >= 100 ? Text.YELLOW : Text.WHITE;
-        result = pay == 0 ? "NOTHING. SPIN AGAIN?" : "+" + pay + " RINGS!";
+        result = pay == 0 ? shell.t("fest.slots.nothing") : shell.t("fest.slots.win", java.util.Map.of("count", pay));
         shell.sfx(pay > 0 ? Sfx.RING : Sfx.ERROR);
         if (a == b && b == c && fair.festivals.takePrize("record." + FestivalBook.FAIR)) {
+            int owedBefore = fair.festivals.owed().getOrDefault("record_slots", 0);
             List<String> notices = new ArrayList<>();
-            Prizes.give(game, fair.festivals, "record_slots", 1, notices);
+            Prizes.give(game, fair.festivals, "record_slots", 1, notices, shell.messages());
+            boolean waited = fair.festivals.owed().getOrDefault("record_slots", 0) > owedBefore;
             // Said on the cabinet (a toast would land on its title).
-            result = notices.isEmpty() ? "THREE OF A KIND!" : notices.get(0).contains("WAITS")
-                    ? "THE RECORD WAITS AT THE BOARD" : "+" + pay + " RINGS AND A RECORD!";
+            result = notices.isEmpty() ? shell.t("fest.slots.triple")
+                    : waited ? shell.t("fest.slots.record_waits")
+                    : shell.t("fest.slots.win_record", java.util.Map.of("count", pay));
             resultColour = Text.YELLOW;
             shell.sfx(Sfx.PERFECT);
         }
@@ -134,7 +137,7 @@ final class SlotsScreen implements Screen {
         canvas.fill(x + 2, y + 2, w - 4, h - 4, 0xFF920000);
         canvas.fill(x + 2, y + 2, w - 4, 3, 0xFFFFDB00);
         canvas.fill(x + 2, y + h - 5, w - 4, 3, 0xFFDB9200);
-        String title = art.casinoNight() ? "CASINO NIGHT SLOTS" : "SLOT BONUS";
+        String title = shell.t(art.casinoNight() ? "fest.slots.title.cnz" : "fest.slots.title.bonus");
         Text.centred(canvas, title, y + 9, Text.YELLOW);
         int rx0 = x + (w - 2 * 54 - 32) / 2;
         for (int r = 0; r < 3; r++) {
@@ -158,8 +161,10 @@ final class SlotsScreen implements Screen {
                 canvas.fill(rx - 3, ry + 44, 38, 2, 0xFFFFFFFF);     // this reel has stopped
             }
         }
-        Text.centred(canvas, Fair.SPIN_COST + " RINGS A SPIN.  RINGS: " + shell.game.rings, y + 76, Text.WHITE);
-        String hint = next < 0 ? "JUMP: SPIN    BACK: LEAVE" : "JUMP: STOP REEL " + (next + 1);
+        Text.centred(canvas, shell.t("fest.slots.cost_rings", java.util.Map.of(
+                "cost", Fair.SPIN_COST, "rings", shell.game.rings)), y + 76, Text.WHITE);
+        String hint = next < 0 ? shell.t("fest.slots.hint.spin")
+                : shell.t("fest.slots.hint.stop", java.util.Map.of("reel", next + 1));
         Text.centred(canvas, hint, y + 90, Text.GREY);
         if (!result.isEmpty() && shell.ticks - resultAt < 240) {
             Text.centred(canvas, result, y + 106, resultColour);

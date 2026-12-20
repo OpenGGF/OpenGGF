@@ -164,11 +164,29 @@ public final class Ui {
     }
 
     public static String clip(Font f, String text, int pixels) {
-        if (f.width(text) <= pixels) {
-            return text;
+        if (text == null || text.isEmpty() || pixels <= 0 || f.width(text) <= pixels) {
+            return text == null ? "" : text;
         }
-        int keep = Math.max(0, f.chars(pixels) - 1);
-        return text.substring(0, Math.min(keep, text.length())).stripTrailing() + ".";
+        String suffix = Font.ownFont(text) ? "." : "…";
+        int suffixW = f.width(suffix);
+        if (suffixW >= pixels) {
+            return "";
+        }
+        java.text.BreakIterator br = java.text.BreakIterator.getCharacterInstance();
+        br.setText(text);
+        int lastGood = 0;
+        for (int end = br.next(); end != java.text.BreakIterator.DONE; end = br.next()) {
+            String prefix = text.substring(0, end).stripTrailing();
+            if (f.width(prefix) + suffixW <= pixels) {
+                lastGood = end;
+            } else {
+                break;
+            }
+        }
+        if (lastGood == 0) {
+            return text.substring(0, text.offsetByCodePoints(0, 1));
+        }
+        return text.substring(0, lastGood).stripTrailing() + suffix;
     }
 
     /** Word-wraps {@code text} to lines of at most {@code chars} characters. */
@@ -189,5 +207,61 @@ public final class Ui {
             lines.add(line.toString());
         }
         return lines;
+    }
+
+    /**
+     * Locale-aware line wrapping measured in pixels via {@link java.text.BreakIterator}, so CJK,
+     * Thai, Arabic, Devanagari and long European words wrap cleanly inside {@code maxPx}.
+     */
+    public static java.util.List<String> wrap(Font font, String text, int maxPx, String languageTag) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (text == null || text.isEmpty()) {
+            return out;
+        }
+        font.beginBlock(text);
+        try {
+            if (maxPx <= 0 || font.width(text) <= maxPx) {
+                out.add(text);
+                return out;
+            }
+            java.util.Locale locale = (languageTag == null || languageTag.isEmpty())
+                    ? java.util.Locale.ROOT : java.util.Locale.forLanguageTag(languageTag);
+            java.text.BreakIterator br = java.text.BreakIterator.getLineInstance(locale);
+            br.setText(text);
+            StringBuilder line = new StringBuilder();
+            int start = br.first();
+            for (int end = br.next(); end != java.text.BreakIterator.DONE; start = end, end = br.next()) {
+                String chunk = text.substring(start, end);
+                String candidate = line + chunk;
+                if (line.length() > 0 && font.width(candidate.stripTrailing()) > maxPx) {
+                    out.add(line.toString().stripTrailing());
+                    line.setLength(0);
+                    chunk = chunk.stripLeading();
+                }
+                if (line.length() == 0 && font.width(chunk.stripTrailing()) > maxPx) {
+                    // Hard-break an overlong unbreakable segment by code points.
+                    int i = 0;
+                    while (i < chunk.length()) {
+                        int cp = chunk.codePointAt(i);
+                        String ch = new String(Character.toChars(cp));
+                        if (line.length() > 0 && font.width(line + ch) > maxPx) {
+                            out.add(line.toString().stripTrailing());
+                            line.setLength(0);
+                        }
+                        line.append(ch);
+                        i += Character.charCount(cp);
+                    }
+                } else {
+                    line.append(chunk);
+                }
+            }
+            String tail = line.toString().stripTrailing();
+            if (!tail.isEmpty()) {
+                out.add(tail);
+            }
+            return out;
+        } finally {
+            font.endBlock();
+        }
     }
 }

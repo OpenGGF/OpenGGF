@@ -7,6 +7,7 @@ package threeislands.core;
  */
 public final class Combatant {
     public final String name;
+    public final String suffix;
     public final Hero hero;
     public final EnemyKind kind;
     public final int slot;
@@ -54,9 +55,10 @@ public final class Combatant {
     /** Squeezes delivered to the hero this foe holds. */
     public int squeezes;
 
-    private Combatant(String name, Hero hero, EnemyKind kind, int slot, int hp, int maxHp, int ep, int maxEp,
+    private Combatant(String name, String suffix, Hero hero, EnemyKind kind, int slot, int hp, int maxHp, int ep, int maxEp,
             int atk, int def, int spd, int xp, int rings) {
         this.name = name;
+        this.suffix = suffix == null ? "" : suffix;
         this.hero = hero;
         this.kind = kind;
         this.slot = slot;
@@ -72,7 +74,7 @@ public final class Combatant {
     }
 
     public static Combatant hero(Hero hero, int slot) {
-        return new Combatant(hero.id.label, hero, null, slot, hero.hp(), hero.maxHp(), hero.ep(), hero.maxEp(),
+        return new Combatant(hero.id.label, "", hero, null, slot, hero.hp(), hero.maxHp(), hero.ep(), hero.maxEp(),
                 hero.atk(), hero.def(), hero.spd(), 0, 0);
     }
 
@@ -83,11 +85,15 @@ public final class Combatant {
      * alone and three heroes with techs still face a real fight.
      */
     public static Combatant enemy(EnemyKind kind, int level, int partySize, int slot, String name) {
-        return enemy(kind, level, partySize, slot, name, 100);
+        return enemy(kind, level, partySize, slot, name, 100, "");
     }
 
     /** As {@link #enemy}, with HP scaled by {@code hpScale} percent (a boss's summoned helpers). */
     public static Combatant enemy(EnemyKind kind, int level, int partySize, int slot, String name, int hpScale) {
+        return enemy(kind, level, partySize, slot, name, hpScale, "");
+    }
+
+    public static Combatant enemy(EnemyKind kind, int level, int partySize, int slot, String name, int hpScale, String suffix) {
         int size = Math.max(1, Math.min(3, partySize));
         // Knuckles and the Trinity Rush lift a trio's damage well beyond a duo's, hence the jumps.
         int partyPct = switch (size) {
@@ -101,8 +107,16 @@ public final class Combatant {
         int spd = (6 + level * 9 / 5) * kind.spdPct / 100;
         int xp = (4 + level * level * 3 / 4) * Math.max(100, kind.hpPct * 2 / 3) / 100;
         int rings = (5 + 2 * level) * (kind.boss ? 5 : 1);
-        return new Combatant(name, null, kind, slot, hp, hp, 0, 0, Math.max(1, atk), Math.max(0, def),
+        return new Combatant(name, suffix, null, kind, slot, hp, hp, 0, 0, Math.max(1, atk), Math.max(0, def),
                 Math.max(1, spd), xp, rings);
+    }
+
+    public String displayName(com.openggf.mods.ModMessages messages) {
+        if (isHero() || kind == null) return name;
+        String base = kind.label(messages);
+        if (suffix.isEmpty()) return base;
+        return messages == null ? base + " " + suffix
+                : messages.text("enemy.numbered", java.util.Map.of("name", base, "letter", suffix));
     }
 
     public boolean isHero() { return hero != null; }

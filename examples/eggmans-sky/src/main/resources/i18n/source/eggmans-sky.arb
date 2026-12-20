@@ -1,0 +1,3055 @@
+{
+  "@@locale": "en",
+  "@@name": "English",
+  "@@quality": "source",
+  "mod.name": "Eggman's Sky",
+  "@mod.name": {
+    "description": "Mod title shown in the Mod Manager."
+  },
+  "mod.description": "A No Man's Sky-style exploration game starring Dr. Eggman. Pilot the Egg Mobile across a procedural galaxy of planets remixed from the zones of every Sonic ROM you own, scan alien badniks and flora, mine and refine resources, upgrade your ship, outrun Sonic's wanted-level patrols and warp toward the galactic core. Requires Sonic 3 & Knuckles; Sonic 1 and Sonic 2 add more worlds.",
+  "@mod.description": {
+    "description": "Mod description shown in the Mod Manager."
+  },
+  "notice.settings_save_failed": "Settings could not be saved",
+  "@notice.settings_save_failed": {
+    "description": "Toast when settings.txt fails to write."
+  },
+  "notice.save_unreadable": "Save unreadable: New Expedition replaces it",
+  "@notice.save_unreadable": {
+    "description": "Toast when expedition.txt is corrupted."
+  },
+  "notice.save_failed": "Save failed",
+  "@notice.save_failed": {
+    "description": "Toast when saving fails."
+  },
+  "loading.entering_atmosphere": "Entering atmosphere",
+  "@loading.entering_atmosphere": {
+    "description": "Loading card title while building a planet."
+  },
+  "title.tagline": "A galaxy of worlds remixed from every zone",
+  "@title.tagline": {
+    "description": "Subtitle below the title logo."
+  },
+  "title.menu.continue": "Continue",
+  "@title.menu.continue": {
+    "description": "Title menu option to load saved expedition."
+  },
+  "title.menu.new_expedition": "New Expedition",
+  "@title.menu.new_expedition": {
+    "description": "Title menu option to start a new game."
+  },
+  "title.menu.how_to_play": "How to Play",
+  "@title.menu.how_to_play": {
+    "description": "Title menu option to open controls/help."
+  },
+  "title.confirm_overwrite": "Overwrite save? Confirm again",
+  "@title.confirm_overwrite": {
+    "description": "Confirmation prompt before replacing existing save."
+  },
+  "title.help.0.title": "On a planet",
+  "@title.help.0.title": {
+    "description": "Help page 1 heading."
+  },
+  "title.help.0.body": "Arrows/WASD fly the Egg Mobile. It hovers over the ground. Space/Z (or mouse) fires the mining laser. Mind the heat. X taps a scan pulse. Hold X for the analysis visor: catalogue creatures, plants and rocks for rings. C boosts. Hold Up + C to launch (needs launch fuel). Keys 1-4 recharge life, hazard, fuel and hull. Enter opens the menu: refine, craft, recharge, log.",
+  "@title.help.0.body": {
+    "description": "Help page 1 body."
+  },
+  "title.help.1.title": "Survival and sentinels",
+  "@title.help.1.title": {
+    "description": "Help page 2 heading."
+  },
+  "title.help.1.body": "Life support drains everywhere; hot, cold, toxic and irradiated worlds drain hazard protection. Caves shelter. Mining too greedily or harming animals raises your wanted level: Flickies, Tails, Sonic, Knuckles... then Super Sonic. Laser them to knock their rings loose, or hide underground until they give up. Monitors, Egg Capsules and Starposts help you.",
+  "@title.help.1.body": {
+    "description": "Help page 2 body."
+  },
+  "title.help.2.title": "In space and beyond",
+  "@title.help.2.title": {
+    "description": "Help page 3 heading."
+  },
+  "title.help.2.body": "Steer with arrows or mouse. Space fires. Hold C to boost, keep holding to engage the pulse drive. Dive into a planet to land. Fly into the Egg Station to trade, upgrade and take missions. Craft Warp Cells and warp from the galaxy map (menu). Echidna ruins reveal Chaos Emerald shrines. Bring all seven to the galactic core. Glory to the Eggman Empire!",
+  "@title.help.2.body": {
+    "description": "Help page 3 body."
+  },
+  "title.help.footer": "{page}/3  Confirm: next",
+  "@title.help.footer": {
+    "description": "Help footer page indicator.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "intro.log.0": "Dr. Eggman's log. Stardate 0.7.",
+  "@intro.log.0": {
+    "description": "Opening cutscene log line 1."
+  },
+  "intro.log.1": "That blasted hedgehog chased me off Mobius entirely.",
+  "@intro.log.1": {
+    "description": "Opening cutscene log line 2."
+  },
+  "intro.log.2": "No matter. Out here, a genius can claim a whole galaxy.",
+  "@intro.log.2": {
+    "description": "Opening cutscene log line 3."
+  },
+  "intro.log.3": "...What's that noise? Not the Tornado again!",
+  "@intro.log.3": {
+    "description": "Opening cutscene log line 4."
+  },
+  "intro.skip": "Confirm: skip",
+  "@intro.skip": {
+    "description": "Skip hint on opening cutscene."
+  },
+  "intro.crash.title": "Crash landed",
+  "@intro.crash.title": {
+    "description": "Banner title after intro crash."
+  },
+  "intro.crash.sub": "Repair the Egg Mobile's launch thrusters",
+  "@intro.crash.sub": {
+    "description": "Banner subtitle after intro crash."
+  },
+  "ending.title": "The Eggman Empire",
+  "@ending.title": {
+    "description": "Ending headline."
+  },
+  "ending.quote": "\"Hohoho! The galaxy is mine!\"",
+  "@ending.quote": {
+    "description": "Eggman's victory quote in ending."
+  },
+  "ending.stats.discovery": "Species catalogued: {species}    Planets: {planets}",
+  "@ending.stats.discovery": {
+    "description": "Ending stats row 1.",
+    "placeholders": {
+      "species": {
+        "type": "int"
+      },
+      "planets": {
+        "type": "int"
+      }
+    }
+  },
+  "ending.stats.combat": "Warps: {warps}    Heroes repelled: {heroes}",
+  "@ending.stats.combat": {
+    "description": "Ending stats row 2.",
+    "placeholders": {
+      "warps": {
+        "type": "int"
+      },
+      "heroes": {
+        "type": "int"
+      }
+    }
+  },
+  "ending.stats.rings": "Rings earned: {rings}",
+  "@ending.stats.rings": {
+    "description": "Ending stats row 3.",
+    "placeholders": {
+      "rings": {
+        "type": "String"
+      }
+    }
+  },
+  "ending.continue": "Confirm: conquer the next galaxy",
+  "@ending.continue": {
+    "description": "Ending prompt to start new galaxy."
+  },
+  "ending.next_galaxy.title": "Galaxy {number}",
+  "@ending.next_galaxy.title": {
+    "description": "Banner title when entering next galaxy.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ending.next_galaxy.sub": "The Eggman Empire expands",
+  "@ending.next_galaxy.sub": {
+    "description": "Banner subtitle when entering next galaxy."
+  },
+  "biome.jungle": "Jungle",
+  "@biome.jungle": {
+    "description": "Biome name."
+  },
+  "biome.scorched_jungle": "Scorched Jungle",
+  "@biome.scorched_jungle": {
+    "description": "Biome name."
+  },
+  "biome.aquatic": "Aquatic",
+  "@biome.aquatic": {
+    "description": "Biome name."
+  },
+  "biome.ancient_ruins": "Ancient Ruins",
+  "@biome.ancient_ruins": {
+    "description": "Biome name."
+  },
+  "biome.neon_carnival": "Neon Carnival",
+  "@biome.neon_carnival": {
+    "description": "Biome name."
+  },
+  "biome.derelict_fortress": "Derelict Fortress",
+  "@biome.derelict_fortress": {
+    "description": "Biome name."
+  },
+  "biome.frozen": "Frozen",
+  "@biome.frozen": {
+    "description": "Biome name."
+  },
+  "biome.glacial": "Glacial",
+  "@biome.glacial": {
+    "description": "Biome name."
+  },
+  "biome.industrial": "Industrial",
+  "@biome.industrial": {
+    "description": "Biome name."
+  },
+  "biome.fungal_forest": "Fungal Forest",
+  "@biome.fungal_forest": {
+    "description": "Biome name."
+  },
+  "biome.autumn_forest": "Autumn Forest",
+  "@biome.autumn_forest": {
+    "description": "Biome name."
+  },
+  "biome.desert": "Desert",
+  "@biome.desert": {
+    "description": "Biome name."
+  },
+  "biome.tomb_world": "Tomb World",
+  "@biome.tomb_world": {
+    "description": "Biome name."
+  },
+  "biome.volcanic": "Volcanic",
+  "@biome.volcanic": {
+    "description": "Biome name."
+  },
+  "biome.magma_caverns": "Magma Caverns",
+  "@biome.magma_caverns": {
+    "description": "Biome name."
+  },
+  "biome.sky_islands": "Sky Islands",
+  "@biome.sky_islands": {
+    "description": "Biome name."
+  },
+  "biome.mechanical": "Mechanical",
+  "@biome.mechanical": {
+    "description": "Biome name."
+  },
+  "biome.crystal_caverns": "Crystal Caverns",
+  "@biome.crystal_caverns": {
+    "description": "Biome name."
+  },
+  "biome.paradise": "Paradise",
+  "@biome.paradise": {
+    "description": "Biome name."
+  },
+  "biome.chemical": "Chemical",
+  "@biome.chemical": {
+    "description": "Biome name."
+  },
+  "biome.overgrown_ruins": "Overgrown Ruins",
+  "@biome.overgrown_ruins": {
+    "description": "Biome name."
+  },
+  "biome.casino": "Casino",
+  "@biome.casino": {
+    "description": "Biome name."
+  },
+  "biome.crystal_mines": "Crystal Mines",
+  "@biome.crystal_mines": {
+    "description": "Biome name."
+  },
+  "biome.oil_sea": "Oil Sea",
+  "@biome.oil_sea": {
+    "description": "Biome name."
+  },
+  "biome.factory": "Factory",
+  "@biome.factory": {
+    "description": "Biome name."
+  },
+  "biome.green_hills": "Green Hills",
+  "@biome.green_hills": {
+    "description": "Biome name."
+  },
+  "biome.marble_ruins": "Marble Ruins",
+  "@biome.marble_ruins": {
+    "description": "Biome name."
+  },
+  "biome.neon_city": "Neon City",
+  "@biome.neon_city": {
+    "description": "Biome name."
+  },
+  "biome.drowned_labyrinth": "Drowned Labyrinth",
+  "@biome.drowned_labyrinth": {
+    "description": "Biome name."
+  },
+  "biome.starlight_ruins": "Starlight Ruins",
+  "@biome.starlight_ruins": {
+    "description": "Biome name."
+  },
+  "biome.scrapyard": "Scrapyard",
+  "@biome.scrapyard": {
+    "description": "Biome name."
+  },
+  "climate.temperate": "Temperate",
+  "@climate.temperate": {
+    "description": "Planet climate label."
+  },
+  "climate.lush": "Lush",
+  "@climate.lush": {
+    "description": "Planet climate label."
+  },
+  "climate.hot": "Scorched",
+  "@climate.hot": {
+    "description": "Planet climate label."
+  },
+  "climate.cold": "Frozen",
+  "@climate.cold": {
+    "description": "Planet climate label."
+  },
+  "climate.toxic": "Toxic",
+  "@climate.toxic": {
+    "description": "Planet climate label."
+  },
+  "climate.radioactive": "Irradiated",
+  "@climate.radioactive": {
+    "description": "Planet climate label."
+  },
+  "climate.exotic": "Exotic",
+  "@climate.exotic": {
+    "description": "Planet climate label."
+  },
+  "climate.barren": "Barren",
+  "@climate.barren": {
+    "description": "Planet climate label."
+  },
+  "climate.dead": "Dead",
+  "@climate.dead": {
+    "description": "Planet climate label."
+  },
+  "climate.paradise": "Paradise",
+  "@climate.paradise": {
+    "description": "Paradise planet climate override."
+  },
+  "hazard.hot": "Heat",
+  "@hazard.hot": {
+    "description": "Hazard type name."
+  },
+  "hazard.cold": "Cold",
+  "@hazard.cold": {
+    "description": "Hazard type name."
+  },
+  "hazard.toxic": "Toxin",
+  "@hazard.toxic": {
+    "description": "Hazard type name."
+  },
+  "hazard.radioactive": "Radiation",
+  "@hazard.radioactive": {
+    "description": "Hazard type name."
+  },
+  "hazard.short.hot": "HEAT",
+  "@hazard.short.hot": {
+    "description": "Short HUD meter label for heat hazard (<=4 chars preferred)."
+  },
+  "hazard.short.cold": "COLD",
+  "@hazard.short.cold": {
+    "description": "Short HUD meter label for cold hazard (<=4 chars preferred)."
+  },
+  "hazard.short.toxic": "TOXN",
+  "@hazard.short.toxic": {
+    "description": "Short HUD meter label for toxin hazard (<=4 chars preferred)."
+  },
+  "hazard.short.radioactive": "RAD",
+  "@hazard.short.radioactive": {
+    "description": "Short HUD meter label for radiation hazard (<=4 chars preferred)."
+  },
+  "weather.none": "Calm",
+  "@weather.none": {
+    "description": "Weather name when calm."
+  },
+  "weather.rain": "Rainstorms",
+  "@weather.rain": {
+    "description": "Weather type name."
+  },
+  "weather.snow": "Blizzards",
+  "@weather.snow": {
+    "description": "Weather type name."
+  },
+  "weather.embers": "Firestorms",
+  "@weather.embers": {
+    "description": "Weather type name."
+  },
+  "weather.sand": "Sandstorms",
+  "@weather.sand": {
+    "description": "Weather type name."
+  },
+  "weather.spores": "Spore clouds",
+  "@weather.spores": {
+    "description": "Weather type name."
+  },
+  "weather.acid": "Acid rain",
+  "@weather.acid": {
+    "description": "Weather type name."
+  },
+  "weather.ash": "Ash storms",
+  "@weather.ash": {
+    "description": "Weather type name."
+  },
+  "weather.sparks": "Electrical storms",
+  "@weather.sparks": {
+    "description": "Weather type name."
+  },
+  "weather.approaching": "Storm approaching",
+  "@weather.approaching": {
+    "description": "Toast warning before a storm."
+  },
+  "weather.active": "{weather}!",
+  "@weather.active": {
+    "description": "Toast when a storm begins.",
+    "placeholders": {
+      "weather": {
+        "type": "String"
+      }
+    }
+  },
+  "weather.passed": "The storm has passed",
+  "@weather.passed": {
+    "description": "Toast when a storm ends."
+  },
+  "weather.time.dawn": "Dawn",
+  "@weather.time.dawn": {
+    "description": "Time of day on HUD."
+  },
+  "weather.time.day": "Day",
+  "@weather.time.day": {
+    "description": "Time of day on HUD."
+  },
+  "weather.time.dusk": "Dusk",
+  "@weather.time.dusk": {
+    "description": "Time of day on HUD."
+  },
+  "weather.time.night": "Night",
+  "@weather.time.night": {
+    "description": "Time of day on HUD."
+  },
+  "weather.status.storm": "{time}  STORM",
+  "@weather.status.storm": {
+    "description": "Time of day with active storm suffix.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "planet.summary": "{climate} {biome}",
+  "@planet.summary": {
+    "description": "Planet climate and biome summary.",
+    "placeholders": {
+      "climate": {
+        "type": "String"
+      },
+      "biome": {
+        "type": "String"
+      }
+    }
+  },
+  "planet.sentinels.0": "Few heroes",
+  "@planet.sentinels.0": {
+    "description": "Low sentinel level."
+  },
+  "planet.sentinels.1": "Hero patrols",
+  "@planet.sentinels.1": {
+    "description": "Normal sentinel level."
+  },
+  "planet.sentinels.2": "Aggressive heroes",
+  "@planet.sentinels.2": {
+    "description": "High sentinel level."
+  },
+  "planet.sentinels.3": "Frenzied heroes",
+  "@planet.sentinels.3": {
+    "description": "Maximum sentinel level."
+  },
+  "planet.storm": "{level, select, calm {Calm} occasional {Occasional {weather}} frequent {Frequent {weather}} other {Extreme {weather}}}",
+  "@planet.storm": {
+    "description": "Planet storm frequency and weather.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "weather": {
+        "type": "String"
+      }
+    }
+  },
+  "system.core_name": "Galactic Core",
+  "@system.core_name": {
+    "description": "Name of the galaxy's centre system."
+  },
+  "system.class.yellow": "Yellow star",
+  "@system.class.yellow": {
+    "description": "Star class label."
+  },
+  "system.class.red": "Red dwarf",
+  "@system.class.red": {
+    "description": "Star class label."
+  },
+  "system.class.green": "Green star",
+  "@system.class.green": {
+    "description": "Star class label."
+  },
+  "system.class.blue": "Blue giant",
+  "@system.class.blue": {
+    "description": "Star class label."
+  },
+  "system.class.black_hole": "Black hole",
+  "@system.class.black_hole": {
+    "description": "Star class label."
+  },
+  "system.class.core": "Galactic core",
+  "@system.class.core": {
+    "description": "Star class label."
+  },
+  "system.wealth.0": "Struggling",
+  "@system.wealth.0": {
+    "description": "System economy wealth."
+  },
+  "system.wealth.1": "Developing",
+  "@system.wealth.1": {
+    "description": "System economy wealth."
+  },
+  "system.wealth.2": "Wealthy",
+  "@system.wealth.2": {
+    "description": "System economy wealth."
+  },
+  "system.conflict.0": "Peaceful",
+  "@system.conflict.0": {
+    "description": "System conflict level."
+  },
+  "system.conflict.1": "Pirates sighted",
+  "@system.conflict.1": {
+    "description": "System conflict level."
+  },
+  "system.conflict.2": "Pirate stronghold",
+  "@system.conflict.2": {
+    "description": "System conflict level."
+  },
+  "species.kind.fauna": "Fauna",
+  "@species.kind.fauna": {
+    "description": "Animal species category."
+  },
+  "species.kind.robotic_fauna": "Robotic fauna",
+  "@species.kind.robotic_fauna": {
+    "description": "Badnik species category."
+  },
+  "species.kind.flora": "Flora",
+  "@species.kind.flora": {
+    "description": "Plant species category."
+  },
+  "species.kind.mineral": "Mineral",
+  "@species.kind.mineral": {
+    "description": "Mineral species category."
+  },
+  "species.temper.skittish": "Skittish",
+  "@species.temper.skittish": {
+    "description": "Creature temperament."
+  },
+  "species.temper.passive": "Passive",
+  "@species.temper.passive": {
+    "description": "Creature temperament."
+  },
+  "species.temper.aggressive": "Aggressive",
+  "@species.temper.aggressive": {
+    "description": "Creature temperament."
+  },
+  "species.temper.predatory": "Predatory",
+  "@species.temper.predatory": {
+    "description": "Creature temperament."
+  },
+  "fauna.diet.herbivore": "Herbivore",
+  "@fauna.diet.herbivore": {
+    "description": "Animal diet note."
+  },
+  "fauna.diet.omnivore": "Omnivore",
+  "@fauna.diet.omnivore": {
+    "description": "Animal diet note."
+  },
+  "fauna.diet.seed_eater": "Seed eater",
+  "@fauna.diet.seed_eater": {
+    "description": "Animal diet note."
+  },
+  "fauna.diet.nectar_feeder": "Nectar feeder",
+  "@fauna.diet.nectar_feeder": {
+    "description": "Animal diet note."
+  },
+  "fauna.diet.scrap_eater": "Scrap eater",
+  "@fauna.diet.scrap_eater": {
+    "description": "Badnik diet note."
+  },
+  "fauna.diet.lithovore": "Lithovore",
+  "@fauna.diet.lithovore": {
+    "description": "Badnik diet note."
+  },
+  "fauna.diet.battery_grazer": "Battery grazer",
+  "@fauna.diet.battery_grazer": {
+    "description": "Badnik diet note."
+  },
+  "fauna.diet.sunlight": "Absorbs sunlight",
+  "@fauna.diet.sunlight": {
+    "description": "Badnik diet note."
+  },
+  "fauna.diet.carnivore": "Carnivore",
+  "@fauna.diet.carnivore": {
+    "description": "Badnik diet note."
+  },
+  "fauna.diet.oil_drinker": "Oil drinker",
+  "@fauna.diet.oil_drinker": {
+    "description": "Badnik diet note."
+  },
+  "fauna.note.hums": "Hums when content",
+  "@fauna.note.hums": {
+    "description": "Creature field note."
+  },
+  "fauna.note.sparks": "Leaks sparks",
+  "@fauna.note.sparks": {
+    "description": "Creature field note."
+  },
+  "fauna.note.capsule": "Recently escaped a capsule",
+  "@fauna.note.capsule": {
+    "description": "Creature field note."
+  },
+  "fauna.note.moustaches": "Afraid of moustaches",
+  "@fauna.note.moustaches": {
+    "description": "Creature field note."
+  },
+  "fauna.note.bolts": "Builds nests of bolts",
+  "@fauna.note.bolts": {
+    "description": "Creature field note."
+  },
+  "fauna.note.upside_down": "Sleeps upside down",
+  "@fauna.note.upside_down": {
+    "description": "Creature field note."
+  },
+  "fauna.note.rings": "Hoards rings",
+  "@fauna.note.rings": {
+    "description": "Creature field note."
+  },
+  "fauna.note.hedgehogs": "Hates blue hedgehogs",
+  "@fauna.note.hedgehogs": {
+    "description": "Creature field note."
+  },
+  "fauna.note.morse": "Squeaks in morse code",
+  "@fauna.note.morse": {
+    "description": "Creature field note."
+  },
+  "fauna.note.migrates": "Migrates at dusk",
+  "@fauna.note.migrates": {
+    "description": "Creature field note."
+  },
+  "fauna.note.ancient": "Older than the planet's moon",
+  "@fauna.note.ancient": {
+    "description": "Creature field note."
+  },
+  "fauna.note.whistling": "Responds to whistling",
+  "@fauna.note.whistling": {
+    "description": "Creature field note."
+  },
+  "item.carbon.name": "Carbon",
+  "@item.carbon.name": {
+    "description": "Item name."
+  },
+  "item.carbon.info": "Harvested from plants. Refines into Condensed Carbon.",
+  "@item.carbon.info": {
+    "description": "Item info."
+  },
+  "item.condensed_carbon.name": "Condensed Carbon",
+  "@item.condensed_carbon.name": {
+    "description": "Item name."
+  },
+  "item.condensed_carbon.info": "Dense carbon for antimatter and gels.",
+  "@item.condensed_carbon.info": {
+    "description": "Item info."
+  },
+  "item.ferrite.name": "Ferrite Dust",
+  "@item.ferrite.name": {
+    "description": "Item name."
+  },
+  "item.ferrite.info": "Mined from rock and terrain.",
+  "@item.ferrite.info": {
+    "description": "Item info."
+  },
+  "item.pure_ferrite.name": "Pure Ferrite",
+  "@item.pure_ferrite.name": {
+    "description": "Item name."
+  },
+  "item.pure_ferrite.info": "Refined ferrite for plating and fuel.",
+  "@item.pure_ferrite.info": {
+    "description": "Item info."
+  },
+  "item.magnetised_ferrite.name": "Magnetised Ferrite",
+  "@item.magnetised_ferrite.name": {
+    "description": "Item name."
+  },
+  "item.magnetised_ferrite.info": "Hyperdrive-grade metal.",
+  "@item.magnetised_ferrite.info": {
+    "description": "Item info."
+  },
+  "item.oxygen.name": "Oxygen",
+  "@item.oxygen.name": {
+    "description": "Item name."
+  },
+  "item.oxygen.info": "From oxygen plants. Recharges life support.",
+  "@item.oxygen.info": {
+    "description": "Item info."
+  },
+  "item.sodium.name": "Sodium",
+  "@item.sodium.name": {
+    "description": "Item name."
+  },
+  "item.sodium.info": "From sodium plants. Recharges hazard protection.",
+  "@item.sodium.info": {
+    "description": "Item info."
+  },
+  "item.dihydrogen.name": "Di-hydrogen",
+  "@item.dihydrogen.name": {
+    "description": "Item name."
+  },
+  "item.dihydrogen.info": "Blue crystals. Fuels launches.",
+  "@item.dihydrogen.info": {
+    "description": "Item info."
+  },
+  "item.dihydrogen_jelly.name": "Di-hydrogen Jelly",
+  "@item.dihydrogen_jelly.name": {
+    "description": "Item name."
+  },
+  "item.dihydrogen_jelly.info": "Refined launch-fuel base.",
+  "@item.dihydrogen_jelly.info": {
+    "description": "Item info."
+  },
+  "item.cobalt.name": "Cobalt",
+  "@item.cobalt.name": {
+    "description": "Item name."
+  },
+  "item.cobalt.info": "Found deep in caves. Ion batteries.",
+  "@item.cobalt.info": {
+    "description": "Item info."
+  },
+  "item.gold.name": "Gold",
+  "@item.gold.name": {
+    "description": "Item name."
+  },
+  "item.gold.info": "Precious metal. Sells well.",
+  "@item.gold.info": {
+    "description": "Item info."
+  },
+  "item.silver.name": "Silver",
+  "@item.silver.name": {
+    "description": "Item name."
+  },
+  "item.silver.info": "Precious metal. Sells well.",
+  "@item.silver.info": {
+    "description": "Item info."
+  },
+  "item.copper.name": "Copper",
+  "@item.copper.name": {
+    "description": "Item name."
+  },
+  "item.copper.info": "Yellow-star metal. Refines to Chromatic Metal.",
+  "@item.copper.info": {
+    "description": "Item info."
+  },
+  "item.cadmium.name": "Cadmium",
+  "@item.cadmium.name": {
+    "description": "Item name."
+  },
+  "item.cadmium.info": "Red-star metal. Rich chromatic yield.",
+  "@item.cadmium.info": {
+    "description": "Item info."
+  },
+  "item.emeril.name": "Emeril",
+  "@item.emeril.name": {
+    "description": "Item name."
+  },
+  "item.emeril.info": "Green-star metal. Richer still.",
+  "@item.emeril.info": {
+    "description": "Item info."
+  },
+  "item.indium.name": "Indium",
+  "@item.indium.name": {
+    "description": "Item name."
+  },
+  "item.indium.info": "Blue-star metal. The richest.",
+  "@item.indium.info": {
+    "description": "Item info."
+  },
+  "item.chromatic_metal.name": "Chromatic Metal",
+  "@item.chromatic_metal.name": {
+    "description": "Item name."
+  },
+  "item.chromatic_metal.info": "Shifting metal for warp tech.",
+  "@item.chromatic_metal.info": {
+    "description": "Item info."
+  },
+  "item.storm_crystal.name": "Storm Crystal",
+  "@item.storm_crystal.name": {
+    "description": "Item name."
+  },
+  "item.storm_crystal.info": "Grows only during storms. Very valuable.",
+  "@item.storm_crystal.info": {
+    "description": "Item info."
+  },
+  "item.badnik_scrap.name": "Badnik Scrap",
+  "@item.badnik_scrap.name": {
+    "description": "Item name."
+  },
+  "item.badnik_scrap.info": "Salvaged robot parts.",
+  "@item.badnik_scrap.info": {
+    "description": "Item info."
+  },
+  "item.echidna_relic.name": "Echidna Relic",
+  "@item.echidna_relic.name": {
+    "description": "Item name."
+  },
+  "item.echidna_relic.info": "An ancient artifact from the ruins.",
+  "@item.echidna_relic.info": {
+    "description": "Item info."
+  },
+  "item.solanium.name": "Solanium",
+  "@item.solanium.name": {
+    "description": "Item name."
+  },
+  "item.solanium.info": "Heat-loving plant matter.",
+  "@item.solanium.info": {
+    "description": "Item info."
+  },
+  "item.frost_crystal.name": "Frost Crystal",
+  "@item.frost_crystal.name": {
+    "description": "Item name."
+  },
+  "item.frost_crystal.info": "Ice-bound mineral.",
+  "@item.frost_crystal.info": {
+    "description": "Item info."
+  },
+  "item.fungal_mould.name": "Fungal Mould",
+  "@item.fungal_mould.name": {
+    "description": "Item name."
+  },
+  "item.fungal_mould.info": "Toxic growth.",
+  "@item.fungal_mould.info": {
+    "description": "Item info."
+  },
+  "item.gamma_root.name": "Gamma Root",
+  "@item.gamma_root.name": {
+    "description": "Item name."
+  },
+  "item.gamma_root.info": "Radioactive tuber.",
+  "@item.gamma_root.info": {
+    "description": "Item info."
+  },
+  "item.star_bulb.name": "Star Bulb",
+  "@item.star_bulb.name": {
+    "description": "Item name."
+  },
+  "item.star_bulb.info": "Exotic glowing seed.",
+  "@item.star_bulb.info": {
+    "description": "Item info."
+  },
+  "item.egg_fuel.name": "Egg Fuel",
+  "@item.egg_fuel.name": {
+    "description": "Item name."
+  },
+  "item.egg_fuel.info": "Fills the launch thrusters.",
+  "@item.egg_fuel.info": {
+    "description": "Item info."
+  },
+  "item.life_gel.name": "Life Support Gel",
+  "@item.life_gel.name": {
+    "description": "Item name."
+  },
+  "item.life_gel.info": "Fully recharges life support.",
+  "@item.life_gel.info": {
+    "description": "Item info."
+  },
+  "item.ion_battery.name": "Ion Battery",
+  "@item.ion_battery.name": {
+    "description": "Item name."
+  },
+  "item.ion_battery.info": "Fully recharges hazard protection.",
+  "@item.ion_battery.info": {
+    "description": "Item info."
+  },
+  "item.antimatter.name": "Antimatter",
+  "@item.antimatter.name": {
+    "description": "Item name."
+  },
+  "item.antimatter.info": "Unstable matter for warp cells.",
+  "@item.antimatter.info": {
+    "description": "Item info."
+  },
+  "item.antimatter_housing.name": "Antimatter Housing",
+  "@item.antimatter_housing.name": {
+    "description": "Item name."
+  },
+  "item.antimatter_housing.info": "Contains antimatter.",
+  "@item.antimatter_housing.info": {
+    "description": "Item info."
+  },
+  "item.warp_cell.name": "Warp Cell",
+  "@item.warp_cell.name": {
+    "description": "Item name."
+  },
+  "item.warp_cell.info": "Powers one hyperdrive jump.",
+  "@item.warp_cell.info": {
+    "description": "Item info."
+  },
+  "item.metal_plating.name": "Metal Plating",
+  "@item.metal_plating.name": {
+    "description": "Item name."
+  },
+  "item.metal_plating.info": "Repairs the Egg Mobile's hull.",
+  "@item.metal_plating.info": {
+    "description": "Item info."
+  },
+  "item.badnik_core.name": "Badnik Core",
+  "@item.badnik_core.name": {
+    "description": "Item name."
+  },
+  "item.badnik_core.info": "A robot's heart. Used in advanced tech.",
+  "@item.badnik_core.info": {
+    "description": "Item info."
+  },
+  "item.starship_repair.name": "Repair Kit",
+  "@item.starship_repair.name": {
+    "description": "Item name."
+  },
+  "item.starship_repair.info": "Repairs damaged systems instantly.",
+  "@item.starship_repair.info": {
+    "description": "Item info."
+  },
+  "item.shield_cell.name": "Shield Cell",
+  "@item.shield_cell.name": {
+    "description": "Item name."
+  },
+  "item.shield_cell.info": "Recharges the deflector in flight.",
+  "@item.shield_cell.info": {
+    "description": "Item info."
+  },
+  "tech.hull.name": "Hull Plating",
+  "@tech.hull.name": {
+    "description": "Technology name."
+  },
+  "tech.hull.info": "+25 hull per level",
+  "@tech.hull.info": {
+    "description": "Technology effect."
+  },
+  "tech.shield.name": "Egg Barrier",
+  "@tech.shield.name": {
+    "description": "Technology name."
+  },
+  "tech.shield.info": "Personal shield; faster recharge",
+  "@tech.shield.info": {
+    "description": "Technology effect."
+  },
+  "tech.life.name": "Life Support Tank",
+  "@tech.life.name": {
+    "description": "Technology name."
+  },
+  "tech.life.info": "+30% life support",
+  "@tech.life.info": {
+    "description": "Technology effect."
+  },
+  "tech.hazard.name": "Hazard Shielding",
+  "@tech.hazard.name": {
+    "description": "Technology name."
+  },
+  "tech.hazard.info": "Hazards drain 25% slower",
+  "@tech.hazard.info": {
+    "description": "Technology effect."
+  },
+  "tech.beam.name": "Mining Laser Power",
+  "@tech.beam.name": {
+    "description": "Technology name."
+  },
+  "tech.beam.info": "Mine 35% faster",
+  "@tech.beam.info": {
+    "description": "Technology effect."
+  },
+  "tech.cooler.name": "Laser Coolant",
+  "@tech.cooler.name": {
+    "description": "Technology name."
+  },
+  "tech.cooler.info": "Laser heats 30% slower",
+  "@tech.cooler.info": {
+    "description": "Technology effect."
+  },
+  "tech.scanner.name": "Scanner Range",
+  "@tech.scanner.name": {
+    "description": "Technology name."
+  },
+  "tech.scanner.info": "Wider scan pulse, faster analysis",
+  "@tech.scanner.info": {
+    "description": "Technology effect."
+  },
+  "tech.survey.name": "Survey Bonus",
+  "@tech.survey.name": {
+    "description": "Technology name."
+  },
+  "tech.survey.info": "+40% rings from discoveries",
+  "@tech.survey.info": {
+    "description": "Technology effect."
+  },
+  "tech.jets.name": "Hover Jets",
+  "@tech.jets.name": {
+    "description": "Technology name."
+  },
+  "tech.jets.info": "+35% jet energy",
+  "@tech.jets.info": {
+    "description": "Technology effect."
+  },
+  "tech.thrusters.name": "Thrusters",
+  "@tech.thrusters.name": {
+    "description": "Technology name."
+  },
+  "tech.thrusters.info": "+15% speed",
+  "@tech.thrusters.info": {
+    "description": "Technology effect."
+  },
+  "tech.cargo.name": "Cargo Pod",
+  "@tech.cargo.name": {
+    "description": "Technology name."
+  },
+  "tech.cargo.info": "+4 inventory slots",
+  "@tech.cargo.info": {
+    "description": "Technology effect."
+  },
+  "tech.blaster.name": "Egg Blaster",
+  "@tech.blaster.name": {
+    "description": "Technology name."
+  },
+  "tech.blaster.info": "Holding fire also shoots bolts",
+  "@tech.blaster.info": {
+    "description": "Technology effect."
+  },
+  "tech.shaper.name": "Terrain Shaper",
+  "@tech.shaper.name": {
+    "description": "Technology name."
+  },
+  "tech.shaper.info": "The laser digs through terrain",
+  "@tech.shaper.info": {
+    "description": "Technology effect."
+  },
+  "tech.auto.name": "Auto Recharger",
+  "@tech.auto.name": {
+    "description": "Technology name."
+  },
+  "tech.auto.info": "Uses oxygen and sodium automatically",
+  "@tech.auto.info": {
+    "description": "Technology effect."
+  },
+  "tech.magnet.name": "Ring Magnet",
+  "@tech.magnet.name": {
+    "description": "Technology name."
+  },
+  "tech.magnet.info": "Pulls rings and loot from further away",
+  "@tech.magnet.info": {
+    "description": "Technology effect."
+  },
+  "tech.cloak.name": "Sentinel Jammer",
+  "@tech.cloak.name": {
+    "description": "Technology name."
+  },
+  "tech.cloak.info": "Wanted level rises 30% slower",
+  "@tech.cloak.info": {
+    "description": "Technology effect."
+  },
+  "tech.pulse.name": "Pulse Engine",
+  "@tech.pulse.name": {
+    "description": "Technology name."
+  },
+  "tech.pulse.info": "+25% space speed",
+  "@tech.pulse.info": {
+    "description": "Technology effect."
+  },
+  "tech.deflector.name": "Deflector",
+  "@tech.deflector.name": {
+    "description": "Technology name."
+  },
+  "tech.deflector.info": "+40% ship shield",
+  "@tech.deflector.info": {
+    "description": "Technology effect."
+  },
+  "tech.cannon.name": "Photon Cannon",
+  "@tech.cannon.name": {
+    "description": "Technology name."
+  },
+  "tech.cannon.info": "+40% ship damage",
+  "@tech.cannon.info": {
+    "description": "Technology effect."
+  },
+  "tech.hyperdrive.name": "Hyperdrive Range",
+  "@tech.hyperdrive.name": {
+    "description": "Technology name."
+  },
+  "tech.hyperdrive.info": "+120 light years per jump",
+  "@tech.hyperdrive.info": {
+    "description": "Technology effect."
+  },
+  "tech.red_drive.name": "Cadmium Drive",
+  "@tech.red_drive.name": {
+    "description": "Technology name."
+  },
+  "tech.red_drive.info": "Warp to red stars",
+  "@tech.red_drive.info": {
+    "description": "Technology effect."
+  },
+  "tech.green_drive.name": "Emeril Drive",
+  "@tech.green_drive.name": {
+    "description": "Technology name."
+  },
+  "tech.green_drive.info": "Warp to green stars",
+  "@tech.green_drive.info": {
+    "description": "Technology effect."
+  },
+  "tech.blue_drive.name": "Indium Drive",
+  "@tech.blue_drive.name": {
+    "description": "Technology name."
+  },
+  "tech.blue_drive.info": "Warp to blue stars",
+  "@tech.blue_drive.info": {
+    "description": "Technology effect."
+  },
+  "vitals.life": "Life Support",
+  "@vitals.life": {
+    "description": "Vital system name."
+  },
+  "vitals.hazard": "Hazard Protection",
+  "@vitals.hazard": {
+    "description": "Vital system name."
+  },
+  "vitals.launch": "Launch Thrusters",
+  "@vitals.launch": {
+    "description": "Vital system name."
+  },
+  "vitals.hull": "Hull",
+  "@vitals.hull": {
+    "description": "Vital system name."
+  },
+  "vitals.ship_shield": "Deflector",
+  "@vitals.ship_shield": {
+    "description": "Vital system name."
+  },
+  "vitals.recharged": "{system}: -{count} {item}",
+  "@vitals.recharged": {
+    "description": "Toast after recharging a vital system.",
+    "placeholders": {
+      "system": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.auto_recharged": "Auto: -{count} {item}",
+  "@vitals.auto_recharged": {
+    "description": "Toast when Auto Recharger triggers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.nothing_for": "Nothing to recharge {system}",
+  "@vitals.nothing_for": {
+    "description": "Toast when hotkey has no fuel/resource.",
+    "placeholders": {
+      "system": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.uses.life": "Uses {oxygen} / {gel}",
+  "@vitals.uses.life": {
+    "description": "Recharge menu hint for Life Support.",
+    "placeholders": {
+      "oxygen": {
+        "type": "String"
+      },
+      "gel": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.uses.hazard": "Uses {sodium} / {battery}",
+  "@vitals.uses.hazard": {
+    "description": "Recharge menu hint for Hazard Protection.",
+    "placeholders": {
+      "sodium": {
+        "type": "String"
+      },
+      "battery": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.uses.launch": "Uses {dihydrogen}, {jelly} / {fuel}",
+  "@vitals.uses.launch": {
+    "description": "Recharge menu hint for Launch Thrusters.",
+    "placeholders": {
+      "dihydrogen": {
+        "type": "String"
+      },
+      "jelly": {
+        "type": "String"
+      },
+      "fuel": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.uses.hull": "Uses {ferrite}, {pure} / {plating}",
+  "@vitals.uses.hull": {
+    "description": "Recharge menu hint for Hull.",
+    "placeholders": {
+      "ferrite": {
+        "type": "String"
+      },
+      "pure": {
+        "type": "String"
+      },
+      "plating": {
+        "type": "String"
+      }
+    }
+  },
+  "vitals.uses.ship_shield": "Uses {sodium} / {cell}",
+  "@vitals.uses.ship_shield": {
+    "description": "Recharge menu hint for Deflector.",
+    "placeholders": {
+      "sodium": {
+        "type": "String"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "mission.deliver": "Deliver {count} {item} to any Egg Station",
+  "@mission.deliver": {
+    "description": "Delivery mission description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "mission.survey": "{count, plural, one {Analyse # new species} other {Analyse # new species}}",
+  "@mission.survey": {
+    "description": "Survey mission description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mission.repel": "{count, plural, one {Repel # of Sonic's friends} other {Repel # of Sonic's friends}}",
+  "@mission.repel": {
+    "description": "Repel heroes mission description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mission.pirates": "{count, plural, one {Destroy # pirate ship} other {Destroy # pirate ships}}",
+  "@mission.pirates": {
+    "description": "Pirate mission description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mission.mine": "{count, plural, one {Mine or harvest # deposit} other {Mine or harvest # deposits}}",
+  "@mission.mine": {
+    "description": "Mining mission description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mission.explore": "{count, plural, one {Land on # new planet} other {Land on # new planets}}",
+  "@mission.explore": {
+    "description": "Exploration mission description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mission.reward": "{rings} rings, {shards} shards",
+  "@mission.reward": {
+    "description": "Mission reward summary without bonus item.",
+    "placeholders": {
+      "rings": {
+        "type": "String"
+      },
+      "shards": {
+        "type": "String"
+      }
+    }
+  },
+  "mission.reward_bonus": "{rings} rings, {shards} shards, {bonusCount} {bonusItem}",
+  "@mission.reward_bonus": {
+    "description": "Mission reward summary with bonus item.",
+    "placeholders": {
+      "rings": {
+        "type": "String"
+      },
+      "shards": {
+        "type": "String"
+      },
+      "bonusCount": {
+        "type": "int"
+      },
+      "bonusItem": {
+        "type": "String"
+      }
+    }
+  },
+  "mission.active_progress": "{desc} ({done}/{total})",
+  "@mission.active_progress": {
+    "description": "Active mission with progress counter.",
+    "placeholders": {
+      "desc": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pinned.complete": "{tech} complete",
+  "@pinned.complete": {
+    "description": "Pinned tech title when maxed.",
+    "placeholders": {
+      "tech": {
+        "type": "String"
+      }
+    }
+  },
+  "pinned.upgrade": "{tech} upgrade",
+  "@pinned.upgrade": {
+    "description": "Pinned tech title when upgradeable.",
+    "placeholders": {
+      "tech": {
+        "type": "String"
+      }
+    }
+  },
+  "pinned.shards": "Shards {have}/{cost}",
+  "@pinned.shards": {
+    "description": "Pinned HUD shard requirement.",
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.discovered.title": "Planet discovered",
+  "@surface.discovered.title": {
+    "description": "First-landing banner title."
+  },
+  "surface.discovered.sub": "{planet}  +{rings} rings",
+  "@surface.discovered.sub": {
+    "description": "First-landing banner subtitle.",
+    "placeholders": {
+      "planet": {
+        "type": "String"
+      },
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.hazard_toast": "Hazard: {hazard}",
+  "@surface.hazard_toast": {
+    "description": "Landing toast for hazardous climate.",
+    "placeholders": {
+      "hazard": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.launch_need_fuel": "Launch thrusters need fuel",
+  "@surface.launch_need_fuel": {
+    "description": "Toast when trying to launch without fuel."
+  },
+  "surface.launch_recharge_hint": "Recharge with {dihydrogen} or {fuel}",
+  "@surface.launch_recharge_hint": {
+    "description": "Second toast explaining how to refuel thrusters.",
+    "placeholders": {
+      "dihydrogen": {
+        "type": "String"
+      },
+      "fuel": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.laser_overheated": "Laser overheated",
+  "@surface.laser_overheated": {
+    "description": "Toast when mining laser overheats."
+  },
+  "surface.salvaged_wreck": "Salvaged a badnik wreck",
+  "@surface.salvaged_wreck": {
+    "description": "Toast after mining a wreck."
+  },
+  "surface.wildlife_harmed": "You harmed wildlife!",
+  "@surface.wildlife_harmed": {
+    "description": "Toast when harming a harmless animal."
+  },
+  "surface.species_discovered.title": "New discovery",
+  "@surface.species_discovered.title": {
+    "description": "Banner title when scanning a species."
+  },
+  "surface.species_discovered.sub": "{name}  +{rings} rings  +{shards} shards",
+  "@surface.species_discovered.sub": {
+    "description": "Banner subtitle when scanning a species.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rings": {
+        "type": "int"
+      },
+      "shards": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.survey_complete.title": "Planet 100% discovered",
+  "@surface.survey_complete.title": {
+    "description": "Banner title when all species on planet are scanned."
+  },
+  "surface.survey_complete.sub": "+{rings} rings  +{shards} shards",
+  "@surface.survey_complete.sub": {
+    "description": "Banner subtitle for 100% planet discovery.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      },
+      "shards": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.life_depleted": "Life support depleted!",
+  "@surface.life_depleted": {
+    "description": "Warning toast when life support reaches 0."
+  },
+  "surface.life_low": "Life support low - press 1",
+  "@surface.life_low": {
+    "description": "Warning toast when life support is low."
+  },
+  "surface.hazard_failed": "Hazard protection failed!",
+  "@surface.hazard_failed": {
+    "description": "Warning toast when hazard protection reaches 0."
+  },
+  "surface.hazard_low": "Hazard protection low - press 2",
+  "@surface.hazard_low": {
+    "description": "Warning toast when hazard protection is low."
+  },
+  "surface.rebuilt.title": "Egg Mobile rebuilt",
+  "@surface.rebuilt.title": {
+    "description": "Banner title after respawning."
+  },
+  "surface.rebuilt.sub": "Your cargo waits in the wreck",
+  "@surface.rebuilt.sub": {
+    "description": "Banner subtitle after respawning."
+  },
+  "surface.wanted_level": "Wanted level {level}",
+  "@surface.wanted_level": {
+    "description": "Toast when wanted level changes.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.wanted_cleared": "Wanted level cleared",
+  "@surface.wanted_cleared": {
+    "description": "Toast when wanted level drops to 0."
+  },
+  "surface.sonic_coming.title": "Sonic is coming!",
+  "@surface.sonic_coming.title": {
+    "description": "Banner title at wanted level 3."
+  },
+  "surface.sonic_coming.sub": "Repel the heroes or escape",
+  "@surface.sonic_coming.sub": {
+    "description": "Banner subtitle at wanted level 3."
+  },
+  "surface.hero_repelled": "{hero} repelled!",
+  "@surface.hero_repelled": {
+    "description": "Toast when a sentinel hero retreats.",
+    "placeholders": {
+      "hero": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.cargo_full": "Cargo full",
+  "@surface.cargo_full": {
+    "description": "Toast when cargo has no room."
+  },
+  "surface.cargo_recovered": "Cargo recovered ({count})",
+  "@surface.cargo_recovered": {
+    "description": "Toast after retrieving dropped cargo.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.progress_saved": "Progress saved",
+  "@surface.progress_saved": {
+    "description": "Toast when activating a Starpost."
+  },
+  "surface.monitor.super_ring": "Super Ring!",
+  "@surface.monitor.super_ring": {
+    "description": "Toast from Super Ring monitor."
+  },
+  "surface.monitor.fire_barrier": "Fire Barrier!",
+  "@surface.monitor.fire_barrier": {
+    "description": "Toast from Fire Shield monitor."
+  },
+  "surface.monitor.thunder_barrier": "Thunder Barrier!",
+  "@surface.monitor.thunder_barrier": {
+    "description": "Toast from Lightning Shield monitor."
+  },
+  "surface.monitor.invincible": "Invincible!",
+  "@surface.monitor.invincible": {
+    "description": "Toast from Invincibility monitor."
+  },
+  "surface.monitor.trap": "It's a trap!",
+  "@surface.monitor.trap": {
+    "description": "Toast from Sonic trap monitor."
+  },
+  "surface.monitor.eggman": "Eggman monitor! Chaos Shards!",
+  "@surface.monitor.eggman": {
+    "description": "Toast from Eggman shard monitor."
+  },
+  "surface.capsule.expanded.title": "Cargo pod expanded",
+  "@surface.capsule.expanded.title": {
+    "description": "Banner title after opening Egg Capsule for slot."
+  },
+  "surface.capsule.expanded.sub": "Egg Mobile cargo: {slots} slots",
+  "@surface.capsule.expanded.sub": {
+    "description": "Banner subtitle showing new slot count.",
+    "placeholders": {
+      "slots": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.capsule.salvaged.title": "Capsule salvaged",
+  "@surface.capsule.salvaged.title": {
+    "description": "Banner title when cargo slots are already maxed."
+  },
+  "surface.capsule.salvaged.sub": "+{shards} Chaos Shards",
+  "@surface.capsule.salvaged.sub": {
+    "description": "Banner subtitle when capsule grants shards.",
+    "placeholders": {
+      "shards": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.ruins.title": "Echidna ruins",
+  "@surface.ruins.title": {
+    "description": "Dialog title when reading ruins."
+  },
+  "surface.ruins.signal_heading": "The glyphs pulse green: a Chaos Emerald signal!",
+  "@surface.ruins.signal_heading": {
+    "description": "Ruins dialog line when revealing a shrine."
+  },
+  "surface.ruins.signal_where": "Signal: {system}, planet {planet}",
+  "@surface.ruins.signal_where": {
+    "description": "Ruins dialog line naming shrine location.",
+    "placeholders": {
+      "system": {
+        "type": "String"
+      },
+      "planet": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.ruins.relic": "A relic falls loose from the stone.",
+  "@surface.ruins.relic": {
+    "description": "Ruins dialog line when granting a relic."
+  },
+  "surface.ruins.shards": "Chaos energy spills from the carvings.",
+  "@surface.ruins.shards": {
+    "description": "Ruins dialog line when granting shards."
+  },
+  "surface.ruins.continue": "Continue",
+  "@surface.ruins.continue": {
+    "description": "Button in ruins dialog."
+  },
+  "surface.ruins.lore.0": "The ancients wrote of seven stones that bind the stars. Where the galaxy turns, their master waits.",
+  "@surface.ruins.lore.0": {
+    "description": "Echidna ruins inscription 1."
+  },
+  "surface.ruins.lore.1": "Here the guardians sealed the Emeralds away from a man with a magnificent moustache. It did not work.",
+  "@surface.ruins.lore.1": {
+    "description": "Echidna ruins inscription 2."
+  },
+  "surface.ruins.lore.2": "Beware the blue wind. It moves faster than thought and hates machines.",
+  "@surface.ruins.lore.2": {
+    "description": "Echidna ruins inscription 3."
+  },
+  "surface.ruins.lore.3": "The heart of the galaxy hungers for seven lights. Bring them, and the stars will kneel.",
+  "@surface.ruins.lore.3": {
+    "description": "Echidna ruins inscription 4."
+  },
+  "surface.ruins.lore.4": "Our people flew between these worlds on rings of gold. The rings remember the way to the centre.",
+  "@surface.ruins.lore.4": {
+    "description": "Echidna ruins inscription 5."
+  },
+  "surface.ruins.lore.5": "Chaos is power, power enriched by the heart. The servers are the seven Chaos.",
+  "@surface.ruins.lore.5": {
+    "description": "Echidna ruins inscription 6."
+  },
+  "surface.ruins.lore.6": "A tablet of tallies: 7 emeralds, 1 master, 0 hedgehogs welcome.",
+  "@surface.ruins.lore.6": {
+    "description": "Echidna ruins inscription 7."
+  },
+  "surface.ruins.lore.7": "Those who dig too greedily will hear the drums of the guardians.",
+  "@surface.ruins.lore.7": {
+    "description": "Echidna ruins inscription 8."
+  },
+  "surface.giant_ring.title": "Giant Ring",
+  "@surface.giant_ring.title": {
+    "description": "Dialog title for Giant Ring warp."
+  },
+  "surface.giant_ring.line1": "The ring hums with stolen chaos energy.",
+  "@surface.giant_ring.line1": {
+    "description": "Giant Ring dialog line 1."
+  },
+  "surface.giant_ring.line2": "Ride it toward the galactic core?",
+  "@surface.giant_ring.line2": {
+    "description": "Giant Ring dialog line 2."
+  },
+  "surface.giant_ring.line3": "(A free jump, further than any hyperdrive.)",
+  "@surface.giant_ring.line3": {
+    "description": "Giant Ring dialog line 3."
+  },
+  "surface.giant_ring.enter": "Enter the ring",
+  "@surface.giant_ring.enter": {
+    "description": "Giant Ring confirm button."
+  },
+  "surface.giant_ring.cancel": "Not yet",
+  "@surface.giant_ring.cancel": {
+    "description": "Giant Ring cancel button."
+  },
+  "surface.emerald.all.title": "All seven Chaos Emeralds!",
+  "@surface.emerald.all.title": {
+    "description": "Banner title on collecting 7th emerald."
+  },
+  "surface.emerald.all.sub": "The galactic core is open to you",
+  "@surface.emerald.all.sub": {
+    "description": "Banner subtitle on collecting 7th emerald."
+  },
+  "surface.emerald.found.title": "Chaos Emerald {count} of 7",
+  "@surface.emerald.found.title": {
+    "description": "Banner title on collecting an emerald.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.emerald.found.sub": "Find more echidna ruins for the next signal",
+  "@surface.emerald.found.sub": {
+    "description": "Banner subtitle on collecting an emerald."
+  },
+  "surface.objective.0": "Mine {ferrite} from rocks: hold Space / Z (30)",
+  "@surface.objective.0": {
+    "description": "Tutorial objective 0.",
+    "placeholders": {
+      "ferrite": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.objective.1": "Laser the blue {dihydrogen} crystals (40)",
+  "@surface.objective.1": {
+    "description": "Tutorial objective 1.",
+    "placeholders": {
+      "dihydrogen": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.objective.2": "Enter: menu > Refine {dihydrogen} and {ferrite}",
+  "@surface.objective.2": {
+    "description": "Tutorial objective 2.",
+    "placeholders": {
+      "dihydrogen": {
+        "type": "String"
+      },
+      "ferrite": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.objective.3": "Menu > Craft: build {fuel}",
+  "@surface.objective.3": {
+    "description": "Tutorial objective 3.",
+    "placeholders": {
+      "fuel": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.objective.4": "Press 3 to fuel thrusters, hold Up + C to launch",
+  "@surface.objective.4": {
+    "description": "Tutorial objective 4."
+  },
+  "surface.objective.shrine": "Chaos Emerald signal: {where}",
+  "@surface.objective.shrine": {
+    "description": "Emerald signal objective.",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "surface.objective.shrine_here": "planet {planet} of this system",
+  "@surface.objective.shrine_here": {
+    "description": "Shrine location when in current system.",
+    "placeholders": {
+      "planet": {
+        "type": "int"
+      }
+    }
+  },
+  "surface.scan.pod": "POD",
+  "@surface.scan.pod": {
+    "description": "Scan marker for Egg Capsule."
+  },
+  "surface.scan.ruin": "RUIN",
+  "@surface.scan.ruin": {
+    "description": "Scan marker for Echidna Ruins."
+  },
+  "surface.scan.save": "SAVE",
+  "@surface.scan.save": {
+    "description": "Scan marker for Starpost."
+  },
+  "surface.scan.ring": "RING",
+  "@surface.scan.ring": {
+    "description": "Scan marker for Giant Ring."
+  },
+  "surface.scan.emerald": "EMERALD",
+  "@surface.scan.emerald": {
+    "description": "Scan marker for Emerald Shrine."
+  },
+  "surface.scan.wreck": "WRECK",
+  "@surface.scan.wreck": {
+    "description": "Scan marker for Badnik Wreck."
+  },
+  "hud.vital.hull": "HULL",
+  "@hud.vital.hull": {
+    "description": "Short HUD meter label for hull."
+  },
+  "hud.vital.shld": "SHLD",
+  "@hud.vital.shld": {
+    "description": "Short HUD meter label for shield."
+  },
+  "hud.vital.life": "LIFE",
+  "@hud.vital.life": {
+    "description": "Short HUD meter label for life support."
+  },
+  "hud.vital.jets": "JETS",
+  "@hud.vital.jets": {
+    "description": "Short HUD meter label for hover jets."
+  },
+  "hud.vital.fuel": "FUEL",
+  "@hud.vital.fuel": {
+    "description": "Short HUD meter label for launch fuel."
+  },
+  "hud.vital.pulse": "PULSE",
+  "@hud.vital.pulse": {
+    "description": "Short cockpit HUD meter label for pulse drive."
+  },
+  "hud.sheltered": "Sheltered",
+  "@hud.sheltered": {
+    "description": "Surface HUD status when sheltered in a cave."
+  },
+  "hud.objective": "Objective",
+  "@hud.objective": {
+    "description": "Surface HUD objective box title."
+  },
+  "hud.launch": "Launch",
+  "@hud.launch": {
+    "description": "Label above launch charge bar."
+  },
+  "hud.invincible": "Invincible {seconds}",
+  "@hud.invincible": {
+    "description": "Surface HUD invincibility countdown.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.surface_controls": "Arrows fly  Space laser  X scan/visor  C boost  Enter menu",
+  "@hud.surface_controls": {
+    "description": "Surface controls reminder."
+  },
+  "hud.visor.label": "Analysis Visor",
+  "@hud.visor.label": {
+    "description": "Analysis visor title."
+  },
+  "hud.visor.no_target": "No target - point at a creature, plant or rock",
+  "@hud.visor.no_target": {
+    "description": "Analysis visor empty target message."
+  },
+  "hud.visor.unknown_fauna": "Unknown creature",
+  "@hud.visor.unknown_fauna": {
+    "description": "Unscanned fauna heading."
+  },
+  "hud.visor.unknown_flora": "Unknown flora",
+  "@hud.visor.unknown_flora": {
+    "description": "Unscanned flora heading."
+  },
+  "hud.visor.unknown_mineral": "Unknown mineral",
+  "@hud.visor.unknown_mineral": {
+    "description": "Unscanned mineral heading."
+  },
+  "hud.visor.body": "Body: {body}",
+  "@hud.visor.body": {
+    "description": "Visor creature body line.",
+    "placeholders": {
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.visor.temper": "Temper: {temper}",
+  "@hud.visor.temper": {
+    "description": "Visor creature temperament line.",
+    "placeholders": {
+      "temper": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.visor.temper_unknown": "Temper: ???",
+  "@hud.visor.temper_unknown": {
+    "description": "Visor unscanned temperament line."
+  },
+  "hud.visor.diet": "Diet: {diet}",
+  "@hud.visor.diet": {
+    "description": "Visor creature diet line.",
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.visor.diet_unknown": "Diet: ???",
+  "@hud.visor.diet_unknown": {
+    "description": "Visor unscanned diet line."
+  },
+  "hud.visor.size": "{height}m  {weight}kg",
+  "@hud.visor.size": {
+    "description": "Visor creature size line.",
+    "placeholders": {
+      "height": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.visor.size_unknown": "Size: ???",
+  "@hud.visor.size_unknown": {
+    "description": "Visor unscanned size line."
+  },
+  "hud.visor.yields": "Yields: {item}",
+  "@hud.visor.yields": {
+    "description": "Visor flora/mineral yield line.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.visor.catalogued": "Catalogued",
+  "@hud.visor.catalogued": {
+    "description": "Visor status for already scanned target."
+  },
+  "hud.visor.hold_scan": "Hold scan to analyse",
+  "@hud.visor.hold_scan": {
+    "description": "Visor prompt for unscanned target."
+  },
+  "hud.visor.discovered": "Discovered",
+  "@hud.visor.discovered": {
+    "description": "Floating badge over discovered species."
+  },
+  "menu.tab.cargo": "Cargo",
+  "@menu.tab.cargo": {
+    "description": "Menu tab 1."
+  },
+  "menu.tab.refine": "Refine",
+  "@menu.tab.refine": {
+    "description": "Menu tab 2."
+  },
+  "menu.tab.craft": "Craft",
+  "@menu.tab.craft": {
+    "description": "Menu tab 3."
+  },
+  "menu.tab.recharge": "Recharge",
+  "@menu.tab.recharge": {
+    "description": "Menu tab 4."
+  },
+  "menu.tab.tech": "Tech",
+  "@menu.tab.tech": {
+    "description": "Menu tab 5."
+  },
+  "menu.tab.log": "Log",
+  "@menu.tab.log": {
+    "description": "Menu tab 6."
+  },
+  "menu.tab.system": "System",
+  "@menu.tab.system": {
+    "description": "Menu tab 7."
+  },
+  "menu.back_hint": "Back: B/X",
+  "@menu.back_hint": {
+    "description": "Menu footer back hint."
+  },
+  "menu.currencies": "{rings} rings   {shards} shards",
+  "@menu.currencies": {
+    "description": "Menu footer currency readout.",
+    "placeholders": {
+      "rings": {
+        "type": "String"
+      },
+      "shards": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.cargo.title": "Cargo {used}/{total}",
+  "@menu.cargo.title": {
+    "description": "Cargo tab heading.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.cargo.sort": "[Sort cargo]",
+  "@menu.cargo.sort": {
+    "description": "Cargo sort button."
+  },
+  "menu.cargo.empty_slot": "- empty -",
+  "@menu.cargo.empty_slot": {
+    "description": "Empty cargo slot placeholder."
+  },
+  "menu.cargo.value": "Value {value} each",
+  "@menu.cargo.value": {
+    "description": "Item unit value in rings.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.cargo.refines": "Refines: {inCount} > {outCount} {output}",
+  "@menu.cargo.refines": {
+    "description": "Refining preview for selected item.",
+    "placeholders": {
+      "inCount": {
+        "type": "int"
+      },
+      "outCount": {
+        "type": "int"
+      },
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.cargo.unreserve": "C: unreserve {count}",
+  "@menu.cargo.unreserve": {
+    "description": "Cargo hint to clear reserve.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.cargo.reserve": "C: reserve stock",
+  "@menu.cargo.reserve": {
+    "description": "Cargo hint to reserve stock."
+  },
+  "menu.cargo.confirm_discard": "Confirm again to discard",
+  "@menu.cargo.confirm_discard": {
+    "description": "Second-step discard confirmation."
+  },
+  "menu.cargo.discard": "Confirm: discard",
+  "@menu.cargo.discard": {
+    "description": "First-step discard hint."
+  },
+  "menu.cargo.help": "Mine, harvest and loot to fill your cargo. Capsules and stations add more slots.",
+  "@menu.cargo.help": {
+    "description": "Cargo tab help text."
+  },
+  "menu.cargo.reserved_on": "Cargo reserved",
+  "@menu.cargo.reserved_on": {
+    "description": "Toast when reserving a stack."
+  },
+  "menu.cargo.reserved_off": "Reserve cleared",
+  "@menu.cargo.reserved_off": {
+    "description": "Toast when unreserving a stack."
+  },
+  "menu.cargo.clear_reserve_first": "Clear reserve with C before discarding",
+  "@menu.cargo.clear_reserve_first": {
+    "description": "Toast when trying to discard reserved cargo."
+  },
+  "menu.cargo.discarded": "Discarded {count} {item}",
+  "@menu.cargo.discarded": {
+    "description": "Toast after discarding cargo.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.refine.title": "Portable Refiner",
+  "@menu.refine.title": {
+    "description": "Refine tab heading."
+  },
+  "menu.refine.empty": "Nothing in cargo can be refined yet.",
+  "@menu.refine.empty": {
+    "description": "Empty refiner list text."
+  },
+  "menu.refine.hint": "A/Enter: choose 1 / 5 / max",
+  "@menu.refine.hint": {
+    "description": "Refine tab footer hint."
+  },
+  "menu.craft.title": "Fabricator",
+  "@menu.craft.title": {
+    "description": "Craft tab heading."
+  },
+  "menu.craft.ready": "Ready",
+  "@menu.craft.ready": {
+    "description": "Craftable recipe status."
+  },
+  "menu.craft.needs": "Needs materials",
+  "@menu.craft.needs": {
+    "description": "Uncraftable recipe status."
+  },
+  "menu.craft.pinned_ready": "Pinned  Ready",
+  "@menu.craft.pinned_ready": {
+    "description": "Pinned craftable recipe status."
+  },
+  "menu.craft.pinned_needs": "Pinned  Needs materials",
+  "@menu.craft.pinned_needs": {
+    "description": "Pinned uncraftable recipe status."
+  },
+  "menu.craft.hint": "A/Enter: quantity / pin recipe",
+  "@menu.craft.hint": {
+    "description": "Craft tab footer hint."
+  },
+  "menu.recharge.title": "Recharge Systems",
+  "@menu.recharge.title": {
+    "description": "Recharge tab short heading."
+  },
+  "menu.recharge.title_keys": "Recharge Systems  (keys 1-4 work while flying)",
+  "@menu.recharge.title_keys": {
+    "description": "Recharge tab wide heading."
+  },
+  "menu.recharge.already_full": "Already full",
+  "@menu.recharge.already_full": {
+    "description": "Toast when recharging a full system."
+  },
+  "menu.recharge.nothing": "Nothing to recharge with",
+  "@menu.recharge.nothing": {
+    "description": "Toast when missing recharge supplies."
+  },
+  "menu.tech.title": "Technology - A/Enter: pin next upgrade",
+  "@menu.tech.title": {
+    "description": "Tech tab heading."
+  },
+  "menu.tech.pinned": "Upgrade pinned",
+  "@menu.tech.pinned": {
+    "description": "Toast when pinning a tech upgrade."
+  },
+  "menu.tech.unpinned": "Objective unpinned",
+  "@menu.tech.unpinned": {
+    "description": "Toast when unpinning an objective."
+  },
+  "menu.log.title": "A/Enter: Discovery Journal - Galaxy {number}",
+  "@menu.log.title": {
+    "description": "Log tab heading.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.log.emeralds": "Chaos Emeralds",
+  "@menu.log.emeralds": {
+    "description": "Log tab emerald row label."
+  },
+  "menu.log.signal_none": "Emerald signal: None. Read echidna ruins to find one.",
+  "@menu.log.signal_none": {
+    "description": "Log tab when no emerald shrine signal is active."
+  },
+  "menu.log.signal_where": "Emerald signal: {system}, planet {planet}",
+  "@menu.log.signal_where": {
+    "description": "Log tab active shrine signal.",
+    "placeholders": {
+      "system": {
+        "type": "String"
+      },
+      "planet": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.log.stat.species": "Species discovered",
+  "@menu.log.stat.species": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.planets": "Planets visited",
+  "@menu.log.stat.planets": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.systems": "Systems visited",
+  "@menu.log.stat.systems": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.warps": "Warps",
+  "@menu.log.stat.warps": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.mined": "Things mined",
+  "@menu.log.stat.mined": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.heroes": "Heroes repelled",
+  "@menu.log.stat.heroes": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.pirates": "Pirates destroyed",
+  "@menu.log.stat.pirates": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.rings": "Rings earned",
+  "@menu.log.stat.rings": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.deaths": "Times rebuilt",
+  "@menu.log.stat.deaths": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.core": "Distance to core",
+  "@menu.log.stat.core": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.core_val": "{distance} ly",
+  "@menu.log.stat.core_val": {
+    "description": "Distance in light years.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.log.stat.time": "Time played",
+  "@menu.log.stat.time": {
+    "description": "Log stat label."
+  },
+  "menu.log.stat.time_val": "{minutes} min",
+  "@menu.log.stat.time_val": {
+    "description": "Playtime in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "long"
+      }
+    }
+  },
+  "menu.log.mission_title": "Mission",
+  "@menu.log.mission_title": {
+    "description": "Active mission heading in Log tab."
+  },
+  "menu.log.mission_none": "None. Take one at an Egg Station.",
+  "@menu.log.mission_none": {
+    "description": "Log tab text when no mission is active."
+  },
+  "menu.sys.resume": "Resume",
+  "@menu.sys.resume": {
+    "description": "System menu option."
+  },
+  "menu.sys.galaxy_map": "Galaxy Map",
+  "@menu.sys.galaxy_map": {
+    "description": "System menu option."
+  },
+  "menu.sys.voice": "{enabled, select, on {Voice: On} other {Voice: Off}}",
+  "@menu.sys.voice": {
+    "description": "System menu voice toggle.",
+    "placeholders": {
+      "enabled": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.sys.save": "Save",
+  "@menu.sys.save": {
+    "description": "System menu option."
+  },
+  "menu.sys.saved": "Saved",
+  "@menu.sys.saved": {
+    "description": "Toast after manual save."
+  },
+  "menu.sys.save_quit": "Save and quit to title",
+  "@menu.sys.save_quit": {
+    "description": "System menu option."
+  },
+  "menu.sys.rename_planet": "Rename this planet",
+  "@menu.sys.rename_planet": {
+    "description": "System menu option."
+  },
+  "menu.sys.autosave_note": "The game also saves at Starposts, landings, launches and docking.",
+  "@menu.sys.autosave_note": {
+    "description": "System tab autosave note."
+  },
+  "batch.title.craft": "Craft {item}",
+  "@batch.title.craft": {
+    "description": "Batch modal title for crafting.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "batch.title.refine": "Refine {item}",
+  "@batch.title.refine": {
+    "description": "Batch modal title for refining.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "batch.output": "Output {output}   Max batches {max}",
+  "@batch.output": {
+    "description": "Batch output summary.",
+    "placeholders": {
+      "output": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "batch.reserved_note": "Reserved cargo is excluded from inputs.",
+  "@batch.reserved_note": {
+    "description": "Batch modal reserve note."
+  },
+  "batch.make_one": "Make 1 batch",
+  "@batch.make_one": {
+    "description": "Batch modal option."
+  },
+  "batch.make_five": "Make 5 batches",
+  "@batch.make_five": {
+    "description": "Batch modal option."
+  },
+  "batch.make_max": "Make maximum ({max})",
+  "@batch.make_max": {
+    "description": "Batch modal option.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "batch.pin": "Pin recipe as objective",
+  "@batch.pin": {
+    "description": "Batch modal option."
+  },
+  "batch.unpin": "Unpin recipe",
+  "@batch.unpin": {
+    "description": "Batch modal option."
+  },
+  "batch.pinned": "Recipe pinned",
+  "@batch.pinned": {
+    "description": "Toast when pinning recipe."
+  },
+  "batch.crafted": "Crafted {count} {item}",
+  "@batch.crafted": {
+    "description": "Toast after crafting.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "batch.refined": "Refined {count} {item}",
+  "@batch.refined": {
+    "description": "Toast after refining.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "batch.failed": "Check materials, reserves and cargo space",
+  "@batch.failed": {
+    "description": "Toast when batch production fails."
+  },
+  "batch.footer": "A/Enter: select   B/X: back",
+  "@batch.footer": {
+    "description": "Batch modal footer."
+  },
+  "journal.title": "Discovery Journal",
+  "@journal.title": {
+    "description": "Discovery Journal heading."
+  },
+  "journal.empty": "Land on a planet to start your journal.",
+  "@journal.empty": {
+    "description": "Empty journal message."
+  },
+  "journal.planet_count": "{count, plural, one {# planet} other {# planets}}",
+  "@journal.planet_count": {
+    "description": "Visited planets count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journal.tab.fauna": "Fauna {known}/{total}",
+  "@journal.tab.fauna": {
+    "description": "Journal species tab.",
+    "placeholders": {
+      "known": {
+        "type": "long"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "journal.tab.flora": "Flora {known}/{total}",
+  "@journal.tab.flora": {
+    "description": "Journal species tab.",
+    "placeholders": {
+      "known": {
+        "type": "long"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "journal.tab.minerals": "Minerals {known}/{total}",
+  "@journal.tab.minerals": {
+    "description": "Journal species tab.",
+    "placeholders": {
+      "known": {
+        "type": "long"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "journal.undiscovered": "??? Undiscovered",
+  "@journal.undiscovered": {
+    "description": "Undiscovered species row."
+  },
+  "journal.no_species": "No species in this category.",
+  "@journal.no_species": {
+    "description": "Empty species category message."
+  },
+  "journal.unknown_title": "Unknown species",
+  "@journal.unknown_title": {
+    "description": "Undiscovered detail card heading."
+  },
+  "journal.unknown_hint": "Use the analysis visor to catalogue it.",
+  "@journal.unknown_hint": {
+    "description": "Undiscovered detail card hint."
+  },
+  "journal.yields": "Yields: {item}",
+  "@journal.yields": {
+    "description": "Journal flora/mineral yield.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "journal.typical_yield": "Typical yield: {count}",
+  "@journal.typical_yield": {
+    "description": "Journal flora/mineral typical yield.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journal.footer_planets": "A/Enter: survey   B/X: back",
+  "@journal.footer_planets": {
+    "description": "Journal planet list footer."
+  },
+  "journal.footer_species": "Left/Right: category   B/X: planets",
+  "@journal.footer_species": {
+    "description": "Journal species list footer."
+  },
+  "rename.title": "Name this planet",
+  "@rename.title": {
+    "description": "Planet rename modal title."
+  },
+  "rename.hint": "Type a name, Enter to keep (empty restores)",
+  "@rename.hint": {
+    "description": "Planet rename modal footer."
+  },
+  "rename.toast": "Planet named {name}",
+  "@rename.toast": {
+    "description": "Toast after renaming planet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "space.left_planet": "Left {planet}",
+  "@space.left_planet": {
+    "description": "Toast on entering orbit from a planet.",
+    "placeholders": {
+      "planet": {
+        "type": "String"
+      }
+    }
+  },
+  "space.left_orbit": "Left orbit",
+  "@space.left_orbit": {
+    "description": "Toast fallback on entering orbit."
+  },
+  "space.tutorial_dock": "Fly to the Egg Station to dock",
+  "@space.tutorial_dock": {
+    "description": "Tutorial toast in space."
+  },
+  "space.pulse_jammed": "Pulse jammed: hostiles near",
+  "@space.pulse_jammed": {
+    "description": "Toast when enemies block pulse drive."
+  },
+  "space.pulse_too_close": "Too close to pulse",
+  "@space.pulse_too_close": {
+    "description": "Toast when planet/station blocks pulse drive."
+  },
+  "space.destroyed.title": "Egg Mobile destroyed",
+  "@space.destroyed.title": {
+    "description": "Banner title when destroyed in space."
+  },
+  "space.destroyed.sub": "Towed to the station. Half your cargo was lost.",
+  "@space.destroyed.sub": {
+    "description": "Banner subtitle when destroyed in space."
+  },
+  "space.tornado.title": "The Tornado!",
+  "@space.tornado.title": {
+    "description": "Banner title when Sonic & Tails chase into orbit."
+  },
+  "space.tornado.sub": "Sonic and Tails are on your tail",
+  "@space.tornado.sub": {
+    "description": "Banner subtitle for Tornado encounter."
+  },
+  "space.pirates.title": "Pirates inbound!",
+  "@space.pirates.title": {
+    "description": "Banner title for pirate encounter."
+  },
+  "space.pirates.sub": "{count, plural, one {# badnik raider} other {# badnik raiders}}",
+  "@space.pirates.sub": {
+    "description": "Banner subtitle for pirate encounter.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "space.tornado_downed.title": "Tornado downed!",
+  "@space.tornado_downed.title": {
+    "description": "Banner title after defeating Tornado."
+  },
+  "space.tornado_downed.sub": "Sonic and Tails bail out. +{rings} rings",
+  "@space.tornado_downed.sub": {
+    "description": "Banner subtitle after defeating Tornado.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "space.loot_rings": "+{rings} rings",
+  "@space.loot_rings": {
+    "description": "Toast for space ring loot.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "space.loot_shards": "+{shards} Chaos Shards",
+  "@space.loot_shards": {
+    "description": "Toast for space shard loot.",
+    "placeholders": {
+      "shards": {
+        "type": "int"
+      }
+    }
+  },
+  "space.marker.station": "Egg Station",
+  "@space.marker.station": {
+    "description": "HUD marker label for station."
+  },
+  "space.marker.rock": "Rock",
+  "@space.marker.rock": {
+    "description": "HUD marker fallback for barren body."
+  },
+  "space.docking": "Docking...",
+  "@space.docking": {
+    "description": "Crosshair prompt when approaching station."
+  },
+  "space.speed_pulse": "PULSE",
+  "@space.speed_pulse": {
+    "description": "Cockpit speed readout during pulse drive."
+  },
+  "space.speed_units": "{speed} u/s",
+  "@space.speed_units": {
+    "description": "Cockpit speed readout.",
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "space.shards_short": "{shards} CS",
+  "@space.shards_short": {
+    "description": "Cockpit Chaos Shards readout.",
+    "placeholders": {
+      "shards": {
+        "type": "String"
+      }
+    }
+  },
+  "space.core_distance": "Core {distance} ly",
+  "@space.core_distance": {
+    "description": "Cockpit distance to galactic core.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "space.controls": "Arrows steer  Space fire  Hold C boost/pulse  X scan  Enter menu",
+  "@space.controls": {
+    "description": "Space controls reminder."
+  },
+  "galaxy.title": "Galaxy Map",
+  "@galaxy.title": {
+    "description": "Galaxy map heading."
+  },
+  "galaxy.core_edge": "Core",
+  "@galaxy.core_edge": {
+    "description": "Direction indicator toward galactic core."
+  },
+  "galaxy.you_are_here": "You are here",
+  "@galaxy.you_are_here": {
+    "description": "Error when warping to current system."
+  },
+  "galaxy.core_locked": "The core repels you. Bring all seven Chaos Emeralds.",
+  "@galaxy.core_locked": {
+    "description": "Error when trying to warp to core without 7 emeralds."
+  },
+  "galaxy.out_of_range_core": "Out of range: upgrade the hyperdrive",
+  "@galaxy.out_of_range_core": {
+    "description": "Error when core is beyond warp range."
+  },
+  "galaxy.out_of_range": "Out of range ({dist} / {range} ly)",
+  "@galaxy.out_of_range": {
+    "description": "Error when star is beyond warp range.",
+    "placeholders": {
+      "dist": {
+        "type": "int"
+      },
+      "range": {
+        "type": "int"
+      }
+    }
+  },
+  "galaxy.needs_drive": "This star needs a {drive}",
+  "@galaxy.needs_drive": {
+    "description": "Error when star class requires drive upgrade.",
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "galaxy.no_warp_cell": "No Warp Cell: craft one (Antimatter + Housing) or buy one",
+  "@galaxy.no_warp_cell": {
+    "description": "Error when missing a Warp Cell."
+  },
+  "galaxy.distance_ly": "{dist} ly",
+  "@galaxy.distance_ly": {
+    "description": "Selected system distance.",
+    "placeholders": {
+      "dist": {
+        "type": "int"
+      }
+    }
+  },
+  "galaxy.planets": "{count, plural, one {# planet} other {# planets}}",
+  "@galaxy.planets": {
+    "description": "Selected system planet count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "galaxy.visited": "Visited",
+  "@galaxy.visited": {
+    "description": "System status when visited."
+  },
+  "galaxy.unexplored": "Unexplored",
+  "@galaxy.unexplored": {
+    "description": "System status when unexplored."
+  },
+  "galaxy.emerald_signal": "Emerald signal!",
+  "@galaxy.emerald_signal": {
+    "description": "System panel emerald shrine indicator."
+  },
+  "galaxy.needs_drive_short": "Needs drive upgrade",
+  "@galaxy.needs_drive_short": {
+    "description": "System panel locked star indicator."
+  },
+  "galaxy.warp_cells": "Warp Cells: {count}",
+  "@galaxy.warp_cells": {
+    "description": "Galaxy map warp cell count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "galaxy.range": "Range {range} ly",
+  "@galaxy.range": {
+    "description": "Galaxy map hyperdrive range.",
+    "placeholders": {
+      "range": {
+        "type": "int"
+      }
+    }
+  },
+  "galaxy.footer": "Arrows select  Enter warp  Wheel/+- zoom  X back",
+  "@galaxy.footer": {
+    "description": "Galaxy map footer controls."
+  },
+  "warp.giant_ring": "Giant Ring warp",
+  "@warp.giant_ring": {
+    "description": "Warp tunnel caption via Giant Ring."
+  },
+  "warp.hyperdrive": "Hyperdrive engaged",
+  "@warp.hyperdrive": {
+    "description": "Warp tunnel caption via Hyperdrive."
+  },
+  "warp.destination": "Destination: {system}",
+  "@warp.destination": {
+    "description": "Warp tunnel destination line.",
+    "placeholders": {
+      "system": {
+        "type": "String"
+      }
+    }
+  },
+  "warp.black_hole.title": "Through the black hole",
+  "@warp.black_hole.title": {
+    "description": "Banner title after black hole warp."
+  },
+  "warp.black_hole.sub": "Flung {dist} ly toward the core",
+  "@warp.black_hole.sub": {
+    "description": "Banner subtitle after black hole warp.",
+    "placeholders": {
+      "dist": {
+        "type": "int"
+      }
+    }
+  },
+  "warp.system_discovered": "System discovered  +{rings} rings",
+  "@warp.system_discovered": {
+    "description": "Banner subtitle for first visit to a system.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "station.title": "Egg Station",
+  "@station.title": {
+    "description": "Station header title."
+  },
+  "station.economy": "{wealth} economy",
+  "@station.economy": {
+    "description": "Station system wealth line.",
+    "placeholders": {
+      "wealth": {
+        "type": "String"
+      }
+    }
+  },
+  "station.wants": "Wants: {item}",
+  "@station.wants": {
+    "description": "Station high-demand item line.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "station.tab.sell": "Sell",
+  "@station.tab.sell": {
+    "description": "Station tab."
+  },
+  "station.tab.buy": "Buy",
+  "@station.tab.buy": {
+    "description": "Station tab."
+  },
+  "station.tab.tech": "Tech",
+  "@station.tab.tech": {
+    "description": "Station tab."
+  },
+  "station.tab.jobs": "Jobs",
+  "@station.tab.jobs": {
+    "description": "Station tab."
+  },
+  "station.tab.fix": "Fix",
+  "@station.tab.fix": {
+    "description": "Station tab (short for repair/services)."
+  },
+  "station.tab.go": "Go",
+  "@station.tab.go": {
+    "description": "Station tab (leave/launch)."
+  },
+  "station.rings": "{rings} rings",
+  "@station.rings": {
+    "description": "Station bottom bar rings.",
+    "placeholders": {
+      "rings": {
+        "type": "String"
+      }
+    }
+  },
+  "station.shards": "{shards} shards",
+  "@station.shards": {
+    "description": "Station bottom bar shards.",
+    "placeholders": {
+      "shards": {
+        "type": "String"
+      }
+    }
+  },
+  "station.tutorial_hint": "Sell cargo, buy tech, then warp from the galaxy map",
+  "@station.tutorial_hint": {
+    "description": "Tutorial toast on first station visit."
+  },
+  "station.greeting.0": "Welcome back, Doctor! Any loot?",
+  "@station.greeting.0": {
+    "description": "Egg Robo shopkeeper greeting 1."
+  },
+  "station.greeting.1": "The Egg Station is at your service, sir!",
+  "@station.greeting.1": {
+    "description": "Egg Robo shopkeeper greeting 2."
+  },
+  "station.greeting.2": "Doctor! Your moustache looks magnificent today.",
+  "@station.greeting.2": {
+    "description": "Egg Robo shopkeeper greeting 3."
+  },
+  "station.greeting.3": "We have warp cells! Very legal ones!",
+  "@station.greeting.3": {
+    "description": "Egg Robo shopkeeper greeting 4."
+  },
+  "station.greeting.4": "Sonic was here asking about you. We said nothing!",
+  "@station.greeting.4": {
+    "description": "Egg Robo shopkeeper greeting 5."
+  },
+  "station.greeting.5": "Please wipe your boots. Hedgehog quills everywhere.",
+  "@station.greeting.5": {
+    "description": "Egg Robo shopkeeper greeting 6."
+  },
+  "station.quip.big_sale": "Ooh, a big spender! I mean... seller!",
+  "@station.quip.big_sale": {
+    "description": "Egg Robo quip after large sale."
+  },
+  "station.quip.no_rings": "No rings, no goods. Even for you, Doctor.",
+  "@station.quip.no_rings": {
+    "description": "Egg Robo quip when player lacks rings."
+  },
+  "station.quip.installed": "Installed! It only exploded twice in testing.",
+  "@station.quip.installed": {
+    "description": "Egg Robo quip after installing tech."
+  },
+  "station.quip.mission_accepted": "Splendid! Report back to any Egg Station.",
+  "@station.quip.mission_accepted": {
+    "description": "Egg Robo quip after accepting mission."
+  },
+  "station.sell.empty": "Your cargo is empty.",
+  "@station.sell.empty": {
+    "description": "Sell tab empty state."
+  },
+  "station.sell.hint": "Confirm: sell unreserved stock",
+  "@station.sell.hint": {
+    "description": "Sell tab footer hint."
+  },
+  "station.sell.reserved": "Stock reserved - clear in Cargo menu",
+  "@station.sell.reserved": {
+    "description": "Toast when trying to sell reserved stock."
+  },
+  "station.sell.sold": "Sold {count} {item} +{rings}",
+  "@station.sell.sold": {
+    "description": "Toast after selling cargo.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      },
+      "rings": {
+        "type": "String"
+      }
+    }
+  },
+  "station.buy.hint": "Confirm: buy 25 (Shift: 100) / 1",
+  "@station.buy.hint": {
+    "description": "Buy tab footer hint."
+  },
+  "station.buy.no_rings": "Not enough rings",
+  "@station.buy.no_rings": {
+    "description": "Toast when player cannot afford item."
+  },
+  "station.buy.bought": "Bought {count} {item}",
+  "@station.buy.bought": {
+    "description": "Toast after buying item.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "station.tech.maxed_toast": "Fully upgraded",
+  "@station.tech.maxed_toast": {
+    "description": "Toast when tech is already at max level."
+  },
+  "station.tech.need": "Need {shards} shards + {count} {item}",
+  "@station.tech.need": {
+    "description": "Toast when lacking upgrade materials.",
+    "placeholders": {
+      "shards": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "station.tech.installed.title": "Installed",
+  "@station.tech.installed.title": {
+    "description": "Banner title after installing upgrade."
+  },
+  "station.tech.installed.sub": "{tech} {tier}",
+  "@station.tech.installed.sub": {
+    "description": "Banner subtitle after installing upgrade.",
+    "placeholders": {
+      "tech": {
+        "type": "String"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "station.tech.cost": "{shards} shards + {count} {code}",
+  "@station.tech.cost": {
+    "description": "Tech upgrade cost readout.",
+    "placeholders": {
+      "shards": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "station.tech.max_level": "Maximum level",
+  "@station.tech.max_level": {
+    "description": "Tech tab status when maxed."
+  },
+  "station.jobs.complete.title": "Mission complete",
+  "@station.jobs.complete.title": {
+    "description": "Banner title on handing in mission."
+  },
+  "station.jobs.incomplete": "Mission not finished",
+  "@station.jobs.incomplete": {
+    "description": "Toast when clicking active incomplete mission."
+  },
+  "station.jobs.finish_first": "Finish your current mission first",
+  "@station.jobs.finish_first": {
+    "description": "Toast when taking a second mission."
+  },
+  "station.jobs.accepted": "Mission accepted",
+  "@station.jobs.accepted": {
+    "description": "Toast when accepting a mission."
+  },
+  "station.jobs.none": "No active mission",
+  "@station.jobs.none": {
+    "description": "Jobs tab row 0 when idle."
+  },
+  "station.jobs.hand_in": "Hand in mission!",
+  "@station.jobs.hand_in": {
+    "description": "Jobs tab row 0 when complete."
+  },
+  "station.jobs.active": "Active ({done}/{total})",
+  "@station.jobs.active": {
+    "description": "Jobs tab row 0 when in progress.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "station.service.repair_hull": "Repair hull",
+  "@station.service.repair_hull": {
+    "description": "Station service row 1."
+  },
+  "station.service.fill_launch": "Fill launch fuel",
+  "@station.service.fill_launch": {
+    "description": "Station service row 2."
+  },
+  "station.service.shield_life": "Shield & life",
+  "@station.service.shield_life": {
+    "description": "Station service row 3."
+  },
+  "station.service.sell_valuables": "Sell valuables",
+  "@station.service.sell_valuables": {
+    "description": "Station service row 4."
+  },
+  "station.service.free": "Free",
+  "@station.service.free": {
+    "description": "Free service price label."
+  },
+  "station.service.hull_perfect": "Hull already perfect",
+  "@station.service.hull_perfect": {
+    "description": "Toast when hull is full."
+  },
+  "station.service.no_rings_cost": "Not enough rings ({cost})",
+  "@station.service.no_rings_cost": {
+    "description": "Toast when unable to pay service cost.",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "station.service.hull_repaired": "Hull repaired",
+  "@station.service.hull_repaired": {
+    "description": "Toast after hull repair."
+  },
+  "station.service.thrusters_full": "Thrusters full",
+  "@station.service.thrusters_full": {
+    "description": "Toast when launch fuel is full."
+  },
+  "station.service.thrusters_filled": "Launch thrusters filled",
+  "@station.service.thrusters_filled": {
+    "description": "Toast after filling launch fuel."
+  },
+  "station.service.recharged": "Shields and life support recharged",
+  "@station.service.recharged": {
+    "description": "Toast after free station recharge."
+  },
+  "station.service.sold_valuables": "Sold valuables +{rings}",
+  "@station.service.sold_valuables": {
+    "description": "Toast after selling all valuables.",
+    "placeholders": {
+      "rings": {
+        "type": "String"
+      }
+    }
+  },
+  "station.service.no_valuables": "No valuables in cargo",
+  "@station.service.no_valuables": {
+    "description": "Toast when player has no valuables."
+  },
+  "station.service.bar_hull": "Hull",
+  "@station.service.bar_hull": {
+    "description": "Station service bar label."
+  },
+  "station.service.bar_launch": "Launch fuel",
+  "@station.service.bar_launch": {
+    "description": "Station service bar label."
+  },
+  "station.leave.confirm": "Confirm: launch",
+  "@station.leave.confirm": {
+    "description": "Station Leave tab prompt."
+  },
+  "station.leave.back_hint": "Back also selects Launch",
+  "@station.leave.back_hint": {
+    "description": "Station Leave tab secondary hint."
+  }
+}
