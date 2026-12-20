@@ -64,6 +64,32 @@ public final class SchoolMaterial {
         return lines.isEmpty() ? "" : lines.get(Math.floorMod(n, lines.size()));
     }
 
+    /**
+     * One of Tails' lines for {@code key} with the layout's keys filled in: {@code {homeLeft}},
+     * {@code {homeRight}}, {@code {bumpLeft}}, {@code {bumpRight}} and {@code {bottom}}.
+     */
+    public String tails(String key, int n, KeyLayout layout) {
+        String line = tails(key, n);
+        if (line.indexOf('{') < 0) return line;
+        return line.replace("{homeLeft}", letters(layout, 2, 0, 4))
+                .replace("{homeRight}", letters(layout, 2, 6, 10))
+                .replace("{bumpLeft}", layout.label(2, 3))
+                .replace("{bumpRight}", layout.label(2, 6))
+                .replace("{bottom}", letters(layout, 3, 0, 10));
+    }
+
+    /** The letter caps in columns {@code from..to-1} of a row, spaced. */
+    private static String letters(KeyLayout layout, int row, int from, int to) {
+        StringBuilder out = new StringBuilder();
+        for (int col = from; col < Math.min(to, KeyLayout.columns(row)); col++) {
+            String label = layout.label(row, col);
+            if (label.isEmpty() || !Character.isLetter(label.codePointAt(0))) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(label);
+        }
+        return out.toString();
+    }
+
     /** The prompts for a drill on US QWERTY. */
     public List<DrillSession.Item> items(Drill drill, SplittableRandom random, KeyTally hits, KeyTally misses) {
         return items(drill, random, hits, misses, KeyLayout.us());

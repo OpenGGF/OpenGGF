@@ -447,6 +447,14 @@ public final class HubChecks {
         // The US default is unchanged: the authored QWERTY line still leads.
         yes(material.items(Drill.HOME_ROW, new java.util.SplittableRandom(1), new KeyTally(), new KeyTally()).stream()
                 .anyMatch(i -> i.display().equals("asdf jkl")), "US keeps its authored lines");
+        // Tails names the player's own home and bottom rows.
+        var talk = new SchoolMaterial(lexicon, "[tails.HOME_ROW]\n{homeLeft} | {homeRight} | {bumpLeft}{bumpRight}\n"
+                + "[tails.BOTTOM_ROW]\n{bottom}\n");
+        eq("A S D F | J K L | FJ", talk.tails("HOME_ROW", 0, typinghog.core.KeyLayout.us()));
+        eq("Q S D F | J K L M | FJ", talk.tails("HOME_ROW", 0, azerty));
+        eq("A O E U | H T N S | UH", talk.tails("HOME_ROW", 0, dvorak));
+        eq("W X C V B N", talk.tails("BOTTOM_ROW", 0, azerty));
+        eq("Z X C V B N M", talk.tails("BOTTOM_ROW", 0, typinghog.core.KeyLayout.us()));
     }
 
     public static void profileKeepsTheKeyboardChoice() {

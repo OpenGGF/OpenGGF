@@ -147,7 +147,7 @@ final class SchoolScreen implements Screen {
         if (d == Drill.FINAL_EXAM) {
             return hub.material.tails(School.examUnlocked(hub.profile) ? "exam.open" : "exam.locked", 0);
         }
-        return hub.material.tails(d.name(), 0);
+        return hub.material.tails(d.name(), 0, hub.layout());
     }
 
     /** Starts a drill (also the {@code drill:NAME} debug command). */
@@ -169,7 +169,7 @@ final class SchoolScreen implements Screen {
         mode = Mode.PLAY;
         modeTick = hub.ticks;
         typed = "";
-        say(hub, hub.material.tails(drill.name(), 0));
+        say(hub, hub.material.tails(drill.name(), 0, hub.layout()));
         hub.say(HubScene.line("TAILS_" + drill.name()));
         hub.audio.cue(HubAudio.Cue.CONFIRM);
     }
