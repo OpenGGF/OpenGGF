@@ -1234,7 +1234,7 @@ public final class RouteTapeWorkspace {
         actions.add(action(Action.EDIT_GOALS));
         for (int i=0;i<goals.legs().size();i++) {
             int index=i;
-            actions.add(new EditorProjectMenu.Action("Edit " + goals.legs().get(i).id(), () -> editGoal(index)));
+            actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.route_tape.edit_leg", Map.of("leg", goals.legs().get(i).id())), () -> editGoal(index)));
         }
         if (!goals.legs().isEmpty()) {
             var last = goals.legs().getLast();
@@ -1272,7 +1272,7 @@ public final class RouteTapeWorkspace {
             else fields.add(new EditorProjectMenu.Field("factValue",UiMessages.text("editor.route_tape.fact_value"),String.valueOf(
                     ((com.openggf.route.SamplePredicate.FactEquals)predicate).value()),MenuTextEditor.Mode.TEXT,12));
             fields.add(new EditorProjectMenu.Field("rows",UiMessages.text("editor.route_tape.field_leg_rows"),String.valueOf(old.maxRows()),MenuTextEditor.Mode.TEXT,9));
-            menu.showForm("Edit " + old.id(),fields,UiMessages.text("editor.route_tape.action_apply"), values -> replaceGoal(index,
+            menu.showForm(UiMessages.text("editor.route_tape.edit_leg", Map.of("leg", old.id())),fields,UiMessages.text("editor.route_tape.action_apply"), values -> replaceGoal(index,
                     new com.openggf.route.Leg(values.get("id"),new com.openggf.route.RouteGoal.Achieve(
                             factPredicate(values.get("fact"),values.get("factValue"),equal?values.get("otherFact"):null)),
                             old.guard(),Integer.parseInt(values.get("rows")))));
@@ -1281,7 +1281,7 @@ public final class RouteTapeWorkspace {
         } else {
             String text=com.openggf.route.RouteCodec.formatGoals(new com.openggf.route.GoalProgram(
                     com.openggf.route.Guard.NONE,List.of(old),goals.startRow()));
-            menu.showForm("Edit " + old.id(),List.of(new EditorProjectMenu.Field("leg","Leg",text,MenuTextEditor.Mode.TEXT,8192)),
+            menu.showForm(UiMessages.text("editor.route_tape.edit_leg", Map.of("leg", old.id())),List.of(new EditorProjectMenu.Field("leg",UiMessages.text("editor.route_tape.field_leg"),text,MenuTextEditor.Mode.TEXT,8192)),
                     UiMessages.text("editor.route_tape.action_apply"),values -> io(() -> {
                         var parsed=com.openggf.route.RouteCodec.parseGoals(values.get("leg"));
                         if(parsed.legs().size()!=1) throw new IllegalArgumentException("Edit exactly one leg");

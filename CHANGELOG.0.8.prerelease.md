@@ -1648,6 +1648,13 @@ under the matching area heading; see the
   message with zero missing or stale entries — including the Stageplay
   Live/Posed/Held vocabulary and localized keyboard/HUD labels (plus Latin
   American Spanish regional overrides in `es-419`).
+  The rest of OpenGGF's own screens now read their wording from the catalogs
+  too: the hold-Esc toast, shader picker and shader-pack statuses, trace replay
+  loading and failure pages, the replay plate hint, setup-guide scan notices,
+  content import prompts, Stageplay route, export and position-picker text,
+  route-tape job statuses and the editor's host commands. New messages show in
+  English until each locale translates them. `TestHostUiLiteralGuard` fails when
+  a new English literal reaches a UI text call outside its reviewed list.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
