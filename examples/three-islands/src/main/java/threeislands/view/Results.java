@@ -48,8 +48,10 @@ public final class Results {
 
     public void row(SceneCanvas c, String label, int value, int x, int y) {
         if (lettering != null && lettering.menuFits(label) && lettering.digitsReady()) {
-            // The label sits on the digits' middle, as the tally's TIME BONUS does.
-            lettering.menu(c, label, x, y + 4, 1, true);
+            // The label stands on the digits' baseline. ObjArray_LevResults (sonic3k.asm:62964-63010)
+            // gives TIME BONUS and its count one Y ($F0) in 16-pixel cells; the level-select face is
+            // 8 pixels, so it drops to the cell's lower half and both end on one line.
+            lettering.menu(c, label, x, y + Lettering.DIGIT_H - 8, 1, true);
             String digits = String.valueOf(value);
             lettering.digits(c, digits, x + ROW_WIDTH - lettering.digitsWidth(digits), y, 0, 255);
             return;
