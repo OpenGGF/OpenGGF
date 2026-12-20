@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.bluespheres;
 
+import com.openggf.game.StageVisit;
 import com.openggf.audio.AudioManager;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameMode;
@@ -42,9 +43,9 @@ class TestBlueSpheresStageDisplay {
 
         press(S3kBlueSpheresTitle.START);
         assertEquals(NativeMenuScreen.Destination.SPECIAL_STAGE, screen.consumeExit().destination());
-        assertEquals(new NativeMenuScreen.StageDisplay("Blue Spheres Level 1", "Knuckles"), screen.stageDisplay());
+        assertEquals(new NativeMenuScreen.StageDisplay(StageVisit.of(StageVisit.Kind.BLUE_SPHERES_LEVEL, "1", false), "Knuckles"), screen.stageDisplay());
         assertEquals(GameMode.BLUE_SPHERES, stages.finishNativeMenuStage(true));
-        assertEquals(new NativeMenuScreen.StageDisplay("Blue Spheres Level 1 Results", "Knuckles"),
+        assertEquals(new NativeMenuScreen.StageDisplay(StageVisit.of(StageVisit.Kind.BLUE_SPHERES_LEVEL, "1", true), "Knuckles"),
                 screen.stageDisplay());
     }
 
@@ -58,7 +59,7 @@ class TestBlueSpheresStageDisplay {
         }
         press(S3kBlueSpheresTitle.START);
         press(S3kBlueSpheresTitle.START);
-        assertEquals(new NativeMenuScreen.StageDisplay("Blue Spheres Stage 000016643", "Sonic"),
+        assertEquals(new NativeMenuScreen.StageDisplay(StageVisit.of(StageVisit.Kind.BLUE_SPHERES_CODE, "000016643", false), "Sonic"),
                 screen.stageDisplay());
         assertEquals(GameMode.BLUE_SPHERES, stages.finishNativeMenuStage(false));
         assertNull(screen.stageDisplay());

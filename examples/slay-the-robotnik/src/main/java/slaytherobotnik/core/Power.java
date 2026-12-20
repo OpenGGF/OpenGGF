@@ -46,6 +46,16 @@ public abstract class Power implements CombatListener {
     /** Text for the power's tooltip, using the current amount. */
     public abstract String description();
 
+    /** Localised display name message for this power. */
+    public Msg nameMsg() {
+        return Msg.of(TextKeys.powerName(id));
+    }
+
+    /** Localised tooltip description message for this power (override when arguments are needed). */
+    public Msg descriptionMsg() {
+        return Msg.of(TextKeys.powerDesc(id));
+    }
+
     public String id() { return id; }
     public String name() { return name; }
     public Creature owner() { return owner; }

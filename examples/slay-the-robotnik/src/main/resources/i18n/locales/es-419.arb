@@ -1,0 +1,264 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "ui.press_any_button": "PRESIONA CUALQUIER BOTÓN",
+  "title.play_s3k": "JUGAR SONIC 3 & KNUCKLES",
+  "treasure.press_button": "¡PRESIONA EL BOTÓN!",
+  "shop.belt_full": "Tienes el cinturón lleno, amigo.",
+  "start.speech.tails": "Sonic: \"¡Me toca pilotar! Agárrate, Tails: {zone} al frente. ¡Toma lo que necesites de la bodega!\"",
+  "start.speech.knuckles": "Tails: \"¡Agárrate fuerte, Knuckles! {zone} está justo debajo. ¡Toma de atrás lo que necesites!\"",
+  "start.speech.going_in": "\"¡Agárrense bien, que bajamos!\"",
+  "card.sonic.gotta_juice.name": "¡A toda velocidad!",
+  "card.sonic.way_past_cool.name": "Supergenial",
+  "card.tails.tinker.name": "Reparar",
+  "card.tails.junk_drawer.name": "Cajón de chatarra",
+  "relic.relic.red_sneakers.name": "Tenis rojos",
+  "relic.relic.tinker_kit.name": "Estuche de herramientas",
+  "relic.relic.power_sneakers.name": "Tenis de poder",
+  "relic.relic.spinning_top.name": "Trompo",
+  "relic.relic.light_speed_shoes.name": "Tenis de luz",
+  "relic.relic.light_speed_shoes.desc": "Reemplaza Tenis rojos. Las 2 primeras cartas Combo por turno se repiten 1 vez más.",
+  "relic.relic.workshop.desc": "Reemplaza Estuche de herramientas. Al inicio del combate añade 3 Bombas de anillo+ a tu mano.",
+  "power.sonic.gotta_juice.name": "¡A toda velocidad!",
+  "event.event.slot_machine.title": "Tragamonedas",
+  "event.event.hyper_remote.title": "El control Hiper",
+  "event.starpost_medic.purifying": "El conejo toma tus anillos y la carta, y da un saltito...",
+  "event.slot_machine.intro": "Una tragamonedas de Casino Night llegó hasta aquí, aún encendida y zumbando. Su palanca cuelga tentadora.",
+  "event.emerald_altar.opt.take": "Tomar",
+  "event.workbench.working_tails": "Tomas tu llave inglesa y te pones a trabajar.",
+  "event.hyper_remote.intro": "En una sala oculta hallas un invento estrella de Robotnik: un control remoto marcado HYPER con tres botones.",
+  "event.hyper_remote.rematching": "Presionas el botón rojo. Suenan alarmas y {boss} llena la pantalla.",
+  "event.hyper_remote.opt.jackpot": "Premio mayor",
+  "event.hyper_remote.jackpot_wait": "Presionas el botón amarillo. Algo retumba en el techo...",
+  "event.hyper_remote.overclock_wait": "Presionas el botón azul. El control chisporrotea en tu mano.",
+  "event.robotnik_offer.intro": "La voz de Robotnik crepita en una bocina. \"¿Por qué sufrir? Déjame mejorarte. ¡Brazos metálicos! ¡Adiós dolores musculares! Y garantía muy razonable.\"",
+  "event.robotnik_offer.refused": "\"¡Tú te lo pierdes, roedor!\" La bocina se apaga con un clic.",
+  "@ui.press_any_button": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "20da533acb8f53b31c6f6bcce2c29afa77a55b482899ae6097997e0a0555cf14",
+      "reviewed": false
+    }
+  },
+  "@title.play_s3k": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "reviewed": false
+    }
+  },
+  "@treasure.press_button": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae645eac4053b5f5e63907b5ebedaa09601e601c0311a08cf3a1e654c2448ec4",
+      "reviewed": false
+    }
+  },
+  "@shop.belt_full": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6ffa4b88ed79beb41bb6f2c355686bf734d5f06743486237ca971cc698aa728d",
+      "reviewed": false
+    }
+  },
+  "@start.speech.tails": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd2118df6ba5e7406d2963e4b7a31953964f4b572430e8f874b94eef7eb4c750",
+      "reviewed": false
+    }
+  },
+  "@start.speech.knuckles": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4fb4bd8f7c04ae64eda7460088a1008feb565f3b8ee0e8ce6e7ea225d53f1d6e",
+      "reviewed": false
+    }
+  },
+  "@start.speech.going_in": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e58a7e83d26489b37d40f3f1ae083f6539df3c1d13ad2868c390732ebf0d97f5",
+      "reviewed": false
+    }
+  },
+  "@card.sonic.gotta_juice.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b5d48445c58dd34395df4c655964f0ebff42ea1a6b6ebfc402e9df3c2ca1e79c",
+      "reviewed": false
+    }
+  },
+  "@card.sonic.way_past_cool.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8d9db38735bc657e7d22efe8423d6b4df4e0b326312187dc8652ecdce3079052",
+      "reviewed": false
+    }
+  },
+  "@card.tails.tinker.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6f482b425625c977054ab686f772db540b17e472b8ac77d27d1b0c11f612131f",
+      "reviewed": false
+    }
+  },
+  "@card.tails.junk_drawer.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "225406acbd1341e7c84379f208713ac858b62f3db2de6835d45ce93688a77984",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.red_sneakers.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "147034a1b6be50ff7a1654cd2384e2818ec09a8ba619093ec97f4d7cce522437",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.tinker_kit.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2ec7925388980886fa7c630419fcf672a7933558bbf5b598874b584354bd8568",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.power_sneakers.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e760379835f3801bc0df9e1cb20ed95c9e464e38debd646fc67e3deb6df2244f",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.spinning_top.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b5f19e3c847591ade009f4f420088bf90a00ecb58345f7534d7198728494e676",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.light_speed_shoes.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "db37b4492e2dd9be708acd50e6bd7c48b97057c0732f37cdbacf06adbf4dabb1",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.light_speed_shoes.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f2ada51faf7bf205ca59bf0429a8c371d099c1bf1646b06e45a528529c0bd505",
+      "reviewed": false
+    }
+  },
+  "@relic.relic.workshop.desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "29ba30329ed303b047d80a62744112e389120d14beacf0dc731120ebfdcff4b2",
+      "reviewed": false
+    }
+  },
+  "@power.sonic.gotta_juice.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "170c1640a60d125d993f6e5e4b66a12d2986e538c862aca68b75b87ae5637113",
+      "reviewed": false
+    }
+  },
+  "@event.event.slot_machine.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e46fcf142c09b3d683fbd85fdab1b9ca504233f64f3828d8d23bf19edb68427c",
+      "reviewed": false
+    }
+  },
+  "@event.event.hyper_remote.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "40109824537d7e30456c47b0219abc4e33700a626e40c95fb2e9b05e72af03df",
+      "reviewed": false
+    }
+  },
+  "@event.starpost_medic.purifying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6ce6be9152d8497757917ce5a90e6203658bed744d599862b66c2e0e6cde8f5c",
+      "reviewed": false
+    }
+  },
+  "@event.slot_machine.intro": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b1a8dd3b1927278fc5f3f36ecd296cf78374e9bf3e46e9a5a24993f77c060d7",
+      "reviewed": false
+    }
+  },
+  "@event.emerald_altar.opt.take": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05d28e5ac0679f33cce808b2f281a53d7c7336e7ec15781e7a23216e6f60c71c",
+      "reviewed": false
+    }
+  },
+  "@event.workbench.working_tails": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "407aa03a0f891bffdb6789da1a0e00d6e785bc1d23e891c0ee34376c1376009f",
+      "reviewed": false
+    }
+  },
+  "@event.hyper_remote.intro": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4202fc71edbe2530d0916e1db2800da89dba70782b09d81b7bcdbd97a6e4a5af",
+      "reviewed": false
+    }
+  },
+  "@event.hyper_remote.rematching": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "648ff4773e18cf92788ee67942c919da2a18ab8cde47bfb819a04c68eefb4eac",
+      "reviewed": false
+    }
+  },
+  "@event.hyper_remote.opt.jackpot": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7addfcd28abf41f154720ab57f3faa8b785a65fe3982cceb5ab85a6a74302e85",
+      "reviewed": false
+    }
+  },
+  "@event.hyper_remote.jackpot_wait": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "88833837d2681d3aa4f8fd76d802b8f49043408ca895075c488438e085c3c569",
+      "reviewed": false
+    }
+  },
+  "@event.hyper_remote.overclock_wait": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5542a23c5d7147fc56d5060a6b08271135fc42ba121ea01db74b29bb186d5fa6",
+      "reviewed": false
+    }
+  },
+  "@event.robotnik_offer.intro": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eea5b59ed861c58c9aa71e4c7ba5c0004c57df79c84f64a7c0d7a18793fe493a",
+      "reviewed": false
+    }
+  },
+  "@event.robotnik_offer.refused": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "644225e75f8fa07b79354dd91e94a05c59e9a17d8594b8697019f789021d60a5",
+      "reviewed": false
+    }
+  }
+}

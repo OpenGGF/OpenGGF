@@ -844,5 +844,45 @@
       "sourceHash": "e906d690e12b70e5f62eeff0eb1bc9ada6afabb41cf3cd92a2bcfe9d5fa86d54",
       "reviewed": false
     }
+  },
+  "menu.presence.stage.bonus": "{bonus, select, gumball {Fase de bonificación (Máquina de chicles)} glowing_sphere {Fase de bonificación (Esferas luminosas)} slot_machine {Fase de bonificación (Máquina tragamonedas)} other {Fase de bonificación}}",
+  "editor.object_property.s1.button.push_block": "Revisar bloque empujable de MZ",
+  "editor.object_property.s1.monitor.contents.v8": "Lentes",
+  "editor.object_property.s2.spike_block.phase": "Fase de púas giratorias",
+  "menu.presence.menu": "{menu, select, master_title {Menú principal} title_screen {Pantalla de título} level_select {Selección de nivel} data_select {Selección de partida} blue_spheres {Blue Spheres} mod_scene {Jugando un mod} legal_disclaimer {Aviso legal} editor {Editor de niveles} credits {Créditos} try_again {Try Again} ending {Final} other {En los menús}}",
+  "@menu.presence.stage.bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33c807ee93705414fbcbe49c3dce332398cdeca3255c61640f8d7e708a706aa3",
+      "reviewed": false
+    }
+  },
+  "@editor.object_property.s1.button.push_block": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cc9e19be2741a0e5c9d3d4fdffd4cf5a82b39aecbb53b0846519be5a9105ab3b",
+      "reviewed": false
+    }
+  },
+  "@editor.object_property.s1.monitor.contents.v8": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8ac8ef90b2f652d99b37d7ab48d653fa271814adf59bb38e2d47db449ba20630",
+      "reviewed": false
+    }
+  },
+  "@editor.object_property.s2.spike_block.phase": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e36c0d37814937bb990e48c4eb17b5a1bf4f152bcd6a4f01532458e83af2764f",
+      "reviewed": false
+    }
+  },
+  "@menu.presence.menu": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1a7a02383acc253b12780b84e9d9b2bdb73e7614536176a4ff3a9655d247c83f",
+      "reviewed": false
+    }
   }
 }

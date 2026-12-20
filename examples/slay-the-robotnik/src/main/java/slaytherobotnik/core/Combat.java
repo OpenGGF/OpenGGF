@@ -351,28 +351,28 @@ public final class Combat {
     }
 
     /** Why {@code card} cannot be played now, or null when it can. */
-    public String whyUnplayable(Card card) {
+    public Msg whyUnplayable(Card card) {
         if (!phase.equals(PLAYER_TURN)) {
-            return "It's not your turn.";
+            return Msg.of("combat.error.not_your_turn");
         }
         if (hasPendingChoice()) {
-            return "Make your choice first.";
+            return Msg.of("combat.error.make_choice");
         }
         if (card.has(Keyword.UNPLAYABLE) || card.baseCost() == CardDef.COST_NONE) {
-            return "This card can't be played.";
+            return Msg.of("combat.error.unplayable");
         }
         for (CombatListener l : playerListeners()) {
-            String veto = l.vetoCardPlay(this, card);
+            Msg veto = l.vetoCardPlay(this, card);
             if (veto != null) {
                 return veto;
             }
         }
         if (!card.isXCost() && !card.freeToPlayOnce() && effectiveCost(card) > player.energy()) {
-            return "Not enough Energy.";
+            return Msg.of("combat.error.not_enough_energy");
         }
         if (CardTarget.needsChoice(card.target()) && activeEnemies().isEmpty()) {
             // Every enemy is down but reviving (a boss changing phase): nothing to aim at.
-            return "There is nothing to target.";
+            return Msg.of("combat.error.no_target");
         }
         CardDef.PlayCondition condition = card.def().condition();
         if (condition != null) {
@@ -393,14 +393,14 @@ public final class Combat {
         if (!player.hand().contains(card)) {
             return false;
         }
-        String reason = whyUnplayable(card);
+        Msg reason = whyUnplayable(card);
         if (reason != null) {
             events.add(new CombatEvent.Message(reason));
             return false;
         }
         if (CardTarget.needsChoice(card.target())) {
             if (target == null || !target.isActive() || !enemies.contains(target)) {
-                events.add(new CombatEvent.Message("Choose a target."));
+                events.add(new CombatEvent.Message(Msg.of("combat.error.choose_target")));
                 return false;
             }
         } else {
@@ -549,13 +549,13 @@ public final class Combat {
     }
 
     /** Shorthand: choose {@code count} cards from the hand (fewer if the hand is smaller). */
-    public void chooseFromHand(String prompt, int count, boolean anyNumber, Consumer<List<Card>> onChosen) {
+    public void chooseFromHand(Msg prompt, int count, boolean anyNumber, Consumer<List<Card>> onChosen) {
         requestChoice(new ChoiceRequest(prompt, () -> List.copyOf(player.hand()), anyNumber ? 0 : count,
                 count, true, onChosen));
     }
 
     /** Shorthand: choose cards from an arbitrary list (a pile, or freshly created cards). */
-    public void chooseFrom(String prompt, Supplier<List<Card>> options, int min, int max,
+    public void chooseFrom(Msg prompt, Supplier<List<Card>> options, int min, int max,
             Consumer<List<Card>> onChosen) {
         requestChoice(new ChoiceRequest(prompt, options, min, max, false, onChosen));
     }

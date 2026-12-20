@@ -56,6 +56,9 @@ public final class CardDef {
     private final Set<String> upgradedKeywords;
     private final String text;
     private final String upgradedText;
+    private final boolean hasUpgradedText;
+    private final Set<String> basePlaceholders;
+    private final Set<String> upgradedPlaceholders;
     private final CardEffect effect;
     private final CardHooks hooks;
     private final PlayCondition condition;
@@ -86,7 +89,10 @@ public final class CardDef {
         up.removeAll(b.removeOnUpgrade);
         this.upgradedKeywords = Set.copyOf(up);
         this.text = b.text;
+        this.hasUpgradedText = b.upgradedText != null;
         this.upgradedText = b.upgradedText == null ? b.text : b.upgradedText;
+        this.basePlaceholders = extractPlaceholders(this.text);
+        this.upgradedPlaceholders = this.hasUpgradedText ? extractPlaceholders(this.upgradedText) : this.basePlaceholders;
         this.effect = b.effect;
         this.hooks = b.hooks;
         this.condition = b.condition;
@@ -128,6 +134,21 @@ public final class CardDef {
     public Set<String> keywords(boolean upgraded) { return upgraded ? upgradedKeywords : keywords; }
     /** Raw text with placeholders; keywords are not included. */
     public String text(boolean upgraded) { return upgraded ? upgradedText : text; }
+    /** True when the upgraded card uses distinct text wording rather than only different numbers. */
+    public boolean hasUpgradedText() { return hasUpgradedText; }
+    /** Catalog message ID for this card's description text. */
+    public String textKey(boolean upgraded) { return TextKeys.cardText(id, upgraded && hasUpgradedText); }
+    /** Exact named ICU placeholders required by this card's text message. */
+    public Set<String> placeholders(boolean upgraded) { return upgraded ? upgradedPlaceholders : basePlaceholders; }
+
+    private static Set<String> extractPlaceholders(String raw) {
+        Set<String> out = new LinkedHashSet<>();
+        if (raw.contains("{D}")) out.add("damage");
+        if (raw.contains("{B}")) out.add("block");
+        if (raw.contains("{M}") || raw.contains("{M|")) out.add("magic");
+        if (raw.contains("{C}")) out.add("combo");
+        return Set.copyOf(out);
+    }
 
     @Override
     public String toString() {
@@ -220,6 +241,6 @@ public final class CardDef {
     @FunctionalInterface
     public interface PlayCondition {
         /** Returns {@code null} when playable, otherwise the reason shown to the player. */
-        String blockedReason(Combat combat, Card card);
+        Msg blockedReason(Combat combat, Card card);
     }
 }

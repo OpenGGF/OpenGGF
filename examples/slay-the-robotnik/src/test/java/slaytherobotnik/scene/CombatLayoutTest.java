@@ -3,6 +3,7 @@ package slaytherobotnik.scene;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import java.lang.reflect.*;
 import java.util.*;
@@ -36,10 +37,16 @@ class CombatLayoutTest {
             case "list" -> List.of();
             default -> throw new AssertionError(m.getName());
         });
+        ModMessages messages = proxy(ModMessages.class, (p, m, a) -> switch (m.getName()) {
+            case "languageTag" -> "en";
+            case "has" -> false;
+            default -> a != null && a.length > 0 ? String.valueOf(a[0]) : "";
+        });
         SceneContext ctx = proxy(SceneContext.class, (p, m, a) -> switch (m.getName()) {
             case "art" -> art;
             case "audio" -> audio;
             case "storage" -> storage;
+            case "messages" -> messages;
             case "input" -> LogicalInputSnapshot.neutral();
             case "width" -> 400;
             case "height" -> 224;
@@ -50,6 +57,8 @@ class CombatLayoutTest {
         SceneCanvas canvas = proxy(SceneCanvas.class, (p, m, a) -> switch (m.getName()) {
             case "width" -> 400;
             case "height" -> 224;
+            case "textWidth" -> a != null && a.length > 0 && a[0] != null ? a[0].toString().length() * 6 : 0;
+            case "textHeight" -> 10;
             default -> null;
         });
         SmallFont font = new SmallFont(CombatLayoutTest.class.getResourceAsStream("/art/font.txt").readAllBytes());

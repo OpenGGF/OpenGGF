@@ -9,6 +9,7 @@ import com.openggf.data.cd.ChdDiscImage;
 import com.openggf.data.cd.DiscImage;
 import com.openggf.data.cd.DiscTrack;
 import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.i18n.UiMessages;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -35,6 +37,9 @@ import java.util.stream.Stream;
  * is not the USA disc is refused, not replaced by the folder search. Probing parses the layout and,
  * if necessary, reads 512 bytes from the data track. Whole-disc verification happens when the game opens it
  * ({@link CdHostedMedia}).
+ *
+ * <p>Every detail shown to the player is a complete catalog message in the UI language; paths, file
+ * names, configuration keys, counts and read errors are exact arguments, never translated or parsed.
  */
 public final class CdDiscLocator {
     /** Sub-folder depth searched under the ROM folder. */
@@ -42,7 +47,7 @@ public final class CdDiscLocator {
     /** Sonic CD's track count: one data track and 34 audio tracks. */
     static final int TRACKS = 35;
 
-    /** What was found: the USA disc's sheet or CHD, or why there is none. */
+    /** What was found: the USA disc's sheet or CHD (its path as detail), or why there is none. */
     public record Result(Optional<Path> disc, String detail) {
         public boolean found() { return disc.isPresent(); }
     }
@@ -75,14 +80,15 @@ public final class CdDiscLocator {
             // working directory, and refused (never replaced by the folder search) when it is not the USA disc.
             Path disc = workingDirectory().resolve(configured.trim()).normalize();
             if (!Files.isRegularFile(disc)) {
-                return new Result(Optional.empty(), "roms.soniccd names " + disc + ", which is not a file. Set it to "
-                        + "the Sonic CD (USA) disc's .cue sheet or .chd, or leave it blank to search the ROM folder.");
+                return new Result(Optional.empty(), UiMessages.text("menu.soniccd.disc.config_not_a_file",
+                        Map.of("path", disc.toString())));
             }
             return identify(List.of(disc), "roms.soniccd");
         }
         Path folder = romFolder(config);
         if (!Files.isDirectory(folder)) {
-            return new Result(Optional.empty(), "The ROM folder " + folder + " does not exist. " + placementHint());
+            return new Result(Optional.empty(), UiMessages.text("menu.soniccd.disc.rom_folder_missing",
+                    Map.of("folder", folder.toString())));
         }
         return identify(discsUnder(folder), folder.toString());
     }
@@ -100,11 +106,6 @@ public final class CdDiscLocator {
         String userDirectory = System.getProperty("user.dir");
         return (userDirectory == null || userDirectory.isBlank() ? Path.of("") : Path.of(userDirectory))
                 .toAbsolutePath().normalize();
-    }
-
-    static String placementHint() {
-        return "Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless "
-                + ".chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).";
     }
 
     /** True for the image files the scan probes: CUE sheets and CHDs. */
@@ -144,20 +145,36 @@ public final class CdDiscLocator {
             if (probe.variant() != null || probe.problem() != null) seen.add(probe.describe(cue));
         }
         if (seen.isEmpty()) {
-            return new Result(Optional.empty(), "No Sonic CD disc image was found in " + where + ". " + placementHint());
+            return new Result(Optional.empty(), UiMessages.text("menu.soniccd.disc.not_found", Map.of("where", where)));
         }
-        return new Result(Optional.empty(), String.join(" ", seen) + " OpenGGF plays the USA release of Sonic CD.");
+        // Each finding is a complete sentence; the closing sentence names the supported release.
+        seen.add(UiMessages.text("menu.soniccd.disc.usa_only"));
+        return new Result(Optional.empty(), String.join(" ", seen));
+    }
+
+    /** Why a probed image cannot be played, with its exact facts. */
+    sealed interface Problem {
+        /** A Sonic CD disc whose layout lists {@code tracks} of the {@value #TRACKS} tracks. */
+        record MissingTracks(int tracks) implements Problem { }
+        /** The image could not be opened or decoded; {@code reason} is the exact read error. */
+        record Unreadable(String reason) implements Problem { }
     }
 
     /** One sheet's header agreement and track shape; {@code variant} is null for a disc that is not Sonic CD. */
-    record Probe(CdReleaseVariant variant, String problem) {
+    record Probe(CdReleaseVariant variant, Problem problem) {
         boolean matchesUsa() { return variant == CdReleaseVariant.USA && problem == null; }
 
+        /** One complete sentence about the image, in the UI language. */
         String describe(Path cue) {
             String name = cue.getFileName().toString();
-            if (problem != null) return name + ": " + problem + ".";
-            return name + " is the " + variant.name().charAt(0) + variant.name().substring(1).toLowerCase(Locale.ROOT)
-                    + " release.";
+            return switch (problem) {
+                case Problem.MissingTracks missing -> UiMessages.text("menu.soniccd.disc.image_missing_tracks",
+                        Map.of("file", name, "found", String.valueOf(missing.tracks()), "total", String.valueOf(TRACKS)));
+                case Problem.Unreadable unreadable -> UiMessages.text("menu.soniccd.disc.image_unreadable",
+                        Map.of("file", name, "reason", unreadable.reason()));
+                case null -> UiMessages.text("menu.soniccd.disc.image_release",
+                        Map.of("file", name, "release", variant.name()));
+            };
         }
     }
 
@@ -175,7 +192,7 @@ public final class CdDiscLocator {
             return new HostedGameMedia.Inspection(MediaKind.INCOMPLETE, probe.describe(absolute));
         if (probe.variant() != null)
             return new HostedGameMedia.Inspection(MediaKind.OTHER_RELEASE,
-                    probe.describe(absolute) + " OpenGGF plays the USA release of Sonic CD.");
+                    probe.describe(absolute) + " " + UiMessages.text("menu.soniccd.disc.usa_only"));
         if (probe.problem() != null)
             return new HostedGameMedia.Inspection(MediaKind.UNREADABLE, probe.describe(absolute));
         return new HostedGameMedia.Inspection(MediaKind.NOT_THIS_GAME, "");
@@ -198,14 +215,13 @@ public final class CdDiscLocator {
             CdReleaseVariant variant = header.observedVariant().orElse(null);
             if (variant == null) return new Probe(null, null);
             if (disc.tracks().size() != TRACKS) {
-                return new Probe(variant, "a Sonic CD disc with " + disc.tracks().size() + " of its " + TRACKS
-                        + " tracks");
+                return new Probe(variant, new Problem.MissingTracks(disc.tracks().size()));
             }
             return new Probe(variant, null);
         } catch (IOException unreadable) {
             // An image whose track files are missing, truncated or malformed is reported only when no USA
             // disc is found, so a damaged Sonic CD image is named rather than silently ignored.
-            return new Probe(null, "the disc image could not be read (" + unreadable.getMessage() + ")");
+            return new Probe(null, new Problem.Unreadable(String.valueOf(unreadable.getMessage())));
         }
     }
 }

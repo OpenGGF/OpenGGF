@@ -10,9 +10,11 @@ import slaytherobotnik.core.EncounterDef;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Move;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
 import slaytherobotnik.core.Rng;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * Act 1: Angel Island Zone. The badniks are Rhinobot, Monkey Dude, Bloominator and
@@ -578,6 +580,11 @@ public final class AngelIsland {
                 public String description() {
                     return "After taking " + amount() + " more damage, switches to Hover Mode.";
                 }
+
+                @Override
+                public Msg descriptionMsg() {
+                    return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+                }
             };
         }
 
@@ -652,6 +659,11 @@ public final class AngelIsland {
             public String description() {
                 return "The first time it is hit, scrambles up a tree and gains " + amount() + " Block.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -666,6 +678,11 @@ public final class AngelIsland {
             @Override
             public String description() {
                 return "When destroyed, applies " + amount() + " Vulnerable to you.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }
@@ -683,6 +700,11 @@ public final class AngelIsland {
             @Override
             public String description() {
                 return "Whenever you play a Skill, gains " + amount() + " Strength.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }

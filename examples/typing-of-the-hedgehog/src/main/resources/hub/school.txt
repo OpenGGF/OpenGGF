@@ -97,11 +97,11 @@ Get a C or better in every drill to open the Final Exam!
 You're ready for the Final Exam. Good luck!
 
 [tails.HOME_ROW]
-Rest your fingers on A S D F and J K L. Feel the bumps on F and J!
+Rest your fingers on {homeLeft} and {homeRight}. Feel the bumps on {bumpLeft} and {bumpRight}!
 [tails.TOP_ROW]
 Reach up from the home row, then come right back down!
 [tails.BOTTOM_ROW]
-Curl your fingers down for Z X C V B N M.
+Curl your fingers down for {bottom}.
 [tails.NUMBERS]
 Numbers live up on the top row. Stretch!
 [tails.CAPITALS]

@@ -1661,6 +1661,16 @@ under the matching area heading; see the
   missing or stale entries across the host catalog. `TestHostUiLiteralGuard`
   fails when a new English literal reaches a UI text call outside its reviewed
   list.
+  The display hotkey toasts (interpolation, colour profile, shader), Sonic CD
+  disc setup and launch messages, the level editor's object property panel,
+  the route tape editor's remaining labels and Stageplay route summaries follow
+  too. Discord Rich Presence now speaks the player's UI language for menus,
+  zones and acts and special, bonus and Blue Spheres stages; game, zone and
+  character names stay as the games write them. Paths, file names, stage codes
+  and read errors stay exact. All 19 shipped locales include machine-draft
+  translations of those 363 messages as well (with Latin American Spanish
+  regional overrides in `es-419`), keeping zero missing or stale entries across
+  the host catalog.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -3002,9 +3012,10 @@ under the matching area heading; see the
   mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
   `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Time Attack, Boss Rush,
-  Sonic3K Chaos Mode, Mutator Lab, Starfall Frontier, Robotnik Tower Defence, Sonic Survivors,
-  Flappy Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON, Second Strike,
-  Emerald Remix and the Stageplay Demo are converted, with machine drafts for all 19 languages.
+  Sonic3K Chaos Mode, Mutator Lab, Slay the Robotnik, Starfall Frontier, Robotnik Tower Defence,
+  Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON,
+  Second Strike, Emerald Remix and the Stageplay Demo are converted, with machine drafts for all
+  19 languages.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout
@@ -3012,6 +3023,15 @@ under the matching area heading; see the
   `keyboardLayoutAvailable()` says whether the host can read it at all. Desktop builds read
   GLFW's layout-aware key names and notice a layout switch within half a second; headless
   runs and hosts without key names report no layout, so mods offer a manual choice.
+
+- **Typing of the Hedgehog follows your keyboard layout.** Tails' keyboard, the one on Sonic's
+  back and the next-key and Shift highlights draw your own layout, read from the operating
+  system (AUTO) or picked in OPTIONS > KEYBOARD: US or UK QWERTY, French AZERTY, German QWERTZ,
+  Spanish, Italian, Portuguese, Brazilian ABNT2, Japanese JIS, Dvorak or Colemak. Where the
+  layout cannot be read, AUTO guesses from OpenGGF's language and asks once to confirm. The
+  Typing School's row lessons use your board's rows (AZERTY's home row is `qsdfghjklm`), and
+  letters typed in another script show a "switch to a Latin layout" notice instead of counting
+  as misses.
 
 - **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
   translated strings instead of gaps: text outside the outlined menu font (accented Latin,

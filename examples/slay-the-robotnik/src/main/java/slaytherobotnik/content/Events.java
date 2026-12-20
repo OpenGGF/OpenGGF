@@ -7,16 +7,19 @@ import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardDef;
 import slaytherobotnik.core.CardRarity;
 import slaytherobotnik.core.CardType;
+import slaytherobotnik.core.Cards;
 import slaytherobotnik.core.Catalog;
 import slaytherobotnik.core.EncounterDef;
 import slaytherobotnik.core.EventContext;
 import slaytherobotnik.core.EventDef;
 import slaytherobotnik.core.EventOption;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Relic;
 import slaytherobotnik.core.RelicTier;
 import slaytherobotnik.core.Reward;
 import slaytherobotnik.core.RunState;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * "?" room events. Each is a short dialogue written against {@link EventContext}: show a
@@ -30,21 +33,19 @@ public final class Events {
     public static void register(Catalog c) {
         // Golden Wing family: a gamble for a relic.
         c.addEvent(new EventDef("event:giant_ring", "Giant Ring", "event:giant_ring", Set.of(1, 2, 3), null, ctx ->
-                ctx.page("A Giant Ring hangs in the air, turning slowly and humming with the power of the Chaos "
-                                + "Emeralds. Something glitters on the other side.",
-                        EventOption.of("[Jump In]", "Lose 8 HP. Obtain a random relic.", () -> {
-                            // Rolled as obtainRandomRelic rolls it, so the picture can show it coming out.
+                ctx.page(Msg.of("event.giant_ring.intro"),
+                        EventOption.of(Msg.of("event.giant_ring.opt.jump"), Msg.of("event.giant_ring.opt.jump.detail"), () -> {
                             String relic = ctx.run().takeRelicFromPool(ctx.run().rollRelicTier(ctx.rng()));
-                            ctx.page("You take a run at it and leap into the ring...");
+                            ctx.page(Msg.of("event.giant_ring.jumping"));
                             ctx.illustrate(relic == null ? "jump" : "jump:" + relic, () -> {
                                 ctx.run().loseHp(8);
-                                String name = null;
                                 if (relic != null) {
                                     ctx.obtainRelic(relic);
-                                    name = ctx.run().relic(relic).name();
+                                    ctx.page(Msg.of("event.giant_ring.result_relic",
+                                            "relic", Msg.of(TextKeys.relicName(relic))), ctx.leave());
+                                } else {
+                                    ctx.page(Msg.of("event.giant_ring.result_none"), ctx.leave());
                                 }
-                                ctx.page("The world spins in blue and white. You tumble back out clutching "
-                                        + (name == null ? "nothing at all." : "the " + name + "."), ctx.leave());
                             });
                         }),
                         ctx.leave())));
@@ -55,91 +56,105 @@ public final class Events {
             int removeCost = 50;
             boolean canHeal = ctx.run().rings() >= healCost;
             boolean canRemove = ctx.run().rings() >= removeCost && !ctx.run().removableCards().isEmpty();
-            ctx.page("A rabbit with a first-aid kit waves from beside a Starpost. \"Patch you up? Or I can take "
-                            + "something off your hands. Rings only, sorry!\"",
-                    canHeal ? EventOption.of("[Heal]", "Pay " + healCost + " rings. Heal 25% of your Max HP.", () -> {
-                        ctx.page("The rabbit counts your rings, then gives the Starpost a spin.");
-                        ctx.illustrate("heal", () -> {
-                            ctx.run().spendRings(healCost);
-                            ctx.run().heal(ctx.run().maxHp() / 4);
-                            ctx.page("You feel much better.", ctx.leave());
-                        });
-                    }) : EventOption.locked("[Heal]", "Requires " + healCost + " rings."),
-                    canRemove ? EventOption.of("[Purify]", "Pay " + removeCost + " rings. Remove a card.", () ->
-                            ctx.chooseCards("Choose a card to remove.", ctx.run().removableCards(), 1, 1, chosen -> {
-                                ctx.page("The rabbit takes your rings and the card, and gives a little hop...");
-                                ctx.illustrate("purify:" + named(chosen.get(0)), () -> {
-                                    ctx.run().spendRings(removeCost);
-                                    for (Card card : chosen) {
-                                        ctx.run().removeCard(card);
-                                    }
-                                    ctx.page("\"There, all lighter now!\"", ctx.leave());
+            ctx.page(Msg.of("event.starpost_medic.intro"),
+                    canHeal ? EventOption.of(Msg.of("event.starpost_medic.opt.heal"),
+                            Msg.of("event.starpost_medic.opt.heal.detail", "cost", healCost), () -> {
+                                ctx.page(Msg.of("event.starpost_medic.healing"));
+                                ctx.illustrate("heal", () -> {
+                                    ctx.run().spendRings(healCost);
+                                    ctx.run().heal(ctx.run().maxHp() / 4);
+                                    ctx.page(Msg.of("event.starpost_medic.healed"), ctx.leave());
                                 });
-                            })) : EventOption.locked("[Purify]", "Requires " + removeCost + " rings."),
+                            })
+                            : EventOption.locked(Msg.of("event.starpost_medic.opt.heal"),
+                            Msg.of("event.requires_rings", "cost", healCost)),
+                    canRemove ? EventOption.of(Msg.of("event.starpost_medic.opt.purify"),
+                            Msg.of("event.starpost_medic.opt.purify.detail", "cost", removeCost), () ->
+                                    ctx.chooseCards(Msg.of("choice.remove", "count", 1), ctx.run().removableCards(), 1, 1, chosen -> {
+                                        ctx.page(Msg.of("event.starpost_medic.purifying"));
+                                        ctx.illustrate("purify:" + named(chosen.get(0)), () -> {
+                                            ctx.run().spendRings(removeCost);
+                                            for (Card card : chosen) {
+                                                ctx.run().removeCard(card);
+                                            }
+                                            ctx.page(Msg.of("event.starpost_medic.purified"), ctx.leave());
+                                        });
+                                    }))
+                            : EventOption.locked(Msg.of("event.starpost_medic.opt.purify"),
+                            Msg.of("event.requires_rings", "cost", removeCost)),
                     ctx.leave());
         }));
 
         // Big Fish.
         c.addEvent(new EventDef("event:monitor_row", "Monitor Row", "event:monitor_row", Set.of(1), null, ctx -> {
             int heal = ctx.run().maxHp() / 3;
-            ctx.page("Three monitors sit in a neat row on a grassy ledge, as if someone left them out for you. "
-                            + "You only have time to break one.",
-                    EventOption.of("[Super Ring]", "Heal " + heal + " HP.", () -> {
-                        ctx.page("You spin-jump onto the Super Ring monitor...");
-                        ctx.illustrate("0", () -> {
-                            ctx.run().heal(heal);
-                            ctx.page("Rings burst out and spin around you. You feel refreshed.", ctx.leave());
-                        });
-                    }),
-                    EventOption.of("[1-Up]", "Max HP +5.", () -> {
-                        ctx.page("You spin-jump onto the 1-Up monitor...");
-                        ctx.illustrate("1", () -> {
-                            ctx.run().gainMaxHp(5);
-                            ctx.page("A little chime plays. You feel sturdier.", ctx.leave());
-                        });
-                    }),
-                    EventOption.of("[? Monitor]", "Obtain a random relic. Become <r>Cursed</r>: Robotnik's Laugh.",
+            ctx.page(Msg.of("event.monitor_row.intro"),
+                    EventOption.of(Msg.of("event.monitor_row.opt.super_ring"),
+                            Msg.of("event.monitor_row.opt.super_ring.detail", "amount", heal), () -> {
+                                ctx.page(Msg.of("event.monitor_row.jumping_ring"));
+                                ctx.illustrate("0", () -> {
+                                    ctx.run().heal(heal);
+                                    ctx.page(Msg.of("event.monitor_row.healed"), ctx.leave());
+                                });
+                            }),
+                    EventOption.of(Msg.of("event.monitor_row.opt.one_up"),
+                            Msg.of("event.monitor_row.opt.one_up.detail"), () -> {
+                                ctx.page(Msg.of("event.monitor_row.jumping_one_up"));
+                                ctx.illustrate("1", () -> {
+                                    ctx.run().gainMaxHp(5);
+                                    ctx.page(Msg.of("event.monitor_row.sturdier"), ctx.leave());
+                                });
+                            }),
+                    EventOption.of(Msg.of("event.monitor_row.opt.mystery"),
+                            Msg.of("event.monitor_row.opt.mystery.detail",
+                                    "card", Msg.of(TextKeys.cardName(CommonCards.ROBOTNIKS_LAUGH))),
                             () -> {
-                                ctx.page("You spin-jump onto the monitor full of static...");
+                                ctx.page(Msg.of("event.monitor_row.jumping_mystery"));
                                 ctx.illustrate("2", () -> {
                                     ctx.obtainRandomRelic();
                                     ctx.obtainCard(CommonCards.ROBOTNIKS_LAUGH, false);
-                                    ctx.page("Robotnik's face flickers on the screen. You pocket the prize, but the "
-                                            + "laughter follows you.", ctx.leave());
+                                    ctx.page(Msg.of("event.monitor_row.cursed"), ctx.leave());
                                 });
                             }));
         }));
 
         // Wheel of Change.
         c.addEvent(new EventDef("event:slot_machine", "Slot Machine", "event:slot_machine", Set.of(1, 2, 3), null,
-                ctx -> ctx.page("A Casino Night slot machine has washed up here, still lit and still humming. "
-                                + "Its lever hangs invitingly at its side.",
-                        EventOption.of("[Pull the Lever]", "Spin the reels.", () -> spin(ctx)),
+                ctx -> ctx.page(Msg.of("event.slot_machine.intro"),
+                        EventOption.of(Msg.of("event.slot_machine.opt.pull"), Msg.of("event.slot_machine.opt.pull.detail"),
+                                () -> spin(ctx)),
                         ctx.leave())));
 
         // Golden Idol.
         c.addEvent(new EventDef("event:emerald_altar", "Emerald Altar", "event:emerald_altar", Set.of(1),
                 run -> !run.hasRelic(Relics.EMERALD_IDOL), ctx ->
-                ctx.page("Deep in the ruins, a green idol rests on a stone pedestal. The floor around it is "
-                                + "suspiciously well worn.",
-                        EventOption.of("[Take]", "Obtain <g>Emerald Idol</g>.", () -> {
-                            ctx.page("You lift the idol from its pedestal...");
-                            ctx.illustrate("take", () -> emeraldAltarTaken(ctx));
-                        }),
+                ctx.page(Msg.of("event.emerald_altar.intro"),
+                        EventOption.of(Msg.of("event.emerald_altar.opt.take"),
+                                Msg.of("event.emerald_altar.opt.take.detail",
+                                        "relic", Msg.of(TextKeys.relicName(Relics.EMERALD_IDOL))), () -> {
+                                    ctx.page(Msg.of("event.emerald_altar.taking"));
+                                    ctx.illustrate("take", () -> emeraldAltarTaken(ctx));
+                                }),
                         ctx.leave())));
 
         // Living Wall.
         c.addEvent(new EventDef("event:hidden_palace_mural", "Hidden Palace Mural", "event:mural", Set.of(1), null,
-                ctx -> ctx.page("A mural of a golden hedgehog covers the wall. Three emerald sockets glow beneath "
-                                + "it, each beside a carved word.",
-                        EventOption.of("[Forget]", "Remove a card from your deck.", () ->
-                                ctx.removeCards(1, () -> mural(ctx, "forget", "FORGET",
-                                        "The socket dims. You feel lighter."))),
-                        EventOption.of("[Change]", "Transform a card in your deck.", () ->
-                                ctx.transformCards(1, () -> mural(ctx, "change", "CHANGE",
-                                        "The socket flickers through every colour."))),
-                        EventOption.of("[Grow]", "Upgrade a card in your deck.", () ->
-                                ctx.upgradeCards(1, () -> mural(ctx, "grow", "GROW", "The socket blazes gold."))))));
+                ctx -> ctx.page(Msg.of("event.hidden_palace_mural.intro"),
+                        EventOption.of(Msg.of("event.hidden_palace_mural.opt.forget"),
+                                Msg.of("event.hidden_palace_mural.opt.forget.detail"), () ->
+                                        ctx.removeCards(1, () -> mural(ctx, "forget",
+                                                Msg.of("event.hidden_palace_mural.word.forget"),
+                                                Msg.of("event.hidden_palace_mural.result.forget")))),
+                        EventOption.of(Msg.of("event.hidden_palace_mural.opt.change"),
+                                Msg.of("event.hidden_palace_mural.opt.change.detail"), () ->
+                                        ctx.transformCards(1, () -> mural(ctx, "change",
+                                                Msg.of("event.hidden_palace_mural.word.change"),
+                                                Msg.of("event.hidden_palace_mural.result.change")))),
+                        EventOption.of(Msg.of("event.hidden_palace_mural.opt.grow"),
+                                Msg.of("event.hidden_palace_mural.opt.grow.detail"), () ->
+                                        ctx.upgradeCards(1, () -> mural(ctx, "grow",
+                                                Msg.of("event.hidden_palace_mural.word.grow"),
+                                                Msg.of("event.hidden_palace_mural.result.grow")))))));
 
         // Dead Adventurer.
         c.addEvent(new EventDef("event:badnik_scrapyard", "Badnik Scrapyard", "event:scrapyard", Set.of(1), null,
@@ -149,80 +164,79 @@ public final class Events {
         c.addEvent(new EventDef("event:strange_mushrooms", "Strange Mushrooms", "event:mushrooms", Set.of(1), null,
                 ctx -> {
                     int heal = ctx.run().maxHp() / 4;
-                    ctx.page("Giant mushrooms sway in a clearing, far too bouncy to be natural. Something is "
-                                    + "rustling underneath the caps.",
-                            EventOption.of("[Stomp]", "<r>Anger the badniks.</r> Win a fight for a relic.", () -> {
-                                ctx.page("You jump onto the biggest cap. Something underneath does not like it.");
-                                ctx.illustrate("stomp", () -> {
-                                    ctx.addReward(new Reward.RelicReward(Relics.MUSHROOM_CAP));
-                                    ctx.fight("aiz:wildlife", null);
-                                });
-                            }),
-                            EventOption.of("[Eat]", "Heal " + heal + " HP. Become <r>Cursed</r>: Tangled.", () -> {
-                                ctx.page("You break off a piece of cap and take a bite...");
-                                ctx.illustrate("eat", () -> {
-                                    ctx.run().heal(heal);
-                                    ctx.obtainCard(CommonCards.TANGLED, false);
-                                    ctx.page("Delicious. Your legs feel strange, though.", ctx.leave());
-                                });
-                            }));
+                    ctx.page(Msg.of("event.strange_mushrooms.intro"),
+                            EventOption.of(Msg.of("event.strange_mushrooms.opt.stomp"),
+                                    Msg.of("event.strange_mushrooms.opt.stomp.detail"), () -> {
+                                        ctx.page(Msg.of("event.strange_mushrooms.stomping"));
+                                        ctx.illustrate("stomp", () -> {
+                                            ctx.addReward(new Reward.RelicReward(Relics.MUSHROOM_CAP));
+                                            ctx.fight("aiz:wildlife", null);
+                                        });
+                                    }),
+                            EventOption.of(Msg.of("event.strange_mushrooms.opt.eat"),
+                                    Msg.of("event.strange_mushrooms.opt.eat.detail", "amount", heal,
+                                            "card", Msg.of(TextKeys.cardName(CommonCards.TANGLED))), () -> {
+                                        ctx.page(Msg.of("event.strange_mushrooms.eating"));
+                                        ctx.illustrate("eat", () -> {
+                                            ctx.run().heal(heal);
+                                            ctx.obtainCard(CommonCards.TANGLED, false);
+                                            ctx.page(Msg.of("event.strange_mushrooms.eaten"), ctx.leave());
+                                        });
+                                    }));
                 }));
 
         // Golden Shrine.
         c.addEvent(new EventDef("event:ring_shrine", "Ring Shrine", "event:ring_shrine", Set.of(1, 2), null, ctx ->
-                ctx.page("A shrine of golden rings stands in a quiet corner. The offering bowl is overflowing.",
-                        EventOption.of("[Pray]", "Gain 100 rings.", () -> {
-                            ctx.page("You bow your head before the shrine...");
-                            ctx.illustrate("pray", () -> {
-                                ctx.run().gainRings(100);
-                                ctx.page("A handful of rings rolls into your hands.", ctx.leave());
-                            });
-                        }),
-                        EventOption.of("[Desecrate]", "Gain 275 rings. Become <r>Cursed</r>: Lost Rings.", () -> {
-                            ctx.page("You reach into the bowl and scoop out every last ring...");
-                            ctx.illustrate("desecrate", () -> {
-                                ctx.run().gainRings(275);
-                                ctx.obtainCard(CommonCards.LOST_RINGS, false);
-                                ctx.page("You scoop out the whole bowl. Somewhere, rings start slipping through "
-                                        + "your fingers.", ctx.leave());
-                            });
-                        }),
+                ctx.page(Msg.of("event.ring_shrine.intro"),
+                        EventOption.of(Msg.of("event.ring_shrine.opt.pray"),
+                                Msg.of("event.ring_shrine.opt.pray.detail"), () -> {
+                                    ctx.page(Msg.of("event.ring_shrine.praying"));
+                                    ctx.illustrate("pray", () -> {
+                                        ctx.run().gainRings(100);
+                                        ctx.page(Msg.of("event.ring_shrine.prayed"), ctx.leave());
+                                    });
+                                }),
+                        EventOption.of(Msg.of("event.ring_shrine.opt.desecrate"),
+                                Msg.of("event.ring_shrine.opt.desecrate.detail",
+                                        "card", Msg.of(TextKeys.cardName(CommonCards.LOST_RINGS))), () -> {
+                                    ctx.page(Msg.of("event.ring_shrine.desecrating"));
+                                    ctx.illustrate("desecrate", () -> {
+                                        ctx.run().gainRings(275);
+                                        ctx.obtainCard(CommonCards.LOST_RINGS, false);
+                                        ctx.page(Msg.of("event.ring_shrine.desecrated"), ctx.leave());
+                                    });
+                                }),
                         ctx.leave())));
 
         // Upgrade Shrine.
         c.addEvent(new EventDef("event:workbench", "Abandoned Workbench", "event:workbench", Set.of(1, 2, 3),
                 run -> !run.upgradableCards().isEmpty(), ctx -> {
                     boolean tails = ctx.run().character().id().equals(Characters.TAILS);
-                    ctx.page(tails
-                                    ? "Your own workbench! You must have left it here last time. The tools are "
-                                            + "just where you put them."
-                                    : "Someone has left a workbench out here, tools neatly laid out. A note reads: "
-                                            + "BACK IN 5 MINUTES. -T.",
-                            EventOption.of("[Tinker]", "Upgrade a card.", () -> {
-                                List<Card> before = ctx.run().upgradableCards();
-                                ctx.upgradeCards(1, () -> {
-                                    Card upgraded = firstUpgraded(before);
-                                    ctx.page(tails ? "You pick up your spanner and get to work." : "You borrow the tools. "
-                                            + "Sparks fly.");
-                                    ctx.illustrate("tinker" + (upgraded == null ? "" : ":" + named(upgraded)),
-                                            () -> ctx.page("Good as new. Better, even.", ctx.leave()));
-                                });
-                            }),
+                    ctx.page(Msg.of(tails ? "event.workbench.intro_tails" : "event.workbench.intro"),
+                            EventOption.of(Msg.of("event.workbench.opt.tinker"),
+                                    Msg.of("event.workbench.opt.tinker.detail"), () -> {
+                                        List<Card> before = ctx.run().upgradableCards();
+                                        ctx.upgradeCards(1, () -> {
+                                            Card upgraded = firstUpgraded(before);
+                                            ctx.page(Msg.of(tails ? "event.workbench.working_tails" : "event.workbench.working"));
+                                            ctx.illustrate("tinker" + (upgraded == null ? "" : ":" + named(upgraded)),
+                                                    () -> ctx.page(Msg.of("event.workbench.done"), ctx.leave()));
+                                        });
+                                    }),
                             ctx.leave());
                 }));
 
         // Purifier.
         c.addEvent(new EventDef("event:waterfall", "Purifying Waterfall", "event:waterfall", Set.of(1, 2, 3),
                 run -> !run.removableCards().isEmpty(), ctx ->
-                ctx.page("A clear waterfall crashes down beside the path, so clean it sparkles. Standing under "
-                                + "it, you feel you could wash something away for good.",
-                        EventOption.of("[Wash]", "Remove a card from your deck.", () -> {
+                ctx.page(Msg.of("event.waterfall.intro"),
+                        EventOption.of(Msg.of("event.waterfall.opt.wash"), Msg.of("event.waterfall.opt.wash.detail"), () -> {
                             List<Card> before = new ArrayList<>(ctx.run().deck());
                             ctx.removeCards(1, () -> {
                                 Card gone = leftDeck(before, ctx.run().deck());
-                                ctx.page("You hold it under the falling water...");
+                                ctx.page(Msg.of("event.waterfall.washing"));
                                 ctx.illustrate("wash:" + cardKey(gone), () -> ctx.page(
-                                        "The water carries it off downstream.", ctx.leave()));
+                                        Msg.of("event.waterfall.done"), ctx.leave()));
                             });
                         }),
                         ctx.leave())));
@@ -230,120 +244,121 @@ public final class Events {
         // Transmogrifier.
         c.addEvent(new EventDef("event:special_stage", "Special Stage Warp", "event:special_stage", Set.of(1, 2, 3),
                 run -> !run.removableCards().isEmpty(), ctx ->
-                ctx.page("A ring of shimmering stars hangs in the air. Through it, a checkered sphere spins.",
-                        EventOption.of("[Enter]", "Transform a card.", () -> {
-                            List<Card> before = new ArrayList<>(ctx.run().deck());
-                            ctx.transformCards(1, () -> {
-                                Card gone = leftDeck(before, ctx.run().deck());
-                                Card added = leftDeck(ctx.run().deck(), before);
-                                ctx.page("You toss it through the ring...");
-                                ctx.illustrate("enter:" + cardKey(gone) + ">" + cardKey(added), () -> ctx.page(
-                                        "Blue sphere, red sphere, blue sphere... you come out with something "
-                                                + "different.", ctx.leave()));
-                            });
-                        }),
+                ctx.page(Msg.of("event.special_stage.intro"),
+                        EventOption.of(Msg.of("event.special_stage.opt.enter"),
+                                Msg.of("event.special_stage.opt.enter.detail"), () -> {
+                                    List<Card> before = new ArrayList<>(ctx.run().deck());
+                                    ctx.transformCards(1, () -> {
+                                        Card gone = leftDeck(before, ctx.run().deck());
+                                        Card added = leftDeck(ctx.run().deck(), before);
+                                        ctx.page(Msg.of("event.special_stage.entering"));
+                                        ctx.illustrate("enter:" + cardKey(gone) + ">" + cardKey(added), () -> ctx.page(
+                                                Msg.of("event.special_stage.done"), ctx.leave()));
+                                    });
+                                }),
                         ctx.leave())));
 
         // Duplicator.
         c.addEvent(new EventDef("event:mirror_monitor", "Mirror Monitor", "event:mirror_monitor", Set.of(2, 3), null,
-                ctx -> ctx.page("A monitor shows your own reflection. Then a second reflection appears beside the "
-                                + "first.",
-                        EventOption.of("[Copy]", "Duplicate a card in your deck.", () -> {
-                            int before = ctx.run().deck().size();
-                            ctx.duplicateCard(() -> {
-                                List<Card> deck = ctx.run().deck();
-                                Card copy = deck.size() > before ? deck.get(before) : null;
-                                ctx.page("You hold the card up to the screen. Your reflection reaches back...");
-                                ctx.illustrate("copy" + (copy == null ? "" : ":" + named(copy)),
-                                        () -> ctx.page("The screen fizzles out. Your deck feels heavier.", ctx.leave()));
-                            });
-                        }),
+                ctx -> ctx.page(Msg.of("event.mirror_monitor.intro"),
+                        EventOption.of(Msg.of("event.mirror_monitor.opt.copy"),
+                                Msg.of("event.mirror_monitor.opt.copy.detail"), () -> {
+                                    int before = ctx.run().deck().size();
+                                    ctx.duplicateCard(() -> {
+                                        List<Card> deck = ctx.run().deck();
+                                        Card copy = deck.size() > before ? deck.get(before) : null;
+                                        ctx.page(Msg.of("event.mirror_monitor.copying"));
+                                        ctx.illustrate("copy" + (copy == null ? "" : ":" + named(copy)),
+                                                () -> ctx.page(Msg.of("event.mirror_monitor.done"), ctx.leave()));
+                                    });
+                                }),
                         ctx.leave())));
 
         // Scrap Ooze.
         c.addEvent(new EventDef("event:clogged_pipe", "Clogged Pipe", "event:clogged_pipe", Set.of(2), null,
-                ctx -> cloggedPipe(ctx, 3, 25, "A thick pipe gurgles in the wall. Something shiny is stuck deep "
-                        + "inside, behind a lot of sharp scrap.")));
+                ctx -> cloggedPipe(ctx, 3, 25, Msg.of("event.clogged_pipe.intro"))));
 
         // Bonfire Spirits.
         c.addEvent(new EventDef("event:flicky_campfire", "Flicky Campfire", "event:campfire", Set.of(1, 2, 3),
                 run -> !run.removableCards().isEmpty(), ctx ->
-                ctx.page("A flock of Flickies huddles around a small campfire. They peep, and look meaningfully "
-                                + "at your deck.",
-                        EventOption.of("[Offer]", "Offer a card to the fire.", () ->
-                                ctx.chooseCards("Choose a card to offer.", ctx.run().removableCards(), 1, 1, chosen -> {
-                                    Card card = chosen.get(0);
-                                    ctx.run().removeCard(card);
-                                    ctx.page("You lay the " + card.name() + " on the fire...");
-                                    ctx.illustrate(card.rarity() + "|" + card.id() + "|" + (card.upgraded() ? 1 : 0)
-                                            + "|" + campfireGain(ctx.run(), card), () ->
-                                            ctx.page(campfire(ctx, card), ctx.leave()));
-                                })),
+                ctx.page(Msg.of("event.flicky_campfire.intro"),
+                        EventOption.of(Msg.of("event.flicky_campfire.opt.offer"),
+                                Msg.of("event.flicky_campfire.opt.offer.detail"), () ->
+                                        ctx.chooseCards(Msg.of("choice.offer"), ctx.run().removableCards(), 1, 1, chosen -> {
+                                            Card card = chosen.get(0);
+                                            ctx.run().removeCard(card);
+                                            ctx.page(Msg.of("event.flicky_campfire.offering", "card", Cards.nameMsg(card)));
+                                            ctx.illustrate(card.rarity() + "|" + card.id() + "|" + (card.upgraded() ? 1 : 0)
+                                                    + "|" + campfireGain(ctx.run(), card), () ->
+                                                    ctx.page(campfire(ctx, card), ctx.leave()));
+                                        })),
                         ctx.leave())));
 
         // The Library.
         c.addEvent(new EventDef("event:archive_terminal", "Archive Terminal", "event:terminal", Set.of(2), null, ctx -> {
             int heal = ctx.run().maxHp() / 3;
-            ctx.page("A terminal in the base's archive still has power. Robotnik's files scroll past: battle "
-                            + "plans, schematics, and a surprising number of moustache care tips.",
-                    EventOption.of("[Read]", "Choose 1 of 20 cards to add to your deck.", () -> {
-                        List<Card> cards = new ArrayList<>();
-                        List<String> seen = new ArrayList<>();
-                        for (int i = 0; i < 40 && cards.size() < 20; i++) {
-                            CardDef def = ctx.randomCard(null);
-                            if (def != null && !seen.contains(def.id())) {
-                                seen.add(def.id());
-                                cards.add(new Card(def));
-                            }
-                        }
-                        ctx.chooseCards("Choose a card to add to your deck.", cards, 1, 1, chosen -> {
-                            ctx.page("The file starts to download...");
-                            ctx.illustrate("read:" + named(chosen.get(0)), () -> {
-                                ctx.obtainCard(chosen.get(0).id(), false);
-                                ctx.page("You download the file and close the terminal.", ctx.leave());
-                            });
-                        });
-                    }),
-                    EventOption.of("[Rest]", "Heal " + heal + " HP.", () -> {
-                        ctx.page("You sit down by the warm, humming servers. Just for a minute...");
-                        ctx.illustrate("rest", () -> {
-                            ctx.run().heal(heal);
-                            ctx.page("The hum of the servers sends you to sleep.", ctx.leave());
-                        });
-                    }));
+            ctx.page(Msg.of("event.archive_terminal.intro"),
+                    EventOption.of(Msg.of("event.archive_terminal.opt.read"),
+                            Msg.of("event.archive_terminal.opt.read.detail"), () -> {
+                                List<Card> cards = new ArrayList<>();
+                                List<String> seen = new ArrayList<>();
+                                for (int i = 0; i < 40 && cards.size() < 20; i++) {
+                                    CardDef def = ctx.randomCard(null);
+                                    if (def != null && !seen.contains(def.id())) {
+                                        seen.add(def.id());
+                                        cards.add(new Card(def));
+                                    }
+                                }
+                                ctx.chooseCards(Msg.of("choice.add_to_deck"), cards, 1, 1, chosen -> {
+                                    ctx.page(Msg.of("event.archive_terminal.downloading"));
+                                    ctx.illustrate("read:" + named(chosen.get(0)), () -> {
+                                        ctx.obtainCard(chosen.get(0).id(), false);
+                                        ctx.page(Msg.of("event.archive_terminal.downloaded"), ctx.leave());
+                                    });
+                                });
+                            }),
+                    EventOption.of(Msg.of("event.archive_terminal.opt.rest"),
+                            Msg.of("event.archive_terminal.opt.rest.detail", "amount", heal), () -> {
+                                ctx.page(Msg.of("event.archive_terminal.resting"));
+                                ctx.illustrate("rest", () -> {
+                                    ctx.run().heal(heal);
+                                    ctx.page(Msg.of("event.archive_terminal.rested"), ctx.leave());
+                                });
+                            }));
         }));
 
         // The Lab.
         c.addEvent(new EventDef("event:robotnik_lab", "Robotnik's Lab", "event:lab", Set.of(2), null, ctx ->
-                ctx.page("Bubbling tubes line the walls of an abandoned laboratory. Most are labelled DO NOT DRINK.",
-                        EventOption.of("[Search]", "Find 3 random potions.", () -> {
-                            List<PotionDef> found = new ArrayList<>();
-                            for (int i = 0; i < 3; i++) {
-                                PotionDef potion = randomPotion(ctx);
-                                if (potion != null) {
-                                    found.add(potion);
-                                }
-                            }
-                            List<String> ids = new ArrayList<>();
-                            found.forEach(potion -> ids.add(potion.id()));
-                            ctx.page("You pull the drain levers. The tubes gurgle empty...");
-                            ctx.illustrate("search:" + String.join(",", ids), () -> {
-                                for (PotionDef potion : found) {
-                                    ctx.addReward(new Reward.Potion(potion));
-                                }
-                                ctx.page("You fill your pockets with the least alarming colours.", ctx.leave());
-                            });
-                        }))));
+                ctx.page(Msg.of("event.robotnik_lab.intro"),
+                        EventOption.of(Msg.of("event.robotnik_lab.opt.search"),
+                                Msg.of("event.robotnik_lab.opt.search.detail"), () -> {
+                                    List<PotionDef> found = new ArrayList<>();
+                                    for (int i = 0; i < 3; i++) {
+                                        PotionDef potion = randomPotion(ctx);
+                                        if (potion != null) {
+                                            found.add(potion);
+                                        }
+                                    }
+                                    List<String> ids = new ArrayList<>();
+                                    found.forEach(potion -> ids.add(potion.id()));
+                                    ctx.page(Msg.of("event.robotnik_lab.searching"));
+                                    ctx.illustrate("search:" + String.join(",", ids), () -> {
+                                        for (PotionDef potion : found) {
+                                            ctx.addReward(new Reward.Potion(potion));
+                                        }
+                                        ctx.page(Msg.of("event.robotnik_lab.done"), ctx.leave());
+                                    });
+                                }))));
 
         // The Woman in Blue.
         c.addEvent(new EventDef("event:chao_cart", "Chao Cart", "event:chao_cart", Set.of(2, 3), null, ctx -> {
             int[][] deals = {{1, 20}, {2, 30}, {3, 40}};
             List<EventOption> options = new ArrayList<>();
             for (int[] deal : deals) {
-                String label = "[Buy " + deal[0] + "]";
+                Msg label = Msg.of("event.chao_cart.opt.buy", "count", deal[0]);
                 if (ctx.run().rings() >= deal[1]) {
-                    options.add(EventOption.of(label, "Pay " + deal[1] + " rings. Obtain " + deal[0]
-                            + (deal[0] == 1 ? " potion." : " potions."), () -> {
+                    options.add(EventOption.of(label,
+                            Msg.of("event.chao_cart.opt.buy.detail", "cost", deal[1], "count", deal[0]), () -> {
                                 List<PotionDef> bought = new ArrayList<>();
                                 StringBuilder ids = new StringBuilder("buy:");
                                 for (int i = 0; i < deal[0]; i++) {
@@ -353,22 +368,21 @@ public final class Events {
                                         ids.append(bought.size() > 1 ? "," : "").append(potion.id());
                                     }
                                 }
-                                ctx.page("You count out " + deal[1] + " rings onto the counter.");
+                                ctx.page(Msg.of("event.chao_cart.paying", "cost", deal[1]));
                                 ctx.illustrate(ids.toString(), () -> {
                                     ctx.run().spendRings(deal[1]);
                                     for (PotionDef potion : bought) {
                                         ctx.addReward(new Reward.Potion(potion));
                                     }
-                                    ctx.page("\"Chao!\" It hands over the monitors with a little bow.", ctx.leave());
+                                    ctx.page(Msg.of("event.chao_cart.done"), ctx.leave());
                                 });
                             }));
                 } else {
-                    options.add(EventOption.locked(label, "Requires " + deal[1] + " rings."));
+                    options.add(EventOption.locked(label, Msg.of("event.requires_rings", "cost", deal[1])));
                 }
             }
             options.add(ctx.leave());
-            ctx.page("A Chao in a tiny apron waves you over to a cart stacked with item monitors.",
-                    options.toArray(new EventOption[0]));
+            ctx.page(Msg.of("event.chao_cart.intro"), options.toArray(new EventOption[0]));
         }));
 
         // N'loth.
@@ -376,16 +390,13 @@ public final class Events {
                 run -> tradableRelics(run).size() >= 2, ctx -> {
                     List<Relic> tradable = tradableRelics(ctx.run());
                     if (tradable.size() < 2) {
-                        ctx.page("A many-armed robot sits on a heap of trinkets. It looks you up and down, sniffs, "
-                                + "and goes back to polishing a monitor.", ctx.leave());
+                        ctx.page(Msg.of("event.collector.intro_none"), ctx.leave());
                         return;
                     }
                     Relic first = ctx.rng().pick(tradable);
                     tradable.remove(first);
                     Relic second = ctx.rng().pick(tradable);
-                    ctx.page("A many-armed robot sits on a heap of trinkets. \"Trade? Trade! I want... that one. "
-                                    + "Or that one.\" It points at your " + first.name() + " and your "
-                                    + second.name() + ".",
+                    ctx.page(Msg.of("event.collector.intro", "first", first.nameMsg(), "second", second.nameMsg()),
                             trade(ctx, first), trade(ctx, second), ctx.leave());
                 }));
 
@@ -394,41 +405,44 @@ public final class Events {
                 ctx -> {
                     List<EncounterDef> bosses = ctx.run().catalog().encounters(1, EncounterDef.BOSS);
                     EncounterDef boss = bosses.isEmpty() ? null : ctx.rng().pick(bosses);
-                    ctx.page("In a hidden control room you find one of Robotnik's prize inventions: a remote "
-                                    + "marked HYPER. It has three buttons.",
-                            boss == null ? EventOption.locked("[Rematch]", "Nothing answers.")
-                                    : EventOption.of("[Rematch]", "Fight " + boss.name()
-                                            + " again. Obtain a rare relic.", () -> {
-                                        ctx.page("You press the red button. Alarms wail, and " + boss.name()
-                                                + " fills the screen.");
-                                        ctx.illustrate("rematch:" + boss.id(), () -> {
-                                            String relic = ctx.run().takeRelicFromPool(RelicTier.RARE);
-                                            if (relic != null) {
-                                                ctx.addReward(new Reward.RelicReward(relic));
-                                            }
-                                            ctx.fight(boss.id(), null);
+                    ctx.page(Msg.of("event.hyper_remote.intro"),
+                            boss == null
+                                    ? EventOption.locked(Msg.of("event.hyper_remote.opt.rematch"),
+                                            Msg.of("event.hyper_remote.opt.rematch.none"))
+                                    : EventOption.of(Msg.of("event.hyper_remote.opt.rematch"),
+                                            Msg.of("event.hyper_remote.opt.rematch.detail",
+                                                    "boss", Msg.of(TextKeys.encounterName(boss.id()))), () -> {
+                                                ctx.page(Msg.of("event.hyper_remote.rematching",
+                                                        "boss", Msg.of(TextKeys.encounterName(boss.id()))));
+                                                ctx.illustrate("rematch:" + boss.id(), () -> {
+                                                    String relic = ctx.run().takeRelicFromPool(RelicTier.RARE);
+                                                    if (relic != null) {
+                                                        ctx.addReward(new Reward.RelicReward(relic));
+                                                    }
+                                                    ctx.fight(boss.id(), null);
+                                                });
+                                            }),
+                            EventOption.of(Msg.of("event.hyper_remote.opt.jackpot"),
+                                    Msg.of("event.hyper_remote.opt.jackpot.detail",
+                                            "card", Msg.of(TextKeys.cardName(CommonCards.LOST_RINGS))), () -> {
+                                        ctx.page(Msg.of("event.hyper_remote.jackpot_wait"));
+                                        ctx.illustrate("jackpot", () -> {
+                                            ctx.run().gainRings(999);
+                                            ctx.obtainCard(CommonCards.LOST_RINGS, false);
+                                            ctx.obtainCard(CommonCards.LOST_RINGS, false);
+                                            ctx.page(Msg.of("event.hyper_remote.jackpot_done"), ctx.leave());
                                         });
                                     }),
-                            EventOption.of("[Jackpot]", "Gain 999 rings. Become <r>Cursed</r>: 2 Lost Rings.", () -> {
-                                ctx.page("You press the yellow button. Something rumbles in the ceiling...");
-                                ctx.illustrate("jackpot", () -> {
-                                    ctx.run().gainRings(999);
-                                    ctx.obtainCard(CommonCards.LOST_RINGS, false);
-                                    ctx.obtainCard(CommonCards.LOST_RINGS, false);
-                                    ctx.page("Rings pour from the ceiling until you are standing in a golden sea.",
-                                            ctx.leave());
-                                });
-                            }),
-                            EventOption.of("[Overclock]", "Upgrade all cards. Become <r>Cursed</r>: Robotnik's "
-                                    + "Laugh.", () -> {
-                                        ctx.page("You press the blue button. The remote crackles in your hand.");
+                            EventOption.of(Msg.of("event.hyper_remote.opt.overclock"),
+                                    Msg.of("event.hyper_remote.opt.overclock.detail",
+                                            "card", Msg.of(TextKeys.cardName(CommonCards.ROBOTNIKS_LAUGH))), () -> {
+                                        ctx.page(Msg.of("event.hyper_remote.overclock_wait"));
                                         ctx.illustrate("overclock", () -> {
                                             for (Card card : ctx.run().upgradableCards()) {
                                                 ctx.run().upgradeCard(card);
                                             }
                                             ctx.obtainCard(CommonCards.ROBOTNIKS_LAUGH, false);
-                                            ctx.page("Every card in your deck crackles with energy. Somewhere, "
-                                                    + "Robotnik is laughing.", ctx.leave());
+                                            ctx.page(Msg.of("event.hyper_remote.overclock_done"), ctx.leave());
                                         });
                                     }));
                 }));
@@ -436,26 +450,27 @@ public final class Events {
         // Cursed Tome.
         c.addEvent(new EventDef("event:echidna_tablets", "Echidna Tablets", "event:tablets", Set.of(2),
                 run -> !run.hasRelic(Relics.ANCIENT_TABLET), ctx ->
-                ctx.page("A hidden chamber is lined with echidna tablets. The carvings seem to move when you look "
-                                + "at them.",
-                        EventOption.of("[Read]", "Lose 1 HP.", () -> readTablet(ctx, 0, 1, () ->
-                                ctx.page("The first tablet tells of the echidnas who guarded the Master Emerald.",
-                                        EventOption.of("[Continue]", "Lose 2 HP.", () -> readTablet(ctx, 1, 2, () ->
-                                                ctx.page("The second tells of their greed, and of the Chaos that "
-                                                                + "answered it.",
-                                                        EventOption.of("[Continue]", "Lose 3 HP.", () ->
-                                                                readTablet(ctx, 2, 3, () -> lastTablet(ctx))))))))),
+                ctx.page(Msg.of("event.echidna_tablets.intro"),
+                        EventOption.of(Msg.of("event.echidna_tablets.opt.read"),
+                                Msg.of("event.lose_hp", "amount", 1), () -> readTablet(ctx, 0, 1, () ->
+                                        ctx.page(Msg.of("event.echidna_tablets.page1"),
+                                                EventOption.of(Msg.of("event.echidna_tablets.opt.continue"),
+                                                        Msg.of("event.lose_hp", "amount", 2), () -> readTablet(ctx, 1, 2, () ->
+                                                                ctx.page(Msg.of("event.echidna_tablets.page2"),
+                                                                        EventOption.of(Msg.of("event.echidna_tablets.opt.continue"),
+                                                                                Msg.of("event.lose_hp", "amount", 3), () ->
+                                                                                        readTablet(ctx, 2, 3, () -> lastTablet(ctx))))))))),
                         ctx.leave())));
 
         // Vampires(?).
         c.addEvent(new EventDef("event:robotnik_offer", "Robotnik's Offer", "event:robotnik_offer", Set.of(2),
                 run -> !basicAttacks(run).isEmpty(), ctx -> {
                     int loss = Math.max(1, ctx.run().maxHp() * 30 / 100);
-                    ctx.page("Robotnik's voice crackles from a speaker. \"Why struggle? Let me improve you. Metal "
-                                    + "arms! No more aching muscles! And a very reasonable warranty.\"",
-                            EventOption.of("[Accept]", "Lose " + loss + " Max HP. Replace all basic Attacks with "
-                                    + "5 <g>Robo Arms</g>.", () -> {
-                                        ctx.page("\"Hold still! This won't hurt a bit.\" Two metal arms swing in...");
+                    ctx.page(Msg.of("event.robotnik_offer.intro"),
+                            EventOption.of(Msg.of("event.robotnik_offer.opt.accept"),
+                                    Msg.of("event.robotnik_offer.opt.accept.detail", "amount", loss,
+                                            "card", Msg.of(TextKeys.cardName(CommonCards.ROBO_ARM))), () -> {
+                                        ctx.page(Msg.of("event.robotnik_offer.accepting"));
                                         ctx.illustrate("accept", () -> {
                                             ctx.run().setMaxHp(ctx.run().maxHp() - loss);
                                             for (Card card : basicAttacks(ctx.run())) {
@@ -464,25 +479,18 @@ public final class Events {
                                             for (int i = 0; i < 5; i++) {
                                                 ctx.obtainCard(CommonCards.ROBO_ARM, false);
                                             }
-                                            ctx.page("\"Excellent! Do come back for the rest of the procedure.\"",
-                                                    ctx.leave());
+                                            ctx.page(Msg.of("event.robotnik_offer.accepted"), ctx.leave());
                                         });
                                     }),
-                            EventOption.of("[Refuse]", "", () -> {
-                                ctx.page("\"Your loss, rodent!\"");
-                                ctx.illustrate("refuse", () -> ctx.page("\"Your loss, rodent!\" The speaker clicks "
-                                        + "off.", ctx.leave()));
+                            EventOption.of(Msg.of("event.robotnik_offer.opt.refuse"), Msg.empty(), () -> {
+                                ctx.page(Msg.of("event.robotnik_offer.refusing"));
+                                ctx.illustrate("refuse", () -> ctx.page(Msg.of("event.robotnik_offer.refused"), ctx.leave()));
                             }));
                 }));
     }
 
     // ------------------------------------------------------------------ helpers
 
-    /*
-     * The Slot Machine bonus stage's reel faces, in ArtUnc_SlotOptions order (the payout table
-     * word_4C8A4 lists them the same way): 0 Jackpot, 1 Sonic, 2 Tails, 3 Knuckles, 4 Robotnik,
-     * 5 Ring, 6 Bar, 7 Super Sonic.
-     */
     private static final int FACE_SONIC = 1;
     private static final int FACE_TAILS = 2;
     private static final int FACE_KNUCKLES = 3;
@@ -501,7 +509,7 @@ public final class Events {
             case 4 -> FACE_KNUCKLES;
             default -> FACE_BAR;
         };
-        ctx.page("You pull the lever. The reels spin...");
+        ctx.page(Msg.of("event.slot_machine.spinning"));
         ctx.illustrate(Integer.toString(face), () -> payOut(ctx, outcome));
     }
 
@@ -511,29 +519,30 @@ public final class Events {
             case 0 -> {
                 int rings = 100 * run.act();
                 run.gainRings(rings);
-                ctx.page("RING! RING! RING! The machine pays out " + rings + " rings.", ctx.leave());
+                ctx.page(Msg.of("event.slot_machine.result.ring", "amount", rings), ctx.leave());
             }
             case 1 -> {
-                String relic = ctx.obtainRandomRelic();
-                ctx.page("SONIC! SONIC! SONIC! A prize drops out: " + (relic == null ? "nothing." : relic + "."),
-                        ctx.leave());
+                String relicId = ctx.obtainRandomRelic();
+                if (relicId == null) {
+                    ctx.page(Msg.of("event.slot_machine.result.sonic_none"), ctx.leave());
+                } else {
+                    ctx.page(Msg.of("event.slot_machine.result.sonic", "relic", Msg.of(TextKeys.relicName(relicId))),
+                            ctx.leave());
+                }
             }
             case 2 -> {
                 run.heal(run.maxHp());
-                ctx.page("TAILS! TAILS! TAILS! A burst of rings heals you completely.", ctx.leave());
+                ctx.page(Msg.of("event.slot_machine.result.tails"), ctx.leave());
             }
             case 3 -> {
                 ctx.obtainCard(CommonCards.LOST_RINGS, false);
-                ctx.page("ROBOTNIK! ROBOTNIK! ROBOTNIK! The machine swallows your rings and spits out a "
-                        + "<r>curse</r>.", ctx.leave());
+                ctx.page(Msg.of("event.slot_machine.result.robotnik"), ctx.leave());
             }
-            case 4 -> ctx.removeCards(1, () -> ctx.page("KNUCKLES! KNUCKLES! KNUCKLES! Something in your deck "
-                    + "gets punched clean out of it.", ctx.leave()));
+            case 4 -> ctx.removeCards(1, () -> ctx.page(Msg.of("event.slot_machine.result.knuckles"), ctx.leave()));
             default -> {
                 int damage = Math.max(1, run.maxHp() / 10);
                 run.loseHp(damage);
-                ctx.page("BAR! BAR! BAR! A spike ball drops out of the machine onto your foot. Lose " + damage
-                        + " HP.", ctx.leave());
+                ctx.page(Msg.of("event.slot_machine.result.bar", "amount", damage), ctx.leave());
             }
         }
     }
@@ -543,39 +552,43 @@ public final class Events {
         ctx.obtainRelic(Relics.EMERALD_IDOL);
         int damage = ctx.run().maxHp() / 4;
         int maxHpLoss = Math.max(1, ctx.run().maxHp() * 8 / 100);
-        ctx.page("The pedestal sinks with a click. A boulder rumbles down the corridor towards you!",
-                EventOption.of("[Outrun]", "Become <r>Cursed</r>: Sprained Ankle.", () -> {
-                    ctx.page("You run for it!");
-                    ctx.illustrate("outrun", () -> {
-                        ctx.obtainCard(CommonCards.SPRAINED_ANKLE, false);
-                        ctx.page("You make it out, limping.", ctx.leave());
-                    });
-                }),
-                EventOption.of("[Smash]", "Take " + damage + " damage.", () -> {
-                    ctx.page("You charge straight at it!");
-                    ctx.illustrate("smash:" + damage, () -> {
-                        ctx.run().loseHp(damage);
-                        ctx.page("You smash straight through it. That hurt.", ctx.leave());
-                    });
-                }),
-                EventOption.of("[Hide]", "Lose " + maxHpLoss + " Max HP.", () -> {
-                    ctx.page("You squeeze into a gap in the wall...");
-                    ctx.illustrate("hide:" + maxHpLoss, () -> {
-                        ctx.run().setMaxHp(ctx.run().maxHp() - maxHpLoss);
-                        ctx.page("The boulder scrapes past and takes some of you with it.", ctx.leave());
-                    });
-                }));
+        ctx.page(Msg.of("event.emerald_altar.trap"),
+                EventOption.of(Msg.of("event.emerald_altar.opt.outrun"),
+                        Msg.of("event.emerald_altar.opt.outrun.detail",
+                                "card", Msg.of(TextKeys.cardName(CommonCards.SPRAINED_ANKLE))), () -> {
+                            ctx.page(Msg.of("event.emerald_altar.outrunning"));
+                            ctx.illustrate("outrun", () -> {
+                                ctx.obtainCard(CommonCards.SPRAINED_ANKLE, false);
+                                ctx.page(Msg.of("event.emerald_altar.outrun_done"), ctx.leave());
+                            });
+                        }),
+                EventOption.of(Msg.of("event.emerald_altar.opt.smash"),
+                        Msg.of("event.take_damage", "amount", damage), () -> {
+                            ctx.page(Msg.of("event.emerald_altar.smashing"));
+                            ctx.illustrate("smash:" + damage, () -> {
+                                ctx.run().loseHp(damage);
+                                ctx.page(Msg.of("event.emerald_altar.smash_done"), ctx.leave());
+                            });
+                        }),
+                EventOption.of(Msg.of("event.emerald_altar.opt.hide"),
+                        Msg.of("event.lose_max_hp", "amount", maxHpLoss), () -> {
+                            ctx.page(Msg.of("event.emerald_altar.hiding"));
+                            ctx.illustrate("hide:" + maxHpLoss, () -> {
+                                ctx.run().setMaxHp(ctx.run().maxHp() - maxHpLoss);
+                                ctx.page(Msg.of("event.emerald_altar.hide_done"), ctx.leave());
+                            });
+                        }));
     }
 
     /** Living Wall, after the card pick: the socket by the chosen word shows what it did. */
-    private static void mural(EventContext ctx, String detail, String word, String result) {
-        ctx.page("You press your hand to the socket marked " + word + ".");
+    private static void mural(EventContext ctx, String detail, Msg word, Msg result) {
+        ctx.page(Msg.of("event.hidden_palace_mural.pressing", "word", word));
         ctx.illustrate(detail, () -> ctx.page(result, ctx.leave()));
     }
 
     /** Cursed Tome: reading tablet {@code tablet} lights its carvings, then takes its toll. */
     private static void readTablet(EventContext ctx, int tablet, int hp, Runnable then) {
-        ctx.page("You read the carvings...");
+        ctx.page(Msg.of("event.echidna_tablets.reading"));
         ctx.illustrate("read:" + tablet + ":" + hp, () -> {
             ctx.run().loseHp(hp);
             then.run();
@@ -583,22 +596,25 @@ public final class Events {
     }
 
     private static void lastTablet(EventContext ctx) {
-        ctx.page("The last tablet is loose. You could take it, if you can bear what it shows you.",
-                EventOption.of("[Take]", "Lose 10 HP. Obtain <g>Ancient Tablet</g>.", () -> {
-                    ctx.page("You lift the tablet from its base...");
-                    ctx.illustrate("take:10", () -> {
-                        ctx.run().loseHp(10);
-                        ctx.obtainRelic(Relics.ANCIENT_TABLET);
-                        ctx.page("Your head pounds, but the knowledge is yours.", ctx.leave());
-                    });
-                }),
-                EventOption.of("[Stop]", "Lose 3 HP.", () -> {
-                    ctx.page("You force yourself to look away...");
-                    ctx.illustrate("stop:3", () -> {
-                        ctx.run().loseHp(3);
-                        ctx.page("You tear your eyes away.", ctx.leave());
-                    });
-                }));
+        ctx.page(Msg.of("event.echidna_tablets.last"),
+                EventOption.of(Msg.of("event.echidna_tablets.opt.take"),
+                        Msg.of("event.echidna_tablets.opt.take.detail",
+                                "relic", Msg.of(TextKeys.relicName(Relics.ANCIENT_TABLET))), () -> {
+                            ctx.page(Msg.of("event.echidna_tablets.taking"));
+                            ctx.illustrate("take:10", () -> {
+                                ctx.run().loseHp(10);
+                                ctx.obtainRelic(Relics.ANCIENT_TABLET);
+                                ctx.page(Msg.of("event.echidna_tablets.taken"), ctx.leave());
+                            });
+                        }),
+                EventOption.of(Msg.of("event.echidna_tablets.opt.stop"),
+                        Msg.of("event.lose_hp", "amount", 3), () -> {
+                            ctx.page(Msg.of("event.echidna_tablets.stopping"));
+                            ctx.illustrate("stop:3", () -> {
+                                ctx.run().loseHp(3);
+                                ctx.page(Msg.of("event.echidna_tablets.stopped"), ctx.leave());
+                            });
+                        }));
     }
 
     /** The card in {@code before} that is no longer in {@code after} (the one just removed), or null. */
@@ -635,74 +651,82 @@ public final class Events {
         ctx.rng().shuffle(loot);
         List<EncounterDef> elites = ctx.run().catalog().encounters(ctx.run().act(), EncounterDef.ELITE);
         EncounterDef elite = elites.isEmpty() ? null : ctx.rng().pick(elites);
-        searchScrap(ctx, loot, elite, 25, "A heap of wrecked badniks smoulders beside the path. Something deep in "
-                + "the pile is still twitching, but there may be parts worth having.");
+        searchScrap(ctx, loot, elite, 25, Msg.of("event.badnik_scrapyard.intro"));
     }
 
-    private static void searchScrap(EventContext ctx, List<Reward> loot, EncounterDef elite, int danger, String text) {
+    private static void searchScrap(EventContext ctx, List<Reward> loot, EncounterDef elite, int danger, Msg text) {
         if (loot.isEmpty()) {
-            ctx.page("You've picked the pile clean.", ctx.leave());
+            ctx.page(Msg.of("event.badnik_scrapyard.clean"), ctx.leave());
             return;
         }
+        Msg foe = elite == null ? Msg.of("event.badnik_scrapyard.foe_default")
+                : Msg.of(TextKeys.encounterName(elite.id()));
         ctx.page(text,
-                EventOption.of("[Search]", "Find loot. <r>" + danger + "%</r> chance the " + (elite == null ? "badnik"
-                        : elite.name()) + " wakes up.", () -> {
+                EventOption.of(Msg.of("event.badnik_scrapyard.opt.search"),
+                        Msg.of("event.badnik_scrapyard.opt.search.detail", "chance", danger, "foe", foe), () -> {
                             if (elite != null && ctx.rng().nextInt(100) < danger) {
-                                ctx.page("You dig into the pile. Something grabs back!");
+                                ctx.page(Msg.of("event.badnik_scrapyard.ambush_wait"));
                                 ctx.illustrate("elite:" + elite.id(), () -> {
                                     for (Reward r : loot) {
                                         if (r != null) {
                                             ctx.addReward(r);
                                         }
                                     }
-                                    ctx.page("The pile bursts apart. " + elite.name() + " rises from the scrap!",
-                                            EventOption.of("[Fight]", "", () -> ctx.fight(elite.id(), null)));
+                                    ctx.page(Msg.of("event.badnik_scrapyard.ambush",
+                                            "foe", Msg.of(TextKeys.encounterName(elite.id()))),
+                                            EventOption.of(Msg.of("event.badnik_scrapyard.opt.fight"), Msg.empty(),
+                                                    () -> ctx.fight(elite.id(), null)));
                                 });
                                 return;
                             }
                             Reward found = loot.remove(0);
                             String detail = found instanceof Reward.Rings rings ? "rings:" + rings.amount()
                                     : found instanceof Reward.RelicReward r ? "relic:" + r.relicId() : "bolts";
-                            ctx.page("You dig into the pile...");
+                            ctx.page(Msg.of("event.badnik_scrapyard.digging"));
                             ctx.illustrate(detail, () -> {
-                                String what;
+                                Msg nextText;
                                 if (found instanceof Reward.Rings rings) {
                                     ctx.run().gainRings(rings.amount());
-                                    what = "You find " + rings.amount() + " rings.";
+                                    nextText = Msg.of("event.badnik_scrapyard.found_rings", "amount", rings.amount());
                                 } else if (found instanceof Reward.RelicReward r) {
                                     ctx.obtainRelic(r.relicId());
-                                    what = "You pull out a " + ctx.run().relic(r.relicId()).name() + ".";
+                                    nextText = Msg.of("event.badnik_scrapyard.found_relic",
+                                            "relic", Msg.of(TextKeys.relicName(r.relicId())));
                                 } else {
-                                    what = "Nothing but bolts.";
+                                    nextText = Msg.of("event.badnik_scrapyard.found_bolts");
                                 }
-                                searchScrap(ctx, loot, elite, danger + 25, what + " The pile shifts ominously.");
+                                searchScrap(ctx, loot, elite, danger + 25, nextText);
                             });
                         }),
                 ctx.leave());
     }
 
-    private static void cloggedPipe(EventContext ctx, int damage, int chance, String text) {
+    private static void cloggedPipe(EventContext ctx, int damage, int chance, Msg text) {
         ctx.page(text,
-                EventOption.of("[Reach In]", "Lose " + damage + " HP. <g>" + chance + "%</g> chance of a relic.", () -> {
-                    // A reach that would be fatal rolls nothing, as when the roll followed the HP loss.
-                    boolean fatal = ctx.run().hp() <= damage;
-                    boolean prize = !fatal && ctx.rng().nextInt(100) < chance;
-                    ctx.page("You reach deep into the pipe...");
-                    ctx.illustrate((prize ? "prize:" : "cut:") + damage, () -> {
-                        ctx.run().loseHp(damage);
-                        if (ctx.run().dead()) {
-                            ctx.finish();
-                            return;
-                        }
-                        if (prize) {
-                            String relic = ctx.obtainRandomRelic();
-                            ctx.page("Your fingers close around something. You pull out "
-                                    + (relic == null ? "a soggy ring." : "the " + relic + "!"), ctx.leave());
-                        } else {
-                            cloggedPipe(ctx, damage + 1, chance + 10, "Ow! Just scrap. But it's closer now...");
-                        }
-                    });
-                }),
+                EventOption.of(Msg.of("event.clogged_pipe.opt.reach"),
+                        Msg.of("event.clogged_pipe.opt.reach.detail", "damage", damage, "chance", chance), () -> {
+                            boolean fatal = ctx.run().hp() <= damage;
+                            boolean prize = !fatal && ctx.rng().nextInt(100) < chance;
+                            ctx.page(Msg.of("event.clogged_pipe.reaching"));
+                            ctx.illustrate((prize ? "prize:" : "cut:") + damage, () -> {
+                                ctx.run().loseHp(damage);
+                                if (ctx.run().dead()) {
+                                    ctx.finish();
+                                    return;
+                                }
+                                if (prize) {
+                                    String relicId = ctx.obtainRandomRelic();
+                                    if (relicId == null) {
+                                        ctx.page(Msg.of("event.clogged_pipe.prize_none"), ctx.leave());
+                                    } else {
+                                        ctx.page(Msg.of("event.clogged_pipe.prize_relic",
+                                                "relic", Msg.of(TextKeys.relicName(relicId))), ctx.leave());
+                                    }
+                                } else {
+                                    cloggedPipe(ctx, damage + 1, chance + 10, Msg.of("event.clogged_pipe.cut"));
+                                }
+                            });
+                        }),
                 ctx.leave());
     }
 
@@ -716,29 +740,29 @@ public final class Events {
         };
     }
 
-    private static String campfire(EventContext ctx, Card card) {
+    private static Msg campfire(EventContext ctx, Card card) {
         RunState run = ctx.run();
         switch (card.rarity()) {
             case CardRarity.CURSE -> {
-                String relic = ctx.obtainRelicOfTier(RelicTier.COMMON);
-                return "The Flickies peck the curse to pieces and leave you a gift"
-                        + (relic == null ? "." : ": the " + relic + ".");
+                String relicId = ctx.obtainRelicOfTier(RelicTier.COMMON);
+                return relicId == null ? Msg.of("event.flicky_campfire.result.curse_none")
+                        : Msg.of("event.flicky_campfire.result.curse_relic", "relic", Msg.of(TextKeys.relicName(relicId)));
             }
             case CardRarity.BASIC -> {
-                return "The Flickies look politely disappointed.";
+                return Msg.of("event.flicky_campfire.result.basic");
             }
             case CardRarity.UNCOMMON -> {
                 run.heal(run.maxHp());
-                return "The fire roars. The Flickies sing, and you are healed completely.";
+                return Msg.of("event.flicky_campfire.result.uncommon");
             }
             case CardRarity.RARE -> {
                 run.gainMaxHp(10);
                 run.heal(run.maxHp());
-                return "The fire turns gold. You gain 10 Max HP and are healed completely.";
+                return Msg.of("event.flicky_campfire.result.rare");
             }
             default -> {
                 run.heal(5);
-                return "The fire crackles happily. Heal 5 HP.";
+                return Msg.of("event.flicky_campfire.result.common");
             }
         }
     }
@@ -765,14 +789,16 @@ public final class Events {
     }
 
     private static EventOption trade(EventContext ctx, Relic relic) {
-        return EventOption.of("[Trade]", "Lose " + relic.name() + ". Obtain <g>Collector's Badge</g>.", () -> {
-            ctx.page("You hold out your " + relic.name() + "...");
-            ctx.illustrate("trade:" + relic.id(), () -> {
-                ctx.run().loseRelic(relic.id());
-                ctx.obtainRelic(Relics.COLLECTORS_BADGE);
-                ctx.page("\"Ooh. Shiny. Here, have this. It's a badge. It means we're friends.\"", ctx.leave());
-            });
-        });
+        return EventOption.of(Msg.of("event.collector.opt.trade"),
+                Msg.of("event.collector.opt.trade.detail", "relic", relic.nameMsg(),
+                        "badge", Msg.of(TextKeys.relicName(Relics.COLLECTORS_BADGE))), () -> {
+                    ctx.page(Msg.of("event.collector.trading", "relic", relic.nameMsg()));
+                    ctx.illustrate("trade:" + relic.id(), () -> {
+                        ctx.run().loseRelic(relic.id());
+                        ctx.obtainRelic(Relics.COLLECTORS_BADGE);
+                        ctx.page(Msg.of("event.collector.traded"), ctx.leave());
+                    });
+                });
     }
 
     /** How an event's picture is told a card: its id, with "+" when upgraded. */

@@ -21,6 +21,7 @@ final class Controls {
     private final int[] held = new int[4];
     private final boolean[] pulse = new boolean[4];
     private String typed = "";
+    private Character.UnicodeScript foreign;
     private boolean injectedAccept;
 
     /** Reads this tick's input; {@code injected} is debug text typed on the player's behalf. */
@@ -29,6 +30,10 @@ final class Controls {
         ctx.captureKeyboardText();
         String text = ctx.typedText();
         typed = (text == null ? "" : text) + (injected == null ? "" : injected);
+        // Letters of another script (a Cyrillic layout, an IME) cannot spell the English words:
+        // they are dropped here, never misses, and the hub shows the switch-layout notice.
+        foreign = typinghog.core.KeyboardChoice.foreignScript(typed);
+        if (foreign != null) typed = typinghog.core.KeyboardChoice.latinOnly(typed);
         injectedAccept = acceptInjected;
         for (int i = 0; i < 4; i++) {
             int key = switch (i) {
@@ -78,6 +83,9 @@ final class Controls {
                 || injectedAccept || ctx.buttonDown(SceneButtons.ACTIONS | SceneButtons.START | SceneButtons.DIRECTIONS)
                 || (mouse != null && (mouse.moved() || mouse.leftPressed() || mouse.rightPressed()));
     }
+
+    /** The script of letters typed this tick in a non-Latin script (then dropped), or null. */
+    Character.UnicodeScript foreign() { return foreign; }
 
     /** The characters typed this tick. */
     String typed() { return typed; }
