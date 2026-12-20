@@ -294,8 +294,23 @@ public final class Lettering {
 
     public int labelsWidth(String text) { return labels == null ? 0 : labels.width(text); }
 
+    /**
+     * The HUD's SCORE / TIME / RINGS letters, drawn once in the counter's own style: a solid
+     * yellow face (Pal_AIZ line 1, colour 5) edged in the digits' dark olive (colour 15).
+     * The letter art also carries a white band (colour 1) and a lilac edge (colour 14);
+     * through Pal_AIZ those read as a second, offset copy of the word beside the digits.
+     */
     public void label(SceneCanvas c, String text, int x, int y) {
-        if (labels != null) labels.draw(c, text, x, y, 1, digitColours);
+        if (labels != null) labels.draw(c, text, x, y, 1, labelColours());
+    }
+
+    /** The colours {@link #label} draws with: face 5 (also band 1) and edge 14, nothing else. */
+    public int[] labelColours() {
+        int[] colours = new int[16];
+        colours[5] = digitColours[5];
+        colours[1] = digitColours[5];
+        colours[14] = digitColours[15];
+        return colours;
     }
 
     // ------------------------------------------------------------------ Sonic 2 title card

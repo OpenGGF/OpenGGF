@@ -3103,7 +3103,7 @@ under the matching area heading; see the
   loops under the tally until you continue.
   Battles and dialogue now speak S3K's screen language: compact plates in the level
   select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
-  counter, and a results tally laid out as a centred block above the fighters. Sonic 2 zones
+  counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones
   announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
   letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
   and field control hints fade after a few seconds. The title menu, the field HUD (area name,
@@ -3111,7 +3111,9 @@ under the matching area heading; see the
   same font and plates as the battles, and the results tally's labels stand on its digits'
   baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
   shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
-  Starposts were silent while those areas' music played.
+  Starposts were silent while those areas' music played. Bosses stay whole on screen: they bob just above the
+  floor below the message and RINGS plates, and the Convergence Engine is drawn at the ROM's own
+  size, so its dome no longer runs off the top of the screen.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer

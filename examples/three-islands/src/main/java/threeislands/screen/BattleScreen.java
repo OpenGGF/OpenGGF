@@ -96,8 +96,8 @@ public final class BattleScreen implements Screen {
         this.battle = spot.kind == Field.Kind.ECHO
                 ? new Battle(game.progress, group, Field.echoLevel(field.zone()), Field.echoHp(game.progress.party().size()), game.messages)
                 : new Battle(game.progress, group, Math.min(field.zone().level, game.progress.partyLevel() + 1), 100, game.messages);
-        for (Combatant c : battle.party) { looks.put(c, new Look()); place(c); }
-        for (Combatant c : battle.foes) { looks.put(c, new Look()); place(c); }
+        for (Combatant c : battle.party) { looks.put(c, new Look()); place(game, c); }
+        for (Combatant c : battle.foes) { looks.put(c, new Look()); place(game, c); }
         battle.start();
         load(game);
         music(game);
@@ -123,7 +123,7 @@ public final class BattleScreen implements Screen {
 
     // ------------------------------------------------------------------ layout
 
-    private void place(Combatant c) {
+    private void place(Game game, Combatant c) {
         double startX = c.isHero() ? field.sx(c.slot == 0 ? field.field().x() : field.field().followerX(c.slot))
                 : field.sx(spot.x(0)) + c.slot * 12;
         double startY = c.isHero() ? field.sy(c.slot == 0 ? field.field().y() : field.field().followerY(c.slot))
@@ -150,12 +150,34 @@ public final class BattleScreen implements Screen {
             at = stagePosition(c.slot);
         }
         if (arena != null) {
-            int hover = !c.isHero() && c.kind.motion == Kinds.FLY ? 30 : 0;
+            // A boss's own bob (EnemyArt) is all the lift it gets: the big ones fill the stage.
+            int hover = !c.isHero() && c.kind.motion == Kinds.FLY && !c.kind.boss ? 30 : 0;
             at = new int[] {at[0], arena.floorAt(at[0]) - hover};
         } else if (!c.isHero() && c.kind.motion == Kinds.FLY) {
             at = new int[] {at[0], Math.min(158, at[1] + 14)};
         }
+        if (!c.isHero()) at = new int[] {at[0], foeFeet(at[1], game.enemies.reach(c.kind))};
         formation.put(c, new double[] {startX, startY, at[0], at[1], ticks});
+    }
+
+    /**
+     * Highest row a foe may reach: below the RINGS panel (rows 4-25) and a two-line message
+     * plate (rows 4-31) at the top of the screen.
+     */
+    static final int CEILING = 34;
+    /**
+     * Lowest row a foe's feet may sit on: its health bar (feet + 3 to feet + 5) stays above a
+     * full party's command plate, whose top is row 172 (four rows of {@link Lettering#MENU_PITCH}
+     * plus its border, 4 pixels off the bottom of a 224-line screen).
+     */
+    static final int LOWEST_FEET = 165;
+
+    /**
+     * The feet row for a foe that rises {@code reach} pixels above its feet: {@code wanted}, or
+     * lower when that would lift its top into the {@link #CEILING}, never below {@link #LOWEST_FEET}.
+     */
+    static int foeFeet(int wanted, int reach) {
+        return Math.min(LOWEST_FEET, Math.max(wanted, CEILING + reach));
     }
 
     private int[] stagePosition(int slot) {
@@ -172,7 +194,7 @@ public final class BattleScreen implements Screen {
                 case 0 -> new int[] {232, 0};
                 case 1 -> new int[] {280, 0};
                 case 2 -> new int[] {328, 0};
-                case 3 -> new int[] {370, 0};
+                case 3 -> new int[] {366, 0}; // Monkey Dude's and Jawz's tails end at 398
                 default -> new int[] {204, 0};
             };
         }
@@ -409,7 +431,7 @@ public final class BattleScreen implements Screen {
             }
             case BattleEvent.SUMMON -> {
                 looks.put(target, new Look());
-                place(target);
+                place(game, target);
                 game.audio.sfx(Audio.SFX_SPRING);
             }
             case BattleEvent.STATUS -> {
@@ -827,11 +849,13 @@ public final class BattleScreen implements Screen {
         if (!l.labelsReady() || !l.digitsReady()) return w;
         String count = String.valueOf(game.progress.rings());
         int dw = l.digitsWidth(count);
-        int x = w - 8 - dw;
-        l.digits(c, count, x, 6, 0, 255);
+        int x = w - 11 - dw;
         int lw = l.labelsWidth("RINGS");
-        l.label(c, "RINGS", x - 8 - lw, 6);
-        return x - 16 - lw;
+        int left = x - 8 - lw - 7;
+        l.plate(c, left, 4, w - 4 - left, 22);
+        l.digits(c, count, x, 7, 0, 255);
+        l.label(c, "RINGS", x - 8 - lw, 7);
+        return left - 4;
     }
 
     private void nativeTop(Game game, SceneCanvas c, int w) {
