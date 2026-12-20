@@ -180,6 +180,13 @@ public class InstancedPatternRenderer {
         return supported;
     }
 
+    /** Submit one zero-area quad. The active coverage scope selects the priority program as usual. */
+    void drawEmptyBatch() {
+        var batch = obtainCommand();
+        batch.load(new float[FLOATS_PER_INSTANCE], 1, 0, false, false, false, false, false, 1f);
+        batch.execute(0, 0, 1, 1);
+    }
+
     public ShaderProgram getInstancedShaderProgram() {
         return instancedShader;
     }

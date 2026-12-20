@@ -14,6 +14,7 @@ import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.render.BackgroundRenderer;
 import com.openggf.level.render.SpritePieceRenderer;
+import com.openggf.util.FboHelper;
 
 import static com.openggf.level.LevelConstants.*;
 
@@ -517,8 +518,55 @@ public class GraphicsManager {
 		// Initialize sprite priority rendering system
 		this.spritePriorityShaderProgram = new SpritePriorityShaderProgram(SPRITE_PRIORITY_SHADER_PATH);
 		this.spritePriorityShaderProgram.cacheUniformLocations();
-		this.tilePriorityFBO = new TilePriorityFBO();
 		// FBO will be initialized when first needed with actual screen dimensions
+		this.tilePriorityFBO = new TilePriorityFBO();
+		if (isEmbedded()) prewarmSpriteBatches();
+	}
+
+	/**
+	 * Some GLES drivers specialise a linked program on the first draw with a
+	 * particular stencil, blend and sampler state. Do that work once at context
+	 * setup. Android can still be surfaceless here, so never draw to framebuffer zero.
+	 */
+	private void prewarmSpriteBatches() {
+		int draw = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+		int[] viewport = FboHelper.saveViewport();
+		var target = FboHelper.createColorOnly(1, 1, GL_CLAMP_TO_EDGE);
+		if (target == null) return;
+		try {
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target.fboId());
+			glViewport(0, 0, 1, 1);
+			try (var coverage = NativeSpriteOwnership.open(this)) {
+				withPresentationViewport(1, 1, () -> drawStartupBatches(coverage));
+			}
+		} finally {
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
+			FboHelper.restoreViewport(viewport);
+			FboHelper.destroy(target);
+		}
+	}
+
+	private void drawStartupBatches(NativeSpriteOwnership coverage) {
+		// Until the first uploads, the palette and priority samplers all default to
+		// unit zero. Match their filtering and wrap mode to avoid a new variant.
+		glActiveTexture(GL_TEXTURE0);
+		int palette = SolidColorTexture.createWhite();
+		try {
+			glBindTexture(GL_TEXTURE_2D, palette);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			nativeSpriteOwnership = coverage;
+			instancedPatternRenderer.drawEmptyBatch();
+
+			// Screen-space art uses the ordinary program without native coverage.
+			// The enclosing ownership scope restores the caller's stencil state.
+			nativeSpriteOwnership = null;
+			glDisable(GL_STENCIL_TEST);
+			instancedPatternRenderer.drawEmptyBatch();
+		} finally {
+			nativeSpriteOwnership = null;
+			glDeleteTextures(palette);
+		}
 	}
 
 	/**
