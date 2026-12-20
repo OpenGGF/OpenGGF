@@ -9,14 +9,17 @@ import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic1.objects.Sonic1RingInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.HCZBreakableBarObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kCollapsingPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.rings.RingSpawn;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 /**
  * NATIVE widescreen last states: an unloaded stationary object's last render state replaces
@@ -172,9 +174,10 @@ class TestDormantObjectLastState {
         assertFalse(placement.isRetiredForPresentation(STILL));
     }
 
-    @Test
-    void collapsedPlatformStaysOutOfTheMarginsUntilTheLoaderRespawnsIt() {
-        var spawn = new ObjectSpawn(0x400, 96, Sonic3kObjectIds.COLLAPSING_PLATFORM, 0, 0, false, 96, 0);
+    @ParameterizedTest
+    @ValueSource(ints = {Sonic3kObjectIds.COLLAPSING_PLATFORM, Sonic3kObjectIds.HCZ_BREAKABLE_BAR})
+    void brokenObjectStaysOutOfTheMarginsUntilTheLoaderRespawnsIt(int objectId) {
+        var spawn = new ObjectSpawn(0x400, 96, objectId, 0, 0, false, 96, 0);
         var services = new TestObjectServices().withCamera(camera).withConfiguration(configuration)
                 .withGameModule(new Sonic3kGameModule());
         manager = new ObjectManager(List.of(spawn), new Sonic3kObjectRegistry(),
@@ -191,37 +194,45 @@ class TestDormantObjectLastState {
         camera.setX((short) 0x300);
         manager.reset(0x300);
         step(0x300, 1);
-        var platform = assertInstanceOf(Sonic3kCollapsingPlatformObjectInstance.class,
-                manager.getActiveObjectForRewind(spawn));
-        var rider = mock(AbstractPlayableSprite.class);
+        var original = manager.getActiveObjectForRewind(spawn);
+        var rider = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
         camera.setFocusedSprite(rider);
         camera.setX((short) 0x300);
-        manager.forceRidingObjectForBootstrap(rider, platform);
-        platform.update(2, rider);
-        manager.clearRidingObject(rider);
+        if (objectId == Sonic3kObjectIds.HCZ_BREAKABLE_BAR) {
+            var bar = assertInstanceOf(HCZBreakableBarObjectInstance.class, original);
+            rider.setCentreX((short) (spawn.x() + 25));
+            rider.setCentreY((short) spawn.y());
+            bar.update(2, rider);
+            assertTrue(rider.isObjectControlled());
+            rider.setJumpInputPressed(true, true);
+        } else {
+            var platform = assertInstanceOf(Sonic3kCollapsingPlatformObjectInstance.class, original);
+            manager.forceRidingObjectForBootstrap(rider, platform);
+            platform.update(2, rider);
+            manager.clearRidingObject(rider);
+        }
         for (int frame = 3; frame <= 140; frame++) {
             step(0x300, frame);
             manager.refreshPostCameraRenderState();
         }
-        assertTrue(platform.isDestroyed());
+        assertTrue(original.isDestroyed());
         assertNull(manager.getActiveObjectForRewind(spawn));
         var rewind = manager.rewindSnapshottable();
         var collapsed = rewind.capture();
         for (int x : new int[]{0x420, 0x2B0}) {
             camera.setX((short) x);
             assertTrue(manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).isEmpty(),
-                    "the initial platform must stay gone on both edges");
+                    "the original must stay gone on both edges");
         }
 
         step(0x800, 141);
         step(0x300, 142);
-        var reloaded = assertInstanceOf(Sonic3kCollapsingPlatformObjectInstance.class,
-                manager.getActiveObjectForRewind(spawn));
-        assertNotSame(platform, reloaded);
+        var reloaded = assertInstanceOf(original.getClass(), manager.getActiveObjectForRewind(spawn));
+        assertNotSame(original, reloaded);
         step(0x800, 143);
         camera.setX((short) 0x420);
         assertEquals(1, manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).size(),
-                "an intact platform unloaded by distance is still visible");
+                "an intact object unloaded by distance is still visible");
         rewind.restore(collapsed);
         assertTrue(manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).isEmpty());
     }

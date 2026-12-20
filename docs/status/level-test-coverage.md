@@ -37,6 +37,11 @@ check](../architecture/validation/levels/s3k-aiz1-sonic.md#ring-visibility-after
 also checks that the first ring on the slope draws and can be collected
 in native widescreen.
 
+The [Angel Island ledges](../architecture/validation/levels/s3k-aiz1-sonic.md#collapsing-platform-replay-check)
+and [Hydrocity bars](../architecture/validation/levels/s3k-hcz1-sonic.md#broken-bars-in-native-widescreen)
+share a check that broken objects stay out of both margins until a new
+instance loads, including after rewind.
+
 At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
 the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.

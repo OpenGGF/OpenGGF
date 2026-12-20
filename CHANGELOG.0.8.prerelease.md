@@ -2485,10 +2485,10 @@ under the matching area heading; see the
   moves is drawn still. They come to life when the original screen reaches them.
   When it leaves them, an object that was standing still keeps the look it had,
   and one that moved goes back to where it starts. Destroyed objects, including
-  collapsed platforms, stay out of the margins until the game respawns them.
-  Rings waiting in the extra width spin in step with the live rings, and
-  collected rings stay gone. Sonic 1 shows every
-  uncollected ring in a dormant group at its original spacing. Title cards and
+  collapsed platforms and broken Hydrocity bars, stay out of the margins
+  until the game respawns them. Rings waiting in the extra width spin in
+  step with the live rings, and collected rings stay gone. Sonic 1 shows
+  every uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred
   in the wider picture instead of one margin's width to the right. The HUD stays

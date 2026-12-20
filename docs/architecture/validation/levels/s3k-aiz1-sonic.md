@@ -1258,7 +1258,15 @@ passed. The sign and stub both left on 9,045 in the armed recording.
 The dedicated test also covers the final unpolled work that the
 segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
 for the first fragment's fall. These are replay and object checks at
-the recorded width. Wider viewport art and alternate routes remain open.
+the recorded width.
+
+Separate `NATIVE` captures started Sonic and Tails 88 pixels above
+the ledges at (`$1D70`, `$3F2`) and (`$2470`, `$3B0`), at widths 800
+and 400 respectively. Land, then jump left as the platform collapses.
+On `e7cf395d30` both ledges reappeared on the right after the last
+piece fell. The [margin check](s3k-hcz1-sonic.md#broken-bars-in-native-widescreen)
+also covers the opposite edge, respawn and rewind. Other routes and
+the rest of the widescreen artwork remain open.
 
 ## Custom damage flash phase — 2026-11-02
 
