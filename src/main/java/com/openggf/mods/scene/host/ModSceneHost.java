@@ -75,6 +75,8 @@ public final class ModSceneHost {
     // A requested or playing cutscene; the scene is neither updated nor drawn while it is set.
     private com.openggf.stageplay.StageplayCutsceneRun stageplay;
     private boolean stageplayEntered;
+    // A run launched behind this scene keeps ticking it; it cannot also play a cutscene.
+    private boolean runBehind;
     private StageplayRuns stageplayRuns = (cutscene, skippable, services) ->
             com.openggf.stageplay.StageplayCutsceneRun.live(cutscene, skippable,
                     services == null ? null : services.romLibrary(), services == null ? null : services.audio());
@@ -383,6 +385,7 @@ public final class ModSceneHost {
      * updated nor drawn) while the run played; a creator failure closes it.
      */
     public void resume(com.openggf.mods.run.RunEndReason reason) {
+        runBehind = false;
         if (scene == null || exiting) {
             return;
         }
@@ -433,6 +436,7 @@ public final class ModSceneHost {
         var playing = stageplay;
         stageplay = null;
         stageplayEntered = false;
+        runBehind = false;
         try {
             if (playing != null) playing.close();
         } finally {
@@ -557,7 +561,10 @@ public final class ModSceneHost {
                 @Override public com.openggf.mods.run.RunHandle launchBehind(
                         com.openggf.mods.run.RunSpec spec, com.openggf.mods.run.RunHost host) {
                     requireLiveVisit();
-                    return services.gameplay().launchBehind(spec, host);
+                    if (stageplay != null) throw new IllegalStateException("A cutscene is pending or playing");
+                    var handle = services.gameplay().launchBehind(spec, host);
+                    runBehind = true;
+                    return handle;
                 }
             };
             this.art = new SceneArt() {
@@ -721,6 +728,7 @@ public final class ModSceneHost {
                 throw new IllegalArgumentException("Scene can play only its owner's cutscenes");
             if (pendingAct != null || stageplay != null)
                 throw new IllegalStateException("An act or cutscene is already pending");
+            if (runBehind) throw new IllegalStateException("A run is playing behind this scene");
             stageplay = java.util.Objects.requireNonNull(stageplayRuns.create(cutscene, skippable, services), "run");
             stageplayEntered = false;
         }
