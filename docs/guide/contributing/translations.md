@@ -138,6 +138,12 @@ translated word as data, report the caller. Keep numbers and source identity in
 semantic fields, then format a complete ICU message with named arguments. Do not
 preserve an English sentinel in a translated label to make parsing work.
 
+Engine contributors add new host UI wording as an English source message and read
+it with `UiMessages.text(...)`. `TestHostUiLiteralGuard` fails when an English
+literal reaches a menu, toast, status or button call outside `mods`, `tools` and
+`debug`. Key caps, transport plate tokens and diagnostics stay on its reviewed
+list with a reason.
+
 ## Translate a mod
 
 A mod carries its own catalog, in the same ARB format and checked by the same tools.
@@ -190,7 +196,8 @@ python3 tools/i18n/catalogs.py --root $R check --runtime
 ```
 
 Without `--root`, `check` and `warn-gaps` cover the host catalog and every
-`examples/*/src/main/resources/i18n`, which is how CI checks example mods. A regional
+`examples/*` mod and every mod `pom.xml` bundles (`openggf.bundled.mods`, such as
+`racing/time-attack`), at `<project>/src/main/resources/i18n`. This is how CI checks them. A regional
 locale such as `es-419` can hold only its differences and name `"@@parents": ["es"]`.
 When the engine loads a mod it validates the catalog with the runtime ICU parser.
 Problems show as Mod Manager warnings (`MOD_CATALOG_INVALID`,

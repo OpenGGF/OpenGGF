@@ -232,6 +232,10 @@ under the matching area heading; see the
   Git worktrees automatically suppress presence, and saved opt-outs still apply.
   If the game cannot read your settings, it keeps presence off for that
   session and leaves your file alone, even when you change games in the hub.
+  Discord now shows which special or bonus stage you're playing and keeps
+  the special stage number on the results screen. The level timer returns
+  when you go back to the level. Turning off `discord.showZone` hides stage
+  details too. Discord also shows the name Sonic CD in menus and during play.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.
@@ -1644,6 +1648,13 @@ under the matching area heading; see the
   message with zero missing or stale entries — including the Stageplay
   Live/Posed/Held vocabulary and localized keyboard/HUD labels (plus Latin
   American Spanish regional overrides in `es-419`).
+  The rest of OpenGGF's own screens now read their wording from the catalogs
+  too: the hold-Esc toast, shader picker and shader-pack statuses, trace replay
+  loading and failure pages, the replay plate hint, setup-guide scan notices,
+  content import prompts, Stageplay route, export and position-picker text,
+  route-tape job statuses and the editor's host commands. New messages show in
+  English until each locale translates them. `TestHostUiLiteralGuard` fails when
+  a new English literal reaches a UI text call outside its reviewed list.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -2969,14 +2980,6 @@ under the matching area heading; see the
 
 ## Modding and tools
 
-- **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
-  translated strings instead of gaps: text outside the outlined menu font (accented Latin,
-  Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
-  player's interface language with the host menus' fonts, joining and right-to-left order, and
-  drawn with the same dark outline; text the menu font covers looks exactly as before. Every
-  `PixelCanvas` gains `text` and `textWidth`, and `SceneCanvas` gains `textHeight`, the line
-  pitch for taller scripts. A mod's own bitmap font can fall back to the canvas for characters
-  it lacks (see the creator-helpers guide). Each string is shaped and rasterized once.
 - **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
   (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and
   reads it through `ModContext.messages()` or `SceneContext.messages()`: ICU messages with named
@@ -2987,11 +2990,21 @@ under the matching area heading; see the
   the runtime parser and reports problems as Mod Manager warnings; a broken catalog or language
   falls back to English. `catalogs.py --root <mod i18n>` runs the host's init, check, stamp and
   status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
-  mod. New starter projects include an English catalog, and `build_example.py` checks a mod's
-  catalog before packaging. Hello Scene, Starfall Frontier, Robotnik Tower Defence, Sonic
-  Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON, Second
-  Strike, Emerald Remix and the Stageplay Demo are converted, with machine drafts for all 19
-  languages.
+  mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
+  checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
+  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Starfall Frontier,
+  Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened
+  S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay Demo are converted, with
+  machine drafts for all 19 languages.
+
+- **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
+  translated strings instead of gaps: text outside the outlined menu font (accented Latin,
+  Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
+  player's interface language with the host menus' fonts, joining and right-to-left order, and
+  drawn with the same dark outline; text the menu font covers looks exactly as before. Every
+  `PixelCanvas` gains `text` and `textWidth`, and `SceneCanvas` gains `textHeight`, the line
+  pitch for taller scripts. A mod's own bitmap font can fall back to the canvas for characters
+  it lacks (see the creator-helpers guide). Each string is shaped and rasterized once.
 
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the

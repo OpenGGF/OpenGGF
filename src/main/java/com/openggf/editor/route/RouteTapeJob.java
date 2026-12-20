@@ -1,5 +1,6 @@
 package com.openggf.editor.route;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.route.InputTape;
 import com.openggf.route.RouteArtifact;
 import com.openggf.route.RouteCodec;
@@ -266,7 +267,7 @@ public final class RouteTapeJob implements AutoCloseable {
                 request.recorded() == null ? null : request.recorded().track().toAbsolutePath(),
                 request.recorded() == null ? null : request.recorded().movie().toAbsolutePath(), roms.get());
         long token = ++generation;
-        update = new Update(token, Phase.RUNNING, request.kind(), 1, 1, 0, rows, "Starting the route worker", content,
+        update = new Update(token, Phase.RUNNING, request.kind(), 1, 1, 0, rows, UiMessages.text("editor.route_tape.job.starting"), content,
                 -1, null, null);
         terminal = null;
         task = Thread.ofVirtual().name("route-tape-job").unstarted(() -> {
@@ -342,7 +343,7 @@ public final class RouteTapeJob implements AutoCloseable {
                     if (record.progress() != null) {
                         var progress = record.progress();
                         publish(token, new Update(token, Phase.RUNNING, kind, progress.pass(), progress.passes(),
-                                progress.done(), progress.total(), "Replaying the route", content, -1, null, null));
+                                progress.done(), progress.total(), UiMessages.text("editor.route_tape.job.replaying"), content, -1, null, null));
                     } else if (record.point() != null) {
                         var point = record.point();
                         if (p1.size() + p2.size() >= 2 * RouteEditorProtocol.MAX_PATH_POINTS + 2) {
@@ -476,7 +477,7 @@ public final class RouteTapeJob implements AutoCloseable {
         long token = ++generation;
         if (task != null) task.interrupt();
         if (process != null) retire(process);
-        update = new Update(token, Phase.CANCELLED, update.kind(), 0, 0, 0, 0, "Route job cancelled", update.content(),
+        update = new Update(token, Phase.CANCELLED, update.kind(), 0, 0, 0, 0, UiMessages.text("editor.route_tape.job.cancelled"), update.content(),
                 -1, null, null);
     }
 

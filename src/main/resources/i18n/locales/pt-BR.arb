@@ -16301,18 +16301,18 @@
       "reviewed": false
     }
   },
-  "settings.key.discord_rich_presence_show_zone.label": "Mostrar zona e ato no Discord",
+  "settings.key.discord_rich_presence_show_zone.label": "Mostrar zona ou estágio no Discord",
   "@settings.key.discord_rich_presence_show_zone.label": {
     "x-openggf": {
-      "sourceHash": "9cacbb217e87bb5a923379c34642103a1c7c6f1e81d32e39088c7109ea8f4ff6",
+      "sourceHash": "3f8a1e530b60b42f3721609591d2cfcafacbc7fd3ec2e3ce32108c3aa476c463",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
   },
-  "settings.key.discord_rich_presence_show_zone.help": "Mostrar a zona e o ato no Discord.",
+  "settings.key.discord_rich_presence_show_zone.help": "Mostrar no Discord a zona e o ato, o número do estágio especial ou o nome do estágio bônus.",
   "@settings.key.discord_rich_presence_show_zone.help": {
     "x-openggf": {
-      "sourceHash": "3ddfd766bfb9d78f8cd264150542e7539a1ba43fcd0bd4485d13d62f5e882181",
+      "sourceHash": "22c5c9735e2bc03ed6b8e9944a7ec6f0945252eef83930434d124beb2d4fb9ce",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
