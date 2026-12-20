@@ -83,6 +83,8 @@ final class CombatView implements RunScreen.RoomView {
     private long layoutTicks;
     private final Map<Creature, Integer> hurt = new IdentityHashMap<>();
     private final List<Popup> popups = new ArrayList<>();
+    /** Intent icons drawn this frame; rising popups stop under them instead of crossing them. */
+    private final List<Box> intentBoxes = new ArrayList<>();
     private CombatLayout layout;
     private Msg banner;
     private int bannerTicks;
@@ -178,6 +180,7 @@ final class CombatView implements RunScreen.RoomView {
         final Msg text;
         final int color;
         final float x;
+        final float y0;
         float y;
         int age;
         final int life;
@@ -187,6 +190,7 @@ final class CombatView implements RunScreen.RoomView {
             this.text = text;
             this.color = color;
             this.x = x;
+            this.y0 = y;
             this.y = y;
             this.life = life;
             this.scale = scale;
@@ -705,6 +709,83 @@ final class CombatView implements RunScreen.RoomView {
     /** Clear rows popups and intents keep below the HUD's bottom edge. */
     static final int POPUP_MARGIN_BELOW_HUD = 2;
 
+    /** Clear rows between two stacked popups (with the outline, a pitch of 10 for one line of the bitmap face). */
+    static final int POPUP_STACK_GAP = 3;
+
+    /** A screen rectangle: a popup's outlined text or an intent icon with its number. */
+    record Box(int x, int y, int w, int h) {
+        int bottom() {
+            return y + h;
+        }
+
+        boolean overlapsColumns(Box o) {
+            return x < o.x + o.w && o.x < x + w;
+        }
+    }
+
+    /**
+     * Top rows for this frame's popups ({@code natural}: outlined boxes at their risen heights; {@code spawnedTop}:
+     * the outlined top each started at), laid out as a stack, topmost first:
+     * <ul>
+     *   <li>no popup rises into the HUD ({@link #POPUP_MARGIN_BELOW_HUD} clear rows);</li>
+     *   <li>a popup that would land on one above it in the same columns moves down to {@link #POPUP_STACK_GAP}
+     *       rows under it, so popups rising together near the HUD keep their order and spacing instead of
+     *       sharing one row;</li>
+     *   <li>none covers an intent icon ({@code intents}): one that starts in the icon's rows goes above it when
+     *       there is room below the HUD and under it otherwise, and one that starts lower stops under it.</li>
+     * </ul>
+     */
+    static int[] stackPopups(Box[] natural, float[] spawnedTop, List<Box> intents) {
+        int n = natural.length;
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            order[i] = i;
+        }
+        // Topmost first; a tie keeps spawn order.
+        java.util.Arrays.sort(order, (a, b) -> Integer.compare(natural[a].y(), natural[b].y()));
+        int floor = RunScreen.HUD_HEIGHT + POPUP_MARGIN_BELOW_HUD - 1; // the outline row sits on the margin
+        int[] tops = new int[n];
+        List<Box> placed = new ArrayList<>();
+        for (int idx : order) {
+            Box b = natural[idx];
+            int h = b.h();
+            int y = Math.max(floor, b.y());
+            for (Box in : intents) {
+                if (!b.overlapsColumns(in)) {
+                    continue;
+                }
+                float start = spawnedTop[idx];
+                boolean roomAbove = in.y() - 1 - h >= floor;
+                if (start < in.bottom() && start + h > in.y() && roomAbove) {
+                    y = Math.min(y, in.y() - 1 - h); // started on the icon: carry it above
+                } else if (start + h > in.y()) {
+                    y = Math.max(y, in.bottom() + 1); // started under the icon (or no room above): stay under it
+                }
+            }
+            for (int pass = 0; pass <= placed.size() + intents.size(); pass++) {
+                boolean moved = false;
+                for (Box above : placed) {
+                    if (b.overlapsColumns(above) && y < above.bottom() + POPUP_STACK_GAP && y + h > above.y()) {
+                        y = above.bottom() + POPUP_STACK_GAP;
+                        moved = true;
+                    }
+                }
+                for (Box in : intents) {
+                    if (b.overlapsColumns(in) && y < in.bottom() + 1 && y + h > in.y() - 1) {
+                        y = in.bottom() + 1;
+                        moved = true;
+                    }
+                }
+                if (!moved) {
+                    break;
+                }
+            }
+            tops[idx] = y;
+            placed.add(new Box(b.x(), y, b.w(), h));
+        }
+        return tops;
+    }
+
     private void popup(Msg text, int color, float x, float y, int life, int scale) {
         popups.add(new Popup(text, color, x, y, life, scale));
     }
@@ -1031,6 +1112,7 @@ final class CombatView implements RunScreen.RoomView {
         int w = shell.width();
         int h = shell.height();
         int shake = shell.shakeOffset();
+        intentBoxes.clear(); // drawEnemy records this frame's intent icons
         LevelStages.draw(shell, c, layout.stage());
         // Shade the ground behind the hand so the cards and counters read over the level.
         Gfx.gradient(c, 0, HAND_Y - 20, w, h - HAND_Y + 20, 0x00000010, 0xA0000010);
@@ -1046,12 +1128,25 @@ final class CombatView implements RunScreen.RoomView {
             Poses.centre(c, shell.art.romFrame(fx.key, frame), fx.x + shake, fx.y,
                     com.openggf.mods.scene.SceneDraw.plain());
         }
-        for (Popup p : popups) {
+        int n = popups.size();
+        String[] texts = new String[n];
+        Box[] natural = new Box[n];
+        float[] spawned = new float[n];
+        for (int i = 0; i < n; i++) {
+            Popup p = popups.get(i);
+            texts[i] = shell.tr(p.text);
+            int tw = shell.font.width(c, texts[i], p.scale);
+            int th = shell.font.height(c, texts[i], p.scale);
+            // The outline adds a pixel on every side.
+            natural[i] = new Box(popupLeft(tw, p.x, w) - 1, Math.round(p.y) - 1, tw + 2, th + 2);
+            spawned[i] = p.y0 - 1;
+        }
+        int[] tops = stackPopups(natural, spawned, intentBoxes);
+        for (int i = 0; i < n; i++) {
+            Popup p = popups.get(i);
             float t = p.age / (float) p.life;
             int color = Colors.alpha(p.color, t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f);
-            String txt = shell.tr(p.text);
-            shell.font.drawOutlined(c, txt, popupLeft(shell.font.width(c, txt, p.scale), p.x, w),
-                    popupTop(p.y), color, p.scale);
+            shell.font.drawOutlined(c, texts[i], natural[i].x() + 1, tops[i] + 1, color, p.scale);
         }
         drawBottom(shell, screen, c);
         if (potionMenu >= 0) {
@@ -1225,6 +1320,17 @@ final class CombatView implements RunScreen.RoomView {
         float bob = (float) Math.sin(shell.ticks * 0.1) * 1.5f;
         SceneImage image = shell.art.icon(icon);
         int iy = popupTop(y + bob); // a tall enemy's intent bobs below the HUD, never into it
+        int highest = popupTop(y - 1.5f);
+        int lowest = popupTop(y + 1.5f);
+        int left = Math.min(x - image.width() / 2, x - 14);
+        int right = x + image.width() / 2;
+        int bottom = lowest + image.height();
+        if (IntentKind.isAttack(kind)) {
+            String dmg = intent.hits() > 1 ? intent.damage() + "X" + intent.hits() : Integer.toString(intent.damage());
+            right = Math.max(right, x + 5 + shell.font.width(c, dmg, 1) + 1);
+            bottom = Math.max(bottom, lowest + 7 + shell.font.height(c, dmg, 1) + 1);
+        }
+        intentBoxes.add(new Box(left, highest, right - left, bottom - highest));
         c.draw(image, x - image.width() / 2f, iy);
         if (IntentKind.isAttack(kind)) {
             String dmg = intent.hits() > 1 ? intent.damage() + "X" + intent.hits() : Integer.toString(intent.damage());
