@@ -47,6 +47,7 @@ import java.util.OptionalInt;
 import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
@@ -356,6 +357,31 @@ class TestModManagerScreen {
     }
 
     @Test
+    void confirmationLeftRightMovesFocusBetweenTrustAndCancel() {
+        var root = temp.resolve("trust-choice");
+        ModDescriptor code = codeDescriptor("code-mod", "Code Mod", "c".repeat(64));
+        var screen = screen(new EffectiveCatalogBuilder().build(List.of(code), state(false, "code-mod")),
+                state(false, "code-mod"), new ModRuntimeFindingStore(), new RecordingFont(), root);
+        ModState before = screen.pendingState();
+        press(screen, Action.ACCEPT);
+        assertTrue(screen.trustArmed());
+        // Right focuses Cancel; Enter on it cancels without trusting.
+        press(screen, Action.RIGHT);
+        assertTrue(screen.trustArmed(), "moving focus must not cancel");
+        press(screen, Action.ACCEPT);
+        assertFalse(screen.trustArmed());
+        assertEquals(before, screen.pendingState());
+        // Re-arming starts on Trust and enable; right then left returns to it and Enter trusts.
+        press(screen, Action.ACCEPT);
+        assertTrue(screen.trustArmed());
+        press(screen, Action.RIGHT);
+        press(screen, Action.LEFT);
+        press(screen, Action.ACCEPT);
+        assertFalse(screen.trustArmed());
+        assertNotEquals(before, screen.pendingState());
+    }
+
+    @Test
     void longCascadeConfirmationPagesEveryAffectedModWithoutChangingTheDraft() {
         List<ModDescriptor> mods = new ArrayList<>();
         mods.add(descriptor("pack-core", "Core library", List.of(), List.of()));
@@ -374,7 +400,10 @@ class TestModManagerScreen {
         press(screen, Action.ACCEPT);
         for (int i = 0; i < 12; i++) {
             screen.render();
-            press(screen, Action.RIGHT);
+            screen.update(new ModManagerScreen.MenuInput() {
+                @Override public boolean menuDetails() { return true; }
+            });
+            screen.update(ModManagerScreen.MenuInput.NEUTRAL);
         }
         for (ModDescriptor mod : mods) assertTrue(font.drawn.contains(mod.manifest().name()));
         assertTrue(font.drawn.contains("The listed mods will be disabled together."));

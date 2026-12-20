@@ -2961,6 +2961,11 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
+  highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the
+  highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key
+  pages a long list of affected mods, and pointing at a button highlights it.
+
 - **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
   use the level-select font, the wordmark, song cards and callouts use title-card letters on
   the card's blue band, and a song shows the stock HUD's SCORE and TIME (the song's clock)

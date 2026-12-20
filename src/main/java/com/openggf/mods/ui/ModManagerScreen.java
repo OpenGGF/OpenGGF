@@ -96,6 +96,8 @@ public final class ModManagerScreen {
     private boolean discardPrompt;
     /** Leave prompt choice, shared with Settings and Game Setup: 0 Save, 1 Discard, 2 Keep editing. */
     private int promptChoice;
+    /** Focused confirmation button: 0 confirms (Trust and enable / Confirm changes), 1 cancels. */
+    private int confirmChoice;
     /** Save from the leave prompt closes once the reload has had a frame to report failure. */
     private boolean closeAfterApply;
     private int selectedAction;
@@ -181,7 +183,7 @@ public final class ModManagerScreen {
 
     private List<Object> feedbackState() {
         return List.of(selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
-                noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, statusMessage, editor.pendingState(),
+                noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
                 java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade));
     }
 
@@ -286,13 +288,23 @@ public final class ModManagerScreen {
             return;
         }
         if (armedTrust != null || armedCascade != null) {
-            if (click && over(px, py, 164, CONFIRM_ACTION_Y, 148, 18)) {
-                cancelArmedConfirmation();
+            // Hovering a button focuses it; clicking runs it, as Enter runs the focused one.
+            if (hover && over(px, py, 8, CONFIRM_ACTION_Y, 148, 18)) { confirmChoice = 0; accept |= click; }
+            if (hover && over(px, py, 164, CONFIRM_ACTION_Y, 148, 18)) { confirmChoice = 1; accept |= click; }
+            if (left || right) { confirmChoice = 1 - confirmChoice; return; }
+            // Details pages a description that does not fit (wrapping to the top); the wheel scrolls it.
+            // Up/down still cancel and return to the list below.
+            if (details || wheel != 0) {
+                int maxOffset = Math.max(0, confirmationLines().size() - confirmationCapacity());
+                pageOffset = details ? (pageOffset >= maxOffset ? 0 : Math.min(maxOffset, pageOffset + confirmationCapacity()))
+                        : Math.clamp(pageOffset - wheel, 0, maxOffset);
                 return;
             }
-            // A second click confirms, as a second Enter does; the wheel pages.
-            accept |= click;
-            if (wheel != 0) { left = wheel > 0; right = wheel < 0; }
+            if (accept) {
+                if (confirmChoice == 1) cancelArmedConfirmation();
+                else if (editor.editable()) toggleSelected();
+                return;
+            }
         } else {
             int[] actionX = editor.editable() ? EDITABLE_ACTION_X : FIXED_ACTION_X;
             int[] actionW = editor.editable() ? EDITABLE_ACTION_W : FIXED_ACTION_W;
@@ -318,11 +330,6 @@ public final class ModManagerScreen {
                 moveSelection(-wheel);
                 return;
             }
-        }
-        if ((armedTrust != null || armedCascade != null) && (left || right)) {
-            pageOffset = Math.clamp(pageOffset + (right ? confirmationCapacity() : -confirmationCapacity()),
-                    0, Math.max(0, confirmationLines().size() - confirmationCapacity()));
-            return;
         }
         if (actionFocus || rows.isEmpty()) {
             actionFocus = true;
@@ -635,13 +642,13 @@ public final class ModManagerScreen {
         for (int i = 0; i < confirmationCapacity() && offset + i < lines.size(); i++)
             drawReadingLine(lines.get(offset + i), 72 + i * lineHeight());
         text.scrollbar(308, 70, 87, offset, confirmationCapacity(), lines.size());
-        // Enter/controller accept still confirms and Back/Esc still cancels.
-        // The Cancel button also has an explicit pointer target.
-        button(8, CONFIRM_ACTION_Y, 148, 18, trust ? UiMessages.text("menu.mods.merge.trust_and_enable") : UiMessages.text("menu.mods.merge.confirm_changes"), false, true);
-        button(164, CONFIRM_ACTION_Y, 148, 18, UiMessages.text("menu.mods.merge.cancel_button"), false, false);
+        // Left/right (or the pointer) focuses a button and Enter/accept runs it; Back/Esc cancels.
+        button(8, CONFIRM_ACTION_Y, 148, 18, trust ? UiMessages.text("menu.mods.merge.trust_and_enable") : UiMessages.text("menu.mods.merge.confirm_changes"), confirmChoice == 0, true);
+        button(164, CONFIRM_ACTION_Y, 148, 18, UiMessages.text("menu.mods.merge.cancel_button"), confirmChoice == 1, false);
         List<Hint> hints = new ArrayList<>();
-        if (lines.size() > confirmationCapacity()) hints.add(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.read_all")));
-        hints.add(new Hint(confirmLabel, UiMessages.text("menu.mods.merge.confirm")));
+        hints.add(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.choose")));
+        if (lines.size() > confirmationCapacity()) hints.add(new Hint(detailsLabel, UiMessages.text("menu.mods.merge.read_all")));
+        hints.add(new Hint(confirmLabel, UiMessages.text("menu.mods.merge.select")));
         hints.add(new Hint(backLabel, UiMessages.text("menu.mods.merge.cancel")));
         text.footer(hints, controller, ticks);
     }
@@ -957,6 +964,8 @@ public final class ModManagerScreen {
                     return;
                 } else {
                     armedCascade = null;
+                    confirmChoice = 0;
+                    pageOffset = 0;
                     armedTrust = new ArmedTrust(id, row.descriptor().sha256(), Set.copyOf(cascade));
                     statusMessage = UiMessages.text("menu.mods.trust_question", java.util.Map.of("mods", String.join(", ", cascade)));
                     return;
@@ -975,6 +984,8 @@ public final class ModManagerScreen {
                 saveFailure = null;
                 rebuildRows(id);
             } else {
+                confirmChoice = 0;
+                pageOffset = 0;
                 armedCascade = new ArmedCascade(id, Set.copyOf(cascade), !enabled);
                 armedTrust = null;
                 statusMessage = UiMessages.text("menu.mods.cascade_question", java.util.Map.of("enabled", enabled ? "yes" : "no", "mods", String.join(", ", cascade)));
