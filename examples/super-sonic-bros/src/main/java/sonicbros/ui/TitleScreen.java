@@ -70,12 +70,23 @@ public final class TitleScreen implements Screen {
         c.draw(bros, brosX + 2, 42, shadow);
         c.draw(top, topX, 40);
         c.draw(bros, brosX, 40);
+        var m = g.messages();
+        String tagText = m.text("title.tagline");
+        boolean tagHost = !g.font.coversSmall(tagText);
+        var tagLines = BrosMessages.wrapLines(c, g.font, tagText, w - 24, m.languageTag(), tagHost);
+        int tagTotalH = 0;
+        for (String line : tagLines) tagTotalH += Math.max(10, BrosMessages.heightBlock(c, g.font, line, tagHost));
+        int tagY = h - tagTotalH - 2;
         if (t > 40 && (t / 30) % 2 == 0) {
-            g.textCentered(c, "PRESS START", w / 2, h - 36, 0xFFFFFFFF);
+            String press = m.text("title.press_start");
+            int pressH = g.font.lineHeight(c, press);
+            g.textCentered(c, press, w / 2, Math.min(h - 36, tagY - pressH - 4), 0xFFFFFFFF);
         }
-        // Two lines: on one, the ROM's letters ran within four pixels of both screen edges.
-        g.textCentered(c, "A FAN-MADE FIGHTER", w / 2, h - 21, 0x80FFFFFF);
-        g.textCentered(c, "EVERY SPRITE AND SONG FROM YOUR ROM", w / 2, h - 11, 0x80FFFFFF);
+        int curY = tagY;
+        for (String line : tagLines) {
+            BrosMessages.drawBlockCentered(c, g.font, line, w / 2, curY, 0x80FFFFFF, tagHost);
+            curY += Math.max(10, BrosMessages.heightBlock(c, g.font, line, tagHost));
+        }
     }
 
     @Override public String name() { return "title"; }

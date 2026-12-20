@@ -219,11 +219,11 @@ public final class GolfMenuChecks {
         var aim = meter.snapshot();
         var hostShot = GolfHud.shot(aim, false, true, GolfHud.RemotePhase.WATCH, false, false, "R/LB");
         same("WATCH", hostShot.stage(), "observer uses authoritative host phase");
-        require(!hostShot.showShotControls() && !hostShot.hint().contains("A SHOT"), "observer must not advertise unavailable controls");
+        require(!hostShot.showShotControls() && !hostShot.hint().equals("hint.aim"), "observer must not advertise unavailable controls");
         var waitingHost = GolfHud.shot(aim, false, false, GolfHud.RemotePhase.AIM, false, false, "R/LB");
         same("WAITING", waitingHost.stage(), "host waiting for guest must not show its stale aim meter");
         var guestFlight = GolfHud.shot(aim, true, true, GolfHud.RemotePhase.WATCH, false, true, "T/LB");
-        require(guestFlight.hint().contains("T/LB REWIND") && !guestFlight.showShotControls(), "accepted guest shot uses authoritative flight and remapped rewind hint");
+        require(guestFlight.hint().equals("hint.rewind_control") && !guestFlight.showShotControls(), "accepted guest shot uses authoritative flight and rewind hint");
         var guestCharge = GolfHud.shot(aim, true, true, GolfHud.RemotePhase.CHARGING, false, false, "R/LB");
         same("CHARGING", guestCharge.stage(), "guest charge is authoritative");
         var undo = GolfHud.shot(aim, true, true, GolfHud.RemotePhase.REWINDING, false, true, "R/LB");
@@ -231,8 +231,8 @@ public final class GolfMenuChecks {
         var view = GolfHud.overlay("JOIN", hostShot, aim, 0, 0,
                 List.of(new GolfOverlay.PlayerScore("SONIC", 3, 1, false, false)), 0, hostShot.hint(), false, false);
         same(0, view.power(), "unknown remote power is neutralized");
-        same("P1 4 (+1 PEN)", GolfHud.scoreLabel(0, view.players().getFirst()), "score names included penalty instead of an arithmetic puzzle");
-        same("P1 3", GolfHud.scoreLabel(0, new GolfOverlay.PlayerScore("SONIC", 3, 0, false, false)), "ordinary score is simple");
+        same("hud.score_label.pen", GolfHud.scoreLabel(0, view.players().getFirst()), "score names included penalty instead of an arithmetic puzzle");
+        same("hud.score_label", GolfHud.scoreLabel(0, new GolfOverlay.PlayerScore("SONIC", 3, 0, false, false)), "ordinary score is simple");
         same("LB", GolfHud.rewindControl(-1), "an unbound key never advertises R");
         same("SPACE/LB", GolfHud.rewindControl(GLFW_KEY_SPACE), "space binding is named");
     }
@@ -247,13 +247,13 @@ public final class GolfMenuChecks {
         var menu = new GolfMenu(null, ignored -> { }); menu.initialize();
         devices.set(List.of(com.openggf.control.GamepadStateSource.DeviceState.connected(0, "Xbox test", new boolean[15], 0, 0)));
         input.refreshLogicalSnapshot(); menu.update(input); input.update();
-        require(menu.controlsHint().contains("ENTER"), "connection alone does not select controller hints");
+        same("menu.controls.keyboard", menu.controlsHint(), "connection alone does not select controller hints");
         var buttons = new boolean[15]; buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = true;
         devices.set(List.of(com.openggf.control.GamepadStateSource.DeviceState.connected(0, "Xbox test", buttons, 0, 0)));
         input.refreshLogicalSnapshot(); menu.update(input); input.update();
-        same("D-Pad  A SELECT  B BACK", menu.controlsHint(), "menu uses shared controller button labels");
+        same("menu.controls.gamepad", menu.controlsHint(), "menu uses shared controller button labels");
         input.handleKeyEvent(GLFW_KEY_UP, GLFW_PRESS); input.refreshLogicalSnapshot(); menu.update(input); input.update();
-        require(menu.controlsHint().contains("ENTER") && menu.controlsHint().contains("MOUSE"), "intentional keyboard edge restores keyboard/pointer hints");
+        same("menu.controls.keyboard", menu.controlsHint(), "intentional keyboard edge restores keyboard/pointer hints");
     }
 
     public static void scorecardHasNoStaleShotMeter() {
@@ -324,21 +324,20 @@ public final class GolfMenuChecks {
     public static void handoffPromptsNameTheIncomingPlayersBinding() {
         var local = GolfHud.handoff(true, false, "RIGHT SHIFT", 1, "TAILS");
         same("HANDOFF", local.stage(), "owner sees the ready stage");
-        require(!local.showShotControls() && local.hint().startsWith("RIGHT SHIFT WHEN READY"), "owner prompt uses their binding");
+        require(!local.showShotControls() && local.hint().equals("hint.handoff_ready"), "owner prompt uses ready message");
         var spectator = GolfHud.handoff(false, false, "SPACE", 1, "TAILS");
         same("WAITING", spectator.stage(), "spectator waits");
-        require(spectator.hint().contains("WAITING FOR P2 TAILS") && !spectator.hint().contains("SPACE"),
-                "a spectator is never told to press their own key");
-        require(GolfHud.handoff(true, true, "SQUARE", 1, "SONIC").hint().contains("WAITING FOR THE HOST"), "a sent request waits for the host");
+        same("hint.handoff_waiting", spectator.hint(), "a spectator is never told to press their own key");
+        same("hint.handoff_requested", GolfHud.handoff(true, true, "SQUARE", 1, "SONIC").hint(), "a sent request waits for the host");
         var card = new GolfCards.Handoff(1, "TAILS", true, "RIGHT SHIFT", false, false, 1);
-        same("TAILS' TURN", card.title(), "apostrophe after S");
-        same("SONIC'S TURN", new GolfCards.Handoff(0, "SONIC", true, "SPACE", false, true, 1).title(), "possessive");
-        same("PRESS RIGHT SHIFT WHEN READY", card.prompt(), "incoming player's own key");
-        same("WAITING FOR P2 TAILS", new GolfCards.Handoff(1, "TAILS", false, "SPACE", false, false, 1).prompt(), "spectator prompt");
-        same("PRESS A WHEN READY", new GolfCards.Handoff(0, "SONIC", true, "", false, false, 1).prompt(), "unbound fallback names the logical button");
-        same("R REWIND  START PAUSE", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
+        same("card.handoff.turn", card.title(), "handoff title uses message ID");
+        same("card.handoff.turn", new GolfCards.Handoff(0, "SONIC", true, "SPACE", false, true, 1).title(), "possessive message ID");
+        same("card.handoff.press_ready", card.prompt(), "incoming player's own key");
+        same("card.handoff.waiting", new GolfCards.Handoff(1, "TAILS", false, "SPACE", false, false, 1).prompt(), "spectator prompt");
+        same("card.handoff.press_ready", new GolfCards.Handoff(0, "SONIC", true, "", false, false, 1).prompt(), "unbound fallback names the logical button");
+        same("hint.rewind_control", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
                 false, false, new paradise.model.GolfShot(1, 0, 500, 0), false), true, false, null, false, true, "R").hint(), "derived rewind label");
-        same("START MENU TO REWIND", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
+        same("hint.rewind_menu", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
                 false, false, new paradise.model.GolfShot(1, 0, 500, 0), false), true, false, null, false, true, "").hint(), "unbound rewind keeps the menu path");
     }
 

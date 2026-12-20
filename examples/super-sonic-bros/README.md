@@ -203,6 +203,22 @@ animation on the results screen instead.
 picks, wins, KOs, falls and damage dealt; `rules.txt` keeps the last rules; `settings.txt` keeps
 the Fighter voices and Announcer voice settings.
 
+## Translate it
+
+Player-facing menus, rules, move names, HUD callouts and help text live in
+`src/main/resources/i18n/source/super-sonic-bros.arb` (English) and
+`src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
+`SceneContext.messages()`. `BigFont` and `Lettering` fall back to `SceneCanvas.text` whenever a
+translated string uses characters outside Sonic 3 & Knuckles' ROM lettering. Recorded English
+announcer and fighter voice clips stay as audio assets. Check or stamp edits with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/super-sonic-bros/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/super-sonic-bros/src/main/resources/i18n check --runtime
+```
+
+See [the translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Build and run
 
 ```bash

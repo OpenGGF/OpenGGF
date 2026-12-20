@@ -7,20 +7,28 @@ import com.openggf.game.LevelEventProvider;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.level.Level;
+import com.openggf.mods.ModMessages;
 import paradise.ui.GolfMenu;
+import paradise.ui.GolfMessages;
 
 /** Leaves level geometry, objects, art and collision sourced from the S2 ROM. */
 public final class GolfModule extends DelegatingGameModule {
     private final SonicConfigurationService config;
+    private final ModMessages messages;
     private GolfMenu menu;
 
     public GolfModule(GameModule base) {
-        this(base, null);
+        this(base, null, GolfMessages.fallback());
     }
 
     public GolfModule(GameModule base, SonicConfigurationService config) {
+        this(base, config, GolfMessages.fallback());
+    }
+
+    public GolfModule(GameModule base, SonicConfigurationService config, ModMessages messages) {
         super(base, "putt-putt-paradise:golf");
         this.config = config;
+        this.messages = messages == null ? GolfMessages.fallback() : messages;
     }
 
     private GolfMode mode() {
@@ -39,7 +47,7 @@ public final class GolfModule extends DelegatingGameModule {
                 config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
             }
             mode().configure(selection);
-        }, new paradise.ui.GolfTitleArt(), GolfSounds::menu);
+        }, new paradise.ui.GolfTitleArt(), GolfSounds::menu, messages);
         return menu;
     }
     @Override public Level transformDecodedLevel(Level original) {

@@ -17,7 +17,22 @@ public final class GolfText {
     public static final int CYAN = 0x61D7ED;
     public static final int PINK = 0xFA72AC;
 
+    private static final String COMPACT_PUNCTUATION = ".:-_/+=><!?%[]()*,'&;@$#";
+
     private GolfText() { }
+
+    /** True when every character in {@code text} has a native {@link CompactFont} glyph. */
+    public static boolean covers(String text) {
+        if (text == null) return true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == ' ') continue;
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) continue;
+            if (COMPACT_PUNCTUATION.indexOf(c) >= 0) continue;
+            return false;
+        }
+        return true;
+    }
 
     /** Immutable queued screen rectangle; always executes with camera origin zero. */
     public record Rect(int x, int y, int width, int height, int rgb, float alpha) implements GLCommandable {

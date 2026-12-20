@@ -1,6 +1,9 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
+import java.util.Locale;
+import java.util.Map;
 import sonicbros.sim.Item;
 import sonicbros.sim.Pad;
 import sonicbros.sim.Rules;
@@ -12,7 +15,7 @@ import sonicbros.sim.Rules;
  * Saved between sessions.
  */
 public final class RulesScreen implements Screen {
-    private static final int VISIBLE = 9;
+    private int visibleRows = 9;
     private final Game g;
     private int cursor;
     private int scroll;
@@ -48,7 +51,7 @@ public final class RulesScreen implements Screen {
         }
         if (g.controls.anyBack()) leave();
         if (cursor < scroll) scroll = cursor;
-        if (cursor >= scroll + VISIBLE) scroll = cursor - VISIBLE + 1;
+        if (cursor >= scroll + visibleRows) scroll = cursor - visibleRows + 1;
     }
 
     private void leave() {
@@ -93,90 +96,119 @@ public final class RulesScreen implements Screen {
         }
     }
 
-    private String label(int row) {
+    private String label(ModMessages m, int row) {
         return switch (row) {
-            case 0 -> "MODE";
-            case 1 -> switch (g.rules.mode) { case STOCK -> "STOCKS"; case TIME -> "TIME LIMIT"; default -> "STAMINA"; };
-            case 2 -> "MONITORS";
-            case 3 -> "TEAM BATTLE";
-            case 4 -> "FRIENDLY FIRE";
-            case 5 -> "UP TO JUMP";
-            case 6 -> "DAMAGE RATIO";
-            default -> row == HAZARDS ? "STAGE HAZARDS" : row == VOICES ? "FIGHTER VOICES" : row == ANNOUNCER ? "ANNOUNCER VOICE" : row - 7 < Item.KINDS ? "  " + Item.name(row - 7) : "BACK";
+            case 0 -> m.text("rules.row.mode");
+            case 1 -> switch (g.rules.mode) {
+                case STOCK -> m.text("rules.row.stocks");
+                case TIME -> m.text("rules.row.time_limit");
+                default -> m.text("rules.row.stamina");
+            };
+            case 2 -> m.text("rules.row.monitors");
+            case 3 -> m.text("rules.row.team_battle");
+            case 4 -> m.text("rules.row.friendly_fire");
+            case 5 -> m.text("rules.row.up_to_jump");
+            case 6 -> m.text("rules.row.damage_ratio");
+            default -> row == HAZARDS ? m.text("rules.row.stage_hazards")
+                    : row == VOICES ? m.text("rules.row.fighter_voices")
+                    : row == ANNOUNCER ? m.text("rules.row.announcer_voice")
+                    : row - 7 < Item.KINDS ? "  " + BrosMessages.itemName(m, row - 7)
+                    : m.text("common.back");
         };
     }
 
-    private String value(int row) {
+    private String value(ModMessages m, int row) {
         Rules r = g.rules;
         return switch (row) {
-            case 0 -> r.mode.toString();
-            case 1 -> switch (r.mode) { case STOCK -> r.stocks + ""; case TIME -> r.minutes + " MIN"; default -> r.stamina + " HP"; };
-            case 2 -> switch (r.itemFrequency) { case 0 -> "OFF"; case 1 -> "LOW"; case 2 -> "MEDIUM"; default -> "HIGH"; };
-            case 3 -> r.teams ? "ON" : "OFF";
-            case 4 -> r.friendlyFire ? "ON" : "OFF";
-            case 5 -> r.tapJump ? "ON" : "OFF";
-            case 6 -> String.format("%.1fX", r.damageRatio);
-            default -> row == HAZARDS ? (r.stageHazards ? "ON" : "OFF")
-                    : row == VOICES ? (g.settings.fighterVoices ? "ON" : "OFF")
-                    : row == ANNOUNCER ? (g.settings.announcerVoice ? "ON" : "OFF")
-                    : row - 7 < Item.KINDS ? ((r.itemMask & (1 << (row - 7))) != 0 ? "ON" : "OFF") : "";
+            case 0 -> BrosMessages.modeName(m, r.mode);
+            case 1 -> switch (r.mode) {
+                case STOCK -> Integer.toString(r.stocks);
+                case TIME -> m.text("rules.value.minutes", Map.of("count", r.minutes));
+                default -> m.text("rules.value.stamina_hp", Map.of("hp", r.stamina));
+            };
+            case 2 -> BrosMessages.itemFrequency(m, r.itemFrequency);
+            case 3 -> m.text(r.teams ? "common.on" : "common.off");
+            case 4 -> m.text(r.friendlyFire ? "common.on" : "common.off");
+            case 5 -> m.text(r.tapJump ? "common.on" : "common.off");
+            case 6 -> m.text("rules.value.damage_ratio", Map.of("ratio", String.format(Locale.ROOT, "%.1f", r.damageRatio)));
+            default -> row == HAZARDS ? m.text(r.stageHazards ? "common.on" : "common.off")
+                    : row == VOICES ? m.text(g.settings.fighterVoices ? "common.on" : "common.off")
+                    : row == ANNOUNCER ? m.text(g.settings.announcerVoice ? "common.on" : "common.off")
+                    : row - 7 < Item.KINDS ? m.text((r.itemMask & (1 << (row - 7))) != 0 ? "common.on" : "common.off")
+                    : "";
         };
     }
 
-    private String help(int row) {
+    private String help(ModMessages m, int row) {
         return switch (row) {
-            case 0 -> g.rules.mode == Rules.Mode.STOCK ? "LAST FIGHTER WITH LIVES LEFT WINS"
-                    : g.rules.mode == Rules.Mode.TIME ? "MOST KOS WHEN TIME RUNS OUT WINS (FALLS COST A POINT)"
-                    : "HIT POINTS INSTEAD OF DAMAGE: REACH ZERO AND YOU'RE OUT";
-            case 2 -> "HOW OFTEN MONITORS FALL ONTO THE STAGE";
-            case 3 -> "RED VS BLUE VS GREEN: SET TEAMS ON THE FIGHTER SCREEN";
-            case 4 -> "WHETHER TEAMMATES CAN HIT EACH OTHER";
-            case 5 -> "PRESSING UP ALSO JUMPS (CPUS NEVER USE IT)";
-            case 6 -> "MULTIPLIES ALL DAMAGE";
-            default -> row == HAZARDS ? "BUMPERS, BOUNCING PLATFORMS AND RISING WATER"
-                    : row == VOICES ? "AI EXAMPLE VOICES: FIGHTERS SAY A WIN LINE"
-                    : row == ANNOUNCER ? "AI EXAMPLE VOICE: THE ANNOUNCER CALLS EACH MATCH"
-                    : row >= 7 && row - 7 < Item.KINDS ? itemHelp(row - 7) : "";
-        };
-    }
-
-    private String itemHelp(int k) {
-        return switch (k) {
-            case Item.SUPER_RING -> "HEALS 15%";
-            case Item.FIRE_SHIELD -> "BLOCKS ONE HIT, +15% ATTACK POWER";
-            case Item.BUBBLE_SHIELD -> "BLOCKS ONE HIT, HARDER TO LAUNCH";
-            case Item.LIGHTNING_SHIELD -> "BLOCKS ONE HIT, AN EXTRA JUMP";
-            case Item.INVINCIBILITY -> "EIGHT SECONDS UNTOUCHABLE";
-            case Item.SPEED_SHOES -> "TEN SECONDS OF EXTRA SPEED";
-            case Item.EGGMAN -> "A TRAP: IT EXPLODES!";
-            default -> "TWELVE SECONDS OF SUPER FORM";
+            case 0 -> switch (g.rules.mode) {
+                case STOCK -> m.text("rules.help.mode.stock");
+                case TIME -> m.text("rules.help.mode.time");
+                default -> m.text("rules.help.mode.stamina");
+            };
+            case 2 -> m.text("rules.help.monitors");
+            case 3 -> m.text("rules.help.team_battle");
+            case 4 -> m.text("rules.help.friendly_fire");
+            case 5 -> m.text("rules.help.up_to_jump");
+            case 6 -> m.text("rules.help.damage_ratio");
+            default -> row == HAZARDS ? m.text("rules.help.stage_hazards")
+                    : row == VOICES ? m.text("rules.help.fighter_voices")
+                    : row == ANNOUNCER ? m.text("rules.help.announcer_voice")
+                    : row >= 7 && row - 7 < Item.KINDS ? BrosMessages.itemHelp(m, row - 7)
+                    : "";
         };
     }
 
     @Override public void draw(SceneCanvas c) {
         int w = g.width();
+        ModMessages m = g.messages();
         g.menuBackground(c, 0);
-        g.bigCentered(c, "RULES", 3, w / 2, 8, 0xFFFFFFFF, 0xFF80B0FF);
+        g.bigCentered(c, m.text("rules.heading"), 3, w / 2, 8, 0xFFFFFFFF, 0xFF80B0FF);
         int rows = rows();
-        int px = w / 2 - 150;
-        for (int i = 0; i < VISIBLE && scroll + i < rows; i++) {
+        boolean listHost = false;
+        for (int r = 0; r < rows; r++) {
+            if (!g.font.coversSmall(label(m, r)) || !g.font.coversSmall(value(m, r))) { listHost = true; break; }
+        }
+        String rawFoot = m.text("rules.footer");
+        String rawHelp = help(m, cursor);
+        if (!g.font.coversSmall(rawFoot) || !g.font.coversSmall(rawHelp)) listHost = true;
+        String foot = BrosMessages.fitBlockWidth(c, g.font, rawFoot, w - 12, listHost);
+        int footH = BrosMessages.heightBlock(c, g.font, foot, listHost);
+        int footY = g.height() - Math.max(11, footH + 1);
+        String hText = BrosMessages.fitBlockWidth(c, g.font, rawHelp, w - 12, listHost);
+        int helpH = hText.isEmpty() ? 10 : BrosMessages.heightBlock(c, g.font, hText, listHost);
+        int helpY = footY - Math.max(13, helpH + 2);
+        int sampleH = BrosMessages.heightBlock(c, g.font, label(m, 0), listHost);
+        int rowH = Math.max(15, Math.min(20, sampleH + 2));
+        int step = rowH + 2;
+        visibleRows = Math.max(5, Math.min(9, (helpY - 46) / step));
+        if (cursor < scroll) scroll = cursor;
+        if (cursor >= scroll + visibleRows) scroll = cursor - visibleRows + 1;
+        int px = w / 2 - 156;
+        int pw = 312;
+        for (int i = 0; i < visibleRows && scroll + i < rows; i++) {
             int row = scroll + i;
             boolean sel = row == cursor;
-            int y = 38 + i * 17;
-            g.panel(c, px, y, 300, 15, sel ? 0xFFFFE040 : 0xFF304068);
-            if (sel) c.fill(px + 1, y + 1, 298, 13, 0x403060C0);
-            g.font.draw(c, label(row), px + 8, y + 3, sel ? 0xFFFFFFFF : 0xFFB0B8D0);
-            String v = value(row);
-            if (!v.isEmpty()) {
-                String shown = sel ? "< " + v + " >" : v;
-                g.font.draw(c, shown, px + 292 - g.font.width(shown), y + 3, sel ? 0xFFFFE040 : 0xFFE0E0E0);
+            int y = 38 + i * step;
+            g.panel(c, px, y, pw, rowH, sel ? 0xFFFFE040 : 0xFF304068);
+            if (sel) c.fill(px + 1, y + 1, pw - 2, rowH - 2, 0x403060C0);
+            String lbl = label(m, row);
+            String v = value(m, row);
+            String shown = v.isEmpty() ? "" : (sel ? m.text("rules.value.selected", Map.of("value", v)) : v);
+            int vw = shown.isEmpty() ? 0 : BrosMessages.widthBlock(c, g.font, shown, listHost);
+            int lblMax = pw - 20 - vw;
+            int ty = y + Math.max(1, (rowH - BrosMessages.heightBlock(c, g.font, lbl, listHost)) / 2);
+            BrosMessages.drawBlockLine(c, g.font, BrosMessages.fitBlockWidth(c, g.font, lbl, lblMax, listHost),
+                    px + 8, ty, sel ? 0xFFFFFFFF : 0xFFB0B8D0, listHost);
+            if (!shown.isEmpty()) {
+                int vty = y + Math.max(1, (rowH - BrosMessages.heightBlock(c, g.font, shown, listHost)) / 2);
+                BrosMessages.drawBlockLine(c, g.font, shown, px + pw - 8 - vw, vty, sel ? 0xFFFFE040 : 0xFFE0E0E0, listHost);
             }
         }
         if (scroll > 0) g.textCentered(c, "^", w / 2, 30, 0xFFFFFFFF);
-        if (scroll + VISIBLE < rows) g.textCentered(c, "v", w / 2, 38 + VISIBLE * 17, 0xFFFFFFFF);
-        String h = help(cursor);
-        if (!h.isEmpty()) g.textCentered(c, h, w / 2, g.height() - 24, 0xFFFFF0A0);
-        g.textCentered(c, "LEFT/RIGHT CHANGE   X/B SAVE AND RETURN", w / 2, g.height() - 11, 0xA0FFFFFF);
+        if (scroll + visibleRows < rows) g.textCentered(c, "v", w / 2, 38 + visibleRows * step, 0xFFFFFFFF);
+        if (!hText.isEmpty()) BrosMessages.drawBlockCentered(c, g.font, hText, w / 2, helpY, 0xFFFFF0A0, listHost);
+        BrosMessages.drawBlockCentered(c, g.font, foot, w / 2, footY, 0xA0FFFFFF, listHost);
     }
 
     @Override public String name() { return "rules"; }

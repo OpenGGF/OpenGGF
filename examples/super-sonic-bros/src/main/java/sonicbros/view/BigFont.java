@@ -27,18 +27,54 @@ public final class BigFont {
     /** Advance of the small font, in pixels per character. */
     public static final int SMALL_ADVANCE = 6;
 
-    /** Width of {@code text} in the small font. */
+    /** True when the ROM or 5x7 small bitmap font covers every character of {@code text}. */
+    public boolean coversSmall(String text) {
+        if (text == null || text.isEmpty()) return true;
+        if (lettering != null) return lettering.coversSmall(text);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 128) return false;
+            if (c == ' ') continue;
+            if (glyph(Character.toUpperCase(c)).indexOf('#') < 0) return false;
+        }
+        return true;
+    }
+
+    /** True when the ROM title-card / HUD-digit face or 5x7 display font covers {@code text}. */
+    public boolean coversDisplay(String text) {
+        if (text == null || text.isEmpty()) return true;
+        if (lettering != null) return lettering.coversDisplay(text);
+        return coversSmall(text);
+    }
+
+    /** Width of {@code text} in the small font (ASCII bitmap path). */
     public int width(String text) {
         if (text.isEmpty()) return 0;
         return lettering != null ? lettering.smallWidth(text) : text.length() * SMALL_ADVANCE + 1;
     }
 
+    /** Width of {@code text} as actually drawn on {@code c} (ROM small font or host Unicode fallback). */
+    public int width(SceneCanvas c, String text) {
+        if (text == null || text.isEmpty()) return 0;
+        return coversSmall(text) ? width(text) : c.textWidth(text);
+    }
+
+    /** Vertical line pitch for {@code text} as drawn on {@code c}. */
+    public int lineHeight(SceneCanvas c, String text) {
+        if (text == null || text.isEmpty() || coversSmall(text)) return 10;
+        return Math.max(10, c.textHeight(text));
+    }
+
     /**
-     * Draws {@code text} in the small outlined 5x7 font (white letters, dark outline) tinted
-     * {@code argb}; the menus and HUD use it where the engine's font is too wide.
+     * Draws {@code text} in the small outlined 5x7/ROM font tinted {@code argb}, falling back to
+     * {@link SceneCanvas#text} whenever {@code text} contains characters the bitmap font lacks.
      */
     public void draw(SceneCanvas c, String text, int x, int y, int argb) {
-        if (text.isEmpty()) return;
+        if (text == null || text.isEmpty()) return;
+        if (!coversSmall(text)) {
+            c.text(text, x, y, argb);
+            return;
+        }
         if (lettering != null) {
             SceneImage img = small.computeIfAbsent(text, lettering::smallImage);
             c.draw(img, x, y - 1, SceneDraw.plain().withTint(argb));
@@ -50,7 +86,46 @@ public final class BigFont {
 
     /** Draws small text centred on {@code cx}. */
     public void drawCentered(SceneCanvas c, String text, int cx, int y, int argb) {
-        draw(c, text, cx - width(text) / 2, y, argb);
+        draw(c, text, cx - width(c, text) / 2, y, argb);
+    }
+
+    /** Draws large display text left-aligned at {@code (x, y)}, falling back to Unicode text if needed. */
+    public void drawDisplay(SceneCanvas c, String text, int scale, int x, int y, int top, int bottom) {
+        if (text == null || text.isEmpty()) return;
+        if (coversDisplay(text)) {
+            SceneImage img = text(text, scale, top, bottom);
+            c.draw(img, x, y);
+            return;
+        }
+        c.text(text, x, y + Math.max(0, (16 - c.textHeight(text)) / 2), top);
+    }
+
+    /** Draws large display text centred on {@code cx}, falling back to Unicode text if needed. */
+    public void drawDisplayCentered(SceneCanvas c, String text, int scale, int cx, int y, int top, int bottom) {
+        if (text == null || text.isEmpty()) return;
+        if (coversDisplay(text)) {
+            SceneImage img = text(text, scale, top, bottom);
+            c.draw(img, cx - img.width() / 2f, y);
+            return;
+        }
+        int tw = c.textWidth(text);
+        int th = c.textHeight(text);
+        int band = lettering != null ? 16 : Math.max(16, 7 * scale);
+        c.text(text, cx - tw / 2, y + Math.max(0, (band - th) / 2), top);
+    }
+
+    /** Width of display text as actually drawn on {@code c}. */
+    public int displayWidth(SceneCanvas c, String text, int scale, int top, int bottom) {
+        if (text == null || text.isEmpty()) return 0;
+        if (coversDisplay(text)) return text(text, scale, top, bottom).width();
+        return c.textWidth(text);
+    }
+
+    /** Height of display text as actually drawn on {@code c}. */
+    public int displayHeight(SceneCanvas c, String text, int scale, int top, int bottom) {
+        if (text == null || text.isEmpty()) return 0;
+        if (coversDisplay(text)) return text(text, scale, top, bottom).height();
+        return c.textHeight(text);
     }
 
     private SceneImage renderSmall(String text) {
