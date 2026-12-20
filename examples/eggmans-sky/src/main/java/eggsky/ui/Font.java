@@ -35,10 +35,39 @@ public final class Font {
     private NativeLettering title;
     private int[] titleColours;
     private SceneCanvas canvas;
+    private boolean blockCanvas;
 
     /** Binds the active frame's canvas so text metrics can query SceneCanvas for non-ASCII scripts. */
     public void bind(SceneCanvas c) {
         this.canvas = c;
+        this.blockCanvas = false;
+    }
+
+    /** Forces all subsequent draws until {@link #endBlock} to use SceneCanvas if {@code text} needs it. */
+    public void beginBlock(String text) {
+        this.blockCanvas = !ownFont(text);
+    }
+
+    /** Forces all subsequent draws until {@link #endBlock} to use SceneCanvas if any line needs it. */
+    public void beginBlock(java.util.List<String> lines) {
+        boolean own = true;
+        if (lines != null) {
+            for (String line : lines) {
+                if (!ownFont(line)) {
+                    own = false;
+                    break;
+                }
+            }
+        }
+        this.blockCanvas = !own;
+    }
+
+    public void endBlock() {
+        this.blockCanvas = false;
+    }
+
+    private boolean useOwn(String text) {
+        return !blockCanvas && ownFont(text);
     }
 
     /** True when every character can be drawn by the ROM or built-in 5x7 bitmap font. */
@@ -116,7 +145,7 @@ public final class Font {
         if (text == null || text.isEmpty()) {
             return 0;
         }
-        if (!ownFont(text)) {
+        if (!useOwn(text)) {
             return canvas != null ? canvas.textWidth(text) : text.length() * NATIVE_ADVANCE;
         }
         return menu != null ? text.length() * NATIVE_ADVANCE - 1 : text.length() * ADVANCE - 1;
@@ -127,9 +156,17 @@ public final class Font {
         return menu != null ? menu.height() : HEIGHT;
     }
 
+    /** Glyph height for {@code text} (without extra inter-line spacing). */
+    public int textHeight(String text) {
+        if (!useOwn(text)) {
+            return canvas != null ? Math.max(height(), canvas.textHeight(text)) : 12;
+        }
+        return height();
+    }
+
     /** Line pitch (height + spacing) for {@code text}, honouring script height for non-ASCII scripts. */
     public int lineHeight(String text) {
-        if (!ownFont(text)) {
+        if (!useOwn(text)) {
             return canvas != null ? Math.max(height() + 2, canvas.textHeight(text) + 2) : 14;
         }
         return height() + 2;
@@ -176,7 +213,7 @@ public final class Font {
             return;
         }
         this.canvas = c;
-        if (!ownFont(text)) {
+        if (!useOwn(text)) {
             int ix = Math.round(x);
             int iy = Math.round(y);
             int a = colour >>> 24;

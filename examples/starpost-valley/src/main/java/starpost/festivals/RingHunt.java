@@ -88,6 +88,11 @@ public final class RingHunt {
      * Special Stage Record and the trophy, later wins a purse. Returns the notices.
      */
     public static List<String> reward(Game game, Festivals festivals, int farmer, int champion) {
+        return reward(game, festivals, farmer, champion, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, int farmer, int champion,
+            com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         boolean won = farmerWins(farmer, champion);
         int year = game.calendar.year();
@@ -95,13 +100,13 @@ public final class RingHunt {
         int pay = farmer * RINGS_EACH;
         if (won && !festivals.prizeTaken("trophy." + FestivalBook.RING_HUNT)) {
             festivals.takePrize("trophy." + FestivalBook.RING_HUNT);
-            Prizes.give(game, festivals, "record_special_stage", 1, notices);
-            notices.add("A GOLD RING FOR THE TROPHY STAND");
+            Prizes.give(game, festivals, "record_special_stage", 1, notices, m);
+            notices.add(starpost.core.Msg.text(m, "fest.hunt.trophy", "A GOLD RING FOR THE TROPHY STAND"));
         } else if (won) {
             pay += WIN_PURSE;
         }
         game.rings += pay;
-        notices.add(0, "+" + pay + " RINGS");
+        notices.add(0, starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", pay), "+" + pay + " RINGS"));
         return notices;
     }
 

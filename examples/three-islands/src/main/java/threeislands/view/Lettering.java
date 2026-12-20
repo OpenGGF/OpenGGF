@@ -217,8 +217,13 @@ public final class Lettering {
 
     /** Draws {@code text} in the level-select font when covered, otherwise {@link SceneCanvas#text}. */
     public void text(SceneCanvas c, String text, int x, int y, Ink ink) {
+        text(c, text, x, y, ink, false);
+    }
+
+    /** Draws {@code text}, forcing {@link SceneCanvas#text} when part of a multi-line fallback block. */
+    public void text(SceneCanvas c, String text, int x, int y, Ink ink, boolean forceCanvas) {
         if (text == null || text.isEmpty()) return;
-        if (!textFits(text)) {
+        if (forceCanvas || !textFits(text)) {
             c.text(text, x, y, inkArgb(ink));
             return;
         }
@@ -263,7 +268,8 @@ public final class Lettering {
 
     /** Locale-aware wrap to {@code width} pixels using the active font choice. */
     public List<String> wrap(SceneCanvas c, String text, int width, String languageTag) {
-        return TextWrap.wrap(text, width, s -> textWidth(c, s), languageTag);
+        boolean own = textFits(text);
+        return TextWrap.wrap(text, width, own ? this::textWidth : c::textWidth, languageTag);
     }
 
     // ------------------------------------------------------------------ plates

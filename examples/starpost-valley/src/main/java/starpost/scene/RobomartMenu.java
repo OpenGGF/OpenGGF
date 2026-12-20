@@ -32,43 +32,47 @@ final class RobomartMenu implements Screen {
 
     private List<Offer> offers(Shell shell) {
         Game game = shell.game;
+        var m = shell.messages();
         List<Offer> out = new ArrayList<>();
         boolean member = game.flags.contains("robo_member");
         if (!member) {
-            out.add(new Offer("ROBOMART MEMBERSHIP", "item_monitor", 5000, () -> {
+            out.add(new Offer(shell.t("robomart.membership"), "item_monitor", 5000, () -> {
                 game.flags.add("robo_member");
-                shell.toast("WELCOME TO THE ROBOMART FAMILY! HO HO HO!");
-            }, "CHEAPER SEEDS. THE CAPSULE IS SEALED FOR GOOD."));
+                shell.toast(shell.t("robomart.welcome"));
+            }, shell.t("robomart.membership.desc")));
         } else {
-            form(out, game, "capsule_garden", "ROBO GREENHOUSE", 35000, "BADNIKS BUILD THE CAPSULE GARDEN.");
-            form(out, game, "minecart", "ROBO MINECART", 15000, "BADNIKS RUN THE RUINS MINECART.");
-            form(out, game, "lake_bridge", "ROBO BRIDGE", 25000, "BADNIKS REBUILD THE LAKE BRIDGE.");
-            form(out, game, "big_coop", "ROBO COOP", 20000, "A BIGGER COOP AND PEN, BADNIK-BUILT.");
-            form(out, game, "flicky_roost", "ROBO ROOSTS", 20000, "ROOSTS FOR FLICKIES. THEY DON'T LIKE THEM.");
-            form(out, game, "farm_open", "ROBO LAND CLEARANCE", 40000, "THE WHOLE FARM, CLEARED BY BULLDOZERS.");
+            form(out, shell, "capsule_garden", 35000);
+            form(out, shell, "minecart", 15000);
+            form(out, shell, "lake_bridge", 25000);
+            form(out, shell, "big_coop", 20000);
+            form(out, shell, "flicky_roost", 20000);
+            form(out, shell, "farm_open", 40000);
         }
         if (shell.catalog.hasItem("robo_cola")) {
             Item cola = game.item("robo_cola");
-            out.add(new Offer(cola.name(), cola.id(), member ? 20 : 25, () -> game.inventory.add(cola, 1),
-                    "+8 MOMENTUM. " + cola.text()));
+            out.add(new Offer(starpost.core.Msg.itemName(m, cola), cola.id(), member ? 20 : 25,
+                    () -> game.inventory.add(cola, 1),
+                    shell.t("robomart.cola_desc", java.util.Map.of("desc", starpost.core.Msg.itemText(m, cola)))));
         }
         for (Item seed : shell.catalog.seedsFor(game.calendar.season())) {
             int base = shell.catalog.seedPrice(seed.id());
             int price = member ? base * 4 / 5 : base * 5 / 4;
-            out.add(new Offer(seed.name(), seed.id(), price, () -> game.inventory.add(seed, 1), seed.text()));
+            out.add(new Offer(starpost.core.Msg.itemName(m, seed), seed.id(), price,
+                    () -> game.inventory.add(seed, 1), starpost.core.Msg.itemText(m, seed)));
         }
         return out;
     }
 
-    private static void form(List<Offer> out, Game game, String flag, String name, int rings, String text) {
+    private static void form(List<Offer> out, Shell shell, String flag, int rings) {
+        Game game = shell.game;
         if (!game.flags.contains(flag)) {
-            out.add(new Offer(name, "scrap", rings, () -> {
+            out.add(new Offer(shell.t("robomart.form." + flag), "scrap", rings, () -> {
                 game.flags.add(flag);
                 game.flags.add("robo_" + flag);
                 if (flag.equals("farm_open")) {
                     game.farm.open(starpost.core.Farm.COLUMNS);
                 }
-            }, text));
+            }, shell.t("robomart.form." + flag + ".desc")));
         }
     }
 
@@ -94,7 +98,7 @@ final class RobomartMenu implements Screen {
         if (shell.in.confirm) {
             Offer offer = offers.get(cursor);
             if (shell.game.rings < offer.rings()) {
-                shell.toast("NO RINGS, NO DEAL");
+                shell.toast(shell.t("robomart.no_rings"));
                 shell.sfx(Sfx.ERROR);
                 return;
             }
@@ -112,9 +116,9 @@ final class RobomartMenu implements Screen {
         canvas.fill(x, y, w, h, 0xE0202430);
         canvas.fill(x, y, w, 3, 0xFFDB0000);
         canvas.fill(x, y + h - 3, w, 3, 0xFFDB0000);
-        Text.shadow(canvas, "ROBOMART", x + 10, y + 8, Text.RED);
-        CompactFont.shadowed(canvas, "EVERYTHING YOU NEED. NOTHING YOU WANT.", x + 10, y + 21, 1, 0xFFDBDBDB, 0xFF000000);
-        Text.right(canvas, game.rings + " RINGS", x + w - 10, y + 8, Text.WHITE);
+        Text.shadow(canvas, shell.t("robomart.title"), x + 10, y + 8, Text.RED);
+        Text.compactFit(canvas, shell.t("robomart.tagline"), x + 10, y + 21, w - 20, 1, 0xFFDBDBDB, 0xFF000000);
+        Text.right(canvas, shell.t("ui.rings_count", java.util.Map.of("count", game.rings)), x + w - 10, y + 8, Text.WHITE);
         if (shell.art.eggRobo != null && shell.art.eggRobo.frameCount() > 0) {
             var robo = shell.art.eggRobo.frame(0);
             canvas.draw(robo, x + w - 30, y + h - 8 - (robo.height() - robo.originY()), SceneDraw.plain().withFlipX(true));

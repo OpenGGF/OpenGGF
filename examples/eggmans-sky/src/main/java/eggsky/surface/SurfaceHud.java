@@ -379,9 +379,14 @@ public final class SurfaceHud {
         Ui.panel(c, x, y, w, h);
         f.drawBig(c, title, g.width / 2f, y + 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
         int ly = y + 12 + titleH;
-        for (String line : lines) {
-            f.centre(c, line, g.width / 2, ly, 0xFFE0E8FF);
-            ly += lineH;
+        f.beginBlock(lines);
+        try {
+            for (String line : lines) {
+                f.centre(c, line, g.width / 2, ly, 0xFFE0E8FF);
+                ly += lineH;
+            }
+        } finally {
+            f.endBlock();
         }
         ly += 4;
         for (int i = 0; i < options.length; i++) {

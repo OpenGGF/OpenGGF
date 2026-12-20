@@ -196,20 +196,15 @@ final class IntroScreen implements Screen {
     }
 
     private static String noteHeading(Shell shell) {
-        return shell.game.farmer.equals("tails") ? "A NOTE FROM SONIC" : "A NOTE FROM TAILS";
+        return shell.t(shell.game.farmer.equals("tails") ? "intro.note.from_sonic" : "intro.note.from_tails");
     }
 
     private static String note(Shell shell) {
-        String farmer = shell.game.farmer.toUpperCase();
         if (shell.game.farmer.equals("tails")) {
-            return "TAILS! THE ANIMALS WON'T STOP FOLLOWING ME, AND I CAN'T STOP RUNNING. "
-                    + "YOU'RE THE ONE WHO FIXES THINGS. THIS OLD FARM IS YOURS IF YOU WANT IT. "
-                    + "I'LL SWING BY. PROBABLY FAST. - SONIC";
+            return shell.t("intro.note.tails");
         }
-        return farmer + "! ROBOTNIK'S BADNIKS CHEWED UP HALF OF GREEN HILL, AND ALL THE ANIMALS YOU FREED "
-                + "HAVE NOWHERE TO GO. NOBODY HAS FARMED THIS VALLEY SINCE THE OLD STAR POST WENT OUT. "
-                + "IT'S YOURS IF YOU WANT IT! I LEFT YOU A WATERING CAN AND SOME RING RADISH SEEDS. "
-                + "COME SEE ME AT THE WORKSHOP IN TOWN. - TAILS";
+        return shell.t("intro.note.other", java.util.Map.of("farmer",
+                starpost.core.Msg.farmerName(shell.messages(), shell.game.farmer)));
     }
 
     private void finish(Shell shell) {
@@ -243,6 +238,6 @@ final class IntroScreen implements Screen {
                 canvas.fill(0, 0, w, h, (int) ((10 - age) * 20) << 24 | 0xFFFFFF);
             }
         }
-        Text.right(canvas, "START: SKIP", w - 6, h - 18, Text.GREY);
+        Text.right(canvas, shell.t("intro.skip"), w - 6, h - 18, Text.GREY);
     }
 }

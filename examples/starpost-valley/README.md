@@ -196,3 +196,14 @@ constructors for pure art callers retain a fixed clock unless the caller supplie
 Local art close retires caches and rejects further facade requests; the host retains
 ownership of ROM views, uploaded images and audio resources. This does not claim a
 blanket revocation contract for every retained scene-art handle.
+
+## Localisation
+
+Player-visible text is loaded through `ModMessages` from
+`src/main/resources/i18n/source/starpost-valley.arb` and `locales/<tag>.arb` across all 19 OpenGGF
+locales. When the active locale contains glyphs outside the Sonic 3 & Knuckles title-card/credits
+lettering or ASCII pixel fonts, `CardFont`, `CreditsFont`, `Speech`, and `LevelPictureCanvas` fall
+back to whole-block `SceneCanvas.text` / `PixelCanvas.text` rendering with `BreakIterator` line
+wrapping and `textHeight` line pitch. The `"STARPOST"` / `"VALLEY"` title wordmark, Sonic 1 ROM
+HUD art (`TIME` / `RINGS`), ROM zone names, and default ASCII pet names in saved farms remain
+unlocalised.

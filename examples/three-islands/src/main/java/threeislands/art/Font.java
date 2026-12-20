@@ -56,6 +56,11 @@ public final class Font {
         draw(canvas, text, x, y, argb, 1);
     }
 
+    public void draw(SceneCanvas canvas, String text, int x, int y, int argb, boolean forceCanvas) {
+        if (!forceCanvas && ownFont(text)) atlas.draw(canvas, text, x, y, argb, 1);
+        else canvas.text(text, x, y, argb);
+    }
+
     public void draw(SceneCanvas canvas, String text, int x, int y, int argb, int scale) {
         if (ownFont(text)) atlas.draw(canvas, text, x, y, argb, scale);
         else canvas.text(text, x, y, argb);
@@ -86,7 +91,8 @@ public final class Font {
 
     /** Word-wraps {@code text} to {@code maxWidth} pixels using the locale's line breaks. */
     public List<String> wrap(SceneCanvas canvas, String text, int maxWidth, String languageTag) {
-        return TextWrap.wrap(text, maxWidth, s -> width(canvas, s), languageTag);
+        boolean own = ownFont(text);
+        return TextWrap.wrap(text, maxWidth, own ? this::width : canvas::textWidth, languageTag);
     }
 
     /** Legacy space-only wrap retained for pure ASCII callers. */

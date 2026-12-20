@@ -432,8 +432,18 @@ public final class StationMode implements Mode {
         String econ = g.t("station.economy", Map.of("wealth", system.wealthName(g.messages())));
         String wants = g.t("station.wants", Map.of("item", g.catalog.name(g.messages(), system.demand)));
         int infoLh = Math.max(f.height() + 1, Math.max(f.lineHeight(econ), f.lineHeight(wants)));
+        // Clear of the title's drop shadow, which used to touch the system details plate.
+        int hy = 15 + titleH;
+        // A backing plate keeps the system details legible over the bright station interior.
+        String lang = g.langTag();
+        List<String> econLines = Ui.wrap(f, econ, 188, lang);
+        List<String> wantsLines = Ui.wrap(f, wants, 188, lang);
+        int infoW = f.width(sysName);
+        for (String l : econLines) infoW = Math.max(infoW, f.width(l));
+        for (String l : wantsLines) infoW = Math.max(infoW, f.width(l));
+        int infoRows = 1 + econLines.size() + wantsLines.size();
         if (quipTicks > 0 && quip != null) {
-            List<String> lines = Ui.wrap(f, quip, 174, g.langTag());
+            List<String> lines = Ui.wrap(f, quip, 174, lang);
             int qlh = Math.max(9, f.lineHeight(lines));
             int w = 0;
             for (String line : lines) {
@@ -441,25 +451,35 @@ public final class StationMode implements Mode {
             }
             int bx = Math.max(6, 196 - w - 10);
             // Just below the system details plate.
-            int by = 15 + titleH + infoLh * 3 + 4;
+            int by = hy + infoLh * infoRows + 4;
             Ui.panel(c, bx, by, w + 10, 8 + lines.size() * qlh, 0xF0182850);
             c.fill(bx + w - 6, by + 8 + lines.size() * qlh, 6, 4, 0xF0182850);
             int ly = by + 4;
+            f.beginBlock(lines);
             for (String line : lines) {
                 f.draw(c, line, bx + 5, ly, 0xFFFFFFFF);
                 ly += qlh;
             }
+            f.endBlock();
         }
         f.drawBig(c, stTitle, 8 + f.bigWidth(stTitle, 2) / 2f + (f.isNative() && Font.ownFont(stTitle) ? 8 : 0),
                 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
-        // Clear of the title's drop shadow, which used to touch the system details plate.
-        int hy = 15 + titleH;
-        // A backing plate keeps the system details legible over the bright station interior.
-        int infoW = Math.max(f.width(wants), Math.max(f.width(sysName), f.width(econ))) + 8;
-        Ui.panel(c, 4, hy - 3, Math.min(infoW, 196), infoLh * 3 + 4, 0xC0081028);
-        f.draw(c, Ui.clip(f, sysName, 188), 8, hy, Ui.GREY);
-        f.draw(c, Ui.clip(f, econ, 188), 8, hy + infoLh, Ui.GREY);
-        f.draw(c, Ui.clip(f, wants, 188), 8, hy + infoLh * 2, 0xFF80FF80);
+        Ui.panel(c, 4, hy - 3, Math.min(infoW + 8, 196), infoLh * infoRows + 4, 0xC0081028);
+        int iy = hy;
+        f.draw(c, Ui.clip(f, sysName, 188), 8, iy, Ui.GREY);
+        iy += infoLh;
+        f.beginBlock(econLines);
+        for (String l : econLines) {
+            f.draw(c, l, 8, iy, Ui.GREY);
+            iy += infoLh;
+        }
+        f.endBlock();
+        f.beginBlock(wantsLines);
+        for (String l : wantsLines) {
+            f.draw(c, l, 8, iy, 0xFF80FF80);
+            iy += infoLh;
+        }
+        f.endBlock();
         // Menu panel.
         int px = 206;
         int py = 6;
@@ -468,16 +488,26 @@ public final class StationMode implements Mode {
         Ui.panel(c, px, py, pw, ph);
         // Six tabs in two rows of three equal cells: in one row the native font's labels touched each other and
         // the panel's edge.
-        int[][] cells = tabCells(px, py, pw);
+        String[] tabLabels = new String[tabKeys.length];
+        int maxTabH = f.height();
+        for (int i = 0; i < tabKeys.length; i++) {
+            tabLabels[i] = g.t(tabKeys[i]);
+            maxTabH = Math.max(maxTabH, f.textHeight(tabLabels[i]));
+        }
+        int tabH = Math.max(11, maxTabH + 2);
+        int[][] cells = tabCells(px, py, pw, tabH);
         for (int i = 0; i < tabKeys.length; i++) {
             int[] r = cells[i];
             if (i == tab) {
                 Ui.focus(c, r[0], r[1], r[2], r[3], g.ticks);
             }
-            f.centre(c, Ui.clip(f, g.t(tabKeys[i]), r[2] - 4), r[0] + r[2] / 2, r[1] + 2, i == tab ? Ui.WHITE : Ui.DIM);
+            int th = f.textHeight(tabLabels[i]);
+            int ty = r[1] + Math.max(1, (r[3] - th) / 2);
+            f.centre(c, Ui.clip(f, tabLabels[i], r[2] - 4), r[0] + r[2] / 2, ty, i == tab ? Ui.WHITE : Ui.DIM);
         }
-        Ui.rule(c, px + 4, py + 31, pw - 8);
-        int ly = py + 36;
+        int ruleY = cells[cells.length - 1][1] + tabH + 3;
+        Ui.rule(c, px + 4, ruleY, pw - 8);
+        int ly = ruleY + 5;
         switch (tab) {
             case 0 -> drawSell(g, c, px, ly, pw);
             case 1 -> drawBuy(g, c, px, ly, pw);
@@ -493,10 +523,13 @@ public final class StationMode implements Mode {
         }
         // Rings and Chaos Shards, marked as on the surface HUD (a ring and a shard) when the words no longer fit
         // beside large balances: a million rings used to print over the shard count.
-        Ui.panel(c, 6, g.height - 22, 194, 16, 0xE0081020);
         String rings = g.t("station.rings", Map.of("rings", Ui.num(p.rings)));
         String shards = g.t("station.shards", Map.of("shards", Ui.num(p.shards)));
-        int fy = g.height - 18;
+        int barTextH = Math.max(f.textHeight(rings), f.textHeight(shards));
+        int barH = Math.max(16, barTextH + 4);
+        int barY = g.height - 6 - barH;
+        Ui.panel(c, 6, barY, 194, barH, 0xE0081020);
+        int fy = barY + Math.max(2, (barH - barTextH) / 2);
         if (f.width(rings) + f.width(shards) + 10 <= 184) {
             f.draw(c, rings, 11, fy, Ui.GOLD);
             f.right(c, shards, 195, fy, 0xFF80FFE0);
@@ -516,15 +549,20 @@ public final class StationMode implements Mode {
 
     /** Each tab's cell as {x, y, w, h}: three equal columns with {@link Ui#TAB_GAP} between, in two rows. */
     static int[][] tabCells(int px, int py, int pw) {
+        return tabCells(px, py, pw, 11);
+    }
+
+    static int[][] tabCells(int px, int py, int pw, int tabH) {
         int inner = pw - 12;
         int cw = (inner - Ui.TAB_GAP * (TAB_COLUMNS - 1)) / TAB_COLUMNS;
+        int rowStep = tabH + 2;
         int[][] cells = new int[6][];
         for (int i = 0; i < cells.length; i++) {
             int col = i % TAB_COLUMNS;
             int x = px + 6 + col * (cw + Ui.TAB_GAP);
             // The last column takes the odd pixel, so the row ends exactly on the panel's inner edge.
             int w = col == TAB_COLUMNS - 1 ? px + 6 + inner - x : cw;
-            cells[i] = new int[] {x, py + 5 + (i / TAB_COLUMNS) * 13, w, 11};
+            cells[i] = new int[] {x, py + 5 + (i / TAB_COLUMNS) * rowStep, w, tabH};
         }
         return cells;
     }
@@ -539,7 +577,13 @@ public final class StationMode implements Mode {
         Font f = g.font;
         List<Integer> list = sellable(g);
         if (list.isEmpty()) {
-            f.draw(c, g.t("station.sell.empty"), px + 8, y, Ui.GREY);
+            List<String> lines = Ui.wrap(f, g.t("station.sell.empty"), pw - 16, g.langTag());
+            int lh = f.lineHeight(lines);
+            f.beginBlock(lines);
+            for (int i = 0; i < lines.size(); i++) {
+                f.draw(c, lines.get(i), px + 8, y + i * lh, Ui.GREY);
+            }
+            f.endBlock();
             return;
         }
         int step = Math.max(11, f.lineHeight(g.catalog.name(g.messages(), list.get(0))));

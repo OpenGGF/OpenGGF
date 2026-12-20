@@ -116,31 +116,43 @@ final class MuseumScreen implements Screen {
         Museum museum = sys.museum;
         Museum.Donation d = museum.donate(game, e);
         if (d.given().isEmpty() && d.paid().isEmpty()) {
-            say(shell, d.waiting() ? "A REWARD WAITS: MAKE ROOM IN YOUR MONITORS" : "NOTHING YOU CARRY IS MISSING HERE");
+            say(shell, shell.t(d.waiting() ? "museum.donate.reward_waits" : "museum.donate.nothing"));
             shell.sfx(Sfx.ERROR);
             return;
         }
         StringBuilder text = new StringBuilder();
         if (!d.given().isEmpty()) {
-            text.append(d.given().size() == 1 ? "DONATED THE " + game.item(d.given().get(0)).name()
-                    : "DONATED " + d.given().size() + " PIECES");
+            text.append(d.given().size() == 1
+                    ? shell.t("museum.donate.one", java.util.Map.of(
+                            "item", starpost.core.Msg.itemName(shell.messages(), game.item(d.given().get(0)))))
+                    : shell.t("museum.donate.many", java.util.Map.of("count", d.given().size())));
             game.xp(starpost.core.Skills.SCRAPPING, 5 * d.given().size());
         }
         for (Exhibits.Milestone m : d.paid()) {
-            text.append(text.isEmpty() ? "" : ". ").append("REWARD: ").append(m.text());
+            int idx = e.milestones().indexOf(m);
+            String reward = idx >= 0 ? milestoneText(shell, e, idx, m) : m.text();
+            text.append(text.isEmpty() ? "" : " ").append(shell.t("museum.donate.reward", java.util.Map.of("reward", reward)));
         }
         if (d.waiting()) {
-            text.append(". A REWARD WAITS FOR ROOM");
+            text.append(" ").append(shell.t("museum.donate.waiting_room"));
         }
         say(shell, text.toString());
         shell.sfx(d.paid().isEmpty() ? Sfx.REGISTER : Sfx.PERFECT);
         if (museum.complete(e) && !d.given().isEmpty()) {
-            shell.toast(e.name() + " COMPLETE!");
+            shell.toast(shell.t("museum.complete", java.util.Map.of("exhibit", exhibitName(shell, e))));
         }
         if (museum.capJustReturned(game)) {
             shell.pop();                       // Hazel wants to see it
             sys.capReturned();
         }
+    }
+
+    private static String exhibitName(Shell shell, Exhibits.Exhibit e) {
+        return shell.t("museum.exhibit." + e.id());
+    }
+
+    private static String milestoneText(Shell shell, Exhibits.Exhibit e, int index, Exhibits.Milestone m) {
+        return shell.t("museum.milestone." + e.id() + "." + index);
     }
 
     private void say(Shell shell, String text) {
@@ -176,13 +188,13 @@ final class MuseumScreen implements Screen {
         Museum museum = sys.museum;
         int x = 8, y = 6, w = canvas.width() - 16, h = canvas.height() - 12;
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, "TAILS' WORKSHOP MUSEUM", x + 10, y + 7, Text.YELLOW);
+        Text.shadow(canvas, shell.t("museum.title"), x + 10, y + 7, Text.YELLOW);
         int total = 0, have = 0;
         for (Exhibits.Exhibit e : exhibits) {
             total += e.items().size();
             have += museum.count(e);
         }
-        Text.right(canvas, have + "/" + total + " ON SHOW", x + w - 10, y + 7, Text.WHITE);
+        Text.right(canvas, shell.t("museum.on_show", java.util.Map.of("have", have, "total", total)), x + w - 10, y + 7, Text.WHITE);
         drawTabs(shell, canvas, x, y + 21, w);
         List<String> cells = cells(shell);
         cursor = Math.min(cursor, cells.size() - 1);
@@ -193,17 +205,17 @@ final class MuseumScreen implements Screen {
             drawMilestones(shell, canvas, exhibits.get(tab), x + 10, y + 160, w - 20);
         }
         drawInfo(shell, canvas, cells, x + 10, y + 128, w - 20);
-        String footer = soundTab() ? "CONFIRM: TO THE INN'S JUKEBOX    Q/E: PAGES    BACK: LEAVE"
-                : "CONFIRM: DONATE (" + museum.donatable(game, exhibits.get(tab)).size()
-                        + " TO GIVE)    Q/E: PAGES    BACK: LEAVE";
-        CompactFont.shadowed(canvas, footer, x + 10, y + h - 11, 1, 0xFF92DBFF, 0xFF000000);
+        String footer = soundTab()
+                ? shell.t("museum.footer.sound")
+                : shell.t("museum.footer.donate", java.util.Map.of("count", museum.donatable(game, exhibits.get(tab)).size()));
+        Text.compactFit(canvas, footer, x + 10, y + h - 11, w - 20, 1, 0xFF92DBFF, 0xFF000000);
     }
 
     private void drawTabs(Shell shell, SceneCanvas canvas, int x, int y, int w) {
         int n = tabs(), tw = (w - 12) / n;
         for (int i = 0; i < n; i++) {
             boolean sound = i >= exhibits.size();
-            String name = sound ? "RECORDS" : exhibits.get(i).id().equals(Exhibits.SCRAP) ? "SCRAP" : exhibits.get(i).name();
+            String name = sound ? shell.t("museum.tab.records") : shell.t("museum.tab." + exhibits.get(i).id());
             boolean done = !sound && sys.museum.complete(exhibits.get(i));
             int tx = x + 6 + i * tw;
             if (i == tab) {
@@ -259,147 +271,230 @@ final class MuseumScreen implements Screen {
     /** The Sound Test shelf: every Record, found ones by name; the jukebox itself is at the Inn. */
     private void drawShelf(Shell shell, SceneCanvas canvas, List<String> records, int x, int y, int w) {
         Game game = shell.game;
+        var m = shell.messages();
         int cols = columns(), cw = w / cols, rh = 17;
         int found = 0;
+        List<String> names = new ArrayList<>();
+        for (String id : records) {
+            boolean have = game.flags.contains(recordFlag(id));
+            found += have ? 1 : 0;
+            String itemName = starpost.core.Msg.itemName(m, game.item(id));
+            int colon = itemName.indexOf(": ");
+            names.add(have ? (colon >= 0 ? itemName.substring(colon + 2) : itemName) : shell.t("inn.unknown_track"));
+        }
+        boolean shelfAscii = Text.allAscii(names);
         for (int i = 0; i < records.size(); i++) {
             String id = records.get(i);
             boolean have = game.flags.contains(recordFlag(id));
-            found += have ? 1 : 0;
             int cx = x + (i % cols) * cw, cy = y + (i / cols) * rh;
             if (i == cursor) {
                 canvas.fill(cx, cy - 1, cw - 4, rh - 1, 0x60B66D24);
             }
             shell.art.icons.draw(canvas, game.item(id), cx + 2, cy, have ? SceneDraw.plain()
                     : SceneDraw.plain().withFlash(SILHOUETTE));
-            String name = have ? game.item(id).name().replace("RECORD: ", "") : "? ? ?";
-            CompactFont.shadowed(canvas, CompactFont.fit(name, cw - 28, 1), cx + 22, cy + 5, 1,
-                    have ? 0xFFFFFFFF : 0xFF92929F, 0xFF000000);
+            String name = names.get(i);
+            if (shelfAscii) {
+                CompactFont.shadowed(canvas, CompactFont.fit(name, cw - 28, 1), cx + 22, cy + 5, 1,
+                        have ? 0xFFFFFFFF : 0xFF92929F, 0xFF000000);
+            } else {
+                Text.shadow(canvas, Text.fit(canvas, name, cw - 28), cx + 22, cy + 3,
+                        have ? Text.WHITE : Text.GREY);
+            }
         }
         int sy = y + 120;
-        CompactFont.shadowed(canvas, "SOUND TEST: " + found + " OF " + records.size() + " RECORDS FOUND", x, sy, 1,
-                0xFFFFDB00, 0xFF000000);
-        small(canvas, "THE LAMPPOST INN'S JUKEBOX IS THE VALLEY'S SOUND TEST: EVERY RECORD PLAYS ITS SONG THERE,"
-                + " AND SLOTTING ONE IN OPENS A BONUS TRACK.", x, sy + 11, w, 0xFFDBDBDB, 3);
+        String soundHead = shell.t("museum.sound.header", java.util.Map.of("found", found, "total", records.size()));
+        String soundNote = shell.t("museum.sound.note");
+        if (Text.isAscii(soundHead) && Text.isAscii(soundNote)) {
+            CompactFont.shadowed(canvas, soundHead, x, sy, 1, 0xFFFFDB00, 0xFF000000);
+            small(canvas, soundNote, x, sy + 11, w, 0xFFDBDBDB, 3, shell.langTag());
+        } else {
+            Text.shadow(canvas, Text.fit(canvas, soundHead, w), x, sy - 2, Text.YELLOW);
+            small(canvas, soundNote, x, sy + 11, w, 0xFFDBDBDB, 2, shell.langTag());
+        }
     }
 
     private void drawInfo(Shell shell, SceneCanvas canvas, List<String> cells, int x, int y, int w) {
         if (note != null && shell.ticks - noteAt < 240) {
-            small(canvas, note, x, y + 2, w, 0xFF92FF49, 3);
+            small(canvas, note, x, y + 2, w, 0xFF92FF49, 3, shell.langTag());
             return;
         }
         if (cursor < 0 || cursor >= cells.size()) {
-            small(canvas, soundTab() ? "RECORDS FROM THE RUINS, THE FESTIVALS AND THE MUSEUM ITSELF."
-                    : "HAZEL DUSTS EVERY PIECE, FAST. PRESS DOWN TO LOOK CLOSER.", x, y + 2, w, 0xFFB6B6B6, 2);
+            small(canvas, shell.t(soundTab() ? "museum.info.sound_tab" : "museum.info.exhibit_tab"),
+                    x, y + 2, w, 0xFFB6B6B6, 2, shell.langTag());
             return;
         }
         Game game = shell.game;
+        var m = shell.messages();
         String id = cells.get(cursor);
         Item item = game.item(id);
         boolean shown = soundTab() ? game.flags.contains(recordFlag(id)) : sys.museum.donated(id);
         if (shown) {
-            Text.shadow(canvas, item.name(), x, y, Text.YELLOW);
-            small(canvas, item.text(), x, y + 13, w, 0xFFDBDBDB, 2);
+            Text.shadow(canvas, starpost.core.Msg.itemName(m, item), x, y, Text.YELLOW);
+            small(canvas, starpost.core.Msg.itemText(m, item), x, y + 13, w, 0xFFDBDBDB, 2, shell.langTag());
         } else if (!soundTab() && Museum.held(game, id)) {
-            Text.shadow(canvas, item.name(), x, y, Text.YELLOW);
-            small(canvas, "YOU HAVE ONE! CONFIRM TO DONATE IT.", x, y + 13, w, 0xFF92FF49, 2);
+            Text.shadow(canvas, starpost.core.Msg.itemName(m, item), x, y, Text.YELLOW);
+            small(canvas, shell.t("museum.info.have_one"), x, y + 13, w, 0xFF92FF49, 2, shell.langTag());
         } else {
-            Text.shadow(canvas, "? ? ?", x, y, Text.GREY);
-            small(canvas, hint(id, game), x, y + 13, w, 0xFFB6B6B6, 2);
+            Text.shadow(canvas, shell.t("inn.unknown_track"), x, y, Text.GREY);
+            small(canvas, hint(id, game, m), x, y + 13, w, 0xFFB6B6B6, 2, shell.langTag());
         }
     }
 
-    /** Small text wrapped on words to {@code w} pixels, at most {@code lines} lines. */
+    /** Small text wrapped to {@code w} pixels, at most {@code lines} lines; consistent font across the whole block. */
     static void small(SceneCanvas canvas, String text, int x, int y, int w, int argb, int lines) {
-        StringBuilder line = new StringBuilder();
-        int n = 0;
-        for (String word : text.split(" ")) {
-            String next = line.isEmpty() ? word : line + " " + word;
-            if (CompactFont.width(next, 1) > w && !line.isEmpty()) {
-                CompactFont.shadowed(canvas, line.toString(), x, y + n * 9, 1, argb, 0xFF000000);
-                if (++n >= lines) {
-                    return;
+        small(canvas, text, x, y, w, argb, lines, "");
+    }
+
+    static void small(SceneCanvas canvas, String text, int x, int y, int w, int argb, int lines, String langTag) {
+        if (Text.isAscii(text)) {
+            StringBuilder line = new StringBuilder();
+            int n = 0;
+            for (String word : text.split(" ")) {
+                String next = line.isEmpty() ? word : line + " " + word;
+                if (CompactFont.width(next, 1) > w && !line.isEmpty()) {
+                    CompactFont.shadowed(canvas, line.toString(), x, y + n * 9, 1, argb, 0xFF000000);
+                    if (++n >= lines) {
+                        return;
+                    }
+                    line = new StringBuilder(word);
+                } else {
+                    line = new StringBuilder(next);
                 }
-                line = new StringBuilder(word);
-            } else {
-                line = new StringBuilder(next);
             }
+            if (!line.isEmpty()) {
+                CompactFont.shadowed(canvas, line.toString(), x, y + n * 9, 1, argb, 0xFF000000);
+            }
+            return;
         }
-        if (!line.isEmpty()) {
-            CompactFont.shadowed(canvas, line.toString(), x, y + n * 9, 1, argb, 0xFF000000);
+        List<String> wrapped = Text.wrap(canvas, text, w, langTag);
+        int pitch = Math.min(12, Text.lineHeight(canvas, wrapped));
+        for (int i = 0; i < Math.min(lines, wrapped.size()); i++) {
+            Text.shadow(canvas, wrapped.get(i), x, y + i * pitch, argb);
         }
     }
 
     /** Where to look for a missing piece. */
     static String hint(String id, Game game) {
+        return hint(id, game, null);
+    }
+
+    static String hint(String id, Game game, com.openggf.mods.ModMessages m) {
         if (id.equals(MuseumContent.CAP)) {
-            return game.flags.contains(Museum.MISSING) ? "HAZEL BURIES THINGS UNDER THE PALMS EAST OF TOWN. AND FORGETS."
-                    : "THE MUSEUM'S OWN. IT SHOULD BE RIGHT HERE...";
+            return game.flags.contains(Museum.MISSING)
+                    ? starpost.core.Msg.text(m, "museum.hint.cap_missing",
+                            "HAZEL BURIES THINGS UNDER THE PALMS EAST OF TOWN. AND FORGETS.")
+                    : starpost.core.Msg.text(m, "museum.hint.cap_here",
+                            "THE MUSEUM'S OWN. IT SHOULD BE RIGHT HERE...");
         }
         if (id.startsWith("record")) {
-            return id.startsWith("record_") && RuinsContent.recordSong(id) >= 0 ? "DEEP IN THE MARBLE RUINS."
-                    : FestivalContent.recordFlag(id) != null ? "WON AT A FESTIVAL." : "A MUSEUM MILESTONE'S PRIZE.";
+            return id.startsWith("record_") && RuinsContent.recordSong(id) >= 0
+                    ? starpost.core.Msg.text(m, "museum.hint.record_ruins", "DEEP IN THE MARBLE RUINS.")
+                    : FestivalContent.recordFlag(id) != null
+                            ? starpost.core.Msg.text(m, "museum.hint.record_festival", "WON AT A FESTIVAL.")
+                            : starpost.core.Msg.text(m, "museum.hint.record_museum", "A MUSEUM MILESTONE'S PRIZE.");
         }
         for (int band = 0; band < 3; band++) {
             for (String relic : Finds.ruinsRelics(band)) {
                 if (relic.equals(id)) {
-                    return "IN THE RUINS' " + new String[] {"MARBLE", "LABYRINTH", "SCRAP BRAIN"}[band]
-                            + " ROCKS, OR DUG UP IN " + digSeasons(id) + ".";
+                    String bandName = new String[] {"MARBLE", "LABYRINTH", "SCRAP BRAIN"}[band];
+                    String seasons = digSeasons(id, m);
+                    return starpost.core.Msg.text(m, "museum.hint.relic",
+                            java.util.Map.of("band", bandName, "seasons", seasons),
+                            "IN THE RUINS' " + bandName + " ROCKS, OR DUG UP IN " + seasons + ".");
                 }
             }
         }
         return switch (id) {
-            case "motobug_shell" -> "POP THE MOTOBUGS THAT RAID THE FARM.";
+            case "motobug_shell" -> starpost.core.Msg.text(m, "museum.hint.motobug", "POP THE MOTOBUGS THAT RAID THE FARM.");
             case "buzz_bomber_wing", "caterkiller_segment", "batbrain_wing", "yadrin_spike" ->
-                    "POP ONE IN THE MARBLE RUINS (CHAMBERS 1-15).";
-            case "jaws_fin" -> "POP ONE IN THE LABYRINTH CHAMBERS, OR FISH THE LAKE IN FALL AND WINTER.";
-            case "burrobot_drill", "orbinaut_core" -> "POP ONE IN THE LABYRINTH CHAMBERS (16-30).";
-            case "bomb_fuse", "ball_hog_cannon" -> "IN THE SCRAP BRAIN CHAMBERS (31-40). BOMBS GO OFF ON THEIR OWN.";
-            case "chopper_shell" -> "IT BITES AT THE POND AND THE LAKE.";
-            case "red_chopper_shell" -> "BARNABY'S STORY TELLS OF A RED ONE.";
-            case "jawz_torpedo" -> "THE LAKE, ON WET DAYS.";
-            case "blastoid_cannon" -> "THE LAKE, IN A STORM.";
-            case "marble_geode", "tide_geode", "scrap_geode" -> "IN THE RUINS' ROCKS. DON'T LET TAILS CRACK IT.";
-            default -> "BREAK ROCKS IN THE MARBLE RUINS.";
+                    starpost.core.Msg.text(m, "museum.hint.marble_badnik", "POP ONE IN THE MARBLE RUINS (CHAMBERS 1-15).");
+            case "jaws_fin" -> starpost.core.Msg.text(m, "museum.hint.jaws",
+                    "POP ONE IN THE LABYRINTH CHAMBERS, OR FISH THE LAKE IN FALL AND WINTER.");
+            case "burrobot_drill", "orbinaut_core" -> starpost.core.Msg.text(m, "museum.hint.labyrinth_badnik",
+                    "POP ONE IN THE LABYRINTH CHAMBERS (16-30).");
+            case "bomb_fuse", "ball_hog_cannon" -> starpost.core.Msg.text(m, "museum.hint.scrap_badnik",
+                    "IN THE SCRAP BRAIN CHAMBERS (31-40). BOMBS GO OFF ON THEIR OWN.");
+            case "chopper_shell" -> starpost.core.Msg.text(m, "museum.hint.chopper", "IT BITES AT THE POND AND THE LAKE.");
+            case "red_chopper_shell" -> starpost.core.Msg.text(m, "museum.hint.red_chopper", "BARNABY'S STORY TELLS OF A RED ONE.");
+            case "jawz_torpedo" -> starpost.core.Msg.text(m, "museum.hint.jawz", "THE LAKE, ON WET DAYS.");
+            case "blastoid_cannon" -> starpost.core.Msg.text(m, "museum.hint.blastoid", "THE LAKE, IN A STORM.");
+            case "marble_geode", "tide_geode", "scrap_geode" -> starpost.core.Msg.text(m, "museum.hint.geode",
+                    "IN THE RUINS' ROCKS. DON'T LET TAILS CRACK IT.");
+            default -> starpost.core.Msg.text(m, "museum.hint.default", "BREAK ROCKS IN THE MARBLE RUINS.");
         };
     }
 
-    private static String digSeasons(String id) {
-        StringBuilder out = new StringBuilder();
-        String[] names = {"SPRING", "SUMMER", "FALL", "WINTER"};
+    private static String digSeasons(String id, com.openggf.mods.ModMessages m) {
+        List<String> found = new ArrayList<>();
         for (int s = 0; s < 4; s++) {
             for (String relic : Finds.buried(s)) {
                 if (relic.equals(id)) {
-                    out.append(out.isEmpty() ? "" : " OR ").append(names[s]);
+                    found.add(starpost.core.Msg.season(m, s));
                 }
             }
         }
-        return out.isEmpty() ? "THE GROUND" : out.toString();
+        if (found.isEmpty()) {
+            return starpost.core.Msg.text(m, "museum.hint.the_ground", "THE GROUND");
+        }
+        if (found.size() == 1) {
+            return found.get(0);
+        }
+        return starpost.core.Msg.text(m, "museum.hint.seasons_or",
+                java.util.Map.of("a", found.get(0), "b", found.get(1)),
+                found.get(0) + " OR " + found.get(1));
     }
 
     private void drawMilestones(Shell shell, SceneCanvas canvas, Exhibits.Exhibit e, int x, int y, int w) {
         Game game = shell.game;
         int have = sys.museum.count(e);
-        CompactFont.shadowed(canvas, "MILESTONES - " + have + " OF " + e.items().size() + " DONATED", x, y, 1,
-                0xFFFFDB00, 0xFF000000);
+        String header = shell.t("museum.milestones.header", java.util.Map.of("have", have, "total", e.items().size()));
         int n = e.milestones().size(), mw = w / Math.max(1, n);
+        List<String> statuses = new ArrayList<>();
+        List<String> rewards = new ArrayList<>();
+        boolean allAscii = Text.isAscii(header);
         for (int i = 0; i < n; i++) {
-            Exhibits.Milestone m = e.milestones().get(i);
-            boolean claimed = sys.museum.claimed(e, m), reached = have >= m.count();
+            Exhibits.Milestone ms = e.milestones().get(i);
+            boolean claimed = sys.museum.claimed(e, ms), reached = have >= ms.count();
+            String status = claimed ? shell.t("museum.milestone.got")
+                    : reached ? shell.t("museum.milestone.waits")
+                            : shell.t("museum.milestone.at", java.util.Map.of("count", ms.count()));
+            String reward = milestoneText(shell, e, i, ms);
+            statuses.add(status);
+            rewards.add(reward);
+            if (!Text.isAscii(status) || !Text.isAscii(reward)) {
+                allAscii = false;
+            }
+        }
+        if (allAscii) {
+            CompactFont.shadowed(canvas, header, x, y, 1, 0xFFFFDB00, 0xFF000000);
+        } else {
+            Text.shadow(canvas, Text.fit(canvas, header, w), x, y - 2, Text.YELLOW);
+        }
+        for (int i = 0; i < n; i++) {
+            Exhibits.Milestone ms = e.milestones().get(i);
+            boolean claimed = sys.museum.claimed(e, ms), reached = have >= ms.count();
             int mx = x + i * mw, my = y + 9;
             canvas.fill(mx, my, mw - 4, 28, claimed ? 0x5024B624 : reached ? 0x50FFDB00 : 0x40000000);
             SceneDraw style = claimed || reached ? SceneDraw.plain() : SceneDraw.plain().withAlpha(0.5f);
-            if (m.item() != null) {
-                shell.art.icons.draw(canvas, game.item(m.item()), mx + 2, my + 6, style);
+            if (ms.item() != null) {
+                shell.art.icons.draw(canvas, game.item(ms.item()), mx + 2, my + 6, style);
             } else {
                 var ring = shell.art.ring;
                 if (ring != null && ring.frameCount() > 0) {
                     canvas.draw(ring.frame(0), mx + 10, my + 14, style);   // the ring's origin is its middle
                 }
             }
-            String status = claimed ? "GOT IT" : reached ? "WAITS FOR ROOM" : "AT " + m.count();
-            CompactFont.shadowed(canvas, status, mx + 21, my + 2, 1, claimed ? 0xFF92FF49 : reached ? 0xFFFFDB00 : 0xFFB6B6B6,
-                    0xFF000000);
-            small(canvas, m.text(), mx + 21, my + 11, mw - 26, claimed ? 0xFF92FF49 : 0xFFFFFFFF, 2);
+            if (allAscii) {
+                CompactFont.shadowed(canvas, statuses.get(i), mx + 21, my + 2, 1,
+                        claimed ? 0xFF92FF49 : reached ? 0xFFFFDB00 : 0xFFB6B6B6, 0xFF000000);
+                small(canvas, rewards.get(i), mx + 21, my + 11, mw - 26, claimed ? 0xFF92FF49 : 0xFFFFFFFF, 2,
+                        shell.langTag());
+            } else {
+                Text.shadow(canvas, Text.fit(canvas, statuses.get(i), mw - 26), mx + 21, my + 1,
+                        claimed ? Text.GREEN : reached ? Text.YELLOW : Text.GREY);
+                Text.shadow(canvas, Text.fit(canvas, rewards.get(i), mw - 26), mx + 21, my + 13,
+                        claimed ? Text.GREEN : Text.WHITE);
+            }
         }
     }
 }

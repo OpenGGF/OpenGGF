@@ -256,12 +256,17 @@ public final class TitleMode implements Mode {
         f.drawBig(c, heading, g.width / 2f, y + 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
         int ly = y + 12 + titleH;
         int maxY = y + panelH - footH - 4;
-        for (String line : lines) {
-            if (ly + lineH - 2 > maxY) {
-                break;
+        f.beginBlock(lines);
+        try {
+            for (String line : lines) {
+                if (ly + lineH - 2 > maxY) {
+                    break;
+                }
+                f.draw(c, line, x + 10, ly, 0xFFE0E8FF);
+                ly += lineH;
             }
-            f.draw(c, line, x + 10, ly, 0xFFE0E8FF);
-            ly += lineH;
+        } finally {
+            f.endBlock();
         }
         f.right(c, footer, x + w - 6, y + panelH - footH - 2, Ui.DIM);
     }

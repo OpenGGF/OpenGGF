@@ -155,19 +155,24 @@ public final class Maze {
      */
     public static List<String> reward(Game game, Festivals festivals, int rings, int scrap, boolean finished,
             int ticks) {
+        return reward(game, festivals, rings, scrap, finished, ticks, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, int rings, int scrap, boolean finished,
+            int ticks, com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         festivals.record(FestivalBook.SCRAP_BRAIN, game.calendar.year(), finished ? 1 : 0, rings);
         int pay = rings * RINGS_EACH + (finished ? FINISH_PURSE : 0);
         game.rings += pay;
-        notices.add("+" + pay + " RINGS");
+        notices.add(starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", pay), "+" + pay + " RINGS"));
         if (scrap > 0) {
-            Prizes.give(game, festivals, "scrap", scrap, notices);
+            Prizes.give(game, festivals, "scrap", scrap, notices, m);
         }
         if (finished) {
             festivals.recordTime(FestivalBook.SCRAP_BRAIN, ticks);
             if (festivals.takePrize("trophy." + FestivalBook.SCRAP_BRAIN)) {
-                Prizes.give(game, festivals, "record_death_egg", 1, notices);
-                notices.add("A MECHA SONIC FOR THE TROPHY STAND");
+                Prizes.give(game, festivals, "record_death_egg", 1, notices, m);
+                notices.add(starpost.core.Msg.text(m, "fest.maze.trophy", "A MECHA SONIC FOR THE TROPHY STAND"));
             }
         }
         Prizes.everyone(game, 20);

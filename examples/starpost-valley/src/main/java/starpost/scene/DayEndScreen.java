@@ -92,13 +92,17 @@ public final class DayEndScreen implements Screen {
             canvas.draw(sign, w / 2f, 64, SceneDraw.plain().withScale(1));
         }
         int listY = 118;
+        var m = shell.messages();
         if (fainted) {
-            Text.centred(canvas, game.farmer.toUpperCase() + " PASSED OUT", 96, Text.YELLOW);
-            Text.centred(canvas, (lost > 0 ? "DROPPED " + lost + " RINGS. " : "") + "HALF MOMENTUM", 108, Text.RED);
+            Text.centred(canvas, shell.t("dayend.passed_out", Map.of("farmer",
+                    starpost.core.Msg.farmerName(m, game.farmer))), 96, Text.YELLOW);
+            Text.centred(canvas, lost > 0
+                    ? shell.t("dayend.dropped_rings", Map.of("rings", lost))
+                    : shell.t("dayend.half_momentum"), 108, Text.RED);
             listY = 122;
         } else {
             // The ending-credits letters are clear around each stroke, so they sit straight on the sky.
-            shell.art.creditsFont.centred(canvas, HEADING, 94, SceneDraw.plain());
+            shell.art.creditsFont.centred(canvas, shell.t("dayend.heading"), 94, SceneDraw.plain());
         }
         int y = listY;
         int total = 0;
@@ -110,17 +114,17 @@ public final class DayEndScreen implements Screen {
             Item item = items.get(i);
             int value = game.sellPrice(item) * counts.get(i);
             total += value;
-            Text.shadow(canvas, Text.fit(canvas, item.name(), 170), w / 2 - 140, y, Text.WHITE);
-            Text.right(canvas, "X" + counts.get(i), w / 2 + 70, y, Text.GREY);
+            Text.shadow(canvas, Text.fit(canvas, starpost.core.Msg.itemName(m, item), 170), w / 2 - 140, y, Text.WHITE);
+            Text.right(canvas, shell.t("dayend.count", Map.of("count", counts.get(i))), w / 2 + 70, y, Text.GREY);
             Text.right(canvas, Integer.toString(value), w / 2 + 140, y, Text.WHITE);
             y += 12;
         }
         if (!items.isEmpty() && age > 60 + items.size() * COUNT_TICKS * 4L) {
-            Text.shadow(canvas, "TOTAL", w / 2 - 140, y + 6, Text.YELLOW);
-            Text.right(canvas, paid + " RINGS", w / 2 + 140, y + 6, Text.YELLOW);
+            Text.shadow(canvas, shell.t("dayend.total"), w / 2 - 140, y + 6, Text.YELLOW);
+            Text.right(canvas, shell.t("ui.rings_count", Map.of("count", paid)), w / 2 + 140, y + 6, Text.YELLOW);
         }
         if (items.isEmpty() && age > 60) {
-            Text.centred(canvas, "NOTHING SHIPPED TODAY", listY, Text.GREY);
+            Text.centred(canvas, shell.t("dayend.nothing_shipped"), listY, Text.GREY);
         }
     }
 }

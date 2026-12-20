@@ -165,7 +165,7 @@ final class EventScreen implements Screen {
                     pictures = step.pics() != null ? step.pics()
                             : Pictures.fromText(step.text(), shell.catalog, sys.people.cast);
                 }
-                speech = new Speech(sys, step.who(), step.text(), pictures);
+                speech = new Speech(sys, step.who(), step.text(), step.messageKey(), step.messageArgs(), pictures);
                 if (a != null && a.pose == Bodies.IDLE) {
                     a.facingLeft = sys.farmerX() < a.x;
                 }
@@ -174,14 +174,16 @@ final class EventScreen implements Screen {
             case GIVE -> {
                 if (shell.catalog.hasItem(step.text())) {
                     int left = game.inventory.add(game.item(step.text()), Math.max(1, step.a()));
-                    shell.toast(left == 0 ? "GOT " + game.item(step.text()).name() + "!" : "NO ROOM IN YOUR MONITORS");
+                    String itemName = starpost.core.Msg.itemName(shell.messages(), game.item(step.text()));
+                    shell.toast(left == 0 ? shell.t("toast.got_item", java.util.Map.of("item", itemName))
+                            : shell.t("toast.no_room_monitors"));
                     shell.sfx(Sfx.PERFECT);
                 }
             }
             case FLAG -> {
                 game.flags.add(step.text());
                 if (step.text().equals(People.TRANSLATOR)) {
-                    shell.toast("CHIRP TRANSLATOR: ANIMALS NOW TALK!");
+                    shell.toast(shell.t("people.translator_unlocked"));
                     shell.sfx(Sfx.PERFECT);
                 }
             }
@@ -255,7 +257,9 @@ final class EventScreen implements Screen {
         }
         sys.farmerEmote = null;
         if (event.isPartner()) {
-            shell.toast(sys.people.cast.get(event.villager).name + " IS NOW YOUR PARTNER!");
+            VillagerDef partnerDef = sys.people.cast.get(event.villager);
+            String partnerName = starpost.core.Msg.text(shell.messages(), "people." + partnerDef.id + ".name", partnerDef.name);
+            shell.toast(shell.t("people.now_partner", java.util.Map.of("name", partnerName)));
             shell.sfx(Sfx.PERFECT);
         }
         shell.pop();

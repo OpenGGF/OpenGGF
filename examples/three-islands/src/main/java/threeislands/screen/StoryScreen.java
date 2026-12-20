@@ -36,6 +36,7 @@ public final class StoryScreen implements Screen {
     private int laidOutWidth = -1;
     private List<List<String>> pages = List.of();
     private int laidOutPitch = Lettering.MENU_PITCH;
+    private boolean laidOutForceCanvas;
 
     public StoryScreen(Game game, List<Story.Line> lines, Screen background, Runnable then) {
         this.lines = lines;
@@ -72,7 +73,7 @@ public final class StoryScreen implements Screen {
                 reveal = activeText.length();
             } else if (page + 1 < pageCount) {
                 page++;
-                pageText = page < pages.size() ? String.join("\n", pages.get(page)) : "";
+                pageText = page < pages.size() ? String.join("", pages.get(page)) : "";
                 reveal = 0;
                 game.audio.sfx(threeislands.audio.Audio.SFX_CURSOR);
             } else {
@@ -109,12 +110,17 @@ public final class StoryScreen implements Screen {
         laidOutWidth = textWidth;
         laidOutLang = lang;
         String resolved = line.resolve(game.messages);
+        laidOutForceCanvas = nativeBox ? !game.lettering.textFits(resolved) : !game.font.ownFont(resolved);
         List<String> wrapped = nativeBox
                 ? game.lettering.wrap(c, resolved, textWidth, lang)
                 : game.font.wrap(c, resolved, textWidth, lang);
-        int pitch = nativeBox ? game.lettering.lineHeight(c, resolved) : game.font.lineHeight(c, resolved);
+        int pitch = laidOutForceCanvas
+                ? Math.max(nativeBox ? Lettering.MENU_PITCH : threeislands.art.Font.LINE, c.textHeight(resolved) + 1)
+                : (nativeBox ? Lettering.MENU_PITCH : threeislands.art.Font.LINE);
         for (String row : wrapped) {
-            pitch = Math.max(pitch, nativeBox ? game.lettering.lineHeight(c, row) : game.font.lineHeight(c, row));
+            if (laidOutForceCanvas) {
+                pitch = Math.max(pitch, c.textHeight(row) + 1);
+            }
         }
         laidOutPitch = pitch;
         int headerH = narration ? 8 : Math.max(18, (nativeBox
@@ -129,7 +135,10 @@ public final class StoryScreen implements Screen {
         pages = built;
         pageCount = pages.size();
         if (page >= pageCount) page = pageCount - 1;
-        pageText = String.join("\n", pages.get(page));
+        pageText = String.join("", pages.get(page));
+        if (reveal >= resolved.length()) {
+            reveal = pageText.length();
+        }
     }
 
     @Override
@@ -169,9 +178,9 @@ public final class StoryScreen implements Screen {
             int take = Math.max(0, Math.min(row.length(), visible - shown));
             if (take > 0) {
                 game.font.draw(c, row.substring(0, take), textX, y + textTop + i * laidOutPitch,
-                        narration ? 0xFFFFF0C0 : Ui.TEXT);
+                        narration ? 0xFFFFF0C0 : Ui.TEXT, laidOutForceCanvas);
             }
-            shown += row.length() + 1;
+            shown += row.length();
         }
         if (reveal >= pageText.length() && ticks / 16 % 2 == 0) {
             c.fill(w - 22, y + boxH - 12, 7, 3, Ui.GOLD);
@@ -212,9 +221,10 @@ public final class StoryScreen implements Screen {
             String row = current.get(i);
             int take = Math.max(0, Math.min(row.length(), visible - shown));
             if (take > 0) {
-                l.text(c, row.substring(0, take), textX, y + textTop + i * laidOutPitch, Lettering.Ink.WHITE);
+                l.text(c, row.substring(0, take), textX, y + textTop + i * laidOutPitch, Lettering.Ink.WHITE,
+                        laidOutForceCanvas);
             }
-            shown += row.length() + 1;
+            shown += row.length();
         }
         if (reveal >= pageText.length() && ticks / 16 % 2 == 0) {
             int ax = w - 18;

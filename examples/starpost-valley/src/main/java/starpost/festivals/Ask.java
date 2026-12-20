@@ -40,19 +40,20 @@ final class Ask implements Screen {
     /** The question (wrapped to two lines when long) over YES and NOT YET, on a solid panel. */
     @Override
     public void draw(Shell shell, SceneCanvas canvas) {
-        java.util.List<String> rows = Text.wrap(canvas, question, 336);
+        java.util.List<String> rows = Text.wrap(canvas, question, 336, shell.langTag());
+        int pitch = Text.lineHeight(canvas, rows);
         int widest = 0;
         for (String row : rows) {
             widest = Math.max(widest, canvas.textWidth(row));
         }
-        int w = Math.max(220, widest + 32), h = 40 + rows.size() * 12;
+        int w = Math.max(220, widest + 32), h = 40 + rows.size() * pitch;
         int x = (canvas.width() - w) / 2, y = 70;
         FestivalScreen.solidPanel(canvas, x, y, w, h);
         for (int i = 0; i < rows.size(); i++) {
-            Text.centred(canvas, rows.get(i), y + 10 + i * 12, Text.WHITE);
+            Text.centred(canvas, rows.get(i), y + 10 + i * pitch, Text.WHITE);
         }
         int cx = canvas.width() / 2, oy = y + h - 22;
-        Text.shadow(canvas, choiceYes ? "> YES" : "  YES", cx - 70, oy, choiceYes ? Text.YELLOW : Text.GREY);
-        Text.shadow(canvas, choiceYes ? "  NOT YET" : "> NOT YET", cx + 10, oy, choiceYes ? Text.GREY : Text.YELLOW);
+        Text.shadow(canvas, (choiceYes ? "> " : "  ") + shell.t("confirm.yes"), cx - 76, oy, choiceYes ? Text.YELLOW : Text.GREY);
+        Text.shadow(canvas, (choiceYes ? "  " : "> ") + shell.t("fest.not_yet"), cx + 8, oy, choiceYes ? Text.GREY : Text.YELLOW);
     }
 }

@@ -178,9 +178,14 @@ public final class Toasts {
             Ui.panel(c, r[0], r[1], r[2], r[3], 0xFF301020);
             int wy = r[1] + 4;
             int cx = (at.left() + at.right()) / 2;
-            for (String line : lines) {
-                g.font.centre(c, line, cx, wy, warning.colour);
-                wy += wlh;
+            g.font.beginBlock(lines);
+            try {
+                for (String line : lines) {
+                    g.font.centre(c, line, cx, wy, warning.colour);
+                    wy += wlh;
+                }
+            } finally {
+                g.font.endBlock();
             }
         }
         BannerBox box = bannerBox(g, at);
@@ -192,8 +197,13 @@ public final class Toasts {
             int tlh = Math.max(g.font.height() + 2, g.font.lineHeight(tb.lines()));
             c.fill(x, tb.y(), tb.w(), tb.h(), Colour.fade(0xC0081028, a));
             c.fill(x, tb.y(), 2, tb.h(), Colour.fade(t.colour, a));
-            for (int i = 0; i < tb.lines().size(); i++) {
-                g.font.draw(c, tb.lines().get(i), x + 6, tb.y() + 2 + i * tlh, Colour.fade(t.colour, a));
+            g.font.beginBlock(tb.lines());
+            try {
+                for (int i = 0; i < tb.lines().size(); i++) {
+                    g.font.draw(c, tb.lines().get(i), x + 6, tb.y() + 2 + i * tlh, Colour.fade(t.colour, a));
+                }
+            } finally {
+                g.font.endBlock();
             }
         }
         if (box != null) {

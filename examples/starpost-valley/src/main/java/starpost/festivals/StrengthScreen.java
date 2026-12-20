@@ -26,6 +26,7 @@ final class StrengthScreen implements Screen {
     private float speed;
     private int peak;
     private boolean rang;
+    private boolean lastRang;
     private String result = "";
     private long resultAt = -1000;
     private long ticks;
@@ -63,13 +64,17 @@ final class StrengthScreen implements Screen {
                 flying = false;
                 int rings = Fair.strengthRings(peak);
                 game.rings += rings;
-                result = rang ? "DING! YOU RANG THE BELL! +" + rings + " RINGS" : rings > 0 ? peak + " FEET! +" + rings
-                        + " RINGS" : peak + " FEET. PUT YOUR BACK INTO IT!";
-                resultAt = shell.ticks;
-                if (rang && fair.festivals.takePrize("bell." + FestivalBook.FAIR) && game.catalog.hasItem("chili_dog")) {
+                lastRang = rang;
+                boolean gotDog = rang && fair.festivals.takePrize("bell." + FestivalBook.FAIR) && game.catalog.hasItem("chili_dog");
+                if (gotDog) {
                     game.inventory.add(game.item("chili_dog"), 1);
-                    result += " + A CHILI DOG";
                 }
+                result = rang
+                        ? shell.t(gotDog ? "fest.spring.bell_dog" : "fest.spring.bell", java.util.Map.of("rings", rings))
+                        : rings > 0
+                                ? shell.t("fest.spring.feet_rings", java.util.Map.of("feet", peak, "rings", rings))
+                                : shell.t("fest.spring.feet_low", java.util.Map.of("feet", peak));
+                resultAt = shell.ticks;
                 meterAt = shell.ticks;
             }
             return;
@@ -102,7 +107,7 @@ final class StrengthScreen implements Screen {
     public void draw(Shell shell, SceneCanvas canvas) {
         int w = 260, h = 168, x = (canvas.width() - w) / 2, y = 30;
         FestivalScreen.solidPanel(canvas, x, y, w, h);
-        Text.shadow(canvas, "SPRING TEST", x + 10, y + 8, Text.YELLOW);
+        Text.shadow(canvas, shell.t("fest.fair.booth.spring"), x + 10, y + 8, Text.YELLOW);
         int colX = x + 26, base = y + h - 22, top = y + 44, column = base - top;
         // The column: Green Hill's brown and orange in stripes, marks every quarter.
         for (int yy = top; yy < base; yy += 8) {
@@ -113,7 +118,7 @@ final class StrengthScreen implements Screen {
         }
         // The bell: a ring at the top; the spring at the foot.
         SceneSpriteSet ring = shell.art.ring;
-        boolean ringing = flying && rang || shell.ticks - resultAt < 40 && result.startsWith("DING");
+        boolean ringing = flying && rang || shell.ticks - resultAt < 40 && lastRang;
         canvas.draw(ring.frame(ringing ? 4 + (int) (shell.ticks / 4 % 4) : (int) (shell.ticks / 8 % 4)), colX + 7,
                 top - 10, SceneDraw.plain());
         FestivalSystem.standSprite(canvas, shell.art.spring, flying && height < 30 ? 1 : 0, colX + 7, base + 8,
@@ -132,14 +137,15 @@ final class StrengthScreen implements Screen {
         canvas.fill(mx + 1, my + mh - 1 - fill, 10, fill, power > 90 ? 0xFFFF4924 : power > 60 ? 0xFFFFDB00 : 0xFF24B6FF);
         // The words: what to do, and how the last go went.
         int tx = x + 90, tw = w - 100;
-        Text.shadow(canvas, flying ? "UP SHE GOES!" : "JUMP: LAUNCH", tx, top, flying ? Text.YELLOW : Text.WHITE);
-        Text.shadow(canvas, "BACK: LEAVE", tx, top + 14, Text.GREY);
+        Text.shadow(canvas, shell.t(flying ? "fest.spring.flying" : "fest.spring.launch"), tx, top, flying ? Text.YELLOW : Text.WHITE);
+        Text.shadow(canvas, shell.t("fest.spring.leave"), tx, top + 14, Text.GREY);
         if (!result.isEmpty() && shell.ticks - resultAt < 300) {
-            List<String> rows = Text.wrap(canvas, result, tw);
+            List<String> rows = Text.wrap(canvas, result, tw, shell.langTag());
+            int pitch = Math.min(13, Text.lineHeight(canvas, rows));
             for (int i = 0; i < Math.min(4, rows.size()); i++) {
-                Text.shadow(canvas, rows.get(i), tx, top + 40 + i * 12, result.startsWith("DING") ? Text.YELLOW : Text.WHITE);
+                Text.shadow(canvas, rows.get(i), tx, top + 40 + i * pitch, lastRang ? Text.YELLOW : Text.WHITE);
             }
         }
-        Text.shadow(canvas, COST + " RINGS A GO", tx, base - 8, Text.GREY);
+        Text.shadow(canvas, shell.t("fest.spring.cost", java.util.Map.of("cost", COST)), tx, base - 8, Text.GREY);
     }
 }
