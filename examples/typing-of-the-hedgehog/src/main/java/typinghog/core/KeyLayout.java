@@ -179,14 +179,15 @@ public final class KeyLayout {
     public static boolean shift(int found) { return (found & 1) != 0; }
 
     /**
-     * The label the guide prints on a cap: the letter in capitals, the digit for number-row keys
-     * that type one with Shift (AZERTY), otherwise the unshifted character ("" for none).
+     * The label the guide prints on a cap: the digit for number-row keys that type one (with Shift
+     * on AZERTY, whose unshifted é, è, ç and à English never needs), otherwise the letter in
+     * capitals or the unshifted character ("" for none).
      */
     public String label(int row, int col) {
         int b = base[row][col], s = shifted[row][col];
         int shown = b;
-        if (Character.isLetter(b)) shown = Character.toUpperCase(b);
-        else if (row == 0 && !Character.isDigit(b) && Character.isDigit(s)) shown = s;
+        if (row == 0 && !Character.isDigit(b) && Character.isDigit(s)) shown = s;
+        else if (Character.isLetter(b)) shown = Character.toUpperCase(b);
         else if (b == NONE) shown = s;
         return shown == NONE ? "" : new String(Character.toChars(shown));
     }

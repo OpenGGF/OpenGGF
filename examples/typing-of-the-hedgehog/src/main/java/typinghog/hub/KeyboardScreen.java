@@ -60,10 +60,16 @@ final class KeyboardScreen implements Screen {
         hub.header(c, KeyboardText.CONFIRM_TITLE, null);
         int x = 16, pw = w - 32;
         List<String> body = hub.font.wrap(KeyboardText.CONFIRM_BODY, pw - 16, 1);
-        Gfx.panel(c, x, 30, pw, body.size() * 10 + 10);
+        List<String> later = hub.font.wrap(KeyboardText.CONFIRM_LATER, pw - 16, 1);
+        Gfx.panel(c, x, 30, pw, (body.size() + later.size()) * 10 + 13);
         int y = 35;
         for (String line : body) {
             hub.font.shadow(c, line, x + 8, y, Gfx.TEXT, 1);
+            y += 10;
+        }
+        y += 3;
+        for (String line : later) {
+            hub.font.shadow(c, line, x + 8, y, Gfx.DIM, 1);
             y += 10;
         }
         KeyboardChoice.Active active = shown == null ? resolve(hub) : shown;
@@ -72,7 +78,6 @@ final class KeyboardScreen implements Screen {
         int key = w >= 380 ? 17 : 15;
         int kw = Keyboard.width(key);
         keyboard.draw(c, hub.font, active.layout(), (w - kw) / 2, y + 34, key, 13, -1, null, t);
-        hub.font.centred(c, KeyboardText.CONFIRM_LATER, w / 2, c.height() - 30, Gfx.DIM, 1);
         hub.footer(c, "", KeyboardText.CONFIRM_HINT);
     }
 

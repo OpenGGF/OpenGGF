@@ -74,6 +74,12 @@ public final class KeyboardChecks {
         eq("²", KeyLayout.byId("AZERTY").label(0, 0));
         eq("'", KeyLayout.byId("ABNT2").label(0, 0));
         eq("Ö", KeyLayout.byId("QWERTZ").label(2, 9));
+        // Every layout's number row shows the digits 1..0, never AZERTY's unshifted é/è/ç/à.
+        for (KeyLayout layout : KeyLayout.manual()) {
+            StringBuilder digits = new StringBuilder();
+            for (int col = 1; col <= 10; col++) digits.append(layout.label(0, col));
+            eq(layout.id() + " 1234567890", layout.id() + " " + digits);
+        }
         yes(!KeyLayout.byId("US").drawn(2, 11), "ANSI boards have no ISO key");
         yes(KeyLayout.byId("UK").drawn(2, 11), "ISO boards draw the key left of Enter");
     }
