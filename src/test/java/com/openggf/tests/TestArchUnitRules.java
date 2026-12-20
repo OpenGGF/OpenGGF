@@ -703,6 +703,9 @@ class TestArchUnitRules {
                             // only the authored scene adapter can enter Playback/Control. The
                             // Stageplay owner guard rejects its runtime implementation dependencies.
                             .ignoreDependency(authoredStageplayServiceOwner(), authoredStageplayPublicTargets())
+                            // Mod scenes play an owned cutscene through the public handle; only the
+                            // scene contract, its fault-boundary wrapper and the scene host name it.
+                            .ignoreDependency(sceneCutsceneHost(), sceneCutsceneTargets())
                             // @ModApi and @EngineOnly are compatibility metadata, not runtime collaboration.
                             .ignoreDependency(DescribedPredicate.alwaysTrue(), modApiMarkerType())
                             // Release tooling reads the inventory but is not runtime orchestration.
@@ -829,6 +832,10 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplaySpeechSynth", Set.of("audio")),
             java.util.Map.entry("com.openggf.stageplay.StageplayPlayback", Set.of("audio", "control", "data", "game", "graphics", "io", "level", "mods")),
             java.util.Map.entry("com.openggf.stageplay.StageplayObjectCatalog", Set.of("game", "level")),
+            // A mod loads its cutscene through its registration context; the scene host's run
+            // reads that scene's ROM library and the engine audio manager.
+            java.util.Map.entry("com.openggf.stageplay.StageplayCutscene", Set.of("mods")),
+            java.util.Map.entry("com.openggf.stageplay.StageplayCutsceneRun", Set.of("audio", "mods")),
             // Frozen input tracks: route rows through the recorded-input conversion (route, debug).
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayLiveWorld", Set.of("audio", "camera", "configuration", "control", "data", "debug", "game", "graphics", "level", "mods", "physics", "route", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayOfflinePreview", Set.of("audio", "data", "game", "mods")),
@@ -869,9 +876,44 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.route.StageplayRouteSteering", Set.of("sprites")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayMovementIntent", Set.of("sprites")));
 
+    /** The mod-scene cutscene boundary: the scene API, its fault-boundary wrapper and the scene host. */
+    private static boolean sceneCutsceneHostType(String origin) {
+        return origin.equals("com.openggf.mods.scene.ModScene") || origin.equals("com.openggf.mods.scene.SceneContext")
+                || typeOrNested(origin, "com.openggf.mods.code.OwnedSceneFactory")
+                || typeOrNested(origin, "com.openggf.mods.scene.host.ModSceneHost");
+    }
+
+    /** Scene contracts see the public handle; only the scene host drives the engine-internal run. */
+    private static boolean sceneCutsceneTarget(String origin, String target) {
+        return typeOrNested(target, "com.openggf.stageplay.StageplayCutscene")
+                || typeOrNested(origin, "com.openggf.mods.scene.host.ModSceneHost")
+                && typeOrNested(target, "com.openggf.stageplay.StageplayCutsceneRun");
+    }
+
+    private static DescribedPredicate<JavaClass> sceneCutsceneHost() {
+        return new DescribedPredicate<>("the mod scene contract and host that play Stageplay cutscenes") {
+            @Override public boolean test(JavaClass input) { return sceneCutsceneHostType(input.getName()); }
+        };
+    }
+
+    private static DescribedPredicate<JavaClass> sceneCutsceneTargets() {
+        return new DescribedPredicate<>("the Stageplay cutscene handle and its scene-host run") {
+            @Override public boolean test(JavaClass input) {
+                if (input.isArray()) input = input.getBaseComponentType();
+                return typeOrNested(input.getName(), "com.openggf.stageplay.StageplayCutscene")
+                        || typeOrNested(input.getName(), "com.openggf.stageplay.StageplayCutsceneRun");
+            }
+        };
+    }
+
     private static boolean approvedStageplayConsumer(String origin, String target) {
         if (typeOrNested(origin, "com.openggf.mods.code.AuthoredStageplayServices"))
             return authoredStageplayPublicTarget(target);
+        if (sceneCutsceneHostType(origin)) return sceneCutsceneTarget(origin, target);
+        // Capture rows read only a playing cutscene's dialogue observation.
+        if (typeOrNested(origin, "com.openggf.tools.GameplayCaptureSession")
+                || typeOrNested(origin, "com.openggf.ModSceneCaptureAccess"))
+            return target.equals("com.openggf.stageplay.StageplayCutsceneRun$DialogueState");
         if (typeOrNested(origin, "com.openggf.editor.project.EditorCampaignResources"))
             return typeOrNested(target, "com.openggf.stageplay.StageplayDocument")
                     || target.equals("com.openggf.stageplay.StageplayStore")
@@ -915,6 +957,14 @@ class TestArchUnitRules {
                 "com.openggf.stageplay.runtime.StageplayAssets"));
         assertTrue(!approvedStageplayConsumer("com.openggf.mods.code.ModRuntime",
                 "com.openggf.stageplay.StageplayPlayback"));
+        assertTrue(approvedStageplayConsumer("com.openggf.mods.scene.SceneContext",
+                "com.openggf.stageplay.StageplayCutscene"));
+        assertTrue(!approvedStageplayConsumer("com.openggf.mods.scene.SceneContext",
+                "com.openggf.stageplay.StageplayCutsceneRun"));
+        assertTrue(!approvedStageplayConsumer("com.openggf.mods.scene.host.ModSceneHost",
+                "com.openggf.stageplay.StageplayPlayback"));
+        assertTrue(!approvedStageplayConsumer("com.openggf.tools.GameplayCaptureSession",
+                "com.openggf.stageplay.StageplayCutsceneRun"));
         assertTrue(approvedStageplayConsumer("com.openggf.editor.render.EditorCanvasRenderPass",
                 "com.openggf.stageplay.runtime.StageplayWorldPresentation"));
         assertTrue(!approvedStageplayConsumer("com.openggf.editor.render.EditorCanvasRenderPass",

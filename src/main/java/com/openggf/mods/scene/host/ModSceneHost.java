@@ -72,6 +72,28 @@ public final class ModSceneHost {
     private boolean suspended;
     private long renderedSubmissions;
     private com.openggf.mods.scene.ActLaunch pendingAct;
+    // A requested or playing cutscene; the scene is neither updated nor drawn while it is set.
+    private com.openggf.stageplay.StageplayCutsceneRun stageplay;
+    private boolean stageplayEntered;
+    private StageplayRuns stageplayRuns = (cutscene, skippable, services) ->
+            com.openggf.stageplay.StageplayCutsceneRun.live(cutscene, skippable,
+                    services == null ? null : services.romLibrary(), services == null ? null : services.audio());
+
+    /** Creates the run for a scene's {@code playStageplay} request; tests replace the live stage. */
+    @FunctionalInterface
+    interface StageplayRuns {
+        com.openggf.stageplay.StageplayCutsceneRun create(com.openggf.stageplay.StageplayCutscene cutscene,
+                boolean skippable, SceneServices services);
+    }
+
+    void useStageplayRuns(StageplayRuns runs) {
+        stageplayRuns = java.util.Objects.requireNonNull(runs, "runs");
+    }
+
+    /** Dialogue state of the cutscene playing over the scene, for capture tooling; null when none plays. */
+    public com.openggf.stageplay.StageplayCutsceneRun.DialogueState stageplayDialogue() {
+        return stageplay == null || !stageplayEntered ? null : stageplay.dialogueState();
+    }
 
     /** Install the platform owner before opening a scene. Headless hosts retain the unavailable owner. */
     public void installClipboardPlatform(SceneClipboardPlatform platform) {
@@ -204,6 +226,10 @@ public final class ModSceneHost {
         if (scene == null || exiting || suspended || pendingAct != null) {
             return;
         }
+        if (stageplay != null) {
+            advanceStageplay(input);
+            return;
+        }
         try {
             prepareTextInput(input);
             if (context == null) return; // A failing input declaration closes its scene.
@@ -218,6 +244,31 @@ public final class ModSceneHost {
         }
     }
 
+    /** Runs one cutscene tick in place of the scene; delivers its result to the same scene once. */
+    private void advanceStageplay(InputHandler input) {
+        if (!stageplayEntered) {
+            stageplayEntered = true;
+            context.resetInput();
+            invalidateClipboardActivation();
+            // Finite and donor music stop; the cutscene captures and later restores driver music.
+            if (context.music != null) context.music.suspendPlayback();
+            if (context.donorMusic != null) context.donorMusic.suspend();
+            lastFrame = List.of();
+        }
+        boolean skip = input != null && input.logical().player1().startPressed();
+        var result = stageplay.tick(skip);
+        if (result == null) return;
+        stageplay = null;
+        stageplayEntered = false;
+        context.resetInput();
+        try {
+            scene.stageplayEnded(context, result);
+        } catch (RuntimeException | Error failure) {
+            close();
+            throw failure;
+        }
+    }
+
     /**
      * Claims a scene's declared text field before host shortcuts and logical-key mapping run.
      * Use the same owner as the scene context so preparing its tick cannot discard its text.
@@ -225,7 +276,7 @@ public final class ModSceneHost {
      */
     public boolean prepareTextInput(InputHandler input) {
         if (scene == null || context == null || exiting || suspended || pendingAct != null
-                || !capturesTextInput()) return false;
+                || stageplay != null || !capturesTextInput()) return false;
         if (input != null) {
             com.openggf.control.InputHandlerInternalAccess.prepareKeyboardTextConsumer(input, context);
             context.textInputLease = com.openggf.control.InputHandlerInternalAccess.captureKeyboardText(input, context);
@@ -240,6 +291,10 @@ public final class ModSceneHost {
      */
     public void draw(float[] projection, int[] viewport) {
         if (scene == null || context == null) return;
+        if (stageplay != null && stageplayEntered) {
+            drawStageplay(projection, viewport);
+            return;
+        }
         if (!suspended) {
             RecordingCanvas canvas = new RecordingCanvas(width, height, font);
             try {
@@ -262,6 +317,17 @@ public final class ModSceneHost {
         } catch (IOException e) {
             LOG.log(Level.SEVERE, "Scene renderer unavailable", e);
         }
+    }
+
+    /** Fits the cutscene's frame inside the scene viewport, centred with its own aspect. */
+    private void drawStageplay(float[] projection, int[] viewport) {
+        if (projection == null || viewport == null) return;
+        int sceneWidth = stageplay.width(), sceneHeight = stageplay.height();
+        double scale = Math.min(viewport[2] / (double) sceneWidth, viewport[3] / (double) sceneHeight);
+        int fittedWidth = (int) Math.round(sceneWidth * scale), fittedHeight = (int) Math.round(sceneHeight * scale);
+        stageplay.draw(com.openggf.mods.scene.host.SceneSurface.projection(sceneWidth, sceneHeight), new int[] {
+                viewport[0] + (viewport[2] - fittedWidth) / 2, viewport[1] + (viewport[3] - fittedHeight) / 2,
+                fittedWidth, fittedHeight});
     }
 
     /**
@@ -296,7 +362,7 @@ public final class ModSceneHost {
      * so a failing scene is closed and sent back to the master title instead of rethrowing.
      */
     public boolean capturesTextInput() {
-        if (scene == null || exiting) {
+        if (scene == null || exiting || stageplay != null) {
             return false;
         }
         try {
@@ -335,7 +401,7 @@ public final class ModSceneHost {
      */
     public boolean debugJump(String command) {
         try {
-            return scene != null && !suspended && OwnedSceneFactory.debugJump(scene, command);
+            return scene != null && !suspended && stageplay == null && OwnedSceneFactory.debugJump(scene, command);
         } catch (RuntimeException | Error failure) {
             close();
             throw failure;
@@ -364,6 +430,17 @@ public final class ModSceneHost {
 
     /** Closes the open scene: calls {@link ModScene#exit} and releases its textures. */
     public void close() {
+        var playing = stageplay;
+        stageplay = null;
+        stageplayEntered = false;
+        try {
+            if (playing != null) playing.close();
+        } finally {
+            closeScene();
+        }
+    }
+
+    private void closeScene() {
         ModScene closing = scene;
         Context ctx = context;
         scene = null;
@@ -628,11 +705,24 @@ public final class ModSceneHost {
 
         @Override public void startAct(com.openggf.mods.scene.ActLaunch launch) {
             java.util.Objects.requireNonNull(launch, "launch");
-            if (context != this || exiting || suspended) throw new IllegalStateException("Scene visit inactive");
+            if (context != this || exiting || suspended || stageplay != null) throw new IllegalStateException("Scene visit inactive");
             if (!owner.equals(launch.destination().ownerModId()))
                 throw new IllegalArgumentException("Scene can launch only its owner's mod zones");
             if (services != null && services.validateAct() != null) services.validateAct().accept(launch);
             if (pendingAct == null) pendingAct = launch;
+        }
+
+        @Override public void playStageplay(com.openggf.stageplay.StageplayCutscene cutscene, boolean skippable) {
+            java.util.Objects.requireNonNull(cutscene, "cutscene");
+            requireCurrentVisit();
+            if (capabilitiesRetired || exiting || suspended) throw new IllegalStateException("Scene visit inactive");
+            // The handle's owner comes from the loading ModContext, never from the creator.
+            if (!owner.equals(cutscene.ownerModId()))
+                throw new IllegalArgumentException("Scene can play only its owner's cutscenes");
+            if (pendingAct != null || stageplay != null)
+                throw new IllegalStateException("An act or cutscene is already pending");
+            stageplay = java.util.Objects.requireNonNull(stageplayRuns.create(cutscene, skippable, services), "run");
+            stageplayEntered = false;
         }
 
         void beginTick(InputHandler handler) {

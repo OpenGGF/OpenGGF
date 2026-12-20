@@ -125,6 +125,8 @@ public final class ModApiVersion {
      * ModMessages (ModContext.messages, SceneContext.messages): ICU named arguments, the
      * player's live language with @@parents and English fallback, and reserved mod.* and
      * mutator.* IDs that translate host-displayed names, descriptions and mutator text.
+     * Mod scenes play owned Stageplay cutscenes (StageplayCutscene.load at registration,
+     * SceneContext.playStageplay, ModScene.stageplayEnded with a COMPLETED/SKIPPED/FAILED result).
      * Scenes can read the player's operating-system keyboard layout (SceneContext.
      * keyboardLayoutAvailable and keyCharacter: the unshifted character of a SceneKeys key),
      * behind an engine-internal key-name port that headless and other hosts leave unavailable.

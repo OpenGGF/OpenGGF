@@ -735,6 +735,27 @@ The class's Javadoc lists every option and script step. To get the classpath fil
 | Animations stand still in captures, or run fast | State changes in `draw`. The engine may skip or repeat `draw`; advance timers in `update` only. |
 | `zoneBackdrop`, `levelStages` or `titleCard` return null | The game has no such picture for that act yet. Ask `hasZonePictures` and `hasTitleCard` first and draw something of your own otherwise. |
 
+## Playing a Stageplay cutscene
+
+A scene can hand the screen to a [Stageplay](../../guide/creating/stageplay.md) scene and take it back. Compile the
+screenplay (`StageplayTool compile --script stageplay/intro.screenplay.json --out
+stageplay/intro.stageplay`), ship the `.stageplay` with the decor, portraits and voices it
+names (paths relative to its folder), and load it while registering:
+
+```java
+StageplayCutscene intro = StageplayCutscene.load(context, "stageplay/intro.stageplay");
+context.registerStartupScene(() -> new StoryScene(intro));
+```
+
+From any scene callback, `ctx.playStageplay(intro, true)` starts it after the callback returns.
+The scene gets no `update` or `draw` while it plays; afterwards the same scene and context
+receive `stageplayEnded(ctx, result)` once. `result.outcome()` is `COMPLETED`, `SKIPPED` (player
+1 pressed Start, allowed when `skippable`) or `FAILED` (the player has not supplied a ROM the
+cutscene's set, cast or music needs; read `result.failure()`), so always continue the story from it. Input is reset at both ends and
+the driver music that was playing is restored; restart `ctx.music()` players there. Another
+mod's cutscene is rejected, and actors are detached performers: bind the native player in a
+level with `StageplayPlayback` instead.
+
 ## Visiting a real act from a scene
 
 Register a mod zone normally, then call `ctx.startAct` from `enter`, `update` or a
