@@ -87,12 +87,7 @@ final class SceneKeyboardLayout {
         readAt = tick;
         boolean any = false;
         for (int key : KEYS) {
-            int character = 0;
-            try {
-                character = singleCharacter(keyNames.keyName(key));
-            } catch (RuntimeException | LinkageError unavailable) {
-                // No native GLFW, or a platform error: treat the key as unknown.
-            }
+            int character = singleCharacter(keyNames.keyName(key));
             characters[key] = character;
             any |= character != 0;
         }
