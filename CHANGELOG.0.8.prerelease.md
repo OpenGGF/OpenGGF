@@ -2980,6 +2980,13 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
+  character a `SceneKeys` key types without Shift in the player's operating-system layout
+  (`'q'` for the A-position key on AZERTY, `'ф'` on Russian), and
+  `keyboardLayoutAvailable()` says whether the host can read it at all. Desktop builds read
+  GLFW's layout-aware key names and notice a layout switch within half a second; headless
+  runs and hosts without key names report no layout, so mods offer a manual choice.
+
 - **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
   translated strings instead of gaps: text outside the outlined menu font (accented Latin,
   Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
