@@ -260,6 +260,18 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
 - `ggfmod sprites` draws every frame of a ROM sprite (or a character) into one numbered PNG,
   for choosing frames and checking `RomSprites` entries.
 
+## Languages
+
+Every player-visible string authored by the mod — menus, HUD, cards, relics, monitors, enemies,
+intents, events, shop, Starpost and Tornado choices — is stored in
+`src/main/resources/i18n/source/slay-the-robotnik.arb` (English) and translated in
+`src/main/resources/i18n/locales/<tag>.arb` across all 19 OpenGGF locales (`ar`, `bn`, `de`,
+`es`, `es-419`, `fr`, `hi`, `id`, `it`, `ja`, `ko`, `pl`, `pt-BR`, `pt-PT`, `ru`, `th`, `ur`,
+`zh-Hans`, `zh-Hant`). Switching language in OpenGGF Settings updates the open scene live;
+`SmallFont` uses the mod's ASCII bitmap font when it covers a string and falls back to
+`SceneCanvas.text` with `BreakIterator` line wrapping for accented Latin, Cyrillic, CJK,
+Arabic/Urdu, Devanagari, Bengali and Thai.
+
 ## Known gaps
 
 - Balance follows *Slay the Spire*'s numbers but has only been tested by the bot.

@@ -81,8 +81,11 @@ public final class Gfx {
             text.menu(c, label, x + (w - text.menuWidth(label)) / 2, y + (h - Lettering.CELL) / 2, tone);
             return;
         }
+        String shown = font.ellipsis(c, label, Math.max(8, w - 6));
         int textColor = enabled ? (focused ? Colors.GOLD : Colors.TEXT) : Colors.TEXT_DIM;
-        font.drawShadowed(c, label, x + (w - font.width(label)) / 2, y + (h - SmallFont.HEIGHT) / 2, textColor);
+        int tw = font.width(c, shown);
+        int th = font.height(c, shown);
+        font.drawShadowed(c, shown, x + (w - tw) / 2, y + (h - th) / 2, textColor);
     }
 
     /** A health bar with an optional Block overlay. */

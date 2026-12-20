@@ -35,24 +35,34 @@ final class TitleScreen implements Screen {
         hasSave = shell.hasSavedRun();
         items.clear();
         if (hasSave) {
-            items.add(new String[] {"continue", "CONTINUE RUN"});
+            items.add(new String[] {"continue", "title.continue"});
         }
-        items.add(new String[] {"new", "NEW RUN"});
-        items.add(new String[] {"compendium", "COMPENDIUM"});
-        items.add(new String[] {"stats", "RECORDS"});
-        items.add(new String[] {"settings", "SETTINGS"});
-        items.add(new String[] {"s3k", "PLAY SONIC 3 & KNUCKLES"});
-        items.add(new String[] {"quit", "MASTER TITLE"});
+        items.add(new String[] {"new", "title.new_run"});
+        items.add(new String[] {"compendium", "title.compendium"});
+        items.add(new String[] {"stats", "title.records"});
+        items.add(new String[] {"settings", "title.settings"});
+        items.add(new String[] {"s3k", "title.play_s3k"});
+        items.add(new String[] {"quit", "title.master_title"});
     }
 
     private void layout(Shell shell) {
         spots.clear();
-        int w = 150;
+        int w = 176;
         int x = COLUMN_X + (COLUMN_W - w) / 2;
-        int y = 82 - (items.size() - 6) * 7;
+        boolean tall = false;
         for (String[] item : items) {
-            spots.add(item[0], x, y, w, 13);
-            y += 14;
+            if (!shell.font.ownFont(shell.tr(item[1]))) {
+                tall = true;
+                break;
+            }
+        }
+        int rowH = tall ? 16 : 13;
+        int step = tall ? 17 : 14;
+        int totalH = items.size() * step;
+        int y = Math.min(82 - (items.size() - 6) * 7, shell.height() - 18 - totalH);
+        for (String[] item : items) {
+            spots.add(item[0], x, y, w, rowH);
+            y += step;
         }
     }
 
@@ -118,11 +128,12 @@ final class TitleScreen implements Screen {
                 continue;
             }
             int slide = Math.round((1f - Ease.outCubic(in)) * -(s.x() + s.w()));
-            Gfx.button(c, shell.font, items.get(i)[1], s.x() + slide, s.y(), s.w(), s.h(), spots.isFocused(s.id()),
-                    true, t);
+            Gfx.button(c, shell.font, shell.tr(items.get(i)[1]), s.x() + slide, s.y(), s.w(), s.h(),
+                    spots.isFocused(s.id()), true, t);
         }
-        String foot = "FAN-MADE - USES YOUR SONIC 3 & KNUCKLES ROM - V0.1";
-        shell.font.drawShadowed(c, foot, (w - shell.font.width(foot)) / 2, h - 8, Colors.TEXT_DIM);
+        String foot = shell.tr("title.footer");
+        int fh = shell.font.height(c, foot);
+        shell.font.drawShadowed(c, foot, (w - shell.font.width(c, foot)) / 2, h - fh - 2, Colors.TEXT_DIM);
     }
 
     /** The logo centred on {@code cx}: "SLAY THE" over a big two-tone "ROBOTNIK" at {@code scale}. */

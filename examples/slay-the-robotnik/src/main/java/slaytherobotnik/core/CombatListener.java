@@ -52,7 +52,7 @@ public interface CombatListener {
     /** Adjusts the Energy cost of a card in hand. */
     default int modifyCost(Combat c, Card card, int cost) { return cost; }
     /** Return a reason to forbid playing {@code card} (shown to the player), or null. */
-    default String vetoCardPlay(Combat c, Card card) { return null; }
+    default Msg vetoCardPlay(Combat c, Card card) { return null; }
     /** Owner is about to lose HP after Block; return the modified loss (Buffer, Tungsten Rod). */
     default int modifyHpLoss(Combat c, int hpLoss, Creature source, String type) { return hpLoss; }
     /** Adjusts the Vulnerable multiplier (normally 1.5) when {@code target} takes an attack. */

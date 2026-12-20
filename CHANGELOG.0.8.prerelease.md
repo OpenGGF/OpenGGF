@@ -1667,8 +1667,10 @@ under the matching area heading; see the
   too. Discord Rich Presence now speaks the player's UI language for menus,
   zones and acts and special, bonus and Blue Spheres stages; game, zone and
   character names stay as the games write them. Paths, file names, stage codes
-  and read errors stay exact. These newer messages show in English until each
-  locale translates them.
+  and read errors stay exact. All 19 shipped locales include machine-draft
+  translations of those 363 messages as well (with Latin American Spanish
+  regional overrides in `es-419`), keeping zero missing or stale entries across
+  the host catalog.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -3009,10 +3011,10 @@ under the matching area heading; see the
   status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
   mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
-  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Starfall Frontier,
-  Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened
-  S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay Demo are converted, with
-  machine drafts for all 19 languages.
+  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Slay the Robotnik,
+  Starfall Frontier, Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice,
+  Infinite Sonic, Hardened S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay
+  Demo are converted, with machine drafts for all 19 languages.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout

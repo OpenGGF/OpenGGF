@@ -5,14 +5,17 @@ import java.util.List;
 import java.util.function.Consumer;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardDef;
+import slaytherobotnik.core.Cards;
 import slaytherobotnik.core.EventContext;
 import slaytherobotnik.core.EventDef;
 import slaytherobotnik.core.EventOption;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Reward;
 import slaytherobotnik.core.Rng;
 import slaytherobotnik.core.RunRngs;
 import slaytherobotnik.core.RunState;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * A "?" room event in progress. The scene shows {@link #text()} and {@link #options()} and
@@ -22,10 +25,10 @@ import slaytherobotnik.core.RunState;
 public final class EventRoom implements Room, EventContext {
     private final Run run;
     private final EventDef def;
-    private String text = "";
+    private Msg text = Msg.empty();
     private List<EventOption> options = List.of();
     private final List<Reward> pendingRewards = new ArrayList<>();
-    private String banner;
+    private Msg banner;
     private boolean finished;
     private String illustration;
     private Runnable afterIllustration;
@@ -40,10 +43,10 @@ public final class EventRoom implements Room, EventContext {
     }
 
     public EventDef def() { return def; }
-    public String text() { return text; }
+    public Msg text() { return text; }
     public List<EventOption> options() { return options; }
     /** A transient message ("Obtained Speed Shoes!"); the scene clears it after showing. */
-    public String banner() { return banner; }
+    public Msg banner() { return banner; }
     public void clearBanner() { banner = null; }
     public boolean finished() { return finished; }
     /** What the event's picture is showing ({@link #illustrate}), or null. */
@@ -94,14 +97,14 @@ public final class EventRoom implements Room, EventContext {
     }
 
     @Override
-    public void page(String text, EventOption... options) {
+    public void page(Msg text, EventOption... options) {
         this.text = text;
         this.options = List.of(options);
     }
 
     @Override
     public EventOption leave() {
-        return EventOption.of("[Leave]", "", this::finish);
+        return EventOption.of(Msg.of("event.opt.leave"), Msg.empty(), this::finish);
     }
 
     @Override
@@ -113,12 +116,12 @@ public final class EventRoom implements Room, EventContext {
     }
 
     @Override
-    public void chooseCards(String prompt, List<Card> options, int min, int max, Consumer<List<Card>> then) {
+    public void chooseCards(Msg prompt, List<Card> options, int min, int max, Consumer<List<Card>> then) {
         run.openDeckChoice(new DeckChoice(prompt, options, min, max, DeckChoice.PICK, then));
     }
 
     /** Opens the deck grid in a specific preview mode (remove / upgrade / transform). */
-    public void chooseFromDeck(String prompt, List<Card> options, int count, String mode, Consumer<List<Card>> then) {
+    public void chooseFromDeck(Msg prompt, List<Card> options, int count, String mode, Consumer<List<Card>> then) {
         run.openDeckChoice(new DeckChoice(prompt, options, count, count, mode, then));
     }
 
@@ -141,23 +144,22 @@ public final class EventRoom implements Room, EventContext {
             return null;
         }
         state.obtainRelic(id);
-        String name = state.relic(id).name();
-        notify("Obtained " + name + "!");
-        return name;
+        notify(Msg.of("event.obtained", "item", Msg.of(TextKeys.relicName(id))));
+        return id;
     }
 
     @Override
     public void obtainRelic(String id) {
         RunState state = run.state();
         state.obtainRelic(id);
-        notify("Obtained " + state.relic(id).name() + "!");
+        notify(Msg.of("event.obtained", "item", Msg.of(TextKeys.relicName(id))));
     }
 
     @Override
     public void obtainCard(String cardId, boolean upgraded) {
         CardDef def = run.state().catalog().card(cardId);
         run.state().addCard(def, upgraded);
-        notify("Obtained " + def.name() + (upgraded ? "+" : "") + "!");
+        notify(Msg.of("event.obtained", "item", Cards.nameMsg(cardId, upgraded)));
     }
 
     @Override
@@ -169,28 +171,28 @@ public final class EventRoom implements Room, EventContext {
     }
 
     @Override
-    public void notify(String text) {
+    public void notify(Msg text) {
         banner = text;
     }
 
     @Override
     public void removeCards(int count, Runnable then) {
         RunState state = run.state();
-        deckChoice("Choose " + plural(count) + " to remove.", state.removableCards(), count, DeckChoice.REMOVE,
+        deckChoice(Msg.of("choice.remove", "count", count), state.removableCards(), count, DeckChoice.REMOVE,
                 chosen -> chosen.forEach(state::removeCard), then);
     }
 
     @Override
     public void upgradeCards(int count, Runnable then) {
         RunState state = run.state();
-        deckChoice("Choose " + plural(count) + " to upgrade.", state.upgradableCards(), count, DeckChoice.UPGRADE,
+        deckChoice(Msg.of("choice.upgrade", "count", count), state.upgradableCards(), count, DeckChoice.UPGRADE,
                 chosen -> chosen.forEach(state::upgradeCard), then);
     }
 
     @Override
     public void transformCards(int count, Runnable then) {
         RunState state = run.state();
-        deckChoice("Choose " + plural(count) + " to transform.", state.removableCards(), count, DeckChoice.TRANSFORM,
+        deckChoice(Msg.of("choice.transform", "count", count), state.removableCards(), count, DeckChoice.TRANSFORM,
                 chosen -> {
                     RewardGenerator gen = new RewardGenerator(state);
                     for (Card card : chosen) {
@@ -203,7 +205,7 @@ public final class EventRoom implements Room, EventContext {
     @Override
     public void duplicateCard(Runnable then) {
         RunState state = run.state();
-        deckChoice("Choose a card to copy.", state.deck(), 1, DeckChoice.PICK,
+        deckChoice(Msg.of("choice.copy"), state.deck(), 1, DeckChoice.PICK,
                 chosen -> chosen.forEach(card -> state.addCard(card.duplicate())), then);
     }
 
@@ -214,8 +216,8 @@ public final class EventRoom implements Room, EventContext {
         if (potion == null || !state.addPotion(potion)) {
             return null;
         }
-        notify("Obtained " + potion.name() + "!");
-        return potion.name();
+        notify(Msg.of("event.obtained", "item", potion.nameMsg()));
+        return potion.id();
     }
 
     @Override
@@ -226,13 +228,12 @@ public final class EventRoom implements Room, EventContext {
             return null;
         }
         state.obtainRelic(id);
-        String name = state.relic(id).name();
-        notify("Obtained " + name + "!");
-        return name;
+        notify(Msg.of("event.obtained", "item", Msg.of(TextKeys.relicName(id))));
+        return id;
     }
 
     /** Opens a deck grid for {@code count} cards (fewer if the deck is short); skips it when there is nothing to pick. */
-    private void deckChoice(String prompt, List<Card> options, int count, String mode, Consumer<List<Card>> apply,
+    private void deckChoice(Msg prompt, List<Card> options, int count, String mode, Consumer<List<Card>> apply,
             Runnable then) {
         int n = Math.min(count, options.size());
         if (n == 0) {
@@ -243,9 +244,5 @@ public final class EventRoom implements Room, EventContext {
             apply.accept(chosen);
             then.run();
         }));
-    }
-
-    private static String plural(int count) {
-        return count == 1 ? "a card" : count + " cards";
     }
 }

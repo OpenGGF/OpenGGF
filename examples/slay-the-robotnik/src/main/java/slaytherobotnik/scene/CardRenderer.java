@@ -10,6 +10,7 @@ import slaytherobotnik.core.CardType;
 import slaytherobotnik.core.Cards;
 import slaytherobotnik.core.Combat;
 import slaytherobotnik.core.Enemy;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
 import slaytherobotnik.ui.SmallFont;
@@ -82,7 +83,6 @@ public final class CardRenderer {
         if (cost == null) {
             return;
         }
-        // The same ROM Chaos Emerald as the fight's energy counter, greyed when unaffordable.
         com.openggf.mods.scene.SceneSprite gem = shell.art.romFrame("intro_emeralds", 0);
         if (gem != null) {
             float scale = (size + 3) / (float) Math.max(gem.width(), gem.height());
@@ -95,7 +95,7 @@ public final class CardRenderer {
             c.fill(x + 1, y + 1, size - 2, size - 2, fill);
         }
         SmallFont f = shell.font;
-        f.drawOutlined(c, cost, x + (size - f.width(cost)) / 2, y + (size - SmallFont.HEIGHT) / 2,
+        f.drawOutlined(c, cost, x + (size - f.width(c, cost)) / 2, y + (size - SmallFont.HEIGHT) / 2,
                 costColor(card, combat), 1);
     }
 
@@ -119,24 +119,60 @@ public final class CardRenderer {
     public void drawSmall(SceneCanvas c, Card card, Combat combat, int x, int y, boolean playable, boolean dim) {
         shell.keepClear(x, y, SMALL_W, SMALL_H, 3);
         frame(c, card, x, y, SMALL_W, SMALL_H, false);
-        art.draw(c, card, x + 4, y + 9, SMALL_W - 8, 28);
         int stripe = switch (card.type()) {
             case CardType.ATTACK -> 0xFFDA4824;
             case CardType.SKILL -> 0xFF2490DA;
             case CardType.POWER -> 0xFFDAB624;
             default -> 0xFF6C6C6C;
         };
-        c.fill(x + 4, y + 38, SMALL_W - 8, 2, stripe);
         SmallFont f = shell.font;
-        List<String> nameLines = f.wrap(card.name().toUpperCase(), SMALL_W - 6);
-        if (nameLines.size() > 2) {
-            nameLines = List.of(abbreviate(card.name().toUpperCase(), SMALL_W - 6));
-        }
-        int ny = nameLines.size() == 1 ? y + 46 : y + 42;
-        for (String line : nameLines) {
-            f.drawShadowed(c, line, x + (SMALL_W - f.width(line)) / 2, ny,
-                    card.upgraded() ? Colors.TEXT_GOOD : Colors.TEXT);
-            ny += SmallFont.LINE;
+        String name = Cards.name(shell.messages(), card);
+        int nameColor = card.upgraded() ? Colors.TEXT_GOOD : Colors.TEXT;
+        if (f.ownFont(name)) {
+            art.draw(c, card, x + 4, y + 9, SMALL_W - 8, 28);
+            c.fill(x + 4, y + 38, SMALL_W - 8, 2, stripe);
+            List<String> nameLines = f.wrap(c, name, SMALL_W - 6);
+            if (nameLines.size() > 2) {
+                nameLines = List.of(abbreviate(c, name, SMALL_W - 6));
+            }
+            int ny = nameLines.size() == 1 ? y + 46 : y + 42;
+            for (String line : nameLines) {
+                f.drawShadowed(c, line, x + (SMALL_W - f.width(c, line)) / 2, ny, nameColor);
+                ny += SmallFont.LINE;
+            }
+        } else {
+            // Taller/non-ASCII scripts wrap to up to 2 lines so card names stay recognisable in hand.
+            int nameW = SMALL_W - 4;
+            List<String> nameLines = f.wrapBounded(c, name, nameW, nameW, 2, true);
+            int lineH = nameLines.isEmpty() ? SmallFont.LINE : f.lineHeight(c, nameLines.get(0), true);
+            if (nameLines.size() <= 1) {
+                art.draw(c, card, x + 4, y + 8, SMALL_W - 8, 22);
+                c.fill(x + 4, y + 31, SMALL_W - 8, 2, stripe);
+                if (!nameLines.isEmpty()) {
+                    String shown = nameLines.get(0);
+                    int ny = y + 34 + Math.max(0, (SMALL_H - 36 - lineH) / 2);
+                    c.clip(x + 2, y + 33, SMALL_W - 4, SMALL_H - 35);
+                    f.drawShadowed(c, shown, x + (SMALL_W - f.width(c, shown, 1, true)) / 2, ny, nameColor, 1, true);
+                    c.unclip();
+                }
+            } else {
+                int step = f.compactStep(c, nameLines.get(0), true);
+                int artY = lineH > 16 ? y + 4 : y + 5;
+                int artH = lineH <= 12 ? 22 : lineH <= 16 ? 17 : 13;
+                int stripeY = artY + artH + 1;
+                art.draw(c, card, x + 4, artY, SMALL_W - 8, artH);
+                c.fill(x + 4, stripeY, SMALL_W - 8, 2, stripe);
+                int textTop = stripeY + 2;
+                int textBoxH = (y + SMALL_H - 2) - textTop;
+                int totalH = step + lineH;
+                int ny = textTop + Math.max(0, (textBoxH - totalH) / 2);
+                c.clip(x + 2, textTop, SMALL_W - 4, textBoxH);
+                for (String line : nameLines) {
+                    f.drawShadowed(c, line, x + (SMALL_W - f.width(c, line, 1, true)) / 2, ny, nameColor, 1, true);
+                    ny += step;
+                }
+                c.unclip();
+            }
         }
         costGem(c, card, combat, x - 2, y - 2, 11, playable);
         if (dim) {
@@ -174,21 +210,17 @@ public final class CardRenderer {
         c.fill(artX, Math.round(y + 38 * scale), w - Math.round(8 * scale), Math.max(1, Math.round(2 * scale)), stripe);
     }
 
-    private String abbreviate(String name, int width) {
+    private String abbreviate(SceneCanvas c, String name, int width) {
         SmallFont f = shell.font;
-        if (f.width(name) <= width) {
+        if (f.width(c, name) <= width) {
             return name;
         }
         String[] words = name.replace("+", "").split(" ");
         String last = words[words.length - 1];
-        if (f.width(last) <= width) {
+        if (f.width(c, last) <= width) {
             return last + (name.endsWith("+") ? "+" : "");
         }
-        String s = name;
-        while (s.length() > 1 && f.width(s) > width) {
-            s = s.substring(0, s.length() - 1);
-        }
-        return s;
+        return f.ellipsis(c, name, width);
     }
 
     /** A full-size card with text; numbers reflect {@code combat} and {@code target} when given. */
@@ -197,44 +229,105 @@ public final class CardRenderer {
         shell.keepClear(x, y + 18, BIG_W, BIG_H - 18, 1);
         frame(c, card, x, y, BIG_W, BIG_H, false);
         SmallFont f = shell.font;
-        // The text first: it decides how much of the card the picture gets, so a short
-        // description leaves no empty box and a long one still fits.
-        String text = Cards.describe(card, combat, target);
-        List<String> lines = f.wrap(text, BIG_W - 12);
-        int textH = Math.max(2, lines.size()) * SmallFont.LINE + 4;
-        // Name banner, right of the cost gem; a long name takes two lines.
-        String name = card.name().toUpperCase();
-        int nameLeft = x + 14;
-        int nameRoom = BIG_W - 14 - 5;
-        List<String> nameLines = f.width(name) <= nameRoom ? List.of(name) : f.wrap(name, nameRoom);
-        int bannerH = nameLines.size() > 1 ? 16 : 10;
+        String name = Cards.name(shell.messages(), card);
+        String text = Cards.describe(shell.messages(), card, combat, target);
+        String type = shell.tr(TextKeys.cardType(card.type()));
+        boolean nameHost = !f.ownFont(name);
+        boolean descHost = !f.ownFont(text);
+        boolean typeHost = !f.ownFont(type);
+        boolean hostText = nameHost || descHost || typeHost;
+
+        int textWrapW = descHost ? BIG_W - 8 : BIG_W - 12;
+        List<String> lines = f.wrap(c, text, textWrapW, descHost);
+        int textLinesH = f.linesHeight(c, lines, descHost);
+        int textH = Math.max(2 * SmallFont.LINE, textLinesH) + (descHost ? 2 : 4);
+
+        // Name banner: ASCII stays on the compact pixel font; non-ASCII wraps across up to 2–3 lines
+        // (full width on line 2+ below the cost gem) so focused and compendium cards show full names.
         int bannerColor = Colors.mix(frameColor(card), Colors.BLACK, 0.25f);
-        c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
-        c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
-        int ny = y + 7;
-        for (String line : nameLines) {
-            int lx = nameLeft + Math.max(0, (nameRoom - f.width(line)) / 2);
-            f.drawShadowed(c, line, lx, ny, card.upgraded() ? Colors.TEXT_GOOD : Colors.WHITE);
-            ny += SmallFont.LINE;
+        int nameColor = card.upgraded() ? Colors.TEXT_GOOD : Colors.WHITE;
+        int bannerH;
+        if (!nameHost) {
+            int nameLeft = x + 14;
+            int nameRoom = BIG_W - 14 - 5;
+            List<String> nameLines = f.width(c, name) <= nameRoom ? List.of(name) : f.wrap(c, name, nameRoom);
+            if (nameLines.size() > 2) {
+                nameLines = List.of(f.ellipsis(c, name, nameRoom));
+            }
+            bannerH = nameLines.size() > 1 ? 16 : 10;
+            c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
+            c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
+            int ny = y + 7;
+            for (String line : nameLines) {
+                int lx = nameLeft + Math.max(0, (nameRoom - f.width(c, line)) / 2);
+                f.drawShadowed(c, line, lx, ny, nameColor);
+                ny += SmallFont.LINE;
+            }
+        } else {
+            boolean hasCost = costText(card, combat) != null;
+            int firstLeft = hasCost ? x + 14 : x + 5;
+            int firstRoom = hasCost ? BIG_W - 14 - 4 : BIG_W - 10;
+            int fullRoom = BIG_W - 10;
+            int lineH = f.lineHeight(c, name, true);
+            int maxNameLines = lineH <= 14 ? 3 : 2;
+            List<String> nameLines = f.wrapBounded(c, name, firstRoom, fullRoom, maxNameLines, true);
+            int step = f.compactStep(c, name, true);
+            int totalNameH = nameLines.isEmpty() ? lineH : (nameLines.size() - 1) * step + lineH;
+            bannerH = nameLines.size() <= 1
+                    ? Math.max(12, lineH + (lineH > 16 ? 0 : 2))
+                    : totalNameH + (lineH > 16 ? -2 : 2);
+            c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
+            c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
+            int ny = y + 4 + Math.max(0, (bannerH - totalNameH) / 2);
+            c.clip(x + 5, y + 4, BIG_W - 10, bannerH);
+            for (int i = 0; i < nameLines.size(); i++) {
+                String line = nameLines.get(i);
+                int left = i == 0 ? firstLeft : x + 5;
+                int room = i == 0 ? firstRoom : fullRoom;
+                int lx = left + Math.max(0, (room - f.width(c, line, 1, true)) / 2);
+                f.drawShadowed(c, line, lx, ny, nameColor, 1, true);
+                ny += step;
+            }
+            c.unclip();
         }
-        // Art window, then the type tag under it, then the text.
+
+        // Type tag height.
+        int typeBoxH = !typeHost ? 8 : Math.min(18, Math.max(10, f.height(c, type, 1, true) + 2));
+        int typeH = typeBoxH + 1;
+
+        // Art window shrinks as needed so translated card descriptions stay inside the frame.
         int artTop = y + 4 + bannerH + 2;
-        int typeH = 9;
-        int artH = Math.max(30, (y + BIG_H - 4) - artTop - typeH - textH - 1);
-        c.fill(x + 5, artTop, BIG_W - 10, artH, Colors.BLACK);
-        art.draw(c, card, x + 6, artTop + 1, BIG_W - 12, artH - 2);
-        String type = card.type().toString().toUpperCase(java.util.Locale.ROOT);
-        int tw = f.width(type) + 8;
-        int typeY = artTop + artH + 1;
-        c.fill(x + (BIG_W - tw) / 2, typeY, tw, 8, Colors.BLACK);
-        c.fill(x + (BIG_W - tw) / 2 + 1, typeY + 1, tw - 2, 6, Colors.mix(frameColor(card), Colors.BLACK, 0.4f));
-        f.draw(c, type, x + (BIG_W - f.width(type)) / 2, typeY + 1, Colors.TEXT_DIM);
-        // Description, centred in the space left.
-        // The font draws lowercase as capitals, so the markup tags can stay lowercase.
+        int minArtH = hostText ? 16 : 30;
+        int availArt = (y + BIG_H - 4) - artTop - typeH - textH - 1;
+        int artH = hostText ? (availArt < minArtH ? 0 : availArt) : Math.max(minArtH, availArt);
+        if (artH >= 6) {
+            c.fill(x + 5, artTop, BIG_W - 10, artH, Colors.BLACK);
+            art.draw(c, card, x + 6, artTop + 1, BIG_W - 12, artH - 2);
+        } else {
+            artH = 0;
+        }
+
+        String shownType = f.ellipsis(c, type, BIG_W - 16, typeHost);
+        int tw = Math.min(BIG_W - 10, f.width(c, shownType, 1, typeHost) + 8);
+        int typeY = artTop + (artH > 0 ? artH + 1 : 0);
+        c.fill(x + (BIG_W - tw) / 2, typeY, tw, typeBoxH, Colors.BLACK);
+        c.fill(x + (BIG_W - tw) / 2 + 1, typeY + 1, tw - 2, typeBoxH - 2,
+                Colors.mix(frameColor(card), Colors.BLACK, 0.4f));
+        int th = f.height(c, shownType, 1, typeHost);
+        f.draw(c, shownType, x + (BIG_W - f.width(c, shownType, 1, typeHost)) / 2,
+                typeY + (typeBoxH - th) / 2, Colors.TEXT_DIM, 1, typeHost);
+
+        // Description, centred in the remaining box (clipped strictly to inner frame).
         int textTop = typeY + typeH;
-        int textBottom = y + BIG_H - 5;
-        int ty = textTop + Math.max(0, (textBottom - textTop - lines.size() * SmallFont.LINE) / 2);
-        f.drawParagraphCentered(c, lines, x + BIG_W / 2, ty, Colors.TEXT);
+        int textBottom = y + BIG_H - 4;
+        int textBoxH = Math.max(0, textBottom - textTop);
+        int drawnH = f.linesHeightFitting(c, lines, textBoxH, descHost);
+        int ty = textTop + Math.max(0, (textBoxH - drawnH) / 2);
+        if (textBoxH > 0) {
+            c.clip(x + 3, textTop, BIG_W - 6, textBoxH);
+            f.drawParagraphCenteredFitting(c, lines, x + BIG_W / 2, ty, textBoxH, Colors.TEXT, descHost);
+            c.unclip();
+        }
         costGem(c, card, combat, x - 3, y - 3, 14, combat == null || combat.canPlay(card));
         if (dim) {
             c.fill(x, y, BIG_W, BIG_H, 0x70000000);
