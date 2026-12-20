@@ -55,6 +55,19 @@ public final class Voice {
 
     public void cancel(VoiceLine line) { queue.removeIf(p -> p.line == line); }
 
+    /**
+     * Launching off a planet drops its pending surface news: a landing, discovery or climate line still waiting
+     * behind another announcement would otherwise be spoken during the climb out or in orbit.
+     */
+    public void leftSurface() {
+        queue.removeIf(p -> switch (p.line) {
+            case LANDING, LANDED, PLANET_DISCOVERED, DISCOVERY, SURVEY_COMPLETE, HEAT, COLD, TOXIN, RADIATION,
+                    STORM_APPROACHING, STORM_PASSED, RAINSTORM, BLIZZARD, FIRESTORM, SANDSTORM, SPORES, ACID_RAIN,
+                    ASH_STORM, ELECTRICAL_STORM, SHELTER -> true;
+            default -> false;
+        });
+    }
+
     /** Called every scene tick, including menus, so confirmations finish without overlapping. */
     public void update(SceneAudio audio, long now) {
         tick = now;

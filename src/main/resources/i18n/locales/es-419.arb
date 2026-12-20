@@ -740,5 +740,109 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "menu.shader_pack.checking": "Libretro GLSL: verificando",
+  "menu.shader_pack.downloading_percent": "Libretro GLSL: descargando {percent}%",
+  "menu.setup_scan.limit_unreadable_none": "Detenido antes; se omitieron archivos ilegibles; escanea su carpeta",
+  "menu.setup_scan.limit_unreadable_some": "Detenido antes; se omitieron archivos ilegibles; escanea el resto",
+  "menu.setup_scan.limit_none": "Detenido antes; escanea la carpeta que los contiene",
+  "menu.setup_scan.limit_some": "Detenido antes; escanea la carpeta con el resto",
+  "menu.setup_scan.unreadable_none": "No se pudieron leer algunos archivos; revisa el acceso",
+  "menu.setup_scan.unreadable_some": "Se omitieron archivos ilegibles; revisa el acceso",
+  "editor.stageplay_route.reason.verified": "Reproducción nativa verificada. Revisa y luego presiona Aplicar.",
+  "editor.stageplay_route.job.checking": "Verificando la ROM y el proyecto actuales antes de Aplicar",
+  "editor.stageplay_route.job.verified": "Entradas de la ruta verificadas para Aplicar",
+  "editor.stageplay_preview.unavailable_hint": "Revisa el escenario / la ROM y las propiedades del actor.",
+  "editor.stageplay_position_picker.terrain_floor": "Suelo del terreno; verifica la colocación en la reproducción.",
+  "@editor.stageplay_position_picker.terrain_floor": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4681c300e660fe9f7f9c1bc03ff3f829c12e5622e7b40ee79c82bf4778d02c6e",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_preview.unavailable_hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "729ff3a1bea072f92a58c8bdc254586237faef99d968af5dc3846a3b69252b0c",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.checking": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "14468e5b4349e3a4361a420a4df4fd1dff925de38bedabb7345749654eff3a16",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.job.verified": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b763f9578806d9bab1ade6202e87d304f66f532d6d5c2b56b36f2c557c4ae210",
+      "reviewed": false
+    }
+  },
+  "@editor.stageplay_route.reason.verified": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "459116afbf6f571bc3dfcc4c8e4c81387c613ff2a72ee97ca622dbf1919cbd41",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1d80896948da765c07e2bd8c70fc5e75c2cefef1d835cfca7e80351bf1646fc8",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "24614a467c953b2761d84d1fd923348f5361dedfa709de9be6a8cd8c285d9db2",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_unreadable_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "123013a5b613befc67a2c482fd28d05d1a27519a78ed78bc6ab5ac6fd53620a4",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.limit_unreadable_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5ab91fc0955e95a91318882f55d85295fb468ff936413c933911334c67c09140",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.unreadable_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "acc50d791ea7df81c84cb1ca9ba4aed4f2cdea10e6666b2436d5e7276f0d0369",
+      "reviewed": false
+    }
+  },
+  "@menu.setup_scan.unreadable_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b55f7da3beccebac351f22223bde7e724f827612cf8cc611bf3f77e69c5f8475",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.checking": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "58e0117cd30b36b70c0f48aa1da2e99d8e28757608ef5d58ebaa314f816aa938",
+      "reviewed": false
+    }
+  },
+  "@menu.shader_pack.downloading_percent": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e906d690e12b70e5f62eeff0eb1bc9ada6afabb41cf3cd92a2bcfe9d5fa86d54",
+      "reviewed": false
+    }
   }
 }
