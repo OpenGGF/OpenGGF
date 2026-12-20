@@ -1,13 +1,19 @@
 package com.openggf.game.soniccd.special;
 
 import com.openggf.data.compression.KosinskiReader;
+import com.openggf.game.internal.HostedDataSelect;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.level.Pattern;
+import com.openggf.level.PatternDesc;
+import com.openggf.util.PatternDecompressor;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.channels.Channels;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -17,6 +23,9 @@ import java.util.Objects;
  */
 public final class CdSpecialStageAssets {
     public static final int STAGE_COUNT = 8;
+    /** DrawResultsBase (Special Stage/Main.asm:505-548) visits maps $29-$2F in save-bit order. */
+    public static final int TIME_STONE_COUNT = 7;
+    static final int FIRST_STONE_MAP = 0x29;
 
     private final byte[] sub;
     private final byte[] main;
@@ -97,6 +106,33 @@ public final class CdSpecialStageAssets {
         for (int i = 0; i < words.length; i++) words[i] = word(data, i * 2);
         int vram = (int) (((command >>> 16) & 0x3FFF) | ((command & 3) << 14));
         return new Tilemap(words, vram, width, height);
+    }
+
+    /**
+     * Each 2x2 results map selects its own tiles and palette line. All stages share the maps.
+     * Sample the endpoints of each axis so the stones keep their round edges at card size.
+     */
+    public HostedDataSelect.CollectibleArt timeStoneIcons(int size) throws IOException {
+        if (size < 2 || size > Pattern.PATTERN_WIDTH) throw new IllegalArgumentException("Icon size " + size);
+        Pattern[] tiles = PatternDecompressor.fromBytes(nemesis("Art_Results"));
+        var icons = new ArrayList<HostedDataSelect.CollectibleIcon>();
+        for (int bit = 0; bit < TIME_STONE_COUNT; bit++) {
+            Tilemap map = tilemap(0, FIRST_STONE_MAP + bit);
+            var cells = Arrays.stream(map.words()).mapToObj(PatternDesc::new).toArray(PatternDesc[]::new);
+            Pattern icon = new Pattern();
+            for (int y = 0; y < size; y++) {
+                int sy = Math.round(y * (map.height() * 8 - 1f) / (size - 1));
+                for (int x = 0; x < size; x++) {
+                    int sx = Math.round(x * (map.width() * 8 - 1f) / (size - 1));
+                    PatternDesc cell = cells[sy / 8 * map.width() + sx / 8];
+                    byte pixel = tiles[cell.getPatternIndex()].getPixel(
+                            cell.getHFlip() ? 7 - sx % 8 : sx % 8, cell.getVFlip() ? 7 - sy % 8 : sy % 8);
+                    icon.setPixel(x, y, pixel);
+                }
+            }
+            icons.add(new HostedDataSelect.CollectibleIcon(icon, cells[0].getPaletteIndex()));
+        }
+        return new HostedDataSelect.CollectibleArt(List.copyOf(icons), raw("Pal_Results"));
     }
 
     /** A catalogued dc table of words. */

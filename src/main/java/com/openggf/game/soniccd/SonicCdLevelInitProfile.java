@@ -182,12 +182,16 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                     "LoadTimeWarpData's bottom boundary (Load Saved Data.asm:18-19)",
                     this::timeWarpBounds));
             steps.add(initLevelEventsStep());
-            steps.add(new InitStep("LoadCdReservedObjects",
-                    "LevelStart: HUD $1C objects and the title card $3C (Level/Main.asm:262-275)",
-                    this::loadReservedObjects));
-            steps.add(new InitStep("LoadCdTimeIcon",
-                    "LevelStart: HUD time icon $19 subtype $A in objHUDIconSlot (Level/Main.asm:268-269)",
-                    SonicCdLevelInitProfile::loadTimeIcon));
+            // CD draws its overlays in the same object pass as the scenery. Skip their
+            // installation before the first pass can spawn the sliding title pieces.
+            if (!isPreviewCapture(ctx)) {
+                steps.add(new InitStep("LoadCdReservedObjects",
+                        "LevelStart: HUD $1C objects and the title card $3C (Level/Main.asm:262-275)",
+                        this::loadReservedObjects));
+                steps.add(new InitStep("LoadCdTimeIcon",
+                        "LevelStart: HUD time icon $19 subtype $A in objHUDIconSlot (Level/Main.asm:268-269)",
+                        SonicCdLevelInitProfile::loadTimeIcon));
+            }
             steps.add(new InitStep("LoadCdZoneLevelStartObjects",
                     "Level initialization's objects without a layout row: Tidal Tempest's water surface $04 in "
                             + "object_spawn_pool (r4/main.asm:249)",

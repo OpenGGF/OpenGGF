@@ -11,14 +11,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 final class S3kCustomTeamPortraitComposer {
+    private static final int FRAME_PAIR = 4;
     private static final int FRAME_SONIC = 5;
     private static final int FRAME_TAILS = 6;
     private static final int FRAME_KNUCKLES = 7;
 
-    private static final int MAIN_SINGLE_X = -12;
+    // A solo pose's authored hotspot already sits on the centre of the card.
+    private static final int MAIN_SINGLE_X = 0;
     private static final int MAIN_SINGLE_WITH_SIDEKICK_X = -14;
+    // The narrow slot draws priority stripes at -26 and -24. Leave one pixel clear.
+    private static final int SLOT_PORTRAIT_LEFT = -22;
     private static final int MAIN_SINGLE_BOTTOM = 0;
     private static final int MAIN_MULTI_X = 0;
     private static final int MAIN_MULTI_BOTTOM = 5;
@@ -62,15 +67,21 @@ final class S3kCustomTeamPortraitComposer {
         NO_SAVE
     }
 
+    record PortraitKey(String character, String bank, int frame) {
+        static PortraitKey solo(String character) {
+            return new PortraitKey(character, "portrait", FRAME_SONIC);
+        }
+    }
+
     private final List<SpriteMappingFrame> mappings;
-    private final java.util.function.Function<String, SpriteMappingFrame> customFrames;
+    private final Function<PortraitKey, SpriteMappingFrame> customFrames;
 
     S3kCustomTeamPortraitComposer(List<SpriteMappingFrame> mappings) {
-        this(mappings, code -> null);
+        this(mappings, key -> null);
     }
 
     S3kCustomTeamPortraitComposer(List<SpriteMappingFrame> mappings,
-            java.util.function.Function<String, SpriteMappingFrame> customFrames) {
+            Function<PortraitKey, SpriteMappingFrame> customFrames) {
         this.mappings = List.copyOf(Objects.requireNonNull(mappings, "mappings"));
         this.customFrames = Objects.requireNonNull(customFrames);
     }
@@ -96,11 +107,11 @@ final class S3kCustomTeamPortraitComposer {
         }
         if (sidekicks.size() <= 1) {
             String main = canonical(team.mainCharacter());
-            int mainX = sidekicks.isEmpty() ? MAIN_SINGLE_X : MAIN_SINGLE_WITH_SIDEKICK_X;
+            int mainX = sidekicks.isEmpty() ? MAIN_SINGLE_X : pairedLeaderX(main, window);
             layers.add(layerFor(main, mainX, MAIN_SINGLE_BOTTOM, shouldMirror(main, Position.LEFT)));
             if (!sidekicks.isEmpty()) {
                 String sidekick = canonical(sidekicks.getFirst());
-                layers.add(layerFor(sidekick, rightSingleSidekickX(mainX, main, sidekick), SINGLE_SIDEKICK_BOTTOM,
+                layers.add(layerFor(sidekick, rightSingleSidekickX(main, sidekick), SINGLE_SIDEKICK_BOTTOM,
                         shouldMirror(sidekick, Position.RIGHT)));
             }
             return List.copyOf(layers);
@@ -126,6 +137,10 @@ final class S3kCustomTeamPortraitComposer {
     }
 
     SpriteMappingFrame compose(SelectedTeam team, Window window) {
+        if (team != null && team.sidekicks().size() == 1) {
+            var pair = pairedPortrait(canonical(team.mainCharacter()), canonical(team.sidekicks().getFirst()));
+            if (pair != null) return pair;
+        }
         List<SpriteMappingPiece> combined = new ArrayList<>();
         for (PortraitLayer layer : layoutLayers(team, window)) {
             SpriteMappingFrame frame = baseFrameFor(layer.characterCode());
@@ -151,6 +166,20 @@ final class S3kCustomTeamPortraitComposer {
             }
         }
         return new SpriteMappingFrame(List.copyOf(combined));
+    }
+
+    // The two layers share the card anchor, but each keeps its character's own palette.
+    // Only a complete, ordered pair bypasses the normal positioning and mirroring.
+    private SpriteMappingFrame pairedPortrait(String leader, String partner) {
+        if (leader.equals(partner)) return null;
+        String bank = "portrait/" + leader + "+" + partner;
+        var front = customFrames.apply(new PortraitKey(leader, bank, FRAME_PAIR));
+        if (front == null) return null;
+        var back = customFrames.apply(new PortraitKey(partner, bank, FRAME_PAIR));
+        if (back == null) return null;
+        var pieces = new ArrayList<>(front.pieces());
+        pieces.addAll(back.pieces());
+        return new SpriteMappingFrame(List.copyOf(pieces));
     }
 
     boolean requiresCustomComposition(SelectedTeam team) {
@@ -187,7 +216,15 @@ final class S3kCustomTeamPortraitComposer {
         return new PortraitLayer(characterCode, xOffset, targetBottom - bounds.maxYExclusive(), hFlip);
     }
 
-    private int rightSingleSidekickX(int mainX, String mainCharacter, String sidekickCharacter) {
+    private int pairedLeaderX(String main, Window window) {
+        SpriteMappingFrame custom = window == Window.SAVE_SLOT ? customFrames.apply(PortraitKey.solo(main)) : null;
+        if (custom == null) {
+            return MAIN_SINGLE_WITH_SIDEKICK_X;
+        }
+        return Math.clamp(SLOT_PORTRAIT_LEFT - frameBounds(custom).minX(), MAIN_SINGLE_WITH_SIDEKICK_X, MAIN_SINGLE_X);
+    }
+
+    private int rightSingleSidekickX(String mainCharacter, String sidekickCharacter) {
         SpriteMappingFrame mainFrame = baseFrameFor(mainCharacter);
         SpriteMappingFrame sidekickFrame = baseFrameFor(sidekickCharacter);
         if (mainFrame == null || sidekickFrame == null) {
@@ -198,7 +235,8 @@ final class S3kCustomTeamPortraitComposer {
         if (mainBounds.minX() >= 0 && sidekickBounds.minX() >= 0) {
             return RIGHT_SINGLE_SIDEKICK_X;
         }
-        int mainRight = mainX + mainBounds.maxXExclusive();
+        // Insetting the leader in a narrow slot must not push the partner through the opposite rail.
+        int mainRight = MAIN_SINGLE_WITH_SIDEKICK_X + mainBounds.maxXExclusive();
         return mainRight - TARGET_SINGLE_SIDEKICK_OVERLAP - sidekickBounds.minX();
     }
 
@@ -220,7 +258,7 @@ final class S3kCustomTeamPortraitComposer {
     }
 
     private SpriteMappingFrame baseFrameFor(String characterCode) {
-        SpriteMappingFrame custom = customFrames.apply(characterCode);
+        SpriteMappingFrame custom = customFrames.apply(PortraitKey.solo(characterCode));
         if (custom != null) return custom;
         int frameIndex = switch (canonical(characterCode)) {
             case "tails" -> FRAME_TAILS;

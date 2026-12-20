@@ -3550,9 +3550,11 @@ under the matching area heading; see the
   timed spin dash, super peel-out, and FM charge sounds. Sonic CD retains
   peel-out with cartridge donors, including Sonic 1. Seven Time Stones unlock
   Super Sonic with S2 or S3K and Super Knuckles with S3K. Hyper stays disabled in CD.
-  S3K's donated Data Select uses CD's native campaign checkpoint, shows Time
-  Stones and a generated Act 1 Present preview from the loaded disc, and supports
-  No Save. Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
+  S3K's donated Data Select uses CD's native campaign checkpoint and supports
+  No Save. The campaign card shows the Time Stones in their special stage
+  results colours and order. CD refreshes the Act 1 Present previews from
+  the disc without the incoming title card or HUD.
+  Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
   sideways jump with a donor that has no spin dash. Death Egg's turbine preserves
   a timed spin-dash charge on floor contact. Players without a spin dash can lower
   IceCap Act 1's segmented columns and break Act 2's snow piles with a moving
@@ -3612,7 +3614,9 @@ under the matching area heading; see the
   disc host gave creator sheets no animation vocabulary to bind to. They use the
   shared timed Super Peel Out and spin dash. The HUD life icon, the 1-up monitor
   face, the signpost and the results name show the leading character, and the
-  results name is spelled in CD's own lettering. Three CD player faults that
+  results name is spelled in CD's own lettering. When borrowing Data Select
+  from Sonic 3 & Knuckles, CD shows the character chosen in Game Setup on
+  the campaign card and No Save. Three CD player faults that
   touched mod characters are also fixed: three minutes of idling no longer
   plays Sonic's give-up jump and "I'm outta here" voice on another sheet;
   Metallic Madness no longer gives TALON Sonic's standing height outside the
@@ -3637,8 +3641,12 @@ under the matching area heading; see the
   Enable it in the mod manager; saved enable/disable choices survive upgrades. TALON’s S3K lives label now
   spells his full name using native glyph pixels with tighter blank padding; S1,
   S2 and MICA retain their existing words and portraits. Creator S3K lives names
-  preserve the native × beside the counter, as S1/S2 already do. TALON now joins as her
-  default sidekick and is selectable solo. Powered banks now keep each movement
+  preserve the native × beside the counter, as S1/S2 already do. TALON joins MICA
+  by default. Data Select offers the pair and both solo characters on No Save and
+  empty slots when the mod is enabled. In their team portrait, MICA sprints
+  left as TALON takes off to the right. MICA’s solo portrait shows her giving
+  a thumbs-up with both boots in view. In Sonic 1, TALON now flaps his wings
+  when flying back to the leader. Powered banks now keep each movement
   archetype's native clocks and expose host-independent authored flight and
   transformation scripts. Powered forms follow the owner-picked concepts: Open
   Cone Gilded MICA (lifted gold plates; Hyper flashes Prism Gilt gold, white-hot,

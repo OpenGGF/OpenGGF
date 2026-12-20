@@ -6,6 +6,8 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.SidekickCpuRules;
 import com.openggf.physics.Direction;
 
+import static com.openggf.level.objects.PlayableSheetAnimationBinding.FLY_IN_ID;
+
 /**
  * Tails-specific respawn strategy: flies in from above the leader's position,
  * homing in horizontally and vertically until reaching the target.
@@ -105,9 +107,17 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
             // untouched. That lets later native movement writes replace Fly;
             // CNZ1, for example, enters Status_Roll during this approach and
             // publishes TailsAni_Roll while TailsCPU_Flying remains active.
-            sidekick.setForcedAnimationId(-1);
+            sidekick.setForcedAnimationId(sidekick.isObjectControlSuppressesMovement()
+                    ? flyInAnimation(sidekick, -1) : -1);
         }
         return true;
+    }
+
+    // The sidekick controller is constructed before creator art is installed.
+    // Resolve the optional fly-in cycle at scripted entry, when the bound sheet is available.
+    private static int flyInAnimation(AbstractPlayableSprite sidekick, int fallback) {
+        var animations = sidekick.getAnimationSet();
+        return animations != null && animations.getScript(FLY_IN_ID) != null ? FLY_IN_ID : fallback;
     }
 
     /**
@@ -127,7 +137,7 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
         sidekick.setDirection(Direction.RIGHT);
         sidekick.setSpindash(false);
         sidekick.setSpindashCounter((short) 0);
-        sidekick.setForcedAnimationId(flyAnimId);
+        sidekick.setForcedAnimationId(flyInAnimation(sidekick, flyAnimId));
         sidekick.setControlLocked(true);
         ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
     }

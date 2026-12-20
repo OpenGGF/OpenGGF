@@ -1,5 +1,14 @@
 package com.openggf.level.objects;
 
+import com.openggf.game.CanonicalAnimation;
+import com.openggf.game.session.SessionManager;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
+import com.openggf.sprites.playable.SidekickCpuController;
+import com.openggf.sprites.playable.SidekickRespawnStrategy;
+import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.Tails;
+import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.modsdk.PlayableSheetWriter;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +42,63 @@ class TestPlayableSheetMaterializer {
         assertEquals(1, materialized.art().animationSet().getScriptCount());
         assertEquals(0, materialized.palette().getColor(0).r & 0xff);
         assertEquals(255, materialized.palette().getColor(1).r & 0xff);
+    }
+
+    @Test
+    void returningSidekickUsesAuthoredFlightAndKeepsSpringSeparate() throws Exception {
+        var frame = new PlayableSheetReader.Frame(0, 0, 1, 1, List.of(new PlayableSheetReader.DplcRun(0, 1, 0)));
+        var idle = new PlayableSheetReader.Animation(List.of(new PlayableSheetReader.AnimationStep(0, 1, true)));
+        var sheet = new PlayableSheetReader.PlayableSheet(base(3), new PlayableSheetReader.Meta(0, 1, 0),
+                List.of(frame, frame, frame), Map.of(
+                        "WAIT", idle, "SPRING", idle,
+                        "TAILS_FLY", new PlayableSheetReader.Animation(List.of(
+                                new PlayableSheetReader.AnimationStep(1, 1, false),
+                                new PlayableSheetReader.AnimationStep(2, 1, true)))),
+                Map.of(), Map.of("wait/fidget", 0));
+        var art = PlayableSheetMaterializer.read(PlayableSheetWriter.write(sheet)).art();
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_1);
+        try {
+            var host = SessionManager.requireCurrentGameModule().getDonorCapabilities();
+            var bound = PlayableSheetAnimationBinding.bind(art, host, new ScriptedVelocityAnimationProfile());
+            int offset = bound.mappingFrames().size() - art.mappingFrames().size();
+            int spring = host.resolveNativeId(CanonicalAnimation.SPRING);
+            assertEquals(List.of(offset), bound.animationSet().getScript(spring).frames());
+
+            var leader = new Sonic("sonic", (short) 160, (short) 400);
+            var sidekick = new Tails("tails_p2", (short) 0, (short) 0);
+            sidekick.setCpuControlled(true);
+            var cpu = new SidekickCpuController(sidekick, leader);
+            cpu.setRespawnStrategy(SidekickRespawnStrategy.tails(cpu));
+            sidekick.setCpuController(cpu);
+            sidekick.setAnimationSet(bound.animationSet());
+            sidekick.setAnimationProfile(bound.animationProfile());
+            sidekick.setAnimationFrameCount(bound.mappingFrames().size());
+            cpu.despawn();
+            cpu.update(64);
+            assertTrue(cpu.isApproaching());
+            sidekick.getAnimationManager().update(64);
+            assertEquals(offset + 1, sidekick.getMappingFrame());
+            cpu.update(65);
+            sidekick.getAnimationManager().update(65);
+            assertEquals(offset + 2, sidekick.getMappingFrame());
+            int tick = 66;
+            while (cpu.isApproaching() && tick < 300) {
+                cpu.update(tick);
+                sidekick.getAnimationManager().update(tick++);
+            }
+            assertFalse(cpu.isApproaching());
+            assertEquals(-1, sidekick.getForcedAnimationId());
+            assertEquals(host.resolveNativeId(CanonicalAnimation.WALK), sidekick.getAnimationId());
+
+            // Losing a life enters flight directly, skipping the usual respawn teleport.
+            leader.setDead(true);
+            cpu.update(tick);
+            assertTrue(cpu.isApproaching());
+            sidekick.getAnimationManager().update(tick);
+            assertEquals(offset + 1, sidekick.getMappingFrame());
+        } finally {
+            SessionManager.clear();
+        }
     }
 
     @Test
@@ -117,10 +183,17 @@ class TestPlayableSheetMaterializer {
     }
 
     private static byte[] base() throws Exception {
+        return base(1);
+    }
+
+    private static byte[] base(int frames) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeBytes("GGFS"); out.writeShort(1); out.writeInt(1); out.write(new byte[32]);
-            out.writeShort(1); out.writeShort(5); out.writeShort(0);
+            out.writeShort(frames);
+            for (int i = 0; i < frames; i++) {
+                out.writeShort(5); out.writeShort(0);
+            }
             out.writeByte(1); out.writeByte(0);
             for (int i = 0; i < 16; i++) out.writeShort(i == 1 ? 0x0EEE : 0);
         }
