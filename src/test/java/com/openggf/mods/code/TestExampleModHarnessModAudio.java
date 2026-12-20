@@ -33,12 +33,14 @@ class TestExampleModHarnessModAudio {
 
     private String previousSaveRoot;
     private GameModule previousModule;
+    private int previousProjectionWidth;
     private HeadlessGameBoot boot;
 
     @BeforeEach
     void bootEngine() throws Exception {
         previousSaveRoot = System.getProperty(SavePaths.ROOT_PROPERTY);
         previousModule = GameServices.module();
+        previousProjectionWidth = GameServices.graphics().getProjectionWidth();
         System.setProperty(SavePaths.ROOT_PROPERTY, work.resolve("saves").toString());
         GameServices.graphics().initHeadless();
         boot = new HeadlessGameBoot(400, 224, 400, 224);
@@ -50,6 +52,7 @@ class TestExampleModHarnessModAudio {
         try {
             if (boot != null) boot.close();
         } finally {
+            GameServices.graphics().setProjectionWidth(previousProjectionWidth);
             GameModuleRegistry.setCurrent(previousModule);
             if (previousSaveRoot == null) System.clearProperty(SavePaths.ROOT_PROPERTY);
             else System.setProperty(SavePaths.ROOT_PROPERTY, previousSaveRoot);
