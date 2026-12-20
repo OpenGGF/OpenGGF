@@ -279,6 +279,13 @@ and Boss Rush start enabled in both editions. The Mod Manager can enable the
 other mods. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
+Only list trusted source projects. Maven passes `bundled.python` to the first-party
+packager so each selected project's `generate_resources.py`, if present, runs on
+the copied files before overlays, validation and hashing. Starpost Valley compacts
+its catalogs there and Three Islands builds the High Tide music bank. To check
+these steps locally, run the all-mods profile above. The standard edition includes
+neither project. Installing a mod or using `ggfmod package` never runs this script.
+
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
 with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
