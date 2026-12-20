@@ -37,21 +37,24 @@
    "nameArgb": -10444545,
    "panelArgb": -267380680,
    "borderArgb": -12554048,
-   "padding": 6
+   "padding": 6,
+   "font": "s3k-menu"
   },
   {
    "id": "tails",
    "nameArgb": -16320,
    "panelArgb": -266332152,
    "borderArgb": -4161504,
-   "padding": 6
+   "padding": 6,
+   "font": "s3k-menu"
   },
   {
    "id": "knuckles",
    "nameArgb": -40864,
    "panelArgb": -266335220,
    "borderArgb": -4177856,
-   "padding": 6
+   "padding": 6,
+   "font": "s3k-menu"
   },
   {
    "id": "eggman",
@@ -59,7 +62,8 @@
    "panelArgb": -266859516,
    "borderArgb": -2068448,
    "padding": 6,
-   "pointer": false
+   "pointer": false,
+   "font": "s3k-menu"
   }
  ],
  "voices": [

@@ -51,7 +51,8 @@
    "panelArgb": -334490582,
    "borderArgb": -12947496,
    "padding": 7,
-   "pointer": true
+   "pointer": true,
+   "font": "s3k-menu"
   },
   {
    "id": "tails",
@@ -60,7 +61,8 @@
    "panelArgb": -334490582,
    "borderArgb": -2586070,
    "padding": 7,
-   "pointer": true
+   "pointer": true,
+   "font": "s3k-menu"
   },
   {
    "id": "knuckles",
@@ -69,7 +71,8 @@
    "panelArgb": -334490582,
    "borderArgb": -3657174,
    "padding": 7,
-   "pointer": true
+   "pointer": true,
+   "font": "s3k-menu"
   }
  ],
  "shots": [
