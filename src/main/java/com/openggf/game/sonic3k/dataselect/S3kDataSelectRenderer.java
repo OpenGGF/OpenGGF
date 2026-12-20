@@ -466,11 +466,11 @@ public class S3kDataSelectRenderer {
             S3kSaveScreenLayoutObjects.SaveSlotObject slotObject = layoutObjects.slots().get(slotIndex);
             int slotWorldX = slotObject.worldX() - cameraX;
             int slotWorldY = slotObject.worldY();
-            int emeraldCount = Math.min(slotState.emeraldMappingFrames().size(),
-                    Math.min(layout.activeEmeraldCount(), layout.positions().size()));
+            List<Integer> emeraldFrames = slotState.emeraldMappingFrames();
+            int emeraldCount = Math.min(emeraldFrames.size(), layout.activeEmeraldCount());
             for (int emeraldIndex = 0; emeraldIndex < emeraldCount; emeraldIndex++) {
-                HostEmeraldLayoutProfile.Point offset = layout.positions().get(emeraldIndex);
-                int emeraldFrame = slotState.emeraldMappingFrames().get(emeraldIndex);
+                int emeraldFrame = emeraldFrames.get(emeraldIndex);
+                HostEmeraldLayoutProfile.Point offset = layout.offsetForFrame(emeraldFrame);
                 renderObjectFrame(graphics, assets, emeraldFrame,
                         slotWorldX + offset.x(), slotWorldY + offset.y(),
                         SAVE_SCREEN_OBJECT_BASE_DESC);

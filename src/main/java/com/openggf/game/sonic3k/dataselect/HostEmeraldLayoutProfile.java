@@ -1,56 +1,42 @@
 package com.openggf.game.sonic3k.dataselect;
 
-import java.util.List;
+import java.util.Map;
 
-/**
- * Host-specific emerald orbit layout used by the donated S3K Data Select renderer.
- *
- * <p>S3K and donated S2 keep the native seven-emerald ring, while donated S1 uses a six-emerald
- * profile with reference-aligned offsets so the orbit stays visually balanced.</p>
- */
-record HostEmeraldLayoutProfile(List<Point> positions, int activeEmeraldCount) {
-    private static final List<Point> DEFAULT_SEVEN_POSITIONS = List.of(
-            new Point(0, 0),
-            new Point(0, 0),
-            new Point(0, 0),
-            new Point(0, 0),
-            new Point(0, 0),
-            new Point(0, 0),
-            new Point(0, 0)
-    );
-    private static final List<Point> S1_SIX_RING_POSITIONS = List.of(
-            new Point(25, -32),
-            new Point(-2, 2),
-            new Point(2, 2),
-            new Point(-22, 38),
-            new Point(33, -11),
-            new Point(-25, 18)
-    );
+/** Adjusts the native Save Screen emerald positions for a host's save cards. */
+record HostEmeraldLayoutProfile(int activeEmeraldCount, Map<Integer, Point> offsetsByFrame) {
+    private static final Point NO_OFFSET = new Point(0, 0);
+    private static final HostEmeraldLayoutProfile NATIVE_SEVEN = new HostEmeraldLayoutProfile(7, Map.of());
+
+    // The slot lists only collected emeralds. Each Map_SaveScreen frame already carries
+    // its own position, so the correction follows the frame even when earlier bits are clear.
+    private static final HostEmeraldLayoutProfile S1_SIX_RING = new HostEmeraldLayoutProfile(6, Map.of(
+            0x13, new Point(25, -32),  // top
+            0x11, new Point(-2, 2),    // upper left
+            0x12, new Point(2, 2),     // upper right
+            0x10, new Point(-22, 38),  // lower left
+            0x15, new Point(33, -11),  // lower right
+            0x14, new Point(-25, 18)   // bottom
+    ));
 
     HostEmeraldLayoutProfile {
-        positions = List.copyOf(positions);
-        if (activeEmeraldCount < 0 || activeEmeraldCount > positions.size()) {
+        offsetsByFrame = Map.copyOf(offsetsByFrame);
+        if (activeEmeraldCount < 0 || activeEmeraldCount > 7) {
             throw new IllegalArgumentException("activeEmeraldCount out of range: " + activeEmeraldCount);
         }
     }
 
-    /**
-     * Native seven-emerald layout used by S3K and donated S2.
-     */
     static HostEmeraldLayoutProfile defaultSeven() {
-        return new HostEmeraldLayoutProfile(DEFAULT_SEVEN_POSITIONS, 7);
+        return NATIVE_SEVEN;
     }
 
-    /**
-     * Sonic 1-specific six-emerald orbit that preserves a symmetric ring shape.
-     */
     static HostEmeraldLayoutProfile s1SixRing() {
-        return new HostEmeraldLayoutProfile(S1_SIX_RING_POSITIONS, 6);
+        return S1_SIX_RING;
     }
 
-    /**
-     * Per-emerald render offset relative to the save-slot origin.
-     */
+    Point offsetForFrame(int mappingFrame) {
+        return offsetsByFrame.getOrDefault(mappingFrame, NO_OFFSET);
+    }
+
     record Point(int x, int y) {
     }
 }

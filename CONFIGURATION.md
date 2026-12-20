@@ -576,7 +576,10 @@ profile overrides and skip profile application.
 previous launch. Game Setup labels this key **Borrow from**. When `crossGameSource`
 is `"s3k"` in a cartridge launch, Game Setup shows the team as chosen on the save screen instead of the
 `mainCharacter` and `sidekick` rows, because the donated S3K Data Select screen owns
-team selection. When character rows are shown, their options follow the active donor:
+team selection. Cartridge Data Select automatically offers enabled mod characters
+and their available default pairs after the built-in and configured teams.
+You only need `characters.dataSelectExtraCombos` for other combinations or to
+put a mod team earlier in the list. When character rows are shown, their options follow the active donor:
 Sonic is always available, Tails requires Sonic 2 or Sonic 3&K data, and Knuckles
 requires Sonic 3&K data; hand-edited saved values outside that donor set are clamped
 before launch. `aspect: "global"` inherits the normal `display.aspect` setting; pinned

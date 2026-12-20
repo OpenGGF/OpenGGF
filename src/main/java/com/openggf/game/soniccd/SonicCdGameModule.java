@@ -11,6 +11,7 @@ import com.openggf.game.GameDataSource;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameModule;
+import com.openggf.game.dataselect.DataSelectPresentationProvider;
 import com.openggf.game.internal.SpriteTableBuildProfile;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.LevelInitProfile;
@@ -143,8 +144,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
             new com.openggf.game.soniccd.program.CdGameOverFlow(scenes);
     private final com.openggf.game.soniccd.title.CdTitleScreen titleScreen =
             new com.openggf.game.soniccd.title.CdTitleScreen(scenes);
-    private final CdDataSelect dataSelect = new CdDataSelect(scenes, titleScreen);
-    private com.openggf.game.DataSelectProvider donatedDataSelect;
+    private final CdDataSelect dataSelect = new CdDataSelect(scenes, titleScreen, this::disc);
+    private DataSelectPresentationProvider donatedDataSelect;
     private CdDataSelectImageCache dataSelectImages;
     private final com.openggf.game.internal.HostedSuperForm superForms =
             new com.openggf.game.internal.HostedSuperForm() {
@@ -219,8 +220,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         return dataSelectImages;
     }
 
+    // The game loop and character patches must both reach the same campaign menu.
+    // GameModule.getDataSelectProvider() delegates to this presentation.
     @Override
-    public com.openggf.game.DataSelectProvider getDataSelectProvider() {
+    public DataSelectPresentationProvider getDataSelectPresentationProvider() {
         if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) return null;
         if (donatedDataSelect == null) {
             donatedDataSelect = com.openggf.game.dataselect.CrossGameDataSelectPresentations.donated("s3k", dataSelect);

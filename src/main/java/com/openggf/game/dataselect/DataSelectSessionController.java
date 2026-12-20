@@ -58,12 +58,17 @@ public class DataSelectSessionController {
     }
 
     public void loadAvailableTeams(String rawExtraTeams) {
-        loadAvailableTeams(rawExtraTeams, code -> true);
+        loadAvailableTeams(rawExtraTeams, List.of(), code -> true);
     }
 
-    void loadAvailableTeams(String rawExtraTeams, java.util.function.Predicate<String> allowsCharacter) {
+    void loadAvailableTeams(String rawExtraTeams, List<SelectedTeam> registeredTeams,
+                            java.util.function.Predicate<String> allowsCharacter) {
         List<SelectedTeam> teams = new ArrayList<>(hostProfile.builtInTeams());
         teams.addAll(hostProfile.parseExtraTeams(rawExtraTeams));
+        // Keep configured choices in their original positions, including any default pairs.
+        for (var team : registeredTeams) {
+            if (!teams.contains(team)) teams.add(team);
+        }
         teams.removeIf(team -> !allowsCharacter.test(team.mainCharacter())
                 || !team.sidekicks().stream().allMatch(allowsCharacter));
         availableTeams = List.copyOf(teams);
