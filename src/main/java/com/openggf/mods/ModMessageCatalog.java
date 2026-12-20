@@ -67,6 +67,12 @@ public final class ModMessageCatalog implements ModMessages {
         long total = 0;
         for (String entry : entries) {
             if (!entry.startsWith(ROOT) || entry.endsWith("/")) continue;
+            if (entry.equals(com.openggf.i18n.ScopedCatalog.HOST_MARKER_ENTRY)) {
+                // On a shared classpath this file would claim the mod's i18n/ as the host catalog.
+                findings.add(new ModFinding(ModFindingSeverity.ERROR, "MOD_CATALOG_HOST_MARKER",
+                        "Mods must not ship OpenGGF's host catalog marker", entry));
+                continue;
+            }
             String relative = entry.substring(ROOT.length());
             boolean placed = relative.matches("(source|locales)/[^/]+\\.arb");
             if (!placed) {
