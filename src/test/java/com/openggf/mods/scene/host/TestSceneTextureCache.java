@@ -42,9 +42,9 @@ class TestSceneTextureCache {
     }
 
     private SceneTextureCache.Region draw(SceneImage image) {
-        cache.prepare(new SceneDrawOp(image, 0, 0, image == null ? 0 : image.width(),
-                image == null ? 0 : image.height(), 0, 0, image == null ? 1 : image.width(),
-                image == null ? 1 : image.height(), -1, 0, null), true);
+        int width = image == null ? 1 : image.width();
+        int height = image == null ? 1 : image.height();
+        cache.prepare(List.of(new SceneDrawOp(image, 0, 0, width, height, 0, 0, width, height, -1, 0, null)), true);
         return cache.region(image);
     }
 
@@ -107,8 +107,22 @@ class TestSceneTextureCache {
     }
 
     @Test
+    void fillsUseOneTexelUntilTheFirstPageIsNeeded() {
+        var fill = draw(null);
+        assertEquals(1, fill.textureWidth());
+        assertEquals(1, fill.textureHeight());
+        cache.endFrame();
+        var page = draw(image(8, 8));
+        assertEquals(SceneTextureCache.ATLAS_SIZE, page.textureWidth());
+        assertEquals(List.of(fill.texture()), deleted);
+        assertEquals(page.texture(), draw(null).texture());
+        cache.releaseAll();
+        assertEquals(List.of(fill.texture(), page.texture()), deleted);
+    }
+
+    @Test
     void fullAtlasFallsBackAndReleaseDeletesEachTextureExactlyOnce() {
-        int page = draw(null).texture();
+        int page = draw(image(256, 256)).texture();
         SceneImage overflow = null;
         for (int i = 0; i < 20; i++) {
             SceneImage tile = image(256, 256);
@@ -137,7 +151,7 @@ class TestSceneTextureCache {
         var image = image(3, 2);
         var original = draw(image);
         cache.endFrame();
-        cache.prepare(new SceneDrawOp(image, 0, 0, 3, 2, 0, 0, 4.5f, 3, -1, 0, null), true);
+        cache.prepare(List.of(new SceneDrawOp(image, 0, 0, 3, 2, 0, 0, 4.5f, 3, -1, 0, null)), true);
         var dedicated = cache.region(image);
         assertNotEquals(original.texture(), dedicated.texture());
         assertEquals(original, draw(image(3, 2)), "The vacated slot should be reusable");

@@ -10,6 +10,7 @@ import java.util.Map;
 
 /**
  * Keeps small immutable pictures and the fill texel on one lazily allocated RGBA8 page.
+ * A scene without packable pictures can use a single white pixel instead.
  * Each picture expires independently. Streaming, large and overflow images own textures.
  * Engine-internal. GL calls go through {@link Gpu} so tests can count them without a context.
  */
@@ -64,13 +65,22 @@ final class SceneTextureCache {
     }
 
     /** Resolve promotions for the whole frame before emitting any vertices for an image. */
-    void prepare(SceneDrawOp op, boolean pixelAlignedCanvas) {
-        SceneImage image = op.image();
-        if (image == null) {
-            ensureAtlas();
-            lastFillFrame = frame;
-            return;
+    void prepare(List<SceneDrawOp> ops, boolean pixelAlignedCanvas) {
+        boolean fills = false;
+        for (SceneDrawOp op : ops) {
+            if (op.image() == null) fills = true;
+            else prepareImage(op, pixelAlignedCanvas);
         }
+        // A leading clear can share the first packed image's page. At a fractional
+        // viewport no image can use that page, so a fill needs just one texel.
+        if (fills) {
+            ensureWhite(1);
+            lastFillFrame = frame;
+        }
+    }
+
+    private void prepareImage(SceneDrawOp op, boolean pixelAlignedCanvas) {
+        SceneImage image = op.image();
         Entry entry = textures.get(image);
         boolean packable = (entry == null || entry.shelf != null) && pixelAlignedCanvas && !image.isStreaming()
                 && image.width() * image.height() <= MAX_IMAGE_AREA && op.atlasCompatible();
@@ -97,10 +107,11 @@ final class SceneTextureCache {
         return image == null ? white : textures.get(image).region;
     }
 
-    private void ensureAtlas() {
-        if (white == null) {
-            white = new Region(gpu.createAtlas(ATLAS_SIZE), 0, 0, ATLAS_SIZE, ATLAS_SIZE);
-        }
+    private void ensureWhite(int side) {
+        if (white != null && white.textureWidth() >= side) return;
+        Region previous = white;
+        white = new Region(gpu.createAtlas(side), 0, 0, side, side);
+        if (previous != null) gpu.delete(previous.texture());
     }
 
     private Entry pack(SceneImage image) {
@@ -141,7 +152,7 @@ final class SceneTextureCache {
     }
 
     private Entry uploadSlot(SceneImage image, Shelf shelf, int x, int width) {
-        ensureAtlas();
+        ensureWhite(ATLAS_SIZE);
         gpu.uploadAtlas(white.texture(), x, shelf.y, image);
         return new Entry(new Region(white.texture(), x + 1, shelf.y + 1, ATLAS_SIZE, ATLAS_SIZE), shelf, width);
     }

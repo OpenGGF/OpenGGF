@@ -1,12 +1,15 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.Engine;
+import com.openggf.LevelFrameContext;
+import com.openggf.LevelFrameStep;
 import com.openggf.game.GameServices;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.WorldPlcLifecycleAccess;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AniPlcScriptState;
@@ -68,16 +71,25 @@ class TestS3kPatternAtlasBatches {
         var ordinary = new Pattern();
         ordinary.fromSegaFormat(Arrays.copyOfRange(archive, 3 * 32, 4 * 32));
 
-        var kosm = new KosinskiModuleQueue();
-        Sonic3kPlcLoader.bindRuntimePatternDmaTarget(kosm, services);
+        // Only the second destination also receives ordinary PLC art on this VBlank.
+        int dmaOnly = overlap - 1;
+        var mode = TestEnvironment.activeGameplayMode();
+        var context = LevelFrameContext.from(mode);
+        var kosm = context.kosinskiModuleQueue();
         var cloud = Sonic3kPlcLoader.fbz2SubbossDefeatKosmEntries().getFirst();
-        // Send a real module, an animation and the ordinary PLC to the same destination.
-        assertTrue(kosm.enqueue(rom, cloud.sourceAddress(), overlap * 32));
-        kosm.processNativeFrame();
+        assertTrue(kosm.isIdle());
+        assertTrue(S3kRuntimeArtCoordinator.queueGlobalPatternModule(services, cloud.sourceAddress(), dmaOnly * 32));
+        stepModuleQueue(context);
+        assertEquals(KosinskiModuleQueue.Phase.DECOMPRESSION_IN_PROGRESS, kosm.phase());
+        byte[] pendingModule = kosm.capture().pendingModuleData();
         var module = new Pattern();
-        module.fromSegaFormat(Arrays.copyOf(kosm.capture().pendingModuleData(), Pattern.PATTERN_SIZE_IN_ROM));
+        module.fromSegaFormat(Arrays.copyOf(pendingModule, Pattern.PATTERN_SIZE_IN_ROM));
+        assertFalse(Arrays.equals(pendingModule, 32, 64, archive, 3 * 32, 4 * 32),
+                "Ordinary PLC must change the module's second tile");
+        stepModuleQueue(context);
+        assertTrue(kosm.isIdle(), "The module is queued for VBlank, not yet visible");
 
-        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224, CORE_41)) {
+        try (var surface = PresentationOffscreenTestContext.openConfigured(320, 224, CORE_41)) {
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
             doReturn(unpackOffsets).when(calls).supportsPixelUnpackOffsets();
@@ -113,52 +125,59 @@ class TestS3kPatternAtlasBatches {
 
                 // Cache independent sprite copies. Refreshing the level slot alone must fail this test.
                 Sonic3kPlcLoader.applyPreDecompressed(List.of(
+                        new Sonic3kPlcLoader.PreDecompressedEntry(dmaOnly, tile),
                         new Sonic3kPlcLoader.PreDecompressedEntry(overlap, tile)), level);
-                int animatedSprite = cacheSpriteCopy(level, 1, "animated", PatternAtlasRange.OBJECTS.endExclusive() - 2);
+                int animatedSprite = cacheSpriteCopy(level, 1, "animated", PatternAtlasRange.OBJECTS.endExclusive() - 3);
                 int overlapSprite = cacheSpriteCopy(level, overlap, "overlap", animatedSprite + 1);
+                int moduleSprite = cacheSpriteCopy(level, dmaOnly, "module", animatedSprite + 2);
                 var original = new Pattern();
                 original.fromSegaFormat(tile);
                 var source = new Pattern();
                 source.setPixel(0, 0, (byte) 7);
-                for (int destination : new int[] {1, 2, overlap}) {
+                for (int destination : new int[] {1, 2, dmaOnly, overlap}) {
                     animator.tickScript(new AniPlcScriptState((byte) 1, destination,
                             new int[] {0}, null, 1, new Pattern[] {source}));
                 }
+                assertNotEquals(source.getPixel(0, 0), module.getPixel(0, 0),
+                        "Reversing the two queued writes must change the first tile");
                 var before = animations.capture();
+                var rewind = mode.getRewindRegistry();
+                var pending = rewind.capture();
+                var journal = kosm.capture();
                 var inner = ByteBuffer.wrap(before.extra());
                 inner.get();
                 byte[] innerBytes = new byte[inner.getInt()];
                 inner.get(innerBytes);
                 assertArrayEquals(animator.capture().extra(), innerBytes);
-                assertPixels(original, 1, 2, overlap, animatedSprite, overlapSprite);
+                assertPixels(original, 1, 2, dmaOnly, overlap, animatedSprite, moduleSprite, overlapSprite);
 
-                clearInvocations(calls);
-                var frame = new PlcFrameLifecycleCoordinator(plc).latchBeforeFadeUpdate();
-                assertTrue(frame.claim(PlcLifecyclePhase.ORDINARY_LEVEL));
-                assertTrue(frame.dispatchGameVBlank(() -> {
-                    kosm.processNativeFrame();
-                    assertTile(module, level.getPattern(overlap));
-                    animator.publishAniPlcAtVBlank();
-                    assertTile(source, level.getPattern(overlap));
-                }, manager, services.kosinskiModuleQueue()));
-                frame.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
-                frame.finish();
-                assertFalse(kosm.capture().appliedWrites().isEmpty());
-                assertEquals(7, level.getPattern(1).getPixel(0, 0));
-                assertEquals(7, level.getPattern(2).getPixel(0, 0));
-                assertEquals(remaining - 6, plc.capture().activeEntry().remainingPatterns());
-                verify(calls).glBindTexture(GL_TEXTURE_2D, atlas);
-                assertPixels(source, 1, 2, animatedSprite);
-                assertTile(ordinary, level.getPattern(overlap));
-                assertPixels(ordinary, overlap, overlapSprite);
-                animations.restore(before);
-                assertArrayEquals(before.extra(), animations.capture().extra());
-                assertEquals(1, level.getPattern(1).getPixel(0, 0));
-                assertTile(original, level.getPattern(overlap));
-                assertPixels(original, 1, 2, overlap, animatedSprite, overlapSprite);
-                animator.publishAniPlcAtVBlank();
-                assertTile(source, level.getPattern(overlap));
-                assertPixels(source, 1, 2, animatedSprite, overlap, overlapSprite);
+                for (int pass = 0; pass < 2; pass++) {
+                    if (pass == 1) {
+                        rewind.restore(pending);
+                        assertEquals(journal, kosm.capture());
+                        assertArrayEquals(before.extra(), animations.capture().extra());
+                        assertTile(original, level.getPattern(dmaOnly));
+                        assertTile(original, level.getPattern(overlap));
+                        assertPixels(original, 1, 2, dmaOnly, overlap, animatedSprite, moduleSprite, overlapSprite);
+                    }
+                    clearInvocations(calls);
+                    var frame = new PlcFrameLifecycleCoordinator(plc).latchBeforeFadeUpdate();
+                    assertTrue(frame.claim(PlcLifecyclePhase.ORDINARY_LEVEL));
+                    // Production drains animation, then KosM, then ordinary PLC.
+                    LevelFrameStep.dispatchGameVBlank(context, frame);
+                    frame.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
+                    frame.finish();
+                    assertFalse(kosm.capture().appliedWrites().isEmpty());
+                    assertEquals(remaining - 6, plc.capture().activeEntry().remainingPatterns());
+                    verify(calls).glBindTexture(GL_TEXTURE_2D, atlas);
+                    assertTile(source, level.getPattern(1));
+                    assertTile(source, level.getPattern(2));
+                    assertTile(module, level.getPattern(dmaOnly));
+                    assertTile(ordinary, level.getPattern(overlap));
+                    assertPixels(source, 1, 2, animatedSprite);
+                    assertPixels(module, dmaOnly, moduleSprite);
+                    assertPixels(ordinary, overlap, overlapSprite);
+                }
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);
@@ -166,6 +185,12 @@ class TestS3kPatternAtlasBatches {
                 graphics.initHeadless();
             }
         }
+    }
+
+    private static void stepModuleQueue(LevelFrameContext context) {
+        LevelFrameStep.serviceHardwarePostObjectsOnly(context);
+        context.kosinskiModuleQueue().processNativeFrame();
+        LevelFrameStep.serviceHardwarePreMainLoopOnly(context);
     }
 
     private static int cacheSpriteCopy(Sonic3kLevel level, int tile, String key, int slot) {

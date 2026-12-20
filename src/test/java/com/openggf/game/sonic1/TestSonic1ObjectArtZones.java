@@ -16,7 +16,7 @@ class TestSonic1ObjectArtZones {
         HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
         var art = new Sonic1ObjectArtProvider();
 
-        for (int zone : new int[] {ZONE_GHZ, ZONE_SLZ, ZONE_MZ, ZONE_SYZ, ZONE_LZ, ZONE_SBZ, -1}) {
+        for (int zone : new int[] {-1, ZONE_GHZ, ZONE_SLZ, ZONE_MZ, ZONE_SYZ, ZONE_LZ, ZONE_SBZ, -1}) {
             art.loadArtForZone(zone);
             requireSheets(art, SCENERY, BRIDGE, ROCK, GHZ_EDGE_WALL, BREAKABLE_WALL);
             requireSheets(art, CRABMEAT, BUZZ_BOMBER, CHOPPER, MOTOBUG, NEWTRON, CATERKILLER, BATBRAIN, YADRIN, ROLLER);

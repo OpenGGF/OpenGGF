@@ -46,14 +46,19 @@ python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
 ```
 
 The main suite uses desktop GL. PR CI also runs the following pixel tests on
-Mesa OpenGL ES in a separate JVM. This checks shader output and texture uploads
-without a ROM. It does not exercise an Android device driver.
+Mesa OpenGL ES in a separate JVM. Every named class must run without skips.
+This checks shader output and texture uploads without a ROM. Android device
+drivers still need testing on hardware.
 
 ```bash
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off -Dopenggf.headless.egl.api=es \
   -Dopenggf.surefire.reports=target/gles-reports \
   "-Dtest=TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay" test
 ```
+
+The [Android rendering comparison](../../docs/architecture/validation/performance/2026-12-20-android-rendering-parity.md)
+records the ROM-backed routes, rewind intervals and sampling controls used
+alongside this check.
 
 ### Resource scheduling (`agent-run`)
 

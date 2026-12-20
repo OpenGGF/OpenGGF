@@ -31,20 +31,22 @@ class TestSonic1EditedObjectRendering {
     private static final int MARBLE = 1; // Game order, distinct from the ROM zone ID.
 
     @Test
-    void reopenedSourceLibrariesRenderCrossZoneBadnikPreviews() throws Exception {
+    void reopenedSourceLibrariesRenderCrossZoneObjectPreviews() throws Exception {
         try (var session = new GameplayCaptureSession(SETTINGS);
              var previews = new EditorObjectPreviewCache()) {
             session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), MARBLE, 0, SETTINGS);
             assertTrue(session.usesNullAudioBackend());
             var manager = GameServices.level();
-            for (int zone : new int[] {MARBLE, 0, 2}) {
+            // Reopen each stock source library, beginning with the reported Marble edit.
+            for (int zone : new int[] {MARBLE, 0, 2, 3, 4, 5}) {
                 manager.loadZoneAndAct(zone, 0, LevelLoadMode.PREVIEW_CAPTURE);
                 var module = manager.getGameModule();
                 var palette = new EditorStockObjectPalette(module.createObjectRegistry());
                 var library = LevelObjectArt.authoringLibrary(manager.getCurrentLevel(), module.getObjectArtProvider());
                 previews.refresh(library, palette);
-                for (int id : new int[] {MONITOR, MOTOBUG, NEWTRON, CHOPPER, BATBRAIN, ROLLER}) {
-                    var spawn = palette.previewSpawn(palette.entries().get(id), 0, 0);
+                for (int id : new int[] {MONITOR, MOTOBUG, NEWTRON, CHOPPER, BATBRAIN, ROLLER, CATERKILLER,
+                        YADRIN, SCENERY, BRIDGE, ROCK, BREAKABLE_WALL, EDGE_WALLS}) {
+                    var spawn = palette.previewSpawn(palette.entries().get(id), id == SCENERY ? 3 : 0, 0);
                     assertNotNull(previews.sprite(spawn), "Missing preview for object " + id + " in zone " + zone);
                 }
             }

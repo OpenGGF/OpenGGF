@@ -64,6 +64,9 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
     private static final int FLOATS_PER_VERTEX = 12;
     private static final int FLOATS_PER_QUAD = FLOATS_PER_VERTEX * 6;
     private static final int MAX_QUADS = 2048;
+    // Large stills upload once. Keep at most one atlas page of reusable storage for them.
+    private static final int MAX_STATIC_SCRATCH =
+            SceneTextureCache.ATLAS_SIZE * SceneTextureCache.ATLAS_SIZE * Integer.BYTES;
     private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
     private ShaderProgram shader;
@@ -131,7 +134,7 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
 
         // Upload and resolve any atlas promotions before drawing. Uploads rebind texture unit zero.
         boolean pixelAligned = pixelAlignedCanvas(projection, logicalWidth, logicalHeight, viewport);
-        for (SceneDrawOp op : ops) textures.prepare(op, pixelAligned);
+        textures.prepare(ops, pixelAligned);
         SceneDrawOp batchClip = null;
         int quads = 0;
         vertices.clear();
@@ -198,7 +201,7 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
         float u1;
         float v1;
         if (op.image() == null) {
-            u0 = v0 = u1 = v1 = 0.5f / SceneTextureCache.ATLAS_SIZE;
+            u0 = v0 = u1 = v1 = 0.5f / region.textureWidth();
         } else {
             // Dedicated textures retain the original UV arithmetic, including nearest-sampling ties.
             float w = region.textureWidth(), h = region.textureHeight();
@@ -250,9 +253,8 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
     }
 
     /** Read the image directly, without materialising the defensive pixels() copy. */
-    private ByteBuffer pack(SceneImage image, boolean padded) {
+    private static ByteBuffer pack(SceneImage image, boolean padded, ByteBuffer rgba) {
         int w = image.width(), h = image.height(), border = padded ? 1 : 0;
-        ByteBuffer rgba = scratch((w + 2 * border) * (h + 2 * border) * Integer.BYTES);
         for (int y = -border; y < h + border; y++) {
             int row = Math.max(0, Math.min(y, h - 1));
             if (padded) rgba.putInt(rgbaWord(image.pixel(0, row)));
@@ -291,18 +293,27 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
 
     @Override public void uploadAtlas(int texture, int x, int y, SceneImage image) {
         bindTexture(texture);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, image.width() + 2, image.height() + 2,
-                GL_RGBA, GL_UNSIGNED_BYTE, pack(image, true));
+        int width = image.width() + 2, height = image.height() + 2;
+        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE,
+                pack(image, true, scratch(width * height * Integer.BYTES)));
     }
 
     @Override public int upload(SceneImage image) {
-        return createTexture(image.width(), image.height(), pack(image, false));
+        int bytes = image.width() * image.height() * Integer.BYTES;
+        boolean temporary = !image.isStreaming() && bytes > MAX_STATIC_SCRATCH;
+        ByteBuffer data = temporary ? MemoryUtil.memAlloc(bytes) : scratch(bytes);
+        try {
+            return createTexture(image.width(), image.height(), pack(image, false, data));
+        } finally {
+            if (temporary) MemoryUtil.memFree(data);
+        }
     }
 
     @Override public void reupload(int texture, SceneImage image) {
         bindTexture(texture);
+        int bytes = image.width() * image.height() * Integer.BYTES;
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, image.width(), image.height(),
-                GL_RGBA, GL_UNSIGNED_BYTE, pack(image, false));
+                GL_RGBA, GL_UNSIGNED_BYTE, pack(image, false, scratch(bytes)));
     }
 
     @Override public void delete(int texture) {

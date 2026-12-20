@@ -226,7 +226,12 @@ class TestSceneRenderer {
         reference.draw(standalone, 0, 8);
         actual.draw(image, x, y, style);
         reference.draw(standalone, x, y, style);
+        clearInvocations(calls);
         ByteBuffer pixels = render(actual, w, h, outputWidth, outputHeight);
+        // A driver may resolve this particular tie the same way in both textures.
+        // Verify the standalone upload independently of its resulting colour.
+        verify(calls).glTexImage2D(eq(GL_TEXTURE_2D), eq(0), eq(GL_RGBA8), eq(3), eq(2),
+                eq(0), eq(GL_RGBA), eq(GL_UNSIGNED_BYTE), any(ByteBuffer.class));
         ByteBuffer expected = render(reference, w, h, outputWidth, outputHeight);
         int centreX = (int) ((x + 1.5f * scale) * outputWidth / w);
         int centreY = (int) ((y + scale) * outputHeight / h);
@@ -238,6 +243,24 @@ class TestSceneRenderer {
             fail("Scale " + scale + " at " + outputWidth + "x" + outputHeight + " differs at ("
                     + pixel % outputWidth + ", " + (outputHeight - 1 - pixel / outputWidth) + ")");
         }
+    }
+
+    @Test void largeStillDoesNotReplaceTheReusableStreamingBuffer() {
+        var canvas = new RecordingCanvas(W, H, null);
+        var stream = SceneImage.streaming(2, 1);
+        stream.update(new int[] {0xFF884411, 0xFF224466});
+        canvas.draw(stream, 0, 0);
+        int[] background = new int[1025 * 1024];
+        background[0] = 0xFF112233;
+        canvas.draw(new SceneImage(1025, 1024, background), 2, 0);
+        assertEquals(0x112233, rgb(render(canvas), 2, 0));
+        var buffer = ArgumentCaptor.forClass(ByteBuffer.class);
+        verify(calls).glTexImage2D(eq(GL_TEXTURE_2D), eq(0), eq(GL_RGBA8), eq(2), eq(1),
+                eq(0), eq(GL_RGBA), eq(GL_UNSIGNED_BYTE), buffer.capture());
+        stream.update(new int[] {0xFFABCDEF, 0xFF654321});
+        assertEquals(0xABCDEF, rgb(render(canvas), 0, 0));
+        verify(calls).glTexSubImage2D(eq(GL_TEXTURE_2D), eq(0), eq(0), eq(0), eq(2), eq(1),
+                eq(GL_RGBA), eq(GL_UNSIGNED_BYTE), same(buffer.getValue()));
     }
 
     @Test void streamingUpdatesReuseTheTextureAndNativeBufferUntilRelease() {

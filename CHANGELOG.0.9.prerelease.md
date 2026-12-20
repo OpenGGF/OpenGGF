@@ -59,8 +59,7 @@ matching area heading; see the
   Sonic 3 & Knuckles and Android OpenGL ES:
   - Trim Sonic 1 background tilemaps to their native height, scan only active
     columns during incremental shifts, batch title-screen layers and cut redundant
-    Special Stage GL queries. Standalone enemy and scenery art stays available
-    for cross-zone placements in the editor and during gameplay.
+    Special Stage GL queries.
   - Index dormant sprite poses and formation parts by priority, share Sonic 1
     ring draw handles, and remove per-object callback and primitive-boxing
     allocations on ring and touch-response hot paths.
@@ -79,7 +78,8 @@ matching area heading; see the
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8
     atlas. Fractional scales and positions retain standalone texture sampling.
-    Reuse upload memory within a scene and release it when the scene closes.
+    Scenes without packed images need only one texel for solid fills. Reuse
+    streaming upload memory within a scene and release it when the scene closes.
   - Cache mod callback reflection without retaining unloaded classloaders,
     avoid redundant Android caller stack walks, reuse per-tick mutator snapshots,
     verify bundled mod JARs in a single SHA-256 pass, and reuse asynchronous
