@@ -62,12 +62,20 @@ public final class TitleScreen implements Screen {
         SceneImage bros = g.font.text("BROS", 1, 0xFFFFE040, 0xFFF08010);
         int gap = 10;
         int lx = (w - top.width() - gap - bros.width()) / 2;
-        c.draw(top, Math.max(lx, w + 40 - t * 16), 40);
-        c.draw(bros, Math.max(lx + top.width() + gap, w + 120 - t * 16), 40);
+        // A dark drop shadow keeps the white letters readable as the clouds drift behind them.
+        float topX = Math.max(lx, w + 40 - t * 16);
+        float brosX = Math.max(lx + top.width() + gap, w + 120 - t * 16);
+        SceneDraw shadow = SceneDraw.plain().withTint(0xC0101040);
+        c.draw(top, topX + 2, 42, shadow);
+        c.draw(bros, brosX + 2, 42, shadow);
+        c.draw(top, topX, 40);
+        c.draw(bros, brosX, 40);
         if (t > 40 && (t / 30) % 2 == 0) {
-            g.textCentered(c, "PRESS START", w / 2, h - 24, 0xFFFFFFFF);
+            g.textCentered(c, "PRESS START", w / 2, h - 36, 0xFFFFFFFF);
         }
-        g.textCentered(c, "A FAN-MADE FIGHTER. EVERY SPRITE AND SONG FROM YOUR ROM", w / 2, h - 11, 0x80FFFFFF);
+        // Two lines: on one, the ROM's letters ran within four pixels of both screen edges.
+        g.textCentered(c, "A FAN-MADE FIGHTER", w / 2, h - 21, 0x80FFFFFF);
+        g.textCentered(c, "EVERY SPRITE AND SONG FROM YOUR ROM", w / 2, h - 11, 0x80FFFFFF);
     }
 
     @Override public String name() { return "title"; }

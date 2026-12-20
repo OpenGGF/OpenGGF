@@ -10,5 +10,6 @@ type: patch
 baseGame: s3k
 entrypoint: threeislands.ThreeIslandsMod
 dependencies: []
-audioOverrides: {}
+audioOverrides:
+  41: victory
 artOverrides: {}

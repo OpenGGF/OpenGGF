@@ -8,7 +8,7 @@ import sonicbros.content.Roster;
 import sonicbros.content.SelectPose;
 import sonicbros.sim.*;
 
-/** ROM-backed draw checks; invoked by TestSuperSonicBrosScene with the real packaged mod. */
+/** ROM-backed draw checks; invoked by {@link StageArtTest} with the S3K ROM. */
 public final class FacingChecks {
     private record Draw(SceneSprite sprite, float x, float y, SceneDraw style) { }
     private static final List<Draw> draws = new ArrayList<>();
