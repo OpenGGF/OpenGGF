@@ -1040,8 +1040,7 @@ public final class AudioPresentationProducer {
             commandBatch = commands.capturePendingBatch();
             smpsSession.applyCommand(new SmpsSessionCommand.StopAllSfx());
             registry.stopTransientVoices();
-            commands.applyPendingBatch(commandBatch,
-                    this::applyResolvedSessionCommand);
+            applySessionBatch(commandBatch, false);
             prepareSessionCommandCommit(
                     commandBatch, registryMutation, sessionMutation);
             registry.commitLiveMutation(registryMutation);
@@ -1372,8 +1371,7 @@ public final class AudioPresentationProducer {
                     && !(forwardService instanceof AudioRequestService)
                     && smpsSession.nativePauseBlocksDirectRequests())) {
                 commandBatch = commands.capturePendingBatch();
-                commands.applyPendingBatch(commandBatch,
-                        this::applyResolvedSessionCommand);
+                applySessionBatch(commandBatch, true);
             }
             if (requestBatch != null) {
                 requestOutcome = requestBatch.apply();
@@ -1524,8 +1522,7 @@ public final class AudioPresentationProducer {
         try {
             registryMutation = registry.captureLiveMutation();
             commandBatch = commands.capturePendingBatch();
-            commands.applyPendingBatch(commandBatch,
-                    this::applyResolvedSessionCommand);
+            applySessionBatch(commandBatch, false);
             prepareSessionCommandCommit(
                     commandBatch, registryMutation, sessionMutation);
             registry.commitLiveMutation(registryMutation);
@@ -1582,6 +1579,23 @@ public final class AudioPresentationProducer {
             // Observer failures cannot reject or replay committed audio.
         }
         smpsSession.publishCommittedDiagnostics();
+    }
+
+    private void applySessionBatch(AudioPresentationCommandQueue.PendingBatch batch,
+                                   boolean forward) {
+        // The jingle requests a restore inside the preceding track walk.
+        // Consume that saved flag directly so rewinding to its last note
+        // neither loses the restore nor replays a stale queue entry.
+        if (registry.musicOverrideRestorePending()) {
+            applyResolvedSessionCommand(new AudioPresentationCommand.RestoreMusicOverride());
+        } else if (forward) {
+            // A waiting song is dispatched on the pass after the restore.
+            var deferred = registry.readyDeferredMusic();
+            if (deferred != null) {
+                applyResolvedSessionCommand(deferred);
+            }
+        }
+        commands.applyPendingBatch(batch, this::applyResolvedSessionCommand);
     }
 
     private void applyResolvedSessionCommand(

@@ -104,8 +104,8 @@ public interface GameAudioProfile {
      * {@code Sound_PlayBGM} backs up {@code v_1up_ram} and sets
      * {@code f_1up_playing}, and S3K's {@code zPlayMusic} copies
      * {@code zTracksStart} to {@code zTracksSaveStart} and sets
-     * {@code zFadeToPrevFlag}. The jingle's own {@code E4} coord flag
-     * ("fade in to previous song") is what restores it.
+     * {@code zFadeToPrevFlag}. The jingle requests restoration with
+     * {@code E4} in S1 and S2 or {@code E2 FF} in S3K.
      *
      * <p>Invincibility and Super are <em>not</em> overrides. The ROM plays them
      * as ordinary music and restores the level music by re-issuing it when the

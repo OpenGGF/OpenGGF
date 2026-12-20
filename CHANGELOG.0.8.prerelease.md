@@ -1779,6 +1779,10 @@ under the matching area heading; see the
   pass before the new song starts. The closing pass skips slots claimed by
   active normal or special sound effects.
 
+- **Sonic 3 & Knuckles** now lets the 1-up jingle finish when you enter or
+  leave a bonus stage. In 0.7, dropping out of the Gumball Machine just
+  after collecting an extra life could cut the jingle short.
+
 - **Sonic 2 extra-life audio** restores the previous song as the jingle
   ends. Sound effects wait until the last fade step has finished, so the
   next ring plays on the correct side. Requests refused during the jingle
