@@ -9,6 +9,9 @@ import com.openggf.stageplay.StageplayTimeline;
 
 /** Built-in deterministic dialogue presentation; profiles and decorations are plain scene data. */
 final class StageplayDialogueRenderer {
+    /** Scene text draws g, j, p, q and y this many rows below its ten-row line. */
+    private static final int DESCENDER = 2;
+
     private StageplayDialogueRenderer() { }
 
     static void draw(StageplayDocument document, StageplayTimeline.Frame frame, SceneCanvas canvas,
@@ -16,7 +19,8 @@ final class StageplayDialogueRenderer {
         for (var pose : frame.dialogue()) {
             var cue = pose.cue(); var skin = resources.dialogueSkin(cue.id());
             var layout = resources.dialogueLayout(cue.id());
-            if (skin.pointer() && !cue.speakerActor().isEmpty()) pointer(document, frame, canvas, cue, skin);
+            if (skin.pointer() && !cue.speakerActor().isEmpty())
+                pointer(document, frame, resources.pictureCamera(frame.camera()), canvas, cue, skin);
             if (skin.decorationAsset().isEmpty()) {
                 canvas.fill(cue.x(), cue.y(), cue.width(), cue.height(), skin.borderArgb());
                 canvas.fill(cue.x() + 1, cue.y() + 1, cue.width() - 2, cue.height() - 2, skin.panelArgb());
@@ -29,6 +33,10 @@ final class StageplayDialogueRenderer {
             try {
                 int left = cue.x() + skin.padding(), top = cue.y() + skin.padding();
                 int right = cue.x() + cue.width() - skin.padding(), bottom = cue.y() + cue.height() - skin.padding();
+                // Lines are LINE_HEIGHT apart, so only the last line's descenders pass the
+                // text box; let them use the padding, never the panel's border or decoration.
+                int border = skin.decorationAsset().isEmpty() ? 1 : skin.decorationBorder();
+                bottom = Math.max(bottom, Math.min(bottom + DESCENDER, cue.y() + cue.height() - border));
                 if (previousClip.isPresent()) {
                     var clip = previousClip.get();
                     left = Math.max(left, clip.x()); top = Math.max(top, clip.y());
@@ -73,7 +81,8 @@ final class StageplayDialogueRenderer {
         }
     }
 
-    private static void pointer(StageplayDocument document, StageplayTimeline.Frame frame, SceneCanvas canvas,
+    private static void pointer(StageplayDocument document, StageplayTimeline.Frame frame,
+                                StageplayTimeline.CameraPose camera, SceneCanvas canvas,
                                 StageplayDocument.DialogueCue cue, StageplayDocument.DialogueSkin skin) {
         var speaker = frame.actors().stream().filter(actor -> actor.actorId().equals(cue.speakerActor())
                 && actor.visible()).findFirst().orElse(null);
@@ -85,8 +94,8 @@ final class StageplayDialogueRenderer {
             if (object == null) return; // Unresolved/hidden/removed objects never get an invented tail position.
             worldX = object.x(); worldY = object.y();
         }
-        int x = (int) Math.round((worldX - frame.camera().x()) * frame.camera().zoom());
-        int y = (int) Math.round((worldY - frame.camera().y()) * frame.camera().zoom());
+        int x = (int) Math.round((worldX - camera.x()) * camera.zoom());
+        int y = (int) Math.round((worldY - camera.y()) * camera.zoom());
         if (x < 0 || x >= document.width() || y < 0 || y >= document.height()) return;
         int edgeY, direction;
         if (y < cue.y()) { edgeY = cue.y(); direction = -1; }

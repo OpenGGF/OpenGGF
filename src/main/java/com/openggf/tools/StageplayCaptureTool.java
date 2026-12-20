@@ -98,6 +98,7 @@ public final class StageplayCaptureTool {
             config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
             config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
             config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+            config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
             String game = arguments.game() == null ? document.set().gameId() : arguments.game();
             var paths = new LinkedHashMap<String, Path>(arguments.suppliedRoms());
             if (arguments.rom() != null) paths.put(game, arguments.rom());
