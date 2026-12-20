@@ -91,6 +91,11 @@ public final class BattleScreen implements Screen {
         view.setPlayers(tags, colors);
         g.forceMusic(built.stage().music());
         g.records.add("matches", 1);
+        // "Three!" is cued on the countdown's first step, the (COUNTDOWN - FIRST_STEP + 1)th
+        // update from now. A line still waiting (the stage's name behind "Choose your stage!",
+        // a Classic card's lines) that could not finish by then is dropped, so the countdown's
+        // lines land on its beats instead of one beat late.
+        g.voices.fitBefore(g.ticks + Match.COUNTDOWN - Match.FIRST_STEP + 1);
     }
 
     @Override public void update() {
@@ -119,13 +124,16 @@ public final class BattleScreen implements Screen {
             }
         }
         boolean wasOver = match.over;
-        if (match.countdown == 160) g.voiceCue("ann-three");
+        if (match.countdown == Match.FIRST_STEP) g.voiceCue("ann-three");
         else if (match.countdown == 110) g.voiceCue("ann-two");
         else if (match.countdown == 60) g.voiceCue("ann-one");
         else if (match.countdown == 10) g.voiceCue("ann-go");
         boolean beforeSuddenDeath = match.suddenDeath;
         match.step(pads);
-        if (!beforeSuddenDeath && match.suddenDeath) g.voiceCue("ann-sudden-death");
+        if (!beforeSuddenDeath && match.suddenDeath) {
+            g.voiceCue("ann-sudden-death");
+            g.voices.fitBefore(g.ticks + Match.COUNTDOWN - Match.FIRST_STEP + 1);
+        }
         if (!wasOver && match.over) g.voiceCue(match.rules.mode == Rules.Mode.TIME ? "ann-time" : "ann-game");
         playSounds(match.events);
         if (g.debugLog) logMoments();

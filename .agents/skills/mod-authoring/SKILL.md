@@ -28,7 +28,10 @@ then its minimal source links. Do not load every example or handbook chapter.
 
 For an original whole-screen game or menu, route directly to
 [mod scenes](../../../docs/modding/guides/mod-scenes.md); do not force it into a
-native object, a gameplay frame controller, or ROM behavior research. For music,
+native object, a gameplay frame controller, or ROM behavior research. Typed text
+comes from `ctx.typedText()`; an on-screen keyboard or key drill reads the player's
+layout with `ctx.keyCharacter(key)` and must still work when
+`ctx.keyboardLayoutAvailable()` is false (offer a manual layout choice). For music,
 reskins or other creator tasks outside the table, use the
 [handbook's existing quickstarts](../../../docs/modding/index.md).
 

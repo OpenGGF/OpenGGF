@@ -1492,6 +1492,21 @@ unchanged. The mutable `0.7` pin gains only those two fields; the candidate
 remains `0.7.0`, and descriptor topology/status and published baselines are
 unchanged.
 
+### Scene keyboard layout (2026-12-20)
+
+Two default `SceneContext` methods extend the candidate. `keyboardLayoutAvailable()`
+reports whether the host can read the player's operating-system keyboard layout, and
+`keyCharacter(int key)` returns the code point an existing `SceneKeys` key (a US
+position) types without Shift in that layout, or 0. There are no new types, key
+constants, layout tables, script or language values in the SDK: mods derive a script
+with `Character.UnicodeScript` and keep their own layout lists. The desktop host
+installs the engine-internal `SceneKeyNames` port backed by GLFW's
+`glfwGetKeyName(key, 0)` on the main thread; headless runs, tests and hosts without
+layout-aware key names keep `SceneKeyNames.unavailable()`, so both methods report
+nothing. The host snapshot rereads at most every 30 ticks while a scene asks and on
+focus gain. The mutable `0.7` pin gains only those two method lines; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are unchanged.
+
 ### Stageplay unified worlds (2026-10-22)
 
 The unpublished engine-aligned 0.7.0 candidate has one `LIVE` world policy.

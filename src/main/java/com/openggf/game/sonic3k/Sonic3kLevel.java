@@ -1072,7 +1072,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
 
     /**
      * Applies an 8x8 pattern overlay at runtime.
-     * Used by AIZ intro to swap secondary terrain tiles to the "main level" set.
+     * Clears all trailing tiles. Use the range-preserving overload for partial writes.
      */
     public synchronized void applyPatternOverlay(byte[] overlayData, int destOffsetBytes) {
         applyPatternOverlay(overlayData, destOffsetBytes, true);
@@ -1126,8 +1126,6 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
             }
 
             // Some event paths intentionally patch only a subset of the pattern table.
-            // Preserve trailing data by default for compatibility, with optional clear
-            // mode retained for intro swap parity behavior.
             if (clearTrailing && requiredPatternCount < patternCount) {
                 for (int i = requiredPatternCount; i < patternCount; i++) {
                     if (patterns[i] != null) {

@@ -4328,6 +4328,7 @@ public class ObjectManager {
 
     void registerActiveObject(ObjectSpawn spawn, ObjectInstance instance) {
         population.admitPlaced(spawn, instance);
+        placement.recordAdmission(spawn);
     }
 
     void removeActiveObject(ObjectSpawn spawn) {
