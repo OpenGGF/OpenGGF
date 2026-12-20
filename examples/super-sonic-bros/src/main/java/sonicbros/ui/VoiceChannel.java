@@ -78,6 +78,20 @@ public final class VoiceChannel {
         say(id);
     }
 
+    /**
+     * Keeps, in order, only the waiting lines that can be said in full by {@code deadline}, so a
+     * line cued then (the countdown's "Three!") starts on time; the rest are dropped. The line
+     * being said always finishes.
+     */
+    public void fitBefore(long deadline) {
+        long end = Math.max(now, quietAt);
+        for (java.util.Iterator<Line> it = waiting.iterator(); it.hasNext(); ) {
+            long length = Math.max(1, lengthTicks.applyAsInt(it.next().id()));
+            if (end + length > deadline) it.remove();
+            else end += length;
+        }
+    }
+
     /** Drops waiting lines that were queued before {@code tick}. */
     public void dropQueuedBefore(long tick) {
         waiting.removeIf(l -> l.queued() < tick);
