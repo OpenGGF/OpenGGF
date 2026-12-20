@@ -1315,6 +1315,7 @@ CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$CameraKey visible @co
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$Caption visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$ControllerLane visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueCue visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueFont visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueSkin visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueTyper visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$EndingAction visible @com.openggf.game.ModApi
@@ -2778,6 +2779,7 @@ CONSTRUCTOR com.openggf.stageplay.StageplayDocument$CameraKey public  <init>(int
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$Caption public  <init>(java.lang.String,int,int,java.lang.String,int,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueCue public  <init>(java.lang.String,int,int,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,int,int,int,java.lang.String,java.util.List<java.lang.Integer>)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueSkin public  <init>(java.lang.String,int,int,int,int,int,java.lang.String,int,boolean)
+CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueSkin public  <init>(java.lang.String,int,int,int,int,int,java.lang.String,int,boolean,java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueTyper public  <init>(java.lang.String,int,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$FrozenInputTrack public  <init>(java.lang.String,int,java.util.List<com.openggf.stageplay.StageplayDocument$LaneBinding>,java.util.List<java.lang.String>,java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$LaneBinding public  <init>(java.lang.String,com.openggf.stageplay.StageplayDocument$ControllerLane)
@@ -4782,6 +4784,9 @@ FIELD com.openggf.stageplay.StageplayDocument$AudioKind public,static,final com.
 FIELD com.openggf.stageplay.StageplayDocument$AudioKind public,static,final com.openggf.stageplay.StageplayDocument$AudioKind VOICE
 FIELD com.openggf.stageplay.StageplayDocument$ControllerLane public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane P1
 FIELD com.openggf.stageplay.StageplayDocument$ControllerLane public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane P2
+FIELD com.openggf.stageplay.StageplayDocument$DialogueFont public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont S2_MENU
+FIELD com.openggf.stageplay.StageplayDocument$DialogueFont public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont S3K_MENU
+FIELD com.openggf.stageplay.StageplayDocument$DialogueFont public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont SCENE
 FIELD com.openggf.stageplay.StageplayDocument$EndingAction public,static,final com.openggf.stageplay.StageplayDocument$EndingAction GENTLE_STOP
 FIELD com.openggf.stageplay.StageplayDocument$EndingAction public,static,final com.openggf.stageplay.StageplayDocument$EndingAction HARD_STOP
 FIELD com.openggf.stageplay.StageplayDocument$EndingAction public,static,final com.openggf.stageplay.StageplayDocument$EndingAction OVERSHOOT
@@ -15746,10 +15751,13 @@ METHOD com.openggf.stageplay.StageplayControl public,abstract  void play()
 METHOD com.openggf.stageplay.StageplayControl public,abstract  void skip()
 METHOD com.openggf.stageplay.StageplayControl$Status public,static  com.openggf.stageplay.StageplayControl$Status valueOf(java.lang.String)
 METHOD com.openggf.stageplay.StageplayControl$Status public,static  com.openggf.stageplay.StageplayControl$Status[] values()
+METHOD com.openggf.stageplay.StageplayDialogue public,static  boolean menuGlyph(java.lang.String)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDialogue$Layout layout(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDocument$DialogueSkin skin(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDocument$DialogueTyper typer(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
+METHOD com.openggf.stageplay.StageplayDialogue public,static  int advance(com.openggf.stageplay.StageplayDocument$DialogueFont,java.lang.String)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  int graphemeCount(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDialogue public,static  int textWidth(com.openggf.stageplay.StageplayDocument$DialogueFont,java.lang.String)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  java.lang.String speakerName(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  java.lang.String visibleText(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue,int)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  java.util.List<java.lang.Integer> revealFrames(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
@@ -15905,7 +15913,14 @@ METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public  java.util.Lis
 METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public,final  int hashCode()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public  int lineHeight()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public  java.lang.String gameId()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public  java.lang.String id()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public,static  com.openggf.stageplay.StageplayDocument$DialogueFont of(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public,static  com.openggf.stageplay.StageplayDocument$DialogueFont valueOf(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public,static  com.openggf.stageplay.StageplayDocument$DialogueFont[] values()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  boolean pointer()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  com.openggf.stageplay.StageplayDocument$DialogueFont dialogueFont()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int borderArgb()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int decorationBorder()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int nameArgb()
@@ -15913,6 +15928,7 @@ METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int padding(
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int panelArgb()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int textArgb()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  java.lang.String decorationAsset()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  java.lang.String font()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  java.lang.String id()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public,final  int hashCode()
@@ -16842,6 +16858,7 @@ NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDo
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$Caption
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$ControllerLane
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueCue
+NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueFont
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueSkin
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueTyper
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$EndingAction
@@ -19796,6 +19813,7 @@ RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueCue y int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin borderArgb int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin decorationAsset java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin decorationBorder int
+RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin font java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin id java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin nameArgb int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin padding int
@@ -20530,6 +20548,7 @@ TYPE enum public,static,final com.openggf.sprites.playable.TailsCarryController$
 TYPE enum public,static,final com.openggf.stageplay.StageplayControl$Status SUPER java.lang.Enum<com.openggf.stageplay.StageplayControl$Status>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$AudioKind SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$AudioKind>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$ControllerLane>
+TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$DialogueFont>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$EndingAction SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$EndingAction>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$EndingFacing SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$EndingFacing>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$Facing SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$Facing>
@@ -22638,6 +22657,7 @@ TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$CameraKey @com.openggf.g
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$Caption @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$ControllerLane @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueCue @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueFont @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueSkin @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueTyper @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$EndingAction @com.openggf.game.ModApi

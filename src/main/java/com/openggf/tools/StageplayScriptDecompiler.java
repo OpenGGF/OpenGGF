@@ -69,7 +69,10 @@ public final class StageplayScriptDecompiler {
             objects.add(role);
         }
         script.set("dialogueTypers", canonical.get("dialogueTypers"));
-        script.set("dialogueSkins", canonical.get("dialogueSkins"));
+        var skins = canonical.get("dialogueSkins");
+        // As in the canonical file, a skin names its font only when it chooses one.
+        for (var skin : skins) if (skin.path("font").asText().isEmpty()) ((ObjectNode) skin).remove("font");
+        script.set("dialogueSkins", skins);
         script.set("voices", canonical.get("voices"));
         if (!canonical.withArray("inputTracks").isEmpty()) script.set("inputTracks", canonical.get("inputTracks"));
         ObjectNode order = script.putObject("order");

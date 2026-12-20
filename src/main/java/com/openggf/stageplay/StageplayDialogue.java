@@ -21,6 +21,10 @@ public final class StageplayDialogue {
     public static final int PORTRAIT_RESERVE = 40;
 
     private static final Pattern GRAPHEME = Pattern.compile("\\X");
+    /** Menu-font cell and name row; capitals, digits and {@code * : .} of both games' 8x8 level-select faces. */
+    private static final int MENU_ADVANCE = 8;
+    private static final int MENU_NAME_HEIGHT = 12;
+    private static final String MENU_CHARS = "0123456789*:.ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final DialogueTyper DEFAULT_TYPER = new DialogueTyper("builtin-default", 2, 6, 0);
     private static final DialogueSkin DEFAULT_SKIN = new DialogueSkin("builtin-default", 0xfff6f0dc,
             0xffffd45c, 0xff101827, 0xff8895a7, 6, "", 0, true);
@@ -169,31 +173,61 @@ public final class StageplayDialogue {
     }
 
     private static Layout layout(DialogueCue cue, DialogueSkin skin, String speakerName) {
+        var font = skin.dialogueFont();
+        int nameHeight = font == DialogueFont.SCENE ? NAME_HEIGHT : MENU_NAME_HEIGHT;
         int portrait = cue.portraitAsset().isEmpty() ? 0 : PORTRAIT_RESERVE;
         int width = cue.width() - 2 * skin.padding() - portrait;
-        int height = cue.height() - 2 * skin.padding() - NAME_HEIGHT;
+        int height = cue.height() - 2 * skin.padding() - nameHeight;
         if (width < FONT_ADVANCE - 1 || height < GLYPH_HEIGHT
                 || (portrait != 0 && cue.height() - 2 * skin.padding() < PORTRAIT_SIZE))
             throw invalid(cue, "panel has insufficient space for its padding, name, text and portrait");
         if (!skin.decorationAsset().isEmpty()
                 && (2 * skin.decorationBorder() >= cue.width() || 2 * skin.decorationBorder() >= cue.height()))
             throw invalid(cue, "decoration border leaves no panel centre");
-        if (speakerName.length() * FONT_ADVANCE - 1 > width)
+        if (textWidth(font, speakerName) > width)
             throw invalid(cue, "speaker name does not fit; enlarge the panel or shorten its name override");
-        var rows = wrap(cue, width);
-        if ((rows.size() - 1) * LINE_HEIGHT + GLYPH_HEIGHT > height)
+        var rows = wrap(cue, width, font);
+        if ((rows.size() - 1) * font.lineHeight() + GLYPH_HEIGHT > height)
             throw invalid(cue, "text overflows the panel; enlarge it or split the dialogue");
         int x = cue.x() + skin.padding() + portrait, y = cue.y() + skin.padding();
-        return new Layout(speakerName, x, y, x, y + NAME_HEIGHT, width, height, rows);
+        return new Layout(speakerName, x, y, x, y + nameHeight, width, height, rows);
     }
 
-    private static List<Row> wrap(DialogueCue cue, int width) {
+    /**
+     * Whether {@code grapheme} draws from a menu font's ROM lettering: a space, or one character
+     * whose capital is in the 8x8 level-select face. Everything else falls back to the scene font.
+     */
+    public static boolean menuGlyph(String grapheme) {
+        if (grapheme.length() != 1) return false;
+        char c = Character.toUpperCase(grapheme.charAt(0));
+        return c == ' ' || c < 128 && MENU_CHARS.indexOf(c) >= 0;
+    }
+
+    /** Pixels {@code grapheme} advances in {@code font}; scene-font graphemes take a cell per UTF-16 unit. */
+    public static int advance(DialogueFont font, String grapheme) {
+        if (font != DialogueFont.SCENE && menuGlyph(grapheme)) return MENU_ADVANCE;
+        return grapheme.length() * FONT_ADVANCE;
+    }
+
+    /** Drawn width of a single-row {@code text} in {@code font}; the scene font's last cell has no gap. */
+    public static int textWidth(DialogueFont font, String text) {
+        var matcher = GRAPHEME.matcher(Objects.requireNonNull(text, "text"));
+        int width = 0;
+        String last = null;
+        while (matcher.find()) { last = matcher.group(); width += advance(font, last); }
+        return last == null ? 0 : width - trailingGap(font, last);
+    }
+
+    private static int trailingGap(DialogueFont font, String grapheme) {
+        return font != DialogueFont.SCENE && menuGlyph(grapheme) ? 0 : 1;
+    }
+
+    private static List<Row> wrap(DialogueCue cue, int width, DialogueFont font) {
         var graphemes = new ArrayList<String>();
         var offsets = new ArrayList<Integer>();
         var matcher = GRAPHEME.matcher(cue.text());
         while (matcher.find()) { offsets.add(matcher.start()); graphemes.add(matcher.group()); }
         offsets.add(cue.text().length());
-        int cells = (width + 1) / FONT_ADVANCE;
         var rows = new ArrayList<Row>();
         int paragraph = 0;
         while (paragraph <= graphemes.size()) {
@@ -203,8 +237,9 @@ public final class StageplayDialogue {
             int cursor = paragraph;
             while (cursor < end) {
                 int fit = cursor, used = 0, space = -1;
-                while (fit < end && used + graphemes.get(fit).length() <= cells) {
-                    used += graphemes.get(fit).length();
+                // A row fits when its advances, less its last scene-font cell's one-pixel gap, fit the width.
+                while (fit < end && used + advance(font, graphemes.get(fit)) - trailingGap(font, graphemes.get(fit)) <= width) {
+                    used += advance(font, graphemes.get(fit));
                     if (fit > cursor && whitespace(graphemes.get(fit))) space = fit;
                     fit++;
                 }
