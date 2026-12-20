@@ -461,5 +461,41 @@
         "example": "412"
       }
     }
+  },
+  "editor.stageplay_route.summary.applied": "Route applied.",
+  "@editor.stageplay_route.summary.applied": {
+    "description": "Stageplay route planner summary line: the found route was applied to the scene's actor."
+  },
+  "editor.stageplay_route.summary.verified": "Route found; review it before applying.",
+  "@editor.stageplay_route.summary.verified": {
+    "description": "Stageplay route planner summary line: a route was found and checked by native replay; the author should review it, then apply it."
+  },
+  "editor.stageplay_route.summary.visual_terrain": "Object route found; native AI stays off.",
+  "@editor.stageplay_route.summary.visual_terrain": {
+    "description": "Stageplay route planner summary line: a route was found against objects only; the game's own sidekick AI stays switched off for it."
+  },
+  "editor.stageplay_route.summary.budget_exceeded": "Search limit reached.",
+  "@editor.stageplay_route.summary.budget_exceeded": {
+    "description": "Stageplay route planner summary line: the search stopped at its step limit without a route."
+  },
+  "editor.stageplay_route.summary.search_exhausted": "No route found in this search.",
+  "@editor.stageplay_route.summary.search_exhausted": {
+    "description": "Stageplay route planner summary line: the whole search space was tried and no route reaches the goal."
+  },
+  "editor.stageplay_route.summary.unsupported": "This route is unsupported; open Details.",
+  "@editor.stageplay_route.summary.unsupported": {
+    "description": "Stageplay route planner summary line: the requested route uses something the planner cannot plan; the Details reader explains why."
+  },
+  "editor.stageplay_route.summary.cancelled": "Route planning cancelled.",
+  "@editor.stageplay_route.summary.cancelled": {
+    "description": "Stageplay route planner summary line after the author cancelled planning."
+  },
+  "editor.stageplay_route.summary.verification_failed": "Playback could not confirm the route.",
+  "@editor.stageplay_route.summary.verification_failed": {
+    "description": "Stageplay route planner summary line: a route was found, but replaying it did not reach the goal."
+  },
+  "editor.stageplay_route.summary.stale_input": "Scene or assets changed; plan again.",
+  "@editor.stageplay_route.summary.stale_input": {
+    "description": "Stageplay route planner summary line: the scene, ROM or project changed while planning, so the result is out of date."
   }
 }

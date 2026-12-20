@@ -1,0 +1,128 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "keyboard.option_help": "La distribución que muestra el teclado de Tails. AUTO sigue la de tu computadora si se puede leer.",
+  "keyboard.confirm.body": "Tails adivinó tu teclado según tu idioma. ¿Es este el teclado con el que escribes?",
+  "keyboard.confirm.hint": "IZQ/DER CAMBIA, ENTER CONFIRMA",
+  "title.prompt": "ESCRIBE START O PRESIONA ENTER",
+  "actlist.empty.back": "PRESIONA ENTER PARA VOLVER",
+  "options.refuse.user_words": "AGREGA PALABRAS A {path}",
+  "results.hint.next_boss": "ENTER: SIGUIENTE JEFE",
+  "results.hint.story_clear": "ENTER: MAPA   NEXT: SIGUIENTE   AGAIN: REPETIR",
+  "results.hint.continue": "ENTER: CONTINUAR   AGAIN: REPETIR",
+  "school.result.hint": "ENTER: VOLVER A CLASE   AGAIN: REINTENTAR",
+  "tails.grade.a.1": "¡Guau, Sonic! ¡Calificación perfecta!",
+  "tails.cheer.2": "¡Genial!",
+  "tails.round.won.0": "¡Lo atrapaste!",
+  "hud.demo": "DEMO – PRESIONA CUALQUIER TECLA",
+  "hud.pause.hint": "ESCRIBE UNA PALABRA Y PRESIONA ENTER",
+  "@keyboard.option_help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a3fda9a0ee550ce492dcab149213ad1a5984b89decd03653c7065ed679b18e52",
+      "reviewed": false
+    }
+  },
+  "@keyboard.confirm.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "294760b43471232aafad8f7c0ec26a9fcb626739b85ae02868917f6d63493953",
+      "reviewed": false
+    }
+  },
+  "@keyboard.confirm.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "69b4096b6619b172ac8601517c5acabf4c22b7078ded79a63fda65e330751442",
+      "reviewed": false
+    }
+  },
+  "@title.prompt": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d5029d54ce56a89e4c5498d443eeb8b396813b166d4bcbbe9309d8e0f1ba6c18",
+      "reviewed": false
+    }
+  },
+  "@actlist.empty.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25ce911de27f2452266f90f7e8f682bb515bfd31cbb4d3de70391555d9970cbc",
+      "reviewed": false
+    }
+  },
+  "@options.refuse.user_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4fbc31e9921b4de8119f5d146dde6f5a9a3daeedfe4de8a6b789e907f3da9c83",
+      "reviewed": false
+    }
+  },
+  "@results.hint.next_boss": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cd001329e6fee85f73a2751b50020a4b994958a5cb327323559c21254bbed81a",
+      "reviewed": false
+    }
+  },
+  "@results.hint.story_clear": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3c2507a540807f78a7b7fcf8bce82d3cee334b7ac68b16c298716e05cbe5935e",
+      "reviewed": false
+    }
+  },
+  "@results.hint.continue": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "df07e85de99caf5117e5f817c22472ff16a8bea320c80b968b35ee1b603338ed",
+      "reviewed": false
+    }
+  },
+  "@school.result.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "73edf4cb50a32cc2e980f97c755b3b53c4939142183310b01f58780ee741a6fe",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.a.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5cda82a647eeb958addd371b7c85c9c152374834eb86f1157286c0a6abbb360a",
+      "reviewed": false
+    }
+  },
+  "@tails.cheer.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5dfec056739a2252f1cc8d94b58d5b2998312b0c6a8855602a22ddd5ce9c31ee",
+      "reviewed": false
+    }
+  },
+  "@tails.round.won.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "006a7b7d28f71e0f94073920fc1a5f460bede946514fb81c93adfb0b57622a5e",
+      "reviewed": false
+    }
+  },
+  "@hud.demo": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8d7f156af39f7c208e19c21eaaea937ba1f0166de985eb345426283c874d15b6",
+      "reviewed": false
+    }
+  },
+  "@hud.pause.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "37006acdd5351a72a7ca88c136e9267cf4d4ae8cc3ac737b7ccebe38be9de40d",
+      "reviewed": false
+    }
+  }
+}

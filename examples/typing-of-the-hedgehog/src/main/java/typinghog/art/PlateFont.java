@@ -25,6 +25,16 @@ public final class PlateFont {
         return text.isEmpty() ? 0 : text.length() * ADVANCE - 1;
     }
 
+    /** True when every non-space character of {@code text} is covered by the plate font. */
+    public boolean covers(String text) {
+        if (text == null) return true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c != ' ' && alphabet.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
+
     /** Draws one character at {@code x, y} (top of the cell). */
     public void glyph(PixelCanvas canvas, char c, int x, int y, int argb) {
         if (alphabet.indexOf(c) < 0 || c == ' ') return;

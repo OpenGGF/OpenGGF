@@ -9,7 +9,7 @@ import starpost.core.Item;
 final class ShipMenu extends ListMenu {
     @Override
     protected String title(Shell shell) {
-        return "SHIPPING SIGNPOST";
+        return shell.t("ship.title");
     }
 
     @Override
@@ -30,12 +30,14 @@ final class ShipMenu extends ListMenu {
 
     @Override
     protected String right(Shell shell, Item item) {
-        return shell.game.inventory.total(item.id()) + " X " + shell.game.sellPrice(item);
+        return shell.t("ship.row_value", java.util.Map.of(
+                "count", shell.game.inventory.total(item.id()),
+                "price", shell.game.sellPrice(item)));
     }
 
     @Override
     protected String footer(Shell shell) {
-        return "IN THE SIGNPOST: " + shell.game.shippingValue() + " RINGS";
+        return shell.t("ship.footer", java.util.Map.of("rings", shell.game.shippingValue()));
     }
 
     @Override

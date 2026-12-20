@@ -18,6 +18,7 @@ public final class TownContent {
     public static TownSession register(ModContext context) { return register(context,null); }
     public static TownSession register(ModContext context,LevelInputOverlay other) {
         TownSession session = new TownSession();
+        session.messages(context.messages());
         TownInput townInput = new TownInput(session);
         context.registerServiceBundle("town", () -> GameServiceBundle.builder()
             .capturedService("state", TownSession.class, session)

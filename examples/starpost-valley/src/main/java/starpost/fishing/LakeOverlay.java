@@ -19,7 +19,7 @@ public final class LakeOverlay {
         } return 128+Art.FLOOR-16;
     }
     public void draw(Shell shell,SceneCanvas canvas,LakeState state,float x,float feet,int cx,int cy,int ticks) {
-        if(state.contest()) Text.centred(canvas,"TIME "+(state.left()+59)/60+"  POINTS "+state.score(),42,Text.YELLOW);
+        if(state.contest()) Text.centred(canvas,shell.t("fish.lake.contest_hud", java.util.Map.of("time", (state.left()+59)/60, "points", state.score())),42,Text.YELLOW);
         if(!state.notice().isEmpty()) Text.centred(canvas,state.notice(),58,Text.WHITE);
         if(state.charging() || state.line.out()) {
             float angle=state.charging()?Rod.REST+(Rod.BACK-Rod.REST)*state.power():Rod.WAIT;
@@ -35,7 +35,7 @@ public final class LakeOverlay {
                 canvas.fill(Math.round(x)-21,Math.round(feet)-59,Math.round(42*state.power()),3,Text.YELLOW); }
         }
         if(state.bar()!=null) new BubbleBarScreen(art,state.hooked(),state.bar(),1,(won,perfect)->{}).drawLevel(shell,canvas,state.barResult(),ticks);
-        else Text.centred(canvas,"B / X: CAST OR STRIKE   START: LEAVE",canvas.height()-34,Text.YELLOW);
+        else Text.centred(canvas,shell.t("fish.lake.controls"),canvas.height()-34,Text.YELLOW);
     }
     private void line(SceneCanvas canvas,float x,float y,float bx,float by) {
         int n=Math.max(1,Math.round(Math.max(Math.abs(bx-x),Math.abs(by-y))));

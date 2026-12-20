@@ -67,7 +67,7 @@ class IllustratedChoicesTest {
         room(run).illustrationShown();
         assertEquals(10 + s.maxHp() / 4, s.hp());
         assertEquals(rings - 35, s.rings());
-        assertEquals("You feel much better.", room(run).text());
+        assertEquals("event.starpost_medic.healed", room(run).text().id());
     }
 
     @Test
@@ -83,7 +83,7 @@ class IllustratedChoicesTest {
         room(run).illustrationShown();
         assertFalse(s.deck().contains(card));
         assertEquals(rings - 50, s.rings());
-        assertTrue(room(run).text().contains("lighter"));
+        assertEquals("event.starpost_medic.purified", room(run).text().id());
     }
 
     @Test
@@ -95,7 +95,7 @@ class IllustratedChoicesTest {
         assertTrue(card.upgraded());
         awaits(room(run), "tinker:" + card.id() + "+");
         room(run).illustrationShown();
-        assertEquals("Good as new. Better, even.", room(run).text());
+        assertEquals("event.workbench.done", room(run).text().id());
     }
 
     @Test
@@ -108,7 +108,7 @@ class IllustratedChoicesTest {
         awaits(room(run), "copy:" + named(card));
         assertEquals(size + 1, run.state().deck().size());
         room(run).illustrationShown();
-        assertTrue(room(run).text().startsWith("The screen fizzles out."));
+        assertEquals("event.mirror_monitor.done", room(run).text().id());
     }
 
     @Test
@@ -135,7 +135,7 @@ class IllustratedChoicesTest {
         assertEquals(5, s.hp());
         room(run).illustrationShown();
         assertEquals(5 + s.maxHp() / 3, s.hp());
-        assertTrue(room(run).text().contains("sleep"));
+        assertEquals("event.archive_terminal.rested", room(run).text().id());
     }
 
     @Test
@@ -152,7 +152,7 @@ class IllustratedChoicesTest {
             }
             awaits(room(run), detail);
             room(run).illustrationShown();
-            assertTrue(room(run).text().startsWith("You fill your pockets"));
+            assertEquals("event.robotnik_lab.done", room(run).text().id());
             assertTrue(room(run).choose(0), "[Leave]");
             assertEquals(3, ((slaytherobotnik.run.RewardRoom) run.room()).rewards().size(),
                     "the three potions shown are the three found");
@@ -206,7 +206,7 @@ class IllustratedChoicesTest {
         assertTrue(room(run).choose(1), "[Refuse]");
         awaits(room(run), "refuse");
         room(run).illustrationShown();
-        assertTrue(room(run).text().endsWith("clicks off."));
-        assertEquals("[Leave]", room(run).options().get(0).label());
+        assertEquals("event.robotnik_offer.refused", room(run).text().id());
+        assertEquals("event.opt.leave", room(run).options().get(0).label().id());
     }
 }

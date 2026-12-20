@@ -50,6 +50,12 @@ public final class Powers {
                         ? "Increases attack damage by " + amount() + "."
                         : "Decreases attack damage by " + -amount() + ".";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(STRENGTH), "sign", amount() >= 0 ? "pos" : "neg",
+                        "amount", Math.abs(amount()));
+            }
         };
     }
 
@@ -71,6 +77,12 @@ public final class Powers {
                         ? "Increases Block gained from cards by " + amount() + "."
                         : "Decreases Block gained from cards by " + -amount() + ".";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(DEXTERITY), "sign", amount() >= 0 ? "pos" : "neg",
+                        "amount", Math.abs(amount()));
+            }
         };
     }
 
@@ -91,6 +103,12 @@ public final class Powers {
                 return amount() >= 0
                         ? "Combo effects repeat " + amount() + " more time" + (amount() == 1 ? "." : "s.")
                         : "Combo effects repeat " + -amount() + " fewer time" + (amount() == -1 ? "." : "s.");
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(FOCUS), "sign", amount() >= 0 ? "pos" : "neg",
+                        "amount", Math.abs(amount()));
             }
         };
     }
@@ -116,6 +134,11 @@ public final class Powers {
             public String description() {
                 return "Takes 50% more damage from attacks for " + turns(amount()) + ".";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(VULNERABLE), "turns", amount());
+            }
         };
     }
 
@@ -139,6 +162,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "Deals 25% less damage with attacks for " + turns(amount()) + ".";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(WEAK), "turns", amount());
             }
         };
     }
@@ -164,6 +192,11 @@ public final class Powers {
             public String description() {
                 return "Gains 25% less Block from cards for " + turns(amount()) + ".";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(FRAIL), "turns", amount());
+            }
         };
     }
 
@@ -173,6 +206,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "Negates the next " + plural(amount(), "debuff") + ".";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(ARTIFACT), "amount", amount());
             }
         };
     }
@@ -191,6 +229,11 @@ public final class Powers {
             public String description() {
                 return "When attacked, deals " + amount() + " damage back.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(THORNS), "amount", amount());
+            }
         };
     }
 
@@ -205,6 +248,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "At the end of its turn, gains " + amount() + " Block.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(METALLICIZE), "amount", amount());
             }
         };
     }
@@ -229,6 +277,11 @@ public final class Powers {
                 return "At the end of its turn, gains " + amount()
                         + " Block. Receiving unblocked attack damage reduces this by 1.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(PLATED_ARMOR), "amount", amount());
+            }
         };
     }
 
@@ -244,6 +297,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "At the end of its turn, heals " + amount() + " HP and Regen decreases by 1.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(REGEN), "amount", amount());
             }
         };
     }
@@ -300,6 +358,11 @@ public final class Powers {
             public String description() {
                 return "At the end of its turn, gains " + amount() + " Strength.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(RITUAL), "amount", amount());
+            }
         };
     }
 
@@ -315,6 +378,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "Gain " + amount() + " Energy next turn.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(ENERGIZED), "amount", amount());
             }
         };
     }
@@ -332,6 +400,11 @@ public final class Powers {
             public String description() {
                 return "Draw " + plural(amount(), "additional card") + " next turn.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(DRAW_NEXT_TURN), "amount", amount());
+            }
         };
     }
 
@@ -347,6 +420,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "Gain " + amount() + " Block next turn.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(BLOCK_NEXT_TURN), "amount", amount());
             }
         };
     }
@@ -378,8 +456,8 @@ public final class Powers {
             }
 
             @Override
-            public String vetoCardPlay(Combat c, Card card) {
-                return card.type().equals(CardType.ATTACK) ? "You are Entangled!" : null;
+            public Msg vetoCardPlay(Combat c, Card card) {
+                return card.type().equals(CardType.ATTACK) ? Msg.of("combat.veto.entangled") : null;
             }
 
             @Override
@@ -407,6 +485,11 @@ public final class Powers {
             public String description() {
                 return "At the end of your turn, lose " + amount() + " Strength.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(STRENGTH_DOWN_AT_END), "amount", amount());
+            }
         };
     }
 
@@ -422,6 +505,11 @@ public final class Powers {
             @Override
             public String description() {
                 return "At the end of your turn, lose " + amount() + " Dexterity.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(DEXTERITY_DOWN_AT_END), "amount", amount());
             }
         };
     }

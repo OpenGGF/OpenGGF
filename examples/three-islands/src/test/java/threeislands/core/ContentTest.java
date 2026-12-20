@@ -96,4 +96,47 @@ class ContentTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new Story("@a\n@a\n".getBytes()));
     }
+
+    @Test
+    void sourceCatalogCoversEveryTableAndStoryKey() throws IOException {
+        String arb = new String(resource("i18n/source/three-islands.arb"), java.nio.charset.StandardCharsets.UTF_8);
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        var matcher = java.util.regex.Pattern.compile("\"([a-z0-9_.-]+)\"\\s*:").matcher(arb);
+        while (matcher.find()) ids.add(matcher.group(1));
+        com.openggf.mods.ModMessages check = new com.openggf.mods.ModMessages() {
+            public String text(String id) {
+                assertTrue(ids.contains(id), "missing catalog key: " + id);
+                return id;
+            }
+            public String text(String id, java.util.Map<String, ?> args) {
+                assertTrue(ids.contains(id), "missing catalog key: " + id);
+                return id;
+            }
+            public String languageTag() { return "en"; }
+        };
+        Story story = new Story(resource("text/story.txt"));
+        for (String name : story.names()) {
+            for (Story.Line line : story.scene(name)) {
+                line.ref().format(check);
+                line.speakerDisplay(check);
+            }
+        }
+        for (Island i : Island.values()) i.label(check);
+        for (Element e : Element.values()) e.label(check);
+        for (Skill s : Skill.values()) { s.label(check); s.description(check); }
+        for (Item it : Item.values()) { it.label(check); it.description(check); }
+        for (Gear g : Gear.values()) { g.label(check); g.description(check); }
+        for (EnemyKind e : EnemyKind.values()) {
+            e.label(check);
+            assertTrue(ids.contains(e.attackSingleKey()), "missing enemy attack key " + e.attackSingleKey());
+            if (e.pattern == Kinds.SWEEP || e.pattern == Kinds.CHARGER) {
+                assertTrue(ids.contains(e.attackSweepKey()), "missing enemy sweep key " + e.attackSweepKey());
+            }
+        }
+        for (Zone z : Zone.values()) {
+            var d = threeislands.field.Dungeon.of(z);
+            d.label(check);
+            d.goal(check);
+        }
+    }
 }

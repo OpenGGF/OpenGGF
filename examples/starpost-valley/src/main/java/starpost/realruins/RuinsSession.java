@@ -131,7 +131,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         if(game.calendar.overtime()) request(ActExit.TIME_UP,"time_up");
         else if(menu) request(ActExit.LEFT,"inventory");
     }
-    public void sealed() { notice="THE WAY DOWN IS SEALED... FOR NOW"; noticeTicks=120; }
+    private com.openggf.mods.ModMessages messages() { return shell==null?null:shell.messages(); }
+    public void sealed() { notice=starpost.core.Msg.text(messages(),"ruins.sealed","THE WAY DOWN IS SEALED... FOR NOW"); noticeTicks=120; }
     public void request(ActExit exit,String target) { if(this.exit==null) { this.exit=exit; this.target=target; } }
     public Map<String,String> payload() { return Map.of("ruins.target",target,"ruins.chamber",Integer.toString(number)); }
     public void arrived(int rings) { lastRings=rings; }
@@ -147,15 +148,17 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         if(id==null || !game.catalog.hasItem(id)) return;
         if(RuinsRules.isRecord(game.item(id)) && game.flags.contains(starpost.ruins.RuinsContent.recordFlag(id))) return;
         int left=game.inventory.add(game.item(id),count);
-        if(left==count) { notice="BAG FULL"; noticeTicks=120; return; }
+        var m=messages();
+        if(left==count) { notice=starpost.core.Msg.text(m,"ruins.bag_full","BAG FULL"); noticeTicks=120; return; }
         if(RuinsRules.isRecord(game.item(id))) game.flags.add(starpost.ruins.RuinsContent.recordFlag(id));
         if(id.equals("super_sunflower_seeds")) RuinsSystem.section(game).seedFound=true;
-        notice="FOUND "+game.item(id).name(); noticeTicks=120;
+        notice=starpost.core.Msg.text(m,"town.found",Map.of("item",starpost.core.Msg.itemName(m,game.item(id))),
+            "FOUND "+game.item(id).name()); noticeTicks=120;
     }
     public boolean breakRock(int index,boolean fire) {
         if(taken(index)) return false;
         if(!game.spend(fire?RuinsRules.FIRE_BREAK_COST:RuinsRules.ROLL_BREAK_COST)) {
-            notice="OUT OF MOMENTUM: EAT SOMETHING"; noticeTicks=120; return false;
+            notice=starpost.core.Msg.text(messages(),"ruins.out_of_momentum","OUT OF MOMENTUM: EAT SOMETHING"); noticeTicks=120; return false;
         }
         take(index); game.xp(starpost.core.Skills.SCRAPPING,3);
         Set<String> records=new HashSet<>();

@@ -1,0 +1,24 @@
+{
+  "@@locale": "zh-Hant",
+  "@@name": "繁體中文",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "翡翠重混",
+  "mod.description": "《Sonic 2》改版：以你自己的 ROM 地形重混 Emerald Hill Act 1，並在 Emerald Hill 之後加入原創區域 Clover Valley。",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a31ddd75418aeb96fe12ae009164c816d95abcf0210c73ec3db2c624d94b7cc",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4bcd82b8d552c4b283e099f49f87b7be6f57190209ab87f5ed72be2d6af3bd65",
+      "reviewed": false
+    }
+  }
+}

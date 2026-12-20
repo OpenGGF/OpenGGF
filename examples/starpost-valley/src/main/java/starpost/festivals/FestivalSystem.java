@@ -137,14 +137,15 @@ public final class FestivalSystem {
             return;
         }
         int year = game.calendar.year();
+        String fName = shell.t("fest." + f.id + ".name");
         if (festivals.joined(f.id, year)) {
-            shell.toast("THE " + f.name + " IS OVER. SEE YOU NEXT YEAR!");
+            shell.toast(shell.t("fest.ask.over", Map.of("festival", fName)));
         } else if (game.calendar.minutes() < f.open) {
-            shell.toast("THE " + f.name + " STARTS AT " + Festival.clock(f.open));
+            shell.toast(shell.t("fest.ask.starts_at", Map.of("festival", fName, "time", Festival.clock(f.open))));
         } else if (game.calendar.minutes() >= f.close) {
-            shell.toast("THE " + f.name + " HAS PACKED UP FOR THE YEAR");
+            shell.toast(shell.t("fest.ask.packed_up", Map.of("festival", fName)));
         } else {
-            shell.push(new Ask("JOIN THE " + f.name + "?", () -> start(f)));
+            shell.push(new Ask(shell.t("fest.ask.join", Map.of("festival", fName)), () -> start(f)));
         }
     }
 
@@ -182,11 +183,11 @@ public final class FestivalSystem {
         Game game = shell.game;
         if (!morningDone) {
             morningDone = true;
-            notices.addAll(festivals.morning(game));
+            notices.addAll(festivals.morning(game, shell.messages()));
             lastPosted = festivals.board.posted().size();
         }
         if (shell.ticks % 30 == 0) {
-            notices.addAll(festivals.board.checkPops(game, game.section(starpost.people.People.class)));
+            notices.addAll(festivals.board.checkPops(game, game.section(starpost.people.People.class), shell.messages()));
         }
         if (festivals.board.posted().size() > lastPosted) {
             signSpinAt = shell.ticks;
@@ -341,7 +342,7 @@ public final class FestivalSystem {
             canvas.fill(bx + 20 - cx, top + 10 - cy, 2, 36, 0xFF6D2400);
             canvas.fill(bx - 24 - cx, floor - 16 - cy, 48, 16, 0xFF924900);
             canvas.fill(bx - 24 - cx, floor - 16 - cy, 48, 2, 0xFFDB9249);
-            String label = FairScreen.boothName(i);
+            String label = FairScreen.boothName(shell, i);
             canvas.text(label, bx - canvas.textWidth(label) / 2 - cx, floor - 12 - cy, Text.WHITE);
             standSprite(canvas, bumper, (renderTicks() / 12 + i) % 4 == 0 ? 1 : 0, bx - cx, top - cy, tint);
         }
@@ -404,7 +405,7 @@ public final class FestivalSystem {
             }
         }
         // The banner: a cloth in the festival's colours with its name, hanging from the rope.
-        String name = today.name;
+        String name = shell.t("fest." + today.id + ".name");
         int bw = canvas.textWidth(name) + 14, bx = mid - bw / 2, by = midY + 2;
         canvas.fill(bx - cx, by - cy, bw, 15, colours[0] == 0xFFFFFFFF ? 0xFF2449DB : 0xFF920000);
         canvas.fill(bx - cx, by + 13 - cy, bw, 2, 0xFF240000);

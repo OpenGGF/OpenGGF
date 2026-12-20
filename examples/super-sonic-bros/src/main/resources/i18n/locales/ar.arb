@@ -58,6 +58,7 @@
   "rules.row.friendly_fire": "نيران صديقة",
   "rules.row.up_to_jump": "أعلى للقفز",
   "rules.row.damage_ratio": "مضاعف الضرر",
+  "rules.row.stage_hazards": "مخاطر الساحة",
   "rules.row.fighter_voices": "أصوات المقاتلين",
   "rules.row.announcer_voice": "صوت المعلق",
   "rules.mode.stock": "أرواح",
@@ -84,6 +85,7 @@
   "rules.help.friendly_fire": "هل يمكن لأعضاء الفريق الواحد ضرب بعضهم",
   "rules.help.up_to_jump": "الضغط للأعلى يقفز أيضاً (CPU لا يستخدمه أبداً)",
   "rules.help.damage_ratio": "يضاعف كل الضرر",
+  "rules.help.stage_hazards": "مصدّات ومنصات مرتدة ومياه صاعدة",
   "rules.help.fighter_voices": "أصوات تجريبية بالذكاء الاصطناعي: ينطق المقاتلون جملة فوز",
   "rules.help.announcer_voice": "صوت تجريبي بالذكاء الاصطناعي: يعلق المذيع على كل مباراة",
   "item.super_ring.name": "حلقة خارقة",
@@ -2786,6 +2788,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "266063e5f8914d169fa74341832416715912182c59f743ec314485c9b94a1371",
+      "reviewed": false
+    }
+  },
+  "@rules.row.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33f90eeb6f60a1d6edc350e4b6f070064ef2fd0a56ff472127207879a0efde16",
+      "reviewed": false
+    }
+  },
+  "@rules.help.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f0c68a450c6d912bec92fc4a7afb7c0e3085ef7e07b324e877231f7847f7a06b",
       "reviewed": false
     }
   }

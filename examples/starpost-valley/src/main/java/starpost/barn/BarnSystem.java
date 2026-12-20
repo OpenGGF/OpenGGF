@@ -97,18 +97,18 @@ public final class BarnSystem {
             return out;
         }
         if (barn.coop == 0) {
-            out.add(new WorkshopOffer("CUCKY COOP", "cucky_egg", 2000, inputs("palm_wood", 60, "marble_chip", 20),
-                    () -> barn.coop = 1, "A HEN HOUSE ON THE BACK WALL: 4 CUCKIES OR PECKIES."));
+            out.add(new WorkshopOffer(shell.t("barn.building.coop"), "cucky_egg", 2000, inputs("palm_wood", 60, "marble_chip", 20),
+                    () -> barn.coop = 1, shell.t("barn.building.coop.desc")));
         } else if (barn.coop == 1 && game.flags.contains(Barn.BIG)) {
-            out.add(new WorkshopOffer("BIG COOP", "cucky_egg", 6000, inputs("palm_wood", 100, "hill_cloth", 3),
-                    () -> barn.coop = 2, "ROOM FOR 8, AND COSIER: HAPPIER BIRDS."));
+            out.add(new WorkshopOffer(shell.t("barn.building.big_coop"), "cucky_egg", 6000, inputs("palm_wood", 100, "hill_cloth", 3),
+                    () -> barn.coop = 2, shell.t("barn.building.big_coop.desc")));
         }
         if (barn.pen == 0) {
-            out.add(new WorkshopOffer("POCKY PEN", "pocky_fluff", 4000, inputs("palm_wood", 100, "marble_chip", 40),
-                    () -> barn.pen = 1, "A SHELTER AND PADDOCK: 4 POCKIES OR PICKIES."));
+            out.add(new WorkshopOffer(shell.t("barn.building.pen"), "pocky_fluff", 4000, inputs("palm_wood", 100, "marble_chip", 40),
+                    () -> barn.pen = 1, shell.t("barn.building.pen.desc")));
         } else if (barn.pen == 1 && game.flags.contains(Barn.BIG)) {
-            out.add(new WorkshopOffer("BIG PEN", "pocky_fluff", 8000, inputs("palm_wood", 120, "hill_cloth", 5),
-                    () -> barn.pen = 2, "ROOM FOR 8, AND COSIER: HAPPIER HERDS."));
+            out.add(new WorkshopOffer(shell.t("barn.building.big_pen"), "pocky_fluff", 8000, inputs("palm_wood", 120, "hill_cloth", 5),
+                    () -> barn.pen = 2, shell.t("barn.building.big_pen.desc")));
         }
         return out;
     }
@@ -131,7 +131,7 @@ public final class BarnSystem {
             }
             Game game = shell.game;
             Machine before = game.farm.machine(row, column);
-            String message = Artisan.use(game, row, column, id, held == null ? null : held.id());
+            String message = Artisan.use(game, row, column, id, held == null ? null : held.id(), shell.messages());
             Machine after = game.farm.machine(row, column);
             shell.toast(message);
             shell.sfx(after != before ? (after == null ? Sfx.GRAB : Sfx.SWITCH) : Sfx.ERROR);

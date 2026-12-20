@@ -58,6 +58,7 @@
   "rules.row.friendly_fire": "友軍傷害",
   "rules.row.up_to_jump": "上鍵跳躍",
   "rules.row.damage_ratio": "傷害倍率",
+  "rules.row.stage_hazards": "場地機關",
   "rules.row.fighter_voices": "鬥士語音",
   "rules.row.announcer_voice": "播報語音",
   "rules.mode.stock": "命數",
@@ -84,6 +85,7 @@
   "rules.help.friendly_fire": "隊友之間是否可以互相擊中",
   "rules.help.up_to_jump": "按上方向也能跳躍（電腦絕不使用）",
   "rules.help.damage_ratio": "放大或縮小全部傷害",
+  "rules.help.stage_hazards": "彈跳器、彈性平台與上漲的水面",
   "rules.help.fighter_voices": "AI範例語音：鬥士勝利時說出勝利台詞",
   "rules.help.announcer_voice": "AI範例語音：播報員播報每場對戰",
   "item.super_ring.name": "超級金環",
@@ -2786,6 +2788,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "266063e5f8914d169fa74341832416715912182c59f743ec314485c9b94a1371",
+      "reviewed": false
+    }
+  },
+  "@rules.row.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33f90eeb6f60a1d6edc350e4b6f070064ef2fd0a56ff472127207879a0efde16",
+      "reviewed": false
+    }
+  },
+  "@rules.help.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f0c68a450c6d912bec92fc4a7afb7c0e3085ef7e07b324e877231f7847f7a06b",
       "reviewed": false
     }
   }

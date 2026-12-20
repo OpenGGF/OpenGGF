@@ -210,7 +210,13 @@ public final class PeopleSystem implements Actor {
         }
         if (!notices.isEmpty() && shell.ticks - noticeAt > 130 && !shell.transitioning() && !play.clockStopped
                 && !play.awaitingAct()) {
-            shell.toast(notices.poll());
+            String notice = notices.poll();
+            if ("TAILS TUNED YOUR WATER SHIELD: +10 WATER".equals(notice)) {
+                notice = shell.t("people.perk_notice.tails");
+            } else if ("CLEMENTINE LEFT A CHILI DOG IN YOUR MONITOR".equals(notice)) {
+                notice = shell.t("people.perk_notice.clementine");
+            }
+            shell.toast(notice);
             noticeAt = shell.ticks;
         }
         String next = people.nextLetter();

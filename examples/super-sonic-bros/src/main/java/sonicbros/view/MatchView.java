@@ -152,7 +152,7 @@ public final class MatchView {
         // Keep the stage itself framed.
         minX = Math.min(minX, a.left + 40);
         maxX = Math.max(maxX, a.right() - 40);
-        minY = Math.min(minY, a.floorLevel() - 70);
+        minY = Math.min(minY, Math.min(a.floorLevel() - 70, a.reachTop()));
         maxY = Math.max(maxY, a.floorLevel() + 30);
         if (count == 0) { minX = a.left; maxX = a.right(); }
         double boxW = maxX - minX + 110;
@@ -205,6 +205,13 @@ public final class MatchView {
                 Particle p = add(P_RING, e.x(), e.y(), 8);
                 p.color = e.b() == 1 ? 0xFFFFFFFF : 0xFF80C0FF;
                 p.size = 1;
+            }
+            case Event.SPLASH -> {
+                for (int i = 0; i < 4; i++) {
+                    Particle p = add(P_DUST, e.x() + (i - 2) * 5, e.y() - 3, 16 + i * 2);
+                    p.vx = (i - 1.5) * 0.6;
+                    p.vy = -0.6;
+                }
             }
             case Event.DUST -> {
                 int n = e.a() == 1 ? 4 : 2;
@@ -311,13 +318,17 @@ public final class MatchView {
     private double shakeY() { return shake > 0 ? Math.cos(ticks * 3.3) * shake * 0.6 : 0; }
 
     public void draw(SceneCanvas c, boolean paused) {
-        drawBackdrop(c);
-        drawStage(c);
-        drawItems(c);
-        for (Fighter f : match.fighters) drawShadow(c, f);
-        for (Fighter f : match.fighters) drawFighter(c, f);
-        drawProjectiles(c);
-        drawParticles(c, false);
+        drawBackdrop(c, stage.backdrop(), true);
+        drawStage(c, false);
+        drawWater(c);
+        // Under Hydrocity's water everything in the world takes the water palette below the line.
+        SceneCanvas w = world(c);
+        drawItems(w);
+        for (Fighter f : match.fighters) drawShadow(w, f);
+        for (Fighter f : match.fighters) drawFighter(w, f);
+        drawProjectiles(w);
+        drawSurface(c);
+        drawParticles(w, false);
         for (Fighter f : match.fighters) drawTag(c, f);
         drawOffscreen(c);
         drawParticles(c, true);
@@ -327,12 +338,67 @@ public final class MatchView {
         }
     }
 
-    private void drawBackdrop(SceneCanvas c) {
-        var bd = stage.backdrop();
+    /**
+     * Below the water line the stage is drawn again in the act's water palette, as the game
+     * swaps palettes at the line with an H-blank interrupt.
+     */
+    private void drawWater(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null) return;
+        int wy = (int) Math.max(0, Math.round(sy(match.arena.water.level(match.frame))));
+        if (wy >= height) return;
+        c.clip(0, wy, width, height - wy);
+        drawBackdrop(c, stage.flood().backdrop(), false);
+        drawStage(c, true);
+        c.unclip();
+    }
+
+    private WaterCanvas waterCanvas;
+
+    /** The canvas for the world's sprites: split at the water line while there is water on screen. */
+    private SceneCanvas world(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null) return c;
+        int wy = waterRow();
+        if (wy >= height) return c;
+        if (waterCanvas == null) waterCanvas = new WaterCanvas(stage.flood().recolour());
+        waterCanvas.forget();
+        waterCanvas.target(c, wy);
+        return waterCanvas;
+    }
+
+    private int waterRow() {
+        return (int) Math.max(0, Math.round(sy(match.arena.water.level(match.frame))));
+    }
+
+    /**
+     * Obj_HCZWaveSplash (sonic3k.asm:43206-43266) on the water line: mapping frames 1-3, one step
+     * every ten frames, one piece every $C0 pixels from the camera's 32-pixel column. The ROM shifts
+     * the pieces $20 on odd frames so that, flickering at 30 Hz, they fill each other's gaps; both
+     * shifts are drawn every frame here, which is the band the eye sees, without the flicker.
+     */
+    private void drawSurface(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null || stage.flood().surface() == null) return;
+        int wy = waterRow();
+        if (wy >= height || wy <= 0) return;
+        double level = match.arena.water.level(match.frame);
+        var set = stage.flood().surface();
+        int frame = 1 + (int) ((match.frame / 10) % 3);
+        if (frame >= set.frameCount()) return;
+        double left = camX - width / 2.0 / zoom;
+        double right = camX + width / 2.0 / zoom;
+        double x0 = Math.floor(left / 32) * 32 - 0xC0 + 0x60;
+        SceneDraw style = SceneDraw.plain().withScale((float) zoom);
+        for (int shift = 0; shift <= 0x20; shift += 0x20) {
+            for (double x = x0 + shift; x < right + 0xC0; x += 0xC0) {
+                c.draw(set.frame(frame), (float) sx(x), (float) sy(level), style);
+            }
+        }
+    }
+
+    private void drawBackdrop(SceneCanvas c, com.openggf.mods.scene.SceneBackdrop bd, boolean clear) {
         int imgH = bd.image().height();
         int top = (int) Math.round(stage.stage().bgTop() + (camY - match.arena.floorLevel() + 40) * 0.12);
         top = Math.max(0, Math.min(Math.max(0, imgH - height), top));
-        c.clear(0x000000);
+        if (clear) c.clear(0x000000);
         if (imgH >= height) {
             c.drawBackdrop(bd, top, camX * 1.0, ticks);
         } else {
@@ -343,16 +409,57 @@ public final class MatchView {
         if (stage.stage().tint() != 0) c.fill(0, 0, width, height, stage.stage().tint());
     }
 
-    private void drawStage(SceneCanvas c) {
+    private void drawStage(SceneCanvas c, boolean wet) {
         SceneDraw style = SceneDraw.plain().withScale((float) zoom);
-        c.draw(stage.island(), (float) sx(stage.islandX()), (float) sy(stage.islandY()), style);
+        c.draw(wet ? stage.flood().island() : stage.island(), (float) sx(stage.islandX()), (float) sy(stage.islandY()), style);
         Arena a = match.arena;
         long f = match.frame;
+        if (stage.chain() != null) drawChain(c, stage.chain(), a.platforms.get(stage.chain().platform()), style);
         for (int i = 0; i < a.platforms.size(); i++) {
             Arena.Platform p = a.platforms.get(i);
             StageBuilder.PlatformArt pa = stage.platforms().get(i);
-            c.draw(pa.image(), (float) sx(p.left(f) + pa.offsetX()), (float) sy(p.top(f) + pa.offsetY()), style);
+            if (pa.sprites() != null) {
+                double cx = (p.left(f) + p.right(f)) / 2;
+                double oy = p.y() + p.dy(f) + (pa.anim() == StageBuilder.Anim.CAP ? 0 : p.sag) + pa.surface();
+                c.draw(pa.sprites().frame(objectFrame(pa, p)), (float) sx(cx), (float) sy(oy), style);
+                continue;
+            }
+            SceneImage img = wet ? stage.flood().platforms().get(i) : pa.image();
+            c.draw(img, (float) sx(p.left(f) + pa.offsetX()), (float) sy(p.top(f) + pa.offsetY()), style);
         }
+        if (stage.bumpers() != null) {
+            for (int b = 0; b < a.bumpers.size(); b++) {
+                Arena.Bumper bump = a.bumpers.get(b);
+                // Ani_Bumper's hit animation: frames 1, 0, 1 four frames each.
+                int lit = b < match.bumperLit.length ? match.bumperLit[b] : 0;
+                int frame = lit > 0 && (12 - lit) / 4 != 1 ? 1 : 0;
+                c.draw(stage.bumpers().frame(frame), (float) sx(bump.x(f)), (float) sy(bump.y(f)), style);
+            }
+        }
+    }
+
+    /** Mushroom Hill's cap after a throw: Ani_MHZMushroomCap's second script from its first spring frame. */
+    private static final String CAP_AFTER = "303030303020202020";
+
+    private int objectFrame(StageBuilder.PlatformArt pa, Arena.Platform p) {
+        return switch (pa.anim()) {
+            case STILL -> pa.frame();
+            case CAP -> p.pressed >= 0 ? (p.pressed < 5 ? 1 : 3) : p.thrown >= 0 && p.thrown < CAP_AFTER.length() ? CAP_AFTER.charAt(p.thrown) - '0' : 0;
+            case CLOUD -> p.pressed >= 0 ? 0 : 3 + (int) ((ticks / 12) % 5);
+            case FLICKER -> (int) (match.frame & 1);
+        };
+    }
+
+    /** Marble Garden's chain: links every 16 pixels from the anchor toward the platform, the anchor on top. */
+    private void drawChain(SceneCanvas c, StageBuilder.Chain chain, Arena.Platform p, SceneDraw style) {
+        long f = match.frame;
+        double px = (p.x0() + p.x1()) / 2;
+        double py = p.y() + stage.platforms().get(chain.platform()).surface();
+        for (int k = 0; k < 4; k++) {
+            double t = k / 4.0;
+            c.draw(chain.sprites().frame(0), (float) sx(px + p.dx(f) * t), (float) sy(py + p.dy(f) * t), style);
+        }
+        c.draw(chain.sprites().frame(1), (float) sx(px), (float) sy(py), style);
     }
 
     private void drawShadow(SceneCanvas c, Fighter f) {

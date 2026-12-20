@@ -44,7 +44,7 @@ public final class FishingSystem {
         starpost.core.Game game = shell.game;
         FishDef def = table.get(id);
         if (def == null) {
-            landed.accept(Fishing.land(game, id, false));
+            landed.accept(Fishing.land(game, id, false, shell.messages()));
             after.run();
             return;
         }
@@ -53,9 +53,9 @@ public final class FishingSystem {
                 new com.openggf.mods.state.SnapshotRandom(seed));
         shell.push(new BubbleBarScreen(art, def, bar, seed ^ 0x5EEDL, (won, perfect) -> {
             if (won) {
-                landed.accept(Fishing.land(game, id, perfect));
+                landed.accept(Fishing.land(game, id, perfect, shell.messages()));
             } else {
-                shell.toast("THE " + (def.isBadnik() ? "BADNIK" : "FISH") + " GOT AWAY...");
+                shell.toast(shell.t(def.isBadnik() ? "fish.escaped.badnik" : "fish.escaped.fish"));
             }
             after.run();
         }));
@@ -101,7 +101,7 @@ public final class FishingSystem {
             case "bar" -> sys.table.get(id)!=null && sys.pond.debugFight(shell,id);
             case "flag" -> { shell.game.flags.add(id); yield true; }
             case "land" -> { sys.pond.debugLand(shell,id); yield true; }
-            case "contest" -> { contest(shell,play,p.length>2?Integer.parseInt(p[2]):60,points->shell.toast("CONTEST OVER: "+points+" POINTS")); yield true; }
+            case "contest" -> { contest(shell,play,p.length>2?Integer.parseInt(p[2]):60,points->shell.toast(shell.t("fish.contest_over", Map.of("points", points)))); yield true; }
             default -> false;
         };
     }

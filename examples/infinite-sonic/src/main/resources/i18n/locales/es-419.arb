@@ -1,0 +1,16 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "hud.press_space": "PRESIONA ESPACIO",
+  "@hud.press_space": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8bcb47a1ee6ba1dbf9faf9aa8ebe29a2002d557863b4b3015466f49243b7dc45",
+      "reviewed": false
+    }
+  }
+}

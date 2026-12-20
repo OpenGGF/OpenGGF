@@ -58,6 +58,7 @@
   "rules.row.friendly_fire": "FUOCO AMICO",
   "rules.row.up_to_jump": "SU PER SALTARE",
   "rules.row.damage_ratio": "MOLTIPLICATORE DANNI",
+  "rules.row.stage_hazards": "PERICOLI DELLO STAGE",
   "rules.row.fighter_voices": "VOCI LOTTATORI",
   "rules.row.announcer_voice": "VOCE ANNUNCIATORE",
   "rules.mode.stock": "VITE",
@@ -84,6 +85,7 @@
   "rules.help.friendly_fire": "SE I COMPAGNI DI SQUADRA POSSONO COLPIRSI A VICENDA",
   "rules.help.up_to_jump": "PREMERE SU FA ANCHE SALTARE (LE CPU NON LO USANO MAI)",
   "rules.help.damage_ratio": "MOLTIPLICA TUTTI I DANNI",
+  "rules.help.stage_hazards": "BUMPER, PIATTAFORME RIMBALZANTI E ACQUA CHE SALE",
   "rules.help.fighter_voices": "VOCI ESEMPIO IA: I LOTTATORI DICONO UNA FRASE DI VITTORIA",
   "rules.help.announcer_voice": "VOCE ESEMPIO IA: L’ANNUNCIATORE COMMENTA OGNI INCONTRO",
   "item.super_ring.name": "SUPER ANELLO",
@@ -2786,6 +2788,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "266063e5f8914d169fa74341832416715912182c59f743ec314485c9b94a1371",
+      "reviewed": false
+    }
+  },
+  "@rules.row.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33f90eeb6f60a1d6edc350e4b6f070064ef2fd0a56ff472127207879a0efde16",
+      "reviewed": false
+    }
+  },
+  "@rules.help.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f0c68a450c6d912bec92fc4a7afb7c0e3085ef7e07b324e877231f7847f7a06b",
       "reviewed": false
     }
   }

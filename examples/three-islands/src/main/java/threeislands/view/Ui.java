@@ -49,7 +49,6 @@ public final class Ui {
                 | (int) (ag + (bg - ag) * t) << 8 | (int) (ab + (bb - ab) * t);
     }
 
-    /** A meter with a dark trough, coloured by how full it is when {@code colour} is 0. */
     public void bar(SceneCanvas c, int x, int y, int w, int h, int value, int max, int colour) {
         c.fill(x, y, w, h, 0xFF101828);
         int fill = max <= 0 ? 0 : (int) Math.round(w * Math.max(0, Math.min(1, value / (double) max)));
@@ -61,46 +60,59 @@ public final class Ui {
         }
     }
 
-    /** A small right-pointing cursor arrow with its tip at (x, y + 4). */
     public void cursor(SceneCanvas c, int x, int y, long ticks) {
         int bob = (int) (ticks / 8 % 2);
         for (int i = 0; i < 4; i++) c.fill(x - 6 + bob + i, y + i, 1, 9 - 2 * i, GOLD);
     }
 
-    /** A downward arrow over a target, bobbing. */
     public void pointer(SceneCanvas c, int x, int y, long ticks) {
         int bob = (int) Math.round(Math.sin(ticks / 5.0) * 2);
         for (int i = 0; i < 5; i++) c.fill(x - 4 + i, y + bob + i, 9 - 2 * i, 1, GOLD);
         c.fill(x - 4, y + bob - 1, 9, 1, 0xFF000000);
     }
 
-    /**
-     * A vertical list. Returns nothing; draws rows of {@code labels} with the cursor on
-     * {@code selected}, disabled rows dimmed, scrolled to keep the selection visible.
-     */
+    /** Row pitch for a list whose labels may use a taller script. */
+    public int rowPitch(SceneCanvas c, List<String> labels) {
+        int pitch = Font.LINE;
+        for (String s : labels) pitch = Math.max(pitch, font.lineHeight(c, s));
+        return pitch;
+    }
+
     public void list(SceneCanvas c, int x, int y, int w, int rows, List<String> labels, List<Boolean> enabled,
             int selected, List<String> right, long ticks) {
+        int pitch = rowPitch(c, labels);
         int first = Math.max(0, Math.min(selected - rows / 2, labels.size() - rows));
         for (int r = 0; r < rows && first + r < labels.size(); r++) {
             int i = first + r;
-            int ry = y + r * Font.LINE;
-            if (i == selected) c.fill(x - 2, ry - 1, w + 4, Font.LINE, 0x603060C0);
+            int ry = y + r * pitch;
+            if (i == selected) c.fill(x - 2, ry - 1, w + 4, pitch, 0x603060C0);
             boolean on = enabled == null || enabled.get(i);
             font.draw(c, labels.get(i), x + 8, ry, on ? TEXT : DIM);
             if (right != null && right.get(i) != null) {
                 String text = right.get(i);
-                font.draw(c, text, x + w - font.width(text), ry, on ? GOLD : DIM);
+                font.draw(c, text, x + w - font.width(c, text), ry, on ? GOLD : DIM);
             }
             if (i == selected) cursor(c, x + 5, ry, ticks);
         }
         if (first > 0) font.draw(c, "^", x + w - 6, y - 9, DIM);
     }
 
-    /** Draws wrapped text and returns the number of lines used. */
-    public int paragraph(SceneCanvas c, String text, int x, int y, int w, int colour, int maxLines) {
-        List<String> lines = font.wrap(text, w);
+    public int paragraph(SceneCanvas c, String text, int x, int y, int w, int colour, int maxLines, String languageTag) {
+        List<String> lines = font.wrap(c, text, w, languageTag);
         int n = Math.min(maxLines, lines.size());
-        for (int i = 0; i < n; i++) font.draw(c, lines.get(i), x, y + i * Font.LINE, colour);
+        int cy = y;
+        for (int i = 0; i < n; i++) {
+            font.draw(c, lines.get(i), x, cy, colour);
+            cy += font.lineHeight(c, lines.get(i));
+        }
         return n;
+    }
+
+    public int paragraphHeight(SceneCanvas c, String text, int w, int maxLines, String languageTag) {
+        List<String> lines = font.wrap(c, text, w, languageTag);
+        int n = Math.min(maxLines, lines.size());
+        int total = 0;
+        for (int i = 0; i < n; i++) total += font.lineHeight(c, lines.get(i));
+        return total;
     }
 }

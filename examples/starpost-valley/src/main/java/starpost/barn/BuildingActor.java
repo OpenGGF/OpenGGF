@@ -100,7 +100,9 @@ final class BuildingActor implements Actor {
         drawSign(shell, canvas, x, GROUND - picture.height() + 4, tint);
         drawGoods(shell, canvas, doorX() - cx, GROUND + 2);
         if (shell.screen() instanceof PlayScreen play && atDoor(play)) {
-            String label = "UP: " + (home == Animals.COOP ? (big ? "BIG COOP" : "CUCKY COOP") : big ? "BIG PEN" : "POCKY PEN");
+            String bName = shell.t(home == Animals.COOP ? (big ? "barn.building.big_coop" : "barn.building.coop")
+                    : (big ? "barn.building.big_pen" : "barn.building.pen"));
+            String label = shell.t("barn.door_prompt", Map.of("name", bName));
             int w = canvas.textWidth(label);
             Text.shadow(canvas, label, Math.round(doorX() - cx) - w / 2, Math.round(play.farm().feetY()) - 58, Text.YELLOW);
         }

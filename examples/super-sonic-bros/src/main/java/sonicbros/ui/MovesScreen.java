@@ -192,11 +192,16 @@ public final class MovesScreen implements Screen {
         c.fill(panelW, h - boxH, w - panelW, boxH, 0xB0081028);
         BrosMessages.drawBlockLine(c, g.font, info, panelW + 6, h - boxH + 3, 0xFFFFFFFF, boxHost);
         BrosMessages.drawBlockLine(c, g.font, stats, panelW + 6, h - statsH - 2, 0xFFA0C0FF, boxHost);
-        // The fighter's description, wrapped across the top inside the screen's edge using BreakIterator.
+        // The fighter's description, wrapped across the top inside the screen's edge using BreakIterator,
+        // on a plate like the move info's so the demo fighters and their name tags never show through it.
         String blurb = BrosMessages.fighterBlurb(msg, def.id);
         boolean blurbHost = !g.font.coversSmall(blurb);
+        var blurbLines = BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag(), blurbHost);
+        int blurbH = 0;
+        for (String line : blurbLines) blurbH += Math.max(10, BrosMessages.heightBlock(c, g.font, line, blurbHost));
+        c.fill(panelW, 0, w - panelW, 6 + blurbH, 0xB0081028);
         int ty = 5;
-        for (String line : BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag(), blurbHost)) {
+        for (String line : blurbLines) {
             BrosMessages.drawBlockLine(c, g.font, line, panelW + 6, ty, 0xFFFFFFFF, blurbHost);
             ty += Math.max(10, BrosMessages.heightBlock(c, g.font, line, blurbHost));
         }

@@ -55,8 +55,8 @@ public final class SelectScreen implements Screen {
         for (int i = 0; i < 4; i++) {
             Slot s = g.slots[i];
             if (s.kind == Slot.Kind.HUMAN) {
-                s.cursorX = panelX(i) + PANEL_W / 2.0;
-                s.cursorY = CELL_Y + CELL + 10;
+                s.cursorX = parkX(i);
+                s.cursorY = PARK_Y;
             }
         }
     }
@@ -64,6 +64,14 @@ public final class SelectScreen implements Screen {
     private int cells() { return g.roster.all().size() + 1; }
 
     private int cellX(int i) { return g.width() / 2 - cells() * CELL / 2 + i * CELL; }
+
+    /**
+     * Where a joining player's cursor waits: in their own panel's body under the header tab, at
+     * the right, clear of the tab's name and of CHOOSE! (a press there does nothing).
+     */
+    private static final int PARK_Y = 102; // PANEL_Y + 18
+
+    private double parkX(int i) { return panelX(i) + PANEL_W - 18; }
 
     private int panelX(int i) { return g.width() / 2 - (4 * PANEL_W + 3 * 6) / 2 + i * (PANEL_W + 6); }
 
@@ -118,8 +126,8 @@ public final class SelectScreen implements Screen {
             s.device = d;
             s.unpick();
             s.team = target % 2;
-            s.cursorX = panelX(target) + PANEL_W / 2.0;
-            s.cursorY = CELL_Y + CELL + 10;
+            s.cursorX = parkX(target);
+            s.cursorY = PARK_Y;
             g.sfx(Game.SFX_JOIN);
             // The press that joined should not also pick.
             return;
@@ -273,16 +281,19 @@ public final class SelectScreen implements Screen {
         g.menuBackground(c, 0);
         String heading = m.text("select.heading");
         g.bigCentered(c, heading, 2, w / 2, 5, 0xFFFFFFFF, 0xFFFFC040);
-        int headW = g.font.displayWidth(c, heading, 2, 0xFFFFFFFF, 0xFFFFC040);
-        int ruleMaxW = Math.max(44, (w - headW) / 2 - 4);
         String rawRule = BrosMessages.rulesSummary(m, g.rules);
         boolean ruleHost = !g.font.coversSmall(rawRule);
-        int ry = 2;
-        for (String rLine : BrosMessages.wrapLines(c, g.font, rawRule, ruleMaxW, m.languageTag(), ruleHost)) {
-            if (ry + 8 > CELL_Y - 1) break;
-            BrosMessages.drawBlockLine(c, g.font, BrosMessages.fitBlockWidth(c, g.font, rLine, ruleMaxW, ruleHost),
-                    4, ry, 0xA0FFFFFF, ruleHost);
-            ry += Math.max(9, BrosMessages.heightBlock(c, g.font, rLine, ruleHost));
+        int ruleH = BrosMessages.heightBlock(c, g.font, rawRule, ruleHost);
+        if (ruleH <= 12) {
+            // In the gap between the roster and the panels: at the top-left it ran into the title.
+            String rule = BrosMessages.fitBlockWidth(c, g.font, rawRule, w - 16, ruleHost);
+            BrosMessages.drawBlockCentered(c, g.font, rule, w / 2, CELL_Y + CELL + (ruleH <= 9 ? 1 : 0), 0xA0FFFFFF, ruleHost);
+        } else {
+            // Tall scripts (Arabic/Thai) sit clear at top-left where the non-ROM heading leaves room.
+            int headW = g.font.displayWidth(c, heading, 2, 0xFFFFFFFF, 0xFFFFC040);
+            int ruleMaxW = Math.max(44, (w - headW) / 2 - 4);
+            String rule = BrosMessages.fitBlockWidth(c, g.font, rawRule, ruleMaxW, ruleHost);
+            BrosMessages.drawBlockLine(c, g.font, rule, 4, 2, 0xA0FFFFFF, ruleHost);
         }
         drawRoster(c);
         for (int i = 0; i < 4; i++) drawPanel(c, i);

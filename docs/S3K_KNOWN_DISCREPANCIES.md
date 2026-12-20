@@ -166,6 +166,11 @@ records the contradictory registered-P2 controls and qualification limits.
 This restores ROM semantics without adding an accepted deviation or changing
 the 0.7 candidate API. No stock cold-route impact is established.
 
+**Angel Island fire curtain (fixed)** — The Act 2 loader briefly displayed
+the darker island colours before the flame colours reached the screen.
+Both writes now reach the same display update. The [Knuckles pixel check](architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
+covers the prepared and synchronous reloads.
+
 **AIZ handoff prerequisite (2026-10-12, candidate):** the runtime performance
 qualification repairs shipped-ROM boss/results/button/bridge ownership without
 adding an intentional deviation. The complete original AIZ → HCZ control passes;

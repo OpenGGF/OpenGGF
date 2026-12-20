@@ -75,12 +75,12 @@ public final class Sonic2CompetitionScreen implements NativeMenuScreen, com.open
     @Override public StageDisplay stageDisplay() {
         // Both players are human. The campaign's selected team does not take part.
         return switch (session.phase()) {
-            case SPECIAL_STAGE, SPECIAL_ACT_RESULTS -> {
-                String name = "2P Special Stage " + (session.specialStageIndex() + 1);
-                yield new StageDisplay(session.phase() == Sonic2CompetitionSession.Phase.SPECIAL_STAGE
-                        ? name : name + " Results", null);
-            }
-            case SPECIAL_ZONE_RESULTS -> new StageDisplay("2P Special Stage Results", null);
+            case SPECIAL_STAGE, SPECIAL_ACT_RESULTS -> new StageDisplay(com.openggf.game.StageVisit.of(
+                    com.openggf.game.StageVisit.Kind.COMPETITION_SPECIAL_STAGE,
+                    String.valueOf(session.specialStageIndex() + 1),
+                    session.phase() != Sonic2CompetitionSession.Phase.SPECIAL_STAGE), null);
+            case SPECIAL_ZONE_RESULTS -> new StageDisplay(com.openggf.game.StageVisit.of(
+                    com.openggf.game.StageVisit.Kind.COMPETITION_SPECIAL_TOTAL, null, true), null);
             default -> null;
         };
     }

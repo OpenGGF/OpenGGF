@@ -10,7 +10,7 @@ import sonicbros.sim.Rules;
 
 /**
  * Match rules: the mode (stock, time or stamina) and its limit, how often monitors drop and which
- * ones can, teams, friendly fire, tap-jump and the damage ratio, plus whether fighters speak
+ * ones can, teams, friendly fire, tap-jump, the damage ratio and stage hazards, plus whether fighters speak
  * ({@link Settings#fighterVoices}) and whether the announcer does ({@link Settings#announcerVoice}).
  * Saved between sessions.
  */
@@ -27,8 +27,10 @@ public final class RulesScreen implements Screen {
 
     private int rows() { return ANNOUNCER + 2; }
 
-    /** The fighter voices row, after the monitor list. */
-    private static final int VOICES = 7 + Item.KINDS;
+    /** The stage hazards row, after the monitor list. */
+    private static final int HAZARDS = 7 + Item.KINDS;
+    /** The fighter voices row, after the hazards row. */
+    private static final int VOICES = HAZARDS + 1;
     /** The announcer voice row, after the fighter voices row and before BACK. */
     private static final int ANNOUNCER = VOICES + 1;
 
@@ -61,6 +63,10 @@ public final class RulesScreen implements Screen {
 
     private void change(int row, int d) {
         Rules r = g.rules;
+        if (row == HAZARDS) {
+            r.stageHazards = !r.stageHazards;
+            return;
+        }
         if (row == VOICES) {
             g.settings.fighterVoices = !g.settings.fighterVoices;
             return;
@@ -103,7 +109,8 @@ public final class RulesScreen implements Screen {
             case 4 -> m.text("rules.row.friendly_fire");
             case 5 -> m.text("rules.row.up_to_jump");
             case 6 -> m.text("rules.row.damage_ratio");
-            default -> row == VOICES ? m.text("rules.row.fighter_voices")
+            default -> row == HAZARDS ? m.text("rules.row.stage_hazards")
+                    : row == VOICES ? m.text("rules.row.fighter_voices")
                     : row == ANNOUNCER ? m.text("rules.row.announcer_voice")
                     : row - 7 < Item.KINDS ? "  " + BrosMessages.itemName(m, row - 7)
                     : m.text("common.back");
@@ -124,7 +131,8 @@ public final class RulesScreen implements Screen {
             case 4 -> m.text(r.friendlyFire ? "common.on" : "common.off");
             case 5 -> m.text(r.tapJump ? "common.on" : "common.off");
             case 6 -> m.text("rules.value.damage_ratio", Map.of("ratio", String.format(Locale.ROOT, "%.1f", r.damageRatio)));
-            default -> row == VOICES ? m.text(g.settings.fighterVoices ? "common.on" : "common.off")
+            default -> row == HAZARDS ? m.text(r.stageHazards ? "common.on" : "common.off")
+                    : row == VOICES ? m.text(g.settings.fighterVoices ? "common.on" : "common.off")
                     : row == ANNOUNCER ? m.text(g.settings.announcerVoice ? "common.on" : "common.off")
                     : row - 7 < Item.KINDS ? m.text((r.itemMask & (1 << (row - 7))) != 0 ? "common.on" : "common.off")
                     : "";
@@ -143,7 +151,8 @@ public final class RulesScreen implements Screen {
             case 4 -> m.text("rules.help.friendly_fire");
             case 5 -> m.text("rules.help.up_to_jump");
             case 6 -> m.text("rules.help.damage_ratio");
-            default -> row == VOICES ? m.text("rules.help.fighter_voices")
+            default -> row == HAZARDS ? m.text("rules.help.stage_hazards")
+                    : row == VOICES ? m.text("rules.help.fighter_voices")
                     : row == ANNOUNCER ? m.text("rules.help.announcer_voice")
                     : row >= 7 && row - 7 < Item.KINDS ? BrosMessages.itemHelp(m, row - 7)
                     : "";

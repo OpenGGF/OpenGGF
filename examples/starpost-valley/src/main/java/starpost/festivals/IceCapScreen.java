@@ -13,18 +13,21 @@ final class IceCapScreen extends FestivalScreen {
     void begin() { shell.music.want("s3k",0x0B); }
     void step() {
         if(launched) return; launched=true;
-        shell.push(new Choose("FROST'S ICE CAP CONTEST",List.of("FISHING CONTEST","SNOWBOARD RUN"),null,
+        shell.push(new Choose(shell.t("fest.icecap.choose_title"),
+            List.of(shell.t("fest.icecap.fishing"), shell.t("fest.icecap.snowboard")), null,
             choice->{ if(choice<0) { launched=false; return; }
                 shell.startActivity(play,choice==0?"lake":"snowboard",choice==0?CONTEST_SECONDS:0,this::result); }));
     }
     private void result(ActResult result) {
         boolean fishing=result.state().get("activity.kind").equals("lake");
         int score=RealFestivalScreen.value(result,"points"),rings=RealFestivalScreen.value(result,"rings");
-        boolean won=Snowboard.beats(score,fishing?FishingContest.FROST_CATCH:Snowboard.FROST_RECORD);
-        var lines=new ArrayList<String>(); lines.add("YOURS "+score+" - FROST "+(fishing?FishingContest.FROST_CATCH:Snowboard.FROST_RECORD));
-        lines.addAll(fishing?Snowboard.fishingReward(shell.game,festivals,score,FishingContest.FROST_CATCH)
-            :Snowboard.reward(shell.game,festivals,score,rings,won));
-        finish(won?"FROST'S RECORD!":"WELL PLAYED",lines);
+        int target=fishing?FishingContest.FROST_CATCH:Snowboard.FROST_RECORD;
+        boolean won=Snowboard.beats(score,target);
+        var lines=new ArrayList<String>();
+        lines.add(shell.t("fest.icecap.score_line", java.util.Map.of("yours", score, "frost", target)));
+        lines.addAll(fishing?Snowboard.fishingReward(shell.game,festivals,score,FishingContest.FROST_CATCH,shell.messages())
+            :Snowboard.reward(shell.game,festivals,score,rings,won,shell.messages()));
+        finish(shell.t(won?"fest.icecap.head.win":"fest.icecap.head.lose"),lines);
     }
     void paint(SceneCanvas canvas) { play.draw(shell,canvas); }
 }

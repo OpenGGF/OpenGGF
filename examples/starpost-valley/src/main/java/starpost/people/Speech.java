@@ -1,19 +1,22 @@
 package starpost.people;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import starpost.core.Msg;
 import starpost.ui.Controls;
 import starpost.ui.Text;
 
 /**
  * One speaker's turn in the dialogue box: the speaker's ROM sprite at 1x in a frame, their name,
  * and paged text typed out a couple of letters a tick, or, for an animal before the Chirp
- * Translator, a speech bubble of pictures shown one by one. Confirm (or the action button)
- * finishes the page, then turns it.
+ * Translator, a speech bubble of pictures shown one by one. Measures and wraps with
+ * {@link java.text.BreakIterator} and adapts line pitch and lines-per-page to the active locale.
  */
 public final class Speech {
     static final int BOX_H = 68;
@@ -23,29 +26,48 @@ public final class Speech {
     private static final int TICKS_PER_PICTURE = 9;
 
     final String speaker;
-    private final String name;
+    private String name;
     private final String body;
+    private final String rawText;
+    private final String messageKey;
+    private final Map<String, ?> messageArgs;
     private final List<String> pages = new ArrayList<>();
     private final String[] pictures;
     private int page;
     private int shown;
+    private String laidOutLang = "";
+    private int laidOutWidth = -1;
+    private int laidOutPitch = 15;
 
     /**
      * @param speaker  a villager id, {@code farmer} or {@code narrator}
      * @param pictures the picture version, used instead of the text when non-null
      */
     Speech(PeopleSystem sys, String speaker, String text, String[] pictures) {
-        this(sys.people, sys.shell.game, speaker, text, pictures);
+        this(sys.people, sys.shell.game, sys.shell.messages(), speaker, text, null, null, pictures);
+    }
+
+    Speech(PeopleSystem sys, String speaker, String text, String messageKey, Map<String, ?> messageArgs,
+            String[] pictures) {
+        this(sys.people, sys.shell.game, sys.shell.messages(), speaker, text, messageKey, messageArgs, pictures);
     }
 
     public Speech(People people, starpost.core.Game game, String speaker, String text, String[] pictures) {
+        this(people, game, null, speaker, text, null, null, pictures);
+    }
+
+    public Speech(People people, starpost.core.Game game, ModMessages messages, String speaker, String text,
+            String messageKey, Map<String, ?> messageArgs, String[] pictures) {
         this.speaker = speaker;
+        this.rawText = text;
+        this.messageKey = messageKey;
+        this.messageArgs = messageArgs;
         VillagerDef v = people.cast.get(speaker);
         if (v != null) {
-            name = v.name;
+            name = Msg.text(messages, "people." + v.id + ".name", v.name);
             body = v.body();
         } else if (speaker.equals("farmer")) {
-            name = People.words("{FARMER}", game);
+            name = Msg.farmerName(messages, game.farmer);
             body = "hero:" + game.farmer;
         } else {
             name = "";
@@ -53,19 +75,33 @@ public final class Speech {
         }
         this.pictures = pictures;
         if (pictures == null) {
-            paginate(People.words(text, game), body == null ? TEXT_CHARS + 7 : TEXT_CHARS);
+            String resolved = resolveText(messages, game);
+            paginateChars(resolved, body == null ? TEXT_CHARS + 7 : TEXT_CHARS);
         }
     }
 
     /** A villager's line, in pictures when they speak in pictures. */
     static Speech of(PeopleSystem sys, String speaker, Line line) {
-        return of(sys.people, sys.shell.game, speaker, line);
+        return of(sys.people, sys.shell.game, sys.shell.messages(), speaker, line);
     }
 
     public static Speech of(People people, starpost.core.Game game, String speaker, Line line) {
+        return of(people, game, null, speaker, line);
+    }
+
+    public static Speech of(People people, starpost.core.Game game, ModMessages messages, String speaker, Line line) {
         VillagerDef v = people.cast.get(speaker);
         boolean pictures = v != null && people.speaksInPictures(v, game);
-        return new Speech(people, game, speaker, line.text(), pictures ? Pictures.of(line, game.catalog, people.cast) : null);
+        return new Speech(people, game, messages, speaker, line.text(), line.messageKey(), line.messageArgs(),
+                pictures ? Pictures.of(line, game.catalog, people.cast) : null);
+    }
+
+    private String resolveText(ModMessages messages, starpost.core.Game game) {
+        if (messages != null && messageKey != null) {
+            Map<String, Object> args = Msg.speechArgs(messages, game, rawText, messageArgs);
+            return args.isEmpty() ? messages.text(messageKey) : messages.text(messageKey, args);
+        }
+        return People.words(rawText, game);
     }
 
     public record Snapshot(String speaker, String name, String body, List<String> pages,
@@ -79,6 +115,9 @@ public final class Speech {
 
     private Speech(Snapshot state) {
         speaker = state.speaker(); name = state.name(); body = state.body(); pages.addAll(state.pages());
+        rawText = String.join("|", state.pages());
+        messageKey = null;
+        messageArgs = null;
         pictures = state.pictures() == null ? null : state.pictures().toArray(String[]::new);
         page = state.page(); shown = state.shown();
     }
@@ -86,7 +125,8 @@ public final class Speech {
     public static Speech restore(Snapshot state) { return new Speech(state); }
     public boolean inPictures() { return pictures != null; }
 
-    private void paginate(String text, int width) {
+    private void paginateChars(String text, int width) {
+        pages.clear();
         for (String chunk : text.split("\\|")) {
             List<String> lines = wrap(chunk.trim(), width);
             for (int i = 0; i < lines.size(); i += LINES_PER_PAGE) {
@@ -95,6 +135,51 @@ public final class Speech {
         }
         if (pages.isEmpty()) {
             pages.add("");
+        }
+    }
+
+    private void ensureLayout(People people, starpost.core.Game game, ModMessages messages, SceneCanvas canvas,
+            int maxWidth) {
+        if (pictures != null) {
+            return;
+        }
+        String lang = Msg.lang(messages);
+        if (maxWidth == laidOutWidth && lang.equals(laidOutLang)) {
+            return;
+        }
+        laidOutWidth = maxWidth;
+        laidOutLang = lang;
+        VillagerDef v = people.cast.get(speaker);
+        if (v != null) {
+            name = Msg.text(messages, "people." + v.id + ".name", v.name);
+        } else if (speaker.equals("farmer")) {
+            name = Msg.farmerName(messages, game.farmer);
+        }
+        String resolved = resolveText(messages, game);
+        int pitch = Math.max(14, canvas.textHeight(resolved) + 2);
+        List<String> built = new ArrayList<>();
+        for (String chunk : resolved.split("\\|")) {
+            List<String> wrapped = Text.wrap(canvas, chunk.trim(), maxWidth, lang);
+            for (String row : wrapped) {
+                pitch = Math.max(pitch, canvas.textHeight(row) + 2);
+            }
+            int linesPerPage = Math.max(2, (BOX_H - 18) / pitch);
+            for (int i = 0; i < wrapped.size(); i += linesPerPage) {
+                built.add(String.join("\n", wrapped.subList(i, Math.min(wrapped.size(), i + linesPerPage))));
+            }
+        }
+        if (built.isEmpty()) {
+            built.add("");
+        }
+        laidOutPitch = pitch;
+        boolean wasComplete = page < pages.size() && shown >= pages.get(page).length();
+        pages.clear();
+        pages.addAll(built);
+        if (page >= pages.size()) {
+            page = pages.size() - 1;
+        }
+        if (wasComplete || shown > pages.get(page).length()) {
+            shown = pages.get(page).length();
         }
     }
 
@@ -147,10 +232,15 @@ public final class Speech {
     // ------------------------------------------------------------------ drawing
 
     void draw(PeopleSystem sys, SceneCanvas canvas, long ticks) {
-        draw(sys.art, sys.people, sys.shell.game, canvas, ticks);
+        draw(sys.art, sys.people, sys.shell.game, sys.shell.messages(), canvas, ticks);
     }
 
     public void draw(PeopleArt art, People people, starpost.core.Game game, SceneCanvas canvas, long ticks) {
+        draw(art, people, game, null, canvas, ticks);
+    }
+
+    public void draw(PeopleArt art, People people, starpost.core.Game game, ModMessages messages,
+            SceneCanvas canvas, long ticks) {
         int w = canvas.width(), h = canvas.height();
         int x = 8, y = h - BOX_H - 6, bw = w - 16;
         canvas.fill(x, y, bw, BOX_H, 0xFF101848);     // opaque: the hotbar must not show through
@@ -160,19 +250,33 @@ public final class Speech {
             drawPortrait(art, canvas, x + 6, y + 5, ticks);
             textX = x + 72;
         }
+        int textW = x + bw - 14 - textX;
+        ensureLayout(people, game, messages, canvas, textW);
         if (!name.isEmpty()) {
+            int nh = Math.max(15, canvas.textHeight(name) + 5);
             int nw = canvas.textWidth(name) + 12;
-            Text.panel(canvas, x + 6, y - 13, nw, 15);
-            Text.shadow(canvas, name, x + 12, y - 10, Text.YELLOW);
+            Text.panel(canvas, x + 6, y - nh + 2, nw, nh);
+            Text.shadow(canvas, name, x + 12, y - nh + 5, Text.YELLOW);
         }
         if (pictures != null) {
             drawPictures(art, people, game, canvas, textX, y + 12, x + bw - 10 - textX);
         } else {
-            String text = pages.get(page).substring(0, Math.min(shown, pages.get(page).length()));
-            int ly = y + 12;
-            for (String row : text.split("\n")) {
+            String fullPage = pages.get(page);
+            int cap = Math.min(shown, fullPage.length());
+            // Never split a grapheme cluster or combining mark mid-reveal.
+            if (cap > 0 && cap < fullPage.length()) {
+                java.text.BreakIterator chars = java.text.BreakIterator.getCharacterInstance();
+                chars.setText(fullPage);
+                if (!chars.isBoundary(cap)) {
+                    int next = chars.following(cap);
+                    cap = next == java.text.BreakIterator.DONE ? fullPage.length() : next;
+                }
+            }
+            String text = fullPage.substring(0, cap);
+            int ly = y + 10;
+            for (String row : text.split("\n", -1)) {
                 Text.shadow(canvas, row, textX, ly, Text.WHITE);
-                ly += 15;
+                ly += laidOutPitch;
             }
         }
         if (shown >= length() && ticks / 16 % 2 == 0) {
@@ -196,7 +300,6 @@ public final class Speech {
             return;
         }
         if (sprite.height() > size - 4) {
-            // Taller than the frame (the totem pole): its top, at 1x.
             SceneImage image = sprite.image();
             int rows = size - 4, w = Math.min(image.width(), size - 2);
             canvas.drawRegion(image, (image.width() - w) / 2, 0, w, rows, x + (size - w) / 2f, y + 2, w, rows,
@@ -204,7 +307,7 @@ public final class Speech {
             return;
         }
         float feet = y + size - 6 - Bodies.lift(body, ticks) * 0.5f;
-        boolean flip = PeopleArt.facesLeft(body);   // portraits face the text, to the right
+        boolean flip = PeopleArt.facesLeft(body);
         SceneDraw style = SceneDraw.plain().withFlipX(flip);
         float originY = feet - (sprite.height() - sprite.originY());
         if (body.equals("hero:tails")) {

@@ -111,7 +111,7 @@ public final class Pests {
                 if (++eating >= EAT_TICKS) {
                     plot.clearCrop();
                     eating = 0;
-                    shell.toast("A MOTOBUG ATE A CROP!");
+                    shell.toast(shell.t("farm.motobug_ate"));
                 }
                 return;
             }
@@ -147,7 +147,7 @@ public final class Pests {
             }
             game.xp(starpost.core.Skills.BOPPING, 10);
             if (game.free()) {
-                shell.toast("AN ANIMAL IS FREE! VALLEY: " + game.population);
+                shell.toast(shell.t("farm.animal_free", java.util.Map.of("count", game.population)));
             }
         }
 

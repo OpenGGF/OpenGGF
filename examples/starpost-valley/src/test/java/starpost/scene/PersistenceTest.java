@@ -89,6 +89,7 @@ class PersistenceTest {
         shell.draw(canvas(text));
         assertTrue(String.join(" ", text).toLowerCase().contains("save"), "publication refusal must be visible");
         assertFalse(String.join(" ", text).contains("SAVED"));
+        assertFalse(String.join(" ", text).contains("save.options_saved"));
         for (int i = 0; i < 120; i++) shell.update();
         assertFalse(Settings.load(store).music);
         assertEquals(2, store.attempts.stream().filter(a -> a.name.equals(Settings.FILE)).count());
@@ -249,8 +250,8 @@ class PersistenceTest {
         for (int i = 0; i < 119; i++) shell.update();
         assertEquals(2, store.attempts.size(), "one initial attempt and one retry per sixty owner ticks");
         List<String> text = new ArrayList<>(); shell.draw(canvas(text));
-        assertTrue(text.stream().anyMatch(t -> t.contains("SAVE PENDING")));
-        assertTrue(text.stream().noneMatch(t -> t.contains("SAVED")));
+        assertTrue(text.stream().anyMatch(t -> t.contains("save.farm_pending") || t.contains("SAVE PENDING")));
+        assertTrue(text.stream().noneMatch(t -> t.contains("save.farm_saved") || t.contains("SAVED")));
         scene(shell).exit(shell.ctx);
         assertEquals(3, store.attempts.size());
         assertTrue(shell.farmSavePending());

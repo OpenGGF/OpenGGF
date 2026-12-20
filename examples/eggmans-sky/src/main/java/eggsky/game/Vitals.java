@@ -1,5 +1,8 @@
 package eggsky.game;
 
+import com.openggf.mods.ModMessages;
+import java.util.Map;
+
 /**
  * Refilling the Egg Mobile's systems from cargo, as No Man's Sky's quick menu does: life support
  * from Oxygen (or Life Support Gel), hazard protection from Sodium (or an Ion Battery), the
@@ -14,7 +17,19 @@ public final class Vitals {
     public static final int HULL = 3;
     public static final int SHIP_SHIELD = 4;
 
+    public record RechargeResult(int itemId, int amount) { }
+
     private Vitals() {
+    }
+
+    public static String nameKey(int which) {
+        return switch (which) {
+            case LIFE -> "vitals.life";
+            case HAZARD -> "vitals.hazard";
+            case LAUNCH -> "vitals.launch";
+            case HULL -> "vitals.hull";
+            default -> "vitals.ship_shield";
+        };
     }
 
     public static String name(int which) {
@@ -25,6 +40,10 @@ public final class Vitals {
             case HULL -> "Hull";
             default -> "Deflector";
         };
+    }
+
+    public static String name(ModMessages m, int which) {
+        return m == null ? name(which) : m.text(nameKey(which));
     }
 
     /** {product, product amount, resource, amount per unit} for a system. */
@@ -79,9 +98,9 @@ public final class Vitals {
 
     /**
      * Refills a system. Prefers raw resources when they can top it up, otherwise uses a product.
-     * Returns a message describing what was used, or null when nothing could be done.
+     * Returns what was consumed, or null when nothing could be done.
      */
-    public static String recharge(Player p, int which) {
+    public static RechargeResult recharge(Player p, int which) {
         float need = max(p, which) - current(p, which);
         if (need < 0.5f) {
             return null;
@@ -95,26 +114,39 @@ public final class Vitals {
             int use = Math.min(have, units);
             p.cargo.remove(resource, use);
             set(p, which, Math.min(max(p, which), current(p, which) + use * per));
-            return "-" + use + " " + p.catalog().name(resource);
+            return new RechargeResult(resource, use);
         }
         if (which == LAUNCH && p.cargo.has(Catalog.DIHYDROGEN, 1)) {
             int use = Math.min(p.cargo.count(Catalog.DIHYDROGEN), (int) Math.ceil(need / 0.5f));
             p.cargo.remove(Catalog.DIHYDROGEN, use);
             set(p, which, Math.min(100, current(p, which) + use * 0.5f));
-            return "-" + use + " Di-hydrogen";
+            return new RechargeResult(Catalog.DIHYDROGEN, use);
         }
         if (which == HULL && p.cargo.has(Catalog.PURE_FERRITE, 1)) {
             int use = Math.min(p.cargo.count(Catalog.PURE_FERRITE), (int) Math.ceil(need));
             p.cargo.remove(Catalog.PURE_FERRITE, use);
             set(p, which, Math.min(max(p, which), current(p, which) + use));
-            return "-" + use + " Pure Ferrite";
+            return new RechargeResult(Catalog.PURE_FERRITE, use);
         }
         int product = (int) s[0];
         if (p.cargo.has(product, 1)) {
             p.cargo.remove(product, 1);
             set(p, which, Math.min(max(p, which), current(p, which) + s[1]));
-            return "-1 " + p.catalog().name(product);
+            return new RechargeResult(product, 1);
         }
         return null;
+    }
+
+    public static String formatRecharge(ModMessages m, Catalog catalog, int which, RechargeResult r) {
+        String sys = name(m, which);
+        String item = catalog.name(m, r.itemId());
+        return m == null ? sys + ": -" + r.amount() + " " + item
+                : m.text("vitals.recharged", Map.of("system", sys, "count", r.amount(), "item", item));
+    }
+
+    public static String formatAutoRecharge(ModMessages m, Catalog catalog, RechargeResult r) {
+        String item = catalog.name(m, r.itemId());
+        return m == null ? "Auto: -" + r.amount() + " " + item
+                : m.text("vitals.auto_recharged", Map.of("count", r.amount(), "item", item));
     }
 }

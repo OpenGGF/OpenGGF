@@ -15,6 +15,7 @@ import eggsky.ui.Font;
 import eggsky.ui.Ui;
 import eggsky.world.StarSystem;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The galaxy map: nearby stars by class, the hyperdrive's range, visited systems, the Chaos
@@ -190,34 +191,35 @@ public final class GalaxyMode implements Mode {
     private void warp(Game g) {
         Player p = g.player;
         if (selected == here) {
-            say(g, "YOU ARE HERE");
+            say(g, g.t("galaxy.you_are_here"));
             return;
         }
         float d = here.distanceTo(selected);
         if (selected.starClass == StarSystem.CORE) {
             if (p.emeraldCount() < 7) {
                 g.voice.say(VoiceLine.CORE_LOCKED);
-                say(g, "THE CORE REPELS YOU. BRING ALL SEVEN CHAOS EMERALDS.");
+                say(g, g.t("galaxy.core_locked"));
                 return;
             }
             if (d > p.warpRange()) {
                 g.voice.say(VoiceLine.WARP_RANGE);
-                say(g, "OUT OF RANGE: UPGRADE THE HYPERDRIVE");
+                say(g, g.t("galaxy.out_of_range_core"));
                 return;
             }
         } else if (d > p.warpRange()) {
             g.voice.say(VoiceLine.WARP_RANGE);
-            say(g, "OUT OF RANGE (" + Math.round(d) + " / " + Math.round(p.warpRange()) + " LY)");
+            say(g, g.t("galaxy.out_of_range", Map.of("dist", Math.round(d), "range", Math.round(p.warpRange()))));
             return;
         } else if (!p.canReach(selected.starClass)) {
             g.voice.say(VoiceLine.WARP_UPGRADE);
-            say(g, "THIS STAR NEEDS A " + (selected.starClass == StarSystem.RED ? "CADMIUM"
-                    : selected.starClass == StarSystem.GREEN ? "EMERIL" : "INDIUM") + " DRIVE");
+            int driveId = selected.starClass == StarSystem.RED ? Catalog.T_RED_DRIVE
+                    : selected.starClass == StarSystem.GREEN ? Catalog.T_GREEN_DRIVE : Catalog.T_BLUE_DRIVE;
+            say(g, g.t("galaxy.needs_drive", Map.of("drive", g.catalog.techName(g.messages(), driveId))));
             return;
         }
         if (!p.cargo.has(Catalog.WARP_CELL, 1)) {
             g.voice.say(VoiceLine.WARP_EMPTY);
-            say(g, "NO WARP CELL: CRAFT ONE (ANTIMATTER + HOUSING) OR BUY ONE");
+            say(g, g.t("galaxy.no_warp_cell"));
             return;
         }
         p.cargo.remove(Catalog.WARP_CELL, 1);
@@ -309,49 +311,65 @@ public final class GalaxyMode implements Mode {
         double toCore = Math.atan2(-here.y, -here.x);
         int ax = (int) (g.width / 2 - 60 + Math.cos(toCore) * 120);
         int ay = (int) (g.height / 2 + Math.sin(toCore) * 90);
-        f.centre(c, "CORE", ax, ay, 0xFFFFE0C0);
+        f.centre(c, g.t("galaxy.core_edge"), ax, ay, 0xFFFFE0C0);
         // Info panel.
-        int pw = f.isNative() ? 156 : 122;
+        int pw = f.isNative() ? 160 : 132;
         int px = g.width - pw - 6;
-        Ui.panel(c, px, 6, pw, 148);
-        f.draw(c, selected.name.toUpperCase(), px + 6, 11, Ui.WHITE);
-        Ui.rule(c, px + 6, 20, pw - 12);
-        int ly = 25;
-        f.draw(c, selected.className(), px + 6, ly, selected.colour());
-        ly += 10;
+        Ui.panel(c, px, 6, pw, 162);
+        String sysName = selected.displayName(g.messages());
+        f.draw(c, sysName, px + 6, 11, Ui.WHITE);
+        int headH = Math.max(10, f.lineHeight(sysName));
+        Ui.rule(c, px + 6, 11 + headH, pw - 12);
+        int ly = 15 + headH;
+        String cls = selected.className(g.messages());
+        int step = Math.max(10, Math.min(12, f.lineHeight(cls)));
+        f.draw(c, cls, px + 6, ly, selected.colour());
+        ly += step;
         float d = here.distanceTo(selected);
-        f.draw(c, Math.round(d) + " LY", px + 6, ly, d <= p.warpRange() ? Ui.GREEN : Ui.RED);
-        ly += 10;
+        f.draw(c, g.t("galaxy.distance_ly", Map.of("dist", Math.round(d))), px + 6, ly, d <= p.warpRange() ? Ui.GREEN : Ui.RED);
+        ly += step;
         if (selected.planetCount > 0) {
-            f.draw(c, selected.planetCount + " PLANETS", px + 6, ly, Ui.GREY);
-            ly += 10;
+            f.draw(c, g.t("galaxy.planets", Map.of("count", selected.planetCount)), px + 6, ly, Ui.GREY);
+            ly += step;
         }
-        f.draw(c, selected.wealthName().toUpperCase(), px + 6, ly, Ui.GREY);
-        ly += 10;
-        f.draw(c, selected.conflictName().toUpperCase(), px + 6, ly, selected.conflict > 1 ? Ui.RED : Ui.GREY);
-        ly += 10;
-        f.draw(c, "CORE " + Ui.num((long) selected.distanceToCore()) + " LY", px + 6, ly, 0xFFFFE0C0);
-        ly += 10;
-        f.draw(c, p.visitedSystems.contains(selected.id) ? "VISITED" : "UNEXPLORED", px + 6, ly,
+        f.draw(c, selected.wealthName(g.messages()), px + 6, ly, Ui.GREY);
+        ly += step;
+        f.draw(c, selected.conflictName(g.messages()), px + 6, ly, selected.conflict > 1 ? Ui.RED : Ui.GREY);
+        ly += step;
+        f.draw(c, g.t("space.core_distance", Map.of("distance", Ui.num((long) selected.distanceToCore()))), px + 6, ly, 0xFFFFE0C0);
+        ly += step;
+        f.draw(c, g.t(p.visitedSystems.contains(selected.id) ? "galaxy.visited" : "galaxy.unexplored"), px + 6, ly,
                 p.visitedSystems.contains(selected.id) ? Ui.CYAN : Ui.GOLD);
-        ly += 10;
+        ly += step;
         if (selected.id == p.shrineSystem) {
-            f.draw(c, "EMERALD SIGNAL!", px + 6, ly, 0xFF60FF80);
-            ly += 10;
+            f.draw(c, g.t("galaxy.emerald_signal"), px + 6, ly, 0xFF60FF80);
+            ly += step;
         }
         if (!p.canReach(selected.starClass) && selected.starClass <= StarSystem.BLUE) {
-            f.draw(c, "NEEDS DRIVE UPGRADE", px + 6, ly, Ui.RED);
-            ly += 10;
+            f.draw(c, g.t("galaxy.needs_drive_short"), px + 6, ly, Ui.RED);
         }
-        f.draw(c, "WARP CELLS: " + p.cargo.count(Catalog.WARP_CELL), px + 6, 132, Ui.CYAN);
-        f.draw(c, "RANGE " + Math.round(p.warpRange()) + " LY", px + 6, 142, Ui.GREY);
+        String cells = g.t("galaxy.warp_cells", Map.of("count", p.cargo.count(Catalog.WARP_CELL)));
+        String rngText = g.t("galaxy.range", Map.of("range", Math.round(p.warpRange())));
+        int footStep = Math.max(10, f.lineHeight(cells));
+        f.draw(c, cells, px + 6, 162 - footStep * 2, Ui.CYAN);
+        f.draw(c, rngText, px + 6, 162 - footStep, Ui.GREY);
         // Footer.
-        f.draw(c, "GALAXY MAP", 6, 6, Ui.GOLD);
-        f.draw(c, "ARROWS SELECT  ENTER WARP  WHEEL/+- ZOOM  X BACK", 6, g.height - 10, Ui.DIM);
+        f.draw(c, g.t("galaxy.title"), 6, 6, Ui.GOLD);
+        String foot = g.t("galaxy.footer");
+        f.draw(c, foot, 6, g.height - Math.max(10, f.lineHeight(foot)), Ui.DIM);
         if (messageTicks > 0) {
-            int w = g.font.width(message) + 12;
-            Ui.panel(c, (g.width - w) / 2 - 60, g.height - 34, w, 14, 0xE0401018);
-            f.centre(c, message, g.width / 2 - 60, g.height - 31, 0xFFFFA0A0);
+            List<String> mlines = Ui.wrap(f, message, g.width - 36, g.langTag());
+            int mlh = Math.max(10, f.lineHeight(mlines));
+            int mw = 0;
+            for (String ml : mlines) mw = Math.max(mw, f.width(ml));
+            int bw = mw + 16;
+            int bh = mlines.size() * mlh + 6;
+            int bx = Math.max(6, Math.min(g.width - bw - 6, (g.width - bw) / 2 - 40));
+            int by = g.height - 20 - bh;
+            Ui.panel(c, bx, by, bw, bh, 0xE0401018);
+            for (int i = 0; i < mlines.size(); i++) {
+                f.centre(c, mlines.get(i), bx + bw / 2, by + 3 + i * mlh, 0xFFFFA0A0);
+            }
         }
     }
 }

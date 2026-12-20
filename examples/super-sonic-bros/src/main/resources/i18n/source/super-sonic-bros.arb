@@ -235,6 +235,10 @@
   "@rules.row.damage_ratio": {
     "description": "Rule row: global damage multiplier."
   },
+  "rules.row.stage_hazards": "STAGE HAZARDS",
+  "@rules.row.stage_hazards": {
+    "description": "Rule row: Toggle stage hazards (bumpers, bouncing platforms, rising water)."
+  },
   "rules.row.fighter_voices": "FIGHTER VOICES",
   "@rules.row.fighter_voices": {
     "description": "Rule row: toggle AI example fighter win lines."
@@ -388,6 +392,10 @@
   "rules.help.damage_ratio": "MULTIPLIES ALL DAMAGE",
   "@rules.help.damage_ratio": {
     "description": "Help line for Damage Ratio."
+  },
+  "rules.help.stage_hazards": "BUMPERS, BOUNCING PLATFORMS AND RISING WATER",
+  "@rules.help.stage_hazards": {
+    "description": "Help line for the Stage Hazards rule toggle."
   },
   "rules.help.fighter_voices": "AI EXAMPLE VOICES: FIGHTERS SAY A WIN LINE",
   "@rules.help.fighter_voices": {

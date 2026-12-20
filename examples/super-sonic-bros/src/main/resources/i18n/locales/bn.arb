@@ -58,6 +58,7 @@
   "rules.row.friendly_fire": "সতীর্থে আঘাত",
   "rules.row.up_to_jump": "উপরে চাপলে লাফ",
   "rules.row.damage_ratio": "ক্ষতি অনুপাত",
+  "rules.row.stage_hazards": "স্টেজের বিপদ",
   "rules.row.fighter_voices": "যোদ্ধার কণ্ঠ",
   "rules.row.announcer_voice": "ঘোষকের কণ্ঠ",
   "rules.mode.stock": "স্টক",
@@ -84,6 +85,7 @@
   "rules.help.friendly_fire": "সতীর্থরা পরস্পরকে আঘাত করতে পারবে কি না",
   "rules.help.up_to_jump": "উপরে চাপলেও লাফ দেয় (CPU কখনো ব্যবহার করে না)",
   "rules.help.damage_ratio": "সমস্ত ক্ষতি গুণ করে",
+  "rules.help.stage_hazards": "বাম্পার, বাউন্সিং প্ল্যাটফর্ম এবং উঠতি জল",
   "rules.help.fighter_voices": "AI নমুনা কণ্ঠ: যোদ্ধারা জয়ের সংলাপ বলে",
   "rules.help.announcer_voice": "AI নমুনা কণ্ঠ: ঘোষক প্রতিটি ম্যাচ ঘোষণা করে",
   "item.super_ring.name": "সুপার রিং",
@@ -2786,6 +2788,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "266063e5f8914d169fa74341832416715912182c59f743ec314485c9b94a1371",
+      "reviewed": false
+    }
+  },
+  "@rules.row.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33f90eeb6f60a1d6edc350e4b6f070064ef2fd0a56ff472127207879a0efde16",
+      "reviewed": false
+    }
+  },
+  "@rules.help.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f0c68a450c6d912bec92fc4a7afb7c0e3085ef7e07b324e877231f7847f7a06b",
       "reviewed": false
     }
   }

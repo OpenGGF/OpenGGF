@@ -27,6 +27,7 @@ import eggsky.world.Terrain;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Exploring a planet's surface in the Egg Mobile: hover over remixed zone terrain, mine with the
@@ -480,12 +481,13 @@ public final class SurfaceMode implements Mode {
             pendingPlanetBanner = false;
             String name = g.displayName(planet.spec);
             if (planetBannerRepeat) {
-                g.banner(name.toUpperCase(), planet.spec.summary(), 0xFF80C0FF);
+                g.banner(name, planet.spec.summary(g.messages()), 0xFF80C0FF);
             } else {
                 int reward = 150 + 50 * planet.spec.index;
                 p.rings += reward;
                 p.statRingsEarned += reward;
-                g.banner(VoiceLine.PLANET_DISCOVERED, "PLANET DISCOVERED", name + "  +" + reward + " RINGS", 0xFF60FF90);
+                g.banner(VoiceLine.PLANET_DISCOVERED, g.t("surface.discovered.title"),
+                        g.t("surface.discovered.sub", Map.of("planet", name, "rings", reward)), 0xFF60FF90);
                 g.sound.sfx(Sound.SIGNPOST);
             }
             if (planet.spec.biome.hazardous()) {
@@ -495,10 +497,12 @@ public final class SurfaceMode implements Mode {
                     case eggsky.world.Biome.CLIMATE_TOXIC -> VoiceLine.TOXIN;
                     default -> VoiceLine.RADIATION;
                 });
-                g.toast("HAZARD: " + eggsky.world.Biome.hazardName(planet.spec.biome.climate()), 0xFFFF9040);
+                g.toast(g.t("surface.hazard_toast",
+                        Map.of("hazard", eggsky.world.Biome.hazardName(g.messages(), planet.spec.biome.climate()))),
+                        0xFFFF9040);
             }
             if (planet.spec.sentinels >= 2) {
-                g.toast(planet.spec.sentinelName().toUpperCase(), 0xFFFF6060);
+                g.toast(planet.spec.sentinelName(g.messages()), 0xFFFF6060);
             }
         }
         g.save();
@@ -510,8 +514,10 @@ public final class SurfaceMode implements Mode {
             ship.launchHold++;
             if (p.launchFuel < 25) {
                 if (noFuelToast <= 0) {
-                    g.toast(VoiceLine.LAUNCH_EMPTY, "LAUNCH THRUSTERS NEED FUEL", 0xFFFF6040);
-                    g.toast("Refuel: Di-hydrogen or Egg Fuel", 0xFFFFC080);
+                    g.toast(VoiceLine.LAUNCH_EMPTY, g.t("surface.launch_need_fuel"), 0xFFFF6040);
+                    g.toast(g.t("surface.launch_recharge_hint", Map.of(
+                            "dihydrogen", g.catalog.name(g.messages(), Catalog.DIHYDROGEN),
+                            "fuel", g.catalog.name(g.messages(), Catalog.EGG_FUEL))), 0xFFFFC080);
                     noFuelToast = 180;
                     g.sound.sfx(Sound.ERROR, 30);
                 }
@@ -564,7 +570,7 @@ public final class SurfaceMode implements Mode {
         if (heat >= 100) {
             heat = 100;
             overheated = true;
-            g.toast(VoiceLine.LASER_HOT, "LASER OVERHEATED", 0xFFFF5030);
+            g.toast(VoiceLine.LASER_HOT, g.t("surface.laser_overheated"), 0xFFFF5030);
             g.sound.sfx(Sound.FIRE_SHIELD, 30);
             for (int i = 0; i < 10; i++) {
                 particles.add(ship.gunX(), ship.gunY(), rng.range(-1f, 1f), rng.range(-2f, -0.5f), 0.02f, 3,
@@ -776,7 +782,7 @@ public final class SurfaceMode implements Mode {
                 gain(g, Catalog.BADNIK_SCRAP, t.yieldCount, t.x, t.y - 20);
                 gain(g, Catalog.BADNIK_CORE, 1, t.x, t.y - 20);
                 scatterShards(t.x, t.y - 30, 40 + rng.nextInt(40));
-                g.toast(VoiceLine.SALVAGE, "SALVAGED A BADNIK WRECK", 0xFFFFD050);
+                g.toast(VoiceLine.SALVAGE, g.t("surface.salvaged_wreck"), 0xFFFFD050);
             }
             default -> {
                 g.sound.sfx(t.kind == Planet.P_FLORA || t.kind == Planet.P_OXYGEN || t.kind == Planet.P_SODIUM
@@ -810,7 +816,7 @@ public final class SurfaceMode implements Mode {
             // Animals are never killed: they flee off the screen in a puff of smoke.
             particles.burst(c.x, c.centreY(), 12, 2, 0xFFFFFFFF, 0xFFC0C0C0, 0, 20, Rng.mix(c.id.hashCode()));
             addWanted(g, 0.8f);
-            g.toast(VoiceLine.WILDLIFE_HARMED, "YOU HARMED WILDLIFE!", 0xFFFF5050);
+            g.toast(VoiceLine.WILDLIFE_HARMED, g.t("surface.wildlife_harmed"), 0xFFFF5050);
             g.sound.sfx(Sound.ALARM, 30);
             return;
         }
@@ -963,7 +969,8 @@ public final class SurfaceMode implements Mode {
         p.shards += shards;
         ship.laughTicks = 60;
         g.sound.sfx(Sound.REGISTER);
-        g.banner(VoiceLine.DISCOVERY, "NEW DISCOVERY", s.name + "   +" + reward + " RINGS  +" + shards + " SHARDS", 0xFF60FFB0);
+        g.banner(VoiceLine.DISCOVERY, g.t("surface.species_discovered.title"),
+                g.t("surface.species_discovered.sub", Map.of("name", s.name, "rings", reward, "shards", shards)), 0xFF60FFB0);
         // Every species on the planet: a completion bonus.
         boolean all = true;
         for (Species other : planet.allSpecies()) {
@@ -976,7 +983,8 @@ public final class SurfaceMode implements Mode {
             p.shards += 120;
             p.rings += 1500;
             p.statRingsEarned += 1500;
-            g.banner(VoiceLine.SURVEY_COMPLETE, "PLANET 100% DISCOVERED", "+1500 RINGS  +120 SHARDS", 0xFFFFD040);
+            g.banner(VoiceLine.SURVEY_COMPLETE, g.t("surface.survey_complete.title"),
+                    g.t("surface.survey_complete.sub", Map.of("rings", 1500, "shards", 120)), 0xFFFFD040);
             g.sound.sfx(Sound.PERFECT);
         }
     }
@@ -1009,32 +1017,38 @@ public final class SurfaceMode implements Mode {
         }
         if (p.level(Catalog.T_AUTO) > 0) {
             if (p.life < p.maxLife() * 0.25f && Vitals.canRecharge(p, Vitals.LIFE)) {
-                g.toast(VoiceLine.AUTO_RECHARGE, "AUTO: " + Vitals.recharge(p, Vitals.LIFE), 0xFF80FFFF);
+                Vitals.RechargeResult r = Vitals.recharge(p, Vitals.LIFE);
+                if (r != null) {
+                    g.toast(VoiceLine.AUTO_RECHARGE, Vitals.formatAutoRecharge(g.messages(), g.catalog, r), 0xFF80FFFF);
+                }
             }
             if (p.hazard < p.maxHazard() * 0.25f && Vitals.canRecharge(p, Vitals.HAZARD)) {
-                g.toast(VoiceLine.AUTO_RECHARGE, "AUTO: " + Vitals.recharge(p, Vitals.HAZARD), 0xFF80FFFF);
+                Vitals.RechargeResult r = Vitals.recharge(p, Vitals.HAZARD);
+                if (r != null) {
+                    g.toast(VoiceLine.AUTO_RECHARGE, Vitals.formatAutoRecharge(g.messages(), g.catalog, r), 0xFF80FFFF);
+                }
             }
         }
         if (p.life <= 0) {
             p.life = 0;
             hurtHull(g, 0.05f);
             if (g.ticks % 120 == 0) {
-                g.toast(VoiceLine.LIFE_EMPTY, "LIFE SUPPORT DEPLETED!", 0xFFFF4040);
+                g.toast(VoiceLine.LIFE_EMPTY, g.t("surface.life_depleted"), 0xFFFF4040);
                 g.sound.sfx(Sound.AIR_DING);
             }
         } else if (p.life < p.maxLife() * 0.2f && g.ticks % 300 == 0) {
-            g.toast(VoiceLine.LIFE_LOW, "LIFE SUPPORT LOW - PRESS 1", 0xFFFFA040);
+            g.toast(VoiceLine.LIFE_LOW, g.t("surface.life_low"), 0xFFFFA040);
             g.sound.sfx(Sound.AIR_DING);
         }
         if (p.hazard <= 0) {
             p.hazard = 0;
             hurtHull(g, 0.06f);
             if (g.ticks % 120 == 0) {
-                g.toast(VoiceLine.HAZARD_EMPTY, "HAZARD PROTECTION FAILED!", 0xFFFF4040);
+                g.toast(VoiceLine.HAZARD_EMPTY, g.t("surface.hazard_failed"), 0xFFFF4040);
                 g.sound.sfx(Sound.AIR_DING);
             }
         } else if (p.hazard < 25 && hazardDrain > 0 && g.ticks % 300 == 0) {
-            g.toast(VoiceLine.HAZARD_LOW, "HAZARD PROTECTION LOW - PRESS 2", 0xFFFFA040);
+            g.toast(VoiceLine.HAZARD_LOW, g.t("surface.hazard_low"), 0xFFFFA040);
         }
         if (shieldDelay > 0) {
             shieldDelay--;
@@ -1150,7 +1164,7 @@ public final class SurfaceMode implements Mode {
         ship.invulnerable = 120;
         g.sound.resetMusic();
         g.sound.music(planet.spec.biome.music());
-        g.banner(VoiceLine.MOBILE_REBUILT, "EGG MOBILE REBUILT", "Your cargo waits in the wreck", 0xFFFF8060);
+        g.banner(VoiceLine.MOBILE_REBUILT, g.t("surface.rebuilt.title"), g.t("surface.rebuilt.sub"), 0xFFFF8060);
         g.save();
     }
 
@@ -1170,9 +1184,9 @@ public final class SurfaceMode implements Mode {
             wantedFlash = 90;
             unseenTicks = 0;
             g.sound.sfx(Sound.SIREN, 40);
-            g.toast(wantedVoice((int) wanted), "WANTED LEVEL " + (int) wanted, 0xFFFF4040);
+            g.toast(wantedVoice((int) wanted), g.t("surface.wanted_level", Map.of("level", (int) wanted)), 0xFFFF4040);
             if ((int) wanted >= 3 && before < 3) {
-                g.banner(VoiceLine.SONIC_APPROACHING, "SONIC IS COMING!", "Repel the heroes or escape", 0xFF4080FF);
+                g.banner(VoiceLine.SONIC_APPROACHING, g.t("surface.sonic_coming.title"), g.t("surface.sonic_coming.sub"), 0xFF4080FF);
             }
         }
     }
@@ -1197,13 +1211,13 @@ public final class SurfaceMode implements Mode {
             wanted -= 0.008f;
             if ((int) wanted < level) {
                 if ((int) wanted == 0) {
-                    g.toast(VoiceLine.WANTED_CLEAR, "WANTED LEVEL CLEARED", 0xFF60FF60);
+                    g.toast(VoiceLine.WANTED_CLEAR, g.t("surface.wanted_cleared"), 0xFF60FF60);
                     for (Hero h : heroes) {
                         h.hp = 0;
                     }
                     g.sound.music(planet.spec.biome.music());
                 } else {
-                    g.toast(wantedVoice((int) wanted), "WANTED LEVEL " + (int) wanted, 0xFFFFC040);
+                    g.toast(wantedVoice((int) wanted), g.t("surface.wanted_level", Map.of("level", (int) wanted)), 0xFFFFC040);
                 }
             }
         }
@@ -1313,7 +1327,7 @@ public final class SurfaceMode implements Mode {
                 pickups.add(pk);
             }
             ship.laughTicks = 100;
-            g.toast(h.name().toUpperCase() + " REPELLED!", 0xFF80FF80);
+            g.toast(g.t("surface.hero_repelled", Map.of("hero", h.name())), 0xFF80FF80);
         } else {
             explosion(h.x, h.centreY(), false);
             freeAnimal(h.x, h.centreY());
@@ -1407,13 +1421,13 @@ public final class SurfaceMode implements Mode {
                 int left = p.cargo.add(pk.item, pk.amount);
                 int got = pk.amount - left;
                 if (got > 0) {
-                    g.toasts.pickup(pk.item, got, g.catalog.name(pk.item), g.catalog.item(pk.item).colour());
+                    g.toasts.pickup(pk.item, got, g.catalog.name(g.messages(), pk.item), g.catalog.item(pk.item).colour());
                     g.sound.sfx(Sound.PLINK, 4);
                 }
                 if (left > 0) {
                     pk.amount = left;
                     if (g.ticks % 90 == 0) {
-                        g.toast(VoiceLine.CARGO_FULL, "CARGO FULL", 0xFFFF5050);
+                        g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
                     }
                     pk.vx = -pk.vx;
                     pk.age = 0;
@@ -1544,7 +1558,7 @@ public final class SurfaceMode implements Mode {
                 pl.graveSystem = Long.MIN_VALUE;
                 things.remove(t);
                 graveThing = null;
-                g.toast(VoiceLine.CARGO_RECOVERED, "CARGO RECOVERED (" + recovered + ")", 0xFF80FF80);
+                g.toast(VoiceLine.CARGO_RECOVERED, g.t("surface.cargo_recovered", Map.of("count", recovered)), 0xFF80FF80);
                 g.sound.sfx(Sound.GRAB);
                 return;
             }
@@ -1578,7 +1592,7 @@ public final class SurfaceMode implements Mode {
                         p.beaconY = t.y;
                         p.life = Math.min(p.maxLife(), p.life + 25);
                         g.sound.sfx(Sound.STARPOST);
-                        if (g.save()) g.toast(VoiceLine.SAVE_COMPLETE, "PROGRESS SAVED", 0xFF60C0FF);
+                        if (g.save()) g.toast(VoiceLine.SAVE_COMPLETE, g.t("surface.progress_saved"), 0xFF60C0FF);
                     }
                 }
                 case Planet.P_CAPSULE -> {
@@ -1621,28 +1635,28 @@ public final class SurfaceMode implements Mode {
                 for (int i = 0; i < 10; i++) {
                     pickups.add(new Pickup(Pickup.RINGS, 0, 10, t.x, t.y - 16, rng.range(-2f, 2f), rng.range(-4f, -1.5f)));
                 }
-                g.toast(VoiceLine.RINGS_RECEIVED, "SUPER RING!", 0xFFFFE040);
+                g.toast(VoiceLine.RINGS_RECEIVED, g.t("surface.monitor.super_ring"), 0xFFFFE040);
             }
             case 1, 2 -> {
                 p.shield = Math.max(p.shield, Math.max(p.maxShield(), 40));
                 g.sound.sfx(t.variant == 1 ? Sound.FIRE_SHIELD : Sound.LIGHTNING_SHIELD);
                 g.toast(t.variant == 1 ? VoiceLine.BARRIER_FIRE : VoiceLine.BARRIER_THUNDER,
-                        t.variant == 1 ? "FIRE BARRIER!" : "THUNDER BARRIER!", 0xFF80E0FF);
+                        g.t(t.variant == 1 ? "surface.monitor.fire_barrier" : "surface.monitor.thunder_barrier"), 0xFF80E0FF);
             }
             case 3 -> {
                 invincible = 60 * 15;
                 g.sound.music(Sound.M_INVINCIBLE);
-                g.toast(VoiceLine.INVINCIBLE, "INVINCIBLE!", 0xFFFFFFFF);
+                g.toast(VoiceLine.INVINCIBLE, g.t("surface.monitor.invincible"), 0xFFFFFFFF);
             }
             case 4 -> {
-                g.toast(VoiceLine.TRAP, "IT'S A TRAP!", 0xFF4080FF);
+                g.toast(VoiceLine.TRAP, g.t("surface.monitor.trap"), 0xFF4080FF);
                 addWanted(g, Math.max(0, 3.05f - wanted) / Math.max(0.3f, planet.spec.sentinels == 0 ? 0.35f : 1f));
                 heroWave = 0;
             }
             default -> {
                 scatterShards(t.x, t.y - 16, 30 + rng.nextInt(40));
                 ship.laughTicks = 80;
-                g.toast(VoiceLine.SHARDS_RECEIVED, "EGGMAN MONITOR! CHAOS SHARDS!", 0xFFFF8080);
+                g.toast(VoiceLine.SHARDS_RECEIVED, g.t("surface.monitor.eggman"), 0xFFFF8080);
             }
         }
     }
@@ -1659,10 +1673,12 @@ public final class SurfaceMode implements Mode {
         if (p.bonusSlots < Player.MAX_BONUS_SLOTS) {
             p.bonusSlots++;
             p.cargo.resize(p.slots());
-            g.banner(VoiceLine.CARGO_EXPANDED, "CARGO POD EXPANDED", "Egg Mobile cargo: " + p.slots() + " slots", 0xFFFFC040);
+            g.banner(VoiceLine.CARGO_EXPANDED, g.t("surface.capsule.expanded.title"),
+                    g.t("surface.capsule.expanded.sub", Map.of("slots", p.slots())), 0xFFFFC040);
         } else {
             p.shards += 100;
-            g.banner(VoiceLine.CAPSULE_SALVAGED, "CAPSULE SALVAGED", "+100 CHAOS SHARDS", 0xFFFFC040);
+            g.banner(VoiceLine.CAPSULE_SALVAGED, g.t("surface.capsule.salvaged.title"),
+                    g.t("surface.capsule.salvaged.sub", Map.of("shards", 100)), 0xFFFFC040);
         }
         ship.laughTicks = 90;
     }
@@ -1674,37 +1690,24 @@ public final class SurfaceMode implements Mode {
         p.looted.add(t.id);
         g.sound.sfx(Sound.GHOST_APPEAR);
         Rng r = new Rng(t.seed);
-        String lore = pickLore(r);
-        List<String> lines = new ArrayList<>(eggsky.ui.Ui.wrap(lore, g.font.fit(50)));
+        String lore = g.t("surface.ruins.lore." + r.nextInt(8));
+        List<String> lines = new ArrayList<>(eggsky.ui.Ui.wrap(g.font, lore, 296, g.langTag()));
         lines.add("");
         if (p.emeraldCount() < 7 && (p.shrineSystem == Long.MIN_VALUE || r.chance(0.0))) {
             StarSystem target = revealShrine(g, r);
             g.voice.say(VoiceLine.EMERALD_SIGNAL);
-            lines.add("THE GLYPHS PULSE GREEN: A CHAOS EMERALD SIGNAL!");
-            lines.add("Signal: " + target.name + ", planet " + (p.shrinePlanet + 1));
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.signal_heading"), 296, g.langTag()));
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.signal_where",
+                    Map.of("system", target.displayName(g.messages()), "planet", p.shrinePlanet + 1)), 296, g.langTag()));
             g.sound.sfx(Sound.SUPER_EMERALD);
         } else if (r.chance(0.5)) {
             gain(g, Catalog.ECHIDNA_RELIC, 1, t.x, t.y - 40);
-            lines.add("A relic falls loose from the stone.");
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.relic"), 296, g.langTag()));
         } else {
             scatterShards(t.x, t.y - 40, 40 + r.nextInt(30));
-            lines.add("Chaos energy spills from the carvings.");
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.shards"), 296, g.langTag()));
         }
-        openDialog("ECHIDNA RUINS", lines, new String[] {"CONTINUE"}, new Runnable[] {() -> { }});
-    }
-
-    private static String pickLore(Rng r) {
-        String[] lore = {
-                "The ancients wrote of seven stones that bind the stars. Where the galaxy turns, their master waits.",
-                "Here the guardians sealed the Emeralds away from a man with a magnificent moustache. It did not work.",
-                "Beware the blue wind. It moves faster than thought and hates machines.",
-                "The heart of the galaxy hungers for seven lights. Bring them, and the stars will kneel.",
-                "Our people flew between these worlds on rings of gold. The rings remember the way to the centre.",
-                "Chaos is power, power enriched by the heart. The servers are the seven Chaos.",
-                "A tablet of tallies: 7 emeralds, 1 master, 0 hedgehogs welcome.",
-                "Those who dig too greedily will hear the drums of the guardians.",
-        };
-        return lore[r.nextInt(lore.length)];
+        openDialog(g.t("surface.ruins.title"), lines, new String[] {g.t("surface.ruins.continue")}, new Runnable[] {() -> { }});
     }
 
     /** Picks the next emerald shrine: a system toward the core, within reach. */
@@ -1731,9 +1734,13 @@ public final class SurfaceMode implements Mode {
 
     private void giantRing(Game g, Thing t) {
         g.sound.sfx(Sound.BIG_RING);
-        openDialog("GIANT RING", List.of("The ring hums with stolen chaos energy.", "",
-                        "Ride it toward the galactic core?", "(A free jump, further than any hyperdrive.)"),
-                new String[] {"ENTER THE RING", "NOT YET"},
+        List<String> lines = new ArrayList<>();
+        lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.giant_ring.line1"), 296, g.langTag()));
+        lines.add("");
+        lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.giant_ring.line2"), 296, g.langTag()));
+        lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.giant_ring.line3"), 296, g.langTag()));
+        openDialog(g.t("surface.giant_ring.title"), lines,
+                new String[] {g.t("surface.giant_ring.enter"), g.t("surface.giant_ring.cancel")},
                 new Runnable[] {() -> {
                     t.spent = true;
                     g.player.looted.add(t.id);
@@ -1768,10 +1775,11 @@ public final class SurfaceMode implements Mode {
         g.flash(0xFFFFFFFF, 12);
         ship.laughTicks = 200;
         if (p.emeraldCount() >= 7) {
-            g.banner(VoiceLine.EMERALDS_COMPLETE, "ALL SEVEN CHAOS EMERALDS!", "The galactic core is open to you", emeraldColour(n));
+            g.banner(VoiceLine.EMERALDS_COMPLETE, g.t("surface.emerald.all.title"),
+                    g.t("surface.emerald.all.sub"), emeraldColour(n));
         } else {
-            g.banner(VoiceLine.EMERALD_FOUND, "CHAOS EMERALD " + (n + 1) + " OF 7", "Find more echidna ruins for the next signal",
-                    emeraldColour(n));
+            g.banner(VoiceLine.EMERALD_FOUND, g.t("surface.emerald.found.title", Map.of("count", n + 1)),
+                    g.t("surface.emerald.found.sub"), emeraldColour(n));
         }
         g.save();
     }
@@ -1835,13 +1843,14 @@ public final class SurfaceMode implements Mode {
         int[] which = {Vitals.LIFE, Vitals.HAZARD, Vitals.LAUNCH, Vitals.HULL};
         for (int i = 0; i < keys.length; i++) {
             if (g.ctx.keyPressed(keys[i])) {
-                String msg = Vitals.recharge(p, which[i]);
-                if (msg != null) {
-                    g.toast(Vitals.name(which[i]).toUpperCase() + " " + msg, 0xFF80FFFF);
+                Vitals.RechargeResult res = Vitals.recharge(p, which[i]);
+                if (res != null) {
+                    g.toast(Vitals.formatRecharge(g.messages(), g.catalog, which[i], res), 0xFF80FFFF);
                     g.voice.recharged(g.player, which[i]);
                     g.sound.sfx(Sound.SHIELD, 5);
                 } else {
-                    g.toast(VoiceLine.RECHARGE_UNAVAILABLE, "NOTHING TO RECHARGE " + Vitals.name(which[i]).toUpperCase(), 0xFFFF8080);
+                    g.toast(VoiceLine.RECHARGE_UNAVAILABLE,
+                            g.t("vitals.nothing_for", Map.of("system", Vitals.name(g.messages(), which[i]))), 0xFFFF8080);
                     g.sound.sfx(Sound.ERROR, 10);
                 }
             }
@@ -1886,14 +1895,17 @@ public final class SurfaceMode implements Mode {
 
     /** The objective text for the HUD, or null. */
     public String objective() {
+        var m = game.messages();
         return switch (game.player.tutorial) {
-            case 0 -> "Mine FERRITE from rocks: hold SPACE / Z  (30)";
-            case 1 -> "Laser the blue DI-HYDROGEN crystals  (40)";
-            case 2 -> "ENTER: menu > REFINE Di-hydrogen and Ferrite";
-            case 3 -> "Menu > CRAFT: build EGG FUEL";
-            case 4 -> "Press 3 to fuel thrusters, hold UP + C to launch";
+            case 0 -> game.t("surface.objective.0", Map.of("ferrite", game.catalog.name(m, Catalog.FERRITE)));
+            case 1 -> game.t("surface.objective.1", Map.of("dihydrogen", game.catalog.name(m, Catalog.DIHYDROGEN)));
+            case 2 -> game.t("surface.objective.2", Map.of(
+                    "dihydrogen", game.catalog.name(m, Catalog.DIHYDROGEN),
+                    "ferrite", game.catalog.name(m, Catalog.FERRITE)));
+            case 3 -> game.t("surface.objective.3", Map.of("fuel", game.catalog.name(m, Catalog.EGG_FUEL)));
+            case 4 -> game.t("surface.objective.4");
             default -> game.player.emeraldCount() < 7 && game.player.shrineSystem != Long.MIN_VALUE
-                    ? "Chaos Emerald signal: " + shrineName() : null;
+                    ? game.t("surface.objective.shrine", Map.of("where", shrineName())) : null;
         };
     }
 
@@ -1903,7 +1915,8 @@ public final class SurfaceMode implements Mode {
             return "?";
         }
         boolean here = s.id == planet.system.id;
-        return here ? "planet " + (game.player.shrinePlanet + 1) + " of this system" : s.name;
+        return here ? game.t("surface.objective.shrine_here", Map.of("planet", game.player.shrinePlanet + 1))
+                : s.displayName(game.messages());
     }
 
     // ---------------------------------------------------------------- staging (debug)
@@ -2546,27 +2559,27 @@ public final class SurfaceMode implements Mode {
                     colour = 0xFFFFFFFF;
                 }
                 case Planet.P_CAPSULE -> {
-                    label = "POD";
+                    label = g.t("surface.scan.pod");
                     colour = 0xFFFFC040;
                 }
                 case Planet.P_RUINS -> {
-                    label = "RUIN";
+                    label = g.t("surface.scan.ruin");
                     colour = 0xFF40E0FF;
                 }
                 case Planet.P_STARPOST -> {
-                    label = "SAVE";
+                    label = g.t("surface.scan.save");
                     colour = 0xFF60A0FF;
                 }
                 case Planet.P_GIANT_RING -> {
-                    label = "RING";
+                    label = g.t("surface.scan.ring");
                     colour = 0xFFFFE040;
                 }
                 case Planet.P_SHRINE -> {
-                    label = "EMERALD";
+                    label = g.t("surface.scan.emerald");
                     colour = 0xFF60FF80;
                 }
                 case Planet.P_WRECK -> {
-                    label = "WRECK";
+                    label = g.t("surface.scan.wreck");
                     colour = 0xFFFF8040;
                 }
                 case Planet.P_RINGS -> {

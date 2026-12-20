@@ -1,0 +1,168 @@
+{
+  "@@locale": "bn",
+  "@@name": "বাংলা",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "MICA ও TALON",
+  "mod.description": "মৌলিক MICA এবং TALON চরিত্র মডের উদাহরণ।",
+  "patch.gilded_settings": "MICA গিল্ডেড সেটিংস",
+  "screen.title": "MICA সেটিংস",
+  "mutator.gilded.title": "গিল্ডেড ফর্ম সেটিংস",
+  "mutator.gilded.description": "পরবর্তী পূর্ণ লোডে MICA-র পাওয়ার্ড-ফর্ম নিয়ম বদলান।",
+  "mutator.gilded.s1.label": "Sonic 1 গিল্ডেড",
+  "mutator.gilded.s1.help": "মড-নির্ধারিত ফর্ম; ডোনার ROM-এর প্রয়োজন নেই।",
+  "mutator.gilded.s2.label": "Sonic 2 গিল্ডেড",
+  "mutator.gilded.s2.help": "মূল সাতটি এমারাল্ডের শর্ত।",
+  "mutator.gilded.s3k.label": "Sonic 3K গিল্ডেড",
+  "mutator.gilded.s3k.help": "মূল Chaos/Super এমারাল্ডের শর্ত।",
+  "mutator.gilded.emeralds.label": "S1 এমারাল্ডের শর্ত",
+  "mutator.gilded.emeralds.help": "শুধুমাত্র মডে নির্ধারিত S1 নিয়ম পরিবর্তন করে।",
+  "mutator.gilded.rings.label": "রিং-এর শর্ত",
+  "mutator.gilded.rings.help": "রূপান্তরের জন্য ন্যূনতম রিং।",
+  "mutator.gilded.music.label": "S1 ফর্মের সঙ্গীত",
+  "mutator.gilded.music.help": "S1-এ নিজস্ব Super সুর নেই।",
+  "mutator.gilded.music.choice.invincibility": "অজেয়তা",
+  "mutator.gilded.music.choice.special-stage": "স্পেশাল স্টেজ",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0b68016b417e498502cf81858aea4e909f35fa45df425e0274f3be0ae4db129e",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2f205c73473fd6c8daec88c3015f7bf4a9e32ad72d5be013498e722a6f39feeb",
+      "reviewed": false
+    }
+  },
+  "@patch.gilded_settings": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "76c4d3d3b8f5c17926ed7040b787681fd39a192352894bd7ec6b34c4eca76239",
+      "reviewed": false
+    }
+  },
+  "@screen.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7ff4e9dac9ece30a6ecf685a1d57683a66f725a0cc148541fdbae4162f526",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3ef914c2eabea5cd7a088af38c576d138c1cfecfdc8390bd75673f6ea905460f",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fd9b30ea8ed006d365751c5b2cce2e8743a0bd99b82ac47e2256f1e81e96b619",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.s1.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c40281163fe60ac7a0386e8f5d820ff3e9bcc1611097314e0b404b8cb0e75b09",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.s1.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "708b856db1cbaf7f69f3e1f0b5f23245e8a5757da28d9ef68fbbf34fa822121a",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.s2.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fce22cc4a261557e37dd282a96f43611682416e2ad8f3062bd30b3b7f96e22da",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.s2.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1f62e20977d3ef2d74ccbc9d0e5315bc3e824b4a264ba85a6b8ff9f040b48d4b",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.s3k.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0c985432dcf01941ee5dc7db6bd69f82953d2406071f8ca676e8505d2c449efb",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.s3k.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5c03d3d42020c7fbb1cbad82e232eb75fc6906312eb001e7cfe0f1981a085b36",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.emeralds.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1faf1aeda4cf331bd1c9e8a40da5761d92f385a99ea65376451239e4f947f276",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.emeralds.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e92563ff92f499b4aa7a58fa69e0796b6dfcfb3fa379c49472c11223ca209f9b",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.rings.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "918b7718ba8f150efc236330f1107e7aa32d89724e85890d19d1faecfafb1a80",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.rings.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "518ddeec6312dee78be71a7707b324be17942dac693c1ceec71e306c7de3e752",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.music.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c5be4dc9123a32420c678ed362514abe074066e1e1003529b78faf9011c31a3d",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.music.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c148f40da2f0a736fcacd5efd8d7e39d758555fe77a06564b52cdf03b990ce21",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.music.choice.invincibility": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "07c8948cdc56bc6ff2cf1daf70009a0717a23de2581f0b6332fddf02e5fa82c1",
+      "reviewed": false
+    }
+  },
+  "@mutator.gilded.music.choice.special-stage": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "97eca080f573b385ab33f8ea2098bed631e7a6c1383fb83c04371f2ca2c1b3f1",
+      "reviewed": false
+    }
+  }
+}

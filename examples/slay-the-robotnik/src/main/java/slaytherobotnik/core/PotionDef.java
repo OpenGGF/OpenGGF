@@ -38,4 +38,16 @@ public record PotionDef(
     public String describe(int potency) {
         return text.replace("{P}", Integer.toString(potency));
     }
+
+    /** Localised name message for this item monitor. */
+    public Msg nameMsg() {
+        return Msg.of(TextKeys.potionName(id));
+    }
+
+    /** Localised description message for this item monitor at {@code potency}. */
+    public Msg describeMsg(int potency) {
+        return text.contains("{P}")
+                ? Msg.of(TextKeys.potionDesc(id), "potency", potency)
+                : Msg.of(TextKeys.potionDesc(id));
+    }
 }

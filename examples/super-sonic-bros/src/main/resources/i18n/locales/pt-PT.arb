@@ -58,6 +58,7 @@
   "rules.row.friendly_fire": "FOGO AMIGO",
   "rules.row.up_to_jump": "CIMA PARA SALTAR",
   "rules.row.damage_ratio": "TAXA DE DANO",
+  "rules.row.stage_hazards": "PERIGOS DO CENÁRIO",
   "rules.row.fighter_voices": "VOZES DOS LUTADORES",
   "rules.row.announcer_voice": "VOZ DO LOCUTOR",
   "rules.mode.stock": "VIDAS",
@@ -84,6 +85,7 @@
   "rules.help.friendly_fire": "SE COLEGAS DE EQUIPA SE PODEM ATINGIR",
   "rules.help.up_to_jump": "PREMIR CIMA TAMBÉM SALTA (CPUS NUNCA USAM)",
   "rules.help.damage_ratio": "MULTIPLICA TODO O DANO",
+  "rules.help.stage_hazards": "BUMPERS, PLATAFORMAS ELÁSTICAS E ÁGUA A SUBIR",
   "rules.help.fighter_voices": "VOZES DE EXEMPLO IA: LUTADORES DIZEM UMA FALA DE VITÓRIA",
   "rules.help.announcer_voice": "VOZ DE EXEMPLO IA: O LOCUTOR NARRA CADA COMBATE",
   "item.super_ring.name": "SUPER ANEL",
@@ -2786,6 +2788,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "266063e5f8914d169fa74341832416715912182c59f743ec314485c9b94a1371",
+      "reviewed": false
+    }
+  },
+  "@rules.row.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33f90eeb6f60a1d6edc350e4b6f070064ef2fd0a56ff472127207879a0efde16",
+      "reviewed": false
+    }
+  },
+  "@rules.help.stage_hazards": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f0c68a450c6d912bec92fc4a7afb7c0e3085ef7e07b324e877231f7847f7a06b",
       "reviewed": false
     }
   }

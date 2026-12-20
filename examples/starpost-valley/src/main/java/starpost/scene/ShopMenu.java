@@ -7,7 +7,7 @@ import starpost.core.Item;
 final class ShopMenu extends ListMenu {
     @Override
     protected String title(Shell shell) {
-        return "DANDEL'S SEEDS";
+        return shell.t("shop.dandel.title");
     }
 
     @Override
@@ -22,17 +22,17 @@ final class ShopMenu extends ListMenu {
 
     @Override
     protected String footer(Shell shell) {
-        return "CONFIRM: BUY ONE   BACK: LEAVE";
+        return shell.t("shop.dandel.footer");
     }
 
     @Override
     protected void choose(Shell shell, Item item) {
         int price = shell.catalog.seedPrice(item.id());
         if (shell.game.rings < price) {
-            shell.toast("NOT ENOUGH RINGS");
+            shell.toast(shell.t("shop.no_rings"));
             shell.sfx(Sfx.ERROR);
         } else if (!shell.game.inventory.fits(item, 1)) {
-            shell.toast("NO ROOM IN YOUR MONITORS");
+            shell.toast(shell.t("shop.no_room"));
             shell.sfx(Sfx.ERROR);
         } else {
             shell.game.rings -= price;

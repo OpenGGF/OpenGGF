@@ -3,6 +3,7 @@ package slaytherobotnik.scene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.run.TreasureRoom;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
@@ -29,7 +30,7 @@ final class TreasureView implements RunScreen.RoomView {
         spots.clear();
         int w = shell.width();
         spots.add("open", w / 2 - 50, 60, 100, 120);
-        spots.add("leave", w - 90, 196, 80, 16);
+        spots.add("leave", w - 98, 196, 90, 18);
         String picked = spots.update(shell.in);
         if ("open".equals(picked)) {
             opening = 30;
@@ -58,8 +59,8 @@ final class TreasureView implements RunScreen.RoomView {
         LevelStages.Placement stage = LevelStages.draw(shell, c, groundRow);
         c.fill(0, 0, w, shell.height(), 0x30000020);
         var f = shell.font;
-        String title = room.size().toUpperCase() + " EGG CAPSULE";
-        f.drawOutlined(c, title, (w - f.width(title) * 2) / 2, 40, Colors.GOLD, 2);
+        String title = shell.tr(TextKeys.treasureSize(room.size()));
+        f.drawOutlined(c, title, (w - f.width(c, title, 2)) / 2, 40, Colors.GOLD, 2);
         float jiggle = opening > 15 ? (float) Math.sin(opening * 1.3) * 2 : 0;
         float cx = w / 2f + jiggle;
         float cy = LevelStages.feet(stage, w / 2, groundRow) - below;
@@ -94,12 +95,13 @@ final class TreasureView implements RunScreen.RoomView {
                 Gfx.focusFrame(c, w / 2 - half, Math.round(cy - 0x2C * scale), half * 2, Math.round(0x4E * scale),
                         shell.ticks);
             }
-            f.drawCentered(c, "PRESS THE BUTTON!", w / 2, Math.min(212, Math.round(cy + 0x20 * scale + 6)), Colors.TEXT);
+            String prompt = shell.tr("treasure.press_button");
+            f.drawCentered(c, prompt, w / 2, Math.min(204, Math.round(cy + 0x20 * scale + 6)), Colors.TEXT);
         }
         Hotspots.Spot leave = spots.spot("leave");
         if (leave != null) {
-            Gfx.button(c, f, "LEAVE", leave.x(), leave.y(), leave.w(), leave.h(), spots.isFocused("leave"), true,
-                    shell.ticks);
+            Gfx.button(c, f, shell.tr("ui.leave"), leave.x(), leave.y(), leave.w(), leave.h(),
+                    spots.isFocused("leave"), true, shell.ticks);
         }
     }
 }

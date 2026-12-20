@@ -76,10 +76,15 @@ public final class TownPresentation {
         else if (place.id().equals("capsule")) stand(canvas,art.capsule.frame(0),x,y);
         else if (place.id().equals("farm_gate")) stand(canvas,art.starpost.frame(0),x,y);
         int labelY=y-(building==null?56:building.height()+10);
-        String label=place.label();
+        var m=shell!=null?shell.messages():town.messages();
+        String label=place.id().equals("festival") && town.game().section(starpost.festivals.Festivals.class)!=null
+                && town.game().section(starpost.festivals.Festivals.class).today(town.game())!=null
+            ? starpost.core.Msg.text(m,"fest."+town.game().section(starpost.festivals.Festivals.class).today(town.game()).id+".name",place.label())
+            : starpost.core.Msg.placeName(m,place.id(),place.label());
         if (x>=-150 && x<canvas.width()+150) {
             int width=canvas.textWidth(label)+8;
-            canvas.fill(x-width/2,labelY,width,11,0xFF240000);
+            int lh=Math.max(11,canvas.textHeight(label)+3);
+            canvas.fill(x-width/2,labelY,width,lh,0xFF240000);
             canvas.text(label,x-width/2+4,labelY+2,Text.YELLOW);
         }
     }
@@ -118,8 +123,11 @@ public final class TownPresentation {
         Bodies.draw(peopleArt,canvas,body,pose,pose==Bodies.WALK?v.animation():town.ticks(),
             x,y,v.facingLeft(),0,SceneDraw.plain());
         if (player!=null&&Math.abs(player.getCentreX()-v.getX())<=40
-                && Math.abs(player.getCentreY()+player.getYRadius()-v.feet())<=40)
-            canvas.text(v.definition().name,x-canvas.textWidth(v.definition().name)/2,y+3,Text.YELLOW);
+                && Math.abs(player.getCentreY()+player.getYRadius()-v.feet())<=40) {
+            var m=shell!=null?shell.messages():town.messages();
+            String vName=starpost.core.Msg.text(m,"people."+v.definition().id+".name",v.definition().name);
+            canvas.text(vName,x-canvas.textWidth(vName)/2,y+3,Text.YELLOW);
+        }
         // TownController's talk reach: the action button would reach this neighbour now.
         if (player!=null&&!town.modal()&&Math.abs(player.getCentreX()-v.getX())<=22
                 && Math.abs(player.getCentreY()+player.getYRadius()-v.feet())<=32) {
@@ -164,14 +172,30 @@ public final class TownPresentation {
             canvas.fill(6,43,canvas.textWidth(town.notice())+8,13,0xE0101848);
             canvas.text(town.notice(),10,46,Text.WHITE);
         }
-        if (town.speech()!=null) town.speech().draw(peopleArt,town.people(),town.game(),canvas,town.ticks());
+        var m=shell!=null?shell.messages():town.messages();
+        if (town.speech()!=null) town.speech().draw(peopleArt,town.people(),town.game(),m,canvas,town.ticks());
         else if (town.askingGift()||town.invited()) {
             int y=canvas.height()-70;
             canvas.fill(8,y,canvas.width()-16,60,0xFF101848);
-            String question=town.invited()?"JOIN THE "+town.game().section(starpost.festivals.Festivals.class).today(town.game()).name+"?"
-                :"GIVE "+town.game().item(town.gift()).name()+" TO "+town.people().cast.get(town.speaker()).name+"?";
-            canvas.text(com.openggf.mods.ui.CompactFont.fit(question,canvas.width()-36,1),18,y+12,Text.WHITE);
-            canvas.text(town.yes()?"> YES     NO":"  YES   > NO",canvas.width()/2-60,y+37,Text.YELLOW);
+            String question;
+            if (town.invited()) {
+                var f=town.game().section(starpost.festivals.Festivals.class).today(town.game());
+                String fName=starpost.core.Msg.text(m,"fest."+f.id+".name",f.name);
+                question=starpost.core.Msg.text(m,"fest.ask.join",Map.of("festival",fName),"JOIN THE "+f.name+"?");
+            } else {
+                String iName=starpost.core.Msg.itemName(m,town.game().item(town.gift()));
+                var v=town.people().cast.get(town.speaker());
+                String vName=starpost.core.Msg.text(m,"people."+v.id+".name",v.name);
+                question=starpost.core.Msg.text(m,"people.gift.ask",Map.of("item",iName,"name",vName),
+                    "GIVE "+town.game().item(town.gift()).name()+" TO "+v.name+"?");
+            }
+            List<String> lines=Text.wrap(canvas,question,canvas.width()-36,starpost.core.Msg.lang(m));
+            int pitch=Math.min(14,Text.lineHeight(canvas,lines));
+            for (int i=0;i<Math.min(2,lines.size());i++) canvas.text(lines.get(i),18,y+8+i*pitch,Text.WHITE);
+            String yesLabel=starpost.core.Msg.text(m,"confirm.yes","YES");
+            String noLabel=starpost.core.Msg.text(m,"confirm.no","NO");
+            canvas.text((town.yes()?"> ":"  ")+yesLabel,canvas.width()/2-64,y+39,town.yes()?Text.YELLOW:Text.GREY);
+            canvas.text((town.yes()?"  ":"> ")+noLabel,canvas.width()/2+12,y+39,town.yes()?Text.GREY:Text.YELLOW);
         }
     }
 }

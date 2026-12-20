@@ -26,6 +26,7 @@ import eggsky.world.StarSystem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Flying the Egg Mobile through a star system in a first-person cockpit: steer between
@@ -171,9 +172,10 @@ public final class SpaceMode implements Mode {
                 cam.pitch = Math.asin(fy / fl);
                 speed = CRUISE;
                 arrivalTicks = 90;
-                g.toast(VoiceLine.ORBIT, "LEFT " + (from.spec == null ? "ORBIT" : g.displayName(from.spec).toUpperCase()), 0xFF80C0FF);
+                g.toast(VoiceLine.ORBIT, from.spec == null ? g.t("space.left_orbit")
+                        : g.t("space.left_planet", Map.of("planet", g.displayName(from.spec))), 0xFF80C0FF);
                 if (p.tutorial == 5) {
-                    g.toast("FLY TO THE EGG STATION TO DOCK", 0xFFFFE060);
+                    g.toast(g.t("space.tutorial_dock"), 0xFFFFE060);
                 }
             }
             case ARRIVE_UNDOCK -> {
@@ -365,7 +367,7 @@ public final class SpaceMode implements Mode {
         if (wantPulse && (nearDist < 900 || hostiles)) {
             if (boostHeld == PULSE_HOLD + 1) {
                 g.toast(hostiles ? VoiceLine.PULSE_BLOCKED_HOSTILES : VoiceLine.PULSE_BLOCKED_PROXIMITY,
-                        hostiles ? "PULSE JAMMED: HOSTILES NEAR" : "TOO CLOSE TO PULSE", 0xFFFF8060);
+                        g.t(hostiles ? "space.pulse_jammed" : "space.pulse_too_close"), 0xFFFF8060);
                 g.sound.sfx(Sound.ERROR, 30);
             }
             wantPulse = false;
@@ -680,7 +682,7 @@ public final class SpaceMode implements Mode {
                 p.cargo.set(i, p.cargo.itemAt(i), p.cargo.countAt(i) / 2);
             }
             p.statDeaths++;
-            g.banner(VoiceLine.MOBILE_DESTROYED, "EGG MOBILE DESTROYED", "Towed to the station. Half your cargo was lost.", 0xFFFF6060);
+            g.banner(VoiceLine.MOBILE_DESTROYED, g.t("space.destroyed.title"), g.t("space.destroyed.sub"), 0xFFFF6060);
             g.sound.sfx(Sound.EXPLODE);
             enemies.clear();
             g.dock();
@@ -694,7 +696,7 @@ public final class SpaceMode implements Mode {
             tornadoChase--;
             if (tornadoChase == 0) {
                 spawnEnemy(g, true);
-                g.banner(VoiceLine.TORNADO, "THE TORNADO!", "Sonic and Tails are on your tail", 0xFF4080FF);
+                g.banner(VoiceLine.TORNADO, g.t("space.tornado.title"), g.t("space.tornado.sub"), 0xFF4080FF);
                 g.sound.music(Sound.M_BOSS);
                 combatMusic = true;
             }
@@ -710,7 +712,8 @@ public final class SpaceMode implements Mode {
                 for (int i = 0; i < n; i++) {
                     spawnEnemy(g, false);
                 }
-                g.banner(VoiceLine.PIRATES, "PIRATES INBOUND!", n + " badnik raiders", 0xFFFF5050);
+                g.banner(VoiceLine.PIRATES, g.t("space.pirates.title"),
+                        g.t("space.pirates.sub", Map.of("count", n)), 0xFFFF5050);
                 g.sound.sfx(Sound.SIREN, 60);
                 g.sound.music(Sound.M_DDZ);
                 combatMusic = true;
@@ -803,7 +806,7 @@ public final class SpaceMode implements Mode {
         if (tornado) {
             spawnEnemy(g, true);
             if (alert) {
-                g.banner(VoiceLine.TORNADO, "THE TORNADO!", "Sonic and Tails are on your tail", 0xFF4080FF);
+                g.banner(VoiceLine.TORNADO, g.t("space.tornado.title"), g.t("space.tornado.sub"), 0xFF4080FF);
                 g.sound.music(Sound.M_BOSS);
                 combatMusic = true;
                 return;
@@ -813,7 +816,8 @@ public final class SpaceMode implements Mode {
                 spawnEnemy(g, false);
             }
             if (alert) {
-                g.banner(VoiceLine.PIRATES, "PIRATES INBOUND!", "3 badnik raiders", 0xFFFF5050);
+                g.banner(VoiceLine.PIRATES, g.t("space.pirates.title"),
+                        g.t("space.pirates.sub", Map.of("count", 3)), 0xFFFF5050);
                 g.sound.sfx(Sound.SIREN, 60);
             }
         }
@@ -915,7 +919,8 @@ public final class SpaceMode implements Mode {
             p.statSonicRepelled++;
             loot.add(new double[] {e.x, e.y, e.z, -1, 800, 0});
             loot.add(new double[] {e.x + 40, e.y, e.z, -2, 60, 0});
-            g.banner(VoiceLine.TORNADO_DOWNED, "TORNADO DOWNED!", "Sonic and Tails bail out. +800 rings", 0xFF80FF80);
+            g.banner(VoiceLine.TORNADO_DOWNED, g.t("space.tornado_downed.title"),
+                    g.t("space.tornado_downed.sub", Map.of("rings", 800)), 0xFF80FF80);
         } else {
             p.statPirates++;
             loot.add(new double[] {e.x, e.y, e.z, Catalog.BADNIK_SCRAP, 10 + rng.nextInt(15), 0});
@@ -946,19 +951,19 @@ public final class SpaceMode implements Mode {
                 if (item == -1) {
                     p.rings += count;
                     p.statRingsEarned += count;
-                    g.toast(VoiceLine.RINGS_RECEIVED, "+" + count + " RINGS", Ui.GOLD);
+                    g.toast(VoiceLine.RINGS_RECEIVED, g.t("space.loot_rings", Map.of("rings", count)), Ui.GOLD);
                     g.sound.sfx(Sound.RING, 3);
                 } else if (item == -2) {
                     p.shards += count;
-                    g.toast(VoiceLine.SHARDS_RECEIVED, "+" + count + " CHAOS SHARDS", 0xFF80FFE0);
+                    g.toast(VoiceLine.SHARDS_RECEIVED, g.t("space.loot_shards", Map.of("shards", count)), 0xFF80FFE0);
                     g.sound.sfx(Sound.BLUE_SPHERE, 3);
                 } else {
                     int left = p.cargo.add(item, count);
                     if (left < count) {
-                        g.toasts.pickup(item, count - left, g.catalog.name(item), g.catalog.item(item).colour());
+                        g.toasts.pickup(item, count - left, g.catalog.name(g.messages(), item), g.catalog.item(item).colour());
                         g.sound.sfx(Sound.PLINK, 3);
                     } else {
-                        g.toast(VoiceLine.CARGO_FULL, "CARGO FULL", 0xFFFF5050);
+                        g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
                     }
                 }
                 l[5] = -1;
@@ -1171,9 +1176,10 @@ public final class SpaceMode implements Mode {
         Font f = g.font;
         for (Body b : bodies) {
             double d = b.distance(cam.x, cam.y, cam.z) - b.radius;
-            String name = b.station ? "EGG STATION" : b.spec == null ? "ROCK" : g.displayName(b.spec).toUpperCase();
+            String name = b.station ? g.t("space.marker.station")
+                    : b.spec == null ? g.t("space.marker.rock") : g.displayName(b.spec);
             int col = b.station ? 0xFFFFD040 : 0xFF80E0FF;
-            String dist = d > 1000 ? String.format("%.1fK", d / 1000) : Integer.toString((int) d);
+            String dist = d > 1000 ? String.format(java.util.Locale.ROOT, "%.1fK", d / 1000) : Integer.toString((int) d);
             double[] p = cam.project(b.x, b.y, b.z);
             if (p != null && p[0] > 10 && p[0] < g.width - 10 && p[1] > 10 && p[1] < g.height - 50) {
                 double sr = b.radius / p[2] * cam.focal;
@@ -1190,14 +1196,16 @@ public final class SpaceMode implements Mode {
                     c.fill(x + r - 2, y + r, 3, 1, col);
                     c.fill(x + r, y + r - 2, 1, 3, col);
                     f.centre(c, name, x, y + r + 3, col);
-                    f.centre(c, dist, x, y + r + 12, 0xFFA0B0D0);
+                    f.centre(c, dist, x, y + r + 3 + f.lineHeight(name), 0xFFA0B0D0);
                     if (scanTicks > 0 && b.spec != null) {
-                        f.centre(c, b.spec.summary().toUpperCase(), x, y - r - 20, 0xFFFFFFFF);
-                        f.centre(c, b.spec.sentinelName().toUpperCase() + " / " + b.spec.stormName().toUpperCase(), x,
-                                y - r - 11, 0xFFFFC080);
+                        String sum = b.spec.summary(g.messages());
+                        String det = b.spec.sentinelName(g.messages()) + " / " + b.spec.stormName(g.messages());
+                        int slh = Math.max(9, Math.max(f.lineHeight(sum), f.lineHeight(det)));
+                        f.centre(c, sum, x, y - r - slh * 2 - 2, 0xFFFFFFFF);
+                        f.centre(c, det, x, y - r - slh - 2, 0xFFFFC080);
                     }
                 } else if (scanTicks > 0 && b.spec != null) {
-                    f.centre(c, name + " - " + b.spec.summary().toUpperCase(), g.width / 2, 40, col);
+                    f.centre(c, name + " - " + b.spec.summary(g.messages()), g.width / 2, 40, col);
                 }
             } else {
                 // Off-screen: an arrow at the edge.
@@ -1273,7 +1281,7 @@ public final class SpaceMode implements Mode {
             c.fill(cx + 12, cy + 8, 1, 5, lc);
         }
         if (dockPrompt > 0) {
-            f.centre(c, "DOCKING...", cx, cy + 20, 0xFFFFD040);
+            f.centre(c, g.t("space.docking"), cx, cy + 20, 0xFFFFD040);
         }
     }
 
@@ -1303,13 +1311,16 @@ public final class SpaceMode implements Mode {
             c.fill(x, h - 3, 4, 3, 0xFFE0C020);
             c.fill(x + 4, h - 3, 4, 3, 0xFF181818);
         }
-        int bx = 12 + f.width("PULSE");
-        f.draw(c, "SHLD", 8, top + 6, 0xFF80E8FF);
-        Ui.bar(c, bx, top + 7, 136 - bx, 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
-        f.draw(c, "HULL", 8, top + 16, 0xFFFF9070);
-        Ui.bar(c, bx, top + 17, 136 - bx, 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
-        f.draw(c, "PULSE", 8, top + 26, 0xFFC0A0FF);
-        Ui.bar(c, bx, top + 27, 136 - bx, 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
+        String lblShld = g.t("hud.vital.shld");
+        String lblHull = g.t("hud.vital.hull");
+        String lblPulse = g.t("hud.vital.pulse");
+        int bx = Math.min(82, 12 + Math.max(f.width(lblShld), Math.max(f.width(lblHull), f.width(lblPulse))));
+        f.draw(c, lblShld, 8, top + 6, 0xFF80E8FF);
+        Ui.bar(c, bx, top + 7, Math.max(36, 136 - bx), 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
+        f.draw(c, lblHull, 8, top + 16, 0xFFFF9070);
+        Ui.bar(c, bx, top + 17, Math.max(36, 136 - bx), 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
+        f.draw(c, lblPulse, 8, top + 26, 0xFFC0A0FF);
+        Ui.bar(c, bx, top + 27, Math.max(36, 136 - bx), 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
         // Eggman on the comm screen.
         int sx = w / 2 - 22;
         c.fill(sx - 2, top + 3, 48, 33, 0xFF0C1018);
@@ -1329,21 +1340,19 @@ public final class SpaceMode implements Mode {
         c.unclip();
         drawRadar(g, c, 142, top + 4);
         // Speed, rings and the star system.
-        String spd = pulsing ? "PULSE" : Integer.toString((int) (speed * 12)) + " U/S";
+        String spd = pulsing ? g.t("space.speed_pulse") : g.t("space.speed_units", Map.of("speed", (int) (speed * 12)));
         f.draw(c, spd, w / 2 + 30, top + 6, pulsing ? 0xFFFFFFFF : 0xFF90F0A0);
         f.draw(c, Ui.num(p.rings), w / 2 + 30, top + 16, Ui.GOLD);
-        f.draw(c, Ui.num(p.shards) + " CS", w / 2 + 30, top + 26, 0xFF80FFE0);
-        f.right(c, system.name.toUpperCase(), w - 8, top + 6, 0xFFFFFFFF);
-        f.right(c, system.className().toUpperCase(), w - 8, top + 16, system.colour());
-        f.right(c, "CORE " + Ui.num((long) system.distanceToCore()) + " LY", w - 8, top + 26, 0xFFC0C8E0);
+        f.draw(c, g.t("space.shards_short", Map.of("shards", Ui.num(p.shards))), w / 2 + 30, top + 26, 0xFF80FFE0);
+        f.right(c, system.displayName(g.messages()), w - 8, top + 6, 0xFFFFFFFF);
+        f.right(c, system.className(g.messages()), w - 8, top + 16, system.colour());
+        f.right(c, g.t("space.core_distance", Map.of("distance", Ui.num((long) system.distanceToCore()))), w - 8, top + 26, 0xFFC0C8E0);
         if (g.player.tutorial <= 6 && arrivalTicks <= 0 && g.ticks % 600 < 300) {
-            String controls = "ARROWS STEER  SPACE FIRE  HOLD C BOOST/PULSE  X SCAN  ENTER MENU";
-            if (f.width(controls) <= w - 8) {
-                f.centre(c, controls, w / 2, top - 10, 0xC0FFFFFF);
-            } else {
-                // The level-select font is wider than the 5x7 one: split rather than run off both edges.
-                f.centre(c, "ARROWS STEER  SPACE FIRE  X SCAN", w / 2, top - 20, 0xC0FFFFFF);
-                f.centre(c, "HOLD C BOOST/PULSE  ENTER MENU", w / 2, top - 10, 0xC0FFFFFF);
+            List<String> clines = Ui.wrap(f, g.t("space.controls"), w - 12, g.langTag());
+            int clh = f.lineHeight(clines);
+            int baseY = top - 4 - clines.size() * clh;
+            for (int i = 0; i < clines.size(); i++) {
+                f.centre(c, clines.get(i), w / 2, baseY + i * clh, 0xC0FFFFFF);
             }
         }
     }

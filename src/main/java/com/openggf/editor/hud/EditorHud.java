@@ -8,6 +8,7 @@ import java.util.Map;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.control.MouseWheel;
+import com.openggf.editor.properties.ObjectPropertyText;
 import com.openggf.editor.EditorCommandPalette;
 import com.openggf.editor.EditorFocusRegion;
 import com.openggf.editor.EditorHierarchyDepth;
@@ -993,8 +994,10 @@ public final class EditorHud {
         var spawn = controller.selectedObjectSpawn();
         if (spawn != null) {
             var gizmos = controller.selectedGizmoFields();
-            if (gizmos.isEmpty()) for (var field : controller.selectedObjectProperties().editableFields())
-                text.append(field.label()).append(": ").append(field.display(spawn.subtype())).append("\n");
+            var schema = controller.selectedObjectProperties();
+            if (gizmos.isEmpty()) for (var field : schema.editableFields())
+                text.append(ObjectPropertyText.label(schema, field)).append(": ")
+                        .append(ObjectPropertyText.display(schema, field, spawn.subtype())).append("\n");
             else for (var field : gizmos) text.append(field.label()).append(": ").append(field.value(spawn.authoredProperties())).append("\n");
         }
         for (var item : menuItems) text.append(item.label()).append("  ").append(item.detail()).append("\n");

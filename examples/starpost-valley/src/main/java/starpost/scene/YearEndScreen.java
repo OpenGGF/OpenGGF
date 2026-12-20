@@ -40,11 +40,11 @@ final class YearEndScreen implements Screen {
         game.flags.add("evaluated_y1");
         opened = shell.ticks;
         egg = game.flags.contains("robo_member");
-        check(game.totalEarned >= 50000, "RINGS EARNED: " + game.totalEarned);
-        check(game.population >= 30, "ANIMALS HOME: " + game.population);
+        check(game.totalEarned >= 50000, shell.t("yearend.rings_earned", java.util.Map.of("count", game.totalEarned)));
+        check(game.population >= 30, shell.t("yearend.animals_home", java.util.Map.of("count", game.population)));
         Capsule capsule = game.section(Capsule.class);
         boolean restored = capsule != null && capsule.restored(shell.catalog);
-        check(restored, egg ? "THE CAPSULE: SEALED BY ROBOMART" : restored ? "THE GREAT CAPSULE RESTORED" : "THE GREAT CAPSULE: NOT YET");
+        check(restored, shell.t(egg ? "yearend.capsule_sealed" : restored ? "yearend.capsule_restored" : "yearend.capsule_pending"));
         int tilled = 0;
         for (int r = 0; r < starpost.core.Farm.ROWS; r++) {
             for (int c = 0; c < starpost.core.Farm.COLUMNS; c++) {
@@ -53,7 +53,7 @@ final class YearEndScreen implements Screen {
                 }
             }
         }
-        check(tilled >= 60, "A LIVING FARM: " + tilled + " PLOTS");
+        check(tilled >= 60, shell.t("yearend.living_farm", java.util.Map.of("count", tilled)));
         if (egg) {
             score = 0;
         }
@@ -82,7 +82,7 @@ final class YearEndScreen implements Screen {
         long age = shell.ticks - opened;
         canvas.drawBackdrop(shell.art.season(0).backdrop(1), 0, 0, w, canvas.height(), 8, age * 0.4, shell.ticks);
         canvas.fill(0, 0, w, canvas.height(), 0x40000010);
-        shell.art.cardFont.centred(canvas, "THE SIGNPOST SPIN", 14, SceneDraw.plain());
+        shell.art.cardFont.centred(canvas, shell.t("yearend.title"), 14, SceneDraw.plain());
         // Map_Sign: 0 Robotnik, 1-3 turning, 4 the hero. Spin fast, slow, then settle by the score.
         int frame;
         if (age < 150) {
@@ -98,13 +98,13 @@ final class YearEndScreen implements Screen {
             }
         }
         if (age > 180) {
-            String verdict = egg ? "ROBOTNIK OWNS THE VALLEY NOW." : switch (score) {
-                case 4 -> "A VALLEY TO COME HOME TO!";
-                case 3 -> "ALMOST THERE. THE TOTEM SMILES.";
-                case 2 -> "A GOOD START. KEEP GOING.";
-                default -> "THE VALLEY IS STILL WAITING.";
+            String key = egg ? "yearend.verdict.egg" : switch (score) {
+                case 4 -> "yearend.verdict.4";
+                case 3 -> "yearend.verdict.3";
+                case 2 -> "yearend.verdict.2";
+                default -> "yearend.verdict.0";
             };
-            Text.centred(canvas, verdict, 176, egg ? Text.RED : Text.YELLOW);
+            Text.centred(canvas, shell.t(key), 176, egg ? Text.RED : Text.YELLOW);
         }
     }
 }

@@ -40,4 +40,8 @@ public record Event(int type, double x, double y, int a, int b, int port) {
     public static final int SHOT = 12;
     /** A star KO (flying off the top far away): {@code a} unused. */
     public static final int STAR_KO = 13;
+    /** A fighter went into or out of the stage's water at (x, the water line). */
+    public static final int SPLASH = 14;
+    /** A bumper threw a fighter: {@code a} the bumper's index. */
+    public static final int BUMP = 15;
 }

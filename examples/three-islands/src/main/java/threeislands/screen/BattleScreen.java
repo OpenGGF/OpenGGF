@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import threeislands.Game;
-import threeislands.art.Font;
 import threeislands.art.Heroes;
 import threeislands.audio.Audio;
 import threeislands.core.Battle;
@@ -21,22 +20,19 @@ import threeislands.core.HeroId;
 import threeislands.core.Item;
 import threeislands.core.Kinds;
 import threeislands.core.Skill;
+import threeislands.core.TextRef;
 import threeislands.field.Field;
 import threeislands.view.Lettering;
 import threeislands.view.Results;
 import threeislands.view.Ui;
 
 /**
- * A battle, fought on the spot in the zone where the party met the foes. The battle waits
- * completely on each hero's turn; the menu offers Attack, Skills (including Dual and Triple
- * Techs), Items, Guard and Flee, and Super for Sonic with all seven emeralds. Each turn's
- * events then play out in order: lunges, hits with damage numbers, shields, knock-outs and
- * explosions. Holding A hurries the animation.
+ * A battle, fought on the spot in the zone where the party met the foes.
  */
 public final class BattleScreen implements Screen {
     private enum Mode { ANIMATE, COMMAND, SKILL, ITEM, TARGET_FOE, TARGET_ALLY, RESULTS, DONE }
+    private enum BattleCommand { ATTACK, SKILLS, SUPER, ITEMS, GUARD, FLEE }
 
-    /** Per-fighter presentation state. */
     private static final class Look {
         double out;
         double outTarget;
@@ -48,12 +44,11 @@ public final class BattleScreen implements Screen {
         int buffColour;
     }
 
-    private record Popup(double x, double y, String text, int colour, int age) {
-    }
+    private record Popup(double x, double y, String text, int colour, int age) {}
+    private record ResultLine(String text, boolean highlight) {}
 
     private final FieldScreen field;
     private final Field.Spot spot;
-    /** Outdoor fights are staged on the zone's own act; interiors keep the room. */
     private final threeislands.field.BattleArena arena;
     private final Map<Combatant, double[]> formation = new HashMap<>();
     public final Battle battle;
@@ -71,18 +66,17 @@ public final class BattleScreen implements Screen {
     private Skill pendingSkill;
     private Item pendingItem;
     private boolean pendingAttack;
+    private TextRef messageRef = TextRef.of("", "");
     private String message = "";
     private long ticks;
     private int resultsAge;
     private int superFlash;
-    /** A story scene to play on this stage once the fighters have taken their places. */
     private String intro;
-    /** HeroId bits of the tech being performed, so every member charges in together. */
     private int techMask;
     private boolean techHit;
     private int shake;
     private int flash;
-    private String action = "";
+    private String actionKey = "";
     private int tallyXp;
     private int tallyRings;
     private int tallyTotal;
@@ -100,10 +94,10 @@ public final class BattleScreen implements Screen {
                 : threeislands.field.BattleArena.create(field.stage(), game.art.rom(field.zone().game),
                         spot.x(0) / Math.max(1.0, field.field().width()), 400);
         this.battle = spot.kind == Field.Kind.ECHO
-                ? new Battle(game.progress, group, Field.echoLevel(field.zone()), Field.echoHp(game.progress.party().size()))
-                : new Battle(game.progress, group, Math.min(field.zone().level, game.progress.partyLevel() + 1));
-        for (Combatant c : battle.party) { looks.put(c, new Look()); place(c); }
-        for (Combatant c : battle.foes) { looks.put(c, new Look()); place(c); }
+                ? new Battle(game.progress, group, Field.echoLevel(field.zone()), Field.echoHp(game.progress.party().size()), game.messages)
+                : new Battle(game.progress, group, Math.min(field.zone().level, game.progress.partyLevel() + 1), 100, game.messages);
+        for (Combatant c : battle.party) { looks.put(c, new Look()); place(game, c); }
+        for (Combatant c : battle.foes) { looks.put(c, new Look()); place(game, c); }
         battle.start();
         load(game);
         music(game);
@@ -129,12 +123,7 @@ public final class BattleScreen implements Screen {
 
     // ------------------------------------------------------------------ layout
 
-    /**
-     * The party steps from where it stood into a staggered line on the left, the foes onto the
-     * right: a fixed stage in the encounter's unchanged camera, so nobody overlaps a wall label
-     * or another fighter whatever the local terrain looks like.
-     */
-    private void place(Combatant c) {
+    private void place(Game game, Combatant c) {
         double startX = c.isHero() ? field.sx(c.slot == 0 ? field.field().x() : field.field().followerX(c.slot))
                 : field.sx(spot.x(0)) + c.slot * 12;
         double startY = c.isHero() ? field.sy(c.slot == 0 ? field.field().y() : field.field().followerY(c.slot))
@@ -145,7 +134,6 @@ public final class BattleScreen implements Screen {
         } else if (c.isHero()) {
             at = switch (c.slot) { case 0 -> new int[] {140, 146}; case 1 -> new int[] {104, 118}; default -> new int[] {84, 154}; };
         } else if (c.summoner != null) {
-            // Helpers take the first stage position that no living foe holds.
             at = stagePosition(1);
             for (int slot = 1; slot < 5; slot++) {
                 int[] candidate = stagePosition(slot);
@@ -162,17 +150,36 @@ public final class BattleScreen implements Screen {
             at = stagePosition(c.slot);
         }
         if (arena != null) {
-            // Side-on, everyone stands on the act's own floor; fliers hover above it.
-            int hover = !c.isHero() && c.kind.motion == Kinds.FLY ? 30 : 0;
+            // A boss's own bob (EnemyArt) is all the lift it gets: the big ones fill the stage.
+            int hover = !c.isHero() && c.kind.motion == Kinds.FLY && !c.kind.boss ? 30 : 0;
             at = new int[] {at[0], arena.floorAt(at[0]) - hover};
         } else if (!c.isHero() && c.kind.motion == Kinds.FLY) {
-            // Fliers hover above their shadow; seat them lower so the stage stays balanced.
             at = new int[] {at[0], Math.min(158, at[1] + 14)};
         }
+        if (!c.isHero()) at = new int[] {at[0], foeFeet(at[1], game.enemies.reach(c.kind))};
         formation.put(c, new double[] {startX, startY, at[0], at[1], ticks});
     }
 
-    /** Foe positions: a boss holds centre stage with helpers around it; ordinary foes stagger. */
+    /**
+     * Highest row a foe may reach: below the RINGS panel (rows 4-25) and a two-line message
+     * plate (rows 4-31) at the top of the screen.
+     */
+    static final int CEILING = 34;
+    /**
+     * Lowest row a foe's feet may sit on: its health bar (feet + 3 to feet + 5) stays above a
+     * full party's command plate, whose top is row 172 (four rows of {@link Lettering#MENU_PITCH}
+     * plus its border, 4 pixels off the bottom of a 224-line screen).
+     */
+    static final int LOWEST_FEET = 165;
+
+    /**
+     * The feet row for a foe that rises {@code reach} pixels above its feet: {@code wanted}, or
+     * lower when that would lift its top into the {@link #CEILING}, never below {@link #LOWEST_FEET}.
+     */
+    static int foeFeet(int wanted, int reach) {
+        return Math.min(LOWEST_FEET, Math.max(wanted, CEILING + reach));
+    }
+
     private int[] stagePosition(int slot) {
         if (arena != null) {
             if (battle.bossBattle) {
@@ -187,7 +194,7 @@ public final class BattleScreen implements Screen {
                 case 0 -> new int[] {232, 0};
                 case 1 -> new int[] {280, 0};
                 case 2 -> new int[] {328, 0};
-                case 3 -> new int[] {370, 0};
+                case 3 -> new int[] {366, 0}; // Monkey Dude's and Jawz's tails end at 398
                 default -> new int[] {204, 0};
             };
         }
@@ -224,7 +231,6 @@ public final class BattleScreen implements Screen {
         return home + (look.towardX - home) * look.out + shakeX();
     }
 
-    /** A short horizontal judder on heavy hits, as the stock bosses' ground shakes. */
     private int shakeX() {
         return shake <= 0 ? 0 : (shake % 4 < 2 ? 1 : -1) * Math.min(3, 1 + shake / 6);
     }
@@ -244,6 +250,15 @@ public final class BattleScreen implements Screen {
         eventAge = 0;
         mode = Mode.ANIMATE;
         if (!queue.isEmpty()) begin(game, queue.get(0));
+    }
+
+    private void setMessage(TextRef ref, Game game) {
+        messageRef = ref;
+        message = ref == null ? "" : ref.format(game.messages);
+    }
+
+    private String currentMessage(Game game) {
+        return messageRef != null && !messageRef.id().isEmpty() ? messageRef.format(game.messages) : message;
     }
 
     @Override
@@ -312,7 +327,6 @@ public final class BattleScreen implements Screen {
             }
             return;
         }
-        // Everyone steps back home before the next turn.
         boolean settled = true;
         for (Look look : looks.values()) {
             look.outTarget = 0;
@@ -323,20 +337,20 @@ public final class BattleScreen implements Screen {
     }
 
     private void begin(Game game, BattleEvent e) {
-        if (e.text() != null && !e.text().isEmpty()) message = e.text();
+        if (e.message() != null) setMessage(e.message(), game);
+        else if (e.text() != null && !e.text().isEmpty()) { messageRef = null; message = e.text(); }
         Combatant source = e.source();
         Combatant target = e.target();
         switch (e.type()) {
             case BattleEvent.LUNGE -> {
                 for (Look look : looks.values()) look.outTarget = 0;
                 techHit = source != null && source.isHero() && e.amount() > 1 && techMask != 0;
-                action = source != null && e.text() != null && e.text().contains(" use") ? actionName(e.text()) : "";
+                actionKey = e.actionKey();
                 if (source != null) {
                     double toward;
                     if (target != null) toward = homeX(target) + (source.isHero() ? -30 : 30);
                     else toward = source.isHero() ? 230 : 120;
                     if (techHit) {
-                        // Every member charges in, staggered so the whole party reads.
                         int rank = 0;
                         for (Combatant hero : battle.party) {
                             if (!hero.alive() || (techMask & hero.hero.id.bit()) == 0) continue;
@@ -369,19 +383,18 @@ public final class BattleScreen implements Screen {
                 game.audio.sfx(Audio.SFX_RING);
             }
             case BattleEvent.EP -> {
-                popup(target, "+" + e.amount() + " EP", Ui.EP);
+                popup(target, game.messages.text("battle.popup.ep", Map.of("amount", e.amount())), Ui.EP);
                 game.audio.sfx(Audio.SFX_RING);
             }
             case BattleEvent.BLOCK -> {
                 Look look = looks.get(target);
                 look.buff = 24;
                 look.buffColour = e.element().color;
-                popup(target, "Blocked", 0xFFA0E0FF);
+                popup(target, game.messages.text("battle.popup.blocked"), 0xFFA0E0FF);
                 game.audio.sfx(Audio.SFX_SHIELD);
             }
             case BattleEvent.KO -> {
                 if (!target.isHero() && target.kind == EnemyKind.KNUCKLES_RIVAL) {
-                    // Knuckles is beaten, not destroyed: he stays to hear the party out.
                     looks.get(target).flash = 30;
                     shake = 20;
                     game.audio.sfx(Audio.SFX_BOSS_HIT);
@@ -394,10 +407,11 @@ public final class BattleScreen implements Screen {
                 }
             }
             case BattleEvent.REVIVE -> {
-                popup(target, "Revived", Ui.GOOD);
+                popup(target, game.messages.text("battle.popup.revived"), Ui.GOOD);
                 game.audio.sfx(Audio.SFX_RING);
             }
             case BattleEvent.BUFF -> {
+                if (!e.actionKey().isEmpty()) actionKey = e.actionKey();
                 Combatant who = target != null ? target : source;
                 if (who != null) {
                     Look look = looks.get(who);
@@ -412,12 +426,12 @@ public final class BattleScreen implements Screen {
                 });
             }
             case BattleEvent.CHARGE -> {
-                if (target != null) popup(target, "Charge!", Element.WATER.color);
+                if (target != null) popup(target, game.messages.text("battle.popup.charge"), Element.WATER.color);
                 game.audio.sfx(Audio.SFX_SPINDASH);
             }
             case BattleEvent.SUMMON -> {
                 looks.put(target, new Look());
-                place(target);
+                place(game, target);
                 game.audio.sfx(Audio.SFX_SPRING);
             }
             case BattleEvent.STATUS -> {
@@ -426,10 +440,10 @@ public final class BattleScreen implements Screen {
                     Look look = looks.get(who);
                     look.buff = 24;
                     look.buffColour = e.element() == Element.NONE ? 0xFFFFFFFF : e.element().color;
-                    String tag = switch (e.element()) {
-                        case FIRE -> who.burn > 0 ? "Burn" : null;
-                        case WATER -> who.soak > 0 ? "Soaked" : null;
-                        case ELEC -> who.stunned || e.text().contains("stunned") ? "Stun" : null;
+                    String tag = switch (e.statusTag()) {
+                        case BattleEvent.STATUS_BURN -> game.messages.text("battle.popup.burn");
+                        case BattleEvent.STATUS_SOAKED -> game.messages.text("battle.popup.soaked");
+                        case BattleEvent.STATUS_STUN -> game.messages.text("battle.popup.stun");
                         default -> null;
                     };
                     if (tag != null) popup(who, tag, e.element().color);
@@ -446,20 +460,10 @@ public final class BattleScreen implements Screen {
                 shake = 20;
                 game.audio.sfx(Audio.SFX_SUPER);
             }
-            default -> { }
+            default -> {
+                if (!e.actionKey().isEmpty()) actionKey = e.actionKey();
+            }
         }
-    }
-
-    /** The skill or item named in a "who uses X!" line, for the command panel while it plays. */
-    private static String actionName(String line) {
-        int at = line.indexOf(" uses ");
-        int skip = 6;
-        if (at < 0) { at = line.indexOf(" use "); skip = 5; }
-        if (at < 0) return "";
-        String rest = line.substring(at + skip);
-        int end = rest.indexOf('!');
-        rest = end >= 0 ? rest.substring(0, end) : rest;
-        return rest.startsWith("a ") ? rest.substring(2) : rest;
     }
 
     private void popup(Combatant c, String text, int colour) {
@@ -472,7 +476,9 @@ public final class BattleScreen implements Screen {
                 mode = Mode.COMMAND;
                 command = 0;
                 Combatant actor = battle.actor();
-                message = Battle.possessive(actor.name) + " turn." + (actor.superForm ? " (Super: -" + Battle.SUPER_DRAIN + " rings a turn)" : "");
+                setMessage(TextRef.of("battle.turn",
+                        Map.of("superForm", actor.superForm ? "yes" : "no", "hero", actor.displayName(game.messages), "drain", Battle.SUPER_DRAIN),
+                        Battle.possessive(actor.name) + " turn."), game);
             }
             case RESOLVE -> {
                 battle.advance();
@@ -504,6 +510,7 @@ public final class BattleScreen implements Screen {
             battle.submit(command);
         } catch (IllegalArgumentException invalid) {
             game.audio.sfx(Audio.SFX_ERROR);
+            messageRef = null;
             message = invalid.getMessage();
             mode = Mode.COMMAND;
             return;
@@ -514,17 +521,31 @@ public final class BattleScreen implements Screen {
 
     // ------------------------------------------------------------------ menus
 
-    private List<String> commands() {
-        List<String> out = new ArrayList<>(List.of("Attack", "Skills", "Items", "Guard", "Flee"));
-        if (battle.canTransform()) out.add(2, "Super!");
+    private List<BattleCommand> commandList() {
+        List<BattleCommand> out = new ArrayList<>(List.of(
+                BattleCommand.ATTACK, BattleCommand.SKILLS, BattleCommand.ITEMS, BattleCommand.GUARD, BattleCommand.FLEE));
+        if (battle.canTransform()) out.add(2, BattleCommand.SUPER);
         return out;
+    }
+
+    private static String commandLabel(Game game, BattleCommand cmd) {
+        return switch (cmd) {
+            case ATTACK -> game.messages.text("battle.cmd.attack");
+            case SKILLS -> game.messages.text("battle.cmd.skills");
+            case SUPER -> game.messages.text("battle.cmd.super");
+            case ITEMS -> game.messages.text("battle.cmd.items");
+            case GUARD -> game.messages.text("battle.cmd.guard");
+            case FLEE -> game.messages.text("battle.cmd.flee");
+        };
     }
 
     @Override
     public String probe() {
         StringBuilder out = new StringBuilder(mode.name());
         if (mode == Mode.COMMAND || mode == Mode.SKILL) {
-            out.append(" actor=").append(battle.actor().name).append(" commands=").append(String.join("|", commands()));
+            out.append(" actor=").append(battle.actor().name).append(" commands=");
+            List<BattleCommand> cmds = commandList();
+            for (int i = 0; i < cmds.size(); i++) out.append(i == 0 ? "" : "|").append(cmds.get(i).name());
             out.append(" skills=");
             List<Skill> skills = battle.availableSkills();
             for (int i = 0; i < skills.size(); i++) out.append(i == 0 ? "" : "|").append(skills.get(i).name());
@@ -536,7 +557,7 @@ public final class BattleScreen implements Screen {
     }
 
     private void commandInput(Game game) {
-        List<String> commands = commands();
+        List<BattleCommand> commands = commandList();
         if (game.controls.up() || game.controls.left()) {
             command = (command + commands.size() - 1) % commands.size();
             game.audio.sfx(Audio.SFX_CURSOR);
@@ -547,13 +568,13 @@ public final class BattleScreen implements Screen {
         }
         if (!game.controls.accept()) return;
         switch (commands.get(command)) {
-            case "Attack" -> {
+            case ATTACK -> {
                 pendingAttack = true;
                 pendingSkill = null;
                 pendingItem = null;
                 startFoeTarget();
             }
-            case "Skills" -> {
+            case SKILLS -> {
                 if (battle.availableSkills().isEmpty()) {
                     game.audio.sfx(Audio.SFX_ERROR);
                 } else {
@@ -561,21 +582,21 @@ public final class BattleScreen implements Screen {
                     skillIndex = Math.min(skillIndex, battle.availableSkills().size() - 1);
                 }
             }
-            case "Super!" -> submit(game, Command.transform());
-            case "Items" -> {
+            case SUPER -> submit(game, Command.transform());
+            case ITEMS -> {
                 if (items(game).isEmpty()) {
                     game.audio.sfx(Audio.SFX_ERROR);
-                    message = "The bag is empty.";
+                    setMessage(TextRef.of("battle.bag_empty", "The bag is empty."), game);
                 } else {
                     mode = Mode.ITEM;
                     itemIndex = Math.min(itemIndex, items(game).size() - 1);
                 }
             }
-            case "Guard" -> submit(game, Command.guard());
-            default -> {
+            case GUARD -> submit(game, Command.guard());
+            case FLEE -> {
                 if (!battle.canFlee()) {
                     game.audio.sfx(Audio.SFX_ERROR);
-                    message = "You can't run from this fight!";
+                    setMessage(TextRef.of("battle.no_flee", "You can't run from this fight!"), game);
                 } else {
                     submit(game, Command.flee());
                 }
@@ -599,10 +620,10 @@ public final class BattleScreen implements Screen {
         }
         if (!game.controls.accept()) return;
         Skill skill = skills.get(skillIndex);
-        String reason = battle.unusableReason(skill);
+        TextRef reason = battle.unusableReasonRef(skill);
         if (reason != null) {
             game.audio.sfx(Audio.SFX_ERROR);
-            message = reason + ".";
+            setMessage(reason, game);
             return;
         }
         pendingSkill = skill;
@@ -633,7 +654,7 @@ public final class BattleScreen implements Screen {
         Item item = items.get(itemIndex);
         if (item.target == Kinds.FALLEN_ALLY && battle.fallen().isEmpty()) {
             game.audio.sfx(Audio.SFX_ERROR);
-            message = "Nobody needs reviving.";
+            setMessage(TextRef.of("battle.unusable.no_fallen", "Nobody needs reviving."), game);
             return;
         }
         pendingItem = item;
@@ -659,6 +680,28 @@ public final class BattleScreen implements Screen {
         return target == Kinds.FALLEN_ALLY ? battle.fallen() : battle.livingParty();
     }
 
+    private String formatFoeInfo(Game game, Combatant foe) {
+        String name = foe.displayName(game.messages);
+        String info;
+        if (foe.scanned) {
+            info = foe.weakness() != Element.NONE
+                    ? game.messages.text("battle.target.foe.scanned_weak",
+                            Map.of("name", name, "hp", foe.hp, "maxHp", foe.maxHp, "weak", foe.weakness().label(game.messages)))
+                    : game.messages.text("battle.target.foe.scanned",
+                            Map.of("name", name, "hp", foe.hp, "maxHp", foe.maxHp));
+        } else {
+            info = game.messages.text("battle.target.foe.plain", Map.of("name", name));
+        }
+        if (foe.stance) {
+            info = game.messages.text(foe.kind.signature == Kinds.SIG_COUNTER ? "battle.target.foe.spiked" : "battle.target.foe.barrier",
+                    Map.of("info", info));
+        }
+        if (foe.fuse > 0) {
+            info = game.messages.text("battle.target.foe.fuse", Map.of("info", info, "fuse", foe.fuse));
+        }
+        return info;
+    }
+
     private void foeInput(Game game) {
         List<Combatant> foes = battle.livingFoes();
         if (foes.isEmpty()) {
@@ -674,10 +717,8 @@ public final class BattleScreen implements Screen {
             game.audio.sfx(Audio.SFX_CURSOR);
         }
         Combatant foe = foes.get(foeIndex);
-        message = foe.name + (foe.scanned ? "  HP " + foe.hp + "/" + foe.maxHp
-                + (foe.weakness() != Element.NONE ? "  Weak: " + foe.weakness().label : "") : "")
-                + (foe.stance ? foe.kind.signature == Kinds.SIG_COUNTER ? "  (spiked)" : "  (barrier)" : "")
-                + (foe.fuse > 0 ? "  Fuse " + foe.fuse : "");
+        messageRef = null;
+        message = formatFoeInfo(game, foe);
         if (game.controls.back()) {
             mode = pendingSkill != null ? Mode.SKILL : Mode.COMMAND;
             return;
@@ -695,7 +736,9 @@ public final class BattleScreen implements Screen {
         if (game.controls.left() || game.controls.up()) allyIndex = (allyIndex + allies.size() - 1) % allies.size();
         if (game.controls.right() || game.controls.down()) allyIndex = (allyIndex + 1) % allies.size();
         Combatant ally = allies.get(allyIndex);
-        message = ally.name + "  HP " + ally.hp + "/" + ally.maxHp + "  EP " + ally.ep + "/" + ally.maxEp;
+        setMessage(TextRef.of("battle.target.ally",
+                Map.of("name", ally.displayName(game.messages), "hp", ally.hp, "maxHp", ally.maxHp, "ep", ally.ep, "maxEp", ally.maxEp),
+                ally.name + "  HP " + ally.hp + "/" + ally.maxHp + "  EP " + ally.ep + "/" + ally.maxEp), game);
         if (game.controls.back()) {
             mode = pendingSkill != null ? Mode.SKILL : Mode.ITEM;
             return;
@@ -710,10 +753,6 @@ public final class BattleScreen implements Screen {
         else if (pendingItem != null) submit(game, Command.item(pendingItem, target));
     }
 
-    /**
-     * The bonuses count into the total ten a frame each, with the tally tick every fourth frame
-     * and the register when they run out, as Obj_LevelResults does (sonic3k.asm:62679-62710).
-     */
     private void results(Game game) {
         resultsAge++;
         if (!tallied && resultsAge > TALLY_DELAY) {
@@ -737,7 +776,6 @@ public final class BattleScreen implements Screen {
         }
     }
 
-    /** Debug and test hook: win at once. */
     public void forceVictory(Game game) {
         battle.forceVictory();
         queue.clear();
@@ -754,7 +792,6 @@ public final class BattleScreen implements Screen {
         int h = c.height();
         if (arena != null) arena.draw(c, ticks, shakeX());
         else field.drawBattleground(game, c);
-        // Everyone shares one depth order: lower feet are nearer the camera.
         List<Combatant> order = new ArrayList<>();
         for (Combatant foe : battle.foes) if (looks.containsKey(foe)) order.add(foe);
         order.addAll(battle.party);
@@ -769,7 +806,6 @@ public final class BattleScreen implements Screen {
             int colour = alpha << 24 | (p.colour() & 0xFFFFFF);
             String number = p.text().startsWith("+") ? p.text().substring(1) : p.text();
             if (game.lettering.digitsReady() && !number.isEmpty() && number.chars().allMatch(Character::isDigit)) {
-                // Numbers pop in the HUD's own counter digits; heals and big hits recolour the face.
                 int body = p.colour() == 0xFFFFFFFF ? 0 : p.colour();
                 int dw = game.lettering.digitsWidth(number);
                 int bounce = p.age() < 6 ? (6 - p.age()) : 0;
@@ -778,27 +814,27 @@ public final class BattleScreen implements Screen {
             }
             if (game.lettering.menuReady()) {
                 if (alpha < 96) continue;
-                int tw = game.lettering.textWidth(p.text());
+                int tw = game.lettering.textWidth(c, p.text());
                 game.lettering.text(c, p.text(), (int) p.x() - tw / 2, y, popupInk(p.colour()));
                 continue;
             }
-            int tw = game.font.width(p.text()) * 2;
-            game.font.draw(c, p.text(), (int) p.x() - tw / 2 + 1, y + 1, alpha << 24, 2);
-            game.font.draw(c, p.text(), (int) p.x() - tw / 2, y, colour, 2);
+            int scale = game.font.ownFont(p.text()) ? 2 : 1;
+            int tw = game.font.width(c, p.text()) * scale;
+            game.font.shadowed(c, p.text(), (int) p.x() - tw / 2, y, colour, scale);
         }
-        // The transformation flashes once, then leaves Super Sonic in plain view for the rest of it.
         if (superFlash > 28) c.fill(0, 0, w, h, Math.min(0xC0, (superFlash - 28) * 16) << 24 | 0xFFFFFF);
         if (flash > 0) c.fill(0, 0, w, h, (flash * 20) << 24 | 0xFFFFFF);
-        // Message and turn order.
         if (game.screen() != this || intro != null) return;
         if (mode == Mode.RESULTS || mode == Mode.DONE) {
             if (mode == Mode.RESULTS) drawResults(game, c, w, h);
             return;
         }
         if (!game.lettering.menuReady()) {
-            game.ui.window(c, 4, 4, w - 8, 20);
-            game.font.draw(c, message, 10, 9, Ui.TEXT);
-            turnStrip(game, c, w);
+            String msg = currentMessage(game);
+            int mh = Math.max(20, game.ui.paragraphHeight(c, msg, w - 20, 2, game.lang()) + 10);
+            game.ui.window(c, 4, 4, w - 8, mh);
+            game.ui.paragraph(c, msg, 10, 9, w - 20, Ui.TEXT, 2, game.lang());
+            turnStrip(game, c, w, 4 + mh + 2);
             panel(game, c, w, h);
             return;
         }
@@ -808,186 +844,207 @@ public final class BattleScreen implements Screen {
 
     // ------------------------------------------------------------------ native screen language
 
-    /** The S3K HUD's RINGS counter, top right, in its own letters and digits. */
     private int ringsCounter(Game game, SceneCanvas c, int w) {
         Lettering l = game.lettering;
         if (!l.labelsReady() || !l.digitsReady()) return w;
         String count = String.valueOf(game.progress.rings());
         int dw = l.digitsWidth(count);
-        int x = w - 8 - dw;
-        l.digits(c, count, x, 6, 0, 255);
+        int x = w - 11 - dw;
         int lw = l.labelsWidth("RINGS");
-        l.label(c, "RINGS", x - 8 - lw, 6);
-        return x - 16 - lw;
+        int left = x - 8 - lw - 7;
+        l.plate(c, left, 4, w - 4 - left, 22);
+        l.digits(c, count, x, 7, 0, 255);
+        l.label(c, "RINGS", x - 8 - lw, 7);
+        return left - 4;
     }
 
-    /** Message line and turn order, top left, in the level-select font on plates sized to them. */
     private void nativeTop(Game game, SceneCanvas c, int w) {
         Lettering l = game.lettering;
         int right = ringsCounter(game, c, w);
-        String text = mode == Mode.SKILL ? skillHelp() : mode == Mode.ITEM ? itemHelp(game) : message;
-        Lettering.Ink ink = mode == Mode.SKILL && battle.unusableReason(battle.availableSkills().get(skillIndex)) != null
+        String text = mode == Mode.SKILL ? skillHelp(game) : mode == Mode.ITEM ? itemHelp(game) : currentMessage(game);
+        Lettering.Ink ink = mode == Mode.SKILL && battle.unusableReasonRef(battle.availableSkills().get(skillIndex)) != null
                 ? Lettering.Ink.RED : Lettering.Ink.WHITE;
-        List<String> lines = l.wrap(text, right - 20);
+        List<String> lines = l.wrap(c, text, right - 20, game.lang());
         int textW = 0;
-        for (String line : lines) textW = Math.max(textW, l.textWidth(line));
-        int plateH = lines.size() * Lettering.MENU_PITCH + 8;
+        int pitch = l.lineHeight(c, text);
+        for (String line : lines) {
+            textW = Math.max(textW, l.textWidth(c, line));
+            pitch = Math.max(pitch, l.lineHeight(c, line));
+        }
+        int plateH = lines.size() * pitch + 8;
         if (!lines.isEmpty()) {
             l.plate(c, 4, 4, textW + 14, plateH);
-            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, 9 + i * Lettering.MENU_PITCH, ink);
+            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, 8 + i * pitch, ink);
         }
-        // Turn order: whole names that fit, never cut.
         int y = 4 + plateH + 2;
         List<Combatant> order = battle.turnStrip();
-        String round = "ROUND " + Math.max(1, battle.round());
+        String round = game.messages.text("battle.round", Map.of("round", Math.max(1, battle.round())));
         int x = 11;
         int limit = w - 12;
         List<Object[]> parts = new ArrayList<>();
         parts.add(new Object[] {round, Lettering.Ink.GREY});
-        int used = l.textWidth(round);
+        int used = l.textWidth(c, round);
+        int stripPitch = l.lineHeight(c, round);
         for (int i = 0; i < order.size(); i++) {
             Combatant who = order.get(i);
-            String name = who.name;
-            int nw = l.textWidth(name) + 8;
+            String name = who.displayName(game.messages);
+            int nw = l.textWidth(c, name) + 8;
             if (x + used + nw > limit) break;
             Lettering.Ink ink2 = i == 0 && mode != Mode.ANIMATE ? Lettering.Ink.YELLOW
                     : who.isHero() ? Lettering.Ink.WHITE : Lettering.Ink.RED;
             parts.add(new Object[] {name, ink2});
             used += nw;
+            stripPitch = Math.max(stripPitch, l.lineHeight(c, name));
         }
-        l.plate(c, 4, y, used + 14, Lettering.MENU_PITCH + 8);
+        l.plate(c, 4, y, used + 14, stripPitch + 8);
         int px = x;
         for (Object[] part : parts) {
-            l.text(c, (String) part[0], px, y + 5, (Lettering.Ink) part[1]);
-            px += l.textWidth((String) part[0]) + 8;
+            l.text(c, (String) part[0], px, y + 4, (Lettering.Ink) part[1]);
+            px += l.textWidth(c, (String) part[0]) + 8;
         }
     }
 
-    private String skillHelp() {
+    private String skillHelp(Game game) {
         List<Skill> skills = battle.availableSkills();
-        if (skills.isEmpty()) return message;
+        if (skills.isEmpty()) return currentMessage(game);
         Skill skill = skills.get(Math.min(skillIndex, skills.size() - 1));
-        String reason = battle.unusableReason(skill);
-        return reason == null ? skill.description : reason + ".";
+        TextRef reason = battle.unusableReasonRef(skill);
+        return reason == null ? skill.description(game.messages) : reason.format(game.messages);
     }
 
     private String itemHelp(Game game) {
         List<Item> items = items(game);
-        return items.isEmpty() ? message : items.get(Math.min(itemIndex, items.size() - 1)).description;
+        return items.isEmpty() ? currentMessage(game) : items.get(Math.min(itemIndex, items.size() - 1)).description(game.messages);
     }
 
-    /** Command row (or the move in play) over the party's rows, in one compact plate along the bottom. */
     private void nativePanel(Game game, SceneCanvas c, int w, int h) {
         Lettering l = game.lettering;
-        int rows = battle.party.size() + 1;
-        int plateH = rows * Lettering.MENU_PITCH + 8;
-        int top = h - plateH - 4;
-        // As wide as its widest row: the command row or a party row with its tags.
+        List<BattleCommand> cmds = commandList();
+        int cmdPitch = Lettering.MENU_PITCH;
+        int commandsWidth = 0;
+        List<String> cmdLabels = new ArrayList<>();
+        for (BattleCommand cmd : cmds) {
+            String label = commandLabel(game, cmd);
+            String shown = l.textFits(label) ? label.replace("!", "") : label;
+            cmdLabels.add(shown);
+            commandsWidth += l.textWidth(c, shown) + 12;
+            cmdPitch = Math.max(cmdPitch, l.lineHeight(c, shown));
+        }
+        String epLabel = game.messages.text("battle.stat.ep");
+        int partyPitch = Math.max(Lettering.MENU_PITCH, l.lineHeight(c, epLabel));
         int width = 84 + 168;
         for (Combatant hero : battle.party) {
-            String tags = tags(hero);
-            if (!tags.isEmpty()) width = Math.max(width, 84 + 168 + l.textWidth(tags.toUpperCase(java.util.Locale.ROOT)));
+            String tags = tags(game, hero);
+            if (!tags.isEmpty()) {
+                width = Math.max(width, 84 + 168 + l.textWidth(c, tags));
+                partyPitch = Math.max(partyPitch, l.lineHeight(c, tags));
+            }
         }
-        int commandsWidth = 0;
-        for (String label : commands()) commandsWidth += l.textWidth(label.replace("!", "").toUpperCase(java.util.Locale.ROOT)) + 14;
-        width = Math.min(w - 8, Math.max(width, commandsWidth + 4) + 8);
+        int plateH = cmdPitch + battle.party.size() * partyPitch + 10;
+        int top = h - plateH - 4;
+        width = Math.min(w - 8, Math.max(width, commandsWidth + 8) + 8);
         l.plate(c, 4, top, width, plateH);
         boolean choosing = mode == Mode.COMMAND || mode == Mode.SKILL || mode == Mode.ITEM
                 || mode == Mode.TARGET_FOE || mode == Mode.TARGET_ALLY;
         int y = top + 5;
         if (choosing && battle.actor() != null) {
-            List<String> commands = commands();
+            int gap = commandsWidth > width - 16 ? 6 : 12;
             int x = 12;
-            for (int i = 0; i < commands.size(); i++) {
-                String label = commands.get(i).replace("!", "").toUpperCase(java.util.Locale.ROOT);
-                boolean enabled = !commands.get(i).equals("Flee") || battle.canFlee();
+            for (int i = 0; i < cmds.size(); i++) {
+                String label = cmdLabels.get(i);
+                boolean enabled = cmds.get(i) != BattleCommand.FLEE || battle.canFlee();
                 boolean selected = i == command;
-                int lw = l.textWidth(label);
-                if (selected) l.highlight(c, x - 3, y - 2, lw + 6, Lettering.MENU_PITCH + 1);
+                int lw = l.textWidth(c, label);
+                if (selected) l.highlight(c, x - 3, y - 1, lw + 6, cmdPitch);
                 Lettering.Ink ink = !enabled ? Lettering.Ink.GREY
                         : selected && (mode != Mode.COMMAND || ticks / 8 % 4 != 0) ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
                 l.text(c, label, x, y, ink);
-                x += lw + 14;
+                x += lw + gap;
             }
-        } else if (!action.isEmpty() && mode == Mode.ANIMATE) {
-            l.text(c, action, 12, y, Lettering.Ink.YELLOW);
+        } else if (!actionKey.isEmpty() && mode == Mode.ANIMATE) {
+            l.text(c, game.messages.text(actionKey), 12, y, Lettering.Ink.YELLOW);
         }
         for (int i = 0; i < battle.party.size(); i++) {
             Combatant hero = battle.party.get(i);
-            int ry = y + (i + 1) * Lettering.MENU_PITCH;
+            int ry = y + cmdPitch + i * partyPitch;
             boolean acting = battle.actor() == hero && choosing;
             Lettering.Ink name = !hero.alive() ? Lettering.Ink.RED : acting ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
-            l.text(c, hero.name, 12, ry, name);
+            l.text(c, hero.displayName(game.messages), 12, ry, name);
             int bx = 84;
             c.fill(bx, ry + 1, 82, 6, 0xFF000000);
             int fill = hero.maxHp <= 0 ? 0 : (int) Math.round(80.0 * Math.max(0, hero.hp) / hero.maxHp);
             int hpColour = hero.hp * 4 <= hero.maxHp ? 0xFFFC2400 : 0xFFFCFCFC;
             c.fill(bx + 1, ry + 2, fill, 4, hpColour);
             String hp = String.valueOf(Math.max(0, hero.hp));
-            l.text(c, hp, bx + 112 - l.textWidth(hp), ry, Lettering.Ink.WHITE);
-            l.text(c, "EP", bx + 120, ry, Lettering.Ink.YELLOW);
+            l.text(c, hp, bx + 112 - l.textWidth(c, hp), ry, Lettering.Ink.WHITE);
+            l.text(c, epLabel, bx + 120, ry, Lettering.Ink.YELLOW);
             String ep = String.valueOf(hero.ep);
-            l.text(c, ep, bx + 158 - l.textWidth(ep), ry, Lettering.Ink.WHITE);
-            String tags = tags(hero).toUpperCase(java.util.Locale.ROOT);
+            l.text(c, ep, bx + 158 - l.textWidth(c, ep), ry, Lettering.Ink.WHITE);
+            String tags = tags(game, hero);
             if (!tags.isEmpty()) l.text(c, tags, bx + 168, ry, Lettering.Ink.YELLOW);
         }
-        if (mode == Mode.SKILL) nativeList(game, c, top, skillLabels(), skillCosts(), skillEnabled(), skillIndex);
+        if (mode == Mode.SKILL) nativeList(game, c, top, skillLabels(game), skillCosts(game), skillEnabled(), skillIndex);
         if (mode == Mode.ITEM) {
             List<Item> items = items(game);
             if (!items.isEmpty()) {
                 List<String> labels = new ArrayList<>();
                 List<String> counts = new ArrayList<>();
                 for (Item item : items) {
-                    labels.add(item.label);
-                    counts.add("X" + game.progress.count(item));
+                    labels.add(item.label(game.messages));
+                    counts.add("x" + game.progress.count(item));
                 }
                 nativeList(game, c, top, labels, counts, null, Math.min(itemIndex, items.size() - 1));
             }
         }
     }
 
-    private List<String> skillLabels() {
+    private List<String> skillLabels(Game game) {
         List<String> out = new ArrayList<>();
-        for (Skill skill : battle.availableSkills()) out.add(skill.label);
+        for (Skill skill : battle.availableSkills()) out.add(skill.label(game.messages));
         return out;
     }
 
-    private List<String> skillCosts() {
+    private List<String> skillCosts(Game game) {
         List<String> out = new ArrayList<>();
         for (Skill skill : battle.availableSkills()) {
-            out.add(skill.ep + "EP" + (skill.isTech() ? "X" + Integer.bitCount(skill.members) : ""));
+            out.add(skill.isTech()
+                    ? game.messages.text("battle.stat.tech_cost", Map.of("ep", skill.ep, "members", Integer.bitCount(skill.members)))
+                    : game.messages.text("battle.stat.ep_cost", Map.of("ep", skill.ep)));
         }
         return out;
     }
 
     private List<Boolean> skillEnabled() {
         List<Boolean> out = new ArrayList<>();
-        for (Skill skill : battle.availableSkills()) out.add(battle.unusableReason(skill) == null);
+        for (Skill skill : battle.availableSkills()) out.add(battle.unusableReasonRef(skill) == null);
         return out;
     }
 
-    /** A level-select style list standing on the bottom plate: the chosen row lit in yellow. */
     private void nativeList(Game game, SceneCanvas c, int bottom, List<String> labels, List<String> right,
             List<Boolean> enabled, int selected) {
         Lettering l = game.lettering;
-        int rows = Math.min(8, labels.size());
-        int first = Math.max(0, Math.min(selected - rows / 2, labels.size() - rows));
+        int pitch = Lettering.MENU_PITCH;
         int width = 0;
         for (int i = 0; i < labels.size(); i++) {
-            width = Math.max(width, l.textWidth(labels.get(i)) + 16 + (right == null ? 0 : l.textWidth(right.get(i))));
+            pitch = Math.max(pitch, l.lineHeight(c, labels.get(i)));
+            width = Math.max(width, l.textWidth(c, labels.get(i)) + 16 + (right == null ? 0 : l.textWidth(c, right.get(i))));
         }
-        int plateH = rows * Lettering.MENU_PITCH + 8;
+        int maxRows = Math.max(3, (bottom - 62) / pitch);
+        int rows = Math.min(Math.min(8, maxRows), labels.size());
+        int first = Math.max(0, Math.min(selected - rows / 2, labels.size() - rows));
+        width = Math.min(c.width() - 26, width);
+        int plateH = rows * pitch + 8;
         int y = bottom - plateH - 2;
         l.plate(c, 4, y, width + 18, plateH);
         for (int r = 0; r < rows; r++) {
             int i = first + r;
-            int ry = y + 5 + r * Lettering.MENU_PITCH;
+            int ry = y + 4 + r * pitch;
             boolean on = i == selected;
             boolean ok = enabled == null || enabled.get(i);
-            if (on) l.highlight(c, 7, ry - 2, width + 12, Lettering.MENU_PITCH + 1);
+            if (on) l.highlight(c, 7, ry - 1, width + 12, pitch);
             Lettering.Ink ink = !ok ? Lettering.Ink.GREY : on ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
             l.text(c, labels.get(i), 12, ry, ink);
-            if (right != null) l.text(c, right.get(i), 12 + width - l.textWidth(right.get(i)), ry, ink);
+            if (right != null) l.text(c, right.get(i), 12 + width - l.textWidth(c, right.get(i)), ry, ink);
         }
     }
 
@@ -997,21 +1054,25 @@ public final class BattleScreen implements Screen {
         return Lettering.Ink.WHITE;
     }
 
-    private void turnStrip(Game game, SceneCanvas c, int w) {
+    private void turnStrip(Game game, SceneCanvas c, int w, int y) {
         List<Combatant> order = battle.turnStrip();
-        c.fill(4, 26, w - 8, 12, 0xA0000018);
+        String round = game.messages.text("battle.round", Map.of("round", Math.max(1, battle.round())));
+        int stripH = Math.max(12, game.font.lineHeight(c, round) + 2);
+        c.fill(4, y, w - 8, stripH, 0xA0000018);
         int x = 8;
-        game.font.shadowed(c, "Round " + Math.max(1, battle.round()), x, 28, Ui.DIM);
-        x += 52;
+        game.font.shadowed(c, round, x, y + 2, Ui.DIM);
+        x += game.font.width(c, round) + 10;
         for (int i = 0; i < order.size() && x < w - 40; i++) {
             Combatant who = order.get(i);
-            String label = who.name.length() > 9 ? who.name.substring(0, 9) : who.name;
+            String label = who.displayName(game.messages);
             int colour = who.isHero() ? 0xFF80C0FF : 0xFFFF9080;
             if (i == 0 && mode != Mode.ANIMATE) colour = Ui.GOLD;
-            game.font.shadowed(c, label, x, 28, colour);
-            x += game.font.width(label) + 4;
+            int lw = game.font.width(c, label);
+            if (x + lw > w - 12) break;
+            game.font.shadowed(c, label, x, y + 2, colour);
+            x += lw + 4;
             if (i < order.size() - 1) {
-                game.font.shadowed(c, ">", x, 28, Ui.DIM);
+                game.font.shadowed(c, ">", x, y + 2, Ui.DIM);
                 x += 8;
             }
         }
@@ -1024,7 +1085,6 @@ public final class BattleScreen implements Screen {
         int pose = ticks < 24 ? Heroes.WALK : Heroes.IDLE;
         if (!hero.alive()) pose = Heroes.DOWN;
         else if (look.hurt > 0) pose = Heroes.HURT;
-        // Super Sonic charges upright, so the golden form stays readable through a tech.
         else if (look.out > 0.1) pose = hero.hero.id == HeroId.TAILS || hero.superForm ? Heroes.RUN : Heroes.ROLL;
         SceneDraw style = SceneDraw.plain();
         if (look.flash > 0 && look.flash % 4 < 2) style = style.withFlash(0xC0FFFFFF);
@@ -1035,7 +1095,6 @@ public final class BattleScreen implements Screen {
         if (hero.shield != null && hero.alive()) ring(c, x, feet - 18, 18, hero.shield.color, ticks);
         statusMarks(game, c, hero, x, feet - 66);
         if (hero.charge != null && hero.charge.alive() && hero.alive()) {
-            // The planted depth charge sits at the hero's feet, blinking.
             SceneSpriteSet charge = game.art.sprites("s3k:hcz_end_boss");
             if (charge != null && charge.frameCount() > 6) c.draw(charge.frame(6), (float) x + 14, feet - 4,
                     ticks / 6 % 2 == 0 ? SceneDraw.plain() : SceneDraw.plain().withFlash(0xA0FF4040));
@@ -1074,7 +1133,6 @@ public final class BattleScreen implements Screen {
         if (look.dying >= 0 && look.dying < fade) {
             SceneSpriteSet boom = game.art.sprites("s3k:explosion");
             if (boom != null && foe.kind.boss) {
-                // A boss goes down in a chain of blasts across its body, as the stock bosses do.
                 for (int k = 0; k < 3; k++) {
                     int age = (look.dying + k * 5) % 15;
                     int burst = (look.dying + k * 5) / 15 * 3 + k;
@@ -1099,9 +1157,9 @@ public final class BattleScreen implements Screen {
             if (foe.fuse > 0) {
                 String fuse = String.valueOf(foe.fuse);
                 if (game.lettering.menuReady()) {
-                    game.lettering.text(c, fuse, (int) x - game.lettering.textWidth(fuse) / 2, feet - height - 12,
+                    game.lettering.text(c, fuse, (int) x - game.lettering.textWidth(c, fuse) / 2, feet - height - 12,
                             foe.fuse == 1 && ticks / 6 % 2 == 0 ? Lettering.Ink.RED : Lettering.Ink.YELLOW);
-                } else game.font.shadowed(c, fuse, (int) x - game.font.width(fuse) / 2, feet - height - 12,
+                } else game.font.shadowed(c, fuse, (int) x - game.font.width(c, fuse) / 2, feet - height - 12,
                         foe.fuse == 1 ? (ticks / 6 % 2 == 0 ? Ui.BAD : Ui.GOLD) : Ui.GOLD);
             }
             statusMarks(game, c, foe, x, feet + 8);
@@ -1114,32 +1172,35 @@ public final class BattleScreen implements Screen {
         }
     }
 
-    /** Small coloured status tags (B burn, S soaked, ! stun, H held) above or below a fighter. */
     private void statusMarks(Game game, SceneCanvas c, Combatant who, double x, int y) {
         if (!who.alive()) return;
         List<String> marks = new ArrayList<>();
         List<Integer> colours = new ArrayList<>();
-        if (who.burn > 0) { marks.add("Burn"); colours.add(Element.FIRE.color); }
-        if (who.soak > 0) { marks.add("Wet"); colours.add(Element.WATER.color); }
-        if (who.stunned) { marks.add("Stun"); colours.add(Element.ELEC.color); }
-        if (who.heldBy != null) { marks.add("Held"); colours.add(Ui.BAD); }
-        if (who.empowered) { marks.add(who.kind != null && who.kind.signature == Kinds.SIG_SUPER ? "Gold" : "Rage"); colours.add(Ui.GOLD); }
+        if (who.burn > 0) { marks.add(game.messages.text("battle.status.burn")); colours.add(Element.FIRE.color); }
+        if (who.soak > 0) { marks.add(game.messages.text("battle.status.wet")); colours.add(Element.WATER.color); }
+        if (who.stunned) { marks.add(game.messages.text("battle.status.stun")); colours.add(Element.ELEC.color); }
+        if (who.heldBy != null) { marks.add(game.messages.text("battle.status.held")); colours.add(Ui.BAD); }
+        if (who.empowered) {
+            marks.add(game.messages.text(who.kind != null && who.kind.signature == Kinds.SIG_SUPER
+                    ? "battle.status.gold" : "battle.status.rage"));
+            colours.add(Ui.GOLD);
+        }
         if (game.lettering.menuReady()) {
             int total = 0;
-            for (String mark : marks) total += game.lettering.textWidth(mark) + 6;
+            for (String mark : marks) total += game.lettering.textWidth(c, mark) + 6;
             int px = (int) x - total / 2;
             for (String mark : marks) {
                 game.lettering.text(c, mark, px, y, Lettering.Ink.YELLOW);
-                px += game.lettering.textWidth(mark) + 6;
+                px += game.lettering.textWidth(c, mark) + 6;
             }
             return;
         }
         int total = 0;
-        for (String mark : marks) total += game.font.width(mark) + 4;
+        for (String mark : marks) total += game.font.width(c, mark) + 4;
         int px = (int) x - total / 2;
         for (int i = 0; i < marks.size(); i++) {
             game.font.shadowed(c, marks.get(i), px, y, colours.get(i));
-            px += game.font.width(marks.get(i)) + 4;
+            px += game.font.width(c, marks.get(i)) + 4;
         }
     }
 
@@ -1165,14 +1226,19 @@ public final class BattleScreen implements Screen {
         boolean choosing = mode == Mode.COMMAND || mode == Mode.SKILL || mode == Mode.ITEM
                 || mode == Mode.TARGET_FOE || mode == Mode.TARGET_ALLY;
         if (choosing && battle.actor() != null) {
-            List<String> commands = commands();
+            List<BattleCommand> cmds = commandList();
+            List<String> labels = new ArrayList<>();
             List<Boolean> enabled = new ArrayList<>();
-            for (String label : commands) enabled.add(!label.equals("Flee") || battle.canFlee());
-            game.ui.list(c, 10, top + 4, 116, 5, commands, enabled, command, null, mode == Mode.COMMAND ? ticks : 0);
-        } else {
-            if (!action.isEmpty() && mode == Mode.ANIMATE) game.ui.paragraph(c, action, 12, top + 6, 112, Ui.GOLD, 1);
+            for (BattleCommand cmd : cmds) {
+                labels.add(commandLabel(game, cmd));
+                enabled.add(cmd != BattleCommand.FLEE || battle.canFlee());
+            }
+            int pitch = game.ui.rowPitch(c, labels);
+            int rows = Math.max(3, 50 / pitch);
+            game.ui.list(c, 10, top + 4, 116, rows, labels, enabled, command, null, mode == Mode.COMMAND ? ticks : 0);
+        } else if (!actionKey.isEmpty() && mode == Mode.ANIMATE) {
+            game.ui.paragraph(c, game.messages.text(actionKey), 12, top + 6, 112, Ui.GOLD, 1, game.lang());
         }
-        // Party status.
         int px = 136;
         game.ui.window(c, px, top, w - px - 4, 58);
         for (int i = 0; i < battle.party.size(); i++) {
@@ -1180,49 +1246,48 @@ public final class BattleScreen implements Screen {
             int y = top + 5 + i * 17;
             boolean acting = battle.actor() == hero && choosing;
             if (acting) c.fill(px + 3, y - 2, w - px - 10, 16, 0x603060C0);
-            game.font.draw(c, hero.name, px + 8, y, hero.alive() ? (acting ? Ui.GOLD : Ui.TEXT) : Ui.BAD);
+            game.font.draw(c, hero.displayName(game.messages), px + 8, y, hero.alive() ? (acting ? Ui.GOLD : Ui.TEXT) : Ui.BAD);
             game.ui.bar(c, px + 62, y + 2, 70, 4, hero.hp, hero.maxHp, 0);
             game.font.draw(c, hero.hp + "/" + hero.maxHp, px + 136, y, Ui.TEXT);
             game.ui.bar(c, px + 62, y + 8, 70, 2, hero.ep, hero.maxEp, Ui.EP);
-            game.font.draw(c, hero.ep + "EP", px + 196, y, Ui.EP);
-            String tags = tags(hero);
-            if (!tags.isEmpty()) game.font.draw(c, tags, px + 62, y + 9 - 1 + 1, Ui.DIM);
+            String ep = game.messages.text("battle.stat.ep_cost", Map.of("ep", hero.ep));
+            game.font.draw(c, ep, px + 196, y, Ui.EP);
+            String tags = tags(game, hero);
+            if (!tags.isEmpty()) game.font.draw(c, tags, px + 62, y + 9, Ui.DIM);
         }
         if (mode == Mode.SKILL) drawSkills(game, c, w, top);
         if (mode == Mode.ITEM) drawItems(game, c, w, top);
         String rings = "~ " + game.progress.rings();
-        game.font.shadowed(c, rings, w - 8 - game.font.width(rings), 28, Ui.GOLD);
+        game.font.shadowed(c, rings, w - 8 - game.font.width(c, rings), 28, Ui.GOLD);
     }
 
-    private static String tags(Combatant hero) {
+    private static String tags(Game game, Combatant hero) {
         StringBuilder out = new StringBuilder();
-        if (hero.superForm) out.append("SUPER ");
-        if (hero.haste > 0) out.append("Fast ");
-        if (hero.shield != null) out.append(hero.shield.label).append(" ");
-        if (hero.taunt > 0) out.append("Guardian ");
-        if (hero.defDown > 0) out.append("DEF- ");
+        if (hero.superForm) out.append(game.messages.text("battle.tag.super")).append(" ");
+        if (hero.haste > 0) out.append(game.messages.text("battle.tag.fast")).append(" ");
+        if (hero.shield != null) out.append(hero.shield.label(game.messages)).append(" ");
+        if (hero.taunt > 0) out.append(game.messages.text("battle.tag.guardian")).append(" ");
+        if (hero.defDown > 0) out.append(game.messages.text("battle.tag.def_down")).append(" ");
         return out.toString().trim();
     }
 
     private void drawSkills(Game game, SceneCanvas c, int w, int top) {
         List<Skill> skills = battle.availableSkills();
-        List<String> labels = new ArrayList<>();
-        List<String> costs = new ArrayList<>();
-        List<Boolean> enabled = new ArrayList<>();
-        for (Skill skill : skills) {
-            labels.add(skill.label);
-            costs.add(skill.ep + "EP" + (skill.isTech() ? "x" + Integer.bitCount(skill.members) : ""));
-            enabled.add(battle.unusableReason(skill) == null);
-        }
-        int rows = Math.min(7, skills.size());
-        int height = rows * Font.LINE + 10;
-        int y = top - height - 26;
-        game.ui.window(c, 4, y, 190, height);
-        game.ui.list(c, 10, y + 5, 178, rows, labels, enabled, skillIndex, costs, ticks);
+        List<String> labels = skillLabels(game);
+        List<String> costs = skillCosts(game);
+        List<Boolean> enabled = skillEnabled();
+        int pitch = game.ui.rowPitch(c, labels);
+        int rows = Math.min(skills.size(), Math.max(3, (top - 56) / pitch));
+        int height = rows * pitch + 10;
         Skill skill = skills.get(skillIndex);
-        String reason = battle.unusableReason(skill);
-        game.ui.window(c, 4, top - 24, w - 8, 22);
-        game.font.draw(c, reason == null ? skill.description : reason + ".", 10, top - 18, reason == null ? Ui.TEXT : Ui.BAD);
+        TextRef reason = battle.unusableReasonRef(skill);
+        String help = reason == null ? skill.description(game.messages) : reason.format(game.messages);
+        int helpH = Math.max(22, game.ui.paragraphHeight(c, help, w - 20, 2, game.lang()) + 10);
+        int y = top - height - helpH - 4;
+        game.ui.window(c, 4, y, 196, height);
+        game.ui.list(c, 10, y + 5, 184, rows, labels, enabled, skillIndex, costs, ticks);
+        game.ui.window(c, 4, top - helpH - 2, w - 8, helpH);
+        game.ui.paragraph(c, help, 10, top - helpH + 3, w - 20, reason == null ? Ui.TEXT : Ui.BAD, 2, game.lang());
     }
 
     private void drawItems(Game game, SceneCanvas c, int w, int top) {
@@ -1231,56 +1296,68 @@ public final class BattleScreen implements Screen {
         List<String> labels = new ArrayList<>();
         List<String> counts = new ArrayList<>();
         for (Item item : items) {
-            labels.add(item.label);
+            labels.add(item.label(game.messages));
             counts.add("x" + game.progress.count(item));
         }
-        int rows = Math.min(7, items.size());
-        int height = rows * Font.LINE + 10;
-        int y = top - height - 26;
-        game.ui.window(c, 4, y, 170, height);
-        game.ui.list(c, 10, y + 5, 158, rows, labels, null, Math.min(itemIndex, items.size() - 1), counts, ticks);
-        game.ui.window(c, 4, top - 24, w - 8, 22);
-        game.font.draw(c, items.get(Math.min(itemIndex, items.size() - 1)).description, 10, top - 18, Ui.TEXT);
+        int pitch = game.ui.rowPitch(c, labels);
+        int rows = Math.min(items.size(), Math.max(3, (top - 56) / pitch));
+        int height = rows * pitch + 10;
+        String help = items.get(Math.min(itemIndex, items.size() - 1)).description(game.messages);
+        int helpH = Math.max(22, game.ui.paragraphHeight(c, help, w - 20, 2, game.lang()) + 10);
+        int y = top - height - helpH - 4;
+        game.ui.window(c, 4, y, 180, height);
+        game.ui.list(c, 10, y + 5, 168, rows, labels, null, Math.min(itemIndex, items.size() - 1), counts, ticks);
+        game.ui.window(c, 4, top - helpH - 2, w - 8, helpH);
+        game.ui.paragraph(c, help, 10, top - helpH + 3, w - 20, Ui.TEXT, 2, game.lang());
     }
 
     private static final int TALLY_DELAY = 40;
 
-    /** The heading the results screen slides in: the boss's name, or plain victory. */
-    private String resultsHeading() {
-        for (Combatant foe : battle.foes) if (foe.kind.boss && foe.summoner == null) return foe.name.toUpperCase(java.util.Locale.ROOT);
-        return "VICTORY";
+    private Combatant bossFoe() {
+        for (Combatant foe : battle.foes) if (foe.kind.boss && foe.summoner == null) return foe;
+        return null;
     }
 
-    /**
-     * Results drawn over the arena like the stock act results: no window, the heading sliding in
-     * from the right, then the bonus rows counting into the total.
-     */
     private void drawResults(Game game, SceneCanvas c, int w, int h) {
-        // A centred block above the fighters' heads, as the act-clear tally stands clear of the player.
         int slide = Math.max(0, 24 - resultsAge) * 16;
-        String heading = resultsHeading();
-        String sub = heading.equals("VICTORY") ? "" : "DEFEATED";
+        Combatant boss = bossFoe();
+        String heading = boss != null
+                ? boss.displayName(game.messages)
+                : game.messages.text("battle.results.victory");
+        if (game.lettering.titleFits(heading.toUpperCase(java.util.Locale.ROOT))) {
+            heading = heading.toUpperCase(java.util.Locale.ROOT);
+        }
+        String sub = boss == null ? "" : game.messages.text("battle.results.defeated");
+        if (!sub.isEmpty() && game.lettering.titleFits(sub.toUpperCase(java.util.Locale.ROOT))) {
+            sub = sub.toUpperCase(java.util.Locale.ROOT);
+        }
         game.results.heading(c, heading, sub, w / 2 + slide, 10);
         int rowsSlide = Math.max(0, 30 - resultsAge) * 16;
         int top = sub.isEmpty() ? 42 : 64;
         int left = w / 2 - Results.rowWidth() / 2 + rowsSlide;
-        game.results.row(c, "EXP BONUS", tallyXp, left, top);
-        game.results.row(c, "RING BONUS", tallyRings, left, top + 16);
-        game.results.row(c, "TOTAL", tallyTotal, left, top + 36);
+        game.results.row(c, game.messages.text("battle.results.exp_bonus"), tallyXp, left, top);
+        game.results.row(c, game.messages.text("battle.results.ring_bonus"), tallyRings, left, top + 16);
+        game.results.row(c, game.messages.text("battle.results.total"), tallyTotal, left, top + 36);
         if (!tallied) return;
-        List<String> lines = new ArrayList<>();
-        for (Item item : battle.drops()) lines.add("Found a " + item.label + "!");
-        lines.addAll(battle.levelUps());
+        List<ResultLine> lines = new ArrayList<>();
+        for (Item item : battle.drops()) {
+            lines.add(new ResultLine(game.messages.text("battle.results.drop", Map.of("item", item.label(game.messages))), false));
+        }
+        for (Battle.LevelUp lv : battle.levelUpRecords()) {
+            lines.add(new ResultLine(Battle.formatLevelUp(lv.hero(), lv.level(), lv.learned(), game.messages), true));
+        }
         if (lines.isEmpty()) return;
         int y = top + 58;
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
+        for (ResultLine entry : lines) {
+            String line = entry.text();
             if (game.lettering.menuReady()) {
-                game.lettering.text(c, line, w / 2 - game.lettering.textWidth(line) / 2, y + i * Lettering.MENU_PITCH,
-                        line.contains("level") ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+                game.lettering.text(c, line, w / 2 - game.lettering.textWidth(c, line) / 2, y,
+                        entry.highlight() ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+                y += game.lettering.lineHeight(c, line);
             } else {
-                game.font.shadowed(c, line, w / 2 - game.font.width(line) / 2, y + i * Font.LINE,
-                        line.contains("level") ? Ui.GOOD : Ui.TEXT);
+                game.font.shadowed(c, line, w / 2 - game.font.width(c, line) / 2, y,
+                        entry.highlight() ? Ui.GOOD : Ui.TEXT);
+                y += game.font.lineHeight(c, line);
             }
         }
     }

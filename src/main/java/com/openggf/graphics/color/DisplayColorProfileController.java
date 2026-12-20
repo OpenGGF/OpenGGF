@@ -3,6 +3,7 @@ package com.openggf.graphics.color;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.graphics.DisplayHotkeyNotice;
 import com.openggf.graphics.GraphicsManager;
 
 import java.util.Objects;
@@ -23,7 +24,7 @@ public final class DisplayColorProfileController {
     // allocation-free.
     private String syncedProfileValue;
     private String syncedExpansionValue;
-    private String notificationText;
+    private DisplayHotkeyNotice notice;
     private int notificationFramesRemaining;
 
     public DisplayColorProfileController(DisplayColorProfile initialProfile,
@@ -114,7 +115,7 @@ public final class DisplayColorProfileController {
             persistProfile.accept(currentProfile);
             applyProfile.accept(currentProfile);
             refreshPalettes.run();
-            notificationText = "Color: " + currentProfile.label();
+            notice = new DisplayHotkeyNotice.ColorProfile(currentProfile);
             notificationFramesRemaining = NOTIFICATION_FRAMES;
             return;
         }
@@ -122,7 +123,7 @@ public final class DisplayColorProfileController {
         if (notificationFramesRemaining > 0) {
             notificationFramesRemaining--;
             if (notificationFramesRemaining == 0) {
-                notificationText = null;
+                notice = null;
             }
         }
     }
@@ -131,7 +132,8 @@ public final class DisplayColorProfileController {
         return currentProfile;
     }
 
-    public String notificationText() {
-        return notificationFramesRemaining > 0 ? notificationText : null;
+    /** The profile change to announce while its toast lasts, else null; the host formats the text. */
+    public DisplayHotkeyNotice notice() {
+        return notificationFramesRemaining > 0 ? notice : null;
     }
 }

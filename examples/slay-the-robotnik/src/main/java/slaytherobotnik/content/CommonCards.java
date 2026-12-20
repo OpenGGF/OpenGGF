@@ -233,6 +233,11 @@ public final class CommonCards {
             public String description() {
                 return "Regains " + amount() + " Strength at the end of the round.";
             }
+
+            @Override
+            public slaytherobotnik.core.Msg descriptionMsg() {
+                return slaytherobotnik.core.Msg.of(slaytherobotnik.core.TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 }

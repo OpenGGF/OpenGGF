@@ -2,6 +2,7 @@ package slaytherobotnik.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardColor;
 import slaytherobotnik.core.CardDef;
@@ -10,6 +11,7 @@ import slaytherobotnik.core.CardType;
 import slaytherobotnik.core.Cards;
 import slaytherobotnik.core.Combat;
 import slaytherobotnik.core.Enemy;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
 import slaytherobotnik.ui.SmallFont;
@@ -82,7 +84,6 @@ public final class CardRenderer {
         if (cost == null) {
             return;
         }
-        // The same ROM Chaos Emerald as the fight's energy counter, greyed when unaffordable.
         com.openggf.mods.scene.SceneSprite gem = shell.art.romFrame("intro_emeralds", 0);
         if (gem != null) {
             float scale = (size + 3) / (float) Math.max(gem.width(), gem.height());
@@ -95,7 +96,7 @@ public final class CardRenderer {
             c.fill(x + 1, y + 1, size - 2, size - 2, fill);
         }
         SmallFont f = shell.font;
-        f.drawOutlined(c, cost, x + (size - f.width(cost)) / 2, y + (size - SmallFont.HEIGHT) / 2,
+        f.drawOutlined(c, cost, x + (size - f.width(c, cost)) / 2, y + (size - SmallFont.HEIGHT) / 2,
                 costColor(card, combat), 1);
     }
 
@@ -119,24 +120,58 @@ public final class CardRenderer {
     public void drawSmall(SceneCanvas c, Card card, Combat combat, int x, int y, boolean playable, boolean dim) {
         shell.keepClear(x, y, SMALL_W, SMALL_H, 3);
         frame(c, card, x, y, SMALL_W, SMALL_H, false);
-        art.draw(c, card, x + 4, y + 9, SMALL_W - 8, 28);
         int stripe = switch (card.type()) {
             case CardType.ATTACK -> 0xFFDA4824;
             case CardType.SKILL -> 0xFF2490DA;
             case CardType.POWER -> 0xFFDAB624;
             default -> 0xFF6C6C6C;
         };
-        c.fill(x + 4, y + 38, SMALL_W - 8, 2, stripe);
         SmallFont f = shell.font;
-        List<String> nameLines = f.wrap(card.name().toUpperCase(), SMALL_W - 6);
-        if (nameLines.size() > 2) {
-            nameLines = List.of(abbreviate(card.name().toUpperCase(), SMALL_W - 6));
-        }
-        int ny = nameLines.size() == 1 ? y + 46 : y + 42;
-        for (String line : nameLines) {
-            f.drawShadowed(c, line, x + (SMALL_W - f.width(line)) / 2, ny,
-                    card.upgraded() ? Colors.TEXT_GOOD : Colors.TEXT);
-            ny += SmallFont.LINE;
+        String name = Cards.name(shell.messages(), card);
+        int nameColor = card.upgraded() ? Colors.TEXT_GOOD : Colors.TEXT;
+        if (f.ownFont(name)) {
+            List<String> nameLines = handNameLines(f, name, hyphenation());
+            boolean three = nameLines.size() > 2; // a third line takes rows from the picture
+            art.draw(c, card, x + 4, y + (three ? 8 : 9), SMALL_W - 8, three ? 20 : 28);
+            c.fill(x + 4, y + (three ? 29 : 38), SMALL_W - 8, 2, stripe);
+            int ny = three ? y + 34 : nameLines.size() == 1 ? y + 46 : y + 42;
+            for (String line : nameLines) {
+                f.drawFitted(c, line, x + (SMALL_W - f.fittedWidth(line, HAND_NAME_W)) / 2, ny, nameColor, HAND_NAME_W);
+                ny += SmallFont.LINE;
+            }
+        } else {
+            // Taller/non-ASCII scripts wrap to up to 2 lines so card names stay recognisable in hand.
+            int nameW = SMALL_W - 4;
+            List<String> nameLines = f.wrapBounded(c, name, nameW, nameW, 2, true);
+            int lineH = nameLines.isEmpty() ? SmallFont.LINE : f.lineHeight(c, nameLines.get(0), true);
+            if (nameLines.size() <= 1) {
+                art.draw(c, card, x + 4, y + 8, SMALL_W - 8, 22);
+                c.fill(x + 4, y + 31, SMALL_W - 8, 2, stripe);
+                if (!nameLines.isEmpty()) {
+                    String shown = nameLines.get(0);
+                    int ny = y + 34 + Math.max(0, (SMALL_H - 36 - lineH) / 2);
+                    c.clip(x + 2, y + 33, SMALL_W - 4, SMALL_H - 35);
+                    f.drawShadowed(c, shown, x + (SMALL_W - f.width(c, shown, 1, true)) / 2, ny, nameColor, 1, true);
+                    c.unclip();
+                }
+            } else {
+                int step = f.compactStep(c, nameLines.get(0), true);
+                int artY = lineH > 16 ? y + 4 : y + 5;
+                int artH = lineH <= 12 ? 22 : lineH <= 16 ? 17 : 13;
+                int stripeY = artY + artH + 1;
+                art.draw(c, card, x + 4, artY, SMALL_W - 8, artH);
+                c.fill(x + 4, stripeY, SMALL_W - 8, 2, stripe);
+                int textTop = stripeY + 2;
+                int textBoxH = (y + SMALL_H - 2) - textTop;
+                int totalH = step + lineH;
+                int ny = textTop + Math.max(0, (textBoxH - totalH) / 2);
+                c.clip(x + 2, textTop, SMALL_W - 4, textBoxH);
+                for (String line : nameLines) {
+                    f.drawShadowed(c, line, x + (SMALL_W - f.width(c, line, 1, true)) / 2, ny, nameColor, 1, true);
+                    ny += step;
+                }
+                c.unclip();
+            }
         }
         costGem(c, card, combat, x - 2, y - 2, 11, playable);
         if (dim) {
@@ -174,21 +209,95 @@ public final class CardRenderer {
         c.fill(artX, Math.round(y + 38 * scale), w - Math.round(8 * scale), Math.max(1, Math.round(2 * scale)), stripe);
     }
 
-    private String abbreviate(String name, int width) {
-        SmallFont f = shell.font;
-        if (f.width(name) <= width) {
-            return name;
+    /** Room for a hand card's name in the pixel face. */
+    static final int HAND_NAME_W = SMALL_W - 6;
+
+    /**
+     * A hand card's name in the pixel face: up to three lines broken at spaces or after hyphens, never inside a word
+     * ("HAYMAKER+" squeezes its letter gaps rather than wrapping as "HAYMAKE / R+"). Only a word too wide for the card
+     * even squeezed takes a visible hyphen, at its listed point in {@code hyphenation} when it has one; a name that
+     * will not fit even so shows its last word.
+     */
+    private String hyphenationSource;
+    private Map<String, Integer> hyphenationTable = Map.of();
+
+    /** The active language's card-name hyphenation points ({@code card.name_hyphenation}), parsed once per text. */
+    private Map<String, Integer> hyphenation() {
+        String text = shell.tr("card.name_hyphenation");
+        if (!text.equals(hyphenationSource)) {
+            hyphenationSource = text;
+            hyphenationTable = parseHyphenation(text);
         }
-        String[] words = name.replace("+", "").split(" ");
-        String last = words[words.length - 1];
-        if (f.width(last) <= width) {
-            return last + (name.endsWith("+") ? "+" : "");
+        return hyphenationTable;
+    }
+
+    /**
+     * Parses a hyphenation table: space-separated words each written with one hyphen at its break point
+     * ("After-image"), keyed by the lower-case word without the hyphen, valued by the letters before the break.
+     */
+    static Map<String, Integer> parseHyphenation(String table) {
+        Map<String, Integer> points = new java.util.HashMap<>();
+        if (table == null) {
+            return points;
         }
-        String s = name;
-        while (s.length() > 1 && f.width(s) > width) {
-            s = s.substring(0, s.length() - 1);
+        for (String entry : table.trim().split("\\s+")) {
+            int at = entry.indexOf('-');
+            if (at > 0 && at < entry.length() - 1 && entry.indexOf('-', at + 1) < 0) {
+                points.put(entry.replace("-", "").toLowerCase(java.util.Locale.ROOT), at);
+            }
         }
-        return s;
+        return points;
+    }
+
+    static List<String> handNameLines(SmallFont f, String name, Map<String, Integer> hyphenation) {
+        List<String> lines = f.wrapName(name, HAND_NAME_W, 3);
+        if (lines != null) {
+            return lines;
+        }
+        // Last resort for a word too wide even squeezed ("Invincibility"): a visible hyphen at the language's listed
+        // break point (card.name_hyphenation: "Invinci-bility"), else where the two halves are closest in width, at
+        // least three letters each.
+        StringBuilder hyphenated = new StringBuilder();
+        for (String word : name.trim().split(" +")) {
+            if (hyphenated.length() > 0) {
+                hyphenated.append(' ');
+            }
+            int cut = -1;
+            Integer listed = hyphenation.get(word.replace("+", "").toLowerCase(java.util.Locale.ROOT));
+            if (!f.fitsSqueezed(word, HAND_NAME_W) && listed != null
+                    && f.fitsSqueezed(word.substring(0, listed) + "-", HAND_NAME_W)
+                    && f.fitsSqueezed(word.substring(listed), HAND_NAME_W)) {
+                cut = listed;
+            } else if (!f.fitsSqueezed(word, HAND_NAME_W)) {
+                int bestGap = Integer.MAX_VALUE;
+                for (int k = 3; k <= word.replace("+", "").length() - 3; k++) {
+                    String head = word.substring(0, k) + "-";
+                    String tail = word.substring(k);
+                    int gap = Math.abs(f.width(null, head) - f.width(null, tail));
+                    if (f.fitsSqueezed(head, HAND_NAME_W) && f.fitsSqueezed(tail, HAND_NAME_W) && gap < bestGap) {
+                        bestGap = gap;
+                        cut = k;
+                    }
+                }
+            }
+            hyphenated.append(cut < 0 ? word : word.substring(0, cut) + "-" + word.substring(cut));
+        }
+        lines = f.wrapName(hyphenated.toString(), HAND_NAME_W, 3);
+        if (lines != null) {
+            return lines;
+        }
+        String[] words = name.replace("+", "").trim().split(" +");
+        String last = words[words.length - 1] + (name.endsWith("+") ? "+" : "");
+        return List.of(f.fitsSqueezed(last, HAND_NAME_W) ? last : f.ellipsis(null, last, HAND_NAME_W));
+    }
+
+    /** Room for a big card's name banner in the pixel face (right of the cost gem). */
+    static final int BANNER_NAME_W = BIG_W - 14 - 5;
+
+    /** A big card's name in the pixel face: one line when it fits, else two broken at spaces or hyphens. */
+    static List<String> bannerNameLines(SmallFont f, String name) {
+        List<String> lines = f.wrapName(name, BANNER_NAME_W, 2);
+        return lines != null ? lines : List.of(f.ellipsis(null, name, BANNER_NAME_W));
     }
 
     /** A full-size card with text; numbers reflect {@code combat} and {@code target} when given. */
@@ -197,44 +306,102 @@ public final class CardRenderer {
         shell.keepClear(x, y + 18, BIG_W, BIG_H - 18, 1);
         frame(c, card, x, y, BIG_W, BIG_H, false);
         SmallFont f = shell.font;
-        // The text first: it decides how much of the card the picture gets, so a short
-        // description leaves no empty box and a long one still fits.
-        String text = Cards.describe(card, combat, target);
-        List<String> lines = f.wrap(text, BIG_W - 12);
-        int textH = Math.max(2, lines.size()) * SmallFont.LINE + 4;
-        // Name banner, right of the cost gem; a long name takes two lines.
-        String name = card.name().toUpperCase();
-        int nameLeft = x + 14;
-        int nameRoom = BIG_W - 14 - 5;
-        List<String> nameLines = f.width(name) <= nameRoom ? List.of(name) : f.wrap(name, nameRoom);
-        int bannerH = nameLines.size() > 1 ? 16 : 10;
+        String name = Cards.name(shell.messages(), card);
+        String text = Cards.describe(shell.messages(), card, combat, target);
+        String type = shell.tr(TextKeys.cardType(card.type()));
+        boolean nameHost = !f.ownFont(name);
+        boolean descHost = !f.ownFont(text);
+        boolean typeHost = !f.ownFont(type);
+        boolean hostText = nameHost || descHost || typeHost;
+
+        int textWrapW = descHost ? BIG_W - 8 : BIG_W - 12;
+        List<String> lines = f.wrap(c, text, textWrapW, descHost);
+        int textLinesH = f.linesHeight(c, lines, descHost);
+        int textH = Math.max(2 * SmallFont.LINE, textLinesH) + (descHost ? 2 : 4);
+
+        // Name banner: ASCII stays on the compact pixel font; non-ASCII wraps across up to 2–3 lines
+        // (full width on line 2+ below the cost gem) so focused and compendium cards show full names.
         int bannerColor = Colors.mix(frameColor(card), Colors.BLACK, 0.25f);
-        c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
-        c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
-        int ny = y + 7;
-        for (String line : nameLines) {
-            int lx = nameLeft + Math.max(0, (nameRoom - f.width(line)) / 2);
-            f.drawShadowed(c, line, lx, ny, card.upgraded() ? Colors.TEXT_GOOD : Colors.WHITE);
-            ny += SmallFont.LINE;
+        int nameColor = card.upgraded() ? Colors.TEXT_GOOD : Colors.WHITE;
+        int bannerH;
+        if (!nameHost) {
+            int nameLeft = x + 14;
+            int nameRoom = BANNER_NAME_W;
+            List<String> nameLines = bannerNameLines(f, name);
+            bannerH = nameLines.size() > 1 ? 16 : 10;
+            c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
+            c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
+            int ny = y + 7;
+            for (String line : nameLines) {
+                int lx = nameLeft + Math.max(0, (nameRoom - f.fittedWidth(line, nameRoom)) / 2);
+                f.drawFitted(c, line, lx, ny, nameColor, nameRoom);
+                ny += SmallFont.LINE;
+            }
+        } else {
+            boolean hasCost = costText(card, combat) != null;
+            int firstLeft = hasCost ? x + 14 : x + 5;
+            int firstRoom = hasCost ? BIG_W - 14 - 4 : BIG_W - 10;
+            int fullRoom = BIG_W - 10;
+            int lineH = f.lineHeight(c, name, true);
+            int maxNameLines = lineH <= 14 ? 3 : 2;
+            List<String> nameLines = f.wrapBounded(c, name, firstRoom, fullRoom, maxNameLines, true);
+            int step = f.compactStep(c, name, true);
+            int totalNameH = nameLines.isEmpty() ? lineH : (nameLines.size() - 1) * step + lineH;
+            bannerH = nameLines.size() <= 1
+                    ? Math.max(12, lineH + (lineH > 16 ? 0 : 2))
+                    : totalNameH + (lineH > 16 ? -2 : 2);
+            c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
+            c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
+            int ny = y + 4 + Math.max(0, (bannerH - totalNameH) / 2);
+            c.clip(x + 5, y + 4, BIG_W - 10, bannerH);
+            for (int i = 0; i < nameLines.size(); i++) {
+                String line = nameLines.get(i);
+                int left = i == 0 ? firstLeft : x + 5;
+                int room = i == 0 ? firstRoom : fullRoom;
+                int lx = left + Math.max(0, (room - f.width(c, line, 1, true)) / 2);
+                f.drawShadowed(c, line, lx, ny, nameColor, 1, true);
+                ny += step;
+            }
+            c.unclip();
         }
-        // Art window, then the type tag under it, then the text.
+
+        // Type tag height.
+        int typeBoxH = !typeHost ? 8 : Math.min(18, Math.max(10, f.height(c, type, 1, true) + 2));
+        int typeH = typeBoxH + 1;
+
+        // Art window shrinks as needed so translated card descriptions stay inside the frame.
         int artTop = y + 4 + bannerH + 2;
-        int typeH = 9;
-        int artH = Math.max(30, (y + BIG_H - 4) - artTop - typeH - textH - 1);
-        c.fill(x + 5, artTop, BIG_W - 10, artH, Colors.BLACK);
-        art.draw(c, card, x + 6, artTop + 1, BIG_W - 12, artH - 2);
-        String type = card.type().toString().toUpperCase(java.util.Locale.ROOT);
-        int tw = f.width(type) + 8;
-        int typeY = artTop + artH + 1;
-        c.fill(x + (BIG_W - tw) / 2, typeY, tw, 8, Colors.BLACK);
-        c.fill(x + (BIG_W - tw) / 2 + 1, typeY + 1, tw - 2, 6, Colors.mix(frameColor(card), Colors.BLACK, 0.4f));
-        f.draw(c, type, x + (BIG_W - f.width(type)) / 2, typeY + 1, Colors.TEXT_DIM);
-        // Description, centred in the space left.
-        // The font draws lowercase as capitals, so the markup tags can stay lowercase.
+        int minArtH = hostText ? 16 : 30;
+        int availArt = (y + BIG_H - 4) - artTop - typeH - textH - 1;
+        int artH = hostText ? (availArt < minArtH ? 0 : availArt) : Math.max(minArtH, availArt);
+        if (artH >= 6) {
+            c.fill(x + 5, artTop, BIG_W - 10, artH, Colors.BLACK);
+            art.draw(c, card, x + 6, artTop + 1, BIG_W - 12, artH - 2);
+        } else {
+            artH = 0;
+        }
+
+        String shownType = f.ellipsis(c, type, BIG_W - 16, typeHost);
+        int tw = Math.min(BIG_W - 10, f.width(c, shownType, 1, typeHost) + 8);
+        int typeY = artTop + (artH > 0 ? artH + 1 : 0);
+        c.fill(x + (BIG_W - tw) / 2, typeY, tw, typeBoxH, Colors.BLACK);
+        c.fill(x + (BIG_W - tw) / 2 + 1, typeY + 1, tw - 2, typeBoxH - 2,
+                Colors.mix(frameColor(card), Colors.BLACK, 0.4f));
+        int th = f.height(c, shownType, 1, typeHost);
+        f.draw(c, shownType, x + (BIG_W - f.width(c, shownType, 1, typeHost)) / 2,
+                typeY + (typeBoxH - th) / 2, Colors.TEXT_DIM, 1, typeHost);
+
+        // Description, centred in the remaining box (clipped strictly to inner frame).
         int textTop = typeY + typeH;
-        int textBottom = y + BIG_H - 5;
-        int ty = textTop + Math.max(0, (textBottom - textTop - lines.size() * SmallFont.LINE) / 2);
-        f.drawParagraphCentered(c, lines, x + BIG_W / 2, ty, Colors.TEXT);
+        int textBottom = y + BIG_H - 4;
+        int textBoxH = Math.max(0, textBottom - textTop);
+        int drawnH = f.linesHeightFitting(c, lines, textBoxH, descHost);
+        int ty = textTop + Math.max(0, (textBoxH - drawnH) / 2);
+        if (textBoxH > 0) {
+            c.clip(x + 3, textTop, BIG_W - 6, textBoxH);
+            f.drawParagraphCenteredFitting(c, lines, x + BIG_W / 2, ty, textBoxH, Colors.TEXT, descHost);
+            c.unclip();
+        }
         costGem(c, card, combat, x - 3, y - 3, 14, combat == null || combat.canPlay(card));
         if (dim) {
             c.fill(x, y, BIG_W, BIG_H, 0x70000000);

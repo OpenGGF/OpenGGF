@@ -109,16 +109,24 @@ public final class Barn implements SaveSection {
 
     /** Buys an animal: null when it joined, otherwise why not. */
     public String buy(Game game, String kind) {
+        return buy(game, kind, null);
+    }
+
+    public String buy(Game game, String kind, com.openggf.mods.ModMessages m) {
         int home = Animals.home(kind);
         if (level(home) == 0) {
-            return home == Animals.COOP ? "BUILD THE CUCKY COOP FIRST" : "BUILD THE POCKY PEN FIRST";
+            return home == Animals.COOP
+                    ? starpost.core.Msg.text(m, "barn.err.build_coop", "BUILD THE CUCKY COOP FIRST")
+                    : starpost.core.Msg.text(m, "barn.err.build_pen", "BUILD THE POCKY PEN FIRST");
         }
         if (count(home) >= capacity(home)) {
-            return "NO ROOM: " + count(home) + "/" + capacity(home);
+            int have = count(home), cap = capacity(home);
+            return starpost.core.Msg.text(m, "barn.err.no_room", Map.of("count", have, "capacity", cap),
+                    "NO ROOM: " + have + "/" + cap);
         }
         int price = Animals.price(kind);
         if (game.rings < price) {
-            return "NOT ENOUGH RINGS";
+            return starpost.core.Msg.text(m, "shop.no_rings", "NOT ENOUGH RINGS");
         }
         game.rings -= price;
         Animal animal = new Animal(nextId++, kind, freeName(kind));

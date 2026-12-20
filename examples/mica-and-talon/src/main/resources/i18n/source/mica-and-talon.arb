@@ -1,0 +1,83 @@
+{
+  "@@locale": "en",
+  "mod.name": "MICA and TALON",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager. MICA and TALON are original character proper names."
+  },
+  "mod.description": "Original MICA and TALON character mod example.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "patch.gilded_settings": "MICA Gilded settings",
+  "@patch.gilded_settings": {
+    "description": "Display name of the game patch that adds Gilded form settings for MICA."
+  },
+  "screen.title": "MICA SETTINGS",
+  "@screen.title": {
+    "description": "Title of the in-game mutator settings screen for MICA. Must be at most 28 characters."
+  },
+  "mutator.gilded.title": "Gilded form settings",
+  "@mutator.gilded.title": {
+    "description": "Mutator title in the mutator configuration screen."
+  },
+  "mutator.gilded.description": "Override MICA's powered-form rules on the next full load.",
+  "@mutator.gilded.description": {
+    "description": "Mutator description shown below its title."
+  },
+  "mutator.gilded.s1.label": "Sonic 1 Gilded",
+  "@mutator.gilded.s1.label": {
+    "description": "Checkbox label enabling MICA's Gilded form in Sonic 1."
+  },
+  "mutator.gilded.s1.help": "Mod-defined form; no donor ROM needed.",
+  "@mutator.gilded.s1.help": {
+    "description": "Help text for the Sonic 1 Gilded checkbox."
+  },
+  "mutator.gilded.s2.label": "Sonic 2 Gilded",
+  "@mutator.gilded.s2.label": {
+    "description": "Checkbox label enabling MICA's Gilded form in Sonic 2."
+  },
+  "mutator.gilded.s2.help": "Native seven-emerald gate.",
+  "@mutator.gilded.s2.help": {
+    "description": "Help text for the Sonic 2 Gilded checkbox."
+  },
+  "mutator.gilded.s3k.label": "Sonic 3K Gilded",
+  "@mutator.gilded.s3k.label": {
+    "description": "Checkbox label enabling MICA's Gilded form in Sonic 3 & Knuckles."
+  },
+  "mutator.gilded.s3k.help": "Native Chaos/Super Emerald gates.",
+  "@mutator.gilded.s3k.help": {
+    "description": "Help text for the Sonic 3K Gilded checkbox."
+  },
+  "mutator.gilded.emeralds.label": "S1 emerald requirement",
+  "@mutator.gilded.emeralds.label": {
+    "description": "Slider label for how many emeralds MICA needs to transform in Sonic 1."
+  },
+  "mutator.gilded.emeralds.help": "Only changes the mod-defined S1 rule.",
+  "@mutator.gilded.emeralds.help": {
+    "description": "Help text for the S1 emerald requirement slider."
+  },
+  "mutator.gilded.rings.label": "Ring requirement",
+  "@mutator.gilded.rings.label": {
+    "description": "Slider label for minimum rings needed to transform."
+  },
+  "mutator.gilded.rings.help": "Minimum rings to transform.",
+  "@mutator.gilded.rings.help": {
+    "description": "Help text for the ring requirement slider."
+  },
+  "mutator.gilded.music.label": "S1 form music",
+  "@mutator.gilded.music.label": {
+    "description": "Choice label for which Sonic 1 track plays during MICA's Gilded form."
+  },
+  "mutator.gilded.music.help": "S1 has no native Super cue.",
+  "@mutator.gilded.music.help": {
+    "description": "Help text for the S1 form music choice."
+  },
+  "mutator.gilded.music.choice.invincibility": "Invincibility",
+  "@mutator.gilded.music.choice.invincibility": {
+    "description": "Choice label selecting the Invincibility theme."
+  },
+  "mutator.gilded.music.choice.special-stage": "Special Stage",
+  "@mutator.gilded.music.choice.special-stage": {
+    "description": "Choice label selecting the Special Stage theme."
+  }
+}
