@@ -3013,7 +3013,8 @@ under the matching area heading; see the
   and field control hints fade after a few seconds. The title menu, the field HUD (area name,
   map, party levels and HP/EP meters, prompts and notices) and the labels on the map now use the
   same font and plates as the battles, and the results tally's labels stand on its digits'
-  baseline. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
+  baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
+  shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
   Starposts were silent while those areas' music played.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and

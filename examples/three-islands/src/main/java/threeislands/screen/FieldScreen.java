@@ -499,7 +499,12 @@ public final class FieldScreen implements Screen {
         String place = field.dungeon == null ? zone.label.toUpperCase() : field.dungeon.label().toUpperCase();
         l.plate(c, 4, 4, l.textWidth(place) + 14, Lettering.MENU_PITCH + 8);
         l.text(c, place, 11, 9, Lettering.Ink.YELLOW);
-        int panelW = 96, panelX = w - panelW - 4;
+        // As wide as the longest name and level (KNUCKLES L30), never narrower than the map.
+        int panelW = 76;
+        for (Hero hero : game.progress.party()) {
+            panelW = Math.max(panelW, l.textWidth(hero.id.label.toUpperCase()) + 8 + l.textWidth("L" + hero.level()) + 2 + 14);
+        }
+        int panelX = w - panelW - 4;
         l.plate(c, panelX, 4, panelW, 51);
         miniMapCells(c, panelX + (panelW - 60) / 2, 4 + (51 - 40) / 2);
         List<Hero> party = game.progress.party();

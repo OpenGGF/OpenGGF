@@ -9,6 +9,10 @@ import threeislands.art.Font;
  */
 public final class Results {
     private static final int ROW_WIDTH = 144;
+    /** Last opaque face row of a HUD digit in its 16-pixel cell, shadow excluded. */
+    static final int DIGIT_FACE_BOTTOM = 10;
+    /** Last opaque face row of a level-select letter in its cell, edge excluded. */
+    static final int MENU_FACE_BOTTOM = 6;
     private final Font font;
     private final Lettering lettering;
 
@@ -48,10 +52,11 @@ public final class Results {
 
     public void row(SceneCanvas c, String label, int value, int x, int y) {
         if (lettering != null && lettering.menuFits(label) && lettering.digitsReady()) {
-            // The label stands on the digits' baseline. ObjArray_LevResults (sonic3k.asm:62964-63010)
-            // gives TIME BONUS and its count one Y ($F0) in 16-pixel cells; the level-select face is
-            // 8 pixels, so it drops to the cell's lower half and both end on one line.
-            lettering.menu(c, label, x, y + Lettering.DIGIT_H - 8, 1, true);
+            // Glyph bottoms share one baseline (measured on the rendered tally): the HUD digits'
+            // face fills rows 1-10 of their 16-pixel cell and the level-select face rows 1-6 of
+            // its 8-pixel cell, each with a shadow row under it, so the label sits 4 rows down.
+            // ObjArray_LevResults (sonic3k.asm:62964-63010) gives TIME BONUS and its count one Y.
+            lettering.menu(c, label, x, y + DIGIT_FACE_BOTTOM - MENU_FACE_BOTTOM, 1, true);
             String digits = String.valueOf(value);
             lettering.digits(c, digits, x + ROW_WIDTH - lettering.digitsWidth(digits), y, 0, 255);
             return;
