@@ -52,10 +52,12 @@ The recorded pad input takes an isolated run to the layout change.
 The signpost still belongs to Act 1. A fast death restart must restore
 the selected zone, both act numbers and an empty checkpoint.
 
-The solo Tractor Factor playtest also drowned Sonic after the fire,
-waited for the restart and drove right from the waterfall with a
-level-one tractor. These checks cover the restart. Other teams, wider
-views, ordinary checkpoint resets and later transitions remain separate.
+One solo Tractor Factor playtest drowned Sonic after the fire, waited
+for the restart and drove right from the waterfall with a level-one
+tractor. Another used controller input to complete both loops, fit five
+upgrades and land all six airship hits without dying. After the signpost
+and inspection, Act 2 began at level one. Other teams, wider views,
+ordinary checkpoint resets and later transitions remain separate.
 
 ## Rewinding the intro terrain swap
 

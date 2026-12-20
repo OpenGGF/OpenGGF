@@ -1498,6 +1498,16 @@ large-jump reseed when the wrap lands on a lag frame (2026-09-16 AIZ2 forest
 regression). The `$200` wrap equals the 64-tile plane width, so a retained
 scroll register still aliases onto the same ring cells.
 
+**Bind changing tiles when preparing the sprite table.** A private atlas
+range prevents collisions with other owners. The same owner can still reuse
+it before the previous table reaches the screen. In Tractor Factor, changing
+which cells held exhaust moved the wheels into the wrong strips on Doomsday.
+Bind the mapping's used cells with `SpritePresentationRenderer.bindPatternBank`
+before submitting its pieces. Compare the pixels with the pose that supplied
+the published mapping. The current gameplay step can already be drawing a
+different pose. [The alternating silhouette check](validation/levels/s3k-ddz.md#hosted-player-in-flight)
+caught the mixture even when repeated draws of the same frame were identical.
+
 **Rewind DMA history is not current pattern memory.** LRZ Act2's first rewind
 restored old miniboss pixels over PLC `$30` even though the seamless load had
 installed the correct spike-ball/flame art. KosM's last-written payload was

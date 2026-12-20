@@ -12,7 +12,7 @@ final class Tractor {
     private final Pixels p = new Pixels(96);
     private final int[] rotated = new int[96 * 96];
     private final SceneSprite picture = new SceneSprite(SceneImage.streaming(96, 96), 48, 48);
-    private final SceneSprite driver, looking, startled;
+    private final Rider driver, looking, startled;
     private final SceneSprite[] parts = new SceneSprite[12];
     final SceneSprite standing, thrown, landing;
 
@@ -52,7 +52,7 @@ final class Tractor {
     SceneSprite picture() { return picture; }
 
     void preview(int installed, int guards, int tick, boolean parked, boolean wrecked) {
-        chassis(installed, guards, tick, parked ? 0 : tick * 2, wrecked ? null : driver, !parked, false);
+        chassis(installed, guards, tick, parked ? 0 : tick * 2, wrecked ? null : driver.normal(), !parked, false);
         p.turnInto(picture.image(), rotated, wrecked ? 6 : 0, false, false, wrecked ? 13 : 19);
     }
 
@@ -63,8 +63,9 @@ final class Tractor {
             angle += m.facingLeft() ? -pitch : pitch;
         }
         boolean glance = garage.time() >= 16 && garage.time() < Garage.LEAVE;
-        chassis(garage.installed(), garage.guards(), tick, distance, hurt ? startled : glance ? looking : driver,
-                !m.airborne() && Math.abs(m.groundSpeed()) >= 0x300, m.inWater());
+        var rider = hurt ? startled : glance ? looking : driver;
+        boolean dust = !m.airborne() && !m.objectDriven() && Math.abs(m.groundSpeed()) >= 0x300;
+        chassis(garage.installed(), garage.guards(), tick, distance, rider.pose(m.powered()), dust, m.inWater());
         p.turnInto(picture.image(), rotated, angle, m.facingLeft(), m.reverseGravity(), m.yRadius());
         return picture;
     }

@@ -7,6 +7,7 @@ import com.openggf.level.Pattern;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
+import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.level.render.SpriteSheet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -131,6 +132,9 @@ public final class HostedPlayerBody implements SpriteSheet<SpriteMappingFrame> {
             renderer.updatePatternRange(graphics, 0, used);
         }
         dirty = false;
+        // A published sprite table can outlive its staging bank. Freeze these exact
+        // patterns with the strips before the next pose packs different cells here.
+        SpritePresentationRenderer.bindPatternBank(graphics, renderer.getPatternBase(), tiles, frame);
         renderer.drawPieces(pieces, x, y, false, false);
         return true;
     }

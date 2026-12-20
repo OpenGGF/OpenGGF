@@ -39,6 +39,10 @@ tyres follow the surface, and the driver keeps Sonic's normal collision
 box. A full loop in either direction earns a **Crop Circle** bonus of one
 ring per tractor level. The corn drill looks dangerous. Jump on the badnik anyway.
 
+IceCap puts the tractor on the snowboard run. The Doomsday gives Sonic
+50 rings for the flight, which puts Tails on a very tight schedule. Super
+Sonic drives in gold. Spinning after an asteroid hit earns no loop bonus.
+
 **Start**, **P** or **Escape** opens the pause menu. Restart an act, skip a
 stop on a tour or go back to the shed. A skipped stop earns no clear.
 Returning to a tour offers the last saved stop or a fresh start. Each

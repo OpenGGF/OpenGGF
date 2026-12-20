@@ -121,9 +121,13 @@ In a loaded act, read `handle.playerMotion()` from `onLevelReady` or
 `afterStep`. One clockwise turn is 256 angle units. Ground, X and Y
 speeds are signed 8.8 values. Use the Y radius in pixels to align the
 tyres or feet when the player rolls. Facing, air, water and reverse
-gravity are separate flags.
+gravity are separate flags. `powered()` covers Super and Hyper forms.
+When `objectDriven()` is true, a stage object controls movement. The
+angle may describe a spin in place even with `airborne()` false.
 
-Submit an already oriented `SceneSprite` with `handle.setPlayerSprite(sprite)`.
+In an act with live rewind disabled, submit an already oriented
+`SceneSprite` with `handle.setPlayerSprite(sprite)`. Rewind history does
+not include the scene's private palette or animation state.
 The engine snapshots the image, so you can reuse a streaming image on
 the next step. Keep the origin inside the picture, both dimensions at
 most 96 pixels, and the palette to 15 opaque colours plus transparency.

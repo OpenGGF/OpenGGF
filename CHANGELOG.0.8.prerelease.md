@@ -3123,7 +3123,8 @@ under the matching area heading; see the
 
 - **Tractor Factor** adds a farm vehicle to the stock acts. Collect rings to
   let Tails assemble one of 64 tractors before Knuckles conducts a safety
-  inspection. The zone list combines installed games automatically, up to
+  inspection. Take the loops and go into orbit with Super Sonic.
+  The zone list combines installed games automatically, up to
   87 stops or 136 with every Sonic CD period. The [example](examples/tractor-factor/README.md)
   also ships in the all-mods edition.
 

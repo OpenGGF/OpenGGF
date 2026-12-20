@@ -301,11 +301,14 @@ public interface RunHandle {
      * Motion for drawing the act's main player. The surface angle is clockwise in 256ths of
      * a turn, before gravity inversion. Speeds are signed 8.8, the current radius is in pixels.
      * Facing is the player's direction, independent of mapping flips on a wall or ceiling.
+     * An object can drive the player with terrain movement suppressed. In that case the
+     * angle can describe a scripted spin even when the airborne flag is clear. Powered
+     * includes Super and Hyper forms.
      */
     @ModApi
     record PlayerMotion(int angle, int groundSpeed, int xSpeed, int ySpeed, int yRadius,
                         boolean airborne, boolean facingLeft, boolean reverseGravity,
-                        boolean rolling, boolean inWater) { }
+                        boolean rolling, boolean inWater, boolean objectDriven, boolean powered) { }
 
     /** Read the current motion at level ready or after a step. Requires a loaded act. */
     default PlayerMotion playerMotion() {
@@ -317,7 +320,8 @@ public interface RunHandle {
      * centre. The player's sprite priority, visibility, physics and touch box still apply.
      * The engine snapshots at most 96 by 96 pixels with an origin inside the picture and
      * up to 15 opaque colours plus transparency. Null, reload and run end restore native art.
-     * Submit from a loaded act's level-ready or step callback, never from drawing.
+     * Submit from the level-ready or step callback of an act with live rewind disabled.
+     * The scene owns these pictures outside the world's rewind history.
      */
     default void setPlayerSprite(com.openggf.mods.scene.SceneSprite sprite) {
         throw new UnsupportedOperationException("This run has no player sprite presentation");

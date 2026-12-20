@@ -31,10 +31,14 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
     private int loads;
 
     private void start(String code, int zone) throws Exception {
-        boot(true, List.of(code));
+        start(code, zone, true, GameplayRunPolicy.isolatedAct().withFastRestarts());
+    }
+
+    private void start(String code, int zone, boolean graphics, GameplayRunPolicy policy) throws Exception {
+        boot(graphics, List.of(code));
         launch(new ModScene() {
             @Override public void enter(SceneContext ctx) {
-                var spec = new RunSpec(code, zone, 0, "sonic", GameplayRunPolicy.isolatedAct().withFastRestarts());
+                var spec = new RunSpec(code, zone, 0, "sonic", policy);
                 handle = ctx.gameplay().launchBehind(spec, new RunHost() {
                     @Override public void onLevelReady(RunLevelStart start) { loads++; }
                 });
@@ -45,6 +49,52 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
         waitForLevel();
     }
 
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void rewindableActsCanObserveMotionButKeepTheNativeBody() throws Exception {
+        start("s1", 0, false, GameplayRunPolicy.stock());
+        assertNotNull(handle.playerMotion());
+        assertThrows(IllegalStateException.class, () -> handle.setPlayerSprite(magentaSprite(8, 8)));
+        handle.setPlayerSprite(null);
+        assertTrue(handle.isActive());
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void doomsdayPublishesWholePosesWhileTheNextOneReusesTheirTiles() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            try {
+                start("s3k", 12);
+                advanceUntil(() -> handle.playerMotion().powered() && player().getRenderCentreX()
+                        - handle.viewport().left() >= 120, 180, "Sonic enters flight");
+                assertTrue(handle.playerMotion().objectDriven());
+                // One full tile versus two thin ones. A strip drawn with the next pose's
+                // bank has either 16 or 80 lit pixels. Neither is an intact picture.
+                var square = magentaSprite(8, 8);
+                var bar = magentaSprite(16, 2);
+                handle.setPlayerSprite(square);
+                advanceUntil(() -> magenta(drawGameplay()) == 64, 20, "first pose published");
+                boolean sawBar = false;
+                for (int i = 0; i < 8; i++) {
+                    handle.setPlayerSprite((i & 1) == 0 ? bar : square);
+                    tick();
+                    int count = magenta(drawGameplay());
+                    assertTrue(count == 32 || count == 64, "mixed poses lit " + count + " pixels");
+                    sawBar |= count == 32;
+                }
+                assertTrue(sawBar, "the next pose must reach the screen");
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    private static SceneSprite magentaSprite(int width, int height) {
+        int[] pixels = new int[width * height];
+        Arrays.fill(pixels, 0xffff00ff);
+        return new SceneSprite(new SceneImage(width, height, pixels), width / 2, height / 2);
+    }
+
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void iceCapCarriesTheBodyThroughTheSnowboardAndBackToThePlayer() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
@@ -53,9 +103,7 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
                 start("s3k", 5);
                 advanceUntil(() -> player().isHidden() && player().isObjectMappingFrameControl(),
                         360, "snowboard owns Sonic's picture");
-                int[] pixels = new int[24 * 24];
-                Arrays.fill(pixels, 0xffff00ff);
-                var sprite = new SceneSprite(new SceneImage(24, 24, pixels), 12, 12);
+                var sprite = magentaSprite(24, 24);
                 handle.setPlayerSprite(sprite);
                 // The board passes behind trees. Check for visible rider pixels during the
                 // descent without assuming any one update clears the foreground.

@@ -119,8 +119,12 @@ final class Pixels {
         return line;
     }
 
+    record Rider(SceneSprite normal, SceneSprite powered) {
+        SceneSprite pose(boolean transformed) { return transformed ? powered : normal; }
+    }
+
     /** Adapt a supplied stock frame to the workshop palette once, keeping its native origin. */
-    static SceneSprite driver(SceneSprite frame, int[] palette) {
+    static Rider driver(SceneSprite frame, int[] palette) {
         int[] pixels = frame.image().pixels();
         for (int i = 0; i < pixels.length; i++) {
             int c = pixels[i];
@@ -137,7 +141,16 @@ final class Pixels {
                 }
             }
         }
-        return new SceneSprite(new SceneImage(frame.width(), frame.height(), pixels), frame.originX(), frame.originY());
+        var normal = new SceneSprite(new SceneImage(frame.width(), frame.height(), pixels),
+                frame.originX(), frame.originY());
+        // Only swap the quill ramp. The cab and its blue accessories keep their paint.
+        for (int i = 0; i < pixels.length; i++) {
+            if (pixels[i] == palette[12]) pixels[i] = ORANGE;
+            else if (pixels[i] == palette[13]) pixels[i] = GOLD;
+            else if (pixels[i] == palette[14]) pixels[i] = WHITE;
+        }
+        return new Rider(normal, new SceneSprite(new SceneImage(frame.width(), frame.height(), pixels),
+                frame.originX(), frame.originY()));
     }
 
     void ride(SceneSprite driver, int x, int y) {

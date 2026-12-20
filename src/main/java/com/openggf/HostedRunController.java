@@ -1253,7 +1253,8 @@ final class HostedRunController {
             return new PlayerMotion(player.getAngle() & 255, player.getGSpeed(), player.getXSpeed(),
                     player.getYSpeed(), player.getYRadius(), player.getAir(),
                     player.getDirection() == com.openggf.physics.Direction.LEFT,
-                    state != null && state.isReverseGravityActive(), player.getRolling(), player.isInWater());
+                    state != null && state.isReverseGravityActive(), player.getRolling(), player.isInWater(),
+                    player.isObjectControlSuppressesMovement(), player.poweredTier() != null);
         }
 
         @Override
@@ -1262,6 +1263,10 @@ final class HostedRunController {
             if (sprite == null) {
                 clearSprite();
                 return;
+            }
+            // The picture and its palette belong to the scene, outside the rewind graph.
+            if (spec.policy().liveRewind()) {
+                throw new IllegalStateException("Custom player pictures require an act without live rewind");
             }
             int limit = com.openggf.sprites.render.HostedPlayerBody.LIMIT;
             if (sprite.width() > limit || sprite.height() > limit

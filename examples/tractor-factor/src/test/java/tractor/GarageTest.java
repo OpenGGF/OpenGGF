@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class GarageTest {
     static RunHandle.PlayerMotion motion(int angle, boolean air) {
-        return new RunHandle.PlayerMotion(angle & 255, 0x600, 0, 0, 19, air, false, false, false, false);
+        return new RunHandle.PlayerMotion(angle & 255, 0x600, 0, 0, 19, air, false, false, false, false, false, false);
     }
 
     @Test void onlyAnUnbrokenGroundedLoopPaysOutInEitherDirection() {
@@ -26,6 +26,12 @@ class GarageTest {
         }
         for (int i = -15; i <= 15; i++) g.step(p, i, motion((15 - Math.abs(i)) * 8, false));
         for (int i : new int[]{0, 64, 128, 192, 0}) g.step(p, i, motion(i, false));
+        // An asteroid can spin a flying player through several turns with the air flag clear.
+        for (int i = 0; i <= 32; i++) {
+            var spin = new RunHandle.PlayerMotion(i * 16 & 255, 0x1000, 0, 0, 19,
+                    false, false, false, false, false, true, true);
+            g.step(p, i, spin);
+        }
         assertEquals(2, p.rings);
         assertEquals(0, g.circleBonus());
         assertEquals(0, g.collected(), "machine bonuses cannot buy upgrades");

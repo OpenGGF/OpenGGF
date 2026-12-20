@@ -90,7 +90,7 @@ final class Garage {
     /** Integrate the signed angle between grounded samples. The two sides of a
      * half-pipe cancel. An airborne spin or an abrupt orientation change breaks the turn. */
     private boolean fullTurn(RunHandle.PlayerMotion motion) {
-        boolean grounded = !motion.airborne();
+        boolean grounded = !motion.airborne() && !motion.objectDriven();
         int angle = motion.angle();
         int delta = (byte) (angle - previousAngle);
         previousAngle = angle;
