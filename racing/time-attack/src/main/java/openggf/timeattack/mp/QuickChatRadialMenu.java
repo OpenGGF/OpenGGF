@@ -1,12 +1,14 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.PixelCanvas;
-import com.openggf.net.chat.EnglishQuickChat;
 import com.openggf.net.protocol.QuickChatPhrase;
+import openggf.timeattack.ui.LocalizedText;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Eight-wedge controller quick chat wheel. Wedges follow {@link QuickChatPhrase} order clockwise
@@ -36,17 +38,23 @@ public final class QuickChatRadialMenu {
 
     public QuickChatRadialMenu() { }
 
+    public void draw(PixelCanvas canvas, QuickChatPhrase selected, String zoneName, boolean lobby, String closeLabel) {
+        draw(canvas, selected, zoneName, lobby, closeLabel, null);
+    }
+
     /**
      * {@code selected} is null while the stick is centred: nothing is highlighted or implied.
      * {@code closeLabel} names the lobby's back button on this pad (empty in a race, where only the
      * stick press closes).
      */
-    public void draw(PixelCanvas canvas, QuickChatPhrase selected, String zoneName, boolean lobby, String closeLabel) {
+    public void draw(PixelCanvas canvas, QuickChatPhrase selected, String zoneName, boolean lobby, String closeLabel,
+                     ModMessages messages) {
         int chosen = selected == null ? -1 : selected.ordinal();
         int panelHeight = 4 + HudTextLayout.NAME_LINE_HEIGHT + HudTextLayout.LINE_HEIGHT;
         int top = Math.max(2, (canvas.height() - 2 * (OUTER + POP) - 4 - panelHeight) / 2);
         int cx = canvas.width() / 2, cy = top + OUTER + POP;
 
+        QuickChatPhrase[] phrases = QuickChatPhrase.values();
         for (int s = 0; s < 8; s++) {
             boolean on = s == chosen;
             runs(canvas, cx, cy, BODY[s], on ? SELECTED_FILL : HudTextLayout.FILL);
@@ -54,31 +62,44 @@ public final class QuickChatRadialMenu {
                     : chosen < 0 ? HudTextLayout.ACCENT : DIM_RIM);
             if (on) runs(canvas, cx, cy, LIFT[s], HudTextLayout.GOLD);
             int color = on ? HudTextLayout.GOLD : chosen < 0 ? HudTextLayout.WHITE : HudTextLayout.MUTED;
-            String[] caption = CAPTIONS[s];
-            int y = cy + CAPTION_CENTRE[2 * s + 1] - (caption.length * 9 - 2) / 2;
+            String[] caption = TimeAttackQuickChat.caption(phrases[s], messages);
+            int linePitch = 9;
             for (String line : caption) {
-                CompactFont.draw(canvas, line, cx + CAPTION_CENTRE[2 * s] - CompactFont.width(line, 1) / 2,
-                        y, 1, color);
-                y += 9;
+                linePitch = Math.max(linePitch, LocalizedText.compactHeight(canvas, line) + 2);
+            }
+            int y = cy + CAPTION_CENTRE[2 * s + 1] - (caption.length * linePitch - 2) / 2;
+            for (String line : caption) {
+                int lw = LocalizedText.compactWidth(canvas, line);
+                LocalizedText.drawCompact(canvas, line, cx + CAPTION_CENTRE[2 * s] - lw / 2, y, color);
+                y += linePitch;
             }
         }
 
         runs(canvas, cx, cy, HUB_DISC, HudTextLayout.FILL);
-        CompactFont.draw(canvas, "QUICK", cx - CompactFont.width("QUICK", 1) / 2, cy - 8, 1, HudTextLayout.ACCENT);
-        CompactFont.draw(canvas, "CHAT", cx - CompactFont.width("CHAT", 1) / 2, cy + 1, 1, HudTextLayout.ACCENT);
+        String hub1 = messages == null ? "QUICK" : messages.text("quick_chat.hub_line1");
+        String hub2 = messages == null ? "CHAT" : messages.text("quick_chat.hub_line2");
+        LocalizedText.drawCompact(canvas, hub1, cx - LocalizedText.compactWidth(canvas, hub1) / 2, cy - 8, HudTextLayout.ACCENT);
+        LocalizedText.drawCompact(canvas, hub2, cx - LocalizedText.compactWidth(canvas, hub2) / 2, cy + 1, HudTextLayout.ACCENT);
         if (chosen >= 0) {
             canvas.fill(cx + NOTCH[2 * chosen] - 2, cy + NOTCH[2 * chosen + 1] - 2, 4, 4, HudTextLayout.GOLD);
         }
 
         // Preview and hints share one measured HUD panel, so its height never changes with the choice.
+        String aimPrompt = messages == null ? "Aim the right stick" : messages.text("quick_chat.aim_prompt");
         HudTextLayout.Line preview = chosen < 0
-                ? HudTextLayout.Line.named("", "Aim the right stick", HudTextLayout.MUTED, "", HudTextLayout.MUTED)
-                : HudTextLayout.Line.named("", EnglishQuickChat.text(selected, zoneName),
+                ? HudTextLayout.Line.named("", aimPrompt, HudTextLayout.MUTED, "", HudTextLayout.MUTED)
+                : HudTextLayout.Line.named("", TimeAttackQuickChat.text(selected, zoneName, messages),
                         HudTextLayout.WHITE, "", HudTextLayout.GOLD);
         // Stick and trigger in words every pad family shares; in the lobby the pad's back button also closes.
-        String hint = lobby && !closeLabel.isEmpty()
-                ? "R STICK AIM  R TRIGGER SEND  " + closeLabel.toUpperCase(java.util.Locale.ROOT) + " / R3 CLOSE"
-                : "R STICK AIM  R TRIGGER SEND  R3 CLOSE";
+        String hint;
+        if (lobby && !closeLabel.isEmpty()) {
+            String keyUpper = closeLabel.toUpperCase(java.util.Locale.ROOT);
+            hint = messages == null ? "R STICK AIM  R TRIGGER SEND  " + keyUpper + " / R3 CLOSE"
+                    : messages.text("quick_chat.radial_hint_lobby", Map.of("key", keyUpper));
+        } else {
+            hint = messages == null ? "R STICK AIM  R TRIGGER SEND  R3 CLOSE"
+                    : messages.text("quick_chat.radial_hint");
+        }
         HudTextLayout.Panel panel = HudTextLayout.panelAt(0, cy + OUTER + POP + 4, canvas.width() - 8,
                 List.of(preview, new HudTextLayout.Line(hint, HudTextLayout.MUTED)),
                 chosen < 0 ? HudTextLayout.ACCENT : HudTextLayout.GOLD);

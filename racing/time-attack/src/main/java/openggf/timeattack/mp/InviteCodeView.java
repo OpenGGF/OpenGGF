@@ -1,8 +1,10 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneMouse;
 import com.openggf.mods.ui.NameFont;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.FullTextReader;
@@ -12,6 +14,7 @@ import openggf.timeattack.ui.ViewInput;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -58,8 +61,9 @@ public final class InviteCodeView {
     private final Consumer<Action> actions;
     private final Consumer<MenuCue> cues;
     private final LongSupplier clockMillis;
+    private final ModMessages messages;
     private Snapshot shown;
-    private final FullTextReader reader = new FullTextReader();
+    private final FullTextReader reader;
     private Focus focus = Focus.REVEAL;
     private boolean revealed;
     private long revealedEpoch;
@@ -67,20 +71,36 @@ public final class InviteCodeView {
     /** When the player asked to see a code nobody had fetched yet; the next live code is shown. */
     private long revealRequestedAt = -1;
     private long rotateArmedAt = -1;
-    private String notice = "";
+    private LocalizedText.Message notice = LocalizedText.Message.empty();
+    private boolean noticeWarning;
     private boolean closed;
     private int lastWidth = 320;
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
 
     public InviteCodeView(Supplier<Snapshot> snapshots, Consumer<Action> actions, Consumer<MenuCue> cues,
                           LongSupplier clockMillis) {
+        this(snapshots, actions, cues, clockMillis, null);
+    }
+
+    public InviteCodeView(Supplier<Snapshot> snapshots, Consumer<Action> actions, Consumer<MenuCue> cues,
+                          LongSupplier clockMillis, ModMessages messages) {
         this.snapshots = Objects.requireNonNull(snapshots, "snapshots");
         this.actions = Objects.requireNonNull(actions, "actions");
         this.cues = Objects.requireNonNull(cues, "cues");
         this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
+        this.messages = messages;
+        this.reader = new FullTextReader(messages);
         shown = Objects.requireNonNull(snapshots.get(), "snapshot");
         if (!shown.canInvite()) focus = Focus.BACK;
     }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
+
+    private String lang() { return messages == null ? "en" : messages.languageTag(); }
 
     public void update(ViewInput input, SceneMouse mouse) {
         keys = MenuPage.Keys.of(input, keys);
@@ -107,7 +127,8 @@ public final class InviteCodeView {
         if (vertical != 0) focus = choices.get(Math.floorMod(choices.indexOf(focus) + vertical, choices.size()));
         if (focus != before) {
             withdraw();
-            notice = "";
+            notice = LocalizedText.Message.empty();
+            noticeWarning = false;
             cues.accept(MenuCue.NAVIGATE);
         }
         if (focus == Focus.SHARING && (input.left() || input.right())) activate(Focus.SHARING, now);
@@ -132,14 +153,16 @@ public final class InviteCodeView {
         if (revealRequestedAt >= 0) {
             if (now - revealRequestedAt >= REVEAL_MILLIS) {
                 revealRequestedAt = -1;
-                notice = "The invite code did not arrive";
+                notice = LocalizedText.Message.of("invite.notice.did_not_arrive", "The invite code did not arrive");
+                noticeWarning = true;
             } else if (live(next, now)) {
                 reveal(next, now);
             }
         }
         if (rotateArmedAt >= 0 && now - rotateArmedAt >= CONFIRM_MILLIS) {
             rotateArmedAt = -1;
-            notice = "";
+            notice = LocalizedText.Message.empty();
+            noticeWarning = false;
         }
     }
 
@@ -155,20 +178,24 @@ public final class InviteCodeView {
                     cues.accept(MenuCue.CONFIRM);
                 } else {
                     revealRequestedAt = now;
-                    notice = "Fetching the invite code...";
+                    notice = LocalizedText.Message.of("invite.notice.fetching", "Fetching the invite code...");
+                    noticeWarning = false;
                     actions.accept(Action.FETCH);
                     cues.accept(MenuCue.CONFIRM);
                 }
             }
             case COPY -> {
-                notice = "";
+                notice = LocalizedText.Message.empty();
+                noticeWarning = false;
                 actions.accept(Action.COPY);
                 cues.accept(MenuCue.CONFIRM);
             }
             case ROTATE -> {
                 if (rotateArmedAt < 0) {
                     rotateArmedAt = now;
-                    notice = "Press again: the current code stops working";
+                    notice = LocalizedText.Message.of("invite.notice.rotate_confirm",
+                            "Press again: the current code stops working");
+                    noticeWarning = true;
                     cues.accept(MenuCue.NAVIGATE);
                 } else {
                     withdraw();
@@ -191,7 +218,8 @@ public final class InviteCodeView {
         revealedEpoch = snapshot.inviteEpoch();
         revealedAt = now;
         revealRequestedAt = -1;
-        notice = "";
+        notice = LocalizedText.Message.empty();
+        noticeWarning = false;
     }
 
     private static boolean live(Snapshot snapshot, long now) {
@@ -201,7 +229,8 @@ public final class InviteCodeView {
 
     /** Masks the code and forgets a pending reveal; the owner calls this when the window loses focus. */
     public void hide() {
-        notice = "";
+        notice = LocalizedText.Message.empty();
+        noticeWarning = false;
         revealed = false;
         revealRequestedAt = -1;
         rotateArmedAt = -1;
@@ -238,16 +267,18 @@ public final class InviteCodeView {
         return choices;
     }
 
+    private int cardY = CARD_Y;
+
     /** {x, y, w, h} of an item's hit box: the eye button in the card, the rest as rows below it. */
     private int[] bounds(Focus item, int width) {
         if (item == Focus.REVEAL) return new int[] {width - 20 - EYE_W,
-                shown.manual() ? CARD_Y + MANUAL_CARD_H - 30 : CARD_Y + 12, EYE_W, 24};
+                shown.manual() ? cardY + MANUAL_CARD_H - 30 : cardY + 12, EYE_W, 24};
         int row = choices().indexOf(item) - (shown.canInvite() ? 1 : 0);
         return new int[] {MenuPage.MARGIN, rowsY() + row * ROW_H, width - 2 * MenuPage.MARGIN, ROW_H};
     }
 
     private int rowsY() {
-        return CARD_Y + (shown.manual() ? MANUAL_CARD_H : CARD_H) + 6;
+        return cardY + (shown.manual() ? MANUAL_CARD_H : CARD_H) + 6;
     }
 
     public void draw(SceneCanvas canvas) {
@@ -255,29 +286,32 @@ public final class InviteCodeView {
         int width = canvas.width();
         lastWidth = width;
         long now = clockMillis.getAsLong();
-        MenuPage.page(canvas, shown.manual() ? "LAN INVITE" : "ROOM INVITE", shown.host() ? "Host" : "Member",
-                shown.canInvite() ? "Friends join this room with the code below"
-                        : "Invites are switched off for members");
+        String subtitle = shown.canInvite() ? t("invite.subtitle.allowed", "Friends join this room with the code below")
+                : t("invite.subtitle.disabled", "Invites are switched off for members");
+        MenuPage.page(canvas, shown.manual() ? t("invite.title.lan", "LAN INVITE") : t("invite.title.room", "ROOM INVITE"),
+                shown.host() ? t("invite.role.host", "Host") : t("invite.role.member", "Member"), subtitle);
+        cardY = MenuPage.bodyTop(canvas, subtitle) - 2;
         int cardWidth = width - 2 * MenuPage.MARGIN;
         int cardHeight = shown.manual() ? MANUAL_CARD_H : CARD_H;
-        canvas.fill(MenuPage.MARGIN, CARD_Y, cardWidth, cardHeight, MenuPage.INK);
-        MenuPage.outline(canvas, MenuPage.MARGIN, CARD_Y, cardWidth, cardHeight, MenuPage.EDGE);
+        canvas.fill(MenuPage.MARGIN, cardY, cardWidth, cardHeight, MenuPage.INK);
+        MenuPage.outline(canvas, MenuPage.MARGIN, cardY, cardWidth, cardHeight, MenuPage.EDGE);
         int textX = MenuPage.MARGIN + 8;
         if (shown.canInvite() && shown.manual()) {
             boolean visible = revealed && shown.inviteEpoch() == revealedEpoch && live(shown, now);
-            int y = CARD_Y + 5;
+            int y = cardY + 5;
             if (visible) {
-                // The whole pinned invite, wrapped by measured width so no character is cut.
                 for (String line : MenuPage.wrap(shown.code(), cardWidth - 16)) {
                     NameFont.draw(canvas, line, textX, y, MenuPage.TEXT);
                     y += NameFont.LINE_HEIGHT;
                 }
                 int helpWidth = width - 20 - EYE_W - 6 - textX;
-                MenuPage.paragraph(canvas, "Replace HOST_IP with your LAN address and share the whole invite.",
-                        textX, CARD_Y + MANUAL_CARD_H - 30, helpWidth, 2, MenuPage.DIM);
+                MenuPage.paragraph(canvas, t("invite.manual.help",
+                        "Replace HOST_IP with your LAN address and share the whole invite."),
+                        textX, cardY + MANUAL_CARD_H - 30, helpWidth, 2, MenuPage.DIM, lang());
             } else {
                 masked(canvas, textX, y + 4);
-                NameFont.draw(canvas, "Hidden until you choose Show", textX, y + 18, MenuPage.DIM);
+                LocalizedText.drawBody(canvas, t("invite.hidden_until_show", "Hidden until you choose Show"),
+                        textX, y + 18, MenuPage.DIM);
             }
             drawEye(canvas, width, visible);
         } else if (shown.canInvite()) {
@@ -285,54 +319,56 @@ public final class InviteCodeView {
             if (visible) {
                 String code = shown.code();
                 int scale = NameFont.width(code) * 2 <= width - 52 - EYE_W ? 2 : 1;
-                NameText.draw(canvas, code, textX, CARD_Y + (scale == 2 ? 4 : 10), scale, MenuPage.TEXT);
+                NameText.draw(canvas, code, textX, cardY + (scale == 2 ? 4 : 10), scale, MenuPage.TEXT);
             } else {
-                masked(canvas, textX, CARD_Y + 12);
+                masked(canvas, textX, cardY + 12);
             }
-            NameFont.draw(canvas, NameFont.fit(expiry(now, visible), width - 48 - EYE_W), textX,
-                    CARD_Y + CARD_H - 15, MenuPage.DIM);
+            String exp = LocalizedText.fitBody(canvas, expiry(now, visible), width - 48 - EYE_W, lang());
+            LocalizedText.drawBody(canvas, exp, textX, cardY + CARD_H - 15, MenuPage.DIM);
             drawEye(canvas, width, visible);
         } else {
-            String only = "Only the host can invite";
-            MenuPage.lock(canvas, (width - NameFont.width(only)) / 2 - 12, CARD_Y + CARD_H / 2 - 4, MenuPage.DIM);
-            NameFont.draw(canvas, only, (width - NameFont.width(only)) / 2, CARD_Y + CARD_H / 2 - 7, MenuPage.MUTED);
+            String only = t("invite.host_only", "Only the host can invite");
+            int onlyW = LocalizedText.bodyWidth(canvas, only);
+            MenuPage.lock(canvas, (width - onlyW) / 2 - 12, cardY + CARD_H / 2 - 4, MenuPage.DIM);
+            LocalizedText.drawBody(canvas, only, (width - onlyW) / 2, cardY + CARD_H / 2 - 7, MenuPage.MUTED);
         }
 
         int lastRow = rowsY();
+        String membersLabel = t("access.row.members_invite", "Members can invite");
         for (Focus item : choices()) {
             if (item == Focus.REVEAL) continue;
             int[] r = bounds(item, width);
             if (item == Focus.SHARING) {
-                MenuPage.field(canvas, r[1], MenuPage.MARGIN + 6 + MenuPage.labelColumn(List.of("Members can invite")),
-                        "Members can invite", shown.membersCanInvite() ? "On" : "Off", MenuPage.TEXT,
-                        focus == item, true);
+                MenuPage.field(canvas, r[1], MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(membersLabel)),
+                        membersLabel, shown.membersCanInvite() ? t("common.on", "On") : t("common.off", "Off"),
+                        MenuPage.TEXT, focus == item, true);
             } else {
                 MenuPage.action(canvas, r[1], label(item), focus == item, true);
             }
             lastRow = r[1] + ROW_H;
         }
 
-        String status = !notice.isEmpty() ? notice : safeStatus();
+        String noticeText = notice.resolve(messages);
+        String status = !noticeText.isEmpty() ? noticeText : safeStatus();
         int lines = Math.max(1, (MenuPage.FOOTER_Y - 2 - lastRow - 3) / NameFont.LINE_HEIGHT);
         if (!status.isEmpty()) {
-            MenuPage.Tone tone = rotateArmedAt >= 0 || notice.startsWith("The invite code did not") ? MenuPage.Tone.WARNING
-                    : MenuPage.Tone.INFO;
+            MenuPage.Tone tone = rotateArmedAt >= 0 || noticeWarning ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
             MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, lastRow + 6);
             MenuPage.paragraph(canvas, status, MenuPage.MARGIN + 16, lastRow + 3, width - 2 * MenuPage.MARGIN - 16,
-                    lines, tone == MenuPage.Tone.INFO ? MenuPage.MUTED : MenuPage.AMBER);
+                    lines, tone == MenuPage.Tone.INFO ? MenuPage.MUTED : MenuPage.AMBER, lang());
         }
         List<MenuPage.Hint> hints = new ArrayList<>();
-        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"));
-        if (focus == Focus.SHARING) hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "Change"));
+        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
+        if (focus == Focus.SHARING) hints.add(MenuPage.hint(MenuPage.ARROWS_LR, t("common.change", "Change")));
         else hints.add(MenuPage.hint(keys.confirm(), switch (focus) {
-            case REVEAL -> revealed ? "Hide" : "Show";
-            case COPY -> "Copy";
-            case ROTATE -> "New code";
-            case PASSWORD -> "Change";
-            case SHARING, BACK -> "Back";
+            case REVEAL -> revealed ? t("invite.hint.hide", "Hide") : t("invite.hint.show", "Show");
+            case COPY -> t("invite.hint.copy", "Copy");
+            case ROTATE -> t("invite.action.new_code", "New code");
+            case PASSWORD -> t("common.change", "Change");
+            case SHARING, BACK -> t("common.back", "Back");
         }));
-        hints.add(MenuPage.hint(keys.back(), "Back"));
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints);
+        hints.add(MenuPage.hint(keys.back(), t("common.back", "Back")));
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints, messages);
     }
 
     /** Six masked characters as dots in two groups: the code's shape, never its contents. */
@@ -342,20 +378,28 @@ public final class InviteCodeView {
 
     /** Reads guidance/status only: entering this page never reveals, copies or rotates a credential. */
     private FullTextReader.Text detailsText() {
-        FullTextReader.Text text = FullTextReader.Text.of(shown.manual() ? "LAN INVITE" : "ROOM INVITE",
-                shown.canInvite() ? "Friends join this room with the code below" : "Invites are switched off for members");
+        FullTextReader.Text text = FullTextReader.Text.of(
+                shown.manual() ? t("invite.title.lan", "LAN INVITE") : t("invite.title.room", "ROOM INVITE"),
+                shown.canInvite() ? t("invite.subtitle.allowed", "Friends join this room with the code below")
+                        : t("invite.subtitle.disabled", "Invites are switched off for members"));
         if (!shown.canInvite()) {
-            text.line("Only the host can invite.");
+            text.line(t("invite.details.host_only", "Only the host can invite."));
         } else {
-            text.field(shown.manual() ? "Invite" : "Code", "Hidden on this page; choose Show on the invite page to see it");
-            if (shown.manual()) text.line("Replace HOST_IP with your LAN address and share the whole invite.");
-            else text.field("Expiry", expiry(clockMillis.getAsLong(), false));
+            text.field(shown.manual() ? t("menu.row.invite", "Invite") : t("invite.details.code_label", "Code"),
+                    t("invite.details.hidden_value", "Hidden on this page; choose Show on the invite page to see it"));
+            if (shown.manual()) text.line(t("invite.manual.help",
+                    "Replace HOST_IP with your LAN address and share the whole invite."));
+            else text.field(t("invite.details.expiry_label", "Expiry"), expiry(clockMillis.getAsLong(), false));
         }
-        if (choices().contains(Focus.SHARING)) text.field("Members can invite", shown.membersCanInvite() ? "On" : "Off");
-        text.field("Status", notice.isEmpty() ? safeStatus() : notice);
-        // Keep the warning readable even if its three-second activation window expires while reading.
+        if (choices().contains(Focus.SHARING)) {
+            text.field(t("access.row.members_invite", "Members can invite"),
+                    shown.membersCanInvite() ? t("common.on", "On") : t("common.off", "Off"));
+        }
+        String noticeText = notice.resolve(messages);
+        text.field(t("common.status", "Status"), noticeText.isEmpty() ? safeStatus() : noticeText);
         if (shown.host() && !shown.manual()) {
-            text.line("New code replaces the room's code: choose it twice, and the current code stops working.");
+            text.line(t("invite.details.rotate_note",
+                    "New code replaces the room's code: choose it twice, and the current code stops working."));
         }
         return text;
     }
@@ -366,25 +410,32 @@ public final class InviteCodeView {
 
     private String label(Focus item) {
         return switch (item) {
-            case COPY -> shown.manual() ? "Copy LAN invite" : "Copy code";
-            case ROTATE -> rotateArmedAt >= 0 ? "New code: press again to replace it" : "New code";
-            case SHARING -> "Members can invite";
-            case PASSWORD -> "Change room password";
-            case BACK -> "Back";
+            case COPY -> shown.manual() ? t("invite.action.copy_lan", "Copy LAN invite")
+                    : t("invite.action.copy_code", "Copy code");
+            case ROTATE -> rotateArmedAt >= 0
+                    ? t("invite.action.new_code_confirm", "New code: press again to replace it")
+                    : t("invite.action.new_code", "New code");
+            case SHARING -> t("access.row.members_invite", "Members can invite");
+            case PASSWORD -> t("invite.action.change_password", "Change room password");
+            case BACK -> t("common.back", "Back");
             case REVEAL -> "";
         };
     }
 
     private String expiry(long now, boolean visible) {
-        if (revealRequestedAt >= 0) return "Fetching...";
-        if (shown.code() == null || shown.code().isEmpty()) return "Not fetched yet";
+        if (revealRequestedAt >= 0) return t("invite.expiry.fetching", "Fetching...");
+        if (shown.code() == null || shown.code().isEmpty()) return t("invite.expiry.not_fetched", "Not fetched yet");
         long left = shown.expiresAtMillis() - now;
-        if (left <= 0) return "Expired; SHOW gets a new one";
+        if (left <= 0) return t("invite.expiry.expired", "Expired; SHOW gets a new one");
         long seconds = (left + 999) / 1000;
         String time = seconds >= 3600 ? "%d:%02d:%02d".formatted(seconds / 3600, seconds / 60 % 60, seconds % 60)
                 : "%d:%02d".formatted(seconds / 60, seconds % 60);
-        String hides = visible ? "  Hides " + Math.max(1, (REVEAL_MILLIS - (now - revealedAt) + 999) / 1000) + "s" : "";
-        return "Expires " + time + hides;
+        if (visible) {
+            int hideSec = (int) Math.max(1, (REVEAL_MILLIS - (now - revealedAt) + 999) / 1000);
+            return t("invite.expiry.time_and_hides", Map.of("time", time, "seconds", hideSec),
+                    "Expires " + time + "  Hides " + hideSec + "s");
+        }
+        return t("invite.expiry.time", Map.of("time", time), "Expires " + time);
     }
 
     /** The owner's status, unless it would print the code. */
@@ -416,8 +467,12 @@ public final class InviteCodeView {
             for (int i = -6; i < 6; i++) canvas.fill(cx + i, cy - i - 1, 2, 2, back);
             for (int i = -6; i < 6; i++) canvas.fill(cx + i, cy - i, 1, 1, MenuPage.AMBER);
         }
-        String text = visible ? "HIDE" : revealRequestedAt >= 0 ? "WAIT" : "SHOW";
-        canvas.text(text, r[0] + 24, cy - 4, lit ? MenuPage.GOLD : MenuPage.TEXT);
+        String text = visible ? t("invite.eye.hide", "HIDE")
+                : revealRequestedAt >= 0 ? t("invite.eye.wait", "WAIT")
+                : t("invite.eye.show", "SHOW");
+        String shownText = com.openggf.mods.ui.TextLayout.ellipsis(text, r[2] - 26, canvas::textWidth);
+        int th = canvas.textHeight(shownText);
+        canvas.text(shownText, r[0] + 24, r[1] + Math.max(1, (r[3] - th) / 2), lit ? MenuPage.GOLD : MenuPage.TEXT);
     }
 
 }

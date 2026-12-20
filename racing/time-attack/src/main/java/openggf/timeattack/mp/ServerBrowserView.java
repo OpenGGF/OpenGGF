@@ -1,11 +1,13 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.ChatMode;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.FullTextReader;
@@ -13,6 +15,7 @@ import openggf.timeattack.ui.ViewInput;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -50,16 +53,16 @@ public final class ServerBrowserView {
     private final Actions actions;
     private final Consumer<MenuCue> cues;
     private final LongSupplier clockMillis;
+    private final ModMessages messages;
     private final AtomicReference<RefreshResult> pendingRefresh = new AtomicReference<>();
     private volatile boolean active = true;
-    private final FullTextReader reader = new FullTextReader();
+    private final FullTextReader reader;
     private Focus focus = Focus.ROOMS;
     private List<ControlMessage.RoomSummary> rooms = List.of();
-    private String status = "Loading rooms...";
-    /**
-     * The status is a failed join or create the owner reported: it stays until the player acts,
-     * so refreshes cannot hide it.
-     */
+    private LocalizedText.Message status;
+    private boolean showingRoomStatus;
+    private boolean loadingStatus = true;
+    private boolean problemStatus;
     private boolean ownerReport;
     private boolean refreshInFlight;
     private int selected;
@@ -72,19 +75,36 @@ public final class ServerBrowserView {
 
     public ServerBrowserView(RoomDirectory directory, String gameId, Actions actions,
                              Consumer<MenuCue> cues, LongSupplier clockMillis) {
-        this(directory, gameId, actions, cues, clockMillis, ChatMode.FULL_CHAT);
+        this(directory, gameId, actions, cues, clockMillis, ChatMode.FULL_CHAT, null);
     }
 
     public ServerBrowserView(RoomDirectory directory, String gameId, Actions actions,
                              Consumer<MenuCue> cues, LongSupplier clockMillis, ChatMode requestedChatMode) {
+        this(directory, gameId, actions, cues, clockMillis, requestedChatMode, null);
+    }
+
+    public ServerBrowserView(RoomDirectory directory, String gameId, Actions actions,
+                             Consumer<MenuCue> cues, LongSupplier clockMillis, ChatMode requestedChatMode,
+                             ModMessages messages) {
         this.requestedChatMode = Objects.requireNonNull(requestedChatMode, "requestedChatMode");
         this.directory = Objects.requireNonNull(directory, "directory");
         this.gameId = Objects.requireNonNull(gameId, "gameId");
         this.actions = Objects.requireNonNull(actions, "actions");
         this.cues = Objects.requireNonNull(cues, "cues");
         this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
+        this.messages = messages;
+        this.reader = new FullTextReader(messages);
+        this.status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
         refresh(clockMillis.getAsLong());
     }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
+
+    private String lang() { return messages == null ? "en" : messages.languageTag(); }
 
     public void update(ViewInput input) {
         keys = MenuPage.Keys.of(input, keys);
@@ -95,7 +115,10 @@ public final class ServerBrowserView {
         long now = clockMillis.getAsLong();
         if (!directory.isOpen()) {
             ownerReport = false;
-            status = "Master connection lost";
+            loadingStatus = false;
+            problemStatus = true;
+            showingRoomStatus = false;
+            status = LocalizedText.Message.of("browser.status.master_lost", "Master connection lost");
         } else if (lastRefreshAt == Long.MIN_VALUE || now - lastRefreshAt >= REFRESH_INTERVAL_MILLIS) {
             refresh(now);
         }
@@ -121,7 +144,10 @@ public final class ServerBrowserView {
                 || !beforeRouting.equals(createRouting)) {
             if (selectedRoomClosed) {
                 selectedRoomClosed = false;
-                status = roomStatus();
+                problemStatus = false;
+                loadingStatus = false;
+                showingRoomStatus = true;
+                status = roomStatusMessage();
             }
             dropReport();
             cues.accept(MenuCue.NAVIGATE);
@@ -179,8 +205,18 @@ public final class ServerBrowserView {
      */
     public void showStatus(String message) {
         if (message != null && !message.isBlank()) {
+            showStatus(LocalizedText.Message.literal(message));
+        }
+    }
+
+    /** Deferred status line from the owner so it follows live language switches. */
+    public void showStatus(LocalizedText.Message message) {
+        if (message != null && !message.isEmpty()) {
             status = message;
+            loadingStatus = false;
+            problemStatus = true;
             ownerReport = true;
+            showingRoomStatus = false;
         }
     }
 
@@ -188,7 +224,10 @@ public final class ServerBrowserView {
     private void dropReport() {
         if (!ownerReport) return;
         ownerReport = false;
-        status = roomStatus();
+        problemStatus = false;
+        loadingStatus = false;
+        showingRoomStatus = true;
+        status = roomStatusMessage();
     }
 
     private void manualRefresh(long now) {
@@ -221,7 +260,10 @@ public final class ServerBrowserView {
             page = next;
             selected = 0;
             rooms = List.of();
-            status = "Loading rooms...";
+            status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
+            loadingStatus = true;
+            problemStatus = false;
+            showingRoomStatus = false;
             refresh(now);
         }
     }
@@ -229,21 +271,25 @@ public final class ServerBrowserView {
     public void draw(SceneCanvas canvas) {
         if (reader.draw(canvas)) return;
         int width = canvas.width();
-        MenuPage.page(canvas, "ROOMS", MenuPage.gameName(gameId), "Rooms listed on your master server");
+        String subtitle = t("browser.subtitle", "Rooms listed on your master server");
+        MenuPage.page(canvas, t("browser.title", "ROOMS"), MenuPage.gameName(gameId), subtitle);
         List<ControlMessage.RoomSummary> snapshot = rooms;
-        int first = selected / VISIBLE_ROOMS * VISIBLE_ROOMS;
-        int top = MenuPage.BODY_TOP - 2;
+        int top = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int visibleRooms = top > MenuPage.BODY_TOP - 2 ? Math.max(2, VISIBLE_ROOMS - 1) : VISIBLE_ROOMS;
+        int first = selected / visibleRooms * visibleRooms;
         if (snapshot.isEmpty()) {
-            boolean loading = status.startsWith("Loading");
             MenuPage.icon(canvas, MenuPage.Tone.INFO, MenuPage.MARGIN + 6, top + 6);
-            NameFont.draw(canvas, loading ? "Loading rooms" : "No rooms yet", MenuPage.MARGIN + 16, top + 3,
-                    MenuPage.TEXT);
-            if (!loading) MenuPage.paragraph(canvas, "Create one below, or refresh in a moment.",
-                    MenuPage.MARGIN + 16, top + 3 + NameFont.LINE_HEIGHT, width - 40, 2, MenuPage.DIM);
+            String heading = loadingStatus ? t("browser.loading_heading", "Loading rooms")
+                    : t("browser.empty_heading", "No rooms yet");
+            LocalizedText.drawBody(canvas, heading, MenuPage.MARGIN + 16, top + 3, MenuPage.TEXT);
+            if (!loadingStatus) MenuPage.paragraph(canvas,
+                    t("browser.empty_body", "Create one below, or refresh in a moment."),
+                    MenuPage.MARGIN + 16, top + 3 + LocalizedText.bodyHeight(canvas, heading), width - 40, 2, MenuPage.DIM, lang());
         }
-        // A mode tag every listed room shares says nothing row by row: then only the focused room shows it.
         boolean mixedModes = snapshot.stream().map(ControlMessage.RoomSummary::mode).distinct().count() > 1;
-        for (int i = first; i < Math.min(snapshot.size(), first + VISIBLE_ROOMS); i++) {
+        String officialTag = t("badge.official", "OFFICIAL");
+        String sharedTimes = RoomAccessView.sharedTimes(messages);
+        for (int i = first; i < Math.min(snapshot.size(), first + visibleRooms); i++) {
             int y = top + (i - first) * CARD_PITCH;
             ControlMessage.RoomSummary room = snapshot.get(i);
             boolean focused = focus == Focus.ROOMS && i == selected;
@@ -253,96 +299,103 @@ public final class ServerBrowserView {
             String count = room.playerCount() + "/" + room.maxPlayers();
             int countX = width - MenuPage.MARGIN - 6 - CompactFont.width(count, 1);
             boolean competition = "COMPETITION".equals(room.mode());
-            String mode = competition ? "COMPETITION" : "TIME ATTACK";
-            int modeWidth = mixedModes || focused ? MenuPage.tagWidth(mode) + 6 : 0;
-            // The server's own rooms (listed first) say so on every row: other rows are players' rooms.
+            String mode = competition ? t("mode.competition_caps", "COMPETITION")
+                    : t("mode.time_attack_caps", "TIME ATTACK");
+            int modeWidth = mixedModes || focused ? MenuPage.tagWidth(canvas, mode) + 6 : 0;
             boolean official = OfficialRooms.isOfficial(room.roomId());
-            int officialWidth = official ? MenuPage.tagWidth(OFFICIAL_TAG) + 6 : 0;
-            // Room names carry the host's display name, in any script.
+            int officialWidth = official ? MenuPage.tagWidth(canvas, officialTag) + 6 : 0;
             NameFont.draw(canvas, NameFont.fit(room.name(),
                             countX - 8 - MenuPage.MARGIN - 6 - modeWidth - officialWidth),
                     MenuPage.MARGIN + 6, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
-            if (modeWidth > 0) MenuPage.tag(canvas, countX - modeWidth, y + 1, mode, competition ? MenuPage.CYAN : MenuPage.DIM);
-            if (official) MenuPage.tag(canvas, countX - modeWidth - officialWidth, y + 1, OFFICIAL_TAG, MenuPage.GOLD);
+            if (modeWidth > 0) MenuPage.tag(canvas, countX - modeWidth, y + 1, mode,
+                    competition ? MenuPage.CYAN : MenuPage.DIM);
+            if (official) MenuPage.tag(canvas, countX - modeWidth - officialWidth, y + 1, officialTag, MenuPage.GOLD);
             CompactFont.draw(canvas, count, countX, y + 4, 1, MenuPage.TEXT);
             int x = MenuPage.MARGIN + 6;
             String track = MultiplayerHudRenderer.trackLabel(trackKey(room));
-            String chat = chatLabel(room.chatMode()).toUpperCase(java.util.Locale.ROOT);
-            String verification = RoomAccessView.verificationFact(room.verified());
+            String routingTag = routingCaps(room.routing());
+            String chat = chatCaps(room.chatMode());
+            String verification = RoomAccessView.verificationFact(room.verified(), messages);
             int timesColour = room.verified() ? MenuPage.GREEN : MenuPage.AMBER;
-            // On a narrow page the chat mode gives way first, then "shared times"; Details names both.
             int factRoom = cardWidth - 12;
-            boolean chatFits = factsWidth(List.of(track, room.routing(), chat,
-                    RoomAccessView.SHARED_TIMES, verification)) <= factRoom;
-            boolean sharedFits = chatFits || factsWidth(List.of(track, room.routing(),
-                    RoomAccessView.SHARED_TIMES, verification)) <= factRoom;
+            boolean chatFits = factsWidth(canvas, List.of(track, routingTag, chat, sharedTimes, verification)) <= factRoom;
+            boolean sharedFits = chatFits
+                    || factsWidth(canvas, List.of(track, routingTag, sharedTimes, verification)) <= factRoom;
             x = fact(canvas, x, y + 13, track, MenuPage.TEXT);
-            x = fact(canvas, x, y + 13, room.routing(), MenuPage.CYAN);
+            x = fact(canvas, x, y + 13, routingTag, MenuPage.CYAN);
             if (chatFits) x = fact(canvas, x, y + 13, chat, MenuPage.DIM);
-            if (sharedFits) x = fact(canvas, x, y + 13, RoomAccessView.SHARED_TIMES, timesColour);
+            if (sharedFits) x = fact(canvas, x, y + 13, sharedTimes, timesColour);
             fact(canvas, x, y + 13, verification, timesColour);
         }
         int pages = Math.max(1, totalPages);
-        if (pages > 1 || snapshot.size() > VISIBLE_ROOMS) {
-            MenuPage.scrollbar(canvas, width - MenuPage.MARGIN + 3, top, VISIBLE_ROOMS * CARD_PITCH - 2, first,
-                    VISIBLE_ROOMS, Math.max(snapshot.size(), VISIBLE_ROOMS));
+        if (pages > 1 || snapshot.size() > visibleRooms) {
+            MenuPage.scrollbar(canvas, width - MenuPage.MARGIN + 3, top, visibleRooms * CARD_PITCH - 2, first,
+                    visibleRooms, Math.max(snapshot.size(), visibleRooms));
         }
-        int statusY = top + VISIBLE_ROOMS * CARD_PITCH;
-        // The Page row already says which page shows; only other reports take this line.
-        if (ownerReport || !status.isEmpty() && !snapshot.isEmpty() && !status.equals(roomStatus())
-                || isProblem(status)) {
-            MenuPage.Tone tone = isProblem(status) ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
+        int statusY = top + visibleRooms * CARD_PITCH;
+        String statusText = status.resolve(messages);
+        if (ownerReport || !statusText.isEmpty() && !snapshot.isEmpty() && !showingRoomStatus
+                || problemStatus) {
+            MenuPage.Tone tone = problemStatus ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
             MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, statusY + 3);
-            NameFont.draw(canvas, NameFont.fit(status, width - 2 * MenuPage.MARGIN - 18), MenuPage.MARGIN + 16, statusY,
+            String fittedStatus = LocalizedText.fitBody(canvas, statusText, width - 2 * MenuPage.MARGIN - 18, lang());
+            LocalizedText.drawBody(canvas, fittedStatus, MenuPage.MARGIN + 16, statusY,
                     tone == MenuPage.Tone.INFO ? MenuPage.DIM : MenuPage.AMBER);
         }
         int y = statusY + NameFont.LINE_HEIGHT + 1;
-        int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(List.of("Create room", "Page"));
-        rowField(canvas, y, valueX, Focus.CREATE, "Create room", createLabel());
+        String createLbl = t("browser.row.create", "Create room");
+        String pageLbl = t("common.page", "Page");
+        int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(createLbl, pageLbl));
+        rowField(canvas, y, valueX, Focus.CREATE, createLbl, createLabel());
         y += ACTION_PITCH;
-        rowAction(canvas, y, Focus.CODE, "Join by code");
+        rowAction(canvas, y, Focus.CODE, t("browser.row.join_code", "Join by code"));
         y += ACTION_PITCH;
-        rowAction(canvas, y, Focus.REFRESH, "Refresh rooms");
+        rowAction(canvas, y, Focus.REFRESH, t("browser.row.refresh", "Refresh rooms"));
         y += ACTION_PITCH;
-        rowField(canvas, y, valueX, Focus.PAGE, "Page", (page + 1) + " of " + pages);
+        rowField(canvas, y, valueX, Focus.PAGE, pageLbl,
+                t("common.page_of", Map.of("page", page + 1, "total", pages), (page + 1) + " of " + pages));
         List<MenuPage.Hint> hints = new ArrayList<>();
-        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"));
+        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
         switch (focus) {
-            case ROOMS -> { if (!snapshot.isEmpty()) hints.add(MenuPage.hint(keys.confirm(), "Join")); }
-            case CREATE -> hints.add(MenuPage.hint(keys.confirm(), "Create"));
-            case CODE -> hints.add(MenuPage.hint(keys.confirm(), "Enter code"));
-            case REFRESH -> hints.add(MenuPage.hint(keys.confirm(), "Refresh"));
-            case PAGE -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "Page"));
+            case ROOMS -> { if (!snapshot.isEmpty()) hints.add(MenuPage.hint(keys.confirm(), t("menu.hint.join", "Join"))); }
+            case CREATE -> hints.add(MenuPage.hint(keys.confirm(), t("menu.hint.create", "Create")));
+            case CODE -> hints.add(MenuPage.hint(keys.confirm(), t("browser.hint.enter_code", "Enter code")));
+            case REFRESH -> hints.add(MenuPage.hint(keys.confirm(), t("browser.hint.refresh", "Refresh")));
+            case PAGE -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, pageLbl));
         }
         if (!keys.pad()) {
-            hints.add(MenuPage.shortcut("J", "Code"));
-            hints.add(MenuPage.shortcut("R", "Refresh"));
+            hints.add(MenuPage.shortcut("J", t("browser.hint.code", "Code")));
+            hints.add(MenuPage.shortcut("R", t("browser.hint.refresh", "Refresh")));
         }
-        hints.add(MenuPage.hint(keys.back(), "Back"));
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints);
+        hints.add(MenuPage.hint(keys.back(), t("common.back", "Back")));
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints, messages);
     }
 
     private static final int CARD_PITCH = 23;
-    private static final String OFFICIAL_TAG = "OFFICIAL";
     private static final int ACTION_PITCH = 12;
 
-    private static boolean isProblem(String status) {
-        return status.contains("unavailable") || status.contains("lost") || status.contains("closed")
-                || status.contains("Cannot") || status.contains("can't") || status.contains("could not")
-                || status.contains("rejected");
+    private String routingLabel(String routing) {
+        if ("RELAY".equals(routing)) return t("routing.relay", "Relay");
+        if ("DIRECT".equals(routing)) return t("routing.direct", "Direct");
+        return MenuPage.words(routing);
     }
 
-    /**
-     * The Create row's value: the route and the chat the new room will get. The master caps relay
-     * chat at its {@code chatModeLimit} (Quick Chat unless its operator allows more) and does not
-     * announce the cap, so a relay room is promised at most Quick Chat; the lobby then shows the
-     * room's actual mode. Direct rooms keep the player's choice.
-     */
+    private String routingCaps(String routing) {
+        if ("RELAY".equals(routing)) return t("routing.caps.relay", "RELAY");
+        if ("DIRECT".equals(routing)) return t("routing.caps.direct", "DIRECT");
+        return routing;
+    }
+
     String createLabel() {
         ChatMode chat = "RELAY".equals(createRouting) ? requestedChatMode.intersect(ChatMode.QUICK_CHAT)
                 : requestedChatMode;
-        return MenuPage.words(createRouting) + ", "
-                + (chat == ChatMode.OFF ? "chat off" : chat.label().toLowerCase(java.util.Locale.ROOT));
+        String routing = routingLabel(createRouting);
+        String chatPart = switch (chat) {
+            case OFF -> t("browser.create_chat_off", "chat off");
+            case QUICK_CHAT -> t("browser.create_chat_quick", "quick chat");
+            case FULL_CHAT -> t("browser.create_chat_full", "full chat");
+        };
+        return t("browser.create_label", Map.of("routing", routing, "chat", chatPart), routing + ", " + chatPart);
     }
 
     /** A compact capital fact with a dot after it; returns where the next one starts. */
@@ -351,14 +404,14 @@ public final class ServerBrowserView {
             canvas.fill(x, y + 3, 2, 2, MenuPage.FAINT);
             x += 6;
         }
-        CompactFont.draw(canvas, text, x, y, 1, argb);
-        return x + CompactFont.width(text, 1) + 5;
+        LocalizedText.drawCompact(canvas, text, x, y, argb);
+        return x + LocalizedText.compactWidth(canvas, text) + 5;
     }
 
     /** Pixels {@link #fact} needs for {@code facts} in a row, dots included. */
-    private static int factsWidth(List<String> facts) {
+    private static int factsWidth(SceneCanvas canvas, List<String> facts) {
         int width = 0;
-        for (String fact : facts) width += (width > 0 ? 6 : 0) + CompactFont.width(fact, 1) + 5;
+        for (String fact : facts) width += (width > 0 ? 6 : 0) + LocalizedText.compactWidth(canvas, fact) + 5;
         return width - 5;
     }
 
@@ -377,43 +430,67 @@ public final class ServerBrowserView {
 
     /** The page's complete text: the selected room's facts and every action's value, whole. */
     private FullTextReader.Text detailsText() {
-        FullTextReader.Text text = FullTextReader.Text.of("ROOMS", "Rooms listed on your master server")
-                .field("Game", MenuPage.gameName(gameId))
-                .field("Status", status);
-        if (rooms.isEmpty()) text.line(status.startsWith("Loading") ? "Loading rooms."
-                : "No rooms yet. Create one below, or refresh in a moment.");
+        FullTextReader.Text text = FullTextReader.Text.of(t("browser.title", "ROOMS"),
+                        t("browser.subtitle", "Rooms listed on your master server"))
+                .field(t("menu.row.game", "Game"), MenuPage.gameName(gameId))
+                .field(t("common.status", "Status"), status.resolve(messages));
+        if (rooms.isEmpty()) text.line(loadingStatus ? t("browser.loading", "Loading rooms...")
+                : t("browser.empty_details", "No rooms yet. Create one below, or refresh in a moment."));
         if (selected < rooms.size()) {
             ControlMessage.RoomSummary room = rooms.get(selected);
-            text.section("Selected room")
-                    .field("Name", room.name());
+            text.section(t("browser.details.section_selected", "Selected room"))
+                    .field(t("settings.row.name", "Name"), room.name());
             if (OfficialRooms.isOfficial(room.roomId())) {
-                text.field("Host", "None: an official room the server runs. Rounds start on their own.");
+                text.field(t("browser.details.host", "Host"),
+                        t("browser.details.official_host", "None: an official room the server runs. Rounds start on their own."));
             }
-            text.field("Mode", "COMPETITION".equals(room.mode()) ? "Competition" : "Time Attack")
-                    .field("Track", MenuPage.words(MultiplayerHudRenderer.trackLabel(trackKey(room))))
-                    .field("Players", room.playerCount() + " of " + room.maxPlayers())
-                    .field("Routing", MenuPage.words(room.routing()))
-                    .field("Chat", chatLabel(room.chatMode()))
-                    .field("Results", RoomAccessView.timesShared(room.verified()) + ". "
-                            + RoomAccessView.SHARING);
+            text.field(t("menu.row.mode", "Mode"), "COMPETITION".equals(room.mode())
+                            ? t("mode.competition", "Competition") : t("mode.time_attack", "Time Attack"))
+                    .field(t("menu.row.track", "Track"), MenuPage.words(MultiplayerHudRenderer.trackLabel(trackKey(room))))
+                    .field(t("browser.details.players", "Players"),
+                            t("common.count_of", Map.of("count", room.playerCount(), "total", room.maxPlayers()),
+                                    room.playerCount() + " of " + room.maxPlayers()))
+                    .field(t("browser.details.routing", "Routing"), routingLabel(room.routing()))
+                    .field(t("browser.details.chat", "Chat"), chatLabel(room.chatMode()))
+                    .field(t("browser.details.results", "Results"), RoomAccessView.timesSharedFull(room.verified(), messages));
             if ("RELAY".equals(room.routing())) {
-                text.field("Checks", RoomAccessView.SPOT_CHECK);
+                text.field(t("browser.details.checks", "Checks"), RoomAccessView.spotCheck(messages));
             } else if ("DIRECT".equals(room.routing())) {
-                text.field("Address", "You can see the host's IP address when joining.");
+                text.field(t("browser.details.address", "Address"),
+                        t("browser.details.direct_ip_note", "You can see the host's IP address when joining."));
             }
         }
-        return text.section("Actions")
-                .field("Create room", createLabel())
-                .field("Page", (page + 1) + " of " + Math.max(1, totalPages));
+        int pages = Math.max(1, totalPages);
+        return text.section(t("browser.details.section_actions", "Actions"))
+                .field(t("browser.row.create", "Create room"), createLabel())
+                .field(t("common.page", "Page"),
+                        t("common.page_of", Map.of("page", page + 1, "total", pages), (page + 1) + " of " + pages));
     }
 
     List<String> detailsVisibleLines() { return reader.visibleLines(); }
 
     int detailsFirstLine() { return reader.firstVisibleLine(); }
 
-    private static String chatLabel(String value) {
+    private String chatLabel(String value) {
         ChatMode mode = ChatMode.parse(value);
-        return mode == null ? "?" : mode.label();
+        if (mode == null) return "?";
+        if (messages == null) return mode.label();
+        return switch (mode) {
+            case FULL_CHAT -> messages.text("chat_mode.full_chat");
+            case QUICK_CHAT -> messages.text("chat_mode.quick_chat");
+            case OFF -> messages.text("chat_mode.off");
+        };
+    }
+
+    private String chatCaps(String value) {
+        ChatMode mode = ChatMode.parse(value);
+        if (mode == null) return "?";
+        if (messages == null) return mode.label().toUpperCase(java.util.Locale.ROOT);
+        return switch (mode) {
+            case FULL_CHAT -> messages.text("chat_mode.caps.full_chat");
+            case QUICK_CHAT -> messages.text("chat_mode.caps.quick_chat");
+            case OFF -> messages.text("chat_mode.caps.off");
+        };
     }
 
     private void refresh(long now) {
@@ -433,7 +510,12 @@ public final class ServerBrowserView {
         if (completion == null) return;
         refreshInFlight = false;
         if (completion.error() != null) {
-            if (!ownerReport) status = "Room list unavailable";
+            if (!ownerReport) {
+                status = LocalizedText.Message.of("browser.status.list_unavailable", "Room list unavailable");
+                loadingStatus = false;
+                problemStatus = true;
+                showingRoomStatus = false;
+            }
             cues.accept(MenuCue.ERROR);
             return;
         }
@@ -455,10 +537,21 @@ public final class ServerBrowserView {
             focus = Focus.CREATE;
         }
         totalPages = result.totalPages();
-        if (!ownerReport) status = selectedRoomClosed ? "Selected room closed" : roomStatus();
+        if (!ownerReport) {
+            loadingStatus = false;
+            problemStatus = selectedRoomClosed;
+            showingRoomStatus = !selectedRoomClosed;
+            status = selectedRoomClosed
+                    ? LocalizedText.Message.of("browser.status.selected_closed", "Selected room closed")
+                    : roomStatusMessage();
+        }
     }
 
-    private String roomStatus() {
-        return rooms.isEmpty() ? "No rooms found" : "Page " + (page + 1) + "/" + Math.max(1, totalPages);
+    private LocalizedText.Message roomStatusMessage() {
+        return rooms.isEmpty()
+                ? LocalizedText.Message.of("browser.status.no_rooms", "No rooms found")
+                : LocalizedText.Message.of("browser.status.page",
+                        Map.of("page", page + 1, "total", Math.max(1, totalPages)),
+                        "Page " + (page + 1) + "/" + Math.max(1, totalPages));
     }
 }

@@ -1,0 +1,2756 @@
+{
+  "@@locale": "en",
+  "mod.name": "Sonic3K Chaos Mode",
+  "@mod.name": {
+    "description": "Display name of the Sonic3K Chaos Mode mod."
+  },
+  "mod.description": "A mod-owned 105-effect Chaos catalogue over native Sonic 3 & Knuckles, with captured scheduling, title/pause pool selection and optional bounded sidegames.",
+  "@mod.description": {
+    "description": "Mod list description of Sonic3K Chaos Mode."
+  },
+  "support.start_label": "Start Chaos / native data select",
+  "@support.start_label": {
+    "description": "Label for starting Chaos Mode or opening native S3K data select."
+  },
+  "support.location_label": "S3K Zone {zone} Act {act}",
+  "@support.location_label": {
+    "description": "Current location summary in mutator support profile.",
+    "placeholders": {
+      "zone": {
+        "type": "int"
+      },
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "category.all": "ALL",
+  "@category.all": {
+    "description": "Filter value showing all effect categories."
+  },
+  "category.visual": "VISUAL",
+  "@category.visual": {
+    "description": "Visual effect category label."
+  },
+  "category.physics": "PHYSICS",
+  "@category.physics": {
+    "description": "Physics effect category label."
+  },
+  "category.displacement": "DISPLACEMENT",
+  "@category.displacement": {
+    "description": "Displacement effect category label."
+  },
+  "severity.ordinary": "ORDINARY",
+  "@severity.ordinary": {
+    "description": "Ordinary effect severity label."
+  },
+  "severity.disruptive": "DISRUPTIVE",
+  "@severity.disruptive": {
+    "description": "Disruptive effect severity label."
+  },
+  "severity.major": "MAJOR",
+  "@severity.major": {
+    "description": "Major effect severity label."
+  },
+  "prefs.error.unavailable": "Settings unavailable: {status}",
+  "@prefs.error.unavailable": {
+    "description": "Error shown when Chaos preferences could not be loaded.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "prefs.error.not_saved": "Settings not saved: {result}",
+  "@prefs.error.not_saved": {
+    "description": "Error shown when Chaos preferences could not be saved.",
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "chat.ring.0": "NICE RINGS!",
+  "@chat.ring.0": {
+    "description": "Simulated audience chat reaction when collecting rings."
+  },
+  "chat.ring.1": "RING GET!",
+  "@chat.ring.1": {
+    "description": "Simulated audience chat reaction when collecting rings."
+  },
+  "chat.ring.2": "+1 RING, LET'S GO",
+  "@chat.ring.2": {
+    "description": "Simulated audience chat reaction when collecting rings."
+  },
+  "chat.ring.3": "SO RICH RIGHT NOW",
+  "@chat.ring.3": {
+    "description": "Simulated audience chat reaction when collecting rings."
+  },
+  "chat.landing.0": "STUCK THE LANDING!",
+  "@chat.landing.0": {
+    "description": "Simulated audience chat reaction when landing cleanly."
+  },
+  "chat.landing.1": "10/10 LANDING",
+  "@chat.landing.1": {
+    "description": "Simulated audience chat reaction when landing cleanly."
+  },
+  "chat.landing.2": "CLEAN!",
+  "@chat.landing.2": {
+    "description": "Simulated audience chat reaction when landing cleanly."
+  },
+  "chat.landing.3": "FEET: CONFIRMED",
+  "@chat.landing.3": {
+    "description": "Simulated audience chat reaction when landing cleanly."
+  },
+  "chat.hurt.0": "OOF!",
+  "@chat.hurt.0": {
+    "description": "Simulated audience chat reaction when taking a hit."
+  },
+  "chat.hurt.1": "F",
+  "@chat.hurt.1": {
+    "description": "Simulated audience chat reaction when taking a hit."
+  },
+  "chat.hurt.2": "THAT HAD TO HURT",
+  "@chat.hurt.2": {
+    "description": "Simulated audience chat reaction when taking a hit."
+  },
+  "chat.hurt.3": "CLIP IT!",
+  "@chat.hurt.3": {
+    "description": "Simulated audience chat reaction when taking a hit."
+  },
+  "hud.art.unavailable": "Prepared native ROM art unavailable",
+  "@hud.art.unavailable": {
+    "description": "HUD warning when native ROM sidegame art is missing."
+  },
+  "hud.art.failed": "Native art unavailable: {reason}",
+  "@hud.art.failed": {
+    "description": "HUD warning when loading native ROM sidegame art throws an error.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.panel.title": "CHAOS",
+  "@hud.panel.title": {
+    "description": "Title of the in-game Chaos HUD panel."
+  },
+  "hud.panel.no_effects": "NO EFFECTS",
+  "@hud.panel.no_effects": {
+    "description": "Status shown in the Chaos HUD panel when the effect pool is empty."
+  },
+  "hud.panel.breather": "BREATHER {time}",
+  "@hud.panel.breather": {
+    "description": "Countdown shown during a post-challenge breather period.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.panel.next": "NEXT {time}",
+  "@hud.panel.next": {
+    "description": "Countdown to the next Chaos effect draw.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.banner.kicker.ordinary": "CHAOS!",
+  "@hud.banner.kicker.ordinary": {
+    "description": "Activation banner kicker for ordinary effects."
+  },
+  "hud.banner.kicker.disruptive": "UH-OH...",
+  "@hud.banner.kicker.disruptive": {
+    "description": "Activation banner kicker for disruptive effects."
+  },
+  "hud.banner.kicker.major": "HOLD ON TIGHT!",
+  "@hud.banner.kicker.major": {
+    "description": "Activation banner kicker for major effects."
+  },
+  "hud.banner.now": "NOW",
+  "@hud.banner.now": {
+    "description": "Duration tag shown on the activation banner for instant effects."
+  },
+  "hud.receipt.done": "{effect} - DONE!",
+  "@hud.receipt.done": {
+    "description": "Receipt banner header when a Chaos challenge or sidegame succeeds.",
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.receipt.quit": "{effect} - QUIT",
+  "@hud.receipt.quit": {
+    "description": "Receipt banner header when the player cancels a sidegame.",
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.receipt.failed": "{effect} - NO LUCK",
+  "@hud.receipt.failed": {
+    "description": "Receipt banner header when a Chaos challenge or sidegame fails.",
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.chat.viewer": "VIEWER:",
+  "@hud.chat.viewer": {
+    "description": "Fallback viewer label in the simulated chat card."
+  },
+  "hud.chat.title": "SIMULATED CHAT",
+  "@hud.chat.title": {
+    "description": "Header of the simulated audience chat overlay card."
+  },
+  "menu.title": "CHAOS MODE",
+  "@menu.title": {
+    "description": "Main title heading on the Chaos Mode menu."
+  },
+  "menu.home.start_chaos": "Start Chaos",
+  "@menu.home.start_chaos": {
+    "description": "Title menu action to start S3K with Chaos Mode enabled."
+  },
+  "menu.home.play_normally": "Play normally",
+  "@menu.home.play_normally": {
+    "description": "Title menu action to start S3K with Chaos Mode disabled."
+  },
+  "menu.home.configure": "Configure Chaos",
+  "@menu.home.configure": {
+    "description": "Menu action to open the Chaos configuration screen."
+  },
+  "menu.home.reset_defaults": "Reset defaults",
+  "@menu.home.reset_defaults": {
+    "description": "Title menu action to restore default Chaos settings."
+  },
+  "menu.home.return_hub": "Return to hub",
+  "@menu.home.return_hub": {
+    "description": "Menu action to exit Chaos Mode and return to the OpenGGF hub."
+  },
+  "menu.home.resume": "Resume play",
+  "@menu.home.resume": {
+    "description": "Pause menu action to resume gameplay."
+  },
+  "menu.home.pause_chaos": "Pause Chaos",
+  "@menu.home.pause_chaos": {
+    "description": "Pause menu action to disable Chaos Mode during play."
+  },
+  "menu.home.enable_chaos": "Enable Chaos",
+  "@menu.home.enable_chaos": {
+    "description": "Pause menu action to re-enable Chaos Mode during play."
+  },
+  "menu.home.clear_active": "Clear active effects",
+  "@menu.home.clear_active": {
+    "description": "Pause menu action to end all currently running Chaos effects."
+  },
+  "menu.home.restart_act": "Restart act",
+  "@menu.home.restart_act": {
+    "description": "Pause menu action to restart the current act."
+  },
+  "menu.help.title.start_chaos": "{seconds, plural, one {Play Sonic 3 & Knuckles with a new surprise every second. Save select comes next.} other {Play Sonic 3 & Knuckles with a new surprise every # seconds. Save select comes next.}}",
+  "@menu.help.title.start_chaos": {
+    "description": "Help text for Start Chaos on the title menu.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.help.title.play_normally": "Plain Sonic 3 & Knuckles. You can switch Chaos on later from the pause menu.",
+  "@menu.help.title.play_normally": {
+    "description": "Help text for Play normally on the title menu."
+  },
+  "menu.help.configure": "Choose which effects can appear, how often, how many at once and how long they last.",
+  "@menu.help.configure": {
+    "description": "Help text for Configure Chaos."
+  },
+  "menu.help.title.reset": "Restore the 30 second interval, normal durations, 2 at once and the default effects.",
+  "@menu.help.title.reset": {
+    "description": "Help text for Reset defaults on the title menu."
+  },
+  "menu.help.title.return_hub": "Leave this mod and return to the OpenGGF hub.",
+  "@menu.help.title.return_hub": {
+    "description": "Help text for Return to hub on the title menu."
+  },
+  "menu.help.pause.resume": "Back to the action. Any changes apply as you resume.",
+  "@menu.help.pause.resume": {
+    "description": "Help text for Resume play on the pause menu."
+  },
+  "menu.help.pause.disable": "Stop new effects and clear the ones running now.",
+  "@menu.help.pause.disable": {
+    "description": "Help text for Pause Chaos on the pause menu."
+  },
+  "menu.help.pause.enable": "{seconds, plural, one {Start drawing effects again: a new surprise every second.} other {Start drawing effects again: a new surprise every # seconds.}}",
+  "@menu.help.pause.enable": {
+    "description": "Help text for Enable Chaos on the pause menu.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.help.pause.clear": "End every running effect immediately. The timer keeps going.",
+  "@menu.help.pause.clear": {
+    "description": "Help text for Clear active effects on the pause menu."
+  },
+  "menu.help.pause.restart": "Start this act again from the beginning.",
+  "@menu.help.pause.restart": {
+    "description": "Help text for Restart act on the pause menu."
+  },
+  "menu.help.pause.return_hub": "Leave the game and return to the OpenGGF hub.",
+  "@menu.help.pause.return_hub": {
+    "description": "Help text for Return to hub on the pause menu."
+  },
+  "menu.list.no_matches": "No matches",
+  "@menu.list.no_matches": {
+    "description": "Empty list label when no effects match the filter or search."
+  },
+  "menu.list.nothing_selected": "Nothing selected",
+  "@menu.list.nothing_selected": {
+    "description": "Empty list label when no effects are in the selected pool."
+  },
+  "menu.list.all_selected": "All selected",
+  "@menu.list.all_selected": {
+    "description": "Empty list label when every effect is already selected."
+  },
+  "menu.list.selected": "SELECTED",
+  "@menu.list.selected": {
+    "description": "Heading of the selected effects list."
+  },
+  "menu.list.available": "AVAILABLE",
+  "@menu.list.available": {
+    "description": "Heading of the available effects list."
+  },
+  "menu.notice.title_back": "Choose Play normally or Return to hub.",
+  "@menu.notice.title_back": {
+    "description": "Notice when pressing Back on the title menu."
+  },
+  "menu.notice.pause_back": "Choose Resume play to apply settings.",
+  "@menu.notice.pause_back": {
+    "description": "Notice when pressing Back on the pause menu."
+  },
+  "menu.notice.added_one": "Added {effect}",
+  "@menu.notice.added_one": {
+    "description": "Notice when one effect is added to the pool.",
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.notice.removed_one": "Removed {effect}",
+  "@menu.notice.removed_one": {
+    "description": "Notice when one effect is removed from the pool.",
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.notice.added_count": "{count, plural, one {Added # effect} other {Added # effects}}",
+  "@menu.notice.added_count": {
+    "description": "Notice when multiple effects are added to the pool.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.notice.removed_count": "{count, plural, one {Removed # effect} other {Removed # effects}}",
+  "@menu.notice.removed_count": {
+    "description": "Notice when multiple effects are removed from the pool.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.notice.defaults_restored": "Defaults restored and saved.",
+  "@menu.notice.defaults_restored": {
+    "description": "Notice after resetting Chaos settings to defaults."
+  },
+  "menu.notice.enabled": "Chaos enabled. Resume to play.",
+  "@menu.notice.enabled": {
+    "description": "Notice after enabling Chaos from the pause menu."
+  },
+  "menu.notice.paused": "Chaos paused. Active effects cleared.",
+  "@menu.notice.paused": {
+    "description": "Notice after pausing Chaos from the pause menu."
+  },
+  "menu.notice.cleared": "Active effects cleared.",
+  "@menu.notice.cleared": {
+    "description": "Notice after clearing active effects from the pause menu."
+  },
+  "menu.hint.wait": "Please wait...",
+  "@menu.hint.wait": {
+    "description": "Footer hint while a queued command is executing."
+  },
+  "menu.hint.home": "{dir} choose  {confirm} select",
+  "@menu.hint.home": {
+    "description": "Footer control hint on the Chaos home menu.",
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      },
+      "confirm": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.hint.search": "Type to search  Backspace delete  Enter done",
+  "@menu.hint.search": {
+    "description": "Footer control hint while typing in the search field."
+  },
+  "menu.hint.config_adjust": "{dir} choose  {sideways} change  {back} done",
+  "@menu.hint.config_adjust": {
+    "description": "Footer control hint when adjusting a numeric or filter setting.",
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      },
+      "sideways": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.hint.config_select": "{confirm} select  {sideways} lists  {back} done",
+  "@menu.hint.config_select": {
+    "description": "Footer control hint on a button control in configuration.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      },
+      "sideways": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.hint.list_add": "{confirm} add  {sideways} lists  {back} done",
+  "@menu.hint.list_add": {
+    "description": "Footer control hint when browsing the Available effects list.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      },
+      "sideways": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.hint.list_remove": "{confirm} remove  {sideways} lists  {back} done",
+  "@menu.hint.list_remove": {
+    "description": "Footer control hint when browsing the Selected effects list.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      },
+      "sideways": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.status.title": "Sonic 3 & Knuckles - {count} ways to ruin your day",
+  "@menu.status.title": {
+    "description": "Subtitle on the Chaos title menu.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.status.paused_off": "Paused - Chaos is off",
+  "@menu.status.paused_off": {
+    "description": "Subtitle on the pause menu when Chaos is turned off."
+  },
+  "menu.status.paused_next": "Paused - next effect in {time}",
+  "@menu.status.paused_next": {
+    "description": "Subtitle on the pause menu showing countdown to next effect.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.status.now": "Now: {effects}",
+  "@menu.status.now": {
+    "description": "Active effects summary line on the pause menu.",
+    "placeholders": {
+      "effects": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.summary": "{count, plural, one {Every {interval}s / {duration} duration / {max} at once / # effect} other {Every {interval}s / {duration} duration / {max} at once / # effects}}",
+  "@menu.summary": {
+    "description": "Bottom settings summary line on the Chaos home menu.",
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.configure.title": "CONFIGURE CHAOS",
+  "@menu.configure.title": {
+    "description": "Header of the Chaos configuration screen."
+  },
+  "menu.configure.count_on": "{selected}/{total} ON",
+  "@menu.configure.count_on": {
+    "description": "Count of enabled effects out of total in configuration header.",
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.ctrl.interval": "INTERVAL {value}",
+  "@menu.ctrl.interval": {
+    "description": "Interval control label in Chaos configuration.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl.duration": "DURATION {value}",
+  "@menu.ctrl.duration": {
+    "description": "Duration multiplier control label in Chaos configuration.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl.max_active": "MAX ACTIVE {value}",
+  "@menu.ctrl.max_active": {
+    "description": "Max active effects control label in Chaos configuration.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl.filter": "FILTER {value}",
+  "@menu.ctrl.filter": {
+    "description": "Category filter control label in Chaos configuration.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl.search": "SEARCH: {query}",
+  "@menu.ctrl.search": {
+    "description": "Search input control label in Chaos configuration.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl.add_shown": "ADD SHOWN",
+  "@menu.ctrl.add_shown": {
+    "description": "Button to add all currently filtered effects."
+  },
+  "menu.ctrl.add_all": "ADD ALL",
+  "@menu.ctrl.add_all": {
+    "description": "Button to add every effect in the catalogue."
+  },
+  "menu.ctrl.remove_shown": "REMOVE SHOWN",
+  "@menu.ctrl.remove_shown": {
+    "description": "Button to remove all currently filtered effects."
+  },
+  "menu.ctrl.remove_all": "REMOVE ALL",
+  "@menu.ctrl.remove_all": {
+    "description": "Button to remove every effect from the pool."
+  },
+  "menu.ctrl.done": "DONE",
+  "@menu.ctrl.done": {
+    "description": "Button to leave Chaos configuration."
+  },
+  "menu.ctrl_help.interval": "{seconds, plural, one {Time between effects: a new one every # second (1-120).} other {Time between effects: a new one every # seconds (1-120).}}",
+  "@menu.ctrl_help.interval": {
+    "description": "Help text for the Interval control.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.ctrl_help.duration": "Effect length: {duration} each effect's normal duration (0.25-3X).",
+  "@menu.ctrl_help.duration": {
+    "description": "Help text for the Duration control.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl_help.max_active": "{max, plural, one {Up to # effect at once (1-5). Only one non-visual effect runs at a time.} other {Up to # effects at once (1-5). Only one non-visual effect runs at a time.}}",
+  "@menu.ctrl_help.max_active": {
+    "description": "Help text for the Max Active control.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.ctrl_help.filter": "Show only one kind of effect in both lists.",
+  "@menu.ctrl_help.filter": {
+    "description": "Help text for the Filter control."
+  },
+  "menu.ctrl_help.search_typing": "Type part of an effect name.",
+  "@menu.ctrl_help.search_typing": {
+    "description": "Help text for the Search control while editing."
+  },
+  "menu.ctrl_help.search_idle": "Press {confirm} and type part of an effect name.",
+  "@menu.ctrl_help.search_idle": {
+    "description": "Help text for the Search control when not editing.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.ctrl_help.add_shown": "Select every effect currently shown in Available.",
+  "@menu.ctrl_help.add_shown": {
+    "description": "Help text for Add Shown."
+  },
+  "menu.ctrl_help.add_all": "Select every effect in the catalogue.",
+  "@menu.ctrl_help.add_all": {
+    "description": "Help text for Add All."
+  },
+  "menu.ctrl_help.remove_shown": "Deselect every effect currently shown in Selected.",
+  "@menu.ctrl_help.remove_shown": {
+    "description": "Help text for Remove Shown."
+  },
+  "menu.ctrl_help.remove_all": "Empty the pool. Chaos waits until something is selected.",
+  "@menu.ctrl_help.remove_all": {
+    "description": "Help text for Remove All."
+  },
+  "menu.ctrl_help.done": "Back to the Chaos menu. Settings save when you start or resume.",
+  "@menu.ctrl_help.done": {
+    "description": "Help text for Done."
+  },
+  "menu.empty_detail.no_matches": "No effects match this search or filter.",
+  "@menu.empty_detail.no_matches": {
+    "description": "Detail card note when no effects match search or filter."
+  },
+  "menu.empty_detail.nothing_selected_view": "Nothing selected in this view.",
+  "@menu.empty_detail.nothing_selected_view": {
+    "description": "Detail card note when no filtered effects are selected."
+  },
+  "menu.empty_detail.nothing_selected": "Nothing selected.",
+  "@menu.empty_detail.nothing_selected": {
+    "description": "Detail card note when the selected pool is empty."
+  },
+  "menu.empty_detail.all_selected_view": "All selected in this view.",
+  "@menu.empty_detail.all_selected_view": {
+    "description": "Detail card note when every filtered effect is selected."
+  },
+  "menu.empty_detail.all_selected": "All selected.",
+  "@menu.empty_detail.all_selected": {
+    "description": "Detail card note when every effect in the catalogue is selected."
+  },
+  "menu.detail.instant": "INSTANT",
+  "@menu.detail.instant": {
+    "description": "Duration label for instant effects in the detail card."
+  },
+  "menu.detail.unavailable_here": "Unavailable here: {reason}",
+  "@menu.detail.unavailable_here": {
+    "description": "Warning in the detail card when an effect's mutator family is unavailable.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "sidegame.title.pong": "RING PONG",
+  "@sidegame.title.pong": {
+    "description": "Title of the Ring Pong sidegame."
+  },
+  "sidegame.title.snake": "RING SNAKE",
+  "@sidegame.title.snake": {
+    "description": "Title of the Ring Snake sidegame."
+  },
+  "sidegame.title.stack": "MONITOR STACK",
+  "@sidegame.title.stack": {
+    "description": "Title of the Monitor Stack sidegame."
+  },
+  "sidegame.title.rhythm": "SHIELD BEAT",
+  "@sidegame.title.rhythm": {
+    "description": "Title of the Shield Beat sidegame."
+  },
+  "sidegame.title.defence": "BADNIK DEFENCE",
+  "@sidegame.title.defence": {
+    "description": "Title of the Badnik Defence sidegame."
+  },
+  "sidegame.hint.pong": "UP/DOWN: MOVE PADDLE",
+  "@sidegame.hint.pong": {
+    "description": "Control hint for Ring Pong."
+  },
+  "sidegame.hint.snake": "D-PAD: STEER, EAT RINGS",
+  "@sidegame.hint.snake": {
+    "description": "Control hint for Ring Snake."
+  },
+  "sidegame.hint.stack": "L/R MOVE  UP TURN  A DROP",
+  "@sidegame.hint.stack": {
+    "description": "Control hint for Monitor Stack."
+  },
+  "sidegame.hint.rhythm": "PRESS A B C ON THE BEAT",
+  "@sidegame.hint.rhythm": {
+    "description": "Control hint for Shield Beat."
+  },
+  "sidegame.hint.defence": "A B C: LAUNCH SPRINGS",
+  "@sidegame.hint.defence": {
+    "description": "Control hint for Badnik Defence."
+  },
+  "sidegame.score.pong": "RETURNS {score}/3",
+  "@sidegame.score.pong": {
+    "description": "Score readout for Ring Pong.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.score.snake": "RINGS {score}",
+  "@sidegame.score.snake": {
+    "description": "Score readout for Ring Snake.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.score.stack": "LINES {score}",
+  "@sidegame.score.stack": {
+    "description": "Score readout for Monitor Stack.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.score.rhythm": "BEATS {score}",
+  "@sidegame.score.rhythm": {
+    "description": "Score readout for Shield Beat.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.score.defence": "STOPPED {score}  SPRINGS {springs}",
+  "@sidegame.score.defence": {
+    "description": "Score readout for Badnik Defence.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "springs": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.quit_hint": "START OR ESC: QUIT (NO PENALTY)",
+  "@sidegame.quit_hint": {
+    "description": "Bottom quit hint on all Chaos sidegames."
+  },
+  "effect.bobble-head.name": "Bobble Head",
+  "@effect.bobble-head.name": {
+    "description": "Chaos effect #1 display name."
+  },
+  "effect.bobble-head.description": "Big head mode! Sonic, or the whole team, gets a 150-200% noggin. Purely cosmetic.",
+  "@effect.bobble-head.description": {
+    "description": "Chaos effect #1 description."
+  },
+  "effect.pulse-head.name": "Throbbing Heads",
+  "@effect.pulse-head.name": {
+    "description": "Chaos effect #2 display name."
+  },
+  "effect.pulse-head.description": "Heads swell and shrink in a slow, unsettling pulse. Hitboxes stay the same size.",
+  "@effect.pulse-head.description": {
+    "description": "Chaos effect #2 description."
+  },
+  "effect.invisible-player.name": "Where Did Sonic Go?",
+  "@effect.invisible-player.name": {
+    "description": "Chaos effect #3 display name."
+  },
+  "effect.invisible-player.description": "Sonic turns invisible. He's still there, still solid and still grabbing rings.",
+  "@effect.invisible-player.description": {
+    "description": "Chaos effect #3 description."
+  },
+  "effect.rainbow-player.name": "Disco Sonic",
+  "@effect.rainbow-player.name": {
+    "description": "Chaos effect #4 display name."
+  },
+  "effect.rainbow-player.description": "Sonic cycles through every colour of the rainbow. Purely cosmetic, deeply groovy.",
+  "@effect.rainbow-player.description": {
+    "description": "Chaos effect #4 description."
+  },
+  "effect.negative-world.name": "Negative Zone",
+  "@effect.negative-world.name": {
+    "description": "Chaos effect #5 display name."
+  },
+  "effect.negative-world.description": "The world turns into a photo negative. Your HUD and the Chaos display stay readable.",
+  "@effect.negative-world.description": {
+    "description": "Chaos effect #5 description."
+  },
+  "effect.mirror-view.name": "Mirror Universe",
+  "@effect.mirror-view.name": {
+    "description": "Chaos effect #6 display name."
+  },
+  "effect.mirror-view.description": "The picture flips left to right, but the controls don't. Right is still right.",
+  "@effect.mirror-view.description": {
+    "description": "Chaos effect #6 description."
+  },
+  "effect.upside-down-view.name": "Australian Sonic",
+  "@effect.upside-down-view.name": {
+    "description": "Chaos effect #7 display name."
+  },
+  "effect.upside-down-view.description": "The whole picture turns upside down. Gravity doesn't, but your brain might.",
+  "@effect.upside-down-view.description": {
+    "description": "Chaos effect #7 description."
+  },
+  "effect.quake-camera.name": "Tiny Earthquake",
+  "@effect.quake-camera.name": {
+    "description": "Chaos effect #8 display name."
+  },
+  "effect.quake-camera.description": "The camera rumbles. The ground under your feet doesn't actually move.",
+  "@effect.quake-camera.description": {
+    "description": "Chaos effect #8 description."
+  },
+  "effect.zoom-pulse.name": "Breathing Camera",
+  "@effect.zoom-pulse.name": {
+    "description": "Chaos effect #9 display name."
+  },
+  "effect.zoom-pulse.description": "The camera slowly zooms in and out around Sonic, as if the level is breathing.",
+  "@effect.zoom-pulse.description": {
+    "description": "Chaos effect #9 description."
+  },
+  "effect.afterimages.name": "Too Many Sonics",
+  "@effect.afterimages.name": {
+    "description": "Chaos effect #10 display name."
+  },
+  "effect.afterimages.description": "Up to 24 frozen afterimages flood the screen. Only one of them is the real Sonic.",
+  "@effect.afterimages.description": {
+    "description": "Chaos effect #10 description."
+  },
+  "effect.moon-gravity.name": "Moon Gravity",
+  "@effect.moon-gravity.name": {
+    "description": "Chaos effect #11 display name."
+  },
+  "effect.moon-gravity.description": "Gravity drops to 25-60%. Jumps float for ages. Sonic only, out of water.",
+  "@effect.moon-gravity.description": {
+    "description": "Chaos effect #11 description."
+  },
+  "effect.heavy-gravity.name": "Lead Shoes",
+  "@effect.heavy-gravity.name": {
+    "description": "Chaos effect #12 display name."
+  },
+  "effect.heavy-gravity.description": "Gravity rises to 150-200% and every fall comes down hard. Sonic only, out of water.",
+  "@effect.heavy-gravity.description": {
+    "description": "Chaos effect #12 description."
+  },
+  "effect.spring-legs.name": "Spring Legs",
+  "@effect.spring-legs.name": {
+    "description": "Chaos effect #13 display name."
+  },
+  "effect.spring-legs.description": "Jumps get a 20% boost. Shields and character moves still work normally.",
+  "@effect.spring-legs.description": {
+    "description": "Chaos effect #13 description."
+  },
+  "effect.ice-shoes.name": "Ice Shoes",
+  "@effect.ice-shoes.name": {
+    "description": "Chaos effect #14 display name."
+  },
+  "effect.ice-shoes.description": "Friction drops to 40%. Braking takes a while, so plan your stops early.",
+  "@effect.ice-shoes.description": {
+    "description": "Chaos effect #14 description."
+  },
+  "effect.sticky-shoes.name": "Sticky Shoes",
+  "@effect.sticky-shoes.name": {
+    "description": "Chaos effect #15 display name."
+  },
+  "effect.sticky-shoes.description": "Extra-grippy shoes: let go and Sonic stops almost on the spot.",
+  "@effect.sticky-shoes.description": {
+    "description": "Chaos effect #15 description."
+  },
+  "effect.fast-forward.name": "Fast Forward",
+  "@effect.fast-forward.name": {
+    "description": "Chaos effect #16 display name."
+  },
+  "effect.fast-forward.description": "The whole game runs at 150-200% speed. Everything. Including the badniks.",
+  "@effect.fast-forward.description": {
+    "description": "Chaos effect #16 description."
+  },
+  "effect.slow-motion.name": "Slow Motion",
+  "@effect.slow-motion.name": {
+    "description": "Chaos effect #17 display name."
+  },
+  "effect.slow-motion.description": "The game slows to 50-75% speed. Take your time and enjoy the view.",
+  "@effect.slow-motion.description": {
+    "description": "Chaos effect #17 description."
+  },
+  "effect.reverse-controls.name": "Wrong Way!",
+  "@effect.reverse-controls.name": {
+    "description": "Chaos effect #18 display name."
+  },
+  "effect.reverse-controls.description": "Left is right and right is left. Menus are unaffected; gameplay is not.",
+  "@effect.reverse-controls.description": {
+    "description": "Chaos effect #18 description."
+  },
+  "effect.bunny-hop.name": "Can't Stop Hopping",
+  "@effect.bunny-hop.name": {
+    "description": "Chaos effect #19 display name."
+  },
+  "effect.bunny-hop.description": "Every time Sonic lands, he jumps again. Momentum still applies.",
+  "@effect.bunny-hop.description": {
+    "description": "Chaos effect #19 description."
+  },
+  "effect.ring-confetti.name": "Ring Confetti",
+  "@effect.ring-confetti.name": {
+    "description": "Chaos effect #20 display name."
+  },
+  "effect.ring-confetti.description": "Getting hit scatters every ring you carry instead of only 32. Grab them back fast!",
+  "@effect.ring-confetti.description": {
+    "description": "Chaos effect #20 description."
+  },
+  "effect.badnik-pogo.name": "Badnik Pogo",
+  "@effect.badnik-pogo.name": {
+    "description": "Chaos effect #21 display name."
+  },
+  "effect.badnik-pogo.description": "Bopping a badnik bounces you 150-250% higher. Boing.",
+  "@effect.badnik-pogo.description": {
+    "description": "Chaos effect #21 description."
+  },
+  "effect.wind-gust.name": "Surprise Gust",
+  "@effect.wind-gust.name": {
+    "description": "Chaos effect #22 display name."
+  },
+  "effect.wind-gust.description": "A steady wind pushes Sonic forwards or backwards. Lean into it.",
+  "@effect.wind-gust.description": {
+    "description": "Chaos effect #22 description."
+  },
+  "effect.gravity-hiccup.name": "Gravity Hiccup",
+  "@effect.gravity-hiccup.name": {
+    "description": "Chaos effect #23 display name."
+  },
+  "effect.gravity-hiccup.description": "Gravity flips upside down for a moment, then snaps back.",
+  "@effect.gravity-hiccup.description": {
+    "description": "Chaos effect #23 description."
+  },
+  "effect.gravity-roulette.name": "Gravity Roulette",
+  "@effect.gravity-roulette.name": {
+    "description": "Chaos effect #24 display name."
+  },
+  "effect.gravity-roulette.description": "A short burst of gravity flips. Up, down, up... who knows?",
+  "@effect.gravity-roulette.description": {
+    "description": "Chaos effect #24 description."
+  },
+  "effect.checkpoint-roulette.name": "Starpost Roulette",
+  "@effect.checkpoint-roulette.name": {
+    "description": "Chaos effect #25 display name."
+  },
+  "effect.checkpoint-roulette.description": "Warp to a random starpost in this act. Could be forwards. Could be... not.",
+  "@effect.checkpoint-roulette.description": {
+    "description": "Chaos effect #25 description."
+  },
+  "effect.last-starpost.name": "Back to the Starpost",
+  "@effect.last-starpost.name": {
+    "description": "Chaos effect #26 display name."
+  },
+  "effect.last-starpost.description": "Warp back to the last starpost you touched. Your rings and time stay as they are.",
+  "@effect.last-starpost.description": {
+    "description": "Chaos effect #26 description."
+  },
+  "effect.blink-step.name": "Blink and You'll Miss It",
+  "@effect.blink-step.name": {
+    "description": "Chaos effect #27 display name."
+  },
+  "effect.blink-step.description": "Sonic blinks a short hop left or right onto safe ground.",
+  "@effect.blink-step.description": {
+    "description": "Chaos effect #27 description."
+  },
+  "effect.buddy-swap.name": "Trading Places",
+  "@effect.buddy-swap.name": {
+    "description": "Chaos effect #28 display name."
+  },
+  "effect.buddy-swap.description": "Sonic and his partner swap places. Needs a sidekick nearby.",
+  "@effect.buddy-swap.description": {
+    "description": "Chaos effect #28 description."
+  },
+  "effect.rubber-band.name": "Rubber Band",
+  "@effect.rubber-band.name": {
+    "description": "Chaos effect #29 display name."
+  },
+  "effect.rubber-band.description": "Sonic remembers where he is now... and snaps back there a few seconds later.",
+  "@effect.rubber-band.description": {
+    "description": "Chaos effect #29 description."
+  },
+  "effect.glitch-step.name": "Glitch Step",
+  "@effect.glitch-step.name": {
+    "description": "Chaos effect #30 display name."
+  },
+  "effect.glitch-step.description": "Sonic skips a few pixels now and then, like a bad connection. Safe landings only.",
+  "@effect.glitch-step.description": {
+    "description": "Chaos effect #30 description."
+  },
+  "effect.dvd-hud.name": "DVD HUD",
+  "@effect.dvd-hud.name": {
+    "description": "Chaos effect #31 display name."
+  },
+  "effect.dvd-hud.description": "Score, time and rings bounce around the screen. Will it hit the corner?",
+  "@effect.dvd-hud.description": {
+    "description": "Chaos effect #31 description."
+  },
+  "effect.hud-orbit.name": "Orbiting HUD",
+  "@effect.hud-orbit.name": {
+    "description": "Chaos effect #32 display name."
+  },
+  "effect.hud-orbit.description": "The HUD circles around Sonic like a tiny moon.",
+  "@effect.hud-orbit.description": {
+    "description": "Chaos effect #32 description."
+  },
+  "effect.shy-hud.name": "Shy HUD",
+  "@effect.shy-hud.name": {
+    "description": "Chaos effect #33 display name."
+  },
+  "effect.shy-hud.description": "The HUD is shy. Get close and it drifts away from you.",
+  "@effect.shy-hud.description": {
+    "description": "Chaos effect #33 description."
+  },
+  "effect.hud-scale.name": "Breathing HUD",
+  "@effect.hud-scale.name": {
+    "description": "Chaos effect #34 display name."
+  },
+  "effect.hud-scale.description": "The HUD swells and shrinks between 75% and 125%. The numbers stay honest.",
+  "@effect.hud-scale.description": {
+    "description": "Chaos effect #34 description."
+  },
+  "effect.hud-shuffle.name": "HUD Musical Chairs",
+  "@effect.hud-shuffle.name": {
+    "description": "Chaos effect #35 display name."
+  },
+  "effect.hud-shuffle.description": "Score, time and rings swap places. Each label keeps its own number.",
+  "@effect.hud-shuffle.description": {
+    "description": "Chaos effect #35 description."
+  },
+  "effect.hud-hide.name": "Where Are My Rings?",
+  "@effect.hud-hide.name": {
+    "description": "Chaos effect #36 display name."
+  },
+  "effect.hud-hide.description": "The HUD vanishes for a few seconds. Count your own rings.",
+  "@effect.hud-hide.description": {
+    "description": "Chaos effect #36 description."
+  },
+  "effect.giant-badniks.name": "Big Trouble",
+  "@effect.giant-badniks.name": {
+    "description": "Chaos effect #37 display name."
+  },
+  "effect.giant-badniks.description": "Badniks look 150% bigger. Their hitboxes don't change.",
+  "@effect.giant-badniks.description": {
+    "description": "Chaos effect #37 description."
+  },
+  "effect.tiny-badniks.name": "Pocket Badniks",
+  "@effect.tiny-badniks.name": {
+    "description": "Chaos effect #38 display name."
+  },
+  "effect.tiny-badniks.description": "Badniks shrink to 75% size. They hit exactly as hard as before.",
+  "@effect.tiny-badniks.description": {
+    "description": "Chaos effect #38 description."
+  },
+  "effect.spinning-badniks.name": "Badnik Pinwheels",
+  "@effect.spinning-badniks.name": {
+    "description": "Chaos effect #39 display name."
+  },
+  "effect.spinning-badniks.description": "Badniks spin slowly in place. Their movement is completely normal.",
+  "@effect.spinning-badniks.description": {
+    "description": "Chaos effect #39 description."
+  },
+  "effect.jelly-objects.name": "Jelly Objects",
+  "@effect.jelly-objects.name": {
+    "description": "Chaos effect #40 display name."
+  },
+  "effect.jelly-objects.description": "Badniks and pickups wobble like jelly. Purely cosmetic.",
+  "@effect.jelly-objects.description": {
+    "description": "Chaos effect #40 description."
+  },
+  "effect.ring-magnet.name": "Ring Magnet",
+  "@effect.ring-magnet.name": {
+    "description": "Chaos effect #41 display name."
+  },
+  "effect.ring-magnet.description": "Nearby rings fly towards you. No lightning shield required.",
+  "@effect.ring-magnet.description": {
+    "description": "Chaos effect #41 description."
+  },
+  "effect.ring-repulsion.name": "Get Away, Rings!",
+  "@effect.ring-repulsion.name": {
+    "description": "Chaos effect #42 display name."
+  },
+  "effect.ring-repulsion.description": "Nearby rings run away from you. Catch them if you can!",
+  "@effect.ring-repulsion.description": {
+    "description": "Chaos effect #42 description."
+  },
+  "effect.badnik-magnet.name": "Badnik Magnet",
+  "@effect.badnik-magnet.name": {
+    "description": "Chaos effect #43 display name."
+  },
+  "effect.badnik-magnet.description": "Free-roaming badniks drift towards you. Make sure you're rolling.",
+  "@effect.badnik-magnet.description": {
+    "description": "Chaos effect #43 description."
+  },
+  "effect.badnik-repulsion.name": "Personal Space",
+  "@effect.badnik-repulsion.name": {
+    "description": "Chaos effect #44 display name."
+  },
+  "effect.badnik-repulsion.description": "Free-roaming badniks get pushed away from you.",
+  "@effect.badnik-repulsion.description": {
+    "description": "Chaos effect #44 description."
+  },
+  "effect.ring-orbit.name": "Ring Satellites",
+  "@effect.ring-orbit.name": {
+    "description": "Chaos effect #45 display name."
+  },
+  "effect.ring-orbit.description": "Nearby rings gather into an orbit around you. Touch them to collect.",
+  "@effect.ring-orbit.description": {
+    "description": "Chaos effect #45 description."
+  },
+  "effect.projectile-magnet.name": "Bullet Magnet",
+  "@effect.projectile-magnet.name": {
+    "description": "Chaos effect #46 display name."
+  },
+  "effect.projectile-magnet.description": "Enemy shots curve towards you. Gently, but they curve.",
+  "@effect.projectile-magnet.description": {
+    "description": "Chaos effect #46 description."
+  },
+  "effect.projectile-repulsion.name": "Bullet Repellent",
+  "@effect.projectile-repulsion.name": {
+    "description": "Chaos effect #47 display name."
+  },
+  "effect.projectile-repulsion.description": "Enemy shots get nudged away from you. Shields still deflect normally.",
+  "@effect.projectile-repulsion.description": {
+    "description": "Chaos effect #47 description."
+  },
+  "effect.super-springs.name": "Super Springs",
+  "@effect.super-springs.name": {
+    "description": "Chaos effect #48 display name."
+  },
+  "effect.super-springs.description": "Springs launch you 110-135% harder. Hold on tight.",
+  "@effect.super-springs.description": {
+    "description": "Chaos effect #48 description."
+  },
+  "effect.gentle-springs.name": "Sleepy Springs",
+  "@effect.gentle-springs.name": {
+    "description": "Chaos effect #49 display name."
+  },
+  "effect.gentle-springs.description": "Springs are tired: 75-90% strength. Required routes still get enough bounce.",
+  "@effect.gentle-springs.description": {
+    "description": "Chaos effect #49 description."
+  },
+  "effect.ring-rain.name": "It's Raining Rings",
+  "@effect.ring-rain.name": {
+    "description": "Chaos effect #50 display name."
+  },
+  "effect.ring-rain.description": "Real rings rain across the whole screen at a slant. Grab what you can!",
+  "@effect.ring-rain.description": {
+    "description": "Chaos effect #50 description."
+  },
+  "effect.bumper-ahead.name": "Bumper Ahead!",
+  "@effect.bumper-ahead.name": {
+    "description": "Chaos effect #51 display name."
+  },
+  "effect.bumper-ahead.description": "A Carnival Night bumper appears right in front of you. Boing!",
+  "@effect.bumper-ahead.description": {
+    "description": "Chaos effect #51 description."
+  },
+  "effect.bumper-behind.name": "Rear Bumper!",
+  "@effect.bumper-behind.name": {
+    "description": "Chaos effect #52 display name."
+  },
+  "effect.bumper-behind.description": "A Carnival Night bumper appears right behind you. Boing!",
+  "@effect.bumper-behind.description": {
+    "description": "Chaos effect #52 description."
+  },
+  "effect.projectile-overdrive.name": "Badnik Overdrive",
+  "@effect.projectile-overdrive.name": {
+    "description": "Chaos effect #53 display name."
+  },
+  "effect.projectile-overdrive.description": "Shooting badniks reload faster and fire more often.",
+  "@effect.projectile-overdrive.description": {
+    "description": "Chaos effect #53 description."
+  },
+  "effect.soz-ghost-party.name": "Sandopolis Ghost Party",
+  "@effect.soz-ghost-party.name": {
+    "description": "Chaos effect #54 display name."
+  },
+  "effect.soz-ghost-party.description": "Sandopolis ghosts crash the party and drift after you for a while.",
+  "@effect.soz-ghost-party.description": {
+    "description": "Chaos effect #54 description."
+  },
+  "effect.windy-day.name": "Windy Day",
+  "@effect.windy-day.name": {
+    "description": "Chaos effect #55 display name."
+  },
+  "effect.windy-day.description": "A Cluckoid's gust of wind sends you flying. Hold on to your shoes.",
+  "@effect.windy-day.description": {
+    "description": "Chaos effect #55 description."
+  },
+  "effect.time-moves-with-sonic.name": "Time Moves With Sonic",
+  "@effect.time-moves-with-sonic.name": {
+    "description": "Chaos effect #56 display name."
+  },
+  "effect.time-moves-with-sonic.description": "Time only moves when Sonic does. Run and the world speeds up; stop and it crawls.",
+  "@effect.time-moves-with-sonic.description": {
+    "description": "Chaos effect #56 description."
+  },
+  "effect.badnik-stasis.name": "Badnik Stasis",
+  "@effect.badnik-stasis.name": {
+    "description": "Chaos effect #57 display name."
+  },
+  "effect.badnik-stasis.description": "A few badniks freeze in place while everything else keeps going.",
+  "@effect.badnik-stasis.description": {
+    "description": "Chaos effect #57 description."
+  },
+  "effect.badnik-budding.name": "Badnik Budding",
+  "@effect.badnik-budding.name": {
+    "description": "Chaos effect #58 display name."
+  },
+  "effect.badnik-budding.description": "The next badnik you defeat splits into two. Only once, thankfully.",
+  "@effect.badnik-budding.description": {
+    "description": "Chaos effect #58 description."
+  },
+  "effect.sonic-says.name": "Sonic Says",
+  "@effect.sonic-says.name": {
+    "description": "Chaos effect #59 display name."
+  },
+  "effect.sonic-says.description": "Sonic gives an order! Jump or duck when told to earn a short break from Chaos.",
+  "@effect.sonic-says.description": {
+    "description": "Chaos effect #59 description."
+  },
+  "effect.monitor-breakout.name": "Monitor Breakout",
+  "@effect.monitor-breakout.name": {
+    "description": "Chaos effect #60 display name."
+  },
+  "effect.monitor-breakout.description": "You're boxed in by monitors! Roll or spindash your way out.",
+  "@effect.monitor-breakout.description": {
+    "description": "Chaos effect #60 description."
+  },
+  "effect.vine-time.name": "Vine Time",
+  "@effect.vine-time.name": {
+    "description": "Chaos effect #61 display name."
+  },
+  "effect.vine-time.description": "An Angel Island vine appears nearby. Grab it for a swing.",
+  "@effect.vine-time.description": {
+    "description": "Chaos effect #61 description."
+  },
+  "effect.badnik-bounty.name": "Badnik Bounty",
+  "@effect.badnik-bounty.name": {
+    "description": "Chaos effect #62 display name."
+  },
+  "effect.badnik-bounty.description": "Defeated badniks pay out bonus rings for a short while.",
+  "@effect.badnik-bounty.description": {
+    "description": "Chaos effect #62 description."
+  },
+  "effect.shield-surprise.name": "Shield Surprise",
+  "@effect.shield-surprise.name": {
+    "description": "Chaos effect #63 display name."
+  },
+  "effect.shield-surprise.description": "A free fire, lightning or bubble shield. Use it like any other shield.",
+  "@effect.shield-surprise.description": {
+    "description": "Chaos effect #63 description."
+  },
+  "effect.counterfeit-monitor.name": "Counterfeit Monitor",
+  "@effect.counterfeit-monitor.name": {
+    "description": "Chaos effect #64 display name."
+  },
+  "effect.counterfeit-monitor.description": "A tempting monitor appears... but Eggman is inside. Look before you pop it.",
+  "@effect.counterfeit-monitor.description": {
+    "description": "Chaos effect #64 description."
+  },
+  "effect.dont-look-back.name": "Don't Look Back",
+  "@effect.dont-look-back.name": {
+    "description": "Chaos effect #65 display name."
+  },
+  "effect.dont-look-back.description": "A badnik only attacks while you face it. Turn away to stop it.",
+  "@effect.dont-look-back.description": {
+    "description": "Chaos effect #65 description."
+  },
+  "effect.keep-moving.name": "Keep Moving",
+  "@effect.keep-moving.name": {
+    "description": "Chaos effect #66 display name."
+  },
+  "effect.keep-moving.description": "Keep up a running pace for two seconds. Dawdle and it costs up to 3 rings.",
+  "@effect.keep-moving.description": {
+    "description": "Chaos effect #66 description."
+  },
+  "effect.shoe-delivery.name": "Shoe Delivery",
+  "@effect.shoe-delivery.name": {
+    "description": "Chaos effect #67 display name."
+  },
+  "effect.shoe-delivery.description": "A free pair of speed shoes. Go fast.",
+  "@effect.shoe-delivery.description": {
+    "description": "Chaos effect #67 description."
+  },
+  "effect.ten-second-superstar.name": "Ten-Second Superstar",
+  "@effect.ten-second-superstar.name": {
+    "description": "Chaos effect #68 display name."
+  },
+  "effect.ten-second-superstar.description": "Short invincibility with the real stars. Pits and crushes can still get you.",
+  "@effect.ten-second-superstar.description": {
+    "description": "Chaos effect #68 description."
+  },
+  "effect.free-air.name": "Free Air",
+  "@effect.free-air.name": {
+    "description": "Chaos effect #69 display name."
+  },
+  "effect.free-air.description": "Breathe easy underwater for a while. Water physics stay the same.",
+  "@effect.free-air.description": {
+    "description": "Chaos effect #69 description."
+  },
+  "effect.emergency-platform.name": "Emergency Platform",
+  "@effect.emergency-platform.name": {
+    "description": "Chaos effect #70 display name."
+  },
+  "effect.emergency-platform.description": "Falling? A temporary platform appears beneath you. It won't vanish under your feet.",
+  "@effect.emergency-platform.description": {
+    "description": "Chaos effect #70 description."
+  },
+  "effect.delayed-controls.name": "Delayed Controls",
+  "@effect.delayed-controls.name": {
+    "description": "Chaos effect #71 display name."
+  },
+  "effect.delayed-controls.description": "Your buttons arrive slightly late: 100-150 ms of lag. Menus stay instant.",
+  "@effect.delayed-controls.description": {
+    "description": "Chaos effect #71 description."
+  },
+  "effect.wrong-way-momentum.name": "Wrong-Way Momentum",
+  "@effect.wrong-way-momentum.name": {
+    "description": "Chaos effect #72 display name."
+  },
+  "effect.wrong-way-momentum.description": "Sonic's sideways momentum flips in an instant. Buttons still mean what they say.",
+  "@effect.wrong-way-momentum.description": {
+    "description": "Chaos effect #72 description."
+  },
+  "effect.cruise-sonic.name": "Cruise Sonic",
+  "@effect.cruise-sonic.name": {
+    "description": "Chaos effect #73 display name."
+  },
+  "effect.cruise-sonic.description": "Sonic runs on his own for a bit. You're still in charge of jumping.",
+  "@effect.cruise-sonic.description": {
+    "description": "Chaos effect #73 description."
+  },
+  "effect.short-fuse-shots.name": "Short Fuse Shots",
+  "@effect.short-fuse-shots.name": {
+    "description": "Chaos effect #74 display name."
+  },
+  "effect.short-fuse-shots.description": "Enemy shots fizzle out after a shorter distance.",
+  "@effect.short-fuse-shots.description": {
+    "description": "Chaos effect #74 description."
+  },
+  "effect.ring-leak.name": "Leaky Pockets",
+  "@effect.ring-leak.name": {
+    "description": "Chaos effect #75 display name."
+  },
+  "effect.ring-leak.description": "Rings fall out of your pockets as you move. Turn back to grab them. You keep the last one.",
+  "@effect.ring-leak.description": {
+    "description": "Chaos effect #75 description."
+  },
+  "effect.animal-amnesty.name": "Animal Amnesty",
+  "@effect.animal-amnesty.name": {
+    "description": "Chaos effect #76 display name."
+  },
+  "effect.animal-amnesty.description": "Travel a short way without defeating a badnik to earn a Chaos break. Pacifists welcome.",
+  "@effect.animal-amnesty.description": {
+    "description": "Chaos effect #76 description."
+  },
+  "effect.badnik-blind-spot.name": "Badnik Blind Spot",
+  "@effect.badnik-blind-spot.name": {
+    "description": "Chaos effect #77 display name."
+  },
+  "effect.badnik-blind-spot.description": "Badniks keep patrolling but stop aiming at you. Touching them still hurts.",
+  "@effect.badnik-blind-spot.description": {
+    "description": "Chaos effect #77 description."
+  },
+  "effect.tails-taxi.name": "Tails Taxi",
+  "@effect.tails-taxi.name": {
+    "description": "Chaos effect #78 display name."
+  },
+  "effect.tails-taxi.description": "A helper swoops in to carry you across a short gap.",
+  "@effect.tails-taxi.description": {
+    "description": "Chaos effect #78 description."
+  },
+  "effect.rescue-buddy.name": "Rescue Buddy",
+  "@effect.rescue-buddy.name": {
+    "description": "Chaos effect #79 display name."
+  },
+  "effect.rescue-buddy.description": "A temporary sidekick drops in to help for a short while.",
+  "@effect.rescue-buddy.description": {
+    "description": "Chaos effect #79 description."
+  },
+  "effect.block-staircase.name": "Block Staircase",
+  "@effect.block-staircase.name": {
+    "description": "Chaos effect #80 display name."
+  },
+  "effect.block-staircase.description": "A small stack of solid blocks appears, offering a way up.",
+  "@effect.block-staircase.description": {
+    "description": "Chaos effect #80 description."
+  },
+  "effect.platform-hitchhike.name": "Platform Hitchhike",
+  "@effect.platform-hitchhike.name": {
+    "description": "Chaos effect #81 display name."
+  },
+  "effect.platform-hitchhike.description": "Sonic hops onto a nearby moving platform for a short ride.",
+  "@effect.platform-hitchhike.description": {
+    "description": "Chaos effect #81 description."
+  },
+  "effect.flash-flood.name": "Flash Flood",
+  "@effect.flash-flood.name": {
+    "description": "Chaos effect #82 display name."
+  },
+  "effect.flash-flood.description": "A local flood! Swim through with underwater physics. Don't worry, you can breathe.",
+  "@effect.flash-flood.description": {
+    "description": "Chaos effect #82 description."
+  },
+  "effect.rolling-rampage.name": "Rolling Rampage",
+  "@effect.rolling-rampage.name": {
+    "description": "Chaos effect #83 display name."
+  },
+  "effect.rolling-rampage.description": "Sonic curls into a ball and stays rolling. Wreck everything.",
+  "@effect.rolling-rampage.description": {
+    "description": "Chaos effect #83 description."
+  },
+  "effect.eggman-blaster.name": "Eggman Blaster",
+  "@effect.eggman-blaster.name": {
+    "description": "Chaos effect #84 display name."
+  },
+  "effect.eggman-blaster.description": "Fire a few shots at badniks. Limited ammo, so pick your targets.",
+  "@effect.eggman-blaster.description": {
+    "description": "Chaos effect #84 description."
+  },
+  "effect.firework-shots.name": "Firework Shots",
+  "@effect.firework-shots.name": {
+    "description": "Chaos effect #85 display name."
+  },
+  "effect.firework-shots.description": "Enemy shots burst into small explosions when they land.",
+  "@effect.firework-shots.description": {
+    "description": "Chaos effect #85 description."
+  },
+  "effect.chain-reaction.name": "Chain Reaction",
+  "@effect.chain-reaction.name": {
+    "description": "Chaos effect #86 display name."
+  },
+  "effect.chain-reaction.description": "Defeated badniks explode and can take a nearby badnik with them.",
+  "@effect.chain-reaction.description": {
+    "description": "Chaos effect #86 description."
+  },
+  "effect.falling-debris.name": "Falling Debris",
+  "@effect.falling-debris.name": {
+    "description": "Chaos effect #87 display name."
+  },
+  "effect.falling-debris.description": "Watch out above! Debris falls nearby after a short warning.",
+  "@effect.falling-debris.description": {
+    "description": "Chaos effect #87 description."
+  },
+  "effect.speed-trap.name": "Speed Trap",
+  "@effect.speed-trap.name": {
+    "description": "Chaos effect #88 display name."
+  },
+  "effect.speed-trap.description": "Go too fast and a breakable obstacle appears ahead. You'll get a warning.",
+  "@effect.speed-trap.description": {
+    "description": "Chaos effect #88 description."
+  },
+  "effect.badnik-truce.name": "Badnik Truce",
+  "@effect.badnik-truce.name": {
+    "description": "Chaos effect #89 display name."
+  },
+  "effect.badnik-truce.description": "Badniks and players can't hurt each other for a while. Bosses never sign truces.",
+  "@effect.badnik-truce.description": {
+    "description": "Chaos effect #89 description."
+  },
+  "effect.grounded.name": "Grounded",
+  "@effect.grounded.name": {
+    "description": "Chaos effect #90 display name."
+  },
+  "effect.grounded.description": "No new jumps for a moment. You can still run, roll and spindash.",
+  "@effect.grounded.description": {
+    "description": "Chaos effect #90 description."
+  },
+  "effect.brake-check.name": "Brake Check",
+  "@effect.brake-check.name": {
+    "description": "Chaos effect #91 display name."
+  },
+  "effect.brake-check.description": "Sonic slams on the brakes. Instantly.",
+  "@effect.brake-check.description": {
+    "description": "Chaos effect #91 description."
+  },
+  "effect.landmark-hunt.name": "Landmark Hunt",
+  "@effect.landmark-hunt.name": {
+    "description": "Chaos effect #92 display name."
+  },
+  "effect.landmark-hunt.description": "Reach the monitor pictured on screen to earn a short break from Chaos.",
+  "@effect.landmark-hunt.description": {
+    "description": "Chaos effect #92 description."
+  },
+  "effect.skill-chain.name": "Skill Chain",
+  "@effect.skill-chain.name": {
+    "description": "Chaos effect #93 display name."
+  },
+  "effect.skill-chain.description": "Chain a jump, a ring and a badnik hit into a combo. Rewards buy a Chaos breather.",
+  "@effect.skill-chain.description": {
+    "description": "Chaos effect #93 description."
+  },
+  "effect.jukebox-surprise.name": "Jukebox Surprise",
+  "@effect.jukebox-surprise.name": {
+    "description": "Chaos effect #94 display name."
+  },
+  "effect.jukebox-surprise.description": "Another S3K track cuts in for about three seconds.",
+  "@effect.jukebox-surprise.description": {
+    "description": "Chaos effect #94 description."
+  },
+  "effect.clang-landings.name": "Clang Landings",
+  "@effect.clang-landings.name": {
+    "description": "Chaos effect #95 display name."
+  },
+  "effect.clang-landings.description": "Landings and spindashes occasionally make a comedy clang.",
+  "@effect.clang-landings.description": {
+    "description": "Chaos effect #95 description."
+  },
+  "effect.imaginary-chat.name": "Imaginary Chat",
+  "@effect.imaginary-chat.name": {
+    "description": "Chaos effect #96 display name."
+  },
+  "effect.imaginary-chat.description": "A pretend audience reacts to your rings and landings. Not a real chat!",
+  "@effect.imaginary-chat.description": {
+    "description": "Chaos effect #96 description."
+  },
+  "effect.squashy-view.name": "Squashy View",
+  "@effect.squashy-view.name": {
+    "description": "Chaos effect #97 display name."
+  },
+  "effect.squashy-view.description": "Your inputs squash and stretch the whole picture. Physics stay normal.",
+  "@effect.squashy-view.description": {
+    "description": "Chaos effect #97 description."
+  },
+  "effect.blueprint-zone.name": "Blueprint Zone",
+  "@effect.blueprint-zone.name": {
+    "description": "Chaos effect #98 display name."
+  },
+  "effect.blueprint-zone.description": "The level turns into a blueprint outline. Players and hazards stay visible.",
+  "@effect.blueprint-zone.description": {
+    "description": "Chaos effect #98 description."
+  },
+  "effect.wrong-zone-scenery.name": "Wrong-Zone Scenery",
+  "@effect.wrong-zone-scenery.name": {
+    "description": "Chaos effect #99 display name."
+  },
+  "effect.wrong-zone-scenery.description": "The background is borrowed from another zone. The ground is still this one.",
+  "@effect.wrong-zone-scenery.description": {
+    "description": "Chaos effect #99 description."
+  },
+  "effect.ring-bank-roulette.name": "Ring Bank Roulette",
+  "@effect.ring-bank-roulette.name": {
+    "description": "Chaos effect #100 display name."
+  },
+  "effect.ring-bank-roulette.description": "Gain or lose up to 10 rings at random. Never below zero.",
+  "@effect.ring-bank-roulette.description": {
+    "description": "Chaos effect #100 description."
+  },
+  "effect.ring-pong.name": "Ring Pong",
+  "@effect.ring-pong.name": {
+    "description": "Chaos effect #101 display name."
+  },
+  "effect.ring-pong.description": "A quick game of Pong with a ring. Return it three times for five rings.",
+  "@effect.ring-pong.description": {
+    "description": "Chaos effect #101 description."
+  },
+  "effect.ring-snake.name": "Ring Snake",
+  "@effect.ring-snake.name": {
+    "description": "Chaos effect #102 display name."
+  },
+  "effect.ring-snake.description": "A quick game of Snake. Eat rings to earn a break from Chaos.",
+  "@effect.ring-snake.description": {
+    "description": "Chaos effect #102 description."
+  },
+  "effect.monitor-stack.name": "Monitor Stack",
+  "@effect.monitor-stack.name": {
+    "description": "Chaos effect #103 display name."
+  },
+  "effect.monitor-stack.description": "Stack falling monitors and clear lines to earn a break from Chaos.",
+  "@effect.monitor-stack.description": {
+    "description": "Chaos effect #103 description."
+  },
+  "effect.shield-beat.name": "Shield Beat",
+  "@effect.shield-beat.name": {
+    "description": "Chaos effect #104 display name."
+  },
+  "effect.shield-beat.description": "Hit A, B or C in time with the shield beats to earn a break from Chaos.",
+  "@effect.shield-beat.description": {
+    "description": "Chaos effect #104 description."
+  },
+  "effect.badnik-defence.name": "Badnik Defence",
+  "@effect.badnik-defence.name": {
+    "description": "Chaos effect #105 display name."
+  },
+  "effect.badnik-defence.description": "Fire springs down the lanes before badniks reach you. Earn a break from Chaos.",
+  "@effect.badnik-defence.description": {
+    "description": "Chaos effect #105 description."
+  },
+  "mutator.head.title": "Chaos: Head scale",
+  "@mutator.head.title": {
+    "description": "Mutator family title for head."
+  },
+  "mutator.head.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.head.description": {
+    "description": "Mutator family description for head."
+  },
+  "mutator.head.kind.label": "Style",
+  "@mutator.head.kind.label": {
+    "description": "Option label for head.kind."
+  },
+  "mutator.head.kind.help": "Validated semantic mode",
+  "@mutator.head.kind.help": {
+    "description": "Option help for head.kind."
+  },
+  "mutator.head.kind.choice.fixed": "Fixed",
+  "@mutator.head.kind.choice.fixed": {
+    "description": "Choice label for head.kind=fixed."
+  },
+  "mutator.head.kind.choice.pulse": "Pulse",
+  "@mutator.head.kind.choice.pulse": {
+    "description": "Choice label for head.kind=pulse."
+  },
+  "mutator.head.percent.label": "Strength",
+  "@mutator.head.percent.label": {
+    "description": "Option label for head.percent."
+  },
+  "mutator.head.percent.help": "Bounded for the selected style",
+  "@mutator.head.percent.help": {
+    "description": "Option help for head.percent."
+  },
+  "mutator.head.target.label": "Target",
+  "@mutator.head.target.label": {
+    "description": "Option label for head.target."
+  },
+  "mutator.head.target.help": "Native player or qualified object target",
+  "@mutator.head.target.help": {
+    "description": "Option help for head.target."
+  },
+  "mutator.head.target.choice.leader": "Leader",
+  "@mutator.head.target.choice.leader": {
+    "description": "Choice label for head.target=leader."
+  },
+  "mutator.head.target.choice.all-team": "Whole team",
+  "@mutator.head.target.choice.all-team": {
+    "description": "Choice label for head.target=all-team."
+  },
+  "mutator.head.period.label": "Period",
+  "@mutator.head.period.label": {
+    "description": "Option label for head.period."
+  },
+  "mutator.head.period.help": "Logical eligible presentations",
+  "@mutator.head.period.help": {
+    "description": "Option help for head.period."
+  },
+  "mutator.stealth.title": "Chaos: Stealth",
+  "@mutator.stealth.title": {
+    "description": "Mutator family title for stealth."
+  },
+  "mutator.stealth.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.stealth.description": {
+    "description": "Mutator family description for stealth."
+  },
+  "mutator.stealth.kind.label": "Style",
+  "@mutator.stealth.kind.label": {
+    "description": "Option label for stealth.kind."
+  },
+  "mutator.stealth.kind.help": "Validated semantic mode",
+  "@mutator.stealth.kind.help": {
+    "description": "Option help for stealth.kind."
+  },
+  "mutator.stealth.kind.choice.hide": "Hide",
+  "@mutator.stealth.kind.choice.hide": {
+    "description": "Choice label for stealth.kind=hide."
+  },
+  "mutator.stealth.target.label": "Target",
+  "@mutator.stealth.target.label": {
+    "description": "Option label for stealth.target."
+  },
+  "mutator.stealth.target.help": "Native player or qualified object target",
+  "@mutator.stealth.target.help": {
+    "description": "Option help for stealth.target."
+  },
+  "mutator.stealth.target.choice.leader": "Leader",
+  "@mutator.stealth.target.choice.leader": {
+    "description": "Choice label for stealth.target=leader."
+  },
+  "mutator.stealth.target.choice.all-team": "Whole team",
+  "@mutator.stealth.target.choice.all-team": {
+    "description": "Choice label for stealth.target=all-team."
+  },
+  "mutator.sprite-presentation.title": "Chaos: Sprite presentation",
+  "@mutator.sprite-presentation.title": {
+    "description": "Mutator family title for sprite-presentation."
+  },
+  "mutator.sprite-presentation.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.sprite-presentation.description": {
+    "description": "Mutator family description for sprite-presentation."
+  },
+  "mutator.sprite-presentation.kind.label": "Style",
+  "@mutator.sprite-presentation.kind.label": {
+    "description": "Option label for sprite-presentation.kind."
+  },
+  "mutator.sprite-presentation.kind.help": "Validated semantic mode",
+  "@mutator.sprite-presentation.kind.help": {
+    "description": "Option help for sprite-presentation.kind."
+  },
+  "mutator.sprite-presentation.kind.choice.tint": "Rainbow tint",
+  "@mutator.sprite-presentation.kind.choice.tint": {
+    "description": "Choice label for sprite-presentation.kind=tint."
+  },
+  "mutator.sprite-presentation.kind.choice.trail": "Afterimages",
+  "@mutator.sprite-presentation.kind.choice.trail": {
+    "description": "Choice label for sprite-presentation.kind=trail."
+  },
+  "mutator.sprite-presentation.kind.choice.scale": "Scale",
+  "@mutator.sprite-presentation.kind.choice.scale": {
+    "description": "Choice label for sprite-presentation.kind=scale."
+  },
+  "mutator.sprite-presentation.kind.choice.rotate": "Spin",
+  "@mutator.sprite-presentation.kind.choice.rotate": {
+    "description": "Choice label for sprite-presentation.kind=rotate."
+  },
+  "mutator.sprite-presentation.kind.choice.squash": "Squash",
+  "@mutator.sprite-presentation.kind.choice.squash": {
+    "description": "Choice label for sprite-presentation.kind=squash."
+  },
+  "mutator.sprite-presentation.percent.label": "Strength",
+  "@mutator.sprite-presentation.percent.label": {
+    "description": "Option label for sprite-presentation.percent."
+  },
+  "mutator.sprite-presentation.percent.help": "Bounded for the selected style",
+  "@mutator.sprite-presentation.percent.help": {
+    "description": "Option help for sprite-presentation.percent."
+  },
+  "mutator.sprite-presentation.target.label": "Target",
+  "@mutator.sprite-presentation.target.label": {
+    "description": "Option label for sprite-presentation.target."
+  },
+  "mutator.sprite-presentation.target.help": "Native player or qualified object target",
+  "@mutator.sprite-presentation.target.help": {
+    "description": "Option help for sprite-presentation.target."
+  },
+  "mutator.sprite-presentation.target.choice.leader": "Leader",
+  "@mutator.sprite-presentation.target.choice.leader": {
+    "description": "Choice label for sprite-presentation.target=leader."
+  },
+  "mutator.sprite-presentation.target.choice.all-team": "Whole team",
+  "@mutator.sprite-presentation.target.choice.all-team": {
+    "description": "Choice label for sprite-presentation.target=all-team."
+  },
+  "mutator.sprite-presentation.target.choice.badniks": "Badniks",
+  "@mutator.sprite-presentation.target.choice.badniks": {
+    "description": "Choice label for sprite-presentation.target=badniks."
+  },
+  "mutator.sprite-presentation.target.choice.badniks-and-pickups": "Badniks and pickups",
+  "@mutator.sprite-presentation.target.choice.badniks-and-pickups": {
+    "description": "Choice label for sprite-presentation.target=badniks-and-pickups."
+  },
+  "mutator.sprite-presentation.period.label": "Period",
+  "@mutator.sprite-presentation.period.label": {
+    "description": "Option label for sprite-presentation.period."
+  },
+  "mutator.sprite-presentation.period.help": "Logical eligible presentations",
+  "@mutator.sprite-presentation.period.help": {
+    "description": "Option help for sprite-presentation.period."
+  },
+  "mutator.scene-presentation.title": "Chaos: Scene presentation",
+  "@mutator.scene-presentation.title": {
+    "description": "Mutator family title for scene-presentation."
+  },
+  "mutator.scene-presentation.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.scene-presentation.description": {
+    "description": "Mutator family description for scene-presentation."
+  },
+  "mutator.scene-presentation.kind.label": "Style",
+  "@mutator.scene-presentation.kind.label": {
+    "description": "Option label for scene-presentation.kind."
+  },
+  "mutator.scene-presentation.kind.help": "Validated semantic mode",
+  "@mutator.scene-presentation.kind.help": {
+    "description": "Option help for scene-presentation.kind."
+  },
+  "mutator.scene-presentation.kind.choice.negative": "Negative",
+  "@mutator.scene-presentation.kind.choice.negative": {
+    "description": "Choice label for scene-presentation.kind=negative."
+  },
+  "mutator.scene-presentation.kind.choice.mirror": "Mirror",
+  "@mutator.scene-presentation.kind.choice.mirror": {
+    "description": "Choice label for scene-presentation.kind=mirror."
+  },
+  "mutator.scene-presentation.kind.choice.upside-down": "Upside down",
+  "@mutator.scene-presentation.kind.choice.upside-down": {
+    "description": "Choice label for scene-presentation.kind=upside-down."
+  },
+  "mutator.scene-presentation.kind.choice.shake": "Camera shake",
+  "@mutator.scene-presentation.kind.choice.shake": {
+    "description": "Choice label for scene-presentation.kind=shake."
+  },
+  "mutator.scene-presentation.kind.choice.zoom": "Zoom pulse",
+  "@mutator.scene-presentation.kind.choice.zoom": {
+    "description": "Choice label for scene-presentation.kind=zoom."
+  },
+  "mutator.scene-presentation.kind.choice.input-squash": "Input squash",
+  "@mutator.scene-presentation.kind.choice.input-squash": {
+    "description": "Choice label for scene-presentation.kind=input-squash."
+  },
+  "mutator.scene-presentation.kind.choice.outline": "Blueprint outline",
+  "@mutator.scene-presentation.kind.choice.outline": {
+    "description": "Choice label for scene-presentation.kind=outline."
+  },
+  "mutator.scene-presentation.kind.choice.scenery": "Wrong-zone scenery",
+  "@mutator.scene-presentation.kind.choice.scenery": {
+    "description": "Choice label for scene-presentation.kind=scenery."
+  },
+  "mutator.scene-presentation.period.label": "Period",
+  "@mutator.scene-presentation.period.label": {
+    "description": "Option label for scene-presentation.period."
+  },
+  "mutator.scene-presentation.period.help": "Logical eligible presentations",
+  "@mutator.scene-presentation.period.help": {
+    "description": "Option help for scene-presentation.period."
+  },
+  "mutator.scene-presentation.magnitude.label": "Picture amount",
+  "@mutator.scene-presentation.magnitude.label": {
+    "description": "Option label for scene-presentation.magnitude."
+  },
+  "mutator.scene-presentation.magnitude.help": "Maximum, further bounded by style",
+  "@mutator.scene-presentation.magnitude.help": {
+    "description": "Option help for scene-presentation.magnitude."
+  },
+  "mutator.scene-presentation.scenery.label": "Scenery source",
+  "@mutator.scene-presentation.scenery.label": {
+    "description": "Option label for scene-presentation.scenery."
+  },
+  "mutator.scene-presentation.scenery.help": "Prepared native ROM background bank",
+  "@mutator.scene-presentation.scenery.help": {
+    "description": "Option help for scene-presentation.scenery."
+  },
+  "mutator.dry-gravity.title": "Chaos: Dry gravity",
+  "@mutator.dry-gravity.title": {
+    "description": "Mutator family title for dry-gravity."
+  },
+  "mutator.dry-gravity.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.dry-gravity.description": {
+    "description": "Mutator family description for dry-gravity."
+  },
+  "mutator.dry-gravity.kind.label": "Style",
+  "@mutator.dry-gravity.kind.label": {
+    "description": "Option label for dry-gravity.kind."
+  },
+  "mutator.dry-gravity.kind.help": "Validated semantic mode",
+  "@mutator.dry-gravity.kind.help": {
+    "description": "Option help for dry-gravity.kind."
+  },
+  "mutator.dry-gravity.kind.choice.low": "Low",
+  "@mutator.dry-gravity.kind.choice.low": {
+    "description": "Choice label for dry-gravity.kind=low."
+  },
+  "mutator.dry-gravity.kind.choice.high": "High",
+  "@mutator.dry-gravity.kind.choice.high": {
+    "description": "Choice label for dry-gravity.kind=high."
+  },
+  "mutator.dry-gravity.percent.label": "Strength",
+  "@mutator.dry-gravity.percent.label": {
+    "description": "Option label for dry-gravity.percent."
+  },
+  "mutator.dry-gravity.percent.help": "Bounded for the selected style",
+  "@mutator.dry-gravity.percent.help": {
+    "description": "Option help for dry-gravity.percent."
+  },
+  "mutator.player-motion.title": "Chaos: Player motion",
+  "@mutator.player-motion.title": {
+    "description": "Mutator family title for player-motion."
+  },
+  "mutator.player-motion.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.player-motion.description": {
+    "description": "Mutator family description for player-motion."
+  },
+  "mutator.player-motion.kind.label": "Style",
+  "@mutator.player-motion.kind.label": {
+    "description": "Option label for player-motion.kind."
+  },
+  "mutator.player-motion.kind.help": "Validated semantic mode",
+  "@mutator.player-motion.kind.help": {
+    "description": "Option help for player-motion.kind."
+  },
+  "mutator.player-motion.kind.choice.jump": "Jump boost",
+  "@mutator.player-motion.kind.choice.jump": {
+    "description": "Choice label for player-motion.kind=jump."
+  },
+  "mutator.player-motion.kind.choice.traction": "Traction",
+  "@mutator.player-motion.kind.choice.traction": {
+    "description": "Choice label for player-motion.kind=traction."
+  },
+  "mutator.player-motion.kind.choice.wind": "Wind gust",
+  "@mutator.player-motion.kind.choice.wind": {
+    "description": "Choice label for player-motion.kind=wind."
+  },
+  "mutator.player-motion.kind.choice.reverse": "Reverse",
+  "@mutator.player-motion.kind.choice.reverse": {
+    "description": "Choice label for player-motion.kind=reverse."
+  },
+  "mutator.player-motion.kind.choice.cruise": "Auto-cruise",
+  "@mutator.player-motion.kind.choice.cruise": {
+    "description": "Choice label for player-motion.kind=cruise."
+  },
+  "mutator.player-motion.kind.choice.roll": "Forced roll",
+  "@mutator.player-motion.kind.choice.roll": {
+    "description": "Choice label for player-motion.kind=roll."
+  },
+  "mutator.player-motion.kind.choice.stop": "Instant brake",
+  "@mutator.player-motion.kind.choice.stop": {
+    "description": "Choice label for player-motion.kind=stop."
+  },
+  "mutator.player-motion.percent.label": "Strength",
+  "@mutator.player-motion.percent.label": {
+    "description": "Option label for player-motion.percent."
+  },
+  "mutator.player-motion.percent.help": "Bounded for the selected style",
+  "@mutator.player-motion.percent.help": {
+    "description": "Option help for player-motion.percent."
+  },
+  "mutator.player-motion.side.label": "Direction",
+  "@mutator.player-motion.side.label": {
+    "description": "Option label for player-motion.side."
+  },
+  "mutator.player-motion.side.help": "Native encounter side",
+  "@mutator.player-motion.side.help": {
+    "description": "Option help for player-motion.side."
+  },
+  "mutator.player-motion.side.choice.ahead": "Ahead",
+  "@mutator.player-motion.side.choice.ahead": {
+    "description": "Choice label for player-motion.side=ahead."
+  },
+  "mutator.player-motion.side.choice.behind": "Behind",
+  "@mutator.player-motion.side.choice.behind": {
+    "description": "Choice label for player-motion.side=behind."
+  },
+  "mutator.pacing.title": "Chaos: Pacing",
+  "@mutator.pacing.title": {
+    "description": "Mutator family title for pacing."
+  },
+  "mutator.pacing.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.pacing.description": {
+    "description": "Mutator family description for pacing."
+  },
+  "mutator.pacing.kind.label": "Style",
+  "@mutator.pacing.kind.label": {
+    "description": "Option label for pacing.kind."
+  },
+  "mutator.pacing.kind.help": "Validated semantic mode",
+  "@mutator.pacing.kind.help": {
+    "description": "Option help for pacing.kind."
+  },
+  "mutator.pacing.kind.choice.fast": "Fast forward",
+  "@mutator.pacing.kind.choice.fast": {
+    "description": "Choice label for pacing.kind=fast."
+  },
+  "mutator.pacing.kind.choice.slow": "Slow motion",
+  "@mutator.pacing.kind.choice.slow": {
+    "description": "Choice label for pacing.kind=slow."
+  },
+  "mutator.pacing.kind.choice.motion": "Move with Sonic",
+  "@mutator.pacing.kind.choice.motion": {
+    "description": "Choice label for pacing.kind=motion."
+  },
+  "mutator.pacing.percent.label": "Strength",
+  "@mutator.pacing.percent.label": {
+    "description": "Option label for pacing.percent."
+  },
+  "mutator.pacing.percent.help": "Bounded for the selected style",
+  "@mutator.pacing.percent.help": {
+    "description": "Option help for pacing.percent."
+  },
+  "mutator.pacing.audio.label": "Audio follows speed",
+  "@mutator.pacing.audio.label": {
+    "description": "Option label for pacing.audio."
+  },
+  "mutator.pacing.audio.help": "Native pacing only",
+  "@mutator.pacing.audio.help": {
+    "description": "Option help for pacing.audio."
+  },
+  "mutator.input-control.title": "Chaos: Input control",
+  "@mutator.input-control.title": {
+    "description": "Mutator family title for input-control."
+  },
+  "mutator.input-control.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.input-control.description": {
+    "description": "Mutator family description for input-control."
+  },
+  "mutator.input-control.kind.label": "Style",
+  "@mutator.input-control.kind.label": {
+    "description": "Option label for input-control.kind."
+  },
+  "mutator.input-control.kind.help": "Validated semantic mode",
+  "@mutator.input-control.kind.help": {
+    "description": "Option help for input-control.kind."
+  },
+  "mutator.input-control.kind.choice.reverse": "Reverse",
+  "@mutator.input-control.kind.choice.reverse": {
+    "description": "Choice label for input-control.kind=reverse."
+  },
+  "mutator.input-control.kind.choice.auto-jump": "Auto-jump",
+  "@mutator.input-control.kind.choice.auto-jump": {
+    "description": "Choice label for input-control.kind=auto-jump."
+  },
+  "mutator.input-control.kind.choice.delay": "Input delay",
+  "@mutator.input-control.kind.choice.delay": {
+    "description": "Choice label for input-control.kind=delay."
+  },
+  "mutator.input-control.kind.choice.jump-gate": "No fresh jump",
+  "@mutator.input-control.kind.choice.jump-gate": {
+    "description": "Choice label for input-control.kind=jump-gate."
+  },
+  "mutator.input-control.delay.label": "Input delay",
+  "@mutator.input-control.delay.label": {
+    "description": "Option label for input-control.delay."
+  },
+  "mutator.input-control.delay.help": "Admitted native ticks",
+  "@mutator.input-control.delay.help": {
+    "description": "Option help for input-control.delay."
+  },
+  "mutator.hurt-scatter.title": "Chaos: Hurt scatter",
+  "@mutator.hurt-scatter.title": {
+    "description": "Mutator family title for hurt-scatter."
+  },
+  "mutator.hurt-scatter.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.hurt-scatter.description": {
+    "description": "Mutator family description for hurt-scatter."
+  },
+  "mutator.hurt-scatter.kind.label": "Style",
+  "@mutator.hurt-scatter.kind.label": {
+    "description": "Option label for hurt-scatter.kind."
+  },
+  "mutator.hurt-scatter.kind.help": "Validated semantic mode",
+  "@mutator.hurt-scatter.kind.help": {
+    "description": "Option help for hurt-scatter.kind."
+  },
+  "mutator.hurt-scatter.kind.choice.full": "Full ring spill",
+  "@mutator.hurt-scatter.kind.choice.full": {
+    "description": "Choice label for hurt-scatter.kind=full."
+  },
+  "mutator.defeat-rebound.title": "Chaos: Defeat rebound",
+  "@mutator.defeat-rebound.title": {
+    "description": "Mutator family title for defeat-rebound."
+  },
+  "mutator.defeat-rebound.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.defeat-rebound.description": {
+    "description": "Mutator family description for defeat-rebound."
+  },
+  "mutator.defeat-rebound.kind.label": "Style",
+  "@mutator.defeat-rebound.kind.label": {
+    "description": "Option label for defeat-rebound.kind."
+  },
+  "mutator.defeat-rebound.kind.help": "Validated semantic mode",
+  "@mutator.defeat-rebound.kind.help": {
+    "description": "Option help for defeat-rebound.kind."
+  },
+  "mutator.defeat-rebound.kind.choice.boost": "Boosted rebound",
+  "@mutator.defeat-rebound.kind.choice.boost": {
+    "description": "Choice label for defeat-rebound.kind=boost."
+  },
+  "mutator.defeat-rebound.percent.label": "Strength",
+  "@mutator.defeat-rebound.percent.label": {
+    "description": "Option label for defeat-rebound.percent."
+  },
+  "mutator.defeat-rebound.percent.help": "Bounded for the selected style",
+  "@mutator.defeat-rebound.percent.help": {
+    "description": "Option help for defeat-rebound.percent."
+  },
+  "mutator.defeat-rebound.cap.label": "Rebound cap",
+  "@mutator.defeat-rebound.cap.label": {
+    "description": "Option label for defeat-rebound.cap."
+  },
+  "mutator.defeat-rebound.cap.help": "Native vertical speed cap in pixels/tick",
+  "@mutator.defeat-rebound.cap.help": {
+    "description": "Option help for defeat-rebound.cap."
+  },
+  "mutator.signed-gravity.title": "Chaos: Signed gravity",
+  "@mutator.signed-gravity.title": {
+    "description": "Mutator family title for signed-gravity."
+  },
+  "mutator.signed-gravity.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.signed-gravity.description": {
+    "description": "Mutator family description for signed-gravity."
+  },
+  "mutator.signed-gravity.kind.label": "Style",
+  "@mutator.signed-gravity.kind.label": {
+    "description": "Option label for signed-gravity.kind."
+  },
+  "mutator.signed-gravity.kind.help": "Validated semantic mode",
+  "@mutator.signed-gravity.kind.help": {
+    "description": "Option help for signed-gravity.kind."
+  },
+  "mutator.signed-gravity.kind.choice.reverse": "Reverse",
+  "@mutator.signed-gravity.kind.choice.reverse": {
+    "description": "Choice label for signed-gravity.kind=reverse."
+  },
+  "mutator.signed-gravity.kind.choice.pulse": "Pulse",
+  "@mutator.signed-gravity.kind.choice.pulse": {
+    "description": "Choice label for signed-gravity.kind=pulse."
+  },
+  "mutator.signed-gravity.duration.label": "Native duration",
+  "@mutator.signed-gravity.duration.label": {
+    "description": "Option label for signed-gravity.duration."
+  },
+  "mutator.signed-gravity.duration.help": "Capped by the effect and native owner",
+  "@mutator.signed-gravity.duration.help": {
+    "description": "Option help for signed-gravity.duration."
+  },
+  "mutator.signed-gravity.sequence.label": "Gravity sequence",
+  "@mutator.signed-gravity.sequence.label": {
+    "description": "Option label for signed-gravity.sequence."
+  },
+  "mutator.signed-gravity.sequence.help": "Captured four-step reversal mask",
+  "@mutator.signed-gravity.sequence.help": {
+    "description": "Option help for signed-gravity.sequence."
+  },
+  "mutator.relocation.title": "Chaos: Relocation",
+  "@mutator.relocation.title": {
+    "description": "Mutator family title for relocation."
+  },
+  "mutator.relocation.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.relocation.description": {
+    "description": "Mutator family description for relocation."
+  },
+  "mutator.relocation.kind.label": "Style",
+  "@mutator.relocation.kind.label": {
+    "description": "Option label for relocation.kind."
+  },
+  "mutator.relocation.kind.help": "Validated semantic mode",
+  "@mutator.relocation.kind.help": {
+    "description": "Option help for relocation.kind."
+  },
+  "mutator.relocation.kind.choice.random-checkpoint": "Random starpost",
+  "@mutator.relocation.kind.choice.random-checkpoint": {
+    "description": "Choice label for relocation.kind=random-checkpoint."
+  },
+  "mutator.relocation.kind.choice.last-checkpoint": "Last starpost",
+  "@mutator.relocation.kind.choice.last-checkpoint": {
+    "description": "Choice label for relocation.kind=last-checkpoint."
+  },
+  "mutator.relocation.kind.choice.blink": "Blink step",
+  "@mutator.relocation.kind.choice.blink": {
+    "description": "Choice label for relocation.kind=blink."
+  },
+  "mutator.relocation.kind.choice.team-swap": "Buddy swap",
+  "@mutator.relocation.kind.choice.team-swap": {
+    "description": "Choice label for relocation.kind=team-swap."
+  },
+  "mutator.relocation.kind.choice.delayed-return": "Rubber band",
+  "@mutator.relocation.kind.choice.delayed-return": {
+    "description": "Choice label for relocation.kind=delayed-return."
+  },
+  "mutator.relocation.kind.choice.steps": "Glitch steps",
+  "@mutator.relocation.kind.choice.steps": {
+    "description": "Choice label for relocation.kind=steps."
+  },
+  "mutator.hud-presentation.title": "Chaos: HUD presentation",
+  "@mutator.hud-presentation.title": {
+    "description": "Mutator family title for hud-presentation."
+  },
+  "mutator.hud-presentation.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.hud-presentation.description": {
+    "description": "Mutator family description for hud-presentation."
+  },
+  "mutator.hud-presentation.kind.label": "Style",
+  "@mutator.hud-presentation.kind.label": {
+    "description": "Option label for hud-presentation.kind."
+  },
+  "mutator.hud-presentation.kind.help": "Validated semantic mode",
+  "@mutator.hud-presentation.kind.help": {
+    "description": "Option help for hud-presentation.kind."
+  },
+  "mutator.hud-presentation.kind.choice.bounce": "DVD bounce",
+  "@mutator.hud-presentation.kind.choice.bounce": {
+    "description": "Choice label for hud-presentation.kind=bounce."
+  },
+  "mutator.hud-presentation.kind.choice.orbit": "Orbit",
+  "@mutator.hud-presentation.kind.choice.orbit": {
+    "description": "Choice label for hud-presentation.kind=orbit."
+  },
+  "mutator.hud-presentation.kind.choice.evade": "Shy HUD",
+  "@mutator.hud-presentation.kind.choice.evade": {
+    "description": "Choice label for hud-presentation.kind=evade."
+  },
+  "mutator.hud-presentation.kind.choice.scale": "Scale",
+  "@mutator.hud-presentation.kind.choice.scale": {
+    "description": "Choice label for hud-presentation.kind=scale."
+  },
+  "mutator.hud-presentation.kind.choice.shuffle": "Shuffle",
+  "@mutator.hud-presentation.kind.choice.shuffle": {
+    "description": "Choice label for hud-presentation.kind=shuffle."
+  },
+  "mutator.hud-presentation.kind.choice.hide": "Hide",
+  "@mutator.hud-presentation.kind.choice.hide": {
+    "description": "Choice label for hud-presentation.kind=hide."
+  },
+  "mutator.hud-presentation.period.label": "Period",
+  "@mutator.hud-presentation.period.label": {
+    "description": "Option label for hud-presentation.period."
+  },
+  "mutator.hud-presentation.period.help": "Logical eligible presentations",
+  "@mutator.hud-presentation.period.help": {
+    "description": "Option help for hud-presentation.period."
+  },
+  "mutator.hud-presentation.seed.label": "Layout seed",
+  "@mutator.hud-presentation.seed.label": {
+    "description": "Option label for hud-presentation.seed."
+  },
+  "mutator.hud-presentation.seed.help": "Captured non-gameplay presentation seed",
+  "@mutator.hud-presentation.seed.help": {
+    "description": "Option help for hud-presentation.seed."
+  },
+  "mutator.object-field.title": "Chaos: Object field",
+  "@mutator.object-field.title": {
+    "description": "Mutator family title for object-field."
+  },
+  "mutator.object-field.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.object-field.description": {
+    "description": "Mutator family description for object-field."
+  },
+  "mutator.object-field.kind.label": "Style",
+  "@mutator.object-field.kind.label": {
+    "description": "Option label for object-field.kind."
+  },
+  "mutator.object-field.kind.help": "Validated semantic mode",
+  "@mutator.object-field.kind.help": {
+    "description": "Option help for object-field.kind."
+  },
+  "mutator.object-field.kind.choice.ring-attract": "Ring magnet",
+  "@mutator.object-field.kind.choice.ring-attract": {
+    "description": "Choice label for object-field.kind=ring-attract."
+  },
+  "mutator.object-field.kind.choice.ring-repel": "Ring repulsion",
+  "@mutator.object-field.kind.choice.ring-repel": {
+    "description": "Choice label for object-field.kind=ring-repel."
+  },
+  "mutator.object-field.kind.choice.badnik-attract": "Badnik magnet",
+  "@mutator.object-field.kind.choice.badnik-attract": {
+    "description": "Choice label for object-field.kind=badnik-attract."
+  },
+  "mutator.object-field.kind.choice.badnik-repel": "Badnik repulsion",
+  "@mutator.object-field.kind.choice.badnik-repel": {
+    "description": "Choice label for object-field.kind=badnik-repel."
+  },
+  "mutator.object-field.kind.choice.ring-orbit": "Ring orbit",
+  "@mutator.object-field.kind.choice.ring-orbit": {
+    "description": "Choice label for object-field.kind=ring-orbit."
+  },
+  "mutator.object-field.kind.choice.projectile-attract": "Bullet magnet",
+  "@mutator.object-field.kind.choice.projectile-attract": {
+    "description": "Choice label for object-field.kind=projectile-attract."
+  },
+  "mutator.object-field.kind.choice.projectile-repel": "Bullet repellent",
+  "@mutator.object-field.kind.choice.projectile-repel": {
+    "description": "Choice label for object-field.kind=projectile-repel."
+  },
+  "mutator.spring-response.title": "Chaos: Spring response",
+  "@mutator.spring-response.title": {
+    "description": "Mutator family title for spring-response."
+  },
+  "mutator.spring-response.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.spring-response.description": {
+    "description": "Mutator family description for spring-response."
+  },
+  "mutator.spring-response.kind.label": "Style",
+  "@mutator.spring-response.kind.label": {
+    "description": "Option label for spring-response.kind."
+  },
+  "mutator.spring-response.kind.help": "Validated semantic mode",
+  "@mutator.spring-response.kind.help": {
+    "description": "Option help for spring-response.kind."
+  },
+  "mutator.spring-response.kind.choice.strong": "Strong springs",
+  "@mutator.spring-response.kind.choice.strong": {
+    "description": "Choice label for spring-response.kind=strong."
+  },
+  "mutator.spring-response.kind.choice.weak": "Gentle springs",
+  "@mutator.spring-response.kind.choice.weak": {
+    "description": "Choice label for spring-response.kind=weak."
+  },
+  "mutator.spring-response.percent.label": "Strength",
+  "@mutator.spring-response.percent.label": {
+    "description": "Option label for spring-response.percent."
+  },
+  "mutator.spring-response.percent.help": "Bounded for the selected style",
+  "@mutator.spring-response.percent.help": {
+    "description": "Option help for spring-response.percent."
+  },
+  "mutator.economy.title": "Chaos: Ring economy",
+  "@mutator.economy.title": {
+    "description": "Mutator family title for economy."
+  },
+  "mutator.economy.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.economy.description": {
+    "description": "Mutator family description for economy."
+  },
+  "mutator.economy.kind.label": "Style",
+  "@mutator.economy.kind.label": {
+    "description": "Option label for economy.kind."
+  },
+  "mutator.economy.kind.help": "Validated semantic mode",
+  "@mutator.economy.kind.help": {
+    "description": "Option help for economy.kind."
+  },
+  "mutator.economy.kind.choice.rain": "Ring rain",
+  "@mutator.economy.kind.choice.rain": {
+    "description": "Choice label for economy.kind=rain."
+  },
+  "mutator.economy.kind.choice.bounty": "Badnik bounty",
+  "@mutator.economy.kind.choice.bounty": {
+    "description": "Choice label for economy.kind=bounty."
+  },
+  "mutator.economy.kind.choice.leak": "Ring leak",
+  "@mutator.economy.kind.choice.leak": {
+    "description": "Choice label for economy.kind=leak."
+  },
+  "mutator.economy.kind.choice.balance": "Ring roulette",
+  "@mutator.economy.kind.choice.balance": {
+    "description": "Choice label for economy.kind=balance."
+  },
+  "mutator.encounter.title": "Chaos: Encounter",
+  "@mutator.encounter.title": {
+    "description": "Mutator family title for encounter."
+  },
+  "mutator.encounter.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.encounter.description": {
+    "description": "Mutator family description for encounter."
+  },
+  "mutator.encounter.kind.label": "Style",
+  "@mutator.encounter.kind.label": {
+    "description": "Option label for encounter.kind."
+  },
+  "mutator.encounter.kind.help": "Validated semantic mode",
+  "@mutator.encounter.kind.help": {
+    "description": "Option help for encounter.kind."
+  },
+  "mutator.encounter.kind.choice.bumper": "Bumper",
+  "@mutator.encounter.kind.choice.bumper": {
+    "description": "Choice label for encounter.kind=bumper."
+  },
+  "mutator.encounter.kind.choice.ghost": "Sandopolis ghost",
+  "@mutator.encounter.kind.choice.ghost": {
+    "description": "Choice label for encounter.kind=ghost."
+  },
+  "mutator.encounter.kind.choice.gust": "Wind gust",
+  "@mutator.encounter.kind.choice.gust": {
+    "description": "Choice label for encounter.kind=gust."
+  },
+  "mutator.encounter.kind.choice.monitor-cage": "Monitor cage",
+  "@mutator.encounter.kind.choice.monitor-cage": {
+    "description": "Choice label for encounter.kind=monitor-cage."
+  },
+  "mutator.encounter.kind.choice.vine": "Angel Island vine",
+  "@mutator.encounter.kind.choice.vine": {
+    "description": "Choice label for encounter.kind=vine."
+  },
+  "mutator.encounter.kind.choice.fake-monitor": "Counterfeit monitor",
+  "@mutator.encounter.kind.choice.fake-monitor": {
+    "description": "Choice label for encounter.kind=fake-monitor."
+  },
+  "mutator.encounter.kind.choice.rescue-platform": "Emergency platform",
+  "@mutator.encounter.kind.choice.rescue-platform": {
+    "description": "Choice label for encounter.kind=rescue-platform."
+  },
+  "mutator.encounter.kind.choice.block-stack": "Block staircase",
+  "@mutator.encounter.kind.choice.block-stack": {
+    "description": "Choice label for encounter.kind=block-stack."
+  },
+  "mutator.encounter.kind.choice.debris": "Falling debris",
+  "@mutator.encounter.kind.choice.debris": {
+    "description": "Choice label for encounter.kind=debris."
+  },
+  "mutator.encounter.kind.choice.speed-trap": "Speed trap",
+  "@mutator.encounter.kind.choice.speed-trap": {
+    "description": "Choice label for encounter.kind=speed-trap."
+  },
+  "mutator.encounter.side.label": "Direction",
+  "@mutator.encounter.side.label": {
+    "description": "Option label for encounter.side."
+  },
+  "mutator.encounter.side.help": "Native encounter side",
+  "@mutator.encounter.side.help": {
+    "description": "Option help for encounter.side."
+  },
+  "mutator.encounter.side.choice.ahead": "Ahead",
+  "@mutator.encounter.side.choice.ahead": {
+    "description": "Choice label for encounter.side=ahead."
+  },
+  "mutator.encounter.side.choice.behind": "Behind",
+  "@mutator.encounter.side.choice.behind": {
+    "description": "Choice label for encounter.side=behind."
+  },
+  "mutator.enemy-rule.title": "Chaos: Enemy rule",
+  "@mutator.enemy-rule.title": {
+    "description": "Mutator family title for enemy-rule."
+  },
+  "mutator.enemy-rule.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.enemy-rule.description": {
+    "description": "Mutator family description for enemy-rule."
+  },
+  "mutator.enemy-rule.kind.label": "Style",
+  "@mutator.enemy-rule.kind.label": {
+    "description": "Option label for enemy-rule.kind."
+  },
+  "mutator.enemy-rule.kind.help": "Validated semantic mode",
+  "@mutator.enemy-rule.kind.help": {
+    "description": "Option help for enemy-rule.kind."
+  },
+  "mutator.enemy-rule.kind.choice.fire-cadence": "Fire overdrive",
+  "@mutator.enemy-rule.kind.choice.fire-cadence": {
+    "description": "Choice label for enemy-rule.kind=fire-cadence."
+  },
+  "mutator.enemy-rule.kind.choice.stasis": "Badnik stasis",
+  "@mutator.enemy-rule.kind.choice.stasis": {
+    "description": "Choice label for enemy-rule.kind=stasis."
+  },
+  "mutator.enemy-rule.kind.choice.budding": "Badnik budding",
+  "@mutator.enemy-rule.kind.choice.budding": {
+    "description": "Choice label for enemy-rule.kind=budding."
+  },
+  "mutator.enemy-rule.kind.choice.look-gate": "Don't look back",
+  "@mutator.enemy-rule.kind.choice.look-gate": {
+    "description": "Choice label for enemy-rule.kind=look-gate."
+  },
+  "mutator.enemy-rule.kind.choice.blind-spot": "Badnik blind spot",
+  "@mutator.enemy-rule.kind.choice.blind-spot": {
+    "description": "Choice label for enemy-rule.kind=blind-spot."
+  },
+  "mutator.enemy-rule.kind.choice.chain-reaction": "Chain reaction",
+  "@mutator.enemy-rule.kind.choice.chain-reaction": {
+    "description": "Choice label for enemy-rule.kind=chain-reaction."
+  },
+  "mutator.enemy-rule.kind.choice.truce": "Badnik truce",
+  "@mutator.enemy-rule.kind.choice.truce": {
+    "description": "Choice label for enemy-rule.kind=truce."
+  },
+  "mutator.challenge.title": "Chaos: Challenge",
+  "@mutator.challenge.title": {
+    "description": "Mutator family title for challenge."
+  },
+  "mutator.challenge.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.challenge.description": {
+    "description": "Mutator family description for challenge."
+  },
+  "mutator.challenge.kind.label": "Style",
+  "@mutator.challenge.kind.label": {
+    "description": "Option label for challenge.kind."
+  },
+  "mutator.challenge.kind.help": "Validated semantic mode",
+  "@mutator.challenge.kind.help": {
+    "description": "Option help for challenge.kind."
+  },
+  "mutator.challenge.kind.choice.task": "Sonic Says",
+  "@mutator.challenge.kind.choice.task": {
+    "description": "Choice label for challenge.kind=task."
+  },
+  "mutator.challenge.kind.choice.keep-moving": "Keep moving",
+  "@mutator.challenge.kind.choice.keep-moving": {
+    "description": "Choice label for challenge.kind=keep-moving."
+  },
+  "mutator.challenge.kind.choice.amnesty": "Animal amnesty",
+  "@mutator.challenge.kind.choice.amnesty": {
+    "description": "Choice label for challenge.kind=amnesty."
+  },
+  "mutator.challenge.kind.choice.landmark": "Landmark hunt",
+  "@mutator.challenge.kind.choice.landmark": {
+    "description": "Choice label for challenge.kind=landmark."
+  },
+  "mutator.challenge.kind.choice.skill-chain": "Skill chain",
+  "@mutator.challenge.kind.choice.skill-chain": {
+    "description": "Choice label for challenge.kind=skill-chain."
+  },
+  "mutator.power-up.title": "Chaos: Power-up",
+  "@mutator.power-up.title": {
+    "description": "Mutator family title for power-up."
+  },
+  "mutator.power-up.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.power-up.description": {
+    "description": "Mutator family description for power-up."
+  },
+  "mutator.power-up.kind.label": "Style",
+  "@mutator.power-up.kind.label": {
+    "description": "Option label for power-up.kind."
+  },
+  "mutator.power-up.kind.help": "Validated semantic mode",
+  "@mutator.power-up.kind.help": {
+    "description": "Option help for power-up.kind."
+  },
+  "mutator.power-up.kind.choice.shield": "Random shield",
+  "@mutator.power-up.kind.choice.shield": {
+    "description": "Choice label for power-up.kind=shield."
+  },
+  "mutator.power-up.kind.choice.speed-shoes": "Speed shoes",
+  "@mutator.power-up.kind.choice.speed-shoes": {
+    "description": "Choice label for power-up.kind=speed-shoes."
+  },
+  "mutator.power-up.kind.choice.invincibility": "Invincibility",
+  "@mutator.power-up.kind.choice.invincibility": {
+    "description": "Choice label for power-up.kind=invincibility."
+  },
+  "mutator.power-up.kind.choice.air": "Free air",
+  "@mutator.power-up.kind.choice.air": {
+    "description": "Choice label for power-up.kind=air."
+  },
+  "mutator.power-up.duration.label": "Native duration",
+  "@mutator.power-up.duration.label": {
+    "description": "Option label for power-up.duration."
+  },
+  "mutator.power-up.duration.help": "Capped by the effect and native owner",
+  "@mutator.power-up.duration.help": {
+    "description": "Option help for power-up.duration."
+  },
+  "mutator.projectile.title": "Chaos: Projectile",
+  "@mutator.projectile.title": {
+    "description": "Mutator family title for projectile."
+  },
+  "mutator.projectile.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.projectile.description": {
+    "description": "Mutator family description for projectile."
+  },
+  "mutator.projectile.kind.label": "Style",
+  "@mutator.projectile.kind.label": {
+    "description": "Option label for projectile.kind."
+  },
+  "mutator.projectile.kind.help": "Validated semantic mode",
+  "@mutator.projectile.kind.help": {
+    "description": "Option help for projectile.kind."
+  },
+  "mutator.projectile.kind.choice.short-range": "Short-range shots",
+  "@mutator.projectile.kind.choice.short-range": {
+    "description": "Choice label for projectile.kind=short-range."
+  },
+  "mutator.projectile.kind.choice.player-fire": "Eggman blaster",
+  "@mutator.projectile.kind.choice.player-fire": {
+    "description": "Choice label for projectile.kind=player-fire."
+  },
+  "mutator.projectile.kind.choice.impact-blast": "Firework shots",
+  "@mutator.projectile.kind.choice.impact-blast": {
+    "description": "Choice label for projectile.kind=impact-blast."
+  },
+  "mutator.transport.title": "Chaos: Transport",
+  "@mutator.transport.title": {
+    "description": "Mutator family title for transport."
+  },
+  "mutator.transport.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.transport.description": {
+    "description": "Mutator family description for transport."
+  },
+  "mutator.transport.kind.label": "Style",
+  "@mutator.transport.kind.label": {
+    "description": "Option label for transport.kind."
+  },
+  "mutator.transport.kind.help": "Validated semantic mode",
+  "@mutator.transport.kind.help": {
+    "description": "Option help for transport.kind."
+  },
+  "mutator.transport.kind.choice.carry": "Tails taxi",
+  "@mutator.transport.kind.choice.carry": {
+    "description": "Choice label for transport.kind=carry."
+  },
+  "mutator.transport.kind.choice.companion": "Rescue buddy",
+  "@mutator.transport.kind.choice.companion": {
+    "description": "Choice label for transport.kind=companion."
+  },
+  "mutator.transport.kind.choice.ride": "Platform hitchhike",
+  "@mutator.transport.kind.choice.ride": {
+    "description": "Choice label for transport.kind=ride."
+  },
+  "mutator.fluid.title": "Chaos: Fluid",
+  "@mutator.fluid.title": {
+    "description": "Mutator family title for fluid."
+  },
+  "mutator.fluid.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.fluid.description": {
+    "description": "Mutator family description for fluid."
+  },
+  "mutator.fluid.kind.label": "Style",
+  "@mutator.fluid.kind.label": {
+    "description": "Option label for fluid.kind."
+  },
+  "mutator.fluid.kind.help": "Validated semantic mode",
+  "@mutator.fluid.kind.help": {
+    "description": "Option help for fluid.kind."
+  },
+  "mutator.fluid.kind.choice.flood": "Flash flood",
+  "@mutator.fluid.kind.choice.flood": {
+    "description": "Choice label for fluid.kind=flood."
+  },
+  "mutator.audio.title": "Chaos: Audio",
+  "@mutator.audio.title": {
+    "description": "Mutator family title for audio."
+  },
+  "mutator.audio.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.audio.description": {
+    "description": "Mutator family description for audio."
+  },
+  "mutator.audio.kind.label": "Style",
+  "@mutator.audio.kind.label": {
+    "description": "Option label for audio.kind."
+  },
+  "mutator.audio.kind.help": "Validated semantic mode",
+  "@mutator.audio.kind.help": {
+    "description": "Option help for audio.kind."
+  },
+  "mutator.audio.kind.choice.music": "Jukebox surprise",
+  "@mutator.audio.kind.choice.music": {
+    "description": "Choice label for audio.kind=music."
+  },
+  "mutator.audio.kind.choice.clang": "Clang landings",
+  "@mutator.audio.kind.choice.clang": {
+    "description": "Choice label for audio.kind=clang."
+  },
+  "mutator.audio.cue.label": "Native cue",
+  "@mutator.audio.cue.label": {
+    "description": "Option label for audio.cue."
+  },
+  "mutator.audio.cue.help": "Prepared S3K ROM music or sound ID",
+  "@mutator.audio.cue.help": {
+    "description": "Option help for audio.cue."
+  },
+  "mutator.chat.title": "Chaos: Simulated chat",
+  "@mutator.chat.title": {
+    "description": "Mutator family title for chat."
+  },
+  "mutator.chat.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.chat.description": {
+    "description": "Mutator family description for chat."
+  },
+  "mutator.chat.kind.label": "Style",
+  "@mutator.chat.kind.label": {
+    "description": "Option label for chat.kind."
+  },
+  "mutator.chat.kind.help": "Validated semantic mode",
+  "@mutator.chat.kind.help": {
+    "description": "Option help for chat.kind."
+  },
+  "mutator.chat.kind.choice.simulated": "Simulated chat",
+  "@mutator.chat.kind.choice.simulated": {
+    "description": "Choice label for chat.kind=simulated."
+  },
+  "mutator.pong.title": "Chaos: Ring Pong",
+  "@mutator.pong.title": {
+    "description": "Mutator family title for pong."
+  },
+  "mutator.pong.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.pong.description": {
+    "description": "Mutator family description for pong."
+  },
+  "mutator.pong.kind.label": "Style",
+  "@mutator.pong.kind.label": {
+    "description": "Option label for pong.kind."
+  },
+  "mutator.pong.kind.help": "Validated semantic mode",
+  "@mutator.pong.kind.help": {
+    "description": "Option help for pong.kind."
+  },
+  "mutator.pong.kind.choice.pong": "Ring Pong",
+  "@mutator.pong.kind.choice.pong": {
+    "description": "Choice label for pong.kind=pong."
+  },
+  "mutator.pong.seed.label": "Layout seed",
+  "@mutator.pong.seed.label": {
+    "description": "Option label for pong.seed."
+  },
+  "mutator.pong.seed.help": "Captured non-gameplay presentation seed",
+  "@mutator.pong.seed.help": {
+    "description": "Option help for pong.seed."
+  },
+  "mutator.pong.duration.label": "Native duration",
+  "@mutator.pong.duration.label": {
+    "description": "Option label for pong.duration."
+  },
+  "mutator.pong.duration.help": "Capped by the effect and native owner",
+  "@mutator.pong.duration.help": {
+    "description": "Option help for pong.duration."
+  },
+  "mutator.sidegame.title": "Chaos: Sidegame",
+  "@mutator.sidegame.title": {
+    "description": "Mutator family title for sidegame."
+  },
+  "mutator.sidegame.description": "A parameterized Chaos-owned family; pool selection is independent of persistent enable flags.",
+  "@mutator.sidegame.description": {
+    "description": "Mutator family description for sidegame."
+  },
+  "mutator.sidegame.kind.label": "Style",
+  "@mutator.sidegame.kind.label": {
+    "description": "Option label for sidegame.kind."
+  },
+  "mutator.sidegame.kind.help": "Validated semantic mode",
+  "@mutator.sidegame.kind.help": {
+    "description": "Option help for sidegame.kind."
+  },
+  "mutator.sidegame.kind.choice.snake": "Ring Snake",
+  "@mutator.sidegame.kind.choice.snake": {
+    "description": "Choice label for sidegame.kind=snake."
+  },
+  "mutator.sidegame.kind.choice.stack": "Monitor Stack",
+  "@mutator.sidegame.kind.choice.stack": {
+    "description": "Choice label for sidegame.kind=stack."
+  },
+  "mutator.sidegame.kind.choice.rhythm": "Shield Beat",
+  "@mutator.sidegame.kind.choice.rhythm": {
+    "description": "Choice label for sidegame.kind=rhythm."
+  },
+  "mutator.sidegame.kind.choice.defence": "Badnik Defence",
+  "@mutator.sidegame.kind.choice.defence": {
+    "description": "Choice label for sidegame.kind=defence."
+  },
+  "mutator.sidegame.seed.label": "Layout seed",
+  "@mutator.sidegame.seed.label": {
+    "description": "Option label for sidegame.seed."
+  },
+  "mutator.sidegame.seed.help": "Captured non-gameplay presentation seed",
+  "@mutator.sidegame.seed.help": {
+    "description": "Option help for sidegame.seed."
+  },
+  "mutator.sidegame.duration.label": "Native duration",
+  "@mutator.sidegame.duration.label": {
+    "description": "Option label for sidegame.duration."
+  },
+  "mutator.sidegame.duration.help": "Capped by the effect and native owner",
+  "@mutator.sidegame.duration.help": {
+    "description": "Option help for sidegame.duration."
+  }
+}

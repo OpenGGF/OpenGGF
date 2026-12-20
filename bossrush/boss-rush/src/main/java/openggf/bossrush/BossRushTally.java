@@ -1,5 +1,6 @@
 package openggf.bossrush;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.RomSpriteRequest;
 import com.openggf.mods.scene.SceneArt;
 import com.openggf.mods.scene.SceneCanvas;
@@ -170,6 +171,10 @@ record BossRushTally(SceneImage heading, SceneSprite total, SceneImage digits, S
     }
 
     void drawHeading(SceneCanvas canvas, String pages) {
+        drawHeading(canvas, pages, null);
+    }
+
+    void drawHeading(SceneCanvas canvas, String pages, ModMessages messages) {
         // Centre the cartridge lettering in the header. The page caption
         // interrupts the gold rule instead of competing for its top margin.
         int ruleY = HEADER_H + 4;
@@ -177,11 +182,19 @@ record BossRushTally(SceneImage heading, SceneSprite total, SceneImage digits, S
         canvas.fill(0, ruleY, canvas.width(), 1, GOLD);
         canvas.fill(0, ruleY + 1, canvas.width(), 1, 0xFF664405); // SceneMenuChrome.page rule shadow
         canvas.draw(heading, (canvas.width() - heading.width()) / 2, (ruleY - heading.height()) / 2);
-        String caption = "BOSS RUSH" + pages;
-        int width = CompactFont.width(caption, 1);
+        String title = BossRushText.msg(messages, "menu.title", "BOSS RUSH");
+        String caption = title + pages;
+        int width = BossRushText.compactWidth(canvas, caption);
+        int height = BossRushText.compactHeight(caption);
         int left = (canvas.width() - width) / 2;
-        canvas.fill(left - 5, ruleY - 4, width + 10, 9, HEAD);
-        CompactFont.draw(canvas, caption, left, ruleY - 3, 1, GOLD);
+        if (BossRushText.compactSafe(caption)) {
+            canvas.fill(left - 5, ruleY - 4, width + 10, 9, HEAD);
+            CompactFont.draw(canvas, caption, left, ruleY - 3, 1, GOLD);
+        } else {
+            int top = Math.max(heading.height() + 2, ruleY - height / 2);
+            canvas.fill(left - 5, top - 1, width + 10, height + 2, HEAD);
+            canvas.text(caption, left, top, GOLD);
+        }
     }
 
     static int timeWidth(String time) {

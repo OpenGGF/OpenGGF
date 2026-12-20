@@ -1,0 +1,184 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "menu.empty.body": "Agrega tus juegos desde la pantalla de título y vuelve.",
+  "menu.row.settings": "Configuración",
+  "menu.value.invite_entered": "Ingresada",
+  "menu.value.invite_not_entered": "Sin ingresar",
+  "menu.value.invite_entered_details": "Ingresada (oculta; selecciona Invitación para cambiarla)",
+  "menu.status.previous_save_pending": "Configuración anterior activa: guardado pendiente",
+  "menu.status.previous_import_failed": "No se pudo importar la configuración anterior",
+  "menu.status.enter_lan_invite": "Ingresa primero la invitación LAN del anfitrión",
+  "settings.title": "CONFIGURACIÓN",
+  "settings.retry_key.subtitle": "Presiona la tecla que reinicia el acto",
+  "settings.note.chat_filters": "Filtros y ocultación de chat en Configuración > Juego",
+  "browser.hint.enter_code": "Ingresar código",
+  "invite.action.new_code_confirm": "Nuevo código: presiona otra vez para reemplazarlo",
+  "invite.notice.rotate_confirm": "Presiona otra vez: el código actual dejará de funcionar",
+  "lobby.chat.hidden": "Chat oculto en Configuración > Juego",
+  "session.notice.invalid_invite_code": "Ingresa un código de invitación válido de seis caracteres",
+  "session.notice.master_off": "El servidor maestro está desactivado en Configuración (solo LAN)",
+  "session.notice.master_missing": "Elige un servidor maestro en Configuración para explorar salas",
+  "session.notice.settings_pending": "Configuración activa: guardado pendiente",
+  "session.notice.settings_saved": "Configuración guardada",
+  "session.notice.master_unreachable": "No se puede conectar al servidor maestro. Revisa Configuración o reintenta.",
+  "session.notice.connection_unavailable": "Conexión no disponible. Comprueba la invitación y la configuración de conexión.",
+  "@menu.empty.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d98cff109ea8003c17a49a782dc30bf11900d28b806668319182ae73c7cfa3e8",
+      "reviewed": false
+    }
+  },
+  "@menu.row.settings": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7bbea48bcaad94d33945381cc85d2f6845035b2c8aa273645913197da3e76047",
+      "reviewed": false
+    }
+  },
+  "@menu.value.invite_entered": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8297bd0931e481d2e0b1738f9d2b833cdfedb1dd7b7c5fc5bfa95d1f18c7f93b",
+      "reviewed": false
+    }
+  },
+  "@menu.value.invite_not_entered": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ca7b1911b5f5fa353fe7648e53a93469318efe938171117e37fb99d04b8d5d53",
+      "reviewed": false
+    }
+  },
+  "@menu.value.invite_entered_details": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "808d593fcbde6e9f38042c01fde3e80cadd2dc950e6ba6cf9c3691aae53f5bde",
+      "reviewed": false
+    }
+  },
+  "@menu.status.previous_save_pending": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d01716dc0576d69399de876ecbd8599e008df144075574ce1ae15104185fe66e",
+      "reviewed": false
+    }
+  },
+  "@menu.status.previous_import_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "952280035755e23ea60e001b3484814d08618e1c5e25b4e52988f0aa6cf12d94",
+      "reviewed": false
+    }
+  },
+  "@menu.status.enter_lan_invite": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e3d35417873083e501e25e5458c3f4afb0a6058c178447eeda625f60118e945e",
+      "reviewed": false
+    }
+  },
+  "@settings.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "86efd6bbdbe37a9183bb1840125554c39ee188bb6b163a7c752ecb26e9cdf30a",
+      "reviewed": false
+    }
+  },
+  "@settings.retry_key.subtitle": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7c56c87fcfb15b3df153ef4d4db386a659e738f4d18aa3eb0dbc81cc69f25bf0",
+      "reviewed": false
+    }
+  },
+  "@settings.note.chat_filters": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "53a908e47c53fa39c9a073e3a66c0f8ec667f398650315d44f264f0708c58e51",
+      "reviewed": false
+    }
+  },
+  "@browser.hint.enter_code": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4393fe4b8f15d8930c5869407b3113970e767fe3e10ac8bf3429f5bd2c1feac7",
+      "reviewed": false
+    }
+  },
+  "@invite.action.new_code_confirm": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "49809aa983c290e9b056aa0106ba4e6818c76fd912dd8b19aa50d49b9e9cc6b5",
+      "reviewed": false
+    }
+  },
+  "@invite.notice.rotate_confirm": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d028040bf3dfd0723411ef0164da88642ce87dd43a19da43aae7ad11b92f7048",
+      "reviewed": false
+    }
+  },
+  "@lobby.chat.hidden": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "004a3868261822afbc7e9e744f243b6ccae9dd787ffeece1cf8b095c74221b38",
+      "reviewed": false
+    }
+  },
+  "@session.notice.invalid_invite_code": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f734144c698b0683210d9bb5a98d20de4ec6d727087a0a16caf2f4717ca39198",
+      "reviewed": false
+    }
+  },
+  "@session.notice.master_off": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3647f22a1bb808476ebde33e3fb4743cda0f27da90915696340e36147db37d6f",
+      "reviewed": false
+    }
+  },
+  "@session.notice.master_missing": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "de29553fca486bccc5f8e5a8525fd99969258d42472dfac90c687593ce31fa09",
+      "reviewed": false
+    }
+  },
+  "@session.notice.settings_pending": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ab38549b9270a25e4e76bc442762cc8c202d411eaabc3d033eb5ba167277cefa",
+      "reviewed": false
+    }
+  },
+  "@session.notice.settings_saved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "870be9b33baf2b911634b54f2535ee5f906a9cd6df468707c1d786e666ee9a6e",
+      "reviewed": false
+    }
+  },
+  "@session.notice.master_unreachable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0ed1033f3bcc2ec5c668eae534a14ec5d391bee0083a7403c776025fc1f2c175",
+      "reviewed": false
+    }
+  },
+  "@session.notice.connection_unavailable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6ba9911bf4c7600cae7a788dc05c34e12ef4daff7df392a0bf66e34f9a33f15c",
+      "reviewed": false
+    }
+  }
+}

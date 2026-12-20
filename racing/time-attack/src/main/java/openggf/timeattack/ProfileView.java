@@ -1,10 +1,12 @@
 package openggf.timeattack;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.run.CharacterLooks;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.net.identity.PlayerAppearance;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.FullTextReader;
@@ -47,11 +49,12 @@ public final class ProfileView {
     private final String character;
     private final Runnable saved;
     private final Consumer<MenuCue> cues;
+    private final ModMessages messages;
     private final int[] ramp;
     /** The character's ROM palette line as Mega Drive colour words, or null when the ROM cannot supply it. */
     private final int[] stockLine;
     private String name;
-    private final FullTextReader reader = new FullTextReader();
+    private final FullTextReader reader;
     private int base;
     /** Entry index to colour; null while the palette follows the base colour. */
     private Map<Integer, Integer> custom;
@@ -80,12 +83,19 @@ public final class ProfileView {
      */
     public ProfileView(TimeAttackSettings settings, String gameId, String character, int[] stockLine,
                        Runnable saved, Consumer<MenuCue> cues) {
+        this(settings, gameId, character, stockLine, saved, cues, null);
+    }
+
+    public ProfileView(TimeAttackSettings settings, String gameId, String character, int[] stockLine,
+                       Runnable saved, Consumer<MenuCue> cues, ModMessages messages) {
         this.stockLine = stockLine == null || stockLine.length != 16 || character == null ? null : stockLine.clone();
         this.settings = Objects.requireNonNull(settings, "settings");
         this.gameId = gameId;
         this.character = gameId == null ? null : character;
         this.saved = Objects.requireNonNull(saved, "saved");
         this.cues = Objects.requireNonNull(cues, "cues");
+        this.messages = messages;
+        this.reader = new FullTextReader(messages);
         this.ramp = this.character == null ? new int[0] : CharacterLooks.bodyRamp(gameId, this.character);
         name = settings.displayName();
         base = settings.lookBase();
@@ -95,6 +105,12 @@ public final class ProfileView {
             custom = new TreeMap<>();
             stored.forEach(entry -> custom.put(entry.index(), entry.colour()));
         }
+    }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
     }
 
     public void update(ViewInput input) {
@@ -129,8 +145,10 @@ public final class ProfileView {
         switch (focus) {
             case NAME -> {
                 if (input.accept()) {
-                    nameEditor = TextEntry.name("DISPLAY NAME", name)
-                            .withPrompt("Shown to other racers, in any script");
+                    nameEditor = TextEntry.name(t("settings.editor.display_name.title", "DISPLAY NAME"), name)
+                            .withMessages(messages)
+                            .withPrompt(t("settings.editor.display_name.prompt",
+                                    "Shown to other racers, in any script"));
                     cues.accept(MenuCue.CONFIRM);
                 }
             }
@@ -280,59 +298,75 @@ public final class ProfileView {
         int width = canvas.width();
         PlayerAppearance look = appearance();
         String who = character == null ? null : MenuPage.words(character.toUpperCase(java.util.Locale.ROOT));
-        MenuPage.page(canvas, "PLAYER PROFILE", character == null ? null : MenuPage.gameName(gameId),
-                who == null ? "Your name and its colour" : "Your name and " + who + "'s colours");
+        String subtitle = who == null
+                ? t("profile.subtitle.name_only", "Your name and its colour")
+                : t("profile.subtitle.character", Map.of("character", who), "Your name and " + who + "'s colours");
+        MenuPage.page(canvas, t("profile.title", "PLAYER PROFILE"),
+                character == null ? null : MenuPage.gameName(gameId), subtitle);
         // The name as other racers will see it over the ghost.
-        int plateY = MenuPage.BODY_TOP - 2;
+        int plateY = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int shift = plateY - (MenuPage.BODY_TOP - 2);
         canvas.fill(MenuPage.MARGIN, plateY, width - 2 * MenuPage.MARGIN, 18, PLATE);
         canvas.fill(MenuPage.MARGIN, plateY, 3, 18, swatch(base == PlayerAppearance.NO_BASE_COLOUR ? -1 : base));
         if (name.isEmpty()) {
-            NameFont.draw(canvas, "No name yet", MenuPage.MARGIN + 8, plateY + 3, MenuPage.DIM);
+            LocalizedText.drawBody(canvas, t("profile.no_name", "No name yet"), MenuPage.MARGIN + 8, plateY + 3, MenuPage.DIM);
         } else {
             NameText.shadowed(canvas, NameFont.fit(name, width - 36), MenuPage.MARGIN + 8, plateY + 2, look.nameArgb());
         }
-        CompactFont.draw(canvas, "PREVIEW", width - MenuPage.MARGIN - 6 - CompactFont.width("PREVIEW", 1),
-                plateY + 6, 1, MenuPage.FAINT);
-        int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(List.of("Name", "Look", "Edit", "Green"));
-        row(canvas, Row.NAME, valueX, "Name", name.isEmpty() ? "Choose to enter" : "Change", MenuPage.TEXT, false);
-        row(canvas, Row.PRESET, valueX, "Look", lookLabel(), MenuPage.TEXT, true);
-        String editing = target < 0 ? "Name colour" : "Entry " + target + (inRamp(target) ? " (body)" : "");
-        row(canvas, Row.EDIT, valueX, "Edit", editing, MenuPage.TEXT, character != null);
+        String previewLabel = t("profile.preview", "PREVIEW");
+        LocalizedText.drawCompact(canvas, previewLabel,
+                width - MenuPage.MARGIN - 6 - LocalizedText.compactWidth(canvas, previewLabel),
+                plateY + 6, MenuPage.FAINT);
+        String nameLbl = t("profile.row.name", "Name");
+        String lookLbl = t("profile.row.look", "Look");
+        String editLbl = t("profile.row.edit", "Edit");
+        String redLbl = t("profile.row.red", "Red");
+        String greenLbl = t("profile.row.green", "Green");
+        String blueLbl = t("profile.row.blue", "Blue");
+        int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(nameLbl, lookLbl, editLbl, redLbl, greenLbl, blueLbl));
+        row(canvas, Row.NAME, shift, valueX, nameLbl,
+                name.isEmpty() ? t("profile.value.choose_to_enter", "Choose to enter")
+                        : t("profile.value.change", "Change"), MenuPage.TEXT, false);
+        row(canvas, Row.PRESET, shift, valueX, lookLbl, lookLabel(), MenuPage.TEXT, true);
+        String editing = target < 0 ? t("profile.value.name_colour", "Name colour")
+                : inRamp(target) ? t("profile.value.entry_body", Map.of("index", target), "Entry " + target + " (body)")
+                : t("profile.value.entry", Map.of("index", target), "Entry " + target);
+        row(canvas, Row.EDIT, shift, valueX, editLbl, editing, MenuPage.TEXT, character != null);
         int colour = target < 0 ? base : look.colourAt(target, stock(target));
-        String[] channels = {"Red", "Green", "Blue"};
+        String[] channels = {redLbl, greenLbl, blueLbl};
         int[] shifts = {1, 5, 9};
         for (int c = 0; c < 3; c++) {
             Row row = Row.values()[Row.RED.ordinal() + c];
             int level = colour < 0 ? -1 : (colour >> shifts[c]) & 7;
-            int x = row(canvas, row, valueX, channels[c], level < 0 ? "-" : Integer.toString(level),
+            int x = row(canvas, row, shift, valueX, channels[c], level < 0 ? "-" : Integer.toString(level),
                     level < 0 ? MenuPage.DIM : MenuPage.TEXT, true);
             int meterX = x + NameFont.width("7") + 14;
             for (int segment = 0; segment < 7; segment++) {
-                canvas.fill(meterX + segment * 5, y(row) + 5, 4, 3, segment < level ? MenuPage.CYAN : 0xFF1A2B5E);
+                canvas.fill(meterX + segment * 5, y(row) + shift + 5, 4, 3, segment < level ? MenuPage.CYAN : 0xFF1A2B5E);
             }
         }
         int swatchX = width - MenuPage.MARGIN - 52;
-        int swatchY = y(Row.RED) + 1;
+        int swatchY = y(Row.RED) + shift + 1;
         canvas.fill(swatchX - 1, swatchY - 1, 46, 3 * MenuPage.ROW_H, 0xFF000000);
         canvas.fill(swatchX, swatchY, 44, 3 * MenuPage.ROW_H - 2, swatch(colour));
-        MenuPage.action(canvas, y(Row.SAVE), "Save", focus == Row.SAVE, true);
-        MenuPage.action(canvas, y(Row.CANCEL), "Discard changes", focus == Row.CANCEL, true);
+        MenuPage.action(canvas, y(Row.SAVE) + shift, t("common.save", "Save"), focus == Row.SAVE, true);
+        MenuPage.action(canvas, y(Row.CANCEL) + shift, t("profile.row.discard", "Discard changes"), focus == Row.CANCEL, true);
         drawPalette(canvas, look);
         List<MenuPage.Hint> hints = new java.util.ArrayList<>();
-        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"));
+        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
         switch (focus) {
-            case NAME -> hints.add(MenuPage.hint(keys.confirm(), "Edit"));
-            case PRESET -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "Look"));
+            case NAME -> hints.add(MenuPage.hint(keys.confirm(), t("common.edit", "Edit")));
+            case PRESET -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, t("profile.hint.look", "Look")));
             case EDIT -> {
-                if (character != null) hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "Entry"));
-                if (target > 0) hints.add(MenuPage.hint(keys.confirm(), "ROM colour"));
+                if (character != null) hints.add(MenuPage.hint(MenuPage.ARROWS_LR, t("profile.hint.entry", "Entry")));
+                if (target > 0) hints.add(MenuPage.hint(keys.confirm(), t("profile.hint.rom_colour", "ROM colour")));
             }
-            case RED, GREEN, BLUE -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "0-7"));
-            case SAVE -> hints.add(MenuPage.hint(keys.confirm(), "Save"));
-            case CANCEL -> hints.add(MenuPage.hint(keys.confirm(), "Discard"));
+            case RED, GREEN, BLUE -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, t("profile.hint.channel_range", "0-7")));
+            case SAVE -> hints.add(MenuPage.hint(keys.confirm(), t("common.save", "Save")));
+            case CANCEL -> hints.add(MenuPage.hint(keys.confirm(), t("profile.hint.discard", "Discard")));
         }
-        hints.add(MenuPage.hint(keys.back(), "Discard"));
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints);
+        hints.add(MenuPage.hint(keys.back(), t("profile.hint.discard", "Discard")));
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints, messages);
     }
 
     private static int y(Row row) {
@@ -360,13 +394,15 @@ public final class ProfileView {
         // still keep the game's colours in play; the page says it cannot show them instead of implying grey.
         int y = SWATCH_Y + 17;
         int x = x0;
-        String dotted = romColours() ? "ROM colour" : "ROM colour, not readable here";
+        String dotted = romColours() ? t("profile.legend.rom_colour", "ROM colour")
+                : t("profile.legend.rom_unreadable", "ROM colour, not readable here");
         canvas.fill(x, y + 4, 4, 4, 0xFF000000);
         canvas.fill(x + 1, y + 5, 2, 2, DIM);
-        NameFont.draw(canvas, dotted, x + 7, y, romColours() ? MenuPage.DIM : MenuPage.AMBER);
-        x += 7 + NameFont.width(dotted) + 12;
+        LocalizedText.drawBody(canvas, dotted, x + 7, y, romColours() ? MenuPage.DIM : MenuPage.AMBER);
+        x += 7 + LocalizedText.bodyWidth(canvas, dotted) + 12;
         canvas.fill(x, y + 6, 8, 2, RAMP_MARK);
-        NameFont.draw(canvas, romColours() ? "Body colours" : "Body", x + 11, y, MenuPage.DIM);
+        LocalizedText.drawBody(canvas, romColours() ? t("profile.legend.body_colours", "Body colours")
+                : t("profile.legend.body_short", "Body"), x + 11, y, MenuPage.DIM);
     }
 
     /** True when the character's ROM palette line was read, so stock swatches show real colours. */
@@ -375,10 +411,10 @@ public final class ProfileView {
     }
 
     private String lookLabel() {
-        if (base == PlayerAppearance.NO_BASE_COLOUR) return "Classic";
-        if (custom != null) return "Custom palette";
+        if (base == PlayerAppearance.NO_BASE_COLOUR) return t("look.preset.classic", "Classic");
+        if (custom != null) return t("look.custom_palette", "Custom palette");
         LookPresets.Preset preset = LookPresets.forBase(base);
-        return preset != null ? preset.name() : "Custom colour";
+        return preset != null ? LookPresets.name(preset, messages) : t("look.custom_colour", "Custom colour");
     }
 
     private int stock(int index) {
@@ -394,28 +430,37 @@ public final class ProfileView {
         return colour < 0 ? STOCK_SWATCH : 0xFF000000 | PlayerAppearance.rgb(colour);
     }
 
-    private int row(SceneCanvas canvas, Row row, int valueX, String label, String value, int valueColour,
+    private int row(SceneCanvas canvas, Row row, int shift, int valueX, String label, String value, int valueColour,
                     boolean stepper) {
-        return MenuPage.field(canvas, y(row), valueX, label, value, valueColour, focus == row, stepper);
+        return MenuPage.field(canvas, y(row) + shift, valueX, label, value, valueColour, focus == row, stepper);
     }
 
     /** The page's complete text: the name, the look and the entry being edited, as the rows show them. */
     private FullTextReader.Text detailsText() {
         String who = character == null ? null : MenuPage.words(character.toUpperCase(java.util.Locale.ROOT));
         int colour = target < 0 ? base : appearance().colourAt(target, stock(target));
-        String channels = colour < 0 ? "Not set" : "Red " + ((colour >> 1) & 7) + ", green " + ((colour >> 5) & 7)
-                + ", blue " + ((colour >> 9) & 7) + " (each 0 to 7)";
-        return FullTextReader.Text.of("PLAYER PROFILE", who == null ? "Your name and its colour"
-                        : "Your name and " + who + "'s colours")
-                .field("Name", name.isEmpty() ? "No name yet" : name)
-                .field("Look", lookLabel())
-                .field("Edit", target < 0 ? "Name colour" : "Entry " + target + (inRamp(target) ? " (body)" : ""))
-                .field("Colour", channels)
-                .field("ROM colours", character == null ? "" : romColours() ? "Shown in the palette"
-                        : "Not readable on this page; entries you have not changed keep the game's own colours")
-                .line(character == null ? "" : "In the palette, a dot marks an entry that keeps the ROM colour; "
-                        + "a gold bar marks the body colours.")
-                .line("Save keeps the changes; Discard changes or Back leaves them.");
+        String channels = colour < 0 ? t("profile.details.not_set", "Not set")
+                : t("profile.details.channels", Map.of("r", (colour >> 1) & 7, "g", (colour >> 5) & 7,
+                        "b", (colour >> 9) & 7),
+                        "Red " + ((colour >> 1) & 7) + ", green " + ((colour >> 5) & 7)
+                                + ", blue " + ((colour >> 9) & 7) + " (each 0 to 7)");
+        String subtitle = who == null ? t("profile.subtitle.name_only", "Your name and its colour")
+                : t("profile.subtitle.character", Map.of("character", who), "Your name and " + who + "'s colours");
+        String editVal = target < 0 ? t("profile.value.name_colour", "Name colour")
+                : inRamp(target) ? t("profile.value.entry_body", Map.of("index", target), "Entry " + target + " (body)")
+                : t("profile.value.entry", Map.of("index", target), "Entry " + target);
+        return FullTextReader.Text.of(t("profile.title", "PLAYER PROFILE"), subtitle)
+                .field(t("profile.row.name", "Name"), name.isEmpty() ? t("profile.no_name", "No name yet") : name)
+                .field(t("profile.row.look", "Look"), lookLabel())
+                .field(t("profile.row.edit", "Edit"), editVal)
+                .field(t("profile.details.colour", "Colour"), channels)
+                .field(t("profile.details.rom_colours_label", "ROM colours"), character == null ? ""
+                        : romColours() ? t("profile.details.rom_shown", "Shown in the palette")
+                        : t("profile.details.rom_not_readable",
+                                "Not readable on this page; entries you have not changed keep the game's own colours"))
+                .line(character == null ? "" : t("profile.details.legend_note",
+                        "In the palette, a dot marks an entry that keeps the ROM colour; a gold bar marks the body colours."))
+                .line(t("profile.details.save_note", "Save keeps the changes; Discard changes or Back leaves them."));
     }
 
     List<String> detailsVisibleLines() { return reader.visibleLines(); }

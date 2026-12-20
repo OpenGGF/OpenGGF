@@ -2,6 +2,7 @@ package openggf.bossrush;
 
 import com.openggf.control.ButtonPrompts;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.SceneButtons;
@@ -162,7 +163,7 @@ final class BossRushScene implements ModScene {
         loadFailed = false;
         result = null;
         previousBests = records.load(settings, route);
-        run = new BossRushRun(settings, route, previousBests);
+        run = new BossRushRun(settings, route, previousBests, ctx.messages());
         run.launch(ctx.gameplay());
     }
 
@@ -249,55 +250,69 @@ final class BossRushScene implements ModScene {
         if (run != null) {
             return;
         }
+        ModMessages messages = ctx.messages();
         String back = ctx.buttonLabel(ButtonPrompts.Button.B, controller).orElse(controller ? "B" : "ESC");
         String confirm = ctx.buttonLabel(ButtonPrompts.Button.A, controller).orElse(controller ? "A" : "ENTER");
         if (result != null) {
             BossRushPresentation.drawResults(canvas, result, previousBests, saved, resultSelection,
-                    resultPage, confirm, back, tally);
+                    resultPage, confirm, back, tally, messages);
             return;
         }
         if (picker != null) {
-            picker.draw(canvas, confirm, back, settings.character());
+            picker.draw(canvas, confirm, back, settings.character(), messages);
             return;
         }
-        SceneMenuChrome.page(canvas, "BOSS RUSH");
+        SceneMenuChrome.page(canvas, BossRushText.msg(messages, "menu.title", "BOSS RUSH"));
         if (choices.isEmpty()) {
-            SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.INFO,
-                    "Add Sonic 1, Sonic 2 or Sonic 3 & Knuckles from the title screen to play Boss Rush.",
-                    MARGIN, BODY_TOP, canvas.width() - 2 * MARGIN);
-            SceneMenuChrome.footer(canvas, List.of(SceneMenuChrome.hint(back, "Back")));
+            BossRushText.notice(canvas, SceneMenuChrome.Tone.INFO,
+                    BossRushText.msg(messages, "menu.no_games",
+                            "Add Sonic 1, Sonic 2 or Sonic 3 & Knuckles from the title screen to play Boss Rush."),
+                    MARGIN, BODY_TOP, canvas.width() - 2 * MARGIN, BossRushText.languageTag(messages));
+            BossRushText.footer(canvas, List.of(SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.back", "Back"))));
             return;
         }
         String gamesValue = settings.isCustomRoute()
-                ? (routeSaveFailed ? "Custom (save failed)" : "Custom") : settings.games().label;
-        row(canvas, 0, "Games", gamesValue);
-        row(canvas, 1, "Starting rings", Integer.toString(settings.rings()));
-        row(canvas, 2, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
-        row(canvas, 3, "Life loss", settings.lifeLoss().label);
-        row(canvas, 4, "Character", settings.character().label);
-        row(canvas, 5, "Pit stops", settings.pitStops().label);
-        row(canvas, 6, "Rest stop supplies", settings.restStopSupplies().label);
-        row(canvas, 7, "Carry into Final Boss", settings.finalCarry().label);
-        String startValue = loadFailed ? "Load failed"
-                : settings.isCustomRoute() && route.isEmpty() ? "Choose bosses"
-                : route.size() == 1 ? "1 fight" : route.size() + " fights";
-        row(canvas, START_ROW, "Start run", startValue);
+                ? (routeSaveFailed
+                ? BossRushText.msg(messages, "menu.value.custom_save_failed", "Custom (save failed)")
+                : BossRushText.msg(messages, "menu.value.custom", "Custom"))
+                : settings.games().label;
+        row(canvas, 0, BossRushText.msg(messages, "menu.row.games", "Games"), gamesValue);
+        row(canvas, 1, BossRushText.msg(messages, "menu.row.starting_rings", "Starting rings"),
+                Integer.toString(settings.rings()));
+        row(canvas, 2, BossRushText.msg(messages, "menu.row.lives", "Lives"),
+                settings.lives() == 0 ? BossRushText.msg(messages, "menu.value.none", "None")
+                        : Integer.toString(settings.lives()));
+        row(canvas, 3, BossRushText.msg(messages, "menu.row.life_loss", "Life loss"), settings.lifeLoss().label(messages));
+        row(canvas, 4, BossRushText.msg(messages, "menu.row.character", "Character"), settings.character().label);
+        row(canvas, 5, BossRushText.msg(messages, "menu.row.pit_stops", "Pit stops"), settings.pitStops().label(messages));
+        row(canvas, 6, BossRushText.msg(messages, "menu.row.rest_stop_supplies", "Rest stop supplies"),
+                settings.restStopSupplies().label(messages));
+        row(canvas, 7, BossRushText.msg(messages, "menu.row.carry_final", "Carry into Final Boss"),
+                settings.finalCarry().label(messages));
+        String startValue = loadFailed ? BossRushText.msg(messages, "menu.value.load_failed", "Load failed")
+                : settings.isCustomRoute() && route.isEmpty()
+                ? BossRushText.msg(messages, "menu.value.choose_bosses", "Choose bosses")
+                : BossRushText.msg(messages, "common.fights_count", Map.of("count", route.size()),
+                route.size() == 1 ? "1 fight" : route.size() + " fights");
+        row(canvas, START_ROW, BossRushText.msg(messages, "menu.row.start_run", "Start run"), startValue);
         var hints = new ArrayList<SceneMenuChrome.Hint>();
-        hints.add(SceneMenuChrome.hint("UP/DOWN", "Select"));
+        hints.add(SceneMenuChrome.hint("UP/DOWN", BossRushText.msg(messages, "hint.select", "Select")));
         if (selected == 0 && settings.isCustomRoute()) {
-            hints.add(SceneMenuChrome.hint(ARROWS_LR, "Change"));
-            hints.add(SceneMenuChrome.hint(confirm, "Edit route"));
+            hints.add(SceneMenuChrome.hint(ARROWS_LR, BossRushText.msg(messages, "hint.change", "Change")));
+            hints.add(SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.edit_route", "Edit route")));
         } else if (selected == START_ROW) {
-            hints.add(SceneMenuChrome.hint(confirm, settings.isCustomRoute() && route.isEmpty() ? "Choose" : "Start"));
+            hints.add(SceneMenuChrome.hint(confirm, settings.isCustomRoute() && route.isEmpty()
+                    ? BossRushText.msg(messages, "hint.choose", "Choose")
+                    : BossRushText.msg(messages, "hint.start", "Start")));
         } else if (adjustable(selected)) {
-            hints.add(SceneMenuChrome.hint(ARROWS_LR, "Change"));
+            hints.add(SceneMenuChrome.hint(ARROWS_LR, BossRushText.msg(messages, "hint.change", "Change")));
         }
-        hints.add(SceneMenuChrome.hint(back, "Back"));
+        hints.add(SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.back", "Back")));
         int budget = canvas.width() - 2 * MARGIN;
-        while (hints.size() > 1 && SceneMenuChrome.hintsWidth(hints) > budget) {
+        while (hints.size() > 1 && BossRushText.hintsWidth(canvas, hints) > budget) {
             hints.removeFirst();
         }
-        SceneMenuChrome.footer(canvas, hints);
+        BossRushText.footer(canvas, hints);
     }
 
     private boolean adjustable(int index) {
@@ -314,21 +329,29 @@ final class BossRushScene implements ModScene {
         boolean dependent = index == 6;
         boolean dimmed = dependent && settings.pitStops() == BossRushSettings.PitStops.OFF;
         if (index == selected) SceneMenuChrome.focus(canvas, MARGIN, y, width, 17);
-        if (index == START_ROW) {
-            canvas.text(label, MARGIN + 9, y + 4, GOLD);
-        } else {
-            NameFont.draw(canvas, label, MARGIN + (dependent ? 17 : 9), y + 2, dimmed ? MUTED : TEXT);
-        }
         int left = MARGIN + width / 2 + 2;
+        int labelX = MARGIN + (dependent ? 17 : 9);
+        int labelBudget = Math.max(24, left - labelX - 14);
+        if (index == START_ROW) {
+            String fittedLabel = BossRushText.fitName(canvas, label, labelBudget);
+            int th = canvas.textHeight(fittedLabel);
+            int ty = th <= 10 ? y + 4 : y + Math.max(1, (17 - th) / 2);
+            canvas.text(fittedLabel, MARGIN + 9, ty, GOLD);
+        } else {
+            BossRushText.drawName(canvas, BossRushText.fitName(canvas, label, labelBudget),
+                    labelX, y + 2, dimmed ? MUTED : TEXT);
+        }
         boolean enabled = adjustable(index);
+        int valueBudget = Math.max(24, MARGIN + width - left - (enabled ? 14 : 6));
+        String fittedValue = BossRushText.fitName(canvas, value, valueBudget);
         if (index == selected && enabled) {
             SceneMenuChrome.arrow(canvas, left - 10, y + 5, -1);
-            SceneMenuChrome.arrow(canvas, left + NameFont.width(value) + 6, y + 5, 1);
+            SceneMenuChrome.arrow(canvas, left + BossRushText.nameWidth(canvas, fittedValue) + 6, y + 5, 1);
         }
         int colour = index == START_ROW
                 ? (loadFailed ? RED : settings.isCustomRoute() && route.isEmpty() ? CYAN : GOLD)
                 : index == 0 && settings.isCustomRoute() && routeSaveFailed ? AMBER
                 : (enabled && !dimmed ? TEXT : MUTED);
-        NameFont.draw(canvas, value, left, y + 2, colour);
+        BossRushText.drawName(canvas, fittedValue, left, y + 2, colour);
     }
 }

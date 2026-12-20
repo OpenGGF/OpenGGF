@@ -24,8 +24,13 @@ import java.util.stream.Stream;
 public final class GhostStore {
     public static final int MAX_SCAN_ENTRIES=4096, MAX_SCAN_SIDECARS=512, MAX_SCAN_DEPTH=6;
     public enum SaveStatus { SAVED, NOT_BEST, REJECTED_PRIMARY, FAILED }
-    public record SaveResult(SaveStatus status,String notice) {
+    public record SaveResult(SaveStatus status,String notice,String noticeId) {
+        public SaveResult(SaveStatus status,String notice) { this(status,notice,""); }
         public boolean saved() { return status==SaveStatus.SAVED; }
+        public String localizedNotice(com.openggf.mods.ModMessages messages) {
+            if (noticeId == null || noticeId.isEmpty()) return notice;
+            return messages == null ? notice : messages.text(noticeId);
+        }
     }
     /**
      * One record: an act per game, zone, act and character, or a solo arena per arena, character, lap
@@ -87,8 +92,8 @@ public final class GhostStore {
     /** Visible outcome for callers; rejected primaries never acquire overwrite authority from recovery. */
     public SaveResult saveBest(GhostRecording candidate,AttemptInputRecording inputs) {
         try { return saveChecked(candidate,inputs); }
-        catch(RejectedPrimary rejected) { return new SaveResult(SaveStatus.REJECTED_PRIMARY,"EXISTING RECORD PRESERVED"); }
-        catch(IOException | IllegalArgumentException | UncheckedIOException failed) { return new SaveResult(SaveStatus.FAILED,"SAVE NOT CONFIRMED"); }
+        catch(RejectedPrimary rejected) { return new SaveResult(SaveStatus.REJECTED_PRIMARY,"EXISTING RECORD PRESERVED","hud.save.existing_preserved"); }
+        catch(IOException | IllegalArgumentException | UncheckedIOException failed) { return new SaveResult(SaveStatus.FAILED,"SAVE NOT CONFIRMED","hud.save.not_confirmed"); }
     }
     /** Compatibility path: invalid input binding remains an argument error and IO rejection stays checked. */
     public boolean saveIfBest(GhostRecording candidate,AttemptInputRecording inputs) throws IOException {
@@ -138,9 +143,10 @@ public final class GhostStore {
             publisher.move(staged,best);
             published=true;
             String notice="";
+            String noticeId="";
             try { atomicBytes(encoded,sibling(best,".ggfinputs")); }
-            catch(IOException aliasFailed) { notice="RECORD SAVED - COPY PENDING"; }
-            return new SaveResult(SaveStatus.SAVED,notice);
+            catch(IOException aliasFailed) { notice="RECORD SAVED - COPY PENDING"; noticeId="hud.save.copy_pending"; }
+            return new SaveResult(SaveStatus.SAVED,notice,noticeId);
         } finally {
             try { Files.deleteIfExists(staged); }
             catch(IOException cleanup) { if(!published)throw cleanup; }

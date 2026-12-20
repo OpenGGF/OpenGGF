@@ -1,0 +1,1200 @@
+{
+  "@@locale": "ru",
+  "@@name": "Русский",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Лаборатория мутаторов",
+  "mod.description": "Оригинальный каталог Лаборатории мутаторов для Sonic 1, Sonic 2 и Sonic 3 & Knuckles с настройками жизненного цикла опций, нативными графикой/звуком ROM, паузой, перезапуском и перемоткой.",
+  "lab.patch.display_name": "Лаборатория мутаторов / {game}",
+  "lab.screen.title": "ЛАБОРАТОРИЯ МУТАТОРОВ",
+  "lab.start_zone": "Начать {zone}",
+  "lab.location.named": "{game} / {zone} {act}",
+  "lab.location.zone": "{game} / Зона {zone} {act}",
+  "lab.unavailable.no_bonus_stages": "В {game} нет бонусных этапов. Этот параметр относится к Sonic 3 & Knuckles.",
+  "lab.unavailable.beta_flight": "Бета-полёт предназначен для Наклза в Sonic 3 & Knuckles.",
+  "lab.unavailable.unknown_monitor": "Неизвестный нативный тип монитора.",
+  "lab.unavailable.monitor_not_present": "Такого типа монитора нет в {game}.",
+  "mutator.gravity.title": "Гравитация",
+  "mutator.gravity.description": "Масштабирует ускорение падения Соника на суше. Прыжки, вода, урон и скрипты остаются нативными.",
+  "mutator.gravity.percent.label": "Ускорение падения",
+  "mutator.gravity.percent.help": "От 25 до 200% от нативного падения (золотая метка: 100). Импульс прыжка остаётся нативным.",
+  "mutator.ringfall.title": "Разброс колец",
+  "mutator.ringfall.description": "Выберите, сколько подбираемых колец выпадает при уроне. Весь запас колец по-прежнему теряется.",
+  "mutator.ringfall.percent.label": "Выпадающие кольца",
+  "mutator.ringfall.percent.help": "Процент от нативного разброса (макс. 32) или от всех колец с опцией Высыпать весь запас.",
+  "mutator.ringfall.full.label": "Высыпать весь запас",
+  "mutator.ringfall.full.help": "Снимает нативный лимит в 32 кольца: каждое кольцо может разлететься и быть подобрано снова.",
+  "mutator.ringfall.capped.label": "Жёсткий предел",
+  "mutator.ringfall.capped.help": "Ограничивает число подбираемых колец, даже если процент дал бы больше.",
+  "mutator.ringfall.cap.label": "Максимум выпадения",
+  "mutator.ringfall.cap.help": "Действует только при включённом жёстком пределе для каждой новой потери колец.",
+  "mutator.big-head.title": "Большая голова",
+  "mutator.big-head.description": "Увеличивает выбранные головы; тело и хитбокс остаются нативными. Комбинируйте цели свободно.",
+  "mutator.big-head.percent.label": "Размер головы",
+  "mutator.big-head.percent.help": "От 100 до 200% от шеи. При Масштабе от колец это размер при 100 кольцах.",
+  "mutator.big-head.rings.label": "Масштаб от колец",
+  "mutator.big-head.rings.help": "Обычный размер при 0 колец, растёт до Размера головы при 100. Потеря колец уменьшает её.",
+  "mutator.big-head.player.label": "Игрок",
+  "mutator.big-head.player.help": "Действует на управляемого персонажа. Невидимость скрывает и голову.",
+  "mutator.big-head.sidekicks.label": "Напарники",
+  "mutator.big-head.sidekicks.help": "Действует на спутников команды независимо от игрока.",
+  "mutator.big-head.badniks.label": "Бадники",
+  "mutator.big-head.badniks.help": "Действует на головы роботов; снаряды и коллизия остаются нативными.",
+  "mutator.big-head.bosses.label": "Боссы",
+  "mutator.big-head.bosses.help": "Действует на головы боссов; техника, оружие и коллизия остаются нативными.",
+  "mutator.stealth.title": "Невидимость",
+  "mutator.stealth.description": "Скрывает спрайт игрока; сопутствующие эффекты настраиваются отдельно. Удары, HUD и звук остаются.",
+  "mutator.stealth.target.label": "Цель",
+  "mutator.stealth.target.help": "Скрывает лидера или всех поддерживаемых нативных участников команды.",
+  "mutator.stealth.target.choice.leader": "Лидер",
+  "mutator.stealth.target.choice.all_team": "Вся команда",
+  "mutator.stealth.effects.label": "Скрыть сопутствующие эффекты",
+  "mutator.stealth.effects.help": "Также скрывает щит, пыль спиндеша и звёзды неуязвимости; дым торможения остаётся.",
+  "mutator.no-powerups.title": "Без усилений",
+  "mutator.no-powerups.description": "Убирает отмеченные мониторы при полном перезапуске. Монитор под ногами остаётся до этого.",
+  "mutator.no-powerups.life.label": "Доп. жизнь",
+  "mutator.no-powerups.life.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.rings.label": "Десять колец",
+  "mutator.no-powerups.rings.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.speed_shoes.label": "Скоростные ботинки",
+  "mutator.no-powerups.speed_shoes.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.invincibility.label": "Неуязвимость",
+  "mutator.no-powerups.invincibility.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.basic_shield.label": "Обычный щит",
+  "mutator.no-powerups.basic_shield.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.fire_shield.label": "Огненный щит",
+  "mutator.no-powerups.fire_shield.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.lightning_shield.label": "Электрический щит",
+  "mutator.no-powerups.lightning_shield.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.bubble_shield.label": "Водяной щит",
+  "mutator.no-powerups.bubble_shield.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.eggman.label": "Эггман",
+  "mutator.no-powerups.eggman.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.super.label": "Супер-монитор",
+  "mutator.no-powerups.super.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.static.label": "Монитор помех",
+  "mutator.no-powerups.static.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.s_monitor.label": "Монитор S",
+  "mutator.no-powerups.s_monitor.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.goggles.label": "Очки",
+  "mutator.no-powerups.goggles.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.teleport.label": "Телепорт",
+  "mutator.no-powerups.teleport.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.random.label": "Случайный монитор",
+  "mutator.no-powerups.random.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-powerups.broken_shell.label": "Разбитые корпуса",
+  "mutator.no-powerups.broken_shell.help": "Убирает этот тип монитора при следующей полной загрузке. Неподдерживаемые типы недоступны.",
+  "mutator.no-checkpoints.title": "Без чекпоинтов",
+  "mutator.no-checkpoints.description": "Смерть возвращает в начало акта. Столбы и возврат со спецэтапов продолжают работать.",
+  "mutator.no-rings.title": "Без колец",
+  "mutator.no-rings.description": "Убирает кольца уровня и награды при полной загрузке. Головоломки сохраняют свои кольца.",
+  "mutator.game-speed.title": "Скорость игры",
+  "mutator.game-speed.description": "От четверти до четырёхкратной скорости. Физика работает целыми нативными шагами.",
+  "mutator.game-speed.percent.label": "Скорость игры",
+  "mutator.game-speed.percent.help": "От 25 до 400%. При замедлении прыжок ждёт ближайшего нативного шага.",
+  "mutator.game-speed.audio.label": "Звук со скоростью",
+  "mutator.game-speed.audio.help": "Меняет скорость и тон музыки и звуков. Выключено сохраняет обычный темп звука.",
+  "mutator.no-special-stages.title": "Без спецэтапов",
+  "mutator.no-special-stages.description": "Запрещает новые входы в спецэтапы и святилище. Уже начатый вход завершится обычно.",
+  "mutator.no-bonus-stages.title": "Без бонусных этапов",
+  "mutator.no-bonus-stages.description": "Запрещает новые бонусные этапы в Sonic 3 & Knuckles. Чекпоинты и спецэтапы не затрагиваются.",
+  "mutator.violent-explosions.title": "Мощные взрывы",
+  "mutator.violent-explosions.description": "Победа над бадниками подбрасывает выше. Взрывы, боссы и прочие опасности остаются нативными.",
+  "mutator.violent-explosions.percent.label": "Отскок от врагов",
+  "mutator.violent-explosions.percent.help": "От 150 до 300% от нативного вертикального отскока. Горизонтальная скорость остаётся нативной.",
+  "mutator.violent-explosions.cap.label": "Предел вертикальной скорости",
+  "mutator.violent-explosions.cap.help": "Ограничивает усиленный вертикальный отскок в пикселях за нативный тик.",
+  "mutator.homing-attack.title": "Самонаводящаяся атака",
+  "mutator.homing-attack.description": "Нажмите прыжок в воздухе для атаки на ближайшего босса, бадника или блок. Без цели: рывок вперёд.",
+  "mutator.homing-attack.mode.label": "Режим",
+  "mutator.homing-attack.mode.help": "Наведение бьёт как прыжок. Инстагиб добавляет огненный след, боссов с одного удара и разрыв врагов.",
+  "mutator.homing-attack.mode.choice.homing": "Наведение",
+  "mutator.homing-attack.mode.choice.instagib": "Инстагиб",
+  "mutator.homing-attack.sonic.label": "Соник",
+  "mutator.homing-attack.sonic.help": "Соник может использовать наведение, когда возглавляет команду.",
+  "mutator.homing-attack.tails.label": "Тейлз",
+  "mutator.homing-attack.tails.help": "Тейлз может использовать наведение как лидер; без цели он всё равно летит.",
+  "mutator.homing-attack.knuckles.label": "Наклз",
+  "mutator.homing-attack.knuckles.help": "Наклз может использовать наведение как лидер; без цели он всё равно планирует.",
+  "mutator.beta-flight.title": "Бета-полёт",
+  "mutator.beta-flight.description": "Наклз летает как неиспользованный объект из картриджа Sonic 3 CES (дек. 1993): жмите прыжок для взмаха без лимита. Повороты не меняют скорость.",
+  "mutator.beta-flight.fixed-steering.label": "Улучшенное управление",
+  "mutator.beta-flight.fixed-steering.help": "Влево и вправо ускоряют и тормозят в полёте. Выключено сохраняет оригинальный разворот.",
+  "mutator.beta-flight.super-jump.label": "Суперпрыжок",
+  "mutator.beta-flight.super-jump.help": "Супер- и Гипер-Наклз прыгают выше, как в CES-объекте. Выключено сохраняет прыжок S&K.",
+  "mutator.start-rings.title": "Старт с кольцами",
+  "mutator.start-rings.description": "Начинайте каждый акт и каждую жизнь с кольцами. Достижение 100 или 200 так не даёт доп. жизнь.",
+  "mutator.start-rings.rings.label": "Кольца",
+  "mutator.start-rings.rings.help": "Кольца, выдаваемые в начале каждого акта и жизни.",
+  "mutator.start-rings.delay.label": "Задержка",
+  "mutator.start-rings.delay.help": "Секунды игры до получения колец. 0 выдаёт сразу.",
+  "mutator.start-time.title": "Старт со временем",
+  "mutator.start-time.description": "Начинайте каждый акт с уже идущим временем. Перезапуск с чекпоинта сохраняет его время.",
+  "mutator.start-time.seconds.label": "Время на таймере",
+  "mutator.start-time.seconds.help": "Секунды в начале акта: 300 — это 5:00, 570 — это 9:30, за 30 секунд до истечения времени.",
+  "mutator.start-score.title": "Старт со счётом",
+  "mutator.start-score.description": "Начните новую игру с уже набранными очками. Применяется при старте новой игры.",
+  "mutator.start-score.score.label": "Счёт",
+  "mutator.start-score.score.help": "Очки в начале новой игры с шагом 10.",
+  "mutator.start-lives.title": "Старт с жизнями",
+  "mutator.start-lives.description": "Начните новую игру с выбранным числом жизней. Применяется при старте новой игры.",
+  "mutator.start-lives.lives.label": "Жизни",
+  "mutator.start-lives.lives.help": "Жизни в начале новой игры, до предела счётчика 99.",
+  "mutator.hungry-for-rings.title": "Голод по кольцам",
+  "mutator.hungry-for-rings.description": "После форы кольца постепенно исчезают. Если долго оставаться без колец, вы погибнете.",
+  "mutator.hungry-for-rings.grace.label": "Время форы",
+  "mutator.hungry-for-rings.grace.help": "Секунды в начале акта и жизни до начала убыли колец.",
+  "mutator.hungry-for-rings.loss.label": "Теряемые кольца",
+  "mutator.hungry-for-rings.loss.help": "Кольца, списываемые за один шаг убыли.",
+  "mutator.hungry-for-rings.period.label": "Списание каждые",
+  "mutator.hungry-for-rings.period.help": "Секунды между шагами списания.",
+  "mutator.hungry-for-rings.threshold.label": "Порог голода",
+  "mutator.hungry-for-rings.threshold.help": "Столько или меньше колец запускает красный отсчёт.",
+  "mutator.hungry-for-rings.starve.label": "Гибель через",
+  "mutator.hungry-for-rings.starve.help": "Секунды на пороге голода или ниже до гибели.",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "46a620efdae015b78cb94c01749406a9953e907938a7cf3d1c78e9d62a649c20",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "reviewed": false
+    }
+  },
+  "@lab.patch.display_name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2a78f31bf5dbaaa8eec9bd2595601fe49e340e77feb4b615b15fa5746238e72e",
+      "reviewed": false
+    }
+  },
+  "@lab.screen.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "70846072fa10e080d53168da61193db20337b4c91d1f9ae5bbfd804d621c4f2a",
+      "reviewed": false
+    }
+  },
+  "@lab.start_zone": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2de643fe432d5fcf0082c4594217dcde12634210adcb5a26ee6f3a994d91fbcd",
+      "reviewed": false
+    }
+  },
+  "@lab.location.named": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "547d15403b93f6d45a105bf900a58051878c2b6425824a5c5af695f8b3c52972",
+      "reviewed": false
+    }
+  },
+  "@lab.location.zone": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "71e496f44befb439fad9d890b7291d044cc9b350cc946311530a0853c162a4f3",
+      "reviewed": false
+    }
+  },
+  "@lab.unavailable.no_bonus_stages": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "16c358ecd9ddc13c0fbe32b3c4bda577308c3ec8e41a0b2cda81e3d8a38ce99a",
+      "reviewed": false
+    }
+  },
+  "@lab.unavailable.beta_flight": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "207b3bffe8c400eb01e936556978243c772c6f59e292badc92a00ff6452397de",
+      "reviewed": false
+    }
+  },
+  "@lab.unavailable.unknown_monitor": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ac3792734ff413dd3d9e2e28a23780e918c9cebaae6b0ba4339cfe970c01267d",
+      "reviewed": false
+    }
+  },
+  "@lab.unavailable.monitor_not_present": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6985324c90df026aad9a467d6c26b02c9c527f673731b30e3f9eee5bb1682dd2",
+      "reviewed": false
+    }
+  },
+  "@mutator.gravity.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c99ed9a129f3e6d63b35c3da7b6a87164e0397cf2b7dc37755b31e211b6eef9e",
+      "reviewed": false
+    }
+  },
+  "@mutator.gravity.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "270910d17ccb6cd05e77a968e0d3ed2d663f76f17410758c8b2a5cd9eaf7aee7",
+      "reviewed": false
+    }
+  },
+  "@mutator.gravity.percent.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ed2002856f2f0aa8089e759a74bcb6d411b824b904f161c5700da4a8f3fdcb6c",
+      "reviewed": false
+    }
+  },
+  "@mutator.gravity.percent.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4b10cd58cc56a330829c9fc12f6ac5e72c71b477ff5056043c39bf37e379b74b",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3d926cb7adf3e706f2d7ca875cd4a1e3429db921387a7e0094c60fd7ff7cf31a",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0fc3789447f01aebef386d288f7f3d8fbbae783de7d7ceae1494d57984eb9885",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.percent.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6210525d69ff8f3a6a2c5eaa6ed8347186f8e2c73348ac528753bcc57b60e829",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.percent.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d3e1455b8724c4405b8939eddf9249e8b99cf5d811f51e716278023cfa4e8cfb",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.full.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c698b4d46b16e2ec7c48e9482b59b454a9bc62f708bf97659c151f995309ba56",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.full.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fddffe8c4eea401b3d7b37dc60a626710d80dec687aa4171c0c120403c07d4b5",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.capped.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6361406327087e1892b74f513a3d80b170dbdc1412c84247508620749c303c84",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.capped.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "31c36e0bd308328ead0aaac06e2ad4388f22ec88f32ddbfc84b7f7cef96ac458",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.cap.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1a1f49ba31c47458ebd9598d0810642731dae07fc00efb5f2baca6db66f3f126",
+      "reviewed": false
+    }
+  },
+  "@mutator.ringfall.cap.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dc48019d1760df8f14bbc26a66bbc76c4a6ce6c68a404d85c0cf3c4bad88faae",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd71aa7d4221b4492a461cd1ef8397cdad7f8a7f5b21f2c01d5244e137331723",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7da03f7ccf84f007784c66316b8c5d4149cf088388e69a4b27365fcba0f9dfa9",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.percent.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ef48a4e6285d179eeb7bdee893ecdc800ef9b87bb9f32597615c27cc973da983",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.percent.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd1a13807d66cc1cc9d769af0c452c2aafc674007c930709c3171c82a002d978",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.rings.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9fe0e53c0c26c097988bf91ea99ea84759a78688f0f22448c4f5618e8007e605",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.rings.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eebb701d8b0a84f5460abe867335fbed9883d42219fb86897f886ff5c8bf316a",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.player.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b6d9d091e60badd162656d74692ddf09492d2e3875cbe3cb22fa3773025cd8e5",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.player.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d690d728683ba372bf9315ca03142e89b87c1058915d8891c0b51d79c35ab2f2",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.sidekicks.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "23307c10f9ecfa60d9f84cfeda23d7a9c5675b9117bae7f870f6fd0c57ba04e2",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.sidekicks.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b5cac48523f5e9e5600818ef9abb07ca1cacf5aeb8ce5c6c8a50e61887b0e338",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.badniks.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "71387a947eb3268ec3bfdda1d7a8ba8b55b9978b017570c41ab93810bea53ec3",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.badniks.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "958a522b48548b251978e92de8a7c83fd075c8b23f7e63f6d0c4a8e969c24fc8",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.bosses.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "20e11b896a08e5a9d5e0cf74b6468c91b2120812b1d3f53657e76b79cafdce33",
+      "reviewed": false
+    }
+  },
+  "@mutator.big-head.bosses.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "68d44c0649520998c3b8b7ebbce0938799d4df0353d137b9943be5452c0e50cf",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "169a17a9255bd8bb276a853f0e1e4361906c42f724cac42fd8efe216d1fac759",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a1b7a4d1996283acc47d41348c882f7ce654abe257c69d5426f40edc7c6fbd29",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.target.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8d9b20d813674175325424a24cc3253fa10fe8b94e4029bf93e2a8af9c9a7ac1",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.target.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "efa45b6f6acec08c6d397820f77c38af6eee583255a0f4aa72a3cbea63ccc869",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.target.choice.leader": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "592c661ef033d4921412cfa64ea61ec3a21cfaafbcb0709fd6a834744ef75e76",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.target.choice.all_team": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9da9d811e4c11639494346f9897dc17ed0c6bea987c3f4495810534bb8d6b6b5",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.effects.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b82e2d2eaf7e5a872793dd6f3ebf80e3c782f8ed03e7b97532c0fa789844cc3e",
+      "reviewed": false
+    }
+  },
+  "@mutator.stealth.effects.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7f1b1337add12ef582f8c69876e45f603760341c5da8ebefc298864532694933",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ad3016a92b0cf627adadf83d8459dd0d68708d1e240de7d6f452ce62f53ca07b",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f488e26386397193f23941db1418c4fe090699d68d90a8998a5e292792db930a",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.life.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "202d3f7b0393fb936e094d8d2dfbdefb5284908838843cbc6922556749491763",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.life.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "de6db2c14e286d257f715779ff15b63b329e2eb19d167c5a34d6e3c907cd33c7",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.rings.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "272d1c678c0e77d210eda676b362e34d58ede462ac907fd3ed2f9cb2f4c31fc6",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.rings.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d69ba2ad13e9ada02fd48090ef634b5aeb4f7fd6c1b743bce71365e415e25982",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.speed_shoes.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "90ed77623645430fef88d05b8cb375a8b5a257563582a6d83898f992581e86fc",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.speed_shoes.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fe259dee5fa9fff519b8550d780d7d2e756bd1bdfac5e75d7f2df635d3b11121",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.invincibility.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "437f79dcfe1d2e7dde4dcdf7934a198ad56047af1cccdd8ac883f94ba6b984df",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.invincibility.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "89f6120d722e089c42dd55088a3302b75f73cccb4d6e40c925714b3cf797e232",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.basic_shield.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "91708af00fa2f646d36110914e5292d050c3ad6c67e3bb1dabd5eaefccb29560",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.basic_shield.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fde180614a968d19212f1d7077152971bcf95c2a24b0ee36d0e3c88148933123",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.fire_shield.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "efce1e2f2ce88d34e0fa728c50898bf48a023408cadabb5cb476daf9649e7344",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.fire_shield.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "471b6967c6828769f700bd0a3dc3f2b3f3edc0079952e3b7198e6467ffb7e7d4",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.lightning_shield.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e33942c21694b93c33d6119cc635d18f1498a1d46c5effc109d2b1c44d9365f8",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.lightning_shield.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "420a91e0fd929abeb8209a8c11a32114fe62ceb9737b1ceaa53f0e0d86586c02",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.bubble_shield.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "58294c137b8f1239a1e195b5e94e6f483dbc958a765f70be8ee7209f7e501d58",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.bubble_shield.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b826150710af5d925bdffe2345791c44f87c2174a32772e43384aa24d5c96a93",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.eggman.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e47643c01d57c8d072d37163c59cb0341423ea720f16e6a72a97e6e7ad484a8",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.eggman.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f949d7bb9d8d5feaf48b0b9cf13979d1103b04edae8501b71d92c21111b1539f",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.super.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7046aeebd7cdf542da020ded108b22f8cbe260beadab5d4209c8b7c6b6220f6a",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.super.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e81432da0fb896c5adccb8d93d065cc8623bac8e69b82ac12e0b1345e0ef9f44",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.static.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fa69db6440ed163865bdac0f1e3d9ca51686577b33ff81e0375907f6cae10470",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.static.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "239736f17276b0388e2a8a2e9e57189b4c93a3eb9f62c4ffdfbed49b710e9066",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.s_monitor.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5431d90f5051005d3c2522a7953f47bb9764401e2acd9ba0aa4700e734928b79",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.s_monitor.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7dd7da9746b842afcb463fb85321f9bfdd42508cfe42aaabe465e4955c40f50a",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.goggles.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "13ed2615f8a8f0740f19b9585351f4c76e75c83b9b60a91d2ffff336aed17dbb",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.goggles.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cd44b1472981f12d53328e7a38b6de1ad6de339ec875883d6b1529fddf936d33",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.teleport.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b678c384115e5292dbca6fa300ad2c5014d243e8ceadcef63956ac85b3244023",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.teleport.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d15366502cf311a3fbca8b4508e8b4a25cd921dc3700ca74f45202d75fc9ac07",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.random.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eea67332efb2ee902c3a9fef499fa5c14444958623d461d0ea7a71a096fc1d68",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.random.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "24723db672ee0d090243e42ff0cd9b5814c6a0a28315fe44383a92f93f30ff63",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.broken_shell.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a19dbc0bf0d21262789e3de8485ec36ca99c1f90ce843bf81991cc48f0d9cb12",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.broken_shell.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a728331d2835cced932b964e0558599fa9d9c90fa10e9cb0ddc4045d8ca135d7",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-checkpoints.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b20516097226b286f05c1811f50af5fedf1d58fd8f203eef0d619b8cb458e29c",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-checkpoints.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "73ecbf24a9c8975aeb58caf9e50ca4e9a84ee3a9b97b64b6f9ed6755a612c227",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-rings.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "345a6afaf99b41283394c22ab4c571860a5c0903419e0ce54c63a1d57b42bcc5",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-rings.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c0a2aae0864306befc5ee5697d599e861c87b52913b595c1972c378b7a670a21",
+      "reviewed": false
+    }
+  },
+  "@mutator.game-speed.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6909e674161a741db2d0880ba6a37ba9f02e5b1d7c3ca44373ce8ac96809f40b",
+      "reviewed": false
+    }
+  },
+  "@mutator.game-speed.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ea8f44c743f7f8494654603017fd4435f1b09e12c2ddc112d01e1b85d313b3d4",
+      "reviewed": false
+    }
+  },
+  "@mutator.game-speed.percent.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0152549705c7b4d70beb33b2217dc8b3a04c90db041e0206367fc08478c28334",
+      "reviewed": false
+    }
+  },
+  "@mutator.game-speed.percent.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "192a19c8c74b64841c6843045bfdb01ff89745fb64d0a7f6326356617ff3b049",
+      "reviewed": false
+    }
+  },
+  "@mutator.game-speed.audio.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "314802457ebecb18b83152856a64ff429787852808d4b4854f40419690894b35",
+      "reviewed": false
+    }
+  },
+  "@mutator.game-speed.audio.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b524965f7527cc69af38c059767049031c3911856d87cfb49d7156bf367bc1d8",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-special-stages.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "79af6bf6978fe84ac81dff9bd8e693c1fa01a17c64f82cad3c61a3940418ade7",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-special-stages.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4f55b24c66c22f5b6681d1f87e38e8c97c3309fef848f01a0a46f6ff677a8a23",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-bonus-stages.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8fed69182e5c237c3a951314537f6b0b4077c8311bed0300b3fa587a1144af9e",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-bonus-stages.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8bd5d083e0fab1d61e7025fdfbed91ee193110d27b9ed58aeea0ba51af89b8ed",
+      "reviewed": false
+    }
+  },
+  "@mutator.violent-explosions.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5bc68dfa1de6b852d361595bb079bf3063ef32197f8913f4bcefd7e5bccff3b4",
+      "reviewed": false
+    }
+  },
+  "@mutator.violent-explosions.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "60a6519ab3d8186d985c922cddde4f31199f87b077f181616f6162dcf1954421",
+      "reviewed": false
+    }
+  },
+  "@mutator.violent-explosions.percent.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "43aa7e0c8e6a590b6b5a180c596638378e2929cf197220daf4402ae413468906",
+      "reviewed": false
+    }
+  },
+  "@mutator.violent-explosions.percent.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "847dc0bbaaafde596f82d97d69274ca841f756e9bdad22bcb50bf0fdc50be0a3",
+      "reviewed": false
+    }
+  },
+  "@mutator.violent-explosions.cap.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cde8a3ee8667b08d5190e4bcab61454c4b35047152336e31558fde9598214887",
+      "reviewed": false
+    }
+  },
+  "@mutator.violent-explosions.cap.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e4ef00bb44d526a0d046237a877d65454471d54b8fa916cb2dd43a4cabb0f4f2",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4689618e3153940ec1658f35ddcb80d0b287b2e31a049b0f241ae7ee56d95397",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "93ef5b509b3f94d9f00cdfb8c3f66c2289be65ec5b96bd865f6ee301aa214636",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.mode.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a76dfe2082aad0ca5391095a5d00368a57de8d45f5d7bd110a6165ed34cc18f8",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.mode.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "21be63796c9cdbd4e37ad3aa401a6118c88cfeb4bcdb69d54ebe14c4efa4958f",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.mode.choice.homing": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b498f5e0d7f36c870dc4335790c1c0bef5e7412f66db945d7da43096f5b2b8a5",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.mode.choice.instagib": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "59dcf4ead081a80c21e9aaece2450f1f743334b01b4b6dd36df52cbb2860eadc",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.sonic.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dd19468beff4465753ddd90ffd9d21828695df0a3d9c4ae6a93511b03f3aa80f",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.sonic.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e1924b1405645d72d21a6bcaa25162b217952016230e7ec2bd4e86efd347b48",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.tails.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dc848539237056ce35348040f3d62d899a1b9e5ac764db025f1fa57e21dd94a7",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.tails.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7091805bd65378bf95d937572cfaf388a3357537a3efe28879c3b5a63fc83219",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.knuckles.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b1da6b433e489340099e7a6b9f969a7f342194c9fa501ce7d26bbeef31f64d64",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.knuckles.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "382cef7c43dfb0924286978efa73d59e18c163a130cad4b3ee31a4de2e238e51",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b32fdbbfd951ca22ab93747f34fe4226c7a6e0176fbda8a89f5c624289c70337",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6e3ba7743e8f108062d1c0aa9c947e80faa011c25274a147c01d3b8872167f70",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.fixed-steering.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6efa8567e3dcbb4df298c3a9c32ec49d6988a25e5b457cceb45dee9760173798",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.fixed-steering.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c5cae2af6cbfdf94e930d0ccf2df2b062cf5d8863253bb6f4e531ac7e717508f",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.super-jump.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4cf90ac75cbe72625e6dd7166787315c2136ffedb7090b30205d49804c1eeceb",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.super-jump.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4530f104d062d21ad31a603172471e0428a0a1b5730852b558426fb4612c1456",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ed0961ba6c89e2c1cb63a881d16b6bfb193e204c63960fcba18ac72e796c5aec",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e8ae7e5f757332b7bd5123da4719ebd30e58544a197eb80df38ed053d82f6c5",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.rings.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4790e0e07c038d4f7aa0020584ed108e3f93adac9c142a02e97d3f552a68abce",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.rings.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "36130680b6d4dc04b7f0f4609b27e9051a7ad8ca9aaeea9dd4773fa27f3e8e57",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.delay.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6d863bc09bea3e4087f8bc3885fff9dd6818d2f4dcdca51286f95c70bb317a5b",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.delay.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae08ad21175f30f4bd5a4384f19789ab7608eab9cecb0509729dd24e8bd4f9a3",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-time.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e2ac6d9800958dc3c0522656a0b7bc919a2534b4a74026fd2dd29c242ef8d409",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-time.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "389aafe208b32474de5eacc64b554a7352f1451e1ac91b20134624eee97a85f9",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-time.seconds.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "659af26c1fa88afb004f8f9e16985332523ffdd6218cf9e00e807f8194f94b82",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-time.seconds.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3f2c440571395545b52930e789a309d7b02da78f241151b4daca9e5f816a27f4",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-score.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d1b5204f3427cfc47b6e3b5ab36c108cf362d3433471848584534d20c7572c02",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-score.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b15fe0e48e9ec6213e566901cf40a7fe669d65b4d1f8924316094ebcf03cd43e",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-score.score.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "add40a7ee3bcec086751dfec85bcedcd53a30972a2b1e531bec27f32194a5d95",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-score.score.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b1e5efba134dae577c58378d2aefeb0a139d5f19cecadc44525373f72e36d0d9",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-lives.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9b9c0fd924d840fc5da5c5d29e94a70657300d9bd25ffdeb1608b23ddd63ca65",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-lives.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "772bc1c499e2537efd66260a13e25cbaa4a5bace896a2968d15f5e408f654bcb",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-lives.lives.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb08f259ced512384d54104ac7b3fe6f4a3e3eafbc56bfaffd55127b7e8e4d50",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-lives.lives.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd619ed0878654e99832b708f327ca789bdf92eb18fdbf272a286495b20115d9",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "87e161f764845578975fce74d4258af85e1a575d2fc5744cda857f4dbaa0df18",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3ac10ca2ec0c0bd99a4140b9e1b802e5d93f34bcc10d463ab9368731912f8a17",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.grace.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b7e18783dca9ac1d562b20a5bf4ffae3e5106d8b5be7894aee62db6d54ffe721",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.grace.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f8452a63e641e3ddcbf7ac513e37e6adceaee324fd9a8b39dfc5a1286bc239ce",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.loss.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1daa33d88876aba6294dacea1c9099c8827db0defa0a5c86167023f8ba77b1f8",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.loss.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4ce08e1c668b6bf8b7b2b49f8c0054df62e26a8f83ff82d83cff83aaa4043084",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.period.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1dd3782dc8f5887c68faf83463d7dee38ea7dae91b7c8cb9b4933870388d53bd",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.period.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "125ce9b0f307750efb411b5811c48a74206557b6452c6935e9f560eefa9e3167",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.threshold.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f4767026317383528846107c2d4912284b150353d219cbce68e038d40f424733",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.threshold.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6be9f737bd705a34e8d27e673103df0548478395fb6ac9eaa53e0d8ad45f02fe",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.starve.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "716233b9d53341fb6949eebba0cbb396fc89ff90c3b1895ce065505f302ec288",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.starve.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7b3d4d2b5ea822cfd0f8e7554d0279888ea09e48b402c7dde41ca40f0cae78ea",
+      "reviewed": false
+    }
+  }
+}

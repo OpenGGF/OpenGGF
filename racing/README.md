@@ -530,3 +530,18 @@ from the local run's geometry; use zero for each non-wrapping axis.
 Partner eligibility reserves the recording format's 64-event budget for each
 recipient's remaining pickup requests, so repeated incoming swaps cannot exhaust
 an honest player's recording before its own pickups.
+
+## Translations
+
+Time Attack reads player-visible menus, HUD labels, records, settings, help and
+room UI from `racing/time-attack/src/main/resources/i18n/` (`source/time-attack.arb`
+in English and `locales/<tag>.arb` for all 19 OpenGGF languages), following the
+player's Settings language live. Validate or inspect the catalog with:
+
+```bash
+python3 tools/i18n/catalogs.py --root racing/time-attack/src/main/resources/i18n check --runtime
+python3 tools/i18n/catalogs.py --root racing/time-attack/src/main/resources/i18n warn-gaps
+```
+
+See the [translation guide](../docs/guide/contributing/translations.md#translate-a-mod)
+for the catalog format and stamping workflow.

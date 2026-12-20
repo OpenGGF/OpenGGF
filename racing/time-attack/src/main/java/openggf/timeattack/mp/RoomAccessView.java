@@ -1,7 +1,9 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.ui.NameFont;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.FullTextReader;
@@ -11,6 +13,7 @@ import openggf.timeattack.ui.ViewInput;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -27,16 +30,26 @@ public final class RoomAccessView {
 
     /** The connection the host chose, independent of password protection. */
     public enum Route {
-        LAN_ONLY("LAN only. No master listing.", "Share a LAN invite to let people join"),
-        DIRECT("Guests can see your IP address.", "The master can list this room"),
-        RELAY("The server relays room traffic.", "Listed in the room browser");
+        LAN_ONLY("lan_only", "LAN only. No master listing.", "Share a LAN invite to let people join"),
+        DIRECT("direct", "Guests can see your IP address.", "The master can list this room"),
+        RELAY("relay", "The server relays room traffic.", "Listed in the room browser");
 
+        final String key;
         final String summary;
         final String publicAccess;
 
-        Route(String summary, String publicAccess) {
+        Route(String key, String summary, String publicAccess) {
+            this.key = key;
             this.summary = summary;
             this.publicAccess = publicAccess;
+        }
+
+        String summary(ModMessages messages) {
+            return messages == null ? summary : messages.text("access.route." + key + ".summary");
+        }
+
+        String publicAccess(ModMessages messages) {
+            return messages == null ? publicAccess : messages.text("access.route." + key + ".public");
         }
     }
 
@@ -45,17 +58,39 @@ public final class RoomAccessView {
     /** The capitals-font form of {@link #timesShared}; the verification state follows it as its own fact. */
     static final String SHARED_TIMES = "SHARED TIMES";
 
-    /**
-     * Who sees a room's results, in full: its members see named times, labelled by verification.
-     * Nothing leaves the room, so no global leaderboard is implied.
-     */
-    static String timesShared(boolean verified) {
-        return "Times shared in this room · " + (verified ? "Verified" : "Unverified");
+    static String sharing(ModMessages messages) {
+        return messages == null ? SHARING : messages.text("access.sharing");
     }
 
-    /** The capitals-font verification fact that follows {@link #SHARED_TIMES}. */
+    static String spotCheck(ModMessages messages) {
+        return messages == null ? SPOT_CHECK : messages.text("access.spot_check");
+    }
+
+    static String sharedTimes(ModMessages messages) {
+        return messages == null ? SHARED_TIMES : messages.text("access.shared_times_caps");
+    }
+
+    static String timesShared(boolean verified) {
+        return timesShared(verified, null);
+    }
+
+    static String timesShared(boolean verified, ModMessages messages) {
+        if (messages == null) return "Times shared in this room · " + (verified ? "Verified" : "Unverified");
+        return messages.text(verified ? "access.times_shared.verified" : "access.times_shared.unverified");
+    }
+
+    static String timesSharedFull(boolean verified, ModMessages messages) {
+        if (messages == null) return timesShared(verified) + ". " + SHARING;
+        return messages.text(verified ? "access.times_shared.verified_full" : "access.times_shared.unverified_full");
+    }
+
     static String verificationFact(boolean verified) {
-        return verified ? "VERIFIED" : "UNVERIFIED";
+        return verificationFact(verified, null);
+    }
+
+    static String verificationFact(boolean verified, ModMessages messages) {
+        if (messages == null) return verified ? "VERIFIED" : "UNVERIFIED";
+        return messages.text(verified ? "badge.verified" : "badge.unverified");
     }
 
     private enum Focus { ACCESS, PASSWORD, INVITES, CREATE, BACK }
@@ -71,22 +106,38 @@ public final class RoomAccessView {
     private final Route route;
     private final Actions actions;
     private final Consumer<MenuCue> cues;
-    private final TextEntry password = TextEntry.password("ROOM PASSWORD");
-    private final FullTextReader reader = new FullTextReader();
+    private final ModMessages messages;
+    private final TextEntry password;
+    private final FullTextReader reader;
     private Focus focus = Focus.ACCESS;
     private boolean privateRoom;
     private boolean membersCanInvite = true;
     private boolean editing;
     /** Created or cancelled: later presses must not create a second room. */
     private boolean finished;
-    private String notice = "";
+    private LocalizedText.Message notice = LocalizedText.Message.empty();
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
 
     public RoomAccessView(Route route, Actions actions, Consumer<MenuCue> cues) {
+        this(route, actions, cues, null);
+    }
+
+    public RoomAccessView(Route route, Actions actions, Consumer<MenuCue> cues, ModMessages messages) {
         this.route = Objects.requireNonNull(route, "route");
         this.actions = Objects.requireNonNull(actions, "actions");
         this.cues = Objects.requireNonNull(cues, "cues");
+        this.messages = messages;
+        this.password = TextEntry.password(t("menu.prompt.room_password.title", "ROOM PASSWORD")).withMessages(messages);
+        this.reader = new FullTextReader(messages);
     }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
+
+    private String lang() { return messages == null ? "en" : messages.languageTag(); }
 
     public void update(ViewInput input) {
         keys = MenuPage.Keys.of(input, keys);
@@ -95,7 +146,7 @@ public final class RoomAccessView {
             switch (password.update(input)) {
                 case ACCEPTED -> {
                     editing = false;
-                    notice = "";
+                    notice = LocalizedText.Message.empty();
                     cues.accept(MenuCue.CONFIRM);
                 }
                 case CANCELLED -> {
@@ -132,7 +183,7 @@ public final class RoomAccessView {
         }
         if (!privateRoom && wasPrivate) password.clear();
         if (focus != before || privateRoom != wasPrivate || membersCanInvite != couldInvite) {
-            notice = "";
+            notice = LocalizedText.Message.empty();
             cues.accept(MenuCue.NAVIGATE);
         }
         if (input.accept()) {
@@ -166,8 +217,8 @@ public final class RoomAccessView {
     }
 
     private void create() {
-        String problem = privateRoom ? passwordProblem() : null;
-        if (problem != null) {
+        LocalizedText.Message problem = privateRoom ? passwordProblemMessage() : LocalizedText.Message.empty();
+        if (!problem.isEmpty()) {
             notice = problem;
             focus = Focus.PASSWORD;
             cues.accept(MenuCue.ERROR);
@@ -190,13 +241,25 @@ public final class RoomAccessView {
 
     /** Why the typed password cannot be used, or null; exact code points, no trimming. */
     private String passwordProblem() {
+        LocalizedText.Message problem = passwordProblemMessage();
+        return problem.isEmpty() ? null : problem.resolve(messages);
+    }
+
+    private LocalizedText.Message passwordProblemMessage() {
         String value = password.text();
         int points = value.codePointCount(0, value.length());
-        if (points == 0) return "Set a password for a private room";
-        if (points < MIN_PASSWORD_CODE_POINTS) return "Password needs at least " + MIN_PASSWORD_CODE_POINTS + " characters";
+        if (points == 0) {
+            return LocalizedText.Message.of("access.password.err_empty", "Set a password for a private room");
+        }
+        if (points < MIN_PASSWORD_CODE_POINTS) {
+            return LocalizedText.Message.of("access.password.err_short", Map.of("min", MIN_PASSWORD_CODE_POINTS),
+                    "Password needs at least " + MIN_PASSWORD_CODE_POINTS + " characters");
+        }
         if (points > MAX_PASSWORD_CODE_POINTS
-                || value.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_UTF8_BYTES) return "Password is too long";
-        return null;
+                || value.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_UTF8_BYTES) {
+            return LocalizedText.Message.of("access.password.err_long", "Password is too long");
+        }
+        return LocalizedText.Message.empty();
     }
 
     /** True while the password editor takes keyboard text. */
@@ -224,62 +287,74 @@ public final class RoomAccessView {
         }
         if (reader.draw(canvas)) return;
         int width = canvas.width();
-        MenuPage.page(canvas, "CREATE ROOM", null, route.summary);
-        int y = MenuPage.BODY_TOP - 2;
-        option(canvas, Focus.ACCESS, "Who can join", y, accessText(), MenuPage.DIM);
-        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1, "PUBLIC", "PRIVATE", privateRoom,
+        String subtitle = route.summary(messages);
+        MenuPage.page(canvas, t("access.title", "CREATE ROOM"), null, subtitle);
+        int y = MenuPage.bodyTop(canvas, subtitle) - 2;
+        option(canvas, Focus.ACCESS, t("access.row.who_can_join", "Who can join"), y, accessText(), MenuPage.DIM);
+        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1,
+                t("access.switch.public", "PUBLIC"), t("access.switch.private", "PRIVATE"), privateRoom,
                 focus == Focus.ACCESS);
         y += OPTION_H;
+        String passwordLabel = t("access.row.password", "Password");
         if (privateRoom) {
             String problem = passwordProblem();
-            option(canvas, Focus.PASSWORD, "Password", y, problem == null ? "Set. Choose to change it" : problem,
+            option(canvas, Focus.PASSWORD, passwordLabel, y,
+                    problem == null ? t("access.password.set_change", "Set. Choose to change it") : problem,
                     problem == null ? MenuPage.GREEN : MenuPage.AMBER);
             boolean set = !password.text().isEmpty();
             int right = width - MenuPage.MARGIN - 6;
             if (set) {
-                // A fixed row of dots: the length is never shown.
                 for (int i = 0; i < 8; i++) canvas.fill(right - 8 * 7 + i * 7, y + 5, 3, 3, MenuPage.TEXT);
                 MenuPage.lock(canvas, right - 8 * 7 - 12, y + 2, MenuPage.CYAN);
             } else {
-                NameFont.draw(canvas, "Not set", right - NameFont.width("Not set"), y, MenuPage.DIM);
+                String notSet = t("access.password.not_set", "Not set");
+                LocalizedText.drawBody(canvas, notSet, right - LocalizedText.bodyWidth(canvas, notSet), y, MenuPage.DIM);
             }
         } else {
-            NameFont.draw(canvas, "Password", MenuPage.MARGIN + 6, y, MenuPage.FAINT);
-            NameFont.draw(canvas, NameFont.fit("Not needed for a public room", width - 34), MenuPage.MARGIN + 6,
-                    y + NameFont.LINE_HEIGHT, MenuPage.FAINT);
+            LocalizedText.drawBody(canvas, passwordLabel, MenuPage.MARGIN + 6, y, MenuPage.FAINT);
+            String notNeeded = LocalizedText.fitBody(canvas,
+                    t("access.password.not_needed", "Not needed for a public room"), width - 34, lang());
+            LocalizedText.drawBody(canvas, notNeeded, MenuPage.MARGIN + 6, y + NameFont.LINE_HEIGHT, MenuPage.FAINT);
         }
         y += OPTION_H;
-        option(canvas, Focus.INVITES, "Members can invite", y, membersCanInvite
-                ? "Everyone in the room can share its code" : "Only you can share the room's code", MenuPage.DIM);
-        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1, "ON", "OFF", !membersCanInvite,
+        option(canvas, Focus.INVITES, t("access.row.members_invite", "Members can invite"), y, membersCanInvite
+                ? t("access.members_invite.on", "Everyone in the room can share its code")
+                : t("access.members_invite.off", "Only you can share the room's code"), MenuPage.DIM);
+        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1,
+                t("common.on_caps", "ON"), t("common.off_caps", "OFF"), !membersCanInvite,
                 focus == Focus.INVITES);
         y += OPTION_H + 6;
         int half = (width - 2 * MenuPage.MARGIN - 6) / 2;
-        MenuPage.button(canvas, MenuPage.MARGIN, y, half, "CREATE ROOM", focus == Focus.CREATE, true);
-        MenuPage.button(canvas, MenuPage.MARGIN + half + 6, y, half, "BACK", focus == Focus.BACK, false);
-        MenuPage.notice(canvas, notice.isEmpty() ? MenuPage.Tone.INFO : MenuPage.Tone.WARNING,
-                notice.isEmpty() ? sharingText() : notice, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6, width - 28);
+        MenuPage.button(canvas, MenuPage.MARGIN, y, half, t("access.button.create", "CREATE ROOM"),
+                focus == Focus.CREATE, true);
+        MenuPage.button(canvas, MenuPage.MARGIN + half + 6, y, half, t("access.button.back", "BACK"),
+                focus == Focus.BACK, false);
+        String noticeText = notice.resolve(messages);
+        MenuPage.notice(canvas, noticeText.isEmpty() ? MenuPage.Tone.INFO : MenuPage.Tone.WARNING,
+                noticeText.isEmpty() ? sharingText() : noticeText, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6, width - 28,
+                lang());
         List<MenuPage.Hint> hints = new ArrayList<>();
-        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"));
+        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
         switch (focus) {
-            case ACCESS, INVITES -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "Change"));
-            case PASSWORD -> hints.add(MenuPage.hint(keys.confirm(), "Set password"));
-            case CREATE -> hints.add(MenuPage.hint(keys.confirm(), "Create"));
-            case BACK -> hints.add(MenuPage.hint(keys.confirm(), "Back"));
+            case ACCESS, INVITES -> hints.add(MenuPage.hint(MenuPage.ARROWS_LR, t("common.change", "Change")));
+            case PASSWORD -> hints.add(MenuPage.hint(keys.confirm(), t("access.hint.set_password", "Set password")));
+            case CREATE -> hints.add(MenuPage.hint(keys.confirm(), t("menu.hint.create", "Create")));
+            case BACK -> hints.add(MenuPage.hint(keys.confirm(), t("common.back", "Back")));
         }
-        hints.add(MenuPage.hint(keys.back(), "Back"));
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints);
+        hints.add(MenuPage.hint(keys.back(), t("common.back", "Back")));
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints, messages);
     }
 
     private String accessText() {
-        if (!privateRoom) return route.publicAccess;
-        return route == Route.LAN_ONLY ? "Guests need a password"
-                : "Hidden from the room browser. Password required.";
+        if (!privateRoom) return route.publicAccess(messages);
+        return route == Route.LAN_ONLY ? t("access.private.lan_only", "Guests need a password")
+                : t("access.private.master", "Hidden from the room browser. Password required.");
     }
 
     /** Created rooms are casual, so their times are shared unverified. */
     private String sharingText() {
-        return timesShared(false) + "\n" + (route == Route.RELAY ? SPOT_CHECK : SHARING);
+        return timesShared(false, messages) + "\n"
+                + (route == Route.RELAY ? spotCheck(messages) : sharing(messages));
     }
 
     private static final int OPTION_H = 2 * NameFont.LINE_HEIGHT + 4;
@@ -288,23 +363,29 @@ public final class RoomAccessView {
     private void option(SceneCanvas canvas, Focus item, String label, int y, String detail, int detailColour) {
         boolean focused = focus == item;
         if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y - 1, canvas.width() - 2 * MenuPage.MARGIN, OPTION_H - 2);
-        NameFont.draw(canvas, label, MenuPage.MARGIN + 6, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
-        NameFont.draw(canvas, NameFont.fit(detail, canvas.width() - 2 * MenuPage.MARGIN - 12), MenuPage.MARGIN + 6,
-                y + NameFont.LINE_HEIGHT, detailColour);
+        LocalizedText.drawBody(canvas, label, MenuPage.MARGIN + 6, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
+        String fitted = LocalizedText.fitBody(canvas, detail, canvas.width() - 2 * MenuPage.MARGIN - 12, lang());
+        LocalizedText.drawBody(canvas, fitted, MenuPage.MARGIN + 6, y + NameFont.LINE_HEIGHT, detailColour);
     }
     /** The page's complete text: each choice and what it means; the password never appears. */
     private FullTextReader.Text detailsText() {
         String problem = privateRoom ? passwordProblem() : null;
-        return FullTextReader.Text.of("CREATE ROOM", "Choose who can join before the room opens")
-                .field("Connection", route.summary)
-                .field("Who can join", (privateRoom ? "Private. " : "Public. ") + accessText())
-                .field("Results", timesShared(false) + ". " + SHARING)
-                .field("Checks", route == Route.RELAY ? SPOT_CHECK : "")
-                .field("Password", !privateRoom ? "Not needed for a public room"
-                        : problem == null ? "Set. Choose to change it" : problem)
-                .field("Members can invite", membersCanInvite ? "On. Everyone in the room can share its code"
-                        : "Off. Only you can share the room's code")
-                .field("Status", notice);
+        String whoValue = privateRoom
+                ? t("access.details.who_private", Map.of("detail", accessText()), "Private. " + accessText())
+                : t("access.details.who_public", Map.of("detail", accessText()), "Public. " + accessText());
+        return FullTextReader.Text.of(t("access.title", "CREATE ROOM"),
+                        t("access.details.subtitle", "Choose who can join before the room opens"))
+                .field(t("access.details.connection", "Connection"), route.summary(messages))
+                .field(t("access.row.who_can_join", "Who can join"), whoValue)
+                .field(t("browser.details.results", "Results"), timesSharedFull(false, messages))
+                .field(t("browser.details.checks", "Checks"), route == Route.RELAY ? spotCheck(messages) : "")
+                .field(t("access.row.password", "Password"),
+                        !privateRoom ? t("access.password.not_needed", "Not needed for a public room")
+                        : problem == null ? t("access.password.set_change", "Set. Choose to change it") : problem)
+                .field(t("access.row.members_invite", "Members can invite"), membersCanInvite
+                        ? t("access.details.members_on", "On. Everyone in the room can share its code")
+                        : t("access.details.members_off", "Off. Only you can share the room's code"))
+                .field(t("common.status", "Status"), notice.resolve(messages));
     }
 
     List<String> detailsVisibleLines() { return reader.visibleLines(); }

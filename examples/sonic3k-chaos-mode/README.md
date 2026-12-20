@@ -65,3 +65,13 @@ Wrong-Zone Scenery samples the prepared Act 1 backgrounds of AIZ, HCZ, LBZ and D
 Jukebox Surprise has a timed source capped at three active presentation seconds and an independent 180-native-tick limit (three nominal seconds at 60 Hz). Native tick pacing affects that nominal duration; earlier native music intent, warnings or source expiry can end the override. Native priority owns admission and restoration.
 
 The focused example tests check actual scheduler decisions and expiry, replay, rejected saves, callback pacing, option replacement, bounded game mechanics and package registration. Preparing all 105 catalogue entries is API/schema coverage; it does not certify their native consumers, ROM assets or every route context. Those require the host's separate behavior and rendering checks. Sidegames require the injected native ROM art decoder. Their ring, monitor, badnik, spring, character and shield motifs are cached from verified S3K ROM tables and drawn through the injected pixel canvas; missing or rejected art makes them unavailable, without substitute game artwork. The real-ROM art check covers actual decoded motif pixels and board movement without a desktop display.
+
+## Translations
+
+Chaos Mode's menus, 105 effect names and descriptions, HUD labels, simulated chat, sidegame chrome and 27 mutator family declarations (`mutator.<id>...`) live in `src/main/resources/i18n/` (`source/sonic3k-chaos-mode.arb` and `locales/<tag>.arb` for all 19 OpenGGF languages) and follow OpenGGF's Settings language live. Check the catalog with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/sonic3k-chaos-mode/src/main/resources/i18n check --runtime
+```
+
+See the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
