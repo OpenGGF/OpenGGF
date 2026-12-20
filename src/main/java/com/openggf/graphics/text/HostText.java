@@ -31,6 +31,8 @@ public final class HostText {
     private static final Logger LOGGER = Logger.getLogger(HostText.class.getName());
     private static final int CACHE_LIMIT = 4096;
     private static final String ELLIPSIS = "...";
+    private static final String LEFT_TO_RIGHT_MARK = "\u200E";
+    private static final String RIGHT_TO_LEFT_MARK = "\u200F";
 
     private record Key(String text, TextFace role, TextLanguage language) { }
     private record WrapKey(String text, int width, TextFace role, TextLanguage language) { }
@@ -169,35 +171,41 @@ public final class HostText {
         }
         List<String> out = new ArrayList<>();
         BreakIterator breaks = BreakIterator.getLineInstance(language.locale());
+        int flags = bidiFlags(language);
         for (String paragraph : lines(text)) {
             if (paragraph.isEmpty()) {
                 out.add("");
                 continue;
             }
+            Boolean paragraphLeftToRight = language.direction() == TextDirection.AUTO
+                    ? new Bidi(paragraph, flags).baseIsLeftToRight() : null;
             breaks.setText(paragraph);
             int lineStart = 0;
             int fitted = -1;
             int boundary = breaks.following(0);
             while (boundary != BreakIterator.DONE) {
-                String candidate = stripTrailing(paragraph.substring(lineStart, boundary));
+                String candidate = inParagraphDirection(
+                        stripTrailing(paragraph.substring(lineStart, boundary)), paragraphLeftToRight, flags);
                 if (width(candidate, role, language) <= maxWidth) {
                     fitted = boundary;
                     boundary = breaks.following(boundary);
                     continue;
                 }
                 if (fitted > lineStart) {
-                    out.add(stripTrailing(paragraph.substring(lineStart, fitted)));
+                    out.add(inParagraphDirection(
+                            stripTrailing(paragraph.substring(lineStart, fitted)), paragraphLeftToRight, flags));
                     lineStart = fitted;
                 } else {
                     // One unbreakable segment is wider than the area: split between clusters.
                     int end = Graphemes.next(paragraph, lineStart);
                     for (int next = Graphemes.next(paragraph, end); next <= boundary && end < boundary;
                          next = Graphemes.next(paragraph, end)) {
-                        if (width(paragraph.substring(lineStart, next), role, language) > maxWidth) break;
+                        if (width(inParagraphDirection(paragraph.substring(lineStart, next), paragraphLeftToRight, flags),
+                                role, language) > maxWidth) break;
                         end = next;
                         if (next == paragraph.length()) break;
                     }
-                    out.add(paragraph.substring(lineStart, end));
+                    out.add(inParagraphDirection(paragraph.substring(lineStart, end), paragraphLeftToRight, flags));
                     lineStart = end;
                 }
                 fitted = -1;
@@ -205,7 +213,7 @@ public final class HostText {
             }
             if (lineStart < paragraph.length()) {
                 String rest = stripTrailing(paragraph.substring(lineStart));
-                if (!rest.isEmpty() || out.isEmpty()) out.add(rest);
+                if (!rest.isEmpty() || out.isEmpty()) out.add(inParagraphDirection(rest, paragraphLeftToRight, flags));
             }
         }
         List<String> result = List.copyOf(out);
@@ -234,12 +242,7 @@ public final class HostText {
         List<PlacedGlyph> glyphs = new ArrayList<>();
         List<String> missing = new ArrayList<>();
         VisualCarets.Builder carets = new VisualCarets.Builder();
-        int flags = switch (language.direction()) {
-            case LTR -> Bidi.DIRECTION_LEFT_TO_RIGHT;
-            case RTL -> Bidi.DIRECTION_RIGHT_TO_LEFT;
-            case AUTO -> defaultRtl ? Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT : Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
-        };
-        Bidi bidi = new Bidi(text, flags);
+        Bidi bidi = new Bidi(text, bidiFlags(language));
         int runCount = bidi.getRunCount();
         Integer[] order = new Integer[runCount];
         byte[] levels = new byte[runCount];
@@ -264,6 +267,30 @@ public final class HostText {
         int width = (int) Math.round(pen / 64.0);
         return new ShapedLine(text, glyphs, width, metrics, carets.build(text, width), missing,
                 !bidi.baseIsLeftToRight());
+    }
+
+    /** Paragraph direction for {@link Bidi}: explicit, or first strong with the language's default. */
+    private static int bidiFlags(TextLanguage language) {
+        return switch (language.direction()) {
+            case LTR -> Bidi.DIRECTION_LEFT_TO_RIGHT;
+            case RTL -> Bidi.DIRECTION_RIGHT_TO_LEFT;
+            case AUTO -> com.ibm.icu.util.ULocale.forLocale(language.locale()).isRightToLeft()
+                    ? Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT : Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
+        };
+    }
+
+    /**
+     * Each wrapped line is shaped alone and, under {@link TextDirection#AUTO}, takes its base
+     * direction from its own first strong character. A continuation line of an Arabic paragraph
+     * that starts with a Latin name ("Sonic the Hedgehog", "ROM") would then be laid out left to
+     * right, with its words in the wrong reading order. Such a line gets a leading directional
+     * mark so it keeps its paragraph's direction. The mark is a default-ignorable format
+     * character: it has no width and draws nothing.
+     */
+    private static String inParagraphDirection(String line, Boolean paragraphLeftToRight, int flags) {
+        if (paragraphLeftToRight == null || line.isEmpty()
+                || new Bidi(line, flags).baseIsLeftToRight() == paragraphLeftToRight) return line;
+        return (paragraphLeftToRight ? LEFT_TO_RIGHT_MARK : RIGHT_TO_LEFT_MARK) + line;
     }
 
     private static boolean printableAscii(String text) {

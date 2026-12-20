@@ -226,6 +226,41 @@ class TestHostText {
     }
 
     @Test
+    void wrappedLinesKeepTheirParagraphDirection() {
+        TextLanguage ar = TextLanguage.of("ar");
+        String arabic = "هذا المشروع غير تابع لشركة Sega ولا يحظى بتأييدها. Sonic the Hedgehog وكل الشخصيات "
+                + "والأسماء والعلامات التجارية ملك لشركة Sega Corporation. بيانات ROM يوفرها المستخدم.";
+        // A Latin-first paragraph stays left to right even when a wrapped line starts with Arabic.
+        String latin = "OpenGGF ROM Sonic the Hedgehog Sega Mega Drive حفظ الإعدادات الآن من فضلك قبل الخروج";
+        int latinStarts = 0;
+        int arabicStarts = 0;
+        for (boolean rightToLeft : new boolean[] {true, false}) {
+            String paragraph = rightToLeft ? arabic : latin;
+            for (int width = 60; width <= 300; width += 4) {
+                List<String> lines = TEXT.wrap(paragraph, width, TextFace.COMPACT, ar);
+                StringBuilder joined = new StringBuilder();
+                for (String line : lines) {
+                    String visible = line.replace("\u200E", "").replace("\u200F", "");
+                    Character.UnicodeScript first = Character.UnicodeScript.of(visible.codePointAt(0));
+                    if (rightToLeft && first == Character.UnicodeScript.LATIN) latinStarts++;
+                    if (!rightToLeft && first == Character.UnicodeScript.ARABIC) arabicStarts++;
+                    ShapedLine shaped = TEXT.shape(line, TextFace.COMPACT, ar);
+                    assertEquals(rightToLeft, shaped.rightToLeft(), width + " px: " + visible);
+                    assertTrue(shaped.complete(), width + " px: " + shaped.missing());
+                    assertTrue(shaped.width() <= width, width + " px: " + visible);
+                    joined.append(visible);
+                }
+                assertEquals(paragraph.replace(" ", ""), joined.toString().replace(" ", ""),
+                        "Wrapping loses no text at " + width + " px");
+            }
+        }
+        assertTrue(latinStarts > 0, "No wrapped Arabic line started with Latin text, so nothing was tested");
+        assertTrue(arabicStarts > 0, "No wrapped Latin line started with Arabic text, so nothing was tested");
+        for (String line : TEXT.wrap("Sonic the Hedgehog and friends run through the zone", 80, TextFace.COMPACT, EN))
+            assertFalse(line.contains("\u200E") || line.contains("\u200F"), "Unmixed text gets no marks: " + line);
+    }
+
+    @Test
     void lineMetricsReserveTallerScriptsWithoutShrinkingThem() {
         for (String tag : new String[] {"ar", "ur", "hi", "bn", "th"}) {
             LineMetrics compact = TEXT.lineMetrics(TextFace.COMPACT, TextLanguage.of(tag));
