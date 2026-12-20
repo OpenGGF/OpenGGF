@@ -10,7 +10,8 @@ public interface NativeMenuScreen {
     default int presentationHeight() { return 224; }
     /** The stage and participants shown by a native screen, or null outside a stage visit. */
     default StageDisplay stageDisplay() { return null; }
-    record StageDisplay(String name, String teamName) { }
+    /** {@code stage} is the stage as facts; {@code teamName} names its player characters, or is null. */
+    record StageDisplay(com.openggf.game.StageVisit stage, String teamName) { }
 
     void initialize();
     void update(InputHandler input);

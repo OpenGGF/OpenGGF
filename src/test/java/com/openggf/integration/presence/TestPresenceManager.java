@@ -25,6 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestPresenceManager {
+    @org.junit.jupiter.api.BeforeEach @org.junit.jupiter.api.AfterEach
+    void english() { com.openggf.i18n.UiMessages.selectLanguage("en"); }
+
 
     @Test
     void testProcessSuppressesDesktopPresence() {
@@ -92,12 +95,12 @@ class TestPresenceManager {
     @Test
     void tick_menuModeChangesPublishImmediately() throws Exception {
         FakeClient client = new FakeClient();
-        FakeProvider provider = new FakeProvider(PresenceSnapshot.menu("Master Title", null));
+        FakeProvider provider = new FakeProvider(PresenceSnapshot.menu(PresenceMenu.MASTER_TITLE, null));
         FakeClock clock = new FakeClock();
         try (PresenceManager manager = manager(true, provider, client, clock)) {
             manager.tick();
             client.awaitUpdate();
-            provider.snapshot = PresenceSnapshot.menu("Level Select", "Sonic 2");
+            provider.snapshot = PresenceSnapshot.menu(PresenceMenu.LEVEL_SELECT, "Sonic 2");
             manager.tick();
             client.awaitUpdate();
 
@@ -197,7 +200,7 @@ class TestPresenceManager {
                 assertTimeoutPreemptively(Duration.ofMillis(250), () -> tick.get());
 
                 for (int index = 0; index < 100; index++) {
-                    provider.snapshot = PresenceSnapshot.menu("Menu " + index, "Sonic 2");
+                    provider.snapshot = PresenceSnapshot.menu(PresenceMenu.LEVEL_SELECT, "Sonic " + index);
                     manager.tick();
                 }
                 assertEquals(1, client.updateCalls.get(), "blocked writer must not run queued updates yet");
@@ -212,7 +215,7 @@ class TestPresenceManager {
             }
 
             assertEquals(2, client.updateCalls.get(), "one blocked write plus one latest slot is bounded");
-            assertEquals("Menu 99", client.updates.get(1).state());
+            assertEquals("OpenGGF - Sonic 99", client.updates.get(1).details());
             assertTrue(client.closeCalls.get() >= 1);
         }
     }

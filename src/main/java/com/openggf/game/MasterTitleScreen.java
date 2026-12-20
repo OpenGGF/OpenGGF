@@ -735,7 +735,7 @@ public class MasterTitleScreen {
     /** Playback from Recordings starts a session, so a paused game is ended first. */
     private void openRecordings() {
         if (askToEndSuspended(UiMessages.text("hub.ui.opening_playback_ends_it"), this::openRecordings)) return;
-        if (!tryOpenUserRecordingMenuForSelectedGame()) showActionError("Playback");
+        if (!tryOpenUserRecordingMenuForSelectedGame()) showActionError(UiMessages.text("hub.ui.recordings"));
     }
 
     private void runHubTab(TitleHubNavigation.Tab tab) {
@@ -1127,8 +1127,11 @@ public class MasterTitleScreen {
         return requested;
     }
 
-    private void showActionError(String action) {
-        errorPageTitle = action.equals(UiMessages.text("hub.ui.start_game")) ? UiMessages.text("hub.ui.unable_to_start_caps") : UiMessages.text("hub.ui.unable_to_open");
+    private void showActionError(String action) { showActionError(action, false); }
+
+    /** {@code action} is the action's display label; {@code starting} says whether it starts a game. */
+    private void showActionError(String action, boolean starting) {
+        errorPageTitle = starting ? UiMessages.text("hub.ui.unable_to_start_caps") : UiMessages.text("hub.ui.unable_to_open");
         if (selectedEntry() == null) { showUnavailableAction(UiMessages.text("hub.ui.no_games_are_available_check_mods_and_settings")); return; }
         if (selectedEntry() instanceof MasterTitleEntry.Suspended paused) {
             showUnavailableAction(UiMessages.text("hub.action_other_card", java.util.Map.of("action", action, "game", localizedMenuLabel(paused))));
@@ -1343,7 +1346,7 @@ public class MasterTitleScreen {
 
     private void startSelectedEntry() {
         MasterTitleEntry entry = selectedEntry();
-        if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game")); return; }
+        if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game"), true); return; }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;

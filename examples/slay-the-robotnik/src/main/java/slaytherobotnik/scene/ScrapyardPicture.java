@@ -252,7 +252,7 @@ final class ScrapyardPicture extends EventPicture {
                 EventActors.sparkle(shell, c, rx, ry, collected);
             }
         }
-        EventActors.number(shell, c, "+" + amount, "RINGS", EventArt.GOLD, x + PILE_X, floor - 60, x,
+        EventActors.number(shell, c, "+" + amount, shell.tr("pic.rings"), EventArt.GOLD, x + PILE_X, floor - 60, x,
                 age - 70, 60);
     }
 

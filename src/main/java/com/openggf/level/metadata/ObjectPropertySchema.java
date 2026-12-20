@@ -4,13 +4,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Lossless views over the native subtype byte. Unnamed bits are never rewritten. */
-public record ObjectPropertySchema(List<Field> fields, String reference) {
+/**
+ * Lossless views over the native subtype byte. Unnamed bits are never rewritten.
+ *
+ * <p>{@code key} is the schema's stable identity ({@code game.object}, e.g. {@code s1.monitor}). Field
+ * labels and choice names here are the English authoring source beside their ROM citations; the editor
+ * shows them through catalog messages keyed by schema key, field id and choice value, never by label.
+ */
+public record ObjectPropertySchema(String key, List<Field> fields, String reference) {
     public static final Field RAW = new Field("raw", "Raw subtype", 255, Kind.RANGE, Map.of());
-    public static final ObjectPropertySchema FALLBACK = new ObjectPropertySchema(List.of(), "Native subtype byte");
+    public static final ObjectPropertySchema FALLBACK = new ObjectPropertySchema("fallback", List.of(), "Native subtype byte");
     public enum Kind { BOOLEAN, ENUM, RANGE }
 
     public ObjectPropertySchema {
+        Objects.requireNonNull(key);
         fields = List.copyOf(fields);
         Objects.requireNonNull(reference);
         int used = 0;

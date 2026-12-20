@@ -150,13 +150,13 @@ public final class Play {
     }
 
     /** Asks the player to pick cards from the hand; see {@link Combat#chooseFromHand}. */
-    public void chooseFromHand(String prompt, int count, boolean anyNumber, Consumer<List<Card>> then) {
+    public void chooseFromHand(Msg prompt, int count, boolean anyNumber, Consumer<List<Card>> then) {
         combat.chooseFromHand(prompt, count, anyNumber, then);
     }
 
     /** "Discard N cards." */
     public void discardChoice(int count, Consumer<List<Card>> then) {
-        chooseFromHand("Discard " + Powers.plural(count, "card") + ".", count, false, chosen -> {
+        chooseFromHand(Msg.of("choice.discard", "count", count), count, false, chosen -> {
             for (Card c : chosen) {
                 combat.discard(c);
             }
@@ -168,15 +168,15 @@ public final class Play {
 
     /** "Exhaust N cards." */
     public void exhaustChoice(int count, boolean anyNumber, Consumer<List<Card>> then) {
-        chooseFromHand("Exhaust " + (anyNumber ? "any number of cards." : Powers.plural(count, "card") + "."),
-                count, anyNumber, chosen -> {
-                    for (Card c : chosen) {
-                        combat.exhaust(c);
-                    }
-                    if (then != null) {
-                        then.accept(chosen);
-                    }
-                });
+        Msg prompt = anyNumber ? Msg.of("choice.exhaust_any") : Msg.of("choice.exhaust", "count", count);
+        chooseFromHand(prompt, count, anyNumber, chosen -> {
+            for (Card c : chosen) {
+                combat.exhaust(c);
+            }
+            if (then != null) {
+                then.accept(chosen);
+            }
+        });
     }
 
     /** Overrides where this card goes after resolving (see the {@code TO_} constants). */

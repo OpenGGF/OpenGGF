@@ -20,6 +20,16 @@ public final class RewardRoom implements Room {
     }
 
     public String title() { return title; }
+
+    /** Catalog message ID for the reward screen's heading (preserves saved English titles). */
+    public String titleKey() {
+        return switch (title) {
+            case "Boss Defeated!", "reward.title.boss" -> "reward.title.boss";
+            case "Victory!", "reward.title.victory" -> "reward.title.victory";
+            case "Treasure!", "reward.title.treasure" -> "reward.title.treasure";
+            default -> "reward.title.default";
+        };
+    }
     public List<Reward> rewards() { return List.copyOf(rewards); }
     public boolean claimed(int index) { return claimed[index]; }
 

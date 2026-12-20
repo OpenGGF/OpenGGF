@@ -164,8 +164,9 @@ final class RecordsScreen implements Screen {
     private void keys(HubScene hub, SceneCanvas c, int w, long t) {
         Profile p = hub.profile;
         Gfx.panel(c, 6, 28, w - 12, 176);
-        int kw = Keyboard.width(22);
-        keyboard.draw(c, hub.font, (w - kw) / 2, 40, 22, 16, -1, p, t);
+        int key = Math.min(22, (w - 42) / 14);
+        int kw = Keyboard.width(key);
+        keyboard.draw(c, hub.font, hub.layout(), (w - kw) / 2, 40, key, 16, -1, p, t);
         int y = 40 + Keyboard.height(16) + 10;
         String[] labels = {"LIFETIME SPEED", "ACCURACY", "WORDS TYPED", "ACTS CLEARED"};
         String[] values = {Math.round(p.lifetimeWpm()) + " WPM",
