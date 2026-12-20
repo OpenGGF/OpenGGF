@@ -4,6 +4,7 @@ import com.openggf.mods.scene.SceneCanvas;
 import eggsky.Game;
 import eggsky.core.VoiceLine;
 import eggsky.Mode;
+import eggsky.core.Colour;
 import eggsky.core.Controls;
 import eggsky.core.Sound;
 import eggsky.game.Catalog;
@@ -287,6 +288,12 @@ public final class MenuMode implements Mode {
         }
     }
 
+    /** Notifications replace the hint line above the footer, never covering the tabs or the lists. */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(16, g.width - 16, g.height - 23);
+    }
+
     @Override
     public void draw(Game g, SceneCanvas c) {
         back.draw(g, c);
@@ -298,24 +305,23 @@ public final class MenuMode implements Mode {
         int w = g.width - 24;
         int h = g.height - 20;
         Ui.panel(c, x0, y0, w, h);
-        // Tabs.
-        int tx = x0 + 6;
+        // Tabs spread evenly across the panel. The "< >" reminder keeps its place only when the row still has
+        // comfortable gaps beside it; in the native font the seven tabs need the whole width.
+        int rowW = w - 12;
+        String arrows = "< >";
+        String[] labels = new String[tabKeys.length];
+        int text = 0;
         int tabH = 11;
         for (int i = 0; i < tabKeys.length; i++) {
-            String label = g.t(tabKeys[i]);
-            tabH = Math.max(tabH, f.lineHeight(label) + 1);
-            int pad = f.isNative() ? 3 : 5;
-            int tw = f.width(label) + pad * 2;
-            if (tx + tw > x0 + w - 22 && i != tab) {
-                continue;
-            }
-            if (i == tab) {
-                Ui.focus(c, tx, y0 + 5, tw, tabH, g.ticks);
-            }
-            f.draw(c, label, tx + pad, y0 + 7, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + (f.isNative() ? 1 : 3);
+            labels[i] = g.t(tabKeys[i]);
+            text += f.width(labels[i]);
+            tabH = Math.max(tabH, f.lineHeight(labels[i]) + 1);
         }
-        f.right(c, "< >", x0 + w - 6, y0 + 7, Ui.DIM);
+        boolean hint = text + labels.length * 2 * 3 + (labels.length - 1) * 8 + f.width(arrows) + 10 <= rowW;
+        Ui.tabRow(f, c, labels, tab, x0 + 6, y0 + 5, hint ? rowW - f.width(arrows) - 10 : rowW, g.ticks);
+        if (hint) {
+            f.right(c, arrows, x0 + w - 6, y0 + 7, Ui.DIM);
+        }
         int ruleY = y0 + 9 + tabH;
         Ui.rule(c, x0 + 6, ruleY, w - 12);
         int ly = ruleY + 6;
@@ -337,7 +343,7 @@ public final class MenuMode implements Mode {
 
     private void listRow(Game g, SceneCanvas c, int i, int x, int y, int w, int rowH) {
         if (i == row) {
-            Ui.focus(c, x, y - 1, w, rowH, g.ticks);
+            Ui.selection(c, x, y - 1, w, rowH, g.ticks);
         }
     }
 
@@ -362,13 +368,16 @@ public final class MenuMode implements Mode {
             int slot = i - 1;
             int id = p.cargo.itemAt(slot);
             if (id == 0) {
-                f.draw(c, g.t("menu.cargo.empty_slot"), x0 + 10, ry, 0xFF404868);
+                f.draw(c, g.t("menu.cargo.empty_slot"), x0 + 10, ry, i == row ? Ui.WHITE : 0xFF404868);
                 continue;
             }
             Catalog.Item item = g.catalog.item(id);
             c.fill(x0 + 10, ry + 1, 5, 5, item.colour());
-            f.draw(c, g.catalog.name(g.messages(), id), x0 + 19, ry, Ui.WHITE);
-            f.right(c, p.cargo.countAt(slot) + "/" + item.stack(), x0 + 6 + listW - 4, ry, Ui.GREY);
+            String count = p.cargo.countAt(slot) + "/" + item.stack();
+            int countX = x0 + 6 + listW - 4;
+            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), id), countX - f.width(count) - 6 - (x0 + 19)),
+                    x0 + 19, ry, Ui.WHITE);
+            f.right(c, count, countX, ry, i == row ? Ui.WHITE : Ui.GREY);
         }
         // Details of the selected item.
         int dx = x0 + listW + 14;
@@ -438,11 +447,18 @@ public final class MenuMode implements Mode {
             Catalog.Item in = g.catalog.item(r.input());
             Catalog.Item out = g.catalog.item(r.output());
             c.fill(x0 + 10, ry + 1, 5, 5, in.colour());
-            f.draw(c, r.inCount() + " " + g.catalog.name(g.messages(), r.input()), x0 + 19, ry, Ui.WHITE);
+            f.draw(c, Ui.clip(f, r.inCount() + " " + g.catalog.name(g.messages(), r.input()),
+                    x0 + 160 - 6 - (x0 + 19)), x0 + 19, ry, Ui.WHITE);
             f.draw(c, ">", x0 + 160, ry, Ui.GOLD);
             c.fill(x0 + 172, ry + 1, 5, 5, out.colour());
-            f.draw(c, r.outCount() + " " + g.catalog.name(g.messages(), r.output()), x0 + 181, ry, out.colour());
-            f.right(c, "x" + p.cargo.count(r.input()) / r.inCount(), x0 + w - 12, ry, Ui.GREY);
+            String batches = "x" + p.cargo.count(r.input()) / r.inCount();
+            // The selected row reads in white over its highlight; the others keep the output's colour, lifted
+            // so dark items (Di-hydrogen Jelly's blue) stay legible on the navy panel. The swatch keeps the hue.
+            boolean sel = i == row;
+            int outCol = sel ? Ui.WHITE : Colour.lerp(out.colour(), 0xFFFFFFFF, 0.35f);
+            f.draw(c, Ui.clip(f, r.outCount() + " " + g.catalog.name(g.messages(), r.output()),
+                    x0 + w - 12 - f.width(batches) - 6 - (x0 + 181)), x0 + 181, ry, outCol);
+            f.right(c, batches, x0 + w - 12, ry, sel ? Ui.WHITE : Ui.GREY);
         }
         String hint = g.t("menu.refine.hint");
         f.draw(c, hint, x0 + 8, 194 - f.lineHeight(hint), Ui.DIM);
@@ -469,11 +485,15 @@ public final class MenuMode implements Mode {
                 can &= p.cargo.has(r.inputs()[k], r.counts()[k]);
             }
             c.fill(x0 + 10, ry + 1, 5, 5, out.colour());
-            f.draw(c, g.catalog.name(g.messages(), r.output()), x0 + 19, ry, can ? Ui.WHITE : Ui.DIM);
             boolean pinned = p.pinned == r.output();
             String statusKey = pinned ? (can ? "menu.craft.pinned_ready" : "menu.craft.pinned_needs")
                     : (can ? "menu.craft.ready" : "menu.craft.needs");
-            f.right(c, g.t(statusKey), x0 + w - 12, ry, can ? Ui.CYAN : Ui.DIM);
+            String status = g.t(statusKey);
+            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), r.output()),
+                    x0 + w - 12 - f.width(status) - 6 - (x0 + 19)), x0 + 19, ry,
+                    can || i == row ? Ui.WHITE : Ui.DIM);
+            // Selected, a recipe short of materials keeps its cue in a bright warning colour rather than dim grey.
+            f.right(c, status, x0 + w - 12, ry, can ? Ui.CYAN : i == row ? 0xFFFFA080 : Ui.DIM);
         }
         if (row < list.size()) {
             String hint = g.t("menu.craft.hint");
@@ -514,7 +534,7 @@ public final class MenuMode implements Mode {
             f.draw(c, labels[i], x0 + 10, ry, Ui.WHITE);
             int barW = Math.max(30, x0 + w - 68 - barX);
             Ui.bar(c, barX, ry + 2, barW, 5, cur / max, colours[i], false);
-            f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, Ui.GREY);
+            f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, i == row ? Ui.WHITE : Ui.GREY);
             f.draw(c, uses[i], x0 + 18, ry + lh, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
         }
     }
@@ -536,7 +556,10 @@ public final class MenuMode implements Mode {
             int ry = y + (i - start) * step;
             listRow(g, c, i, x0 + 6, ry, w - 12, step - 1);
             int lvl = p.level(i);
-            f.draw(c, g.catalog.techName(m, i), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
+            // Unbuilt upgrades read dim, except the selected one, which is white on its band; its empty pips still
+            // show it is not built yet.
+            f.draw(c, Ui.clip(f, g.catalog.techName(m, i), pipX - 5 - (x0 + 10)), x0 + 10, ry,
+                    lvl > 0 || i == row ? Ui.WHITE : Ui.DIM);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(pipX + k * 7, ry + 2, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
@@ -645,11 +668,11 @@ public final class MenuMode implements Mode {
             int ry = y + i * step;
             int ow = f.width(label) + 20;
             if (i == row) {
-                Ui.focus(c, g.width / 2 - ow / 2, ry - 3, ow, step - 3, g.ticks);
+                Ui.selection(c, g.width / 2 - ow / 2, ry - 3, ow, step - 3, g.ticks);
             }
             f.centre(c, label, g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
         }
-        List<String> note = Ui.wrap(f, g.t("menu.sys.autosave_note"), w - 20, g.langTag());
+        List<String> note = Ui.wrap(f, g.t("menu.sys.autosave_note"), w - 40, g.langTag());
         int nlh = f.lineHeight(note);
         int ny = 190 - note.size() * nlh;
         for (String line : note) {

@@ -110,7 +110,9 @@ master title.
   descriptions or resource yields; undiscovered entries stay anonymous. **B / X** returns
   to the planet list, then the menu. Existing saves use their recorded visits and discoveries.
 - **Notifications:** resource pickups accumulate by material. Critical red warnings have
-  their own panel and temporarily defer discovery banners.
+  their own panel and temporarily defer discovery banners. Each screen gives notifications
+  their own space: beside the vitals panel on a planet (held while the visor card or a dialog
+  is up), the hint line in menus, and the hangar floor at a station.
 
 Pins and cargo reserves survive saves; menu position is remembered only within the session.
 
@@ -166,7 +168,9 @@ An unavailable audio host leaves the announcement queued until playback is accep
 or the request expires; rejected playback does not start its cooldown. Low hull,
 shield and pulse warnings count as announced only after playback is accepted, so
 queue pressure or muting pending speech cannot permanently silence an ongoing warning.
-Choose **SYSTEM → VOICE: ON/OFF** to mute announcements separately from ROM music/effects.
+The voice is on by default. Choose **SYSTEM → AI VOICE: ON/OFF** to mute announcements separately
+from ROM music/effects. Clips play at 0.35 gain (set by the generator in the audio manifest), at or
+below the music and effects; they are ordinary sound-effect voices and never duck the music.
 This setting persists in `settings.txt`; an already playing short clip finishes when muted.
 
 The text/direction catalogue is [voice-bank.json](voice-bank.json). The jar ships mono 48 kHz

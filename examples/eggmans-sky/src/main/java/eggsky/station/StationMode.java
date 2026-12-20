@@ -33,6 +33,7 @@ public final class StationMode implements Mode {
             "station.tab.sell", "station.tab.buy", "station.tab.tech",
             "station.tab.jobs", "station.tab.fix", "station.tab.go"
     };
+    private static final int TAB_COLUMNS = 3;
     private int tab;
     private int row;
     private int scroll;
@@ -43,6 +44,15 @@ public final class StationMode implements Mode {
     private List<long[]> offers;
     private String quip;
     private int quipTicks;
+
+    /**
+     * Notifications stand on the hangar floor in the left column, above the rings panel, instead of over the
+     * trading lists on the right.
+     */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(6, 200, g.height - 26);
+    }
 
     @Override
     public boolean live() {
@@ -416,6 +426,12 @@ public final class StationMode implements Mode {
         }
         c.fill(120, 140, 70, 12, 0xFF505C78);
         c.fill(120, 140, 70, 1, 0xFFA0B0D0);
+        String stTitle = g.t("station.title");
+        int titleH = f.bigHeight(stTitle, 2);
+        String sysName = system.displayName(g.messages());
+        String econ = g.t("station.economy", Map.of("wealth", system.wealthName(g.messages())));
+        String wants = g.t("station.wants", Map.of("item", g.catalog.name(g.messages(), system.demand)));
+        int infoLh = Math.max(f.height() + 1, Math.max(f.lineHeight(econ), f.lineHeight(wants)));
         if (quipTicks > 0 && quip != null) {
             List<String> lines = Ui.wrap(f, quip, 174, g.langTag());
             int qlh = Math.max(9, f.lineHeight(lines));
@@ -424,7 +440,8 @@ public final class StationMode implements Mode {
                 w = Math.max(w, f.width(line));
             }
             int bx = Math.max(6, 196 - w - 10);
-            int by = 60;
+            // Just below the system details plate.
+            int by = 15 + titleH + infoLh * 3 + 4;
             Ui.panel(c, bx, by, w + 10, 8 + lines.size() * qlh, 0xF0182850);
             c.fill(bx + w - 6, by + 8 + lines.size() * qlh, 6, 4, 0xF0182850);
             int ly = by + 4;
@@ -433,41 +450,34 @@ public final class StationMode implements Mode {
                 ly += qlh;
             }
         }
-        String stTitle = g.t("station.title");
         f.drawBig(c, stTitle, 8 + f.bigWidth(stTitle, 2) / 2f + (f.isNative() && Font.ownFont(stTitle) ? 8 : 0),
                 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
-        int hy = 10 + f.bigHeight(stTitle, 2);
-        String sysName = system.displayName(g.messages());
-        String econ = g.t("station.economy", Map.of("wealth", system.wealthName(g.messages())));
-        String wants = g.t("station.wants", Map.of("item", g.catalog.name(g.messages(), system.demand)));
-        int lh = Math.max(f.height() + 1, Math.max(f.lineHeight(econ), f.lineHeight(wants)));
-        f.draw(c, sysName, 8, hy, Ui.GREY);
-        f.draw(c, econ, 8, hy + lh, Ui.GREY);
-        f.draw(c, wants, 8, hy + lh * 2, 0xFF80FF80);
+        // Clear of the title's drop shadow, which used to touch the system details plate.
+        int hy = 15 + titleH;
+        // A backing plate keeps the system details legible over the bright station interior.
+        int infoW = Math.max(f.width(wants), Math.max(f.width(sysName), f.width(econ))) + 8;
+        Ui.panel(c, 4, hy - 3, Math.min(infoW, 196), infoLh * 3 + 4, 0xC0081028);
+        f.draw(c, Ui.clip(f, sysName, 188), 8, hy, Ui.GREY);
+        f.draw(c, Ui.clip(f, econ, 188), 8, hy + infoLh, Ui.GREY);
+        f.draw(c, Ui.clip(f, wants, 188), 8, hy + infoLh * 2, 0xFF80FF80);
         // Menu panel.
         int px = 206;
         int py = 6;
         int pw = g.width - px - 6;
         int ph = g.height - 12;
         Ui.panel(c, px, py, pw, ph);
-        int tx = px + 5;
-        int tabH = 10;
+        // Six tabs in two rows of three equal cells: in one row the native font's labels touched each other and
+        // the panel's edge.
+        int[][] cells = tabCells(px, py, pw);
         for (int i = 0; i < tabKeys.length; i++) {
-            String label = g.t(tabKeys[i]);
-            tabH = Math.max(tabH, f.lineHeight(label));
-            int tw = f.width(label) + 4;
-            if (tx + tw > px + pw - 2 && i != tab) {
-                continue;
-            }
+            int[] r = cells[i];
             if (i == tab) {
-                Ui.focus(c, tx - 1, py + 4, tw, tabH, g.ticks);
+                Ui.focus(c, r[0], r[1], r[2], r[3], g.ticks);
             }
-            f.draw(c, label, tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + (f.isNative() ? 0 : 2);
+            f.centre(c, Ui.clip(f, g.t(tabKeys[i]), r[2] - 4), r[0] + r[2] / 2, r[1] + 2, i == tab ? Ui.WHITE : Ui.DIM);
         }
-        int ruleY = py + 7 + tabH;
-        Ui.rule(c, px + 4, ruleY, pw - 8);
-        int ly = ruleY + 5;
+        Ui.rule(c, px + 4, py + 31, pw - 8);
+        int ly = py + 36;
         switch (tab) {
             case 0 -> drawSell(g, c, px, ly, pw);
             case 1 -> drawBuy(g, c, px, ly, pw);
@@ -481,14 +491,47 @@ public final class StationMode implements Mode {
                 }
             }
         }
+        // Rings and Chaos Shards, marked as on the surface HUD (a ring and a shard) when the words no longer fit
+        // beside large balances: a million rings used to print over the shard count.
         Ui.panel(c, 6, g.height - 22, 194, 16, 0xE0081020);
-        f.draw(c, g.t("station.rings", Map.of("rings", Ui.num(p.rings))), 11, g.height - 18, Ui.GOLD);
-        f.right(c, g.t("station.shards", Map.of("shards", Ui.num(p.shards))), 195, g.height - 18, 0xFF80FFE0);
+        String rings = g.t("station.rings", Map.of("rings", Ui.num(p.rings)));
+        String shards = g.t("station.shards", Map.of("shards", Ui.num(p.shards)));
+        int fy = g.height - 18;
+        if (f.width(rings) + f.width(shards) + 10 <= 184) {
+            f.draw(c, rings, 11, fy, Ui.GOLD);
+            f.right(c, shards, 195, fy, 0xFF80FFE0);
+        } else {
+            SceneSprite ring = g.art.frame("ring", (int) ((g.ticks / 8) % 4));
+            if (ring != null) {
+                c.draw(ring, 15, fy + 3, SceneDraw.plain());
+            }
+            f.draw(c, Ui.num(p.rings), 25, fy, Ui.GOLD);
+            String count = Ui.num(p.shards);
+            int sx = 195 - f.width(count) - 9;
+            c.fill(sx, fy, 5, 5, 0xFF80FFE0);
+            c.fill(sx + 1, fy - 1, 3, 7, 0xFF80FFE0);
+            f.right(c, count, 195, fy, 0xFF80FFE0);
+        }
+    }
+
+    /** Each tab's cell as {x, y, w, h}: three equal columns with {@link Ui#TAB_GAP} between, in two rows. */
+    static int[][] tabCells(int px, int py, int pw) {
+        int inner = pw - 12;
+        int cw = (inner - Ui.TAB_GAP * (TAB_COLUMNS - 1)) / TAB_COLUMNS;
+        int[][] cells = new int[6][];
+        for (int i = 0; i < cells.length; i++) {
+            int col = i % TAB_COLUMNS;
+            int x = px + 6 + col * (cw + Ui.TAB_GAP);
+            // The last column takes the odd pixel, so the row ends exactly on the panel's inner edge.
+            int w = col == TAB_COLUMNS - 1 ? px + 6 + inner - x : cw;
+            cells[i] = new int[] {x, py + 5 + (i / TAB_COLUMNS) * 13, w, 11};
+        }
+        return cells;
     }
 
     private void cursor(Game g, SceneCanvas c, int i, int x, int y, int w, int rowH) {
         if (i == row) {
-            Ui.focus(c, x, y - 1, w, rowH, g.ticks);
+            Ui.selection(c, x, y - 1, w, rowH, g.ticks);
         }
     }
 
@@ -509,8 +552,10 @@ public final class StationMode implements Mode {
             cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
-            f.draw(c, g.catalog.name(g.messages(), id), px + 16, ry, id == system.demand ? 0xFF80FF80 : Ui.WHITE);
-            f.right(c, g.player.available(id) + "x" + price(g, id, true), px + pw - 6, ry, Ui.GOLD);
+            String offer = g.player.available(id) + "x" + price(g, id, true);
+            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(offer) - 6 - 16), px + 16, ry,
+                    id == system.demand ? 0xFF80FF80 : Ui.WHITE);
+            f.right(c, offer, px + pw - 6, ry, Ui.GOLD);
         }
         String hint = g.t("station.sell.hint");
         f.draw(c, hint, px + 8, 212 - f.lineHeight(hint), Ui.DIM);
@@ -528,8 +573,9 @@ public final class StationMode implements Mode {
             cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
-            f.draw(c, g.catalog.name(g.messages(), id), px + 16, ry, Ui.WHITE);
-            f.right(c, Ui.num(price(g, id, false)), px + pw - 6, ry, Ui.GOLD);
+            String cost = Ui.num(price(g, id, false));
+            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(cost) - 6 - 16), px + 16, ry, Ui.WHITE);
+            f.right(c, cost, px + pw - 6, ry, Ui.GOLD);
         }
         String hint = g.t("station.buy.hint");
         f.draw(c, hint, px + 8, 212 - f.lineHeight(hint), Ui.DIM);
@@ -548,7 +594,7 @@ public final class StationMode implements Mode {
             int ry = y + (i - start) * step;
             cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             int lvl = p.level(i);
-            f.draw(c, g.catalog.techName(m, i), px + 8, ry, lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
+            f.draw(c, Ui.clip(f, g.catalog.techName(m, i), pw - 8 - t.max() * 6 - 6 - 8), px + 8, ry, lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(px + pw - 8 - (t.max() - k) * 6, ry + 1, 4, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
@@ -585,7 +631,7 @@ public final class StationMode implements Mode {
         long[] active = Missions.active(p);
         if (active == null) {
             activeText = g.t("station.jobs.none");
-            activeCol = Ui.DIM;
+            activeCol = row == 0 ? Ui.WHITE : Ui.DIM;
         } else {
             boolean done = Missions.complete(g, active);
             activeText = done ? g.t("station.jobs.hand_in")

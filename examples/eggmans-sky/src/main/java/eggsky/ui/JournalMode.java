@@ -94,6 +94,11 @@ public final class JournalMode implements Mode {
     private static String shortText(String text, int length) {
         return text.length() <= length ? text : text.substring(0, length - 3) + "...";
     }
+    /** Notifications sit at the foot of the journal, clear of its heading and lists. */
+    @Override public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(12, g.width - 12, g.height - 10);
+    }
+
     @Override public void draw(Game g, SceneCanvas c) {
         c.fill(0, 0, g.width, g.height, 0xFF080C20);
         Ui.panel(c, 6, 6, g.width - 12, g.height - 12);
@@ -107,9 +112,9 @@ public final class JournalMode implements Mode {
             for (int i = start; i < Math.min(planets.size(), start + 10); i++) {
                 Entry e = planets.get(i);
                 int y = 36 + (i - start) * 15;
-                if (i == planetRow) Ui.focus(c, 12, y - 2, g.width - 24, 13, g.ticks);
+                if (i == planetRow) Ui.selection(c, 12, y - 2, g.width - 24, 13, g.ticks);
                 f.draw(c, shortText(g.player.names.getOrDefault(e.key, e.spec.name), 25), 18, y, Ui.WHITE);
-                f.draw(c, shortText(e.system.displayName(g.messages()), 22), 180, y, Ui.DIM);
+                f.draw(c, shortText(e.system.displayName(g.messages()), 22), 180, y, i == planetRow ? Ui.GREY : Ui.DIM);
             }
             Entry e = planets.get(planetRow);
             String desc = e.spec.summary(g.messages()) + " / " + e.spec.stormName(g.messages());
@@ -128,7 +133,7 @@ public final class JournalMode implements Mode {
             for (int i = start; i < Math.min(list.size(), start + 10); i++) {
                 Species s = list.get(i);
                 int y = 52 + (i - start) * 14;
-                if (i == row) Ui.focus(c, 12, y - 2, 166, 12, g.ticks);
+                if (i == row) Ui.selection(c, 12, y - 2, 166, 12, g.ticks);
                 f.draw(c, g.player.discovered.contains(s.id) ? shortText(s.name, 26) : g.t("journal.undiscovered"), 16, y, Ui.WHITE);
             }
             if (list.isEmpty()) f.draw(c, g.t("journal.no_species"), 16, 60, Ui.DIM);

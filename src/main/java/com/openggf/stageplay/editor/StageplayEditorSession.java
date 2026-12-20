@@ -1,5 +1,6 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.audio.AudioManager;
 import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
@@ -116,8 +117,8 @@ public final class StageplayEditorSession implements AutoCloseable {
         } catch (IOException | RuntimeException failure) {
             stop(); onFailure.accept(failure);
             surface.record(document.width(),document.height(),canvas -> {
-                canvas.clear(0x101820); canvas.text("Stageplay preview unavailable",10,16,0xFFFFFFFF);
-                canvas.text("Check the set / ROM and actor properties.",10,36,0xFFFFCC88);
+                canvas.clear(0x101820); canvas.text(UiMessages.text("editor.stageplay_preview.unavailable"),10,16,0xFFFFFFFF);
+                canvas.text(UiMessages.text("editor.stageplay_preview.unavailable_hint"),10,36,0xFFFFCC88);
             });
         }
         int[] viewport = new int[4]; glGetIntegerv(GL_VIEWPORT,viewport);

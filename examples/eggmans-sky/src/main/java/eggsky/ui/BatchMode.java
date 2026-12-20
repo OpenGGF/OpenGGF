@@ -67,6 +67,11 @@ public final class BatchMode implements Mode {
         }
     }
 
+    /** Notifications replace the dialog's hint line, clear of its title and choices. */
+    @Override public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(28, g.width - 28, 200);
+    }
+
     @Override public void draw(Game g, SceneCanvas c) {
         back.draw(g, c);
         Ui.dim(c, 0xC0);
@@ -98,7 +103,7 @@ public final class BatchMode implements Mode {
         }
         int optStep = Math.max(15, f.lineHeight(options) + 3);
         for (int i = 0; i < options.size(); i++) {
-            if (i == row) Ui.focus(c, 34, y + i * optStep - 2, g.width - 68, optStep - 2, g.ticks);
+            if (i == row) Ui.selection(c, 34, y + i * optStep - 2, g.width - 68, optStep - 2, g.ticks);
             f.draw(c, options.get(i), 40, y + i * optStep, i == row ? Ui.WHITE : Ui.DIM);
         }
         String foot = g.t("batch.footer");

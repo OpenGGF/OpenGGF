@@ -59,6 +59,22 @@ public final class SpaceMode implements Mode {
     private double pitchRate;
     private int boostHeld;
     private boolean pulsing;
+    /** The pulse drive ran dry under a held boost; it stays off until boost is released. */
+    private boolean pulseSpent;
+
+    /**
+     * Whether a held boost engages the pulse drive. Once the drive empties it waits for boost to be released:
+     * re-engaging whenever the recharging gauge crept past empty made it stutter on and off every half second,
+     * replaying its ignition sound each time.
+     */
+    boolean pulseWanted(int boostHeld, float pulse) {
+        if (boostHeld == 0) {
+            pulseSpent = false;
+        } else if (pulse <= 1) {
+            pulseSpent = true;
+        }
+        return boostHeld > PULSE_HOLD && pulse > 1 && !pulseSpent;
+    }
     private int textureQueue;
     private int textureDelay = 2;
     private Rng rng;
@@ -347,7 +363,7 @@ public final class SpaceMode implements Mode {
         } else {
             boostHeld = 0;
         }
-        boolean wantPulse = boostHeld > PULSE_HOLD && p.pulse > 1;
+        boolean wantPulse = pulseWanted(boostHeld, p.pulse);
         if (wantPulse && (nearDist < 900 || hostiles)) {
             if (boostHeld == PULSE_HOLD + 1) {
                 g.toast(hostiles ? VoiceLine.PULSE_BLOCKED_HOSTILES : VoiceLine.PULSE_BLOCKED_PROXIMITY,
@@ -468,6 +484,10 @@ public final class SpaceMode implements Mode {
         transitionKind = kind;
         transitionTarget = target;
         g.sound.sfx(kind == 1 ? Sound.FIRE_SHIELD : Sound.DOOR_OPEN, 10);
+        if (kind != 1) {
+            // Announced as the bay door opens, not once already inside (it used to come just before "docked").
+            g.voice.say(VoiceLine.DOCKING);
+        }
     }
 
     private void updateTransition(Game g) {

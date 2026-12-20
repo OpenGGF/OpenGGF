@@ -84,7 +84,7 @@ public final class SurfaceHud {
         f.right(c, name, g.width - 5, 5, 0xFFFFFFFF);
         f.right(c, summary, g.width - 5, 5 + lh, 0xFF80C0FF);
         f.right(c, status, g.width - 5, 5 + lh * 2, s.weather.stormActive ? 0xFFFF8060 : 0xFFA0B0D0);
-        if (s.sheltered() && s.hazardDrain() == 0 && s.planet.spec.biome.hazardous()) {
+        if (showsSheltered(s)) {
             f.right(c, g.t("hud.sheltered"), g.width - 5, 5 + lh * 3, 0xFF80FF80);
         }
         // Objective, bottom left.
@@ -132,11 +132,17 @@ public final class SurfaceHud {
         // Controls reminder for a little while after landing.
         if (p.pinned == 0 && p.tutorial <= 1 && s.playing() && (g.ticks / 240) % 3 != 2) {
             String controls = g.t("hud.surface_controls");
-            List<String> clines = Ui.wrap(f, controls, g.width - 12, g.langTag());
-            int clh = f.lineHeight(clines);
-            int baseY = g.height - 34 - (clines.size() - 1) * clh;
+            List<String> clines = Ui.wrap(f, controls, g.width - 16, g.langTag());
+            int clh = Math.max(10, f.lineHeight(clines));
+            int maxW = 0;
+            for (String cl : clines) {
+                maxW = Math.max(maxW, f.width(cl));
+            }
+            int plateH = clines.size() * clh + 3;
+            int plateY = g.height - 26 - plateH;
+            Ui.panel(c, g.width / 2 - maxW / 2 - 5, plateY, maxW + 10, plateH, 0xA0081028);
             for (int i = 0; i < clines.size(); i++) {
-                f.centre(c, clines.get(i), g.width / 2, baseY + i * clh, 0xC0FFFFFF);
+                f.centre(c, clines.get(i), g.width / 2, plateY + 3 + i * clh, 0xFFFFFFFF);
             }
         }
     }
@@ -212,56 +218,63 @@ public final class SurfaceHud {
             int bw = 50;
             Ui.bar(c, Math.round(sx) - bw / 2, Math.round(sy + hh + 6), bw, 4, s.analysis, 0xFFFFE040, false);
         }
-        // Catalogue card.
-        int cardW = Math.max(146, Math.min(g.width / 2 - 8, f.width("M".repeat(23)) + 11));
-        int innerW = cardW - 10;
-        int px = visorCardX(g.width, cardW, sx);
+        // Catalogue card: in the clear stretch beside the Egg Mobile, on the side away from the target, so it
+        // covers neither (it used to sit across the middle of the screen, over Eggman himself).
+        int wanted = Math.max(146, f.width("M".repeat(23)) + 11);
+        float shipSx = s.screenX(s.ship.x);
+        float shipHw = s.ship.halfWidth + 6;
         int vPitch = Math.max(f.height() + 2, f.lineHeight(g.t("hud.vital.hull")));
-        int py = visorCardY(g.width, sx, vitalsBottom(s, g, vPitch));
-        // The label moves to the bottom-right corner when the card takes the left side.
-        f.draw(c, label, px == 4 ? g.width - 6 - f.width(label) : 6, g.height - 58, 0xFF80FFFF);
-
+        int[] card = visorCard(g.width, wanted, shipSx - shipHw, shipSx + shipHw, sx - hw, sx + hw,
+                vitalsBottom(s, g, vPitch));
+        int px = card[0];
+        int py = card[1];
+        int cardW = card[2];
+        int innerW = cardW - 10;
         String heading = known ? sp.name : g.t(sp.kind == Species.FAUNA ? "hud.visor.unknown_fauna"
                 : sp.kind == Species.FLORA ? "hud.visor.unknown_flora" : "hud.visor.unknown_mineral");
-        List<String> rows = new ArrayList<>();
-        List<Integer> rowCols = new ArrayList<>();
-        addWrapped(rows, rowCols, f, sp.kindName(g.messages()), innerW, g.langTag(), 0xFFC0D0F0);
+        List<CardRow> rows = new ArrayList<>();
+        addWrapped(rows, f, sp.kindName(g.messages()), innerW, g.langTag(), 0xFFC0D0F0);
         if (sp.kind == Species.FAUNA) {
-            addWrapped(rows, rowCols, f, g.t("hud.visor.body", Map.of("body", sp.body.name())), innerW, g.langTag(), 0xFFC0D0F0);
-            addWrapped(rows, rowCols, f, known
+            addWrapped(rows, f, g.t("hud.visor.body", Map.of("body", sp.body.name())), innerW, g.langTag(), 0xFFC0D0F0);
+            addWrapped(rows, f, known
                     ? g.t("hud.visor.temper", Map.of("temper", sp.temperamentName(g.messages())))
                     : g.t("hud.visor.temper_unknown"), innerW, g.langTag(),
                     sp.temperament >= Species.AGGRESSIVE && known ? 0xFFFF8080 : 0xFFC0D0F0);
-            addWrapped(rows, rowCols, f, known
+            addWrapped(rows, f, known
                     ? g.t("hud.visor.diet", Map.of("diet", sp.dietText(g.messages())))
                     : g.t("hud.visor.diet_unknown"), innerW, g.langTag(), 0xFFC0D0F0);
-            addWrapped(rows, rowCols, f, known
+            addWrapped(rows, f, known
                     ? g.t("hud.visor.size", Map.of("height", String.format(java.util.Locale.ROOT, "%.1f", sp.heightM),
                             "weight", String.format(java.util.Locale.ROOT, "%.0f", sp.weightKg)))
                     : g.t("hud.visor.size_unknown"), innerW, g.langTag(), 0xFFC0D0F0);
             if (known) {
-                addWrapped(rows, rowCols, f, sp.noteText(g.messages()), innerW, g.langTag(), 0xFF90A0C0);
+                addWrapped(rows, f, sp.noteText(g.messages()), innerW, g.langTag(), 0xFF90A0C0);
             }
         } else {
             Catalog.Item item = g.catalog.item(sp.yield);
             String itemName = item == null ? "-" : g.catalog.name(g.messages(), sp.yield);
-            addWrapped(rows, rowCols, f, g.t("hud.visor.yields", Map.of("item", itemName)), innerW, g.langTag(),
+            addWrapped(rows, f, g.t("hud.visor.yields", Map.of("item", itemName)), innerW, g.langTag(),
                     item == null ? 0xFFC0D0F0 : item.colour());
-            addWrapped(rows, rowCols, f, g.t(known ? "hud.visor.catalogued" : "hud.visor.hold_scan"), innerW, g.langTag(),
+            addWrapped(rows, f, g.t(known ? "hud.visor.catalogued" : "hud.visor.hold_scan"), innerW, g.langTag(),
                     known ? 0xFF80FF80 : 0xFFFFE040);
         }
         int headH = f.lineHeight(heading);
-        int rowLh = Math.max(9, f.lineHeight(rows));
-        int cardH = Math.max(92, headH + 12 + rows.size() * rowLh + 4);
+        int rowLh = 9;
+        for (CardRow r : rows) {
+            rowLh = Math.max(rowLh, f.lineHeight(r.text()));
+        }
+        int cardH = headH + 16 + rows.size() * rowLh;
         if (py + cardH > g.height - 4) {
             py = Math.max(4, g.height - 4 - cardH);
         }
+        // The label moves to the bottom-right corner when the card takes the left side.
+        f.draw(c, label, px < g.width / 2 ? g.width - 6 - f.width(label) : 6, g.height - 58, 0xFF80FFFF);
         Ui.panel(c, px, py, cardW, cardH, 0xD0081830);
-        f.draw(c, heading, px + 5, py + 5, col);
-        Ui.rule(c, px + 5, py + 5 + headH, cardW - 10);
+        f.draw(c, Ui.clip(f, heading, innerW), px + 5, py + 5, col);
+        Ui.rule(c, px + 5, py + 5 + headH, innerW);
         int ly = py + 10 + headH;
-        for (int i = 0; i < rows.size(); i++) {
-            f.draw(c, rows.get(i), px + 5, ly, rowCols.get(i));
+        for (CardRow r : rows) {
+            f.draw(c, r.text(), px + 5, ly, r.colour());
             ly += rowLh;
         }
         if (known) {
@@ -270,31 +283,67 @@ public final class SurfaceHud {
         }
     }
 
-    private static void addWrapped(List<String> rows, List<Integer> cols, Font f, String text, int maxPx,
+    private static void addWrapped(List<CardRow> rows, Font f, String text, int maxPx,
             String langTag, int colour) {
         for (String line : Ui.wrap(f, text, maxPx, langTag)) {
-            rows.add(line);
-            cols.add(colour);
+            rows.add(new CardRow(line, colour));
         }
     }
 
+    private static boolean showsSheltered(SurfaceMode s) {
+        return s.sheltered() && s.hazardDrain() == 0 && s.planet.spec.biome.hazardous();
+    }
+
+    /** Bottom edge of the planet, climate and time lines at the top right. */
+    static int locationBottom(SurfaceMode s, Game g) {
+        int lines = showsSheltered(s) ? 4 : 3;
+        return 5 + (lines - 1) * (g.font.height() + 2) + g.font.height();
+    }
+
+    /** Right edge of the top-left vitals panel. */
+    static final int VITALS_RIGHT = 125;
+
     /** Bottom edge of the top-left vitals panel. */
+    static int vitalsBottom(SurfaceMode s, Game g) {
+        return vitalsBottom(s, g, g.font.height() + 2);
+    }
+
     private static int vitalsBottom(SurfaceMode s, Game g, int pitch) {
         int rows = 4 + (s.planet.spec.biome.hazardous() ? 1 : 0) + (g.player.maxShield() > 0 ? 1 : 0);
         return 3 + 22 + rows * pitch;
     }
 
-    /**
-     * Left edge of the visor catalogue card. The card sits on the half of the screen away from the analysed target, so it
-     * never covers the creature, plant or rock being scanned (it used to stay on the right and hid any target there).
-     */
-    static int visorCardX(int width, int cardW, float targetSx) {
-        return targetSx > width / 2f ? 4 : width - cardW - 4;
+    private record CardRow(String text, int colour) {
     }
 
-    /** Top of the visor catalogue card: on the left it starts below the vitals panel instead of over it. */
-    static int visorCardY(int width, float targetSx, int vitalsBottom) {
-        return targetSx > width / 2f ? Math.max(40, vitalsBottom + 4) : 40;
+    /** Narrowest the catalogue card gets before it gives up the gap beside the ship. */
+    static final int VISOR_CARD_MIN = 136;
+
+    /**
+     * The visor catalogue card as {x, y, width}. It takes the clear stretch of screen between an edge and the
+     * nearer of the Egg Mobile and the target, on the side away from the target, narrowed (down to
+     * {@link #VISOR_CARD_MIN}) to fit. On the left it starts below the vitals panel; on the right, below the
+     * planet's name. When neither gap is wide enough it keeps the half away from the target, as before.
+     */
+    static int[] visorCard(int width, int wanted, float shipL, float shipR, float targetL, float targetR,
+            int vitalsBottom) {
+        float targetC = (targetL + targetR) / 2;
+        float shipC = (shipL + shipR) / 2;
+        // Left stretch ends at whichever of the ship and target comes first; likewise on the right.
+        float leftEnd = Math.min(shipL, targetC < shipC ? targetL : width) - 6;
+        float rightStart = Math.max(shipR, targetC > shipC ? targetR : 0) + 6;
+        int leftRoom = (int) leftEnd - 4;
+        int rightRoom = width - 4 - (int) Math.ceil(rightStart);
+        boolean left = targetC > shipC || (targetC == shipC && leftRoom >= rightRoom);
+        int room = left ? leftRoom : rightRoom;
+        if (room < VISOR_CARD_MIN) {
+            left = targetC > width / 2f;
+            room = wanted;
+        }
+        int w = Math.min(wanted, room);
+        int x = left ? 4 : width - 4 - w;
+        int y = left ? Math.max(40, vitalsBottom + 4) : 40;
+        return new int[] {x, y, w};
     }
 
     private static void bracket(SceneCanvas c, float x0, float y0, float x1, float y1, int col) {
@@ -339,7 +388,7 @@ public final class SurfaceHud {
             int ow = f.width(options[i]) + 16;
             int ox = g.width / 2 - ow / 2;
             if (i == choice) {
-                Ui.focus(c, ox, ly - 2, ow, optH - 1, g.ticks);
+                Ui.selection(c, ox, ly - 2, ow, optH - 1, g.ticks);
             }
             f.centre(c, options[i], g.width / 2, ly, i == choice ? 0xFFFFFFFF : 0xFF8090B0);
             ly += optH;

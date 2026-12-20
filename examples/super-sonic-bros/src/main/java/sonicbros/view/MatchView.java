@@ -929,7 +929,8 @@ public final class MatchView {
         // Native-size type on a shade strip across the screen; each word slides in from the right
         // as the title card's own words do, instead of zooming the glyphs.
         int mid = height / 2 - 34;
-        if (cd > 0) {
+        // The lead-in before the first step is clear; "3" slides in over its last six ticks.
+        if (cd > 0 && cd <= Match.FIRST_STEP + 6) {
             String t = cd > 110 ? "3" : cd > 60 ? "2" : cd > 10 ? "1" : "GO!";
             int age = cd > 110 ? 160 - cd : cd > 60 ? 110 - cd : cd > 10 ? 60 - cd : 10 - cd;
             strip(c, mid, 1f);
