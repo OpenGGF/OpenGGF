@@ -499,11 +499,12 @@ public final class Game {
     /**
      * A battle whose story scene {@code intro} plays first. Written dialogue plays on the battle's own
      * stage before the first turn; a cutscene plays from the field and hands over to the battle when it
-     * ends, so the arena never shows before it.
+     * ends, so the arena never shows before it. The battle still keeps its intro: having been seen, it
+     * only holds the first turn while the fighters take their places, as it does after dialogue.
      */
     public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group, String intro) {
         if (intro != null && cutscenes.has(intro) && !progress.seen(intro)) {
-            playStory(intro, field, () -> swap(new BattleScreen(this, field, spot, group, null)));
+            playStory(intro, field, () -> swap(new BattleScreen(this, field, spot, group, intro)));
             return;
         }
         swap(new BattleScreen(this, field, spot, group, intro));
