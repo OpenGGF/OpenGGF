@@ -2,6 +2,7 @@ package openggf.timeattack.ui;
 
 import com.openggf.control.ButtonPrompts;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.CompactFont;
@@ -16,14 +17,9 @@ import java.util.Locale;
 /**
  * The Time Attack pages' shared look, drawn only through the public scene canvas and fonts: a
  * header band with the bold title and an optional scope chip, light {@link NameFont} rows and
- * prose wrapped by measured width, a gold-edged focus band, and a footer of key caps. It echoes
- * the engine's menus (navy page, gold rule, caps footer) so the bundled mode reads as part of
- * the product, while staying inside the creator surface a mod may use.
- *
- * <p>Roles: the bold menu face ({@link SceneCanvas#text}) is for page titles and the primary
- * launch button; rows, values and sentences use the light {@link NameFont}; key caps, tags and
- * card captions use the compact capitals of {@link CompactFont}. Every width comes from the face
- * that draws the text.
+ * prose wrapped by measured width, a gold-edged focus band, and a footer of key caps. Non-ASCII
+ * compact text and RTL/joined body text fall back to {@link PixelCanvas#text} so every OpenGGF
+ * locale renders cleanly.
  */
 public final class MenuPage {
     private MenuPage() { }
@@ -98,16 +94,7 @@ public final class MenuPage {
         return result;
     }
 
-    /**
-     * The keys a page names this tick, for the device pressed last ({@link #controller}). On a
-     * keyboard confirm is Enter and back is Escape, the keys the views read beside the Genesis
-     * buttons, unless the player bound Enter to B or Escape to a confirming button: then the bound
-     * keys say what they do ({@link ViewInput#of}). On a controller each label is the physical
-     * button that produces Genesis A, B and Start on the player's pad family, from the host's live
-     * bindings ({@link ViewInput#buttonLabel}); without live input the Genesis names stand in.
-     * {@code select} names the row confirm when Enter belongs to Play (the keyboard's bound A or C,
-     * empty when neither is bound). An empty key is left out of a footer.
-     */
+    /** The keys a page names this tick, for the device pressed last ({@link #controller}). */
     public record Keys(boolean pad, String confirm, String back, String start, String select) {
         /** Before any input: the keyboard's own keys. */
         public static Keys keyboard() { return new Keys(false, "ENTER", "ESC", "ENTER", ""); }
@@ -161,9 +148,10 @@ public final class MenuPage {
     public static void page(SceneCanvas canvas, String title, String scope, int scopeColour, String subtitle) {
         page(canvas, title, null, subtitle);
         if (scope != null && !scope.isEmpty()) {
-            int x = canvas.width() - MARGIN - tagWidth(scope);
-            canvas.fill(x - 8, 0, tagWidth(scope) + 8, HEADER_H - 2, HEAD);
-            tag(canvas, x, 9, scope, scopeColour);
+            int tw = tagWidth(canvas, scope);
+            int x = canvas.width() - MARGIN - tw;
+            canvas.fill(x - 8, 0, tw + 8, HEADER_H - 2, HEAD);
+            tag(canvas, x, tagYForHeader(canvas, scope), scope, scopeColour);
         }
     }
 
@@ -174,23 +162,37 @@ public final class MenuPage {
         subtitle(canvas, subtitle);
     }
 
+    private static int tagYForHeader(SceneCanvas canvas, String scope) {
+        int h = tagHeight(canvas, scope);
+        return Math.max(2, (HEADER_H - 2 - h) / 2);
+    }
+
     private static void header(SceneCanvas canvas, String title, String scope) {
         int width = canvas.width();
         canvas.fill(0, 0, width, HEADER_H, HEAD);
         canvas.fill(0, HEADER_H - 2, width, 1, GOLD);
         canvas.fill(0, HEADER_H - 1, width, 1, 0xFF664405);
-        int scopeWidth = scope == null || scope.isEmpty() ? 0 : tagWidth(scope) + 8;
-        String shown = TextLayout.ellipsis(title, width - 2 * MARGIN - scopeWidth, canvas::textWidth);
-        canvas.text(shown, MARGIN + 1, 10, GOLD);
-        if (scopeWidth > 0) tag(canvas, width - MARGIN - tagWidth(scope), 9, scope, CYAN);
+        int scopeWidth = scope == null || scope.isEmpty() ? 0 : tagWidth(canvas, scope) + 8;
+        String shown = TextLayout.ellipsis(title, Math.max(0, width - 2 * MARGIN - scopeWidth), canvas::textWidth);
+        int th = canvas.textHeight(shown);
+        int ty = th <= 10 ? 10 : Math.max(2, (HEADER_H - 2 - th) / 2);
+        canvas.text(shown, MARGIN + 1, ty, GOLD);
+        if (scopeWidth > 0) tag(canvas, width - MARGIN - tagWidth(canvas, scope), tagYForHeader(canvas, scope), scope, CYAN);
     }
 
     private static void subtitle(SceneCanvas canvas, String subtitle) {
         if (subtitle == null || subtitle.isBlank()) return;
-        NameFont.draw(canvas, NameFont.fit(subtitle, canvas.width() - 2 * MARGIN), MARGIN + 1, HEADER_H + 3, MUTED);
+        String shown = LocalizedText.fitBody(canvas, subtitle, canvas.width() - 2 * MARGIN, "en");
+        int y = HEADER_H + (LocalizedText.needsShaping(shown) ? 0 : 3);
+        LocalizedText.drawBody(canvas, shown, MARGIN + 1, y, MUTED);
     }
 
     // ------------------------------------------------------------------ rows
+
+    /** Effective row pitch for body rows at the current script height. */
+    public static int rowHeight(PixelCanvas canvas, String sample) {
+        return Math.max(ROW_H, LocalizedText.bodyHeight(canvas, sample));
+    }
 
     /** The focus band: a blue fill with a one-pixel gold edge whose corners stay open. */
     public static void focus(PixelCanvas canvas, int x, int y, int w, int h) {
@@ -203,8 +205,13 @@ public final class MenuPage {
 
     /** Width of the label column for {@code labels}: the widest label and a gap. */
     public static int labelColumn(List<String> labels) {
+        return labelColumn(null, labels);
+    }
+
+    /** Script-aware width of the label column for {@code labels}. */
+    public static int labelColumn(PixelCanvas canvas, List<String> labels) {
         int widest = 0;
-        for (String label : labels) widest = Math.max(widest, NameFont.width(label));
+        for (String label : labels) widest = Math.max(widest, LocalizedText.bodyWidth(canvas, label));
         return widest + 12;
     }
 
@@ -214,18 +221,27 @@ public final class MenuPage {
      */
     public static int field(SceneCanvas canvas, int y, int valueX, String label, String value, int valueColour,
                             boolean focused, boolean stepper) {
+        return field(canvas, y, ROW_H, valueX, label, value, valueColour, focused, stepper);
+    }
+
+    /** As {@link #field} with an explicit row height for taller scripts. */
+    public static int field(SceneCanvas canvas, int y, int rowH, int valueX, String label, String value, int valueColour,
+                            boolean focused, boolean stepper) {
         int width = canvas.width();
-        if (focused) focus(canvas, MARGIN, y, width - 2 * MARGIN, ROW_H);
-        NameFont.draw(canvas, label, MARGIN + 6, y, focused ? TEXT : MUTED);
+        if (focused) focus(canvas, MARGIN, y, width - 2 * MARGIN, rowH);
+        int labelY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, label)) / 2);
+        LocalizedText.drawBody(canvas, label, MARGIN + 6, labelY, focused ? TEXT : MUTED);
         int room = width - MARGIN - 6 - valueX - (stepper ? 18 : 0);
-        String shown = NameFont.fit(value, Math.max(0, room));
+        String shown = LocalizedText.fitBody(canvas, value, Math.max(0, room), "en");
         int x = valueX;
+        int triY = y + Math.max(2, (rowH - 7) / 2);
         if (stepper) {
-            triangle(canvas, x, y + 4, 'L', focused ? GOLD : DIM);
+            triangle(canvas, x, triY, 'L', focused ? GOLD : DIM);
             x += 9;
         }
-        NameFont.draw(canvas, shown, x, y, valueColour);
-        if (stepper) triangle(canvas, x + NameFont.width(shown) + 5, y + 4, 'R', focused ? GOLD : DIM);
+        int valY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, shown)) / 2);
+        LocalizedText.drawBody(canvas, shown, x, valY, valueColour);
+        if (stepper) triangle(canvas, x + LocalizedText.bodyWidth(canvas, shown) + 5, triY, 'R', focused ? GOLD : DIM);
         return x;
     }
 
@@ -237,10 +253,12 @@ public final class MenuPage {
     public static int fieldBadges(SceneCanvas canvas, int y, int valueX, String value, List<String> badges) {
         int right = canvas.width() - MARGIN - 4;
         int room = right - valueX - 18;
-        int x = valueX + 9 + NameFont.width(NameFont.fit(value, Math.max(0, room))) + 5 + 6 + 4;
+        String shown = LocalizedText.fitBody(canvas, value, Math.max(0, room), "en");
+        int x = valueX + 9 + LocalizedText.bodyWidth(canvas, shown) + 5 + 6 + 4;
         int drawn = 0;
         for (String badge : badges) {
-            if (x + tagWidth(badge) > right) break;
+            int bw = tagWidth(canvas, badge);
+            if (x + bw > right) break;
             x += tag(canvas, x, y + 1, badge, drawn == 0 ? CYAN : DIM) + 3;
             drawn++;
         }
@@ -261,51 +279,65 @@ public final class MenuPage {
 
     /** A light action row: a chevron and the label; disabled rows are faint. */
     public static void action(SceneCanvas canvas, int y, String label, boolean focused, boolean enabled) {
+        action(canvas, y, ROW_H, label, focused, enabled);
+    }
+
+    /** As {@link #action} with an explicit row height for taller scripts. */
+    public static void action(SceneCanvas canvas, int y, int rowH, String label, boolean focused, boolean enabled) {
         int width = canvas.width();
-        if (focused) focus(canvas, MARGIN, y, width - 2 * MARGIN, ROW_H);
-        chevron(canvas, MARGIN + 6, y + 4, focused ? GOLD : enabled ? DIM : FAINT);
-        NameFont.draw(canvas, NameFont.fit(label, width - 2 * MARGIN - 20), MARGIN + 14, y,
+        if (focused) focus(canvas, MARGIN, y, width - 2 * MARGIN, rowH);
+        chevron(canvas, MARGIN + 6, y + Math.max(2, (rowH - 7) / 2), focused ? GOLD : enabled ? DIM : FAINT);
+        String shown = LocalizedText.fitBody(canvas, label, width - 2 * MARGIN - 20, "en");
+        int textY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, shown)) / 2);
+        LocalizedText.drawBody(canvas, shown, MARGIN + 14, textY,
                 enabled ? (focused ? TEXT : MUTED) : FAINT);
     }
 
     /** Height of {@link #button}. */
     public static final int BUTTON_H = 16;
 
-    /**
-     * A framed button with a centred label: the focus band when selected, otherwise a quiet panel.
-     * A primary (launch) button draws its label in the bold menu face and keeps a gold edge, so the
-     * action shows before focus reaches it; a secondary button (Back, Cancel) uses the light row face
-     * in sentence case, as its rows do.
-     */
+    /** A framed button with a centred label. */
     public static void button(SceneCanvas canvas, int x, int y, int w, String label, boolean focused,
                               boolean primary) {
-        if (focused) focus(canvas, x, y, w, BUTTON_H);
+        int h = primary ? Math.max(BUTTON_H, canvas.textHeight(label) + 4)
+                : Math.max(BUTTON_H, LocalizedText.bodyHeight(canvas, label) + 4);
+        if (focused) focus(canvas, x, y, w, h);
         else {
-            canvas.fill(x, y, w, BUTTON_H, BUTTON);
-            outline(canvas, x, y, w, BUTTON_H, primary ? 0xFFB59A3F : EDGE);
+            canvas.fill(x, y, w, h, BUTTON);
+            outline(canvas, x, y, w, h, primary ? 0xFFB59A3F : EDGE);
         }
         if (primary) {
-            String shown = TextLayout.ellipsis(label, w - 8, canvas::textWidth);
-            canvas.text(shown, x + (w - canvas.textWidth(shown)) / 2, y + 3, GOLD);
+            String shown = TextLayout.ellipsis(label, Math.max(0, w - 8), canvas::textWidth);
+            int th = canvas.textHeight(shown);
+            int ty = th <= 10 ? y + 3 : y + Math.max(1, (h - th) / 2);
+            canvas.text(shown, x + (w - canvas.textWidth(shown)) / 2, ty, GOLD);
         } else {
-            String text = sentence(label);
-            NameFont.draw(canvas, text, x + (w - NameFont.width(text)) / 2, y + 2, focused ? TEXT : MUTED);
+            String text = LocalizedText.compactCovers(label) ? sentence(label) : label;
+            String shown = LocalizedText.fitBody(canvas, text, Math.max(0, w - 8), "en");
+            int th = LocalizedText.bodyHeight(canvas, shown);
+            int ty = th <= ROW_H ? y + 2 : y + Math.max(1, (h - th) / 2);
+            LocalizedText.drawBody(canvas, shown, x + (w - LocalizedText.bodyWidth(canvas, shown)) / 2, ty,
+                    focused ? TEXT : MUTED);
         }
     }
 
     /** A two-way switch at {@code right}: compact capitals, the chosen side lit. Returns its left x. */
     public static int segments(PixelCanvas canvas, int right, int y, String first, String second,
                                boolean secondChosen, boolean focused) {
-        int secondWidth = CompactFont.width(second, 1) + 10;
-        int firstWidth = CompactFont.width(first, 1) + 10;
+        int secondWidth = LocalizedText.compactWidth(canvas, second) + 10;
+        int firstWidth = LocalizedText.compactWidth(canvas, first) + 10;
+        int h = Math.max(11, Math.max(LocalizedText.compactHeight(canvas, first),
+                LocalizedText.compactHeight(canvas, second)) + 4);
         int secondX = right - secondWidth;
         int firstX = secondX - 1 - firstWidth;
         int lit = focused ? GOLD : CYAN;
-        canvas.fill(firstX, y, firstWidth, 11, secondChosen ? INK : 0xFF24418A);
-        canvas.fill(secondX, y, secondWidth, 11, secondChosen ? 0xFF24418A : INK);
-        outline(canvas, firstX, y, firstWidth + 1 + secondWidth, 11, EDGE);
-        CompactFont.draw(canvas, first, firstX + 5, y + 2, 1, secondChosen ? DIM : lit);
-        CompactFont.draw(canvas, second, secondX + 5, y + 2, 1, secondChosen ? lit : DIM);
+        canvas.fill(firstX, y, firstWidth, h, secondChosen ? INK : 0xFF24418A);
+        canvas.fill(secondX, y, secondWidth, h, secondChosen ? 0xFF24418A : INK);
+        outline(canvas, firstX, y, firstWidth + 1 + secondWidth, h, EDGE);
+        int firstY = y + Math.max(1, (h - LocalizedText.compactHeight(canvas, first)) / 2);
+        int secondY = y + Math.max(1, (h - LocalizedText.compactHeight(canvas, second)) / 2);
+        LocalizedText.drawCompact(canvas, first, firstX + 5, firstY, secondChosen ? DIM : lit);
+        LocalizedText.drawCompact(canvas, second, secondX + 5, secondY, secondChosen ? lit : DIM);
         return firstX;
     }
 
@@ -322,22 +354,48 @@ public final class MenuPage {
 
     /** {@link NameFont} lines no wider than {@code width}; a word too wide is split between graphemes. */
     public static List<String> wrap(String text, int width) {
-        List<String> lines = new ArrayList<>();
-        for (String line : TextLayout.wrap(text, width, NameFont::width)) {
-            if (NameFont.width(line) <= width) lines.add(line);
-            else lines.addAll(TextEntry.wrapPixels(line, width));
-        }
-        return lines;
+        return wrap(null, text, width, "en");
     }
 
-    /** Draws wrapped {@link NameFont} text from {@code y}, at most {@code maxLines}; returns the next y. */
+    /** Locale-aware wrapped lines for {@code canvas} using {@link LocalizedText#wrap}. */
+    public static List<String> wrap(PixelCanvas canvas, String text, int width, String languageTag) {
+        if (text == null || text.isEmpty()) return List.of("");
+        boolean useCanvas = LocalizedText.needsShaping(text);
+        if (!useCanvas && isSpaceDelimitedTag(languageTag)) {
+            List<String> lines = new ArrayList<>();
+            for (String line : TextLayout.wrap(text, width, NameFont::width)) {
+                if (NameFont.width(line) <= width) lines.add(line);
+                else lines.addAll(TextEntry.wrapPixels(line, width));
+            }
+            return lines;
+        }
+        return LocalizedText.wrap(text, width, s -> LocalizedText.bodyWidth(canvas, s, useCanvas), languageTag);
+    }
+
+    private static boolean isSpaceDelimitedTag(String tag) {
+        if (tag == null || tag.isBlank()) return true;
+        String lower = tag.toLowerCase(Locale.ROOT);
+        return !lower.startsWith("ja") && !lower.startsWith("zh") && !lower.startsWith("th");
+    }
+
+    /** Draws wrapped text from {@code y}, at most {@code maxLines}; returns the next y. */
     public static int paragraph(PixelCanvas canvas, String text, int x, int y, int width, int maxLines, int argb) {
-        List<String> lines = wrap(text, width);
+        return paragraph(canvas, text, x, y, width, maxLines, argb, "en");
+    }
+
+    /** Draws locale-aware wrapped text from {@code y}, at most {@code maxLines}; returns the next y. */
+    public static int paragraph(PixelCanvas canvas, String text, int x, int y, int width, int maxLines, int argb,
+                                String languageTag) {
+        boolean useCanvas = LocalizedText.needsShaping(text);
+        List<String> lines = wrap(canvas, text, width, languageTag);
+        int pitch = LocalizedText.bodyHeight(canvas, text, useCanvas);
         for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
             String line = lines.get(i);
-            if (i == maxLines - 1 && lines.size() > maxLines) line = NameFont.fit(line + " " + lines.get(i + 1), width);
-            NameFont.draw(canvas, line, x, y, argb);
-            y += NameFont.LINE_HEIGHT;
+            if (i == maxLines - 1 && lines.size() > maxLines) {
+                line = LocalizedText.fitBody(canvas, line + " " + lines.get(i + 1), width, languageTag, useCanvas);
+            }
+            LocalizedText.drawBodyLine(canvas, line, x, y, argb, useCanvas);
+            y += pitch;
         }
         return y;
     }
@@ -347,10 +405,15 @@ public final class MenuPage {
 
     /** An icon and wrapped sentence (at most two lines) from {@code y}; returns the next y. */
     public static int notice(PixelCanvas canvas, Tone tone, String text, int x, int y, int width) {
+        return notice(canvas, tone, text, x, y, width, "en");
+    }
+
+    /** Locale-aware notice with icon and wrapped text. */
+    public static int notice(PixelCanvas canvas, Tone tone, String text, int x, int y, int width, String languageTag) {
         if (text == null || text.isBlank()) return y;
         int colour = colour(tone);
         icon(canvas, tone, x, y + 3);
-        return paragraph(canvas, text, x + 10, y, width - 10, 2, tone == Tone.INFO ? MUTED : colour);
+        return paragraph(canvas, text, x + 10, y, width - 10, 2, tone == Tone.INFO ? MUTED : colour, languageTag);
     }
 
     public static int colour(Tone tone) {
@@ -367,25 +430,37 @@ public final class MenuPage {
         return text == null || text.isBlank() ? 0 : Math.min(2, wrap(text, width - 10).size());
     }
 
-    /** A section caption: compact cyan capitals and a rule to the right edge of {@code width}. */
+    /** A section caption: compact cyan capitals (or canvas text for non-ASCII) and a rule to {@code width}. */
     public static void section(PixelCanvas canvas, String text, int x, int y, int width) {
-        String caps = text.toUpperCase(Locale.ROOT);
-        CompactFont.draw(canvas, caps, x, y, 1, CYAN);
-        int start = x + CompactFont.width(caps, 1) + 5;
+        String shown = LocalizedText.compactCovers(text) ? text.toUpperCase(Locale.ROOT) : text;
+        LocalizedText.drawCompact(canvas, shown, x, y, CYAN);
+        int start = x + LocalizedText.compactWidth(canvas, shown) + 5;
         if (start < x + width) canvas.fill(start, y + 3, x + width - start, 1, 0xFF24418A);
     }
 
-    /** A compact-capital tag in an outlined box, 11 pixels tall. Returns its width. */
+    /** A compact-capital tag in an outlined box. Returns its width. */
     public static int tag(PixelCanvas canvas, int x, int y, String text, int argb) {
-        String caps = text.toUpperCase(Locale.ROOT);
-        int w = tagWidth(caps);
-        canvas.fill(x, y, w, 11, INK);
-        outline(canvas, x, y, w, 11, argb);
-        CompactFont.draw(canvas, caps, x + 4, y + 2, 1, argb);
+        String shown = LocalizedText.compactCovers(text) ? text.toUpperCase(Locale.ROOT) : text;
+        int w = tagWidth(canvas, shown);
+        int h = tagHeight(canvas, shown);
+        canvas.fill(x, y, w, h, INK);
+        outline(canvas, x, y, w, h, argb);
+        int ty = h <= 11 ? y + 2 : y + Math.max(1, (h - LocalizedText.compactHeight(canvas, shown)) / 2);
+        LocalizedText.drawCompact(canvas, shown, x + 4, ty, argb);
         return w;
     }
 
-    public static int tagWidth(String text) { return CompactFont.width(text.toUpperCase(Locale.ROOT), 1) + 8; }
+    public static int tagWidth(String text) { return tagWidth(null, text); }
+
+    public static int tagWidth(PixelCanvas canvas, String text) {
+        String shown = LocalizedText.compactCovers(text) ? text.toUpperCase(Locale.ROOT) : text;
+        return LocalizedText.compactWidth(canvas, shown) + 8;
+    }
+
+    public static int tagHeight(PixelCanvas canvas, String text) {
+        if (LocalizedText.compactCovers(text)) return 11;
+        return Math.max(11, LocalizedText.compactHeight(canvas, text) + 2);
+    }
 
     /** A label as a sentence-case value: "Full Chat" or "FULL CHAT" to "Full chat". */
     public static String sentence(String text) {
@@ -420,66 +495,91 @@ public final class MenuPage {
 
     /** Width {@link #hints} needs. */
     public static int hintsWidth(List<Hint> hints) {
+        return hintsWidth(null, hints);
+    }
+
+    /** Script-aware width {@link #hints} needs on {@code canvas}. */
+    public static int hintsWidth(PixelCanvas canvas, List<Hint> hints) {
+        boolean useCanvas = !allHintsCompact(hints);
         int width = 0;
         for (Hint hint : hints) {
             if (hint.key().isEmpty()) continue;
             if (width > 0) width += 10;
-            width += capWidth(hint.key()) + (hint.label().isEmpty() ? 0 : 4 + labelWidth(hint.label()));
+            width += capWidth(hint.key()) + (hint.label().isEmpty() ? 0 : 4 + labelWidth(canvas, hint.label(), useCanvas));
         }
         return width;
     }
 
-    private static int labelWidth(String label) { return CompactFont.width(label.toUpperCase(Locale.ROOT), 1); }
+    private static boolean allHintsCompact(List<Hint> hints) {
+        for (Hint hint : hints) {
+            if (!hint.label().isEmpty() && !LocalizedText.compactCovers(hint.label())) return false;
+        }
+        return true;
+    }
+
+    private static int labelWidth(PixelCanvas canvas, String label, boolean useCanvas) {
+        if (!useCanvas) return CompactFont.width(label.toUpperCase(Locale.ROOT), 1);
+        return canvas != null ? canvas.textWidth(label) : NameFont.width(label);
+    }
 
     /** Draws hints left to right from {@code x}. */
     public static void hints(PixelCanvas canvas, int x, int y, List<Hint> hints, int labelColour) {
+        boolean useCanvas = !allHintsCompact(hints);
         int cursor = x;
         for (Hint hint : hints) {
             if (hint.key().isEmpty()) continue;
             cursor += cap(canvas, cursor, y, hint.key());
             if (!hint.label().isEmpty()) {
-                CompactFont.draw(canvas, hint.label().toUpperCase(Locale.ROOT), cursor + 4, y + 2, 1, labelColour);
-                cursor += 4 + labelWidth(hint.label());
+                String label = hint.label();
+                if (!useCanvas) {
+                    String caps = label.toUpperCase(Locale.ROOT);
+                    CompactFont.draw(canvas, caps, cursor + 4, y + 2, 1, labelColour);
+                    cursor += 4 + CompactFont.width(caps, 1);
+                } else {
+                    int lh = LocalizedText.canvasTextHeight(canvas, label);
+                    int ly = Math.min(canvas.height() - lh, Math.max(0, y + (10 - lh) / 2));
+                    canvas.text(label, cursor + 4, ly, labelColour);
+                    cursor += 4 + canvas.textWidth(label);
+                }
             }
             cursor += 10;
         }
     }
 
-    /**
-     * The footer band: an optional status on the left in {@code statusColour} and the hints at the
-     * right. When the hints would meet the status, {@link #fitHints} leaves out the arrow hints
-     * first (the rows' own triangles and the focus band already show them); the status then takes
-     * the remaining width.
-     */
+    /** The footer band: an optional status on the left and key hints at the right. */
     public static void footer(PixelCanvas canvas, String status, int statusColour, List<Hint> hints) {
         int width = canvas.width();
         canvas.fill(0, FOOTER_Y, width, 224 - FOOTER_Y, INK);
         canvas.fill(0, FOOTER_Y, width, 1, 0xFF1C2960);
-        int statusRoom = status == null || status.isEmpty() ? 0 : Math.min(NameFont.width(status) + 12, width / 2);
-        List<Hint> shown = fitHints(hints, width - 2 * MARGIN - statusRoom);
-        int hintsX = width - MARGIN - hintsWidth(shown);
+        int statusRoom = status == null || status.isEmpty() ? 0
+                : Math.min(LocalizedText.bodyWidth(canvas, status) + 12, width / 2);
+        List<Hint> shown = fitHints(canvas, hints, width - 2 * MARGIN - statusRoom);
+        int hintsX = width - MARGIN - hintsWidth(canvas, shown);
         hints(canvas, hintsX, FOOTER_Y + 4, shown, TEXT);
         if (statusRoom > 0) {
-            NameFont.draw(canvas, NameFont.fit(status, hintsX - MARGIN - 8), MARGIN, FOOTER_Y + 3, statusColour);
+            String fitted = LocalizedText.fitBody(canvas, status, Math.max(0, hintsX - MARGIN - 8), "en");
+            int sh = LocalizedText.bodyHeight(canvas, fitted);
+            int sy = sh <= ROW_H ? FOOTER_Y + 3 : Math.min(224 - sh, FOOTER_Y + 1);
+            LocalizedText.drawBody(canvas, fitted, MARGIN, sy, statusColour);
         }
     }
 
-    /**
-     * The hints that fit in {@code room}, in their order. Up/Down goes first, then shortcuts that
-     * repeat a row, then Left/Right (the focus band, the rows and their triangles already offer
-     * them); the action, Details and Back hints stay. Only a footer too narrow even for those loses
-     * hints from the left.
-     */
+    /** The hints that fit in {@code room}, in their order. */
     public static List<Hint> fitHints(List<Hint> hints, int room) {
+        return fitHints(null, hints, room);
+    }
+
+    /** Script-aware hint fitting for {@code canvas}. */
+    public static List<Hint> fitHints(PixelCanvas canvas, List<Hint> hints, int room) {
         List<Hint> shown = new ArrayList<>(hints);
         shown.removeIf(hint -> hint.key().isEmpty());
         List<java.util.function.Predicate<Hint>> optional = List.of(hint -> hint.key().equals(ARROWS_UD),
                 Hint::shortcut, hint -> hint.key().equals(ARROWS_LR));
         for (var drop : optional) {
-            if (hintsWidth(shown) <= room) return shown;
+            if (hintsWidth(canvas, shown) <= room) return shown;
             shown.removeIf(drop);
         }
-        while (!shown.isEmpty() && hintsWidth(shown) > room) shown.remove(0);
+        while (!shown.isEmpty() && hintsWidth(canvas, shown) > room) shown.remove(0);
         return shown;
     }
 
@@ -489,10 +589,22 @@ public final class MenuPage {
         footer(canvas, status, statusColour, withDetails(keys, hints));
     }
 
+    /** Localized overload adding the Details hint from {@code messages}. */
+    public static void footerWithDetails(PixelCanvas canvas, Keys keys, String status, int statusColour,
+                                         List<Hint> hints, ModMessages messages) {
+        footer(canvas, status, statusColour, withDetails(keys, hints, messages));
+    }
+
     /** {@code hints} with the details action before the last (Back) hint. */
     public static List<Hint> withDetails(Keys keys, List<Hint> hints) {
+        return withDetails(keys, hints, null);
+    }
+
+    /** {@code hints} with the localized details action before the last (Back) hint. */
+    public static List<Hint> withDetails(Keys keys, List<Hint> hints, ModMessages messages) {
         List<Hint> complete = new ArrayList<>(hints);
-        complete.add(Math.max(0, complete.size() - 1), hint(keys.details(), "Details"));
+        String label = messages == null ? "Details" : messages.text("common.details");
+        complete.add(Math.max(0, complete.size() - 1), hint(keys.details(), label));
         return complete;
     }
 

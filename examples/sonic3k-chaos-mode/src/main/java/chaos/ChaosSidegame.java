@@ -1,8 +1,10 @@
 package chaos;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.state.SnapshotRandom;
 import com.openggf.mods.ui.*;
 import java.util.Arrays;
+import java.util.Map;
 
 /** Five bounded, independent games. Only eligible held presentations call step; draw is pure. */
 public final class ChaosSidegame {
@@ -159,8 +161,14 @@ public final class ChaosSidegame {
         random.restore(snapshot.random());age=snapshot.age();score=snapshot.score();finished=snapshot.finished();cancelled=snapshot.cancelled();
         state=snapshot.state();board=snapshot.board();
     }
-    private String title() {
-        return switch(kind) {case PONG->"RING PONG";case SNAKE->"RING SNAKE";case STACK->"MONITOR STACK";case RHYTHM->"SHIELD BEAT";case DEFENCE->"BADNIK DEFENCE";};
+    private String title(ModMessages messages) {
+        return switch(kind) {
+            case PONG -> ChaosUi.msg(messages,"sidegame.title.pong","RING PONG");
+            case SNAKE -> ChaosUi.msg(messages,"sidegame.title.snake","RING SNAKE");
+            case STACK -> ChaosUi.msg(messages,"sidegame.title.stack","MONITOR STACK");
+            case RHYTHM -> ChaosUi.msg(messages,"sidegame.title.rhythm","SHIELD BEAT");
+            case DEFENCE -> ChaosUi.msg(messages,"sidegame.title.defence","BADNIK DEFENCE");
+        };
     }
     private String unit(int value) {
         return switch(kind) {
@@ -179,31 +187,32 @@ public final class ChaosSidegame {
         if(kind==Kind.PONG) return "Failed: "+score+" "+unit(score)+", so no rings. "+breather;
         return "Complete: "+score+" "+unit(score)+". "+breather;
     }
-    private String hint() {
+    private String hint(ModMessages messages) {
         return switch(kind) {
-            case PONG -> "UP/DOWN: MOVE PADDLE";
-            case SNAKE -> "D-PAD: STEER, EAT RINGS";
-            case STACK -> "L/R MOVE  UP TURN  A DROP";
-            case RHYTHM -> "PRESS A B C ON THE BEAT";
-            case DEFENCE -> "A B C: LAUNCH SPRINGS";
+            case PONG -> ChaosUi.msg(messages,"sidegame.hint.pong","UP/DOWN: MOVE PADDLE");
+            case SNAKE -> ChaosUi.msg(messages,"sidegame.hint.snake","D-PAD: STEER, EAT RINGS");
+            case STACK -> ChaosUi.msg(messages,"sidegame.hint.stack","L/R MOVE  UP TURN  A DROP");
+            case RHYTHM -> ChaosUi.msg(messages,"sidegame.hint.rhythm","PRESS A B C ON THE BEAT");
+            case DEFENCE -> ChaosUi.msg(messages,"sidegame.hint.defence","A B C: LAUNCH SPRINGS");
         };
     }
     private static int piece(int type) {
         return switch(type) {case 0->0xFF2D6CDF;case 1->0xFFE0C030;case 2->0xFFB040D0;case 3->0xFF40C060;case 4->0xFFE04848;case 5->0xFFE08830;default->0xFF40C8E0;};
     }
     /** Pure board drawing; framed playfield, readable title, score, timer and controls. */
-    public void draw(PixelCanvas canvas,int left,int top,ChaosArt art) {
+    public void draw(PixelCanvas canvas,int left,int top,ChaosArt art) {draw(canvas,left,top,art,null);}
+    public void draw(PixelCanvas canvas,int left,int top,ChaosArt art,ModMessages messages) {
         ChaosUi.panel(canvas,left-6,top-16,208,188,0xF00A1730,ChaosUi.GOLD);
         UiPrimitives.gradient(canvas,left-5,top-15,206,12,0xF0183A78,0xF00A1730);
-        ChaosUi.text(canvas,title(),left,top-13,1,ChaosUi.GOLD);
+        ChaosUi.text(canvas,ChaosUi.fit(canvas,title(messages),110,1),left,top-13,1,ChaosUi.GOLD);
         String scoreText=switch(kind) {
-            case PONG -> "RETURNS "+score+"/3";
-            case SNAKE -> "RINGS "+score;
-            case STACK -> "LINES "+score;
-            case RHYTHM -> "BEATS "+score;
-            case DEFENCE -> "STOPPED "+score+"  SPRINGS "+state[0];
+            case PONG -> ChaosUi.msg(messages,"sidegame.score.pong",Map.of("score",score),"RETURNS "+score+"/3");
+            case SNAKE -> ChaosUi.msg(messages,"sidegame.score.snake",Map.of("score",score),"RINGS "+score);
+            case STACK -> ChaosUi.msg(messages,"sidegame.score.stack",Map.of("score",score),"LINES "+score);
+            case RHYTHM -> ChaosUi.msg(messages,"sidegame.score.rhythm",Map.of("score",score),"BEATS "+score);
+            case DEFENCE -> ChaosUi.msg(messages,"sidegame.score.defence",Map.of("score",score,"springs",state[0]),"STOPPED "+score+"  SPRINGS "+state[0]);
         };
-        ChaosUi.right(canvas,scoreText,left+196,top-13,1,ChaosUi.WHITE);
+        ChaosUi.right(canvas,ChaosUi.fit(canvas,scoreText,96,1),left+196,top-13,1,ChaosUi.WHITE);
         int y=top+2;
         switch(kind) {
             case PONG -> {
@@ -254,8 +263,8 @@ public final class ChaosSidegame {
             }
         }
         ChaosUi.bar(canvas,left,top+142,196,2,1200-age,1200,0x60FFFFFF,1200-age<=180?ChaosUi.WARN:ChaosUi.CYAN);
-        ChaosUi.text(canvas,hint(),left,top+148,1,ChaosUi.TEXT);
+        ChaosUi.text(canvas,ChaosUi.fit(canvas,hint(messages),166,1),left,top+148,1,ChaosUi.TEXT);
         ChaosUi.right(canvas,ChaosUi.seconds(1200-age),left+196,top+148,1,ChaosUi.WHITE);
-        ChaosUi.centred(canvas,"START OR ESC: QUIT (NO PENALTY)",left+98,top+159,1,ChaosUi.DIM);
+        ChaosUi.centred(canvas,ChaosUi.fit(canvas,ChaosUi.msg(messages,"sidegame.quit_hint","START OR ESC: QUIT (NO PENALTY)"),196,1),left+98,top+159,1,ChaosUi.DIM);
     }
 }

@@ -1,6 +1,8 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import openggf.timeattack.TimeAttackTimeFormat;
+import openggf.timeattack.ui.LocalizedText;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.mods.ui.NameFont;
@@ -8,6 +10,7 @@ import com.openggf.net.protocol.ControlMessage;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /** Pure text composition for the multiplayer HUD. */
@@ -75,7 +78,15 @@ public final class HudTextLayout {
         }
 
         public int height() {
-            return hasName() ? NAME_LINE_HEIGHT : LINE_HEIGHT;
+            boolean tallCompact = !LocalizedText.compactCovers(text, true)
+                    || (!suffix.isEmpty() && !LocalizedText.compactCovers(suffix, true));
+            if (hasName()) {
+                if (LocalizedText.needsShaping(name) || LocalizedText.needsShaping(text)
+                        || LocalizedText.needsShaping(suffix)) return 22;
+                return tallCompact ? Math.max(NAME_LINE_HEIGHT, 16) : NAME_LINE_HEIGHT;
+            }
+            if (!tallCompact) return LINE_HEIGHT;
+            return LocalizedText.needsShaping(text) || LocalizedText.needsShaping(suffix) ? 22 : 16;
         }
 
         /** Everything the row shows, as one string (tests and logs). */
@@ -85,12 +96,32 @@ public final class HudTextLayout {
 
         /** Pixels the row needs, with a gap before a right-aligned suffix. */
         public int width() {
-            if (!hasName()) return CompactFont.width(text, 1)
-                    + (suffix.isEmpty() ? 0 : SUFFIX_GAP + CompactFont.width(suffix, 1));
-            int width = text.isEmpty() ? 0 : CompactFont.width(text, 1) + 1;
-            width += NameFont.width(name);
-            return suffix.isEmpty() ? width : width + SUFFIX_GAP + CompactFont.width(suffix, 1);
+            if (!hasName()) return compactTextWidth(text)
+                    + (suffix.isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(suffix));
+            int width = text.isEmpty() ? 0 : compactTextWidth(text) + 1;
+            width += bodyTextWidth(name);
+            return suffix.isEmpty() ? width : width + SUFFIX_GAP + compactTextWidth(suffix);
         }
+    }
+
+    private static int compactTextWidth(String text) {
+        if (text == null || text.isEmpty()) return 0;
+        if (LocalizedText.compactCovers(text, true)) return CompactFont.width(text, 1);
+        return Math.max(NameFont.width(text), new PixelCanvas() {
+            @Override public int width() { return 0; }
+            @Override public int height() { return 0; }
+            @Override public void fill(int x, int y, int width, int height, int argb) { }
+        }.textWidth(text));
+    }
+
+    private static int bodyTextWidth(String text) {
+        if (text == null || text.isEmpty()) return 0;
+        if (!LocalizedText.needsShaping(text)) return NameFont.width(text);
+        return new PixelCanvas() {
+            @Override public int width() { return 0; }
+            @Override public int height() { return 0; }
+            @Override public void fill(int x, int y, int width, int height, int argb) { }
+        }.textWidth(text);
     }
 
     private static final int SUFFIX_GAP = 6;
@@ -123,19 +154,27 @@ public final class HudTextLayout {
     /** Fits a row into {@code pixels}: plain rows by characters, name rows by cutting the name (whole graphemes). */
     private static Line fit(Line line, int pixels) {
         if (!line.hasName()) {
-            int suffix = line.suffix().isEmpty() ? 0 : SUFFIX_GAP + CompactFont.width(line.suffix(), 1);
-            if (suffix > 0 && CompactFont.width(line.text(), 1) + suffix <= pixels) return line;
-            return new Line(CompactFont.fit(line.text(), pixels, 1), line.color());
+            int suffix = line.suffix().isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(line.suffix());
+            if (suffix > 0 && compactTextWidth(line.text()) + suffix <= pixels) return line;
+            String fitted = LocalizedText.compactCovers(line.text(), true)
+                    ? CompactFont.fit(line.text(), pixels, 1)
+                    : LocalizedText.fit(line.text(), pixels, HudTextLayout::compactTextWidth, "en");
+            return new Line(fitted, line.color());
         }
-        String prefix = CompactFont.fit(line.text(), pixels, 1);
+        String prefix = LocalizedText.compactCovers(line.text(), true)
+                ? CompactFont.fit(line.text(), pixels, 1)
+                : LocalizedText.fit(line.text(), pixels, HudTextLayout::compactTextWidth, "en");
         String suffix = line.suffix();
-        int fixed = (prefix.isEmpty() ? 0 : CompactFont.width(prefix, 1) + 1)
-                + (suffix.isEmpty() ? 0 : SUFFIX_GAP + CompactFont.width(suffix, 1));
+        int fixed = (prefix.isEmpty() ? 0 : compactTextWidth(prefix) + 1)
+                + (suffix.isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(suffix));
         if (fixed > pixels) {
             suffix = "";
-            fixed = prefix.isEmpty() ? 0 : CompactFont.width(prefix, 1) + 1;
+            fixed = prefix.isEmpty() ? 0 : compactTextWidth(prefix) + 1;
         }
-        return new Line(prefix, line.color(), NameFont.fit(line.name(), Math.max(0, pixels - fixed)),
+        String fittedName = !LocalizedText.needsShaping(line.name())
+                ? NameFont.fit(line.name(), Math.max(0, pixels - fixed))
+                : LocalizedText.fit(line.name(), Math.max(0, pixels - fixed), HudTextLayout::bodyTextWidth, "en");
+        return new Line(prefix, line.color(), fittedName,
                 line.nameColor(), suffix, line.suffixColor());
     }
 
@@ -164,26 +203,33 @@ public final class HudTextLayout {
         int y = panel.y() + TEXT_TOP;
         for (Line line : panel.lines()) {
             int x = panel.x() + TEXT_INSET;
+            int lh = line.height();
             if (!line.hasName()) {
                 compact(canvas, line.text(), x, y, line.color());
-                if (!line.suffix().isEmpty()) compact(canvas, line.suffix(), panel.x() + panel.width() - TEXT_INSET
-                        - CompactFont.width(line.suffix(), 1), y, line.suffixColor());
-                y += LINE_HEIGHT;
+                if (!line.suffix().isEmpty()) {
+                    int sw = LocalizedText.compactCovers(line.suffix(), true)
+                            ? CompactFont.width(line.suffix(), 1) : canvas.textWidth(line.suffix());
+                    compact(canvas, line.suffix(), panel.x() + panel.width() - TEXT_INSET - sw, y, line.suffixColor());
+                }
+                y += lh;
                 continue;
             }
             // The name's baseline (row 10 of its 13-row box) lines up with the compact glyphs' last row.
             int boxTop = y - 1;
-            int compactY = boxTop + NameFont.BASELINE - 7;
+            int compactY = lh > NAME_LINE_HEIGHT ? y : boxTop + NameFont.BASELINE - 7;
             if (!line.text().isEmpty()) {
                 compact(canvas, line.text(), x, compactY, line.color());
-                x += CompactFont.width(line.text(), 1) + 1;
+                int pw = LocalizedText.compactCovers(line.text(), true)
+                        ? CompactFont.width(line.text(), 1) : canvas.textWidth(line.text());
+                x += pw + 1;
             }
-            NameFont.draw(canvas, line.name(), x, boxTop, line.nameColor());
+            LocalizedText.drawBody(canvas, line.name(), x, boxTop, line.nameColor());
             if (!line.suffix().isEmpty()) {
-                compact(canvas, line.suffix(), panel.x() + panel.width() - TEXT_INSET
-                        - CompactFont.width(line.suffix(), 1), compactY, line.suffixColor());
+                int sw = LocalizedText.compactCovers(line.suffix(), true)
+                        ? CompactFont.width(line.suffix(), 1) : canvas.textWidth(line.suffix());
+                compact(canvas, line.suffix(), panel.x() + panel.width() - TEXT_INSET - sw, compactY, line.suffixColor());
             }
-            y += NAME_LINE_HEIGHT;
+            y += lh;
         }
     }
 
@@ -191,11 +237,14 @@ public final class HudTextLayout {
     public static final char SWAP_MARK = '\u21C4';
 
     /**
-     * Compact capitals, plus the two marks the race HUD needs that {@link CompactFont} does not
-     * draw: the ROM clock's seconds mark {@code "} (as in {@code 0'21"50}) and {@link #SWAP_MARK}.
-     * Each takes one six-pixel cell, so {@link CompactFont#width} still measures the text.
+     * Compact capitals, plus {@code "} and {@link #SWAP_MARK}; non-ASCII text falls back to
+     * {@link PixelCanvas#text} so every script renders legibly.
      */
     public static void compact(PixelCanvas canvas, String text, int x, int y, int argb) {
+        if (!LocalizedText.compactCovers(text, true)) {
+            canvas.text(text, x, y, argb);
+            return;
+        }
         int start = 0;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
@@ -264,20 +313,33 @@ public final class HudTextLayout {
                                            int localRank,
                                            List<ControlMessage.StandingsRow> standings,
                                            int localSlot, String policy) {
+        return podiumLines(podiumRows, localRank, standings, localSlot, policy, null);
+    }
+
+    public static List<String> podiumLines(List<ControlMessage.StandingsRow> podiumRows,
+                                           int localRank,
+                                           List<ControlMessage.StandingsRow> standings,
+                                           int localSlot, String policy, ModMessages messages) {
         List<String> lines = new ArrayList<>();
-        lines.add("ROUND OVER");
+        lines.add(messages == null ? "ROUND OVER" : messages.text("hud.mp.round_over_only"));
         podiumRows.stream().limit(3).map(row -> standingsLine(row, policy))
                 .forEach(lines::add);
         lines.add("");
         if (localRank < 0) {
-            lines.add("YOU: no time");
+            lines.add(messages == null ? "YOU: no time" : messages.text("hud.mp.podium_you_none"));
         } else {
             ControlMessage.StandingsRow local = standings.stream()
                     .filter(row -> localSlot >= 0 ? row.slot() == localSlot
                             : row.rank() == localRank)
                     .findFirst().orElse(null);
-            lines.add("YOU: #" + localRank + (local == null ? ""
-                    : " " + TimeAttackTimeFormat.frames(local.bestTimeFrames())));
+            if (local == null) {
+                lines.add(messages == null ? "YOU: #" + localRank
+                        : messages.text("hud.mp.podium_you_rank", Map.of("rank", localRank)));
+            } else {
+                String time = TimeAttackTimeFormat.frames(local.bestTimeFrames());
+                lines.add(messages == null ? "YOU: #" + localRank + " " + time
+                        : messages.text("hud.mp.podium_you_rank_time", Map.of("rank", localRank, "time", time)));
+            }
         }
         return List.copyOf(lines);
     }
@@ -286,18 +348,37 @@ public final class HudTextLayout {
                                          List<ControlMessage.VoteCount> counts,
                                          long remainingMillis,
                                          Function<String, String> labeler) {
+        return voteLines(options, counts, remainingMillis, labeler, null);
+    }
+
+    public static List<String> voteLines(List<String> options,
+                                         List<ControlMessage.VoteCount> counts,
+                                         long remainingMillis,
+                                         Function<String, String> labeler,
+                                         ModMessages messages) {
         List<String> lines = new ArrayList<>();
-        lines.add("NEXT TRACK - VOTE 1-3 (" + Math.max(0, remainingMillis / 1000) + "s)");
+        long seconds = Math.max(0, remainingMillis / 1000);
+        lines.add(messages == null ? "NEXT TRACK - VOTE 1-3 (" + seconds + "s)"
+                : messages.text("hud.mp.next_track_vote", Map.of("seconds", (int) seconds)));
         for (int index = 0; index < options.size(); index++) {
             String key = options.get(index);
             int votes = counts.stream().filter(count -> count.trackKey().equals(key))
                     .mapToInt(ControlMessage.VoteCount::votes).findFirst().orElse(0);
-            lines.add((index + 1) + " " + labeler.apply(key) + "   " + votes + " votes");
+            String track = labeler.apply(key);
+            lines.add(messages == null ? (index + 1) + " " + track + "   " + votes + " votes"
+                    : messages.text("hud.mp.vote_option_line",
+                            Map.of("number", index + 1, "track", track, "votes", votes)));
         }
         return List.copyOf(lines);
     }
 
     public static String voteResultLine(String key, Function<String, String> labeler) {
-        return key == null ? "" : "NEXT: " + labeler.apply(key);
+        return voteResultLine(key, labeler, null);
+    }
+
+    public static String voteResultLine(String key, Function<String, String> labeler, ModMessages messages) {
+        if (key == null) return "";
+        String track = labeler.apply(key);
+        return messages == null ? "NEXT: " + track : messages.text("hud.mp.next_result", Map.of("track", track));
     }
 }

@@ -1,5 +1,6 @@
 package openggf.timeattack.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.NameFont;
@@ -7,7 +8,9 @@ import com.openggf.mods.ui.NameFont;
 import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /**
  * The racing menus' details page: the complete text a compact page can only preview, opened with
@@ -83,12 +86,23 @@ public final class FullTextReader {
     private static final int LEFT = MenuPage.MARGIN + 6;
     private static final int LABEL_GAP = 10;
 
+    private final ModMessages messages;
     private Supplier<Text> content;
     private int offset;
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
     private int capacity = 9;
     private int lineCount;
     private List<String> visible = List.of();
+
+    public FullTextReader() { this(null); }
+
+    public FullTextReader(ModMessages messages) { this.messages = messages; }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
 
     public boolean isOpen() { return content != null; }
 
@@ -126,7 +140,7 @@ public final class FullTextReader {
     /** Plain lines under a plain title, for callers without fields (each string is one sentence). */
     public boolean handleLines(ViewInput input, Supplier<List<String>> source) {
         return handle(input, () -> {
-            Text text = Text.of("DETAILS");
+            Text text = Text.of(t("common.details_title", "DETAILS"));
             for (String line : source.get()) text.line(line);
             return text;
         });
@@ -136,22 +150,33 @@ public final class FullTextReader {
         if (!isOpen()) return false;
         Text text = content.get();
         int width = canvas.width();
+        String detailsChip = t("common.details", "Details");
+        boolean useCanvas = needsCanvas(text);
+        ToIntFunction<String> measure = useCanvas
+                ? s -> Math.max(NameFont.width(s), canvas.textWidth(s))
+                : NameFont::width;
         // The context line sits under the title when it fits there; a longer one opens the body.
-        boolean underTitle = NameFont.width(text.context()) <= width - 2 * MenuPage.MARGIN;
-        MenuPage.page(canvas, text.title(), "Details", underTitle ? text.context() : null);
+        boolean underTitle = measure.applyAsInt(text.context()) <= width - 2 * MenuPage.MARGIN;
+        MenuPage.page(canvas, text.title(), detailsChip, underTitle ? text.context() : null);
         List<Row> rows = new ArrayList<>();
         if (!underTitle) {
-            for (String line : wrap(readable(text.context()), room(width))) rows.add(new Row(Kind.LINE, "", line));
+            for (String line : wrap(readable(text.context()), room(width), measure)) rows.add(new Row(Kind.LINE, "", line));
         }
-        rows.addAll(layout(text, width));
+        int column = labelColumn(text, width, measure);
+        rows.addAll(layout(text, width, column, measure));
         int firstRow = 0;
         int lastRow = NameFont.LINE_HEIGHT - 1;
+        int shapedHeight = NameFont.LINE_HEIGHT;
         for (Row row : rows) {
-            int[] extent = NameFont.extent(row.plain());
-            firstRow = Math.min(firstRow, extent[0]);
-            lastRow = Math.max(lastRow, extent[1]);
+            if (useCanvas) {
+                shapedHeight = Math.max(shapedHeight, LocalizedText.bodyHeight(canvas, row.plain(), true));
+            } else {
+                int[] extent = NameFont.extent(row.plain());
+                firstRow = Math.min(firstRow, extent[0]);
+                lastRow = Math.max(lastRow, extent[1]);
+            }
         }
-        int pitch = lastRow - firstRow + 1;
+        int pitch = Math.max(lastRow - firstRow + 1, shapedHeight);
         int bodyTop = text.context().isBlank() || !underTitle ? MenuPage.HEADER_H + 6 : MenuPage.BODY_TOP;
         int bodyBottom = MenuPage.FOOTER_Y - 4;
         capacity = Math.max(1, (bodyBottom - bodyTop) / pitch);
@@ -159,17 +184,17 @@ public final class FullTextReader {
         offset = Math.clamp(offset, 0, Math.max(0, lineCount - capacity));
         List<Row> shown = rows.subList(offset, Math.min(rows.size(), offset + capacity));
         visible = shown.stream().map(Row::plain).toList();
-        int valueX = LEFT + labelColumn(text, width);
+        int valueX = LEFT + column;
         int y = bodyTop - firstRow;
         canvas.clip(MenuPage.MARGIN, bodyTop, Math.max(1, width - 2 * MenuPage.MARGIN), capacity * pitch);
         for (Row row : shown) {
             switch (row.kind()) {
                 case SECTION -> MenuPage.section(canvas, row.text(), LEFT, y + 3, room(width));
                 case FIELD -> {
-                    if (!row.label().isEmpty()) NameFont.draw(canvas, row.label(), LEFT, y, MenuPage.MUTED);
-                    NameFont.draw(canvas, row.text(), valueX, y, MenuPage.TEXT);
+                    if (!row.label().isEmpty()) LocalizedText.drawBodyLine(canvas, row.label(), LEFT, y, MenuPage.MUTED, useCanvas);
+                    LocalizedText.drawBodyLine(canvas, row.text(), valueX, y, MenuPage.TEXT, useCanvas);
                 }
-                case LINE -> NameFont.draw(canvas, row.text(), LEFT, y, MenuPage.TEXT);
+                case LINE -> LocalizedText.drawBodyLine(canvas, row.text(), LEFT, y, MenuPage.TEXT, useCanvas);
             }
             y += pitch;
         }
@@ -178,11 +203,13 @@ public final class FullTextReader {
         List<MenuPage.Hint> hints = new ArrayList<>();
         boolean scrolls = lineCount > capacity;
         if (scrolls) {
-            hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Scroll"));
-            hints.add(MenuPage.hint(MenuPage.ARROWS_LR, "Page"));
+            hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.scroll", "Scroll")));
+            hints.add(MenuPage.hint(MenuPage.ARROWS_LR, t("common.page", "Page")));
         }
-        hints.add(MenuPage.hint(keys.back(), "Close"));
-        String position = scrolls ? (offset + 1) + "-" + (offset + shown.size()) + " of " + lineCount : "";
+        hints.add(MenuPage.hint(keys.back(), t("common.close", "Close")));
+        String position = scrolls ? t("common.range_of",
+                Map.of("start", offset + 1, "end", offset + shown.size(), "total", lineCount),
+                (offset + 1) + "-" + (offset + shown.size()) + " of " + lineCount) : "";
         MenuPage.footer(canvas, position, MenuPage.DIM, hints);
         return true;
     }
@@ -192,18 +219,31 @@ public final class FullTextReader {
         return width - LEFT - MenuPage.MARGIN - 8;
     }
 
+    private static boolean needsCanvas(Text text) {
+        if (LocalizedText.needsShaping(text.context())) return true;
+        for (Entry entry : text.entries) {
+            if (entry.kind() == Kind.SECTION) continue;
+            if (LocalizedText.needsShaping(readable(entry.label()))
+                    || LocalizedText.needsShaping(readable(entry.value()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The value column: the widest field label and a gap, at most two fifths of the row. */
-    private static int labelColumn(Text text, int width) {
+    private static int labelColumn(Text text, int width, ToIntFunction<String> measure) {
         int widest = 0;
         for (Entry entry : text.entries) {
-            if (entry.kind() == Kind.FIELD) widest = Math.max(widest, NameFont.width(readable(entry.label())));
+            if (entry.kind() == Kind.FIELD) {
+                widest = Math.max(widest, measure.applyAsInt(readable(entry.label())));
+            }
         }
         return widest == 0 ? 0 : Math.min(widest + LABEL_GAP, room(width) * 2 / 5);
     }
 
-    private static List<Row> layout(Text text, int width) {
+    private static List<Row> layout(Text text, int width, int column, ToIntFunction<String> measure) {
         int room = room(width);
-        int column = labelColumn(text, width);
         List<Row> rows = new ArrayList<>();
         for (int index = 0; index < text.entries.size(); index++) {
             Entry entry = text.entries.get(index);
@@ -217,13 +257,13 @@ public final class FullTextReader {
                     String label = readable(entry.label());
                     // User-authored labels (such as pool names) need the same lossless fallback
                     // and wrapping as values, including when fallback notation widens a name.
-                    boolean own = NameFont.width(label) + LABEL_GAP > column;
+                    boolean own = measure.applyAsInt(label) + LABEL_GAP > column;
                     if (own) {
-                        for (String line : wrap(label, room)) rows.add(new Row(Kind.FIELD, line, ""));
+                        for (String line : wrap(label, room, measure)) rows.add(new Row(Kind.FIELD, line, ""));
                     }
                     boolean first = !own;
                     for (String part : readable(entry.value()).split("\\R", -1)) {
-                        for (String line : wrap(part, room - column)) {
+                        for (String line : wrap(part, room - column, measure)) {
                             rows.add(new Row(Kind.FIELD, first ? label : "", line));
                             first = false;
                         }
@@ -231,7 +271,7 @@ public final class FullTextReader {
                 }
                 case LINE -> {
                     for (String part : readable(entry.value()).split("\\R", -1)) {
-                        for (String line : wrap(part, room)) rows.add(new Row(Kind.LINE, "", line));
+                        for (String line : wrap(part, room, measure)) rows.add(new Row(Kind.LINE, "", line));
                     }
                 }
             }
@@ -245,31 +285,30 @@ public final class FullTextReader {
      * than a row breaks after its last fitting separator ({@code / . - _ : ? & = #}) or grapheme.
      */
     public static List<String> wrap(String text, int width) {
+        return wrap(text, width, NameFont::width);
+    }
+
+    private static List<String> wrap(String text, int width, ToIntFunction<String> measure) {
         List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
-        int used = 0;
         int index = 0;
         while (index < text.length()) {
             int end = index;
             while (end < text.length() && text.charAt(end) != ' ') end++;
             while (end < text.length() && text.charAt(end) == ' ') end++;
             String token = text.substring(index, end);
-            int tokenWidth = NameFont.width(token);
-            if (used + tokenWidth <= width) {
+            if (measure.applyAsInt(line + token) <= width) {
                 line.append(token);
-                used += tokenWidth;
-            } else if (tokenWidth <= width) {
+            } else if (measure.applyAsInt(token) <= width) {
                 lines.add(line.toString());
                 line.setLength(0);
                 line.append(token);
-                used = tokenWidth;
             } else {
                 if (line.length() > 0) lines.add(line.toString());
                 line.setLength(0);
-                List<String> pieces = breakWord(token, width);
+                List<String> pieces = breakWord(token, width, measure);
                 lines.addAll(pieces.subList(0, pieces.size() - 1));
                 line.append(pieces.getLast());
-                used = NameFont.width(pieces.getLast());
             }
             index = end;
         }
@@ -280,27 +319,23 @@ public final class FullTextReader {
     private static final String SEPARATORS = "/.-_:?&=#";
 
     /** Splits one word into rows of at most {@code width}, after a separator where one fits. */
-    private static List<String> breakWord(String word, int width) {
+    private static List<String> breakWord(String word, int width, ToIntFunction<String> measure) {
         List<String> pieces = new ArrayList<>();
         BreakIterator graphemes = BreakIterator.getCharacterInstance();
         graphemes.setText(word);
         int start = 0;
-        int used = 0;
         int lastSeparator = -1;
         int previous = 0;
         for (int end = graphemes.next(); end != BreakIterator.DONE; previous = end, end = graphemes.next()) {
             String cluster = word.substring(previous, end);
-            int clusterWidth = NameFont.width(cluster);
-            if (used + clusterWidth > width && previous > start) {
+            if (previous > start && measure.applyAsInt(word.substring(start, end)) > width) {
                 // Prefer the last separator in the second half of the row, so short heads stay whole.
-                int cut = lastSeparator > start && NameFont.width(word.substring(start, lastSeparator)) >= width / 2
+                int cut = lastSeparator > start && measure.applyAsInt(word.substring(start, lastSeparator)) >= width / 2
                         ? lastSeparator : previous;
                 pieces.add(word.substring(start, cut));
                 start = cut;
-                used = NameFont.width(word.substring(start, previous));
                 lastSeparator = -1;
             }
-            used += clusterWidth;
             if (cluster.length() == 1 && SEPARATORS.indexOf(cluster.charAt(0)) >= 0) lastSeparator = end;
         }
         pieces.add(word.substring(start));

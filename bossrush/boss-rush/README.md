@@ -126,3 +126,16 @@ The [Boss Rush design](../../docs/architecture/designs/2026-12-06-boss-rush-desi
 covers later transitions and modes. The
 [gameplay run guide](../../docs/modding/guides/gameplay-runs.md) describes the
 hosted run API used here.
+
+## Translations
+
+Boss Rush loads its player-visible setup menus, custom route picker, rest-stop
+notices and results labels from `src/main/resources/i18n/` (`source/boss-rush.arb`
+and `locales/<tag>.arb` for all 19 OpenGGF languages). ROM sprite lettering on
+the tally card stays native ROM art. Check the catalog with:
+
+```bash
+python3 tools/i18n/catalogs.py --root bossrush/boss-rush/src/main/resources/i18n check --runtime
+```
+
+See the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

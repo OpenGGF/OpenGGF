@@ -95,22 +95,24 @@ public final class RaceSession implements AutoCloseable {
 
     private sealed interface PendingJoin permits ManualJoin, CodeJoin {
         State fallback();
-        PasswordPrompt prompt();
+        PasswordPrompt prompt(com.openggf.mods.ModMessages messages);
     }
 
     private record ManualJoin(DirectJoinAddress address, String character, String fingerprint,
                               String instanceId, long accessEpoch) implements PendingJoin {
         @Override public State fallback() { return State.IDLE; }
-        @Override public PasswordPrompt prompt() {
-            return new PasswordPrompt("Private LAN room", address.hostFingerprint());
+        @Override public PasswordPrompt prompt(com.openggf.mods.ModMessages messages) {
+            return new PasswordPrompt(messages == null ? "Private LAN room" : messages.text("session.password.lan"),
+                    address.hostFingerprint());
         }
         @Override public String toString() { return "ManualJoin[redacted]"; }
     }
 
     private record CodeJoin(String code, ControlMessage.RoomJoinResult resolved) implements PendingJoin {
         @Override public State fallback() { return State.BROWSING; }
-        @Override public PasswordPrompt prompt() {
-            return new PasswordPrompt("Private room", resolved.hostServerId());
+        @Override public PasswordPrompt prompt(com.openggf.mods.ModMessages messages) {
+            return new PasswordPrompt(messages == null ? "Private room" : messages.text("session.password.room"),
+                    resolved.hostServerId());
         }
         @Override public String toString() { return "CodeJoin[redacted]"; }
     }
@@ -174,6 +176,18 @@ public final class RaceSession implements AutoCloseable {
     private State state = State.IDLE;
     private String status = "";
     private String notice;
+    private com.openggf.mods.ModMessages messages;
+
+    public void setMessages(com.openggf.mods.ModMessages messages) {
+        this.messages = messages;
+        if (coordinator != null) coordinator.setMessages(messages);
+    }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, java.util.Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
     private boolean closed;
     private Attempt attempt;
     private PendingJoin pendingJoin;
@@ -230,10 +244,11 @@ public final class RaceSession implements AutoCloseable {
         requireCredentials(policy, password);
         leave();
         Optional<String> rejected = VoteTrackPools.openerRejection(setup.gameId(), setup.kind(), setup.zone(),
-                setup.act(), setup.competition().mode()).or(() -> VoteTrackPools.rejection(setup.gameId(),
-                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode()));
+                setup.act(), setup.competition().mode(), messages).or(() -> VoteTrackPools.rejection(setup.gameId(),
+                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode(), messages));
         if (rejected.isPresent()) {
-            fail("Cannot host: " + rejected.get());
+            fail(t("session.notice.cannot_host", java.util.Map.of("reason", rejected.get()),
+                    "Cannot host: " + rejected.get()));
             return;
         }
         int port = settings.hostPort();
@@ -242,7 +257,7 @@ public final class RaceSession implements AutoCloseable {
         Optional<String> configuredMaster = settings.masterAddress();
         boolean localTrust = settings.masterTrustInsecure();
         String chatMode = settings.chatMode().name();
-        start("Starting LAN room...", State.IDLE, password, op -> {
+        start(t("session.status.starting_lan", "Starting LAN room..."), State.IDLE, password, op -> {
             PlayerIdentity me = identity();
             String name = displayName(me, configuredName);
             boolean seekListing = configuredMaster.isPresent();
@@ -317,7 +332,7 @@ public final class RaceSession implements AutoCloseable {
                 browseFingerprint = fingerprint;
                 startMasterLink(activeServer);
                 enterLobby(client, true, roundConfigFor(setup), setup.character(), invite, name, look);
-                if (ownerLink == null) notice = "No short code: share the LAN invite.";
+                if (ownerLink == null) notice = t("session.notice.no_short_code", "No short code: share the LAN invite.");
             };
         });
     }
@@ -328,7 +343,7 @@ public final class RaceSession implements AutoCloseable {
         try {
             address = DirectJoinAddress.parse(invite, settings.hostPort());
         } catch (IllegalArgumentException invalid) {
-            fail("Invalid LAN invite");
+            fail(t("session.notice.invalid_lan_invite", "Invalid LAN invite"));
             return;
         }
         connectManual(address, character, fingerprint, null, null, -1);
@@ -337,7 +352,7 @@ public final class RaceSession implements AutoCloseable {
     private void connectManual(DirectJoinAddress address, String chosenCharacter, String fingerprint,
                                RoomPassword password, String instanceId, long accessEpoch) {
         String configuredName = settings.displayName();
-        start("Joining LAN room...", State.IDLE, password, op -> {
+        start(t("session.status.joining_lan", "Joining LAN room..."), State.IDLE, password, op -> {
             PlayerIdentity me = identity();
             String name = displayName(me, configuredName);
             try (RoomJoinOptions options = new RoomJoinOptions(op.password, instanceId, accessEpoch)) {
@@ -363,7 +378,7 @@ public final class RaceSession implements AutoCloseable {
     }
 
     public PasswordPrompt passwordPrompt() {
-        return pendingJoin == null ? null : pendingJoin.prompt();
+        return pendingJoin == null ? null : pendingJoin.prompt(messages);
     }
 
     public void submitPassword(RoomPassword password) {
@@ -383,7 +398,7 @@ public final class RaceSession implements AutoCloseable {
         String code;
         try { code = RoomInviteCode.parse(input).canonical(); }
         catch (IllegalArgumentException invalid) {
-            notice = "Enter a valid six-character invite code";
+            notice = t("session.notice.invalid_invite_code", "Enter a valid six-character invite code");
             return;
         }
         MasterClient client = master;
@@ -391,7 +406,7 @@ public final class RaceSession implements AutoCloseable {
         String fingerprint = browseFingerprint;
         String configuredName = settings.displayName();
         String look = lookSource.apply(setup.gameId(), setup.character()).encode();
-        start("Finding room...", State.BROWSING, op -> {
+        start(t("session.status.finding_room", "Finding room..."), State.BROWSING, op -> {
             ControlMessage.RoomJoinResult result = op.await(client.resolveInvite(code),
                     MasterClient.MASTER_REPLY_TIMEOUT_MILLIS + 1000, ignored -> { });
             if (result.accessPolicy().passwordRequired()) {
@@ -407,7 +422,7 @@ public final class RaceSession implements AutoCloseable {
         String fingerprint = browseFingerprint;
         String configuredName = settings.displayName();
         String look = lookSource.apply(setup.gameId(), setup.character()).encode();
-        start("Joining room...", State.BROWSING, password, op -> {
+        start(t("session.status.joining_room", "Joining room..."), State.BROWSING, password, op -> {
             PlayerIdentity me = identity();
             String name = displayName(me, configuredName);
             RaceConnection connection = op.own(op.await(client.joinInvite(code.code(), code.resolved(), me,
@@ -458,8 +473,8 @@ public final class RaceSession implements AutoCloseable {
         Optional<String> configured = settings.masterAddress();
         if (configured.isEmpty()) {
             fail(settings.masterSelection() instanceof openggf.timeattack.MasterSelection.Off
-                    ? "The master server is off in Settings (LAN only)"
-                    : "Choose a master server in Settings to browse rooms");
+                    ? t("session.notice.master_off", "The master server is off in Settings (LAN only)")
+                    : t("session.notice.master_missing", "Choose a master server in Settings to browse rooms"));
             return;
         }
         String address = configured.get();
@@ -467,12 +482,14 @@ public final class RaceSession implements AutoCloseable {
         try {
             checkMasterAddress(address, trustInsecure);
         } catch (IllegalArgumentException e) {
-            fail(INVALID_MASTER_ADDRESS);
+            fail(t("session.notice.invalid_master", INVALID_MASTER_ADDRESS));
             return;
         }
         String configuredName = settings.displayName();
-        String connecting = address.contains("://") ? "Connecting to the master server..."
-                : "Connecting to " + address.strip() + "...";
+        String connecting = address.contains("://")
+                ? t("session.status.connecting_master", "Connecting to the master server...")
+                : t("session.status.connecting_address", java.util.Map.of("address", address.strip()),
+                        "Connecting to " + address.strip() + "...");
         start(connecting, State.IDLE, op -> {
             PlayerIdentity me = identity();
             String name = displayName(me, configuredName);
@@ -510,7 +527,8 @@ public final class RaceSession implements AutoCloseable {
         String fingerprint = browseFingerprint;
         String configuredName = settings.displayName();
         String look = lookSource.apply(setup.gameId(), setup.character()).encode();
-        start("Joining " + room.name() + "...", State.BROWSING, op -> {
+        start(t("session.status.joining_named", java.util.Map.of("room", room.name()),
+                "Joining " + room.name() + "..."), State.BROWSING, op -> {
             PlayerIdentity me = identity();
             String name = displayName(me, configuredName);
             RaceConnection connection = op.own(op.await(client.joinRoom(room.roomId(), me, name, look, fingerprint),
@@ -543,10 +561,11 @@ public final class RaceSession implements AutoCloseable {
         RoundSetup setup = browseSetup;
         String fingerprint = browseFingerprint;
         Optional<String> rejected = VoteTrackPools.openerRejection(setup.gameId(), setup.kind(), setup.zone(),
-                setup.act(), setup.competition().mode()).or(() -> VoteTrackPools.rejection(setup.gameId(),
-                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode()));
+                setup.act(), setup.competition().mode(), messages).or(() -> VoteTrackPools.rejection(setup.gameId(),
+                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode(), messages));
         if (rejected.isPresent()) {
-            notice = "Cannot create the room: " + rejected.get();
+            notice = t("session.notice.cannot_create", java.util.Map.of("reason", rejected.get()),
+                    "Cannot create the room: " + rejected.get());
             return;
         }
         boolean direct = "DIRECT".equals(routing);
@@ -554,7 +573,7 @@ public final class RaceSession implements AutoCloseable {
         String configuredName = settings.displayName();
         String look = lookSource.apply(setup.gameId(), setup.character()).encode();
         String chatMode = settings.chatMode().name();
-        start("Creating room...", State.BROWSING, password, op -> {
+        start(t("session.status.creating_room", "Creating room..."), State.BROWSING, password, op -> {
             PlayerIdentity me = identity();
             String name = displayName(me, configuredName);
             JdkRaceHostServer server = !direct ? null : op.own(JdkRaceHostServer.startTlsBrokerPending(port,
@@ -695,7 +714,7 @@ public final class RaceSession implements AutoCloseable {
 
     /** Flushes accepted settings on resume or owner exit; failures remain pending. */
     public void flushPendingPublications() {
-        if (!settings.flushPending(storage)) notice = "Settings active - save pending";
+        if (!settings.flushPending(storage)) notice = t("session.notice.settings_pending", "Settings active - save pending");
     }
 
     // ── Engine-thread pump ───────────────────────────────────────────────
@@ -706,7 +725,7 @@ public final class RaceSession implements AutoCloseable {
      */
     public void poll() {
         if (closed) return;
-        if (settings.retryPending(storage)) notice = "Settings saved";
+        if (settings.retryPending(storage)) notice = t("session.notice.settings_saved", "Settings saved");
         Runnable completion;
         while ((completion = completions.poll()) != null) {
             completion.run();
@@ -721,8 +740,10 @@ public final class RaceSession implements AutoCloseable {
         coordinator.pump();
         MultiplayerHudState hud = coordinator.hudState();
         if (hud.connectionLost() || hud.kickReason() != null) {
-            String reason = hud.kickReason() != null ? "Kicked from the room: " + hud.kickReason()
-                    : RoomCloseNotice.notice(hud.closeReason());
+            String reason = hud.kickReason() != null
+                    ? t("session.notice.kicked", java.util.Map.of("reason", hud.kickReason()),
+                            "Kicked from the room: " + hud.kickReason())
+                    : RoomCloseNotice.notice(hud.closeReason(), messages);
             leave();
             notice = reason;
             return;
@@ -786,7 +807,8 @@ public final class RaceSession implements AutoCloseable {
                 || reason == com.openggf.mods.run.RunEndReason.ABORTED) {
             lobbyLevelEnabled = false;
             notice = reason == com.openggf.mods.run.RunEndReason.LOAD_FAILED
-                    ? "The lobby level could not be loaded" : "The lobby level stopped";
+                    ? t("session.notice.lobby_load_failed", "The lobby level could not be loaded")
+                    : t("session.notice.lobby_stopped", "The lobby level stopped");
         }
         return true;
     }
@@ -818,7 +840,8 @@ public final class RaceSession implements AutoCloseable {
         } catch (RuntimeException e) {
             lobbyLevelEnabled = false;
             LOGGER.log(Level.WARNING, "Unable to launch the lobby level", e);
-            notice = "The lobby level could not be started: " + rootMessage(e);
+            notice = t("session.notice.lobby_start_failed", java.util.Map.of("reason", rootMessage(e, messages)),
+                    "The lobby level could not be started: " + rootMessage(e));
         }
     }
 
@@ -873,19 +896,20 @@ public final class RaceSession implements AutoCloseable {
                 .filter(t -> t.kind().name().equals(round.trackKind()) && t.zone() == round.zone() && t.act() == round.act())
                 .findFirst();
         if (raced.isEmpty()) {
-            // Not a track this room mode races (a solo-only exit act, or unknown): never launch it.
-            notice = "This round could not be started here";
+            notice = t("session.notice.round_not_here", "This round could not be started here");
             return;
         }
         List<String> permitted = raced.get().characters();
         if (!permitted.isEmpty() && !permitted.contains(chosen)) {
-            notice = chosen.toUpperCase() + " cannot race this act";
+            String ch = chosen.toUpperCase(java.util.Locale.ROOT);
+            notice = t("session.notice.character_cannot_race", java.util.Map.of("character", ch),
+                    ch + " cannot race this act");
             return;
         }
         TimeAttackRuntime run = runtimeFactory.get();
         run.armForLaunch(launchRequestFor(launch, chosen));
         if (!run.isActive()) {
-            notice = "This round could not be started here";
+            notice = t("session.notice.round_not_here", "This round could not be started here");
             return;
         }
         coordinator.attachRuntime(run);
@@ -898,7 +922,8 @@ public final class RaceSession implements AutoCloseable {
         } catch (RuntimeException e) {
             coordinator.detachRuntime();
             LOGGER.log(Level.WARNING, "Unable to launch the race round", e);
-            notice = "Unable to start the round: " + rootMessage(e);
+            notice = t("session.notice.round_start_failed", java.util.Map.of("reason", rootMessage(e, messages)),
+                    "Unable to start the round: " + rootMessage(e));
         }
     }
 
@@ -910,7 +935,7 @@ public final class RaceSession implements AutoCloseable {
         } catch (IllegalArgumentException invalid) {
             connection.close();
             leave();
-            notice = "Invalid room launch";
+            notice = t("session.notice.invalid_launch", "Invalid room launch");
             return;
         }
         if (localCharacter != null) {
@@ -930,6 +955,7 @@ public final class RaceSession implements AutoCloseable {
         // Uploads use the endpoint the master connection was admitted on, never settings text.
         coordinator = new MultiplayerRaceCoordinator(RaceTransport.from(connection), clientSession, clockMillis,
                 master == null ? null : master.endpoint(), master != null && masterInsecure, ghostStore);
+        coordinator.setMessages(messages);
         if (hostingRoom && "COMPETITION".equals(round.mode())) coordinator.sendRoundConfigure(round);
         coordinator.setShowMinimap(settings.minimap());
         coordinator.setChatPreferenceSource(censorChat, disableChat);
@@ -1108,7 +1134,7 @@ public final class RaceSession implements AutoCloseable {
     }
 
     private void operationFailed(State fallback, String what, Throwable failure) {
-        String message = failureNotice(failure);
+        String message = failureNotice(failure, messages);
         LOGGER.warning("Time Attack multiplayer operation failed");
         if (fallback == State.BROWSING && master != null && master.isOpen()) {
             state = State.BROWSING;
@@ -1237,15 +1263,21 @@ public final class RaceSession implements AutoCloseable {
         return name.isEmpty() ? me.fingerprint().substring(0, 8) : name;
     }
 
-    /** "NAME's room", cut at a code-point boundary to the descriptor's 64-byte limit. */
     static String roomName(String name) {
-        String suffix = "'s room";
+        return roomName(name, null);
+    }
+
+    static String roomName(String name, com.openggf.mods.ModMessages messages) {
         String cut = name;
-        while (cut.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
-                + suffix.length() > MAX_ROOM_NAME_BYTES) {
+        while (true) {
+            String candidate = messages == null ? cut + "'s room"
+                    : messages.text("session.room_name", java.util.Map.of("name", cut));
+            if (candidate.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= MAX_ROOM_NAME_BYTES
+                    || cut.isEmpty()) {
+                return candidate;
+            }
             cut = cut.substring(0, cut.offsetByCodePoints(cut.length(), -1)).strip();
         }
-        return cut + suffix;
     }
 
     /**
@@ -1256,16 +1288,16 @@ public final class RaceSession implements AutoCloseable {
         lookSource = Objects.requireNonNull(source, "source");
     }
 
-    private static RoomHostConfig roomConfig(String name, RoundSetup setup, String fingerprint,
-                                             RoomAccessPolicy policy, RoomPassword password, String chatMode) {
-        return new RoomHostConfig(roomName(name), setup.gameId(), setup.zone(), setup.act(),
+    private RoomHostConfig roomConfig(String name, RoundSetup setup, String fingerprint,
+                                      RoomAccessPolicy policy, RoomPassword password, String chatMode) {
+        return new RoomHostConfig(roomName(name, messages), setup.gameId(), setup.zone(), setup.act(),
                 setup.characterPolicy(), setup.lockedCharacter(), Protocol.MAX_PLAYERS_DIRECT, fingerprint,
                 setup.voteTrackKeys(), false, policy, password, null, chatMode);
     }
 
-    private static ControlMessage.RoomDescriptor descriptor(String name, RoundSetup setup, RoomAccessPolicy policy,
-                                                             String chatMode) {
-        return new ControlMessage.RoomDescriptor(roomName(name), setup.gameId(), setup.zone(), setup.act(),
+    private ControlMessage.RoomDescriptor descriptor(String name, RoundSetup setup, RoomAccessPolicy policy,
+                                                     String chatMode) {
+        return new ControlMessage.RoomDescriptor(roomName(name, messages), setup.gameId(), setup.zone(), setup.act(),
                 setup.characterPolicy(), setup.lockedCharacter(), MAX_ROOM_PLAYERS, false, policy, chatMode,
                 setup.kind().name(), setup.competition().mode().name());
     }
@@ -1323,26 +1355,39 @@ public final class RaceSession implements AutoCloseable {
         MasterUnreachableException(Throwable cause) { super(MASTER_UNREACHABLE, cause); }
     }
 
-    private static String failureNotice(Throwable failure) {
+    private static String failureNotice(Throwable failure, com.openggf.mods.ModMessages messages) {
         boolean masterUnreachable = false;
         for (Throwable current = failure; current != null; current = current.getCause() == current ? null : current.getCause()) {
-            if (current instanceof InvalidMasterAddressException) return INVALID_MASTER_ADDRESS;
-            // "No master server is published at ...", "Could not look up ...", "...points to another host".
+            if (current instanceof InvalidMasterAddressException) {
+                return messages == null ? INVALID_MASTER_ADDRESS : messages.text("session.notice.invalid_master");
+            }
             if (current instanceof MasterDiscoveryException discovery) return discovery.getMessage();
             if (current instanceof RaceClient.JoinRejectedException rejected
-                    && NEW_IDENTITY_CREATE_REFUSAL.equals(rejected.getMessage())) return NEW_PLAYER_CANNOT_HOST;
+                    && NEW_IDENTITY_CREATE_REFUSAL.equals(rejected.getMessage())) {
+                return messages == null ? NEW_PLAYER_CANNOT_HOST : messages.text("session.notice.new_player_host");
+            }
             masterUnreachable |= current instanceof MasterUnreachableException;
         }
         Throwable cause = failure;
         while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
         if (cause instanceof RoomInviteRejectedException limited && limited.retryAfterMillis() > 0) {
-            return "Invite unavailable. Try again in " + Math.max(1, (limited.retryAfterMillis() + 999) / 1000) + " seconds.";
+            int seconds = (int) Math.max(1, (limited.retryAfterMillis() + 999) / 1000);
+            return messages == null ? "Invite unavailable. Try again in " + seconds + " seconds."
+                    : messages.text("session.notice.invite_rate_limited", java.util.Map.of("seconds", seconds));
         }
-        if (cause instanceof RaceClient.JoinRejectedException || cause instanceof RoomAccessRequiredException)
-            return "Room access unavailable. Check the password or request a fresh invitation.";
-        if (masterUnreachable) return MASTER_UNREACHABLE;
-        if (cause instanceof TimeoutException) return "Connection timed out";
-        return "Connection unavailable. Check the invite and connection settings.";
+        if (cause instanceof RaceClient.JoinRejectedException || cause instanceof RoomAccessRequiredException) {
+            return messages == null
+                    ? "Room access unavailable. Check the password or request a fresh invitation."
+                    : messages.text("session.notice.room_access_unavailable");
+        }
+        if (masterUnreachable) {
+            return messages == null ? MASTER_UNREACHABLE : messages.text("session.notice.master_unreachable");
+        }
+        if (cause instanceof TimeoutException) {
+            return messages == null ? "Connection timed out" : messages.text("session.notice.timed_out");
+        }
+        return messages == null ? "Connection unavailable. Check the invite and connection settings."
+                : messages.text("session.notice.connection_unavailable");
     }
 
     /**
@@ -1375,12 +1420,16 @@ public final class RaceSession implements AutoCloseable {
     }
 
     static String rootMessage(Throwable failure) {
+        return rootMessage(failure, null);
+    }
+
+    static String rootMessage(Throwable failure, com.openggf.mods.ModMessages messages) {
         Throwable current = failure;
         while (current.getCause() != null && current.getCause() != current) {
             current = current.getCause();
         }
         if (current instanceof TimeoutException) {
-            return "timed out";
+            return messages == null ? "timed out" : messages.text("session.reason.timed_out");
         }
         return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
     }

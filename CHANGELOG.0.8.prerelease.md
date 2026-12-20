@@ -3001,10 +3001,10 @@ under the matching area heading; see the
   status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
   mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
-  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Starfall Frontier,
-  Robotnik Tower Defence, Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened
-  S3K, MICA and TALON, Second Strike, Emerald Remix and the Stageplay Demo are converted, with
-  machine drafts for all 19 languages.
+  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Time Attack, Boss Rush,
+  Sonic3K Chaos Mode, Mutator Lab, Starfall Frontier, Robotnik Tower Defence, Sonic Survivors,
+  Flappy Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON, Second Strike,
+  Emerald Remix and the Stageplay Demo are converted, with machine drafts for all 19 languages.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout

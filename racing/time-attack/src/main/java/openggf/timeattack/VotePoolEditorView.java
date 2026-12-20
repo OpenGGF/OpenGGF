@@ -1,8 +1,10 @@
 package openggf.timeattack;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.ui.NameFont;
 import openggf.timeattack.mp.VoteTrackPools;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.FullTextReader;
@@ -13,6 +15,7 @@ import openggf.timeattack.ui.ViewInput;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -39,6 +42,7 @@ public final class VotePoolEditorView {
     private final String gameId;
     private final Runnable changed;
     private final Consumer<MenuCue> cues;
+    private final ModMessages messages;
     private final List<TimeAttackTrackCatalog.Track> eligible;
     /** The arenas the edit page lists: S3K's in a Competition room, otherwise none. */
     private final List<TimeAttackTrackCatalog.Track> arenas;
@@ -48,7 +52,8 @@ public final class VotePoolEditorView {
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
     private int scroll;
     private String status = "";
-    private final FullTextReader reader = new FullTextReader();
+    private MenuPage.Tone statusTone = MenuPage.Tone.WARNING;
+    private final FullTextReader reader;
 
     // Edit page state; null editing means the list page is shown.
     private String editing;
@@ -68,10 +73,17 @@ public final class VotePoolEditorView {
     /** @param mode the room's race mode, which decides whether the arenas are listed */
     public VotePoolEditorView(TimeAttackSettings settings, String gameId, CompetitionRoomSettings.Mode mode,
                               Runnable changed, Consumer<MenuCue> cues) {
+        this(settings, gameId, mode, changed, cues, null);
+    }
+
+    public VotePoolEditorView(TimeAttackSettings settings, String gameId, CompetitionRoomSettings.Mode mode,
+                              Runnable changed, Consumer<MenuCue> cues, ModMessages messages) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.gameId = Objects.requireNonNull(gameId, "gameId");
         this.changed = Objects.requireNonNull(changed, "changed");
         this.cues = Objects.requireNonNull(cues, "cues");
+        this.messages = messages;
+        this.reader = new FullTextReader(messages);
         this.eligible = TimeAttackTrackCatalog.eligibleFor(gameId).stream()
                 .filter(track -> track.modes().contains(Objects.requireNonNull(mode, "mode"))).toList();
         this.arenas = TimeAttackTrackCatalog.eligibleFor(gameId, mode).stream()
@@ -80,6 +92,14 @@ public final class VotePoolEditorView {
         eligible.forEach(track -> characters.addAll(track.characters()));
         this.gameCharacters = List.copyOf(characters);
     }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
+
+    private String lang() { return messages == null ? "en" : messages.languageTag(); }
 
     public void update(ViewInput input) {
         keys = MenuPage.Keys.of(input, keys);
@@ -172,7 +192,7 @@ public final class VotePoolEditorView {
 
     private String freshName() {
         for (int n = 1; ; n++) {
-            String name = "POOL " + n;
+            String name = t("pools.default_name", Map.of("number", n), "POOL " + n);
             if (settings.votePool(gameId, name).isEmpty()) return name;
         }
     }
@@ -182,10 +202,10 @@ public final class VotePoolEditorView {
     private List<String> editRows() {
         List<String> rows = new ArrayList<>();
         rows.add("NAME");
-        if (!arenas.isEmpty()) rows.add("cap:" + TimeAttackMenuState.groupName(TimeAttackTrackCatalog.Group.ACTS));
+        if (!arenas.isEmpty()) rows.add("cap:" + TimeAttackMenuState.groupName(TimeAttackTrackCatalog.Group.ACTS, messages));
         eligible.forEach(track -> rows.add("act:" + poolText(track)));
         if (!arenas.isEmpty()) {
-            rows.add("cap:" + TimeAttackMenuState.groupName(TimeAttackTrackCatalog.Group.ARENAS));
+            rows.add("cap:" + TimeAttackMenuState.groupName(TimeAttackTrackCatalog.Group.ARENAS, messages));
             arenas.forEach(track -> rows.add("act:" + poolText(track)));
         }
         rows.add("SAVE");
@@ -209,14 +229,16 @@ public final class VotePoolEditorView {
         }
         if (!input.accept()) return;
         switch (row) {
-            case "NAME" -> nameEditor = TextEntry.name("POOL NAME", draftName)
-                    .withPrompt("Shown when you choose a pool for a room");
+            case "NAME" -> nameEditor = TextEntry.name(t("pools.editor.name.title", "POOL NAME"), draftName)
+                    .withMessages(messages)
+                    .withPrompt(t("pools.editor.name.prompt", "Shown when you choose a pool for a room"));
             case "SAVE" -> save();
             case "DELETE" -> {
                 settings.removeVotePool(gameId, editing);
                 changed.run();
                 leaveEdit();
-                status = "Pool deleted";
+                status = t("pools.status.deleted", "Pool deleted");
+                statusTone = MenuPage.Tone.GOOD;
                 cues.accept(MenuCue.CONFIRM);
             }
             case "CANCEL" -> {
@@ -252,7 +274,12 @@ public final class VotePoolEditorView {
             return;
         }
         if (draftActs.size() >= VotePool.MAX_ACTS) {
-            status = "A pool holds at most " + VotePool.MAX_ACTS + " " + unit() + " (the room limit)";
+            status = arenas.isEmpty()
+                    ? t("pools.error.max_acts", Map.of("max", VotePool.MAX_ACTS),
+                            "A pool holds at most " + VotePool.MAX_ACTS + " acts (the room limit)")
+                    : t("pools.error.max_tracks", Map.of("max", VotePool.MAX_ACTS),
+                            "A pool holds at most " + VotePool.MAX_ACTS + " tracks (the room limit)");
+            statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
             return;
         }
@@ -262,8 +289,6 @@ public final class VotePoolEditorView {
     }
 
     private void save() {
-        // Saved in the catalog's game order, the order votes rotate through.
-        // Arenas a Time Attack page does not list are kept, in their catalog place.
         List<String> acts = new ArrayList<>();
         List<TimeAttackTrackCatalog.Track> order = new ArrayList<>(TimeAttackTrackCatalog.eligibleFor(gameId));
         order.addAll(TimeAttackTrackCatalog.arenas().stream().filter(arena -> arena.gameId().equals(gameId)).toList());
@@ -272,7 +297,28 @@ public final class VotePoolEditorView {
             if (draftActs.contains(act)) acts.add(act);
         });
         if (acts.size() < VoteTrackPools.MIN_KEYS) {
-            status = "Choose at least " + VoteTrackPools.MIN_KEYS + " " + unit() + " so a vote has a choice";
+            status = arenas.isEmpty()
+                    ? t("pools.error.min_acts", Map.of("min", VoteTrackPools.MIN_KEYS),
+                            "Choose at least " + VoteTrackPools.MIN_KEYS + " acts so a vote has a choice")
+                    : t("pools.error.min_tracks", Map.of("min", VoteTrackPools.MIN_KEYS),
+                            "Choose at least " + VoteTrackPools.MIN_KEYS + " tracks so a vote has a choice");
+            statusTone = MenuPage.Tone.WARNING;
+            cues.accept(MenuCue.ERROR);
+            return;
+        }
+        boolean duplicate = settings.votePool(gameId, draftName).isPresent()
+                && (editingNew || !draftName.equals(editing));
+        if (duplicate) {
+            status = t("pools.error.duplicate", Map.of("name", draftName),
+                    "A pool named " + draftName + " already exists");
+            statusTone = MenuPage.Tone.WARNING;
+            cues.accept(MenuCue.ERROR);
+            return;
+        }
+        if (editingNew && settings.votePools(gameId).size() >= TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME) {
+            status = t("pools.error.limit", Map.of("max", TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME),
+                    "At most " + TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME + " pools per game");
+            statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
             return;
         }
@@ -280,13 +326,15 @@ public final class VotePoolEditorView {
             settings.putVotePool(gameId, editingNew ? null : editing, new VotePool(draftName, acts));
         } catch (IllegalArgumentException | IllegalStateException refused) {
             status = refused.getMessage();
+            statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
             return;
         }
         changed.run();
         String saved = draftName;
         leaveEdit();
-        status = "Saved " + saved;
+        status = t("pools.status.saved", Map.of("name", saved), "Saved " + saved);
+        statusTone = MenuPage.Tone.GOOD;
         cues.accept(MenuCue.CONFIRM);
     }
 
@@ -359,71 +407,88 @@ public final class VotePoolEditorView {
 
     private void drawList(SceneCanvas canvas) {
         int width = canvas.width();
-        MenuPage.page(canvas, "VOTE POOLS", MenuPage.gameName(gameId), "Each vote offers 3 acts from the room's pool");
+        MenuPage.page(canvas, t("pools.title", "VOTE POOLS"), MenuPage.gameName(gameId),
+                t("pools.subtitle", "Each vote offers 3 acts from the room's pool"));
         List<String> rows = listRows();
         String chosen = settings.votePoolChoice(gameId);
+        String hostingTag = t("pools.tag.hosting", "Hosting");
         int y = FIRST_ROW_Y;
         for (int i = scroll; i < rows.size() && i < scroll + VISIBLE_ROWS; i++) {
             String row = rows.get(i);
             boolean focused = i == focus;
             switch (row) {
-                case "NEW" -> MenuPage.action(canvas, y, "New pool", focused, true);
-                case "BACK" -> MenuPage.action(canvas, y, "Back", focused, true);
+                case "NEW" -> MenuPage.action(canvas, y, t("pools.action.new", "New pool"), focused, true);
+                case "BACK" -> MenuPage.action(canvas, y, t("common.back", "Back"), focused, true);
                 default -> {
                     boolean standard = row.equals("DEFAULT");
-                    // Pool names are display text in any script.
-                    String name = standard ? "Default" : row.substring("pool:".length());
+                    String name = standard ? t("common.default", "Default") : row.substring("pool:".length());
                     int count = standard ? VoteTrackPools.forGame(gameId).size()
                             : settings.votePool(gameId, name).map(pool -> pool.acts().size()).orElse(0);
                     boolean hosting = standard ? chosen.isEmpty() : name.equals(chosen);
-                    String acts = count + " acts";
-                    int tagWidth = hosting ? MenuPage.tagWidth("Hosting") + 6 : 0;
+                    String acts = t("common.acts_count", Map.of("count", count), count + " acts");
+                    int tagWidth = hosting ? MenuPage.tagWidth(canvas, hostingTag) + 6 : 0;
                     int right = width - MenuPage.MARGIN - 6;
                     MenuPage.action(canvas, y, "", focused, true);
-                    NameFont.draw(canvas, NameFont.fit(name, right - MenuPage.MARGIN - 20 - tagWidth
-                            - NameFont.width(acts) - 8), MenuPage.MARGIN + 14, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
-                    NameFont.draw(canvas, acts, right - tagWidth - NameFont.width(acts), y, MenuPage.DIM);
-                    if (hosting) MenuPage.tag(canvas, right - tagWidth + 6, y + 1, "Hosting", MenuPage.GREEN);
+                    int actsW = LocalizedText.bodyWidth(canvas, acts);
+                    String shownName = LocalizedText.fitBody(canvas, name,
+                            right - MenuPage.MARGIN - 20 - tagWidth - actsW - 8, lang());
+                    LocalizedText.drawBody(canvas, shownName, MenuPage.MARGIN + 14, y,
+                            focused ? MenuPage.TEXT : MenuPage.MUTED);
+                    LocalizedText.drawBody(canvas, acts, right - tagWidth - actsW, y, MenuPage.DIM);
+                    if (hosting) MenuPage.tag(canvas, right - tagWidth + 6, y + 1, hostingTag, MenuPage.GREEN);
                 }
             }
             y += MenuPage.ROW_H;
         }
         if (status.isEmpty()) {
-            MenuPage.notice(canvas, MenuPage.Tone.INFO, "A new pool starts as a copy of the default pool. "
-                    + "The menu's Vote pool row picks the one your rooms host.", MenuPage.MARGIN + 6, y + 6, width - 28);
+            MenuPage.notice(canvas, MenuPage.Tone.INFO, t("pools.list.note",
+                    "A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host."),
+                    MenuPage.MARGIN + 6, y + 6, width - 28, lang());
         } else {
-            MenuPage.notice(canvas, statusTone(), status, MenuPage.MARGIN + 6, y + 6, width - 28);
+            MenuPage.notice(canvas, statusTone, status, MenuPage.MARGIN + 6, y + 6, width - 28, lang());
         }
-        String open = rows.get(focus).equals("BACK") ? "Back" : rows.get(focus).equals("NEW") ? "Create" : "Edit";
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"),
-                MenuPage.hint(keys.confirm(), open), MenuPage.hint(keys.back(), "Back")));
+        String open = rows.get(focus).equals("BACK") ? t("common.back", "Back")
+                : rows.get(focus).equals("NEW") ? t("pools.hint.create", "Create")
+                : t("common.edit", "Edit");
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(
+                MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")),
+                MenuPage.hint(keys.confirm(), open),
+                MenuPage.hint(keys.back(), t("common.back", "Back"))), messages);
     }
 
     private void drawEdit(SceneCanvas canvas) {
         int width = canvas.width();
         boolean tooFew = draftActs.size() < VoteTrackPools.MIN_KEYS;
-        MenuPage.page(canvas, editingNew ? "NEW POOL" : "EDIT POOL", MenuPage.gameName(gameId), null);
-        String count = draftActs.size() + " of " + VotePool.MAX_ACTS + " " + unit();
-        NameFont.draw(canvas, count, MenuPage.MARGIN + 1, MenuPage.HEADER_H + 3, tooFew ? MenuPage.AMBER : MenuPage.MUTED);
-        String note = !status.isEmpty() ? status : tooFew ? "Choose at least " + VoteTrackPools.MIN_KEYS : "";
+        MenuPage.page(canvas, editingNew ? t("pools.title_new", "NEW POOL") : t("pools.title_edit", "EDIT POOL"),
+                MenuPage.gameName(gameId), null);
+        String count = arenas.isEmpty()
+                ? t("pools.count.acts", Map.of("count", draftActs.size(), "max", VotePool.MAX_ACTS),
+                        draftActs.size() + " of " + VotePool.MAX_ACTS + " acts")
+                : t("pools.count.tracks", Map.of("count", draftActs.size(), "max", VotePool.MAX_ACTS),
+                        draftActs.size() + " of " + VotePool.MAX_ACTS + " tracks");
+        LocalizedText.drawBody(canvas, count, MenuPage.MARGIN + 1, MenuPage.HEADER_H + 3,
+                tooFew ? MenuPage.AMBER : MenuPage.MUTED);
+        String note = !status.isEmpty() ? status
+                : tooFew ? t("pools.choose_min", Map.of("min", VoteTrackPools.MIN_KEYS),
+                        "Choose at least " + VoteTrackPools.MIN_KEYS) : "";
         if (!note.isEmpty()) {
-            int x = MenuPage.MARGIN + 13 + NameFont.width(count);
-            MenuPage.Tone tone = status.isEmpty() ? MenuPage.Tone.WARNING : statusTone();
+            int x = MenuPage.MARGIN + 13 + LocalizedText.bodyWidth(canvas, count);
+            MenuPage.Tone tone = status.isEmpty() ? MenuPage.Tone.WARNING : statusTone;
             MenuPage.icon(canvas, tone, x, MenuPage.HEADER_H + 6);
-            NameFont.draw(canvas, NameFont.fit(note, width - MenuPage.MARGIN - x - 10), x + 10, MenuPage.HEADER_H + 3,
-                    MenuPage.colour(tone));
+            String fittedNote = LocalizedText.fitBody(canvas, note, width - MenuPage.MARGIN - x - 10, lang());
+            LocalizedText.drawBody(canvas, fittedNote, x + 10, MenuPage.HEADER_H + 3, MenuPage.colour(tone));
         }
         List<String> rows = editRows();
+        String nameLabel = t("settings.row.name", "Name");
+        int nameCol = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(nameLabel));
         int y = FIRST_ROW_Y;
         int right = width - MenuPage.MARGIN - 8;
         for (int i = scroll; i < rows.size() && i < scroll + VISIBLE_ROWS; i++) {
             String row = rows.get(i);
             boolean focused = i == focus;
             if (row.equals("NAME")) {
-                MenuPage.field(canvas, y, MenuPage.MARGIN + 6 + MenuPage.labelColumn(List.of("Name")), "Name", "",
-                        MenuPage.TEXT, focused, false);
-                NameFont.draw(canvas, NameFont.fit(draftName, right - 60), MenuPage.MARGIN + 6
-                        + MenuPage.labelColumn(List.of("Name")), y, MenuPage.TEXT);
+                MenuPage.field(canvas, y, nameCol, nameLabel, "", MenuPage.TEXT, focused, false);
+                NameFont.draw(canvas, NameFont.fit(draftName, Math.max(0, right - nameCol)), nameCol, y, MenuPage.TEXT);
             } else if (row.startsWith("cap:")) {
                 MenuPage.section(canvas, row.substring("cap:".length()), MenuPage.MARGIN + 6, y + 4,
                         width - 2 * MenuPage.MARGIN - 12);
@@ -433,32 +498,30 @@ public final class VotePoolEditorView {
                 if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y, width - 2 * MenuPage.MARGIN, MenuPage.ROW_H);
                 MenuPage.checkbox(canvas, MenuPage.MARGIN + 6, y + 3, on, on ? MenuPage.CYAN : MenuPage.FAINT);
                 String only = characterNote(track);
-                // Kind and mode tags on the focused row only: most rows of a group share them.
-                List<String> tags = new ArrayList<>(focused ? TrackBadges.of(track) : List.of());
+                List<String> tags = new ArrayList<>(focused ? TrackBadges.of(track, messages) : List.of());
                 if (!only.isEmpty()) tags.add(only);
                 int tagsWidth = 0;
-                for (String tag : tags) tagsWidth += MenuPage.tagWidth(tag) + 3;
+                for (String tag : tags) tagsWidth += MenuPage.tagWidth(canvas, tag) + 3;
                 String label = MenuPage.words(track.label());
                 int labelRoom = right - MenuPage.MARGIN - 20 - tagsWidth - 3;
                 if (NameFont.width(label) > labelRoom && focused) {
-                    // A narrow page keeps the name whole and gives up the badges (Details lists them).
                     tags.removeIf(tag -> !tag.equals(only));
-                    tagsWidth = only.isEmpty() ? 0 : MenuPage.tagWidth(only) + 3;
+                    tagsWidth = only.isEmpty() ? 0 : MenuPage.tagWidth(canvas, only) + 3;
                     labelRoom = right - MenuPage.MARGIN - 20 - tagsWidth - 3;
                 }
                 NameFont.draw(canvas, NameFont.fit(label, labelRoom), MenuPage.MARGIN + 20, y,
                         on ? MenuPage.TEXT : MenuPage.DIM);
                 int tagX = right + 3 - tagsWidth;
-                for (int t = 0; t < tags.size(); t++) {
-                    String tag = tags.get(t);
-                    tagX += MenuPage.tag(canvas, tagX, y + 1, tag, focused && t == 0 && !tag.equals(only)
+                for (int tIdx = 0; tIdx < tags.size(); tIdx++) {
+                    String tag = tags.get(tIdx);
+                    tagX += MenuPage.tag(canvas, tagX, y + 1, tag, focused && tIdx == 0 && !tag.equals(only)
                             ? MenuPage.CYAN : MenuPage.DIM) + 3;
                 }
             } else {
                 String label = switch (row) {
-                    case "SAVE" -> "Save pool";
-                    case "DELETE" -> "Delete pool";
-                    default -> "Cancel";
+                    case "SAVE" -> t("pools.action.save", "Save pool");
+                    case "DELETE" -> t("pools.action.delete", "Delete pool");
+                    default -> t("common.cancel", "Cancel");
                 };
                 MenuPage.action(canvas, y, label, focused, true);
             }
@@ -467,14 +530,15 @@ public final class VotePoolEditorView {
         MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, FIRST_ROW_Y, VISIBLE_ROWS * MenuPage.ROW_H, scroll,
                 VISIBLE_ROWS, rows.size());
         String row = rows.get(focus);
-        String action = row.startsWith("act:") ? "Toggle" : row.equals("NAME") ? "Rename"
-                : row.equals("SAVE") ? "Save" : row.equals("DELETE") ? "Delete" : "Cancel";
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"),
-                MenuPage.hint(keys.confirm(), action), MenuPage.hint(keys.back(), "Cancel")));
-    }
-
-    private MenuPage.Tone statusTone() {
-        return status.startsWith("Saved") || status.equals("Pool deleted") ? MenuPage.Tone.GOOD : MenuPage.Tone.WARNING;
+        String action = row.startsWith("act:") ? t("pools.hint.toggle", "Toggle")
+                : row.equals("NAME") ? t("pools.hint.rename", "Rename")
+                : row.equals("SAVE") ? t("common.save", "Save")
+                : row.equals("DELETE") ? t("common.delete", "Delete")
+                : t("common.cancel", "Cancel");
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(
+                MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")),
+                MenuPage.hint(keys.confirm(), action),
+                MenuPage.hint(keys.back(), t("common.cancel", "Cancel"))), messages);
     }
 
     /** The racers' initials ("S+T") when not every character of the game races the act (S3K routes). */
@@ -492,40 +556,62 @@ public final class VotePoolEditorView {
     private FullTextReader.Text detailsText() {
         String hosting = settings.votePoolChoice(gameId);
         if (editing == null) {
-            FullTextReader.Text text = FullTextReader.Text.of("VOTE POOLS", MenuPage.gameName(gameId))
-                    .line("Each vote offers 3 acts from the room's pool. A pool holds at most "
-                            + VotePool.MAX_ACTS + " acts.")
-                    .field("Status", status)
-                    .section("Pools")
-                    .field("Default", VoteTrackPools.forGame(gameId).size() + " acts"
-                            + (hosting.isEmpty() ? ", hosting" : ""));
+            int defCount = VoteTrackPools.forGame(gameId).size();
+            FullTextReader.Text text = FullTextReader.Text.of(t("pools.title", "VOTE POOLS"), MenuPage.gameName(gameId))
+                    .line(t("pools.details.intro", Map.of("max", VotePool.MAX_ACTS),
+                            "Each vote offers 3 acts from the room's pool. A pool holds at most "
+                                    + VotePool.MAX_ACTS + " acts."))
+                    .field(t("common.status", "Status"), status)
+                    .section(t("pools.details.section_pools", "Pools"))
+                    .field(t("common.default", "Default"), hosting.isEmpty()
+                            ? t("pools.details.acts_hosting", Map.of("count", defCount), defCount + " acts, hosting")
+                            : t("common.acts_count", Map.of("count", defCount), defCount + " acts"));
             for (VotePool pool : settings.votePools(gameId)) {
-                text.field(pool.name(), pool.acts().size() + " acts" + (pool.name().equals(hosting) ? ", hosting" : ""));
+                int c = pool.acts().size();
+                text.field(pool.name(), pool.name().equals(hosting)
+                        ? t("pools.details.acts_hosting", Map.of("count", c), c + " acts, hosting")
+                        : t("common.acts_count", Map.of("count", c), c + " acts"));
             }
-            return text.line("A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host.");
+            return text.line(t("pools.list.note",
+                    "A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host."));
         }
-        FullTextReader.Text text = FullTextReader.Text.of(editingNew ? "NEW POOL" : "EDIT POOL", MenuPage.gameName(gameId))
-                .field("Name", draftName)
-                .field(MenuPage.sentence(unit()), draftActs.size() + " of " + (eligible.size() + arenas.size())
-                        + " chosen; a pool needs at least "
-                        + VoteTrackPools.MIN_KEYS + " and holds at most " + VotePool.MAX_ACTS)
-                .field("Status", status)
-                .section("Acts");
+        FullTextReader.Text text = FullTextReader.Text.of(
+                        editingNew ? t("pools.title_new", "NEW POOL") : t("pools.title_edit", "EDIT POOL"),
+                        MenuPage.gameName(gameId))
+                .field(t("settings.row.name", "Name"), draftName)
+                .field(arenas.isEmpty() ? t("common.acts", "Acts") : t("pools.details.field_tracks", "Tracks"),
+                        t("pools.details.chosen_summary", Map.of("selected", draftActs.size(),
+                                        "total", eligible.size() + arenas.size(),
+                                        "min", VoteTrackPools.MIN_KEYS, "max", VotePool.MAX_ACTS),
+                                draftActs.size() + " of " + (eligible.size() + arenas.size())
+                                        + " chosen; a pool needs at least "
+                                        + VoteTrackPools.MIN_KEYS + " and holds at most " + VotePool.MAX_ACTS))
+                .field(t("common.status", "Status"), status)
+                .section(t("common.acts", "Acts"));
         for (TimeAttackTrackCatalog.Track track : eligible) detailsRow(text, track);
         if (!arenas.isEmpty()) {
-            text.section("Arenas");
-            text.line("In rooms, arenas race in Competition mode only, over the room's lap total (1 to 9, "
-                    + arenas.getFirst().lapCount() + " unless the host changes it).");
+            text.section(t("common.arenas", "Arenas"));
+            text.line(t("pools.details.arenas_note", Map.of("defaultLaps", arenas.getFirst().lapCount()),
+                    "In rooms, arenas race in Competition mode only, over the room's lap total (1 to 9, "
+                            + arenas.getFirst().lapCount() + " unless the host changes it)."));
             for (TimeAttackTrackCatalog.Track track : arenas) detailsRow(text, track);
         }
         return text;
     }
 
     private void detailsRow(FullTextReader.Text text, TimeAttackTrackCatalog.Track track) {
-        String racers = track.characters().containsAll(gameCharacters) ? ""
-                : " (" + String.join(", ", track.characters().stream().map(MenuPage::sentence).toList()) + " only)";
-        text.field(MenuPage.words(track.label()),
-                (draftActs.contains(poolText(track)) ? "In the pool" : "Not in the pool") + racers);
+        boolean in = draftActs.contains(poolText(track));
+        String value;
+        if (track.characters().containsAll(gameCharacters)) {
+            value = in ? t("pools.details.in_pool", "In the pool") : t("pools.details.not_in_pool", "Not in the pool");
+        } else {
+            String chars = String.join(", ", track.characters().stream().map(MenuPage::sentence).toList());
+            value = in ? t("pools.details.in_pool_only", Map.of("characters", chars),
+                    "In the pool (" + chars + " only)")
+                    : t("pools.details.not_in_pool_only", Map.of("characters", chars),
+                            "Not in the pool (" + chars + " only)");
+        }
+        text.field(MenuPage.words(track.label()), value);
     }
 
     List<String> detailsVisibleLines() { return reader.visibleLines(); }

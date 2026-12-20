@@ -1,0 +1,2883 @@
+{
+  "@@locale": "en",
+  "mod.name": "Time Attack",
+  "@mod.name": {
+    "description": "The mod's name in the Mod Manager and Extras. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "mod.description": "Race any curated act against your best ghost, with instant retry, splits and imported ghosts, or race other players over LAN or a master server. Bundled with OpenGGF; opens through Extras > Time Attack.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "mod.title_entry": "Time Attack",
+  "@mod.title_entry": {
+    "description": "The Extras menu entry that opens Time Attack. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "common.on": "On",
+  "@common.on": {
+    "description": "Enabled toggle state."
+  },
+  "common.off": "Off",
+  "@common.off": {
+    "description": "Disabled toggle state."
+  },
+  "common.on_caps": "ON",
+  "@common.on_caps": {
+    "description": "Compact uppercase enabled switch label."
+  },
+  "common.off_caps": "OFF",
+  "@common.off_caps": {
+    "description": "Compact uppercase disabled switch label."
+  },
+  "common.back": "Back",
+  "@common.back": {
+    "description": "Return to the previous page."
+  },
+  "common.cancel": "Cancel",
+  "@common.cancel": {
+    "description": "Cancel the current action or dialog."
+  },
+  "common.save": "Save",
+  "@common.save": {
+    "description": "Save changes."
+  },
+  "common.close": "Close",
+  "@common.close": {
+    "description": "Close an overlay or details reader."
+  },
+  "common.edit": "Edit",
+  "@common.edit": {
+    "description": "Footer hint to edit the focused item."
+  },
+  "common.open": "Open",
+  "@common.open": {
+    "description": "Footer hint to open the focused submenu or view."
+  },
+  "common.choose": "Choose",
+  "@common.choose": {
+    "description": "Footer hint for Up/Down row selection."
+  },
+  "common.change": "Change",
+  "@common.change": {
+    "description": "Footer hint for Left/Right value adjustment."
+  },
+  "common.next": "Next",
+  "@common.next": {
+    "description": "Footer hint to advance focus to the next row."
+  },
+  "common.delete": "Delete",
+  "@common.delete": {
+    "description": "Footer hint or key action to delete."
+  },
+  "common.done": "Done",
+  "@common.done": {
+    "description": "Footer hint to confirm text entry."
+  },
+  "common.none": "None",
+  "@common.none": {
+    "description": "Shown when no item or character is selected."
+  },
+  "common.default": "Default",
+  "@common.default": {
+    "description": "Name of the built-in default vote pool."
+  },
+  "common.details": "Details",
+  "@common.details": {
+    "description": "Footer hint and chip for the full-text details reader."
+  },
+  "common.details_title": "DETAILS",
+  "@common.details_title": {
+    "description": "Fallback title for the full-text details reader."
+  },
+  "common.scroll": "Scroll",
+  "@common.scroll": {
+    "description": "Footer hint for vertical scrolling."
+  },
+  "common.page": "Page",
+  "@common.page": {
+    "description": "Footer hint or row label for pagination."
+  },
+  "common.status": "Status",
+  "@common.status": {
+    "description": "Field label for status messages in details pages."
+  },
+  "common.range_of": "{start}-{end} of {total}",
+  "@common.range_of": {
+    "description": "Scroll position indicator in details and results footers.",
+    "placeholders": {
+      "start": { "type": "int" },
+      "end": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "common.page_of": "{page} of {total}",
+  "@common.page_of": {
+    "description": "Page counter such as '1 of 3'.",
+    "placeholders": {
+      "page": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "common.count_of": "{count} of {total}",
+  "@common.count_of": {
+    "description": "Count out of a maximum, e.g. '4 of 16'.",
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "common.and_more": "and {count} more",
+  "@common.and_more": {
+    "description": "Overflow indicator when more racers exist than fit on screen.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "common.acts": "Acts",
+  "@common.acts": {
+    "description": "Track group caption for regular stage acts."
+  },
+  "common.arenas": "Arenas",
+  "@common.arenas": {
+    "description": "Track group caption for Sonic 3 & Knuckles Competition arenas."
+  },
+  "common.acts_count": "{count, plural, one {# act} other {# acts}}",
+  "@common.acts_count": {
+    "description": "Number of acts in a vote pool.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "common.laps_count": "{count, plural, one {# lap} other {# laps}}",
+  "@common.laps_count": {
+    "description": "Number of laps on an arena.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "common.laps_on_arenas": "{count, plural, one {# lap on arenas} other {# laps on arenas}}",
+  "@common.laps_on_arenas": {
+    "description": "Hosted room lap setting value.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "common.laps_caps": "{count, plural, one {# LAP} other {# LAPS}}",
+  "@common.laps_caps": {
+    "description": "Compact uppercase lap count chip on track badges and arena cards.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "common.minutes_count": "{count, plural, one {# minute} other {# minutes}}",
+  "@common.minutes_count": {
+    "description": "Round duration in minutes.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "common.seconds_short": "{seconds} s",
+  "@common.seconds_short": {
+    "description": "Short duration in seconds, e.g. '10 s'.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "mode.solo": "Solo",
+  "@mode.solo": {
+    "description": "Single-player Time Attack mode."
+  },
+  "mode.host_lan": "Host a LAN room",
+  "@mode.host_lan": {
+    "description": "Mode choice to host a local network room."
+  },
+  "mode.join_lan": "Join a LAN room",
+  "@mode.join_lan": {
+    "description": "Mode choice to join a local network room."
+  },
+  "mode.browse": "Browse online rooms",
+  "@mode.browse": {
+    "description": "Mode choice to browse rooms on the master server."
+  },
+  "mode.time_attack": "Time Attack",
+  "@mode.time_attack": {
+    "description": "Time Attack race mode name."
+  },
+  "mode.competition": "Competition",
+  "@mode.competition": {
+    "description": "Competition race mode name."
+  },
+  "mode.time_attack_caps": "TIME ATTACK",
+  "@mode.time_attack_caps": {
+    "description": "Uppercase Time Attack title or room tag."
+  },
+  "mode.competition_caps": "COMPETITION",
+  "@mode.competition_caps": {
+    "description": "Uppercase Competition tag on room cards and start cards."
+  },
+  "mode.only": "{mode} only",
+  "@mode.only": {
+    "description": "Shown when a game supports only one race mode.",
+    "placeholders": {
+      "mode": { "type": "String" }
+    }
+  },
+  "monitor.normal": "Normal",
+  "@monitor.normal": {
+    "description": "Normal stock monitor contents."
+  },
+  "monitor.randomised": "Randomised",
+  "@monitor.randomised": {
+    "description": "Randomised monitor contents."
+  },
+  "monitor.competition_items": "Competition items",
+  "@monitor.competition_items": {
+    "description": "Sonic 3 & Knuckles Competition item monitors."
+  },
+  "monitor.off": "Off",
+  "@monitor.off": {
+    "description": "Monitors disabled."
+  },
+  "chat_mode.full_chat": "Full chat",
+  "@chat_mode.full_chat": {
+    "description": "Room chat mode allowing typed text and quick chat."
+  },
+  "chat_mode.quick_chat": "Quick chat",
+  "@chat_mode.quick_chat": {
+    "description": "Room chat mode allowing only quick-chat phrases."
+  },
+  "chat_mode.off": "Off",
+  "@chat_mode.off": {
+    "description": "Room chat mode disabled."
+  },
+  "chat_mode.caps.full_chat": "FULL CHAT",
+  "@chat_mode.caps.full_chat": {
+    "description": "Uppercase Full Chat tag on room cards."
+  },
+  "chat_mode.caps.quick_chat": "QUICK CHAT",
+  "@chat_mode.caps.quick_chat": {
+    "description": "Uppercase Quick Chat tag on room cards."
+  },
+  "chat_mode.caps.off": "OFF",
+  "@chat_mode.caps.off": {
+    "description": "Uppercase Off chat tag on room cards."
+  },
+  "ready_rule.required": "Required",
+  "@ready_rule.required": {
+    "description": "Ready rule requiring all players to ready up."
+  },
+  "ready_rule.auto": "Auto",
+  "@ready_rule.auto": {
+    "description": "Ready rule where rounds start automatically."
+  },
+  "ready_rule.by_size": "By size",
+  "@ready_rule.by_size": {
+    "description": "Ready rule chosen by room size."
+  },
+  "ready_rule.caps.required": "REQUIRED",
+  "@ready_rule.caps.required": {
+    "description": "Uppercase Required ready rule label in lobby card title."
+  },
+  "ready_rule.caps.auto": "AUTO",
+  "@ready_rule.caps.auto": {
+    "description": "Uppercase Auto ready rule label in lobby card title."
+  },
+  "ready_rule.caps.by_size": "BY SIZE",
+  "@ready_rule.caps.by_size": {
+    "description": "Uppercase By Size ready rule label in lobby card title."
+  },
+  "routing.relay": "Relay",
+  "@routing.relay": {
+    "description": "Room routing relayed through the master server."
+  },
+  "routing.direct": "Direct",
+  "@routing.direct": {
+    "description": "Direct host-to-guest room routing."
+  },
+  "routing.caps.relay": "RELAY",
+  "@routing.caps.relay": {
+    "description": "Uppercase Relay routing badge on room cards."
+  },
+  "routing.caps.direct": "DIRECT",
+  "@routing.caps.direct": {
+    "description": "Uppercase Direct routing badge on room cards."
+  },
+  "badge.act": "ACT",
+  "@badge.act": {
+    "description": "Compact track kind badge for a stage act."
+  },
+  "badge.any_mode": "ANY MODE",
+  "@badge.any_mode": {
+    "description": "Compact badge for tracks eligible in both Time Attack and Competition."
+  },
+  "badge.comp_only": "COMP ONLY",
+  "@badge.comp_only": {
+    "description": "Compact badge for tracks eligible only in Competition mode."
+  },
+  "badge.ta_only": "TA ONLY",
+  "@badge.ta_only": {
+    "description": "Compact badge for tracks eligible only in Time Attack mode."
+  },
+  "badge.solo_only": "SOLO ONLY",
+  "@badge.solo_only": {
+    "description": "Compact badge for tracks playable solo only."
+  },
+  "badge.official": "OFFICIAL",
+  "@badge.official": {
+    "description": "Tag marking an official server-operated room."
+  },
+  "badge.host": "HOST",
+  "@badge.host": {
+    "description": "Tag marking the room host in the player list."
+  },
+  "badge.new_player": "NEW",
+  "@badge.new_player": {
+    "description": "Tag marking a newly created online identity."
+  },
+  "badge.ready": "READY",
+  "@badge.ready": {
+    "description": "Tag marking a ready player in Room details."
+  },
+  "badge.live": "LIVE",
+  "@badge.live": {
+    "description": "Tag marking a live in-progress race or results board."
+  },
+  "badge.verified": "VERIFIED",
+  "@badge.verified": {
+    "description": "Uppercase verified room/result status."
+  },
+  "badge.unverified": "UNVERIFIED",
+  "@badge.unverified": {
+    "description": "Uppercase unverified room/result status."
+  },
+  "badge.pending": "PENDING",
+  "@badge.pending": {
+    "description": "Uppercase pending verification status."
+  },
+  "badge.dnf": "DNF",
+  "@badge.dnf": {
+    "description": "Did Not Finish racing abbreviation."
+  },
+  "badge.dns": "DNS",
+  "@badge.dns": {
+    "description": "Did Not Start racing abbreviation."
+  },
+  "look.preset.classic": "Classic",
+  "@look.preset.classic": {
+    "description": "Stock character colours preset name."
+  },
+  "look.preset.crimson": "Crimson",
+  "@look.preset.crimson": {
+    "description": "Crimson character colour preset name."
+  },
+  "look.preset.ember": "Ember",
+  "@look.preset.ember": {
+    "description": "Ember orange character colour preset name."
+  },
+  "look.preset.gold": "Gold",
+  "@look.preset.gold": {
+    "description": "Gold character colour preset name."
+  },
+  "look.preset.emerald": "Emerald",
+  "@look.preset.emerald": {
+    "description": "Emerald green character colour preset name."
+  },
+  "look.preset.teal": "Teal",
+  "@look.preset.teal": {
+    "description": "Teal character colour preset name."
+  },
+  "look.preset.azure": "Azure",
+  "@look.preset.azure": {
+    "description": "Azure blue character colour preset name."
+  },
+  "look.preset.violet": "Violet",
+  "@look.preset.violet": {
+    "description": "Violet character colour preset name."
+  },
+  "look.preset.rose": "Rose",
+  "@look.preset.rose": {
+    "description": "Rose pink character colour preset name."
+  },
+  "look.preset.silver": "Silver",
+  "@look.preset.silver": {
+    "description": "Silver character colour preset name."
+  },
+  "look.custom_colour": "Custom colour",
+  "@look.custom_colour": {
+    "description": "Label when the player chose a custom base colour."
+  },
+  "look.custom_palette": "Custom palette",
+  "@look.custom_palette": {
+    "description": "Label when the player customized individual palette entries."
+  },
+  "menu.title": "TIME ATTACK",
+  "@menu.title": {
+    "description": "Main Time Attack menu header title."
+  },
+  "menu.subtitle.empty": "Race a route against your best",
+  "@menu.subtitle.empty": {
+    "description": "Subtitle when no game ROMs are installed yet."
+  },
+  "menu.subtitle.solo": "Race the route against your best ghost",
+  "@menu.subtitle.solo": {
+    "description": "Subtitle for Solo mode."
+  },
+  "menu.subtitle.host_lan_master": "The master can list a public room",
+  "@menu.subtitle.host_lan_master": {
+    "description": "Subtitle for Host a LAN room when a master server is configured."
+  },
+  "menu.subtitle.host_lan": "Open a room for players on your network",
+  "@menu.subtitle.host_lan": {
+    "description": "Subtitle for Host a LAN room without a master server."
+  },
+  "menu.subtitle.join_lan": "Join a room with the host's LAN invite",
+  "@menu.subtitle.join_lan": {
+    "description": "Subtitle for Join a LAN room."
+  },
+  "menu.subtitle.browse": "Find rooms on the master server",
+  "@menu.subtitle.browse": {
+    "description": "Subtitle for Browse online rooms."
+  },
+  "menu.connecting": "Connecting",
+  "@menu.connecting": {
+    "description": "Subtitle on the connecting screen."
+  },
+  "menu.empty.heading": "No games to race yet",
+  "@menu.empty.heading": {
+    "description": "Heading when no ROMs are available for Time Attack."
+  },
+  "menu.empty.body": "Add your games from the title screen, then come back.",
+  "@menu.empty.body": {
+    "description": "Instruction when no ROMs are available."
+  },
+  "menu.empty.details": "No game ROM is available.",
+  "@menu.empty.details": {
+    "description": "Details page note when no ROM is available."
+  },
+  "menu.row.game": "Game",
+  "@menu.row.game": {
+    "description": "Menu row label for selecting the Sonic game."
+  },
+  "menu.row.zone": "Zone",
+  "@menu.row.zone": {
+    "description": "Menu row label for selecting the zone."
+  },
+  "menu.row.track": "Track",
+  "@menu.row.track": {
+    "description": "Menu row label for selecting the act or arena."
+  },
+  "menu.row.character": "Character",
+  "@menu.row.character": {
+    "description": "Menu row label for selecting the playable character."
+  },
+  "menu.row.mode": "Mode",
+  "@menu.row.mode": {
+    "description": "Menu row label for solo/LAN/online mode."
+  },
+  "menu.row.race_mode": "Race mode",
+  "@menu.row.race_mode": {
+    "description": "Menu row label for Time Attack vs Competition."
+  },
+  "menu.row.policy": "Characters",
+  "@menu.row.policy": {
+    "description": "Menu row label for room character policy (any vs locked)."
+  },
+  "menu.row.window": "Round length",
+  "@menu.row.window": {
+    "description": "Menu row label for Time Attack round duration."
+  },
+  "menu.row.monitors": "Monitors",
+  "@menu.row.monitors": {
+    "description": "Menu row label for Competition monitor rules."
+  },
+  "menu.row.cutoff": "Cutoff",
+  "@menu.row.cutoff": {
+    "description": "Menu row label for Competition post-winner cutoff time."
+  },
+  "menu.row.start_in": "Start in",
+  "@menu.row.start_in": {
+    "description": "Menu row label for Competition mass-start countdown."
+  },
+  "menu.row.laps": "Laps",
+  "@menu.row.laps": {
+    "description": "Menu row label for arena lap count."
+  },
+  "menu.row.items": "Items",
+  "@menu.row.items": {
+    "description": "Menu row label for solo arena items toggle."
+  },
+  "menu.row.pool": "Vote pool",
+  "@menu.row.pool": {
+    "description": "Menu row label for choosing the room's track vote pool."
+  },
+  "menu.row.invite": "Invite",
+  "@menu.row.invite": {
+    "description": "Menu row label for entering a LAN invite."
+  },
+  "menu.row.settings": "Settings",
+  "@menu.row.settings": {
+    "description": "Menu action row that opens Settings."
+  },
+  "menu.value.no_tracks": "No tracks",
+  "@menu.value.no_tracks": {
+    "description": "Shown when no tracks are available for the selected game."
+  },
+  "menu.value.any_character": "Any character",
+  "@menu.value.any_character": {
+    "description": "Room policy allowing any character."
+  },
+  "menu.value.only_character": "Only {character}",
+  "@menu.value.only_character": {
+    "description": "Room policy locking all players to one character.",
+    "placeholders": {
+      "character": { "type": "String" }
+    }
+  },
+  "menu.value.pool_not_raceable": "Pool not raceable",
+  "@menu.value.pool_not_raceable": {
+    "description": "Shown on Monitors row when the selected vote pool cannot race in this mode."
+  },
+  "menu.value.cutoff_after_winner": "{seconds} s after the winner",
+  "@menu.value.cutoff_after_winner": {
+    "description": "Competition cutoff setting value.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "menu.value.invite_entered": "Entered",
+  "@menu.value.invite_entered": {
+    "description": "Shown when a LAN invite has been entered (masked)."
+  },
+  "menu.value.invite_not_entered": "Not entered",
+  "@menu.value.invite_not_entered": {
+    "description": "Shown when no LAN invite has been entered yet."
+  },
+  "menu.value.invite_entered_details": "Entered (hidden; select Invite to change it)",
+  "@menu.value.invite_entered_details": {
+    "description": "Details page description for a masked LAN invite."
+  },
+  "menu.action.start_run": "START RUN",
+  "@menu.action.start_run": {
+    "description": "Primary launch button label in Solo mode."
+  },
+  "menu.action.create_lan": "CREATE LAN ROOM",
+  "@menu.action.create_lan": {
+    "description": "Primary launch button label in Host LAN mode."
+  },
+  "menu.action.join_lan": "JOIN LAN ROOM",
+  "@menu.action.join_lan": {
+    "description": "Primary launch button label in Join LAN mode."
+  },
+  "menu.action.browse_rooms": "BROWSE ROOMS",
+  "@menu.action.browse_rooms": {
+    "description": "Primary launch button label in Browse Online mode."
+  },
+  "menu.hint.pool": "Pool",
+  "@menu.hint.pool": {
+    "description": "Footer Left/Right hint when focused on the Vote pool row."
+  },
+  "menu.hint.edit_pools": "Edit pools",
+  "@menu.hint.edit_pools": {
+    "description": "Footer confirm hint when focused on the Vote pool row."
+  },
+  "menu.hint.edit_invite": "Edit invite",
+  "@menu.hint.edit_invite": {
+    "description": "Footer confirm hint when focused on the Invite row."
+  },
+  "menu.hint.start": "Start",
+  "@menu.hint.start": {
+    "description": "Footer confirm hint for Start Run."
+  },
+  "menu.hint.create": "Create",
+  "@menu.hint.create": {
+    "description": "Footer confirm hint for Create Room."
+  },
+  "menu.hint.join": "Join",
+  "@menu.hint.join": {
+    "description": "Footer confirm hint for Join Room."
+  },
+  "menu.hint.browse": "Browse",
+  "@menu.hint.browse": {
+    "description": "Footer confirm hint for Browse Rooms."
+  },
+  "menu.hint.title": "Title",
+  "@menu.hint.title": {
+    "description": "Footer back hint returning to the master title screen."
+  },
+  "menu.hint.lobby_menu": "Lobby menu",
+  "@menu.hint.lobby_menu": {
+    "description": "Hint drawn over the lobby level when the menu is hidden."
+  },
+  "menu.ghost.summary_saved": "Best ghost saved   Imported ghosts: {count}",
+  "@menu.ghost.summary_saved": {
+    "description": "Menu footer summary when a best ghost exists for the selected track.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "menu.ghost.summary_none": "No best ghost yet   Imported ghosts: {count}",
+  "@menu.ghost.summary_none": {
+    "description": "Menu footer summary when no best ghost exists for the selected track.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "menu.details.best_ghost": "Best ghost",
+  "@menu.details.best_ghost": {
+    "description": "Details field label for best ghost status."
+  },
+  "menu.details.best_saved": "Saved",
+  "@menu.details.best_saved": {
+    "description": "Details field value when a best ghost is saved."
+  },
+  "menu.details.best_none": "None yet",
+  "@menu.details.best_none": {
+    "description": "Details field value when no best ghost is saved yet."
+  },
+  "menu.details.imported_ghosts": "Imported ghosts",
+  "@menu.details.imported_ghosts": {
+    "description": "Details field label for number of imported ghosts."
+  },
+  "menu.details.connection": "Connection",
+  "@menu.details.connection": {
+    "description": "Details field label for multiplayer connection status."
+  },
+  "menu.status.previous_save_pending": "Previous settings active - save pending",
+  "@menu.status.previous_save_pending": {
+    "description": "Status notice when imported legacy settings have a pending save."
+  },
+  "menu.status.previous_import_failed": "Previous settings could not be imported",
+  "@menu.status.previous_import_failed": {
+    "description": "Status notice when legacy settings could not be imported."
+  },
+  "menu.status.enter_lan_invite": "Enter the host's LAN invite first",
+  "@menu.status.enter_lan_invite": {
+    "description": "Status notice when attempting to join LAN without entering an invite."
+  },
+  "menu.status.rom_unavailable": "The {game} ROM is not available for racing",
+  "@menu.status.rom_unavailable": {
+    "description": "Status notice when the required ROM is unavailable for racing.",
+    "placeholders": {
+      "game": { "type": "String" }
+    }
+  },
+  "menu.status.run_complete": "Run complete",
+  "@menu.status.run_complete": {
+    "description": "Status notice after finishing a solo Time Attack run."
+  },
+  "menu.status.route_load_failed": "The route could not be loaded",
+  "@menu.status.route_load_failed": {
+    "description": "Status notice when a solo run failed to load."
+  },
+  "menu.status.round_load_failed": "The round could not be loaded",
+  "@menu.status.round_load_failed": {
+    "description": "Lobby status notice when a multiplayer round failed to load."
+  },
+  "menu.prompt.choose_name.title": "CHOOSE YOUR NAME",
+  "@menu.prompt.choose_name.title": {
+    "description": "First-run player display name prompt title."
+  },
+  "menu.prompt.choose_name.body": "Other racers see it. Any script works.",
+  "@menu.prompt.choose_name.body": {
+    "description": "First-run player display name prompt guidance."
+  },
+  "menu.prompt.lan_invite.title": "LAN INVITE",
+  "@menu.prompt.lan_invite.title": {
+    "description": "LAN invite text entry title."
+  },
+  "menu.prompt.lan_invite.body": "Type the invite the host shared, with HOST_IP replaced. It stays hidden.",
+  "@menu.prompt.lan_invite.body": {
+    "description": "LAN invite text entry guidance. Keep HOST_IP literal."
+  },
+  "menu.prompt.join_code.title": "JOIN BY CODE",
+  "@menu.prompt.join_code.title": {
+    "description": "Join by six-character invite code prompt title."
+  },
+  "menu.prompt.join_code.body": "Six characters. Uses your selected master.",
+  "@menu.prompt.join_code.body": {
+    "description": "Join by code prompt guidance."
+  },
+  "menu.prompt.room_password.title": "ROOM PASSWORD",
+  "@menu.prompt.room_password.title": {
+    "description": "Room password entry title."
+  },
+  "menu.prompt.room_password.body": "This room is private. Host ID {hostId}",
+  "@menu.prompt.room_password.body": {
+    "description": "Room password entry prompt showing the host identity prefix.",
+    "placeholders": {
+      "hostId": { "type": "String" }
+    }
+  },
+  "menu.prompt.room_password.host_unavailable": "unavailable",
+  "@menu.prompt.room_password.host_unavailable": {
+    "description": "Fallback host ID word when the host identity is not available."
+  },
+  "menu.prompt.password_length": "Use 15 to 128 characters. Nothing is trimmed.",
+  "@menu.prompt.password_length": {
+    "description": "Validation hint when a room password is outside the allowed length."
+  },
+  "settings.title": "SETTINGS",
+  "@settings.title": {
+    "description": "Time Attack settings page title."
+  },
+  "settings.subtitle": "Your name, controls and multiplayer",
+  "@settings.subtitle": {
+    "description": "Time Attack settings page subtitle."
+  },
+  "settings.row.name": "Name",
+  "@settings.row.name": {
+    "description": "Settings row label for player display name."
+  },
+  "settings.row.look": "Look",
+  "@settings.row.look": {
+    "description": "Settings row label for player colour/palette look."
+  },
+  "settings.row.host_port": "Host port",
+  "@settings.row.host_port": {
+    "description": "Settings row label for LAN host port."
+  },
+  "settings.row.master_server": "Master server",
+  "@settings.row.master_server": {
+    "description": "Settings row label for master server address."
+  },
+  "settings.row.master_tls": "Master TLS",
+  "@settings.row.master_tls": {
+    "description": "Settings row label for master TLS verification."
+  },
+  "settings.row.minimap": "Minimap",
+  "@settings.row.minimap": {
+    "description": "Settings row label for multiplayer race progress bar."
+  },
+  "settings.row.retry_key": "Retry key",
+  "@settings.row.retry_key": {
+    "description": "Settings row label for quick retry key."
+  },
+  "settings.row.room_chat": "Room chat",
+  "@settings.row.room_chat": {
+    "description": "Settings row label for room chat mode."
+  },
+  "settings.value.name_not_set": "Not set (identity prefix)",
+  "@settings.value.name_not_set": {
+    "description": "Shown when no custom display name has been set."
+  },
+  "settings.value.tls_insecure": "Trust any (local testing)",
+  "@settings.value.tls_insecure": {
+    "description": "Master TLS setting when certificate verification is bypassed for local testing."
+  },
+  "settings.value.tls_verify": "Verify certificate",
+  "@settings.value.tls_verify": {
+    "description": "Master TLS setting when certificates are verified normally."
+  },
+  "settings.value.master_default_none": "Build default (none)",
+  "@settings.value.master_default_none": {
+    "description": "Master server label when build default is selected but none is configured."
+  },
+  "settings.value.master_default": "Build default ({address})",
+  "@settings.value.master_default": {
+    "description": "Master server label showing the build default host.",
+    "placeholders": {
+      "address": { "type": "String" }
+    }
+  },
+  "settings.value.master_off": "Off (LAN only)",
+  "@settings.value.master_off": {
+    "description": "Master server label when online master is disabled."
+  },
+  "settings.editor.display_name.title": "DISPLAY NAME",
+  "@settings.editor.display_name.title": {
+    "description": "Display name text entry title."
+  },
+  "settings.editor.display_name.prompt": "Shown to other racers, in any script",
+  "@settings.editor.display_name.prompt": {
+    "description": "Display name text entry guidance."
+  },
+  "settings.editor.host_port.title": "HOST PORT (1-65535)",
+  "@settings.editor.host_port.title": {
+    "description": "Host port text entry title."
+  },
+  "settings.editor.master.title": "MASTER SERVER",
+  "@settings.editor.master.title": {
+    "description": "Master server text entry title."
+  },
+  "settings.editor.master.prompt": "Host name or wss:// URL. Empty: build default",
+  "@settings.editor.master.prompt": {
+    "description": "Master server text entry guidance. Keep wss:// literal."
+  },
+  "settings.retry_key.title": "RETRY KEY",
+  "@settings.retry_key.title": {
+    "description": "Retry key capture screen title."
+  },
+  "settings.retry_key.subtitle": "Press the key that restarts the act",
+  "@settings.retry_key.subtitle": {
+    "description": "Retry key capture screen subtitle."
+  },
+  "settings.retry_key.current": "Current key",
+  "@settings.retry_key.current": {
+    "description": "Label beside the currently bound retry key cap."
+  },
+  "settings.retry_key.help": "Letters, digits and function keys can be used.",
+  "@settings.retry_key.help": {
+    "description": "Help note on the retry key capture screen."
+  },
+  "settings.hint.mode": "Mode",
+  "@settings.hint.mode": {
+    "description": "Footer Left/Right hint for switching master server mode."
+  },
+  "settings.hint.rebind": "Rebind",
+  "@settings.hint.rebind": {
+    "description": "Footer confirm hint for rebinding the retry key."
+  },
+  "settings.note.chat_filters": "Chat filters and hiding are in Settings > Gameplay",
+  "@settings.note.chat_filters": {
+    "description": "Information note pointing players to host Gameplay settings for chat filtering."
+  },
+  "settings.status.changed": "Changed",
+  "@settings.status.changed": {
+    "description": "Brief confirmation after changing a setting."
+  },
+  "settings.status.port_invalid": "Port must be 1-65535",
+  "@settings.status.port_invalid": {
+    "description": "Validation error for an out-of-range or non-numeric host port."
+  },
+  "settings.pub.saved": "Saved",
+  "@settings.pub.saved": {
+    "description": "Settings publication status after saving."
+  },
+  "settings.pub.pending": "Changes active - save pending",
+  "@settings.pub.pending": {
+    "description": "Settings publication status when changes are active in memory awaiting disk save."
+  },
+  "settings.pub.unconfirmed": "Save not confirmed",
+  "@settings.pub.unconfirmed": {
+    "description": "Settings publication status when saving could not be confirmed."
+  },
+  "profile.title": "PLAYER PROFILE",
+  "@profile.title": {
+    "description": "Player profile page title."
+  },
+  "profile.subtitle.name_only": "Your name and its colour",
+  "@profile.subtitle.name_only": {
+    "description": "Profile subtitle when no character palette is being edited."
+  },
+  "profile.subtitle.character": "Your name and {character}'s colours",
+  "@profile.subtitle.character": {
+    "description": "Profile subtitle when editing a specific character's colours.",
+    "placeholders": {
+      "character": { "type": "String" }
+    }
+  },
+  "profile.no_name": "No name yet",
+  "@profile.no_name": {
+    "description": "Preview placeholder when the player has not entered a name."
+  },
+  "profile.preview": "PREVIEW",
+  "@profile.preview": {
+    "description": "Caption inside the name preview plate."
+  },
+  "profile.row.name": "Name",
+  "@profile.row.name": {
+    "description": "Profile row label for player name."
+  },
+  "profile.row.look": "Look",
+  "@profile.row.look": {
+    "description": "Profile row label for colour preset."
+  },
+  "profile.row.edit": "Edit",
+  "@profile.row.edit": {
+    "description": "Profile row label for choosing name colour or palette entry."
+  },
+  "profile.row.red": "Red",
+  "@profile.row.red": {
+    "description": "Red colour channel label."
+  },
+  "profile.row.green": "Green",
+  "@profile.row.green": {
+    "description": "Green colour channel label."
+  },
+  "profile.row.blue": "Blue",
+  "@profile.row.blue": {
+    "description": "Blue colour channel label."
+  },
+  "profile.row.discard": "Discard changes",
+  "@profile.row.discard": {
+    "description": "Action row to discard profile edits."
+  },
+  "profile.value.choose_to_enter": "Choose to enter",
+  "@profile.value.choose_to_enter": {
+    "description": "Name row value when no name is set."
+  },
+  "profile.value.change": "Change",
+  "@profile.value.change": {
+    "description": "Name row value when a name is already set."
+  },
+  "profile.value.name_colour": "Name colour",
+  "@profile.value.name_colour": {
+    "description": "Edit row value when editing the base/name colour."
+  },
+  "profile.value.entry": "Entry {index}",
+  "@profile.value.entry": {
+    "description": "Edit row value for a non-body palette entry.",
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "profile.value.entry_body": "Entry {index} (body)",
+  "@profile.value.entry_body": {
+    "description": "Edit row value for a palette entry belonging to the character's body ramp.",
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "profile.legend.rom_colour": "ROM colour",
+  "@profile.legend.rom_colour": {
+    "description": "Palette legend for entries using the original ROM colour."
+  },
+  "profile.legend.rom_unreadable": "ROM colour, not readable here",
+  "@profile.legend.rom_unreadable": {
+    "description": "Palette legend when the ROM palette line is not readable on this page."
+  },
+  "profile.legend.body_colours": "Body colours",
+  "@profile.legend.body_colours": {
+    "description": "Palette legend for the character body colour ramp."
+  },
+  "profile.legend.body_short": "Body",
+  "@profile.legend.body_short": {
+    "description": "Short palette legend for body colours when the ROM-unreadable legend takes extra width."
+  },
+  "profile.hint.look": "Look",
+  "@profile.hint.look": {
+    "description": "Footer Left/Right hint for stepping through look presets."
+  },
+  "profile.hint.entry": "Entry",
+  "@profile.hint.entry": {
+    "description": "Footer Left/Right hint for choosing a palette entry."
+  },
+  "profile.hint.rom_colour": "ROM colour",
+  "@profile.hint.rom_colour": {
+    "description": "Footer confirm hint to restore the selected entry to its ROM colour."
+  },
+  "profile.hint.channel_range": "0-7",
+  "@profile.hint.channel_range": {
+    "description": "Footer Left/Right hint for Mega Drive 3-bit channel values."
+  },
+  "profile.hint.discard": "Discard",
+  "@profile.hint.discard": {
+    "description": "Footer hint to discard unsaved profile edits."
+  },
+  "profile.details.colour": "Colour",
+  "@profile.details.colour": {
+    "description": "Details field label for RGB channel readout."
+  },
+  "profile.details.not_set": "Not set",
+  "@profile.details.not_set": {
+    "description": "Details value when no custom colour is set."
+  },
+  "profile.details.channels": "Red {r}, green {g}, blue {b} (each 0 to 7)",
+  "@profile.details.channels": {
+    "description": "Details page readout of the selected colour's Mega Drive channels.",
+    "placeholders": {
+      "r": { "type": "int" },
+      "g": { "type": "int" },
+      "b": { "type": "int" }
+    }
+  },
+  "profile.details.rom_colours_label": "ROM colours",
+  "@profile.details.rom_colours_label": {
+    "description": "Details field label for ROM palette readability."
+  },
+  "profile.details.rom_shown": "Shown in the palette",
+  "@profile.details.rom_shown": {
+    "description": "Details value when the ROM palette is displayed."
+  },
+  "profile.details.rom_not_readable": "Not readable on this page; entries you have not changed keep the game's own colours",
+  "@profile.details.rom_not_readable": {
+    "description": "Details value when the ROM palette cannot be previewed on the profile page."
+  },
+  "profile.details.legend_note": "In the palette, a dot marks an entry that keeps the ROM colour; a gold bar marks the body colours.",
+  "@profile.details.legend_note": {
+    "description": "Details page explanation of the palette markers."
+  },
+  "profile.details.save_note": "Save keeps the changes; Discard changes or Back leaves them.",
+  "@profile.details.save_note": {
+    "description": "Details page note explaining Save vs Discard."
+  },
+  "pools.title": "VOTE POOLS",
+  "@pools.title": {
+    "description": "Vote pools list page title."
+  },
+  "pools.subtitle": "Each vote offers 3 acts from the room's pool",
+  "@pools.subtitle": {
+    "description": "Vote pools list page subtitle."
+  },
+  "pools.title_new": "NEW POOL",
+  "@pools.title_new": {
+    "description": "Vote pool editor title when creating a new pool."
+  },
+  "pools.title_edit": "EDIT POOL",
+  "@pools.title_edit": {
+    "description": "Vote pool editor title when editing an existing pool."
+  },
+  "pools.default_name": "POOL {number}",
+  "@pools.default_name": {
+    "description": "Auto-generated name for a new custom vote pool.",
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+  "pools.action.new": "New pool",
+  "@pools.action.new": {
+    "description": "Action row to create a new custom vote pool."
+  },
+  "pools.action.save": "Save pool",
+  "@pools.action.save": {
+    "description": "Action row to save the edited vote pool."
+  },
+  "pools.action.delete": "Delete pool",
+  "@pools.action.delete": {
+    "description": "Action row to delete the edited vote pool."
+  },
+  "pools.tag.hosting": "Hosting",
+  "@pools.tag.hosting": {
+    "description": "Badge marking the vote pool currently selected for hosted rooms."
+  },
+  "pools.hint.create": "Create",
+  "@pools.hint.create": {
+    "description": "Footer confirm hint on New pool."
+  },
+  "pools.hint.toggle": "Toggle",
+  "@pools.hint.toggle": {
+    "description": "Footer confirm hint on a track checkbox in the pool editor."
+  },
+  "pools.hint.rename": "Rename",
+  "@pools.hint.rename": {
+    "description": "Footer confirm hint on the pool Name row."
+  },
+  "pools.editor.name.title": "POOL NAME",
+  "@pools.editor.name.title": {
+    "description": "Text entry title for renaming a vote pool."
+  },
+  "pools.editor.name.prompt": "Shown when you choose a pool for a room",
+  "@pools.editor.name.prompt": {
+    "description": "Guidance for naming a vote pool."
+  },
+  "pools.list.note": "A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host.",
+  "@pools.list.note": {
+    "description": "Help note at the bottom of the vote pool list."
+  },
+  "pools.count.acts": "{count} of {max} acts",
+  "@pools.count.acts": {
+    "description": "Selected acts count in the vote pool editor header.",
+    "placeholders": {
+      "count": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "pools.count.tracks": "{count} of {max} tracks",
+  "@pools.count.tracks": {
+    "description": "Selected tracks count in the vote pool editor header when arenas are included.",
+    "placeholders": {
+      "count": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "pools.choose_min": "Choose at least {min}",
+  "@pools.choose_min": {
+    "description": "Header warning when fewer than the minimum number of tracks are chosen.",
+    "placeholders": {
+      "min": { "type": "int" }
+    }
+  },
+  "pools.status.deleted": "Pool deleted",
+  "@pools.status.deleted": {
+    "description": "Status notice after deleting a vote pool."
+  },
+  "pools.status.saved": "Saved {name}",
+  "@pools.status.saved": {
+    "description": "Status notice after saving a vote pool.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "pools.error.max_acts": "A pool holds at most {max} acts (the room limit)",
+  "@pools.error.max_acts": {
+    "description": "Error when trying to exceed the maximum number of acts in a pool.",
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "pools.error.max_tracks": "A pool holds at most {max} tracks (the room limit)",
+  "@pools.error.max_tracks": {
+    "description": "Error when trying to exceed the maximum number of tracks in a pool.",
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "pools.error.min_acts": "Choose at least {min} acts so a vote has a choice",
+  "@pools.error.min_acts": {
+    "description": "Error when trying to save a pool with too few acts.",
+    "placeholders": {
+      "min": { "type": "int" }
+    }
+  },
+  "pools.error.min_tracks": "Choose at least {min} tracks so a vote has a choice",
+  "@pools.error.min_tracks": {
+    "description": "Error when trying to save a pool with too few tracks.",
+    "placeholders": {
+      "min": { "type": "int" }
+    }
+  },
+  "pools.error.duplicate": "A pool named {name} already exists",
+  "@pools.error.duplicate": {
+    "description": "Error when saving a pool with a duplicate name.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "pools.error.limit": "At most {max} pools per game",
+  "@pools.error.limit": {
+    "description": "Error when the per-game custom vote pool limit is reached.",
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "pools.details.intro": "Each vote offers 3 acts from the room's pool. A pool holds at most {max} acts.",
+  "@pools.details.intro": {
+    "description": "Details intro on the vote pools list page.",
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "pools.details.section_pools": "Pools",
+  "@pools.details.section_pools": {
+    "description": "Details section heading for saved vote pools."
+  },
+  "pools.details.acts_hosting": "{count, plural, one {# act, hosting} other {# acts, hosting}}",
+  "@pools.details.acts_hosting": {
+    "description": "Details entry for a pool currently selected for hosting.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "pools.details.field_tracks": "Tracks",
+  "@pools.details.field_tracks": {
+    "description": "Details field label when arenas are listed beside acts."
+  },
+  "pools.details.chosen_summary": "{selected} of {total} chosen; a pool needs at least {min} and holds at most {max}",
+  "@pools.details.chosen_summary": {
+    "description": "Details summary of chosen tracks in the vote pool editor.",
+    "placeholders": {
+      "selected": { "type": "int" },
+      "total": { "type": "int" },
+      "min": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "pools.details.arenas_note": "In rooms, arenas race in Competition mode only, over the room's lap total (1 to 9, {defaultLaps} unless the host changes it).",
+  "@pools.details.arenas_note": {
+    "description": "Details note explaining how arenas work in Competition rooms.",
+    "placeholders": {
+      "defaultLaps": { "type": "int" }
+    }
+  },
+  "pools.details.in_pool": "In the pool",
+  "@pools.details.in_pool": {
+    "description": "Details state for a track included in the vote pool."
+  },
+  "pools.details.not_in_pool": "Not in the pool",
+  "@pools.details.not_in_pool": {
+    "description": "Details state for a track excluded from the vote pool."
+  },
+  "pools.details.in_pool_only": "In the pool ({characters} only)",
+  "@pools.details.in_pool_only": {
+    "description": "Details state for an included track restricted to specific characters.",
+    "placeholders": {
+      "characters": { "type": "String" }
+    }
+  },
+  "pools.details.not_in_pool_only": "Not in the pool ({characters} only)",
+  "@pools.details.not_in_pool_only": {
+    "description": "Details state for an excluded track restricted to specific characters.",
+    "placeholders": {
+      "characters": { "type": "String" }
+    }
+  },
+  "browser.title": "ROOMS",
+  "@browser.title": {
+    "description": "Online room browser page title."
+  },
+  "browser.subtitle": "Rooms listed on your master server",
+  "@browser.subtitle": {
+    "description": "Online room browser page subtitle."
+  },
+  "browser.loading": "Loading rooms...",
+  "@browser.loading": {
+    "description": "Status shown while fetching the room list."
+  },
+  "browser.loading_heading": "Loading rooms",
+  "@browser.loading_heading": {
+    "description": "Body heading while the room list is loading."
+  },
+  "browser.empty_heading": "No rooms yet",
+  "@browser.empty_heading": {
+    "description": "Body heading when no rooms are listed."
+  },
+  "browser.empty_body": "Create one below, or refresh in a moment.",
+  "@browser.empty_body": {
+    "description": "Body instruction when no rooms are listed."
+  },
+  "browser.empty_details": "No rooms yet. Create one below, or refresh in a moment.",
+  "@browser.empty_details": {
+    "description": "Details line when no rooms are listed."
+  },
+  "browser.status.master_lost": "Master connection lost",
+  "@browser.status.master_lost": {
+    "description": "Status when the connection to the master server drops."
+  },
+  "browser.status.list_unavailable": "Room list unavailable",
+  "@browser.status.list_unavailable": {
+    "description": "Status when fetching the room list fails."
+  },
+  "browser.status.selected_closed": "Selected room closed",
+  "@browser.status.selected_closed": {
+    "description": "Status when the highlighted room disappeared on refresh."
+  },
+  "browser.status.no_rooms": "No rooms found",
+  "@browser.status.no_rooms": {
+    "description": "Status when the directory returned zero rooms."
+  },
+  "browser.status.page": "Page {page}/{total}",
+  "@browser.status.page": {
+    "description": "Room browser status showing current page of total pages.",
+    "placeholders": {
+      "page": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "browser.row.create": "Create room",
+  "@browser.row.create": {
+    "description": "Room browser field row to create a room."
+  },
+  "browser.row.join_code": "Join by code",
+  "@browser.row.join_code": {
+    "description": "Room browser action row to join a room by invite code."
+  },
+  "browser.row.refresh": "Refresh rooms",
+  "@browser.row.refresh": {
+    "description": "Room browser action row to refresh the list."
+  },
+  "browser.create_label": "{routing}, {chat}",
+  "@browser.create_label": {
+    "description": "Value on the Create room row, combining routing and effective chat mode.",
+    "placeholders": {
+      "routing": { "type": "String" },
+      "chat": { "type": "String" }
+    }
+  },
+  "browser.create_chat_off": "chat off",
+  "@browser.create_chat_off": {
+    "description": "Chat part of the Create room value when chat is off."
+  },
+  "browser.create_chat_quick": "quick chat",
+  "@browser.create_chat_quick": {
+    "description": "Chat part of the Create room value when quick chat is active."
+  },
+  "browser.create_chat_full": "full chat",
+  "@browser.create_chat_full": {
+    "description": "Chat part of the Create room value when full chat is active."
+  },
+  "browser.hint.enter_code": "Enter code",
+  "@browser.hint.enter_code": {
+    "description": "Footer confirm hint for Join by code."
+  },
+  "browser.hint.refresh": "Refresh",
+  "@browser.hint.refresh": {
+    "description": "Footer hint for refreshing the room list."
+  },
+  "browser.hint.code": "Code",
+  "@browser.hint.code": {
+    "description": "Short footer shortcut hint for Join by code (J)."
+  },
+  "browser.details.section_selected": "Selected room",
+  "@browser.details.section_selected": {
+    "description": "Details section heading for the currently selected room."
+  },
+  "browser.details.section_actions": "Actions",
+  "@browser.details.section_actions": {
+    "description": "Details section heading for browser actions."
+  },
+  "browser.details.host": "Host",
+  "@browser.details.host": {
+    "description": "Details field label for room host."
+  },
+  "browser.details.official_host": "None: an official room the server runs. Rounds start on their own.",
+  "@browser.details.official_host": {
+    "description": "Details explanation of an official room's host."
+  },
+  "browser.details.players": "Players",
+  "@browser.details.players": {
+    "description": "Details field label for room player count."
+  },
+  "browser.details.routing": "Routing",
+  "@browser.details.routing": {
+    "description": "Details field label for room routing."
+  },
+  "browser.details.chat": "Chat",
+  "@browser.details.chat": {
+    "description": "Details field label for room chat mode."
+  },
+  "browser.details.results": "Results",
+  "@browser.details.results": {
+    "description": "Details field label for results sharing and verification."
+  },
+  "browser.details.checks": "Checks",
+  "@browser.details.checks": {
+    "description": "Details field label for server replay spot-checks."
+  },
+  "browser.details.address": "Address",
+  "@browser.details.address": {
+    "description": "Details field label for direct room IP visibility."
+  },
+  "browser.details.direct_ip_note": "You can see the host's IP address when joining.",
+  "@browser.details.direct_ip_note": {
+    "description": "Privacy note for direct-routed rooms."
+  },
+  "access.title": "CREATE ROOM",
+  "@access.title": {
+    "description": "Create room access settings page title."
+  },
+  "access.route.lan_only.summary": "LAN only. No master listing.",
+  "@access.route.lan_only.summary": {
+    "description": "Route summary for a LAN-only room."
+  },
+  "access.route.lan_only.public": "Share a LAN invite to let people join",
+  "@access.route.lan_only.public": {
+    "description": "Public access explanation for a LAN-only room."
+  },
+  "access.route.direct.summary": "Guests can see your IP address.",
+  "@access.route.direct.summary": {
+    "description": "Route summary for a direct-routed room."
+  },
+  "access.route.direct.public": "The master can list this room",
+  "@access.route.direct.public": {
+    "description": "Public access explanation for a direct-routed room."
+  },
+  "access.route.relay.summary": "The server relays room traffic.",
+  "@access.route.relay.summary": {
+    "description": "Route summary for a relayed room."
+  },
+  "access.route.relay.public": "Listed in the room browser",
+  "@access.route.relay.public": {
+    "description": "Public access explanation for a relayed room."
+  },
+  "access.private.lan_only": "Guests need a password",
+  "@access.private.lan_only": {
+    "description": "Private access explanation for a LAN-only room."
+  },
+  "access.private.master": "Hidden from the room browser. Password required.",
+  "@access.private.master": {
+    "description": "Private access explanation for a master-connected room."
+  },
+  "access.sharing": "Room members see names and times.",
+  "@access.sharing": {
+    "description": "Privacy notice about what room members see."
+  },
+  "access.spot_check": "The server may request recorded inputs.",
+  "@access.spot_check": {
+    "description": "Privacy notice for relay rooms regarding verification recordings."
+  },
+  "access.shared_times_caps": "SHARED TIMES",
+  "@access.shared_times_caps": {
+    "description": "Compact uppercase fact label on room cards and lobby header."
+  },
+  "access.times_shared.verified": "Times shared in this room \u00b7 Verified",
+  "@access.times_shared.verified": {
+    "description": "Results disclosure for verified rooms."
+  },
+  "access.times_shared.unverified": "Times shared in this room \u00b7 Unverified",
+  "@access.times_shared.unverified": {
+    "description": "Results disclosure for unverified rooms."
+  },
+  "access.times_shared.verified_full": "Times shared in this room \u00b7 Verified. Room members see names and times.",
+  "@access.times_shared.verified_full": {
+    "description": "Complete results disclosure sentence for details pages (verified)."
+  },
+  "access.times_shared.unverified_full": "Times shared in this room \u00b7 Unverified. Room members see names and times.",
+  "@access.times_shared.unverified_full": {
+    "description": "Complete results disclosure sentence for details pages (unverified)."
+  },
+  "access.row.who_can_join": "Who can join",
+  "@access.row.who_can_join": {
+    "description": "Label for public vs private room access setting."
+  },
+  "access.switch.public": "PUBLIC",
+  "@access.switch.public": {
+    "description": "Segmented switch label for a public room."
+  },
+  "access.switch.private": "PRIVATE",
+  "@access.switch.private": {
+    "description": "Segmented switch label for a private room."
+  },
+  "access.row.password": "Password",
+  "@access.row.password": {
+    "description": "Label for room password row."
+  },
+  "access.password.set_change": "Set. Choose to change it",
+  "@access.password.set_change": {
+    "description": "Detail text when a valid room password has been set."
+  },
+  "access.password.not_set": "Not set",
+  "@access.password.not_set": {
+    "description": "Right-hand value when a private room password is not set yet."
+  },
+  "access.password.not_needed": "Not needed for a public room",
+  "@access.password.not_needed": {
+    "description": "Dimmed detail text for Password when the room is public."
+  },
+  "access.password.err_empty": "Set a password for a private room",
+  "@access.password.err_empty": {
+    "description": "Validation error when creating a private room without a password."
+  },
+  "access.password.err_short": "Password needs at least {min} characters",
+  "@access.password.err_short": {
+    "description": "Validation error when a room password is too short.",
+    "placeholders": {
+      "min": { "type": "int" }
+    }
+  },
+  "access.password.err_long": "Password is too long",
+  "@access.password.err_long": {
+    "description": "Validation error when a room password exceeds the length or UTF-8 byte limit."
+  },
+  "access.row.members_invite": "Members can invite",
+  "@access.row.members_invite": {
+    "description": "Label for whether room members may share the invite code."
+  },
+  "access.members_invite.on": "Everyone in the room can share its code",
+  "@access.members_invite.on": {
+    "description": "Detail text when members can invite is on."
+  },
+  "access.members_invite.off": "Only you can share the room's code",
+  "@access.members_invite.off": {
+    "description": "Detail text when members can invite is off."
+  },
+  "access.button.create": "CREATE ROOM",
+  "@access.button.create": {
+    "description": "Primary confirm button on Create Room page."
+  },
+  "access.button.back": "BACK",
+  "@access.button.back": {
+    "description": "Secondary back button on Create Room page."
+  },
+  "access.hint.set_password": "Set password",
+  "@access.hint.set_password": {
+    "description": "Footer confirm hint when focused on the Password row."
+  },
+  "access.details.subtitle": "Choose who can join before the room opens",
+  "@access.details.subtitle": {
+    "description": "Details page subtitle for Create Room."
+  },
+  "access.details.connection": "Connection",
+  "@access.details.connection": {
+    "description": "Details field label for connection routing summary."
+  },
+  "access.details.who_public": "Public. {detail}",
+  "@access.details.who_public": {
+    "description": "Details field value for public room access.",
+    "placeholders": {
+      "detail": { "type": "String" }
+    }
+  },
+  "access.details.who_private": "Private. {detail}",
+  "@access.details.who_private": {
+    "description": "Details field value for private room access.",
+    "placeholders": {
+      "detail": { "type": "String" }
+    }
+  },
+  "access.details.members_on": "On. Everyone in the room can share its code",
+  "@access.details.members_on": {
+    "description": "Details field value when members can invite is on."
+  },
+  "access.details.members_off": "Off. Only you can share the room's code",
+  "@access.details.members_off": {
+    "description": "Details field value when members can invite is off."
+  },
+  "invite.title.lan": "LAN INVITE",
+  "@invite.title.lan": {
+    "description": "Invite page title for manual LAN invites."
+  },
+  "invite.title.room": "ROOM INVITE",
+  "@invite.title.room": {
+    "description": "Invite page title for master-issued room invite codes."
+  },
+  "invite.role.host": "Host",
+  "@invite.role.host": {
+    "description": "Header scope chip when viewing the invite page as host."
+  },
+  "invite.role.member": "Member",
+  "@invite.role.member": {
+    "description": "Header scope chip when viewing the invite page as a member."
+  },
+  "invite.subtitle.allowed": "Friends join this room with the code below",
+  "@invite.subtitle.allowed": {
+    "description": "Invite page subtitle when the player is allowed to share invites."
+  },
+  "invite.subtitle.disabled": "Invites are switched off for members",
+  "@invite.subtitle.disabled": {
+    "description": "Invite page subtitle when members are not allowed to invite."
+  },
+  "invite.manual.help": "Replace HOST_IP with your LAN address and share the whole invite.",
+  "@invite.manual.help": {
+    "description": "Instruction under a revealed LAN invite. Keep HOST_IP literal."
+  },
+  "invite.hidden_until_show": "Hidden until you choose Show",
+  "@invite.hidden_until_show": {
+    "description": "Placeholder text while a LAN invite is masked."
+  },
+  "invite.host_only": "Only the host can invite",
+  "@invite.host_only": {
+    "description": "Card message when invites are restricted to the host."
+  },
+  "invite.action.copy_lan": "Copy LAN invite",
+  "@invite.action.copy_lan": {
+    "description": "Action row to copy the LAN invite to the clipboard."
+  },
+  "invite.action.copy_code": "Copy code",
+  "@invite.action.copy_code": {
+    "description": "Action row to copy the short invite code to the clipboard."
+  },
+  "invite.action.new_code": "New code",
+  "@invite.action.new_code": {
+    "description": "Action row to rotate the room invite code."
+  },
+  "invite.action.new_code_confirm": "New code: press again to replace it",
+  "@invite.action.new_code_confirm": {
+    "description": "Armed confirmation label on the New code row."
+  },
+  "invite.action.change_password": "Change room password",
+  "@invite.action.change_password": {
+    "description": "Action row to change a private room's password."
+  },
+  "invite.new_password.title": "NEW ROOM PASSWORD",
+  "@invite.new_password.title": {
+    "description": "Password text entry title when changing an existing room password."
+  },
+  "invite.eye.show": "SHOW",
+  "@invite.eye.show": {
+    "description": "Eye button label to reveal the masked invite code."
+  },
+  "invite.eye.hide": "HIDE",
+  "@invite.eye.hide": {
+    "description": "Eye button label to hide the revealed invite code."
+  },
+  "invite.eye.wait": "WAIT",
+  "@invite.eye.wait": {
+    "description": "Eye button label while fetching the invite code."
+  },
+  "invite.hint.show": "Show",
+  "@invite.hint.show": {
+    "description": "Footer confirm hint for revealing the invite code."
+  },
+  "invite.hint.hide": "Hide",
+  "@invite.hint.hide": {
+    "description": "Footer confirm hint for hiding the invite code."
+  },
+  "invite.hint.copy": "Copy",
+  "@invite.hint.copy": {
+    "description": "Footer confirm hint for copying the invite code."
+  },
+  "invite.notice.did_not_arrive": "The invite code did not arrive",
+  "@invite.notice.did_not_arrive": {
+    "description": "Warning when fetching the invite code timed out."
+  },
+  "invite.notice.fetching": "Fetching the invite code...",
+  "@invite.notice.fetching": {
+    "description": "Notice while fetching the invite code to reveal."
+  },
+  "invite.notice.rotate_confirm": "Press again: the current code stops working",
+  "@invite.notice.rotate_confirm": {
+    "description": "Warning notice asking to press again to replace the invite code."
+  },
+  "invite.status.changing_password": "Changing password...",
+  "@invite.status.changing_password": {
+    "description": "Status while changing the room password."
+  },
+  "invite.status.unavailable_retry": "Invite unavailable. Try again.",
+  "@invite.status.unavailable_retry": {
+    "description": "Status when fetching or copying an invite failed."
+  },
+  "invite.status.copied": "Copied",
+  "@invite.status.copied": {
+    "description": "Status after copying the invite to the clipboard."
+  },
+  "invite.status.copy_unavailable": "Copy unavailable",
+  "@invite.status.copy_unavailable": {
+    "description": "Status when clipboard copy failed."
+  },
+  "invite.status.change_unconfirmed": "Change not confirmed. Try again.",
+  "@invite.status.change_unconfirmed": {
+    "description": "Status when an invite or password change timed out."
+  },
+  "invite.status.fetching": "Fetching invite...",
+  "@invite.status.fetching": {
+    "description": "Status while requesting an invite from the server."
+  },
+  "invite.status.updating": "Updating invite...",
+  "@invite.status.updating": {
+    "description": "Status while rotating the invite or changing member invite permission."
+  },
+  "invite.status.unavailable_later": "Invite unavailable. Try again later.",
+  "@invite.status.unavailable_later": {
+    "description": "Status when invite lookup is rate-limited."
+  },
+  "invite.status.unavailable": "Invite unavailable",
+  "@invite.status.unavailable": {
+    "description": "Status when an invite request was rejected."
+  },
+  "invite.status.password_changed": "Password changed",
+  "@invite.status.password_changed": {
+    "description": "Status after the room password is changed."
+  },
+  "invite.status.updated": "Invite updated",
+  "@invite.status.updated": {
+    "description": "Status after rotating the invite code or updating member invite permission."
+  },
+  "invite.expiry.fetching": "Fetching...",
+  "@invite.expiry.fetching": {
+    "description": "Expiry line while the invite code is being fetched."
+  },
+  "invite.expiry.not_fetched": "Not fetched yet",
+  "@invite.expiry.not_fetched": {
+    "description": "Expiry line before an invite code has been fetched."
+  },
+  "invite.expiry.expired": "Expired; SHOW gets a new one",
+  "@invite.expiry.expired": {
+    "description": "Expiry line after the invite code has expired."
+  },
+  "invite.expiry.time": "Expires {time}",
+  "@invite.expiry.time": {
+    "description": "Expiry line showing remaining time until the invite code expires.",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "invite.expiry.time_and_hides": "Expires {time}  Hides {seconds}s",
+  "@invite.expiry.time_and_hides": {
+    "description": "Expiry line while the code is revealed, also showing auto-hide countdown.",
+    "placeholders": {
+      "time": { "type": "String" },
+      "seconds": { "type": "int" }
+    }
+  },
+  "invite.details.host_only": "Only the host can invite.",
+  "@invite.details.host_only": {
+    "description": "Details line when only the host can invite."
+  },
+  "invite.details.code_label": "Code",
+  "@invite.details.code_label": {
+    "description": "Details field label for short invite code."
+  },
+  "invite.details.hidden_value": "Hidden on this page; choose Show on the invite page to see it",
+  "@invite.details.hidden_value": {
+    "description": "Details value explaining why the invite code is hidden on the details page."
+  },
+  "invite.details.expiry_label": "Expiry",
+  "@invite.details.expiry_label": {
+    "description": "Details field label for invite expiry."
+  },
+  "invite.details.rotate_note": "New code replaces the room's code: choose it twice, and the current code stops working.",
+  "@invite.details.rotate_note": {
+    "description": "Details explanation of rotating the invite code."
+  },
+  "lobby.connecting": "Connecting...",
+  "@lobby.connecting": {
+    "description": "Placeholder room name while connecting."
+  },
+  "lobby.chat_editor.title": "ROOM CHAT",
+  "@lobby.chat_editor.title": {
+    "description": "Title of the room chat text entry modal."
+  },
+  "lobby.notice.profile_wait": "Profile changes wait for the lobby",
+  "@lobby.notice.profile_wait": {
+    "description": "Notice when attempting to edit profile outside the lobby phase."
+  },
+  "lobby.notice.waiting_ready": "Waiting for every player to be ready",
+  "@lobby.notice.waiting_ready": {
+    "description": "Notice when the host tries to start a round before all players are ready."
+  },
+  "lobby.notice.profile_next_join": "Saved; the room sees it next time you join",
+  "@lobby.notice.profile_next_join": {
+    "description": "Notice when profile was saved after leaving the lobby phase."
+  },
+  "lobby.official.after_results": "Next round after the results",
+  "@lobby.official.after_results": {
+    "description": "Official room status during round-end results."
+  },
+  "lobby.official.after_vote": "Next round after the vote",
+  "@lobby.official.after_vote": {
+    "description": "Official room status during track voting."
+  },
+  "lobby.official.ready_up": "Ready up to start",
+  "@lobby.official.ready_up": {
+    "description": "Official room status when no players are ready yet."
+  },
+  "lobby.official.starting_now": "Starting now",
+  "@lobby.official.starting_now": {
+    "description": "Official room status right as the round begins."
+  },
+  "lobby.official.starts_in": "Starts in {seconds} s",
+  "@lobby.official.starts_in": {
+    "description": "Official room auto-start countdown.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "lobby.status.room_chat": "Room chat: {mode}",
+  "@lobby.status.room_chat": {
+    "description": "Lobby status note showing the active room chat mode for non-host members.",
+    "placeholders": {
+      "mode": { "type": "String" }
+    }
+  },
+  "lobby.status.late_join": "You joined after the start: you race the next round",
+  "@lobby.status.late_join": {
+    "description": "Lobby status note when joining a Competition round already in progress."
+  },
+  "lobby.ready.everyone": "Everyone is ready",
+  "@lobby.ready.everyone": {
+    "description": "Readiness note when all players in the room are ready."
+  },
+  "lobby.ready.optional": "Ready is optional",
+  "@lobby.ready.optional": {
+    "description": "Readiness note when the room does not require players to ready up."
+  },
+  "lobby.ready.waiting_players": "Waiting for players",
+  "@lobby.ready.waiting_players": {
+    "description": "Readiness note when waiting for players to join."
+  },
+  "lobby.ready.waiting_you": "Waiting for you",
+  "@lobby.ready.waiting_you": {
+    "description": "Readiness note when only the local player is not ready."
+  },
+  "lobby.ready.waiting_you_and_others": "Waiting: you + {count}",
+  "@lobby.ready.waiting_you_and_others": {
+    "description": "Readiness note when the local player and other players are not ready.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "lobby.ready.waiting_one": "Waiting for {player}",
+  "@lobby.ready.waiting_one": {
+    "description": "Readiness note naming the single remaining unready player.",
+    "placeholders": {
+      "player": { "type": "String" }
+    }
+  },
+  "lobby.ready.waiting_many": "Waiting for {count} players",
+  "@lobby.ready.waiting_many": {
+    "description": "Readiness note when multiple other players are not ready.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "lobby.action.ready_up": "Ready up",
+  "@lobby.action.ready_up": {
+    "description": "Lobby menu action to mark yourself ready."
+  },
+  "lobby.action.cancel_ready": "Cancel ready",
+  "@lobby.action.cancel_ready": {
+    "description": "Lobby menu action to clear your ready state."
+  },
+  "lobby.action.start_round": "Start round",
+  "@lobby.action.start_round": {
+    "description": "Host lobby action to start the round."
+  },
+  "lobby.action.start_round_waiting": "Start round (waiting)",
+  "@lobby.action.start_round_waiting": {
+    "description": "Host lobby action when waiting for players to ready up."
+  },
+  "lobby.action.waiting_for_round": "Waiting for the round",
+  "@lobby.action.waiting_for_round": {
+    "description": "Host lobby action while a round or vote is already running."
+  },
+  "lobby.action.ready_rule": "Ready rule < {rule} >",
+  "@lobby.action.ready_rule": {
+    "description": "Host lobby stepper for the room ready rule.",
+    "placeholders": {
+      "rule": { "type": "String" }
+    }
+  },
+  "lobby.action.chat": "Chat",
+  "@lobby.action.chat": {
+    "description": "Lobby menu action to open typed chat."
+  },
+  "lobby.action.quick_chat": "Quick chat",
+  "@lobby.action.quick_chat": {
+    "description": "Lobby menu action to open quick chat."
+  },
+  "lobby.action.room_chat": "Room chat < {mode} >",
+  "@lobby.action.room_chat": {
+    "description": "Host lobby stepper for room chat mode.",
+    "placeholders": {
+      "mode": { "type": "String" }
+    }
+  },
+  "lobby.action.profile": "Name and look",
+  "@lobby.action.profile": {
+    "description": "Lobby menu action to open the player profile editor."
+  },
+  "lobby.action.invite": "Room invite",
+  "@lobby.action.invite": {
+    "description": "Lobby menu action to open room invite sharing."
+  },
+  "lobby.action.results": "Results",
+  "@lobby.action.results": {
+    "description": "Lobby menu action to open final round results."
+  },
+  "lobby.action.finish_order": "Finish order",
+  "@lobby.action.finish_order": {
+    "description": "Lobby menu action to view live finish order."
+  },
+  "lobby.action.leave": "Leave room",
+  "@lobby.action.leave": {
+    "description": "Lobby menu action to leave the room."
+  },
+  "lobby.hint.vote": "Vote",
+  "@lobby.hint.vote": {
+    "description": "Lobby footer hint for 1-3 track vote keys."
+  },
+  "lobby.hint.select": "Select",
+  "@lobby.hint.select": {
+    "description": "Lobby footer hint to activate the focused row."
+  },
+  "lobby.hint.play": "Play",
+  "@lobby.hint.play": {
+    "description": "Lobby footer hint to hide the menu and run around the lobby level."
+  },
+  "lobby.hint.leave": "Leave",
+  "@lobby.hint.leave": {
+    "description": "Lobby footer back hint to leave the room."
+  },
+  "lobby.card.players": "PLAYERS",
+  "@lobby.card.players": {
+    "description": "Lobby players card title."
+  },
+  "lobby.card.ready_rule": "READY {rule}",
+  "@lobby.card.ready_rule": {
+    "description": "Lobby right-hand menu card title showing the ready rule.",
+    "placeholders": {
+      "rule": { "type": "String" }
+    }
+  },
+  "lobby.card.next_track": "NEXT TRACK",
+  "@lobby.card.next_track": {
+    "description": "Secondary card title during track voting."
+  },
+  "lobby.card.results": "RESULTS",
+  "@lobby.card.results": {
+    "description": "Secondary card title for finished results."
+  },
+  "lobby.card.finish_order": "FINISH ORDER",
+  "@lobby.card.finish_order": {
+    "description": "Secondary card title for live finish order."
+  },
+  "lobby.card.chat": "CHAT",
+  "@lobby.card.chat": {
+    "description": "Secondary card title for room chat."
+  },
+  "lobby.card.chat_open": "{key}: OPEN",
+  "@lobby.card.chat_open": {
+    "description": "Right-hand chat card caption on controller when focused.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "lobby.card.chat_tab_details": "TAB: DETAILS",
+  "@lobby.card.chat_tab_details": {
+    "description": "Right-hand chat card caption on keyboard when focused. Keep TAB literal."
+  },
+  "lobby.card.chat_older": "OLDER",
+  "@lobby.card.chat_older": {
+    "description": "Right-hand chat card caption when scrolled to older messages."
+  },
+  "lobby.chat.hidden": "Chat hidden in Settings > Gameplay",
+  "@lobby.chat.hidden": {
+    "description": "Shown in chat card when multiplayer chat is disabled in host settings."
+  },
+  "lobby.chat.off": "Room chat is off",
+  "@lobby.chat.off": {
+    "description": "Shown in chat card when the room's chat mode is Off."
+  },
+  "lobby.chat.empty": "No messages yet",
+  "@lobby.chat.empty": {
+    "description": "Shown in chat card when no messages have been sent yet."
+  },
+  "lobby.header.next_vote": "NEXT  TRACK BY VOTE",
+  "@lobby.header.next_vote": {
+    "description": "Lobby header track line during a track vote."
+  },
+  "lobby.header.next_track": "NEXT  {game}  {track}",
+  "@lobby.header.next_track": {
+    "description": "Lobby header track line for a stage act.",
+    "placeholders": {
+      "game": { "type": "String" },
+      "track": { "type": "String" }
+    }
+  },
+  "lobby.header.next_arena": "NEXT  {game}  {track}  {laps, plural, one {# LAP} other {# LAPS}}",
+  "@lobby.header.next_arena": {
+    "description": "Lobby header track line for a Competition arena.",
+    "placeholders": {
+      "game": { "type": "String" },
+      "track": { "type": "String" },
+      "laps": { "type": "int" }
+    }
+  },
+  "lobby.header.comp_verified": "COMPETITION  VERIFIED",
+  "@lobby.header.comp_verified": {
+    "description": "Lobby header mode and verification label for verified Competition rooms."
+  },
+  "lobby.header.comp_unverified": "COMPETITION  UNVERIFIED",
+  "@lobby.header.comp_unverified": {
+    "description": "Lobby header mode and verification label for unverified Competition rooms."
+  },
+  "lobby.phase.next_round": "NEXT ROUND",
+  "@lobby.phase.next_round": {
+    "description": "Lobby phase badge for a late-joining player waiting for the next round."
+  },
+  "lobby.phase.lobby": "LOBBY",
+  "@lobby.phase.lobby": {
+    "description": "Lobby phase badge while waiting in the lobby."
+  },
+  "lobby.phase.vote": "VOTE",
+  "@lobby.phase.vote": {
+    "description": "Lobby phase badge during track voting."
+  },
+  "lobby.phase.round_over": "ROUND OVER",
+  "@lobby.phase.round_over": {
+    "description": "Lobby phase badge after a round ends."
+  },
+  "lobby.phase.starting": "STARTING",
+  "@lobby.phase.starting": {
+    "description": "Lobby phase badge during countdown."
+  },
+  "lobby.phase.running": "ROUND RUNNING",
+  "@lobby.phase.running": {
+    "description": "Lobby phase badge while a round is active."
+  },
+  "lobby.details.title": "ROOM DETAILS",
+  "@lobby.details.title": {
+    "description": "Room details page title."
+  },
+  "lobby.details.subtitle": "The room, its players and chat",
+  "@lobby.details.subtitle": {
+    "description": "Room details page subtitle."
+  },
+  "lobby.details.section_room": "Room",
+  "@lobby.details.section_room": {
+    "description": "Room details section heading for room facts."
+  },
+  "lobby.details.section_players": "Players",
+  "@lobby.details.section_players": {
+    "description": "Room details section heading for players."
+  },
+  "lobby.details.section_chat": "Chat",
+  "@lobby.details.section_chat": {
+    "description": "Room details section heading for chat history."
+  },
+  "lobby.details.section_vote": "Vote",
+  "@lobby.details.section_vote": {
+    "description": "Room details section heading for vote options."
+  },
+  "lobby.details.section_results": "Results",
+  "@lobby.details.section_results": {
+    "description": "Room details section heading for standings."
+  },
+  "lobby.details.field.room": "Room",
+  "@lobby.details.field.room": {
+    "description": "Room details field label for room name."
+  },
+  "lobby.details.field.next": "Next",
+  "@lobby.details.field.next": {
+    "description": "Room details field label for next track."
+  },
+  "lobby.details.field.phase": "Phase",
+  "@lobby.details.field.phase": {
+    "description": "Room details field label for current phase."
+  },
+  "lobby.details.field.start": "Start",
+  "@lobby.details.field.start": {
+    "description": "Room details field label for official room auto-start rule."
+  },
+  "lobby.details.field.ready_rule": "Ready rule",
+  "@lobby.details.field.ready_rule": {
+    "description": "Room details field label for ready rule."
+  },
+  "lobby.details.field.room_chat": "Room chat",
+  "@lobby.details.field.room_chat": {
+    "description": "Room details field label for room chat mode."
+  },
+  "lobby.details.field.results": "Results",
+  "@lobby.details.field.results": {
+    "description": "Room details field label for results disclosure."
+  },
+  "lobby.details.field.ready": "Ready",
+  "@lobby.details.field.ready": {
+    "description": "Room details field label for readiness status."
+  },
+  "lobby.details.field.notice": "Notice",
+  "@lobby.details.field.notice": {
+    "description": "Room details field label for room notice."
+  },
+  "lobby.details.official_start": "Official room: the server starts each round once everyone is ready, or {seconds} s after the first player readies",
+  "@lobby.details.official_start": {
+    "description": "Room details explanation of official room auto-start.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "lobby.details.track_by_vote": "Track by vote",
+  "@lobby.details.track_by_vote": {
+    "description": "Room details Next track value during a vote."
+  },
+  "lobby.details.next_act": "{game}, {track}",
+  "@lobby.details.next_act": {
+    "description": "Room details Next track value for an act.",
+    "placeholders": {
+      "game": { "type": "String" },
+      "track": { "type": "String" }
+    }
+  },
+  "lobby.details.next_arena": "{game}, {track}, {laps, plural, one {# lap} other {# laps}}",
+  "@lobby.details.next_arena": {
+    "description": "Room details Next track value for an arena.",
+    "placeholders": {
+      "game": { "type": "String" },
+      "track": { "type": "String" },
+      "laps": { "type": "int" }
+    }
+  },
+  "results.title.results": "RESULTS",
+  "@results.title.results": {
+    "description": "Final results table title."
+  },
+  "results.title.finish_order": "FINISH ORDER",
+  "@results.title.finish_order": {
+    "description": "Live finish order table title."
+  },
+  "results.title.lap_splits": "LAP SPLITS",
+  "@results.title.lap_splits": {
+    "description": "Arena results splits detail page title."
+  },
+  "results.title.notes": "RESULT NOTES",
+  "@results.title.notes": {
+    "description": "Act results notes detail page title."
+  },
+  "results.subtitle.arena": "{track}, {laps, plural, one {# lap} other {# laps}}",
+  "@results.subtitle.arena": {
+    "description": "Results page subtitle for an arena race.",
+    "placeholders": {
+      "track": { "type": "String" },
+      "laps": { "type": "int" }
+    }
+  },
+  "results.col.name": "NAME",
+  "@results.col.name": {
+    "description": "Results table Name column header."
+  },
+  "results.col.total": "TOTAL",
+  "@results.col.total": {
+    "description": "Results table Total time column header."
+  },
+  "results.col.best": "BEST",
+  "@results.col.best": {
+    "description": "Results table Best lap column header."
+  },
+  "results.col.state": "STATE",
+  "@results.col.state": {
+    "description": "Results table verification/outcome State column header."
+  },
+  "results.hint.splits": "Splits",
+  "@results.hint.splits": {
+    "description": "Footer confirm hint to view arena lap splits."
+  },
+  "results.hint.notes": "Notes",
+  "@results.hint.notes": {
+    "description": "Footer confirm hint to view result notes."
+  },
+  "results.hint.table": "Table",
+  "@results.hint.table": {
+    "description": "Footer confirm hint to return to the results table."
+  },
+  "results.note.swap_moved": "* A teleport swap moved this run",
+  "@results.note.swap_moved": {
+    "description": "Result note on a run affected by a Competition teleport swap."
+  },
+  "results.note.swap_footnote": "* The swap exchanged this racer's position with a rival's, so the time is not the racer's alone",
+  "@results.note.swap_footnote": {
+    "description": "Footnote explaining the teleport swap asterisk on results."
+  },
+  "race_menu.title": "RACE",
+  "@race_menu.title": {
+    "description": "In-race pause/menu card title."
+  },
+  "race_menu.title_leave": "LEAVE RACE?",
+  "@race_menu.title_leave": {
+    "description": "In-race leave confirmation card title."
+  },
+  "race_menu.counts_as_dnf": "COUNTS AS DNF",
+  "@race_menu.counts_as_dnf": {
+    "description": "Warning note inside the leave race confirmation card."
+  },
+  "race_menu.keep_racing": "Keep racing",
+  "@race_menu.keep_racing": {
+    "description": "Safe option to dismiss the leave race confirmation."
+  },
+  "race_menu.forfeit_leave": "Forfeit and leave",
+  "@race_menu.forfeit_leave": {
+    "description": "Confirm option to forfeit the round and leave."
+  },
+  "race_menu.restart": "Restart race",
+  "@race_menu.restart": {
+    "description": "Solo arena race menu option to restart."
+  },
+  "race_menu.leave": "Leave race",
+  "@race_menu.leave": {
+    "description": "Race menu option to leave the race."
+  },
+  "race_menu.chat": "Chat",
+  "@race_menu.chat": {
+    "description": "Competition race menu option to open quick chat."
+  },
+  "quick_chat.title": "QUICK CHAT",
+  "@quick_chat.title": {
+    "description": "Quick chat overlay title."
+  },
+  "quick_chat.hub_line1": "QUICK",
+  "@quick_chat.hub_line1": {
+    "description": "First line inside the quick chat radial wheel centre hub. Keep very short."
+  },
+  "quick_chat.hub_line2": "CHAT",
+  "@quick_chat.hub_line2": {
+    "description": "Second line inside the quick chat radial wheel centre hub. Keep very short."
+  },
+  "quick_chat.help_send": "1-8 SEND",
+  "@quick_chat.help_send": {
+    "description": "Quick chat list help when no close key is shown."
+  },
+  "quick_chat.help_send_close": "1-8 SEND  {key} CLOSE",
+  "@quick_chat.help_send_close": {
+    "description": "Quick chat list help with close key.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "quick_chat.aim_prompt": "Aim the right stick",
+  "@quick_chat.aim_prompt": {
+    "description": "Preview prompt in the controller radial menu before a wedge is highlighted."
+  },
+  "quick_chat.radial_hint": "R STICK AIM  R TRIGGER SEND  R3 CLOSE",
+  "@quick_chat.radial_hint": {
+    "description": "Controller radial quick chat footer hint during a race."
+  },
+  "quick_chat.radial_hint_lobby": "R STICK AIM  R TRIGGER SEND  {key} / R3 CLOSE",
+  "@quick_chat.radial_hint_lobby": {
+    "description": "Controller radial quick chat footer hint in the lobby.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "quick_chat.race_hint": "{key} QUICK CHAT",
+  "@quick_chat.race_hint": {
+    "description": "In-race quick chat keyboard hint.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "quick_chat.race_hint_pad": "{key} / RS CLICK QUICK CHAT",
+  "@quick_chat.race_hint_pad": {
+    "description": "In-race quick chat hint when a gamepad is connected.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "quick_chat.fallback_zone": "the zone",
+  "@quick_chat.fallback_zone": {
+    "description": "Fallback noun inserted into 'This is {zone}!' when no zone name is known."
+  },
+  "quick_chat.phrase.brutal": "Brutal!",
+  "@quick_chat.phrase.brutal": {
+    "description": "Quick chat phrase 1: exclamation after a tough hit or time."
+  },
+  "quick_chat.phrase.too_slow": "You're too slow!",
+  "@quick_chat.phrase.too_slow": {
+    "description": "Quick chat phrase 2: classic Sonic taunt."
+  },
+  "quick_chat.phrase.know_the_way": "Do you know the way?",
+  "@quick_chat.phrase.know_the_way": {
+    "description": "Quick chat phrase 3: playful question about the route."
+  },
+  "quick_chat.phrase.this_is_the_way": "This is the way.",
+  "@quick_chat.phrase.this_is_the_way": {
+    "description": "Quick chat phrase 4: reply about knowing the route."
+  },
+  "quick_chat.phrase.thats_no_good": "That's no good!",
+  "@quick_chat.phrase.thats_no_good": {
+    "description": "Quick chat phrase 5: classic Sonic exclamation."
+  },
+  "quick_chat.phrase.this_is_zone": "This is {zone}!",
+  "@quick_chat.phrase.this_is_zone": {
+    "description": "Quick chat phrase 6: shouting the current zone's name.",
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "quick_chat.phrase.good_luck": "Good luck!",
+  "@quick_chat.phrase.good_luck": {
+    "description": "Quick chat phrase 7: wishing racers good luck."
+  },
+  "quick_chat.phrase.well_played": "Well played!",
+  "@quick_chat.phrase.well_played": {
+    "description": "Quick chat phrase 8: complimenting other racers."
+  },
+  "quick_chat.caption.brutal": "BRUTAL!",
+  "@quick_chat.caption.brutal": {
+    "description": "Short radial wedge caption for phrase 1 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.too_slow": "TOO\nSLOW!",
+  "@quick_chat.caption.too_slow": {
+    "description": "Short radial wedge caption for phrase 2 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.know_the_way": "KNOW THE\nWAY?",
+  "@quick_chat.caption.know_the_way": {
+    "description": "Short radial wedge caption for phrase 3 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.this_is_the_way": "THIS IS\nTHE WAY",
+  "@quick_chat.caption.this_is_the_way": {
+    "description": "Short radial wedge caption for phrase 4 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.thats_no_good": "NO\nGOOD!",
+  "@quick_chat.caption.thats_no_good": {
+    "description": "Short radial wedge caption for phrase 5 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.this_is_zone": "THIS IS\nZONE!",
+  "@quick_chat.caption.this_is_zone": {
+    "description": "Short radial wedge caption for phrase 6 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.good_luck": "GOOD\nLUCK!",
+  "@quick_chat.caption.good_luck": {
+    "description": "Short radial wedge caption for phrase 7 (1-2 short lines separated by newline)."
+  },
+  "quick_chat.caption.well_played": "WELL\nPLAYED!",
+  "@quick_chat.caption.well_played": {
+    "description": "Short radial wedge caption for phrase 8 (1-2 short lines separated by newline)."
+  },
+  "hud.finish.new_best": "TIME {time}  NEW BEST",
+  "@hud.finish.new_best": {
+    "description": "Bottom finish strip when the player sets a new personal best.",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "hud.finish.finished": "TIME {time}  FINISHED",
+  "@hud.finish.finished": {
+    "description": "Bottom finish strip when finishing a run without a new best.",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "hud.best": "BEST {time}",
+  "@hud.best": {
+    "description": "In-race HUD row showing best time.",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "hud.split": "SPLIT {delta}",
+  "@hud.split": {
+    "description": "In-race HUD row showing the latest checkpoint split delta.",
+    "placeholders": {
+      "delta": { "type": "String" }
+    }
+  },
+  "hud.lap": "LAP {lap}/{total} {time}",
+  "@hud.lap": {
+    "description": "In-race arena HUD row showing current lap, lap total and current lap clock.",
+    "placeholders": {
+      "lap": { "type": "int" },
+      "total": { "type": "int" },
+      "time": { "type": "String" }
+    }
+  },
+  "hud.best_lap": "BEST LAP {time}",
+  "@hud.best_lap": {
+    "description": "Solo arena HUD row showing best lap time.",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "hud.record": "RECORD {time}",
+  "@hud.record": {
+    "description": "Solo arena HUD row showing personal record time.",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "hud.save.existing_preserved": "EXISTING RECORD PRESERVED",
+  "@hud.save.existing_preserved": {
+    "description": "Finish strip warning when an existing unreadable record was preserved rather than overwritten."
+  },
+  "hud.save.not_confirmed": "SAVE NOT CONFIRMED",
+  "@hud.save.not_confirmed": {
+    "description": "Finish strip warning when saving the best ghost failed."
+  },
+  "hud.save.copy_pending": "RECORD SAVED - COPY PENDING",
+  "@hud.save.copy_pending": {
+    "description": "Finish strip note when the record saved but updating the alias copy failed."
+  },
+  "hud.mp.kicked": "KICKED: {reason}",
+  "@hud.mp.kicked": {
+    "description": "In-race HUD plate when kicked from a room.",
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "hud.mp.room_closed": "ROOM CLOSED",
+  "@hud.mp.room_closed": {
+    "description": "In-race HUD plate when the room closed intentionally."
+  },
+  "hud.mp.connection_lost": "CONNECTION LOST",
+  "@hud.mp.connection_lost": {
+    "description": "In-race HUD plate when the connection dropped."
+  },
+  "hud.mp.round_over": "ROUND OVER  {result}",
+  "@hud.mp.round_over": {
+    "description": "In-race HUD header when a Time Attack round finishes.",
+    "placeholders": {
+      "result": { "type": "String" }
+    }
+  },
+  "hud.mp.round_over_only": "ROUND OVER",
+  "@hud.mp.round_over_only": {
+    "description": "Standalone round-over heading in podium summaries."
+  },
+  "hud.mp.vote_header": "VOTE 1-3  {clock}",
+  "@hud.mp.vote_header": {
+    "description": "In-race HUD track vote header with remaining clock.",
+    "placeholders": {
+      "clock": { "type": "String" }
+    }
+  },
+  "hud.mp.next_track_vote": "NEXT TRACK - VOTE 1-3 ({seconds}s)",
+  "@hud.mp.next_track_vote": {
+    "description": "Vote summary header line.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "hud.mp.vote_option_line": "{number} {track}   {votes, plural, one {# vote} other {# votes}}",
+  "@hud.mp.vote_option_line": {
+    "description": "One track vote summary option line.",
+    "placeholders": {
+      "number": { "type": "int" },
+      "track": { "type": "String" },
+      "votes": { "type": "int" }
+    }
+  },
+  "hud.mp.next_result": "NEXT: {track}",
+  "@hud.mp.next_result": {
+    "description": "Winning track result line.",
+    "placeholders": {
+      "track": { "type": "String" }
+    }
+  },
+  "hud.mp.result_room_clock": "{result}  ROOM {clock}",
+  "@hud.mp.result_room_clock": {
+    "description": "In-race HUD line after local player finishes while room clock continues.",
+    "placeholders": {
+      "result": { "type": "String" },
+      "clock": { "type": "String" }
+    }
+  },
+  "hud.mp.room_clock": "ROOM {clock}",
+  "@hud.mp.room_clock": {
+    "description": "In-race HUD line showing remaining round time.",
+    "placeholders": {
+      "clock": { "type": "String" }
+    }
+  },
+  "hud.mp.ahead": "AHEAD",
+  "@hud.mp.ahead": {
+    "description": "Compact suffix for nearest rival ahead."
+  },
+  "hud.mp.behind": "BEHIND",
+  "@hud.mp.behind": {
+    "description": "Compact suffix for nearest rival behind."
+  },
+  "hud.mp.room_players": "{count, plural, one {ROOM # PLAYER} other {ROOM # PLAYERS}}",
+  "@hud.mp.room_players": {
+    "description": "Pre-race HUD line showing player count in the room.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hud.mp.next_track": "NEXT {track}",
+  "@hud.mp.next_track": {
+    "description": "Pre-race HUD line showing the next voted track.",
+    "placeholders": {
+      "track": { "type": "String" }
+    }
+  },
+  "hud.mp.get_ready": "GET READY",
+  "@hud.mp.get_ready": {
+    "description": "Pre-race HUD prompt."
+  },
+  "hud.mp.next_round": "NEXT ROUND",
+  "@hud.mp.next_round": {
+    "description": "HUD header for late-joining Competition players."
+  },
+  "hud.mp.joined_after_start": "JOINED AFTER START",
+  "@hud.mp.joined_after_start": {
+    "description": "HUD subtitle for late-joining Competition players."
+  },
+  "hud.mp.loading": "LOADING",
+  "@hud.mp.loading": {
+    "description": "HUD mass-start loading status."
+  },
+  "hud.mp.start_clock": "START {clock}",
+  "@hud.mp.start_clock": {
+    "description": "Competition mass-start countdown header.",
+    "placeholders": {
+      "clock": { "type": "String" }
+    }
+  },
+  "hud.mp.final_pos": "FINAL {position}",
+  "@hud.mp.final_pos": {
+    "description": "Competition round-end panel header with final position label.",
+    "placeholders": {
+      "position": { "type": "String" }
+    }
+  },
+  "hud.mp.pos": "P{position}/{field}",
+  "@hud.mp.pos": {
+    "description": "Competition estimated position indicator such as 'P4/12'.",
+    "placeholders": {
+      "position": { "type": "String" },
+      "field": { "type": "int" }
+    }
+  },
+  "hud.mp.cut_clock": "CUT {clock}",
+  "@hud.mp.cut_clock": {
+    "description": "Competition armed cutoff countdown plate.",
+    "placeholders": {
+      "clock": { "type": "String" }
+    }
+  },
+  "hud.mp.swap_none": "SWAP: NONE",
+  "@hud.mp.swap_none": {
+    "description": "Competition teleport swap plate when no swap partner was available."
+  },
+  "hud.mp.swap_partner": "SWAP {mark} ",
+  "@hud.mp.swap_partner": {
+    "description": "Prefix before the rival's name on a Competition teleport swap plate.",
+    "placeholders": {
+      "mark": { "type": "String" }
+    }
+  },
+  "hud.mp.progress_unknown": "PROGRESS --/{total}",
+  "@hud.mp.progress_unknown": {
+    "description": "In-race progress estimate before local position is known.",
+    "placeholders": {
+      "total": { "type": "int" }
+    }
+  },
+  "hud.mp.progress_seen": "AHEAD {ahead} / {seen} SEEN",
+  "@hud.mp.progress_seen": {
+    "description": "In-race partial progress count when not all rivals have been observed.",
+    "placeholders": {
+      "ahead": { "type": "int" },
+      "seen": { "type": "int" }
+    }
+  },
+  "hud.mp.progress_est": "PROGRESS EST {rank}/{total}",
+  "@hud.mp.progress_est": {
+    "description": "In-race estimated position when all rivals have been observed.",
+    "placeholders": {
+      "rank": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "hud.mp.result_you": "YOU {rank}/{total}",
+  "@hud.mp.result_you": {
+    "description": "Short local rank readout in the multiplayer HUD.",
+    "placeholders": {
+      "rank": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "hud.mp.result_no_ranked_time": "NO RANKED TIME",
+  "@hud.mp.result_no_ranked_time": {
+    "description": "Result readout when the player finished the round without a ranked time."
+  },
+  "hud.mp.result_finished": "FINISHED",
+  "@hud.mp.result_finished": {
+    "description": "Result readout when the player finished before ranking arrived."
+  },
+  "hud.mp.podium_you_none": "YOU: no time",
+  "@hud.mp.podium_you_none": {
+    "description": "Podium summary line when the local player has no recorded time."
+  },
+  "hud.mp.podium_you_rank": "YOU: #{rank}",
+  "@hud.mp.podium_you_rank": {
+    "description": "Podium summary line with local rank only.",
+    "placeholders": {
+      "rank": { "type": "int" }
+    }
+  },
+  "hud.mp.podium_you_rank_time": "YOU: #{rank} {time}",
+  "@hud.mp.podium_you_rank_time": {
+    "description": "Podium summary line with local rank and time.",
+    "placeholders": {
+      "rank": { "type": "int" },
+      "time": { "type": "String" }
+    }
+  },
+  "arena_card.starts_in": "RACE STARTS IN",
+  "@arena_card.starts_in": {
+    "description": "Caption above the large countdown clock on the Competition arena start card."
+  },
+  "arena_card.racers_chip": "{count, plural, one {# RACER} other {# RACERS}}",
+  "@arena_card.racers_chip": {
+    "description": "Chip showing the number of racers on the arena start card.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "arena_card.racers_section": "Racers",
+  "@arena_card.racers_section": {
+    "description": "Section caption above the racer grid on the arena start card."
+  },
+  "arena_card.hint_menu": "Menu",
+  "@arena_card.hint_menu": {
+    "description": "Footer ESC hint on the arena start card."
+  },
+  "arena_card.hint_quick_chat": "Quick chat",
+  "@arena_card.hint_quick_chat": {
+    "description": "Footer quick-chat key hint on the arena start card."
+  },
+  "arena_card.get_ready": "Get ready",
+  "@arena_card.get_ready": {
+    "description": "Green footer status on the arena start card."
+  },
+  "arena_card.fallback_track": "ARENA",
+  "@arena_card.fallback_track": {
+    "description": "Fallback track title on the arena start card if the arena name is unknown."
+  },
+  "close.operator_closed": "The server closed this room",
+  "@close.operator_closed": {
+    "description": "Notice when an official room was closed by the server operator."
+  },
+  "close.host_left": "The host left and the room closed",
+  "@close.host_left": {
+    "description": "Notice when a relay room closed because its host left."
+  },
+  "close.connection_lost": "Connection to the room was lost",
+  "@close.connection_lost": {
+    "description": "Notice when the room connection was lost unexpectedly."
+  },
+  "session.room_name": "{name}'s room",
+  "@session.room_name": {
+    "description": "Default name for a player-hosted room.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "session.password.lan": "Private LAN room",
+  "@session.password.lan": {
+    "description": "Password prompt description for a private LAN room."
+  },
+  "session.password.room": "Private room",
+  "@session.password.room": {
+    "description": "Password prompt description for a private room joined by code."
+  },
+  "session.status.starting_lan": "Starting LAN room...",
+  "@session.status.starting_lan": {
+    "description": "Connecting screen status while starting a LAN host."
+  },
+  "session.status.joining_lan": "Joining LAN room...",
+  "@session.status.joining_lan": {
+    "description": "Connecting screen status while joining a LAN room."
+  },
+  "session.status.finding_room": "Finding room...",
+  "@session.status.finding_room": {
+    "description": "Connecting screen status while resolving an invite code."
+  },
+  "session.status.joining_room": "Joining room...",
+  "@session.status.joining_room": {
+    "description": "Connecting screen status while joining a room."
+  },
+  "session.status.joining_named": "Joining {room}...",
+  "@session.status.joining_named": {
+    "description": "Connecting screen status while joining a named room.",
+    "placeholders": {
+      "room": { "type": "String" }
+    }
+  },
+  "session.status.creating_room": "Creating room...",
+  "@session.status.creating_room": {
+    "description": "Connecting screen status while creating a room on the master server."
+  },
+  "session.status.connecting_master": "Connecting to the master server...",
+  "@session.status.connecting_master": {
+    "description": "Connecting screen status when connecting to a master server URL."
+  },
+  "session.status.connecting_address": "Connecting to {address}...",
+  "@session.status.connecting_address": {
+    "description": "Connecting screen status when connecting to a master host name.",
+    "placeholders": {
+      "address": { "type": "String" }
+    }
+  },
+  "session.notice.no_short_code": "No short code: share the LAN invite.",
+  "@session.notice.no_short_code": {
+    "description": "Notice when a LAN room opened without a master short code."
+  },
+  "session.notice.invalid_lan_invite": "Invalid LAN invite",
+  "@session.notice.invalid_lan_invite": {
+    "description": "Error when the entered LAN invite cannot be parsed."
+  },
+  "session.notice.invalid_invite_code": "Enter a valid six-character invite code",
+  "@session.notice.invalid_invite_code": {
+    "description": "Error when an entered short invite code is invalid."
+  },
+  "session.notice.master_off": "The master server is off in Settings (LAN only)",
+  "@session.notice.master_off": {
+    "description": "Error when browsing online rooms while the master server is set to Off."
+  },
+  "session.notice.master_missing": "Choose a master server in Settings to browse rooms",
+  "@session.notice.master_missing": {
+    "description": "Error when browsing online rooms without a master server address."
+  },
+  "session.notice.cannot_host": "Cannot host: {reason}",
+  "@session.notice.cannot_host": {
+    "description": "Error when hosting a LAN room is rejected by pool validation.",
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "session.notice.cannot_create": "Cannot create the room: {reason}",
+  "@session.notice.cannot_create": {
+    "description": "Error when creating a room is rejected by pool or track validation.",
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "session.notice.settings_pending": "Settings active - save pending",
+  "@session.notice.settings_pending": {
+    "description": "Notice when pending settings could not yet be saved to disk."
+  },
+  "session.notice.settings_saved": "Settings saved",
+  "@session.notice.settings_saved": {
+    "description": "Notice when a previously pending settings save succeeded."
+  },
+  "session.notice.kicked": "Kicked from the room: {reason}",
+  "@session.notice.kicked": {
+    "description": "Notice shown after being kicked from a room.",
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "session.notice.lobby_load_failed": "The lobby level could not be loaded",
+  "@session.notice.lobby_load_failed": {
+    "description": "Notice when the background lobby level failed to load."
+  },
+  "session.notice.lobby_stopped": "The lobby level stopped",
+  "@session.notice.lobby_stopped": {
+    "description": "Notice when the background lobby level stopped unexpectedly."
+  },
+  "session.notice.lobby_start_failed": "The lobby level could not be started: {reason}",
+  "@session.notice.lobby_start_failed": {
+    "description": "Notice when starting the lobby level threw an error.",
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "session.notice.round_not_here": "This round could not be started here",
+  "@session.notice.round_not_here": {
+    "description": "Notice when the room's round cannot be launched on this client."
+  },
+  "session.notice.character_cannot_race": "{character} cannot race this act",
+  "@session.notice.character_cannot_race": {
+    "description": "Notice when the player's character is not eligible for the selected act.",
+    "placeholders": {
+      "character": { "type": "String" }
+    }
+  },
+  "session.notice.round_start_failed": "Unable to start the round: {reason}",
+  "@session.notice.round_start_failed": {
+    "description": "Notice when launching a round threw an error.",
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "session.notice.invalid_launch": "Invalid room launch",
+  "@session.notice.invalid_launch": {
+    "description": "Notice when a room launch payload is invalid."
+  },
+  "session.notice.invalid_master": "Invalid master server address",
+  "@session.notice.invalid_master": {
+    "description": "Notice when the configured master server address is rejected."
+  },
+  "session.notice.new_player_host": "New players can't host rooms yet, but can join and race.",
+  "@session.notice.new_player_host": {
+    "description": "Friendly notice when the master refuses room creation for a NEW trust-tier identity."
+  },
+  "session.notice.master_unreachable": "Can't reach the master server. Check Settings or retry.",
+  "@session.notice.master_unreachable": {
+    "description": "Notice when browsing cannot reach the configured master server."
+  },
+  "session.notice.invite_rate_limited": "{seconds, plural, one {Invite unavailable. Try again in # second.} other {Invite unavailable. Try again in # seconds.}}",
+  "@session.notice.invite_rate_limited": {
+    "description": "Notice when joining by invite code is rate-limited.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "session.notice.room_access_unavailable": "Room access unavailable. Check the password or request a fresh invitation.",
+  "@session.notice.room_access_unavailable": {
+    "description": "Notice when joining a room was rejected for access/password reasons."
+  },
+  "session.notice.timed_out": "Connection timed out",
+  "@session.notice.timed_out": {
+    "description": "Notice when a room or master connection timed out."
+  },
+  "session.notice.connection_unavailable": "Connection unavailable. Check the invite and connection settings.",
+  "@session.notice.connection_unavailable": {
+    "description": "Generic connection failure notice."
+  },
+  "session.reason.timed_out": "timed out",
+  "@session.reason.timed_out": {
+    "description": "Short timeout reason inserted into failure messages."
+  },
+  "pool_check.opener_malformed": "The opening track is malformed",
+  "@pool_check.opener_malformed": {
+    "description": "Validation error when the opening track key is invalid."
+  },
+  "pool_check.solo_only": "{track} races solo only",
+  "@pool_check.solo_only": {
+    "description": "Validation error when a solo-only exit track is used in a room.",
+    "placeholders": {
+      "track": { "type": "String" }
+    }
+  },
+  "pool_check.not_eligible_mode": "{track} is not eligible for {mode}",
+  "@pool_check.not_eligible_mode": {
+    "description": "Validation error when a track cannot race in the room's mode.",
+    "placeholders": {
+      "track": { "type": "String" },
+      "mode": { "type": "String" }
+    }
+  },
+  "pool_check.empty": "The vote pool is empty",
+  "@pool_check.empty": {
+    "description": "Validation error for an empty vote pool."
+  },
+  "pool_check.too_many": "The vote pool has {count} acts; rooms carry at most {max}",
+  "@pool_check.too_many": {
+    "description": "Validation error when a vote pool exceeds the room limit.",
+    "placeholders": {
+      "count": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "pool_check.too_few": "The vote pool needs at least {min} acts",
+  "@pool_check.too_few": {
+    "description": "Validation error when a vote pool has fewer than the minimum tracks.",
+    "placeholders": {
+      "min": { "type": "int" }
+    }
+  },
+  "pool_check.malformed_key": "Malformed vote track \"{key}\" (expected game:zone:act)",
+  "@pool_check.malformed_key": {
+    "description": "Validation error for an invalid vote track key. Keep game:zone:act literal.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "pool_check.wrong_game": "Vote track {key} is not a {game} act",
+  "@pool_check.wrong_game": {
+    "description": "Validation error when a vote pool contains a track from another game.",
+    "placeholders": {
+      "key": { "type": "String" },
+      "game": { "type": "String" }
+    }
+  },
+  "pool_check.not_finishable": "Vote track {key} is not an act Time Attack can finish",
+  "@pool_check.not_finishable": {
+    "description": "Validation error when a track key is not in the eligible catalog.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "pool_check.duplicate": "{track} is in the vote pool twice",
+  "@pool_check.duplicate": {
+    "description": "Validation error when a track appears twice in a vote pool.",
+    "placeholders": {
+      "track": { "type": "String" }
+    }
+  },
+  "pool_check.character_ineligible": "{track} cannot be raced as {character}",
+  "@pool_check.character_ineligible": {
+    "description": "Validation error when a locked room character cannot race a pool track.",
+    "placeholders": {
+      "track": { "type": "String" },
+      "character": { "type": "String" }
+    }
+  },
+  "text_entry.nothing_yet": "Nothing entered yet",
+  "@text_entry.nothing_yet": {
+    "description": "Placeholder text inside an empty text entry box."
+  },
+  "text_entry.hidden": "HIDDEN",
+  "@text_entry.hidden": {
+    "description": "Uppercase counter replacement on masked fields."
+  },
+  "text_entry.hidden_value": "Hidden",
+  "@text_entry.hidden_value": {
+    "description": "Details page value for a non-empty masked field."
+  },
+  "text_entry.error.password_refused": "Password input refused. Backspace clears it.",
+  "@text_entry.error.password_refused": {
+    "description": "Error shown when a password field exceeds limits or receives invalid characters."
+  },
+  "text_entry.error.name_empty": "Type at least one visible character",
+  "@text_entry.error.name_empty": {
+    "description": "Error shown when confirming an empty display name."
+  },
+  "text_entry.allowed.alnum": "Letters and digits",
+  "@text_entry.allowed.alnum": {
+    "description": "Allowed characters note for an alphanumeric ASCII field."
+  },
+  "text_entry.allowed.alnum_extra": "Letters, digits and {chars}",
+  "@text_entry.allowed.alnum_extra": {
+    "description": "Allowed characters note for an ASCII field with extra punctuation.",
+    "placeholders": {
+      "chars": { "type": "String" }
+    }
+  },
+  "text_entry.details.text": "Text",
+  "@text_entry.details.text": {
+    "description": "Details field label for entered text."
+  },
+  "text_entry.details.length": "Length",
+  "@text_entry.details.length": {
+    "description": "Details field label for character count."
+  },
+  "text_entry.details.allowed": "Allowed",
+  "@text_entry.details.allowed": {
+    "description": "Details field label for allowed characters."
+  },
+  "text_entry.details.problem": "Problem",
+  "@text_entry.details.problem": {
+    "description": "Details field label for validation error."
+  }
+}

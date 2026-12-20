@@ -1,8 +1,10 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuPage;
 
 import java.util.ArrayList;
@@ -39,8 +41,11 @@ public final class RaceLobbyScreen {
     }
 
     /** One player row: the name in its owner's colour, a ready box, a HOST/NEW badge and the character. */
-    public record Player(String name, int colour, boolean ready, boolean you, String badge, String tag)
+    public record Player(String name, int colour, boolean ready, boolean you, String badge, String tag, boolean hostBadge)
             implements Row {
+        public Player(String name, int colour, boolean ready, boolean you, String badge, String tag) {
+            this(name, colour, ready, you, badge, tag, "HOST".equals(badge));
+        }
         public int height() { return PLAYER_HEIGHT; }
         public String plain() { return (ready ? "[x] " : "[ ] ") + name + " " + suffix(); }
         String suffix() { return badge.isEmpty() ? tag : badge + " " + tag; }
@@ -201,10 +206,15 @@ public final class RaceLobbyScreen {
     }
 
     public static Screen layout(Model model, int width, int height) {
+        return layout(model, width, height, null);
+    }
+
+    public static Screen layout(Model model, int width, int height, ModMessages messages) {
         int inner = width - 2 * MARGIN;
         // Room members see the times; a Competition room's view names its own label (design D17).
         String times = !model.timesLabel().isEmpty() ? model.timesLabel()
-                : RoomAccessView.SHARED_TIMES + "  " + RoomAccessView.verificationFact(model.verified());
+                : RoomAccessView.sharedTimes(messages) + "  "
+                        + RoomAccessView.verificationFact(model.verified(), messages);
         List<Row> headerRows = List.of(new Note(model.track() + "   " + times, HudTextLayout.MUTED, false));
         Card header = new Card(MARGIN, MARGIN, inner, HEADER_HEIGHT, "", "", false, headerRows);
 
@@ -224,7 +234,8 @@ public final class RaceLobbyScreen {
         String count = model.players().size() + (model.maxPlayers() > 0 ? "/" + model.maxPlayers() : "");
         String pageLabel = pages > 1 ? "< " + (page + 1) + "/" + pages + " >" : count;
         int playersHeight = TITLE_HEIGHT + 4 + Math.max(1, shown.size()) * PLAYER_HEIGHT;
-        cards.add(new Card(MARGIN, top, leftWidth, playersHeight, "PLAYERS", pageLabel,
+        String playersTitle = messages == null ? "PLAYERS" : messages.text("lobby.card.players");
+        cards.add(new Card(MARGIN, top, leftWidth, playersHeight, playersTitle, pageLabel,
                 model.playersFocused(), shown));
 
         if (secondary) {
@@ -248,9 +259,11 @@ public final class RaceLobbyScreen {
         int noteWidth = rightWidth - 2 * INSET;
         int noteRoom = bottom - top - TITLE_HEIGHT - 4 - 3 - model.actions().stream().mapToInt(Row::height).sum();
         List<Row> menu = new ArrayList<>();
+        String languageTag = messages == null ? "en" : messages.languageTag();
         for (Note note : model.status()) {
             int lineHeight = note.height();
-            List<String> lines = note.names() ? wrapNames(note.text(), noteWidth) : wrapCompact(note.text(), noteWidth);
+            List<String> lines = note.names() ? wrapNames(note.text(), noteWidth, languageTag)
+                    : wrapCompact(note.text(), noteWidth, languageTag);
             int fit = Math.max(1, Math.min(lines.size(), noteRoom / lineHeight));
             for (int i = 0; i < fit; i++) {
                 String line = lines.get(i);
@@ -271,19 +284,27 @@ public final class RaceLobbyScreen {
                 model.chip());
     }
 
-    /** Name-font lines no wider than {@code width}, split at spaces (a single long word is fitted). */
+    /** Name-font lines no wider than {@code width}, split at locale break points. */
     static List<String> wrapNames(String text, int width) {
+        return wrapNames(text, width, "en");
+    }
+
+    static List<String> wrapNames(String text, int width, String languageTag) {
         List<String> lines = new ArrayList<>();
-        for (String line : com.openggf.mods.ui.TextLayout.wrap(text, Math.max(1, width), NameFont::width)) {
+        for (String line : MenuPage.wrap(null, text, Math.max(1, width), languageTag)) {
             lines.add(NameFont.fit(line, width));
         }
         return lines;
     }
 
-    /** Compact-font lines no wider than {@code width}, split at spaces (a single long word is fitted). */
+    /** Compact-font lines no wider than {@code width}, split at locale break points. */
     static List<String> wrapCompact(String text, int width) {
+        return wrapCompact(text, width, "en");
+    }
+
+    static List<String> wrapCompact(String text, int width, String languageTag) {
         List<String> lines = new ArrayList<>();
-        for (String line : com.openggf.mods.ui.TextLayout.wrap(text, Math.max(1, width), t -> CompactFont.width(t, 1))) {
+        for (String line : LocalizedText.wrap(text, Math.max(1, width), t -> CompactFont.width(t, 1), languageTag)) {
             lines.add(CompactFont.fit(line, width, 1));
         }
         return lines;
@@ -319,26 +340,27 @@ public final class RaceLobbyScreen {
     public static void draw(PixelCanvas canvas, Screen screen) {
         Card header = screen.header();
         panel(canvas, header, false);
-        int phaseWidth = CompactFont.width(screen.phase(), 1);
-        int chipWidth = screen.chip().isEmpty() ? 0 : MenuPage.tagWidth(screen.chip()) + 4;
+        int phaseWidth = LocalizedText.compactWidth(canvas, screen.phase());
+        int chipWidth = screen.chip().isEmpty() ? 0 : MenuPage.tagWidth(canvas, screen.chip()) + 4;
         int nameRoom = header.width() - 2 * INSET - phaseWidth - chipWidth - 8;
         NameFont.draw(canvas, NameFont.fit(screen.headerName(), nameRoom), header.x() + INSET, header.y() + 2,
                 HudTextLayout.WHITE);
-        CompactFont.draw(canvas, screen.phase(), header.x() + header.width() - INSET - phaseWidth,
-                header.y() + 5, 1, screen.phaseColour());
+        LocalizedText.drawCompact(canvas, screen.phase(), header.x() + header.width() - INSET - phaseWidth,
+                header.y() + 5, screen.phaseColour());
         if (chipWidth > 0) MenuPage.tag(canvas, header.x() + header.width() - INSET - phaseWidth - chipWidth,
                 header.y() + 3, screen.chip(), HudTextLayout.ACCENT);
         Note track = (Note) header.rows().getFirst();
-        HudTextLayout.compact(canvas, CompactFont.fit(track.text(), header.width() - 2 * INSET, 1),
-                header.x() + INSET, header.y() + 4 + NameFont.LINE_HEIGHT, track.colour());
+        String fittedTrack = LocalizedText.fitCompact(canvas, track.text(), header.width() - 2 * INSET, "en");
+        HudTextLayout.compact(canvas, fittedTrack, header.x() + INSET, header.y() + 4 + NameFont.LINE_HEIGHT,
+                track.colour());
 
         for (Card card : screen.cards()) {
             panel(canvas, card, card.focused());
             int titleColour = card.focused() ? HudTextLayout.GOLD : HudTextLayout.ACCENT;
-            CompactFont.draw(canvas, card.title(), card.x() + INSET, card.y() + 3, 1, titleColour);
+            LocalizedText.drawCompact(canvas, card.title(), card.x() + INSET, card.y() + 3, titleColour);
             if (!card.titleRight().isEmpty()) {
-                CompactFont.draw(canvas, card.titleRight(), card.x() + card.width() - INSET
-                        - CompactFont.width(card.titleRight(), 1), card.y() + 3, 1,
+                LocalizedText.drawCompact(canvas, card.titleRight(), card.x() + card.width() - INSET
+                        - LocalizedText.compactWidth(canvas, card.titleRight()), card.y() + 3,
                         card.focused() ? HudTextLayout.GOLD : card.titleRightColour());
             }
             int y = card.y() + TITLE_HEIGHT + 2;
@@ -355,8 +377,8 @@ public final class RaceLobbyScreen {
         }
 
         // Key caps on a plate along the bottom edge; arrow hints give way first at narrow widths.
-        List<MenuPage.Hint> hints = MenuPage.fitHints(screen.hints(), canvas.width() - 2 * MARGIN - 2 * INSET);
-        int hintWidth = MenuPage.hintsWidth(hints) + 2 * INSET;
+        List<MenuPage.Hint> hints = MenuPage.fitHints(canvas, screen.hints(), canvas.width() - 2 * MARGIN - 2 * INSET);
+        int hintWidth = MenuPage.hintsWidth(canvas, hints) + 2 * INSET;
         int hintX = (canvas.width() - hintWidth) / 2;
         int hintY = canvas.height() - MARGIN - HINT_HEIGHT - 2;
         canvas.fill(hintX, hintY, hintWidth, HINT_HEIGHT + 2, CARD_FILL);
@@ -383,18 +405,16 @@ public final class RaceLobbyScreen {
                     canvas.fill(left, boxY, 1, 5, DISABLED);
                     canvas.fill(left + 4, boxY, 1, 5, DISABLED);
                 }
-                int tagWidth = CompactFont.width(player.tag(), 1);
-                int badgeWidth = player.badge().isEmpty() ? 0 : CompactFont.width(player.badge(), 1) + 4;
+                int tagWidth = LocalizedText.compactWidth(canvas, player.tag());
+                int badgeWidth = player.badge().isEmpty() ? 0 : LocalizedText.compactWidth(canvas, player.badge()) + 4;
                 int nameX = left + 9;
                 NameFont.draw(canvas, NameFont.fit(player.name(), right - nameX - tagWidth - badgeWidth - 4),
                         nameX, y, player.colour());
                 int compactY = y + NameFont.BASELINE - 7;
-                // Muted rather than disabled grey: the tag stays above 4.5:1 on the card and on the
-                // lighter band behind your own row.
-                CompactFont.draw(canvas, player.tag(), right - tagWidth, compactY, 1, HudTextLayout.MUTED);
+                LocalizedText.drawCompact(canvas, player.tag(), right - tagWidth, compactY, HudTextLayout.MUTED);
                 if (!player.badge().isEmpty()) {
-                    CompactFont.draw(canvas, player.badge(), right - tagWidth - badgeWidth, compactY, 1,
-                            "HOST".equals(player.badge()) ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
+                    LocalizedText.drawCompact(canvas, player.badge(), right - tagWidth - badgeWidth, compactY,
+                            player.hostBadge() ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
                 }
             }
             case Chat chat -> {
@@ -419,9 +439,8 @@ public final class RaceLobbyScreen {
                     canvas.fill(card.x() + 3, y, card.width() - 5, ACTION_HEIGHT - 1, FOCUS_FILL);
                     CompactFont.draw(canvas, ">", left, y + 2, 1, HudTextLayout.GOLD);
                 }
-                // Actions are menu rows: sentence case in the light row face, as on every Time Attack
-                // page; card titles and status tags keep the HUD's compact capitals.
-                NameFont.draw(canvas, NameFont.fit(action.label(), right - left - 8), left + 8, y - 1,
+                String shown = LocalizedText.fitBody(canvas, action.label(), right - left - 8, "en");
+                LocalizedText.drawBody(canvas, shown, left + 8, y - 1,
                         action.enabled() ? HudTextLayout.WHITE : DISABLED);
             }
             case Choice choice -> {
@@ -440,10 +459,11 @@ public final class RaceLobbyScreen {
             }
             case Note note -> {
                 if (note.names()) {
-                    NameFont.draw(canvas, NameFont.fit(note.text(), right - left), left, y, note.colour());
+                    String shown = LocalizedText.fitBody(canvas, note.text(), right - left, "en");
+                    LocalizedText.drawBody(canvas, shown, left, y, note.colour());
                 } else {
-                    HudTextLayout.compact(canvas, CompactFont.fit(note.text(), right - left, 1), left, y + 1,
-                            note.colour());
+                    String shown = LocalizedText.fitCompact(canvas, note.text(), right - left, "en");
+                    HudTextLayout.compact(canvas, shown, left, y + 1, note.colour());
                 }
             }
         }
@@ -461,15 +481,19 @@ public final class RaceLobbyScreen {
 
         private boolean confirming;
         private int focus;
-        /**
-         * A solo arena's menu: restart or leave, with no chat and no forfeit question (nothing is
-         * counted as a DNF; leaving simply ends the run).
-         */
         private final boolean solo;
+        private final ModMessages messages;
 
-        public RaceMenu() { this(false); }
+        public RaceMenu() { this(false, null); }
 
-        public RaceMenu(boolean solo) { this.solo = solo; }
+        public RaceMenu(boolean solo) { this(solo, null); }
+
+        public RaceMenu(boolean solo, ModMessages messages) {
+            this.solo = solo;
+            this.messages = messages;
+        }
+
+        private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
 
         public boolean solo() { return solo; }
 
@@ -503,29 +527,34 @@ public final class RaceLobbyScreen {
 
         /** The card's rows: the two actions, or the forfeit question and its two answers. */
         public List<Row> rows() {
-            if (confirming) return List.of(new Note("COUNTS AS DNF", HudTextLayout.AMBER, false),
-                    new Action("Keep racing", focus == 0, true), new Action("Forfeit and leave", focus == 1, true));
-            if (solo) return List.of(new Action("Restart race", focus == 0, true),
-                    new Action("Leave race", focus == 1, true));
-            return List.of(new Action("Chat", focus == 0, true), new Action("Leave race", focus == 1, true));
+            if (confirming) return List.of(
+                    new Note(t("race_menu.counts_as_dnf", "COUNTS AS DNF"), HudTextLayout.AMBER, false),
+                    new Action(t("race_menu.keep_racing", "Keep racing"), focus == 0, true),
+                    new Action(t("race_menu.forfeit_leave", "Forfeit and leave"), focus == 1, true));
+            if (solo) return List.of(
+                    new Action(t("race_menu.restart", "Restart race"), focus == 0, true),
+                    new Action(t("race_menu.leave", "Leave race"), focus == 1, true));
+            return List.of(
+                    new Action(t("race_menu.chat", "Chat"), focus == 0, true),
+                    new Action(t("race_menu.leave", "Leave race"), focus == 1, true));
         }
 
         /** The card sized to its widest row, right-aligned above the progress strip. */
         public Card layout(int width, int height) {
             List<Row> rows = rows();
-            String title = confirming ? "LEAVE RACE?" : "RACE";
-            String right = confirming || solo ? "" : "LIVE";
-            int inner = CompactFont.width(title, 1) + (right.isEmpty() ? 0 : 8 + CompactFont.width(right, 1));
+            String title = confirming ? t("race_menu.title_leave", "LEAVE RACE?") : t("race_menu.title", "RACE");
+            String right = confirming || solo ? "" : t("badge.live", "LIVE");
+            int inner = LocalizedText.compactWidth(null, title)
+                    + (right.isEmpty() ? 0 : 8 + LocalizedText.compactWidth(null, right));
             for (Row row : rows) {
                 inner = Math.max(inner, switch (row) {
-                    case Action action -> 10 + NameFont.width(action.label());
-                    case Note note -> CompactFont.width(note.text(), 1);
+                    case Action action -> 10 + LocalizedText.bodyWidth(null, action.label());
+                    case Note note -> LocalizedText.compactWidth(null, note.text());
                     default -> 0;
                 });
             }
             int cardWidth = Math.min(HudTextLayout.PANEL_WIDTH, inner + 2 * INSET);
             int cardHeight = TITLE_HEIGHT + 4 + rows.stream().mapToInt(Row::height).sum() + (confirming ? 3 : 0);
-            // Above the progress strip (13 rows, 3 from the bottom edge) with the plates' gap.
             int y = height - 3 - 13 - MultiplayerHudRenderer.PLATE_GAP - cardHeight;
             return new Card(width - MARGIN - cardWidth, y, cardWidth, cardHeight, title, right, true, rows,
                     HudTextLayout.GOLD);
@@ -535,29 +564,30 @@ public final class RaceLobbyScreen {
         public void draw(PixelCanvas canvas) {
             Card card = layout(canvas.width(), canvas.height());
             panel(canvas, card, true);
-            CompactFont.draw(canvas, card.title(), card.x() + INSET, card.y() + 3, 1,
+            LocalizedText.drawCompact(canvas, card.title(), card.x() + INSET, card.y() + 3,
                     confirming ? HudTextLayout.AMBER : HudTextLayout.GOLD);
             if (!card.titleRight().isEmpty()) {
-                CompactFont.draw(canvas, card.titleRight(), card.x() + card.width() - INSET
-                        - CompactFont.width(card.titleRight(), 1), card.y() + 3, 1, HudTextLayout.ACCENT);
+                LocalizedText.drawCompact(canvas, card.titleRight(), card.x() + card.width() - INSET
+                        - LocalizedText.compactWidth(canvas, card.titleRight()), card.y() + 3, HudTextLayout.ACCENT);
             }
             int y = card.y() + TITLE_HEIGHT + 2;
             int left = card.x() + INSET;
+            int actionIndex = 0;
             for (Row row : card.rows()) {
                 if (row instanceof Note note) {
-                    CompactFont.draw(canvas, note.text(), left, y + 1, 1, note.colour());
+                    LocalizedText.drawCompact(canvas, note.text(), left, y + 1, note.colour());
                     y += note.height() + 3;
                     continue;
                 }
                 Action action = (Action) row;
                 if (action.focused()) canvas.fill(card.x() + 3, y, card.width() - 5, ACTION_HEIGHT - 1, FOCUS_FILL);
                 if (confirming) {
-                    MenuPage.icon(canvas, action.label().startsWith("Forfeit") ? MenuPage.Tone.WARNING
-                            : MenuPage.Tone.GOOD, left, y + 2);
+                    MenuPage.icon(canvas, actionIndex == 1 ? MenuPage.Tone.WARNING : MenuPage.Tone.GOOD, left, y + 2);
                 } else if (action.focused()) {
                     CompactFont.draw(canvas, ">", left, y + 2, 1, HudTextLayout.GOLD);
                 }
-                NameFont.draw(canvas, action.label(), left + 10, y - 1, HudTextLayout.WHITE);
+                LocalizedText.drawBody(canvas, action.label(), left + 10, y - 1, HudTextLayout.WHITE);
+                actionIndex++;
                 y += ACTION_HEIGHT;
             }
         }

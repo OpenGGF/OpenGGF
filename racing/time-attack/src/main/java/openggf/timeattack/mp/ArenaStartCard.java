@@ -1,12 +1,15 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import openggf.timeattack.ui.LapTimeFormat;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuPage;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -73,6 +76,10 @@ public final class ArenaStartCard {
     }
 
     public static void draw(PixelCanvas canvas, Card card) {
+        draw(canvas, card, null);
+    }
+
+    public static void draw(PixelCanvas canvas, Card card, ModMessages messages) {
         int width = canvas.width();
         canvas.fill(0, 0, width, canvas.height(), BACKGROUND);
         for (int y = 0; y < 224; y += 32) {
@@ -81,10 +88,11 @@ public final class ArenaStartCard {
             }
         }
         canvas.fill(0, MenuPage.HEADER_H, width, MenuPage.FOOTER_Y - MenuPage.HEADER_H, BODY);
-        header(canvas, card);
+        header(canvas, card, messages);
 
-        String caption = "RACE STARTS IN";
-        CompactFont.draw(canvas, caption, (width - CompactFont.width(caption, 1)) / 2, 40, 1, MenuPage.MUTED);
+        String caption = messages == null ? "RACE STARTS IN" : messages.text("arena_card.starts_in");
+        LocalizedText.drawCompact(canvas, caption, (width - LocalizedText.compactWidth(canvas, caption)) / 2,
+                LocalizedText.compactCovers(caption) ? 40 : 34, MenuPage.MUTED);
         String clock = LapTimeFormat.countdown(card.toStartMillis());
         int clockWidth = CompactFont.width(clock, 4);
         CompactFont.shadowed(canvas, clock, (width - clockWidth) / 2, 54, 4, MenuPage.GOLD, 0xC0000000);
@@ -92,36 +100,45 @@ public final class ArenaStartCard {
         canvas.fill((width - clockWidth) / 2, 88, clockWidth, 2, MenuPage.FAINT);
         canvas.fill((width - clockWidth) / 2, 88, secondMeter(card.toStartMillis(), clockWidth), 2, MenuPage.GOLD);
 
-        List<String> chips = List.of(card.laps() + " LAPS", card.fieldSize() + " RACERS");
-        int chipsWidth = chips.stream().mapToInt(MenuPage::tagWidth).sum() + 6 * (chips.size() - 1);
+        String lapsChip = messages == null ? card.laps() + " LAPS"
+                : messages.text("common.laps_caps", Map.of("count", card.laps()));
+        String racersChip = messages == null ? card.fieldSize() + " RACERS"
+                : messages.text("arena_card.racers_chip", Map.of("count", card.fieldSize()));
+        List<String> chips = List.of(lapsChip, racersChip);
+        int chipsWidth = chips.stream().mapToInt(c -> MenuPage.tagWidth(canvas, c)).sum() + 6 * (chips.size() - 1);
         int x = (width - chipsWidth) / 2;
         for (String chip : chips) x += MenuPage.tag(canvas, x, 96, chip, MenuPage.CYAN) + 6;
 
-        MenuPage.section(canvas, "Racers", MenuPage.MARGIN, GRID_TOP - 10, width - 2 * MenuPage.MARGIN);
-        racers(canvas, card.racers(), width);
+        String racersSection = messages == null ? "Racers" : messages.text("arena_card.racers_section");
+        MenuPage.section(canvas, racersSection, MenuPage.MARGIN, GRID_TOP - 10, width - 2 * MenuPage.MARGIN);
+        racers(canvas, card.racers(), width, messages);
 
+        String menuHint = messages == null ? "Menu" : messages.text("arena_card.hint_menu");
+        String quickChatHint = messages == null ? "Quick chat" : messages.text("arena_card.hint_quick_chat");
+        String getReady = messages == null ? "Get ready" : messages.text("arena_card.get_ready");
         List<MenuPage.Hint> hints = card.quickChatKey().isEmpty()
-                ? List.of(MenuPage.hint("ESC", "Menu"))
-                : List.of(MenuPage.hint(card.quickChatKey(), "Quick chat"), MenuPage.hint("ESC", "Menu"));
-        MenuPage.footer(canvas, "Get ready", MenuPage.GREEN, hints);
+                ? List.of(MenuPage.hint("ESC", menuHint))
+                : List.of(MenuPage.hint(card.quickChatKey(), quickChatHint), MenuPage.hint("ESC", menuHint));
+        MenuPage.footer(canvas, getReady, MenuPage.GREEN, hints);
 
         int alpha = fadeAlpha(card.toReleaseMillis());
         if (alpha > 0) canvas.fill(0, 0, width, canvas.height(), alpha << 24);
     }
 
-    private static void header(PixelCanvas canvas, Card card) {
+    private static void header(PixelCanvas canvas, Card card, ModMessages messages) {
         int width = canvas.width();
         canvas.fill(0, 0, width, MenuPage.HEADER_H, MenuPage.HEAD);
         canvas.fill(0, MenuPage.HEADER_H - 2, width, 1, MenuPage.GOLD);
         canvas.fill(0, MenuPage.HEADER_H - 1, width, 1, 0xFF664405);
-        String scope = "COMPETITION";
-        int scopeX = width - MenuPage.MARGIN - MenuPage.tagWidth(scope);
-        MenuPage.tag(canvas, scopeX, 9, scope, MenuPage.CYAN);
+        String scope = messages == null ? "COMPETITION" : messages.text("mode.competition_caps");
+        int scopeX = width - MenuPage.MARGIN - MenuPage.tagWidth(canvas, scope);
+        MenuPage.tag(canvas, scopeX, Math.max(2, (MenuPage.HEADER_H - 2 - MenuPage.tagHeight(canvas, scope)) / 2),
+                scope, MenuPage.CYAN);
         String title = CompactFont.fit(card.track(), scopeX - 2 * MenuPage.MARGIN, 2);
         CompactFont.shadowed(canvas, title, MenuPage.MARGIN + 1, 7, 2, MenuPage.GOLD, 0xC0000000);
     }
 
-    private static void racers(PixelCanvas canvas, List<Racer> racers, int width) {
+    private static void racers(PixelCanvas canvas, List<Racer> racers, int width, ModMessages messages) {
         int columns = Math.max(1, (width - 2 * MenuPage.MARGIN) / COLUMN_W);
         int columnWidth = (width - 2 * MenuPage.MARGIN) / columns;
         int shown = visibleNames(width, canvas.height(), racers.size());
@@ -135,7 +152,10 @@ public final class ArenaStartCard {
         if (shown < racers.size()) {
             int cx = MenuPage.MARGIN + (shown % columns) * columnWidth;
             int cy = GRID_TOP + (shown / columns) * MenuPage.ROW_H;
-            NameFont.draw(canvas, "and " + (racers.size() - shown) + " more", cx, cy, MenuPage.DIM);
+            int more = racers.size() - shown;
+            String text = messages == null ? "and " + more + " more"
+                    : messages.text("common.and_more", Map.of("count", more));
+            LocalizedText.drawBody(canvas, text, cx, cy, MenuPage.DIM);
         }
     }
 }

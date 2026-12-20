@@ -2,12 +2,14 @@ package openggf.timeattack;
 
 
 import com.openggf.game.arena.MonitorRule;
+import com.openggf.mods.ModMessages;
 import openggf.timeattack.mp.VoteTrackPools;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -520,57 +522,114 @@ public final class TimeAttackMenuState {
 
     /** The label of a host-settings row this class owns ({@code RACE_MODE}, {@code MONITORS}, ...). */
     public static String settingLabel(Row row) {
+        return settingLabel(row, null);
+    }
+
+    public static String settingLabel(Row row, ModMessages messages) {
+        if (messages == null) {
+            return switch (row) {
+                case RACE_MODE -> "Race mode";
+                case MONITORS -> "Monitors";
+                case CUTOFF -> "Cutoff";
+                case START_IN -> "Start in";
+                case LAPS -> "Laps";
+                case ITEMS -> "Items";
+                default -> row.name();
+            };
+        }
         return switch (row) {
-            case RACE_MODE -> "Race mode";
-            case MONITORS -> "Monitors";
-            case CUTOFF -> "Cutoff";
-            case START_IN -> "Start in";
-            case LAPS -> "Laps";
-            case ITEMS -> "Items";
+            case RACE_MODE -> messages.text("menu.row.race_mode");
+            case MONITORS -> messages.text("menu.row.monitors");
+            case CUTOFF -> messages.text("menu.row.cutoff");
+            case START_IN -> messages.text("menu.row.start_in");
+            case LAPS -> messages.text("menu.row.laps");
+            case ITEMS -> messages.text("menu.row.items");
             default -> row.name();
         };
     }
 
     /** The value of a host-settings row, in sentence case as the menu shows it. */
     public String settingValue(Row row) {
+        return settingValue(row, null);
+    }
+
+    public String settingValue(Row row, ModMessages messages) {
+        if (messages == null) {
+            return switch (row) {
+                case RACE_MODE -> legalRaceModes().size() < 2 ? raceModeName(raceMode()) + " only"
+                        : raceModeName(raceMode());
+                case MONITORS -> poolIllegalForMode() ? "Pool not raceable" : monitorName(monitors());
+                case CUTOFF -> cutoffSeconds() + " s after the winner";
+                case START_IN -> startInSeconds() + " s";
+                case LAPS -> laps() + (laps() == 1 ? " lap" : " laps") + (hosting() ? " on arenas" : "");
+                case ITEMS -> items ? "On" : "Off";
+                default -> "";
+            };
+        }
         return switch (row) {
-            case RACE_MODE -> legalRaceModes().size() < 2 ? raceModeName(raceMode()) + " only"
-                    : raceModeName(raceMode());
-            case MONITORS -> poolIllegalForMode() ? "Pool not raceable" : monitorName(monitors());
-            case CUTOFF -> cutoffSeconds() + " s after the winner";
-            case START_IN -> startInSeconds() + " s";
-            case LAPS -> laps() + (laps() == 1 ? " lap" : " laps") + (hosting() ? " on arenas" : "");
-            case ITEMS -> items ? "On" : "Off";
+            case RACE_MODE -> {
+                String mode = raceModeName(raceMode(), messages);
+                yield legalRaceModes().size() < 2 ? messages.text("mode.only", Map.of("mode", mode)) : mode;
+            }
+            case MONITORS -> poolIllegalForMode() ? messages.text("menu.value.pool_not_raceable")
+                    : monitorName(monitors(), messages);
+            case CUTOFF -> messages.text("menu.value.cutoff_after_winner", Map.of("seconds", cutoffSeconds()));
+            case START_IN -> messages.text("common.seconds_short", Map.of("seconds", startInSeconds()));
+            case LAPS -> messages.text(hosting() ? "common.laps_on_arenas" : "common.laps_count",
+                    Map.of("count", laps()));
+            case ITEMS -> messages.text(items ? "common.on" : "common.off");
             default -> "";
         };
     }
 
     public static String raceModeName(CompetitionRoomSettings.Mode mode) {
-        return mode == CompetitionRoomSettings.Mode.COMPETITION ? "Competition" : "Time Attack";
+        return raceModeName(mode, null);
+    }
+
+    public static String raceModeName(CompetitionRoomSettings.Mode mode, ModMessages messages) {
+        if (messages == null) return mode == CompetitionRoomSettings.Mode.COMPETITION ? "Competition" : "Time Attack";
+        return messages.text(mode == CompetitionRoomSettings.Mode.COMPETITION ? "mode.competition" : "mode.time_attack");
     }
 
     public static String monitorName(MonitorRule rule) {
+        return monitorName(rule, null);
+    }
+
+    public static String monitorName(MonitorRule rule, ModMessages messages) {
+        if (messages == null) {
+            return switch (rule) {
+                case NORMAL -> "Normal";
+                case RANDOMISED -> "Randomised";
+                case COMPETITION_ITEMS -> "Competition items";
+                case OFF -> "Off";
+            };
+        }
         return switch (rule) {
-            case NORMAL -> "Normal";
-            case RANDOMISED -> "Randomised";
-            case COMPETITION_ITEMS -> "Competition items";
-            case OFF -> "Off";
+            case NORMAL -> messages.text("monitor.normal");
+            case RANDOMISED -> messages.text("monitor.randomised");
+            case COMPETITION_ITEMS -> messages.text("monitor.competition_items");
+            case OFF -> messages.text("monitor.off");
         };
     }
 
-    /**
-     * Tags the menu draws on the focused track row of a hosted room: the track's kind and the modes
-     * it races in ({@link openggf.timeattack.ui.TrackBadges}). Every other row has none.
-     */
     public List<String> focusBadges(Row row) {
+        return focusBadges(row, null);
+    }
+
+    public List<String> focusBadges(Row row, ModMessages messages) {
         TimeAttackTrackCatalog.Track track = currentTrack();
         if (row != Row.TRACK || track == null || !hosting()) return List.of();
-        return openggf.timeattack.ui.TrackBadges.of(track, laps());
+        return openggf.timeattack.ui.TrackBadges.of(track, laps(), messages);
     }
 
     /** The track's group as the pool editor captions it. */
     public static String groupName(TimeAttackTrackCatalog.Group group) {
-        return group == TimeAttackTrackCatalog.Group.ARENAS ? "Arenas" : "Acts";
+        return groupName(group, null);
+    }
+
+    public static String groupName(TimeAttackTrackCatalog.Group group, ModMessages messages) {
+        if (messages == null) return group == TimeAttackTrackCatalog.Group.ARENAS ? "Arenas" : "Acts";
+        return messages.text(group == TimeAttackTrackCatalog.Group.ARENAS ? "common.arenas" : "common.acts");
     }
 
     public TimeAttackTrackCatalog.Track currentTrack() {

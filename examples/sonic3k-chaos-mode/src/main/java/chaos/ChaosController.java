@@ -3,6 +3,7 @@ package chaos;
 import com.openggf.audio.GameSound;
 import com.openggf.game.*;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.mutators.*;
 import com.openggf.mods.ui.*;
 import java.util.*;
@@ -24,6 +25,7 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
     private static final int LAUNCH_HISTORY=16,BANNER=150;
     private final ChaosCatalog catalogue;
     private final ChaosPreferences preferences;
+    private final ModMessages messages;
     private final ChaosSchedule schedule;
     private final ChaosMenu menu;
     private GameplayObservation observation;
@@ -45,12 +47,16 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
     private String chat="";
     private boolean wasAirborne;
     private int oldRings;
-    public ChaosController(ChaosCatalog catalogue,ChaosPreferences preferences) {
-        this.catalogue=catalogue;this.preferences=preferences;
+    public ChaosController(ChaosCatalog catalogue,ChaosPreferences preferences) {this(catalogue,preferences,null);}
+    public ChaosController(ChaosCatalog catalogue,ChaosPreferences preferences,ModMessages messages) {
+        this.catalogue=catalogue;this.preferences=preferences;this.messages=messages;
         long seed=preferences.saved().seed()==0?System.nanoTime():preferences.saved().seed();
         schedule=new ChaosSchedule(catalogue,preferences.saved(),seed,DecisionSource.local());
         menu=new ChaosMenu(this,catalogue,preferences);
     }
+    public ModMessages messages() {return messages;}
+    private String t(String id,String fallback) {return ChaosUi.msg(messages,id,fallback);}
+    private String t(String id,Map<String,?> args,String fallback) {return ChaosUi.msg(messages,id,args,fallback);}
     public ChaosMenu menu() {return menu;}
     public ChaosCatalog catalogue() {return catalogue;}
     public ChaosSchedule schedule() {return schedule;}
@@ -155,12 +161,18 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
     }
     // Packaged mods may keep only literal constants in static fields; lists split at use.
     private static final String VIEWERS="RINGFAN64|CHILIDOG|TAILS_MAIN|KNUX_STAN|BADNIK_IRL|EGGFAN|SPINDASHER";
+    private static final String RING_CHAT_KEYS="chat.ring.0|chat.ring.1|chat.ring.2|chat.ring.3";
     private static final String RING_CHAT="NICE RINGS!|RING GET!|+1 RING, LET'S GO|SO RICH RIGHT NOW";
+    private static final String LANDING_CHAT_KEYS="chat.landing.0|chat.landing.1|chat.landing.2|chat.landing.3";
     private static final String LANDING_CHAT="STUCK THE LANDING!|10/10 LANDING|CLEAN!|FEET: CONFIRMED";
+    private static final String HURT_CHAT_KEYS="chat.hurt.0|chat.hurt.1|chat.hurt.2|chat.hurt.3";
     private static final String HURT_CHAT="OOF!|F|THAT HAD TO HURT|CLIP IT!";
     /** Deterministic simulated reaction; a held condition keeps its message rather than flickering. */
     private void react(String choices) {
-        String[] lines=choices.split("\\|"),viewers=VIEWERS.split("\\|");
+        String keys=choices.equals(RING_CHAT)?RING_CHAT_KEYS:choices.equals(LANDING_CHAT)?LANDING_CHAT_KEYS:HURT_CHAT_KEYS;
+        String[] fallbacks=choices.split("\\|"),keyList=keys.split("\\|"),viewers=VIEWERS.split("\\|");
+        String[] lines=new String[fallbacks.length];
+        for(int i=0;i<fallbacks.length;i++)lines[i]=t(keyList[i],fallbacks[i]);
         for(String line:lines)if(chat.endsWith(": "+line))return;
         long beat=schedule.clock()/7;
         chat=viewers[(int)Math.floorMod(beat,(long)viewers.length)]+": "+lines[(int)Math.floorMod(beat/3,(long)lines.length)];
@@ -195,9 +207,9 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         if(artWorld!=current.worldGeneration()) {artWorld=current.worldGeneration();nativeArt=null;artFailed=false;nativeArtError=ART_NOT_PREPARED;}
         if(nativeArt!=null || artFailed || schedule.settings().selected().stream().map(catalogue::effect).noneMatch(ChaosCatalog.Effect::sidegame))return;
         var supplied=mutators.nativeArt();
-        if(supplied.isEmpty()) {nativeArtError="Prepared native ROM art unavailable";return;}
+        if(supplied.isEmpty()) {nativeArtError=t("hud.art.unavailable","Prepared native ROM art unavailable");return;}
         try {nativeArt=new ChaosArt(supplied.orElseThrow());nativeArtError="";}
-        catch(RuntimeException unavailableArt) {artFailed=true;nativeArtError="Native art unavailable: "+unavailableArt.getMessage();}
+        catch(RuntimeException unavailableArt) {artFailed=true;nativeArtError=t("hud.art.failed",Map.of("reason",String.valueOf(unavailableArt.getMessage())),"Native art unavailable: "+unavailableArt.getMessage());}
     }
     private void cancelGame(TemporaryMutators mutators) {
         if(sidegameActivation!=0)mutators.cancel(sidegameActivation);
@@ -237,8 +249,8 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         // The title provider draws the title modal itself; drawing it here too would double the backdrop.
         if(menu.open()) {if(!menu.title())menu.draw(canvas);return;}
         if(sidegame!=null) {
-            if(nativeArt!=null)sidegame.draw(canvas,(canvas.width()-196)/2,32,nativeArt);
-            else ChaosUi.text(canvas,ChaosUi.fit(nativeArtError,canvas.width()-16,1),8,32,1,ChaosUi.WARN);
+            if(nativeArt!=null)sidegame.draw(canvas,(canvas.width()-196)/2,32,nativeArt,messages);
+            else ChaosUi.text(canvas,ChaosUi.fit(canvas,nativeArtError,canvas.width()-16,1),8,32,1,ChaosUi.WARN);
             return;
         }
         // Native data select and other setup screens can retain the last observation. Only a visit that
@@ -275,19 +287,19 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         boolean compact=active.size()>3;int row=compact?9:13,first=compact?14:16;
         int width=panelWidth(canvas),left=canvas.width()-width-4,top=6;
         ChaosUi.panel(canvas,left,top,width,first+active.size()*row-(compact?-1:1),0xD80C1A33,ChaosUi.EDGE);
-        ChaosUi.text(canvas,"CHAOS",left+5,top+4,1,ChaosUi.GOLD);
-        if(schedule.settings().selected().isEmpty())ChaosUi.right(canvas,"NO EFFECTS",left+width-5,top+4,1,ChaosUi.DIM);
-        else if(clock<quietUntil)ChaosUi.right(canvas,"BREATHER "+ChaosUi.seconds(quietUntil-clock),left+width-5,top+4,1,ChaosUi.CYAN);
+        ChaosUi.text(canvas,t("hud.panel.title","CHAOS"),left+5,top+4,1,ChaosUi.GOLD);
+        if(schedule.settings().selected().isEmpty())ChaosUi.right(canvas,t("hud.panel.no_effects","NO EFFECTS"),left+width-5,top+4,1,ChaosUi.DIM);
+        else if(clock<quietUntil)ChaosUi.right(canvas,t("hud.panel.breather",Map.of("time",ChaosUi.seconds(quietUntil-clock)),"BREATHER "+ChaosUi.seconds(quietUntil-clock)),left+width-5,top+4,1,ChaosUi.CYAN);
         else {
             long countdown=schedule.countdown();
-            ChaosUi.right(canvas,"NEXT "+ChaosUi.seconds(countdown),left+width-5,top+4,1,
+            ChaosUi.right(canvas,t("hud.panel.next",Map.of("time",ChaosUi.seconds(countdown)),"NEXT "+ChaosUi.seconds(countdown)),left+width-5,top+4,1,
                     countdown<=warning()?ChaosUi.mix(ChaosUi.WHITE,ChaosUi.GOLD,ChaosUi.pulse(clock,20)):ChaosUi.WHITE);
         }
         int y=top+first;
         for(var value:active) {
             var effect=catalogue.effect(value.effect());
             String remaining=value.expires()==0?"...":ChaosUi.seconds(Math.max(0,value.expires()-clock));
-            ChaosUi.text(canvas,ChaosUi.fit(effect.name(),width-36,1),left+5,y,1,ChaosUi.WHITE);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(messages),width-36,1),left+5,y,1,ChaosUi.WHITE);
             ChaosUi.right(canvas,remaining,left+width-5,y,1,ChaosUi.TEXT);
             if(value.expires()>0)ChaosUi.bar(canvas,left+5,y+(compact?7:9),width-10,2,value.expires()-clock,value.expires()-value.started(),
                     0x60000000,ChaosUi.severity(effect.severity()));
@@ -297,7 +309,9 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
     private static String tagline(String description) {
         for(int i=0;i+1<description.length();i++) {
             char c=description.charAt(i);
-            if((c=='.' || c=='!' || c=='?') && description.charAt(i+1)==' ' && i>2)return description.substring(0,i+1);
+            if((c=='.' || c=='!' || c=='?' || c=='。' || c=='！' || c=='？' || c=='।' || c=='۔') && i>2) {
+                if(c=='。' || c=='！' || c=='？' || description.charAt(i+1)==' ')return description.substring(0,i+1);
+            }
         }
         return description;
     }
@@ -312,25 +326,45 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         var effect=catalogue.effect(announced);int width=canvas.width();
         // S3K centres its 320-pixel HUD in wider views; the score column ends 112 pixels in.
         int right=width-4,room=right-((width-320)/2+116),inner=room-20;
-        String name=ChaosUi.safe(effect.name()).toUpperCase(Locale.ROOT);
-        int scale=ChaosUi.width(name,2)<=inner?2:1;
-        name=ChaosUi.fit(name,inner,scale);
-        var lines=ChaosUi.wrap(tagline(effect.description()),inner,3);
-        int text=ChaosUi.width(name,scale);
-        for(String line:lines)text=Math.max(text,ChaosUi.width(line,1));
-        // Never narrower than the panel it covers; at most three summary lines keep the bottom edge at row 66.
-        int cardWidth=Math.min(room,Math.max(panelWidth(canvas),text+20)),height=18+7*scale+lines.size()*9+2;
+        String rawName=effect.name(messages);
+        String name=ChaosUi.compactSafe(rawName)?ChaosUi.safe(rawName).toUpperCase(Locale.ROOT):rawName;
+        int scale=ChaosUi.compactSafe(name) && ChaosUi.width(canvas,name,2)<=inner?2:1;
+        name=ChaosUi.fit(canvas,name,inner,scale);
+        String kicker=switch(effect.severity()) {
+            case ORDINARY -> t("hud.banner.kicker.ordinary","CHAOS!");
+            case DISRUPTIVE -> t("hud.banner.kicker.disruptive","UH-OH...");
+            case MAJOR -> t("hud.banner.kicker.major","HOLD ON TIGHT!");
+        };
+        boolean kickerCanvas=!ChaosUi.compactSafe(kicker);
+        int top=6;
+        int nameY=top+(kickerCanvas?16:14);
+        int titleH=ChaosUi.compactSafe(name)?7*scale:Math.min(14,ChaosUi.height(name,1));
+        String bodyText=tagline(effect.description(messages));
+        boolean bodyCanvas=!ChaosUi.compactSafe(bodyText);
+        int bodyTop=nameY+titleH+(bodyCanvas?2:4);
+        int lineH=bodyCanvas?Math.min(15,ChaosUi.height(bodyText,1)):7;
+        int bodyPitch=bodyCanvas?Math.min(13,Math.max(10,lineH-2)):9;
+        int availBody=Math.max(lineH,62-(bodyTop-top)-3);
+        int maxLines=Math.min(3,Math.max(1,1+(availBody-lineH)/bodyPitch));
+        var lines=ChaosUi.wrap(canvas,bodyText,inner,maxLines,ChaosUi.lang(messages));
+        int text=ChaosUi.width(canvas,name,scale);
+        for(String line:lines)text=Math.max(text,bodyCanvas?canvas.textWidth(line):ChaosUi.width(canvas,line,1));
+        // Never narrower than the panel it covers; bottom edge stays at or above row 68 (clear of player row 69).
+        int cardWidth=Math.min(room,Math.max(panelWidth(canvas),text+20));
+        int height=Math.min(62,(bodyTop-top)+(lines.isEmpty()?0:(lines.size()-1)*bodyPitch+lineH)+3);
         double amount=Math.min(Math.min(1,since/10.0),Math.min(1,(BANNER-since)/24.0));
-        int left=right-cardWidth,top=6;
+        int left=right-cardWidth;
         int severity=ChaosUi.severity(effect.severity());
         ChaosUi.panel(canvas,left,top,cardWidth,height,ChaosUi.fade(ChaosUi.alpha(ChaosUi.NAVY_DEEP,255),amount),ChaosUi.fade(ChaosUi.GOLD,amount));
         canvas.fill(left+3,top+3,3,height-6,ChaosUi.fade(severity,amount));
-        String kicker=switch(effect.severity()) {case ORDINARY->"CHAOS!";case DISRUPTIVE->"UH-OH...";case MAJOR->"HOLD ON TIGHT!";};
-        ChaosUi.text(canvas,kicker,left+12,top+4,1,ChaosUi.fade(severity,amount));
-        ChaosUi.right(canvas,effect.instant()?"NOW":ChaosUi.seconds(effect.duration(schedule.settings().durationQuarters())),
+        ChaosUi.text(canvas,kicker,left+12,top+(kickerCanvas?2:4),1,ChaosUi.fade(severity,amount));
+        ChaosUi.right(canvas,effect.instant()?t("hud.banner.now","NOW"):ChaosUi.seconds(effect.duration(schedule.settings().durationQuarters())),
                 right-8,top+4,1,ChaosUi.fade(ChaosUi.TEXT,amount));
-        ChaosUi.text(canvas,name,left+12,top+14,scale,ChaosUi.fade(ChaosUi.GOLD,amount));
-        for(int i=0;i<lines.size();i++)ChaosUi.text(canvas,lines.get(i),left+12,top+18+7*scale+i*9,1,ChaosUi.fade(ChaosUi.WHITE,amount));
+        ChaosUi.text(canvas,name,left+12,nameY,scale,ChaosUi.fade(ChaosUi.GOLD,amount));
+        for(int i=0;i<lines.size();i++) {
+            int ly=bodyTop+i*bodyPitch;
+            if(ly+lineH<=top+height-1)ChaosUi.textLine(canvas,lines.get(i),left+12,ly,1,ChaosUi.fade(ChaosUi.WHITE,amount),bodyCanvas);
+        }
     }
     /** Bottom-centre cards stack upward: latest receipt lowest, live native prompts above. Chat sits left. */
     private void drawPrompts(PixelCanvas canvas,long clock) {
@@ -341,8 +375,11 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
             boolean complete=notice.startsWith("Complete:"),failed=notice.startsWith("Failed:");
             String body=complete || failed?notice.substring(notice.indexOf(':')+1).trim():notice;
             if(!body.isEmpty())body=Character.toUpperCase(body.charAt(0))+body.substring(1);
-            String header=(noticeEffect.isEmpty()?"CHAOS":catalogue.effect(noticeEffect).name())
-                    +(complete?" - DONE!":failed && body.startsWith("Cancelled")?" - QUIT":failed?" - NO LUCK":"");
+            String effectName=noticeEffect.isEmpty()?t("hud.panel.title","CHAOS"):catalogue.effect(noticeEffect).name(messages);
+            String header=complete?t("hud.receipt.done",Map.of("effect",effectName),effectName+" - DONE!")
+                    :failed && body.startsWith("Cancelled")?t("hud.receipt.quit",Map.of("effect",effectName),effectName+" - QUIT")
+                    :failed?t("hud.receipt.failed",Map.of("effect",effectName),effectName+" - NO LUCK")
+                    :effectName;
             double amount=Math.min(Math.min(1,shown/8.0),Math.min(1,(noticeUntil-clock)/30.0));
             card(canvas,y+(int)Math.round((1-Math.min(1,shown/8.0))*8),header,body,
                     ChaosUi.fade(complete?ChaosUi.GOOD:failed?ChaosUi.WARN:ChaosUi.GOLD,amount),ChaosUi.fade(ChaosUi.TEXT,amount),amount,0,0);
@@ -354,7 +391,8 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
             if(status.isBlank() || terminal(status) || status.startsWith("Applied:") || status.equals("Active")
                     || status.equals("Pending native service"))continue;
             String effect=launched(value.activationId());
-            String header=effect.isEmpty()?"CHAOS":catalogue.effect(effect).name();
+            String englishName=effect.isEmpty()?"CHAOS":catalogue.effect(effect).name();
+            String header=effect.isEmpty()?t("hud.panel.title","CHAOS"):catalogue.effect(effect).name(messages);
             // Native task text is "Task: instruction (progress/goal)".
             String body=status.startsWith("Task: ")?status.substring(6):status;
             int progress=0,goal=0,open=body.lastIndexOf(" ("),slash=body.lastIndexOf('/');
@@ -363,7 +401,7 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
                 catch(NumberFormatException notCounted) {progress=goal=0;}
             }
             // Host instructions repeat the effect name and may expose a native coordinate.
-            if(body.toLowerCase(Locale.ROOT).startsWith(header.toLowerCase(Locale.ROOT)+":"))body=body.substring(header.length()+1).trim()+"!";
+            if(body.toLowerCase(Locale.ROOT).startsWith(englishName.toLowerCase(Locale.ROOT)+":"))body=body.substring(englishName.length()+1).trim()+"!";
             int coordinate=body.indexOf(" at x=");
             if(coordinate>=0) {
                 int end=coordinate+6;
@@ -377,19 +415,21 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
             // Keep the complete left column outside the central 96 pixels used by the player.
             int left=6,top=118,width=Math.min(120,canvas.width()/2-48-left);
             int split=chat.indexOf(": ");
-            String user=split<0?"VIEWER:":chat.substring(0,split+1),line=split<0?chat:chat.substring(split+2);
+            String user=split<0?t("hud.chat.viewer","VIEWER:"):chat.substring(0,split+1),line=split<0?chat:chat.substring(split+2);
             ChaosUi.panel(canvas,left,top,width,36,0xD0140A28,0xFF9146FF);
-            ChaosUi.text(canvas,ChaosUi.fit("SIMULATED CHAT",width-12,1),left+6,top+4,1,ChaosUi.DIM);
-            ChaosUi.text(canvas,ChaosUi.fit(user,width-12,1),left+6,top+14,1,ChaosUi.CYAN);
-            ChaosUi.text(canvas,ChaosUi.fit(line,width-12,1),left+6,top+24,1,ChaosUi.WHITE);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,t("hud.chat.title","SIMULATED CHAT"),width-12,1),left+6,top+4,1,ChaosUi.DIM);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,user,width-12,1),left+6,top+14,1,ChaosUi.CYAN);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,line,width-12,1),left+6,top+24,1,ChaosUi.WHITE);
         }
     }
     private static void card(PixelCanvas canvas,int top,String header,String body,int accent,int text,double amount,int progress,int goal) {
-        String line=ChaosUi.fit(body,canvas.width()-40,1);
-        int width=Math.min(canvas.width()-16,Math.max(ChaosUi.width(header,1),ChaosUi.width(line,1))+20);
+        String line=ChaosUi.fit(canvas,body,canvas.width()-40,1);
+        int width=Math.min(canvas.width()-16,Math.max(ChaosUi.width(canvas,header,1),ChaosUi.width(canvas,line,1))+20);
         int left=(canvas.width()-width)/2,height=goal>1?28:24;
         ChaosUi.panel(canvas,left,top-height+4,width,height,ChaosUi.fade(0xE00C1A33,amount),accent);
-        ChaosUi.text(canvas,ChaosUi.fit(header,width-16,1).toUpperCase(Locale.ROOT),left+8,top-height+8,1,accent);
+        String drawnHeader=ChaosUi.fit(canvas,header,width-16,1);
+        if(ChaosUi.compactSafe(drawnHeader))drawnHeader=drawnHeader.toUpperCase(Locale.ROOT);
+        ChaosUi.text(canvas,drawnHeader,left+8,top-height+8,1,accent);
         ChaosUi.text(canvas,line,left+8,top-height+18,1,text);
         if(goal>1)ChaosUi.bar(canvas,left+8,top-height+27,width-16,2,progress,goal,0x60000000,accent);
     }
