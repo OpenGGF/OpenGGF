@@ -2482,10 +2482,12 @@ under the matching area heading; see the
   up yet are drawn where they start in either margin, in normal colours by default
   (set `display.widescreenDormantStyle` to `GREYSCALE` or `HIDDEN` to change their
   appearance). Objects that animate in place play their animation there; anything that
-  moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
-  that was standing still keeps the look it had, and one that moved goes back to where
-  it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, and collected rings stay gone. Sonic 1 shows every
+  moves is drawn still. They come to life when the original screen reaches them.
+  When it leaves them, an object that was standing still keeps the look it had,
+  and one that moved goes back to where it starts. Destroyed objects, including
+  collapsed platforms, stay out of the margins until the game respawns them.
+  Rings waiting in the extra width spin in step with the live rings, and
+  collected rings stay gone. Sonic 1 shows every
   uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred

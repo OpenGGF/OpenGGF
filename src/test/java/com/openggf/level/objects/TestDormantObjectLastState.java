@@ -5,7 +5,15 @@ import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.sonic1.objects.Sonic1RingInstance;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.Sonic3kCollapsingPlatformObjectInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.rings.RingSpawn;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,8 +23,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * NATIVE widescreen last states: an unloaded stationary object's last render state replaces
@@ -140,6 +152,78 @@ class TestDormantObjectLastState {
         rewind.restore(saved);
         assertEquals(0, manager.dormantLayer.lastStateCount(), "a restored past cannot show a future last state");
         assertFalse(manager.getActiveObjects().isEmpty(), "the restore brought the live objects back");
+    }
+
+    @Test
+    void destructionHidesASinglePoseButLeavesAFormationToCheckItsMembers() {
+        var group = new ObjectSpawn(0x440, 96, 0x25, 1, 0, false, 96, 1);
+        var placement = new ObjectPlacementController(List.of(STILL, group), () -> 320);
+        placement.reset(0x300);
+        var object = new TestObject(STILL, 0);
+        var anchor = new Sonic1RingInstance(group, List.of(new RingSpawn(0x440, 96), new RingSpawn(0x458, 96)));
+        object.setDestroyed(true);
+        anchor.setDestroyed(true);
+        placement.dispatchDestroyRemoveFromActive(object, STILL, false);
+        placement.dispatchDestroyRemoveFromActive(anchor, group, false);
+        placement.update(0x800);
+        assertTrue(placement.isRetiredForPresentation(STILL));
+        assertFalse(placement.isRetiredForPresentation(group), "the second ring can still be visible");
+        placement.reset(0x300);
+        assertFalse(placement.isRetiredForPresentation(STILL));
+    }
+
+    @Test
+    void collapsedPlatformStaysOutOfTheMarginsUntilTheLoaderRespawnsIt() {
+        var spawn = new ObjectSpawn(0x400, 96, Sonic3kObjectIds.COLLAPSING_PLATFORM, 0, 0, false, 96, 0);
+        var services = new TestObjectServices().withCamera(camera).withConfiguration(configuration)
+                .withGameModule(new Sonic3kGameModule());
+        manager = new ObjectManager(List.of(spawn), new Sonic3kObjectRegistry(),
+                0, null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.enableExecThenLoadPlacement();
+        manager.enablePermanentDestroyLatch();
+        manager.prepareDormantPresentation(new RewindRegistry());
+        camera.setX((short) 0x420);
+        camera.setY((short) 0);
+        int bucket = manager.dormantLayer.poses().getFirst().frames()[0].instance().getPriorityBucket();
+        assertEquals(1, manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).size());
+
+        camera.setX((short) 0x300);
+        manager.reset(0x300);
+        step(0x300, 1);
+        var platform = assertInstanceOf(Sonic3kCollapsingPlatformObjectInstance.class,
+                manager.getActiveObjectForRewind(spawn));
+        var rider = mock(AbstractPlayableSprite.class);
+        camera.setFocusedSprite(rider);
+        camera.setX((short) 0x300);
+        manager.forceRidingObjectForBootstrap(rider, platform);
+        platform.update(2, rider);
+        manager.clearRidingObject(rider);
+        for (int frame = 3; frame <= 140; frame++) {
+            step(0x300, frame);
+            manager.refreshPostCameraRenderState();
+        }
+        assertTrue(platform.isDestroyed());
+        assertNull(manager.getActiveObjectForRewind(spawn));
+        var rewind = manager.rewindSnapshottable();
+        var collapsed = rewind.capture();
+        for (int x : new int[]{0x420, 0x2B0}) {
+            camera.setX((short) x);
+            assertTrue(manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).isEmpty(),
+                    "the initial platform must stay gone on both edges");
+        }
+
+        step(0x800, 141);
+        step(0x300, 142);
+        var reloaded = assertInstanceOf(Sonic3kCollapsingPlatformObjectInstance.class,
+                manager.getActiveObjectForRewind(spawn));
+        assertNotSame(platform, reloaded);
+        step(0x800, 143);
+        camera.setX((short) 0x420);
+        assertEquals(1, manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).size(),
+                "an intact platform unloaded by distance is still visible");
+        rewind.restore(collapsed);
+        assertTrue(manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).isEmpty());
     }
 
     @Test
