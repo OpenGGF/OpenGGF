@@ -691,11 +691,17 @@ public final class AndroidCompat {
         return duration.getSeconds();
     }
 
+    // ClassValue itself was added in API 34. Weak keys preserve class unloading on older ART.
+    private static final Map<Class<?>, String> PACKAGE_NAMES =
+            Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     public static String getPackageName(Class<?> type) {
         while (type.isArray()) type = type.getComponentType();
         if (type.isPrimitive()) return "java.lang";
-        String name = type.getName();
-        return name.substring(0, Math.max(0, name.lastIndexOf('.'))).intern();
+        return PACKAGE_NAMES.computeIfAbsent(type, component -> {
+            String name = component.getName();
+            return name.substring(0, Math.max(0, name.lastIndexOf('.'))).intern();
+        });
     }
 
     // Mod callback proxies must exclude sealed interfaces even on ART without Class.isSealed.

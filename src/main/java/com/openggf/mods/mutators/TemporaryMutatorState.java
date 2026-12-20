@@ -2,6 +2,7 @@ package com.openggf.mods.mutators;
 
 import com.openggf.audio.GameSound;
 import com.openggf.game.mutators.TransientMutatorPolicySource;
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.mods.code.ModFaultBoundary;
 import java.util.*;
 import java.util.function.Consumer;
@@ -17,6 +18,9 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
     private final Map<Long,Lease> leases = new LinkedHashMap<>();
     private final Map<Long,Completion> completions=new LinkedHashMap<>();
     private final Map<Long,Outcome> outcomes=new LinkedHashMap<>();
+    // Entry snapshots include age. The policies themselves change only with lease membership or replacement.
+    private List<Entry> entrySnapshot;
+    private MutatorSessionState.Effective composedBase, composedPolicies;
     // Accepted IDs never repeat after branching: only the presentation clock is rewound.
     private long ordinal, clock;
     private boolean retired,preparing;
@@ -56,35 +60,59 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
         if(retired) return;
         if(!held) clock++;
         prune();
-        var next = new LinkedHashMap<Long,Lease>();
-        leases.forEach((id,value) -> {
-            boolean advances = !held || value.policies().stream().anyMatch(p -> p instanceof GameplayHoldPolicy);
-            Lease aged = advances ? value.age() : value;
-            if(aged.oneShot() || aged.agePresentations() < aged.duration()) next.put(id,aged);
-        });
-        leases.clear(); leases.putAll(next);
+        if (leases.isEmpty()) return;
+        var iterator = leases.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            Lease value = entry.getValue();
+            if (held && value.policies().stream().noneMatch(GameplayHoldPolicy.class::isInstance)) continue;
+            Lease aged = value.age();
+            entrySnapshot = null;
+            if (aged.oneShot() || aged.agePresentations() < aged.duration()) entry.setValue(aged);
+            else {
+                iterator.remove();
+                policiesChanged();
+            }
+        }
     }
-    public void clear() { leases.clear();completions.clear();outcomes.clear(); }
+    public void clear() { leases.clear();completions.clear();outcomes.clear();policiesChanged(); }
     public void retire() { retired = true; clear(); }
+    private void policiesChanged() {
+        entrySnapshot = null;
+        composedBase = composedPolicies = null;
+    }
     private void prune() {
-        leases.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()));
-        completions.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()));
-        outcomes.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()));
+        if (!leases.isEmpty() && leases.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()))) policiesChanged();
+        if (!completions.isEmpty()) completions.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()));
+        if (!outcomes.isEmpty()) outcomes.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()));
+    }
+    MutatorSessionState.Effective composed(MutatorSessionState.Effective base) {
+        prune(); // Owner quarantine is live, including when reading an unchanged historical revision.
+        if (leases.isEmpty()) return base;
+        if (composedBase != base) {
+            var policies = new LinkedHashMap<>(base.policies());
+            for (Lease lease : leases.values()) policies.put("temporary/" + lease.id(), lease.policies());
+            composedPolicies = new MutatorSessionState.Effective(base.revision(), policies);
+            composedBase = base;
+        }
+        return composedPolicies;
     }
     @Override public List<Entry> entries() {
         prune();
         if (leases.isEmpty()) return List.of();
+        if (entrySnapshot != null) return entrySnapshot;
         var result = new ArrayList<Entry>();
         leases.values().forEach(value -> value.policies().forEach(policy -> result.add(new Entry(value.owner(),
                 value.id(),policy,value.agePresentations(),value.remaining(),value.oneShot()))));
-        return List.copyOf(result);
+        entrySnapshot = List.copyOf(result);
+        return entrySnapshot;
     }
     @Override public List<Completion> completions() { prune();return List.copyOf(completions.values()); }
     @Override public boolean acknowledgeCompletion(long id) { prune();return completions.remove(id)!=null; }
     @Override public boolean acknowledge(long id) {
         prune(); var lease = leases.get(id);
         if(lease == null || !lease.oneShot()) return false;
-        leases.remove(id); return true;
+        leases.remove(id); policiesChanged(); return true;
     }
     @Override public boolean report(long id, String status) {
         prune(); var lease = leases.get(id);
@@ -107,7 +135,7 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
             throw new IllegalStateException("Historical completion owner is quarantined");
         for(var outcome:snapshot.outcomes())if(!faults.isOwnerAvailable(outcome.owner()))
             throw new IllegalStateException("Historical result owner is quarantined");
-        clock=snapshot.clock();leases.clear();completions.clear();outcomes.clear();
+        clock=snapshot.clock();clear();
         snapshot.leases().forEach(value -> leases.put(value.id(),value));
         snapshot.completions().forEach(value -> completions.put(value.activationId(),value));
         snapshot.outcomes().forEach(value -> outcomes.put(value.activationId(),value));
@@ -169,6 +197,7 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
             if(ordinal>=0xffff_ffffL) throw new IllegalStateException("Activation ordinal exhausted");
             long id=(generation<<32)|++ordinal;
             leases.put(id,new Lease(id,owner,localId,validated,policies,duration,0,duration==0?"Pending native service":"Active"));
+            policiesChanged();
             return new ActivationResult(true,id,"");
         }
         @Override public ActivationResult replace(long id,Map<String,Object>options) {
@@ -188,9 +217,18 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
                     .map(GameplayHoldPolicy.class::cast).mapToLong(GameplayHoldPolicy::maximumPresentations).min().orElse(3600);
             if(holdCap<3600 && (old.duration()==0||old.duration()>holdCap))return rejected("Replacement cannot shorten the declared hold maximum below its retained expiry");
             leases.put(id,new Lease(id,owner,old.localId(),validated,policies,old.duration(),old.agePresentations(),old.status()));
+            if (policies != old.policies()) policiesChanged();
             return new ActivationResult(true,id,"");
         }
-        @Override public boolean cancel(long id) { check();if(preparing)return false;var value=leases.get(id);return value!=null&&value.owner().equals(owner)&&leases.remove(id)!=null; }
+        @Override public boolean cancel(long id) {
+            check();
+            if (preparing) return false;
+            var value = leases.get(id);
+            if (value == null || !value.owner().equals(owner)) return false;
+            leases.remove(id);
+            policiesChanged();
+            return true;
+        }
         @Override public ActivationResult complete(long id,boolean won) {
             check();prune();
             if(preparing)return rejected("Mutator factories cannot reenter lease mutation");
@@ -203,6 +241,7 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
                     .filter(p -> p.kind()==RingEconomyPolicy.Kind.COMPLETION_REWARD).mapToInt(RingEconomyPolicy::amount).findFirst().orElse(0):0;
             if(reward>0 && completions.size()>=32)return rejected("Native completion queue is full");
             leases.remove(id);
+            policiesChanged();
             if(reward>0)completions.put(id,new Completion(owner,id,reward));
             return new ActivationResult(true,id,reward>0?"Reward pending native service":"Completed");
         }
@@ -239,7 +278,8 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
                         throw new IllegalArgumentException("Temporary policies do not match declared capabilities");
                     return result;
                 });
-            } catch(ModFaultBoundary.CallbackAborted failure) { leases.values().removeIf(value -> failure.disabledOwners().contains(value.owner()));
+            } catch(ModFaultBoundary.CallbackAborted failure) {
+                if (leases.values().removeIf(value -> failure.disabledOwners().contains(value.owner()))) policiesChanged();
                 completions.values().removeIf(value -> failure.disabledOwners().contains(value.owner()));
                 outcomes.values().removeIf(value -> failure.disabledOwners().contains(value.owner()));throw failure;
             } finally { preparing=false; }
@@ -247,6 +287,7 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
         private ActivationResult rejected(String reason) { return new ActivationResult(false,0,reason); }
     }
     private static void requireHost() {
+        if (!EngineCallerInspectionBootstrap.allowsExternalCode()) return;
         Class<?> caller=com.openggf.util.EngineCallerAccess.callerOutside(TemporaryMutatorState.class);
         if(caller.getClassLoader()!=TemporaryMutatorState.class.getClassLoader())
             throw new SecurityException("Temporary activation authority belongs to the host");

@@ -13,6 +13,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.util.EngineCallerAccess;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 
 /** World-owned trusted motion consumers. Bindings are structural; all historical tails are captured. */
@@ -59,8 +60,18 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
     }
 
     private List<TransientMutatorPolicySource.Entry> entries() {
-        return retired || !ordinaryGameplay || source == null ? List.of() : source.entries().stream()
-                .filter(entry -> entry.oneShot() || entry.remainingPresentations() > 0).toList();
+        if (retired || !ordinaryGameplay || source == null) return List.of();
+        var snapshot = source.entries();
+        // The ordinary source already drops expired leases. Copy only if a source retained one.
+        for (int i = 0; i < snapshot.size(); i++) {
+            var entry = snapshot.get(i);
+            if (!entry.oneShot() && entry.remainingPresentations() <= 0) {
+                var active = new ArrayList<>(snapshot);
+                active.removeIf(e -> !e.oneShot() && e.remainingPresentations() <= 0);
+                return active;
+            }
+        }
+        return snapshot;
     }
 
     public boolean leader(AbstractPlayableSprite sprite) {
@@ -87,10 +98,12 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
 
     public PlayerInputState admitInput(PlayerInputState sample, boolean suppressed) {
         var leader = sprites == null ? null : sprites.getMainPlayable();
-        var candidates = entries().stream().filter(e -> e.policy() instanceof InputControlPolicy).toList();
-        var selected = candidates.isEmpty() ? null : candidates.getFirst();
+        TransientMutatorPolicySource.Entry selected = null;
         // Input interference is exclusive. Deterministic first admission wins; report every other lease.
-        for (int i = 1; i < candidates.size(); i++) source.report(candidates.get(i).activationId(), "Input interference already active");
+        for (var entry : entries()) if (entry.policy() instanceof InputControlPolicy) {
+            if (selected == null) selected = entry;
+            else source.report(entry.activationId(), "Input interference already active");
+        }
         var policy = selected == null ? null : (InputControlPolicy) selected.policy();
         long controlGeneration = leader == null ? -1 : leader.getObjectControlGeneration();
         boolean landingContinuity = inputControlGeneration < 0 || inputControlGeneration == controlGeneration;
@@ -210,7 +223,13 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
 
     /** Runs even when a native control/routine owner skips the ordinary movement consumer. */
     private void advanceOneShotDeadlines() {
-        var pending = entries().stream().filter(e -> e.oneShot() && e.policy() instanceof PlayerMotionPolicy p
+        var active = entries();
+        if (active.isEmpty()) {
+            oneShotAttempts.clear();
+            settledOneShots.clear();
+            return;
+        }
+        var pending = active.stream().filter(e -> e.oneShot() && e.policy() instanceof PlayerMotionPolicy p
                 && (p.mode() == PlayerMotionPolicy.Mode.MOMENTUM_PULSE || p.mode() == PlayerMotionPolicy.Mode.GROUND_STOP)).toList();
         var activeIds = pending.stream().map(TransientMutatorPolicySource.Entry::activationId).collect(java.util.stream.Collectors.toSet());
         oneShotAttempts.keySet().retainAll(activeIds); settledOneShots.retainAll(activeIds);
@@ -238,9 +257,10 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
         return 0;
     }
     public boolean requestsRoll(AbstractPlayableSprite sprite) {
-        return free(sprite) && !sprite.getAir() && Math.abs(sprite.getGSpeed()) >= 0x100
-                && entries().stream().anyMatch(e -> e.policy() instanceof PlayerMotionPolicy p
-                && p.mode() == PlayerMotionPolicy.Mode.ROLLING);
+        if (!free(sprite) || sprite.getAir() || Math.abs(sprite.getGSpeed()) < 0x100) return false;
+        for (var entry : entries()) if (entry.policy() instanceof PlayerMotionPolicy p
+                && p.mode() == PlayerMotionPolicy.Mode.ROLLING) return true;
+        return false;
     }
 
     private boolean reversesGravity() {
@@ -259,11 +279,13 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
 
     private void prepareFluid(AbstractPlayableSprite sprite) {
         if (!leader(sprite)) return;
-        var activation = entries().stream().filter(e -> e.policy() instanceof FluidContextPolicy).findFirst().orElse(null);
-        if (activation == null) { fluidActivation = 0; return; }
-        if (activation.activationId() != fluidActivation) {
-            fluidActivation = activation.activationId(); fluidX = sprite.getCentreX(); fluidY = sprite.getCentreY();
+        for (var activation : entries()) if (activation.policy() instanceof FluidContextPolicy) {
+            if (activation.activationId() != fluidActivation) {
+                fluidActivation = activation.activationId(); fluidX = sprite.getCentreX(); fluidY = sprite.getCentreY();
+            }
+            return;
         }
+        fluidActivation = 0;
     }
 
     /** Read-only captured region, shared by movement and its bounded water presentation. */

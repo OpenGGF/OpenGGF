@@ -41,7 +41,7 @@ import java.util.logging.Logger;
  * </ul>
  */
 public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping,
-        BackgroundRowLayout, CollisionLayoutColumnWindow {
+        BackgroundRowLayout, CollisionLayoutColumnWindow, LevelTilemapManager.PaddedBackground {
     private static final int V_PALETTE_RAM_ADDR = 0xFB00;
     private static final int S1_CHUNKS_PER_BLOCK = 256; // 16x16 grid
     private static final int S1_BLOCK_SIZE_IN_ROM = S1_CHUNKS_PER_BLOCK * LevelConstants.BYTES_PER_CHUNK; // 512 bytes
@@ -57,6 +57,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     private boolean[] fgLoopFlags;
     private int fgMapWidth;
     private int bgMapWidth;
+    private int bgMapHeight;
     private int fgMapHeight;
     /** Logical foreground bounds before native background RAM padding. */
     private int logicalFgMapHeight;
@@ -202,6 +203,31 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         // Layout consumers retain the former shared-map foreground bounds.
         // Only the background exposes all eight native layout RAM rows.
         return layer == 0 ? logicalFgMapHeight : map != null ? map.getHeight() : 0;
+    }
+
+    @Override
+    public boolean backgroundFitsSinglePlane() {
+        // Green Hill supplies a single 256px row. Taller layouts must keep their
+        // full RAM height: SYZ3 can scroll below both rows into cleared cells.
+        // Authored maps have no native header and keep their declared bounds.
+        if (bgMapHeight != 1) return false;
+        // An edit can populate the padding or replace the empty block / chunk.
+        for (int y = 1; y < map.getHeight(); y++) {
+            for (int x = 0; x < map.getWidth(); x++) {
+                if (map.getValue(1, x, y) != 0) return false;
+            }
+        }
+        for (int y = 0; y < S1_GRID_SIDE; y++) {
+            for (int x = 0; x < S1_GRID_SIDE; x++) {
+                if (blocks[0].getChunkDesc(x, y).getChunkIndex() != 0) return false;
+            }
+        }
+        for (int y = 0; y < 2; y++) {
+            for (int x = 0; x < 2; x++) {
+                if (chunks[0].getPatternDesc(x, y).getPatternIndex() >= 2) return false;
+            }
+        }
+        return true;
     }
 
     // ===== Loop flag accessors =====
@@ -557,6 +583,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         // Preserve loop flags (bit 7) from FG layout before stripping
         this.fgMapWidth = fgWidth;
         this.bgMapWidth = bgWidth;
+        this.bgMapHeight = bgHeight;
         this.fgMapHeight = fgHeight;
         this.logicalFgMapHeight = Math.max(fgHeight, bgHeight);
         this.fgLoopFlags = new boolean[fgWidth * fgHeight];

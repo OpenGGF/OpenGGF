@@ -3,6 +3,18 @@ package com.openggf.level.resources;
 /** Engine-internal binding outside the annotated creator-facing queue surface. */
 public final class KosModuleTransferAccess {
     private KosModuleTransferAccess() { }
+
+    /** Native targets can certify stable tile identities and observe every
+     * pattern read for a checkpoint. Ordinary DmaTargets are sampled each time. */
+    public interface PatternTarget extends KosinskiModuleQueue.DmaTarget {
+        com.openggf.level.Level patternOwner();
+        byte[] read(int destination, int length, com.openggf.level.PatternPackedInternalAccess.Watch watch);
+
+        @Override default byte[] read(int destination, int length) {
+            return read(destination, length, null);
+        }
+    }
+
     /**
      * A complete physical pattern, unlike unbound logical DMA bookkeeping.
      * The queue validates and confirms the write before recording it.

@@ -206,22 +206,28 @@ public final class AizIntroTerrainSwap {
                 Math.max(bankBytes, preparedMainLevelTiles8x8.length));
         var queue = services.kosinskiModuleQueue();
         Sonic3kPlcLoader.bindRuntimePatternDmaTarget(queue, services);
-        applyImmediateMutation(services, levelManager, level, context -> {
-            if (!queue.applyImmediateDma(patternOffsetBytes, bank)) {
-                throw new IllegalStateException("AIZ1 main-level art has no active pattern target");
-            }
-            return MutationEffects.NONE;
-        });
+        var graphics = services.graphicsManager();
+        if (graphics != null) graphics.beginPatternAtlasBatch();
+        try {
+            applyImmediateMutation(services, levelManager, level, context -> {
+                if (!queue.applyImmediateDma(patternOffsetBytes, bank)) {
+                    throw new IllegalStateException("AIZ1 main-level art has no active pattern target");
+                }
+                return MutationEffects.NONE;
+            });
 
-        // Apply PLC 0x0B (zone art) Nemesis overlays. During the intro, Load_PLC_2
-        // clears the PLC queue before PLC 0x0B is decompressed, so zone object art
-        // (foreground plants, zipline pegs, vines, etc.) isn't available until now.
-        List<Sonic3kPlcLoader.TileRange> modifiedRanges = applyZoneArtOverlays(sonic3kLevel, services);
+            // Apply PLC 0x0B (zone art) Nemesis overlays. During the intro, Load_PLC_2
+            // clears the PLC queue before PLC 0x0B is decompressed, so zone object art
+            // (foreground plants, zipline pegs, vines, etc.) isn't available until now.
+            List<Sonic3kPlcLoader.TileRange> modifiedRanges = applyZoneArtOverlays(sonic3kLevel, services);
 
-        // The Nemesis overlays updated Pattern objects in-place (the same objects
-        // referenced by object sprite sheets), but the renderers' GPU textures are
-        // stale. Use generic tile-range-based refresh to re-upload affected renderers.
-        Sonic3kPlcLoader.refreshAffectedRenderers(modifiedRanges, levelManager);
+            // The Nemesis overlays updated Pattern objects in-place (the same objects
+            // referenced by object sprite sheets), but the renderers' GPU textures are
+            // stale. Use generic tile-range-based refresh to re-upload affected renderers.
+            Sonic3kPlcLoader.refreshAffectedRenderers(modifiedRanges, levelManager);
+        } finally {
+            if (graphics != null) graphics.endPatternAtlasBatch();
+        }
         return true;
     }
 

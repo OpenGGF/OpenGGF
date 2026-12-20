@@ -30,6 +30,7 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
     private java.util.function.Consumer<com.openggf.audio.GameSound> observerSounds=ignored -> { };
     private final WorldSession world;
     private final MutatorSupportProfile support;
+    private Set<MutatorCapability> capabilitySnapshot = Set.of();
     private final java.util.Optional<MutatorPreferenceStore> store;
     private final com.openggf.game.mutators.LevelMutatorRuntime entryRuntime;
     private final com.openggf.game.mutators.GameplayMutatorPacing pacing;
@@ -78,13 +79,13 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         entryRuntime = new com.openggf.game.mutators.LevelMutatorRuntime(world);
         pacing = new com.openggf.game.mutators.GameplayMutatorPacing(() ->
                 state.isClosed() ? com.openggf.game.mutators.GameplayMutatorPolicy.STOCK
-                        : composed(state.effectiveBeforeNextForwardTick()).gameplayPolicy(availableCapabilities()));
+                        : temporary.composed(state.effectiveBeforeNextForwardTick()).gameplayPolicy(availableCapabilities()));
     }
 
     /** Only characters the support profile admits as leader keep the admitted homing mode. */
     private com.openggf.game.mutators.HomingAttackRuntime.Policy homingPolicy() {
         if (state.isClosed()) return com.openggf.game.mutators.HomingAttackRuntime.Policy.STOCK;
-        var policy = composed(state.effective()).homingPolicy(availableCapabilities());
+        var policy = temporary.composed(state.effective()).homingPolicy(availableCapabilities());
         if (!policy.active()) return policy;
         var admitted = policy.characters().stream()
                 .filter(key -> support.supportsPlayer(MutatorCapability.HOMING_ATTACK, key, true)).toList();
@@ -94,7 +95,7 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
     /** Beta flight replaces the glide only for leaders the support profile admits. */
     private com.openggf.game.mutators.BetaFlightRuntime.Policy betaFlightPolicy() {
         if (state.isClosed() || support == null) return com.openggf.game.mutators.BetaFlightRuntime.Policy.STOCK;
-        var effective = composed(state.effective());
+        var effective = temporary.composed(state.effective());
         if (!effective.betaFlightActive(availableCapabilities()))
             return com.openggf.game.mutators.BetaFlightRuntime.Policy.STOCK;
         return new com.openggf.game.mutators.BetaFlightRuntime.Policy(true, effective.betaFlightFixedSteering(),
@@ -143,9 +144,10 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
             @Override public void beforeForwardTick() { state.onForwardTick(); }
             @Override public PlayableMutatorPolicy policyFor(AbstractPlayableSprite sprite) {
                 if (support == null || state.isClosed()) return PlayableMutatorPolicy.STOCK;
+                var effective = temporary.composed(state.effective());
+                if (effective.policies().isEmpty()) return PlayableMutatorPolicy.STOCK;
                 boolean leader = sprites.getMainPlayable() == sprite;
-                Set<MutatorCapability> available = Set.copyOf(support.capabilities(world.getCurrentZone(), world.getCurrentAct()));
-                var effective = composed(state.effective());
+                Set<MutatorCapability> available = availableCapabilities();
                 int gravity = available.contains(MutatorCapability.DRY_SONIC_GRAVITY)
                         && support.supportsPlayer(MutatorCapability.DRY_SONIC_GRAVITY, sprite.characterKey().persisted(), leader)
                         ? effective.gravityPercent() : 100;
@@ -252,7 +254,7 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
             return type.cast((com.openggf.game.mutators.ObjectHeadScaleSource) (role, rings) ->
                     state.isClosed() || !availableCapabilities().contains(MutatorCapability.BIG_HEAD)
                             || role == com.openggf.game.mutators.ObjectHeadRole.NONE ? 100
-                            : composed(state.effective()).headScalePercent(role == com.openggf.game.mutators.ObjectHeadRole.BADNIK
+                            : temporary.composed(state.effective()).headScalePercent(role == com.openggf.game.mutators.ObjectHeadRole.BADNIK
                                     ? MutatorPolicy.HeadTarget.BADNIKS : MutatorPolicy.HeadTarget.BOSSES, rings));
         }
         if (type == com.openggf.game.mutators.TransientMutatorPolicySource.class) return type.cast(temporary);
@@ -266,32 +268,26 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         if (type == com.openggf.game.mutators.LevelMutatorPolicySource.class) {
             return type.cast((com.openggf.game.mutators.LevelMutatorPolicySource)
                     () -> state.isClosed() ? com.openggf.game.mutators.LevelMutatorPolicy.STOCK
-                            : composed(state.effective()).levelPolicy(availableCapabilities()));
+                            : temporary.composed(state.effective()).levelPolicy(availableCapabilities()));
         }
         if (type == com.openggf.game.mutators.GameplayMutatorPolicySource.class) {
             return type.cast((com.openggf.game.mutators.GameplayMutatorPolicySource)
                     () -> state.isClosed() ? com.openggf.game.mutators.GameplayMutatorPolicy.STOCK
-                            : composed(state.effective()).gameplayPolicy(availableCapabilities()));
+                            : temporary.composed(state.effective()).gameplayPolicy(availableCapabilities()));
         }
         return null;
     }
     private Set<MutatorCapability> availableCapabilities() {
-        return support == null || state.isClosed() ? Set.of()
-                : Set.copyOf(support.capabilities(world.getCurrentZone(), world.getCurrentAct()));
+        if (support == null || state.isClosed()) return Set.of();
+        // A profile may change within the same act (for example when a donor becomes active).
+        var current = support.capabilities(world.getCurrentZone(), world.getCurrentAct());
+        if (!capabilitySnapshot.equals(current)) capabilitySnapshot = Set.copyOf(current);
+        return capabilitySnapshot;
     }
     private java.util.Optional<com.openggf.mods.scene.SceneRomArt> nativeArt() {
         if(nativeArt==null)nativeArt=world.getDataSource().rom().map(rom ->
                 com.openggf.mods.scene.host.SceneRomArtFactory.forModule(world.rootGameModule(),rom));
         return nativeArt;
-    }
-    private MutatorSessionState.Effective composed(MutatorSessionState.Effective base) {
-        var entries = temporary.entries();
-        if (entries.isEmpty()) return base;
-        var policies=new java.util.LinkedHashMap<>(base.policies());
-        var grouped=new java.util.LinkedHashMap<String,java.util.List<MutatorPolicy>>();
-        for(var entry:entries)grouped.computeIfAbsent("temporary/"+entry.activationId(),ignored -> new java.util.ArrayList<>()).add(entry.policy());
-        policies.putAll(grouped);
-        return new MutatorSessionState.Effective(base.revision(),policies);
     }
     @Override public boolean holdsGameplay() {
         return temporary.entries().stream().anyMatch(e -> e.policy() instanceof GameplayHoldPolicy);
@@ -352,7 +348,7 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         var level=context.levelManager().getLevelGamestate();
         if(level==null)return;
         var available=availableCapabilities();
-        var next=composed(state.effectiveBeforeNextForwardTick());
+        var next=temporary.composed(state.effectiveBeforeNextForwardTick());
         var checkpoint=context.levelManager().getCheckpointState();
         var start=startingState.beforeNativeTick(next.startingState(available),level,context.gameStateManager(),
                 checkpoint!=null && checkpoint.isActive(),
