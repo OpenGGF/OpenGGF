@@ -1375,5 +1375,31 @@
   "editor.route_tape.title_unsaved": "Unsaved route edits",
   "@editor.route_tape.title_unsaved": {
     "description": "Route tape editor: Unsaved route edits"
+  },
+  "editor.route_tape.job.starting": "Starting the route worker",
+  "@editor.route_tape.job.starting": {
+    "description": "Route tape editor status while the background worker process that replays a route starts."
+  },
+  "editor.route_tape.job.replaying": "Replaying the route",
+  "@editor.route_tape.job.replaying": {
+    "description": "Route tape editor status while the worker replays the route tape through the level."
+  },
+  "editor.route_tape.job.cancelled": "Route job cancelled",
+  "@editor.route_tape.job.cancelled": {
+    "description": "Route tape editor status after the author cancelled the route worker."
+  },
+  "editor.route_tape.edit_leg": "Edit {leg}",
+  "@editor.route_tape.edit_leg": {
+    "description": "Route tape goal editor: menu action and form title for editing one goal leg. leg is the leg's authored identifier and stays exact.",
+    "placeholders": {
+      "leg": {
+        "type": "String",
+        "example": "boss-arena"
+      }
+    }
+  },
+  "editor.route_tape.field_leg": "Leg",
+  "@editor.route_tape.field_leg": {
+    "description": "Route tape goal form field label: the text definition of one goal leg (a stage of the route's goals)."
   }
 }

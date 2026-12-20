@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -332,7 +333,7 @@ public final class ContentImportService {
 
         static PreparedImport project(Path source, EditorProjectDocument project) {
             return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), "",
-                    "A complete project, editable as saved",
+                    UiMessages.text("import.ui.project_detail"),
                     project.metadata().gameId(), project, null, null, null, null);
         }
 
@@ -345,13 +346,14 @@ public final class ContentImportService {
         static PreparedImport level(Path source, ModLevelDefinition level) {
             GameId game = level.formatVersion() == 2 ? GameId.S3K : level.blockGridSide() == 16 ? GameId.S1 : GameId.S2;
             return new PreparedImport(Kind.LEVEL, source, level.zoneName(),
-                    level.width() + " x " + level.height() + " blocks", "Becomes a new editable project in the editor",
+                    UiMessages.text("import.ui.level_size", Map.of("width", level.width(), "height", level.height())),
+                    UiMessages.text("import.ui.level_detail"),
                     game, null, null, level, null, null);
         }
 
         static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets) {
             // The button already says it installs disabled; this line says what comes next.
-            String detail = "Afterwards, turn it on" + (descriptor.containsCode() ? " and trust its code" : "") + " in Mods";
+            String detail = UiMessages.text("import.ui.mod_next_step", Map.of("code", descriptor.containsCode() ? "yes" : "no"));
             return new PreparedImport(Kind.MOD, source, descriptor.displayName(),
                     descriptor.manifest().id() + " " + descriptor.manifest().version(), detail, null, null, null, null, descriptor, assets);
         }

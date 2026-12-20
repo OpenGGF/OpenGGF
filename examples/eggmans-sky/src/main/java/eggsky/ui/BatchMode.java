@@ -63,6 +63,11 @@ public final class BatchMode implements Mode {
         }
     }
 
+    /** Notifications replace the dialog's hint line, clear of its title and choices. */
+    @Override public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(28, g.width - 28, 200);
+    }
+
     @Override public void draw(Game g, SceneCanvas c) {
         back.draw(g, c);
         Ui.dim(c, 0xC0);
@@ -83,7 +88,7 @@ public final class BatchMode implements Mode {
             options.add(g.player.pinned == output ? "UNPIN RECIPE" : "PIN RECIPE AS OBJECTIVE");
         }
         for (int i = 0; i < options.size(); i++) {
-            if (i == row) Ui.focus(c, 34, 112 + i * 15, g.width - 68, 12, g.ticks);
+            if (i == row) Ui.selection(c, 34, 112 + i * 15, g.width - 68, 12, g.ticks);
             f.draw(c, options.get(i), 40, 114 + i * 15, i == row ? Ui.WHITE : Ui.DIM);
         }
         f.draw(c, "A/ENTER: SELECT   B/X: BACK", 38, 186, Ui.GREY);

@@ -7264,5 +7264,67 @@
   "editor.project.export_native_description": "Share your edits with someone using the same disc",
   "@editor.project.export_native_description": {
     "description": "Editor native project export description"
+  },
+  "editor.host.import_content": "Import content",
+  "@editor.host.import_content": {
+    "description": "Editor command palette entry: open the content import screen to add a mod, mutator or project. Imperative command label."
+  },
+  "editor.host.stageplay_workspace": "Stageplay workspace",
+  "@editor.host.stageplay_workspace": {
+    "description": "Editor command palette entry: switch to the Stageplay cutscene editor. Stageplay is the product name of OpenGGF's staged cutscene tool."
+  },
+  "editor.host.route_tapes_workspace": "Route tapes workspace",
+  "@editor.host.route_tapes_workspace": {
+    "description": "Editor command palette entry: switch to the route tape editor, which authors replayable controller routes through a level."
+  },
+  "editor.host.playtest_finished": "Playtest finished: {reason, select, act_completed {act completed} left {left the run} aborted {stopped} load_failed {the level could not be loaded} other {ended}}",
+  "@editor.host.playtest_finished": {
+    "description": "Editor status line after a playtest returns to the editor. reason is a stable code; translate each branch.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "act_completed"
+      }
+    }
+  },
+  "editor.host.project_error": "Project error: {error}",
+  "@editor.host.project_error": {
+    "description": "Editor status line when an editor project operation failed. error is the exact diagnostic and stays untranslated.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "level.json: missing layout"
+      }
+    }
+  },
+  "editor.placement_gizmo.object": "Object",
+  "@editor.placement_gizmo.object": {
+    "description": "Editor canvas chip on a placed object whose kind is unknown."
+  },
+  "editor.placement_gizmo.camera": "Camera",
+  "@editor.placement_gizmo.camera": {
+    "description": "Editor canvas chip on a camera zone marker (an area that changes camera limits)."
+  },
+  "editor.placement_gizmo.music": "Music",
+  "@editor.placement_gizmo.music": {
+    "description": "Editor canvas chip on a music zone marker (an area that changes the background music)."
+  },
+  "editor.placement_gizmo.warp": "Warp",
+  "@editor.placement_gizmo.warp": {
+    "description": "Editor canvas chip on a warp marker that teleports the player."
+  },
+  "editor.project.omitted_native_definitions": "Omitted {chunks, plural, one {# native chunk} other {# native chunks}} and {blocks, plural, one {# block} other {# blocks}} with unavailable art or composition data. Choose another asset library for those definitions.",
+  "@editor.project.omitted_native_definitions": {
+    "description": "Editor notice after creating a blank project: some of the original game's level chunks and blocks (terrain building pieces) could not be copied because their art is unavailable. Translate the whole sentence; keep both plural counts.",
+    "placeholders": {
+      "chunks": {
+        "type": "int",
+        "example": "3"
+      },
+      "blocks": {
+        "type": "int",
+        "example": "12"
+      }
+    }
   }
 }

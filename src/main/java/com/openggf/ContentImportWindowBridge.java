@@ -32,6 +32,6 @@ final class ContentImportWindowBridge {
         String reason = blockedReason.get();
         if (reason != null) { feedback.accept(reason); return; }
         try { drop.accept(names.stream().map(Path::of).toList()); }
-        catch (InvalidPathException failure) { feedback.accept("Cannot import this path: " + failure.getReason()); }
+        catch (InvalidPathException failure) { feedback.accept(com.openggf.i18n.UiMessages.text("import.ui.invalid_path", java.util.Map.of("reason", failure.getReason()))); }
     }
 }

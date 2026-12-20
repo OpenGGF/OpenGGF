@@ -1507,6 +1507,14 @@ logical image while a physical restore is deferred. A snapshot graph comparison
 alone missed this because both graphs retained the same stale journal. Check
 actual pattern pixels and rendered consumers after restore as well (2026-09-24).
 
+**Journal only the tiles a load writes.** A level can start with a larger
+pattern bank than it has on a return load. Padding an overlay to the end of
+the first bank can put the next level's sprite cache in the restore range.
+Native widescreen prepares offscreen objects inside a snapshot and restore
+even when live rewind is off. Check the [Angel Island return from Blue
+Spheres](validation/levels/s3k-aiz1-sonic.md#ring-visibility-after-blue-spheres)
+for a pixel test that catches this.
+
 **Private palette residency is not retained SAT state.** Chaos donor objects
 keep native palette bits in published `Tile` records. Adding a private GPU bank
 base in the producer would capture that row in `LevelSpritePresentation.Tables`;

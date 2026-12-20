@@ -10,7 +10,8 @@ public final class Audio {
     public static final int MUS_KNUCKLES = 0x1F;
     public static final int MUS_TITLE = 0x25;
     public static final int MUS_GAME_OVER = 0x27;
-    public static final int MUS_ACT_CLEAR = 0x29;
+    /** The mod maps S3K's act-clear slot (41) to the looping High Tide package. */
+    public static final int MUS_VICTORY = 0x29;
     public static final int MUS_EMERALD = 0x2B;
     public static final int MUS_FINAL_BOSS = 0x30;
     public static final int MUS_ENDING = 0x32;

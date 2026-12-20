@@ -546,6 +546,7 @@ public record ObjectManagerSnapshot(
             long[] stayActiveBits,
             long[] destroyedInWindowBits,
             long[] dormantBits,
+            long[] destroyedForPresentationBits,
             int cursorIndex,
             int lastCameraX,
             int lastCameraChunk,
@@ -586,6 +587,8 @@ public record ObjectManagerSnapshot(
                     ? new long[0] : Arrays.copyOf(destroyedInWindowBits, destroyedInWindowBits.length);
             dormantBits = dormantBits == null
                     ? new long[0] : Arrays.copyOf(dormantBits, dormantBits.length);
+            destroyedForPresentationBits = destroyedForPresentationBits == null
+                    ? new long[0] : destroyedForPresentationBits.clone();
             objState = objState == null ? new byte[0] : Arrays.copyOf(objState, objState.length);
             spawnCounters = List.copyOf(spawnCounters);
             pendingCursorLoadBits = pendingCursorLoadBits == null
@@ -622,6 +625,7 @@ public record ObjectManagerSnapshot(
                     stayActiveBits,
                     destroyedInWindowBits,
                     dormantBits,
+                    new long[0],
                     cursorIndex,
                     lastCameraX,
                     lastCameraChunk,

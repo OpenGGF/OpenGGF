@@ -16,8 +16,7 @@ import sonicbros.sim.Pad;
 import sonicbros.sim.Rules;
 
 /**
- * Select-screen portrait and island-carving checks; invoked by TestSuperSonicBrosScene with the
- * real packaged mod and the S3K ROM.
+ * Select-screen portrait and island-carving checks; invoked by {@link StageArtTest} with the S3K ROM.
  */
 public final class StageArtChecks {
     private StageArtChecks() { }
@@ -34,6 +33,104 @@ public final class StageArtChecks {
         standingArtIsShownWholeOrNotAtAll(rom, "ICECAP");
         standingArtIsShownWholeOrNotAtAll(rom, "MUSHROOM HILL");
         icecapPlatformsBobClearOfThePillars(rom);
+        sandopolisSandIsTheTop(rom);
+        groundEndsCleanlyOnEveryStage(rom);
+    }
+
+    /** Every piece a stage draws (island first, then platforms), with its act column. */
+    private record Drawn(String what, int levelX, SceneImage image) { }
+
+    private static List<Drawn> pieces(Stages.Stage stage, StageBuilder.Built built) {
+        List<Drawn> out = new java.util.ArrayList<>();
+        out.add(new Drawn(stage.name() + " island", stage.x(), built.island()));
+        for (int i = 0; i < built.platforms().size(); i++) {
+            StageBuilder.PlatformArt p = built.platforms().get(i);
+            out.add(new Drawn(stage.name() + " platform " + i, p.levelX(), p.image()));
+        }
+        return out;
+    }
+
+    /**
+     * Sandopolis's floor has a striped dune wall behind it in the act, opaque all the way up. The
+     * white sand is the top of every Sandopolis piece: nothing is drawn above the floor line. The
+     * carver used to keep a nine-row strip of the wall there with its top six rows faded, so each
+     * piece wore a band of half-transparent orange stripes.
+     */
+    private static void sandopolisSandIsTheTop(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("SANDOPOLIS")) stage = s;
+        require(stage != null, "the SANDOPOLIS stage");
+        StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+        int above = 0;
+        for (Drawn d : pieces(stage, StageBuilder.build(rom, stage))) {
+            int[] surface = carver.carve(d.levelX(), stage.floorY(), d.image().width(), 12, 1, 1, 0).surface();
+            for (int i = 0; i < d.image().width(); i++) {
+                for (int r = 0; r < surface[i]; r++) if ((d.image().pixel(i, r) >>> 24) != 0) above++;
+            }
+        }
+        require(above == 0, "Sandopolis draws " + above + " pixels of its dune wall above the sand");
+    }
+
+    /**
+     * On every stage, the art each island and platform draws above its floor line is clean: fully
+     * opaque or not drawn (no half-faded strip of a wall or rail), every drawn pixel joined to the
+     * ground through other drawn pixels (8-connected down to the floor row: no loose speck or
+     * orphan cluster), and each platform's floor level within {@link StageCarver#LEVEL_FLOOR} rows,
+     * since its collision is a flat line (Angel Island's platforms were cut from a hillside sloping
+     * 16 rows, so fighters sank into one end).
+     */
+    private static void groundEndsCleanlyOnEveryStage(SceneRomArt rom) {
+        StringBuilder faults = new StringBuilder();
+        for (Stages.Stage stage : new Stages().all()) {
+            StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+            List<Drawn> drawn = pieces(stage, StageBuilder.build(rom, stage));
+            for (int k = 0; k < drawn.size(); k++) {
+                Drawn d = drawn.get(k);
+                SceneImage im = d.image();
+                int w = im.width();
+                int[] surface = carver.carve(d.levelX(), stage.floorY(), w, 12, 1, 1, 0).surface();
+                int faded = 0;
+                boolean[] grounded = new boolean[w * im.height()];
+                java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+                for (int i = 0; i < w; i++) {
+                    for (int r = surface[i]; r < im.height(); r++) {
+                        if ((im.pixel(i, r) >>> 24) == 0) continue;
+                        grounded[r * w + i] = true;
+                        queue.add(new int[] {i, r});
+                    }
+                }
+                while (!queue.isEmpty()) {
+                    int[] at = queue.poll();
+                    for (int di = -1; di <= 1; di++) {
+                        for (int dr = -1; dr <= 1; dr++) {
+                            int ni = at[0] + di;
+                            int nr = at[1] + dr;
+                            if (ni < 0 || nr < 0 || ni >= w || nr >= im.height() || grounded[nr * w + ni]) continue;
+                            if ((im.pixel(ni, nr) >>> 24) == 0) continue;
+                            grounded[nr * w + ni] = true;
+                            queue.add(new int[] {ni, nr});
+                        }
+                    }
+                }
+                int loose = 0;
+                for (int i = 0; i < w; i++) {
+                    for (int r = 0; r < surface[i]; r++) {
+                        int a = im.pixel(i, r) >>> 24;
+                        if (a != 0 && a != 255) faded++;
+                        if (a != 0 && !grounded[r * w + i]) loose++;
+                    }
+                }
+                if (faded > 0) faults.append(d.what()).append(": ").append(faded).append(" half-faded pixels above the floor\n");
+                if (loose > 0) faults.append(d.what()).append(": ").append(loose).append(" loose pixels above the floor\n");
+                if (k > 0) {
+                    int rise = StageCarver.rise(surface);
+                    if (rise > StageCarver.LEVEL_FLOOR) {
+                        faults.append(d.what()).append(": floor rises ").append(rise).append(" rows across a flat platform\n");
+                    }
+                }
+            }
+        }
+        require(faults.isEmpty(), "stage pieces end untidily above their floor:\n" + faults);
     }
 
     /** The menus' Robotnik is the head in the Egg Mobile, not frame 0's head alone. */

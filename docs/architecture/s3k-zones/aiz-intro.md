@@ -439,8 +439,17 @@ the phase through `AizZoneRuntimeState`.
 publishes the blocks when the direct queue drains. The level keeps the
 old chunk array for rewind and either installs the prebuilt tilemaps or
 invalidates the old ones. When the module queue finishes, the session’s
-pattern journal records the secondary art bank, including the cleared
-tail and the zone object art from PLC `$0B`.
+pattern journal records the main terrain tiles (`$BE`–`$306`) and each
+destination in `PLC_0B` (sonic3k.asm:199787-199794) separately. The last
+zone tile is `$493`. The shared spikes and springs at `$494` are already
+resident from `PLC_SpikesSprings` (sonic3k.asm:176377-176379).
+
+The end of the level’s pattern array depends on how the level started.
+After Data Select it reaches `$800` tiles. On return from Blue Spheres the
+level has `$7E0` tiles and the renderer caches the rings immediately above
+them. Padding the intro write to the old array length put those slots in
+the journal. Preparing the native widescreen margins then restored blank
+tiles over the rings, even with player rewind disabled.
 
 Rewinding before `$1400` restores the intro terrain and lets the camera
 trigger both requests again. Rewinding into the swap resumes the

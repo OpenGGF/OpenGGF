@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s3k",
+  "package": {
+    "id": "victory",
+    "name": "High Tide",
+    "version": "1.0.0",
+    "authors": [
+      "OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": null,
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": false,
+    "games": []
+  },
+  "driverOptions": {},
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "89cfe475c1ae4713e47998c552cc38ef3076306ca996be8ce0dcda5b11988952",
+    "assembledSha256": "89cfe475c1ae4713e47998c552cc38ef3076306ca996be8ce0dcda5b11988952",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 7,
+    "previewFrames": 686,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      36,
+      42,
+      89,
+      100,
+      115,
+      271,
+      320,
+      369,
+      613,
+      730,
+      751,
+      770,
+      914,
+      939,
+      950,
+      1198,
+      1367,
+      1406,
+      1449,
+      1675,
+      1721,
+      1732,
+      1745,
+      1801,
+      1804
+    ],
+    "relocationsComplete": true,
+    "fills": []
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "trumpet",
+      "name": "Coronation trumpet",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1815
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "horn",
+      "name": "Two-bell horn",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1840
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "tenor",
+      "name": "Slide trombone",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1865
+    },
+    {
+      "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "round",
+      "name": "Piston bass",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1890
+    },
+    {
+      "key": "fm/4",
+      "kind": "FM_VOICE",
+      "id": "chime",
+      "name": "Prize bell",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1915
+    },
+    {
+      "key": "fm/5",
+      "kind": "FM_VOICE",
+      "id": "reed",
+      "name": "Pocket brass",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1940
+    },
+    {
+      "key": "fm/6",
+      "kind": "FM_VOICE",
+      "id": "keys",
+      "name": "Island keys",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1965
+    },
+    {
+      "key": "psg/0",
+      "kind": "PSG_VOLUME",
+      "id": "spark",
+      "name": "Quick chink",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-001.bin",
+      "sha256": "7bfae6b0a9da41e5eacf2858615012d9cd97536db3d9025ddecbb2167c2b08d4"
+    },
+    {
+      "key": "psg/1",
+      "kind": "PSG_VOLUME",
+      "id": "wink",
+      "name": "Glass tail",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-002.bin",
+      "sha256": "729842c23f07d6c3f84ac712ba2b431cf1b64c8079f17e15fc8070e89b06c5ea"
+    },
+    {
+      "key": "psg/2",
+      "kind": "PSG_VOLUME",
+      "id": "hat",
+      "name": "Tin lid",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-003.bin",
+      "sha256": "da2effc37b1d5be4c8bf2767a2d490274748313303fb5b8e67114b94dfe0b8e4"
+    },
+    {
+      "key": "psg/3",
+      "kind": "PSG_VOLUME",
+      "id": "splash",
+      "name": "Cymbal spray",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-004.bin",
+      "sha256": "92aaef60bc11adddccec561b750eb4f5c7e63e30efbaf4f898ebc3fdba6d3a03"
+    },
+    {
+      "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "kick",
+      "name": "Short kick",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-000.pcm",
+      "sha256": "3f10ea83544e1b5434971949e9924c7fc659f8628536666ae37f1459b9bc6709"
+    },
+    {
+      "key": "dac/1",
+      "kind": "DAC_SAMPLE",
+      "id": "snare",
+      "name": "Parade snare",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-001.pcm",
+      "sha256": "252734955dc6b88f515026eea8796a1a81ac854f6b5caf0cd39ef820ab561766"
+    },
+    {
+      "key": "dac/2",
+      "kind": "DAC_SAMPLE",
+      "id": "rim",
+      "name": "Wooden rim",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-002.pcm",
+      "sha256": "d394e542899f5b1b910d4a9b95f65edd4ad1dbbafa7d44a285409da61e548095"
+    },
+    {
+      "key": "dac/3",
+      "kind": "DAC_SAMPLE",
+      "id": "rumble",
+      "name": "Floor tom",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-003.pcm",
+      "sha256": "8b3bf459792747412b75c0f4c1cbc133e1276e3955e00f1cde1aa42febac457f"
+    },
+    {
+      "key": "dac/4",
+      "kind": "DAC_SAMPLE",
+      "id": "crash",
+      "name": "Bass drum and splash",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-004.pcm",
+      "sha256": "3879a31571090d18b250b6279c95fbb147b9a6215f71c372fb36b26a74f67c19"
+    }
+  ],
+  "envelopeBindings": [
+    {
+      "asset": "psg/0",
+      "slot": 1
+    },
+    {
+      "asset": "psg/1",
+      "slot": 2
+    },
+    {
+      "asset": "psg/2",
+      "slot": 3
+    },
+    {
+      "asset": "psg/3",
+      "slot": 4
+    }
+  ],
+  "dacBindings": [
+    {
+      "note": 129,
+      "asset": "dac/0",
+      "rate": 12
+    },
+    {
+      "note": 130,
+      "asset": "dac/1",
+      "rate": 8
+    },
+    {
+      "note": 131,
+      "asset": "dac/2",
+      "rate": 9
+    },
+    {
+      "note": 132,
+      "asset": "dac/3",
+      "rate": 12
+    },
+    {
+      "note": 133,
+      "asset": "dac/4",
+      "rate": 7
+    }
+  ],
+  "globalVoices": null,
+  "source": null
+}

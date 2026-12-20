@@ -15,12 +15,21 @@ public final class StageCarver {
     public static final int KEEP_ABOVE = 28;
     /** Art kept above the floor where a column is opaque all the way up (walls, cave backdrops). */
     public static final int WALL_FOOT = 9;
+    /**
+     * The lowest row above the floor whose colours are taken as a wall's own: above the tallest
+     * grass blade, so a blade drawn over the wall's foot keeps its colours.
+     */
+    public static final int WALL_SAMPLE = 16;
     /** The narrowest run of opaque-to-the-top columns treated as a wall rather than part of a prop. */
     public static final int MIN_WALL_WIDTH = 64;
     /** The widest gap of see-through columns inside one wall (between a waterfall's streams). */
     public static final int WALL_GAP = 4;
     /** The most rows of grass, snow or crust above the floor line treated as ground, not standing art. */
     public static final int MAX_FRINGE = 10;
+    /** The most rows of ground drawn above the floor beside a wall: the larger of {@link #WALL_FOOT} and {@link #MAX_FRINGE}. */
+    static final int GROUND_ROWS = 10;
+    /** The most a platform's floor may rise or fall across it and still read as level under flat collision. */
+    public static final int LEVEL_FLOOR = 4;
     /** The tallest standing prop drawn whole; taller art (pillars, machinery) is left out. */
     public static final int PROP_HEIGHT = 56;
     /** The tallest prop drawn whole when it stands clear inside a piece (IceCap's crystal pillars). */
@@ -123,6 +132,8 @@ public final class StageCarver {
         }
         int[] keepAt = keepAbove(x, floor);
         Standing standing = standingArt(x, floor, keepAt);
+        boolean[] ground = groundArt(x, floor, keepAt, standing.fringe());
+        boolean walled = ground != null;
         byte[] shown = standing.mask();
         int[] above = new int[width];
         for (int i = 0; i < width; i++) {
@@ -145,6 +156,9 @@ public final class StageCarver {
             bottom[i] = floor[i] + depthAt[i] - top;
             int fill = 0;
             int keep = keepAt[i];
+            // Only art the keep line cuts through (a tree, a hedge) fades out; art that ends below
+            // it (Launch Base's gantry rail) keeps a hard top.
+            boolean cutThrough = (pixel(lx, floor[i] - 1 - keep) >>> 24) != 0;
             for (int y = floor[i] - above[i]; y < floor[i] + depthAt[i]; y++) {
                 boolean below = y >= floor[i];
                 int d = floor[i] - 1 - y;
@@ -153,6 +167,8 @@ public final class StageCarver {
                 int argb;
                 if (donor >= 0 && d >= -FOOT_DEPTH && d < standing.fringe()) {
                     argb = pixel(x + donor, y - floor[i] + standing.groundFloor()[i]);
+                } else if (walled && !below && mark != WHOLE && (keep == WALL_FOOT || d < standing.fringe())) {
+                    argb = d < GROUND_ROWS && ground[d * width + i] ? pixel(lx, y) : 0;
                 } else {
                     argb = mark == CUT || (d >= keep && mark != WHOLE) ? 0 : pixel(lx, y);
                 }
@@ -161,7 +177,7 @@ public final class StageCarver {
                     else fill = argb;
                     double shade = (double) (y - floor[i]) / Math.max(1, depthAt[i]);
                     argb = darken(argb, 1.0 - 0.45 * shade * shade);
-                } else if (mark != WHOLE && d >= keep - 6) {
+                } else if (mark != WHOLE && keep != WALL_FOOT && cutThrough && d >= keep - 6) {
                     // Fade the top of the kept art so a cut through a tree reads as foliage.
                     int a = (argb >>> 24) * (keep - d) / 7;
                     argb = (a << 24) | (argb & 0xFFFFFF);
@@ -237,6 +253,60 @@ public final class StageCarver {
             i = end;
         }
         return keep;
+    }
+
+    /**
+     * In a piece with a wall behind its floor, which ground pixels it draws above the floor
+     * ({@code rowsAboveFloor * width + column}, below {@link #GROUND_ROWS}): the foot of each wall
+     * column and the {@code fringe} rows of the others. Null when the piece has no wall.
+     *
+     * <p>A wall or cave backdrop behind the floor is not ground: its own texture (the colours its
+     * columns show from {@link #WALL_SAMPLE} rows up) is left out, so the floor is the island's
+     * top, not a strip of wall cut across with a faded edge (Sandopolis's striped dunes, the dark
+     * jungle behind Angel Island's grass, Hydrocity's waterfall). The columns beside the wall get
+     * the same trim, so the backdrop's ragged edge is not left standing at a piece's end. What
+     * the ground draws in other colours (grass blades, a ledge lip in front of the wall) is kept
+     * where it stands on the floor: 8-connected to the row just above it through other kept
+     * pixels, so no loose speck is left floating.
+     */
+    boolean[] groundArt(int x, int[] floor, int[] keep, int fringe) {
+        int width = floor.length;
+        java.util.Set<Integer> texture = new java.util.HashSet<>();
+        for (int i = 0; i < width; i++) {
+            if (keep[i] != WALL_FOOT) continue;
+            for (int d = WALL_SAMPLE; d < KEEP_ABOVE; d++) texture.add(pixel(x + i, floor[i] - 1 - d));
+        }
+        texture.remove(0);
+        if (texture.isEmpty()) return null;
+        boolean[] shown = new boolean[width * GROUND_ROWS];
+        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        for (int i = 0; i < width; i++) {
+            if (footArt(x, floor, keep, fringe, texture, i, 0)) {
+                shown[i] = true;
+                queue.add(new int[] {i, 0});
+            }
+        }
+        while (!queue.isEmpty()) {
+            int[] at = queue.poll();
+            for (int di = -1; di <= 1; di++) {
+                for (int dd = -1; dd <= 1; dd++) {
+                    int ni = at[0] + di;
+                    int nd = at[1] + dd;
+                    if (ni < 0 || ni >= width || nd < 0 || !footArt(x, floor, keep, fringe, texture, ni, nd)) continue;
+                    if (shown[nd * width + ni]) continue;
+                    shown[nd * width + ni] = true;
+                    queue.add(new int[] {ni, nd});
+                }
+            }
+        }
+        return shown;
+    }
+
+    /** Whether column {@code i}'s pixel {@code d} rows above its floor is opaque ground, not the wall's texture. */
+    private boolean footArt(int x, int[] floor, int[] keep, int fringe, java.util.Set<Integer> texture, int i, int d) {
+        if (d >= (keep[i] == WALL_FOOT ? WALL_FOOT : fringe)) return false;
+        int p = pixel(x + i, floor[i] - 1 - d);
+        return (p >>> 24) != 0 && !texture.contains(p);
     }
 
     /**
@@ -345,21 +415,48 @@ public final class StageCarver {
     /**
      * Where to start a {@code width}-column piece near level column {@code x} so neither end cuts
      * through standing art: the nearest start within {@code slack} columns whose two ends have no
-     * art carrying on across them above the ground fringe, or {@code x} if there is none.
+     * art carrying on across them above the ground fringe and whose floor is level (within
+     * {@link #LEVEL_FLOOR} rows, since a platform's collision is a flat line), else the nearest
+     * that only cuts no art, or {@code x} if there is none. Angel Island's platforms were cut from
+     * a hillside sloping 16 rows across the platform, so fighters sank into one end.
      */
     public int cropStart(int x, int floorY, int width, int reach, int slack) {
-        for (int k = 0; k <= slack; k++) {
-            for (int c : new int[] {x - k, x + k}) {
-                int[] floor = floorLine(c - 1, floorY, width + 2, reach);
-                int fringe = fringe(c, java.util.Arrays.copyOfRange(floor, 1, width + 1));
-                if (!cutsArt(c - 1, floor, 0, fringe) && !cutsArt(c - 1, floor, width, fringe)) return c;
+        for (boolean level : new boolean[] {true, false}) {
+            for (int k = 0; k <= slack; k++) {
+                for (int c : new int[] {x - k, x + k}) {
+                    int[] floor = floorLine(c - 1, floorY, width + 2, reach);
+                    int[] inside = java.util.Arrays.copyOfRange(floor, 1, width + 1);
+                    if (level && rise(inside) > LEVEL_FLOOR) continue;
+                    int fringe = fringe(c, inside);
+                    // Judge walls on a line reaching a wall's width past each end, so a narrow prop
+                    // (IceCap's crystal pillar) at an end is not taken for a wall running off it.
+                    int[] keep = java.util.Arrays.copyOfRange(keepAbove(c - 1 - MIN_WALL_WIDTH,
+                            floorLine(c - 1 - MIN_WALL_WIDTH, floorY, width + 2 + 2 * MIN_WALL_WIDTH, reach)),
+                            MIN_WALL_WIDTH, MIN_WALL_WIDTH + width + 2);
+                    if (!cutsArt(c - 1, floor, keep, 0, fringe) && !cutsArt(c - 1, floor, keep, width, fringe)) return c;
+                }
             }
         }
         return x;
     }
 
-    /** Whether art above the fringe carries on from column {@code i} to {@code i + 1} (of a line from {@code x}). */
-    private boolean cutsArt(int x, int[] floor, int i, int fringe) {
+    /** The difference between the highest and lowest row of a floor line. */
+    static int rise(int[] floor) {
+        int min = Integer.MAX_VALUE;
+        int max = Integer.MIN_VALUE;
+        for (int f : floor) {
+            min = Math.min(min, f);
+            max = Math.max(max, f);
+        }
+        return max - min;
+    }
+
+    /**
+     * Whether art above the fringe carries on from column {@code i} to {@code i + 1} (of a line from
+     * {@code x}). A wall trimmed to its foot on either side draws none of it, so cuts nothing.
+     */
+    private boolean cutsArt(int x, int[] floor, int[] keep, int i, int fringe) {
+        if (keep[i] != KEEP_ABOVE || keep[i + 1] != KEEP_ABOVE) return false;
         for (int d = fringe; d < KEEP_ABOVE; d++) {
             if ((pixel(x + i, floor[i] - 1 - d) >>> 24) != 0 && (pixel(x + i + 1, floor[i + 1] - 1 - d) >>> 24) != 0) {
                 return true;
