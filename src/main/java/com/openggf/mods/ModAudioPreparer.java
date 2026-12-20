@@ -1,7 +1,7 @@
 package com.openggf.mods;
 
-import com.openggf.audio.smps.PackageStockResolver;
 import com.openggf.data.Rom;
+import com.openggf.game.audio.CartridgePackageStockResolver;
 import com.openggf.game.sonic1.audio.smps.Sonic1PackageStockResolver;
 import com.openggf.game.sonic2.audio.smps.Sonic2PackageStockResolver;
 import com.openggf.game.sonic3k.audio.smps.Sonic3kPackageStockResolver;
@@ -105,7 +105,7 @@ public final class ModAudioPreparer {
         LinkedHashMap<CacheKey, CachedPcm> nextCache = new LinkedHashMap<>();
         LinkedHashMap<PrimaryKey, CacheKey> nextPrimaryCache = new LinkedHashMap<>();
         Map<TrackKey, PreparedSmpsTrack> preparedSmps = new LinkedHashMap<>();
-        PackageStockResolver stockResolver = switch (Objects.toString(game, "")) {
+        CartridgePackageStockResolver stockResolver = switch (Objects.toString(game, "")) {
             case "s1" -> new Sonic1PackageStockResolver(rom);
             case "s2" -> new Sonic2PackageStockResolver(rom);
             default -> new Sonic3kPackageStockResolver(rom);

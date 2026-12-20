@@ -6,6 +6,7 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
+import com.openggf.game.audio.CartridgePackageStockResolver;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 
 import java.io.IOException;
@@ -14,7 +15,7 @@ import java.util.Arrays;
 import static com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants.Z80_BANK_MASK;
 
 /** Launch-scoped lookup against the base game's pinned cartridge view. */
-public final class Sonic3kPackageStockResolver implements PackageStockResolver {
+public final class Sonic3kPackageStockResolver implements CartridgePackageStockResolver {
     private final Rom rom;
     private Sonic3kAudioResourceProfile profile;
     private Sonic3kSmpsLoader loader;

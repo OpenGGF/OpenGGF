@@ -616,7 +616,7 @@ public final class AudioPresentationCommandResolver {
                             ? selectedSource[0].ordinaryMusicSfxPolicy()
                             : GameAudioProfile.OrdinaryMusicSfxPolicy.STOP_ALL,
                             command.musicDuringOverridePolicy());
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException failure) {
             AudioDiagnosticObserverException.rethrowIfPresent(failure);
             warn("Rejected music " + command.musicId()
                     + " via " + command.route() + ": "
@@ -631,7 +631,7 @@ public final class AudioPresentationCommandResolver {
             SourceAccess source,
             int musicId,
             com.openggf.audio.StreamedMusicPort.TrackRef packageTrack,
-            AudioSourceDescriptor descriptor) {
+            AudioSourceDescriptor descriptor) throws IOException {
         SmpsAssetKey key = route == SmpsAssetKey.Route.BASE_MUSIC
                 ? factory.registerPackageMusic(source.gameId(), musicId, source.dependencyGeneration(),
                         source.config(), packageTrack)
@@ -641,9 +641,7 @@ public final class AudioPresentationCommandResolver {
                 factory.findRegisteredSmpsMusicAsset(
                         key, source.dependencyGeneration());
         if (entry == null) {
-            LoadedSmpsMusic loaded = Objects.requireNonNull(
-                    loadMusic(route, source, musicId),
-                    "loader returned no SMPS data");
+            LoadedSmpsMusic loaded = loadMusic(route, source, musicId);
             entry = factory.registerSmpsMusicAsset(
                     key, source.dependencyGeneration(), loaded,
                     requireDac(route, source),
@@ -779,13 +777,20 @@ public final class AudioPresentationCommandResolver {
     }
 
     private static LoadedSmpsMusic loadMusic(
-            SmpsAssetKey.Route route, SourceAccess source, int musicId) {
-        if (source.loader() == null) {
-            return null;
+            SmpsAssetKey.Route route, SourceAccess source, int musicId) throws IOException {
+        if (source.loader() == null) throw new IOException("No music loader for " + source.gameId());
+        // Reject a missing or unreadable song at the asset boundary. A failure
+        // in registration or playback is an engine error and must propagate.
+        LoadedSmpsMusic loaded;
+        try {
+            loaded = route == SmpsAssetKey.Route.BASE_MUSIC
+                    ? source.loader().loadMusicWithReadiness(musicId)
+                    : LoadedSmpsMusic.immediate(source.loader().loadMusic(musicId));
+        } catch (IllegalStateException | IllegalArgumentException failure) {
+            throw new IOException("Cannot read music for " + source.gameId() + ": " + failure.getMessage(), failure);
         }
-        return route == SmpsAssetKey.Route.BASE_MUSIC
-                ? source.loader().loadMusicWithReadiness(musicId)
-                : LoadedSmpsMusic.immediate(source.loader().loadMusic(musicId));
+        if (loaded == null) throw new IOException("loader returned no SMPS data");
+        return loaded;
     }
 
     private static AbstractSmpsData loadSfx(

@@ -1,7 +1,5 @@
 package com.openggf.audio.smps;
 
-import com.openggf.data.RomIdentity;
-
 import java.io.IOException;
 
 /** Resolves native package asset references against one launch cartridge. */
@@ -9,9 +7,6 @@ public interface PackageStockResolver {
     record Locator(String table, int index, int songId) {}
 
     byte[] resolve(Locator locator) throws IOException;
-
-    /** A package scoped to one cartridge requires a positive identity match. */
-    default RomIdentity cartridge() throws IOException { return null; }
 
     default boolean unknownImage() { return false; }
 
