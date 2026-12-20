@@ -2961,6 +2961,17 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
+  (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and
+  reads it through `ModContext.messages()` or `SceneContext.messages()`: ICU messages with named
+  arguments, in the player's language as Settings change it, falling back through `@@parents` to
+  the mod's English. The reserved `mod.name`, `mod.description` and `mod.title_entry` IDs
+  translate the Mod Manager, game-card chips and master-title entry, and `mutator.<id>...` IDs
+  translate mutator titles, help, option labels and choices. Validation checks the catalog with
+  the runtime parser and reports problems as Mod Manager warnings; a broken catalog or language
+  falls back to English. `catalogs.py --root <mod i18n>` runs the host's init, check, stamp and
+  status tools on a mod. Hello Scene is converted, with machine drafts for all 19 languages.
+
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the
   highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key
