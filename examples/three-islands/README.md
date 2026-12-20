@@ -241,9 +241,10 @@ example, plays **Marble Zone**. Dialogue, shops, menus and local mechanisms leav
 the current theme playing.
 
 **High Tide** is an original victory fanfare by the OpenGGF contributors, written
-in OpenSMPS-Deck for Three Islands. The four-second opening climbs through a
-fast arpeggio to a held FM brass chord in G major. Four bars of electric piano,
-answering horns and PSG then loop under the tally (6.4 seconds at 150 BPM).
+in OpenSMPS-Deck for Three Islands. Three short E notes on FM brass drop a
+fourth to a held B. A rising arpeggio answers underneath before the brass lands
+on G major. After that four-second opening, four bars of electric piano, horns
+and PSG loop under the tally (6.4 seconds at 150 BPM).
 When you return to the field or dungeon, its theme starts again. An emerald
 award still gets its own jingle.
 
