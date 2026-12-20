@@ -1,0 +1,516 @@
+{
+ "version": 8,
+ "name": "The Death Egg falls",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic"
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails"
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles"
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "talk",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -10444545,
+   "panelArgb": -267380680,
+   "borderArgb": -12554048,
+   "padding": 6
+  },
+  {
+   "id": "tails",
+   "nameArgb": -16320,
+   "panelArgb": -266332152,
+   "borderArgb": -4161504,
+   "padding": 6
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -40864,
+   "panelArgb": -266335220,
+   "borderArgb": -4177856,
+   "padding": 6
+  },
+  {
+   "id": "eggman",
+   "nameArgb": -28624,
+   "panelArgb": -266859516,
+   "borderArgb": -2068448,
+   "padding": 6,
+   "pointer": false
+  }
+ ],
+ "voices": [
+  {
+   "speakerName": "Eggman",
+   "tone": "HOLLOW",
+   "rhythm": "WORD",
+   "pitch": 48,
+   "variation": 3,
+   "lengthFrames": 11,
+   "level": 90
+  }
+ ],
+ "shots": [
+  {
+   "id": "core",
+   "durationFrames": 930,
+   "set": {
+    "gameId": "s3k",
+    "zone": 11,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 1420,
+     "y": 1804,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 398,
+     "x": 1420,
+     "y": 1804,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 438,
+     "x": 1500,
+     "y": 1878,
+     "zoom": 2,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 836,
+     "x": 1500,
+     "y": 1878,
+     "zoom": 2,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 864,
+     "x": 1440,
+     "y": 1804,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 929,
+     "x": 1460,
+     "y": 1804,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "tails": [
+     {
+      "frame": 0,
+      "x": 1530,
+      "y": 1964,
+      "facing": "RIGHT"
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 1566,
+      "y": 1964,
+      "facing": "RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 1630,
+      "y": 1964,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 26,
+      "kind": "MOVE_TO",
+      "x": 1680,
+      "y": 1964,
+      "urgency": 0.3
+     },
+     {
+      "frame": 86,
+      "kind": "CROUCH",
+      "holdFrames": 30
+     },
+     {
+      "frame": 222,
+      "kind": "MOVE_TO",
+      "x": 1626,
+      "y": 1964,
+      "urgency": 0.3
+     },
+     {
+      "frame": 302,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 900,
+      "kind": "MOVE_TO",
+      "x": 1840,
+      "y": 1964,
+      "urgency": 1.0
+     }
+    ],
+    "tails": [
+     {
+      "frame": 222,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     },
+     {
+      "frame": 594,
+      "kind": "JUMP",
+      "holdFrames": 6
+     },
+     {
+      "frame": 912,
+      "kind": "MOVE_TO",
+      "x": 1840,
+      "y": 1964,
+      "urgency": 1.0
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 202,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 416,
+      "kind": "LOOK_UP",
+      "holdFrames": 40
+     },
+     {
+      "frame": 628,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 906,
+      "kind": "MOVE_TO",
+      "x": 1840,
+      "y": 1964,
+      "urgency": 1.0
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 16,
+     "endFrame": 188,
+     "text": "The core's stopped.",
+     "typerId": "talk",
+     "skinId": "knuckles",
+     "x": 168,
+     "y": 10,
+     "width": 176,
+     "height": 51,
+     "speakerActor": "knuckles"
+    },
+    {
+     "startFrame": 192,
+     "endFrame": 404,
+     "text": "The islands are moving apart.",
+     "typerId": "talk",
+     "skinId": "tails",
+     "x": 24,
+     "y": 10,
+     "width": 208,
+     "height": 62,
+     "speakerActor": "tails"
+    },
+    {
+     "startFrame": 408,
+     "endFrame": 584,
+     "text": "What about the ship?",
+     "typerId": "talk",
+     "skinId": "sonic",
+     "x": 100,
+     "y": 10,
+     "width": 184,
+     "height": 51,
+     "speakerActor": "sonic"
+    },
+    {
+     "startFrame": 588,
+     "endFrame": 836,
+     "text": "Losing altitude. We need to leave now.",
+     "typerId": "talk",
+     "skinId": "tails",
+     "x": 24,
+     "y": 10,
+     "width": 208,
+     "height": 62,
+     "speakerActor": "tails"
+    },
+    {
+     "startFrame": 840,
+     "endFrame": 1060,
+     "text": "I've got the emerald. Let's go.",
+     "typerId": "talk",
+     "skinId": "knuckles",
+     "x": 168,
+     "y": 10,
+     "width": 208,
+     "height": 62,
+     "speakerActor": "knuckles"
+    }
+   ],
+   "cameraEffects": [
+    {
+     "startFrame": 0,
+     "endFrame": 60,
+     "amplitudeX": 2,
+     "amplitudeY": 2,
+     "frequency": 14,
+     "seed": 1
+    },
+    {
+     "startFrame": 60,
+     "endFrame": 588,
+     "amplitudeX": 0,
+     "amplitudeY": 1,
+     "frequency": 6,
+     "seed": 2
+    },
+    {
+     "startFrame": 588,
+     "endFrame": 638,
+     "amplitudeX": 3,
+     "amplitudeY": 3,
+     "frequency": 16,
+     "seed": 4
+    },
+    {
+     "startFrame": 638,
+     "endFrame": 930,
+     "amplitudeX": 1,
+     "amplitudeY": 1,
+     "frequency": 10,
+     "seed": 6
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "MUSIC_STOP"
+    },
+    {
+     "frame": 0,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 204
+    },
+    {
+     "frame": 232,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 468,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 588,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 708,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 900,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 203
+    }
+   ]
+  },
+  {
+   "id": "run",
+   "durationFrames": 170,
+   "set": {
+    "gameId": "s3k",
+    "zone": 11,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 0,
+     "y": 2316,
+     "interpolation": "LINEAR"
+    },
+    {
+     "frame": 169,
+     "x": 36,
+     "y": 2316,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 110,
+      "y": 2476
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 70,
+      "y": 2476
+     }
+    ],
+    "tails": [
+     {
+      "frame": 0,
+      "x": 34,
+      "y": 2476
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 0,
+      "kind": "MOVE_TO",
+      "x": 560,
+      "y": 2444,
+      "urgency": 1.0
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 4,
+      "kind": "MOVE_TO",
+      "x": 560,
+      "y": 2444,
+      "urgency": 1.0
+     }
+    ],
+    "tails": [
+     {
+      "frame": 8,
+      "kind": "MOVE_TO",
+      "x": 560,
+      "y": 2444,
+      "urgency": 1.0
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    }
+   ],
+   "cameraEffects": [
+    {
+     "startFrame": 0,
+     "endFrame": 170,
+     "amplitudeX": 2,
+     "amplitudeY": 2,
+     "frequency": 12,
+     "seed": 7
+    }
+   ],
+   "audio": [
+    {
+     "frame": 20,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 90,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 140,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 204
+    }
+   ]
+  },
+  {
+   "id": "out",
+   "durationFrames": 110,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "transition": {
+    "kind": "FADE_WHITE",
+    "durationFrames": 48
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6380,
+     "y": 560,
+     "interpolation": "HOLD"
+    }
+   ],
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_OBJECTS"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "MUSIC_STOP"
+    }
+   ]
+  }
+ ]
+}
