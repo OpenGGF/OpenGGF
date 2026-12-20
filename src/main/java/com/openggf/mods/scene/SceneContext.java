@@ -173,8 +173,8 @@ public interface SceneContext {
      * callback returns. While it plays this scene receives no {@code update} or {@code draw}; when it
      * ends the same scene and context receive {@link ModScene#stageplayEnded} exactly once, with
      * input reset and the driver music that was playing restored. With {@code skippable}, player 1's
-     * Start skips it. A cutscene that cannot be shown ends as
-     * {@link com.openggf.stageplay.StageplayCutscene.Outcome#FAILED} instead of disabling the mod.
+     * Start skips it. A cutscene needing a ROM this scene cannot read ends at once as
+     * {@link com.openggf.stageplay.StageplayCutscene.Outcome#FAILED}, so the story can continue.
      *
      * @throws IllegalArgumentException if another mod loaded {@code cutscene}
      * @throws IllegalStateException if the visit is not active or an act or cutscene is already pending

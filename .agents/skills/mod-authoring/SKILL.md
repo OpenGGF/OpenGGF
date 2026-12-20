@@ -41,7 +41,7 @@ Load the compiled `.stageplay` in `register` with `StageplayCutscene.load(contex
 "stageplay/<name>.stageplay")` (decor and voice paths resolve beside it), pass the handle into
 the scene factory, call `ctx.playStageplay(cutscene, skippable)` from a scene callback and
 continue in `ModScene.stageplayEnded(ctx, result)`, which the same scene receives once. Handle
-all three outcomes (`COMPLETED`, `SKIPPED`, `FAILED`) so a missing ROM never strands the player,
+all three outcomes (`COMPLETED`, `SKIPPED`, `FAILED` for an unsupplied ROM) so the player is never stranded,
 and restart `ctx.music()` players there; driver music returns by itself. Native player
 binding inside a level is `StageplayPlayback`, not this. See
 [mod scenes](../../../docs/modding/guides/mod-scenes.md#playing-a-stageplay-cutscene).

@@ -3056,8 +3056,8 @@ under the matching area heading; see the
   `StageplayCutscene.load(context, path)` during registration and plays it full-screen from its
   scene with `SceneContext.playStageplay(cutscene, skippable)`. The same scene instance gets
   `ModScene.stageplayEnded` once with `COMPLETED`, `SKIPPED` (player 1 Start) or `FAILED`, with
-  input reset and the driver music restored; a cutscene that cannot be shown fails instead of
-  disabling the mod. Title-first gameplay captures add the playing cutscene and its dialogue
+  input reset and the driver music restored; a cutscene needing a ROM the player has not
+  supplied fails at once so the story can continue. Title-first gameplay captures add the playing cutscene and its dialogue
   line, reveal and line-end state to `state.csv`.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the

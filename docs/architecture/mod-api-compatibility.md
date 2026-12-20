@@ -1524,8 +1524,9 @@ registration, recording the owner from the context (never from creator input).
 callback; the scene host plays it full-screen through the scene's ROM library, and the same
 scene and context receive `ModScene.stageplayEnded(SceneContext, StageplayCutscene.Result)` once,
 inside the owner's fault boundary. `Result` carries the asset, an `Outcome`
-(`COMPLETED`, `SKIPPED` by player 1 Start, `FAILED` when the cutscene could not be shown), the
-frames shown and a failure message. Input is reset at both ends and driver music is restored.
+(`COMPLETED`, `SKIPPED` by player 1 Start, `FAILED` when the scene cannot read a ROM the
+cutscene needs), the frames shown and a failure message; other stage failures are engine faults
+and propagate. Input is reset at both ends and driver music is restored.
 Actors are detached; native player binding stays with `StageplayPlayback`. The mutable `0.7`
 pin gains the `StageplayCutscene` type with its nested `Outcome` and `Result`, one
 `SceneContext` default and one `ModScene` default; the candidate remains `0.7.0`, and

@@ -750,8 +750,8 @@ context.registerStartupScene(() -> new StoryScene(intro));
 From any scene callback, `ctx.playStageplay(intro, true)` starts it after the callback returns.
 The scene gets no `update` or `draw` while it plays; afterwards the same scene and context
 receive `stageplayEnded(ctx, result)` once. `result.outcome()` is `COMPLETED`, `SKIPPED` (player
-1 pressed Start, allowed when `skippable`) or `FAILED` (for example a missing ROM; read
-`result.failure()`), so always continue the story from it. Input is reset at both ends and
+1 pressed Start, allowed when `skippable`) or `FAILED` (the player has not supplied a ROM the
+cutscene's set, cast or music needs; read `result.failure()`), so always continue the story from it. Input is reset at both ends and
 the driver music that was playing is restored; restart `ctx.music()` players there. Another
 mod's cutscene is rejected, and actors are detached performers: bind the native player in a
 level with `StageplayPlayback` instead.

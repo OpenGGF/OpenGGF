@@ -24,7 +24,7 @@ public final class StageplayCutscene {
         COMPLETED,
         /** The player skipped it with Start. */
         SKIPPED,
-        /** It could not be shown (a missing ROM, an asset that failed to decode); {@link Result#failure()} says why. */
+        /** It could not start: the scene cannot read a ROM it needs; {@link Result#failure()} says which. */
         FAILED
     }
 

@@ -76,19 +76,13 @@ class TestModSceneStageplay {
         }
     }
 
-    /** Records the stage lifecycle the run drives; optionally fails on one frame. */
+    /** Records the stage lifecycle the run drives. */
     private static final class FakeStage implements StageplayCutsceneRun.Stage {
         final List<Integer> frames = new ArrayList<>();
-        final int failAt;
         int prepared, stopped, closed;
 
-        FakeStage(int failAt) { this.failAt = failAt; }
-
         @Override public void prepare() { prepared++; }
-        @Override public void frame(int frame) {
-            if (frame == failAt) throw new IllegalStateException("decor frame " + frame + " cannot decode");
-            frames.add(frame);
-        }
+        @Override public void frame(int frame) { frames.add(frame); }
         @Override public void draw(int frame, float[] projection, int[] viewport) { }
         @Override public void stop() { stopped++; }
         @Override public void close() { closed++; }
@@ -97,7 +91,7 @@ class TestModSceneStageplay {
     @Test
     void completedCutsceneResumesTheSameSceneOnceAfterEveryFrame() throws Exception {
         var cutscene = load("islands");
-        var stage = new FakeStage(-1);
+        var stage = new FakeStage();
         var scene = new StoryScene(cutscene, true);
         var host = host(scene, stage);
 
@@ -130,7 +124,7 @@ class TestModSceneStageplay {
 
     @Test
     void startSkipsASkippableCutsceneAndInputDoesNotLeakIntoTheScene() throws Exception {
-        var stage = new FakeStage(-1);
+        var stage = new FakeStage();
         var scene = new StoryScene(load("islands"), true);
         var host = host(scene, stage);
         host.update(input(false));
@@ -147,27 +141,27 @@ class TestModSceneStageplay {
 
         // Start is ignored when the scene asked for an unskippable cutscene.
         var locked = new StoryScene(load("islands"), false);
-        var lockedHost = host(locked, new FakeStage(-1));
+        var lockedHost = host(locked, new FakeStage());
         lockedHost.update(input(false));
         for (int tick = 0; tick <= DURATION; tick++) lockedHost.update(input(true));
         assertEquals(StageplayCutscene.Outcome.COMPLETED, locked.results.getFirst().outcome());
     }
 
     @Test
-    void brokenCutsceneReturnsFailedToTheSameSceneInsteadOfClosingIt() throws Exception {
-        var stage = new FakeStage(3);
+    void cutsceneNeedingAnUnsuppliedRomReturnsFailedToTheSameScene() throws Exception {
+        var stage = new FakeStage();
         var scene = new StoryScene(load("islands"), true);
-        var host = host(scene, stage);
+        var host = host(scene, stage, List.of("s1", "s2"));    // the scene's set is Sonic 3 & Knuckles
         host.update(input(false));
-        for (int tick = 0; tick < 4; tick++) host.update(input(false));
+        host.update(input(false));
 
         assertEquals(1, scene.results.size());
         var result = scene.results.getFirst();
         assertEquals(StageplayCutscene.Outcome.FAILED, result.outcome());
-        assertEquals(3, result.frames());
-        assertEquals("decor frame 3 cannot decode", result.failure());
-        assertEquals(1, stage.stopped);
-        assertEquals(1, stage.closed);
+        assertEquals(0, result.frames());
+        assertEquals("Supply the s3k ROM to play stageplay/intro.stageplay", result.failure());
+        assertEquals(0, stage.prepared, "no stage starts without its ROM");
+        assertSame(scene.contexts.getFirst(), scene.contexts.get(1));
         assertTrue(host.isOpen(), "a cutscene failure does not close the scene");
         host.update(input(false));
         assertEquals(List.of("update", "ended", "update"), scene.calls);
@@ -181,7 +175,7 @@ class TestModSceneStageplay {
         liveHost.update(input(false));
         assertEquals(StageplayCutscene.Outcome.FAILED, live.results.getFirst().outcome());
         assertEquals(0, live.results.getFirst().frames());
-        assertTrue(live.results.getFirst().failure().contains("ROM library"), live.results.getFirst().failure());
+        assertEquals("This scene has no ROM library or audio for Stageplay", live.results.getFirst().failure());
     }
 
     @Test
@@ -196,7 +190,7 @@ class TestModSceneStageplay {
         }
 
         var foreign = new StoryScene(load("someone-else"), true);
-        var host = host(foreign, new FakeStage(-1));
+        var host = host(foreign, new FakeStage());
         assertThrows(ModFaultBoundary.CallbackAborted.class, () -> host.update(input(false)));
         assertTrue(!host.isOpen(), "a creator fault closes the scene");
     }
@@ -204,7 +198,7 @@ class TestModSceneStageplay {
     @Test
     void dialogueStateReportsTheActiveLineForCaptureTooling() throws Exception {
         var scene = new StoryScene(load("islands"), true);
-        var host = host(scene, new FakeStage(-1));
+        var host = host(scene, new FakeStage());
         host.update(input(false));
         var seen = new ArrayList<StageplayCutsceneRun.DialogueState>();
         for (int tick = 0; tick < DURATION; tick++) {
@@ -238,9 +232,13 @@ class TestModSceneStageplay {
     }
 
     private ModSceneHost host(StoryScene scene, FakeStage stage) {
+        return host(scene, stage, List.of("s1", "s2", "s3k"));
+    }
+
+    private ModSceneHost host(StoryScene scene, FakeStage stage, List<String> roms) {
         var host = new ModSceneHost();
         host.useStageplayRuns((cutscene, skippable, services) ->
-                new StageplayCutsceneRun(cutscene, skippable, () -> stage));
+                new StageplayCutsceneRun(cutscene, skippable, roms, () -> stage));
         host.open(ModContextTestAccess.ownedScene("islands", () -> scene, boundary()),
                 new SceneServices(null, null, temp, null, () -> { }, () -> { }), 320, 224);
         return host;

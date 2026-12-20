@@ -303,8 +303,6 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
     /** A detached cutscene driven by a mod scene host: the scene's own ROM library and audio, no level visit. */
     static StageplayCutsceneRun.Stage sceneStage(Prepared prepared, SceneRomLibrary library,
                                                  com.openggf.audio.AudioManager audioManager) {
-        if (library == null) throw new IllegalStateException("This scene has no ROM library for Stageplay");
-        if (audioManager == null) throw new IllegalStateException("This scene has no audio for Stageplay");
         var document = prepared.document();
         var host = new LiveHost(document, prepared.assets(), prepared.sets(), library, false, audioManager, () -> true);
         return new StageplayCutsceneRun.Stage() {

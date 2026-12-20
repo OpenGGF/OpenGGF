@@ -2,6 +2,7 @@ package com.openggf.stageplay;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.mods.scene.host.SceneRomLibrary;
+import com.openggf.stageplay.runtime.StageplayRomTransport;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -10,8 +11,8 @@ import java.util.function.Supplier;
  * Engine-internal: one play of a {@link StageplayCutscene} on behalf of a mod scene host. The host
  * calls {@link #tick} once per 60 Hz scene tick and {@link #draw} per presented frame; {@code tick}
  * returns the {@link StageplayCutscene.Result} exactly once, on the tick the cutscene ends, after
- * the stage has stopped (restoring the borrowed soundtrack) and been released. Failures inside the
- * stage end the play as {@link StageplayCutscene.Outcome#FAILED}; they never escape to the caller.
+ * the stage has stopped (restoring the borrowed soundtrack) and been released. A cutscene needing a
+ * ROM the scene cannot read ends as {@link StageplayCutscene.Outcome#FAILED} before it starts.
  */
 public final class StageplayCutsceneRun implements AutoCloseable {
     /** The presentation a run drives. The live stage renders through the scene's ROM library. */
@@ -33,16 +34,22 @@ public final class StageplayCutsceneRun implements AutoCloseable {
 
     private final StageplayCutscene cutscene;
     private final boolean skippable;
+    private final List<String> availableGames;
     private final Supplier<Stage> stages;
     private Stage stage;
     private int frame = -1;
-    private RuntimeException deferredFailure;
     private StageplayCutscene.Result result;
 
-    /** A run whose stage is created on its first tick. */
-    public StageplayCutsceneRun(StageplayCutscene cutscene, boolean skippable, Supplier<Stage> stages) {
+    /**
+     * A run whose stage is created on its first tick. {@code availableGames} are the games whose ROMs
+     * the stage can read, or null when the scene has no ROM library; a cutscene that needs another
+     * game ends as FAILED before any stage is created.
+     */
+    public StageplayCutsceneRun(StageplayCutscene cutscene, boolean skippable, List<String> availableGames,
+                                Supplier<Stage> stages) {
         this.cutscene = Objects.requireNonNull(cutscene, "cutscene");
         this.skippable = skippable;
+        this.availableGames = availableGames == null ? null : List.copyOf(availableGames);
         this.stages = Objects.requireNonNull(stages, "stages");
     }
 
@@ -50,6 +57,7 @@ public final class StageplayCutsceneRun implements AutoCloseable {
     public static StageplayCutsceneRun live(StageplayCutscene cutscene, boolean skippable,
                                            SceneRomLibrary library, AudioManager audio) {
         return new StageplayCutsceneRun(cutscene, skippable,
+                library == null || audio == null ? null : library.availableGames(),
                 () -> StageplayPlayback.sceneStage(cutscene.prepared, library, audio));
     }
 
@@ -67,33 +75,37 @@ public final class StageplayCutsceneRun implements AutoCloseable {
 
     /**
      * Advances one tick. Returns null while the cutscene plays and its result on the tick it ends.
+     * A cutscene whose ROMs this scene cannot read fails before it starts; any other stage failure
+     * is an engine fault and propagates.
      *
      * @param skipPressed player 1 pressed Start this tick
      */
     public StageplayCutscene.Result tick(boolean skipPressed) {
         if (result != null) throw new IllegalStateException("Cutscene has already ended");
-        try {
-            if (deferredFailure != null) { var failure = deferredFailure; deferredFailure = null; throw failure; }
-            if (stage == null) {
-                stage = Objects.requireNonNull(stages.get(), "stage");
-                stage.prepare();
-            }
-            if (skippable && skipPressed) return finish(StageplayCutscene.Outcome.SKIPPED, "");
-            if (frame + 1 >= cutscene.durationFrames()) return finish(StageplayCutscene.Outcome.COMPLETED, "");
-            stage.frame(frame + 1);
-            frame++;
-            return null;
-        } catch (RuntimeException failure) {
-            String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
-            return finish(StageplayCutscene.Outcome.FAILED, message);
+        if (stage == null) {
+            String missing = missingRequirement();
+            if (!missing.isEmpty()) return finish(StageplayCutscene.Outcome.FAILED, missing);
+            stage = Objects.requireNonNull(stages.get(), "stage");
+            stage.prepare();
         }
+        if (skippable && skipPressed) return finish(StageplayCutscene.Outcome.SKIPPED, "");
+        if (frame + 1 >= cutscene.durationFrames()) return finish(StageplayCutscene.Outcome.COMPLETED, "");
+        stage.frame(frame + 1);
+        frame++;
+        return null;
     }
 
-    /** Draws the current frame. A drawing failure ends the play as FAILED on the next tick. */
+    private String missingRequirement() {
+        if (availableGames == null) return "This scene has no ROM library or audio for Stageplay";
+        for (String game : StageplayRomTransport.requiredGames(cutscene.document()))
+            if (!availableGames.contains(game)) return "Supply the " + game + " ROM to play " + cutscene.asset();
+        return "";
+    }
+
+    /** Draws the current frame; a null projection records without rendering. */
     public void draw(float[] projection, int[] viewport) {
-        if (result != null || stage == null || frame < 0 || deferredFailure != null) return;
-        try { stage.draw(frame, projection, viewport); }
-        catch (RuntimeException failure) { deferredFailure = failure; }
+        if (result != null || stage == null || frame < 0) return;
+        stage.draw(frame, projection, viewport);
     }
 
     /** The active dialogue line at the frame last shown. */
@@ -113,15 +125,8 @@ public final class StageplayCutsceneRun implements AutoCloseable {
     }
 
     private StageplayCutscene.Result finish(StageplayCutscene.Outcome outcome, String failure) {
-        String reason = failure;
-        try { release(); }
-        catch (RuntimeException cleanup) {
-            if (outcome != StageplayCutscene.Outcome.FAILED) {
-                outcome = StageplayCutscene.Outcome.FAILED;
-                reason = cleanup.getMessage() == null ? cleanup.getClass().getSimpleName() : cleanup.getMessage();
-            }
-        }
-        result = new StageplayCutscene.Result(cutscene.asset(), outcome, frame + 1, reason);
+        result = new StageplayCutscene.Result(cutscene.asset(), outcome, frame + 1, failure);
+        release();
         return result;
     }
 

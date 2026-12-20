@@ -433,10 +433,14 @@ public final class ModSceneHost {
         var playing = stageplay;
         stageplay = null;
         stageplayEntered = false;
-        if (playing != null) {
-            try { playing.close(); }
-            catch (RuntimeException failure) { LOG.log(Level.WARNING, "Stageplay cutscene failed while closing", failure); }
+        try {
+            if (playing != null) playing.close();
+        } finally {
+            closeScene();
         }
+    }
+
+    private void closeScene() {
         ModScene closing = scene;
         Context ctx = context;
         scene = null;
