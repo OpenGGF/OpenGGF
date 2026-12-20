@@ -3029,6 +3029,16 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Stageplay films line up at every width.** A camera key is the top-left of the picture, but a
+  player's NATIVE widescreen preference made a 400-pixel film simulate through a 320-pixel camera:
+  actors and objects were drawn 40 pixels right of the floor and walls, and speech-bubble pointers
+  and Posed actors matched neither. Stageplay worlds and exports now always use the EDGE draw mode,
+  so terrain, actors and pointers agree with the simulation at 320 and 400 pixels whatever the
+  player's settings. Pointers aim at the bounded camera the picture uses. Scene text (dialogue,
+  captions, `SceneCanvas.text`) draws g, j, p, q and y with descenders below the baseline instead
+  of squashed onto it, and a dialogue's last line keeps them inside its panel. The line metric is
+  still ten rows, and engine menus are unchanged.
+
 - **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
   (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and
   reads it through `ModContext.messages()` or `SceneContext.messages()`: ICU messages with named

@@ -131,6 +131,11 @@ public final class StageplayResources implements AutoCloseable {
         });
     }
 
+    /** Camera the drawn world picture used, so overlays point at what the picture shows. */
+    StageplayTimeline.CameraPose pictureCamera(StageplayTimeline.CameraPose view) {
+        return liveWorld == null ? view : liveWorld.pictureCamera(view);
+    }
+
     /** Exact owned preview PID for lifecycle diagnostics, or zero before launch/after release. */
     public long previewProcessId() { return livePreview == null ? 0 : livePreview.processId(); }
     /** Captured native no-device SFX for this sampled frame; the editor decides forward-playback admission. */

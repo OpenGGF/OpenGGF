@@ -207,6 +207,10 @@ public final class StageplayLiveWorld implements AutoCloseable {
         config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, Math.max(320, document.width()));
+        // A camera key is the top-left of the authored picture, so the simulation window is
+        // the whole picture. A player's NATIVE widescreen preference would keep a 320-pixel
+        // simulation camera and inset its sprites, but not the directed terrain raster.
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
         config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, 224);
         // Match the production game-entry boundary: sidekick/donor palette banks and CRAM
         // belong to the retired world. Keep the initialized GL atlas/tile renderers alive.
@@ -726,6 +730,11 @@ public final class StageplayLiveWorld implements AutoCloseable {
     /** Resolve the displayed origin while retaining fractional follow and unshaken framing. */
     public CameraPose presentedCamera(CameraPose view) {
         return StageplayWorldPresentation.alignCamera(boundedCamera(view));
+    }
+
+    /** The origin {@link #draw} gives the picture; the view itself before a world is resolved. */
+    CameraPose pictureCamera(CameraPose view) {
+        return owned == null ? view : presentedCamera(view);
     }
 
     static CameraPose boundedCamera(CameraPose view, Level level, int width, int height) {

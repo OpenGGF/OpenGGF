@@ -108,14 +108,14 @@ public final class SceneText {
             if (cached != null) return cached;
         }
         int width = SceneFontAtlas.width(text);
-        int height = SceneFontAtlas.GLYPH_H;
+        int height = SceneFontAtlas.DRAW_H;
         int[] pixels = new int[width * height];
         SceneImage sheet = atlas.image();
         for (int i = 0; i < text.length(); i++) {
             int[] glyph = atlas.glyph(text.charAt(i));
             if (glyph == null) continue;
             int left = i * SceneFontAtlas.ADVANCE;
-            for (int y = 0; y < SceneFontAtlas.GLYPH_H; y++) {
+            for (int y = 0; y < SceneFontAtlas.DRAW_H; y++) {
                 for (int x = 0; x < SceneFontAtlas.GLYPH_W && left + x < width; x++) {
                     int pixel = sheet.pixel(glyph[0] + x, glyph[1] + y);
                     if ((pixel >>> 24) != 0) pixels[y * width + left + x] = pixel;
