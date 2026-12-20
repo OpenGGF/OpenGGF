@@ -44,10 +44,10 @@ class AudioTest {
         audio.music("s1", 0x81, 0x20);
         audio.music("s1", 0x83, 0x20);
         audio.music("s3k", Audio.MUS_BOSS);
-        audio.jingle(Audio.MUS_ACT_CLEAR);
+        audio.music("s3k", Audio.MUS_VICTORY);
         audio.music("s1", 0x83, 0x20);
         assertEquals(List.of("playMusic:s1:129", "playMusic:s1:131", "playMusic:" + Audio.MUS_BOSS,
-                "playMusic:" + Audio.MUS_ACT_CLEAR, "playMusic:s1:131"), calls);
+                "playMusic:" + Audio.MUS_VICTORY, "playMusic:s1:131"), calls);
     }
     @Test void unsupportedHostGetsAStableFallbackWithoutRepeatedRequests() {
         unsupported = true;
@@ -85,7 +85,7 @@ class AudioTest {
         audio.logCues(log::add);
         for (int i = 0; i < 3; i++) audio.music("s1", 0x84, 0x20);
         audio.sfx(Audio.SFX_REGISTER);
-        audio.jingle(Audio.MUS_ACT_CLEAR);
-        assertEquals(List.of("music s1:84", "sfx b0", "music s3k:29"), log);
+        audio.jingle(Audio.MUS_EMERALD);
+        assertEquals(List.of("music s1:84", "sfx b0", "music s3k:2b"), log);
     }
 }
