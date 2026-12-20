@@ -132,6 +132,37 @@ class CardLetteringTest {
     }
 
     @Test
+    void zoomedBannerPrefersTheNaturalTwoLineWrapToSqueezing() {
+        // 77 px as one line: it would fit the 69 px banner squeezed, but the plain wrap at the space reads better.
+        assertEquals(List.of("Knuckle", "Barrage+"), CardRenderer.bannerNameLines(font, "Knuckle Barrage+", hyphenation));
+        assertEquals(List.of("Knuckle", "Barrage+"), CardRenderer.handNameLines(font, "Knuckle Barrage+", hyphenation));
+    }
+
+    @Test
+    void namesThatFitAsDrawnAreNeverSqueezed() {
+        for (Card card : everyCard()) {
+            String name = Cards.name(messages, card);
+            List<String> plain = font.wrapName(name, CardRenderer.BANNER_NAME_W, 2, false);
+            if (plain != null) {
+                assertEquals(plain, CardRenderer.bannerNameLines(font, name, hyphenation), name + " on the zoomed card");
+            }
+            List<String> hand = font.wrapName(name, CardRenderer.HAND_NAME_W, 3, false);
+            if (hand != null) {
+                assertEquals(hand, CardRenderer.handNameLines(font, name, hyphenation), name + " on a hand card");
+            }
+        }
+    }
+
+    @Test
+    void aTableWordThatFitsSqueezedStaysWhole() {
+        String word = "Aerobatics";
+        assertTrue(font.width(null, word) > CardRenderer.HAND_NAME_W, "too wide as drawn");
+        assertTrue(font.fitsSqueezed(word, CardRenderer.HAND_NAME_W), "fits once squeezed");
+        assertTrue(hyphenation.containsKey("aerobatics"), "listed in the table");
+        assertEquals(List.of(word), CardRenderer.handNameLines(font, word, hyphenation));
+    }
+
+    @Test
     void haymakerPlusStaysOneWordOnAHandCard() {
         assertEquals(List.of("Haymaker+"), CardRenderer.handNameLines(font, "Haymaker+", hyphenation));
         assertTrue(font.width(null, "Haymaker+") > CardRenderer.HAND_NAME_W, "the case needs squeezing");
@@ -142,7 +173,7 @@ class CardLetteringTest {
     void longestEnglishNamesShowWholeOnHandAndZoomedCards() {
         for (String name : longestNames(8)) {
             assertWholeWords(name, CardRenderer.handNameLines(font, name, hyphenation), CardRenderer.HAND_NAME_W, "hand card");
-            assertWholeWords(name, CardRenderer.bannerNameLines(font, name), CardRenderer.BANNER_NAME_W,
+            assertWholeWords(name, CardRenderer.bannerNameLines(font, name, hyphenation), CardRenderer.BANNER_NAME_W,
                     "zoomed card");
         }
     }
