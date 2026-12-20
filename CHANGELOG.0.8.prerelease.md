@@ -1678,6 +1678,17 @@ under the matching area heading; see the
   translations of those 363 messages as well (with Latin American Spanish
   regional overrides in `es-419`), keeping zero missing or stale entries across
   the host catalog.
+  The startup legal notice and the mod trust page were checked again in every
+  language and corrected where a translation changed the meaning. The fixes
+  cover Thai, Hindi, Urdu, Chinese, Russian, Arabic, Korean, Polish, German,
+  Japanese, Indonesian, Italian, Portuguese and Bengali. Examples: Thai said
+  OpenGGF rebuilds "the engine of" Sonic; Chinese said OpenGGF runs on the
+  Mega Drive; "endorsed by Sega" had become "supported by Sega"; and "no claim
+  is made" attached to Sega Corporation. The trust page's last line referred
+  to a Confirm button that the page does not have. It now names the Trust and
+  enable button in every language. The Russian button now says "trust", not
+  "entrust". These remain machine translations awaiting a native speaker's
+  review.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill

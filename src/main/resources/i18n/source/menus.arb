@@ -1704,7 +1704,7 @@
   },
   "legal.body": "OpenGGF is an independent, open-source reimplementation of the original Sonic the Hedgehog games for the Sega Mega Drive / Genesis. It is developed and verified against community-maintained disassemblies.\n\nNo copyrighted Sega assets are distributed with this engine. ROM data, sprites, music, and all other game assets must be supplied by the user from a legally obtained copy.\n\nThis project is not affiliated with or endorsed by Sega. Sonic the Hedgehog and all related characters, names, and trademarks are the property of Sega Corporation, to which no claim is made.",
   "@legal.body": {
-    "description": "Complete startup disclaimer. Preserve the legal meaning and all paragraphs; the screen paginates automatically. Product names remain proper names.",
+    "description": "Complete startup disclaimer. Preserve the legal meaning and all three paragraphs; the screen paginates automatically. Product names (OpenGGF, Sega, Sega Corporation, Sonic the Hedgehog, Sega Mega Drive / Genesis, ROM) stay exactly as written. The console belongs to the original games, not to OpenGGF. \"Reimplementation\" means the program was written anew; it is not a remake, port or emulator. \"Endorsed\" means approved, not supported. \"To which no claim is made\" refers to the characters, names and trademarks, not to Sega Corporation. In right-to-left languages, start each paragraph with a word in that script.",
     "x-openggf": {
       "critical": true
     }
@@ -4448,7 +4448,7 @@
   },
   "menu.mods.merge.trust_and_enable": "Trust and enable",
   "@menu.mods.merge.trust_and_enable": {
-    "description": "Host UI menu presentation; preserve the complete message and named arguments.",
+    "description": "Confirm button on the mod trust page (148 px wide). Trusting lets the mod's code run with full permissions. menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods quotes this label exactly, and the page title (menu.mods.merge.trust_and_enable_caps) should use the same verbs.",
     "x-openggf": {
       "critical": true
     }
@@ -4503,9 +4503,9 @@
       "critical": true
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Confirm trusts this jar and enables these mods.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Choosing \"Trust and enable\" marks this JAR as trusted and enables these mods.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
-    "description": "Host UI menu presentation; preserve the complete message and named arguments.",
+    "description": "Mod trust confirmation page, below the warning that the mod runs code with full permissions. \"Trust and enable\" is the confirm button's label (menu.mods.merge.trust_and_enable); quote it exactly as that message is translated, with the language's usual quotation marks.",
     "x-openggf": {
       "critical": true
     }

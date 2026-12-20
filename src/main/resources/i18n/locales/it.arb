@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF è una reimplementazione indipendente e open source dei giochi originali Sonic the Hedgehog per Sega Mega Drive / Genesis. È sviluppato e verificato con disassemblaggi mantenuti dalla comunità.\n\nQuesto motore non distribuisce asset Sega protetti da copyright. I dati ROM, gli sprite, la musica e tutti gli altri asset di gioco devono essere forniti dall'utente da una copia ottenuta legalmente.\n\nQuesto progetto non è affiliato né approvato da Sega. Sonic the Hedgehog e tutti i personaggi, i nomi e i marchi correlati sono proprietà di Sega Corporation, senza alcuna rivendicazione da parte nostra.",
+  "legal.body": "OpenGGF è una reimplementazione indipendente e open source dei giochi originali Sonic the Hedgehog per Sega Mega Drive / Genesis. È sviluppato e verificato sulla base di disassemblaggi mantenuti dalla comunità.\n\nQuesto motore non distribuisce asset Sega protetti da copyright. I dati ROM, gli sprite, la musica e tutti gli altri asset di gioco devono essere forniti dall'utente da una copia ottenuta legalmente.\n\nQuesto progetto non è affiliato a Sega né approvato da Sega. Sonic the Hedgehog e tutti i personaggi, i nomi e i marchi correlati sono proprietà di Sega Corporation, senza alcuna rivendicazione da parte nostra.",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Scegliendo Conferma, questo JAR viene considerato attendibile e questi mod vengono attivati.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Se scegli «Considera attendibile e attiva», questo JAR viene considerato attendibile e questi mod vengono attivati.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "Considera attendibile e attiva",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

@@ -218,7 +218,10 @@ SEGA's Sonic language coverage, regional Spanish/Portuguese, and both Chinese
 scripts. Initial translations are Haiku 5.5 drafts; later machine drafts record
 their model in `origin` (`claude-haiku-5-5`, `claude-opus-5-5`,
 `openai-codex-gpt-6` or `gemini-4-neon`). Opus 5.5 and GPT-6.1 Sol each reviewed the initial catalog
-inventory. Their corrections remain machine drafts pending native review.
+inventory. In December 2026 a three-model panel (Fable 5.2, GPT-6.3 Astra and Gemini 4 Neon)
+rechecked the critical messages: the legal notice and the mod trust page. Opus 5.5 merged
+their corrections, so those entries record `claude-opus-5-5`. All of these corrections
+remain machine drafts pending native review.
 See the [architecture and evidence](../../architecture/designs/2026-10-29-internationalisation.md).
 
 Fonts are ordered in `src/main/resources/fonts/host-fonts.json`. A language using an
