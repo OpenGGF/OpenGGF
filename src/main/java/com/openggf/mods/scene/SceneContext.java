@@ -169,6 +169,21 @@ public interface SceneContext {
     }
 
     /**
+     * Plays an owned {@link com.openggf.stageplay.StageplayCutscene} full-screen once the current
+     * callback returns. While it plays this scene receives no {@code update} or {@code draw}; when it
+     * ends the same scene and context receive {@link ModScene#stageplayEnded} exactly once, with
+     * input reset and the driver music that was playing restored. With {@code skippable}, player 1's
+     * Start skips it. A cutscene that cannot be shown ends as
+     * {@link com.openggf.stageplay.StageplayCutscene.Outcome#FAILED} instead of disabling the mod.
+     *
+     * @throws IllegalArgumentException if another mod loaded {@code cutscene}
+     * @throws IllegalStateException if the visit is not active or an act or cutscene is already pending
+     */
+    default void playStageplay(com.openggf.stageplay.StageplayCutscene cutscene, boolean skippable) {
+        throw new UnsupportedOperationException("Stageplay cutscenes unavailable");
+    }
+
+    /**
      * Fades out, closes the scene and starts {@code act} of {@code zone} in the running game
      * with this mod's patches active. Indices are the running game's zone registry indices, as a
      * title screen's start zone uses. Returns false, doing nothing, when the indices are out of

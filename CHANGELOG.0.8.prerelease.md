@@ -3052,6 +3052,14 @@ under the matching area heading; see the
   for a single word too wide for the card (using per-locale syllable/morpheme hyphenation tables
   across all Latin-script translations).
 
+- **Mod scenes can play Stageplay cutscenes.** A mod loads a compiled `.stageplay` with
+  `StageplayCutscene.load(context, path)` during registration and plays it full-screen from its
+  scene with `SceneContext.playStageplay(cutscene, skippable)`. The same scene instance gets
+  `ModScene.stageplayEnded` once with `COMPLETED`, `SKIPPED` (player 1 Start) or `FAILED`, with
+  input reset and the driver music restored; a cutscene that cannot be shown fails instead of
+  disabling the mod. Title-first gameplay captures add the playing cutscene and its dialogue
+  line, reveal and line-end state to `state.csv`.
+
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout
   (`'q'` for the A-position key on AZERTY, `'ф'` on Russian), and

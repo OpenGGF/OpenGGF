@@ -35,6 +35,17 @@ layout with `ctx.keyCharacter(key)` and must still work when
 reskins or other creator tasks outside the table, use the
 [handbook's existing quickstarts](../../../docs/modding/index.md).
 
+### Play a Stageplay scene from a mod scene
+
+Load the compiled `.stageplay` in `register` with `StageplayCutscene.load(context,
+"stageplay/<name>.stageplay")` (decor and voice paths resolve beside it), pass the handle into
+the scene factory, call `ctx.playStageplay(cutscene, skippable)` from a scene callback and
+continue in `ModScene.stageplayEnded(ctx, result)`, which the same scene receives once. Handle
+all three outcomes (`COMPLETED`, `SKIPPED`, `FAILED`) so a missing ROM never strands the player,
+and restart `ctx.music()` players there; driver music returns by itself. Native player
+binding inside a level is `StageplayPlayback`, not this. See
+[mod scenes](../../../docs/modding/guides/mod-scenes.md#playing-a-stageplay-cutscene).
+
 ## Apply only the necessary contracts
 
 - Read actual supported API and maintained source before implementing. A class on

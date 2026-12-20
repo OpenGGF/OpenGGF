@@ -1514,6 +1514,23 @@ unchanged. The mutable `0.7` pin gains only those two fields; the candidate
 remains `0.7.0`, and descriptor topology/status and published baselines are
 unchanged.
 
+### Scene Stageplay cutscenes (2026-12-20)
+
+A full-screen mod scene can play a Stageplay scene and get control back on the same scene
+instance. `StageplayCutscene.load(ModContext, String)` reads a compiled `.stageplay` and the
+files it names through the owner's bounded `ModAssetRoot` and typed `LoadOp`s during
+registration, recording the owner from the context (never from creator input).
+`SceneContext.playStageplay(StageplayCutscene, boolean skippable)` starts it after the current
+callback; the scene host plays it full-screen through the scene's ROM library, and the same
+scene and context receive `ModScene.stageplayEnded(SceneContext, StageplayCutscene.Result)` once,
+inside the owner's fault boundary. `Result` carries the asset, an `Outcome`
+(`COMPLETED`, `SKIPPED` by player 1 Start, `FAILED` when the cutscene could not be shown), the
+frames shown and a failure message. Input is reset at both ends and driver music is restored.
+Actors are detached; native player binding stays with `StageplayPlayback`. The mutable `0.7`
+pin gains the `StageplayCutscene` type with its nested `Outcome` and `Result`, one
+`SceneContext` default and one `ModScene` default; the candidate remains `0.7.0`, and
+descriptor topology/status and published baselines are unchanged.
+
 ### Scene keyboard layout (2026-12-20)
 
 Two default `SceneContext` methods extend the candidate. `keyboardLayoutAvailable()`
