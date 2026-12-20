@@ -241,16 +241,19 @@ example, plays **Marble Zone**. Dialogue, shops, menus and local mechanisms leav
 the current theme playing.
 
 **High Tide** is an original victory fanfare by the OpenGGF contributors, written
-in OpenSMPS-Deck for Three Islands. Three short E notes on FM brass drop a
-fourth to a held B. A rising arpeggio answers underneath before the brass lands
-on G major. After that four-second opening, four bars of electric piano, horns
-and PSG loop under the tally (6.4 seconds at 150 BPM).
+in OpenSMPS-Deck for Three Islands. The trumpet plays a triplet on E and drops
+a fourth to a held B. A rising arpeggio answers underneath. A little bell gets
+the last word over the G major chord. After that four-second opening, four bars
+of brass, electric piano and PSG loop under the tally (6.4 seconds at 150 BPM).
 When you return to the field or dungeon, its theme starts again. An emerald
 award still gets its own jingle.
 
+The seven FM patches, four PSG envelopes, five synthesised percussion sounds
+and closing bell figure come from **Three Cheers for One Ring**, another
+original cue for Three Islands. The bell figure is transposed from D to G.
+
 The mod manifest maps S3K's act-clear slot (41, `0x29`) to the audio manifest's
-`victory` track. Its six FM patches, three PSG envelopes and three synthesised
-drum sounds are original too. The editable project is
+`victory` track. The editable project is
 [`tools/music/high-tide.smps.json`](tools/music/high-tide.smps.json). Normal builds
 use the exported bank and need no music editor. After editing the project, run
 this command from the mod directory to refresh the bank and package manifest.

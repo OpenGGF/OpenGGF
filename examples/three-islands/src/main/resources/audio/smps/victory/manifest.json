@@ -34,11 +34,11 @@
   "bank": {
     "form": "embedded",
     "path": "track.bin",
-    "sha256": "b54a7633b483806fbd5fa7121f3e900a13177789a6d874468b54329db0497707",
-    "assembledSha256": "b54a7633b483806fbd5fa7121f3e900a13177789a6d874468b54329db0497707",
+    "sha256": "89cfe475c1ae4713e47998c552cc38ef3076306ca996be8ce0dcda5b11988952",
+    "assembledSha256": "89cfe475c1ae4713e47998c552cc38ef3076306ca996be8ce0dcda5b11988952",
     "base": 0,
     "headerOffset": 0,
-    "localVoiceCount": 6,
+    "localVoiceCount": 7,
     "previewFrames": 686,
     "relocations": [
       0,
@@ -51,26 +51,29 @@
       30,
       36,
       42,
-      91,
-      104,
-      117,
-      260,
-      315,
-      368,
-      494,
-      573,
-      620,
-      835,
-      1041,
-      1248,
-      1310,
-      1325,
-      1453,
-      1502,
-      1547,
-      1639,
-      1815,
-      1818
+      89,
+      100,
+      115,
+      271,
+      320,
+      369,
+      613,
+      730,
+      751,
+      770,
+      914,
+      939,
+      950,
+      1198,
+      1367,
+      1406,
+      1449,
+      1675,
+      1721,
+      1732,
+      1745,
+      1801,
+      1804
     ],
     "relocationsComplete": true,
     "fills": []
@@ -79,95 +82,116 @@
     {
       "key": "fm/0",
       "kind": "FM_VOICE",
-      "id": "crest",
-      "name": "Crest trumpet",
+      "id": "trumpet",
+      "name": "Coronation trumpet",
       "origin": {
         "type": "original"
       },
-      "bankOffset": 1820
+      "bankOffset": 1815
     },
     {
       "key": "fm/1",
       "kind": "FM_VOICE",
       "id": "horn",
-      "name": "Harbour horns",
+      "name": "Two-bell horn",
       "origin": {
         "type": "original"
       },
-      "bankOffset": 1845
+      "bankOffset": 1840
     },
     {
       "key": "fm/2",
       "kind": "FM_VOICE",
-      "id": "bass",
-      "name": "Anchor bass",
+      "id": "tenor",
+      "name": "Slide trombone",
       "origin": {
         "type": "original"
       },
-      "bankOffset": 1870
+      "bankOffset": 1865
     },
     {
       "key": "fm/3",
       "kind": "FM_VOICE",
-      "id": "tine",
-      "name": "Sunlit tines",
+      "id": "round",
+      "name": "Piston bass",
       "origin": {
         "type": "original"
       },
-      "bankOffset": 1895
+      "bankOffset": 1890
     },
     {
       "key": "fm/4",
       "kind": "FM_VOICE",
-      "id": "skank",
-      "name": "Offbeat reeds",
+      "id": "chime",
+      "name": "Prize bell",
       "origin": {
         "type": "original"
       },
-      "bankOffset": 1920
+      "bankOffset": 1915
     },
     {
       "key": "fm/5",
       "kind": "FM_VOICE",
-      "id": "glint",
-      "name": "Sea spray",
+      "id": "reed",
+      "name": "Pocket brass",
       "origin": {
         "type": "original"
       },
-      "bankOffset": 1945
+      "bankOffset": 1940
+    },
+    {
+      "key": "fm/6",
+      "kind": "FM_VOICE",
+      "id": "keys",
+      "name": "Island keys",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1965
     },
     {
       "key": "psg/0",
       "kind": "PSG_VOLUME",
-      "id": "gleam",
-      "name": "Gleam",
+      "id": "spark",
+      "name": "Quick chink",
       "origin": {
         "type": "original"
       },
       "path": "psg/asset-001.bin",
-      "sha256": "6542a6dfac4ea3cbcdedff9c1f159d3f28b8156f6e7409fb846f5bf1819c2e15"
+      "sha256": "7bfae6b0a9da41e5eacf2858615012d9cd97536db3d9025ddecbb2167c2b08d4"
     },
     {
       "key": "psg/1",
       "kind": "PSG_VOLUME",
-      "id": "sand",
-      "name": "Sand",
+      "id": "wink",
+      "name": "Glass tail",
       "origin": {
         "type": "original"
       },
       "path": "psg/asset-002.bin",
-      "sha256": "287424f3e2cc3f9e1f309685073faffbd747194e679bf5024cb2685d55fc5f38"
+      "sha256": "729842c23f07d6c3f84ac712ba2b431cf1b64c8079f17e15fc8070e89b06c5ea"
     },
     {
       "key": "psg/2",
       "kind": "PSG_VOLUME",
-      "id": "wash",
-      "name": "Wash",
+      "id": "hat",
+      "name": "Tin lid",
       "origin": {
         "type": "original"
       },
       "path": "psg/asset-003.bin",
-      "sha256": "60f2d689936d3ea5bb74e8222cb13a7bf618b09d475aeaa7980bfb88e007f1d0"
+      "sha256": "da2effc37b1d5be4c8bf2767a2d490274748313303fb5b8e67114b94dfe0b8e4"
+    },
+    {
+      "key": "psg/3",
+      "kind": "PSG_VOLUME",
+      "id": "splash",
+      "name": "Cymbal spray",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-004.bin",
+      "sha256": "92aaef60bc11adddccec561b750eb4f5c7e63e30efbaf4f898ebc3fdba6d3a03"
     },
     {
       "key": "dac/0",
@@ -178,29 +202,51 @@
         "type": "original"
       },
       "path": "dac/asset-000.pcm",
-      "sha256": "62158c592f5bfa7080ae977efb1c9a82dbc3decff66c205b0084b452c025e260"
+      "sha256": "3f10ea83544e1b5434971949e9924c7fc659f8628536666ae37f1459b9bc6709"
     },
     {
       "key": "dac/1",
       "kind": "DAC_SAMPLE",
       "id": "snare",
-      "name": "Pier snare",
+      "name": "Parade snare",
       "origin": {
         "type": "original"
       },
       "path": "dac/asset-001.pcm",
-      "sha256": "1429d8ad69c506025b0baf7733b8ea901060f017fecb1bac611cd51c63bad0c5"
+      "sha256": "252734955dc6b88f515026eea8796a1a81ac854f6b5caf0cd39ef820ab561766"
     },
     {
       "key": "dac/2",
       "kind": "DAC_SAMPLE",
-      "id": "tom",
-      "name": "Falling tom",
+      "id": "rim",
+      "name": "Wooden rim",
       "origin": {
         "type": "original"
       },
       "path": "dac/asset-002.pcm",
-      "sha256": "dab4dd35c42ce158085ce6b9055fe84ec6f677aa3f70a21d66cdc64a3f25f895"
+      "sha256": "d394e542899f5b1b910d4a9b95f65edd4ad1dbbafa7d44a285409da61e548095"
+    },
+    {
+      "key": "dac/3",
+      "kind": "DAC_SAMPLE",
+      "id": "rumble",
+      "name": "Floor tom",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-003.pcm",
+      "sha256": "8b3bf459792747412b75c0f4c1cbc133e1276e3955e00f1cde1aa42febac457f"
+    },
+    {
+      "key": "dac/4",
+      "kind": "DAC_SAMPLE",
+      "id": "crash",
+      "name": "Bass drum and splash",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-004.pcm",
+      "sha256": "3879a31571090d18b250b6279c95fbb147b9a6215f71c372fb36b26a74f67c19"
     }
   ],
   "envelopeBindings": [
@@ -215,6 +261,10 @@
     {
       "asset": "psg/2",
       "slot": 3
+    },
+    {
+      "asset": "psg/3",
+      "slot": 4
     }
   ],
   "dacBindings": [
@@ -226,12 +276,22 @@
     {
       "note": 130,
       "asset": "dac/1",
-      "rate": 11
+      "rate": 8
     },
     {
       "note": 131,
       "asset": "dac/2",
-      "rate": 14
+      "rate": 9
+    },
+    {
+      "note": 132,
+      "asset": "dac/3",
+      "rate": 12
+    },
+    {
+      "note": 133,
+      "asset": "dac/4",
+      "rate": 7
     }
   ],
   "globalVoices": null,
