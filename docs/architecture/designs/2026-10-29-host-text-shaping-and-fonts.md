@@ -17,7 +17,7 @@ fitting, wrapping, shaping, caret/hit geometry and glyph selection. `MenuPixelFo
   holds any right-to-left letters is right to left even when it opens with "D-pad", "F1" or
   "OpenGGF"; other paragraphs take their first strong character. A wrapped line that would
   otherwise flip starts with an invisible LRM or RLM. An example is an Arabic line that begins
-  "Sonic the Hedgehog". `HostText.joinWrapped` re-joins wrapped lines without those marks.
+  "Sonic the Hedgehog". `HostText.joinWrapped` re-joins wrapped lines, dropping the marks wrap added after the first line.
   Graphemes and line
   breaks: `java.text.BreakIterator` (JDK 25: extended clusters incl. Indic conjuncts and emoji
   ZWJ; Thai dictionary breaks; CJK kinsoku). All `java.base`, no AWT.

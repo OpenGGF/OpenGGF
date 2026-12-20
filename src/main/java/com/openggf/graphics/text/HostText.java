@@ -300,12 +300,22 @@ public final class HostText {
     }
 
     /**
-     * Joins lines returned by {@link #wrap} back into one line, dropping the directional marks
-     * wrap added: inside a line they would split runs (an RLM between "Sega" and "Corporation"
-     * reverses the two words).
+     * Joins lines returned by {@link #wrap} back into one line. The directional mark wrap put at
+     * the start of a later line is dropped: inside the joined line it would split runs (an RLM
+     * between "Sega" and "Corporation" reverses the two words). The first line keeps its mark, so
+     * the joined line keeps its paragraph's direction, and marks written in the text are kept.
      */
     public static String joinWrapped(List<String> lines) {
-        return String.join(" ", lines).replace(LEFT_TO_RIGHT_MARK, "").replace(RIGHT_TO_LEFT_MARK, "");
+        StringBuilder joined = new StringBuilder();
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (i > 0) {
+                joined.append(' ');
+                if (line.startsWith(LEFT_TO_RIGHT_MARK) || line.startsWith(RIGHT_TO_LEFT_MARK)) line = line.substring(1);
+            }
+            joined.append(line);
+        }
+        return joined.toString();
     }
 
     /**

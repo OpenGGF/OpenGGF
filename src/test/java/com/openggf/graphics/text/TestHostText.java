@@ -259,8 +259,12 @@ class TestHostText {
                 }
                 assertEquals(test.text().replace(" ", ""), joined.toString().replace(" ", ""),
                         "Wrapping loses no text at " + width + " px");
-                assertEquals(String.join(" ", lines).replace("\u200E", "").replace("\u200F", ""),
-                        HostText.joinWrapped(lines), "Rejoined lines carry no marks");
+                String rejoined = HostText.joinWrapped(lines);
+                assertTrue(rejoined.startsWith(lines.getFirst()), rejoined);
+                String rest = rejoined.substring(lines.getFirst().length());
+                assertFalse(rest.contains("\u200E") || rest.contains("\u200F"), "Only the first line keeps its mark");
+                assertEquals(test.rightToLeft(), TEXT.shape(rejoined, TextFace.COMPACT, test.language()).rightToLeft(),
+                        "Rejoined lines keep the paragraph's direction: " + rejoined);
             }
             // Mixed paragraphs must produce lines that would flip without the mark, or nothing was tested.
             assertEquals(test.mixed(), crossedStarts > 0, test.text());
