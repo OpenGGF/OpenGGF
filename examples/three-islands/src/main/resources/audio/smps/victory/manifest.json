@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s3k",
+  "package": {
+    "id": "victory",
+    "name": "High Tide",
+    "version": "1.0.0",
+    "authors": [
+      "OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": null,
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": false,
+    "games": []
+  },
+  "driverOptions": {},
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "f8b47afcc282e08c10f3206aab3a9c0a2c4a47d5a9226fb1399e97a58b8c262c",
+    "assembledSha256": "f8b47afcc282e08c10f3206aab3a9c0a2c4a47d5a9226fb1399e97a58b8c262c",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 6,
+    "previewFrames": 686,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      36,
+      42,
+      91,
+      104,
+      117,
+      258,
+      313,
+      366,
+      492,
+      571,
+      618,
+      829,
+      1031,
+      1220,
+      1252,
+      1271,
+      1421,
+      1460,
+      1477,
+      1520,
+      1547,
+      1613,
+      1790,
+      1793
+    ],
+    "relocationsComplete": true,
+    "fills": []
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "crest",
+      "name": "Crest trumpet",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1795
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "horn",
+      "name": "Harbour horns",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1820
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "bass",
+      "name": "Anchor bass",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1845
+    },
+    {
+      "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "tine",
+      "name": "Sunlit tines",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1870
+    },
+    {
+      "key": "fm/4",
+      "kind": "FM_VOICE",
+      "id": "skank",
+      "name": "Offbeat reeds",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1895
+    },
+    {
+      "key": "fm/5",
+      "kind": "FM_VOICE",
+      "id": "glint",
+      "name": "Sea spray",
+      "origin": {
+        "type": "original"
+      },
+      "bankOffset": 1920
+    },
+    {
+      "key": "psg/0",
+      "kind": "PSG_VOLUME",
+      "id": "gleam",
+      "name": "Gleam",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-001.bin",
+      "sha256": "6542a6dfac4ea3cbcdedff9c1f159d3f28b8156f6e7409fb846f5bf1819c2e15"
+    },
+    {
+      "key": "psg/1",
+      "kind": "PSG_VOLUME",
+      "id": "sand",
+      "name": "Sand",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-002.bin",
+      "sha256": "287424f3e2cc3f9e1f309685073faffbd747194e679bf5024cb2685d55fc5f38"
+    },
+    {
+      "key": "psg/2",
+      "kind": "PSG_VOLUME",
+      "id": "wash",
+      "name": "Wash",
+      "origin": {
+        "type": "original"
+      },
+      "path": "psg/asset-003.bin",
+      "sha256": "60f2d689936d3ea5bb74e8222cb13a7bf618b09d475aeaa7980bfb88e007f1d0"
+    },
+    {
+      "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "kick",
+      "name": "Short kick",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-000.pcm",
+      "sha256": "62158c592f5bfa7080ae977efb1c9a82dbc3decff66c205b0084b452c025e260"
+    },
+    {
+      "key": "dac/1",
+      "kind": "DAC_SAMPLE",
+      "id": "snare",
+      "name": "Pier snare",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-001.pcm",
+      "sha256": "1429d8ad69c506025b0baf7733b8ea901060f017fecb1bac611cd51c63bad0c5"
+    },
+    {
+      "key": "dac/2",
+      "kind": "DAC_SAMPLE",
+      "id": "tom",
+      "name": "Falling tom",
+      "origin": {
+        "type": "original"
+      },
+      "path": "dac/asset-002.pcm",
+      "sha256": "dab4dd35c42ce158085ce6b9055fe84ec6f677aa3f70a21d66cdc64a3f25f895"
+    }
+  ],
+  "envelopeBindings": [
+    {
+      "asset": "psg/0",
+      "slot": 1
+    },
+    {
+      "asset": "psg/1",
+      "slot": 2
+    },
+    {
+      "asset": "psg/2",
+      "slot": 3
+    }
+  ],
+  "dacBindings": [
+    {
+      "note": 129,
+      "asset": "dac/0",
+      "rate": 12
+    },
+    {
+      "note": 130,
+      "asset": "dac/1",
+      "rate": 11
+    },
+    {
+      "note": 131,
+      "asset": "dac/2",
+      "rate": 14
+    }
+  ],
+  "globalVoices": null,
+  "source": null
+}

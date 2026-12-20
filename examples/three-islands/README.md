@@ -236,34 +236,52 @@ above the area, and leave behind a unique accessory, rings and a 1-Up.
 
 ## Audio
 
-Exploration uses each outdoor area's theme and a theme matching its dungeon's ROM
-terrain: Green Hill's seaside shrine plays **Marble Zone**, for example. Dialogue,
-shops, menus and local mechanisms leave the current theme playing. Battles, victory,
-emerald rewards, the title and the ending have their own deliberate cues.
+Each field and dungeon plays its own ROM theme. Green Hill's seaside shrine, for
+example, plays **Marble Zone**. Dialogue, shops, menus and local mechanisms leave
+the current theme playing.
 
-Sonic 1/2 music runs live from your ROM through `ctx.audio().playMusic(game, id)`.
-It starts immediately on arrival or Continue, including indoor saves. The ROM sound
-sequence owns its intro and loops; there is no one-minute render or periodic restart.
-Entering a different music area or returning from combat starts that area's theme.
-S3K areas and battle/story cues use the running S3K driver. An island's S3K fallback
-is used only if foreign-ROM playback is unavailable. Crossing areas keeps the source
-music until the destination opens. Foreign music still masks the base driver's sound
-effects; battles use the driver and retain their sound effects.
+**High Tide** is an original victory fanfare by the OpenGGF contributors, written
+in OpenSMPS-Deck for Three Islands. The four-second opening climbs through a
+fast arpeggio to a held FM brass chord in G major. Four bars of electric piano,
+answering horns and PSG then loop under the tally (6.4 seconds at 150 BPM).
+When you return to the field or dungeon, its theme starts again. An emerald
+award still gets its own jingle.
+
+The mod manifest maps S3K's act-clear slot (41, `0x29`) to the audio manifest's
+`victory` track. Its six FM patches, three PSG envelopes and three synthesised
+drum sounds are original too. The editable project is
+[`tools/music/high-tide.smps.json`](tools/music/high-tide.smps.json). Normal builds
+use the exported bank and need no music editor. After editing the project, run
+this command from the mod directory to refresh the bank and package manifest.
+
+```bash
+python3 generate_resources.py --export /path/to/opensmpsdeck-headless.jar
+```
+
+Sonic 1 and 2 music runs live from your ROM through `ctx.audio().playMusic(game, id)`.
+It starts on arrival or Continue, including indoor saves, and the ROM sequence
+controls its intro and loops. You can still hear the S3K sound effects over it.
+The S3K driver plays the battle, story and Angel Island cues. Crossing areas keeps
+the current music playing until the destination opens. The island's fallback theme
+plays if the other ROM's music is unavailable.
 
 Use the matching current JVM engine build: older candidate builds do not implement
 live scene ROM music. `examples/three-islands/play.sh` builds and launches that engine.
 
 ## Where everything comes from
 
-Every sprite, terrain fragment, palette, background and song is read from your
-ROMs at runtime: characters through `SceneRomArt.character`, badniks and bosses through
+The sprites, terrain, palettes, backgrounds and all songs except **High Tide**
+come from your ROMs at runtime.
+The mod requests characters through `SceneRomArt.character`, badniks and bosses through
 `RomSpriteRequest` at their disassembly labels (cited in `art/Art.java`), and zones through
 `SceneRomArt.levelKit`. Each island's heroes use that island's own game art, so Sonic 1's
-Sonic walks South Island and S3K's trio walks Angel Island. The jar holds only code and
-text: the story script (`text/story.txt`), the original mixed-case font (`text/font.txt`)
-and the manifest. The field geometry is assembled for free exploration from ROM terrain. Green Hill uses
-its decoded grass, checkerboard cliff, palm, plant and water pieces, including full-size water reflections with the original four-step ROM palette cycle, plus the log
-bridge (`Nem_Bridge`) and purple rock (`Nem_PplRock`) objects; its grass and trails take their colours from the ROM palette.
+Sonic walks South Island and S3K's trio walks Angel Island. The jar contains the victory
+music package alongside the code, story script (`text/story.txt`), original mixed-case
+font (`text/font.txt`) and manifests. The field geometry is assembled for free exploration
+from ROM terrain. Green Hill uses its decoded grass, checkerboard cliff, palm, plant
+and water pieces, including full-size water reflections with the original four-step
+ROM palette cycle, plus the log bridge (`Nem_Bridge`) and purple rock
+(`Nem_PplRock`) objects. Its grass and trails take their colours from the ROM palette.
 Star Light draws its native starfield backdrop, street lamps, red-lit rails, girder lattice, cones,
 hazard barriers and plated buildings from the decoded level kit. Outdoor backgrounds use independent instances of the engine’s original-game scanline scroll handlers,
 including layered parallax and ripples. Emerald Hill retains its fixed vertical framing, Death Egg
@@ -322,18 +340,11 @@ java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$
   simple player clears every zone's ordinary fights and bosses at the zone's level, a
   sustained sequence without resetting supplies, a beginner using basic attacks, and Rift
   Echoes that are winnable but long at their level.
-- `TestThreeIslandsExample` (engine tests) packages and validates the mod and runs that
-  suite; `TestThreeIslandsScene` plays it against a real S3K session: a new game through the
-  field startup and in-world dialogue/save, all zones and bosses, a keyboard-fought battle,
-  discovery persistence, sealed local trails and open backtracking, exact battle field/camera identity,
-  and immediate Sonic 1 music, Marble music in the seaside shrine, and audible Star Light/indoor Continue saves. Dungeon checks exercise all
-  available interiors through the actual entrances, both sentry battles, indoor save/continue,
-  the story reward, repeat interaction and returning/re-entering, then the relay, shield removal,
-  save/continue, every guardian, onward travel and the final ending. Model checks flood-fill the
-  gate geometry and reachable puzzle controls, preserve old saves/entrances and simulate dungeon combat, including a
-  level-one Sonic in the first shrine. Green Hill checks cover both sluice orders, the
-  locked/revealed orchard route, bell mistakes and recovery, one-time rewards, save/continue,
-  and the expanded eastern trail through real scene interactions.
+- `AudioTest` checks music requests across areas, dungeons, battles and the return
+  to exploration. The engine's `TestExampleModHarnessModAudio` packages the mod
+  and runs it with a Sonic 3 & Knuckles ROM. It checks that the victory music is
+  still playing in the second pass of the loop and that pressing Enter restores
+  Angel Island's theme.
 
 ## Known limits
 
@@ -351,8 +362,6 @@ java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$
   The background view uses detached initial art and palettes; it does not run gameplay-triggered
   background events, water palette transitions or tile-animation timelines.
 - Other ROM fragments are the initial level-kit art; stock animated tiles and palette cycles beyond Green Hill field water are not simulated.
-- Sound effects are silent in Sonic 1 and Sonic 2 fields while their ROM theme plays
-  (see Audio).
 
 The shared `ModSaveSlot` validates primary/recovery generations before use. A future
 primary remains preserved instead of silently loading an older backup. Failed required
