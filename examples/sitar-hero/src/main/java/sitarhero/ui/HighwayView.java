@@ -15,7 +15,12 @@ public final class HighwayView {
     private int hits, misses;
     private long feedbackUntil;
     private boolean good;
-    private int judged, burstLanes, lastStreak, milestone;
+    private int judged, burstLanes, missLanes, lastStreak, milestone;
+    /** Tick the last note was missed; its lanes' targets go dark for {@link #MISS_TICKS}. */
+    private long missAt = Long.MIN_VALUE / 2;
+    private static final int MISS_TICKS = 12, TARGET_RADIUS = 7;
+    /** A missed lane's target: unlit slate, unlike every lane colour (one of which is red). */
+    public static final int MISSED_TARGET = 0xFF4B5466;
     private long burstAt = Long.MIN_VALUE / 2, milestoneAt = Long.MIN_VALUE / 2;
     private boolean starWasActive;
     private long starAt = Long.MIN_VALUE / 2;
@@ -36,9 +41,12 @@ public final class HighwayView {
             hits = session.hits(); misses = session.misses();
         }
         // Lanes of notes judged as hits this tick burst at the strike line.
-        int struck = 0;
-        for (int i = judged; i < session.nextNote(); i++)
+        int struck = 0, missed = 0;
+        for (int i = judged; i < session.nextNote(); i++) {
             if (session.status(i) == 1) struck |= session.chart().notes().get(i).lanes();
+            else if (session.status(i) == 2) missed |= session.chart().notes().get(i).lanes();
+        }
+        if (missed != 0) { missLanes = missed; missAt = ticks; }
         judged = session.nextNote();
         if (struck != 0) {
             burstLanes = struck; burstAt = ticks;
@@ -51,7 +59,8 @@ public final class HighwayView {
         lastStreak = streak;
     }
     public void reset() {
-        hits = 0; misses = 0; feedbackUntil = 0; judged = 0; burstLanes = 0; lastStreak = 0; milestone = 0;
+        hits = 0; misses = 0; feedbackUntil = 0; judged = 0; burstLanes = 0; missLanes = 0; lastStreak = 0; milestone = 0;
+        missAt = Long.MIN_VALUE / 2;
         burstAt = Long.MIN_VALUE / 2; milestoneAt = Long.MIN_VALUE / 2;
         starWasActive = false; starAt = Long.MIN_VALUE / 2;
         java.util.Arrays.fill(struckAt, Long.MIN_VALUE / 2);
@@ -97,11 +106,14 @@ public final class HighwayView {
             }
             for (int lane = 0; lane < lanes; lane++) if ((note.lanes() & 1 << lane) != 0)
                 gem(c, laneX(mid, y, lane, lanes, settings.lefty(), top, height, width), y,
-                        3 + (y - top) * 3 / height, laneColor(lane), note.hopo(), note.phrase() >= 0);
+                        3 + (y - top) * (TARGET_RADIUS - 3) / height, laneColor(lane), note.hopo(), note.phrase() >= 0);
         }
+        // A missed note's targets go dark for a moment, so the miss shows where the eye already is.
+        boolean missFlash = ticks - missAt >= 0 && ticks - missAt < MISS_TICKS;
         for (int lane = 0; lane < lanes; lane++) gem(c,
-                laneX(mid, bottom, lane, lanes, settings.lefty(), top, height, width), bottom, 6,
-                (session.held() & 1 << lane) != 0 ? SitarUi.CREAM : laneColor(lane), false, false);
+                laneX(mid, bottom, lane, lanes, settings.lefty(), top, height, width), bottom, TARGET_RADIUS,
+                missFlash && (missLanes & 1 << lane) != 0 ? MISSED_TARGET
+                        : (session.held() & 1 << lane) != 0 ? SitarUi.CREAM : laneColor(lane), false, false);
         if (drums) c.fill(x + 8, bottom + 10, width - 16, 5,
                 (session.held() & 16) != 0 ? SitarUi.CREAM : SitarUi.GOLD);
         long burst = ticks - burstAt;
@@ -127,7 +139,11 @@ public final class HighwayView {
                 SitarUi.callout(c, "", "STAR POWER", mid, CALLOUT_Y, Math.min(1, (star + 1) / 6.0), false);
             else if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS)
                 SitarUi.callout(c, Integer.toString(milestone), "NOTE STREAK", mid, CALLOUT_Y, Math.min(1, (shown + 1) / 6.0), false);
-            if (ticks < feedbackUntil && !good) SitarUi.center(c, "MISS", x, top + 8, width, SitarUi.RED);
+            if (ticks < feedbackUntil && !good) {
+                // Just above the targets, rimmed against the highway and the venue.
+                int missWidth = SitarUi.width(c, "MISS");
+                SitarUi.overlay(c, "MISS", mid - missWidth / 2, bottom - TARGET_RADIUS - 14, SitarUi.RED);
+            }
             return;
         }
         if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS) {

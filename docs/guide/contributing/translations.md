@@ -138,6 +138,12 @@ translated word as data, report the caller. Keep numbers and source identity in
 semantic fields, then format a complete ICU message with named arguments. Do not
 preserve an English sentinel in a translated label to make parsing work.
 
+Engine contributors add new host UI wording as an English source message and read
+it with `UiMessages.text(...)`. `TestHostUiLiteralGuard` fails when an English
+literal reaches a menu, toast, status or button call outside `mods`, `tools` and
+`debug`. Key caps, transport plate tokens and diagnostics stay on its reviewed
+list with a reason.
+
 ## Translate a mod
 
 A mod carries its own catalog, in the same ARB format and checked by the same tools.

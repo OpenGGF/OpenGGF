@@ -274,7 +274,7 @@ final class StageplayHud implements com.openggf.stageplay.editor.StageplayRouteO
             },game.x(),game.y(),game.w(),game.h());}
             finally {c.unclip();}
             c.text(UiMessages.text("editor.menu.stageplay_hud.pick_position"),8,6,Size.BODY,GOLD,1);
-            c.fittedText(com.openggf.editor.stageplay.StageplayPositionPicker.HINT,8,layout.height()-16,layout.width()-16,Size.SMALL,TEXT_DIM,1);
+            c.fittedText(com.openggf.editor.stageplay.StageplayPositionPicker.hint(),8,layout.height()-16,layout.width()-16,Size.SMALL,TEXT_DIM,1);
             return;
         }
         c.rect(0, 0, layout.width(), layout.topBar().h(), PANEL, 1);

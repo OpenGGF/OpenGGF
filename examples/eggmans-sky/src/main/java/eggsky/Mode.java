@@ -19,6 +19,14 @@ public interface Mode {
         return false;
     }
 
+    /**
+     * Where notifications (banners, warnings, toasts) may draw on this screen, clear of its own HUD and panels.
+     * The default suits the full-screen views with nothing at the top: space, the galaxy map and cutscenes.
+     */
+    default eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.top(g.width, 34, live());
+    }
+
     /** Whether gameplay time (vitals, day cycle) runs while this mode is on top. */
     default boolean live() {
         return true;

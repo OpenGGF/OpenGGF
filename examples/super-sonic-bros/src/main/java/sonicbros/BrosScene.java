@@ -91,9 +91,15 @@ public final class BrosScene implements ModScene, DebuggableScene {
         }
         if (command.startsWith("moves:")) {
             String[] p = command.split(":");
-            int f = game.roster.indexOf(p[1]);
+            int f = p.length > 1 ? game.roster.indexOf(p[1]) : -1;
             if (f < 0) return false;
-            game.jump(new sonicbros.ui.MovesScreen(game, f, p.length > 2 ? Integer.parseInt(p[2]) : 0));
+            int row;
+            try {
+                row = p.length > 2 ? Integer.parseInt(p[2]) : 0;
+            } catch (NumberFormatException bad) {
+                return false;
+            }
+            game.jump(new sonicbros.ui.MovesScreen(game, f, row));
             return true;
         }
         if (!command.startsWith("battle:")) return false;

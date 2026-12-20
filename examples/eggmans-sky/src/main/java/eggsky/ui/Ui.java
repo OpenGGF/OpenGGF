@@ -40,6 +40,18 @@ public final class Ui {
         c.fill(x + 1, y + 1, w - 2, 1, Colour.alpha(EDGE_LIGHT, 0x60));
     }
 
+    /** The solid band under a selected list row. Its text always draws in {@link #WHITE} or another bright colour. */
+    public static final int SELECTED_BAND = 0xFF24467A;
+
+    /**
+     * A selected list row: a solid lighter band under the pulsing {@link #focus} frame. The frame's faint tint
+     * alone left the selected row hard to pick out on the navy panels.
+     */
+    public static void selection(SceneCanvas c, int x, int y, int w, int h, long ticks) {
+        c.fill(x, y, w, h, SELECTED_BAND);
+        focus(c, x, y, w, h, ticks);
+    }
+
     /** A highlighted (focused) frame around a rectangle, pulsing with {@code ticks}. */
     public static void focus(SceneCanvas c, int x, int y, int w, int h, long ticks) {
         int a = 160 + (int) (Math.sin(ticks * 0.15) * 80);
@@ -103,6 +115,60 @@ public final class Ui {
             sb.append(s.charAt(i));
         }
         return (n < 0 ? "-" : "") + sb;
+    }
+
+    /**
+     * {@code text} shortened to fit {@code pixels} in {@code f}, ending in a full stop when cut, so a long name
+     * stops short of the value column beside it instead of running into it.
+     */
+    /** Smallest gap kept between two tab boxes, so a focus frame never touches its neighbour's lettering. */
+    public static final int TAB_GAP = 5;
+
+    /**
+     * A row of tabs spread across {@code [x, x + w)}: each box is its label plus padding, the boxes are spaced
+     * with equal gaps (within a pixel) and the first and last sit on the row's edges. Padding shrinks from 5 to 2
+     * before the gaps fall below {@link #TAB_GAP}. Returns each tab's {x, width}.
+     */
+    public static int[][] tabSpans(Font f, String[] labels, int x, int w) {
+        int text = 0;
+        for (String label : labels) {
+            text += f.width(label);
+        }
+        int n = labels.length;
+        int pad = 5;
+        while (pad > 2 && w - text - pad * 2 * n < TAB_GAP * (n - 1)) {
+            pad--;
+        }
+        int spare = Math.max(0, w - text - pad * 2 * n);
+        int[][] spans = new int[n][];
+        int tx = x;
+        for (int i = 0; i < n; i++) {
+            int tw = f.width(labels[i]) + pad * 2;
+            spans[i] = new int[] {tx, tw};
+            // Spread the remainder a pixel at a time so the row ends exactly on its right edge.
+            tx += tw + (n > 1 ? spare / (n - 1) + (i < spare % (n - 1) ? 1 : 0) : 0);
+        }
+        return spans;
+    }
+
+    /** Draws {@link #tabSpans} with the selected tab framed and lit. */
+    public static void tabRow(Font f, SceneCanvas c, String[] labels, int selected, int x, int y, int w,
+            long ticks) {
+        int[][] spans = tabSpans(f, labels, x, w);
+        for (int i = 0; i < labels.length; i++) {
+            if (i == selected) {
+                focus(c, spans[i][0], y, spans[i][1], 11, ticks);
+            }
+            f.centre(c, labels[i], spans[i][0] + spans[i][1] / 2, y + 2, i == selected ? WHITE : DIM);
+        }
+    }
+
+    public static String clip(Font f, String text, int pixels) {
+        if (f.width(text) <= pixels) {
+            return text;
+        }
+        int keep = Math.max(0, f.chars(pixels) - 1);
+        return text.substring(0, Math.min(keep, text.length())).stripTrailing() + ".";
     }
 
     /** Word-wraps {@code text} to lines of at most {@code chars} characters. */

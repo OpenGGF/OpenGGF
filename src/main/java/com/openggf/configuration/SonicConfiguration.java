@@ -718,7 +718,7 @@ public enum SonicConfiguration {
 	DISCORD_RICH_PRESENCE_SHOW_TIMER,
 
 	/**
-	 * Shows the zone and act in Discord Rich Presence gameplay state text.
+	 * Shows zone, act and stage details in Discord Rich Presence gameplay state text.
 	 */
 	DISCORD_RICH_PRESENCE_SHOW_ZONE,
 

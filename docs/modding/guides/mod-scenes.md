@@ -196,6 +196,19 @@ up, and the claim lapses on its own one tick after you stop renewing it. Escape,
 function keys, modifiers and gamepads stay with the host; your own `keyDown`,
 `keyPressed` and `physicalInput()` still see the claimed keys.
 
+To draw an on-screen keyboard or choose practice keys that match the player's own
+keyboard, ask what each key types. `ctx.keyCharacter(SceneKeys.A)` is the Unicode code
+point the A-position key types without Shift in the player's current operating-system
+layout: `'a'` on QWERTY, `'q'` on AZERTY, `'ф'` on Russian. It is 0 for a key that types
+no single character and whenever `ctx.keyboardLayoutAvailable()` is false: headless and
+test contexts, hosts that cannot read the layout, and platforms that name no keys. Plan
+for that case with a layout the player picks. Tell a non-Latin layout apart with
+`Character.UnicodeScript.of(ctx.keyCharacter(SceneKeys.A))`. The host rereads the layout
+at most every half second while you keep asking, and at once when the window regains
+focus, so a layout switch shows up quickly; every call in one tick sees the same layout.
+This is guidance only: keep scoring `typedText()`. Typing of the Hedgehog's
+`core/KeyLayout` builds Tails' keyboard and its row drills this way.
+
 For a scene with focused text fields, override `capturesTextInput()` to return
 true while a field is active. The host establishes that scene's capture before
 global shortcuts or keyboard mappings run, including on the first typed frame;

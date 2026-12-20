@@ -485,7 +485,7 @@ public final class BattleScreen implements Screen {
                 tallyRings = battle.ringReward();
                 tallyTotal = 0;
                 tallied = false;
-                game.audio.jingle(Audio.MUS_ACT_CLEAR);
+                game.audio.music("s3k", Audio.MUS_VICTORY);
             }
             case FLED -> {
                 mode = Mode.DONE;

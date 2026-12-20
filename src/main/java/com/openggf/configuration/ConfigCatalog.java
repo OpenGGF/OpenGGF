@@ -351,7 +351,7 @@ public final class ConfigCatalog {
         put(DISCORD_RICH_PRESENCE_SHOW_TIMER, of("discord", "showTimer", BOOL,
                 "Show the level timer in Rich Presence"));
         put(DISCORD_RICH_PRESENCE_SHOW_ZONE, of("discord", "showZone", BOOL,
-                "Show the zone and act in Rich Presence"));
+                "Show zone, act and stage details in Rich Presence"));
 
         // capture (trace video capture)
         put(CAPTURE_OUTPUT_DIR, of("capture", "outputDir", STRING,

@@ -13,7 +13,15 @@ public final class Match {
     /** Who fights: a roster entry, costume, team, and CPU level (0 for a human). */
     public record Entrant(FighterDef def, int costume, int team, int cpuLevel) { }
 
-    public static final int COUNTDOWN = 170;
+    /**
+     * Ticks from a match's start (or sudden death's restart) to GO's end: a 60-tick lead-in, then
+     * the 50-tick steps at 160, 110, 60 and 10. The lead-in is the announcer's room to name the
+     * stage, or say "Sudden death!", before "Three!" on the first step; it is the same with the
+     * voices on or off.
+     */
+    public static final int COUNTDOWN = 220;
+    /** The countdown's first step, "3". */
+    public static final int FIRST_STEP = 160;
     public static final int GAME_END = 150;
 
     public final Rules rules;
@@ -73,7 +81,7 @@ public final class Match {
             // (sonic3k.asm:94270-94291) ticks sfx_LaunchReady ($A7) on each 60-frame countdown step
             // and plays sfx_LaunchGo ($AD) on the last; sub_48370 (sonic3k.asm:94357-94393) plays the
             // first tick as it grabs the player. The mod keeps its own 50-tick steps.
-            if (countdown == 160 || countdown == 110 || countdown == 60) sound(Sfx.LAUNCH_READY);
+            if (countdown == FIRST_STEP || countdown == 110 || countdown == 60) sound(Sfx.LAUNCH_READY);
             if (countdown == 10) sound(Sfx.LAUNCH_GO);
             return;
         }
@@ -557,7 +565,7 @@ public final class Match {
         framesLeft = -1;
         projectiles.clear();
         items.clear();
-        countdown = 120;
+        countdown = COUNTDOWN;
         rules.mode = Rules.Mode.STOCK;
         for (Fighter f : fighters) {
             if (leaders.contains(f)) {
