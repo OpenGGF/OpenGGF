@@ -64,12 +64,15 @@ class TestSuspendedSettings {
         SuspendedSettings paused = SuspendedSettings.suspend(config);
 
         save(config, SonicConfiguration.AUDIO_ENABLED, Boolean.toString(!audioBefore));
+        save(config, SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, "true");
         paused.resume(config, SONIC_2, true);
 
+        assertFalse(config.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS));
         assertEquals(audioBefore, config.getBoolean(SonicConfiguration.AUDIO_ENABLED),
                 "the audio backend was built at launch, so the resumed game keeps its value");
         config.clearSessionOverrides(); // the next launch, as MasterTitleLaunchCoordinator.prepareExit does
         assertEquals(!audioBefore, config.getBoolean(SonicConfiguration.AUDIO_ENABLED));
+        assertTrue(config.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS));
     }
 
     @Test

@@ -488,33 +488,19 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
     /**
      * Returns the ROM address for the character-specific life icon art.
-     * ROM: PLC_01 (Sonic), PLC_05 (Knuckles), PLC_07 (Tails).
+     * Use the same life art as the level title's native player PLC.
      */
     private int resolveLifeIconAddr() {
-        String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(
-                GameServices.configuration());
-        if ("knuckles".equalsIgnoreCase(mainChar)) {
-            return Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR;
-        } else if ("tails".equalsIgnoreCase(mainChar)) {
-            return Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR;
-        }
-        return Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR;
+        var config = GameServices.configuration();
+        return S3kPlayerArt.forCode(ActiveGameplayTeamResolver.resolveMainCharacterCode(config), config).lifeArt;
     }
 
-    /** Heroes mode: the ROM's three life icons (PLC_01 Sonic, PLC_07 Tails, PLC_05 Knuckles). */
+    /** Heroes mode also honours the regional name on the second character's icon. */
     @Override
     public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
-        int addr;
-        if ("sonic".equalsIgnoreCase(characterCode)) {
-            addr = Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR;
-        } else if ("tails".equalsIgnoreCase(characterCode)) {
-            addr = Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR;
-        } else if ("knuckles".equalsIgnoreCase(characterCode)) {
-            addr = Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR;
-        } else {
-            return null;
-        }
-        if (hudTextPatterns == null) return null;
+        if (hudTextPatterns == null || !("sonic".equalsIgnoreCase(characterCode)
+                || "tails".equalsIgnoreCase(characterCode) || "knuckles".equalsIgnoreCase(characterCode))) return null;
+        int addr = S3kPlayerArt.forCode(characterCode, GameServices.configuration()).lifeArt;
         try {
             return Sonic3kHudStaticArtFactory.create(hudTextPatterns,
                     PatternDecompressor.nemesis(GameServices.rom().getRom(), addr));

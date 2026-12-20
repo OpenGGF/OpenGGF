@@ -315,6 +315,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
      * land after the decode (sonic3k.asm:5878-5903), never piecemeal.
      */
     private int displayedAnimFrame = 1;
+    private boolean hideTrademarks;
 
     /**
      * ROM {@code Title_anim_delay} (sonic3k.constants.asm:977). Reloaded by
@@ -481,11 +482,12 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
 
     @Override
     public void initialize() {
+        boolean japaneseGraphics = configService.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS);
         attractTitleTicks = 0;
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         if (com.openggf.game.sonic3k.Sonic3kCartridgePolicy.isStandaloneSk()) {
             standaloneTitle = new SonicKnucklesTitleScreen(nativeTitleState);
-            standaloneTitle.initialize();
+            standaloneTitle.initialize(japaneseGraphics);
             return;
         }
         standaloneTitle = null;
@@ -501,6 +503,10 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         if (!dataLoader.isDataLoaded()) {
             dataLoader.loadData();
         }
+
+        // Standalone Sonic 3 always draws its title marks.
+        // TitleSonic_LoadFrame (s3.asm:5210-5284) and Obj_TitleTM_Display (s3.asm:5447-5448).
+        hideTrademarks = japaneseGraphics && !dataLoader.profile().standaloneS3();
 
         // Force palette re-upload on next draw
         dataLoader.resetCache();
@@ -1233,8 +1239,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         andKnucklesSprite.active = dataLoader.profile().hasAndKnuckles();
         andKnucklesSprite.mappingFrame = 0;
 
-        // TM symbol: positioned relative to banner
-        tmSprite.active = true;
+        // Obj_TitleTM_Display (sonic3k.asm:6106-6109)
+        tmSprite.active = !hideTrademarks;
         tmSprite.mappingFrame = 1; // TM frame in banner mappings
 
         // Selection menu
@@ -1509,6 +1515,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
             return;
         }
 
+        // TitleSonic_LoadFrame (sonic3k.asm:5896-5901, 5924-5929) clears two
+        // words at $3AC for indices 0..6. The loader numbers its frames from 1.
+        boolean hideSegaMark = hideTrademarks && displayedAnimFrame <= 7;
         resolveTitleCharacters();
         int animPatternBase = dataLoader.getAnimPatternBase();
         // xOffset() is 0 at native 320 — byte-identical at native width.
@@ -1522,6 +1531,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
                 if (idx >= nametable.length || idx >= mapSize) {
                     continue;
                 }
+                if (hideSegaMark && (idx == 0x3AC / 2 || idx == 0x3AC / 2 + 1)) continue;
                 int word = nametable[idx];
                 if (word == 0) {
                     continue;

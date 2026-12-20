@@ -6,6 +6,7 @@ import com.openggf.game.ResultsScreen;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.EngineTiming;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
@@ -91,19 +92,13 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
         {128, 80},   // Emerald 5: top left
         {152, 92}    // Emerald 6: center
     };
-    // Bonus tally Y positions - from Obj6F_SubObjectMetaData in s2.asm
-    // Original game positions (2-player mode):
-    // - Y=136: Score line (Frame 12)
-    // - Y=152: Sonic Rings line (Frame 13)
-    // - Y=168: Miles Rings line (Frame 14) - deleted in single-player
-    // - Y=184: Gems Bonus line (Frame 16)
-    // For single-player, we move GEMS BONUS up to Y=168 for consistent 16px spacing
+    // Obj6F_SubObjectMetaData (s2.asm:28535-28549) supplies the team rows.
+    // Obj6F_P1Rings (s2.asm:28320-28348) centres a solo runner between them.
     private static final int SCORE_LINE_Y = 136;
-    private static final int SONIC_RINGS_Y = 152;
-    private static final int PERFECT_BONUS_Y = 160;
-    private static final int MILES_RINGS_Y = 168;
-    private static final int GEMS_BONUS_Y = 168;  // Moved up from 184 for consistent spacing in single-player
-    private static final int GEMS_BONUS_TWO_PLAYER_Y = 184;
+    private static final int TEAM_P1_Y = 152;
+    private static final int SINGLE_ROW_Y = 160;
+    private static final int TEAM_P2_Y = 168;
+    private static final int GEMS_BONUS_Y = 184;
 
     // Super Sonic message positions (from Obj6F_InitAndMoveSuperMsg in s2.asm)
     // The three messages stack vertically at the top of the screen,
@@ -1048,39 +1043,30 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
             }
         }
 
-        // Result text based on emerald count
-        // Hide during Super Sonic message sequence (replaced by the three Super Sonic messages)
-        if (gotEmerald && state < STATE_SUPER_SONIC_DISPLAY && messagePresentation == null) {
-            // "Sonic got a" slides from left: start=-128, target=160, distance=288
-            int gotTextOffset = getSlideOffset(288);
-            int gotTextX = xOff + SCREEN_CENTER_X - gotTextOffset;
+        var config = services().configuration();
+        var player = ActiveGameplayTeamResolver.resolvePlayerCharacter(config);
+        var tailsName = Sonic2TailsName.from(config);
+        boolean team = player == PlayerCharacter.SONIC_AND_TAILS;
+        boolean tailsSolo = player == PlayerCharacter.TAILS_ALONE;
+        String playerName = tailsSolo ? tailsName.name() : "SONIC";
 
-            if (totalEmeraldCount >= 7) {
-                // "SONIC HAS ALL THE" + "CHAOS EMERALDS"
-                if (useRomArt) {
-                    renderMappingFrame(Sonic2SpecialStageResultsMappings.FRAME_SONIC_HAS_ALL,
-                            gotTextX, GOT_TEXT_Y);
-                    renderMappingFrame(Sonic2SpecialStageResultsMappings.FRAME_CHAOS_EMERALDS,
-                            gotTextX, EMERALD_TEXT_Y);
-                } else {
-                    renderPlaceholderText(commands, gotTextX, GOT_TEXT_Y,
-                            "SONIC HAS ALL THE", 0.2f, 0.8f, 1.0f);
-                    renderPlaceholderText(commands, gotTextX, EMERALD_TEXT_Y,
-                            "CHAOS EMERALDS", 0.2f, 0.8f, 1.0f);
-                }
+        // Obj6F_InitResultTitle (s2.asm:28255-28274). A custom name replaces the
+        // stock SONIC frame. Split-name messages own their own art.
+        if (gotEmerald && state < STATE_SUPER_SONIC_DISPLAY && messagePresentation == null) {
+            int gotTextX = xOff + SCREEN_CENTER_X - titleOffset;
+            boolean all = totalEmeraldCount >= 7;
+            if (useRomArt) {
+                int heading = all ? Sonic2SpecialStageResultsMappings.FRAME_SONIC_HAS_ALL
+                        : Sonic2SpecialStageResultsMappings.FRAME_SONIC_GOT_A;
+                if (tailsSolo && characterNameFrames.isEmpty()) heading += tailsName.nameFrame;
+                renderMappingFrame(heading, gotTextX, GOT_TEXT_Y);
+                renderMappingFrame(all ? Sonic2SpecialStageResultsMappings.FRAME_CHAOS_EMERALDS
+                        : Sonic2SpecialStageResultsMappings.FRAME_CHAOS_EMERALD, gotTextX, EMERALD_TEXT_Y);
             } else {
-                // "SONIC GOT A" + "CHAOS EMERALD"
-                if (useRomArt) {
-                    renderMappingFrame(Sonic2SpecialStageResultsMappings.FRAME_SONIC_GOT_A,
-                            gotTextX, GOT_TEXT_Y);
-                    renderMappingFrame(Sonic2SpecialStageResultsMappings.FRAME_CHAOS_EMERALD,
-                            gotTextX, EMERALD_TEXT_Y);
-                } else {
-                    renderPlaceholderText(commands, gotTextX, GOT_TEXT_Y,
-                            "SONIC GOT A", 0.2f, 0.8f, 1.0f);
-                    renderPlaceholderText(commands, gotTextX, EMERALD_TEXT_Y,
-                            "CHAOS EMERALD", 0.2f, 0.8f, 1.0f);
-                }
+                renderPlaceholderText(commands, gotTextX, GOT_TEXT_Y,
+                        playerName + (all ? " HAS ALL THE" : " GOT A"), 0.2f, 0.8f, 1.0f);
+                renderPlaceholderText(commands, gotTextX, EMERALD_TEXT_Y,
+                        all ? "CHAOS EMERALDS" : "CHAOS EMERALD", 0.2f, 0.8f, 1.0f);
             }
         }
 
@@ -1094,22 +1080,15 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
             renderEmeraldsPlaceholder(commands, xOff, 0, slideAlpha);
         }
 
-        // Bonus displays - all start sliding at frame 0 along with title elements
-        // From Obj6F_SubObjectMetaData in s2.asm:
-        // - Y=136, routine $14, frame $C (12): SCORE - starts at 320+368, target=160, distance=528
-        // - Y=152, routine $16, frame $D (13): SONIC RINGS - starts at 320+384, target=160, distance=544
-        // - Y=184, routine $1A, frame $10 (16): GEMS BONUS - starts at 320+416, target=160, distance=576
-
+        // Obj6F_P2Rings / Obj6F_P1Rings (s2.asm:28306-28355). The team determines
+        // the number of rows even when the second player collected no rings.
         boolean showPerfectRow = perfect && state >= STATE_PRE_PERFECT_TALLY;
-        // Leave native space for the perfect row at Y=160.
-        int gemsBonusY = perfect || ringsCollectedP2 > 0 ? GEMS_BONUS_TWO_PLAYER_Y : GEMS_BONUS_Y;
+        int firstRowY = team ? TEAM_P1_Y : SINGLE_ROW_Y;
+        // Solo Tails owns counter 2. The aggregate-only entry point supplies counter 1.
+        int firstCount = tailsSolo ? displayedRingCount + displayedRingCountP2 : displayedRingCount;
 
-        // Update digit patterns for display (numbers show initial values until tally changes them)
         if (useRomArt) {
             updateBonusPatterns();
-        }
-
-        if (useRomArt) {
             // Render bonus lines with slide-in animation
             // Obj6F uses four variable score/gems digits at $38 plus a fixed zero
             // at $58; ring rows show the raw ring count at $40 with no fixed zero.
@@ -1121,7 +1100,7 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
             renderMappingFrameWithoutNumbers(Sonic2SpecialStageResultsMappings.FRAME_EMERALD_BONUS,
                     scoreX, SCORE_LINE_Y);
             // Numbers always visible with the label
-            renderBonusNumber(scoreX + numbersXOffset, SCORE_LINE_Y, totalBonus, true);
+            renderBonusNumber(scoreX + numbersXOffset, SCORE_LINE_Y, totalBonus);
 
             if (showPerfectRow) {
                 // Obj6F_PerfectBonus (s2.asm:28466-28473) hides the label
@@ -1130,19 +1109,14 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
                         ? Sonic2SpecialStageResultsMappings.FRAME_PERFECT_BONUS
                         : Sonic2SpecialStageResultsMappings.FRAME_SCORE_NUMBERS;
                 int centerX = xOff + SCREEN_CENTER_X;
-                renderMappingFrameWithoutNumbers(frame, centerX, PERFECT_BONUS_Y);
-                renderBonusNumber(centerX + numbersXOffset, PERFECT_BONUS_Y, displayedRingCount, true);
+                renderMappingFrameWithoutNumbers(frame, centerX, SINGLE_ROW_Y);
+                renderBonusNumber(centerX + numbersXOffset, SINGLE_ROW_Y, displayedRingCount);
             } else {
-                int ringsX = xOff + SCREEN_CENTER_X + getSlideOffset(544);
-                renderMappingFrameWithoutNumbers(Sonic2SpecialStageResultsMappings.FRAME_RING_BONUS,
-                        ringsX, SONIC_RINGS_Y);
-                renderBonusNumber(ringsX + 0x40, SONIC_RINGS_Y, displayedRingCount);
-
-                if (ringsCollectedP2 > 0) {
-                    int milesX = xOff + SCREEN_CENTER_X + getSlideOffset(560);
-                    renderMappingFrameWithoutNumbers(Sonic2SpecialStageResultsMappings.FRAME_SCORE_AREA_1,
-                            milesX, MILES_RINGS_Y);
-                    renderBonusNumber(milesX + 0x40, MILES_RINGS_Y, displayedRingCountP2);
+                renderRingRow(xOff + SCREEN_CENTER_X + getSlideOffset(544), firstRowY,
+                        tailsSolo ? tailsName.nameFrame : 0, firstCount);
+                if (team) {
+                    renderRingRow(xOff + SCREEN_CENTER_X + getSlideOffset(560), TEAM_P2_Y,
+                            tailsName.nameFrame, displayedRingCountP2);
                 }
             }
 
@@ -1151,10 +1125,9 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
                 int gemsOffset = getSlideOffset(576);
                 int gemsX = xOff + SCREEN_CENTER_X + gemsOffset;
                 renderMappingFrameWithoutNumbers(Sonic2SpecialStageResultsMappings.FRAME_GEMS_BONUS,
-                        gemsX, gemsBonusY);
+                        gemsX, GEMS_BONUS_Y);
                 // Numbers always visible with the label
-                renderBonusNumber(gemsX + numbersXOffset,
-                        gemsBonusY, emeraldBonus, true);
+                renderBonusNumber(gemsX + numbersXOffset, GEMS_BONUS_Y, emeraldBonus);
             }
         } else {
             // Placeholder rendering with slide-in
@@ -1166,22 +1139,21 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
 
             if (showPerfectRow) {
                 String label = (vIntRunCount & 8) == 0 ? "PERFECT BONUS: " : "";
-                renderPlaceholderText(commands, xOff + SCREEN_CENTER_X, PERFECT_BONUS_Y,
+                renderPlaceholderText(commands, xOff + SCREEN_CENTER_X, SINGLE_ROW_Y,
                         label + displayedRingCount * 10, 1.0f, 1.0f, 0.5f);
             } else {
-                renderPlaceholderText(commands, xOff + SCREEN_CENTER_X + ringsOffset, SONIC_RINGS_Y,
-                        "SONIC RINGS: " + displayedRingCount, 1.0f, 1.0f, 0.5f);
-
-                if (ringsCollectedP2 > 0) {
+                renderPlaceholderText(commands, xOff + SCREEN_CENTER_X + ringsOffset, firstRowY,
+                        playerName + " RINGS: " + firstCount, 1.0f, 1.0f, 0.5f);
+                if (team) {
                     int milesOffset = getSlideOffset(560);
-                    renderPlaceholderText(commands, xOff + SCREEN_CENTER_X + milesOffset, MILES_RINGS_Y,
-                            "MILES RINGS: " + displayedRingCountP2, 1.0f, 1.0f, 0.5f);
+                    renderPlaceholderText(commands, xOff + SCREEN_CENTER_X + milesOffset, TEAM_P2_Y,
+                            tailsName.name() + " RINGS: " + displayedRingCountP2, 1.0f, 1.0f, 0.5f);
                 }
             }
 
             if (gotEmerald) {
                 int gemsOffset = getSlideOffset(576);
-                renderPlaceholderText(commands, xOff + SCREEN_CENTER_X + gemsOffset, gemsBonusY,
+                renderPlaceholderText(commands, xOff + SCREEN_CENTER_X + gemsOffset, GEMS_BONUS_Y,
                         "GEMS BONUS: " + emeraldBonus, 0.5f, 1.0f, 0.5f);
             }
         }
@@ -1432,19 +1404,18 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
         }
     }
 
-    /**
-     * Renders a 4-digit bonus number at the specified screen position.
-     * Used for the score line which has no built-in numbers in Frame 12.
-     *
-     * @param x     Screen X position for the number (right-aligned numbers position)
-     * @param y     Screen Y position for the number
-     * @param value The numeric value to display (0-9999)
-     */
-    private void renderBonusNumber(int x, int y, int value) {
-        renderBonusNumber(x, y, value, false);
+    private void renderRingRow(int x, int y, int nameFrame, int count) {
+        if (count == 0) {
+            // loc_1455A (s2.asm:28350-28355) selects the row with a fixed zero.
+            renderMappingFrame(Sonic2SpecialStageResultsMappings.FRAME_RING_BONUS_ZERO + nameFrame, x, y);
+        } else {
+            renderMappingFrameWithoutNumbers(Sonic2SpecialStageResultsMappings.FRAME_RING_BONUS + nameFrame, x, y);
+            renderBonusNumber(x + 0x40, y, count);
+        }
     }
 
-    private void renderBonusNumber(int x, int y, int value, boolean fixedTrailingZero) {
+    /** Draw the four variable digits. The zero-count and score frames supply their own fixed zero. */
+    private void renderBonusNumber(int x, int y, int value) {
         if (!artLoaded || combinedPatterns == null || sourceDigitPatterns == null) {
             return;
         }
@@ -1465,11 +1436,7 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
             // Calculate X position for this digit (each digit is 8 pixels wide)
             int digitX = x + (i * 8);
 
-            // Raw ring counts need an explicit zero; score/gems retain Hud_Base's
-            // fixed zero at $58 after all four variable columns become blank.
-            boolean isLastDigit = !fixedTrailingZero && (i == divisors.length - 1);
-
-            if (digit != 0 || hasDigit || isLastDigit) {
+            if (digit != 0 || hasDigit) {
                 hasDigit = true;
                 // Render the two tiles for this digit (column-major: top, bottom)
                 // Use SOURCE_DIGITS_PATTERN_BASE which has the unmodified digit patterns

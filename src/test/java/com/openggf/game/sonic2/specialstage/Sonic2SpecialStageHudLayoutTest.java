@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.PatternDesc;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,17 @@ class Sonic2SpecialStageHudLayoutTest {
         assertEquals(List.of(0, 1, 2, 3, 4), tailsName.stream()
                 .map(call -> call.patternId - TAILS_TEXT_BASE).toList());
         assertTrue(tailsName.stream().noneMatch(Call::hFlip));
+    }
+
+    @Test
+    void japaneseTailsFrameUsesTheMilesRowOfTheHudAndKeepsTheSoloCount() {
+        RecordingGraphics graphics = new RecordingGraphics();
+        var renderer = new Sonic2SpecialStageRenderer(graphics, Sonic2TailsName.MILES);
+        renderer.setIntroPatternBases(HUD_BASE, 0, MESSAGES_BASE);
+        renderer.setTailsTextPatternBase(TAILS_TEXT_BASE);
+        renderer.renderRingCounter(new Sonic2SpecialStageRenderer.RingHudState(false, true, 0, 4, 4));
+        for (int i = 0; i < 5; i++) assertDraw(graphics, HUD_BASE + 5 + i, VIEWPORT_X + 0x70 + 8 * i, 0x10);
+        assertTopDigit(graphics, 4, VIEWPORT_X + 0x9C);
     }
 
     @Test

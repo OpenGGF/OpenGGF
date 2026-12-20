@@ -26,7 +26,7 @@ class TestBlueSpheresStageDisplay {
     void openMenu() throws Exception {
         var rom = TestEnvironment.currentRom();
         screen = new S3kBlueSpheresScreen(rom, new S3kBlueSpheresAssets(RomByteReader.fromRom(rom)),
-                stages, mock(AudioManager.class), GameServices.graphics());
+                stages, mock(AudioManager.class), GameServices.graphics(), false);
         screen.initialize();
         for (int i = 0; i < 2 * S3kBlueSpheresPalette.FADE_FRAMES; i++) screen.step(0, 0);
         press(S3kBlueSpheresTitle.START);

@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "settings.key.display_japanese_graphics.label": "Japanese graphics",
+  "@settings.key.display_japanese_graphics.label": {
+    "description": "Settings label for the Japanese console artwork in Sonic 2 and Sonic 3 & Knuckles."
+  },
+  "settings.key.display_japanese_graphics.help": "Show Miles instead of Tails and hide trademark symbols in Sonic 2 and Sonic 3 & Knuckles.",
+  "@settings.key.display_japanese_graphics.help": {
+    "description": "Miles and Tails refer to the same character. The original artwork uses these names in Latin letters."
+  },
   "settings.key.display_sprite_scanline_limit.label": "Sprite scanline limit",
   "@settings.key.display_sprite_scanline_limit.label": {
     "description": "Settings label for stable configuration key DISPLAY_SPRITE_SCANLINE_LIMIT (display.spriteScanlineLimit)."
