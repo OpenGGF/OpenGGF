@@ -76,7 +76,7 @@
  "shots": [
   {
    "id": "shore",
-   "durationFrames": 1192,
+   "durationFrames": 1218,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -85,39 +85,39 @@
    "camera": [
     {
      "frame": 0,
-     "x": 6380,
+     "x": 6340,
      "y": 560,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 100,
-     "x": 6380,
+     "frame": 72,
+     "x": 6340,
      "y": 884,
      "interpolation": "HOLD"
     },
     {
-     "frame": 612,
-     "x": 6380,
+     "frame": 638,
+     "x": 6340,
      "y": 884,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 660,
-     "x": 6456,
+     "frame": 686,
+     "x": 6440,
      "y": 964,
      "zoom": 2,
      "interpolation": "HOLD"
     },
     {
-     "frame": 1092,
-     "x": 6456,
+     "frame": 1118,
+     "x": 6440,
      "y": 964,
      "zoom": 2,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 1191,
-     "x": 6420,
+     "frame": 1217,
+     "x": 6380,
      "y": 560,
      "interpolation": "HOLD"
     }
@@ -139,7 +139,7 @@
       "visible": false
      },
      {
-      "frame": 160,
+      "frame": 186,
       "x": 6880,
       "y": 988,
       "facing": "LEFT",
@@ -155,7 +155,7 @@
       "visible": false
      },
      {
-      "frame": 376,
+      "frame": 402,
       "x": 7000,
       "y": 988,
       "facing": "LEFT",
@@ -168,76 +168,76 @@
      {
       "frame": 4,
       "kind": "MOVE_TO",
-      "x": 6460,
+      "x": 6496,
       "y": 1050,
       "urgency": 0.4
      },
      {
-      "frame": 120,
+      "frame": 146,
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 164,
+      "frame": 190,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 696,
+      "frame": 722,
       "kind": "JUMP",
       "holdFrames": 8
      },
      {
-      "frame": 940,
+      "frame": 966,
       "kind": "LOOK_UP",
       "holdFrames": 40
      },
      {
-      "frame": 1116,
+      "frame": 1142,
       "kind": "LOOK_UP",
       "holdFrames": 60
      }
     ],
     "sonic": [
      {
-      "frame": 160,
+      "frame": 186,
       "kind": "MOVE_TO",
-      "x": 6522,
+      "x": 6548,
       "y": 1050,
       "urgency": 0.6
      },
      {
-      "frame": 400,
+      "frame": 426,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 1042,
+      "frame": 1068,
       "kind": "JUMP",
       "holdFrames": 10
      },
      {
-      "frame": 1116,
+      "frame": 1142,
       "kind": "LOOK_UP",
       "holdFrames": 60
      }
     ],
     "knuckles": [
      {
-      "frame": 376,
+      "frame": 402,
       "kind": "JUMP",
       "holdFrames": 14
      },
      {
-      "frame": 388,
+      "frame": 414,
       "kind": "GLIDE_TO",
-      "x": 6584,
+      "x": 6604,
       "y": 1050,
       "urgency": 0.6
      },
      {
-      "frame": 632,
+      "frame": 658,
       "kind": "STOP"
      },
      {
-      "frame": 1116,
+      "frame": 1142,
       "kind": "LOOK_UP",
       "holdFrames": 60
      }
@@ -251,8 +251,8 @@
    ],
    "dialogue": [
     {
-     "startFrame": 40,
-     "endFrame": 356,
+     "startFrame": 66,
+     "endFrame": 382,
      "text": "The pod landed close to the beach. Is everyone alright?",
      "typerId": "talk",
      "skinId": "tails",
@@ -263,8 +263,8 @@
      "speakerActor": "tails"
     },
     {
-     "startFrame": 360,
-     "endFrame": 532,
+     "startFrame": 386,
+     "endFrame": 558,
      "text": "I'm fine. Knuckles?",
      "typerId": "talk",
      "skinId": "sonic",
@@ -275,8 +275,8 @@
      "speakerActor": "sonic"
     },
     {
-     "startFrame": 636,
-     "endFrame": 876,
+     "startFrame": 662,
+     "endFrame": 902,
      "text": "Fine. And the Master Emerald's safe.",
      "typerId": "talk",
      "skinId": "knuckles",
@@ -287,8 +287,8 @@
      "speakerActor": "knuckles"
     },
     {
-     "startFrame": 880,
-     "endFrame": 1092,
+     "startFrame": 906,
+     "endFrame": 1118,
      "text": "I can bring the Tornado over.",
      "typerId": "talk",
      "skinId": "tails",

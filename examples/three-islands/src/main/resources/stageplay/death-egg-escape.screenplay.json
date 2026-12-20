@@ -85,39 +85,39 @@
    "camera": [
     {
      "frame": 0,
-     "x": 1420,
+     "x": 1380,
      "y": 1804,
      "interpolation": "HOLD"
     },
     {
      "frame": 398,
-     "x": 1420,
+     "x": 1380,
      "y": 1804,
      "interpolation": "SMOOTH"
     },
     {
      "frame": 438,
-     "x": 1500,
+     "x": 1460,
      "y": 1878,
      "zoom": 2,
      "interpolation": "HOLD"
     },
     {
      "frame": 836,
-     "x": 1500,
+     "x": 1460,
      "y": 1878,
      "zoom": 2,
      "interpolation": "SMOOTH"
     },
     {
      "frame": 864,
-     "x": 1440,
+     "x": 1400,
      "y": 1804,
      "interpolation": "SMOOTH"
     },
     {
      "frame": 929,
-     "x": 1460,
+     "x": 1420,
      "y": 1804,
      "interpolation": "HOLD"
     }
@@ -190,7 +190,7 @@
      {
       "frame": 594,
       "kind": "JUMP",
-      "holdFrames": 6
+      "holdFrames": 2
      },
      {
       "frame": 912,
@@ -273,7 +273,7 @@
      "typerId": "talk",
      "skinId": "tails",
      "x": 24,
-     "y": 10,
+     "y": 4,
      "width": 208,
      "height": 62,
      "speakerActor": "tails"
@@ -385,7 +385,7 @@
     },
     {
      "frame": 169,
-     "x": 36,
+     "x": 40,
      "y": 2316,
      "interpolation": "HOLD"
     }
@@ -394,7 +394,7 @@
     "knuckles": [
      {
       "frame": 0,
-      "x": 110,
+      "x": 30,
       "y": 2476
      }
     ],
@@ -408,22 +408,13 @@
     "tails": [
      {
       "frame": 0,
-      "x": 34,
+      "x": 110,
       "y": 2476
      }
     ]
    },
    "actions": {
     "knuckles": [
-     {
-      "frame": 0,
-      "kind": "MOVE_TO",
-      "x": 560,
-      "y": 2444,
-      "urgency": 1.0
-     }
-    ],
-    "sonic": [
      {
       "frame": 4,
       "kind": "MOVE_TO",
@@ -432,9 +423,18 @@
       "urgency": 1.0
      }
     ],
+    "sonic": [
+     {
+      "frame": 2,
+      "kind": "MOVE_TO",
+      "x": 560,
+      "y": 2444,
+      "urgency": 1.0
+     }
+    ],
     "tails": [
      {
-      "frame": 8,
+      "frame": 0,
       "kind": "MOVE_TO",
       "x": 560,
       "y": 2444,
@@ -494,7 +494,7 @@
    "camera": [
     {
      "frame": 0,
-     "x": 6380,
+     "x": 6340,
      "y": 560,
      "interpolation": "HOLD"
     }
