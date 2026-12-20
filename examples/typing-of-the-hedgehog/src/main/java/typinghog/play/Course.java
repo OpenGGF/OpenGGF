@@ -149,10 +149,15 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private final Announcer announcer = new Announcer();
     private int lastChainCall;
 
-    public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand) {
+    private final java.util.function.Supplier<String> languageTag;
+
+    /** {@code languageTag} is the host's language, for the keyboard guide's default layout. */
+    public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
+                  java.util.function.Supplier<String> languageTag) {
         this.storage = storage;
         this.assets = assets;
         this.stagehand = stagehand;
+        this.languageTag = languageTag;
         this.hud = new Hud(assets);
     }
 
@@ -171,6 +176,13 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 new com.openggf.audio.StreamedMusicPort.SfxRef(TypingIds.MOD, asset)));
         if (phase == Phase.IDLE) enter(Phase.ENTRY);
         String typed = course.typedText();
+        // Letters of another script (a non-Latin layout or IME) cannot type English words: show
+        // the switch-layout notice and drop them, so they are never misses.
+        Character.UnicodeScript foreign = typinghog.core.KeyboardChoice.foreignScript(typed);
+        if (foreign != null) {
+            hud.foreignScript(foreign);
+            typed = typinghog.core.KeyboardChoice.latinOnly(typed);
+        }
         boolean backspace = course.keyPressed(GLFW_KEY_BACKSPACE);
         if (intent.demo()) {
             // An attract demo ends on any key (or after its demoRows, 0 for none) and records nothing.
@@ -300,6 +312,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         phaseRows = 0;
         stagehand.close();
         if (!active()) return;
+        // Sonic's keyboard lights the player's layout. The course cannot read the operating
+        // system's layout, so it uses the setting and the reading the hub saved in the profile.
+        hud.keyboardLayout(typinghog.hub.model.Profile.decode(storage.read(typinghog.hub.model.Profile.FILE).orElse(null))
+                .keyboardLayout(languageTag.get()).layout());
         cursor = rail == null ? null : new Rail.Cursor(rail);
         nextStand = 0;
         field = new TypingField(intent.capitals());

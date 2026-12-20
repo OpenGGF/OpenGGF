@@ -98,16 +98,37 @@ and it plays a demo, typing by itself; any key returns.
 - **Arcade**: any cleared act, with a local top 10 per act and difficulty.
 - **Boss Rush**: cleared bosses back to back; each win raises that boss's star level.
 - **Endless**: one fight in a cleared zone with escalating waves.
-- **Tails' Typing School**: home row, top row, bottom row, numbers, capitals and
-  punctuation lessons; Ring Rush, Sudden Death, Reflex, Long Words, Phrases and Boss
+- **Tails' Typing School**: home row, top row, bottom row (your layout's rows), numbers,
+  capitals and punctuation lessons; Ring Rush, Sudden Death, Reflex, Long Words, Phrases and Boss
   Training drills graded A to E; a Final Exam once every drill is at C or better; and a
   per-key speed and accuracy map of your keyboard.
 - **Records**: your best scores, grades and keys.
 - **Options**: difficulty (Easy, Normal, Hard, Expert: enemy speed and word length), word
   lists mixed as you like (Standard, Sonic Lore, Tricky, and your own `words.txt` in the
   mod's save folder, one word or phrase per line), Capitals, Punctuation, No-Fail,
-  Slow-Motion, and VOICE: MEGA DRIVE (the engine renders the voice cast through a Mega
-  Drive-style DAC), CLEAN, or OFF.
+  Slow-Motion, VOICE: MEGA DRIVE (the engine renders the voice cast through a Mega
+  Drive-style DAC), CLEAN, or OFF, and KEYBOARD (below).
+
+## Your keyboard
+
+Typing always scores the characters your operating system sends, so any layout types the
+English words correctly. The keyboard guide (Tails' keyboard, the one on Sonic's back and the
+next-key and Shift highlights) and the Typing School's row lessons follow your layout:
+
+- **AUTO** (the default) reads your computer's layout and redraws the guide when you switch
+  layouts. Where the layout cannot be read (some platforms, headless runs), AUTO guesses from
+  OpenGGF's language: French AZERTY, German QWERTZ, Spanish, Italian, Portuguese, Brazilian
+  ABNT2 or Japanese JIS, otherwise US QWERTY (UK QWERTY for British English). The first time
+  it has to guess for a language other than English, the hub asks you to confirm the guess.
+- **OPTIONS > KEYBOARD** picks a layout by hand: US or UK QWERTY, French AZERTY, German
+  QWERTZ, Spanish, Italian, Portuguese, Brazilian ABNT2, Japanese JIS, Dvorak or Colemak.
+- The row lessons use your board's rows: the home row is `qsdfghjklm` on AZERTY and
+  `aoeuidhtns` on Dvorak. When a row cannot spell enough words, key groups such as
+  `qsd lkj` fill the lesson. The per-key accuracy map keys on characters, so it stays right
+  if you change layout.
+- If your keyboard is typing another script (Cyrillic, Arabic, Thai, an input method's
+  Chinese or Japanese...), a notice asks you to switch to a Latin layout. Those letters never
+  count as misses.
 
 ## Acts
 

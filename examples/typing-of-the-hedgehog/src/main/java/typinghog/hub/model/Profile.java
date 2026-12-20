@@ -23,7 +23,10 @@ import typinghog.save.LaunchIntent;
  * <ul>
  *   <li>options: {@code difficulty}, {@code dict.lore}, {@code dict.tricky}, {@code dict.user},
  *       {@code capitals}, {@code punctuation}, {@code noFail}, {@code slowMotion}, {@code voice}
- *       ({@code MEGADRIVE}, {@code CLEAN} or {@code OFF});</li>
+ *       ({@code MEGADRIVE}, {@code CLEAN} or {@code OFF}), {@code keyboard} (the guide's layout:
+ *       {@code AUTO} or a {@link typinghog.core.KeyLayout} id), {@code keyboard.confirmed} (the
+ *       first-launch layout question was answered) and {@code keyboard.read} (the operating
+ *       system's last layout reading, which the course draws because it cannot read it);</li>
  *   <li>story: {@code cleared.<game>} and {@code emeralds.<game>} as {@code zone:act} lists;</li>
  *   <li>Boss Rush: {@code stars.<game>:<zone>:<act>};</li>
  *   <li>records: {@code record.<table>} as up to ten {@code score/grade/wpm} entries, best first;</li>
@@ -65,6 +68,9 @@ public final class Profile {
     private boolean noFail;
     private boolean slowMotion;
     private LaunchIntent.Voice voice = LaunchIntent.Voice.MEGADRIVE;
+    private String keyboard = typinghog.core.KeyboardText.AUTO;
+    private boolean keyboardConfirmed;
+    private int[] keyboardReading;
     private long launches;
     private long demos;
 
@@ -122,6 +128,9 @@ public final class Profile {
                 case "false" -> LaunchIntent.Voice.OFF;
                 default -> LaunchIntent.Voice.parse(value);
             };
+            case "keyboard" -> keyboard = typinghog.core.KeyboardChoice.normalise(value);
+            case "keyboard.confirmed" -> keyboardConfirmed = Boolean.parseBoolean(value);
+            case "keyboard.read" -> keyboardReading = typinghog.core.KeyLayout.decode(value);
             case "launches" -> launches = Math.max(0, Long.parseLong(value));
             case "demos" -> demos = Math.max(0, Long.parseLong(value));
             case "keys.hits" -> keyHits.addEncoded(value);
@@ -181,6 +190,11 @@ public final class Profile {
         put(out, "noFail", noFail);
         put(out, "slowMotion", slowMotion);
         put(out, "voice", voice.name());
+        put(out, "keyboard", keyboard);
+        if (keyboardConfirmed) put(out, "keyboard.confirmed", true);
+        if (typinghog.core.KeyLayout.readable(keyboardReading)) {
+            put(out, "keyboard.read", typinghog.core.KeyLayout.encode(keyboardReading));
+        }
         put(out, "launches", launches);
         put(out, "demos", demos);
         cleared.forEach((game, set) -> { if (!set.isEmpty()) put(out, "cleared." + game, String.join(",", set)); });
@@ -230,6 +244,29 @@ public final class Profile {
     public void slowMotion(boolean v) { slowMotion = v; }
     public LaunchIntent.Voice voice() { return voice; }
     public void voice(LaunchIntent.Voice v) { voice = java.util.Objects.requireNonNull(v); }
+
+    /** The guide's layout setting: {@code AUTO} or a manual layout id. */
+    public String keyboard() { return keyboard; }
+    public void keyboard(String setting) { keyboard = typinghog.core.KeyboardChoice.normalise(setting); }
+    /** True once the player answered the first-launch layout question (or chose a layout). */
+    public boolean keyboardConfirmed() { return keyboardConfirmed; }
+    public void keyboardConfirmed(boolean v) { keyboardConfirmed = v; }
+
+    /** The operating system's last layout reading ({@link typinghog.core.KeyLayout#read}), or null. */
+    public int[] keyboardReading() { return keyboardReading == null ? null : keyboardReading.clone(); }
+
+    /** Keeps a new reading; true when it differs from the saved one (worth saving). */
+    public boolean keyboardReading(int[] reading) {
+        int[] kept = typinghog.core.KeyLayout.readable(reading) ? reading.clone() : null;
+        if (java.util.Arrays.equals(kept, keyboardReading)) return false;
+        keyboardReading = kept;
+        return true;
+    }
+
+    /** The layout the guide draws for this profile, given the host's language. */
+    public typinghog.core.KeyboardChoice.Active keyboardLayout(String languageTag) {
+        return typinghog.core.KeyboardChoice.resolve(keyboard, keyboardReading, languageTag);
+    }
 
     /** The dictionaries in {@code LaunchIntent} form: {@code standard} plus any enabled extras. */
     public String dictionaries() {
