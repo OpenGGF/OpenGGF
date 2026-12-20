@@ -4,6 +4,7 @@ import com.openggf.mods.scene.SceneCanvas;
 import eggsky.Game;
 import eggsky.core.VoiceLine;
 import eggsky.Mode;
+import eggsky.core.Colour;
 import eggsky.core.Controls;
 import eggsky.core.Sound;
 import eggsky.game.Catalog;
@@ -283,18 +284,19 @@ public final class MenuMode implements Mode {
         int w = g.width - 24;
         int h = g.height - 20;
         Ui.panel(c, x0, y0, w, h);
-        // Tabs.
-        int tx = x0 + 6;
-        for (int i = 0; i < tabs.length; i++) {
-            int pad = f.isNative() ? 3 : 5;
-            int tw = g.font.width(tabs[i]) + pad * 2;
-            if (i == tab) {
-                Ui.focus(c, tx, y0 + 5, tw, 11, g.ticks);
-            }
-            f.draw(c, tabs[i], tx + pad, y0 + 7, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + (f.isNative() ? 1 : 3);
+        // Tabs spread evenly across the panel. The "< >" reminder keeps its place only when the row still has
+        // comfortable gaps beside it; in the native font the seven tabs need the whole width.
+        int rowW = w - 12;
+        String arrows = "< >";
+        int text = 0;
+        for (String label : tabs) {
+            text += f.width(label);
         }
-        f.right(c, "< >", x0 + w - 6, y0 + 7, Ui.DIM);
+        boolean hint = text + tabs.length * 2 * 3 + (tabs.length - 1) * 8 + f.width(arrows) + 10 <= rowW;
+        Ui.tabRow(f, c, tabs, tab, x0 + 6, y0 + 5, hint ? rowW - f.width(arrows) - 10 : rowW, g.ticks);
+        if (hint) {
+            f.right(c, arrows, x0 + w - 6, y0 + 7, Ui.DIM);
+        }
         Ui.rule(c, x0 + 6, y0 + 20, w - 12);
         int ly = y0 + 26;
         switch (tab) {
@@ -312,6 +314,9 @@ public final class MenuMode implements Mode {
 
     private void listRow(Game g, SceneCanvas c, int i, int x, int y, int w) {
         if (i == row) {
+            // A solid lighter band under the pulsing frame: the frame's faint tint alone left the selected row
+            // hard to pick out on the navy panel.
+            c.fill(x, y - 1, w, 10, 0xFF24467A);
             Ui.focus(c, x, y - 1, w, 10, g.ticks);
         }
     }
@@ -396,9 +401,13 @@ public final class MenuMode implements Mode {
             f.draw(c, ">", x0 + 160, ry, Ui.GOLD);
             c.fill(x0 + 172, ry + 1, 5, 5, out.colour());
             String batches = "x" + p.cargo.count(r.input()) / r.inCount();
+            // The selected row reads in white over its highlight; the others keep the output's colour, lifted
+            // so dark items (Di-hydrogen Jelly's blue) stay legible on the navy panel. The swatch keeps the hue.
+            boolean sel = i == row;
+            int outCol = sel ? Ui.WHITE : Colour.lerp(out.colour(), 0xFFFFFFFF, 0.35f);
             f.draw(c, Ui.clip(f, r.outCount() + " " + out.name(), x0 + w - 12 - f.width(batches) - 6 - (x0 + 181)),
-                    x0 + 181, ry, out.colour());
-            f.right(c, batches, x0 + w - 12, ry, Ui.GREY);
+                    x0 + 181, ry, outCol);
+            f.right(c, batches, x0 + w - 12, ry, sel ? Ui.WHITE : Ui.GREY);
         }
         f.draw(c, "A/ENTER: CHOOSE 1 / 5 / MAX", x0 + 8, y + 116, Ui.DIM);
     }

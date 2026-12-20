@@ -29,8 +29,7 @@ import java.util.List;
  */
 public final class StationMode implements Mode {
     private final String[] tabs = {"SELL", "BUY", "TECH", "JOBS", "REPAIR", "LEAVE"};
-    /** The same tabs, short enough for the native font's wider letters. */
-    private final String[] nativeTabs = {"SELL", "BUY", "TECH", "JOBS", "FIX", "GO"};
+    private static final int TAB_COLUMNS = 3;
     private int tab;
     private int row;
     private int scroll;
@@ -433,7 +432,7 @@ public final class StationMode implements Mode {
             }
             int bx = 196 - w - 10;
             // Just below the system details plate.
-            int by = 14 + f.bigHeight("EGG STATION", 2) + (f.height() + 1) * 3;
+            int by = 15 + f.bigHeight("EGG STATION", 2) + (f.height() + 1) * 3 + 4;
             Ui.panel(c, bx, by, w + 10, 8 + lines.size() * 9, 0xF0182850);
             c.fill(bx + w - 6, by + 8 + lines.size() * 9, 6, 4, 0xF0182850);
             int ly = by + 4;
@@ -443,7 +442,8 @@ public final class StationMode implements Mode {
             }
         }
         f.drawBig(c, "EGG STATION", 8 + f.bigWidth("EGG STATION", 2) / 2f + (f.isNative() ? 8 : 0), 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
-        int hy = 10 + f.bigHeight("EGG STATION", 2);
+        // Clear of the title's drop shadow, which used to touch the system details plate.
+        int hy = 15 + f.bigHeight("EGG STATION", 2);
         int lh = f.height() + 1;
         // A backing plate keeps the system details legible over the bright station interior.
         String wants = "WANTS: " + g.catalog.name(system.demand).toUpperCase();
@@ -459,24 +459,18 @@ public final class StationMode implements Mode {
         int pw = g.width - px - 6;
         int ph = g.height - 12;
         Ui.panel(c, px, py, pw, ph);
-        // The tabs spread across the panel's width, evenly spaced, instead of crowding its left side.
-        String[] labels = f.isNative() ? nativeTabs : tabs;
-        int used = 0;
-        for (String label : labels) {
-            used += f.width(label) + 4;
-        }
-        int gap = Math.max(0, (pw - 10 - used) / (labels.length - 1));
-        int tx = px + 5;
-        for (int i = 0; i < labels.length; i++) {
-            int tw = f.width(labels[i]) + 4;
+        // Six tabs in two rows of three equal cells: in one row the native font's labels touched each other and
+        // the panel's edge.
+        int[][] cells = tabCells(px, py, pw);
+        for (int i = 0; i < tabs.length; i++) {
+            int[] r = cells[i];
             if (i == tab) {
-                Ui.focus(c, tx - 1, py + 4, tw, 10, g.ticks);
+                Ui.focus(c, r[0], r[1], r[2], r[3], g.ticks);
             }
-            f.draw(c, labels[i], tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + gap;
+            f.centre(c, tabs[i], r[0] + r[2] / 2, r[1] + 2, i == tab ? Ui.WHITE : Ui.DIM);
         }
-        Ui.rule(c, px + 4, py + 17, pw - 8);
-        int ly = py + 22;
+        Ui.rule(c, px + 4, py + 31, pw - 8);
+        int ly = py + 36;
         switch (tab) {
             case 0 -> drawSell(g, c, px, ly, pw);
             case 1 -> drawBuy(g, c, px, ly, pw);
@@ -511,6 +505,21 @@ public final class StationMode implements Mode {
             c.fill(sx + 1, fy - 1, 3, 7, 0xFF80FFE0);
             f.right(c, count, 195, fy, 0xFF80FFE0);
         }
+    }
+
+    /** Each tab's cell as {x, y, w, h}: three equal columns with {@link Ui#TAB_GAP} between, in two rows. */
+    static int[][] tabCells(int px, int py, int pw) {
+        int inner = pw - 12;
+        int cw = (inner - Ui.TAB_GAP * (TAB_COLUMNS - 1)) / TAB_COLUMNS;
+        int[][] cells = new int[6][];
+        for (int i = 0; i < cells.length; i++) {
+            int col = i % TAB_COLUMNS;
+            int x = px + 6 + col * (cw + Ui.TAB_GAP);
+            // The last column takes the odd pixel, so the row ends exactly on the panel's inner edge.
+            int w = col == TAB_COLUMNS - 1 ? px + 6 + inner - x : cw;
+            cells[i] = new int[] {x, py + 5 + (i / TAB_COLUMNS) * 13, w, 11};
+        }
+        return cells;
     }
 
     private void cursor(Game g, SceneCanvas c, int i, int x, int y, int w) {
