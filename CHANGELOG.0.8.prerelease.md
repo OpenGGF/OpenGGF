@@ -2970,8 +2970,9 @@ under the matching area heading; see the
   Emerald Hill, now play in their own act, built from its level kit with the zone's scrolling
   background, instead of on Chemical Plant. The song list opens on the running game's songs.
   A missed note greys its lane's target and calls MISS just above the targets, HUD labels
-  carry a black rim so they read over bright skies, and the drum kit's kick pedal rests on
-  the stage floor. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
+  carry a black rim so they read over bright skies, the results grade sits on a title-card
+  badge so S never reads as 5, the synth is a proper octave of white and black keys, and the
+  drum kit's kick pedal rests on the stage floor. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
 
 - **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
   host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`

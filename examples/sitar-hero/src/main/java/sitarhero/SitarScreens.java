@@ -634,7 +634,9 @@ final class SitarScreens {
         boolean nativeType = SitarUi.nativeType(c);
         if (nativeType && heading.chars().noneMatch(Character::isDigit)) {
             double open = Math.min(1, (now - s.screenTick + 1) / 6.0);
-            SitarUi.callout(c, "", heading, 12 + width / 2, 31, open, failed);
+            // A long heading (PRACTICE COMPLETE) grows rightwards, keeping its left edge on the panel's.
+            int band = SitarUi.headingWidth(c, heading, 1) + 28;
+            SitarUi.callout(c, "", heading, Math.max(12 + width / 2, 12 + band / 2), 31, open, failed);
         } else SitarUi.text(c, heading, 12, 42, GOLD);
         SitarUi.panel(c, 12, 55, width, 136);
         SitarUi.text(c, SitarUi.fit(c, s.song.label().toUpperCase(Locale.ROOT) + " / " + s.shortRole().toUpperCase(Locale.ROOT), width - 20), 22, 63, CREAM);
@@ -655,7 +657,12 @@ final class SitarScreens {
             SitarUi.star(c, width - 92 + i * 12, nativeType ? 78 : 79, shown && i < result.stars());
         }
         if (counted >= 1) {
-            SitarUi.text(c, Math.round(result.accuracy() * 100) + "% / " + (result.fullCombo() ? "FULL COMBO" : "GRADE " + result.grade()), 22, 96, CYAN);
+            String accuracy = Math.round(result.accuracy() * 100) + "% / ";
+            if (nativeType && !result.fullCombo()) {
+                // The menu font's S and 5 share a shape, so the grade gets the title-card letter.
+                SitarUi.text(c, accuracy + "GRADE", 22, 96, CYAN);
+                SitarUi.gradeBadge(c, result.grade(), 22 + SitarUi.width(c, accuracy + "GRADE") + 6, 91);
+            } else SitarUi.text(c, accuracy + (result.fullCombo() ? "FULL COMBO" : "GRADE " + result.grade()), 22, 96, CYAN);
             // With no earlier record there is no best to quote, rather than a bare "BEST 0".
             SitarUi.text(c, (s.best > 0 ? "BEST " + s.best + " / " : "") + "STREAK " + session.bestStreak(), 22, 109, DIM);
         }

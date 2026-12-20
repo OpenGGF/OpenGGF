@@ -13,7 +13,8 @@ public final class PerformerChecks {
         nativePixelsPartitionExactly(); compositeMasksLeaveBackingLayersIntact(); pivotsAndRotationKeepNativePalette();
         hitsHaveFiniteEnvelopes(); drumsAndChordsRemainIndependent(); pauseAndClockResetCancelHits();
         drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel(); kickPedalRestsOnTheFloorRow();
-        System.out.println("9 external performer checks passed");
+        synthKeysReadAsAnOctave();
+        System.out.println("10 external performer checks passed");
     }
 
     private static void compositeMasksLeaveBackingLayersIntact() {
@@ -162,6 +163,45 @@ public final class PerformerChecks {
 
     /** The bongos' kick pedal stands on the performer's floor row, never floating below it. */
     private static void kickPedalRestsOnTheFloorRow() {
+        var actor = new PerformerArt(blockRom(), "sonic");
+        List<int[]> pedals = new ArrayList<>();
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (method.getName().equals("fill") && (int) values[4] == 0xFF555575)
+                        pedals.add(new int[] {(int) values[1], (int) values[3]});
+                    return null;
+                });
+        actor.draw(canvas, 60, 100 - actor.footOffset(), 0, Role.BONGOS, false);
+        eq(1, pedals.size());
+        eq(100, pedals.getFirst()[0] + pedals.getFirst()[1] - 1); // its bottom row is the feet's row
+    }
+
+    /** Black keys straddle white-key partings in the C-D-E / F-G-A-B groups, top-aligned and shorter. */
+    private static void synthKeysReadAsAnOctave() {
+        var actor = new PerformerArt(blockRom(), "sonic");
+        List<int[]> white = new ArrayList<>(), black = new ArrayList<>();
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (!method.getName().equals("fill")) return null;
+                    int[] r = {(int) values[0], (int) values[1], (int) values[2], (int) values[3]};
+                    if ((int) values[4] == 0xFFFFF4DB) white.add(r);
+                    if ((int) values[4] == 0xFF141C32) black.add(r);
+                    return null;
+                });
+        actor.draw(canvas, 60, 100 - actor.footOffset(), 0, Role.SYNTH, false);
+        eq(8, white.size()); eq(5, black.size());
+        int[] expectedGaps = {1, 2, 4, 5, 6};
+        for (int k = 0; k < black.size(); k++) {
+            int[] b = black.get(k), left = white.get(expectedGaps[k] - 1), right = white.get(expectedGaps[k]);
+            yes(b[0] > left[0] && b[0] < left[0] + left[2], "black key starts inside the white key to its left");
+            yes(b[0] + b[2] > right[0] && b[0] + b[2] <= right[0] + right[2], "black key ends inside the white key to its right");
+            eq(left[1], b[1]); // flush with the white keys' top: no key-shaped notch above them
+            yes(b[3] < left[3], "white keys show below the black keys");
+        }
+        for (int i = 1; i < white.size(); i++) yes(white.get(i)[0] > white.get(i - 1)[0] + white.get(i - 1)[2] - 1, "white keys are parted");
+    }
+
+    private static SceneRomArt blockRom() {
         int[] pixels = new int[32 * 40];
         for (int y = 0; y < 31; y++) for (int x = 8; x < 24; x++) pixels[y * 32 + x] = 0xFF334477;
         var set = new SceneSpriteSet() {
@@ -176,17 +216,7 @@ public final class PerformerChecks {
                     case "character" -> set;
                     default -> null;
                 });
-        var actor = new PerformerArt(rom, "sonic");
-        List<int[]> pedals = new ArrayList<>();
-        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
-                (proxy, method, values) -> {
-                    if (method.getName().equals("fill") && (int) values[4] == 0xFF555575)
-                        pedals.add(new int[] {(int) values[1], (int) values[3]});
-                    return null;
-                });
-        actor.draw(canvas, 60, 100 - actor.footOffset(), 0, Role.BONGOS, false);
-        eq(1, pedals.size());
-        eq(100, pedals.getFirst()[0] + pedals.getFirst()[1] - 1); // its bottom row is the feet's row
+        return rom;
     }
 
     private static void eq(long expected, long actual) { yes(expected == actual, expected + " != " + actual); }

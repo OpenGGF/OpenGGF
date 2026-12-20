@@ -221,10 +221,10 @@ public final class PerformerArt {
             }
             case SYNTH -> {
                 c.fill(x - 30, y + 3, 60, 15, 0xFF283850);
-                for (int i = 0; i < 8; i++) {
-                    c.fill(x - 27 + i * 7, y + 6, 6, 9, 0xFFFFF4DB);
-                    if (i % 3 != 0) c.fill(x - 24 + i * 7, y + 5, 3, 6, 0xFF141C32);
-                }
+                // An octave, C to C: eight white keys parted by the case colour, with the
+                // black keys over the C-D, D-E, F-G, G-A and A-B partings.
+                for (int i = 0; i < 8; i++) c.fill(x - 28 + i * 7, y + 6, 6, 10, 0xFFFFF4DB);
+                for (int gap = 1; gap < 7; gap++) if (gap != 3) c.fill(x - 28 + gap * 7 - 2, y + 6, 3, 6, 0xFF141C32);
                 c.fill(x - 25, y + 18, 3, 15, 0xFF8DA0BC); c.fill(x + 22, y + 18, 3, 15, 0xFF8DA0BC);
             }
             case HARP -> {

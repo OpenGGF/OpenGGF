@@ -273,6 +273,18 @@ public final class SitarUi {
         heading(c, words, tx, y + 3, 1, CREAM);
     }
 
+    /**
+     * A grade letter on a small title-card band (blue with the yellow foot), 18 pixels tall
+     * from {@code y}: the card letters keep S apart from 5, which the menu font does not.
+     */
+    public static void gradeBadge(SceneCanvas c, String grade, int x, int y) {
+        if (!nativeType(c)) { text(c, grade, x, y + 5, GOLD); return; }
+        int w = headingWidth(c, grade, 1) + 8;
+        c.fill(x, y, w, 16, CARD_BLUE);
+        c.fill(x, y + 16, w, 2, CARD_YELLOW);
+        heading(c, grade, x + 4, y, 1, CREAM);
+    }
+
     /** A 9x9 pixel star: filled when earned, an outline when not. */
     public static void star(SceneCanvas c, int x, int y, boolean earned) {
         int fill = earned ? (nativeType(c) ? CARD_YELLOW : GOLD) : 0xFF233A63, edge = earned ? 0xFFFFF3CB : DIM;
