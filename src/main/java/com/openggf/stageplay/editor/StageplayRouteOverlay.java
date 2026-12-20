@@ -88,14 +88,15 @@ public final class StageplayRouteOverlay {
 
     public String reason() { return reason; }
     public String summary(){return switch(result.status()){
-        case VERIFIED->applied?"Route applied.":"Route found; review it before applying.";
-        case VISUAL_TERRAIN->"Object route found; native AI stays off.";
-        case BUDGET_EXCEEDED->"Search limit reached.";
-        case SEARCH_EXHAUSTED->"No route found in this search.";
-        case UNSUPPORTED->"This route is unsupported; open Details.";
-        case CANCELLED->"Route planning cancelled.";
-        case VERIFICATION_FAILED->"Playback could not confirm the route.";
-        case STALE_INPUT->"Scene or assets changed; plan again.";
+        case VERIFIED->applied?UiMessages.text("editor.stageplay_route.summary.applied")
+                :UiMessages.text("editor.stageplay_route.summary.verified");
+        case VISUAL_TERRAIN->UiMessages.text("editor.stageplay_route.summary.visual_terrain");
+        case BUDGET_EXCEEDED->UiMessages.text("editor.stageplay_route.summary.budget_exceeded");
+        case SEARCH_EXHAUSTED->UiMessages.text("editor.stageplay_route.summary.search_exhausted");
+        case UNSUPPORTED->UiMessages.text("editor.stageplay_route.summary.unsupported");
+        case CANCELLED->UiMessages.text("editor.stageplay_route.summary.cancelled");
+        case VERIFICATION_FAILED->UiMessages.text("editor.stageplay_route.summary.verification_failed");
+        case STALE_INPUT->UiMessages.text("editor.stageplay_route.summary.stale_input");
     };}
 
     public static float screenX(double world, StageplayTimeline.CameraPose camera,

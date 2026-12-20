@@ -1016,11 +1016,14 @@ final class EditorHudPainter implements AutoCloseable {
     private void properties(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
         var spawn = hud.controller().selectedObjectSpawn();
         if (spawn == null) return;
-        var fields = hud.controller().selectedObjectProperties().editableFields();
+        var schema = hud.controller().selectedObjectProperties();
         var gizmos = hud.controller().selectedGizmoFields();
         List<String> labels = new ArrayList<>(), values = new ArrayList<>();
         if (gizmos.isEmpty()) {
-            for (var field : fields) { labels.add(field.label()); values.add(field.display(spawn.subtype())); }
+            for (var field : schema.editableFields()) {
+                labels.add(com.openggf.editor.properties.ObjectPropertyText.label(schema, field));
+                values.add(com.openggf.editor.properties.ObjectPropertyText.display(schema, field, spawn.subtype()));
+            }
         } else {
             for (var gizmo : gizmos) { labels.add(gizmo.label()); values.add(gizmo.kind() == com.openggf.editor.properties.AuthoredGizmoPropertyFields.Kind.ENUM
                         || gizmo.kind() == com.openggf.editor.properties.AuthoredGizmoPropertyFields.Kind.BOOL

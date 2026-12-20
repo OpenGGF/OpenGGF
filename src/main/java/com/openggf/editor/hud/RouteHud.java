@@ -284,9 +284,10 @@ final class RouteHud implements RouteTapeOverlay.Painter {
         float gy = facts(c, x, y, half, workspace.launchFacts(), TEXT, pitch) + 3;
         for (var goal : workspace.goalRows()) {
             if (gy + pitch > bottom) break;
-            float chip = EditorHudCanvas.textWidth(goal.player(), Size.SMALL) + 8;
+            String pad = goal.padLabel();
+            float chip = EditorHudCanvas.textWidth(pad, Size.SMALL) + 8;
             c.pill(x, gy - 1, chip, 10, PANEL_RAISED, 1);
-            c.text(goal.player(), x + 4, gy, Size.SMALL, com.openggf.editor.route.RouteEditorStyle.playerColour(goal.player()), 1);
+            c.text(pad, x + 4, gy, Size.SMALL, com.openggf.editor.route.RouteEditorStyle.playerColour(goal.pad()), 1);
             c.fittedText(goal.predicate(), x + chip + 4, gy, half - chip - 4, Size.SMALL, TEXT, 1);
             gy += pitch;
         }

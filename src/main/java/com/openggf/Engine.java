@@ -196,6 +196,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private record EditorQuitView(GameMode mode, Camera camera, short x, short y, short renderX, short renderY) { }
 	// Authored native 6x8 glyphs keep transport and trace details readable at 320x224.
 	private final PixelFontTextRenderer traceHudTextRenderer = PixelFontTextRenderer.compactMenu();
+	private final DisplayHotkeyToasts displayProfileToasts = new DisplayHotkeyToasts();
+	private final DisplayHotkeyToasts displayShaderToasts = new DisplayHotkeyToasts();
 	private final PixelFontTextRenderer menuOverlayTextRenderer = PixelFontTextRenderer.menu();
 	private static final int ESCAPE_TOAST_REST_Y = 6;
 	// Engine-session plates (pause, window video capture) share the transport plates' face and backing.
@@ -4065,10 +4067,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void renderDisplayColorProfileNotification() {
-		String text = displayInterpolationController != null ? displayInterpolationController.notificationText() : null;
-		if (text == null && displayColorProfileController != null) {
-			text = displayColorProfileController.notificationText();
+		var notice = displayInterpolationController != null ? displayInterpolationController.notice() : null;
+		if (notice == null && displayColorProfileController != null) {
+			notice = displayColorProfileController.notice();
 		}
+		String text = displayProfileToasts.text(notice);
 		if (text == null) {
 			return;
 		}
@@ -4083,7 +4086,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (displayShaderController == null) {
 			return;
 		}
-		String text = displayShaderController.notificationText();
+		String text = displayShaderToasts.text(displayShaderController.notice());
 		if (text == null) {
 			return;
 		}
