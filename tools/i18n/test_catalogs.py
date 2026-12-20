@@ -221,7 +221,7 @@ class CatalogToolTests(unittest.TestCase):
         self.assertIn('missing=1', output)
 
 
-    def test_default_check_and_warn_gaps_also_cover_every_example_mod_catalog(self):
+    def test_default_check_and_warn_gaps_also_cover_every_first_party_mod_catalog(self):
         repo = Path(self.temp.name) / 'repo'
         host = repo / 'src/main/resources/i18n'
         self.write(host / 'source' / 'core.arb', self.source)
@@ -230,12 +230,24 @@ class CatalogToolTests(unittest.TestCase):
         self.write(mod / 'locales' / 'de.arb', {'@@locale': 'de', '@@name': 'Deutsch', '@@quality': 'machine',
                                                 'unknown.id': 'x'})
         (repo / 'examples/no-catalog/src').mkdir(parents=True)
+        # A bundled mod outside examples/ is found through pom.xml's openggf.bundled.mods list.
+        (repo / 'pom.xml').write_text('<openggf.bundled.mods>\n  racing/time-trial,\n  examples/ring-lab\n'
+                                      '</openggf.bundled.mods>', encoding='utf-8')
+        (repo / 'racing/unbundled/src/main/resources/i18n/source').mkdir(parents=True)
+        racing = repo / 'racing/time-trial/src/main/resources/i18n'
+        self.write(racing / 'source' / 'mod.arb', {'@@locale': 'en', 'mod.name': 'Time Trial'})
+        self.write(racing / 'locales' / 'fr.arb', {'@@locale': 'fr', '@@name': 'Français', '@@quality': 'machine',
+                                                   'unknown.lap': 'x'})
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(catalogs, 'REPO_ROOT', repo), mock.patch.object(catalogs, 'DEFAULT_ROOT', host), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             self.assertEqual(2, catalogs.main(['check']))
             self.assertIn('unknown message unknown.id', stderr.getvalue())
             self.assertIn(str(mod.resolve()), stdout.getvalue())
+            self.assertIn('unknown message unknown.lap', stderr.getvalue())
+            self.assertIn(str(racing.resolve()), stdout.getvalue())
+            self.assertNotIn('unbundled', stdout.getvalue())
+            self.write(racing / 'locales' / 'fr.arb', {'@@locale': 'fr', '@@name': 'Français', '@@quality': 'machine'})
             self.write(mod / 'locales' / 'de.arb', {'@@locale': 'de', '@@name': 'Deutsch', '@@quality': 'machine'})
             self.assertEqual(0, catalogs.main(['check']))
             self.assertEqual(0, catalogs.main(['warn-gaps']))

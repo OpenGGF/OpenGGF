@@ -8,6 +8,7 @@ import com.openggf.game.DisplayShaderPickerScreen;
 import com.openggf.control.InputHandler;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.i18n.UiMessages;
 
 import java.io.IOException;
 import java.util.List;
@@ -74,15 +75,19 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
         outline(font, x, 10, w, 188, EDGE, 1f, 1);
         fill(font, x + 1, 11, w - 2, 24, HEAD);
         fill(font, x + 1, 35, w - 2, 1, GOLD);
-        label(font, "DISPLAY SHADER", x + 9, 18, GOLD);
-        tag(font, x + w - tagWidth("LIBRARY") - 8, 17, "LIBRARY", CYAN);
+        label(font, UiMessages.text("menu.shader_picker.title_caps"), x + 9, 18, GOLD);
+        String libraryTag = UiMessages.text("menu.shader_picker.library_tag");
+        tag(font, x + w - tagWidth(libraryTag) - 8, 17, libraryTag, CYAN);
         icon(font, Icon.FOLDER, x + 9, 44, GOLD);
         compact(font, breadcrumb(root, picker.currentFolder(), w - 38), x + 23, 43, MUTED);
         fill(font, x + 8, 57, w - 16, 15, INK, .9f);
-        compact(font, "Filter:", x + 12, 61, MUTED);
+        String filterLabel = UiMessages.text("menu.shader_picker.filter_label");
+        compact(font, filterLabel, x + 12, 61, MUTED);
+        int queryX = Math.max(x + 60, x + 16 + compactWidth(filterLabel));
         String query = picker.query();
-        compact(font, query.isEmpty() ? "Type to filter" : tail(query, w - 74),
-                x + 60, 61, query.isEmpty() ? DIM : TEXT);
+        compact(font, query.isEmpty() ? fitCompact(UiMessages.text("menu.shader_picker.filter_placeholder"), x + w - 14 - queryX)
+                        : tail(query, x + w - 14 - queryX),
+                queryX, 61, query.isEmpty() ? DIM : TEXT);
 
         var items = picker.visibleItems();
         int selected = items.indexOf(picker.selectedItem());
@@ -109,9 +114,10 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
         if (onlySystemRow) {
             boolean emptyLibrary = picker.currentFolder().isEmpty() && query.isEmpty();
             icon(font, Icon.INFO, x + 14, 109, CYAN);
-            compact(font, emptyLibrary ? "No shader presets installed" : "No matching presets or folders",
-                    x + 28, 108, TEXT);
-            compact(font, emptyLibrary ? "Download the libretro pack below." : "Try a different filter.",
+            compact(font, fitCompact(emptyLibrary ? UiMessages.text("menu.shader_picker.empty_library")
+                    : UiMessages.text("menu.shader_picker.no_matches"), w - 40), x + 28, 108, TEXT);
+            compact(font, MenuStyle.pageText(emptyLibrary ? UiMessages.text("menu.shader_picker.empty_library_hint")
+                    : UiMessages.text("menu.shader_picker.no_matches_hint"), w - 28, MenuStyle.COMPACT, frame),
                     x + 14, 123, MUTED);
         }
         String detail = status == null || status.isBlank()
@@ -119,11 +125,17 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
         compact(font, MenuStyle.pageText(detail, w - 20, MenuStyle.COMPACT, frame), x + 10, 167, downloading ? CYAN : MUTED);
         fill(font, x + 1, 179, w - 2, 18, INK, .94f);
         List<Hint> tools = query.isEmpty() && picker.currentFolder().isEmpty()
-                ? List.of(hint("F5", "DOWNLOAD"), hint("A-Z", "FILTER"), hint("F1/R3", "DETAILS"))
-                : List.of(hint("F5", "DOWNLOAD"), hint("Bksp", query.isEmpty() ? "UP" : "DELETE"), hint("F1/R3", "DETAILS"));
+                ? List.of(hint("F5", UiMessages.text("menu.shader_picker.download_caps")),
+                        hint("A-Z", UiMessages.text("menu.shader_picker.filter_caps")),
+                        hint("F1/R3", UiMessages.text("menu.shader_picker.details_caps")))
+                : List.of(hint("F5", UiMessages.text("menu.shader_picker.download_caps")),
+                        hint("Bksp", query.isEmpty() ? UiMessages.text("menu.shader_picker.up_caps")
+                                : UiMessages.text("menu.shader_picker.delete_caps")),
+                        hint("F1/R3", UiMessages.text("menu.shader_picker.details_caps")));
         hints(font, x + 9, 182, tools, false, MUTED);
-        footer(font, width, "", List.of(hint(ARROWS_UD, "MOVE"),
-                hint("Enter", confirmLabel(picker.selectedItem())), hint("Esc", "CLOSE")), false);
+        footer(font, width, "", List.of(hint(ARROWS_UD, UiMessages.text("menu.shader_picker.move_caps")),
+                hint("Enter", confirmLabel(picker.selectedItem())),
+                hint("Esc", UiMessages.text("menu.shader_picker.close_caps"))), false);
         frame++;
     }
 
@@ -137,9 +149,9 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
      * tag that every visible row shares says nothing row by row.
      */
     static String badge(DisplayShaderSelectionModel.SelectionItem item, boolean focused, boolean applied, boolean formatsVary) {
-        if (applied) return "ACTIVE";
-        if (item.parentDirectory()) return "UP";
-        if (item.directory()) return focused ? "OPEN" : "";
+        if (applied) return UiMessages.text("menu.shader_picker.active_tag");
+        if (item.parentDirectory()) return UiMessages.text("menu.shader_picker.up_caps");
+        if (item.directory()) return focused ? UiMessages.text("menu.shader_picker.open_caps") : "";
         // Off is a system option, not a file format.
         if (item.ref().kind() == DisplayShaderPresetRef.Kind.OFF) return "";
         return focused || formatsVary ? item.ref().kind().name() : "";
@@ -153,7 +165,9 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
     }
 
     static String confirmLabel(DisplayShaderSelectionModel.SelectionItem item) {
-        return item == null ? "SELECT" : item.directory() ? item.parentDirectory() ? "UP" : "OPEN" : "APPLY";
+        if (item == null) return UiMessages.text("menu.shader_picker.select_caps");
+        if (!item.directory()) return UiMessages.text("menu.shader_picker.apply_caps");
+        return item.parentDirectory() ? UiMessages.text("menu.shader_picker.up_caps") : UiMessages.text("menu.shader_picker.open_caps");
     }
 
     static boolean isActive(DisplayShaderSelectionModel.SelectionItem item, DisplayShaderPresetRef active) {
@@ -165,7 +179,7 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
     }
 
     static String rowLabel(DisplayShaderSelectionModel.SelectionItem item) {
-        if (item.parentDirectory()) return "Parent folder";
+        if (item.parentDirectory()) return UiMessages.text("menu.shader_picker.parent_folder");
         String name = item.directory() ? item.displayPath().replaceAll("/+$", "") : item.ref().shortLabel();
         name = name.replace('_', ' ').replace('-', ' ');
         // Vowel-less words are initialisms (crt, lcd, glsl, ntsc): show them as such.
@@ -181,8 +195,11 @@ public final class DisplayShaderPickerRenderer implements AutoCloseable {
 
     private static String rowDetail(DisplayShaderSelectionModel.SelectionItem item, int first, int end, int total) {
         String position = (first + 1) + "-" + end + " / " + total;
-        return position + "  " + (item == null ? "No matching presets or folders" : item.directory() ? "Folder" : item.ref().kind() == DisplayShaderPresetRef.Kind.OFF
-                ? "Original game image" : item.displayPath());
+        // The preset path is an exact file identity and is never translated.
+        return position + "  " + (item == null ? UiMessages.text("menu.shader_picker.no_matches")
+                : item.directory() ? UiMessages.text("menu.shader_picker.folder")
+                : item.ref().kind() == DisplayShaderPresetRef.Kind.OFF
+                ? UiMessages.text("menu.shader_picker.original_image") : item.displayPath());
     }
 
     /** Retain the library anchor and nearest folder, dropping middle ancestors first. */

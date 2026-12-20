@@ -1,5 +1,6 @@
 package com.openggf.testmode;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.trace.catalog.TraceEntry;
 
 import java.util.Objects;
@@ -10,21 +11,36 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class TraceLaunchStatus {
 
     /**
-     * A held launch failure. {@code headline} is a plain-language summary chosen from the failure's
-     * class (never from its message); {@code reason} stays the exact diagnostic text, which players
-     * and creators search for.
+     * A held launch failure. {@code kind} is the plain-language summary chosen from the failure's
+     * class (never from its message) and is worded in the current interface language when drawn;
+     * {@code reason} stays the exact diagnostic text, which players and creators search for.
      */
-    public record Failure(String traceLabel, String headline, String reason) {
+    public record Failure(String traceLabel, Headline kind, String reason) {
         public Failure {
             traceLabel = requireText(traceLabel, "traceLabel");
-            headline = requireText(headline, "headline");
+            Objects.requireNonNull(kind, "kind");
             reason = requireText(reason, "reason");
         }
 
-        public Failure(String traceLabel, String reason) { this(traceLabel, GENERIC_HEADLINE, reason); }
+        public Failure(String traceLabel, String reason) { this(traceLabel, Headline.NOT_STARTED, reason); }
+
+        /** The plain-language summary in the current interface language. */
+        public String headline() { return kind.text(); }
     }
 
-    static final String GENERIC_HEADLINE = "The trace could not be started";
+    /** Plain-language launch failure classes; their wording is resolved when drawn. */
+    public enum Headline {
+        NOT_STARTED, ENDED_BEFORE_START, FILE_UNREADABLE, OUT_OF_MEMORY;
+
+        public String text() {
+            return switch (this) {
+                case NOT_STARTED -> UiMessages.text("menu.playback.trace_failure.not_started");
+                case ENDED_BEFORE_START -> UiMessages.text("menu.playback.trace_failure.ended_before_start");
+                case FILE_UNREADABLE -> UiMessages.text("menu.playback.trace_failure.file_unreadable");
+                case OUT_OF_MEMORY -> UiMessages.text("menu.playback.trace_failure.out_of_memory");
+            };
+        }
+    }
 
     private static final AtomicReference<Failure> HELD_FAILURE = new AtomicReference<>();
 
@@ -57,14 +73,14 @@ public final class TraceLaunchStatus {
     }
 
     /** The headline for a failure, by the class of the failure or of a cause in its chain. */
-    static String headline(Throwable failure) {
-        if (failure == null) return "The trace session ended before it started";
+    static Headline headline(Throwable failure) {
+        if (failure == null) return Headline.ENDED_BEFORE_START;
         for (Throwable cursor = failure; cursor != null; cursor = cursor.getCause()) {
             if (cursor instanceof java.io.IOException || cursor instanceof java.io.UncheckedIOException)
-                return "A trace file could not be read";
-            if (cursor instanceof OutOfMemoryError) return "There was not enough memory to load the trace";
+                return Headline.FILE_UNREADABLE;
+            if (cursor instanceof OutOfMemoryError) return Headline.OUT_OF_MEMORY;
         }
-        return GENERIC_HEADLINE;
+        return Headline.NOT_STARTED;
     }
 
     private static String diagnostic(Throwable failure) {

@@ -1,5 +1,6 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.data.RomManager;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayStore;
@@ -40,7 +41,7 @@ public final class StageplayRouteJob implements AutoCloseable {
         if(task!=null && task.isAlive()) throw new IOException("Cancel the current route attempt before starting another");
         if(process!=null && process.isAlive()) throw new IOException("Previous route worker is still stopping");
         long token=++generation;
-        update=new Update(token,Phase.PLANNING,"Planning in a separate logic worker",null); snapshot=null;
+        update=new Update(token,Phase.PLANNING,UiMessages.text("editor.stageplay_route.job.planning"),null); snapshot=null;
         task=Thread.ofVirtual().name("stageplay-route-job").start(() -> {
             try {
                 var inputs=capture.capture(document,request,root);
@@ -61,16 +62,16 @@ public final class StageplayRouteJob implements AutoCloseable {
     public synchronized void requestApply(StageplayDocument current, Path root) throws IOException {
         if(update.phase()!=Phase.READY || snapshot==null) throw new IOException("No successful route is ready to apply");
         if(!snapshot.document().equals(current) || !snapshot.root().equals(root.toAbsolutePath().normalize())) {
-            update=new Update(generation,Phase.FAILED,"Stale route: scene or asset root changed; plan again",null); return;
+            update=new Update(generation,Phase.FAILED,UiMessages.text("editor.stageplay_route.job.stale_scene"),null); return;
         }
         long token=generation; var original=snapshot; var result=update.result();
-        update=new Update(token,Phase.CHECKING,"Checking current ROM and project contents before Apply",result);
+        update=new Update(token,Phase.CHECKING,UiMessages.text("editor.stageplay_route.job.checking"),result);
         task=Thread.ofVirtual().name("stageplay-route-freshness").start(() -> {
             try {
                 var fresh=capture.capture(current,original.request(),root);
                 if(!fresh.fingerprint().equals(original.fingerprint())) throw new IOException("Stale route: ROM or project contents changed; plan again");
                 StageplayRouteProtocol.validatePatch(current,original.request(),original.fingerprint(),result);
-                synchronized(this) { if(!cancelled(token)) update=new Update(token,Phase.APPLY_READY,"Route inputs verified for Apply",result); }
+                synchronized(this) { if(!cancelled(token)) update=new Update(token,Phase.APPLY_READY,UiMessages.text("editor.stageplay_route.job.verified"),result); }
             } catch(Exception failure) {
                 synchronized(this) {
                     if(!cancelled(token)) {
@@ -142,7 +143,7 @@ public final class StageplayRouteJob implements AutoCloseable {
             ownedChildren=process.descendants().toList();
             ownedChildren.forEach(ProcessHandle::destroy); process.destroy();
         }
-        snapshot=null; update=new Update(generation,Phase.CANCELLED,"Route attempt cancelled",null);
+        snapshot=null; update=new Update(generation,Phase.CANCELLED,UiMessages.text("editor.stageplay_route.job.cancelled"),null);
     }
     private void retireWorker(Process child) throws InterruptedException {
         List<ProcessHandle> children;

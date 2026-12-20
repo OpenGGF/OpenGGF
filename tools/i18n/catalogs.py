@@ -17,7 +17,9 @@ import tempfile
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = REPO_ROOT / 'src/main/resources/i18n'
 # Example mods ship the same catalog layout; default check/warn-gaps runs cover them too.
-MOD_ROOTS_GLOB = 'examples/*/src/main/resources/i18n'
+# Mod catalogs: every examples/* project plus each project pom.xml bundles (openggf.bundled.mods).
+MOD_CATALOG = 'src/main/resources/i18n'
+BUNDLED_MODS = re.compile(r'<openggf\.bundled\.mods>(.*?)</openggf\.bundled\.mods>', re.S)
 MESSAGE_ID = re.compile(r'[A-Za-z][A-Za-z0-9_.-]*\Z')
 HASH = re.compile(r'[0-9a-f]{64}\Z')
 ORIGINS = {'human', 'claude-haiku-5-5', 'claude-opus-5-5', 'openai-codex-gpt-6', 'gemini-4-neon'}
@@ -490,8 +492,13 @@ def runtime_check(root: Path) -> int:
 
 
 def mod_roots() -> list[Path]:
-    """Every example mod catalog root with an English source tree."""
-    return sorted(path for path in REPO_ROOT.glob(MOD_ROOTS_GLOB) if (path / 'source').is_dir())
+    """Every first-party mod catalog root with an English source tree."""
+    projects = set(REPO_ROOT.glob('examples/*'))
+    pom = REPO_ROOT / 'pom.xml'
+    if pom.is_file():
+        for listed in BUNDLED_MODS.findall(pom.read_text(encoding='utf-8')):
+            projects.update(REPO_ROOT / name.strip() for name in listed.split(',') if name.strip())
+    return sorted(project / MOD_CATALOG for project in projects if (project / MOD_CATALOG / 'source').is_dir())
 
 
 def run_command(args, root: Path) -> int:
@@ -515,7 +522,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=None,
                         help='i18n resource directory (default: the host catalog; check and warn-gaps '
-                             'then also cover every ' + MOD_ROOTS_GLOB + ')')
+                             'then also cover every examples/* mod and every mod pom.xml bundles)')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('init', 'check', 'status', 'stamp', 'review', 'warn-gaps'):
         command = commands.add_parser(name)

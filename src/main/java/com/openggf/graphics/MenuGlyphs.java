@@ -422,6 +422,24 @@ public final class MenuGlyphs {
                 || codePoint == 0x00B7 || codePoint == 0x2022;
     }
 
+    /**
+     * Five-column rows (bit 4 is the left column) of a native {@link #symbol}: arrow heads and
+     * stems, check, cross and dots, centred in the cell by the caller. Never ASCII stand-ins.
+     */
+    public static int[] symbolRows(int codePoint) {
+        return switch (codePoint) {
+            case '\u2190' -> new int[]{0, 4, 8, 31, 8, 4, 0};
+            case '\u2191' -> new int[]{4, 10, 21, 4, 4, 4, 4};
+            case '\u2192' -> new int[]{0, 4, 2, 31, 2, 4, 0};
+            case '\u2193' -> new int[]{4, 4, 4, 4, 21, 10, 4};
+            case '\u2713' -> new int[]{0, 1, 2, 20, 8, 0, 0};
+            case '\u2717' -> new int[]{0, 17, 10, 4, 10, 17, 0};
+            case '\u00B7' -> new int[]{0, 0, 0, 4, 0, 0, 0};
+            case '\u2022' -> new int[]{0, 0, 14, 14, 14, 0, 0};
+            default -> throw new IllegalArgumentException("Unsupported menu symbol");
+        };
+    }
+
     /** Spacing characters drawn as an empty native cell. */
     public static boolean blank(int codePoint) {
         return codePoint == ' ' || codePoint == 0x00A0 || codePoint == 0x202F

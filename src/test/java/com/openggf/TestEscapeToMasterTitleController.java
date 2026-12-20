@@ -76,7 +76,7 @@ class TestEscapeToMasterTitleController {
         controller.update(GameMode.LEVEL, input);
         assertEquals(1, transitions.get());
         assertEquals(1.0, controller.progress(), 0.0001);
-        assertEquals(EscapeToMasterTitleController.LEAVING_MESSAGE, controller.message());
+        assertEquals(com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.LEAVING_MESSAGE_ID), controller.message());
 
         for (int frame = 0; frame < 20; frame++) {
             controller.update(GameMode.LEVEL, input);
@@ -159,7 +159,7 @@ class TestEscapeToMasterTitleController {
         assertTrue(controller.visible());
         assertEquals(41 / (double) EscapeToMasterTitleController.HOLD_FRAMES,
                 controller.progress(), 0.0001);
-        assertEquals(EscapeToMasterTitleController.MESSAGE, controller.message());
+        assertEquals(com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.MESSAGE_ID), controller.message());
     }
 
     @Test

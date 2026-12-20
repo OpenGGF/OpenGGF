@@ -86,12 +86,29 @@ public interface SceneCanvas extends com.openggf.mods.ui.PixelCanvas {
 
     /**
      * Draws text with the engine's outlined menu font (9x10 glyphs on a 10-pixel advance,
-     * letters, digits and common punctuation). {@code argb} tints it.
+     * letters, digits and common punctuation). {@code argb} tints it. A string with any other
+     * character is shaped as a whole in the player's interface language, with the host menus'
+     * fonts, joining, bidi and fallback, and drawn as one outlined image; see
+     * {@link com.openggf.mods.ui.PixelCanvas#text}. Either way it draws inside
+     * {@code [x, x + textWidth) x [y, y + textHeight)}.
      */
+    @Override
     void text(String text, int x, int y, int argb);
 
     /** Width in pixels of {@link #text} output. */
+    @Override
     int textWidth(String text);
+
+    /**
+     * Height in pixels of {@link #text} output, and so the pitch that stacks lines of it
+     * without overlap: 10 for text in the outlined menu font, about 12 for accented Latin and
+     * Cyrillic, 15 for Chinese, Japanese and Korean, and 20-22 for Arabic, Urdu, Devanagari,
+     * Bengali and Thai, whose marks sit above and below the letters. It depends on the string
+     * and the player's interface language, so stack translated lines with it.
+     */
+    default int textHeight(String text) {
+        return com.openggf.mods.scene.host.SceneText.height(text);
+    }
 
     /**
      * Restricts later drawing to a rectangle until {@link #unclip}. Clips do not nest: a second

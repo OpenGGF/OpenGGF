@@ -47,6 +47,10 @@ public final class AudioPresentationSessionCommandApplier {
             }
         }
 
+        if (registry.consumeDuringMusicOverride(command)) {
+            return;
+        }
+
         if (command instanceof AudioPresentationCommand.NativePause pause) {
             session.applyCommand(new SmpsSessionCommand.NativePause(pause.paused()));
             // This mutates only native driver state. The voice registry owns
