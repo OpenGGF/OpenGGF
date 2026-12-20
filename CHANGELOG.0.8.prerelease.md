@@ -2151,8 +2151,9 @@ under the matching area heading; see the
   write the same flag without the water timer masking later bomb writes. Water
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
-  If you rewind past the terrain change after Sonic’s intro, running forward
-  again now loads the main level art each time.
+  Running forward after rewinding past Sonic’s intro loads the main level
+  art each time. Spikes and springs stay visible when the terrain changes,
+  and rings still appear after a trip to Blue Spheres and past the signpost.
 
 - S3K headless capture and route planning preserve the camera set by the
   native level load before player placement.
@@ -2481,11 +2482,13 @@ under the matching area heading; see the
   up yet are drawn where they start in either margin, in normal colours by default
   (set `display.widescreenDormantStyle` to `GREYSCALE` or `HIDDEN` to change their
   appearance). Objects that animate in place play their animation there; anything that
-  moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
-  that was standing still keeps the look it had, and one that moved goes back to where
-  it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, and collected rings stay gone. Sonic 1 shows every
-  uncollected ring in a dormant group at its original spacing. Title cards and
+  moves is drawn still. They come to life when the original screen reaches them.
+  When it leaves them, an object that was standing still keeps the look it had,
+  and one that moved goes back to where it starts. Destroyed objects, including
+  collapsed platforms and broken Hydrocity bars, stay out of the margins
+  until the game respawns them. Rings waiting in the extra width spin in
+  step with the live rings, and collected rings stay gone. Sonic 1 shows
+  every uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred
   in the wider picture instead of one margin's width to the right. The HUD stays

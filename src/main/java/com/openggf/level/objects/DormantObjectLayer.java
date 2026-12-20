@@ -41,7 +41,8 @@ import java.util.Map;
  * at its spawn position, its last render state is kept (derived, never snapshotted, and
  * forgotten on rewind restore, reset and layout replacement) and drawn instead of a frozen
  * pose; a looping pose keeps looping. Moving objects return to the spawn pose, where the
- * ROM reloads them. Nothing is drawn once the native latches say it will never reload.
+ * ROM reloads them. A destroyed object stays hidden until the loader actually
+ * creates a replacement, even when the placement is already eligible to reload.
  *
  * <p>See docs/architecture/designs/2026-11-13-widescreen-native-draw-mode.md.
  */
@@ -359,7 +360,7 @@ final class DormantObjectLayer {
     /**
      * Adds this bucket's dormant draws after the live slot emissions. Candidates lie in
      * the presentation viewport but outside the native window, have no live instance and
-     * are not retired by the native latches.
+     * have neither a recorded destruction nor a native respawn latch.
      */
     List<SpriteSlotEmission> withDormantEmissions(int bucket, GraphicsManager graphics,
                                                   List<SpriteSlotEmission> external) {

@@ -19,7 +19,8 @@ upload can still be pending when the background switches.
 [`TestS3kAiz1IntroArtRewind.runningRightAfterRewindReloadsMainTerrain`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
 starts Sonic and Tails in Act 1 (zone 0, act 0) with the locked-on ROM
 and a 320-pixel view. It lets the plane intro finish without input, then
-holds Right. The first run must change tile `$BE`. After the art lands,
+holds Right. The first run must change tile `$BE` and preserve all 48
+spike and spring tiles decoded from the ROM at `$494`. After the art lands,
 the test uses the live rewind key to return before the trigger, to the
 queue request, to the block handoff and finally before the trigger again.
 The rewind effect and coasting are off so the comparison uses the same
@@ -32,9 +33,22 @@ and tiles fixed the pictures. The title card still lost seven updates
 during replay, changing when enemy art entered the queue. Advancing the
 overlay before the level events also restored the original job order.
 
-This covers the first terrain change with native characters and no donor.
-Other teams, wider views, later transitions and comparison with native
-video remain open.
+## Ring visibility after Blue Spheres
+
+[`TestS3kAiz1IntroArtRewind.ringsDrawAndCollectAfterReturningFromBlueSpheres`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails from Data Select with a 400-pixel picture in
+`NATIVE` mode. The complete-emeralds recording supplies controller input
+to the first giant ring and again on the way out. Neutral input ends
+Blue Spheres. The test compares the picture with and without sprites at
+the first ring on the slope (`$1E90`, `$4D4`), then checks collection and
+the ring counter. It needs neither a lost life nor player rewind.
+
+On `ae222f9c12` the ring was collectible but drew no pixels. A separate
+playthrough via two giant rings and the miniboss reproduced the same
+problem past the signpost. At Y `$360` the rings at X `$1378`, `$1390` and
+`$13A8` now draw before the counter goes from zero to three. The automated
+pixel check stops at the first slope. Other teams, donor characters and
+comparison with native video remain open.
 
 ## HUD during the first camera move with Knuckles
 
@@ -1244,7 +1258,15 @@ passed. The sign and stub both left on 9,045 in the armed recording.
 The dedicated test also covers the final unpolled work that the
 segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
 for the first fragment's fall. These are replay and object checks at
-the recorded width. Wider viewport art and alternate routes remain open.
+the recorded width.
+
+Separate `NATIVE` captures started Sonic and Tails 88 pixels above
+the ledges at (`$1D70`, `$3F2`) and (`$2470`, `$3B0`), at widths 800
+and 400 respectively. Land, then jump left as the platform collapses.
+On `e7cf395d30` both ledges reappeared on the right after the last
+piece fell. The [margin check](s3k-hcz1-sonic.md#broken-bars-in-native-widescreen)
+also covers the opposite edge, respawn and rewind. Other routes and
+the rest of the widescreen artwork remain open.
 
 ## Custom damage flash phase — 2026-11-02
 
