@@ -2,8 +2,10 @@ package threeislands.view;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneRomArt;
+import com.openggf.mods.ui.MenuTheme;
 import com.openggf.mods.ui.NativeLettering;
 import com.openggf.mods.ui.NativeLettering.Face;
+import com.openggf.mods.ui.SceneMenuChrome;
 import java.util.List;
 
 /**
@@ -274,19 +276,20 @@ public final class Lettering {
 
     // ------------------------------------------------------------------ plates
 
+    /** MenuChrome translucent navy plate with a one-pixel crisp edge on all four sides. */
     public void plate(SceneCanvas c, int x, int y, int w, int h) {
-        c.fill(x, y, w, h, 0xC0000000);
-        c.fill(x, y, w, 1, menuEdge);
-        c.fill(x, y + 1, w, 1, menuBlue);
-        c.fill(x, y + h - 2, w, 1, menuBlue);
-        c.fill(x, y + h - 1, w, 1, menuEdge);
+        if (w <= 0 || h <= 0) return;
+        if (w > 2 && h > 2) c.fill(x + 1, y + 1, w - 2, h - 2, Ui.PLATE_FILL);
+        SceneMenuChrome.outline(c, x, y, w, h, Ui.PLATE_EDGE);
     }
 
+    /** MenuChrome focus band (blue fill + gold open-corner border), inset cleanly inside (x, y, w, h). */
     public void highlight(SceneCanvas c, int x, int y, int w, int h) {
-        c.fill(x, y, w, h, (0xA0 << 24) | (menuBlue & 0xFFFFFF));
+        if (w > 2 && h > 2) SceneMenuChrome.focus(c, x + 1, y + 1, w - 2, h - 2);
+        else c.fill(x, y, w, h, MenuTheme.FOCUS_FILL);
     }
 
-    public int menuBlue() { return menuBlue; }
+    public int menuBlue() { return MenuTheme.HEAD; }
 
     // ------------------------------------------------------------------ HUD labels
 

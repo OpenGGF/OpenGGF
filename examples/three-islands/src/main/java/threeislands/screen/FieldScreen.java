@@ -82,7 +82,7 @@ public final class FieldScreen implements Screen {
         }
         Field.Spot contact = field.step(dx, game.controls.vertical(), game.controls.holdRun(), ticks);
         camera(game);
-        if (!entranceQueued && ticks > 20 && field.distance() > 24) {
+        if (!entranceQueued && ticks > 8 && field.distance() > 12) {
             entranceQueued = true;
             game.fieldEntrance(this);
             return;
@@ -274,7 +274,14 @@ public final class FieldScreen implements Screen {
     private void shielded(Game game) {
         speak(game, "Sonic", TextRef.of("field.shield_blocks", "That light throws me back before I can touch it. Something else is feeding its shield."));
     }
-    private void say(TextRef text) { toast = text; toastTicks = 210; }
+    private void say(Game game, TextRef text) {
+        toast = text;
+        toastTicks = Ui.textHoldTicks(text == null ? "" : text.format(game.messages));
+    }
+    private void say(TextRef text) {
+        toast = text;
+        toastTicks = Ui.textHoldTicks(text == null ? "" : text.fallback());
+    }
     public void afterBattle(Game game, Field.Spot spot, boolean won) {
         afterBattle(game, spot, won, this);
     }
@@ -341,7 +348,7 @@ public final class FieldScreen implements Screen {
                 c.fill(edge + i * 6, sy(88), 2, field.height() - 136, 0xB0ACCFFF);
             }
         }
-        if (field.dungeon != null) label(game, c, game.messages.text("field.exit_dungeon"), sx(60), sy(312), Ui.GOLD, false);
+        if (field.dungeon != null) label(game, c, game.messages.text("field.exit_dungeon"), sx(54), sy(286), Ui.GOLD, false);
         if (hidden == null && field.dungeon == null) {
             Zone next = null;
             for (Zone candidate : Zone.values()) if (candidate.ordinal() > zone.ordinal() && game.art.has(candidate.game)) { next = candidate; break; }
@@ -415,9 +422,12 @@ public final class FieldScreen implements Screen {
                 if (spot.kind == Field.Kind.ENCOUNTER) label(game, c, (spot.blocking ? "! " : "") + "x" + spot.group.size(),
                         x + 10, y - 26, spot.blocking ? Ui.BAD : Ui.DIM, false);
             }
-            case MONITOR -> sprite(game, c, "s3k:monitor", spot.done ? 11 : Math.max(0, spot.item.icon), x, y - 15);
+            case MONITOR -> {
+                if (!spot.done && spot.item.icon < 0) sprite(game, c, "s3k:sphere", 0, x, y - 10);
+                else sprite(game, c, "s3k:monitor", spot.done ? 11 : spot.item.icon, x, y - 15);
+            }
             case CHEST -> {
-                sprite(game, c, "s3k:monitor", spot.done ? 11 : 9, x, y - 15);
+                sprite(game, c, "s3k:monitor", spot.done ? 11 : 10, x, y - 15);
                 if (!spot.done && ticks / 20 % 3 == 0) c.fill(x - 1, y - 38, 3, 3, Ui.GOLD);
             }
             case ANIMAL -> {
@@ -518,54 +528,70 @@ public final class FieldScreen implements Screen {
         int w = c.width(), h = c.height();
         String place = field.dungeon == null ? zone.label : field.dungeon.label(game.messages);
         int placeH = l.lineHeight(c, place) + 8;
-        l.plate(c, 4, 4, l.textWidth(c, place) + 14, placeH);
-        l.text(c, place, 11, 8, Lettering.Ink.YELLOW);
+        l.plate(c, 4, 4, l.textWidth(c, place) + 16, placeH);
+        l.text(c, place, 12, 8, Lettering.Ink.YELLOW);
         String lvPrefix = game.messages.text("field.hud.level_prefix");
-        int panelW = 76;
+        int panelW = 80;
         for (Hero hero : game.progress.party()) {
             panelW = Math.max(panelW, l.textWidth(c, hero.id.label) + 8
-                    + l.textWidth(c, lvPrefix + hero.level()) + 2 + 14);
+                    + l.textWidth(c, lvPrefix + hero.level()) + 2 + 16);
         }
         int panelX = w - panelW - 4;
-        l.plate(c, panelX, 4, panelW, 51);
-        miniMapCells(c, panelX + (panelW - 60) / 2, 4 + (51 - 40) / 2);
+        l.plate(c, panelX, 4, panelW, 50);
+        miniMapCells(c, panelX + (panelW - 60) / 2, 4 + (50 - 40) / 2);
         List<Hero> party = game.progress.party();
         int namePitch = Math.max(Lettering.MENU_PITCH, l.lineHeight(c, lvPrefix));
         int rowH = namePitch + 9;
-        int py = 4 + 51 + 2;
-        l.plate(c, panelX, py, panelW, party.size() * rowH + 7);
+        int py = 4 + 50 + 2;
+        l.plate(c, panelX, py, panelW, party.size() * rowH + 8);
         for (int i = 0; i < party.size(); i++) {
             Hero hero = party.get(i);
             int ry = py + 5 + i * rowH;
-            l.text(c, hero.id.label, panelX + 7, ry, Lettering.Ink.WHITE);
+            l.text(c, hero.id.label, panelX + 8, ry, Lettering.Ink.WHITE);
             String level = String.valueOf(hero.level());
-            int lx = panelX + panelW - 7 - l.textWidth(c, level);
+            int lx = panelX + panelW - 8 - l.textWidth(c, level);
             l.text(c, level, lx, ry, Lettering.Ink.WHITE);
             l.text(c, lvPrefix, lx - 2 - l.textWidth(c, lvPrefix), ry, Lettering.Ink.YELLOW);
-            meter(c, panelX + 7, ry + namePitch, panelW - 14, hero.hp(), hero.maxHp(), false);
-            meter(c, panelX + 7, ry + namePitch + 5, panelW - 14, hero.ep(), hero.maxEp(), true);
+            meter(c, panelX + 8, ry + namePitch, panelW - 16, hero.hp(), hero.maxHp(), false);
+            meter(c, panelX + 8, ry + namePitch + 5, panelW - 16, hero.ep(), hero.maxEp(), true);
         }
         Field.Spot nearby = field.nearby(ticks);
         if (nearby != null || (ticks < 180 && !game.quiet())) {
-            String prompt = nearby != null
-                    ? game.messages.text("field.hud.prompt", Map.of("label", field.spotLabel(nearby, game.messages)))
-                    : game.messages.text("field.hud.controls");
-            List<String> lines = l.wrap(c, prompt, w - 24, game.lang());
-            int pitch = l.lineHeight(c, prompt);
-            int pw = 0;
-            for (String line : lines) {
-                pw = Math.max(pw, l.textWidth(c, line));
-                pitch = Math.max(pitch, l.lineHeight(c, line));
-            }
-            int plateH = lines.size() * pitch + 8;
-            l.plate(c, (w - (pw + 14)) / 2, h - plateH - 4, pw + 14, plateH);
-            for (int i = 0; i < lines.size(); i++) {
-                l.centred(c, lines.get(i), w / 2, h - plateH + i * pitch, nearby != null ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+            if (nearby != null) {
+                String prompt = game.messages.text("field.hud.prompt", Map.of("label", field.spotLabel(nearby, game.messages)));
+                List<String> lines = l.wrap(c, prompt, w - 24, game.lang());
+                int pitch = l.lineHeight(c, prompt);
+                int pw = 0;
+                for (String line : lines) {
+                    pw = Math.max(pw, l.textWidth(c, line));
+                    pitch = Math.max(pitch, l.lineHeight(c, line));
+                }
+                int plateH = lines.size() * pitch + 8;
+                l.plate(c, (w - (pw + 16)) / 2, h - plateH - 4, pw + 16, plateH);
+                for (int i = 0; i < lines.size(); i++) {
+                    l.centred(c, lines.get(i), w / 2, h - plateH + i * pitch, Lettering.Ink.YELLOW);
+                }
+            } else {
+                // Keep the in-game control hint to one clean MenuChrome row using the proportional font.
+                String prompt = game.messages.text("field.hud.controls");
+                List<String> lines = game.font.wrap(c, prompt, w - 24, game.lang());
+                int pitch = game.font.lineHeight(c, prompt);
+                int pw = 0;
+                for (String line : lines) {
+                    pw = Math.max(pw, game.font.width(c, line));
+                    pitch = Math.max(pitch, game.font.lineHeight(c, line));
+                }
+                int plateH = lines.size() * pitch + 8;
+                int plateW = Math.min(w - 8, pw + 16);
+                l.plate(c, (w - plateW) / 2, h - plateH - 4, plateW, plateH);
+                for (int i = 0; i < lines.size(); i++) {
+                    game.font.centered(c, lines.get(i), w / 2, h - plateH + i * pitch, Ui.TEXT);
+                }
             }
         }
         if (toastTicks > 0 && toast != null) {
             String msg = toast.format(game.messages);
-            List<String> lines = l.wrap(c, msg, panelX - 4 - 8 - 14, game.lang());
+            List<String> lines = l.wrap(c, msg, Math.max(80, panelX - 24), game.lang());
             int tw = 0;
             int pitch = l.lineHeight(c, msg);
             for (String line : lines) {
@@ -573,15 +599,15 @@ public final class FieldScreen implements Screen {
                 pitch = Math.max(pitch, l.lineHeight(c, line));
             }
             int top = 4 + placeH + 2;
-            l.plate(c, 4, top, tw + 14, lines.size() * pitch + 8);
-            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, top + 4 + i * pitch, Lettering.Ink.WHITE);
+            l.plate(c, 4, top, Math.min(panelX - 8, tw + 16), lines.size() * pitch + 8);
+            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 12, top + 4 + i * pitch, Lettering.Ink.WHITE);
         }
     }
 
     private static void meter(SceneCanvas c, int x, int y, int w, int value, int max, boolean ep) {
-        c.fill(x, y, w, ep ? 3 : 4, 0xFF000000);
+        c.fill(x, y, w, ep ? 3 : 4, Ui.PLATE_INK);
         int fill = max <= 0 ? 0 : (int) Math.round((w - 2) * Math.max(0, Math.min(1, value / (double) max)));
-        int colour = ep ? 0xFF2490FC : value * 4 <= max ? 0xFFFC2400 : 0xFFFCFCFC;
+        int colour = ep ? Ui.EP : Ui.hpColour(value, max);
         if (fill > 0) c.fill(x + 1, y + 1, fill, ep ? 1 : 2, colour);
     }
 
@@ -632,7 +658,7 @@ public final class FieldScreen implements Screen {
             if (!spot.done || spot.hostile() || spot.kind == Field.Kind.MONITOR) continue;
             c.fill(x - 1 + (int) (spot.homeX / scaleX), y - 1 + (int) (spot.homeY / scaleY), 2, 2, Ui.DIM);
         }
-        c.fill(x - 1 + (int) (field.x() / scaleX), y - 1 + (int) (field.y() / scaleY), 3, 3, Ui.TEXT);
+        c.fill(x - 1 + (int) (field.x() / scaleX), y - 1 + (int) (field.y() / scaleY), 3, 3, Ui.GOLD);
     }
 
     public void journal(Game game) {

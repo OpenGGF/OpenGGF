@@ -142,7 +142,7 @@ public final class Game {
     /** Changes screen with a short fade through black. */
     public void go(Screen target) {
         next = target;
-        if (fade > 12) fade = 24 - fade;
+        if (fade > 8) fade = 16 - fade;
     }
 
     /** Changes screen immediately (overlays such as menus and story over the current view). */
@@ -162,14 +162,14 @@ public final class Game {
         controls.bind(ctx);
         if (next != null) {
             fade = Math.max(1, fade + 1);
-            if (fade >= 12) {
+            if (fade >= 8) {
                 screen = next;
                 next = null;
-                fade = 12;
+                fade = 8;
             }
             return;
         }
-        if (fade > 0 && ++fade >= 24) fade = 0;
+        if (fade > 0 && ++fade >= 16) fade = 0;
         screen.update(this);
     }
 
@@ -181,7 +181,7 @@ public final class Game {
             font.centered(canvas, notice, width() / 2, height() - lh, Ui.BAD);
         }
         if (fade > 0) {
-            int alpha = fade <= 12 ? fade * 255 / 12 : (24 - fade) * 255 / 12;
+            int alpha = fade <= 8 ? fade * 255 / 8 : (16 - fade) * 255 / 8;
             canvas.fill(0, 0, canvas.width(), canvas.height(), Math.max(0, Math.min(255, alpha)) << 24);
         }
     }
@@ -320,8 +320,7 @@ public final class Game {
         List<HeroId> cast = new ArrayList<>();
         for (var hero : progress.party()) cast.add(hero.id);
         if (arriving && zone.island() == Island.WEST && !cast.contains(HeroId.TAILS)) cast.add(HeroId.TAILS);
-        VistaScreen vista = VistaScreen.create(this, field, cast);
-        if (vista != null && !scenes && !vista.hasCard()) vista = null;
+        VistaScreen vista = scenes ? VistaScreen.create(this, field, cast) : null;
         Screen stage = vista != null ? vista : field;
         Runnable zoneScene = () -> playStory(zone.key + "-enter", stage, () -> {
             save();
