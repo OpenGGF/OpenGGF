@@ -110,6 +110,7 @@ public final class StageplayStore {
             if (sourceVersion == StageplayDocument.PREVIOUS_VERSION) upgradePrevious(object);
             else if (sourceVersion != StageplayDocument.VERSION)
                 throw new IOException("Unsupported Stageplay version: " + sourceVersion);
+            defaultSkinFonts(object);
             return JSON.treeToValue(object, StageplayDocument.class);
         } catch (IllegalArgumentException error) {
             throw new IOException("Invalid Stageplay document", error);
@@ -133,6 +134,22 @@ public final class StageplayStore {
         document.put("version", StageplayDocument.VERSION);
     }
 
+    /**
+     * A skin's {@code font} is written only when it names a font other than the scene font, so
+     * documents that never choose one keep their exact bytes; an absent field reads as the scene font.
+     */
+    private static void defaultSkinFonts(ObjectNode document) {
+        var skins = document.get("dialogueSkins");
+        if (skins == null || !skins.isArray()) return; // strict binding reports the shape
+        for (var skin : skins) if (skin instanceof ObjectNode value && !value.has("font")) value.put("font", "");
+    }
+
+    /** Writes a skin's {@code font} only when it names one, so scenes that choose none keep their bytes. */
+    private abstract static class SkinFontOmittedWhenEmpty {
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        abstract String font();
+    }
+
     private static ObjectMapper createMapper() {
         JsonFactory factory = JsonFactory.builder()
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -149,6 +166,7 @@ public final class StageplayStore {
                         DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                 .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
                 .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+                .addMixIn(StageplayDocument.DialogueSkin.class, SkinFontOmittedWhenEmpty.class)
                 .build();
         mapper.coercionConfigFor(LogicalType.Textual)
                 .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)

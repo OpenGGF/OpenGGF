@@ -18,6 +18,7 @@ public final class ModApiVersion {
     /**
      * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
+     * Stageplay dialogue skins may choose an engine-owned DialogueFont (scene font, S2 or S3K menu lettering).
      * PixelCanvas text and textWidth draw every host script; SceneCanvas.textHeight gives the line pitch of taller scripts.
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
