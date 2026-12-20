@@ -140,7 +140,7 @@ final class TerminalPicture extends TimedPicture {
         boolean reading = verb().equals("read");
         if (!reading) {
             BaseInterior.robotnikIcon(shell, c, sx + 12, sy + 11, 1f, wx, wy, ww, wh);
-            shell.font.draw(c, "ARCHIVE", sx + 24, sy + 6, GREEN);
+            shell.font.draw(c, shell.font.ellipsis(c, shell.tr("pic.terminal.archive"), SCREEN_W - 26), sx + 24, sy + 6, GREEN);
             for (int i = 0; i < 6; i++) {
                 int len = 8 + (int) (((i * 37 + t / 8) * 13) % 44);
                 c.fill(sx + 4, sy + 24 + i * 6, len, 2, 0xFF189030);
@@ -151,12 +151,14 @@ final class TerminalPicture extends TimedPicture {
             return;
         }
         if (clock < SCAN) {
-            shell.font.draw(c, "DOWNLOAD", sx + 6, sy + 8, GREEN);
-            String name = card == null ? "" : card.name().toUpperCase();
+            shell.font.draw(c, shell.font.ellipsis(c, shell.tr("pic.terminal.download"), SCREEN_W - 10), sx + 6, sy + 6, GREEN);
+            String name = card == null ? "" : slaytherobotnik.core.Cards.name(shell.messages(), card);
             int line = 0;
-            for (String part : shell.font.wrap(name, SCREEN_W - 10)) {
-                if (line < 2) {
-                    shell.font.draw(c, part, sx + 6, sy + 18 + line * 8, 0xFFB6FFB6);
+            int ny = sy + 18;
+            for (String part : shell.font.wrap(c, name, SCREEN_W - 10)) {
+                if (line < 2 && ny < sy + 36) {
+                    shell.font.draw(c, part, sx + 6, ny, 0xFFB6FFB6);
+                    ny += shell.font.lineHeight(c, part);
                 }
                 line++;
             }

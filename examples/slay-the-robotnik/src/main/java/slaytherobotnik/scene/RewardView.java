@@ -2,6 +2,7 @@ package slaytherobotnik.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Relic;
@@ -40,18 +41,19 @@ final class RewardView implements RunScreen.RoomView {
                 spots.add("pick" + i, (w - total) / 2 + i * (itemW + gap), 64, itemW,
                         r instanceof Reward.CardChoice ? CardRenderer.BIG_H : 70);
             }
-            spots.add("skip", w / 2 - 40, 196, 80, 15, r instanceof Reward.CardChoice);
+            spots.add("skip", w / 2 - 48, 196, 96, 17, r instanceof Reward.CardChoice);
             return;
         }
         List<Reward> rewards = room.rewards();
-        int y = 74;
+        int rowW = 240;
+        int y = 72;
         for (int i = 0; i < rewards.size(); i++) {
             if (!room.claimed(i)) {
-                spots.add("r" + i, w / 2 - 90, y, 180, 16);
+                spots.add("r" + i, w / 2 - rowW / 2, y, rowW, 18);
             }
-            y += 18;
+            y += 20;
         }
-        spots.add("proceed", w / 2 - 50, 196, 100, 16);
+        spots.add("proceed", w / 2 - 64, 196, 128, 18);
     }
 
     @Override
@@ -125,7 +127,7 @@ final class RewardView implements RunScreen.RoomView {
                 }
             }
         } else {
-            toast = "POTION SLOTS ARE FULL";
+            toast = "reward.potions_full";
             toastTicks = 80;
             shell.sfx(Sounds.SFX_ERROR);
         }
@@ -139,9 +141,10 @@ final class RewardView implements RunScreen.RoomView {
         c.fill(0, 0, w, shell.height(), 0x80000010);
         SmallFont f = shell.font;
         // A results-screen heading in the title card's letters: the room's title, or what to pick.
-        String title = room.title().toUpperCase().replace("!", "");
+        String title = shell.tr(room.titleKey());
         if (open >= 0) {
-            title = room.rewards().get(open) instanceof Reward.CardChoice ? "CHOOSE A CARD" : "CHOOSE A RELIC";
+            title = shell.tr(room.rewards().get(open) instanceof Reward.CardChoice
+                    ? "reward.choose_card" : "reward.choose_relic");
         }
         TitleWords.heading(shell, c, title, w / 2, 36);
         layout(shell);
@@ -149,51 +152,70 @@ final class RewardView implements RunScreen.RoomView {
             drawPick(shell, screen, c);
             return;
         }
-        Gfx.panel(c, w / 2 - 100, 66, 200, Math.max(30, room.rewards().size() * 18 + 14));
+        int rowW = 240;
+        Gfx.panel(c, w / 2 - rowW / 2 - 10, 64, rowW + 20, Math.max(30, room.rewards().size() * 20 + 14));
         List<Reward> rewards = room.rewards();
-        int y = 74;
+        int y = 72;
         for (int i = 0; i < rewards.size(); i++) {
             boolean done = room.claimed(i);
             boolean focus = spots.isFocused("r" + i);
-            Gfx.button(c, f, "", w / 2 - 90, y, 180, 16, focus, !done, shell.ticks);
-            drawRewardLine(shell, c, rewards.get(i), w / 2 - 84, y + 5, done);
-            y += 18;
+            Gfx.button(c, f, "", w / 2 - rowW / 2, y, rowW, 18, focus, !done, shell.ticks);
+            drawRewardLine(shell, c, rewards.get(i), w / 2 - rowW / 2 + 6, y, 18, rowW - 12, done);
+            y += 20;
         }
         Hotspots.Spot go = spots.spot("proceed");
-        Gfx.button(c, f, room.allClaimed() ? "PROCEED" : "SKIP REST", go.x(), go.y(), go.w(), go.h(),
-                spots.isFocused("proceed"), true, shell.ticks);
-        if (toastTicks > 0) {
-            f.drawOutlined(c, toast, (w - f.width(toast)) / 2, 182, Colors.TEXT_BAD, 1);
+        Gfx.button(c, f, shell.tr(room.allClaimed() ? "ui.proceed" : "reward.skip_rest"), go.x(), go.y(), go.w(),
+                go.h(), spots.isFocused("proceed"), true, shell.ticks);
+        if (toastTicks > 0 && toast != null) {
+            String msg = shell.tr(toast);
+            f.drawOutlined(c, msg, (w - f.width(c, msg)) / 2, 180, Colors.TEXT_BAD, 1);
         }
     }
 
-    private void drawRewardLine(Shell shell, SceneCanvas c, Reward r, int x, int y, boolean done) {
+    private void drawRewardLine(Shell shell, SceneCanvas c, Reward r, int x, int rowY, int rowH, int maxW, boolean done) {
         int color = done ? Colors.TEXT_DIM : Colors.TEXT;
         Lettering.Tone plain = done ? Lettering.Tone.GREY : Lettering.Tone.WHITE;
         Lettering.Tone bright = done ? Lettering.Tone.GREY : Lettering.Tone.YELLOW;
+        int iconY = rowY + (rowH - 12) / 2;
+        String label;
+        Lettering.Tone tone;
+        int fallback;
         switch (r) {
             case Reward.Rings rings -> {
-                HudIcons.ring(shell, c, x, y - 4, 12, shell.ticks);
-                TitleWords.label(shell, c, rings.amount() + " RINGS", x + 16, y, bright, done ? color : Colors.RING);
+                HudIcons.ring(shell, c, x, iconY, 12, shell.ticks);
+                label = shell.tr("reward.rings", Map.of("amount", rings.amount()));
+                tone = bright;
+                fallback = done ? color : Colors.RING;
             }
             case Reward.Potion p -> {
-                HudIcons.potion(shell, c, p.potion(), x, y - 4, 12);
-                TitleWords.label(shell, c, p.potion().name(), x + 16, y, plain, color);
+                HudIcons.potion(shell, c, p.potion(), x, iconY, 12);
+                label = shell.tr(p.potion().nameMsg());
+                tone = plain;
+                fallback = color;
             }
             case Reward.RelicReward rr -> {
                 Relic relic = shell.catalog.newRelic(rr.relicId());
-                HudIcons.relic(shell, c, relic, x, y - 4);
-                TitleWords.label(shell, c, relic.name(), x + 16, y, bright, done ? color : Colors.GOLD);
+                HudIcons.relic(shell, c, relic, x, iconY);
+                label = shell.tr(relic.nameMsg());
+                tone = bright;
+                fallback = done ? color : Colors.GOLD;
             }
             case Reward.CardChoice cc -> {
-                c.draw(shell.art.icon("ui_deck"), x, y - 3);
-                TitleWords.label(shell, c, "ADD A CARD TO YOUR DECK", x + 16, y, plain, color);
+                c.draw(shell.art.icon("ui_deck"), x, iconY + 1);
+                label = shell.tr("reward.add_card");
+                tone = plain;
+                fallback = color;
             }
             case Reward.BossRelicChoice b -> {
-                c.draw(shell.art.icon("node_boss"), x - 2, y - 5, com.openggf.mods.scene.SceneDraw.plain().withScale(0.8f));
-                TitleWords.label(shell, c, "CHOOSE A BOSS RELIC", x + 16, y, bright, done ? color : Colors.GOLD);
+                c.draw(shell.art.icon("node_boss"), x - 2, iconY - 1, com.openggf.mods.scene.SceneDraw.plain().withScale(0.8f));
+                label = shell.tr("reward.boss_relic");
+                tone = bright;
+                fallback = done ? color : Colors.GOLD;
             }
         }
+        String shown = shell.font.ellipsis(c, label, maxW - 18);
+        int ty = rowY + Math.max(1, (rowH - shell.font.height(c, shown)) / 2);
+        TitleWords.label(shell, c, shown, x + 16, ty, tone, fallback);
     }
 
     private void drawPick(Shell shell, RunScreen screen, SceneCanvas c) {
@@ -212,22 +234,27 @@ final class RewardView implements RunScreen.RoomView {
             }
             Hotspots.Spot skip = spots.spot("skip");
             shell.keepClear(skip.x(), skip.y(), skip.w(), skip.h(), 10);
-            Gfx.button(c, f, "SKIP", skip.x(), skip.y(), skip.w(), skip.h(), spots.isFocused("skip"), true, shell.ticks);
+            Gfx.button(c, f, shell.tr("ui.skip"), skip.x(), skip.y(), skip.w(), skip.h(), spots.isFocused("skip"),
+                    true, shell.ticks);
         } else if (r instanceof Reward.BossRelicChoice b) {
             for (int i = 0; i < b.relicIds().size(); i++) {
                 Hotspots.Spot s = spots.spot("pick" + i);
                 Relic relic = shell.catalog.newRelic(b.relicIds().get(i));
                 boolean focus = spots.isFocused(s.id());
-                Gfx.panel(c, s.x(), s.y(), s.w(), 110);
+                int panelH = 122;
+                Gfx.panel(c, s.x(), s.y(), s.w(), panelH);
                 HudIcons.relic(shell, c, relic, s.x() + s.w() / 2 - 8, s.y() + 4, 16);
-                f.drawCentered(c, relic.name().toUpperCase(), s.x() + s.w() / 2, s.y() + 22, Colors.GOLD);
-                int ly = s.y() + 32;
-                for (String line : f.wrap(relic.description(), s.w() - 10)) {
+                String name = f.ellipsis(c, shell.tr(relic.nameMsg()), s.w() - 8);
+                f.drawCentered(c, name, s.x() + s.w() / 2, s.y() + 22, Colors.GOLD);
+                int ly = s.y() + 22 + f.lineHeight(c, name) + 2;
+                c.clip(s.x() + 3, ly, s.w() - 6, Math.max(0, s.y() + panelH - 4 - ly));
+                for (String line : f.wrap(c, shell.tr(relic.descriptionMsg()), s.w() - 10)) {
                     f.drawMarkup(c, line, s.x() + 5, ly, Colors.TEXT);
-                    ly += SmallFont.LINE;
+                    ly += f.lineHeight(c, line);
                 }
+                c.unclip();
                 if (focus) {
-                    Gfx.focusFrame(c, s.x(), s.y(), s.w(), 110, shell.ticks);
+                    Gfx.focusFrame(c, s.x(), s.y(), s.w(), panelH, shell.ticks);
                 }
             }
         }

@@ -7,6 +7,7 @@ import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.scene.SceneSpriteSet;
 import java.util.List;
 import slaytherobotnik.core.RoomType;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.map.ActMap;
 import slaytherobotnik.map.MapNode;
 import slaytherobotnik.run.Run;
@@ -242,12 +243,12 @@ final class MapView implements RunScreen.RoomView {
         c.unclip();
         drawLegend(shell, c);
         if (!peek && run.state().actFloor() < 0) {
-            String hint = "CHOOSE WHERE TO LAND";
-            shell.font.drawOutlined(c, hint, w - 8 - shell.font.width(hint), RunScreen.HUD_HEIGHT + 4, Colors.GOLD, 1);
+            String hint = shell.tr("map.choose_landing");
+            shell.font.drawOutlined(c, hint, w - 8 - shell.font.width(c, hint), RunScreen.HUD_HEIGHT + 4, Colors.GOLD, 1);
         }
         if (peek) {
-            String hint = "M / B TO CLOSE";
-            shell.font.drawShadowed(c, hint, w - 8 - shell.font.width(hint), RunScreen.HUD_HEIGHT + 4, Colors.TEXT_DIM);
+            String hint = shell.tr("map.close_hint");
+            shell.font.drawShadowed(c, hint, w - 8 - shell.font.width(c, hint), RunScreen.HUD_HEIGHT + 4, Colors.TEXT_DIM);
         }
     }
 
@@ -320,9 +321,9 @@ final class MapView implements RunScreen.RoomView {
         Gfx.panel(c, bx - 26, by - 20, 52, 40, reachable ? 0xF0481010 : 0xE0200810,
                 reachable ? Colors.FOCUS : 0xFF904848);
         BossPortraits.draw(shell, c, run.state().boss(), bx, by + 8);
-        String name = run.state().boss() == null ? "BOSS"
-                : shell.catalog.encounter(run.state().boss()).name().toUpperCase();
-        shell.font.drawOutlined(c, name, bx - shell.font.width(name) / 2, by + 23, Colors.TEXT_BAD, 1);
+        String name = run.state().boss() == null ? shell.tr(TextKeys.roomType(RoomType.BOSS))
+                : shell.tr(TextKeys.encounterName(run.state().boss()));
+        shell.font.drawOutlined(c, name, bx - shell.font.width(c, name) / 2, by + 23, Colors.TEXT_BAD, 1);
         if (spots.isFocused("boss")) {
             Gfx.focusFrame(c, bx - 26, by - 20, 52, 40, shell.ticks);
             focusRoom = RoomType.BOSS;
@@ -331,29 +332,38 @@ final class MapView implements RunScreen.RoomView {
 
     /** A one-line legend along the bottom of the screen. */
     private void drawLegend(Shell shell, SceneCanvas c) {
-        int y = shell.height() - LEGEND_H;
-        c.fill(0, y, shell.width(), LEGEND_H, 0xE0081028);
+        int legendH = LEGEND_H;
+        String sample = shell.tr(TextKeys.roomType(RoomType.EVENT));
+        if (!shell.font.ownFont(sample)) {
+            legendH = Math.max(LEGEND_H, shell.font.height(c, sample) + 4);
+        }
+        int y = shell.height() - legendH;
+        c.fill(0, y, shell.width(), legendH, 0xE0081028);
         c.fill(0, y, shell.width(), 1, Colors.PANEL_EDGE_DARK);
         if (focusRoom != null) {
-            // The focused room, named in the menu font with its icon and what it holds.
             SceneImage icon = shell.art.icon(nodeIcon(focusRoom));
-            c.draw(icon, 6, y + 2, SceneDraw.plain().withScale(0.75f));
+            c.draw(icon, 6, y + (legendH - Math.round(icon.height() * 0.75f)) / 2, SceneDraw.plain().withScale(0.75f));
             String name = RoomType.BOSS.equals(focusRoom) && shell.run.state().boss() != null
-                    ? shell.catalog.encounter(shell.run.state().boss()).name().toUpperCase()
-                    : RoomType.label(focusRoom).toUpperCase();
-            int nx = 20 + TitleWords.label(shell, c, name, 20, y + 5, Lettering.Tone.YELLOW, Colors.GOLD) + 8;
-            shell.font.drawShadowed(c, roomHint(focusRoom), nx, y + 5, Colors.TEXT);
+                    ? shell.tr(TextKeys.encounterName(shell.run.state().boss()))
+                    : shell.tr(TextKeys.roomType(focusRoom));
+            int ty = y + Math.max(2, (legendH - shell.font.height(c, name)) / 2);
+            int nx = 20 + TitleWords.label(shell, c, name, 20, ty, Lettering.Tone.YELLOW, Colors.GOLD) + 8;
+            String hint = shell.font.ellipsis(c, shell.tr(TextKeys.roomHint(focusRoom)), Math.max(20, shell.width() - nx - 4));
+            shell.font.drawShadowed(c, hint, nx, y + Math.max(2, (legendH - shell.font.height(c, hint)) / 2), Colors.TEXT);
             return;
         }
-        String[][] rows = {
-                {RoomType.EVENT, "UNKNOWN"}, {RoomType.MONSTER, "BADNIKS"}, {RoomType.ELITE, "ELITE"},
-                {RoomType.REST, "STARPOST"}, {RoomType.SHOP, "SHOP"}, {RoomType.TREASURE, "TREASURE"}};
+        String[] rooms = {RoomType.EVENT, RoomType.MONSTER, RoomType.ELITE, RoomType.REST, RoomType.SHOP, RoomType.TREASURE};
         int x = 6;
-        for (String[] row : rows) {
-            SceneImage icon = shell.art.icon(nodeIcon(row[0]));
-            c.draw(icon, x, y + 2, SceneDraw.plain().withScale(0.75f));
-            shell.font.drawShadowed(c, row[1], x + 14, y + 5, Colors.TEXT);
-            x += 18 + shell.font.width(row[1]) + 10;
+        for (String room : rooms) {
+            String label = shell.tr(TextKeys.roomType(room));
+            int lw = shell.font.width(c, label);
+            if (x + 14 + lw > shell.width() - 4) {
+                break;
+            }
+            SceneImage icon = shell.art.icon(nodeIcon(room));
+            c.draw(icon, x, y + (legendH - Math.round(icon.height() * 0.75f)) / 2, SceneDraw.plain().withScale(0.75f));
+            shell.font.drawShadowed(c, label, x + 14, y + Math.max(2, (legendH - shell.font.height(c, label)) / 2), Colors.TEXT);
+            x += 16 + lw + 6;
         }
     }
 
@@ -366,18 +376,6 @@ final class MapView implements RunScreen.RoomView {
             case RoomType.SHOP -> "node_shop";
             case RoomType.REST -> "node_rest";
             default -> "node_boss";
-        };
-    }
-
-    private static String roomHint(String room) {
-        return switch (room) {
-            case RoomType.MONSTER -> "Fight a group of badniks.";
-            case RoomType.ELITE -> "A powerful foe. Defeat it for a relic.";
-            case RoomType.EVENT -> "Something unexpected awaits.";
-            case RoomType.TREASURE -> "An item capsule with a relic inside.";
-            case RoomType.SHOP -> "The Egg Robo sells cards, relics and potions for rings.";
-            case RoomType.REST -> "Rest to heal, or tune up a card.";
-            default -> "The act's boss. Beat it to move on.";
         };
     }
 

@@ -4,6 +4,8 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.List;
+import java.util.Map;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.run.StartRoom;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
@@ -15,7 +17,6 @@ import slaytherobotnik.ui.SmallFont;
  * zone's title card from the ROM; the cargo hold opens once it has gone.
  */
 final class StartView implements RunScreen.RoomView {
-    /** Frames before the cargo hold opens when the zone has no title card. */
     private static final int NO_CARD_DELAY = 30;
     private final StartRoom room;
     private final Hotspots spots = new Hotspots();
@@ -32,34 +33,59 @@ final class StartView implements RunScreen.RoomView {
         return true;
     }
 
-    /** The Tornado's height: low enough that the rider stands clear of the HUD. */
     private static final int PLANE_Y = RunScreen.HUD_HEIGHT + 62;
-    /** The cargo hold panel's top, under the plane. */
     private static final int PANEL_Y = PLANE_Y + 30;
-    private static final int ROW_H = 20;
-    private static final int ROW_H_ONE = 13;
 
-    /** Whether an option's label and detail share one row. */
-    private static boolean oneLine(Shell shell, StartRoom.Option o, int rowW) {
-        return TitleWords.labelWidth(shell, TitleWords.optionLabel(o.label())) + 6 + shell.font.width(o.detail()) + 12 <= rowW;
+    private static boolean oneLine(Shell shell, SceneCanvas c, StartRoom.Option o, int rowW) {
+        String label = TitleWords.optionLabel(shell.tr(o.label()));
+        String detail = shell.tr(o.detail());
+        return TitleWords.labelWidth(shell, c, label) + 6 + shell.font.width(c, detail) + 12 <= rowW;
     }
 
-    private List<String> speech(Shell shell) {
-        return shell.font.wrap(room.done() ? "\"Hold on tight - we're going in!\"" : room.speech(), shell.width() - 80);
+    private List<String> speech(Shell shell, SceneCanvas c) {
+        String text = room.done() ? shell.tr("start.speech.going_in") : shell.tr(room.speech());
+        return shell.font.wrap(c, text, shell.width() - 60);
     }
 
-    private void layout(Shell shell) {
+    private int optionHeight(Shell shell, SceneCanvas c, StartRoom.Option o, boolean single) {
+        String label = TitleWords.optionLabel(shell.tr(o.label()));
+        String detail = shell.tr(o.detail());
+        int lh = Math.max(SmallFont.LINE, shell.font.height(c, label));
+        int dh = Math.max(SmallFont.LINE, shell.font.height(c, detail));
+        return single ? Math.max(13, Math.max(lh, dh) + 4) : Math.max(20, lh + dh + 5);
+    }
+
+    private int panelTop(Shell shell, SceneCanvas c, List<String> speechLines) {
+        int speechH = shell.font.linesHeight(c, speechLines);
+        int optsH = 0;
+        if (room.done()) {
+            optsH = 18;
+        } else {
+            int rowW = shell.width() - 52;
+            for (StartRoom.Option o : room.options()) {
+                optsH += optionHeight(shell, c, o, oneLine(shell, c, o, rowW)) + 1;
+            }
+        }
+        int needed = 6 + speechH + 3 + optsH + 4;
+        return Math.max(RunScreen.HUD_HEIGHT + 4, Math.min(PANEL_Y, shell.height() - 4 - needed));
+    }
+
+    private void layout(Shell shell, SceneCanvas c) {
         spots.clear();
         int w = shell.width();
-        int y = PANEL_Y + 6 + speech(shell).size() * SmallFont.LINE + 3;
+        List<String> speechLines = speech(shell, c);
+        int top = panelTop(shell, c, speechLines);
+        int y = top + 6 + shell.font.linesHeight(c, speechLines) + 3;
         if (room.done()) {
-            spots.add("go", w / 2 - 50, y, 100, 16);
+            spots.add("go", w / 2 - 55, y, 110, 18);
             return;
         }
         List<StartRoom.Option> options = room.options();
+        int rowW = w - 52;
         for (int i = 0; i < options.size(); i++) {
-            int h = oneLine(shell, options.get(i), w - 72) ? ROW_H_ONE : ROW_H;
-            spots.add("opt" + i, 36, y, w - 72, h);
+            boolean single = oneLine(shell, c, options.get(i), rowW);
+            int h = optionHeight(shell, c, options.get(i), single);
+            spots.add("opt" + i, 26, y, rowW, h);
             y += h + 1;
         }
     }
@@ -84,7 +110,7 @@ final class StartView implements RunScreen.RoomView {
         if (!holdOpen()) {
             return;
         }
-        layout(shell);
+        layout(shell, null);
         String before = spots.focused();
         String picked = spots.update(shell.in);
         if (before != null && !before.equals(spots.focused())) {
@@ -102,7 +128,6 @@ final class StartView implements RunScreen.RoomView {
         shell.sfx(Sounds.SFX_SUPER_EMERALD);
     }
 
-    /** Whether the cargo hold (or the landing button) is up. */
     private boolean holdOpen() {
         return card != null ? !card.showing() : age >= NO_CARD_DELAY;
     }
@@ -112,24 +137,18 @@ final class StartView implements RunScreen.RoomView {
         int w = shell.width();
         long t = shell.ticks;
         Backdrops.zone(shell, c, shell.run.act().zone(), shell.run.act().zoneAct(), t * 3);
-        // The Tornado crossing the sky, with the hero standing on the wing.
         float bob = (float) Math.sin(t * 0.06) * 3;
         int px = 110 + (int) (Math.sin(t * 0.013) * 30);
         int py = PLANE_Y + Math.round(bob);
         String who = shell.run.state().character().id();
-        // The plane art has Tails at the controls. In a Tails run Sonic takes them and Tails
-        // rides the wing; otherwise the chosen hero rides the wing.
         boolean tailsRun = who.equals("tails");
         SceneSprite plane = tailsRun ? shell.art.emptyTornado() : shell.art.romFrame("tornado", 0);
         if (plane != null) {
             if (tailsRun) {
-                // Sonic sits where Tails' head is in the ROM art; the fuselage hides him below
-                // the cockpit rim because he is drawn first.
                 int cockpitX = px - plane.originX() + 60;
                 int seatY = py - plane.originY() + 46;
                 Poses.hero(shell, c, "sonic", Poses.WAIT, t, cockpitX, seatY, SceneDraw.plain());
             }
-            // In the AIZ intro the rider stands at (plane +$22, plane -$2C).
             Poses.hero(shell, c, who, Poses.WAIT, t, px + 0x22, py - 0x2C + 24, SceneDraw.plain());
             c.draw(plane, px, py, SceneDraw.plain());
             int[] propeller = {1, 2, 3, 4, 3, 2};
@@ -144,34 +163,39 @@ final class StartView implements RunScreen.RoomView {
         if (card != null) {
             card.draw(c, w);
         } else {
-            String zone = shell.run.act().zoneName().toUpperCase() + " ZONE";
-            f.drawOutlined(c, shell.run.act().name().toUpperCase(), w - 20 - f.width(shell.run.act().name()) * 2,
-                    RunScreen.HUD_HEIGHT + 8, Colors.WHITE, 2);
-            f.drawOutlined(c, zone, w - 20 - f.width(zone) * 2, RunScreen.HUD_HEIGHT + 22, Colors.GOLD, 2);
+            int actNum = shell.run.state().act();
+            String actName = shell.tr(TextKeys.actName(actNum));
+            String zone = shell.tr("start.zone_banner", Map.of("zone", shell.tr(TextKeys.actZone(actNum))));
+            f.drawOutlined(c, actName, w - 20 - f.width(c, actName, 2), RunScreen.HUD_HEIGHT + 8, Colors.WHITE, 2);
+            f.drawOutlined(c, zone, w - 20 - f.width(c, zone, 2),
+                    RunScreen.HUD_HEIGHT + 8 + f.height(c, actName, 2) + 4, Colors.GOLD, 2);
         }
         if (!holdOpen()) {
             return;
         }
-        layout(shell);
-        List<String> speech = speech(shell);
+        layout(shell, c);
+        List<String> speech = speech(shell, c);
+        int top = panelTop(shell, c, speech);
         Hotspots.Spot last = room.done() ? spots.spot("go") : spots.spot("opt" + (room.options().size() - 1));
         int bottom = last.y() + last.h();
-        Gfx.panel(c, 30, PANEL_Y, w - 60, bottom + 4 - PANEL_Y);
-        int y = PANEL_Y + 6;
+        Gfx.panel(c, 20, top, w - 40, bottom + 4 - top);
+        int y = top + 6;
         for (String line : speech) {
-            f.drawShadowed(c, line, 40, y, Colors.TEXT);
-            y += SmallFont.LINE;
+            f.drawShadowed(c, line, 30, y, Colors.TEXT);
+            y += f.lineHeight(c, line);
         }
         if (!room.done()) {
+            int rowW = w - 52;
             for (int i = 0; i < room.options().size(); i++) {
                 Hotspots.Spot s = spots.spot("opt" + i);
                 StartRoom.Option o = room.options().get(i);
-                TitleWords.option(shell, c, o.label(), o.detail(), s.x(), s.y(), s.w(), s.h(),
-                        spots.isFocused(s.id()), true, s.h() == ROW_H);
+                boolean twoLines = !oneLine(shell, c, o, rowW);
+                TitleWords.option(shell, c, shell.tr(o.label()), shell.tr(o.detail()), s.x(), s.y(), s.w(), s.h(),
+                        spots.isFocused(s.id()), true, twoLines);
             }
         } else {
             Hotspots.Spot go = spots.spot("go");
-            Gfx.button(c, f, "LAND!", go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true, t);
+            Gfx.button(c, f, shell.tr("start.land"), go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true, t);
         }
     }
 }

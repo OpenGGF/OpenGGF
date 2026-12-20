@@ -61,7 +61,7 @@ public sealed interface CombatEvent {
     record RingsGained(int amount) implements CombatEvent { }
 
     /** A short line of text shown over the battlefield ("Not enough Energy"). */
-    record Message(String text) implements CombatEvent { }
+    record Message(Msg msg) implements CombatEvent { }
 
     /** Free-form cue for content-specific effects (a boss's special animation); {@code key} is up to the content. */
     record Cue(Creature source, String key) implements CombatEvent { }

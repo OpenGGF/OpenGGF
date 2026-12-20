@@ -64,8 +64,10 @@ class FieldEventsTest {
             assertEquals(hp - 8, state.hp());
             if (detail.startsWith("jump:")) {
                 assertTrue(state.hasRelic(detail.substring(5)), "the relic the picture showed is the one obtained");
+                assertEquals("event.giant_ring.result_relic", room.text().id());
+            } else {
+                assertEquals("event.giant_ring.result_none", room.text().id());
             }
-            assertTrue(room.text().startsWith("The world spins"), room.text());
         }
     }
 
@@ -151,7 +153,7 @@ class FieldEventsTest {
         assertWaitsOn(room, "wash:" + picked.id() + (picked.upgraded() ? "+" : ""));
         assertFalse(run.state().deck().contains(picked));
         room.illustrationShown();
-        assertTrue(room.text().startsWith("The water carries it off"), room.text());
+        assertEquals("event.waterfall.done", room.text().id());
     }
 
     @Test
@@ -174,7 +176,7 @@ class FieldEventsTest {
         assertNotNull(added);
         assertTrue(detail.endsWith(">" + added.id() + (added.upgraded() ? "+" : "")), detail);
         room.illustrationShown();
-        assertTrue(room.text().startsWith("Blue sphere"), room.text());
+        assertEquals("event.special_stage.done", room.text().id());
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.openggf.mods.scene.SceneSprite;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.RestOption;
@@ -62,14 +63,14 @@ final class RestView implements RunScreen.RoomView {
             return;
         }
         if (room.chosen() != null) {
-            spots.add("go", w / 2 - 50, 196, 100, 16);
+            spots.add("go", w / 2 - 58, 196, 116, 18);
             return;
         }
         List<RestOption> options = room.options();
-        int bw = 96;
-        int total = options.size() * bw + (options.size() - 1) * 10;
+        int bw = Math.min(120, (w - 20 - (options.size() - 1) * 8) / Math.max(1, options.size()));
+        int total = options.size() * bw + (options.size() - 1) * 8;
         for (int i = 0; i < options.size(); i++) {
-            spots.add("o" + i, (w - total) / 2 + i * (bw + 10), 140, bw, 44, options.get(i).enabled());
+            spots.add("o" + i, (w - total) / 2 + i * (bw + 8), 136, bw, 58, options.get(i).enabled());
         }
     }
 
@@ -150,10 +151,10 @@ final class RestView implements RunScreen.RoomView {
             EventArt.sparkles(shell, c, heroX, feet - 18, 16 + restAge / 6, shell.ticks);
         }
         if (healed > 0) {
-            String text = "+" + healed + " HP";
+            String text = shell.tr("rest.healed_popup", Map.of("amount", healed));
             float alpha = restAge < 60 ? 1f : 1f - (restAge - 60) / 20f;
-            shell.font.drawOutlined(c, text, heroX - shell.font.width(text), Math.round(feet - 44 - restAge * 0.4f),
-                    Colors.alpha(Colors.TEXT_GOOD, alpha), 2);
+            shell.font.drawOutlined(c, text, heroX - shell.font.width(c, text, 2) / 2,
+                    Math.round(feet - 44 - restAge * 0.4f), Colors.alpha(Colors.TEXT_GOOD, alpha), 2);
         }
     }
 
@@ -184,7 +185,8 @@ final class RestView implements RunScreen.RoomView {
         LevelStages.Placement stage = LevelStages.draw(shell, c, GROUND);
         c.fill(0, 0, w, shell.height(), 0x30000020);
         SmallFont f = shell.font;
-        f.drawOutlined(c, "STARPOST", (w - f.width("STARPOST") * 2) / 2, 36, Colors.GOLD, 2);
+        String heading = shell.tr("rest.title");
+        f.drawOutlined(c, heading, (w - f.width(c, heading, 2)) / 2, 36, Colors.GOLD, 2);
         drawStarpost(shell, c, w / 2 + 16, LevelStages.feet(stage, w / 2 + 16, GROUND));
         int heroX = w / 2 - 40;
         int heroFeet = LevelStages.feet(stage, heroX, GROUND);
@@ -200,26 +202,30 @@ final class RestView implements RunScreen.RoomView {
                 Hotspots.Spot s = spots.spot("o" + i);
                 boolean focus = spots.isFocused(s.id());
                 Gfx.button(c, f, "", s.x(), s.y(), s.w(), s.h(), focus, o.enabled(), shell.ticks);
-                String label = TitleWords.optionLabel(o.label());
-                TitleWords.label(shell, c, label, s.x() + (s.w() - TitleWords.labelWidth(shell, label)) / 2, s.y() + 5,
+                String label = f.ellipsis(c, TitleWords.optionLabel(shell.tr(o.label())), s.w() - 8);
+                TitleWords.label(shell, c, label, s.x() + (s.w() - TitleWords.labelWidth(shell, c, label)) / 2,
+                        s.y() + 4,
                         !o.enabled() ? slaytherobotnik.ui.Lettering.Tone.GREY
                                 : focus ? slaytherobotnik.ui.Lettering.Tone.YELLOW : slaytherobotnik.ui.Lettering.Tone.WHITE,
                         o.enabled() ? Colors.GOLD : Colors.TEXT_DIM);
-                int ly = s.y() + 16;
-                for (String line : f.wrap(o.detail(), s.w() - 8)) {
+                int ly = s.y() + 4 + Math.max(11, f.height(c, label) + 2);
+                c.clip(s.x() + 3, ly, s.w() - 6, Math.max(0, s.y() + s.h() - 3 - ly));
+                for (String line : f.wrap(c, shell.tr(o.detail()), s.w() - 8)) {
                     f.drawCentered(c, line, s.x() + s.w() / 2, ly, o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
-                    ly += SmallFont.LINE;
+                    ly += f.lineHeight(c, line);
                 }
+                c.unclip();
             }
         } else if (!picking()) {
-            String done = switch (room.chosen()) {
-                case "rest" -> "YOU CATCH YOUR BREATH.";
-                case "smith" -> "GOOD AS NEW - BETTER, EVEN.";
-                default -> "DONE.";
-            };
+            String done = shell.tr(switch (room.chosen()) {
+                case "rest" -> "rest.done.rest";
+                case "smith" -> "rest.done.smith";
+                default -> "rest.done.other";
+            });
             f.drawCentered(c, done, w / 2, 150, Colors.TEXT);
             Hotspots.Spot go = spots.spot("go");
-            Gfx.button(c, f, "PROCEED", go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true, shell.ticks);
+            Gfx.button(c, f, shell.tr("ui.proceed"), go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true,
+                    shell.ticks);
         }
     }
 }

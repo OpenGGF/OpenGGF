@@ -1,6 +1,7 @@
 package slaytherobotnik.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
+import java.util.Map;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
 import slaytherobotnik.ui.Hotspots;
@@ -17,13 +18,14 @@ final class SettingsScreen implements Screen {
 
     private void layout(Shell shell) {
         spots.clear();
-        int x = shell.width() / 2 - 100;
-        int y = 60;
+        int bw = 260;
+        int x = shell.width() / 2 - bw / 2;
+        int y = 52;
         for (String id : new String[] {FAST_COMBAT, NO_SHAKE, NO_MUSIC, NO_SFX}) {
-            spots.add(id, x, y, 200, 16);
-            y += 22;
+            spots.add(id, x, y, bw, 20);
+            y += 24;
         }
-        spots.add("back", shell.width() / 2 - 40, 190, 80, 16);
+        spots.add("back", shell.width() / 2 - 50, 192, 100, 18);
     }
 
     @Override
@@ -57,10 +59,10 @@ final class SettingsScreen implements Screen {
     private static String label(Shell shell, String id) {
         boolean on = shell.profile.get(id) == 1;
         return switch (id) {
-            case FAST_COMBAT -> "COMBAT SPEED: " + (on ? "FAST" : "NORMAL");
-            case NO_SHAKE -> "SCREEN SHAKE: " + (on ? "OFF" : "ON");
-            case NO_MUSIC -> "MUSIC: " + (on ? "OFF" : "ON");
-            default -> "SOUND EFFECTS: " + (on ? "OFF" : "ON");
+            case FAST_COMBAT -> shell.tr("settings.combat_speed", Map.of("mode", on ? "fast" : "normal"));
+            case NO_SHAKE -> shell.tr("settings.screen_shake", Map.of("state", on ? "off" : "on"));
+            case NO_MUSIC -> shell.tr("settings.music", Map.of("state", on ? "off" : "on"));
+            default -> shell.tr("settings.sfx", Map.of("state", on ? "off" : "on"));
         };
     }
 
@@ -68,13 +70,18 @@ final class SettingsScreen implements Screen {
     public void draw(Shell shell, SceneCanvas c) {
         Backdrops.menu(c, shell.width(), shell.height(), shell.ticks);
         var f = shell.font;
-        f.drawOutlined(c, "SETTINGS", (shell.width() - f.width("SETTINGS") * 2) / 2, 24, Colors.GOLD, 2);
+        String heading = shell.tr("settings.title");
+        f.drawOutlined(c, heading, (shell.width() - f.width(c, heading, 2)) / 2, 18, Colors.GOLD, 2);
         layout(shell);
         for (Hotspots.Spot s : spots.spots()) {
-            String text = s.id().equals("back") ? "BACK" : label(shell, s.id());
+            String text = s.id().equals("back") ? shell.tr("ui.back") : label(shell, s.id());
             Gfx.button(c, f, text, s.x(), s.y(), s.w(), s.h(), spots.isFocused(s.id()), true, shell.ticks);
         }
-        String hint = "HOLD A BUTTON IN A FIGHT TO SPEED IT UP";
-        f.drawShadowed(c, hint, (shell.width() - f.width(hint)) / 2, 160, Colors.TEXT_DIM);
+        String hint = shell.tr("settings.speed_hint");
+        int hy = 156;
+        for (String line : f.wrap(c, hint, shell.width() - 24)) {
+            f.drawShadowed(c, line, (shell.width() - f.width(c, line)) / 2, hy, Colors.TEXT_DIM);
+            hy += f.lineHeight(c, line);
+        }
     }
 }

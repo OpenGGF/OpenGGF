@@ -588,12 +588,9 @@ final class EnemyVisuals {
         int top = groundY - h;
         c.fill(left, top, w, h, Colors.alpha(Colors.BLACK, alpha));
         c.fill(left + 1, top + 1, w - 2, h - 2, Colors.alpha(Colors.mix(body, Colors.WHITE, flash), alpha));
-        String label = enemy.name().toUpperCase();
-        if (shell.font.width(label) > w - 4) {
-            label = label.split(" ")[0];
-        }
-        shell.font.drawOutlined(c, label, x - shell.font.width(label) / 2, top + h / 2 - 2,
-                Colors.alpha(Colors.WHITE, alpha), 1);
+        String label = shell.font.ellipsis(c, shell.tr(slaytherobotnik.core.TextKeys.enemyName(enemy.id())), w - 4);
+        shell.font.drawOutlined(c, label, x - shell.font.width(c, label) / 2,
+                top + (h - shell.font.height(c, label)) / 2, Colors.alpha(Colors.WHITE, alpha), 1);
         return new Box(left, top, w, h);
     }
 
