@@ -120,13 +120,16 @@ class TestModMessageCatalog {
         assertFalse(catalog.present());
     }
 
-    /** Hosted CI runs this without ROMs: every example mod catalog passes the runtime ICU parser. */
+    /** Hosted CI runs this without ROMs: every first-party mod catalog passes the runtime ICU parser. */
     @Test
-    void everyExampleModCatalogLoadsWithoutFindings() throws Exception {
-        java.util.List<java.nio.file.Path> roots;
-        try (var examples = java.nio.file.Files.list(java.nio.file.Path.of("examples"))) {
-            roots = examples.map(example -> example.resolve("src/main/resources/i18n"))
-                    .filter(root -> java.nio.file.Files.isDirectory(root.resolve("source"))).sorted().toList();
+    void everyFirstPartyModCatalogLoadsWithoutFindings() throws Exception {
+        java.util.List<java.nio.file.Path> roots = new java.util.ArrayList<>();
+        // Examples plus the bundled racing and boss-rush mods, as catalogs.py checks them.
+        for (String area : java.util.List.of("examples", "racing", "bossrush")) {
+            try (var projects = java.nio.file.Files.list(java.nio.file.Path.of(area))) {
+                projects.map(project -> project.resolve("src/main/resources/i18n"))
+                        .filter(root -> java.nio.file.Files.isDirectory(root.resolve("source"))).forEach(roots::add);
+            }
         }
         assertFalse(roots.isEmpty(), "hello-scene is the reference conversion");
         for (var root : roots) {

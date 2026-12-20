@@ -190,7 +190,8 @@ python3 tools/i18n/catalogs.py --root $R check --runtime
 ```
 
 Without `--root`, `check` and `warn-gaps` cover the host catalog and every
-`examples/*/src/main/resources/i18n`, which is how CI checks example mods. A regional
+first-party mod catalog under `examples/*`, `racing/*` and `bossrush/*`
+(`<project>/src/main/resources/i18n`), which is how CI checks them. A regional
 locale such as `es-419` can hold only its differences and name `"@@parents": ["es"]`.
 When the engine loads a mod it validates the catalog with the runtime ICU parser.
 Problems show as Mod Manager warnings (`MOD_CATALOG_INVALID`,

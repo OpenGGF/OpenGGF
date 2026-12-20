@@ -17,7 +17,8 @@ import tempfile
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = REPO_ROOT / 'src/main/resources/i18n'
 # Example mods ship the same catalog layout; default check/warn-gaps runs cover them too.
-MOD_ROOTS_GLOB = 'examples/*/src/main/resources/i18n'
+# First-party mod projects: examples plus the bundled racing and boss-rush mods.
+MOD_ROOT_GLOBS = tuple(f'{area}/*/src/main/resources/i18n' for area in ('examples', 'racing', 'bossrush'))
 MESSAGE_ID = re.compile(r'[A-Za-z][A-Za-z0-9_.-]*\Z')
 HASH = re.compile(r'[0-9a-f]{64}\Z')
 ORIGINS = {'human', 'claude-haiku-5-5', 'claude-opus-5-5', 'openai-codex-gpt-6', 'gemini-4-neon'}
@@ -490,8 +491,9 @@ def runtime_check(root: Path) -> int:
 
 
 def mod_roots() -> list[Path]:
-    """Every example mod catalog root with an English source tree."""
-    return sorted(path for path in REPO_ROOT.glob(MOD_ROOTS_GLOB) if (path / 'source').is_dir())
+    """Every first-party mod catalog root with an English source tree."""
+    return sorted(path for pattern in MOD_ROOT_GLOBS for path in REPO_ROOT.glob(pattern)
+                  if (path / 'source').is_dir())
 
 
 def run_command(args, root: Path) -> int:
@@ -515,7 +517,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=None,
                         help='i18n resource directory (default: the host catalog; check and warn-gaps '
-                             'then also cover every ' + MOD_ROOTS_GLOB + ')')
+                             'then also cover every ' + ', '.join(MOD_ROOT_GLOBS) + ')')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('init', 'check', 'status', 'stamp', 'review', 'warn-gaps'):
         command = commands.add_parser(name)
