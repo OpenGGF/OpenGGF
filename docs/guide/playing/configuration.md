@@ -476,10 +476,12 @@ audio:
   region: "PAL"
 ```
 
-PAL selects 50 Hz simulation and audio service; NTSC selects 60 Hz.
-`display.fps` limits window rendering independently and applies immediately.
-`display.pacing: "AUTO"` (the default) locks those services to a display that refreshes
-at a whole multiple of the region rate; `"EXACT"` keeps them on the system clock.
+PAL selects 50 updates per second for gameplay and audio, NTSC 60.
+`display.fps` limits how often the window draws and applies immediately.
+`display.pacing: "AUTO"` can follow a display that refreshes at a whole
+multiple of the region rate. With both settings on Auto, overdue updates can
+share a picture. `"EXACT"` uses the system clock and keeps a separate picture
+per update at full picture rate.
 The logical display height stays 224 pixels.
 This setting does not select a different ROM revision or establish complete PAL parity.
 

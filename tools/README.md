@@ -441,6 +441,11 @@ of the 2026-11-29 frame-deadline probe kit.
 
 - `com.openggf.tools.RuntimeEngineVisualControl`: lossless production-presented framebuffer and PCM qualification with compiled controller plans; separate from runtime acceptance timing (2026-10-12 performance series).
 
+- [Live frame pacing probe](performance/LiveFramePacingProbe.java) runs the real scheduler against
+  controlled display returns, update costs and drawing delays. Its CSV separates updates, pictures,
+  gaps and discarded time. No ROM or device required.
+  [Run and interpret the matrix](../docs/architecture/validation/performance/2026-12-20-android-frame-pacing.md#repeat-the-clock-comparison)
+  (Android slowdown investigation, 2026-12-20).
 - [Isolated measurements](performance/run_isolated.py) run a prebuilt Linux batch under `agent-run --exclusive`. The launcher locks its own worktree before admission and drains active builds after admission. Idle peer worktrees remain available. It writes an audit and rejects interference detected through `/proc`. Run it directly, outside another allocation. Size the reservation with `--cores`, `--mem` and `--estimate-seconds`.
 - `tools/performance/MultiplayerJfrSummary.java`: streams real multiplayer JFR recordings into bounded component/thread attribution, with explicit traffic/capture windows, separate Java/native samples, estimated allocation weights and thresholded socket observations (2026-10-21 Time Attack capacity investigation). Compile before acquiring a measurement lease; run the prebuilt summary class with a bounded heap.
 

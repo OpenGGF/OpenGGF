@@ -5,7 +5,7 @@ Status: design synthesized 2026-10-31; implementation on `feature/ai-presentatio
 
 ## Problem
 
-Gameplay runs fixed 60/50 Hz region services. The live-frame-pacing work locks one service to one
+Gameplay runs fixed 60/50 Hz region services. The live-frame-pacing work normally locks one service to one
 picture on ~60 Hz panels and draws tick-gated pictures elsewhere. On fixed 75/144/165 Hz panels
 without VRR a picture can only change at tick rate, so motion judders. Interpolation draws, at each
 refresh, a picture whose continuous positions (camera and scroll, players, objects) are blended
@@ -199,16 +199,19 @@ known relocation owners.
   rate, the panel can show extra pictures, and the scene is not paused, capturing or stepping.
   While usable, nomination accepts a lock only at interval 1. `Probing` and `Locked` do not use
   host phase. Fractional Game Speed can still blend at the phase of the last admitted service.
-- **Wake.** A full-rate service requires a picture even between render deadlines. While the
+- **Wake.** A full-rate batch requires a picture even between render deadlines. While the
   current pair can still blend, wake at the earlier of the tick and optional render deadlines.
   An optional deadline can present a blend with no new service.
-- **Load.** `InterpolationLoadPolicy` sheds optional work first and never a service or its
-  required picture. Draw and swap times are measured separately. The live window always swaps
+- **Load.** `InterpolationLoadPolicy` sheds optional work first. During
+  [automatic recovery](2026-10-31-live-frame-pacing-design.md#automatic-recovery)
+  overdue services run without host interpolation and share a window picture.
+  The batch counts as late even when no wall time is discarded.
+  Draw and swap times are measured separately. The live window always swaps
   at interval one, so a blocking swap can hold until the next vblank. An optional redraw starts
   only when its draw plus one advertised refresh period ends before the next service is due;
   a longer recent swap hold replaces that period. With an unknown refresh, the runtime leaves
-  out inter-service redraws because measured waits do not bound the next swap. A service at least
-  half a period late, or one that discarded wall time, is a miss. Three misses within one
+  out inter-service redraws because measured waits do not bound the next swap. A single service at least
+  half a period late, or one that discarded wall time, is also a miss. Three misses within one
   second suspend host-phase interpolation: services then run with `interpolationActive == false`,
   which drops history work, and the diagnostic status is `LOAD`, including while fractional
   Game Speed draws its native phase. Restoration needs a two-second hold in which every service

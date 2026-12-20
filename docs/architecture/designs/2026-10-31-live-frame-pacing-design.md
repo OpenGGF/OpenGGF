@@ -41,14 +41,17 @@ while (!glfwWindowShouldClose(window)) {
 ```java
 // Engine owner: observations in one record, effects as methods.
 public LiveFrameRuntime.HostState hostState() {
+    var output = endpoints.output().get();
     return new LiveFrameRuntime.HostState(FrameRateResolver.simulation(config),
-            FrameRateResolver.presentation(config), !paused, gameLoop.isPaused(),
-            liveSchedulingBoundary(), captureActive(), forcedPicture(),
-            FrameRateResolver.pacing(config), displayWindowController.output(),
-            audioManager.isSpeakerRateRegulated());
+            FrameRateResolver.presentation(config, output.advertisedRefreshHz()),
+            !paused, gameLoop.isPaused(), liveSchedulingBoundary(), captureActive(), forcedPicture(),
+            FrameRateResolver.pacing(config), output, endpoints.speakerRegulated().getAsBoolean(),
+            config.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION), screenshotRequested,
+            FrameRateResolver.automaticPresentation(config));
 }
-public boolean tick() { /* unchanged: mod-abort, render tasks, advanceFrame() */ }
-public boolean draw(boolean capture) { /* unchanged */ }
+public boolean tick(boolean interpolationActive) { /* advance one service */ }
+public boolean requiresOwnPicture() { /* true for a silent or reverse selection */ }
+public boolean draw(LivePictureRequest request) { /* draw the selected picture */ }
 public void swap() { /* unchanged swapPrepared(glfwSwapBuffers) */ }
 public void swapInterval(int interval) { glfwSwapInterval(interval); }   // sole live writer
 public void serviceDevice() { AudioManagerInternalAccess.serviceDevice(audioManager); }
@@ -75,9 +78,9 @@ playback rate.
 
 | Cadence | Service source | Pictures | Wake |
 |---|---|---|---|
-| `Exact` | `FixedSimulationScheduler` on host time. At full picture rate, at most one service. At lower caps, ≤4 per batch with a 250 ms debt bound. | At full rate, each service gets a picture before the next service. At lower caps, render deadlines thin pictures. | Next service deadline or optional interpolation deadline |
-| `Probing` | `Exact` services | One picture per swap; swap returns are measured | Immediately after the swap |
-| `Locked` | One service per paced swap, at most one per swap | One picture per service | Immediately after the swap |
+| `Exact` | `FixedSimulationScheduler` on host time | At full rate one per batch, at lower caps one per render deadline when the view changes | Next service or optional interpolation deadline |
+| `Probing` | `Exact` services | One per measured swap | On return, with an Auto wait for the next update after a paced swap |
+| `Locked` | Qualified display periods | One per paced swap | Immediately after the swap |
 
 - **Nomination.** `AUTO` preference, a known advertised refresh, a regulated (or silent) speaker,
   a cap at or above the region rate, and refresh ≈ `n × regionHz` for integer `n` (GLFW reports
@@ -86,63 +89,82 @@ playback rate.
   bounded service catch-up and lets blocking swaps limit the picture rate. The
   Auto picture cap treats a 59 Hz report as full rate for NTSC, keeping the original refresh report
   for cadence probing. An explicit 59 FPS cap on NTSC still thins pictures.
-- **Probe.** Present every swap at interval `n` while services stay on the exact clock. Accept after
-  two consecutive one-second windows whose mean swap period, measured as Δ/round(Δ/P), is within
-  ±0.2% of `n/regionHz`, with no immediate returns. Windows containing a boundary change, focus
-  change or stall restart the probe.
-- **Locked.** Each iteration: tick once, draw, swap, timestamp. A missed vblank is one slow interval,
-  never a catch-up burst.
-- **Demotion.** Immediate return (Δ < P/2) demotes before the next service. A rolling window out of
+- **Probe.** Present every swap at interval `n` while services stay on the exact clock.
+  Fit the time per vblank to the swap returns and elapsed vblank counts.
+  Require two consecutive one-second windows with the running mean of those
+  fits within ±0.2% of `P = 1 / (n × regionHz)` and no immediate returns.
+  A change of boundary or focus, or a stall, restarts the probe.
+  If a paced return falls just short of the next update deadline, Auto can
+  wait out the difference. The first swap can return after only part of an
+  interval. In that case Auto starts the next service half a vblank past its
+  deadline, once. The offset lets the probe distinguish a fixed driver delay
+  from display timing. A later return normally needs to reach the lower edge
+  of the lock band before the host waits. A late compositor return can shorten
+  the next interval. In that case, time spent above the minimum in earlier
+  iterations can cover the shortfall. Count at most a period of excess,
+  exclude host sleeps and limit the wait to the drift allowed by the lock
+  band over the current window. An immediate return never triggers a wait.
+- **Locked.** A paced swap normally grants one service. With both settings on Auto, a
+  missed swap can grant more when it spans several complete display periods.
+- **Demotion.** A return earlier than `(n − 0.5) × P` demotes before the next service. A rolling window out of
   band demotes. More than `MAX_MISSES_PER_SECOND` slow intervals demote. Stalls over the debt bound
-  and boundary changes reset the window without demoting. Demotion rebases `Exact` at the demoting
-  swap. A refusal for not-blocking or out-of-band waits for a changed output/config epoch; a
+  and boundary changes reset the window without demoting. Demotion normally starts the host clock
+  at the demoting swap. A refusal for not-blocking or out-of-band waits for a changed output/config epoch. A
   refusal for misses may re-probe after the next boundary change.
 - The game runs at display speed while locked (59.94 Hz is 0.1% slow). `display.pacing=EXACT`
   uses the nominal region rate as its host-time target.
 
+### Automatic recovery
+
+The internal `Exact` clock also runs during Auto probing and after demotion.
+The user's preference stays separate. Only `display.fps=AUTO` together with
+`display.pacing=AUTO` can share a picture at full rate. A numeric cap or
+explicit Exact keeps the one-service limit there. Low caps and slower panels
+retain their existing four-service, 250 ms debt window.
+
+- On the host clock keep fractional phase and admit up to four due services.
+  Discard time beyond a full batch when a fifth service falls due. A gap over 250 ms restarts with one service.
+  When host interpolation is inactive, check the next deadline again before
+  drawing. A swap can return a nanosecond short of it. Charge time spent in
+  the update only once and never borrow a future service. On a faster display,
+  leave a newly crossed deadline for the next poll if this batch's work and
+  the previous window draw fit inside one refresh. A 50 Hz game on a 60 Hz
+  screen can then keep all 50 pictures even with uneven swap intervals.
+- While locked, use complete intervals from the existing measured vblank
+  count. Three vblanks at interval two grant one service. Keep the spare
+  vblank until another completes a service or recovery becomes ineligible.
+  A reset drops the measurement. Auto also compares the time since the
+  window began with the duration of the counted refreshes. At 60 Hz a
+  series of 21 ms returns can each round to a single refresh. When the
+  two totals differ by a whole region period, Auto leaves the display
+  clock. If the last iteration alone took at least a period before an
+  out-of-band demotion, the host clock can count that iteration once.
+  This avoids an extra wait without carrying older display debt.
+- Run input, the game loop, audio and rewind normally for every admitted
+  service. Share only the window picture. Stop after an update that changes
+  the scene, enters a pause, needs an individual picture or brings total
+  update work to one region period. Check again on the next poll. Host time
+  never changes native lag counters or supplies trace timing.
+- The diagnostic **Auto recovered services** counts completed services beyond
+  the first in a recovery batch. A service that ran late and an optional
+  redraw skipped to protect a deadline have separate counters.
+
+See [measurements and limits](../validation/performance/2026-12-20-android-frame-pacing.md).
+
 ### Types (engine-internal)
 
-```java
-final class LiveFrameRuntime {
-    record HostState(int regionHz, int pictureCap, boolean focused, boolean hostPaused,
-                     Object boundary, boolean captureActive, boolean forcedPicture,
-                     DisplayPacing pacing, DisplayOutput output, boolean speakerRegulated) { }
-    interface Owner {
-        HostState hostState();
-        boolean tick();
-        boolean draw(boolean capture);
-        void swap();
-        void swapInterval(int interval);
-        void serviceDevice();
-    }
-    LiveFrameRuntime(Owner owner, LongSupplier monotonicNanos);
-    Iteration iterate();
-    Statistics statistics();
-    record Iteration(int services, boolean presented, long wakeAtNanos) { }
-    record Statistics(int regionHz, int pictureCap, String cadence, String reason,
-                      double measuredPresentHz, long services, long pictures, long swaps,
-                      long pendingTicks, long discardedWallNanos) { }
-}
+[LiveFrameRuntime](../../../src/main/java/com/openggf/LiveFrameRuntime.java)
+owns the window clock, cadence and counters. Its owner runs each update and
+can require an individual picture. [DisplayCadencePolicy](../../../src/main/java/com/openggf/DisplayCadencePolicy.java)
+qualifies the display and counts elapsed periods from swap returns.
 
-/** Pure swap-timestamp policy: nominate, probe, lock, demote. No GL, no clock reads. */
-final class DisplayCadencePolicy { /* see unit 3 */ }
-
-// com.openggf.configuration
-public enum DisplayPacing { AUTO, EXACT }      // display.pacing, default AUTO
-
-// com.openggf (DisplayWindowController)
-record DisplayOutput(long epoch, int advertisedRefreshHz) { }   // 0 = unknown; no VRR claim
-```
-
-`FixedSimulationScheduler.Batch` splits `nanosUntilNextIteration` into `nanosUntilTick` and
-`nanosUntilRender`. At full rate a service's picture is independent of the render deadline,
-including during probing and after a demotion. If at least two services are due, the scheduler
-admits one, records the wall time beyond the first due service as discarded, and starts a fresh
-tick period at the current observation. With fewer than two due, the fractional tick phase carries
-forward. Render phase stays independent for lower-cap thinning and optional interpolation.
-Discarded host time never advances native gameplay, input, audio or rewind.
-Under host load, `Exact` sheds optional interpolation before any service or required picture; see
-the [interpolation load policy](2026-10-31-presentation-interpolation-design.md#scheduling).
+`FixedSimulationScheduler.Batch` separates the next tick and render deadlines.
+At full rate, every completed batch needs a picture even between render
+deadlines. Under strict delivery a second due service starts a fresh period
+and discards time beyond the first. Auto uses the recovery bounds above.
+Render phase stays independent for lower caps and
+[optional interpolation](2026-10-31-presentation-interpolation-design.md#scheduling).
+Discarded time never advances native gameplay, input, audio or rewind.
 
 ### Speaker regulation
 
@@ -186,16 +208,19 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
 `LiveFrameRuntime` and speaker-side drift control. The Sol cross-judge scored Sol 22/30 and Opus
 17/30; the lead agreed. Base: Sol's candidate.
 
-- From Sol: exact-first probe, at most one service per locked swap, `AL_PITCH` servo over a custom
+- From Sol: exact-first probe, one service per on-time locked swap, `AL_PITCH` servo over a custom
   resampler, ±0.2% lock band, one `HostState` observation record, single swap-interval writer.
 - From Opus: tick-gated pictures (cap as a thinning gate), a pure timestamp-policy class for
   synthetic tests, the missed-vblank-aware period estimate, `display.pacing=AUTO|EXACT`.
 - Rejected from Sol: the `PresentationPhase.Between` API (unused until interpolation), the rate
   history ring (bounded error makes it unnecessary), broad S1/S2 publication now, a transitive
   call-graph effect analysis.
-- Rejected from Opus: catch-up services from rounded swap durations, `glFinish`, the Hermite
-  resampler and replacement span ledger, a lock band derived from audio constants, S1/S2
-  per-tick capture now.
+- The initial design rejected catch-up from rounded swap durations. The
+  [Android tests](../validation/performance/2026-12-20-android-frame-pacing.md)
+  led to bounded recovery for Auto using complete periods on the qualified
+  display clock and elapsed time elsewhere.
+- Also rejected from Opus: `glFinish`, the Hermite resampler and replacement
+  span ledger, a lock band derived from audio constants, S1/S2 per-tick capture now.
 
 ## Tradeoffs accepted
 
@@ -204,8 +229,8 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
 - We accept judder on fixed 75/144/165 Hz panels without VRR, in exchange for not building
   presentation history now. On a VRR panel, tick-gated `Exact` swaps once per service and the panel
   follows; this is expected, not claimed as qualified.
-- A missed vblank slows one locked interval. Repeated misses fall back to `Exact`, where full-rate
-  presentation continues to admit at most one service before its picture.
+- Auto can leave a visible gap across a missed vblank. Sharing the following picture
+  limits the time lost in gameplay. Repeated misses fall back to the host clock.
 - We accept a pitch trim of at most ±0.5% (about 9 cents) and about 21 ms of extra speaker backlog, in
   exchange for bounded latency and no periodic FIFO drops or underruns.
 - We accept per-service capture draws below the region-rate cap, in exchange for recordings that hold
@@ -277,7 +302,7 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
 
 3. **Display cadence.** `DisplayCadencePolicy`, `Probing`/`Locked`, `display.pacing`, `DisplayOutput`.
    Proof: synthetic swap sequences (59.94/60.02/50/119.88 lock; 75/144 refuse; immediate returns
-   demote before the next service; jitter stays locked; one missed vblank is one slow interval; stalls
+   demote before the next service; jitter stays locked; a missed vblank grants only complete periods, stalls
    reset), and production-path fake-vsync cases with identical per-service state.
 4. **Draw purity.** Mutator fixes, bytecode guard, behavioural redraw check, with negative controls.
 
