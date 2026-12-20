@@ -3,6 +3,7 @@ package com.openggf.stageplay.runtime;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
+import com.openggf.mods.ui.NativeLettering;
 import com.openggf.stageplay.StageplayDialogue;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayTimeline;
@@ -11,6 +12,7 @@ import com.openggf.stageplay.StageplayTimeline;
 final class StageplayDialogueRenderer {
     /** Scene text draws g, j, p, q and y this many rows below its ten-row line. */
     private static final int DESCENDER = 2;
+    private static final java.util.regex.Pattern GRAPHEME = java.util.regex.Pattern.compile("\\X");
 
     private StageplayDialogueRenderer() { }
 
@@ -54,10 +56,12 @@ final class StageplayDialogueRenderer {
                             cue.y() + skin.padding() + (StageplayDialogue.PORTRAIT_SIZE - height) / 2,
                             width, height, SceneDraw.plain());
                 }
-                canvas.text(layout.speakerName(), layout.nameX(), layout.nameY(), skin.nameArgb());
+                var font = skin.dialogueFont();
+                var lettering = font == StageplayDocument.DialogueFont.SCENE ? null : resources.dialogueLettering(font);
+                text(canvas, lettering, layout.speakerName(), layout.nameX(), layout.nameY(), skin.nameArgb());
                 var rows = StageplayDialogue.visibleRows(layout, pose.visibleText());
                 for (int index = 0; index < rows.size(); index++)
-                    canvas.text(rows.get(index), layout.textX(), layout.textY() + index * StageplayDialogue.LINE_HEIGHT,
+                    text(canvas, lettering, rows.get(index), layout.textX(), layout.textY() + index * font.lineHeight(),
                             skin.textArgb());
             } finally {
                 if (previousClip.isPresent()) {
@@ -65,6 +69,38 @@ final class StageplayDialogueRenderer {
                 } else canvas.unclip();
             }
         }
+    }
+
+    /**
+     * Scene-font text, or a menu font's ROM lettering with any grapheme it lacks drawn in the scene
+     * font in its own cell, exactly as {@link StageplayDialogue#advance} laid the row out.
+     */
+    private static void text(SceneCanvas canvas, NativeLettering lettering, String text, int x, int y, int argb) {
+        if (lettering == null) { canvas.text(text, x, y, argb); return; }
+        int[] colours = menuColours(argb);
+        var matcher = GRAPHEME.matcher(text);
+        var run = new StringBuilder();
+        int cx = x, runX = x;
+        while (matcher.find()) {
+            String grapheme = matcher.group();
+            if (StageplayDialogue.menuGlyph(grapheme)) {
+                if (run.isEmpty()) runX = cx;
+                run.append(Character.toUpperCase(grapheme.charAt(0)));
+            } else {
+                if (!run.isEmpty()) { lettering.draw(canvas, run.toString(), runX, y, 1, colours); run.setLength(0); }
+                canvas.text(grapheme, cx, y, argb);
+            }
+            cx += StageplayDialogue.advance(StageplayDocument.DialogueFont.S3K_MENU, grapheme);
+        }
+        if (!run.isEmpty()) lettering.draw(canvas, run.toString(), runX, y, 1, colours);
+    }
+
+    /** The level-select faces draw their body in indices 6-7 and a drop shadow in index 1. */
+    private static int[] menuColours(int argb) {
+        int[] colours = new int[16];
+        int shadow = argb & 0xFF000000 | (argb >>> 2) & 0x003F3F3F;
+        for (int index = 1; index < 16; index++) colours[index] = index == 6 || index == 7 ? argb : shadow;
+        return colours;
     }
 
     private static void nineSlice(SceneCanvas canvas, SceneImage image, int x, int y, int width, int height, int border) {

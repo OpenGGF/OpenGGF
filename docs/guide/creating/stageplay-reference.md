@@ -379,6 +379,13 @@ The whole line must finish typing before `endFrame`.
 | `decorationAsset` | `""` | Optional PNG drawn as a nine-slice frame around the panel. |
 | `decorationBorder` | `0` | Width of the PNG's corners and edges in its own pixels, 0–64. |
 | `pointer` | `true` | Draw the tail that points at the speaker. |
+| `font` | `""` | `""` uses the scene font. `s2-menu` or `s3k-menu` uses that game's level-select capitals, read from its ROM. |
+
+A menu font needs its game's ROM. Its lowercase letters draw as capitals in
+8-pixel cells, with rows 10 pixels apart under a 12-pixel name row. Characters
+the font lacks, such as `,` `!` `?` and `'`, draw in the scene font in their own
+10-pixel cell. Wrapping and the overflow check use these widths, so the text
+always fits inside the panel.
 
 Colours are signed 32-bit ARGB integers, so opaque white is `-1`. A scene may
 have up to 64 typers and 64 styles. PNGs may be at most 1024×1024 each and

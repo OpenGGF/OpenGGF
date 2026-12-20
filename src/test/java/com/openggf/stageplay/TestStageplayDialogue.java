@@ -87,6 +87,50 @@ class TestStageplayDialogue {
         assertEquals(128, portraitLayout.textWidth());
     }
 
+    @Test void menuFontFoldsToTenPixelRowsOfEightPixelCellsAndWrapsInsideTheBox() {
+        var skin = new DialogueSkin("menu", -1, -1, 0xff101522, -1, 4, "", 0, false, "s3k-menu");
+        assertEquals(DialogueFont.S3K_MENU, skin.dialogueFont());
+        var line = new DialogueCue("line", 0, 100, "", "Tails", "one two three\nABCDEFGHIJ\nAB,CDEFGHI",
+                "menu", "", 0, 0, 80, 4 + 12 + 5 * 10 + StageplayDialogue.GLYPH_HEIGHT + 4, "", List.of());
+        var document = scene().withDialogueSkins(List.of(skin)).withDialogue(List.of(line));
+        var layout = StageplayDialogue.layout(document, line);
+        // 72 px of text: nine 8 px cells; the comma has no ROM glyph and takes a 10 px scene-font cell.
+        assertEquals(List.of("one two", "three", "ABCDEFGHI", "J", "AB,CDEFG", "HI"),
+                layout.rows().stream().map(StageplayDialogue.Row::text).toList());
+        assertEquals(4, layout.nameY()); assertEquals(16, layout.textY(), "a 12 px name row over 8 px capitals");
+        for (var row : layout.rows())
+            assertTrue(StageplayDialogue.textWidth(DialogueFont.S3K_MENU, row.text()) <= layout.textWidth(), row.text());
+        var tooTall = new DialogueCue("line", 0, 100, "", "Tails", "one two three\nABCDEFGHIJ\nAB,CDEFGHI",
+                "menu", "", 0, 0, 80, line.height() - 1, "", List.of());
+        assertThrows(IllegalArgumentException.class,
+                () -> StageplayDialogue.layout(document.withDialogue(List.of(tooTall)), tooTall));
+    }
+
+    @Test void menuFontsKeepOnlyTheirRomGlyphsAndEverythingElseFallsBackToSceneCells() {
+        for (String glyph : List.of("A", "z", "0", "*", ":", ".", " ")) assertTrue(StageplayDialogue.menuGlyph(glyph), glyph);
+        for (String glyph : List.of(",", "!", "?", "@", "'", "\u00e9", "e\u0301", "\ud83c\udfac"))
+            assertFalse(StageplayDialogue.menuGlyph(glyph), glyph);
+        assertEquals(8, StageplayDialogue.advance(DialogueFont.S2_MENU, "q"));
+        assertEquals(10, StageplayDialogue.advance(DialogueFont.S3K_MENU, "!"));
+        assertEquals(20, StageplayDialogue.advance(DialogueFont.S3K_MENU, "\ud83c\udfac"));
+        assertEquals(10, StageplayDialogue.advance(DialogueFont.SCENE, "A"));
+        assertEquals(8 + 8 + 9, StageplayDialogue.textWidth(DialogueFont.S3K_MENU, "Hi!"));
+        assertEquals(8 + 10 + 8, StageplayDialogue.textWidth(DialogueFont.S3K_MENU, "H!I"));
+        assertEquals(29, StageplayDialogue.textWidth(DialogueFont.SCENE, "Hi!"));
+        assertEquals(0, StageplayDialogue.textWidth(DialogueFont.S3K_MENU, ""));
+    }
+
+    @Test void skinFontsAreAnEngineOwnedEnumWithTheSceneFontAsDefault() {
+        var plain = new DialogueSkin("plain", -1, -1, -1, -1, 4, "", 0, false);
+        assertEquals("", plain.font()); assertEquals(DialogueFont.SCENE, plain.dialogueFont());
+        assertEquals(plain, new DialogueSkin("plain", -1, -1, -1, -1, 4, "", 0, false, null));
+        assertEquals("s2-menu", new DialogueSkin("m", -1, -1, -1, -1, 4, "", 0, false, "s2-menu").font());
+        assertThrows(IllegalArgumentException.class,
+                () -> new DialogueSkin("bad", -1, -1, -1, -1, 4, "", 0, false, "comic-sans"));
+        assertEquals(List.of("", "s2-menu", "s3k-menu"),
+                java.util.Arrays.stream(DialogueFont.values()).map(DialogueFont::id).toList());
+    }
+
     @Test void explicitNewlinesAndHardWrappingNeverSplitCombinedCharacters() {
         var skin = new DialogueSkin("small", -1, -1, -1, -1, 4, "", 0, false);
         var line = new DialogueCue("line", 0, 100, "", "N", "abcde\u0301fg\n\nHi", "small", "", 0, 0, 80, 72, "", List.of());

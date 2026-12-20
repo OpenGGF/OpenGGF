@@ -1547,6 +1547,21 @@ nothing. The host snapshot rereads at most every 30 ticks while a scene asks and
 focus gain. The mutable `0.7` pin gains only those two method lines; the candidate
 remains `0.7.0`, and descriptor topology/status and published baselines are unchanged.
 
+### Stageplay dialogue skin fonts (2026-12-20)
+
+`StageplayDocument.DialogueSkin` gains an optional `font` record component and the
+engine-owned `StageplayDocument.DialogueFont` enum: `SCENE` (`""`, the default scene
+font), `S2_MENU` (`"s2-menu"`) and `S3K_MENU` (`"s3k-menu"`), the 8x8 level-select
+lettering decoded from that game's ROM. The nine-argument skin constructor remains
+and chooses `SCENE`; unknown ids are rejected. Canonical documents and screenplays
+write `font` only when it names a ROM face, so scenes that choose none keep their
+exact bytes and the Stageplay version stays 10. Menu fonts lay out in fixed 8 px
+cells on a 10 px row pitch under a 12 px name row, fold lowercase to capitals, and
+draw any grapheme the face lacks in its own scene-font cell. `StageplayDialogue`
+adds `menuGlyph`, `advance` and `textWidth` for that layout. The mutable `0.7` pin
+gains only these additions; the candidate remains `0.7.0`, and descriptor
+topology/status and published baselines are unchanged.
+
 ### Stageplay unified worlds (2026-10-22)
 
 The unpublished engine-aligned 0.7.0 candidate has one `LIVE` world policy.

@@ -893,12 +893,57 @@ public record StageplayDocument(int version, String name, int durationFrames, in
     /** Portable panel appearance; decoration PNGs are optional creator assets, never ROM fallbacks. */
     @ModApi
     public record DialogueSkin(String id, int textArgb, int nameArgb, int panelArgb, int borderArgb,
-            int padding, String decorationAsset, int decorationBorder, boolean pointer) {
+            int padding, String decorationAsset, int decorationBorder, boolean pointer, String font) {
         public DialogueSkin {
             id = identifier(id);
             range(padding, 4, 32, "dialogue padding");
             decorationAsset = pngPath(decorationAsset, "decorationAsset");
             range(decorationBorder, 0, 64, "decorationBorder");
+            font = DialogueFont.of(font).id();
+        }
+
+        /** A skin in the shared scene font. */
+        public DialogueSkin(String id, int textArgb, int nameArgb, int panelArgb, int borderArgb,
+                int padding, String decorationAsset, int decorationBorder, boolean pointer) {
+            this(id, textArgb, nameArgb, panelArgb, borderArgb, padding, decorationAsset, decorationBorder, pointer, "");
+        }
+
+        /** The lettering this skin draws its name and text with. */
+        public DialogueFont dialogueFont() { return DialogueFont.of(font); }
+    }
+
+    /**
+     * Lettering a dialogue skin can choose, owned by the engine. {@link #SCENE} is the shared scene
+     * font and the default (an empty {@code font}). The menu faces are each game's own 8x8 level-select
+     * lettering, read from the player's ROM: capitals, digits and {@code * : .} in 8-pixel cells on a
+     * 10-pixel line pitch, lowercase folded to capitals, any other character drawn in the scene font.
+     */
+    @ModApi
+    public enum DialogueFont {
+        SCENE("", "", 12),
+        S2_MENU("s2-menu", "s2", 10),
+        S3K_MENU("s3k-menu", "s3k", 10);
+
+        private final String id;
+        private final String gameId;
+        private final int lineHeight;
+
+        DialogueFont(String id, String gameId, int lineHeight) {
+            this.id = id; this.gameId = gameId; this.lineHeight = lineHeight;
+        }
+
+        /** The value a skin's {@code font} stores; empty for the scene font. */
+        public String id() { return id; }
+        /** The game whose ROM supplies the lettering, or empty for the scene font. */
+        public String gameId() { return gameId; }
+        /** Pixels between dialogue rows. */
+        public int lineHeight() { return lineHeight; }
+
+        /** The font a skin's {@code font} value names; null or empty is the scene font. */
+        public static DialogueFont of(String id) {
+            if (id == null || id.isEmpty()) return SCENE;
+            for (DialogueFont font : values()) if (font.id.equals(id)) return font;
+            throw new IllegalArgumentException("Unknown dialogue font: " + id);
         }
     }
 
