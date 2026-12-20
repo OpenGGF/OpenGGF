@@ -85,7 +85,10 @@ public final class Game {
 
     public int height() { return ctx.height(); }
 
-    public ModMessages messages() { return ctx.messages(); }
+    public ModMessages messages() {
+        ModMessages m = ctx == null ? null : ctx.messages();
+        return m == null ? BrosMessages.fallback() : m;
+    }
 
     public void saveRules() { ctx.storage().write("rules.txt", rules.save()); }
 

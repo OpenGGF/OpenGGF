@@ -16,18 +16,6 @@ import sonicbros.view.BigFont;
  * Localised message helpers and Unicode-aware line wrapping for Super Sonic Bros.
  */
 public final class BrosMessages {
-    private static final String[] STAGE_KEYS = {
-            "aiz", "hcz", "mgz", "cnz", "icz", "lbz", "mhz", "soz", "ssz", "dez"
-    };
-
-    private static final String[] DIFFICULTY_KEYS = {
-            "classic.diff.easy",
-            "classic.diff.normal",
-            "classic.diff.hard",
-            "classic.diff.very_hard",
-            "classic.diff.intense"
-    };
-
     private BrosMessages() { }
 
     /** Fallback handle used when a screen or view is built without a host scene context. */
@@ -35,13 +23,23 @@ public final class BrosMessages {
         return new ModMessages() {
             @Override public String text(String id) { return id; }
             @Override public String text(String id, Map<String, ?> args) { return id; }
-            @Override public boolean has(String id) { return false; }
             @Override public String languageTag() { return "en"; }
         };
     }
 
     public static String stageKey(int index) {
-        return STAGE_KEYS[Math.floorMod(index, STAGE_KEYS.length)];
+        return switch (Math.floorMod(index, 10)) {
+            case 0 -> "aiz";
+            case 1 -> "hcz";
+            case 2 -> "mgz";
+            case 3 -> "cnz";
+            case 4 -> "icz";
+            case 5 -> "lbz";
+            case 6 -> "mhz";
+            case 7 -> "soz";
+            case 8 -> "ssz";
+            default -> "dez";
+        };
     }
 
     public static String stageSubtitle(ModMessages m, int index) {
@@ -150,8 +148,13 @@ public final class BrosMessages {
     }
 
     public static String difficultyName(ModMessages m, int index) {
-        int clamped = Math.max(0, Math.min(DIFFICULTY_KEYS.length - 1, index));
-        return m.text(DIFFICULTY_KEYS[clamped]);
+        return switch (Math.max(0, Math.min(4, index))) {
+            case 0 -> m.text("classic.diff.easy");
+            case 1 -> m.text("classic.diff.normal");
+            case 2 -> m.text("classic.diff.hard");
+            case 3 -> m.text("classic.diff.very_hard");
+            default -> m.text("classic.diff.intense");
+        };
     }
 
     public static String roundTitle(ModMessages m, int round) {
@@ -183,7 +186,8 @@ public final class BrosMessages {
             return m.text("move.common.grab");
         }
         String key = "move." + moveId;
-        return m.has(key) ? m.text(key) : fallbackName;
+        String resolved = m.text(key);
+        return key.equals(resolved) ? fallbackName : resolved;
     }
 
     /**

@@ -160,7 +160,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
     ConcertStage shownStage, fadingStage;
     long stageTick = Long.MIN_VALUE / 2;
 
-    ModMessages messages() { return context == null ? SitarMessages.fallback() : context.messages(); }
+    ModMessages messages() {
+        ModMessages m = context == null ? null : context.messages();
+        return m == null ? SitarMessages.fallback() : m;
+    }
     void clearNotice() { noticeKey = ""; noticeArgs = Map.of(); }
     void setNotice(String key) { noticeKey = key; noticeArgs = Map.of(); }
     void setNotice(String key, Map<String, ?> args) { noticeKey = key; noticeArgs = args; }
