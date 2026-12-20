@@ -110,6 +110,15 @@ class TestTimeAttackModPackage {
             Files.writeString(idDir.resolve("player-identity.key"), "dummy");
             var liveScene = new TimeAttackScene(ghosts, idDir, "", liveMessages);
             liveScene.enter(new com.openggf.mods.scene.SceneContext() {
+                @Override public String ownerModId() { return "time-attack"; }
+                @Override public int width() { return 320; }
+                @Override public int height() { return 224; }
+                @Override public long ticks() { return 0; }
+                @Override public boolean buttonDown(int buttons) { return false; }
+                @Override public boolean buttonPressed(int buttons) { return false; }
+                @Override public boolean buttonRepeated(int buttons) { return false; }
+                @Override public boolean keyDown(int key) { return false; }
+                @Override public boolean keyPressed(int key) { return false; }
                 @Override public com.openggf.mods.ModMessages messages() { return liveMessages; }
                 @Override public com.openggf.mods.scene.SceneStorage storage() {
                     return new com.openggf.mods.scene.SceneStorage() {
@@ -129,7 +138,6 @@ class TestTimeAttackModPackage {
                 @Override public com.openggf.mods.scene.SceneClipboard clipboard() { return text -> () -> com.openggf.mods.scene.SceneClipboard.Result.UNAVAILABLE; }
                 @Override public com.openggf.mods.scene.SceneArt art() { return null; }
                 @Override public com.openggf.mods.scene.SceneAudio audio() { return null; }
-                @Override public com.openggf.mods.scene.SceneNavigator navigator() { return null; }
                 @Override public void exitToGameTitle() { }
                 @Override public void exitToMasterTitle() { }
             });
