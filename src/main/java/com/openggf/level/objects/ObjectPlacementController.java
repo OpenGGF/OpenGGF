@@ -70,6 +70,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     private final BitSet stayActive = new BitSet();
     /** Tracks spawns destroyed while in the window - prevents respawn until they leave the window. */
     private final BitSet destroyedInWindow = new BitSet();
+    // Layout indices whose last occupant broke. The loader can still respawn
+    // them. Only a successful admission should bring back the margin picture.
+    private final BitSet destroyedForPresentation = new BitSet();
     private final BitSet pendingCursorLoad = new BitSet();
     /**
      * S3K Load_Sprites runs its X-cursor loop only on a Camera_X_pos_coarse
@@ -550,6 +553,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (rememberRespawnTrackedSpawn && spawn != null && spawn.respawnTracked()) {
             markRemembered(spawn);
         }
+        // A formation's root may disappear while other members remain.
+        // Each part owns its visibility (for example, uncollected rings).
+        if (!(instance instanceof DormantObjectFormation)) recordDestruction(spawn);
         removeFromActive(spawn);
         return true;
     }
@@ -763,6 +769,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 stayActive.isEmpty() ? EMPTY_LONG_ARRAY : stayActive.toLongArray(),
                 destroyedInWindow.isEmpty() ? EMPTY_LONG_ARRAY : destroyedInWindow.toLongArray(),
                 dormant.isEmpty() ? EMPTY_LONG_ARRAY : dormant.toLongArray(),
+                destroyedForPresentation.isEmpty() ? EMPTY_LONG_ARRAY : destroyedForPresentation.toLongArray(),
                 cursorIndex,
                 lastCameraX,
                 lastCameraChunk,
@@ -875,6 +882,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         restoreBitSet(stayActive, snapshot.stayActiveBits());
         restoreBitSet(destroyedInWindow, snapshot.destroyedInWindowBits());
         restoreBitSet(dormant, snapshot.dormantBits());
+        restoreBitSet(destroyedForPresentation, snapshot.destroyedForPresentationBits());
         restoreBitSet(pendingCursorLoad, snapshot.pendingCursorLoadBits());
         pendingCursorLoadOrder.clear();
         for (int index : snapshot.pendingCursorLoadOrder()) {
@@ -939,6 +947,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         remembered.clear();
         stayActive.clear();
         destroyedInWindow.clear();
+        destroyedForPresentation.clear();
         dormant.clear();
         pendingCursorLoad.clear();
         pendingCursorLoadOrder.clear();
@@ -1065,6 +1074,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         remembered.clear();
         stayActive.clear();
         destroyedInWindow.clear();
+        destroyedForPresentation.clear();
         dormant.clear();
         pendingCursorLoad.clear();
         pendingCursorLoadOrder.clear();
@@ -1462,15 +1472,22 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         return index >= 0 && remembered.get(index);
     }
 
-    /**
-     * Presentation-only query for the NATIVE widescreen dormant layer: true when a
-     * layout spawn that is not live will not be reloaded by the native loader. It
-     * reads the same latches as the loaders ({@link #canLoadTwoAxisRespawn},
-     * {@link #admitStageplayPlacement}) and never writes placement state.
-     */
+    void recordDestruction(ObjectSpawn spawn) {
+        int index = getSpawnIndex(spawn);
+        if (index >= 0) destroyedForPresentation.set(index);
+    }
+
+    void recordAdmission(ObjectSpawn spawn) {
+        if (destroyedForPresentation.isEmpty()) return;
+        int index = getSpawnIndex(spawn);
+        if (index >= 0) destroyedForPresentation.clear(index);
+    }
+
+    /** A broken object can be eligible for a future load while its pose stays hidden. */
     boolean isRetiredForPresentation(ObjectSpawn spawn) {
         int spawnIndex = getSpawnIndex(spawn);
         if (spawnIndex < 0) return false;
+        if (destroyedForPresentation.get(spawnIndex)) return true;
         int index = respawnStateIndex(spawn);
         if (index >= 0 && (destroyedInWindow.get(index) || (remembered.get(index) && !stayActive.get(index))))
             return true;

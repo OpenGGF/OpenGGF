@@ -13,6 +13,8 @@ import java.util.Set;
  * and a broken English source yields an empty catalog. Never throws for catalog content.
  */
 public final class ScopedCatalog {
+    /** Resource that marks OpenGGF's own catalog root on a classpath; a mod must never ship it. */
+    public static final String HOST_MARKER_ENTRY = "i18n/" + CatalogRepository.HOST_MARKER;
     /** A loaded catalog and the problems found while loading it (empty when everything loaded). */
     public record Loaded(ScopedCatalog catalog, List<String> problems) {
         public Loaded {

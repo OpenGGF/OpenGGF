@@ -7182,3 +7182,15 @@ Update the live position and dynamic spawn together. If a rewind
 rebuilds the object from that new spawn, preserve the origin separately.
 Exercise the next object pass after reconstruction. An assertion on the
 boundary position alone would miss a platform that now stays in range.
+
+## Collapsing platforms can release their placement before the pieces fall
+
+`FragmentsDrawAndPlaySfx` (sonic3k.asm:45477-45483) and `loc_39E08`
+(sonic3k.asm:77588-77593) clear the respawn bit when the platform
+breaks. The original slot can still be a falling fragment. Its later
+offscreen deletion looks just like an intact object leaving the camera.
+
+Keep the native reload rule. Record the breakup while the parent still
+owns its placement so the native widescreen margins stay empty until
+the game creates a replacement. Check both edges after the last fragment
+leaves and rewind across the reload, as in `TestDormantObjectLastState`.

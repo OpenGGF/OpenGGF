@@ -39,32 +39,61 @@ final class CatalogRepository {
     }
 
     static CatalogRepository bundled() {
-        ClassLoader loader = CatalogRepository.class.getClassLoader();
-        try (InputStream index = loader.getResourceAsStream("i18n/catalogs.list")) {
-            if (index == null) return unindexedDirectory(loader);
+        return bundled(CatalogRepository.class.getClassLoader());
+    }
+
+    /** Host-only resource that marks the root of OpenGGF's own catalog; mods never ship it. */
+    static final String HOST_MARKER = "openggf-host-catalog.list";
+
+    /**
+     * Reads the host catalog only from the {@code i18n/} directory that holds {@link #HOST_MARKER}.
+     * A mod project's {@code i18n/} tree (same layout, other messages) can come earlier on a
+     * creator test, IDE or split classes/resources classpath, and must never shadow the host
+     * catalog by name. The marker is a resource, not a class file, so DEX and native-image hosts
+     * find it too. With no marked root the host catalog is missing, which is an error.
+     */
+    static CatalogRepository bundled(ClassLoader loader) {
+        try {
+            java.net.URL marker = loader.getResource("i18n/" + HOST_MARKER);
+            if (marker == null) throw new IOException("No OpenGGF host catalog (i18n/" + HOST_MARKER + ") on the classpath");
+            String text = marker.toString();
+            String base = text.substring(0, text.length() - HOST_MARKER.length());
+            java.net.URL index = java.net.URI.create(base + "catalogs.list").toURL();
+            InputStream opened;
+            try { opened = index.openStream(); }
+            catch (java.io.FileNotFoundException unindexed) { return unindexedDirectory(marker); }
+            try (InputStream ignored = opened) { return indexed(index); }
+        } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
+    }
+
+    private static CatalogRepository indexed(java.net.URL indexUrl) throws IOException {
+        String base = indexUrl.toString();
+        base = base.substring(0, base.length() - "catalogs.list".length());
+        try (InputStream index = indexUrl.openStream()) {
             Map<String, String> documents = new TreeMap<>();
             for (String item : new String(index.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
                 String name = item.strip().replace('\\', '/');
                 if (name.isEmpty()) continue;
                 if (!(name.startsWith("source/") || name.startsWith("locales/")) || name.contains(".."))
                     throw new IOException("Invalid catalog index entry: " + name);
-                try (InputStream resource = loader.getResourceAsStream("i18n/" + name)) {
-                    if (resource == null) throw new IOException("Missing catalog: " + name);
+                InputStream opened;
+                try { opened = java.net.URI.create(base + name).toURL().openStream(); }
+                catch (java.io.FileNotFoundException missing) { throw new IOException("Missing catalog: " + name, missing); }
+                try (InputStream resource = opened) {
                     documents.put(name, StandardCharsets.UTF_8.newDecoder().decode(
                             java.nio.ByteBuffer.wrap(resource.readAllBytes())).toString());
                 }
             }
             return fromDocuments(documents);
-        } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
+        }
     }
 
-    /** IDE launches skip Maven's generate-resources step, so read the catalog tree directly. */
-    private static CatalogRepository unindexedDirectory(ClassLoader loader) throws IOException {
-        java.net.URL url = loader.getResource("i18n/source");
-        if (url == null || !"file".equals(url.getProtocol()))
+    /** IDE launches skip Maven's generate-resources step, so read the marked catalog tree directly. */
+    private static CatalogRepository unindexedDirectory(java.net.URL marker) throws IOException {
+        if (!"file".equals(marker.getProtocol()))
             throw new IOException("Missing generated i18n/catalogs.list; run Maven compile");
         try {
-            return directory(Path.of(url.toURI()).getParent());
+            return directory(Path.of(marker.toURI()).getParent());
         } catch (java.net.URISyntaxException e) { throw new IOException(e); }
     }
 
