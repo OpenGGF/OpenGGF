@@ -9,7 +9,7 @@ import com.openggf.graphics.color.DisplayColorProfileController;
 public final class DisplayInterpolationController {
     private final SonicConfigurationService config;
     private final int toggleKey;
-    private String notificationText;
+    private DisplayHotkeyNotice notice;
     private int notificationFramesRemaining;
 
     public DisplayInterpolationController(SonicConfigurationService config) {
@@ -22,16 +22,17 @@ public final class DisplayInterpolationController {
             boolean enabled = !config.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION);
             config.setConfigValue(SonicConfiguration.DISPLAY_INTERPOLATION, enabled);
             config.saveConfig();
-            notificationText = "Interpolation: " + (enabled ? "On" : "Off");
+            notice = new DisplayHotkeyNotice.Interpolation(enabled);
             notificationFramesRemaining = DisplayColorProfileController.NOTIFICATION_FRAMES;
             return;
         }
         if (notificationFramesRemaining > 0 && --notificationFramesRemaining == 0) {
-            notificationText = null;
+            notice = null;
         }
     }
 
-    public String notificationText() {
-        return notificationText;
+    /** The change to announce while its toast lasts, else null; the host formats the text. */
+    public DisplayHotkeyNotice notice() {
+        return notice;
     }
 }

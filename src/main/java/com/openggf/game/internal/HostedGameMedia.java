@@ -41,7 +41,7 @@ public interface HostedGameMedia {
         NOT_THIS_GAME
     }
 
-    /** One inspected file: its kind and the exact English diagnostic, for logs and the details reader. */
+    /** One inspected file: its kind and its diagnostic, a catalog sentence with exact paths and values. */
     record Inspection(MediaKind kind, String detail) {
         public Inspection {
             java.util.Objects.requireNonNull(kind, "kind");

@@ -2326,18 +2326,6 @@
   "@import.ui.drop_one_file_or_level_folder_onto_the_window": {
     "description": "OpenGGF host UI: import.ui.drop_one_file_or_level_folder_onto_the_window. Translate the complete message; preserve named arguments."
   },
-  "import.ui.drop_a_level_project": "Drop a level, project,",
-  "@import.ui.drop_a_level_project": {
-    "description": "OpenGGF host UI: import.ui.drop_a_level_project. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.mod_or_mutator": "mod or mutator",
-  "@import.ui.mod_or_mutator": {
-    "description": "OpenGGF host UI: import.ui.mod_or_mutator. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.or_choose_a_file_below": "or choose a file below",
-  "@import.ui.or_choose_a_file_below": {
-    "description": "OpenGGF host UI: import.ui.or_choose_a_file_below. Translate the complete message; preserve named arguments."
-  },
   "import.ui.browse_files": "Browse files",
   "@import.ui.browse_files": {
     "description": "OpenGGF host UI: import.ui.browse_files. Translate the complete message; preserve named arguments."
@@ -5302,6 +5290,334 @@
       "reason": {
         "type": "String",
         "example": "Illegal char <:> at index 2"
+      }
+    }
+  },
+  "menu.display_toast.interpolation_on": "Interpolation: On",
+  "@menu.display_toast.interpolation_on": {
+    "description": "Gameplay toast after the interpolation shortcut switches frame interpolation (smoothing between game frames on high-refresh displays) on. Keep it short: one line over gameplay."
+  },
+  "menu.display_toast.interpolation_off": "Interpolation: Off",
+  "@menu.display_toast.interpolation_off": {
+    "description": "Gameplay toast after the interpolation shortcut switches frame interpolation off. Keep it short: one line over gameplay."
+  },
+  "menu.display_toast.colour_raw_rgb": "Colour: Raw RGB",
+  "@menu.display_toast.colour_raw_rgb": {
+    "description": "Gameplay toast after the colour profile shortcut selects the Raw RGB profile (the console's palette values shown directly). Use the same profile name as settings.value.RAW_RGB. One line over gameplay."
+  },
+  "menu.display_toast.colour_md_analog": "Colour: Mega Drive analogue",
+  "@menu.display_toast.colour_md_analog": {
+    "description": "Gameplay toast after the colour profile shortcut selects the profile that imitates the Mega Drive's analogue video output. Use the same profile name as settings.value.MD_ANALOG. One line over gameplay."
+  },
+  "menu.display_toast.colour_ntsc_soft": "Colour: Soft NTSC",
+  "@menu.display_toast.colour_ntsc_soft": {
+    "description": "Gameplay toast after the colour profile shortcut selects the soft NTSC television profile. Use the same profile name as settings.value.NTSC_SOFT. One line over gameplay."
+  },
+  "menu.display_toast.shader": "Shader: {name}",
+  "@menu.display_toast.shader": {
+    "description": "Gameplay toast after the next/previous shader shortcut selects a display shader preset (CRT, scanlines and so on). name is the preset's file name and stays untranslated.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "crt-easymode"
+      }
+    }
+  },
+  "menu.display_toast.shader_failed": "Shader failed: {name}",
+  "@menu.display_toast.shader_failed": {
+    "description": "Gameplay toast when the shader preset chosen with the shortcut could not be compiled or loaded; the shortcut skips it from then on. name is the preset's file name and stays untranslated.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "crt-easymode"
+      }
+    }
+  },
+  "menu.display_toast.shader_off": "Shader: Off",
+  "@menu.display_toast.shader_off": {
+    "description": "Gameplay toast after the shader shortcut returns to no display shader (the plain picture)."
+  },
+  "menu.display_toast.shader_off_failed": "Shader failed: Off",
+  "@menu.display_toast.shader_off_failed": {
+    "description": "Gameplay toast in the rare case that returning to no display shader fails. Keep the wording parallel to menu.display_toast.shader_failed."
+  },
+  "menu.soniccd.disc.config_not_a_file": "roms.soniccd names {path}, which is not a file. Set it to the Sonic CD (USA) disc's .cue sheet or .chd, or leave it blank to search the ROM folder.",
+  "@menu.soniccd.disc.config_not_a_file": {
+    "description": "Sonic CD setup/launch error: the roms.soniccd setting in config.yaml points at something that is not a file. roms.soniccd is a configuration key and .cue/.chd are file extensions: keep them unchanged. path is the exact path and stays untranslated.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "roms/Sonic CD (USA).cue"
+      }
+    }
+  },
+  "menu.soniccd.disc.rom_folder_missing": "The ROM folder {folder} does not exist. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "@menu.soniccd.disc.rom_folder_missing": {
+    "description": "Sonic CD setup/launch error: the configured ROM folder is missing. The disc image is a .cue sheet with its 35 track files, or a CHD (compressed disc image) made from them. roms.directory and config.yaml are a configuration key and file name: keep them unchanged. folder is the exact path.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "roms"
+      }
+    }
+  },
+  "menu.soniccd.disc.not_found": "No Sonic CD disc image was found in {where}. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "@menu.soniccd.disc.not_found": {
+    "description": "Sonic CD setup/launch error: no disc image was found. where is the exact folder path, or a configuration key such as roms.soniccd, and stays untranslated. Keep roms.directory and config.yaml unchanged.",
+    "placeholders": {
+      "where": {
+        "type": "String",
+        "example": "roms"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_missing_tracks": "{file}: a Sonic CD disc with {found} of its {total} tracks.",
+  "@menu.soniccd.disc.image_missing_tracks": {
+    "description": "Sonic CD disc check, one sentence about one image: it is Sonic CD but tracks are missing from its .cue sheet. file is the exact file name; found and total are track counts (total is 35).",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (USA).cue"
+      },
+      "found": {
+        "type": "String",
+        "example": "12"
+      },
+      "total": {
+        "type": "String",
+        "example": "35"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_unreadable": "{file}: the disc image could not be read ({reason}).",
+  "@menu.soniccd.disc.image_unreadable": {
+    "description": "Sonic CD disc check, one sentence about one image that could not be opened or decoded. file is the exact file name; reason is the exact read error and stays untranslated.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (USA).cue"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Track 02 file missing"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_release": "{file} is the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release.",
+  "@menu.soniccd.disc.image_release": {
+    "description": "Sonic CD disc check, one sentence about one image: it is Sonic CD, but a regional release OpenGGF does not play. file is the exact file name; release is a stable region code: translate each branch as the name of that release.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (Europe).cue"
+      },
+      "release": {
+        "type": "String",
+        "example": "EUROPE"
+      }
+    }
+  },
+  "menu.soniccd.disc.usa_only": "OpenGGF plays the USA release of Sonic CD.",
+  "@menu.soniccd.disc.usa_only": {
+    "description": "Closing sentence after the Sonic CD disc findings: only the USA release is supported."
+  },
+  "menu.soniccd.disc.verify_other_release": "{file} is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.verify_other_release": {
+    "description": "Sonic CD launch error after verifying the whole disc: its content matches another regional release. file is the exact file name; release is a stable region code (translate each branch); Redump 29188 is a database reference and stays unchanged.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD.chd"
+      },
+      "release": {
+        "type": "String",
+        "example": "JAPAN"
+      }
+    }
+  },
+  "menu.soniccd.disc.verify_modified": "{file} is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.verify_modified": {
+    "description": "Sonic CD launch error after verifying the whole disc: some track content differs from the USA release. file is the exact file name; Redump 29188 is a database reference and stays unchanged.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD.chd"
+      }
+    }
+  },
+  "menu.soniccd.disc.replay_other_release": "The replay media is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.replay_other_release": {
+    "description": "Sonic CD trace replay error: the disc opened for a recorded replay matches another regional release. release is a stable region code (translate each branch); Redump 29188 stays unchanged.",
+    "placeholders": {
+      "release": {
+        "type": "String",
+        "example": "JAPAN"
+      }
+    }
+  },
+  "menu.soniccd.disc.replay_modified": "The replay media is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.replay_modified": {
+    "description": "Sonic CD trace replay error: the disc opened for a recorded replay has track content that differs from the USA release. Redump 29188 stays unchanged."
+  },
+  "menu.presence.in_menus": "OpenGGF - In Menus",
+  "@menu.presence.in_menus": {
+    "description": "Discord Rich Presence line shown to the player's friends while the player is in OpenGGF's menus. OpenGGF is the product name; keep the separator style of menu.presence.details."
+  },
+  "menu.presence.details": "OpenGGF - {place}",
+  "@menu.presence.details": {
+    "description": "Discord Rich Presence headline shown to the player's friends. place is a game's name (a proper name, unchanged) or the name of the menu the player is on (menu.presence.menu).",
+    "placeholders": {
+      "place": {
+        "type": "String",
+        "example": "Sonic 3 & Knuckles"
+      }
+    }
+  },
+  "menu.presence.menu": "{menu, select, master_title {Master Title} title_screen {Title Screen} level_select {Level Select} data_select {Data Select} blue_spheres {Blue Spheres} mod_scene {Playing a Mod} legal_disclaimer {Legal Disclaimer} editor {Level Editor} credits {Credits} try_again {Try Again} ending {Ending} other {In Menus}}",
+  "@menu.presence.menu": {
+    "description": "Discord Rich Presence: the screen the player is on, shown to friends. menu is a stable screen code; translate each branch. Master Title is OpenGGF's game hub; Data Select is the save-file screen; Blue Spheres is the Sonic 3 & Knuckles Blue Spheres mini-game menu (a proper name); Try Again is the Sonic 1 ending screen of that name.",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "level_select"
+      }
+    }
+  },
+  "menu.presence.gameplay": "Gameplay",
+  "@menu.presence.gameplay": {
+    "description": "Discord Rich Presence: shown in place of the game's name when the running game has no display name."
+  },
+  "menu.presence.zone_act": "{zone} Act {act}",
+  "@menu.presence.zone_act": {
+    "description": "Discord Rich Presence state: the zone and act being played. zone is the game's own zone name and stays as the game writes it; act is the act number.",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Angel Island Zone"
+      },
+      "act": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "menu.presence.zone_act_team": "{zone} Act {act} as {team}",
+  "@menu.presence.zone_act_team": {
+    "description": "Discord Rich Presence state: the zone and act being played, and the characters playing. zone is the game's own zone name; act is the act number; team is the characters' names (proper names, such as Sonic & Tails).",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Angel Island Zone"
+      },
+      "act": {
+        "type": "int",
+        "example": "1"
+      },
+      "team": {
+        "type": "String",
+        "example": "Sonic & Tails"
+      }
+    }
+  },
+  "menu.presence.zone_team": "{zone} as {team}",
+  "@menu.presence.zone_team": {
+    "description": "Discord Rich Presence state: the zone being played (no act number), and the characters playing. zone is the game's own zone name; team is the characters' names.",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Special Stage"
+      },
+      "team": {
+        "type": "String",
+        "example": "Sonic"
+      }
+    }
+  },
+  "menu.presence.stage.special": "{results, select, yes {{emerald, select, super {Special Stage {number} (Super Emerald) Results} other {Special Stage {number} Results}}} other {{emerald, select, super {Special Stage {number} (Super Emerald)} other {Special Stage {number}}}}}",
+  "@menu.presence.stage.special": {
+    "description": "Discord Rich Presence: the special stage being played, shown to friends. number is the stage number; results is yes on its results screen; emerald is super when the stage awards a Super Emerald (Sonic 3 & Knuckles), else chaos. Translate each branch.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "3"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      },
+      "emerald": {
+        "type": "String",
+        "example": "chaos"
+      }
+    }
+  },
+  "menu.presence.stage.special_unnumbered": "{results, select, yes {{emerald, select, super {Special Stage (Super Emerald) Results} other {Special Stage Results}}} other {{emerald, select, super {Special Stage (Super Emerald)} other {Special Stage}}}}",
+  "@menu.presence.stage.special_unnumbered": {
+    "description": "Discord Rich Presence: a special stage whose number is not known yet. results is yes on its results screen; emerald is super for a Super Emerald stage, else chaos. Translate each branch.",
+    "placeholders": {
+      "results": {
+        "type": "String",
+        "example": "no"
+      },
+      "emerald": {
+        "type": "String",
+        "example": "chaos"
+      }
+    }
+  },
+  "menu.presence.stage.competition_special": "{results, select, yes {2P Special Stage {number} Results} other {2P Special Stage {number}}}",
+  "@menu.presence.stage.competition_special": {
+    "description": "Discord Rich Presence: one special stage of Sonic 2's two-player competition. 2P means two players. number is the stage number; results is yes on that stage's results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.competition_total": "2P Special Stage Results",
+  "@menu.presence.stage.competition_total": {
+    "description": "Discord Rich Presence: the overall results of Sonic 2's two-player special stages. 2P means two players."
+  },
+  "menu.presence.stage.blue_spheres_level": "{results, select, yes {Blue Spheres Level {number} Results} other {Blue Spheres Level {number}}}",
+  "@menu.presence.stage.blue_spheres_level": {
+    "description": "Discord Rich Presence: a level of the Blue Spheres mini-game (Blue Spheres is a proper name). number is the level number; results is yes on its results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "12"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.blue_spheres_code": "{results, select, yes {Blue Spheres Stage {number} Results} other {Blue Spheres Stage {number}}}",
+  "@menu.presence.stage.blue_spheres_code": {
+    "description": "Discord Rich Presence: a single Blue Spheres stage entered by its code. number is the exact nine-digit stage code and stays unchanged; results is yes on its results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "000016643"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.bonus": "{bonus, select, gumball {Bonus Stage (Gumball Machine)} glowing_sphere {Bonus Stage (Glowing Spheres)} slot_machine {Bonus Stage (Slot Machine)} other {Bonus Stage}}",
+  "@menu.presence.stage.bonus": {
+    "description": "Discord Rich Presence: the Sonic 3 & Knuckles bonus stage being played. bonus is a stable code for the machine; translate each branch.",
+    "placeholders": {
+      "bonus": {
+        "type": "String",
+        "example": "gumball"
       }
     }
   }

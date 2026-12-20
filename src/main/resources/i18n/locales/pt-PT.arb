@@ -13573,30 +13573,6 @@
       "reviewed": false
     }
   },
-  "import.ui.drop_a_level_project": "Largue um nível, projeto,",
-  "@import.ui.drop_a_level_project": {
-    "x-openggf": {
-      "sourceHash": "7775968cbd16ed3b95af3c0e34e38e165d674ea6415f0c39d28acbd14256e751",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "import.ui.mod_or_mutator": "modificação ou mutador",
-  "@import.ui.mod_or_mutator": {
-    "x-openggf": {
-      "sourceHash": "bc75ba9c2e229a2188f6bcd65c9b3c6612a767d2ddbe34c83f498d1c549ebff1",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "import.ui.or_choose_a_file_below": "ou escolha um ficheiro abaixo",
-  "@import.ui.or_choose_a_file_below": {
-    "x-openggf": {
-      "sourceHash": "a19355be617d952278225f0a85bec4b81aa27b395430ddafa20e8371121c66cd",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "import.ui.browse_files": "Procurar ficheiros",
   "@import.ui.browse_files": {
     "x-openggf": {

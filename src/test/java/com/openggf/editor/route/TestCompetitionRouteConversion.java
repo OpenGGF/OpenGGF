@@ -46,13 +46,13 @@ class TestCompetitionRouteConversion {
         assertTrue(workspace.goals().legs().isEmpty());
         workspace.menu().setValue("fact","competition.p2.score");
         workspace.menu().submit(); assertNull(workspace.menu().error());
-        assertEquals("P2",workspace.goalRows().getFirst().player());
+        assertEquals("P2",workspace.goalRows().getFirst().pad());
         workspace.invoke(RouteTapeWorkspace.Action.ADD_LEG);
         workspace.menu().setValue("goal","facts-equal");
         workspace.menu().setValue("fact","competition.zoneWins.p1");
         workspace.menu().setValue("otherFact","competition.zoneWins.p2");
         workspace.menu().submit(); assertNull(workspace.menu().error());
-        assertEquals("Both",workspace.goalRows().getLast().player());
+        assertEquals(RouteTapeWorkspace.BOTH_PADS,workspace.goalRows().getLast().pad());
         workspace.invoke(RouteTapeWorkspace.Action.MENU);
         assertTrue(workspace.menu().actionView().rows().stream().noneMatch(row ->
                 row.label().equals(RouteTapeWorkspace.Action.EXPORT_BK2.label())), "Blocked export is not offered by the HUD action menu");
@@ -61,12 +61,12 @@ class TestCompetitionRouteConversion {
     @Test void bothPositionAuthoringAndSummariesUseOneCoordinateGrammar() {
         var w=new RouteTapeWorkspace(new RouteTapeWorkspace.Host(){public boolean competitionAvailable(){return true;}});
         w.createCompetition(dir.resolve("both.route.json"),2); w.invoke(RouteTapeWorkspace.Action.ADD_LEG);
-        w.menu().setValue("player","Both"); w.menu().setValue("x","1296");w.menu().setValue("y","900");w.menu().setValue("radius","16");
+        w.menu().setValue("player",RouteTapeWorkspace.BOTH_PADS); w.menu().setValue("x","1296");w.menu().setValue("y","900");w.menu().setValue("radius","16");
         w.menu().submit(); assertNull(w.menu().error());
-        assertEquals("Both",w.goalRows().getFirst().player());
+        assertEquals(RouteTapeWorkspace.BOTH_PADS,w.goalRows().getFirst().pad());
         assertEquals("P1 in (1280,884)–(1312,916) + P2 in (1280,884)–(1312,916)",w.goalRows().getFirst().predicate());
         assertNotEquals(RouteEditorStyle.playerColour("P1"),RouteEditorStyle.playerColour("P2"));
-        assertNotEquals(RouteEditorStyle.playerColour("P1"),RouteEditorStyle.playerColour("Both"));
+        assertNotEquals(RouteEditorStyle.playerColour("P1"),RouteEditorStyle.playerColour(RouteTapeWorkspace.BOTH_PADS));
         assertNotEquals(0x4C9AFF,RouteEditorStyle.lockedColour(0x4C9AFF));
     }
 
