@@ -57,6 +57,12 @@ class TestModValidator {
                 "(L"+MOD_RECREATE_CONTEXT+";)L"+OBJECT_BASE+";"));
         assertFalse(c.consumableMember("com/openggf/graphics/GraphicsManager","getInstance",
                 "()Lcom/openggf/graphics/GraphicsManager;"));
+        var display = com.openggf.configuration.SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS;
+        String owner = display.getDeclaringClass().getName().replace('.', '/');
+        String fieldType = display.getDeclaringClass().descriptorString();
+        assertTrue(c.consumableMember(owner, "DISPLAY_INTERPOLATION", fieldType));
+        assertFalse(c.consumableMember(owner, display.name(), fieldType),
+                "A host-only display setting must stay outside the supported creator contract");
     }
 
     @Test
