@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import struct
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -307,6 +308,53 @@ class BuildProjectTest(unittest.TestCase):
         self.assertEqual("engine.jar" + os.pathsep + "sdk.jar", (target / "cp.txt").read_text())
         launcher.copy_resources(self.project, target)
         self.assertEqual(os.environ.get("OPENGGF_CLI_CLASSPATH", "unset"), (target / "cp.txt").read_text())
+
+    def test_starpost_build_keeps_every_message_and_review_stamp(self):
+        project = Path(__file__).resolve().parents[2] / "examples/starpost-valley"
+        target = self.project / "target/classes"
+        launcher.copy_resources(project, target)
+        source = project / "src/main/resources/i18n"
+        files = sorted(source.rglob("*.arb"))
+        self.assertTrue(files)
+        total = 0
+        for file in files:
+            packed = target / "i18n" / file.relative_to(source)
+            total += packed.stat().st_size
+            expected = json.loads(file.read_bytes())
+            actual = json.loads(packed.read_bytes())
+            self.assertEqual(expected.keys(), actual.keys(), file)
+            for key, value in expected.items():
+                if file.parent.name == "locales" and key.startswith("@") and not key.startswith("@@"):
+                    before = value["x-openggf"]
+                    after = actual[key]["x-openggf"]
+                    self.assertEqual(before["sourceHash"], after["sourceHash"], key)
+                    self.assertEqual(before.get("reviewed", False), after.get("reviewed", False), key)
+                    self.assertEqual(before.get("translationHash"), after.get("translationHash"), key)
+                else:
+                    self.assertEqual(value, actual[key], key)
+        self.assertLessEqual(total, 8 * 1024 * 1024, "mod catalog budget")
+
+    def test_starpost_compaction_keeps_parent_overrides_and_rejects_duplicate_keys(self):
+        generator = Path(__file__).resolve().parents[2] / "examples/starpost-valley/generate_resources.py"
+        (self.project / generator.name).write_bytes(generator.read_bytes())
+        root = self.project / "src/main/resources/i18n"
+        (root / "source").mkdir(parents=True)
+        (root / "locales").mkdir()
+        (root / "source/base.arb").write_text('{"name":"Starpost Valley"}')
+        # The regional catalog can deliberately override its parent's translation with English.
+        stamp = {"reviewed": True, "sourceHash": "source", "translationHash": "translation"}
+        entries = {"@@locale": "es-419", "@@parents": ["es", "en"], "name": "Starpost Valley",
+                   "@name": {"x-openggf": stamp}}
+        file = root / "locales/es-419.arb"
+        file.write_text(json.dumps(entries))
+        target = self.project / "target/classes"
+        launcher.copy_resources(self.project, target)
+        self.assertEqual(entries, json.loads((target / "i18n/locales/es-419.arb").read_bytes()))
+        (target / "i18n/locales/es-419.arb").write_text('{"name":"one","name":"two"}')
+        result = subprocess.run([sys.executable, str(generator), str(target)],
+                                capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("Duplicate catalog key", result.stderr)
 
 
 if __name__ == "__main__":

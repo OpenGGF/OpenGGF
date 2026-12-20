@@ -3435,6 +3435,8 @@ under the matching area heading; see the
   [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+  The build runs each project's resource generator so Starpost Valley ships all 19 translations
+  within the catalog limit and Three Islands includes its High Tide victory music.
 
 - **Starpost Valley**'s Star Light Feast fireworks pop with Sonic 3 & Knuckles' badnik explosion (`sfx_Explode`, $B4) on each burst. They played the ring chime before.
 
