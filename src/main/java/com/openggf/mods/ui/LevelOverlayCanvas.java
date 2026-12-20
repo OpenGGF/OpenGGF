@@ -1,28 +1,12 @@
 package com.openggf.mods.ui;
 
-import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
+import com.openggf.graphics.OverlayRectBatchAccess;
 import java.util.Objects;
 
 /** Queues screen-space rectangles in painter order without changing the level camera. Use during drawing. */
 @com.openggf.game.ModApi
 public final class LevelOverlayCanvas implements PixelCanvas {
-    // Resolve the engine-only entry point once. Neither public Mod API type exposes
-    // the mutable batch or the host's command list.
-    private static final MethodHandle QUEUE_RECT;
-    static {
-        try {
-            var method = GLCommand.class.getDeclaredMethod("queueScreenRect", GraphicsManager.class,
-                    int.class, int.class, int.class, int.class, int.class, int.class);
-            method.setAccessible(true);
-            QUEUE_RECT = MethodHandles.lookup().unreflect(method);
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
     private final GraphicsManager graphics;
     private final int width;
     private final int height;
@@ -74,12 +58,6 @@ public final class LevelOverlayCanvas implements PixelCanvas {
         int right = (int) Math.min(clipRight, (long) x + w);
         int bottom = (int) Math.min(height, (long) y + h);
         if (right <= left || bottom <= top) return;
-        try {
-            QUEUE_RECT.invokeExact(graphics, height, left, top, right, bottom, argb);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalStateException(e);
-        }
+        OverlayRectBatchAccess.queueScreenRect(graphics, height, left, top, right, bottom, argb);
     }
 }

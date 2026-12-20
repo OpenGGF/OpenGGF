@@ -28,8 +28,14 @@ final class Sonic3kAniPlcPublicationQueue {
     void registerDestination(int destination, int tileCount) {
         if (destination < 0 || tileCount <= 0 || destination + tileCount > 2048)
             throw new IllegalArgumentException("Invalid AniPLC registered range");
-        if (destinations.nextClearBit(destination) < destination + tileCount) {
-            destinations.set(destination, destination + tileCount);
+        boolean changed = false;
+        for (int end = destination + tileCount, tile = destination; tile < end; tile++) {
+            if (!destinations.get(tile)) {
+                destinations.set(tile);
+                changed = true;
+            }
+        }
+        if (changed) {
             invalidatePresented();
         }
     }

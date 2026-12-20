@@ -45,6 +45,9 @@ public class GraphicsManager {
 	private static GraphicsManager graphicsManager;
 	List<GLCommandable> commands = new ArrayList<>();
 	private List<GLCommandable> commandCaptureTarget;
+	List<GLCommandable> activeCommandQueue() {
+		return commandCaptureTarget != null ? commandCaptureTarget : commands;
+	}
 	// Pool of reusable capture lists for executeCapturedCommands() (stack so
 	// nested captures don't share a list). Lists are cleared before pooling.
 	private final java.util.ArrayDeque<List<GLCommandable>> captureListPool = new java.util.ArrayDeque<>(2);

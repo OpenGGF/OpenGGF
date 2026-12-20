@@ -55,6 +55,18 @@ matching area heading; see the
   import and explains the Download folder restriction before opening the folder picker.
   Tapping a setup confirmation selects the visible choice even when it overlaps a game row.
   Keyboard and controller input restores their prompts.
+- Improve gameplay, stage-load and title-screen performance across Sonic 1,
+  Sonic 3 & Knuckles and Android OpenGL ES:
+  - Trim Sonic 1 background tilemaps to their native height, scan only active
+    columns during incremental shifts, batch title-screen layers, cut redundant
+    Special Stage GL queries, and gate zone-specific object art loads.
+  - Index dormant sprite poses and formation parts by priority, share Sonic 1
+    ring draw handles, and remove per-object callback and primitive-boxing
+    allocations on ring and touch-response hot paths.
+  - Batch Sonic 3 & Knuckles PLC, KosM, AniPLC, title-card and terrain-swap
+    atlas uploads per VBlank, reuse unchanged rewind tile snapshots, remove
+    redundant per-frame GL queries and GLES `glFinish()` stalls, and skip
+    `ScopedValue` lookups outside level preparation.
 
 ## Modding and tools
 
@@ -62,6 +74,15 @@ matching area heading; see the
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips.
+- Improve mod rendering, runtime dispatch and Android launch performance:
+  - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
+    compact font glyphs, pack scene images into a shared RGBA8 atlas with
+    value-equal clip batching, and remove per-upload image cloning and fragment
+    shader `discard`.
+  - Cache mod callback reflection without retaining unloaded classloaders,
+    avoid redundant Android caller stack walks, reuse per-tick mutator snapshots,
+    verify bundled mod JARs in a single SHA-256 pass, and reuse asynchronous
+    `MediaCodec` Vorbis decoders on Android.
 - The all-mods Java download includes [Post Two Ambush](examples/hardened-s3k/README.md).
   Enable it in the Mod Manager. The standard download still includes three mods.
 - Three Openings uses the desktop host for controller input and its window

@@ -5,7 +5,6 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 
-import java.lang.reflect.Field;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 import java.util.List;
@@ -248,14 +247,14 @@ public class GLCommand implements GLCommandable {
 	static void queueScreenRect(GraphicsManager graphics, int logicalHeight,
 			int left, int top, int right, int bottom, int argb) {
 		requireScreenGraphics(graphics);
-		if (graphics.spritePresentationBuilder != null || PreparedLevelGraphics.BUILD.isBound()) {
+		if (graphics.spritePresentationBuilder != null || PreparedLevelGraphics.hasActiveBuild()) {
 			// CPU sprite preparation needs individual immutable geometry. Level preparation
 			// must still go through the host's draw admission check.
 			graphics.registerCommand(screenSpaceRect(graphics, logicalHeight,
 					left, top, right - left, bottom - top, argb));
 			return;
 		}
-		List<?> queue = ScreenRectBatch.activeQueue(graphics);
+		List<GLCommandable> queue = graphics.activeCommandQueue();
 		if (queue != null && !queue.isEmpty() && queue.getLast() instanceof ScreenRectBatch batch
 				&& batch.logicalHeight == logicalHeight && batch.rectangles != null) {
 			batch.append(left, top, right, bottom, argb);
@@ -267,27 +266,6 @@ public class GLCommand implements GLCommandable {
 	}
 
 	private static final class ScreenRectBatch implements GLCommandable {
-		// Nested executeCapturedCommands calls temporarily redirect registerCommand.
-		// Observe the current target on each append, never retain or mutate the list.
-		private static final Field CAPTURE_TARGET;
-		static {
-			try {
-				CAPTURE_TARGET = GraphicsManager.class.getDeclaredField("commandCaptureTarget");
-				CAPTURE_TARGET.setAccessible(true);
-			} catch (ReflectiveOperationException e) {
-				throw new ExceptionInInitializerError(e);
-			}
-		}
-
-		private static List<?> activeQueue(GraphicsManager graphics) {
-			try {
-				List<?> capture = (List<?>) CAPTURE_TARGET.get(graphics);
-				return capture != null ? capture : graphics.commands;
-			} catch (IllegalAccessException e) {
-				throw new IllegalStateException(e);
-			}
-		}
-
 		private static final int STRIDE = 5;
 		private final GraphicsManager graphics;
 		private final int logicalHeight;

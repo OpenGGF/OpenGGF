@@ -125,13 +125,20 @@ final class SceneTextureCache {
 
     /** First contiguous free span on one axis. Empty slots and whole shelves are reusable. */
     private static int reserve(BitSet used, int length) {
-        for (int start = used.nextClearBit(0); start + length <= ATLAS_SIZE; ) {
+        int start = 0;
+        while (start + length <= ATLAS_SIZE) {
+            while (start + length <= ATLAS_SIZE && used.get(start)) {
+                start++;
+            }
+            if (start + length > ATLAS_SIZE) {
+                return -1;
+            }
             int next = used.nextSetBit(start);
             if (next < 0 || next >= start + length) {
                 used.set(start, start + length);
                 return start;
             }
-            start = used.nextClearBit(next);
+            start = next + 1;
         }
         return -1;
     }
