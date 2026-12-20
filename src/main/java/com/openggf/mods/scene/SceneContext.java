@@ -177,7 +177,9 @@ public interface SceneContext {
      * {@link com.openggf.stageplay.StageplayCutscene.Outcome#FAILED}, so the story can continue.
      *
      * @throws IllegalArgumentException if another mod loaded {@code cutscene}
-     * @throws IllegalStateException if the visit is not active or an act or cutscene is already pending
+     * @throws IllegalStateException if the visit is not active, an act or cutscene is already pending,
+     *                               or a run launched with {@link SceneGameplay#launchBehind} is still
+     *                               playing behind this scene (wait for {@link ModScene#resumed})
      */
     default void playStageplay(com.openggf.stageplay.StageplayCutscene cutscene, boolean skippable) {
         throw new UnsupportedOperationException("Stageplay cutscenes unavailable");

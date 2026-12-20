@@ -48,7 +48,8 @@ public interface SceneGameplay {
      * {@link RunHandle#holdControls} while the scene's menu owns the controller. When the run
      * ends the scene is resumed as after {@link #launch}.
      *
-     * @throws IllegalStateException as {@link #launch}
+     * @throws IllegalStateException as {@link #launch}, or while a
+     *                               {@link SceneContext#playStageplay} cutscene is pending or playing
      */
     default RunHandle launchBehind(RunSpec spec, RunHost host) {
         throw new UnsupportedOperationException("This scene host cannot run gameplay behind a scene");

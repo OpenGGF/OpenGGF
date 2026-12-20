@@ -753,7 +753,8 @@ receive `stageplayEnded(ctx, result)` once. `result.outcome()` is `COMPLETED`, `
 1 pressed Start, allowed when `skippable`) or `FAILED` (the player has not supplied a ROM the
 cutscene's set, cast or music needs; read `result.failure()`), so always continue the story from it. Input is reset at both ends and
 the driver music that was playing is restored; restart `ctx.music()` players there. Another
-mod's cutscene is rejected, and actors are detached performers: bind the native player in a
+mod's cutscene is rejected, as is a cutscene while a `launchBehind` run still plays behind the
+scene, and actors are detached performers: bind the native player in a
 level with `StageplayPlayback` instead.
 
 ## Visiting a real act from a scene

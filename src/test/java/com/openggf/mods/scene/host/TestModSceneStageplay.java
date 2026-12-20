@@ -47,7 +47,7 @@ class TestModSceneStageplay {
     Path temp;
 
     /** A scene that asks for the cutscene on its first update and records everything the host does. */
-    private static final class StoryScene implements ModScene {
+    private static class StoryScene implements ModScene {
         final StageplayCutscene cutscene;
         final boolean skippable;
         final List<String> calls = new ArrayList<>();
@@ -193,6 +193,59 @@ class TestModSceneStageplay {
         var host = host(foreign, new FakeStage());
         assertThrows(ModFaultBoundary.CallbackAborted.class, () -> host.update(input(false)));
         assertTrue(!host.isOpen(), "a creator fault closes the scene");
+    }
+
+    @Test
+    void cutsceneCannotStartWhileARunPlaysBehindTheScene() throws Exception {
+        var cutscene = load("islands");
+        var launches = new ArrayList<String>();
+        var gameplay = new com.openggf.mods.scene.SceneGameplay() {
+            @Override public List<String> availableGames() { return List.of("s2"); }
+            @Override public com.openggf.mods.run.RunHandle launch(com.openggf.mods.run.RunSpec spec,
+                    com.openggf.mods.run.RunHost runHost) { throw new AssertionError("not used"); }
+            @Override public com.openggf.mods.run.RunHandle launchBehind(com.openggf.mods.run.RunSpec spec,
+                    com.openggf.mods.run.RunHost runHost) {
+                launches.add("behind");
+                return mock(com.openggf.mods.run.RunHandle.class);
+            }
+        };
+        var failures = new ArrayList<RuntimeException>();
+        var phase = new int[] {0};
+        var scene = new StoryScene(cutscene, true) {
+            @Override public void update(SceneContext ctx) {
+                calls.add("update");
+                if (phase[0] == 0) {
+                    ctx.gameplay().launchBehind(null, null);
+                    try { ctx.playStageplay(cutscene, true); }
+                    catch (IllegalStateException expected) { failures.add(expected); }
+                } else if (phase[0] == 1) {
+                    ctx.playStageplay(cutscene, true);
+                    try { ctx.gameplay().launchBehind(null, null); }
+                    catch (IllegalStateException expected) { failures.add(expected); }
+                }
+                phase[0]++;
+            }
+        };
+        var stage = new FakeStage();
+        var host = new ModSceneHost();
+        host.useStageplayRuns((handle, skippable, services) ->
+                new StageplayCutsceneRun(handle, skippable, List.of("s3k"), () -> stage));
+        host.open(ModContextTestAccess.ownedScene("islands", () -> scene, boundary()),
+                new SceneServices(null, null, temp, null, () -> { }, () -> { }, null, gameplay), 320, 224);
+
+        host.update(input(false));                 // run launched behind; cutscene refused
+        assertEquals(1, failures.size());
+        assertEquals("A run is playing behind this scene", failures.getFirst().getMessage());
+        assertNull(host.stageplayDialogue());
+
+        host.resume(com.openggf.mods.run.RunEndReason.values()[0]);   // the run ends; the scene is resumed
+        host.update(input(false));                 // cutscene accepted; a new run behind it is refused
+        assertEquals(2, failures.size());
+        assertEquals("A cutscene is pending or playing", failures.get(1).getMessage());
+        assertEquals(List.of("behind"), launches);
+        for (int tick = 0; tick <= DURATION; tick++) host.update(input(false));
+        assertEquals(StageplayCutscene.Outcome.COMPLETED, scene.results.getFirst().outcome());
+        assertEquals(1, stage.closed);
     }
 
     @Test
