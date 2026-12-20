@@ -219,15 +219,19 @@ final class RunScreen implements Screen {
         shownRings += Math.signum(diff) * Math.min(Math.abs(diff), step);
     }
 
-    /** HUD row geometry: x of the HP digits, the ring icon, the ring digits and the first monitor slot. */
+    /**
+     * HUD row geometry: x of the HP digits, the ring icon, the ring digits, the first monitor
+     * slot, and the right edge the ring count aligns to (room for three digits, more when held).
+     */
     private static int[] hudColumns(Shell shell) {
         RunState s = shell.run.state();
         int hpX = 2 + 16 + 3;
         int hpWidth = 8 * Integer.toString(s.maxHp()).length() + shell.font.width("/" + s.maxHp()) + 2;
         int ringsX = hpX + hpWidth + 10;
         int ringDigitsX = ringsX + 16;
-        int potionX = ringDigitsX + 8 * 3 + 10;
-        return new int[] {hpX, ringsX, ringDigitsX, potionX};
+        int ringDigitsEnd = ringDigitsX + 8 * Math.max(3, Integer.toString(s.rings()).length());
+        int potionX = ringDigitsEnd + 10;
+        return new int[] {hpX, ringsX, ringDigitsX, potionX, ringDigitsEnd};
     }
 
     /** Where flying rings land: on the HUD's ring, less the flyer's half-size. */
@@ -359,14 +363,17 @@ final class RunScreen implements Screen {
                     + "reaches 0; rest at a Starpost to heal.", col[0], HUD_HEIGHT + 2);
         }
         // Rings: the ROM ring spinning beside the HUD's count, which flashes red at zero as the
-        // game's RINGS label does.
+        // game's RINGS label does. The count is right-aligned in its three-digit column, as the
+        // game's own counters are, so a small count leaves a gap after the ring.
         HudIcons.ring(shell, c, col[1] - 1, 0, 16, shell.ticks);
         String ringText = Integer.toString(shownRings < 0 ? s.rings() : Math.round(shownRings));
         boolean noRings = s.rings() == 0 && (shell.ticks / 8) % 2 == 0;
         if (text != null) {
-            text.hudDigits(c, ringText, col[2], digitsY, noRings);
+            int rx = Math.max(col[2], col[4] - text.hudDigitsWidth(ringText));
+            text.hudDigits(c, ringText, rx, digitsY, noRings);
         } else {
-            f.drawShadowed(c, ringText, col[2], digitsY + 4, noRings ? Colors.TEXT_BAD : Colors.RING);
+            int rx = Math.max(col[2], col[4] - f.width(ringText));
+            f.drawShadowed(c, ringText, rx, digitsY + 4, noRings ? Colors.TEXT_BAD : Colors.RING);
         }
         HudArt.divider(c, col[3] - 6, TOP_BAR);
         if (mouse.over(col[1], 0, col[3] - col[1] - 4, TOP_BAR)) {
