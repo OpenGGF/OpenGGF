@@ -3247,6 +3247,11 @@ public class GameLoop {
         return specialStageLifecycle.provider();
     }
 
+    /** Zero-based layout played before the provider reset, or -1 outside results. */
+    public int getSpecialStageResultsIndex() { return specialStageLifecycle.resultsStageIndex(); }
+
+    public EmeraldRewardKind getSpecialStageRewardKind() { return specialStageLifecycle.rewardKind(); }
+
     public Integer recordedSpecialStageIdentity(GameMode observedMode) {
         return specialStageLifecycle.recordedSpecialStageIdentity(observedMode);
     }
