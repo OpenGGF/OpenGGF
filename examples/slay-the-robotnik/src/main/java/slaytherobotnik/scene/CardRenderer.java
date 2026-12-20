@@ -270,13 +270,17 @@ public final class CardRenderer {
 
     /**
      * A card name on at most {@code maxLines} lines of {@code room} pixels, never broken inside a word without a
-     * hyphen, trying in order: the plain wrap at spaces and hyphens ("KNUCKLE / BARRAGE+"); the language's listed
-     * hyphenation points ({@code card.name_hyphenation}: "INVINCI- / BILITY+") for words too wide as drawn; squeezed
-     * letter gaps ("HAYMAKER+" on one line); and last, a hyphen where a too-wide word's halves are closest in width.
-     * Null when none fits.
+     * hyphen, trying in order: the plain wrap at spaces and hyphens ("KNUCKLE / BARRAGE+"); the same breaks with
+     * squeezed letter gaps ("HAYMAKER+" on one line); for a word too wide even squeezed, the language's listed
+     * hyphenation point ({@code card.name_hyphenation}: "INVINCI- / BILITY+"); and last, a hyphen where such a word's
+     * halves are closest in width. Null when none fits.
      */
     static List<String> nameLines(SmallFont f, String name, int room, int maxLines, Map<String, Integer> hyphenation) {
         List<String> lines = f.wrapName(name, room, maxLines, false);
+        if (lines != null) {
+            return lines;
+        }
+        lines = f.wrapName(name, room, maxLines, true);
         if (lines != null) {
             return lines;
         }
@@ -290,17 +294,13 @@ public final class CardRenderer {
                 return lines;
             }
         }
-        lines = f.wrapName(name, room, maxLines, true);
-        if (lines != null) {
-            return lines;
-        }
         return f.wrapName(hyphenate(f, name, room, hyphenation, true), room, maxLines, true);
     }
 
     /**
-     * {@code name} with a hyphen inside each word too wide for {@code room} as drawn: at its listed point, or (with
-     * {@code balanced}, for a word too wide even squeezed and not listed) where its halves, of at least three letters
-     * each, are closest in width.
+     * {@code name} with a hyphen inside each word too wide for {@code room} even squeezed: at its listed point, or
+     * (with {@code balanced}, for a word not listed) where its halves, of at least three letters each, are closest in
+     * width.
      */
     private static String hyphenate(SmallFont f, String name, int room, Map<String, Integer> hyphenation,
             boolean balanced) {
@@ -310,11 +310,11 @@ public final class CardRenderer {
                 out.append(' ');
             }
             int cut = -1;
-            if (f.width(null, word) > room && !word.contains("-")) {
+            if (!f.fitsSqueezed(word, room) && !word.contains("-")) {
                 Integer at = hyphenation.get(word.replace("+", "").toLowerCase(java.util.Locale.ROOT));
                 if (at != null && at > 0 && at < word.length()) {
                     cut = at;
-                } else if (balanced && !f.fitsSqueezed(word, room)) {
+                } else if (balanced) {
                     int bestGap = Integer.MAX_VALUE;
                     for (int k = 3; k <= word.replace("+", "").length() - 3; k++) {
                         String head = word.substring(0, k) + "-";

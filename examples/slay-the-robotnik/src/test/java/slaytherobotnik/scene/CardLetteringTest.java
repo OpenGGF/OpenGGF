@@ -71,9 +71,9 @@ class CardLetteringTest {
             if (joined.length() > 0 && joined.charAt(joined.length() - 1) == '-') {
                 String soft = joined.substring(0, joined.length() - 1);
                 if (!name.contains(joined + line.split(" ")[0])) {
-                    // A visible hyphen added inside a word: only for a word too wide for the card as drawn.
+                    // A visible hyphen added inside a word: only for a word too wide for the card even squeezed.
                     String word = (soft.substring(soft.lastIndexOf(' ') + 1) + line.split(" ")[0]);
-                    assertTrue(font.width(null, word) > room, where + " " + name + " hyphenates '" + word + "'");
+                    assertTrue(!font.fitsSqueezed(word, room), where + " " + name + " hyphenates '" + word + "'");
                     joined.setLength(joined.length() - 1);
                 }
             } else if (joined.length() > 0) {
@@ -151,6 +151,15 @@ class CardLetteringTest {
                 assertEquals(hand, CardRenderer.handNameLines(font, name, hyphenation), name + " on a hand card");
             }
         }
+    }
+
+    @Test
+    void aTableWordThatFitsSqueezedStaysWhole() {
+        String word = "Aerobatics";
+        assertTrue(font.width(null, word) > CardRenderer.HAND_NAME_W, "too wide as drawn");
+        assertTrue(font.fitsSqueezed(word, CardRenderer.HAND_NAME_W), "fits once squeezed");
+        assertTrue(hyphenation.containsKey("aerobatics"), "listed in the table");
+        assertEquals(List.of(word), CardRenderer.handNameLines(font, word, hyphenation));
     }
 
     @Test
