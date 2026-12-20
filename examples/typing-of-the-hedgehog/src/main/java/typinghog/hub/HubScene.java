@@ -31,7 +31,7 @@ import typinghog.save.LaunchIntent;
  *
  * <p>Debug commands ({@link #debugJump}): {@code title}, {@code menu}, {@code story[:game]},
  * {@code arcade}, {@code endless}, {@code rush}, {@code school}, {@code drill:NAME},
- * {@code options}, {@code records[:tab]}, {@code results:sample|fail|emerald}, {@code type:TEXT}
+ * {@code options}, {@code keyboard} (the first-launch layout question), {@code records[:tab]}, {@code results:sample|fail|emerald}, {@code type:TEXT}
  * (typed on the player's behalf next tick), {@code enter}, {@code demo} (a sample profile, all
  * rails treated as built, for screenshots) and {@code save}.
  */
@@ -78,6 +78,12 @@ public final class HubScene implements ModScene, DebuggableScene {
     final ResultsScreen results = new ResultsScreen();
     final SchoolScreen school = new SchoolScreen();
     final OptionsScreen options = new OptionsScreen();
+    final KeyboardScreen keyboardConfirm = new KeyboardScreen();
+    /** The guide's layout: the setting, the operating system's reading and the host language. */
+    private typinghog.core.KeyboardChoice.Active keyboard =
+            typinghog.core.KeyboardChoice.resolve(typinghog.core.KeyboardText.AUTO, null, "en");
+    private Character.UnicodeScript typedForeign;
+    private long typedForeignTick = -1000;
     final RecordsScreen records = new RecordsScreen();
     Screen screen = title;
 
@@ -91,6 +97,7 @@ public final class HubScene implements ModScene, DebuggableScene {
     @Override public void enter(SceneContext ctx) {
         this.ctx = ctx;
         profile = Profile.decode(ctx.storage().read(Profile.FILE).orElse(null));
+        readKeyboard();
         try {
             story = StoryBook.parse(files.story());
         } catch (RuntimeException damaged) {
@@ -129,14 +136,20 @@ public final class HubScene implements ModScene, DebuggableScene {
             go(title);
         } else {
             sessionPerfectCombo = 0;
-            go(title);
+            go(typinghog.core.KeyboardChoice.needsConfirmation(profile.keyboardConfirmed(), profile.keyboard(),
+                    profile.keyboardReading(), languageTag()) ? keyboardConfirm : title);
         }
     }
 
     @Override public void update(SceneContext ctx) {
         this.ctx = ctx;
         ticks++;
+        if (ticks % KEYBOARD_READ_TICKS == 0) readKeyboard();
         controls.begin(ctx, injected, injectedAccept);
+        if (controls.foreign() != null) {
+            typedForeign = controls.foreign();
+            typedForeignTick = ticks;
+        }
         injected = "";
         injectedAccept = false;
         if (pendingStart != null) {
@@ -159,6 +172,7 @@ public final class HubScene implements ModScene, DebuggableScene {
                 stopTitle(pendingStart.game(), pendingStart.zone(), pendingStart.act()));
         long since = ticks - screenTick;
         if (since < 10) Gfx.fade(c, 1 - since / 10f);
+        drawLayoutNotice(c);
         if (leaving) Gfx.fade(c, Math.min(1, (ticks - leaveTick) / 30f));
         drawToast(c);
     }
@@ -209,6 +223,58 @@ public final class HubScene implements ModScene, DebuggableScene {
         toast = text;
         toastColour = colour;
         toastTick = ticks;
+    }
+
+    // ---- keyboard layout ----------------------------------------------------------------------
+
+    /** How often the hub rereads the operating system's layout (the engine throttles too). */
+    static final int KEYBOARD_READ_TICKS = 15;
+
+    /**
+     * Reads the operating system's layout, keeps it in the profile for the course (which cannot
+     * read it), and re-resolves the guide. A host that cannot read layouts clears the reading.
+     */
+    void readKeyboard() {
+        int[] reading = ctx.keyboardLayoutAvailable() ? typinghog.core.KeyLayout.read(ctx::keyCharacter) : null;
+        if (profile.keyboardReading(reading)) save();
+        refreshKeyboard();
+    }
+
+    /** Re-resolves the guide after the setting changed. */
+    void refreshKeyboard() {
+        keyboard = profile.keyboardLayout(languageTag());
+    }
+
+    /** The guide's resolved layout and options label. */
+    typinghog.core.KeyboardChoice.Active keyboard() { return keyboard; }
+
+    /** The layout Tails' keyboard and the Typing School's rows follow. */
+    typinghog.core.KeyLayout layout() { return keyboard.layout(); }
+
+    /** The host's language (BCP 47), which picks the default layout when the OS layout is unknown. */
+    String languageTag() {
+        String tag = ctx == null ? null : ctx.messages().languageTag();
+        return tag == null ? "en" : tag;
+    }
+
+    /** The script the keyboard types when it is not Latin, from the OS reading or recent typing; or null. */
+    Character.UnicodeScript foreignScript() {
+        if (keyboard.foreign() != null) return keyboard.foreign();
+        return ticks - typedForeignTick < 240 ? typedForeign : null;
+    }
+
+    /** A strip above the footer while the keyboard types another script. */
+    private void drawLayoutNotice(SceneCanvas c) {
+        Character.UnicodeScript script = foreignScript();
+        if (script == null) return;
+        var lines = font.wrap(typinghog.core.KeyboardText.foreignScript(script), c.width() - 16, 1);
+        int h = lines.size() * 10 + 6, y = c.height() - 17 - h;
+        Gfx.panel(c, 0, y, c.width(), h, 0xF0101830, Gfx.RED);
+        int ly = y + 4;
+        for (String line : lines) {
+            font.centred(c, line, c.width() / 2, ly, Gfx.WHITE, 1);
+            ly += 10;
+        }
     }
 
     // ---- facts the screens share --------------------------------------------------------------
@@ -493,6 +559,7 @@ public final class HubScene implements ModScene, DebuggableScene {
                 }
             }
             case "options" -> go(options);
+            case "keyboard" -> go(keyboardConfirm);
             case "records" -> {
                 if (!arg.isEmpty()) records.tab(arg);
                 go(records);

@@ -3021,6 +3021,15 @@ under the matching area heading; see the
   GLFW's layout-aware key names and notice a layout switch within half a second; headless
   runs and hosts without key names report no layout, so mods offer a manual choice.
 
+- **Typing of the Hedgehog follows your keyboard layout.** Tails' keyboard, the one on Sonic's
+  back and the next-key and Shift highlights draw your own layout, read from the operating
+  system (AUTO) or picked in OPTIONS > KEYBOARD: US or UK QWERTY, French AZERTY, German QWERTZ,
+  Spanish, Italian, Portuguese, Brazilian ABNT2, Japanese JIS, Dvorak or Colemak. Where the
+  layout cannot be read, AUTO guesses from OpenGGF's language and asks once to confirm. The
+  Typing School's row lessons use your board's rows (AZERTY's home row is `qsdfghjklm`), and
+  letters typed in another script show a "switch to a Latin layout" notice instead of counting
+  as misses.
+
 - **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
   translated strings instead of gaps: text outside the outlined menu font (accented Latin,
   Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the

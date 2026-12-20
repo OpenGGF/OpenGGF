@@ -44,6 +44,8 @@ public final class Hud {
     private int pauseIndex;
     private Scorecard.Tally tally;
     private int presented;
+    private Character.UnicodeScript foreign;
+    private int foreignRows;
 
     Hud(CourseAssets assets) {
         this.assets = assets;
@@ -62,6 +64,19 @@ public final class Hud {
         callout = "PERFECT x" + combo;
         calloutSub = "BONUS " + bonus;
         calloutRows = CALLOUT_ROWS;
+    }
+
+    /** The player's layout, which Sonic's keyboard lights. */
+    void keyboardLayout(typinghog.core.KeyLayout layout) { keyboard.layout(layout); }
+
+    /**
+     * The keyboard typed letters of another script (a Cyrillic or Arabic layout, an IME): show
+     * the switch-layout notice for the next four seconds. Those letters are never misses.
+     */
+    void foreignScript(Character.UnicodeScript script) {
+        if (script == null) return;
+        foreign = script;
+        foreignRows = 240;
     }
 
     /** Travel cue lasts for the RUN phase; fights and warnings clear it immediately. */
@@ -132,6 +147,7 @@ public final class Hud {
         if (course.phase() == Course.Phase.TALLY && tally != null) drawTally(canvas, course, width, course.phaseRows());
         drawCountdown(canvas, course, width);
         if (course.paused()) drawPause(canvas, width, height);
+        drawForeignNotice(canvas, width);
         if (course.intent().demo() && (presented / 32) % 2 == 0) {
             String demo = "DEMO - PRESS ANY KEY";
             font.shadowed(canvas, demo, (width - font.width(demo)) / 2, 206, GOLD, SHADOW);
@@ -141,6 +157,22 @@ public final class Hud {
             canvas.fill(0, 0, width, height, (flashColour & 0x00FFFFFF) | ((flashRows * 18) << 24));
         }
         if (shakeRows > 0) shakeRows--;
+    }
+
+    /** One line (two when narrow) over the bottom of the screen: switch to a Latin layout. */
+    private void drawForeignNotice(PixelCanvas canvas, int width) {
+        if (foreignRows <= 0 || foreign == null) return;
+        foreignRows--;
+        String text = typinghog.core.KeyboardText.foreignScript(foreign);
+        String[] lines = font.width(text) <= width - 16 ? new String[] {text}
+                : text.split(": ", 2).length == 2 ? new String[] {text.split(": ", 2)[0] + ":", text.split(": ", 2)[1]}
+                : new String[] {text};
+        int h = lines.length * 11 + 6, y = 186 - h;
+        canvas.fill(0, y, width, h, 0xE0101830);
+        canvas.fill(0, y, width, 1, 0xFFFF6050);
+        for (int i = 0; i < lines.length; i++) {
+            font.shadowed(canvas, lines[i], (width - font.width(lines[i])) / 2, y + 4 + i * 11, WHITE, SHADOW);
+        }
     }
 
     /** Countdown/start, transient banner, then travel cue: one owner per presented row. */

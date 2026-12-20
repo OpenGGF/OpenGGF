@@ -147,7 +147,7 @@ final class SchoolScreen implements Screen {
         if (d == Drill.FINAL_EXAM) {
             return hub.material.tails(School.examUnlocked(hub.profile) ? "exam.open" : "exam.locked", 0);
         }
-        return hub.material.tails(d.name(), 0);
+        return hub.material.tails(d.name(), 0, hub.layout());
     }
 
     /** Starts a drill (also the {@code drill:NAME} debug command). */
@@ -160,7 +160,7 @@ final class SchoolScreen implements Screen {
         }
         long seed = Handoff.seed(hub.profile.launches() * 31 + ++sessions, hub.ticks);
         List<DrillSession.Item> items = hub.material.items(drill, new SplittableRandom(seed), hub.profile.keyHits(),
-                hub.profile.keyMisses());
+                hub.profile.keyMisses(), hub.layout());
         if (items.isEmpty()) {
             hub.refuse("NO WORDS FOR THIS DRILL");
             return;
@@ -169,7 +169,7 @@ final class SchoolScreen implements Screen {
         mode = Mode.PLAY;
         modeTick = hub.ticks;
         typed = "";
-        say(hub, hub.material.tails(drill.name(), 0));
+        say(hub, hub.material.tails(drill.name(), 0, hub.layout()));
         hub.say(HubScene.line("TAILS_" + drill.name()));
         hub.audio.cue(HubAudio.Cue.CONFIRM);
     }
@@ -198,11 +198,11 @@ final class SchoolScreen implements Screen {
     private void react(HubScene hub, DrillSession.Event e) {
         switch (e.signal()) {
             case KEY -> {
-                keyboard.flash(e.codePoint(), true, hub.ticks);
+                keyboard.flash(hub.layout(), e.codePoint(), true, hub.ticks);
                 hub.audio.cue(HubAudio.Cue.KEY);
             }
             case ERROR, RESTART -> {
-                keyboard.flash(e.codePoint(), false, hub.ticks);
+                keyboard.flash(hub.layout(), e.codePoint(), false, hub.ticks);
                 shakeTick = hub.ticks;
                 hub.audio.cue(HubAudio.Cue.ERROR);
                 if (e.signal() == DrillSession.Signal.RESTART || session.card().errors() % 4 == 1) {
@@ -293,7 +293,7 @@ final class SchoolScreen implements Screen {
     private static int gridX(int width) { return width - 2 * CELL_W - 6; }
 
     /** Keycap size for the menu heatmap: smaller on narrow screens. */
-    private static int heatKey(int width) { return width >= 380 ? 12 : 10; }
+    private static int heatKey(int width) { return width >= 380 ? 10 : 8; }
 
     private void drawMenu(HubScene hub, SceneCanvas c, long t) {
         int w = c.width();
@@ -305,7 +305,7 @@ final class SchoolScreen implements Screen {
         // The lifetime heatmap, and the selected drill beside it.
         int key = heatKey(w);
         hub.font.shadow(c, "YOUR KEYS", 8, 136, Gfx.GOLD, 1);
-        keyboard.draw(c, hub.font, 12, 150, key, 9, -1, hub.profile, t);
+        keyboard.draw(c, hub.font, hub.layout(), 12, 150, key, 9, -1, hub.profile, t);
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
         hub.font.shadow(c, "LESSONS", gx + 4, GRID_Y - 4, 0xFF80D0FF, 1);
         hub.font.shadow(c, "DRILLS", gx + CELL_W + 4, GRID_Y - 4, 0xFF80D0FF, 1);
@@ -341,7 +341,7 @@ final class SchoolScreen implements Screen {
         String best = hub.profile.grade(d.name());
         hub.font.right(c, best == null ? "NOT TRIED" : "BEST " + best, w - 12, iy + 5, Grades.colour(best), 1);
         int ly = iy + 17;
-        for (String line : hub.font.wrap(describe(d), iw - 12, 1)) {
+        for (String line : hub.font.wrap(describe(d, hub.layout()), iw - 12, 1)) {
             if (ly > 204 - 12) break;
             hub.font.shadow(c, line, ix + 6, ly, Gfx.TEXT, 1);
             ly += 10;
@@ -349,11 +349,12 @@ final class SchoolScreen implements Screen {
         hub.footer(c, words.buffer(), "TYPE A LESSON OR DRILL");
     }
 
-    private static String describe(Drill d) {
+    /** The row lessons name the player's own keys: Q S D F G H J K L M on AZERTY. */
+    private static String describe(Drill d, typinghog.core.KeyLayout layout) {
         return switch (d) {
-            case HOME_ROW -> "Words from A S D F G H J K L only.";
-            case TOP_ROW -> "Reach up to Q W E R T Y U I O P.";
-            case BOTTOM_ROW -> "Reach down to Z X C V B N M.";
+            case HOME_ROW -> "Words from " + spaced(layout.homeRow()) + " only.";
+            case TOP_ROW -> "Reach up to " + spaced(layout.topRow()) + ".";
+            case BOTTOM_ROW -> "Reach down to " + spaced(layout.bottomRow()) + ".";
             case NUMBERS -> "The digits on the top row.";
             case CAPITALS -> "Names typed with Shift held: case counts here.";
             case PUNCTUATION -> "Commas, stops and apostrophes all count.";
@@ -366,6 +367,10 @@ final class SchoolScreen implements Screen {
             case WEAK_KEYS -> "Words built on the keys you miss most.";
             case FINAL_EXAM -> "Everything at once. Needs a C in every drill.";
         };
+    }
+
+    private static String spaced(String letters) {
+        return String.join(" ", letters.toUpperCase(java.util.Locale.ROOT).split(""));
     }
 
     private void badge(HubScene hub, SceneCanvas c, String grade, int x, int y) {
@@ -408,9 +413,9 @@ final class SchoolScreen implements Screen {
         } else {
             arena(hub, c, cx, shake, t);
         }
-        int key = w >= 380 ? 18 : 16;
+        int key = w >= 380 ? 17 : 15;
         int kw = Keyboard.width(key);
-        keyboard.draw(c, hub.font, (w - kw) / 2, 144, key, 13, session.expected(), null, t);
+        keyboard.draw(c, hub.font, hub.layout(), (w - kw) / 2, 144, key, 13, session.expected(), null, t);
     }
 
     private void arena(HubScene hub, SceneCanvas c, int cx, int shake, long t) {

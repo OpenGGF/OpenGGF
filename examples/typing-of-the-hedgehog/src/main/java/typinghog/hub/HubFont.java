@@ -81,6 +81,32 @@ final class HubFont {
         draw(c, text, x, y, argb, scale);
     }
 
+    /** True when every character of {@code text} has a hub glyph. */
+    boolean covers(String text) {
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) != ' ' && !column.containsKey(text.charAt(i))) return false;
+        return true;
+    }
+
+    /**
+     * A keycap label centred in a {@code w} by {@code h} cap. Labels the hub face lacks (é, ß,
+     * ñ, ¨...) come from the engine's Unicode {@link com.openggf.mods.ui.NameFont} on caps tall
+     * enough for it, otherwise from their unaccented letter.
+     */
+    void cap(SceneCanvas c, String label, int x, int y, int w, int h, int argb) {
+        if (covers(label)) {
+            draw(c, label, x + (w - width(label, 1)) / 2, y + (h - H) / 2, argb, 1);
+            return;
+        }
+        if (h >= 11) {
+            int lx = x + (w - com.openggf.mods.ui.NameFont.width(label)) / 2;
+            int ly = y + (h - com.openggf.mods.ui.NameFont.LINE_HEIGHT) / 2;
+            com.openggf.mods.ui.NameFont.glyphs(label, lx, ly, (rx, ry, rw, rh) -> c.fill(rx, ry, rw, rh, argb));
+            return;
+        }
+        String plain = java.text.Normalizer.normalize(label, java.text.Normalizer.Form.NFD).replaceAll("[^\\x20-\\x7E]", "");
+        if (!plain.isEmpty() && covers(plain)) draw(c, plain, x + (w - width(plain, 1)) / 2, y + (h - H) / 2, argb, 1);
+    }
+
     void centred(SceneCanvas c, String text, int cx, int y, int argb, int scale) {
         shadow(c, text, cx - width(text, scale) / 2, y, argb, scale);
     }

@@ -2,6 +2,8 @@ package typinghog.hub;
 
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.List;
+import typinghog.core.KeyboardChoice;
+import typinghog.core.KeyboardText;
 import typinghog.hub.model.Profile;
 import typinghog.hub.model.WordMenu;
 import typinghog.save.LaunchIntent;
@@ -9,14 +11,15 @@ import typinghog.save.LaunchIntent;
 /**
  * Options: difficulty, dictionaries (the standard list is always on; Sonic lore, tricky words
  * and the player's own {@code words.txt} mix in, as in Overkill), Capitals and Punctuation,
- * the No-Fail and Slow-Motion assists, and the voice (the Mega Drive DAC render, the clean
- * render, or off). Left and Right (or Enter) change a row; typing a row's name changes it,
+ * the No-Fail and Slow-Motion assists, the voice (the Mega Drive DAC render, the clean
+ * render, or off) and the keyboard layout Tails' guide draws (AUTO or a listed layout). Left and Right (or Enter) change a row; typing a row's name changes it,
  * typing EASY, NORMAL, HARD or EXPERT sets the difficulty and MEGA DRIVE or CLEAN the voice.
  * Every change is saved at once and travels in each launch's intent.
  */
 final class OptionsScreen implements Screen {
-    private static final int ROWS = 10;
-    private static final int ROW_H = 14;
+    private static final int ROWS = 11;
+    private static final int ROW_H = 13;
+    private static final int KEYBOARD = 9;
     private static final int TOP = 33;
 
     private final WordMenu words = new WordMenu(List.of(
@@ -29,6 +32,7 @@ final class OptionsScreen implements Screen {
             WordMenu.Item.of("NO-FAIL", "no fail", "nofail"),
             WordMenu.Item.of("SLOW-MOTION", "slow motion", "slowmo", "slow"),
             WordMenu.Item.of("VOICE", "voice"),
+            WordMenu.Item.of(KeyboardText.OPTION, "keyboard", "layout"),
             WordMenu.Item.of("BACK", "back", "menu"),
             WordMenu.Item.of("EASY", "easy"),
             WordMenu.Item.of("NORMAL", "normal"),
@@ -132,6 +136,12 @@ final class OptionsScreen implements Screen {
                 LaunchIntent.Voice[] all = LaunchIntent.Voice.values();
                 p.voice(all[Math.floorMod(p.voice().ordinal() + delta, all.length)]);
             }
+            case KEYBOARD -> {
+                p.keyboard(KeyboardChoice.cycle(p.keyboard(), delta));
+                // Choosing a layout here answers the first-launch question too.
+                p.keyboardConfirmed(true);
+                hub.refreshKeyboard();
+            }
             default -> {
                 return;
             }
@@ -162,6 +172,7 @@ final class OptionsScreen implements Screen {
                 case CLEAN -> "CLEAN";
                 case OFF -> "OFF";
             };
+            case KEYBOARD -> hub.keyboard().label();
             default -> "";
         };
     }
@@ -179,6 +190,7 @@ final class OptionsScreen implements Screen {
             case 6 -> "Running out of rings never ends the act.";
             case 7 -> "Badniks approach at 60% speed.";
             case 8 -> "The announcer, Robotnik and Tails: Mega Drive sound chip, clean, or silent.";
+            case KEYBOARD -> KeyboardText.OPTION_HELP;
             default -> "Back to the main menu.";
         };
     }
@@ -205,9 +217,10 @@ final class OptionsScreen implements Screen {
             }
             String value = value(hub, i);
             boolean bump = on && t - changeTick < 8;
-            int colour = value.startsWith("ON") || i == 0 || (i == 8 && !value.equals("OFF")) ? Gfx.GOLD : Gfx.DIM;
+            int colour = value.startsWith("ON") || i == 0 || i == KEYBOARD || (i == 8 && !value.equals("OFF"))
+                    ? Gfx.GOLD : Gfx.DIM;
             if (!value.isEmpty()) {
-                String shown = (i == 0 || i == 8) && on ? "< " + value + " >" : value;
+                String shown = (i == 0 || i == 8 || i == KEYBOARD) && on ? "< " + value + " >" : value;
                 hub.font.right(c, shown, x + pw - 8 + shake, y + 1 - (bump ? 1 : 0), colour, 1);
             }
         }
