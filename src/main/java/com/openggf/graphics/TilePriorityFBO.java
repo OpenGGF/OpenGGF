@@ -63,9 +63,8 @@ public class TilePriorityFBO {
 
         LOGGER.info("TilePriorityFBO FBO is complete. FBO ID=" + fboId + ", Texture ID=" + textureId);
 
-        // Ensure texture is fully complete for macOS driver compatibility
-        // by doing a sync and verifying the texture state
-        glFinish();
+        // Preserve the desktop macOS workaround without draining the GLES queue.
+        if (!isEmbedded()) glFinish();
 
         initialized = true;
 

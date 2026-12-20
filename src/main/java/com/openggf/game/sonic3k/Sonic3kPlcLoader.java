@@ -14,6 +14,8 @@ import com.openggf.level.resources.PlcParser;
 import com.openggf.level.resources.PlcParser.PlcDefinition;
 import com.openggf.level.resources.PlcParser.PlcEntry;
 import com.openggf.level.Pattern;
+import com.openggf.level.PatternPackedInternalAccess.Watch;
+import com.openggf.level.resources.KosModuleTransferAccess;
 import com.openggf.level.resources.KosinskiModuleQueue;
 
 import java.io.IOException;
@@ -91,11 +93,17 @@ public final class Sonic3kPlcLoader {
     public static List<TileRange> applyRawToLevel(List<RawPlcEntry> entries,
                                                    Sonic3kLevel level, Rom rom) throws IOException {
         List<TileRange> modified = new ArrayList<>(entries.size());
-        for (RawPlcEntry entry : entries) {
-            byte[] data = PlcParser.decompressEntryRaw(rom,
-                    new PlcEntry(entry.artAddress(), entry.tileIndex()));
-            level.applyPatternOverlay(data, entry.tileIndex() * 32, false);
-            modified.add(new TileRange(entry.tileIndex(), data.length / 32));
+        var graphics = GameServices.graphics();
+        graphics.beginPatternAtlasBatch();
+        try {
+            for (RawPlcEntry entry : entries) {
+                byte[] data = PlcParser.decompressEntryRaw(rom,
+                        new PlcEntry(entry.artAddress(), entry.tileIndex()));
+                level.applyPatternOverlay(data, entry.tileIndex() * 32, false);
+                modified.add(new TileRange(entry.tileIndex(), data.length / 32));
+            }
+        } finally {
+            graphics.endPatternAtlasBatch();
         }
         return modified;
     }
@@ -123,30 +131,36 @@ public final class Sonic3kPlcLoader {
                 LOG.warning("Raw PLC prefix not applied: " + failure);
                 return new RawPlcApplyResult(attempted, 0, failure);
             }
-            KosinskiModuleQueue queue = services.kosinskiModuleQueue();
-            if (queue != null) {
-                bindRuntimePatternDmaTarget(queue, services);
-                for (RawPlcEntry entry : safeEntries) {
-                    byte[] data = PlcParser.decompressEntryRaw(rom,
-                            new PlcEntry(entry.artAddress(), entry.tileIndex()));
-                    if (!queue.applyImmediateDma(entry.tileIndex() * 32, data)) {
-                        String failure = "DMA target unavailable after " + applied + " raw PLC entries";
-                        LOG.warning("Raw PLC prefix only: " + failure);
-                        return new RawPlcApplyResult(attempted, applied, failure);
+            var graphics = GameServices.graphics();
+            graphics.beginPatternAtlasBatch();
+            try {
+                KosinskiModuleQueue queue = services.kosinskiModuleQueue();
+                if (queue != null) {
+                    bindRuntimePatternDmaTarget(queue, services);
+                    for (RawPlcEntry entry : safeEntries) {
+                        byte[] data = PlcParser.decompressEntryRaw(rom,
+                                new PlcEntry(entry.artAddress(), entry.tileIndex()));
+                        if (!queue.applyImmediateDma(entry.tileIndex() * 32, data)) {
+                            String failure = "DMA target unavailable after " + applied + " raw PLC entries";
+                            LOG.warning("Raw PLC prefix only: " + failure);
+                            return new RawPlcApplyResult(attempted, applied, failure);
+                        }
+                        applied++;
                     }
-                    applied++;
+                } else {
+                    for (RawPlcEntry entry : safeEntries) {
+                        byte[] data = PlcParser.decompressEntryRaw(rom,
+                                new PlcEntry(entry.artAddress(), entry.tileIndex()));
+                        level.applyPatternOverlay(data, entry.tileIndex() * 32, false);
+                        changed.add(new TileRange(entry.tileIndex(), data.length / 32));
+                        applied++;
+                    }
+                    refreshAffectedRenderers(changed, services.levelManager());
                 }
-            } else {
-                for (RawPlcEntry entry : safeEntries) {
-                    byte[] data = PlcParser.decompressEntryRaw(rom,
-                            new PlcEntry(entry.artAddress(), entry.tileIndex()));
-                    level.applyPatternOverlay(data, entry.tileIndex() * 32, false);
-                    changed.add(new TileRange(entry.tileIndex(), data.length / 32));
-                    applied++;
-                }
-                refreshAffectedRenderers(changed, services.levelManager());
+                return new RawPlcApplyResult(attempted, applied, null);
+            } finally {
+                graphics.endPatternAtlasBatch();
             }
-            return new RawPlcApplyResult(attempted, applied, null);
         } catch (IOException failure) {
             String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
             LOG.log(Level.WARNING, "Raw PLC prefix stopped after " + applied + " entries", failure);
@@ -161,22 +175,34 @@ public final class Sonic3kPlcLoader {
     public static void bindRuntimePatternDmaTarget(KosinskiModuleQueue queue,
                                                     com.openggf.level.objects.ObjectServices services) {
         if (queue == null || services == null) return;
-        queue.bindDmaTarget(new KosinskiModuleQueue.DmaTarget() {
+        queue.bindDmaTarget(new KosModuleTransferAccess.PatternTarget() {
             @Override public boolean isAvailable() {
                 return services.currentLevel() instanceof Sonic3kLevel;
             }
-            @Override public byte[] read(int destinationVramBytes, int length) {
+            @Override public Sonic3kLevel patternOwner() {
+                var level = services.currentLevel();
+                // The stock table grows in place. A subclass could supply a new
+                // pattern for the same tile without touching its former pixels.
+                return level != null && level.getClass() == Sonic3kLevel.class ? (Sonic3kLevel) level : null;
+            }
+            @Override public byte[] read(int destinationVramBytes, int length, Watch watch) {
                 if (!(services.currentLevel() instanceof Sonic3kLevel current)) return new byte[length];
-                return readPatternBytes(current, destinationVramBytes, length);
+                return readPatternBytes(current, destinationVramBytes, length, watch);
             }
 
             @Override public void apply(KosinskiModuleQueue.DmaChunk chunk) {
                 if (!(services.currentLevel() instanceof Sonic3kLevel current)) return;
                 byte[] data = chunk.data();
-                current.applyPatternOverlay(data, chunk.destinationVramBytes(), false);
-                refreshAffectedRenderers(List.of(new TileRange(
-                        chunk.destinationVramBytes() / Pattern.PATTERN_SIZE_IN_ROM,
-                        data.length / Pattern.PATTERN_SIZE_IN_ROM)), services.levelManager());
+                var graphics = GameServices.graphics();
+                graphics.beginPatternAtlasBatch();
+                try {
+                    current.applyPatternOverlay(data, chunk.destinationVramBytes(), false);
+                    refreshAffectedRenderers(List.of(new TileRange(
+                            chunk.destinationVramBytes() / Pattern.PATTERN_SIZE_IN_ROM,
+                            data.length / Pattern.PATTERN_SIZE_IN_ROM)), services.levelManager());
+                } finally {
+                    graphics.endPatternAtlasBatch();
+                }
             }
         });
     }
@@ -202,7 +228,7 @@ public final class Sonic3kPlcLoader {
         return com.openggf.level.resources.KosModuleTransferAccess.publishPattern(queue, destination, pattern);
     }
 
-    private static byte[] readPatternBytes(Sonic3kLevel level, int destinationVramBytes, int length) {
+    private static byte[] readPatternBytes(Sonic3kLevel level, int destinationVramBytes, int length, Watch watch) {
         int usableLength = Math.max(0, length / Pattern.PATTERN_SIZE_IN_ROM * Pattern.PATTERN_SIZE_IN_ROM);
         byte[] result = new byte[usableLength];
         int startTile = destinationVramBytes / Pattern.PATTERN_SIZE_IN_ROM;
@@ -210,16 +236,20 @@ public final class Sonic3kPlcLoader {
             int index = startTile + tile;
             if (index >= level.getPatternCount()) continue;
             Pattern pattern = level.getPattern(index);
-            int offset = tile * Pattern.PATTERN_SIZE_IN_ROM;
-            for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
-                for (int x = 0; x < Pattern.PATTERN_WIDTH; x += 2) {
-                    int high = pattern.getPixel(x, y) & 0x0F;
-                    int low = pattern.getPixel(x + 1, y) & 0x0F;
-                    result[offset++] = (byte) ((high << 4) | low);
-                }
-            }
+            if (watch != null) watch.observe(pattern);
+            packSegaPattern(pattern, result, tile * Pattern.PATTERN_SIZE_IN_ROM);
         }
         return result;
+    }
+
+    static void packSegaPattern(Pattern pattern, byte[] out, int offset) {
+        for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+            for (int x = 0; x < Pattern.PATTERN_WIDTH; x += 2) {
+                int high = pattern.getPixel(x, y) & 0x0F;
+                int low = pattern.getPixel(x + 1, y) & 0x0F;
+                out[offset++] = (byte) ((high << 4) | low);
+            }
+        }
     }
 
     public static int fbzEndBossPlcId() { return 0x6F; }
@@ -274,14 +304,20 @@ public final class Sonic3kPlcLoader {
     public static List<TileRange> applyToLevel(PlcDefinition definition, Sonic3kLevel level, Rom rom) throws IOException {
         List<TileRange> modified = new ArrayList<>();
 
-        for (PlcEntry entry : definition.entries()) {
-            byte[] data = PlcParser.decompressEntryRaw(rom, entry);
-            int tileCount = data.length / 32;
-            level.applyPatternOverlay(data, entry.tileIndex() * 32, false);
-            modified.add(new TileRange(entry.tileIndex(), tileCount));
+        var graphics = GameServices.graphics();
+        graphics.beginPatternAtlasBatch();
+        try {
+            for (PlcEntry entry : definition.entries()) {
+                byte[] data = PlcParser.decompressEntryRaw(rom, entry);
+                int tileCount = data.length / 32;
+                level.applyPatternOverlay(data, entry.tileIndex() * 32, false);
+                modified.add(new TileRange(entry.tileIndex(), tileCount));
 
-            LOG.fine(String.format("PLC entry: Nemesis at 0x%06X -> tile 0x%03X (%d tiles decompressed)",
-                    entry.romAddr(), entry.tileIndex(), tileCount));
+                LOG.fine(String.format("PLC entry: Nemesis at 0x%06X -> tile 0x%03X (%d tiles decompressed)",
+                        entry.romAddr(), entry.tileIndex(), tileCount));
+            }
+        } finally {
+            graphics.endPatternAtlasBatch();
         }
 
         LOG.info(String.format("Applied PLC 0x%02X: %d entries to level",
@@ -328,10 +364,16 @@ public final class Sonic3kPlcLoader {
     public static List<TileRange> applyPreDecompressed(List<PreDecompressedEntry> entries,
                                                         Sonic3kLevel level) {
         List<TileRange> modified = new ArrayList<>(entries.size());
-        for (PreDecompressedEntry entry : entries) {
-            int tileCount = entry.data().length / 32;
-            level.applyPatternOverlay(entry.data(), entry.tileIndex() * 32, false);
-            modified.add(new TileRange(entry.tileIndex(), tileCount));
+        var graphics = GameServices.graphics();
+        graphics.beginPatternAtlasBatch();
+        try {
+            for (PreDecompressedEntry entry : entries) {
+                int tileCount = entry.data().length / 32;
+                level.applyPatternOverlay(entry.data(), entry.tileIndex() * 32, false);
+                modified.add(new TileRange(entry.tileIndex(), tileCount));
+            }
+        } finally {
+            graphics.endPatternAtlasBatch();
         }
         return modified;
     }
@@ -369,16 +411,22 @@ public final class Sonic3kPlcLoader {
         }
 
         List<String> affectedKeys = artProvider.getAffectedRendererKeys(modifiedRanges);
+        if (affectedKeys.isEmpty()) return;
         int refreshed = 0;
-        for (String key : affectedKeys) {
-            PatternSpriteRenderer renderer = renderManager.getRenderer(key);
-            if (renderer != null && renderer.isReady()) {
-                ObjectSpriteSheet sheet = renderManager.getSheet(key);
-                if (sheet != null) {
-                    renderer.updatePatternRange(gfx, 0, sheet.getPatterns().length);
-                    refreshed++;
+        gfx.beginPatternAtlasBatch();
+        try {
+            for (String key : affectedKeys) {
+                PatternSpriteRenderer renderer = renderManager.getRenderer(key);
+                if (renderer != null && renderer.isReady()) {
+                    ObjectSpriteSheet sheet = renderManager.getSheet(key);
+                    if (sheet != null) {
+                        renderer.updatePatternRange(gfx, 0, sheet.getPatterns().length);
+                        refreshed++;
+                    }
                 }
             }
+        } finally {
+            gfx.endPatternAtlasBatch();
         }
 
         if (refreshed > 0) {

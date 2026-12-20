@@ -399,9 +399,8 @@ public final class LevelRenderer {
             return;
         }
 
-        int drawFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_DRAW_FRAMEBUFFER_BINDING);
-        int readFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_READ_FRAMEBUFFER_BINDING);
-        int[] viewport = new int[4]; glGetIntegerv(GL_VIEWPORT, viewport);
+        // TilePriorityFBO already restores both bindings and the viewport. The
+        // admitted host path borrows the scene viewport, private targets query GL.
         try {
             GraphicsSceneInternalAccess.beginSceneTilePriorityPass(lm.graphicsManager, tileFbo);
 
@@ -442,16 +441,11 @@ public final class LevelRenderer {
                     Math.round(pendingFboFgWorldOffsetY),
                     pendingFboScreenW,
                     pendingFboScreenH);
-
-            glBlendEquation(GL_FUNC_ADD);
-            glDisable(GL_BLEND);
-
         } finally {
             try { tileFbo.end(); }
             finally {
-                restoreFramebufferBindings(drawFbo, readFbo);
-                com.openggf.platform.gl.GL.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-                glBlendEquation(GL_FUNC_ADD); glDisable(GL_BLEND);
+                glBlendEquation(GL_FUNC_ADD);
+                glDisable(GL_BLEND);
             }
         }
     });
@@ -2745,15 +2739,18 @@ public final class LevelRenderer {
      * This FBO is sampled by the sprite priority shader to determine
      * if low-priority sprites should be hidden behind high-priority tiles.
      */
-    private void renderHighPriorityTilesToFBO(boolean suppressFrontScenery) {
+    void renderHighPriorityTilesToFBO(boolean suppressFrontScenery) {
+        if (!lm.graphicsManager.isGlInitialized() || lm.graphicsManager.isHeadlessMode()) return;
         pendingFboSuppressFrontScenery = suppressFrontScenery;
-        TilePriorityFBO fbo;
-        if (lm.graphicsManager.isGlInitialized()) {
+        TilePriorityFBO fbo = lm.graphicsManager.getTilePriorityFBO();
+        // Only allocation or resize can disturb a caller's framebuffer here.
+        if (fbo == null || !fbo.isInitialized()
+                || fbo.getWidth() != lm.cachedScreenWidth || fbo.getHeight() != lm.cachedScreenHeight) {
             int drawFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_DRAW_FRAMEBUFFER_BINDING);
             int readFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_READ_FRAMEBUFFER_BINDING);
             try { fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight); }
             finally { restoreFramebufferBindings(drawFbo, readFbo); }
-        } else fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight);
+        }
         if (fbo == null || !fbo.isInitialized()) {
             return;
         }

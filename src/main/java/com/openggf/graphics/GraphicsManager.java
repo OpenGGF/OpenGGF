@@ -262,7 +262,7 @@ public class GraphicsManager {
 	private boolean waterEnabled = false;
 
 	public void registerCommand(GLCommandable command) {
-        if (PreparedLevelGraphics.BUILD.isBound()) throw new IllegalStateException("Draw during level preparation");
+        if (PreparedLevelGraphics.hasActiveBuild()) throw new IllegalStateException("Draw during level preparation");
 		if (spritePresentationBuilder != null) {
 			try {
 				SpritePresentation.Geometry geometry;
@@ -810,7 +810,7 @@ public class GraphicsManager {
 	 * Cache a pattern texture (contains color indices) in the GPU.
 	 */
 	public void cachePatternTexture(Pattern pattern, int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
+        if (PreparedLevelGraphics.hasActiveBuild()) {
             getPatternAtlas().cachePatternHeadless(pattern, patternId);
             return;
         }
@@ -843,7 +843,7 @@ public class GraphicsManager {
     }
 
 	public void updatePatternTexture(Pattern pattern, int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
+        if (PreparedLevelGraphics.hasActiveBuild()) {
             getPatternAtlas().cachePatternHeadless(pattern, patternId);
             return;
         }
@@ -881,7 +881,7 @@ public class GraphicsManager {
 	 * Call {@link #endPatternAtlasBatch()} to upload everything in one GL call.
 	 */
 	public void beginPatternAtlasBatch() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return;
+        if (PreparedLevelGraphics.hasActiveBuild()) return;
 		if (headlessMode || !glInitialized || patternAtlas == null) {
 			return;
 		}
@@ -892,7 +892,7 @@ public class GraphicsManager {
 	 * Flush the batched pattern atlas uploads to the GPU.
 	 */
 	public void endPatternAtlasBatch() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return;
+        if (PreparedLevelGraphics.hasActiveBuild()) return;
 		if (headlessMode || !glInitialized || patternAtlas == null) {
 			return;
 		}
@@ -909,7 +909,7 @@ public class GraphicsManager {
 	 * @return true if the pattern was uncached, false if it wasn't in the cache
 	 */
 	public boolean uncachePattern(int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) return getPatternAtlas().removeEntry(patternId);
+        if (PreparedLevelGraphics.hasActiveBuild()) return getPatternAtlas().removeEntry(patternId);
 		if (patternAtlas == null) {
 			return false;
 		}
@@ -927,7 +927,7 @@ public class GraphicsManager {
 	 * @return true if the alias was created, false if target doesn't exist
 	 */
 	public boolean aliasPattern(int aliasId, int targetId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) return getPatternAtlas().aliasEntry(aliasId, targetId);
+        if (PreparedLevelGraphics.hasActiveBuild()) return getPatternAtlas().aliasEntry(aliasId, targetId);
 		if (patternAtlas == null) {
 			return false;
 		}
@@ -1431,13 +1431,13 @@ public class GraphicsManager {
 	}
 
 	public PatternAtlas.Entry getPatternAtlasEntry(int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().atlas.getEntry(patternId);
+        if (PreparedLevelGraphics.hasActiveBuild()) return PreparedLevelGraphics.BUILD.get().atlas.getEntry(patternId);
 		ensurePatternAtlas();
 		return patternAtlas != null ? patternAtlas.getEntry(patternId) : null;
 	}
 
 	public PatternAtlas getPatternAtlas() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().atlas;
+        if (PreparedLevelGraphics.hasActiveBuild()) return PreparedLevelGraphics.BUILD.get().atlas;
 		return patternAtlas;
 	}
 
@@ -2825,7 +2825,7 @@ public class GraphicsManager {
 	}
 
 	public TilemapGpuRenderer getTilemapGpuRenderer() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().tilemap;
+        if (PreparedLevelGraphics.hasActiveBuild()) return PreparedLevelGraphics.BUILD.get().tilemap;
 		return tilemapGpuRenderer;
 	}
 
@@ -2860,7 +2860,7 @@ public class GraphicsManager {
 	 * Initializes it lazily on first access.
 	 */
 	public BackgroundRenderer getBackgroundRenderer() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return null;
+        if (PreparedLevelGraphics.hasActiveBuild()) return null;
 		if (headlessMode) {
 			return null;
 		}
@@ -2934,7 +2934,7 @@ public class GraphicsManager {
 	 * Get the unified UI render pipeline for overlay + fade ordering.
 	 */
 	public UiRenderPipeline getUiRenderPipeline() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return null;
+        if (PreparedLevelGraphics.hasActiveBuild()) return null;
 		ensureRuntimeManagedReferences();
 		return uiRenderPipeline;
 	}

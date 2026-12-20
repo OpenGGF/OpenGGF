@@ -1,24 +1,37 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.level.Level;
+import com.openggf.level.Pattern;
+import com.openggf.level.PatternPackedInternalAccess.Watch;
+
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.function.BiConsumer;
-import java.util.function.IntFunction;
 
 /** ROM AniPLC submissions drained by VInt's Process_DMA_Queue, never by rendering.
  * Snapshot includes actual presented bytes and pending immutable uploads so rewind
  * does not publish a future animation frame. Origin: FBZ visual completion, 2026-09-14.
  */
 final class Sonic3kAniPlcPublicationQueue {
+    private final Level level;
     private final List<Upload> pending = new ArrayList<>();
     private final BitSet destinations = new BitSet();
+    private ByteBuffer presented;
+    private Watch presentedPixels;
+
+    Sonic3kAniPlcPublicationQueue(Level level) {
+        this.level = level;
+    }
 
     void registerDestination(int destination, int tileCount) {
         if (destination < 0 || tileCount <= 0 || destination + tileCount > 2048)
             throw new IllegalArgumentException("Invalid AniPLC registered range");
-        destinations.set(destination, destination + tileCount);
+        if (destinations.nextClearBit(destination) < destination + tileCount) {
+            destinations.set(destination, destination + tileCount);
+            invalidatePresented();
+        }
     }
 
     void submit(int destination, byte[] payload) {
@@ -34,6 +47,8 @@ final class Sonic3kAniPlcPublicationQueue {
         return out;
     }
 
+    boolean hasPending() { return !pending.isEmpty(); }
+
     void publish(BiConsumer<Integer, byte[]> publisher) {
         // Consume before dispatch: the same physical VBlank cannot publish twice.
         List<Upload> ready = List.copyOf(pending);
@@ -41,37 +56,44 @@ final class Sonic3kAniPlcPublicationQueue {
         for (Upload upload : ready) publisher.accept(upload.destination(), upload.payload());
     }
 
-    @FunctionalInterface
-    interface TileReader {
-        void read(int tileIndex, byte[] dest);
+    private void invalidatePresented() {
+        if (presentedPixels != null) presentedPixels.invalidate();
+        presentedPixels = null;
     }
 
-    byte[] capture(IntFunction<byte[]> presentedPattern) {
-        return captureInto((tile, out) -> {
-            byte[] pattern = presentedPattern.apply(tile);
-            if (pattern.length != 32) throw new IllegalStateException("Invalid presented pattern");
-            System.arraycopy(pattern, 0, out, 0, 32);
-        });
+    int snapshotBytes() {
+        int bytes = 8 + destinations.cardinality() * 36;
+        for (int i = 0; i < pending.size(); i++) bytes += 8 + pending.get(i).bytes.length;
+        return bytes;
     }
 
-    byte[] captureInto(TileReader packPresentedPattern) {
-        int destinationCount = destinations.cardinality();
-        int bytes = 8 + destinationCount * 36;
-        for (Upload upload : pending) bytes += 8 + upload.bytes.length;
-        ByteBuffer out = ByteBuffer.allocate(bytes);
-        out.putInt(destinationCount);
-        byte[] tileScratch = destinationCount > 0 ? new byte[32] : null;
-        for (int tile = destinations.nextSetBit(0); tile >= 0; tile = destinations.nextSetBit(tile + 1)) {
-            packPresentedPattern.read(tile, tileScratch);
-            out.putInt(tile).put(tileScratch);
+    /** The private packed image never escapes into a mutable snapshot. Pending
+     * submissions are independent of the resident pixels until VBlank. */
+    void captureInto(ByteBuffer out) {
+        if (presentedPixels == null || !presentedPixels.isCurrent()) {
+            int count = destinations.cardinality();
+            int size = 4 + count * 36;
+            if (presented == null || presented.capacity() != size) presented = ByteBuffer.allocate(size);
+            presented.clear().putInt(count);
+            // Only stock level tables guarantee stable pattern identities.
+            Watch watch = level.getClass() == Sonic3kLevel.class ? new Watch() : null;
+            for (int tile = destinations.nextSetBit(0); tile >= 0; tile = destinations.nextSetBit(tile + 1)) {
+                Pattern pattern = level.getPattern(tile);
+                if (watch != null) watch.observe(pattern);
+                presented.putInt(tile);
+                Sonic3kPlcLoader.packSegaPattern(pattern, presented.array(), presented.position());
+                presented.position(presented.position() + Pattern.PATTERN_SIZE_IN_ROM);
+            }
+            presentedPixels = watch;
         }
-        out.putInt(pending.size());
-        for (Upload upload : pending) out.putInt(upload.destination()).putInt(upload.bytes.length).put(upload.bytes);
-        return out.array();
+        out.put(presented.array()).putInt(pending.size());
+        for (int i = 0; i < pending.size(); i++) {
+            Upload upload = pending.get(i);
+            out.putInt(upload.destination()).putInt(upload.bytes.length).put(upload.bytes);
+        }
     }
 
-    void restore(byte[] snapshot, BiConsumer<Integer, byte[]> publisher) {
-        ByteBuffer in = ByteBuffer.wrap(snapshot);
+    void restore(ByteBuffer in, BiConsumer<Integer, byte[]> publisher) {
         int presentedCount = boundedCount(in.getInt(), 2048);
         int presentedStartPos = in.position();
         // Validate presented entries and advance to pending section without allocating per-tile arrays.
@@ -92,6 +114,7 @@ final class Sonic3kAniPlcPublicationQueue {
             byte[] payload = new byte[length]; in.get(payload); restored.add(new Upload(tile, payload));
         }
         if (in.hasRemaining()) throw new IllegalStateException("Trailing AniPLC publication state");
+        invalidatePresented();
         pending.clear();
         if (!restored.isEmpty()) pending.addAll(restored);
         destinations.clear();
@@ -110,7 +133,7 @@ final class Sonic3kAniPlcPublicationQueue {
             }
             byte[] contiguous = new byte[runLength * 32];
             for (int i = 0; i < runLength; i++) {
-                System.arraycopy(snapshot, offset + i * 36 + 4, contiguous, i * 32, 32);
+                System.arraycopy(in.array(), in.arrayOffset() + offset + i * 36 + 4, contiguous, i * 32, 32);
             }
             destinations.set(firstTile, firstTile + runLength);
             publisher.accept(firstTile, contiguous);
@@ -119,7 +142,10 @@ final class Sonic3kAniPlcPublicationQueue {
         }
     }
 
-    void clear() { pending.clear(); }
+    void clear() {
+        pending.clear();
+        invalidatePresented();
+    }
     private static int boundedCount(int count, int maximum) {
         if (count < 0 || count > maximum) throw new IllegalStateException("Invalid AniPLC publication count");
         return count;

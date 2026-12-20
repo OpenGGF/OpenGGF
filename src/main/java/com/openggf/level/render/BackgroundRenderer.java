@@ -58,6 +58,7 @@ public class BackgroundRenderer {
     private int renderHeight = DEFAULT_FBO_HEIGHT;
 
     private HScrollBuffer hScrollBuffer;
+    private HScrollBuffer overlayHScrollBuffer;
     private VScrollBuffer vScrollBuffer;
     private VScrollBuffer vScrollColumnBuffer;
     private VScrollBuffer remapXBuffer;
@@ -324,6 +325,17 @@ public class BackgroundRenderer {
      */
     public int getHScrollTextureId() {
         return hScrollBuffer != null ? hScrollBuffer.getTextureId() : 0;
+    }
+
+    /** Window-relative overlay scroll must not replace the compositing pass's lines. */
+    int uploadOverlayHScroll(int[] hScroll) {
+        if (!initialized) return 0;
+        if (overlayHScrollBuffer == null) {
+            overlayHScrollBuffer = new HScrollBuffer();
+            overlayHScrollBuffer.init();
+        }
+        overlayHScrollBuffer.upload(hScroll);
+        return overlayHScrollBuffer.getTextureId();
     }
 
     /**
@@ -716,6 +728,10 @@ public class BackgroundRenderer {
         }
         if (hScrollBuffer != null) {
             hScrollBuffer.cleanup();
+        }
+        if (overlayHScrollBuffer != null) {
+            overlayHScrollBuffer.cleanup();
+            overlayHScrollBuffer = null;
         }
         if (vScrollBuffer != null) {
             vScrollBuffer.cleanup();
