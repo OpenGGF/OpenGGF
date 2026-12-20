@@ -3184,8 +3184,10 @@ under the matching area heading; see the
   Sonic 2's title card directly onto the screen, hold briskly and accept skip once landed;
   screen fades and victory tallies move snappily (press Accept to finish counting early) while
   keeping notices readable; cursor sounds respond across every battle, menu, shop and title
-  navigation step; and **High Tide** is balanced to sit cleanly under the tally and register
-  sound effects.
+  navigation step; **High Tide** is balanced to sit cleanly under the tally and register
+  sound effects; and defeating foes and bosses keeps them drawn through the finishing lunge
+  and damage popup until their explosion animation completes, landing victory ring and XP
+  rewards with the results tally rather than mid-attack.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
