@@ -11101,7 +11101,7 @@
       "reviewed": false
     }
   },
-  "menu.text.spc_caps": "ПРОБ",
+  "menu.text.spc_caps": "ПРОБЕЛ",
   "@menu.text.spc_caps": {
     "x-openggf": {
       "sourceHash": "532d7b4ca09ced2095405ac71954004dd6a1f4ddfa5ef1db694176d714d3e9db",
@@ -11133,7 +11133,7 @@
       "reviewed": false
     }
   },
-  "menu.text.def_caps": "ПО УМ",
+  "menu.text.def_caps": "УМОЛЧ",
   "@menu.text.def_caps": {
     "x-openggf": {
       "sourceHash": "be0a6aed7542352e216d40065bcc5b4ecb95ddaf84c1644a5b13227e9e333196",

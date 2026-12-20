@@ -11109,7 +11109,7 @@
       "reviewed": false
     }
   },
-  "menu.text.del_caps": "ENT",
+  "menu.text.del_caps": "ENTF",
   "@menu.text.del_caps": {
     "x-openggf": {
       "sourceHash": "00c9bf5d8848d3377d6569fef6b20f685252d99b623b0c12025747385b63af0d",
