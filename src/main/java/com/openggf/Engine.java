@@ -2415,7 +2415,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				modsAtBoot ? modRuntime.titleEntries() : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
-		for (var entry : titleEntries) extraLabels.add(entry.label());
+		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
 		if (!extraLabels.isEmpty()) {
 			screen.setTitleEntries(extraLabels, !extras.isEmpty(), (games, index) -> {
 				if (index < extras.size()) gameLoop.requestNativeExtraOpen(extras.get(index));
@@ -2450,7 +2450,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						|| descriptor.containsCode() && !trusted.contains(manifest.id())
 						|| rejected.contains(manifest.id()) || failed.contains(manifest.id())
 						|| disabled.contains(manifest.id())) continue;
-				gameNames.add(manifest.name());
+				gameNames.add(descriptor.displayName());
 			}
 			names.put(game, List.copyOf(gameNames));
 		}
@@ -2495,7 +2495,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						"Failed to inspect standalone Continue slot for " + owner, failure);
 			}
 			entries.add(new com.openggf.game.MasterTitleEntry.Standalone(
-					owner, descriptor.manifest().name(), canContinue));
+					owner, descriptor.displayName(), canContinue));
 		}
 		return List.copyOf(entries);
 	}

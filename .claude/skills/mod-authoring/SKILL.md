@@ -48,6 +48,15 @@ reskins or other creator tasks outside the table, use the
   for objects, a shared captured service/controller graph for managers, and
   fresh runtime providers on loads. Durable writes are not rewound; define
   settlement and retry semantics before awarding a persistent reward.
+- Player-visible mod text comes from the mod's own ARB catalog
+  (`src/main/resources/i18n/source/*.arb`, `i18n/locales/<tag>.arb`) through
+  `ModContext.messages()` or `SceneContext.messages()`, never literal strings.
+  Look text up as it is drawn, or cache it keyed on `messages().languageTag()`. Use
+  reserved IDs (`mod.name`, `mod.description`, `mod.title_entry`,
+  `mutator.<id>...`) for host-shown text and check with
+  `tools/i18n/catalogs.py --root <catalog>`; see the
+  [creator workflow](../../../docs/guide/contributing/translations.md#translate-a-mod)
+  and Hello Scene.
 - For **native ROM behavior** changes, use the matching `s1-implement-object`,
   `s2-implement-object` or `s3k-implement-object` skill (boss counterpart for a
   boss), and matching disassembly guide when researching routines/offsets.
