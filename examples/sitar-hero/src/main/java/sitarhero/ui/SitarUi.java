@@ -43,6 +43,19 @@ public final class SitarUi {
         if (nativeType(c)) { c.text(text, x, y, color); return; }
         pixels(c, text, x + 1, y + 1, 1, INK); pixels(c, text, x, y, 1, color);
     }
+    /**
+     * Text laid straight over the venue, with no panel behind it: on a native canvas the
+     * menu font gets a one-pixel black rim, so white and yellow words stay legible over
+     * clouds, water and grass. The mod's own font already carries an ink shadow.
+     */
+    public static void overlay(SceneCanvas c, String text, int x, int y, int color) {
+        if (nativeType(c)) {
+            int rim = color & 0xFF000000;
+            c.text(text, x - 1, y, rim); c.text(text, x + 1, y, rim);
+            c.text(text, x, y - 1, rim); c.text(text, x, y + 1, rim);
+        }
+        text(c, text, x, y, color);
+    }
     public static void center(SceneCanvas c, String text, int x, int y, int area, int color) {
         text(c, text, x + (area - width(c, text)) / 2, y, color);
     }
@@ -214,6 +227,10 @@ public final class SitarUi {
             c.text(styled, right - c.textWidth(styled), y, color);
         } else text(c, number, right - CompactFont.width(number, 1), y + 4, color);
     }
+    /** Pixels wide {@link #digits} draws {@code number} at {@code scale}. */
+    public static int digitsWidth(SceneCanvas c, String number, int scale) {
+        return nativeType(c) ? c.textWidth(NativeType.styled('D', scale, number)) : CompactFont.width(number, 1);
+    }
     /** A HUD label word from the letters of SCORE, TIME and RINGS, in the HUD's yellow. */
     public static void hudLabel(SceneCanvas c, String word, int x, int y, int color) {
         if (nativeType(c)) c.text(NativeType.styled('L', 1, word), x, y, color);
@@ -254,6 +271,18 @@ public final class SitarUi {
             tx += numberWidth;
         }
         heading(c, words, tx, y + 3, 1, CREAM);
+    }
+
+    /**
+     * A grade letter on a small title-card band (blue with the yellow foot), 18 pixels tall
+     * from {@code y}: the card letters keep S apart from 5, which the menu font does not.
+     */
+    public static void gradeBadge(SceneCanvas c, String grade, int x, int y) {
+        if (!nativeType(c)) { text(c, grade, x, y + 5, GOLD); return; }
+        int w = headingWidth(c, grade, 1) + 8;
+        c.fill(x, y, w, 16, CARD_BLUE);
+        c.fill(x, y + 16, w, 2, CARD_YELLOW);
+        heading(c, grade, x + 4, y, 1, CREAM);
     }
 
     /** A 9x9 pixel star: filled when earned, an outline when not. */
