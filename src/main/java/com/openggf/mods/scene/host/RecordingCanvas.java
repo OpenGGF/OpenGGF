@@ -144,11 +144,6 @@ final class RecordingCanvas implements SceneCanvas {
     }
 
     @Override
-    public int textHeight(String text) {
-        return SceneText.height(text);
-    }
-
-    @Override
     public void clip(int x, int y, int w, int h) {
         clip = new int[] {x, y, Math.max(0, w), Math.max(0, h)};
     }

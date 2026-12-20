@@ -2966,9 +2966,9 @@ under the matching area heading; see the
   Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
   player's interface language with the host menus' fonts, joining and right-to-left order, and
   drawn with the same dark outline; text the menu font covers looks exactly as before. Every
-  `PixelCanvas` gains `text`, `textWidth` and `textHeight` (the line pitch for taller scripts),
-  and `AtlasFont`, `BitmapFont` and `CompactFont` gain `covers` so a mod's own bitmap font can
-  fall back to the canvas for characters it lacks. Each string is shaped and rasterized once.
+  `PixelCanvas` gains `text` and `textWidth`, and `SceneCanvas` gains `textHeight`, the line
+  pitch for taller scripts. A mod's own bitmap font can fall back to the canvas for characters
+  it lacks (see the creator-helpers guide). Each string is shaped and rasterized once.
 
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the

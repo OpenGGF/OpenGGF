@@ -100,6 +100,17 @@ public interface SceneCanvas extends com.openggf.mods.ui.PixelCanvas {
     int textWidth(String text);
 
     /**
+     * Height in pixels of {@link #text} output, and so the pitch that stacks lines of it
+     * without overlap: 10 for text in the outlined menu font, about 12 for accented Latin and
+     * Cyrillic, 15 for Chinese, Japanese and Korean, and 20-22 for Arabic, Urdu, Devanagari,
+     * Bengali and Thai, whose marks sit above and below the letters. It depends on the string
+     * and the player's interface language, so stack translated lines with it.
+     */
+    default int textHeight(String text) {
+        return com.openggf.mods.scene.host.SceneText.height(text);
+    }
+
+    /**
      * Restricts later drawing to a rectangle until {@link #unclip}. Clips do not nest: a second
      * call replaces the first rectangle rather than intersecting with it.
      */

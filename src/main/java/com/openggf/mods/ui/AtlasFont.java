@@ -82,21 +82,6 @@ public final class AtlasFont {
         if (glyph == null) glyph = glyphs.get(Character.toUpperCase(character));
         return glyph == null && fallback != '\0' ? glyphs.get(fallback) : glyph;
     }
-    /**
-     * True when every character of {@code text} has its own glyph (spaces always do); the
-     * fallback glyph does not count. When it is false, draw the string with
-     * {@code canvas.text}, which covers every script the host interface supports.
-     */
-    public boolean covers(String text) {
-        Objects.requireNonNull(text, "text");
-        for (int i = 0; i < text.length(); i++) {
-            char character = text.charAt(i);
-            if (character == ' ') continue;
-            if (glyphCase == GlyphCase.EXACT_FIRST && glyphs.containsKey(character)) continue;
-            if (!glyphs.containsKey(Character.toUpperCase(character))) return false;
-        }
-        return true;
-    }
     /** Spaces and characters without a configured fallback advance four pixels; there is no trailing gap. */
     public int width(String text) {
         Objects.requireNonNull(text, "text");

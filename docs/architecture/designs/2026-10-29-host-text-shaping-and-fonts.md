@@ -299,6 +299,13 @@ mod canvas text for `SceneCanvas` and every `PixelCanvas`:
   overlays, mod rasters) emit the runs. A language change clears the cache.
 - Both paths draw inside `[x, x + textWidth) x [y, y + textHeight)`. The host box
   is the shaped advance box, its line metrics and all ink, plus the ring.
+- Creator surface (Mod API freeze review): `PixelCanvas` default `text` and
+  `textWidth`, because `LevelOverlayCanvas` and the `drawOverlay` callbacks hand
+  mods only a `PixelCanvas` (act-practice's level notice, Chaos Mode's overlay and
+  title hints); `SceneCanvas.textHeight`, because measured pitches are 10 (menu
+  font), 12 (accents, Cyrillic), 15 (CJK), 20-21 (Arabic, Urdu, Devanagari,
+  Bengali) and 22 (Thai), so a fixed 8-12 pixel mod pitch clips marks. Glyph
+  coverage queries on mod fonts were dropped: a mod knows its own glyph set.
 
 Rejected: per-character fallback inside one string (it splits shaping context
 and mixes baselines), drawing through `MenuPixelFont`'s GL glyph pages (scene ops

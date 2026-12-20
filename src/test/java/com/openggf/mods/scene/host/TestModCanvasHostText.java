@@ -25,12 +25,8 @@ import com.openggf.graphics.text.ShapedLine;
 import com.openggf.graphics.text.TextFace;
 import com.openggf.graphics.text.TextLanguage;
 import com.openggf.mods.scene.SceneDraw;
-import com.openggf.mods.ui.AtlasFont;
-import com.openggf.mods.ui.BitmapFont;
-import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -174,7 +170,7 @@ class TestModCanvasHostText {
         raster.text(hindi, 3, 4, 0xFFFFFFFF);
         SceneText.Layout layout = SceneText.host(hindi);
         assertEquals(layout.width(), raster.textWidth(hindi));
-        assertEquals(layout.height(), raster.textHeight(hindi));
+        assertEquals(layout.height(), new RecordingCanvas(W, H, null).textHeight(hindi));
         for (int y = 0; y < layout.height(); y++) {
             for (int x = 0; x < layout.width(); x++) {
                 assertEquals(layout.image().pixel(x, y), raster.pixel(3 + x, 4 + y), "pixel " + x + "," + y);
@@ -211,22 +207,6 @@ class TestModCanvasHostText {
         urdu.text(arabic, 0, 0, 0xFFFFFFFF);
         assertNotSame(first.ops().getFirst().image(), urdu.ops().getFirst().image(),
                 "a language change shapes again");
-    }
-
-    @Test
-    void modBitmapFontsReportWhatTheyCannotDraw() {
-        AtlasFont atlas = AtlasFont.parse("= A\n#.\n.#\n\n= B\n##\n##\n".getBytes(StandardCharsets.UTF_8), 2);
-        assertTrue(atlas.covers("ab BA"));
-        assertFalse(atlas.covers("ÄB"));
-        assertFalse(atlas.covers("АБ"), "Cyrillic look-alikes are other characters");
-        AtlasFont fallback = AtlasFont.parse("= A\n#\n\n= ?\n#\n".getBytes(StandardCharsets.UTF_8), 1,
-                AtlasFont.GlyphCase.EXACT_FIRST, '?');
-        assertFalse(fallback.covers("AZ"), "the fallback glyph does not count as coverage");
-        BitmapFont bitmap = BitmapFont.binary("AB", "1001", 1, 2, 2);
-        assertTrue(bitmap.covers("AB A"));
-        assertFalse(bitmap.covers("ab"));
-        assertTrue(CompactFont.covers("Score 10: ok?"));
-        assertFalse(CompactFont.covers("Punktzahl: Größe"));
     }
 
     private static RgbaImage render(SceneRenderer renderer, List<SceneDrawOp> ops) {
