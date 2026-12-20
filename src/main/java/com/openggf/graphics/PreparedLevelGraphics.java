@@ -1,5 +1,7 @@
 package com.openggf.graphics;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static com.openggf.platform.gl.GL.*;
 
 /**
@@ -9,6 +11,9 @@ import static com.openggf.platform.gl.GL.*;
  */
 public final class PreparedLevelGraphics {
     static final ScopedValue<PreparedLevelGraphics> BUILD = ScopedValue.newInstance();
+    // Android implements ScopedValue with ThreadLocal. Skip even that lookup on
+    // the render hot path when no thread is assembling or rehearsing a world.
+    private static final AtomicInteger activeBuilds = new AtomicInteger();
     // Sprite staging uses the real upload stream, but still resolves the
     // destination's private palette banks. BUILD would also turn off DPLCs.
     static final ScopedValue<PreparedLevelGraphics> PALETTES = ScopedValue.newInstance();
@@ -63,12 +68,15 @@ public final class PreparedLevelGraphics {
          * Keep the whole unpublished world, including abort cleanup, in scope. */
         public <T, E extends Exception> T prepareWorld(Assembly<T, E> assembly) throws E {
             var prepared = new PreparedLevelGraphics(owner, slots);
+            activeBuilds.incrementAndGet();
             try {
                 return ScopedValue.where(BUILD, prepared).where(PALETTES, prepared)
                         .call(() -> assembly.assemble(prepared));
             } catch (Exception | Error failure) {
                 prepared.discard();
                 throw failure;
+            } finally {
+                activeBuilds.decrementAndGet();
             }
         }
     }
@@ -134,13 +142,22 @@ public final class PreparedLevelGraphics {
     }
 
     public static boolean assembling() {
-        return BUILD.isBound();
+        return hasActiveBuild();
+    }
+
+    static boolean hasActiveBuild() {
+        return activeBuilds.get() > 0 && BUILD.isBound();
     }
 
     /** Resolve the startup table against private pattern storage, without a GL upload or fence. */
     public void rehearseSpriteTable(Runnable prepare) {
         if (uploaded || columnsReady || claimed) throw new IllegalStateException("Not an initial sprite table");
-        ScopedValue.where(BUILD, this).where(PALETTES, this).run(() -> owner.prepareLevelSprites(atlas, prepare));
+        activeBuilds.incrementAndGet();
+        try {
+            ScopedValue.where(BUILD, this).where(PALETTES, this).run(() -> owner.prepareLevelSprites(atlas, prepare));
+        } finally {
+            activeBuilds.decrementAndGet();
+        }
     }
 
     /** A CPU sprite table needs only the destination pattern bank. */

@@ -156,9 +156,12 @@ The legal disclaimer appears first by default. After accepting it:
 The first time you reach the master title, the **setup guide** opens once. It
 asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
-want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
-original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
-multiplayer), then starts a game. If OpenGGF finds your existing settings,
+want to play, then starts a game. **Stock** uses the original 4:3 view.
+**Balanced** keeps the original gameplay with a 16:9 picture on desktop.
+**Enhanced** adds smooth motion and rewind. On Android, both offer a
+[choice of aspect ratio](../../../android/README.md#choose-the-game-picture)
+with the closest fit for your screen highlighted. Desktop players can also
+go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
 Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder

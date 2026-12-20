@@ -23540,9 +23540,9 @@
   "menu.setup.style.stock": "オリジナル",
   "menu.setup.style.stock_note": "元の4:3画面、巻き戻しなし",
   "menu.setup.style.balanced": "バランス",
-  "menu.setup.style.balanced_note": "16:9画面、元のゲームプレイ",
+  "menu.setup.style.balanced_note": "{aspect}画面、元のゲームプレイ",
   "menu.setup.style.enhanced": "強化",
-  "menu.setup.style.enhanced_note": "16:9、元のゲームプレイ、なめらかな動き、巻き戻し",
+  "menu.setup.style.enhanced_note": "{aspect}、元のゲームプレイ、なめらかな動き、巻き戻し",
   "menu.setup.style.multiplayer": "マルチプレイだけしたい",
   "menu.setup.style.multiplayer_note": "すぐに友だちと遊ぶ",
   "menu.setup.style.keep": "今の設定のまま",
@@ -23939,7 +23939,7 @@
   "@menu.setup.style.balanced_note": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "0c77eb6abcbf6cfd496041bf089527dae038cf7d23855af252b37111cdd55cd2",
+      "sourceHash": "d6822579e9cb3f4efb25bde34bdb2b57301a06824f5e9f20d6588635f5c814da",
       "reviewed": false
     }
   },
@@ -23953,7 +23953,7 @@
   "@menu.setup.style.enhanced_note": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "37f3fc5ecda3ba8dfe0a8b56c426a581642f72402f7ea3c126e07af8a293672b",
+      "sourceHash": "d7d5f58abec879039da517eb97cf0dc458f364afe989981cca7731d584246ac6",
       "reviewed": false
     }
   },
@@ -28058,6 +28058,22 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "287a89e2882f2a53e94cba1e903505b484aed61413cfcd6e0beef29d9643001d",
+      "reviewed": false
+    }
+  },
+  "menu.setup.aspect.prompt": "{size} の画面で使う標準の画面比率を選んでください。",
+  "@menu.setup.aspect.prompt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "24a03db3b1257a04c5373b3a627de7bf38bd3de6236e94744f07b8d2746dcb25",
+      "reviewed": false
+    }
+  },
+  "menu.setup.aspect.best_fit_caps": "最適",
+  "@menu.setup.aspect.best_fit_caps": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f022d4b635b88c950932455b0153cbf9947cb2aa246dd32ed9f712323ce30a17",
       "reviewed": false
     }
   }

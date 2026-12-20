@@ -121,13 +121,43 @@ public final class OwnerBoundCallbacks {
         }
     }
 
-    private static boolean publicInterface(Class<?> type) {
-        return type.isInterface() && Modifier.isPublic(type.getModifiers()) && !type.isSealed()
-                && (type.getPackageName().startsWith("com.openggf")
-                    || type.getPackageName().equals("java.util.function")
-                    || type.getClassLoader() != null && type.getClassLoader() != OwnerBoundCallbacks.class.getClassLoader());
+    // ClassValue is unavailable on API 29-33. Neither cache value retains the class or its loader.
+    // Patch projections admit only engine and JDK function interfaces, unlike contributed services.
+    enum InterfaceKind {
+        NONE, ENGINE, FUNCTION, EXTERNAL;
+
+        private static final Map<Class<?>, InterfaceKind> KINDS = Collections.synchronizedMap(new WeakHashMap<>());
+
+        static InterfaceKind of(Class<?> type) {
+            return KINDS.computeIfAbsent(type, InterfaceKind::classify);
+        }
+
+        private static InterfaceKind classify(Class<?> type) {
+            if (!type.isInterface() || !Modifier.isPublic(type.getModifiers()) || type.isSealed()) return NONE;
+            String name = type.getPackageName();
+            if (name.startsWith("com.openggf")) return ENGINE;
+            if (name.equals("java.util.function")) return FUNCTION;
+            ClassLoader loader = type.getClassLoader();
+            return loader != null && loader != OwnerBoundCallbacks.class.getClassLoader() ? EXTERNAL : NONE;
+        }
+
+        boolean patchCallback() { return this == ENGINE || this == FUNCTION; }
     }
-    private static boolean functionalInterface(Class<?> type) {
+
+    private static final Map<Class<?>, Boolean> FUNCTIONAL = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static boolean publicInterface(Class<?> type) {
+        return InterfaceKind.of(type) != InterfaceKind.NONE;
+    }
+    static boolean functionalInterface(Class<?> type) {
+        Boolean cached = FUNCTIONAL.get(type);
+        if (cached != null) return cached;
+        // Resolving method signatures may load creator classes. Keep it outside the cache lock.
+        boolean functional = hasSingleAbstractMethod(type);
+        FUNCTIONAL.put(type, functional);
+        return functional;
+    }
+    private static boolean hasSingleAbstractMethod(Class<?> type) {
         return Arrays.stream(type.getMethods()).filter(method -> Modifier.isAbstract(method.getModifiers())
                 && method.getDeclaringClass() != Object.class).map(method -> method.getName()
                 + Arrays.toString(method.getParameterTypes())).distinct().count() == 1;

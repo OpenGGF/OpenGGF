@@ -1645,14 +1645,20 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
   `display.interpolation: false`, `display.spriteScanlineLimit: true`,
   `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
-  **Balanced** (recommended) `display.aspect: WIDE_16_9` and
-  `display.widescreenDrawMode: NATIVE`; **Enhanced** Balanced's two plus
+  **Balanced** (recommended) uses `display.aspect: WIDE_16_9` and
+  `display.widescreenDrawMode: NATIVE` on desktop. **Enhanced** adds
   `display.interpolation: true` and rewind on (the default `act` scope only when
   rewind was off). **Just here for multiplayer** writes nothing and opens **Play
   together** (Extras › Time Attack, or Sonic 2 for its own 2 PLAYER mode).
   Native widescreen is verified frame for frame against 4:3 for Sonic 1, 2 and
   3 & Knuckles only, and the guide says so for Sonic CD. Per-game Game Setup
   values (`launch.*`) are never changed.
+- **Android aspect ratio** follows Balanced or Enhanced. The guide highlights
+  the preset that covers the most pixels with the current `display.scaling`
+  setting. It saves your chosen preset in `display.aspect` when you finish.
+  A wide choice sets `display.widescreenDrawMode: NATIVE`. Native 4:3 leaves
+  the widescreen mode alone. A new Android installation starts with 16:9,
+  Native widescreen and Fit scaling if you skip the guide.
 - **Upgrades** (a `config.yaml` that existed before the run) and visits from
   Extras add **Keep my settings**, first and recommended; any other style lists
   its before ▸ after changes and applies only after **Apply changes**.

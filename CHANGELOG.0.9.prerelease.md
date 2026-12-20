@@ -35,7 +35,10 @@ matching area heading; see the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
   live diagnostics report late services and skipped pictures.
 
-- Android fills the screen height during Balanced gameplay on 20:9 phones.
+- Android setup shows your screen size and highlights the aspect ratio that
+  uses the most space with your scaling setting. In Balanced or Enhanced,
+  preview the borders and choose that ratio, Native 4:3 or another preset.
+  Wide 16:9 fills the height of a 20:9 phone with Fit scaling.
   Hold the floating pad and slide to steer. A cyan ring confirms contact and
   gold arrows show the active direction. The steering finger stays on the pad
   while a second finger can jump. Touch works with physical controllers off.
@@ -55,6 +58,18 @@ matching area heading; see the
   import and explains the Download folder restriction before opening the folder picker.
   Tapping a setup confirmation selects the visible choice even when it overlaps a game row.
   Keyboard and controller input restores their prompts.
+- Improve gameplay, stage-load and title-screen performance across Sonic 1,
+  Sonic 3 & Knuckles and Android OpenGL ES:
+  - Trim Sonic 1 background tilemaps to their native height, scan only active
+    columns during incremental shifts, batch title-screen layers and cut redundant
+    Special Stage GL queries.
+  - Index dormant sprite poses and formation parts by priority, share Sonic 1
+    ring draw handles, and remove per-object callback and primitive-boxing
+    allocations on ring and touch-response hot paths.
+  - Batch Sonic 3 & Knuckles PLC, KosM, AniPLC, title-card and terrain-swap
+    atlas uploads per VBlank, reuse unchanged rewind tile snapshots, remove
+    redundant per-frame GL queries and GLES `glFinish()` stalls, and skip
+    `ScopedValue` lookups outside level preparation.
 
 ## Modding and tools
 
@@ -62,6 +77,16 @@ matching area heading; see the
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips.
+- Improve mod rendering, runtime dispatch and Android launch performance:
+  - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
+    compact font glyphs and batch pixel-aligned scene images in a shared RGBA8
+    atlas. Fractional scales and positions retain standalone texture sampling.
+    Scenes without packed images need only one texel for solid fills. Reuse
+    streaming upload memory within a scene and release it when the scene closes.
+  - Cache mod callback reflection without retaining unloaded classloaders,
+    avoid redundant Android caller stack walks, reuse per-tick mutator snapshots,
+    verify bundled mod JARs in a single SHA-256 pass, and reuse asynchronous
+    `MediaCodec` Vorbis decoders on Android.
 - The all-mods Java download includes [Post Two Ambush](examples/hardened-s3k/README.md).
   Enable it in the Mod Manager. The standard download still includes three mods.
 - Three Openings uses the desktop host for controller input and its window

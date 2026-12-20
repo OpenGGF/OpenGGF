@@ -315,6 +315,10 @@ class PackagingTest(unittest.TestCase):
                     }
                     public static void main(String[] args) {
                         if (EngineCallerInspectionBootstrap.allowsExternalCode()) throw new AssertionError();
+                        java.util.function.Supplier<Class<?>> reference = Boundary::caller;
+                        if (reference.get() != reference.getClass()) {
+                            throw new AssertionError("Stack walker lost the hidden method-reference caller");
+                        }
                         for (int i = 0; i < 100; i++) {
                             if (Allowed.caller() != Allowed.class || Other.caller() != Other.class) {
                                 throw new AssertionError("Caller identity changed");
@@ -340,7 +344,9 @@ class PackagingTest(unittest.TestCase):
             with ZipFile(output) as archive:
                 bootstrap = "com/openggf/game/session/EngineCallerInspectionBootstrap"
                 self.assertNotIn(bootstrap + "$DesktopOnly.class", archive.namelist())
-                self.assertNotIn(b"java/lang/StackWalker", archive.read(bootstrap + ".class"))
+                for name in archive.namelist():
+                    if name.startswith(bootstrap):
+                        self.assertNotIn(b"java/lang/StackWalker", archive.read(name))
             subprocess.run([jdk("java"), "-cp", str(output), "CallerFixture"], check=True)
 
     def test_min_api_29_dex_has_no_native_record_dependency(self):

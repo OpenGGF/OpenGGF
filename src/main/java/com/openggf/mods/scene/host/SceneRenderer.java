@@ -5,6 +5,7 @@ import static com.openggf.platform.gl.GL.GL_FLOAT;
 import static com.openggf.platform.gl.GL.GL_NEAREST;
 import static com.openggf.platform.gl.GL.GL_ONE_MINUS_SRC_ALPHA;
 import static com.openggf.platform.gl.GL.GL_RGBA;
+import static com.openggf.platform.gl.GL.GL_RGBA8;
 import static com.openggf.platform.gl.GL.GL_SCISSOR_TEST;
 import static com.openggf.platform.gl.GL.GL_SRC_ALPHA;
 import static com.openggf.platform.gl.GL.GL_TEXTURE_2D;
@@ -45,47 +46,38 @@ import static com.openggf.platform.gl.GL.glGenVertexArrays;
 
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.mods.scene.SceneImage;
+import com.openggf.platform.memory.MemoryUtil;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.List;
-import com.openggf.platform.memory.MemoryUtil;
 
 /**
  * Submits a scene's recorded {@link SceneDrawOp}s with one small shader, batching
- * consecutive quads that share a texture and clip. Images become GL textures on first use
- * ({@link SceneTextureCache}); a texture not drawn for {@link SceneTextureCache#IDLE_FRAMES}
- * frames is deleted, and {@link #releaseTextures()} deletes the rest when the scene closes.
+ * consecutive quads that share a texture and clip. {@link SceneTextureCache} allocates
+ * image regions on first draw and reclaims them after {@link SceneTextureCache#IDLE_FRAMES}
+ * idle frames. {@link #releaseTextures()} deletes the rest when the scene closes.
  * Engine-internal.
  */
-final class SceneRenderer {
+final class SceneRenderer implements SceneTextureCache.Gpu {
     private static final int FLOATS_PER_VERTEX = 12;
     private static final int FLOATS_PER_QUAD = FLOATS_PER_VERTEX * 6;
     private static final int MAX_QUADS = 2048;
+    // Large stills upload once. Keep at most one atlas page of reusable storage for them.
+    private static final int MAX_STATIC_SCRATCH =
+            SceneTextureCache.ATLAS_SIZE * SceneTextureCache.ATLAS_SIZE * Integer.BYTES;
+    private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
     private ShaderProgram shader;
     private int projectionLocation;
     private int textureLocation;
     private int vao;
     private int vbo;
+    private int boundTexture;
     private FloatBuffer vertices;
-    private int whiteTexture;
-    private final SceneTextureCache textures = new SceneTextureCache(new SceneTextureCache.Gpu() {
-        @Override
-        public int upload(SceneImage image) {
-            return SceneRenderer.upload(image.width(), image.height(), image.pixels());
-        }
-
-        @Override
-        public void reupload(int texture, SceneImage image) {
-            SceneRenderer.reupload(texture, image.width(), image.height(), image.pixels());
-        }
-
-        @Override
-        public void delete(int texture) {
-            glDeleteTextures(texture);
-        }
-    });
+    private ByteBuffer pixels;
+    private final SceneTextureCache textures = new SceneTextureCache(this);
 
     void init() throws IOException {
         shader = new ShaderProgram("shaders/shader_scene.vert", "shaders/shader_scene.frag");
@@ -108,7 +100,6 @@ final class SceneRenderer {
         glBindVertexArray(0);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         vertices = MemoryUtil.memAllocFloat(MAX_QUADS * FLOATS_PER_QUAD);
-        whiteTexture = upload(1, 1, new int[] {0xFFFFFFFF});
     }
 
     boolean initialized() {
@@ -137,44 +128,47 @@ final class SceneRenderer {
         glUniformMatrix4fv(projectionLocation, false, projection);
         glUniform1i(textureLocation, 0);
         glActiveTexture(GL_TEXTURE0);
+        boundTexture = -1; // Other passes may have changed unit zero since our last submission.
         glBindVertexArray(vao);
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
-        // Upload images seen for the first time before drawing: an upload rebinds GL_TEXTURE_2D,
-        // which would otherwise change the texture of the batch still waiting to be flushed.
-        for (SceneDrawOp op : ops) {
-            if (op.image() != null) {
-                textures.texture(op.image());
-            }
-        }
-        int batchTexture = -1;
-        int[] batchClip = null;
+        // Upload and resolve any atlas promotions before drawing. Uploads rebind texture unit zero.
+        boolean pixelAligned = pixelAlignedCanvas(projection, logicalWidth, logicalHeight, viewport);
+        textures.prepare(ops, pixelAligned);
+        SceneDrawOp batchClip = null;
         int quads = 0;
         vertices.clear();
         for (SceneDrawOp op : ops) {
-            int texture = op.image() == null ? whiteTexture : textures.texture(op.image());
-            if (quads > 0 && (texture != batchTexture || op.clip() != batchClip || quads == MAX_QUADS)) {
+            SceneTextureCache.Region region = textures.region(op.image());
+            boolean clipChanged = batchClip == null || !op.sameClip(batchClip);
+            if (quads > 0 && (region.texture() != boundTexture || clipChanged || quads == MAX_QUADS)) {
                 flush(quads);
                 quads = 0;
                 vertices.clear();
             }
-            if (quads == 0) {
-                batchTexture = texture;
-                batchClip = op.clip();
-                glBindTexture(GL_TEXTURE_2D, texture);
-                applyClip(batchClip, logicalWidth, logicalHeight, viewport);
+            bindTexture(region.texture());
+            if (clipChanged) {
+                applyClip(op, batchClip != null && batchClip.clipped(), logicalWidth, logicalHeight, viewport);
+                batchClip = op;
             }
-            putQuad(op, logicalHeight);
+            putQuad(op, region, logicalHeight);
             quads++;
         }
         if (quads > 0) {
             flush(quads);
         }
-        glDisable(GL_SCISSOR_TEST);
+        if (batchClip != null && batchClip.clipped()) glDisable(GL_SCISSOR_TEST);
         glBindVertexArray(0);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
-        glBindTexture(GL_TEXTURE_2D, 0);
+        bindTexture(0);
         shader.stop();
+    }
+
+    /** The usual orthographic canvas with an integer number of framebuffer pixels per logical pixel. */
+    private static boolean pixelAlignedCanvas(float[] p, int width, int height, int[] viewport) {
+        return width > 0 && height > 0 && viewport[2] % width == 0 && viewport[3] % height == 0
+                && p[0] == 2f / width && p[5] == 2f / height && p[12] == -1 && p[13] == -1
+                && p[1] == 0 && p[4] == 0 && p[3] == 0 && p[7] == 0 && p[15] == 1;
     }
 
     private void flush(int quads) {
@@ -187,36 +181,34 @@ final class SceneRenderer {
         glDrawArrays(GL_TRIANGLES, 0, quads * 6);
     }
 
-    private static void applyClip(int[] clip, int logicalWidth, int logicalHeight, int[] viewport) {
-        if (clip == null) {
+    private static void applyClip(SceneDrawOp op, boolean enabled, int logicalWidth, int logicalHeight,
+            int[] viewport) {
+        if (!op.clipped()) {
             glDisable(GL_SCISSOR_TEST);
             return;
         }
         float sx = viewport[2] / (float) logicalWidth;
         float sy = viewport[3] / (float) logicalHeight;
-        int x = viewport[0] + Math.round(clip[0] * sx);
-        int y = viewport[1] + Math.round((logicalHeight - clip[1] - clip[3]) * sy);
-        glEnable(GL_SCISSOR_TEST);
-        glScissor(x, y, Math.max(0, Math.round(clip[2] * sx)), Math.max(0, Math.round(clip[3] * sy)));
+        int x = viewport[0] + Math.round(op.clipX() * sx);
+        int y = viewport[1] + Math.round((logicalHeight - op.clipY() - op.clipHeight()) * sy);
+        if (!enabled) glEnable(GL_SCISSOR_TEST);
+        glScissor(x, y, Math.max(0, Math.round(op.clipWidth() * sx)), Math.max(0, Math.round(op.clipHeight() * sy)));
     }
 
-    private void putQuad(SceneDrawOp op, int logicalHeight) {
+    private void putQuad(SceneDrawOp op, SceneTextureCache.Region region, int logicalHeight) {
         float u0;
         float v0;
         float u1;
         float v1;
         if (op.image() == null) {
-            u0 = 0;
-            v0 = 0;
-            u1 = 1;
-            v1 = 1;
+            u0 = v0 = u1 = v1 = 0.5f / region.textureWidth();
         } else {
-            float w = op.image().width();
-            float h = op.image().height();
-            u0 = op.u0() / w;
-            u1 = op.u1() / w;
-            v0 = op.v0() / h;
-            v1 = op.v1() / h;
+            // Dedicated textures retain the original UV arithmetic, including nearest-sampling ties.
+            float w = region.textureWidth(), h = region.textureHeight();
+            u0 = (region.x() + op.u0()) / w;
+            u1 = (region.x() + op.u1()) / w;
+            v0 = (region.y() + op.v0()) / h;
+            v1 = (region.y() + op.v1()) / h;
         }
         // Logical y grows downwards; the projection's y grows upwards.
         float left = op.x0();
@@ -246,51 +238,100 @@ final class SceneRenderer {
         vertices.put(x).put(y).put(u).put(v).put(r).put(g).put(b).put(a).put(fr).put(fg).put(fb).put(fa);
     }
 
-    private static int upload(int width, int height, int[] argb) {
-        ByteBuffer rgba = MemoryUtil.memAlloc(width * height * 4);
-        try {
-            for (int p : argb) {
-                rgba.put((byte) (p >> 16)).put((byte) (p >> 8)).put((byte) p).put((byte) (p >>> 24));
-            }
-            rgba.flip();
-            int id = glGenTextures();
-            glBindTexture(GL_TEXTURE_2D, id);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-            glBindTexture(GL_TEXTURE_2D, 0);
-            return id;
-        } finally {
-            MemoryUtil.memFree(rgba);
+    private ByteBuffer scratch(int bytes) {
+        if (pixels == null || pixels.capacity() < bytes) {
+            if (pixels != null) MemoryUtil.memFree(pixels);
+            int capacity = Integer.highestOneBit(bytes - 1) << 1;
+            pixels = MemoryUtil.memAlloc(capacity);
         }
+        return pixels.clear();
     }
 
-    private static void reupload(int texture, int width, int height, int[] argb) {
-        ByteBuffer rgba = MemoryUtil.memAlloc(width * height * 4);
-        try {
-            for (int p : argb) {
-                rgba.put((byte) (p >> 16)).put((byte) (p >> 8)).put((byte) p).put((byte) (p >>> 24));
+    private static int rgbaWord(int argb) {
+        int rgba = Integer.rotateLeft(argb, 8);
+        return LITTLE_ENDIAN ? Integer.reverseBytes(rgba) : rgba;
+    }
+
+    /** Read the image directly, without materialising the defensive pixels() copy. */
+    private static ByteBuffer pack(SceneImage image, boolean padded, ByteBuffer rgba) {
+        int w = image.width(), h = image.height(), border = padded ? 1 : 0;
+        for (int y = -border; y < h + border; y++) {
+            int row = Math.max(0, Math.min(y, h - 1));
+            if (padded) rgba.putInt(rgbaWord(image.pixel(0, row)));
+            for (int x = 0; x < w; x++) {
+                rgba.putInt(rgbaWord(image.pixel(x, row)));
             }
-            rgba.flip();
+            if (padded) rgba.putInt(rgbaWord(image.pixel(w - 1, row)));
+        }
+        return rgba.flip();
+    }
+
+    private void bindTexture(int texture) {
+        if (boundTexture != texture) {
             glBindTexture(GL_TEXTURE_2D, texture);
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-            glBindTexture(GL_TEXTURE_2D, 0);
-        } finally {
-            MemoryUtil.memFree(rgba);
+            boundTexture = texture;
         }
     }
 
-    /** Deletes the scene's textures (the shader and buffers are kept for the next visit). */
+    private int createTexture(int width, int height, ByteBuffer data) {
+        int id = glGenTextures();
+        bindTexture(id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        return id;
+    }
+
+    @Override public int createAtlas(int side) {
+        int id = createTexture(side, side, null);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE,
+                scratch(Integer.BYTES).putInt(0xFFFFFFFF).flip());
+        return id;
+    }
+
+    @Override public void uploadAtlas(int texture, int x, int y, SceneImage image) {
+        bindTexture(texture);
+        int width = image.width() + 2, height = image.height() + 2;
+        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE,
+                pack(image, true, scratch(width * height * Integer.BYTES)));
+    }
+
+    @Override public int upload(SceneImage image) {
+        int bytes = image.width() * image.height() * Integer.BYTES;
+        boolean temporary = !image.isStreaming() && bytes > MAX_STATIC_SCRATCH;
+        ByteBuffer data = temporary ? MemoryUtil.memAlloc(bytes) : scratch(bytes);
+        try {
+            return createTexture(image.width(), image.height(), pack(image, false, data));
+        } finally {
+            if (temporary) MemoryUtil.memFree(data);
+        }
+    }
+
+    @Override public void reupload(int texture, SceneImage image) {
+        bindTexture(texture);
+        int bytes = image.width() * image.height() * Integer.BYTES;
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, image.width(), image.height(),
+                GL_RGBA, GL_UNSIGNED_BYTE, pack(image, false, scratch(bytes)));
+    }
+
+    @Override public void delete(int texture) {
+        glDeleteTextures(texture);
+    }
+
+    /** Release image storage, including the largest upload, while keeping the shader and vertex buffers. */
     void releaseTextures() {
         textures.releaseAll();
+        if (pixels != null) {
+            MemoryUtil.memFree(pixels);
+            pixels = null;
+        }
     }
 
     void cleanup() {
         releaseTextures();
         if (shader != null) {
-            glDeleteTextures(whiteTexture);
             glDeleteBuffers(vbo);
             glDeleteVertexArrays(vao);
             shader.cleanup();

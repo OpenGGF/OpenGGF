@@ -725,17 +725,40 @@
   "@menu.setup.style.balanced": {
     "description": "First-run setup guide: Play style name: recommended balance of original gameplay and modern screens."
   },
-  "menu.setup.style.balanced_note": "16:9 picture, original gameplay",
+  "menu.setup.style.balanced_note": "{aspect} picture, original gameplay",
   "@menu.setup.style.balanced_note": {
-    "description": "First-run setup guide: One-line summary of Balanced: a 16:9 picture whose gameplay stays the original."
+    "description": "First-run Balanced summary. {aspect} is the proposed aspect ratio, such as 16:9.",
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
   },
   "menu.setup.style.enhanced": "Enhanced",
   "@menu.setup.style.enhanced": {
     "description": "First-run setup guide: Play style name: Balanced plus smooth motion and rewind."
   },
-  "menu.setup.style.enhanced_note": "16:9, original gameplay, smooth motion, rewind",
+  "menu.setup.style.enhanced_note": "{aspect}, original gameplay, smooth motion, rewind",
   "@menu.setup.style.enhanced_note": {
-    "description": "First-run setup guide: One-line summary of the Enhanced play style."
+    "description": "First-run Enhanced summary. {aspect} is the proposed aspect ratio, such as 16:9.",
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.aspect.prompt": "Choose a default for your {size} screen.",
+  "@menu.setup.aspect.prompt": {
+    "description": "Android setup asks for the default aspect ratio. {size} is the game surface in pixels, such as 2400 × 1080.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.aspect.best_fit_caps": "BEST FIT",
+  "@menu.setup.aspect.best_fit_caps": {
+    "description": "Short uppercase tag beside the aspect ratio that leaves the least unused screen space."
   },
   "menu.setup.style.multiplayer": "Just here for multiplayer",
   "@menu.setup.style.multiplayer": {

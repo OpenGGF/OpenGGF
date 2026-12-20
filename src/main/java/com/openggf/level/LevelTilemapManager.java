@@ -91,6 +91,9 @@ public class LevelTilemapManager {
     private int bgLastBuildBlockPixelSize;
     private int bgLastBuildBgContiguousWidthPx;
     private BgBuildParams bgLastBuildParams;
+    // Last row of real art (plus one) in each logical column of the static window.
+    // Keep the columns outside the contiguous prefix too: they can scroll into it.
+    private int[] bgColumnHeights;
     // Diagnostics for tests: count full BG rebuilds vs incremental column shifts.
     int bgFullRebuildCount = 0;
     int bgIncrementalShiftCount = 0;
@@ -163,8 +166,8 @@ public class LevelTilemapManager {
     private final RetainedPlaneDescriptorSource.Plane[] retainedPlanes = new RetainedPlaneDescriptorSource.Plane[2];
     private final long[] retainedRevisions = new long[2];
     private TilemapGpuRenderer retainedForegroundRenderer;
-    private TilemapGpuRenderer retainedLookupRenderer;
-    private byte[] retainedPublishedLookup;
+    private TilemapGpuRenderer lookupRenderer;
+    private byte[] publishedLookup;
     // AIZ2 ship-loop persistent FG ring ($200-wide Plane A nametable analog).
     // While active, the FG tilemap is a $200-wide ring whose cells RETAIN the
     // last forest column drawn into them at the camera's leading edge, giving a
@@ -210,6 +213,11 @@ public class LevelTilemapManager {
     @FunctionalInterface
     public interface BlockLookup {
         Block lookup(byte layer, int x, int y);
+    }
+
+    /** A layout whose addressable, cleared rows can extend past a repeating Plane B. */
+    public interface PaddedBackground {
+        boolean backgroundFitsSinglePlane();
     }
 
     /**
@@ -268,6 +276,7 @@ public class LevelTilemapManager {
         copy.bgLastBuildBlockPixelSize = bgLastBuildBlockPixelSize;
         copy.bgLastBuildBgContiguousWidthPx = bgLastBuildBgContiguousWidthPx;
         copy.bgLastBuildParams = bgLastBuildParams;
+        copy.bgColumnHeights = bgColumnHeights == null ? null : bgColumnHeights.clone();
         copy.persistentBgOriginXTiles = persistentBgOriginXTiles;
         copy.persistentBgOriginYTiles = persistentBgOriginYTiles;
         copy.persistentBgAlignedX = persistentBgAlignedX;
@@ -466,13 +475,14 @@ public class LevelTilemapManager {
             // to the renderer in case it was null during the initial build.
             TilemapGpuRenderer renderer = graphicsManager.getTilemapGpuRenderer();
             if (renderer != null) {
-                if (!renderer.hasBackgroundBaseline(backgroundTilemapData,
-                        backgroundTilemapWidthTiles, backgroundTilemapHeightTiles)) {
+                boolean lostBaseline = !renderer.hasBackgroundBaseline(backgroundTilemapData,
+                        backgroundTilemapWidthTiles, backgroundTilemapHeightTiles);
+                if (lostBaseline) {
                     renderer.setTilemapData(TilemapGpuRenderer.Layer.BACKGROUND,
                             backgroundTilemapData, backgroundTilemapWidthTiles,
                             backgroundTilemapHeightTiles);
-                    renderer.setPatternLookupData(patternLookupData, patternLookupSize);
                 }
+                publishPatternLookup(renderer, lostBaseline);
                 renderer.setBgVdpWrapHeight(backgroundVdpWrapHeightTiles);
             }
             return;
@@ -502,6 +512,8 @@ public class LevelTilemapManager {
         ensurePatternLookupData();
         TilemapGpuRenderer renderer = graphicsManager.getTilemapGpuRenderer();
         if (renderer != null) {
+            boolean lostBaseline = !shifted || !renderer.hasBackgroundBaseline(backgroundTilemapData,
+                    backgroundTilemapWidthTiles, backgroundTilemapHeightTiles);
             if (shifted) {
                 renderer.setBackgroundTilemapDataIncremental(backgroundTilemapData,
                         backgroundTilemapWidthTiles, backgroundTilemapHeightTiles,
@@ -511,7 +523,7 @@ public class LevelTilemapManager {
                         backgroundTilemapWidthTiles, backgroundTilemapHeightTiles);
             }
             renderer.setBgVdpWrapHeight(backgroundVdpWrapHeightTiles);
-            renderer.setPatternLookupData(patternLookupData, patternLookupSize);
+            publishPatternLookup(renderer, lostBaseline);
         }
     }
 
@@ -693,12 +705,7 @@ public class LevelTilemapManager {
         }
         ensurePatternLookupData();
         TilemapGpuRenderer renderer = graphicsManager.getTilemapGpuRenderer();
-        if (renderer != null && (renderer != retainedLookupRenderer || patternLookupData != retainedPublishedLookup)) {
-            // Art residency can change independently of descriptor revisions.
-            renderer.setPatternLookupData(patternLookupData, patternLookupSize);
-            retainedLookupRenderer = renderer;
-            retainedPublishedLookup = patternLookupData;
-        }
+        if (renderer != null) publishPatternLookup(renderer, false);
         if (foreground) {
             foregroundTilemapDirty = false;
             if (changed || renderer != retainedForegroundRenderer) {
@@ -729,6 +736,16 @@ public class LevelTilemapManager {
 
     private static boolean validPlaneDimension(int dimension) {
         return dimension > 0 && dimension <= 128 && (dimension & (dimension - 1)) == 0;
+    }
+
+    // ensurePatternLookupData publishes a new array for each atlas revision.
+    // A window shift changes descriptors, but does not move art in the atlas.
+    private void publishPatternLookup(TilemapGpuRenderer renderer, boolean lostBaseline) {
+        if (lostBaseline || renderer != lookupRenderer || patternLookupData != publishedLookup) {
+            renderer.setPatternLookupData(patternLookupData, patternLookupSize);
+            lookupRenderer = renderer;
+            publishedLookup = patternLookupData;
+        }
     }
 
     /**
@@ -1002,7 +1019,14 @@ public class LevelTilemapManager {
         bgLastBuildParams = params;
         bgFullRebuildCount++;
 
-        int actualHeightTiles = recomputeBgVdpWrapHeight();
+        int actualHeightTiles;
+        if (params.bgWrap() && backgroundDescriptorRevision == 0) {
+            bgColumnHeights = new int[backgroundTilemapWidthTiles];
+            actualHeightTiles = updateWindowColumnHeights(0, backgroundTilemapWidthTiles);
+        } else {
+            bgColumnHeights = null;
+            actualHeightTiles = recomputeBgVdpWrapHeight();
+        }
         LOGGER.fine("BG tilemap " + backgroundTilemapWidthTiles + "x" + backgroundTilemapHeightTiles
                 + " actualDataHeight=" + actualHeightTiles
                 + " VDPWrapHeight=" + backgroundVdpWrapHeightTiles);
@@ -1017,10 +1041,27 @@ public class LevelTilemapManager {
      * @return the detected actual data height in tiles (for logging)
      */
     private int recomputeBgVdpWrapHeight() {
-        int scanWidthTiles = Math.min(backgroundTilemapWidthTiles,
+        return setBgWrapForDataHeight(findActualBgTilemapDataHeight(0, bgScanWidthTiles()));
+    }
+
+    private int bgScanWidthTiles() {
+        return Math.min(backgroundTilemapWidthTiles,
                 geometry.bgContiguousWidthPx() / Pattern.PATTERN_WIDTH);
-        int actualHeightTiles = findActualBgTilemapDataHeight(backgroundTilemapData,
-                backgroundTilemapWidthTiles, backgroundTilemapHeightTiles, scanWidthTiles);
+    }
+
+    private int updateWindowColumnHeights(int firstColumn, int count) {
+        for (int x = firstColumn; x < firstColumn + count; x++) {
+            bgColumnHeights[x] = findActualBgTilemapDataHeight(x, x + 1);
+        }
+        int height = 0;
+        int scanWidth = bgScanWidthTiles();
+        for (int x = 0; x < scanWidth; x++) {
+            height = Math.max(height, bgColumnHeights[x]);
+        }
+        return setBgWrapForDataHeight(height);
+    }
+
+    private int setBgWrapForDataHeight(int actualHeightTiles) {
         backgroundVdpWrapHeightTiles = (actualHeightTiles > 0
                 && actualHeightTiles <= VDP_BG_PLANE_HEIGHT_TILES)
                 ? VDP_BG_PLANE_HEIGHT_TILES : 0;
@@ -1068,6 +1109,7 @@ public class LevelTilemapManager {
         int heightTiles = params.builtHeightPx() / Pattern.PATTERN_HEIGHT;
         if (widthTiles != backgroundTilemapWidthTiles
                 || heightTiles != backgroundTilemapHeightTiles
+                || bgColumnHeights == null || bgColumnHeights.length != widthTiles
                 || params.builtWidthPx() % chunkWidth != 0
                 || params.builtHeightPx() % LevelConstants.CHUNK_HEIGHT != 0
                 || backgroundTilemapData.length != widthTiles * heightTiles * 4) {
@@ -1084,6 +1126,8 @@ public class LevelTilemapManager {
                 int rowOffset = ty * rowBytes;
                 System.arraycopy(data, rowOffset + shiftBytes, data, rowOffset, rowBytes - shiftBytes);
             }
+            System.arraycopy(bgColumnHeights, CHUNK_TILE_SPAN, bgColumnHeights, 0,
+                    widthTiles - CHUNK_TILE_SPAN);
             enteringLocalX = params.builtWidthPx() - chunkWidth;
         } else {
             // Window retreated left: drop the rightmost chunk column, rebuild the leftmost.
@@ -1091,6 +1135,8 @@ public class LevelTilemapManager {
                 int rowOffset = ty * rowBytes;
                 System.arraycopy(data, rowOffset, data, rowOffset + shiftBytes, rowBytes - shiftBytes);
             }
+            System.arraycopy(bgColumnHeights, 0, bgColumnHeights, CHUNK_TILE_SPAN,
+                    widthTiles - CHUNK_TILE_SPAN);
             enteringLocalX = 0;
         }
         fillChunkColumn(data, widthTiles, heightTiles, (byte) 1, enteringLocalX, params,
@@ -1098,7 +1144,7 @@ public class LevelTilemapManager {
         bgLastBuildParams = params;
         bgLastIncrementalShiftTiles = step / Pattern.PATTERN_WIDTH;
         bgIncrementalShiftCount++;
-        recomputeBgVdpWrapHeight();
+        updateWindowColumnHeights(enteringLocalX / Pattern.PATTERN_WIDTH, CHUNK_TILE_SPAN);
         return true;
     }
 
@@ -1108,21 +1154,15 @@ public class LevelTilemapManager {
      * pattern 1 is the default fill tile produced by block 0, so both are
      * excluded.  Real level art starts at pattern index 2+.
      * <p>
-     * Only scans the first {@code scanWidthTiles} columns.  This excludes
-     * distant earthquake columns (e.g., HTZ BG column 54+) from inflating
-     * the detected height beyond the VDP plane size.
-     * <p>
-     * This lets us distinguish HTZ (real art in rows 0-31 only, fill beyond)
-     * from MCZ (real art extending to row 85+).
+     * The caller selects either a single entering column or the contiguous
+     * prefix used to distinguish HTZ from MCZ (real art through row 85+).
      */
-    private int findActualBgTilemapDataHeight(byte[] data, int widthTiles, int heightTiles,
-            int scanWidthTiles) {
-        int scanW = Math.min(scanWidthTiles, widthTiles);
-        for (int y = heightTiles - 1; y >= 0; y--) {
-            for (int x = 0; x < scanW; x++) {
-                int offset = (y * widthTiles + x) * 4;
-                int r = data[offset] & 0xFF;
-                int g = data[offset + 1] & 0xFF;
+    private int findActualBgTilemapDataHeight(int firstColumn, int endColumn) {
+        for (int y = backgroundTilemapHeightTiles - 1; y >= 0; y--) {
+            for (int x = firstColumn; x < endColumn; x++) {
+                int offset = (y * backgroundTilemapWidthTiles + x) * 4;
+                int r = backgroundTilemapData[offset] & 0xFF;
+                int g = backgroundTilemapData[offset + 1] & 0xFF;
                 int patternIndex = r + ((g & 0x07) << 8);
                 if (patternIndex >= 2) {
                     return y + 1;
@@ -1252,6 +1292,13 @@ public class LevelTilemapManager {
         int workspacePeriod = layerIndex == 1 && geometry.level() instanceof BackgroundLayoutWorkspace workspace
                 ? workspace.backgroundLayoutPeriodY() : 0;
         int builtHeight = bgLoopBand ? BG_LOOP_BAND_HEIGHT_PX : Math.max(workspacePeriod, levelHeight);
+        // Keep the logical layout bounds for collision and world lookups. A
+        // repeating plane needs no texture storage for cleared layout rows.
+        if (bgWrap && !bgLoopBand && !bgLinearRowOverflow && workspacePeriod == 0
+                && backgroundDescriptorRevision == 0 && levelHeight > BG_LOOP_BAND_HEIGHT_PX
+                && geometry.level() instanceof PaddedBackground padded && padded.backgroundFitsSinglePlane()) {
+            builtHeight = BG_LOOP_BAND_HEIGHT_PX;
+        }
 
         return new BgBuildParams(bgWrap, bgLinearRowOverflow, bgXQueryOffset, bgYQueryOffset,
                 levelWidth, builtHeight, 0);
@@ -2829,8 +2876,9 @@ public class LevelTilemapManager {
         clearRetainedPlaneKey(0);
         clearRetainedPlaneKey(1);
         retainedForegroundRenderer = null;
-        retainedLookupRenderer = null;
-        retainedPublishedLookup = null;
+        lookupRenderer = null;
+        publishedLookup = null;
+        bgColumnHeights = null;
         backgroundTilemapData = null;
         foregroundTilemapData = null;
         patternLookupData = null;

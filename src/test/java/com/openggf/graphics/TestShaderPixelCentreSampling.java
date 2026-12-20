@@ -8,11 +8,9 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
 
 /** Exercises actual foreground and background shaders with coordinate-coded textures. */
 class TestShaderPixelCentreSampling {

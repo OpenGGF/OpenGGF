@@ -42,4 +42,8 @@ public final class BackgroundRendererInternalAccess {
     public static void renderPriorityMask(BackgroundRenderer renderer) {
         renderer.renderPriorityMask();
     }
+
+    public static int uploadOverlayHScroll(BackgroundRenderer renderer, int[] hScroll) {
+        return renderer.uploadOverlayHScroll(hScroll);
+    }
 }

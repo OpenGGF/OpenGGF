@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.IdentityHashMap;
 import java.util.function.Supplier;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /** Dispatches object callbacks while preserving creator ownership and initial-dispatch lifetime. */
 final class ObjectCallbackRouter {
@@ -75,6 +77,35 @@ final class ObjectCallbackRouter {
         var original = currentReservation();
         String owner = owners.get(instance);
         T result = callWithOwner(owner, callback);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    // Unbound reads for hot scans. Keep each read inside its own reservation and
+    // creator boundary, but bind the receiver (and box primitives) only for creators.
+    <A, T> T read(ObjectInstance instance, A receiver, Function<A, T> read) {
+        var original = currentReservation();
+        String owner = boundaryOwner(instance);
+        T result = owner == null ? read.apply(receiver)
+                : callWithOwner(owner, () -> read.apply(receiver));
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    <A> int readInt(ObjectInstance instance, A receiver, ToIntFunction<A> read) {
+        var original = currentReservation();
+        String owner = boundaryOwner(instance);
+        int result = owner == null ? read.applyAsInt(receiver)
+                : callWithOwner(owner, () -> read.applyAsInt(receiver));
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    <A extends ObjectInstance> boolean test(A instance, Predicate<A> test) {
+        var original = currentReservation();
+        String owner = boundaryOwner(instance);
+        boolean result = owner == null ? test.test(instance)
+                : callWithOwner(owner, () -> test.test(instance));
         InitialObjectDispatchController.requireCurrent(original);
         return result;
     }

@@ -8,6 +8,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameplayObservation.Phase;
 import com.openggf.game.LevelLoadCause;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyState;
@@ -53,6 +54,7 @@ public final class AudioMutatorRuntime implements WorldSessionPolicyState,
     // WorldSession is still constructing its policy composite here. Resolve its source only in callbacks.
     public AudioMutatorRuntime(WorldSession world) { requireEngineCaller(); this.world = Objects.requireNonNull(world); }
     private static void requireEngineCaller() {
+        if (!EngineCallerInspectionBootstrap.allowsExternalCode()) return;
         if (EngineCallerAccess.callerOutside(AudioMutatorRuntime.class).getClassLoader() != AudioMutatorRuntime.class.getClassLoader())
             throw new SecurityException("Native audio policy state belongs to the engine");
     }

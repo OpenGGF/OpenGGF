@@ -90,12 +90,8 @@ class TestTilemapGpuRendererAtlasPages {
                 }
                 if (isEmbedded()) {
                     // ES has no glGetTexImage. Read each logical plane through an FBO.
-                    TilemapSamplingDiagnostics.TextureReader reader =
-                            (id, indexed, w, h) -> RgbaTextureTestReadback.read(id, w, h);
-                    assertArrayEquals(descriptors, TilemapSamplingDiagnostics.readPlane(
-                            renderer.foregroundTextureForDiagnostics(), reader));
-                    assertArrayEquals(descriptors, TilemapSamplingDiagnostics.readPlane(
-                            renderer.backgroundTextureForDiagnostics(), reader));
+                    assertArrayEquals(descriptors, readPlane(renderer.foregroundTextureForDiagnostics()));
+                    assertArrayEquals(descriptors, readPlane(renderer.backgroundTextureForDiagnostics()));
                 } else {
                     var readback = TilemapSamplingDiagnostics.readTextures(
                             renderer, atlas.getTextureId(), palette,
@@ -113,6 +109,11 @@ class TestTilemapGpuRendererAtlasPages {
         }
     }
 
+    private static byte[] readPlane(TilemapTexture plane) {
+        return TilemapSamplingDiagnostics.readPlane(plane,
+                (id, indexed, w, h) -> RgbaTextureTestReadback.read(id, w, h));
+    }
+
     @Test
     void queuedColumnsCanBeCancelledOrPublishedWhileTheLivePlaneKeepsChanging() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(16, 8, CORE_41)) {
@@ -126,20 +127,20 @@ class TestTilemapGpuRendererAtlasPages {
                 incoming.init(3, 2);
                 assertTrue(live.uploadColumnsTo(incoming, destination, 3, 2, 0, 0, 1));
                 incoming.cleanup();
-                assertArrayEquals(first, TilemapSamplingDiagnostics.readPlane(live, com.openggf.tools.fbzvisual.TilemapTextureReadback::read));
+                assertArrayEquals(first, readPlane(live));
 
                 incoming.init(3, 2);
                 assertTrue(live.uploadColumnsTo(incoming, destination, 3, 2, 0, 0, 1));
                 assertTrue(live.uploadColumns(second, 2, 2, 0, 0, 2));
                 assertTrue(live.uploadColumnsTo(incoming, destination, 3, 2, 1, 1, 2));
-                assertArrayEquals(second, TilemapSamplingDiagnostics.readPlane(live, com.openggf.tools.fbzvisual.TilemapTextureReadback::read));
+                assertArrayEquals(second, readPlane(live));
 
                 live.exchangeStorage(incoming);
                 incoming.cleanup();
-                assertArrayEquals(destination, TilemapSamplingDiagnostics.readPlane(live, com.openggf.tools.fbzvisual.TilemapTextureReadback::read));
+                assertArrayEquals(destination, readPlane(live));
                 Arrays.fill(destination, (byte) 0);
                 assertTrue(live.uploadColumns(destination, 3, 2, 0, 0, 3));
-                assertArrayEquals(destination, TilemapSamplingDiagnostics.readPlane(live, com.openggf.tools.fbzvisual.TilemapTextureReadback::read));
+                assertArrayEquals(destination, readPlane(live));
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 incoming.cleanup();
@@ -189,13 +190,13 @@ class TestTilemapGpuRendererAtlasPages {
                         assertSame(live, graphics.getPatternAtlas());
                         assertEquals(before + PixelUnpackStream.OFFSET_ALIGNMENT, warm.reserve(0));
                         assertNull(staging.get(next.atlas), "no second staging buffer");
-                        assertEquals(3, com.openggf.tools.fbzvisual.TilemapTextureReadback.read(next.atlas.getTextureId(), true)[0]);
+                        assertEquals(3, RgbaTextureTestReadback.read(next.atlas.getTextureId(), 1, 1)[0]);
                     } finally {
                         next.discard();
                     }
                     assertSame(warm, stream.get(live));
                     assertSame(scratch, staging.get(live));
-                    assertEquals(1, com.openggf.tools.fbzvisual.TilemapTextureReadback.read(live.getTextureId(), true)[0]);
+                    assertEquals(1, RgbaTextureTestReadback.read(live.getTextureId(), 1, 1)[0]);
                     assertEquals(GL_NO_ERROR, glGetError());
                 }
             } finally {

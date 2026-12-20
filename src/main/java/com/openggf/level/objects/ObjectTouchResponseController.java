@@ -614,17 +614,16 @@ final class ObjectTouchResponseController {
             if (ObjectDirectionAccess.suspended(objectManager, instance)) continue;
             if (policies != null && !policies.permitsContact(instance, player)) continue;
             TouchResponseProvider provider = (TouchResponseProvider) instance;
-            if (objectCallbacks.call(instance, instance::isSkipTouchThisFrame)) {
+            if (objectCallbacks.test(instance, ObjectInstance::isSkipTouchThisFrame)) {
                 continue;
             }
 
             // Multi-region providers (e.g., spiked pole helix) check each region independently
-            TouchResponseProvider.TouchRegion[] regions = objectCallbacks.call(
-                    instance, provider::getMultiTouchRegions);
+            TouchResponseProvider.TouchRegion[] regions = objectCallbacks.read(
+                    instance, provider, TouchResponseProvider::getMultiTouchRegions);
             TouchResponseProfile touchProfile = regions != null
-                    ? objectCallbacks.call(instance,
-                            () -> provider.getTouchResponseProfile(true))
-                    : objectCallbacks.call(instance, provider::getTouchResponseProfile);
+                    ? objectCallbacks.read(instance, provider, p -> p.getTouchResponseProfile(true))
+                    : objectCallbacks.read(instance, provider, TouchResponseProvider::getTouchResponseProfile);
             if (!isCandidateForActor(isSidekick, touchProfile)) {
                 continue;
             }
@@ -636,7 +635,7 @@ final class ObjectTouchResponseController {
                     && requiresObjectRenderBit
                     && touchProfile.requiresRenderFlagForTouch()
                     && instance instanceof AbstractObjectInstance aoi
-                    && !objectCallbacks.call(instance, aoi::isOnScreenForTouch)) {
+                    && !objectCallbacks.test(aoi, AbstractObjectInstance::isOnScreenForTouch)) {
                 continue;
             }
             if (regions != null) {
@@ -650,11 +649,11 @@ final class ObjectTouchResponseController {
             }
             int flags;
             if (usePreUpdateState && !usePreviousCollisionResponseList) {
-                int preFlags = objectCallbacks.call(instance, instance::getPreUpdateCollisionFlags);
+                int preFlags = objectCallbacks.readInt(instance, instance, ObjectInstance::getPreUpdateCollisionFlags);
                 flags = (preFlags >= 0) ? preFlags
-                        : objectCallbacks.call(instance, provider::getCollisionFlags);
+                        : objectCallbacks.readInt(instance, provider, TouchResponseProvider::getCollisionFlags);
             } else {
-                flags = objectCallbacks.call(instance, provider::getCollisionFlags);
+                flags = objectCallbacks.readInt(instance, provider, TouchResponseProvider::getCollisionFlags);
             }
             if (flags == 0) {
                 continue; // Skip collision for objects with no collision flags
@@ -678,10 +677,10 @@ final class ObjectTouchResponseController {
                     || (usePreviousCollisionResponseList
                     && instance instanceof LostRingObjectInstance);
             boolean useFrameStartSnapshot = usePreUpdateState && !useCurrentTouchState;
-            int objX = objectCallbacks.call(instance,
-                    useFrameStartSnapshot ? instance::getPreUpdateCollisionX : instance::getCollisionX);
-            int objY = objectCallbacks.call(instance,
-                    useFrameStartSnapshot ? instance::getPreUpdateCollisionY : instance::getCollisionY);
+            int objX = objectCallbacks.readInt(instance, instance,
+                    useFrameStartSnapshot ? ObjectInstance::getPreUpdateCollisionX : ObjectInstance::getCollisionX);
+            int objY = objectCallbacks.readInt(instance, instance,
+                    useFrameStartSnapshot ? ObjectInstance::getPreUpdateCollisionY : ObjectInstance::getCollisionY);
             if (category == TouchCategory.HURT
                     && tryShieldDeflect(player, instance, provider, touchProfile,
                             objX, objY, width, height)) {
@@ -689,15 +688,15 @@ final class ObjectTouchResponseController {
             }
             boolean overlap = isOverlapping(playerX, playerY, playerHeight, objX, objY, width, height, playerWidth);
             int slotIndex = instance instanceof AbstractObjectInstance aoi
-                    ? objectCallbacks.call(instance, aoi::getSlotIndex)
+                    ? objectCallbacks.slotIndex(aoi)
                     : -1;
             if (debugState.isEnabled()) {
                 debugState.addHit(
                         new TouchResponseDebugHit(slotIndex,
-                                objectCallbacks.call(instance, instance::getSpawn), objX, objY, flags, sizeIndex,
+                                objectCallbacks.read(instance, instance, ObjectInstance::getSpawn), objX, objY, flags, sizeIndex,
                                  width, height, category, overlap,
                                 instance instanceof AbstractObjectInstance aoi
-                                        ? objectCallbacks.call(instance, aoi::traceDebugDetails) : ""));
+                                        ? objectCallbacks.read(instance, aoi, AbstractObjectInstance::traceDebugDetails) : ""));
             }
             if (!overlap) {
                 continue;
@@ -826,7 +825,7 @@ final class ObjectTouchResponseController {
     }
 
     private boolean usesCurrentTouchState(ObjectInstance instance) {
-        return objectCallbacks.call(instance, instance::usesCurrentTouchResponseState);
+        return objectCallbacks.test(instance, ObjectInstance::usesCurrentTouchResponseState);
     }
 
     /**
@@ -875,14 +874,14 @@ final class ObjectTouchResponseController {
                     region.x(), region.y(), width, height, playerWidth);
             if (debugState.isEnabled()) {
                 int slotIndex = instance instanceof AbstractObjectInstance aoi
-                        ? objectCallbacks.call(instance, aoi::getSlotIndex)
+                        ? objectCallbacks.slotIndex(aoi)
                         : -1;
                 debugState.addHit(
                         new TouchResponseDebugHit(slotIndex,
-                                objectCallbacks.call(instance, instance::getSpawn), region.x(), region.y(),
+                                objectCallbacks.read(instance, instance, ObjectInstance::getSpawn), region.x(), region.y(),
                                  flags, sizeIndex, width, height, category, overlap,
                                 instance instanceof AbstractObjectInstance aoi
-                                        ? objectCallbacks.call(instance, aoi::traceDebugDetails) : ""));
+                                        ? objectCallbacks.read(instance, aoi, AbstractObjectInstance::traceDebugDetails) : ""));
             }
             if (!overlap) {
                 continue;

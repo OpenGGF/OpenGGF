@@ -466,6 +466,11 @@ class TestS2BossRushRunwayAdvance {
                 var outgoing = probe.outgoing();
                 var incoming = probe.incoming();
                 assertCrossfade(outgoing, incoming, mixed, frame);
+                if (frame == 1 && !leave) {
+                    var damaged = mixed.copy();
+                    damaged.setArgb(0, 0, mixed.argb(0, 0) ^ 4); // Change one channel of one pixel.
+                    assertThrows(AssertionFailedError.class, () -> assertCrossfade(outgoing, incoming, damaged, 1));
+                }
                 if (frame == 11) {
                     assertFalse(handle.advanceEncounter(encounter), "advance requires a completed crossfade");
                     assertThrows(AssertionFailedError.class, () -> assertCrossfade(outgoing, incoming, outgoing, 11));
@@ -564,9 +569,11 @@ class TestS2BossRushRunwayAdvance {
     private static void assertCrossfade(RgbaImage outgoing, RgbaImage incoming, RgbaImage mixed, int frame) {
         int separated = 0;
         int mismatches = 0;
+        int fixedPointMismatches = 0;
         // The measured contribution travels monotonically from 0 to 1, against
         // each frame's two endpoints (both native cameras keep moving).
         float opacity = frame / 22f;
+        int alpha = Math.round(255 * opacity);
         for (int i = 0; i < mixed.pixels().length; i++) {
             for (int shift = 0; shift <= 16; shift += 8) {
                 int a = (outgoing.pixels()[i] >>> shift) & 255;
@@ -574,10 +581,17 @@ class TestS2BossRushRunwayAdvance {
                 int c = (mixed.pixels()[i] >>> shift) & 255;
                 if (Math.abs(a - b) > 6) separated++;
                 if (Math.abs(c - (a * (1 - opacity) + b * opacity)) > 1.01) mismatches++;
+                // RGBA8 blending on Mesa can round alpha and each product before addition.
+                // Require that calculation to explain the whole frame, including unchanged channels.
+                int fixedPoint = (a * (255 - alpha) + 127) / 255 + (b * alpha + 127) / 255;
+                if (c != fixedPoint) fixedPointMismatches++;
             }
         }
         assertTrue(separated > 500, "comparison includes visibly distinct backgrounds, frame " + frame);
-        assertEquals(0, mismatches, "linear blend at frame " + frame);
+        if (frame == 22) assertSameRgb(incoming, mixed, "full opacity");
+        assertTrue(mismatches == 0 || fixedPointMismatches == 0,
+                "Frame " + frame + " has " + mismatches + " linear and " + fixedPointMismatches
+                        + " fixed-point channel mismatches");
     }
 
     private static void runWithCapture(RunSpec spec, RunHost host, List<Entry> levelStarts) throws Exception {

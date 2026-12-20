@@ -334,15 +334,14 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
 
     @Override
     public PatternAnimatorSnapshot capture() {
-        PatternAnimatorSnapshot inner = patternAnimator.capture();
-        byte[] innerExtra = inner.extra() != null ? inner.extra() : new byte[0];
+        int innerSize = patternAnimator.snapshotExtraBytes();
         byte[] cyclerState = paletteCycler.captureCyclerState();
         ByteBuffer wrapped = ByteBuffer.allocate(
-                1 + 4 + innerExtra.length + 4 + cyclerState.length + 4 + 2
+                1 + 4 + innerSize + 4 + cyclerState.length + 4 + 2
                         + Sonic3kGlobalAnimationState.PALETTE_CYCLE_SNAPSHOT_BYTES);
         wrapped.put(COMBINED_EXTRA_WITH_ANPAL_RAM_MAGIC);
-        wrapped.putInt(innerExtra.length);
-        wrapped.put(innerExtra);
+        wrapped.putInt(innerSize);
+        patternAnimator.captureExtraInto(wrapped);
         wrapped.putInt(cyclerState.length);
         wrapped.put(cyclerState);
         wrapped.putShort((short) globalAnimationState.aizVineAngleWord());
@@ -350,8 +349,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
         wrapped.put((byte) globalAnimationState.ringFrame());
         wrapped.putShort((short) globalAnimationState.paletteFadeTimer());
         globalAnimationState.capturePaletteCycles(wrapped);
-        return new PatternAnimatorSnapshot(inner.scriptCounters(), inner.handlerCounters(),
-                wrapped.array());
+        return patternAnimator.snapshotWithExtra(wrapped.array());
     }
 
     @Override
