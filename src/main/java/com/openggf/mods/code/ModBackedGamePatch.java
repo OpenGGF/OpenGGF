@@ -30,6 +30,7 @@ public final class ModBackedGamePatch implements GamePatch {
             com.openggf.game.sonic2.dataselect.S2SaveFinding> saveFindingSink;
     private final RomArtSheetSource romArtSource;
     private final String contentId;
+    private com.openggf.mods.ModMessageCatalog messages;
 
     /**
      * Source of materialized ROM-art sheets; injectable for tests. Engine-internal — must never
@@ -110,6 +111,12 @@ public final class ModBackedGamePatch implements GamePatch {
 
     private static boolean usesHostS2Rom(LogicalRom source, String baseGameId) {
         return source == LogicalRom.S2 && GameId.S2.code().equals(baseGameId);
+    }
+
+    /** Engine-internal: the owner's validated text catalog, handed to its startup scene. */
+    void installMessages(com.openggf.mods.ModMessageCatalog catalog) {
+        if (!catalog.ownerModId().equals(plan.ownerModId())) throw new IllegalArgumentException("Catalog belongs to another mod");
+        messages = catalog;
     }
 
     public ModBackedGamePatch(ModRegistrationPlan plan) {
@@ -405,7 +412,7 @@ public final class ModBackedGamePatch implements GamePatch {
                     return type.cast(catalog);
                 }
                 if (type == OwnedSceneFactory.class && plan.startupScene() != null) {
-                    return (T) new OwnedSceneFactory(plan.ownerModId(), plan.startupScene(), faultBoundary);
+                    return (T) new OwnedSceneFactory(plan.ownerModId(), plan.startupScene(), faultBoundary, messages);
                 }
                 if (type == com.openggf.level.RegisteredLevelPlacements.class && !plan.levelPlacements().isEmpty()) {
                     return type.cast(registeredPlacements);
