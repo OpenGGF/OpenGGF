@@ -1,5 +1,6 @@
 package com.openggf.configuration;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.game.ModApi;
 
 /**
@@ -777,7 +778,8 @@ public enum SonicConfiguration {
 	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
 	HEROES_SWITCH_FORWARD_KEY,
 
-	/** Use the Japanese cartridge graphics where supported. Independent of PAL/NTSC timing. */
+	/** Host display preference for Japanese cartridge graphics, independent of PAL/NTSC timing. */
+	@EngineOnly
 	DISPLAY_JAPANESE_GRAPHICS;
 
 }
