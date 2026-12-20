@@ -95,6 +95,26 @@ private storage excluded from backup. Settings and saves live in the app's
 data and survive restarts. **Locate a game** can import files from Download.
 Folder scans need a different folder or a subfolder.
 
+## Choose the game picture
+
+In the setup guide, choose **Balanced** or **Enhanced** to see **Aspect ratio**.
+The guide shows the size of the Android game surface in pixels. **Best fit**
+marks the preset that uses the most space without cropping or stretching the
+picture. The small previews show where borders will appear. Both use your
+current scaling setting. On a 1200 × 900 screen, for example, **Fit** favours
+**Native 4:3** while **Integer** gives **Wide 16:9** the largest picture.
+
+Tap the highlighted ratio to use it, choose **Native 4:3** for the original
+view, or tap any other ratio. For example, a 2400 × 1080 phone gets **Ultra-wide
+21:9** as its closest match. The 21:9 and 32:9 presets are experimental.
+**Stock** always uses Native 4:3.
+
+Check your choice on **Ready to play**. Finishing setup saves the ratio as
+the default for games that use the global setting. It stays the same when you
+resize the window or unfold the device. To change it later, open **Settings →
+Display → Aspect ratio** or run **Extras → Setup guide** again. **Keep my
+settings** leaves your current choices alone.
+
 ## Touch controls
 
 Swipe horizontally across the game cards to browse one game at a time. Tap
@@ -151,8 +171,8 @@ Tap **Save changes** to apply the layout or **Cancel** to discard edits.
 The app remembers the layout across restarts. An upgrade keeps your previous
 left-handed layout if you had it enabled.
 
-The default Balanced 16:9 Native preset fills a 20:9 phone's screen
-height and keeps the touch controls outside the central 320 game pixels.
+On a 20:9 phone, choosing **Wide 16:9** fills the screen height and leaves
+room for the touch controls outside the central 320 game pixels.
 Controls use the physical display density and stay clear of the system's gesture areas.
 
 The separate [ART feasibility probe](art-feasibility/) exercises the engine
