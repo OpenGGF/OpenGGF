@@ -88,6 +88,12 @@ public final class ModSceneHost {
         keyboardLayout = new SceneKeyboardLayout(keyNames);
     }
 
+    /** Install the desktop window's GLFW clipboard and key names, on GLFW's main thread. */
+    public void installGlfwPlatform(long window) {
+        installClipboardPlatform(SceneClipboardPlatform.glfw(window));
+        installKeyNames(new GlfwSceneKeyNames());
+    }
+
     /** Drain writes on the GLFW event thread after event polling, including while updates pause. */
     public void flushClipboardWrites() {
         if (context != null) context.clipboard.flush();

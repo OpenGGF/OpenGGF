@@ -859,9 +859,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		// Set window handle for clipboard operations (GLFW-based, no AWT dependency)
 		debugOverlayManager.setWindowHandle(window);
-		gameLoop.modSceneHost.installClipboardPlatform(
-				com.openggf.mods.scene.host.SceneClipboardPlatform.glfw(window));
-		gameLoop.modSceneHost.installKeyNames(new com.openggf.mods.scene.host.GlfwSceneKeyNames());
+		gameLoop.modSceneHost.installGlfwPlatform(window);
 
 		// Initial viewport uses physical framebuffer pixels, including high-DPI displays.
 		try (MemoryStack stack = stackPush()) {
