@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.titlescreen;
 
 import com.openggf.game.presentation.TitleCharacterPresentation;
+import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
@@ -790,6 +791,14 @@ public class TitleScreenManager implements TitleScreenProvider,
         }
     }
 
+    private void playTitleMusic() {
+        resolveTitleCharacters();
+        // The two resting poses also cover the skip-intro path.
+        TitleCharacterPresentation.playMusic(Sonic2Music.TITLE.id, LogicalRom.S2, false,
+                titleLead != null && titleLead.owns(TitlePart.BODY, 0x12) ? titleLead : null,
+                titleSidekick != null && titleSidekick.owns(TitlePart.BODY, 4) ? titleSidekick : null);
+    }
+
     private void updateSonic() {
         switch (sonicSubState) {
             case 0 -> { // Obj0E_Sonic_FadeInAndPlayMusic - wait until frame 56
@@ -798,7 +807,7 @@ public class TitleScreenManager implements TitleScreenProvider,
                     // Play title music
                     if (!musicPlaying) {
                         musicPlaying = true;
-                        GameServices.audio().playMusic(Sonic2Music.TITLE.id);
+                        playTitleMusic();
                     }
                 }
             }
@@ -1087,7 +1096,7 @@ public class TitleScreenManager implements TitleScreenProvider,
         // Play title music if not already playing
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(Sonic2Music.TITLE.id);
+            playTitleMusic();
         }
 
         // Force palette re-upload to apply Sonic palette

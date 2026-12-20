@@ -4,8 +4,9 @@ OpenGGF reads the exploded files from a tool's portable `*.smps.zip` under
 `audio/smps/<id>/` in a mod JAR. Preserve the names and exact bytes of each file.
 The host rejects undeclared files, unknown manifest fields and enum values,
 missing fields, out-of-range values and hash mismatches. The mod's audio
-manifest declares the track and maps it through
-[`audioOverrides`](manifest.md).
+manifest declares the track. A patch can map it through
+[`audioOverrides`](manifest.md) or bind it to a
+[title mascot](../characters.md#native-title-mascots).
 
 ## Files and limits
 
@@ -29,8 +30,10 @@ names do not supply any part of the filenames.
 The root requires `schemaVersion: 4`, `profile: "portable"`, `package`,
 `generator`, `provenance`, `requires`, `driverOptions`, `bank`, `assets`,
 `envelopeBindings`, `dacBindings`, `globalVoices`, and `source`.
-`driver` defaults to `s3k`. The host requires a patch with a matching
-`baseGame`. Each driver uses its own native sequencer and DAC timing.
+`driver` defaults to `s3k`. The driver must match the patch's `baseGame`
+or, on a multi-game patch, the cartridge named by
+[`forRom`](audio-manifest.md#version-2-native-music). Each driver uses
+its own native sequencer and DAC timing.
 
 | Driver | Package features | `driverOptions` |
 | --- | --- | --- |

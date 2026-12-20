@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.openggf.io.ModInputLimits;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.data.RomIdentity;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.events.*;
@@ -25,7 +26,7 @@ public final class ModAudioManifestParser {
     private static final Set<String> ROOT = Set.of("formatVersion", "tracks", "sfx");
     private static final Set<String> TRACK = Set.of("id", "assetPath", "loop", "loopStartFrame",
             "loopEndFrame", "gain", "tempoEffects");
-    private static final Set<String> PACKAGE_TRACK = Set.of("id", "smpsPackage", "gain", "tempoEffects");
+    private static final Set<String> PACKAGE_TRACK = Set.of("id", "smpsPackage", "forRom", "gain", "tempoEffects");
     private static final Set<String> SFX = Set.of("id", "assetPath", "gain", "dac");
     private static final Set<String> DAC = Set.of("sampleRate", "bits", "lowpassHz", "recoveryMix", "recoveryHighpassHz");
     private static final Pattern NUMERIC_TOKEN = Pattern.compile(
@@ -107,6 +108,7 @@ public final class ModAudioManifestParser {
                 if (track.isSmpsPackage()) {
                     out.append("    smpsPackage: ").append(ModAudioValidation.requirePackagePath(
                             track.smpsPackage(), limits.maxEntryNameBytes())).append('\n');
+                    if (track.forRom() != null) out.append("    forRom: ").append(track.forRom()).append('\n');
                 } else {
                     ModAudioValidation.requireAudioPath(track.assetPath(), limits.maxEntryNameBytes());
                     out.append("    assetPath: ").append(track.assetPath()).append('\n')
@@ -160,7 +162,8 @@ public final class ModAudioManifestParser {
                         text(required(item, "smpsPackage"), "smpsPackage"), limits.maxEntryNameBytes());
                 values.add(new ModAudioTrack(new TrackKey(owner, text(required(item, "id"), "track id")),
                         null, false, 0, OptionalLong.empty(), finiteFloat(required(item, "gain"), "gain"),
-                        bool(required(item, "tempoEffects"), "tempoEffects"), path));
+                        bool(required(item, "tempoEffects"), "tempoEffects"), path,
+                        item.has("forRom") ? RomIdentity.valueOf(text(item.get("forRom"), "forRom")) : null));
                 continue;
             }
             only(item, TRACK, "track");

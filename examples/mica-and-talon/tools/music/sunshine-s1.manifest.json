@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s1",
+  "package": {
+    "id": "sunshine-s1",
+    "name": "Run Into the Sunshine – S1 title",
+    "version": "1.0.0",
+    "authors": [
+      "Raiscan",
+      "The OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": "Run Into the Sunshine by Raiscan",
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": true,
+    "games": [
+      "s1"
+    ]
+  },
+  "driverOptions": {
+    "speedUpTempo": null
+  },
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "51492d91e97ba97ffba16673b575defab09769ab1c53047940f1e1ea38f0acac",
+    "assembledSha256": "0b220e7d4b665ff79d239045b1921a7f070f0470b36c8f4c41b428283f935309",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 3,
+    "previewFrames": 502,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      36,
+      42
+    ],
+    "relocationsComplete": true,
+    "fills": [
+      {
+        "offset": 853,
+        "length": 25,
+        "asset": "fm/0"
+      },
+      {
+        "offset": 878,
+        "length": 25,
+        "asset": "fm/1"
+      },
+      {
+        "offset": 903,
+        "length": 25,
+        "asset": "fm/2"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "local-fm0",
+      "name": "Title local-fm 0",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "local-fm",
+        "songId": 138,
+        "slot": 0,
+        "sha256": "7b8e44297eb0b9bdb2f88a8607130de98e78a3daf0ae4e333d3c34f742e5f703"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "local-fm1",
+      "name": "Title local-fm 1",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "local-fm",
+        "songId": 138,
+        "slot": 1,
+        "sha256": "6a0e718b91da8721253b0ea966bffed9756f596734ce7e429f11affc5f95788e"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "local-fm2",
+      "name": "Title local-fm 2",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "local-fm",
+        "songId": 138,
+        "slot": 2,
+        "sha256": "0f3776e549f73c2c4196361acd5c4f05c114322dd2134ecd1a6b6a7d967bf85a"
+      },
+      "transforms": []
+    },
+    {
+      "key": "psg/0",
+      "kind": "PSG_VOLUME",
+      "id": "psg4",
+      "name": "Title psg 4",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "psg",
+        "index": 4,
+        "sha256": "a4b1d8ce3f465ca9acfeeac96577ccd3af8a8104aff47662c7523b3512e56169"
+      },
+      "transforms": []
+    },
+    {
+      "key": "psg/1",
+      "kind": "PSG_VOLUME",
+      "id": "psg5",
+      "name": "Title psg 5",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "psg",
+        "index": 5,
+        "sha256": "897862f75666cc88c161eca281bb77a3c9751e9aa721246333bf61f42968667b"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "dac129",
+      "name": "Title dac 129",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "dac",
+        "note": 129,
+        "sha256": "de804f283ebd7829636cd331242e5f4456672973c98118debc0d40ee57e7af89"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/1",
+      "kind": "DAC_SAMPLE",
+      "id": "dac130",
+      "name": "Title dac 130",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s1",
+        "table": "dac",
+        "note": 130,
+        "sha256": "633cbe76179db5c34c9276fd6804330df92552c086fbd07af1c861f2ba06ed65"
+      },
+      "transforms": []
+    }
+  ],
+  "envelopeBindings": [
+    {
+      "asset": "psg/0",
+      "slot": 1
+    },
+    {
+      "asset": "psg/1",
+      "slot": 2
+    }
+  ],
+  "dacBindings": [
+    {
+      "note": 129,
+      "asset": "dac/0",
+      "rate": 23
+    },
+    {
+      "note": 130,
+      "asset": "dac/1",
+      "rate": 1
+    }
+  ],
+  "globalVoices": null,
+  "source": {
+    "path": "source.smps.json",
+    "sha256": "fbc359797f1bd3c8acbc93b617c0bfcc44dd8722a546f70f5527e487a075b24a",
+    "redacted": true
+  }
+}

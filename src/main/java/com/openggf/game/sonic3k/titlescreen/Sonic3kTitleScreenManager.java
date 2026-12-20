@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.titlescreen;
 
 import com.openggf.game.presentation.TitleCharacterPresentation;
+import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
@@ -868,10 +869,29 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         // Play title music
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(dataLoader.profile().musicId(Sonic3kMusic.TITLE.id));
+            playTitleMusic();
         }
 
         LOGGER.fine("S3K title screen entered SONIC_ANIMATION phase");
+    }
+
+    private void playTitleMusic() {
+        resolveTitleCharacters();
+        var profile = dataLoader.profile();
+        playTitleMusic(profile.musicId(Sonic3kMusic.TITLE.id),
+                profile.standaloneS3() ? LogicalRom.S3 : LogicalRom.S3K, false, titleLead);
+    }
+
+    /** The locked-on Sound Test requests the full song from the same title mascot. */
+    public static void playSoundTestTitle() {
+        playTitleMusic(Sonic3kMusic.TITLE.id, LogicalRom.S3K, true,
+                TitleCharacterPresentation.configured(Host.S3K, false));
+    }
+
+    private static void playTitleMusic(int musicId, LogicalRom cartridge, boolean soundTest,
+                                       TitleCharacterPresentation lead) {
+        TitleCharacterPresentation.playMusic(musicId, cartridge, soundTest,
+                lead != null && lead.hasPlane(FINAL_FRAME_INDEX) ? lead : null);
     }
 
     /**
@@ -1209,7 +1229,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         // Play title music if not already playing
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(dataLoader.profile().musicId(Sonic3kMusic.TITLE.id));
+            playTitleMusic();
         }
 
         LOGGER.fine("S3K title screen entered WHITE_FLASH phase");

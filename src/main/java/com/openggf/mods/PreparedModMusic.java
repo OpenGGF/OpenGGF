@@ -227,6 +227,12 @@ public final class PreparedModMusic implements AutoCloseable {
         return key == null ? null : session.smpsTracks().get(key);
     }
 
+    /** Only packages admitted for this launch are addressable by a presentation. */
+    public synchronized PreparedSmpsTrack resolveSmpsTrack(TrackKey key) {
+        requireOpen();
+        return session == null ? null : session.smpsTracks().get(key);
+    }
+
     public synchronized java.util.Optional<PreparedSfx> resolveSfx(SfxKey key) {
         requireOpen();
         Integer index = sfxIndices.get(key);

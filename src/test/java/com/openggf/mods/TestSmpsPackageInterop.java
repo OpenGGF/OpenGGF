@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.SessionExternalContentView;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.NativeMusicOverridePort;
@@ -13,9 +14,11 @@ import com.openggf.audio.smps.SmpsMusicParameters;
 import com.openggf.data.Rom;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
+import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -30,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Properties;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -67,22 +71,10 @@ class TestSmpsPackageInterop {
                     tempoEffects: %s
                 sfx: []
                 """.formatted(directory, tempoEffects).getBytes(StandardCharsets.UTF_8);
-        Path fixture = Path.of(getClass().getResource("/mods/smps-package-interop/" + game + "-" + example).toURI());
-        byte[] manifestBytes = Files.readAllBytes(fixture.resolve("manifest.json"));
-        var metadata = TestSmpsPackageReader.JSON.readTree(manifestBytes);
-        assertFalse(metadata.path("provenance").path("containsRomDerivedData").booleanValue());
-        assertFalse(metadata.path("provenance").path("containsRetailSongData").booleanValue());
         Path jar = Files.createTempFile(temp, "interop-", ".jar");
-        var binaryEntries = new Properties();
-        try (var encoded = Files.newInputStream(fixture.resolve("binary-assets.properties"))) {
-            binaryEntries.load(encoded);
-        }
         try (var zip = new ZipOutputStream(Files.newOutputStream(jar))) {
             write(zip, "audio/audio-manifest.yaml", yaml);
-            write(zip, directory + "manifest.json", manifestBytes);
-            for (String name : binaryEntries.stringPropertyNames().stream().sorted().toList()) {
-                write(zip, directory + name, Base64.getDecoder().decode(binaryEntries.getProperty(name)));
-            }
+            writeExport(zip, directory, game, example);
         }
         try (var root = ModAssetRoot.jar(temp, jar)) {
             var declarations = new ModAudioManifestParser("fixture").parse(
@@ -102,6 +94,107 @@ class TestSmpsPackageInterop {
                 assertNotNull(song, () -> findings.findingsFor("fixture").toString());
                 return song;
             }
+        }
+    }
+
+    @Test
+    void characterSongSurvivesTheS2MailboxButDoesNotReplaceTheNextNativeRequest() throws Exception {
+        Path jar = temp.resolve("characters.jar");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(jar))) {
+            write(zip, "audio/audio-manifest.yaml", """
+                    formatVersion: 2
+                    tracks:
+                      - id: opening
+                        smpsPackage: audio/smps/opening/
+                        forRom: S2
+                        gain: 1.0
+                        tempoEffects: false
+                      - id: other
+                        smpsPackage: audio/smps/other/
+                        forRom: S1
+                        gain: 1.0
+                        tempoEffects: false
+                    """.getBytes(StandardCharsets.UTF_8));
+            writeExport(zip, "audio/smps/opening/", "s2", "native-controls");
+            writeExport(zip, "audio/smps/other/", "s1", "native-controls");
+        }
+        var manifest = new ModManifest(1, "fixture", "Fixture", SemanticVersion.parse("1.0.0"),
+                List.of("Author"), "Two cartridges", VersionRange.parse("*"), ModType.PATCH, "any",
+                "example.Characters", List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
+        var limits = ModInputLimits.production();
+        try (var root = ModAssetRoot.jar(temp, jar)) {
+            var descriptor = new ModDescriptor(jar, manifest, root.immutableSha256(), true, List.of());
+            var validated = new ModCatalogValidator(temp, limits, (game, id) -> false).validate(List.of(descriptor));
+            var entry = (ModDescriptor) validated.entries().getFirst();
+            assertEquals(List.of(), entry.findings());
+            var catalog = new EffectiveModCatalog(List.of(entry));
+            var preparer = new ModAudioPreparer(temp, limits, new ModRuntimeFindingStore(),
+                    owners -> fail("A missing package must retain the mascot"));
+            try (var session = preparer.prepare(catalog, validated.registry(), ModSfxRegistry.EMPTY, 48_000, "s2", null);
+                 var view = SessionExternalContentView.fromPreparedMusic(
+                         PreparedModMusic.build(catalog, validated.registry(), session, 48_000), "s2")) {
+                var key = new TrackKey("fixture", "opening");
+                assertEquals(Set.of(key), session.smpsTracks().keySet());
+                var port = view.streamedMusicPort();
+                assertNull(NativeMusicOverridePort.find(port, Sonic2Music.TITLE.id));
+                var ref = new StreamedMusicPort.TrackRef("fixture", "opening");
+                var song = NativeMusicOverridePort.find(port, ref);
+                assertNotNull(song);
+                var audio = AudioManager.getInstance();
+                audio.resetState();
+                audio.setBackend(new NullAudioBackend());
+                try {
+                    var loader = mock(SmpsLoader.class, CALLS_REAL_METHODS);
+                    when(loader.loadDacData()).thenReturn(song.dac());
+                    when(loader.loadMusic(Sonic2Music.TITLE.id)).thenReturn(song.data());
+                    installAudio(audio, new Sonic2AudioProfile() {
+                        @Override public SmpsLoader createSmpsLoader(Rom rom) { return loader; }
+                    });
+                    audio.setRom(new Rom());
+                    audio.installStreamedMusicPort(port);
+                    audio.beginCaptureMode(audio.outputSampleRate(), audio.presentationFrameRate());
+                    assertTitlePlayback(audio, 1, ref, SmpsSourceDescriptor.Kind.PACKAGE_MUSIC);
+                    assertTitlePlayback(audio, 5, null, SmpsSourceDescriptor.Kind.BASE_MUSIC);
+                    assertTitlePlayback(audio, 9, new StreamedMusicPort.TrackRef("fixture", "other"),
+                            SmpsSourceDescriptor.Kind.BASE_MUSIC);
+                } finally {
+                    audio.endCaptureMode();
+                    audio.resetState();
+                }
+            }
+        }
+    }
+
+    private static void assertTitlePlayback(AudioManager audio, int frame, StreamedMusicPort.TrackRef selection,
+                                            SmpsSourceDescriptor.Kind kind) {
+        for (int i = 0; i < 4; i++) {
+            audio.beginCommandTimelineFrame(frame + i);
+            if (i == 0) {
+                if (selection == null) audio.playMusic(Sonic2Music.TITLE.id);
+                else audio.playMusic(Sonic2Music.TITLE.id, selection);
+            }
+            audio.presentFrame(PresentationMode.FORWARD);
+            audio.drainCaptureFrame(new short[4096]);
+        }
+        var song = audio.captureLogicalSnapshot().presentation().smpsLogical().sequencers().getFirst().source();
+        assertEquals(kind, song.kind());
+        assertEquals(Sonic2Music.TITLE.id, song.id());
+        if (kind == SmpsSourceDescriptor.Kind.PACKAGE_MUSIC) assertEquals("fixture:opening", song.name());
+    }
+
+    private void writeExport(ZipOutputStream zip, String directory, String game, String example) throws Exception {
+        Path fixture = Path.of(getClass().getResource("/mods/smps-package-interop/" + game + "-" + example).toURI());
+        byte[] manifestBytes = Files.readAllBytes(fixture.resolve("manifest.json"));
+        var metadata = TestSmpsPackageReader.JSON.readTree(manifestBytes);
+        assertFalse(metadata.path("provenance").path("containsRomDerivedData").booleanValue());
+        assertFalse(metadata.path("provenance").path("containsRetailSongData").booleanValue());
+        var binaryEntries = new Properties();
+        try (var encoded = Files.newInputStream(fixture.resolve("binary-assets.properties"))) {
+            binaryEntries.load(encoded);
+        }
+        write(zip, directory + "manifest.json", manifestBytes);
+        for (String name : binaryEntries.stringPropertyNames().stream().sorted().toList()) {
+            write(zip, directory + name, Base64.getDecoder().decode(binaryEntries.getProperty(name)));
         }
     }
 

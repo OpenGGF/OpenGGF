@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.game.patch.LogicalRom;
 import java.util.Map;
 import java.util.Objects;
 
@@ -104,17 +105,33 @@ public record CharacterPresentation(String displayName, String hudName,
      * S1 uses BODY 0..7. S2 uses BODY and HAND with native Map_0E selectors.
      * S3K uses PLANE_LEFT/PLANE_RIGHT 1..13 (160x224 halves) and FINGER/WINK native sprite selectors. */
     @ModApi public enum TitlePart { BODY, HAND, PLANE_LEFT, PLANE_RIGHT, FINGER, WINK }
+    /** Local SMPS package names. The full version is optional and only used
+     * when a supporting Sound Test requests the title song. */
+    @ModApi public record TitleMusic(String track, String soundTestTrack) {
+        public TitleMusic(String track) { this(track, null); }
+        public TitleMusic {
+            ModKeySyntax.requireLocalName(track);
+            if (soundTestTrack != null) ModKeySyntax.requireLocalName(soundTestTrack);
+        }
+    }
+
     /** Native title bank. swapS2Slots requests that a configured creator pair exchange the native S2
      * Sonic/Tails presentation slots. Only the lead bank requests the exchange;
      * both banks must exist. Selectors, hotspots, rise paths and occlusion then
      * belong to the destination slot. Other hosts ignore this option. */
-    @ModApi public record TitleMascot(Map<TitlePart, StageSpriteSet> parts, Map<Integer, TitlePlaneMask> planeMasks, int[] rgb, boolean swapS2Slots) {
+    @ModApi public record TitleMascot(Map<TitlePart, StageSpriteSet> parts, Map<Integer, TitlePlaneMask> planeMasks,
+                                      int[] rgb, boolean swapS2Slots, Map<LogicalRom, TitleMusic> music) {
+        public TitleMascot(Map<TitlePart, StageSpriteSet> parts, Map<Integer, TitlePlaneMask> planeMasks,
+                           int[] rgb, boolean swapS2Slots) {
+            this(parts, planeMasks, rgb, swapS2Slots, Map.of());
+        }
         public TitleMascot(Map<TitlePart, StageSpriteSet> parts, Map<Integer, TitlePlaneMask> planeMasks, int[] rgb) {
             this(parts, planeMasks, rgb, false);
         }
         public TitleMascot {
             parts = Map.copyOf(parts);
             planeMasks = Map.copyOf(planeMasks);
+            music = Map.copyOf(music);
             if (rgb.length != 16) throw new IllegalArgumentException("Sixteen title colours required");
             rgb = rgb.clone();
         }

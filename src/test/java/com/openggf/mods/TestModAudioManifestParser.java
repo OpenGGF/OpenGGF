@@ -34,6 +34,31 @@ class TestModAudioManifestParser {
     }
 
     @Test
+    void cartridgeSelectionRoundTripsOnlyForSmpsTracks() throws Exception {
+        String yaml = """
+                formatVersion: 2
+                tracks:
+                  - id: title
+                    smpsPackage: audio/smps/title/
+                    forRom: S3
+                    gain: 1.0
+                    tempoEffects: false
+                sfx: []
+                """;
+        var parser = parser();
+        var songs = parser.parse(bytes(yaml));
+        assertArrayEquals(bytes(yaml), parser.writeCanonical(songs));
+        assertEquals("s3k", songs.tracks().getFirst().packageDriver("any"));
+        assertEquals("s3k", songs.tracks().getFirst().packageDriver("s3k"));
+        assertNull(songs.tracks().getFirst().packageDriver("s2"));
+        for (String invalid : new String[]{"KIS2", "KIS2_CHIP", "SCD", "any", "null"}) {
+            assertThrows(ModManifestException.class, () -> parser.parse(bytes(yaml.replace("S3", invalid))));
+        }
+        assertThrows(ModManifestException.class, () -> parser.parse(bytes(yaml.replace(
+                "smpsPackage: audio/smps/title/", "assetPath: audio/title.wav\n    loop: false\n    loopStartFrame: 0"))));
+    }
+
+    @Test
     void anSfxMayDeclareARetroDacRenderingOfItsAssetAndWritesItCanonically() throws Exception {
         String yaml = """
                 formatVersion: 1

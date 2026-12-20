@@ -1,6 +1,7 @@
 package com.openggf.audio.rewind;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.audio.StreamedMusicPort;
 
 @com.openggf.game.ModApi
 public sealed interface AudioCommand {
@@ -33,7 +34,14 @@ public sealed interface AudioCommand {
                      GameAudioProfile.MusicDuringOverridePolicy
                              musicDuringOverridePolicy,
                      GameAudioProfile.MusicOverrideRetriggerPolicy
-                             overrideRetriggerPolicy) implements AudioCommand {
+                             overrideRetriggerPolicy,
+                     StreamedMusicPort.TrackRef packageTrack) implements AudioCommand {
+        public PlayMusic(int musicId, MusicRoute route, boolean override, String donorGameId,
+                         GameAudioProfile.MusicDuringOverridePolicy musicDuringOverridePolicy,
+                         GameAudioProfile.MusicOverrideRetriggerPolicy overrideRetriggerPolicy) {
+            this(musicId, route, override, donorGameId, musicDuringOverridePolicy, overrideRetriggerPolicy, null);
+        }
+
         public PlayMusic(int musicId, MusicRoute route, boolean override,
                          String donorGameId,
                          GameAudioProfile.MusicDuringOverridePolicy

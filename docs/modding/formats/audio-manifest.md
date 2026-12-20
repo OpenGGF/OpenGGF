@@ -48,10 +48,29 @@ Base-game SFX override mapping is not part of manifest v1 today.
 ## Version 2 native music
 
 With `formatVersion: 2`, a track may use `smpsPackage` in place of the
-streamed path and loop fields. Its fields are `id`, `smpsPackage`, `gain` and
+streamed path and loop fields. Its required fields are `id`, `smpsPackage`, `gain` and
 `tempoEffects`. The package path is a lower-case contained directory of the
 form `audio/smps/<id>/`. The slash is required. `gain` is in 0–4.
-The patch's `baseGame` must match the package driver (`s1`, `s2` or `s3k`).
+For a single-game patch, `baseGame` must match the driver (`s1`, `s2` or `s3k`).
+A patch with `baseGame: any` must specify `forRom` on
+each package track. This optional selector on single-game patches also lets
+you distinguish cartridges that share a driver. Use `S1` or `S2` for those
+drivers and `S3`, `SK` or `S3K` for the three cartridges with the `s3k`
+driver. Only the selected cartridge's packages are prepared.
+
+```yaml
+formatVersion: 2
+tracks:
+  - id: sunshine-s3k
+    smpsPackage: audio/smps/sunshine-s3k/
+    forRom: S3K
+    gain: 1.0
+    tempoEffects: false
+```
+
+Select the track with [a title mascot](../characters.md#native-title-mascots).
+Multi-game patches still cannot declare global `audioOverrides`.
+
 When `tempoEffects` is true, S1 and S2 use the package's
 `driverOptions.speedUpTempo` byte if provided, and S3K uses its native
 speed-shoes multiplier. SFX declarations and version 1 manifests keep their

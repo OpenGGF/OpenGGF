@@ -149,11 +149,12 @@ public final class ModAudioPreparer {
                             declarations.add(new Declaration(track.assetPath(), track, null));
                             continue;
                         }
-                        String baseGame = descriptor.manifest().baseGame();
-                        if (descriptor.manifest().type() != ModType.PATCH
-                                || !Objects.equals(baseGame, game)) continue;
+                        if (descriptor.manifest().type() != ModType.PATCH || game == null) continue;
+                        String driver = track.packageDriver(descriptor.manifest().baseGame());
+                        if (!game.equals(driver)) continue;
                         var warnings = new LinkedHashSet<String>();
                         try {
+                            if (track.forRom() != null && track.forRom() != stockResolver.cartridge()) continue;
                             SmpsPackageReader.Result song = new SmpsPackageReader(assets,
                                     sourceAssets.validatedEntryNames(), track.smpsPackage(), limits,
                                     locator -> {
@@ -161,7 +162,7 @@ public final class ModAudioPreparer {
                                         if (stockResolver.unknownImage()) warnings.add(
                                                 "UNKNOWN_ROM_IMAGE: The ROM image is unknown. Asset hashes determine compatibility.");
                                         return bytes;
-                                    }, warnings::add).read(baseGame, track.gain(), track.tempoEffects());
+                                    }, warnings::add).read(driver, track.gain(), track.tempoEffects());
                             if (song.retainedBytes() > limits.maxAudioCacheBytes() - retainedBytes - provisionalBytes) {
                                 throw new IOException("Prepared audio cache budget exceeded");
                             }

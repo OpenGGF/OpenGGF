@@ -9,6 +9,20 @@ public interface NativeMusicOverridePort extends StreamedMusicPort {
 
     Song nativeMusicOverride(int musicId);
 
+    /** Optional, owner-scoped package for a single music request. */
+    default Song nativeMusicTrack(TrackRef track) { return null; }
+
+    /** Explicit soundtrack overrides take precedence over the character's default. */
+    static Song find(StreamedMusicPort port, int musicId, TrackRef track) {
+        var override = find(port, musicId);
+        return override != null ? override : find(port, track);
+    }
+
+    static Song find(StreamedMusicPort port, TrackRef track) {
+        return port instanceof NativeMusicOverridePort nativePort && track != null
+                ? nativePort.nativeMusicTrack(track) : null;
+    }
+
     static Song find(StreamedMusicPort port, int musicId) {
         return port instanceof NativeMusicOverridePort nativePort
                 ? nativePort.nativeMusicOverride(musicId) : null;

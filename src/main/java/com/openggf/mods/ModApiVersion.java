@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class ModApiVersion {
+    // Candidate 0.7 adds per-cartridge TitleMusic and carries the chosen package in PlayMusic.
     // Candidate 0.7 appends the DISPLAY_JAPANESE_GRAPHICS presentation preference.
     // Candidate 0.7 exposes CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT for render-flag eligibility.
     // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().

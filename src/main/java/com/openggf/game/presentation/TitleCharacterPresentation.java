@@ -1,6 +1,8 @@
 package com.openggf.game.presentation;
 
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.*;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Palette;
@@ -13,6 +15,7 @@ public final class TitleCharacterPresentation {
     private static final Logger LOG = Logger.getLogger(TitleCharacterPresentation.class.getName());
     private final CharacterPresentation.TitleMascot mascot;
     private final int roleBankOffset;
+    private final CharacterKey character;
     private RenderContext context;
     private final EnumMap<CharacterPresentation.TitlePart, PlayerSpriteRenderer> renderers =
             new EnumMap<>(CharacterPresentation.TitlePart.class);
@@ -20,7 +23,8 @@ public final class TitleCharacterPresentation {
     private final java.util.Map<Integer, byte[]> clearedPixels = new java.util.HashMap<>();
     private final java.util.Map<Integer, Integer> planeTiles = new java.util.HashMap<>();
     private int residentPlaneFrame = -1;
-    TitleCharacterPresentation(CharacterPresentation.TitleMascot mascot, boolean sidekick) {
+    TitleCharacterPresentation(CharacterPresentation.TitleMascot mascot, boolean sidekick, CharacterKey character) {
+        this.character = character;
         roleBankOffset = sidekick ? 0x8000 : 0;
         this.mascot = mascot;
         mascot.planeMasks().forEach((frame, mask) -> {
@@ -51,11 +55,34 @@ public final class TitleCharacterPresentation {
             String code = GameServices.configuration().getString(sidekick
                     ? SonicConfiguration.SIDEKICK_CHARACTER_CODE : SonicConfiguration.MAIN_CHARACTER_CODE);
             var mascot = resolve(host, code, module.getPlayableCharacterRegistry());
-            return mascot == null ? null : new TitleCharacterPresentation(mascot, sidekick);
+            return mascot == null ? null : new TitleCharacterPresentation(mascot, sidekick, CharacterKey.parsePersisted(code));
         } catch (java.io.IOException failure) {
             LOG.warning("Title mascot retained native fallback: " + failure.getMessage());
             return null;
         }
+    }
+
+    /** Only the owner established by the registry lookup may supply a song. */
+    TrackRef music(LogicalRom cartridge, boolean soundTest) {
+        var binding = mascot.music().get(cartridge);
+        if (binding == null) return null;
+        String local = soundTest ? binding.soundTestTrack() : binding.track();
+        if (local == null) return null;
+        return new TrackRef(character.ownerModId().orElseThrow(), local);
+    }
+
+    /** Hosts pass the mascots that own their visible poses in display order. */
+    public static void playMusic(int musicId, LogicalRom cartridge, boolean soundTest,
+                                 TitleCharacterPresentation... visible) {
+        for (var mascot : visible) {
+            if (mascot == null) continue;
+            var track = mascot.music(cartridge, soundTest);
+            if (track != null) {
+                GameServices.audio().playMusic(musicId, track);
+                return;
+            }
+        }
+        GameServices.audio().playMusic(musicId);
     }
 
     /** Pair-only opt-in keeps partial and native fallback on their original paths. */

@@ -584,7 +584,7 @@ public final class AudioPresentationCommandResolver {
                             selectedSource[0] = source;
                             yield resolveSmpsMusic(
                                     SmpsAssetKey.Route.BASE_MUSIC,
-                                    source, command.musicId(),
+                                    source, command.musicId(), command.packageTrack(),
                                     AudioSourceDescriptor.baseMusic(
                                             command.musicId()));
                         }
@@ -596,7 +596,7 @@ public final class AudioPresentationCommandResolver {
                             selectedSource[0] = source;
                             yield resolveSmpsMusic(
                                     SmpsAssetKey.Route.DONOR_MUSIC,
-                                    source, command.musicId(),
+                                    source, command.musicId(), null,
                                     AudioSourceDescriptor.donorMusic(
                                             command.donorGameId(),
                                             command.musicId()));
@@ -630,10 +630,11 @@ public final class AudioPresentationCommandResolver {
             SmpsAssetKey.Route route,
             SourceAccess source,
             int musicId,
+            com.openggf.audio.StreamedMusicPort.TrackRef packageTrack,
             AudioSourceDescriptor descriptor) {
         SmpsAssetKey key = route == SmpsAssetKey.Route.BASE_MUSIC
                 ? factory.registerPackageMusic(source.gameId(), musicId, source.dependencyGeneration(),
-                        source.config())
+                        source.config(), packageTrack)
                 : null;
         if (key == null) key = new SmpsAssetKey(source.gameId(), route, musicId, null);
         SmpsAssetCatalog.ProgramEntry entry =

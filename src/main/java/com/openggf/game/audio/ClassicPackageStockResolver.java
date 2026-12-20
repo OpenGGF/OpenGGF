@@ -51,6 +51,8 @@ public abstract class ClassicPackageStockResolver<L extends SmpsLoader> implemen
         };
     }
 
+    @Override public final RomIdentity cartridge() { return identity; }
+
     @Override public boolean unknownImage() { return unknownImage; }
 
     private void initialize() throws IOException {

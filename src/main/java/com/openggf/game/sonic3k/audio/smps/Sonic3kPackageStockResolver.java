@@ -26,19 +26,26 @@ public final class Sonic3kPackageStockResolver implements PackageStockResolver {
     }
 
     @Override
-    public byte[] resolve(Locator locator) throws IOException {
+    public RomIdentity cartridge() throws IOException {
         if (rom == null || !rom.isOpen()) throw new IOException("No loaded base-game ROM");
-        if (loader == null) {
+        if (profile == null) {
             try {
                 profile = Sonic3kAudioResourceProfile.fromRom(rom);
             } catch (IllegalArgumentException unsupported) {
                 throw new IOException(unsupported.getMessage(), unsupported);
             }
-            RomIdentity identity = switch (profile) {
-                case LOCKED_ON -> RomIdentity.S3K;
-                case SONIC_3 -> RomIdentity.S3;
-                case SONIC_KNUCKLES -> RomIdentity.SK;
-            };
+        }
+        return switch (profile) {
+            case LOCKED_ON -> RomIdentity.S3K;
+            case SONIC_3 -> RomIdentity.S3;
+            case SONIC_KNUCKLES -> RomIdentity.SK;
+        };
+    }
+
+    @Override
+    public byte[] resolve(Locator locator) throws IOException {
+        RomIdentity identity = cartridge();
+        if (loader == null) {
             byte[] image = rom.readBytes(0, Math.toIntExact(rom.getSize()));
             unknownImage = RomIdentityTable.verify(identity, RomFingerprint.of(image)).isEmpty();
             if (unknownImage && profile == Sonic3kAudioResourceProfile.LOCKED_ON) {

@@ -19,12 +19,51 @@ To learn to build a character like these, follow the
 [nine-part tutorial](../../docs/modding/guides/original-character/README.md). Its part 2
 checkpoint mod is in [`tutorial/part-2-first-playable`](tutorial/part-2-first-playable).
 
+## Run Into the Sunshine
+
+Choose MICA or TALON as your default leader with the mod enabled. Sonic 1,
+Sonic 2, Sonic 3 and Sonic 3 & Knuckles play the chorus of Raiscan's
+*Run Into the Sunshine* when their title mascot appears. In Sonic 2 the
+default sidekick can supply the song as well. Each version uses the original
+title instruments from your cartridge. The demo timers and Sonic CD title
+stay as they were.
+
+For the full song, open Level Select in Sonic 3 & Knuckles with either
+character as your default leader. With debug tools enabled, press **F9**
+during a level. Press **Up** from the first row to reach **Sound Test**.
+From **00**, tap **A** twice, then **Right** five times for **25**. Press
+**C** to play. These are Mega Drive buttons. Bind **C** if you play on a
+keyboard. The performance runs for about 2 minutes 47 seconds and ends on
+the final chord. An explicit music pack for this slot takes priority.
+
+Open `run-into-the-sunshine.smps.zip` in OpenSMPS-Deck with your Sonic 3 &
+Knuckles ROM. The creator kit includes it in this example's root. From a
+source checkout, run the following in `examples/mica-and-talon` to make the
+same package in `target/`.
+
+```sh
+python3 generate_resources.py --portable target
+```
+
+The [editable score](tools/music/run-into-the-sunshine.smps.json) sits
+alongside the four short arrangements in `tools/music/`. The bank files
+use hex text with empty slots for the cartridge voices. The score carries
+the original percussion and PSG envelopes, plus references to the stock
+sounds. The score and arrangements share this example's [MIT licence](LICENSE).
+
+To update a song, keep the three files from one portable Deck export together.
+Save `source.smps.json` as `<id>.smps.json` and `manifest.json` as
+`<id>.manifest.json`. Encode the redacted `track.bin` as `<id>.bank.hex`.
+The generator checks each file against the manifest before packaging.
+
 ## Directory map
 
 ```text
 mica-and-talon/
   src/main/java/micaandtalon/   registration, movement and presentation bindings
-  src/main/resources/          mod descriptor
+  src/main/resources/          mod descriptor, audio manifest and translations
+  tools/music/                 Deck scores, manifests and redacted song banks
+  generate_resources.py        music for the game and the portable full song
   art/{mica,talon}/            indexed runtime artwork, grouped by surface
     sheet/                    playable frames, palette and symbolic handoff
     titles/                   native mascot images, plane masks and clear mask
