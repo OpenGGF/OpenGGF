@@ -693,6 +693,18 @@ final class CombatView implements RunScreen.RoomView {
         return Math.max(POPUP_MARGIN, Math.min(max, left));
     }
 
+    /**
+     * Top y of a popup at {@code y}, kept {@link #POPUP_MARGIN_BELOW_HUD} pixels below the HUD (top bar and
+     * relic tray): a tall boss's move name or power change pops above its sprite, which can reach
+     * the HUD, and the HUD would hide the text.
+     */
+    static int popupTop(float y) {
+        return Math.max(RunScreen.HUD_HEIGHT + POPUP_MARGIN_BELOW_HUD, Math.round(y));
+    }
+
+    /** Clear rows popups and intents keep below the HUD's bottom edge. */
+    static final int POPUP_MARGIN_BELOW_HUD = 2;
+
     private void popup(Msg text, int color, float x, float y, int life, int scale) {
         popups.add(new Popup(text, color, x, y, life, scale));
     }
@@ -1039,7 +1051,7 @@ final class CombatView implements RunScreen.RoomView {
             int color = Colors.alpha(p.color, t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f);
             String txt = shell.tr(p.text);
             shell.font.drawOutlined(c, txt, popupLeft(shell.font.width(c, txt, p.scale), p.x, w),
-                    Math.round(p.y), color, p.scale);
+                    popupTop(p.y), color, p.scale);
         }
         drawBottom(shell, screen, c);
         if (potionMenu >= 0) {
@@ -1154,7 +1166,7 @@ final class CombatView implements RunScreen.RoomView {
         }
         drawPowers(shell, c, enemy, x - 25, ground + 13);
         if (!acted.contains(enemy)) {
-            drawIntent(shell, c, intents.get(enemy), box.centerX(), Math.max(RunScreen.HUD_HEIGHT + 2, box.y() - 16));
+            drawIntent(shell, c, intents.get(enemy), box.centerX(), box.y() - 16);
         }
         String id = "enemy" + index;
         boolean targeted = spots.isFocused(id) && (selected != null || targetingPotion >= 0);
@@ -1212,7 +1224,7 @@ final class CombatView implements RunScreen.RoomView {
         };
         float bob = (float) Math.sin(shell.ticks * 0.1) * 1.5f;
         SceneImage image = shell.art.icon(icon);
-        int iy = Math.round(y + bob);
+        int iy = popupTop(y + bob); // a tall enemy's intent bobs below the HUD, never into it
         c.draw(image, x - image.width() / 2f, iy);
         if (IntentKind.isAttack(kind)) {
             String dmg = intent.hits() > 1 ? intent.damage() + "X" + intent.hits() : Integer.toString(intent.damage());
