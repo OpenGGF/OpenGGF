@@ -130,6 +130,15 @@ next-key and Shift highlights) and the Typing School's row lessons follow your l
   Chinese or Japanese...), a notice asks you to switch to a Latin layout. Those letters never
   count as misses.
 
+## Translations
+
+The player-visible UI — title, hub, menus, Options and keyboard layout names, the first-launch
+keyboard confirm screen, non-Latin script notice, Tails' School lessons and speech bubbles,
+in-game HUD, results and records — follows OpenGGF's language setting through an ARB catalog
+under `src/main/resources/i18n/` (English source plus machine-draft translations for all 19
+languages). The English words, drills, phrases and boss prompts you type stay in English so
+typing practice and typed-text matching remain unchanged across languages.
+
 ## Acts
 
 The story covers all 31 zone stops: seven in Sonic 1, eleven in Sonic 2 and thirteen in

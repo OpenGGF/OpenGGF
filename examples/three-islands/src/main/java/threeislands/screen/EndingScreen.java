@@ -14,15 +14,40 @@ import threeislands.view.Ui;
 
 /** The credits roll over Angel Island's sky with the party running beneath. */
 public final class EndingScreen implements Screen {
-    private final List<String> credits = List.of(
-            "THREE ISLANDS", "", "A story across three islands", "", "",
-            "Starring", "Sonic the Hedgehog", "Miles \"Tails\" Prower", "Knuckles the Echidna", "", "",
-            "Featuring", "South Island  (Sonic the Hedgehog)", "West Side Island  (Sonic the Hedgehog 2)",
-            "Angel Island  (Sonic 3 & Knuckles)", "", "",
-            "Every sprite, level and song", "came from your own game cartridges.", "", "",
-            "Story, battles and code", "OpenGGF contributors", "", "",
-            "Sonic the Hedgehog is a trademark of SEGA.", "This is an unofficial fan project.", "", "", "",
-            "Thank you for playing!");
+    private record CreditLine(String key, String literal, boolean heading) {}
+
+    private final List<CreditLine> credits = List.of(
+            new CreditLine(null, "THREE ISLANDS", true),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.subtitle", null, false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.starring", null, true),
+            new CreditLine(null, "Sonic the Hedgehog", false),
+            new CreditLine(null, "Miles \"Tails\" Prower", false),
+            new CreditLine(null, "Knuckles the Echidna", false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.featuring", null, true),
+            new CreditLine("ending.featuring.south", null, false),
+            new CreditLine("ending.featuring.west", null, false),
+            new CreditLine("ending.featuring.angel", null, false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.rom_note_1", null, false),
+            new CreditLine("ending.rom_note_2", null, false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.made_by", null, true),
+            new CreditLine("ending.contributors", null, false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.legal_1", null, false),
+            new CreditLine("ending.legal_2", null, false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine(null, "", false),
+            new CreditLine("ending.thanks", null, false));
     private SceneBackdrop sky;
     private long ticks;
     private boolean loaded;
@@ -36,7 +61,7 @@ public final class EndingScreen implements Screen {
     }
 
     private int length() {
-        return 260 + credits.size() * 16;
+        return 260 + credits.size() * 18;
     }
 
     @Override
@@ -59,19 +84,24 @@ public final class EndingScreen implements Screen {
         if (sky != null) c.drawBackdrop(sky, Math.max(0, Math.min(sky.image().height() - h, 64)), ticks * 1.5, ticks);
         c.fill(0, 0, w, h, 0x50000020);
         double scroll = ticks * 0.5;
+        int rowPitch = 18;
         for (int i = 0; i < credits.size(); i++) {
-            int y = (int) (h + i * 16 - scroll);
-            if (y < -12 || y > h) continue;
-            String line = credits.get(i);
-            boolean heading = i == 0 || line.equals("Starring") || line.equals("Featuring")
-                    || line.equals("Story, battles and code");
-            game.font.centered(c, line, w / 2, y, heading ? Ui.GOLD : Ui.TEXT);
+            int y = (int) (h + i * rowPitch - scroll);
+            if (y < -24 || y > h) continue;
+            CreditLine entry = credits.get(i);
+            String line = entry.key() != null ? game.messages.text(entry.key()) : entry.literal();
+            if (!line.isEmpty()) {
+                game.font.centered(c, line, w / 2, y, entry.heading() ? Ui.GOLD : Ui.TEXT);
+            }
         }
         int x = 70;
         for (Hero hero : game.progress.party()) {
             game.heroes.draw(c, "s3k", hero.id, Heroes.RUN, x, h - 20, false, ticks, SceneDraw.plain(), -1);
             x -= 30;
         }
-        if (ticks > length()) game.font.centered(c, "Press A", w / 2, h - 14, Ui.GOLD);
+        if (ticks > length()) {
+            String prompt = game.messages.text("ending.press_a");
+            game.font.centered(c, prompt, w / 2, h - Math.max(14, game.font.lineHeight(c, prompt)), Ui.GOLD);
+        }
     }
 }

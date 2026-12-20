@@ -3,6 +3,7 @@ package threeislands;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import java.lang.reflect.Proxy;
 import java.util.*;
@@ -66,10 +67,16 @@ class GamePersistenceTest {
                     case "rom" -> null;
                     default -> throw new AssertionError(method.getName());
                 });
+        ModMessages messages = new ModMessages() {
+            public String text(String id) { return id; }
+            public String text(String id, Map<String, ?> args) { return id; }
+            public String languageTag() { return "en"; }
+        };
         SceneContext context = (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(),
                 new Class<?>[] {SceneContext.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "art" -> art;
                     case "storage" -> storage;
+                    case "messages" -> messages;
                     case "mouse" -> SceneMouse.none();
                     case "input" -> LogicalInputSnapshot.neutral();
                     case "width" -> 400;

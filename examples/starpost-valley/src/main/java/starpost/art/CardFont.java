@@ -101,12 +101,34 @@ public final class CardFont {
         return c == ' ' || c == 'W' && letters.containsKey('V') || letters.containsKey(c);
     }
 
+    /** True when the ROM title-card letters can draw {@code text} without dropping characters. */
+    public boolean supports(String text) {
+        if (text == null || text.isEmpty()) {
+            return true;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == ' ' || c == '!' || c == '?' || c == '.' || c == '-' || c == '\'') {
+                continue;
+            }
+            if (!has(c)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public int width(String text) {
         int w = 0;
         for (char c : text.toCharArray()) {
             w += advance(c);
         }
         return w;
+    }
+
+    /** Drawn width on {@code canvas}, accounting for fallback to {@link SceneCanvas#text}. */
+    public int width(SceneCanvas canvas, String text) {
+        return supports(text) ? width(text) : canvas.textWidth(text);
     }
 
     private int advance(char c) {
@@ -118,8 +140,14 @@ public final class CardFont {
         return image == null ? SPACE : image.width();
     }
 
-    /** Draws upper-case text; letters the ROM lacks leave a gap. Returns the width drawn. */
+    /** Draws upper-case text in ROM title-card letters, falling back to {@link SceneCanvas#text} for other scripts. */
     public int draw(SceneCanvas canvas, String text, float x, float y, SceneDraw style) {
+        if (!supports(text)) {
+            int ix = Math.round(x), iy = Math.round(y) + 6;
+            canvas.text(text, ix + 1, iy + 1, 0xC0000000);
+            canvas.text(text, ix, iy, 0xFFFFFFFF);
+            return canvas.textWidth(text);
+        }
         float cx = x;
         for (char c : text.toCharArray()) {
             if (c == 'W' && letters.containsKey('V')) {
@@ -135,6 +163,13 @@ public final class CardFont {
     }
 
     public void centred(SceneCanvas canvas, String text, int y, SceneDraw style) {
-        draw(canvas, text, (canvas.width() - width(text)) / 2f, y, style);
+        int w = width(canvas, text);
+        if (supports(text) && w > canvas.width() - 16) {
+            int ix = Math.max(4, (canvas.width() - canvas.textWidth(text)) / 2), iy = y + 6;
+            canvas.text(text, ix + 1, iy + 1, 0xC0000000);
+            canvas.text(text, ix, iy, 0xFFFFFFFF);
+            return;
+        }
+        draw(canvas, text, (canvas.width() - w) / 2f, y, style);
     }
 }

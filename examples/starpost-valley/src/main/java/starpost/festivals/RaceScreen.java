@@ -9,8 +9,9 @@ final class RaceScreen extends RealFestivalScreen {
     String activity() { return "race"; }
     void result(ActResult result) {
         int place=value(result,"place"),ticks=value(result,"ticks");
-        var lines=new ArrayList<String>(); lines.add(ordinal(place)+" PLACE - "+clock(ticks));
-        lines.addAll(Race.reward(shell.game,festivals,place,ticks));
-        finish(placeWord(place),lines);
+        var lines=new ArrayList<String>();
+        lines.add(shell.t("fest.race.place_time", java.util.Map.of("place", ordinalLocal(place), "time", clock(ticks))));
+        lines.addAll(Race.reward(shell.game,festivals,place,ticks,shell.messages()));
+        finish(placeWordLocal(place),lines);
     }
 }

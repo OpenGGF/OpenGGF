@@ -63,10 +63,10 @@ public final class Sonic2CompetitiveSpecialStageAdapter {
     public static Sonic2CompetitiveSpecialStageAdapter create(Sonic2CompetitionSession session,
             com.openggf.data.Rom rom, com.openggf.graphics.GraphicsManager graphics,
             com.openggf.game.SpecialStageViewport viewport, com.openggf.audio.AudioManager audio,
-            java.util.function.IntSupplier verticalInterruptCount) throws java.io.IOException {
+            java.util.function.IntSupplier verticalInterruptCount, boolean overseas) throws java.io.IOException {
         return new Sonic2CompetitiveSpecialStageAdapter(session,
                 new com.openggf.game.sonic2.competition.specialstage.Sonic2CompetitiveHalfpipe(
-                        new com.openggf.game.sonic2.competition.specialstage.CompetitiveHalfpipeRomData(rom),
+                        new com.openggf.game.sonic2.competition.specialstage.CompetitiveHalfpipeRomData(rom, overseas),
                         graphics, viewport, audio, verticalInterruptCount));
     }
     public java.util.List<com.openggf.game.rewind.RewindSnapshottable<?>> rewindAdapters() {

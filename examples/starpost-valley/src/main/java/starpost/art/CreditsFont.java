@@ -87,6 +87,19 @@ public final class CreditsFont {
         return false;
     }
 
+    /** True when every character in {@code text} is present in the ROM credits font. */
+    public boolean supports(String text) {
+        if (text == null || text.isEmpty()) {
+            return true;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            if (!has(text.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public int width(String text) {
         int w = 0;
         for (char c : text.toCharArray()) {
@@ -97,6 +110,12 @@ public final class CreditsFont {
     }
 
     public void draw(SceneCanvas canvas, String text, float x, float y, SceneDraw style) {
+        if (!supports(text)) {
+            int ix = Math.round(x), iy = Math.round(y) + 3;
+            canvas.text(text, ix + 1, iy + 1, 0xC0000000);
+            canvas.text(text, ix, iy, 0xFFFFFFFF);
+            return;
+        }
         float cx = x;
         for (char c : text.toCharArray()) {
             SceneImage g = glyphs.get(c);
@@ -108,6 +127,12 @@ public final class CreditsFont {
     }
 
     public void centred(SceneCanvas canvas, String text, int y, SceneDraw style) {
+        if (!supports(text) || width(text) > canvas.width() - 16) {
+            int ix = Math.max(4, (canvas.width() - canvas.textWidth(text)) / 2), iy = y + 3;
+            canvas.text(text, ix + 1, iy + 1, 0xC0000000);
+            canvas.text(text, ix, iy, 0xFFFFFFFF);
+            return;
+        }
         draw(canvas, text, (canvas.width() - width(text)) / 2f, y, style);
     }
 }

@@ -51,6 +51,14 @@ final class FairScreen extends FestivalScreen {
         };
     }
 
+    static String boothName(starpost.scene.Shell shell, int i) {
+        return shell.t(switch (i) {
+            case 0 -> "fest.fair.booth.grange";
+            case 1 -> "fest.fair.booth.slots";
+            default -> "fest.fair.booth.spring";
+        });
+    }
+
     @Override
     void begin() {
         holdTown(boothX(0) - 50);
@@ -60,8 +68,7 @@ final class FairScreen extends FestivalScreen {
     @Override
     void step() {
         if (t == 20) {
-            caption("robotnik", "WELCOME TO THE VALLEY FAIR. I AM YOUR JUDGE. SET UP YOUR GRANGE DISPLAY AT THE PLAZA. "
-                    + "BRIBES AT THE CARAVAN.");
+            captionKey("robotnik", "fest.fair.welcome");
         }
         if (judging) {
             freezeInput();
@@ -69,14 +76,16 @@ final class FairScreen extends FestivalScreen {
             int since = t - judgedAt;
             int place = Fair.place(score);
             if (since == 1) {
-                caption("robotnik", place == 0
-                        ? "NO DISPLAY? THEN MY ROBOMART DELUXE HAMPER WINS BY DEFAULT. AS PLANNED."
-                        : "HMM. " + Fair.ROBOTNIK + " POINTS FOR MY ROBOMART DELUXE HAMPER, NATURALLY. AND YOURS...");
+                if (place == 0) {
+                    captionKey("robotnik", "fest.fair.judge.no_display");
+                } else {
+                    captionKey("robotnik", "fest.fair.judge.hamper", java.util.Map.of("points", Fair.ROBOTNIK), "");
+                }
             } else if (since == 150 && place > 0) {
-                caption("robotnik", switch (place) {
-                    case 1 -> "...I CANNOT DENY IT. IT IS UNDENIABLE. FIRST PRIZE. I HATE THIS.";
-                    case 2 -> "...A CLOSE SECOND. TO ME. OUTSTANDING JUDGING, IF I SAY SO MYSELF.";
-                    default -> "...THIRD. BEHIND MY HAMPER AND THE HEN'S PIES. AN HONOURABLE MENTION.";
+                captionKey("robotnik", switch (place) {
+                    case 1 -> "fest.fair.judge.first";
+                    case 2 -> "fest.fair.judge.second";
+                    default -> "fest.fair.judge.third";
                 });
             } else if (since == (place == 0 ? 150 : 300)) {
                 end();
@@ -85,7 +94,9 @@ final class FairScreen extends FestivalScreen {
         }
         if(!choosing) {
             choosing=true;
-            shell.push(new Choose("VALLEY FAIR",List.of("GRANGE DISPLAY","SLOT BOOTH","SPRING TEST","CALL THE JUDGE"),null,
+            shell.push(new Choose(shell.t("fest.valley_fair.name"),
+                List.of(shell.t("fest.fair.menu.grange"), shell.t("fest.fair.menu.slots"),
+                        shell.t("fest.fair.menu.spring"), shell.t("fest.fair.menu.judge")), null,
                 choice->{ choosing=false; if(choice<0) return; switch(choice) {
                     case 0->booth(new GrangeScreen(this)); case 1->booth(new SlotsScreen(this));
                     case 2->booth(new StrengthScreen(this)); default->callJudge();
@@ -116,10 +127,11 @@ final class FairScreen extends FestivalScreen {
     private void end() {
         Game game = shell.game;
         List<String> lines = new ArrayList<>();
-        lines.add(score == 0 ? "NO DISPLAY. ROBOTNIK'S HAMPER " + Fair.ROBOTNIK + " POINTS"
-                : "YOURS " + score + " POINTS, ROBOTNIK'S " + Fair.ROBOTNIK);
-        lines.addAll(Fair.reward(game, festivals, score));
-        finish(headline(Fair.place(score)), lines);
+        lines.add(score == 0
+                ? shell.t("fest.fair.res.no_display", java.util.Map.of("robotnik", Fair.ROBOTNIK))
+                : shell.t("fest.fair.res.score", java.util.Map.of("score", score, "robotnik", Fair.ROBOTNIK)));
+        lines.addAll(Fair.reward(game, festivals, score, shell.messages()));
+        finish(headline(shell, Fair.place(score)), lines);
     }
 
     /** The results' headline for a place (0: no display was judged). */
@@ -132,6 +144,15 @@ final class FairScreen extends FestivalScreen {
         };
     }
 
+    static String headline(starpost.scene.Shell shell, int place) {
+        return shell.t(switch (place) {
+            case 1 -> "fest.fair.head.1";
+            case 2 -> "fest.fair.head.2";
+            case 3 -> "fest.fair.head.3";
+            default -> "fest.fair.head.0";
+        });
+    }
+
     @Override
     void paint(SceneCanvas canvas) {
         play.draw(shell, canvas);
@@ -142,8 +163,8 @@ final class FairScreen extends FestivalScreen {
         var hud = shell.art.hud;
         hud.row(canvas, hud.rings, Integer.toString(shell.game.rings), 16, 6, 0x30, 3);
         long shown = display.stream().filter(java.util.Objects::nonNull).count();
-        String note = shown == 0 ? "CHOOSE A BOOTH TO PLAY" : "DISPLAY: " + shown + " OF " + Fair.DISPLAY_SLOTS
-                + ". THE JUDGE WAITS AT THE GRANGE";
+        String note = shown == 0 ? shell.t("fest.fair.hint.choose")
+                : shell.t("fest.fair.hint.display", java.util.Map.of("shown", shown, "total", Fair.DISPLAY_SLOTS));
         if (!judging && !shell.hasOverlay()) {
             Text.centred(canvas, note, canvas.height() - 16, Text.YELLOW);
         }

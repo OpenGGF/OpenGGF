@@ -1,0 +1,552 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "inn.tab.jukebox": "< ROCKOLA >",
+  "@inn.tab.jukebox": {
+    "x-openggf": {
+      "sourceHash": "5cac8de954d3b78c7c35a928594cdaca33193a6c289a41f970077b25ca6491a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "inn.toast.bonus": "¡UNA PISTA EXTRA PARA LA ROCKOLA!",
+  "@inn.toast.bonus": {
+    "x-openggf": {
+      "sourceHash": "1873b23b5a75d74b4894527c892bb00c9c82cadb016d30f37ea7bf053b9a416c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "inn.track.slot_bonus": "BONO TRAGAMONEDAS",
+  "@inn.track.slot_bonus": {
+    "x-openggf": {
+      "sourceHash": "7af366f3d7410ae0e02d663093bd176a691f6247c047a6f5ff5be9333143bb1d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "levelup.hang": "Ya le estás agarrando la onda.",
+  "@levelup.hang": {
+    "x-openggf": {
+      "sourceHash": "706e910201ffe137129c17123be47e3a4f7818609ff1e3c021fa6798501a6575",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "museum.footer.sound": "CONFIRMAR: IR A LA ROCKOLA    Q/E: PÁGINAS    ATRÁS: SALIR",
+  "@museum.footer.sound": {
+    "x-openggf": {
+      "sourceHash": "c404be7bf0af0196b422cafd002d86b189f69c5f29b0bfd67b3d9896932dff5f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "museum.sound.note": "La rockola de la Posada de la Farola es la prueba de sonido del valle: cada disco toca su tema ahí y al insertar uno se abre una pista extra.",
+  "@museum.sound.note": {
+    "x-openggf": {
+      "sourceHash": "e9c80e0065997d9f34c87032f7f37a6d8c50f33aef492785762c009bf5516d11",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.flickies.pip_start": "¡Ahí vienen! ¡Voy al frente! ¡Saluden cuando volemos encima!",
+  "@fest.flickies.pip_start": {
+    "x-openggf": {
+      "sourceHash": "8c19b8ed1cde251dbff17729aea046fbad02f8762216111b4c53fefa317ded1f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.fair.booth.slots": "TRAGAMONEDAS",
+  "@fest.fair.booth.slots": {
+    "x-openggf": {
+      "sourceHash": "2c19c5d41da648726c2279dd9777d1f8068eed1ebee45422e9fe69522dabf7d8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.fair.menu.slots": "CASETA TRAGAMONEDAS",
+  "@fest.fair.menu.slots": {
+    "x-openggf": {
+      "sourceHash": "6ced29867795a17f62e0ad8d58274b35a858ec4a631fe3c0c0a0613ed42a710b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.fair.welcome": "Bienvenidos a la Feria del Valle. Soy su juez. Monten su exposición en la plaza. Los sobornos, en la caravana.",
+  "@fest.fair.welcome": {
+    "x-openggf": {
+      "sourceHash": "941f1f278436b167f39fbe8d2d973d8875a2a44164555823b3d71cdfc8365fef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.fair.judge.second": "...Un reñido segundo lugar. Detrás de mí. Qué juicio tan brillante, si me permiten decirlo.",
+  "@fest.fair.judge.second": {
+    "x-openggf": {
+      "sourceHash": "8573594d3bcfe10f99e88013862b78513fca2f286aada6675703e93e671b7b04",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.slots.title.cnz": "TRAGAMONEDAS CASINO NIGHT",
+  "@fest.slots.title.cnz": {
+    "x-openggf": {
+      "sourceHash": "7b9828e9b67220ae675a83a4687d68be0d23895d3dedb793c8a35c1c63d408aa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.slots.title.bonus": "BONO TRAGAMONEDAS",
+  "@fest.slots.title.bonus": {
+    "x-openggf": {
+      "sourceHash": "b3bda0088268f876d2e7b118d8023df2dd6c1349d11610081842def2a1ee2780",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.feast.welcome": "¡El Festín de Star Light! Coman todos, y luego ¡los regalos secretos!",
+  "@fest.feast.welcome": {
+    "x-openggf": {
+      "sourceHash": "0450e64b9ae47d2d3ed93bf5efeffac5837eb35b0712b6bb6ef230ec071078ee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.palm_bean_seeds.name": "Semillas de frijol palmera",
+  "@item.palm_bean_seeds.name": {
+    "x-openggf": {
+      "sourceHash": "ffff0e1db4fa1a4b785a7c1122d3259ab8aa763fd15a4d06ee32f35f13d85155",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.palm_bean.name": "Frijol palmera",
+  "@item.palm_bean.name": {
+    "x-openggf": {
+      "sourceHash": "9aef078be5c72117b150d1129584f6b7473b48decf24ccb9a1ce1aaa3923fe8f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.spin_spud_seeds.name": "Semillas de papa giratoria",
+  "@item.spin_spud_seeds.name": {
+    "x-openggf": {
+      "sourceHash": "87f455dfbfb02abc3b705d9ba1626d732575498b5afa0f380b2a1e6dd1bd43e9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.spin_spud.name": "Papa giratoria",
+  "@item.spin_spud.name": {
+    "x-openggf": {
+      "sourceHash": "e64fce15ea1933fdb84efefd4aa09b6fc580aba1358818c989c6bbbbf0f2c9b1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.spin_spud.text": "A veces gira y saca una segunda papa.",
+  "@item.spin_spud.text": {
+    "x-openggf": {
+      "sourceHash": "8f31d22363947b8a61e5dbbc57af5a5d512ba7b7d5b648688cd64bb82f8ab093",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.fire_pepper_seeds.name": "Semillas de chile de fuego",
+  "@item.fire_pepper_seeds.name": {
+    "x-openggf": {
+      "sourceHash": "3658dd20dc110f1cf5ffcdb293e8d87ffe1bfa6abde91bc29f8789775daa4ee4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.fire_pepper.name": "Chile de fuego",
+  "@item.fire_pepper.name": {
+    "x-openggf": {
+      "sourceHash": "344fa94a9078232d121b0fe4c6f4f7aaf7adf5a9a74aa48e6ca34cf36b068077",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.fire_pepper.text": "Cómete uno para ser inmune a la lava todo el día.",
+  "@item.fire_pepper.text": {
+    "x-openggf": {
+      "sourceHash": "c639cc3e4a637a799625d3c0838668069578ee9c2f2a500a48bd307d41343a47",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.snow_spud.name": "Papa de nieve",
+  "@item.snow_spud.name": {
+    "x-openggf": {
+      "sourceHash": "9b1bd42c40e5040998f19883b489536f15745af8306f6ba85318af87a598bfa8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.chili_dog.name": "Chili dog",
+  "@item.chili_dog.name": {
+    "x-openggf": {
+      "sourceHash": "f21827adc29958ceeab3cacbf487103c9b13e04ec7c6619da0f44312ef32e203",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.loop_pie.name": "Pay de baya bucle",
+  "@item.loop_pie.name": {
+    "x-openggf": {
+      "sourceHash": "defd929aa5a14619c4b1a1d4d6f896d28cfbdc8f7e915a63b2f6a551f754e682",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.loop_pie.text": "Un pay entero. Sin rebanadas.",
+  "@item.loop_pie.text": {
+    "x-openggf": {
+      "sourceHash": "a3451cfbe3964038e582dfaaee56886dc34f42c63d2b172b27c5c8d61234c1f8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.jar_palm_bean.name": "Frasco de frijol palmera",
+  "@item.jar_palm_bean.name": {
+    "x-openggf": {
+      "sourceHash": "0d5a03b8133157d1a88df50318394241b8e363746111ed1af90fe88e6ed83f57",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.jar_spin_spud.name": "Frasco de papa giratoria",
+  "@item.jar_spin_spud.name": {
+    "x-openggf": {
+      "sourceHash": "e77acb9754e97340de5111931572835cf609beb7fe48a7d282164c60de697896",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.jar_fire_pepper.name": "Frasco de chile de fuego",
+  "@item.jar_fire_pepper.name": {
+    "x-openggf": {
+      "sourceHash": "e7f791a5a4e4ac2a1d215cb6a1f170b40f5cd958396dd1c8299d05ac2c5a6d7d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.jar_snow_spud.name": "Frasco de papa de nieve",
+  "@item.jar_snow_spud.name": {
+    "x-openggf": {
+      "sourceHash": "43f05165a5dde7a16148776fdd23a5708d528b811914287affa88c4a8b8ae249",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_special_stage.text": "Ganado en un festival. Ya puede sonar en la rockola.",
+  "@item.record_special_stage.text": {
+    "x-openggf": {
+      "sourceHash": "306988445bbe298678e6c7570279bdf68139ea457a4d0ec2be0c5fc4704c8471",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_migration.text": "Ganado en un festival. Ya puede sonar en la rockola.",
+  "@item.record_migration.text": {
+    "x-openggf": {
+      "sourceHash": "ec078e7013c0dee40f92070ece75797908437e92f5edbd3fe265386291cb0937",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_slots.name": "Disco: Bono Tragamonedas",
+  "@item.record_slots.name": {
+    "x-openggf": {
+      "sourceHash": "5ed6bd4d39c4ab6d1ae63c94ce934ef0cbb2af1cb9cd0e41d892af7e33b1d6fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_slots.text": "Ganado en un festival. Ya puede sonar en la rockola.",
+  "@item.record_slots.text": {
+    "x-openggf": {
+      "sourceHash": "ba3c14bd87786e4f71d203807a1edab0753f1683ff45e5e752aa7c40983dba3d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_death_egg.text": "Ganado en un festival. Ya puede sonar en la rockola.",
+  "@item.record_death_egg.text": {
+    "x-openggf": {
+      "sourceHash": "6049eb51f21db7e897c93a1df6057cfb7cb907a4de01bb185a2bb97c0f65a2bf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_icecap_s3.text": "Ganado en un festival. Ya puede sonar en la rockola.",
+  "@item.record_icecap_s3.text": {
+    "x-openggf": {
+      "sourceHash": "64f9e056e78f1a24dcdca019ded01398f8ee0d3fbe413b30ae2bb33ee1ee2cd1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_lava_reef.text": "Premio de minerales. Ya puede sonar en la rockola.",
+  "@item.record_lava_reef.text": {
+    "x-openggf": {
+      "sourceHash": "31c980b85060cd16080084f20622c8a9326776e605f071cd5128d07afe8a0502",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_mini_boss.text": "Premio de chatarra. Ya puede sonar en la rockola.",
+  "@item.record_mini_boss.text": {
+    "x-openggf": {
+      "sourceHash": "1899ca143b55fd7cbe220165403d439b5cee24608cc07d25068e6901e7aae810",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "item.record_sandopolis.text": "Premio de reliquias. Ya puede sonar en la rockola.",
+  "@item.record_sandopolis.text": {
+    "x-openggf": {
+      "sourceHash": "bbf1418acf671abd6c7065c92d0f5938054bb56a1f802edbeef08c1390545ca4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.sonic.line.0": "¡Ey, amigo! ¡Todo un granjero! ¡Mírate! Qué orgullo. Y además tienes tierra en la nariz.",
+  "@people.sonic.line.0": {
+    "x-openggf": {
+      "sourceHash": "2c3c7769f4cffd2dd41bc6b8c6c5c234df01b8c5f5adb9a7f0b71e14f972b625",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.sonic.line.1": "¡Knux! ¡Con overol! Bueno, sin overol, pero en mi cabeza llevas overol. No lo voy a soltar nunca.",
+  "@people.sonic.line.1": {
+    "x-openggf": {
+      "sourceHash": "9a7a1a172ddf8bdd2603fd37b59914314269f1c147b197fbefc3c383d8e42318",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.sonic.line.23": "Te guardé un chili dog. Luego me dio hambre. Te guardé el recuerdo de un chili dog.",
+  "@people.sonic.line.23": {
+    "x-openggf": {
+      "sourceHash": "0e6dc27d6d6486b7a1250a39bf1721ef9bb054cd6f0ae98c272a5e6259296bfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.sonic.gift.neutral.0": "Genial, gracias. Lo guardaré. Literalmente en la mano, no tengo bolsillos.",
+  "@people.sonic.gift.neutral.0": {
+    "x-openggf": {
+      "sourceHash": "10a9e7bfcc8cf10e38be4b40382ddd88a38a0adbddae27e0a1b922a0d2c69f55",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.sonic.bday_gift.0": "¿Un regalo de cumpleaños para mí? No tenías por qué. En serio. Bueno, dámelo.",
+  "@people.sonic.bday_gift.0": {
+    "x-openggf": {
+      "sourceHash": "429e8400712f13b5ce6483a876f3daa4a204ba2c6794446c5d75f6f2effd3c5b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.tails.line.29": "¡Es noche de rockola en la posada! La recableé. Ahora solo toca una canción. Una muy buena.",
+  "@people.tails.line.29": {
+    "x-openggf": {
+      "sourceHash": "0292f5c981e01c06de984b23a53b6f4f8df345480ee664c63d462a333292fa8d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.dandel.line.8": "¡Tulipanes para el Desfile del Girasol! ¡Llévalos pronto! O tarde. Pero llévalos, por favor.",
+  "@people.dandel.line.8": {
+    "x-openggf": {
+      "sourceHash": "5d3dcf1d007959b65141cb3eb2bbfdfabdb58ddf7bde376e0c5e9a642a9eb8ff",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.dandel.line.9": "¡Llegaron las semillas de verano! ¡Melones! ¡Tomates! Y chiles, que dan pánico.",
+  "@people.dandel.line.9": {
+    "x-openggf": {
+      "sourceHash": "ecce6ab729a6fd5c55cdafdaa45d4eaa6c217786954427fe7c4ff93404c17966",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.clementine.line.8": "Las primeras papas de primavera son mi cosa favorita. La segunda son las segundas papas.",
+  "@people.clementine.line.8": {
+    "x-openggf": {
+      "sourceHash": "9844c937ba66ea09c828f046d763060cfc6afc63f2db74d9e44d20684e453578",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.clementine.line.12": "Hago la comida de la Feria del Valle. Robotnik es juez. Al suyo le echaré chile extra.",
+  "@people.clementine.line.12": {
+    "x-openggf": {
+      "sourceHash": "b300adb91bf0295196e6b84638d3c4e3f791425afaf7a2ea96b0210776f28ab8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.clementine.line.16": "¡Noche de rockola! No bailo; me meneo con un cucharón.",
+  "@people.clementine.line.16": {
+    "x-openggf": {
+      "sourceHash": "ee33ee9e3ca4938cb18db8915d87c4b81d3964f80a245b48fb473e514a66fa2b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.clementine.line.19": "Ya eres de la familia. La familia repite. Y triplica. Y se lleva comida para llevar.",
+  "@people.clementine.line.19": {
+    "x-openggf": {
+      "sourceHash": "a0ab8a27be75ce9913777d779ded4954a4dcc26b181c9c220eab7b7c0c6dccbe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.clementine.line.24": "¿Probaste ya la receta del chili dog? No le digas a Sonic que es mitad chile.",
+  "@people.clementine.line.24": {
+    "x-openggf": {
+      "sourceHash": "b9a2d254adecda1b970de758db1f427eb81cbd30f404f27699e2b4dbd3ba6d8d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.frost.line.11": "Las papas de nieve crecen bajo la nieve. La mejor comida: frías y crujientes.",
+  "@people.frost.line.11": {
+    "x-openggf": {
+      "sourceHash": "c14bbe6b96af5b6bb7dab51536eb490f7dfb72ee7971afdffea9e40e4bcf0e1c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.frost.gift.hate.0": "¡¿Un chile de fuego?! ¿Intentas derretirme?",
+  "@people.frost.gift.hate.0": {
+    "x-openggf": {
+      "sourceHash": "c86ce485482058f8d901e5426439f118da4d4a3608c5770f8aa9ddb632e8323a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.hazel.line.7": "Practico para la Caza de Anillos. Encontré once anillos. Diez eran corcholatas.",
+  "@people.hazel.line.7": {
+    "x-openggf": {
+      "sourceHash": "5953f93a56ff489ec8380520dcc57fb75f0e41dbd6db8dd6cc75f1608e1f5108",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.hazel.line.17": "Falta una reliquia del museo: una tapa de Star Post. Yo no la agarré, solo le quito el polvo. Qué preocupación.",
+  "@people.hazel.line.17": {
+    "x-openggf": {
+      "sourceHash": "fec35d9208c068ef38b650e1341571a42b1a50c833e93061ba6a6b9bc839a4f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.hazel.gift.like.0": "¡Genial! ¡Gracias! Voy a enterrarlo. No, qué va. Sí, sí lo entierro.",
+  "@people.hazel.gift.like.0": {
+    "x-openggf": {
+      "sourceHash": "163739db21d70ec489c19a00fc35ef2132135fb7c45275af808f8485b3628b98",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.tails_2.step.6": "¡Funciona! ¡Funciona! Bueno, nadie me diga qué han dicho de mí.",
+  "@event.tails_2.step.6": {
+    "x-openggf": {
+      "sourceHash": "aa6f62d3d926b6e7c8889990961a7a580c31bc405f967d75e5e4b139172c9610",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.robotnik_4.step.0": "Qué granjita tan encantadora. Tanta tierra. Tanto potencial... para un estacionamiento.",
+  "@event.robotnik_4.step.0": {
+    "x-openggf": {
+      "sourceHash": "17cf0421138ae45a2871be4130697e1caf6bd92c999630d6d38e70969a97c945",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.clementine_4.step.2": "Si me pasara algo, nadie sabría cuánto chile lleva el estofado.",
+  "@event.clementine_4.step.2": {
+    "x-openggf": {
+      "sourceHash": "27bef3d4f5ef8c6988195f6b861c07647f84c6e401cecc3d5dc1ea62478ca7d7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.clementine_6.step.1": "El chili dog de Sonic, por el que cruza el valle corriendo.",
+  "@event.clementine_6.step.1": {
+    "x-openggf": {
+      "sourceHash": "e7c1e20b4490f5a1c7a71fec62531df9370a1dc126246ae0a5251170c0602a84",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.clementine_6.step.2": "Es mitad chile de fuego. Por eso te hace correr. No se lo digas.",
+  "@event.clementine_6.step.2": {
+    "x-openggf": {
+      "sourceHash": "eb29ebc10c7cb738c52cf2161d7238b215cbd7099d77c431980de8f9a4ceea05",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.clementine_6.step.3": "Aprendiste la receta del chili dog.",
+  "@event.clementine_6.step.3": {
+    "x-openggf": {
+      "sourceHash": "5365bca68623304c2deb994c87cb904877ded3ccb6a683de5466926874516c59",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.clementine_10.step.4": "Clementine es tu pareja. Cada mañana deja un chili dog en tu monitor.",
+  "@event.clementine_10.step.4": {
+    "x-openggf": {
+      "sourceHash": "b0b92e60c28a1b7e8974c8a0f65bfcbc462230c711890c731dec2dfc55134524",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.hazel_4.step.2": "¡Desapareció! ¡Alguien la agarró! ¡Yo no fui! ¡Solo la limpio!",
+  "@event.hazel_4.step.2": {
+    "x-openggf": {
+      "sourceHash": "29e011d9657d0294cdaf855664f4155b04a9e014841ce4a9ee6a8381b2946528",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mail.clementine_after_4": "Página dos: chili. Ingredientes: más, un chile y otro chile. Método: apártate. Adjunto muestra; cómetela toda. – Clementine",
+  "@mail.clementine_after_4": {
+    "x-openggf": {
+      "sourceHash": "df612b56332e58e442473bb1b7ccaf3c6ad0503b0026295aca07b4b5349343d8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.ring_hunt.blurb": "60 segundos para agarrar más anillos que nadie en el pueblo. Tails defiende título.",
+  "@fest.ring_hunt.blurb": {
+    "x-openggf": {
+      "sourceHash": "481b1e01abf914c7984ff7417962dc3a565d2dc32f754353065997456e2c347f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.valley_fair.blurb": "Exposiciones agrícolas, tragamonedas y prueba del muelle. Juez: Dr. Robotnik.",
+  "@fest.valley_fair.blurb": {
+    "x-openggf": {
+      "sourceHash": "0876d41d8776501807c4e447c9a227df2ccbaa8ee2a22b0a9611c8668f1cc02a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  }
+}

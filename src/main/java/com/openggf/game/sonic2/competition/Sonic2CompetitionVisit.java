@@ -39,7 +39,7 @@ public final class Sonic2CompetitionVisit implements NativeMenuScreen {
         try {
             halfpipe = Sonic2CompetitiveSpecialStageAdapter.create(session, context.engine().roms().getRom(),
                     context.engine().graphics(), SpecialStageViewport.nativeViewport(), context.engine().audio(),
-                    () -> (int) EngineTiming.vIntRunCounter(context.engine()).value());
+                    () -> (int) EngineTiming.vIntRunCounter(context.engine()).value(), overseas);
             var qualifiedViews = new Sonic2NativeCompetitionHost.Views() {
                 public boolean qualifiesZone(int zone) { return qualified.test(zone); }
                 public void prepare(com.openggf.game.session.GameplayModeContext mode, Sonic2CompetitionSession state,

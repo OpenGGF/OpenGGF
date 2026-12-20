@@ -1203,7 +1203,7 @@ public class Sonic3kObjectArt {
      */
     public QueuedResultsArt queueResultsArt(
             Rom rom,
-            PlayerCharacter character,
+            S3kPlayerArt playerArt,
             int act,
             int zone,
             S3kKosModuleQueue queue) throws IOException {
@@ -1225,7 +1225,7 @@ public class Sonic3kObjectArt {
                         Sonic3kConstants.VRAM_RESULTS_NUMBERS),
                 queue.queue(
                         rom,
-                        getCharacterNameArtAddr(character),
+                        playerArt.resultsArt,
                         charDestVram));
         return new QueuedResultsArt(
                 queue,
@@ -1557,11 +1557,7 @@ public class Sonic3kObjectArt {
     }
 
     private int getCharacterNameArtAddr(PlayerCharacter character) {
-        return switch (character) {
-            case SONIC_AND_TAILS, SONIC_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_SONIC_ADDR;
-            case TAILS_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR;
-            case KNUCKLES -> Sonic3kConstants.ART_KOSM_RESULTS_KNUCKLES_ADDR;
-        };
+        return S3kPlayerArt.forPlayer(character, GameServices.configuration()).resultsArt;
     }
 
     /**

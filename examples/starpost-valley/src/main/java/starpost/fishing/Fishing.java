@@ -61,6 +61,10 @@ public final class Fishing {
      * and the catch's own rule. A badnik pops: an animal goes free and its shell is kept.
      */
     public static Landed land(Game game, String id, boolean perfect) {
+        return land(game, id, perfect, null);
+    }
+
+    public static Landed land(Game game, String id, boolean perfect, com.openggf.mods.ModMessages m) {
         FishingSection section = section(game);
         FishTable table = section.table();
         Item item = game.item(id);
@@ -69,27 +73,31 @@ public final class Fishing {
         FishDef def = table.get(id);
         if (def == null) {
             game.xp(Skills.FISHING, 1);
-            return new Landed(id, kept ? "A CAN OF ROBO COLA. SOMEBODY LITTERED." : "NO ROOM FOR THE CAN.", false, kept);
+            String msg = kept
+                    ? starpost.core.Msg.text(m, "fish.land.junk", "A CAN OF ROBO COLA. SOMEBODY LITTERED.")
+                    : starpost.core.Msg.text(m, "fish.land.junk_no_room", "NO ROOM FOR THE CAN.");
+            return new Landed(id, msg, false, kept);
         }
         int xp = (def.isBadnik() ? 12 : 3) + def.difficulty() / 5;
         game.xp(Skills.FISHING, perfect ? xp * 3 / 2 : xp);
-        String extra = "";
+        String fishName = starpost.core.Msg.itemName(m, item);
+        String bonusKey = null;
         switch (id) {
             case "bubble_bass" -> {
                 game.waterCharges = Math.min(game.waterCapacity, game.waterCharges + 5);
-                extra = " +5 WATER";
+                bonusKey = "fish.land.bonus_water";
             }
             case "ring_carp" -> {
                 game.rings += 5;
-                extra = " +5 RINGS";
+                bonusKey = "fish.land.bonus_rings";
             }
             case "scrap_sucker" -> {
                 game.inventory.add(game.item("scrap"), 1);
-                extra = " +1 SCRAP";
+                bonusKey = "fish.land.bonus_scrap";
             }
             case "emerald_koi" -> {
                 game.restore(30);
-                extra = " +30 MOMENTUM";
+                bonusKey = "fish.land.bonus_momentum";
             }
             default -> {
             }
@@ -97,13 +105,39 @@ public final class Fishing {
         boolean freed = false;
         if (def.isBadnik()) {
             freed = game.free();
-            extra = freed ? "! AN ANIMAL IS FREE!" : "! POPPED!";
             if (id.equals(RED_CHOPPER) && game.flags.add(RED_CHOPPER_CAUGHT) && game.catalog.hasItem(HAT)) {
                 game.inventory.add(game.item(HAT), 1);
-                return new Landed(id, "THE RED CHOPPER! AND BARNABY'S HAT!", freed, kept);
+                return new Landed(id, starpost.core.Msg.text(m, "fish.land.red_chopper_hat",
+                        "THE RED CHOPPER! AND BARNABY'S HAT!"), freed, kept);
             }
+            if (!kept) {
+                return new Landed(id, starpost.core.Msg.text(m, "fish.land.no_room",
+                        java.util.Map.of("item", fishName), "NO ROOM FOR THE " + def.name()), freed, false);
+            }
+            String key = freed ? (perfect ? "fish.land.badnik_free_perfect" : "fish.land.badnik_free")
+                    : (perfect ? "fish.land.badnik_popped_perfect" : "fish.land.badnik_popped");
+            String fallback = (perfect ? "PERFECT! " : "") + def.name() + (freed ? "! AN ANIMAL IS FREE!" : "! POPPED!");
+            return new Landed(id, starpost.core.Msg.text(m, key, java.util.Map.of("item", fishName), fallback), freed, true);
         }
-        String name = (perfect ? "PERFECT! " : "") + def.name();
-        return new Landed(id, kept ? name + extra : "NO ROOM FOR THE " + def.name(), freed, kept);
+        if (!kept) {
+            return new Landed(id, starpost.core.Msg.text(m, "fish.land.no_room",
+                    java.util.Map.of("item", fishName), "NO ROOM FOR THE " + def.name()), false, false);
+        }
+        if (bonusKey != null) {
+            String key = perfect ? bonusKey + "_perfect" : bonusKey;
+            String extra = switch (id) {
+                case "bubble_bass" -> " +5 WATER";
+                case "ring_carp" -> " +5 RINGS";
+                case "scrap_sucker" -> " +1 SCRAP";
+                default -> " +30 MOMENTUM";
+            };
+            String fallback = (perfect ? "PERFECT! " : "") + def.name() + extra;
+            return new Landed(id, starpost.core.Msg.text(m, key, java.util.Map.of("item", fishName), fallback), false, true);
+        }
+        String fallback = (perfect ? "PERFECT! " : "") + def.name();
+        String msg = perfect
+                ? starpost.core.Msg.text(m, "fish.land.perfect", java.util.Map.of("item", fishName), fallback)
+                : fishName;
+        return new Landed(id, msg, false, true);
     }
 }

@@ -1,6 +1,10 @@
 package com.openggf.game.sonic2.options;
 
+import com.openggf.game.GameServices;
 import com.openggf.game.nativemenu.NativeTitleModeProvider;
+import com.openggf.game.sonic2.Sonic2TailsName;
+
+import java.util.function.BooleanSupplier;
 
 /** One provider lifetime owns the retail options RAM across title/menu/gameplay visits. */
 public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
@@ -9,14 +13,18 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
     private boolean optionsOpened;
     private boolean competitionFromOptions;
     private com.openggf.game.GameStateManager entryProgress;
-    private final boolean overseas;
+    private final BooleanSupplier overseas;
     private final java.util.function.IntPredicate qualified;
     // LevelSelect2P_LevelOrder (s2.asm:11848-11887): EHZ, MCZ and CNZ by ROM zone id. Qualified
     // against cold native BizHawk 2P references; see docs/architecture/plans/2026-11-07-s2-competition-parity.md.
     private static final java.util.Set<Integer> QUALIFIED_ZONES = java.util.Set.of(0, 11, 12);
     private final com.openggf.game.nativemenu.NativeMenuScreen optionsVisit;
 
-    public Sonic2NativeModeProvider() { this(true); }
+    public Sonic2NativeModeProvider() {
+        // Bootstrap modules can exist before the engine installs the launch settings.
+        this(() -> Sonic2TailsName.from(GameServices.configuration()) == Sonic2TailsName.TAILS,
+                QUALIFIED_ZONES::contains);
+    }
 
     /** The host's overseas Graphics_Flags selects Tails; domestic selects Miles wording. */
     public Sonic2NativeModeProvider(boolean overseas) {
@@ -25,6 +33,10 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
 
     /** Package-private route qualification override, never a production activation setting. */
     Sonic2NativeModeProvider(boolean overseas, java.util.function.IntPredicate qualified) {
+        this(() -> overseas, qualified);
+    }
+
+    private Sonic2NativeModeProvider(BooleanSupplier overseas, java.util.function.IntPredicate qualified) {
         this.overseas = overseas;
         this.qualified = java.util.Objects.requireNonNull(qualified);
         optionsScreen = new Sonic2OptionsScreen(optionsState, overseas);
@@ -60,7 +72,7 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
     }
 
     /** Graphics_Flags bit 7, shared by native menu wording and result name selection. */
-    public boolean overseasGraphics() { return overseas; }
+    public boolean overseasGraphics() { return overseas.getAsBoolean(); }
 
     public Sonic2OptionsState optionsState() { return optionsState; }
 
@@ -80,7 +92,7 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
         competitionFromOptions = false;
         try {
             return new com.openggf.game.sonic2.competition.Sonic2CompetitionVisit(context, optionsState,
-                    overseas, fromOptions, qualified,
+                    overseasGraphics(), fromOptions, qualified,
                     new com.openggf.game.sonic2.objects.Sonic2TeleportObjectFieldsAccess(), entryProgress);
         } catch (java.io.IOException failure) {
             throw new java.io.UncheckedIOException("Cannot construct native S2 competition visit", failure);

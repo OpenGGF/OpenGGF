@@ -123,7 +123,8 @@ public final class KeyboardChecks {
         var active = KeyboardChoice.resolve("AUTO", azerty, "en");
         yes(active.automatic() && active.detected(), "AUTO uses a readable Latin layout");
         eq(null, active.foreign());
-        eq("AUTO: FRENCH AZERTY", active.label());
+        eq("AZERTY", active.layout().nameId());
+        eq("keyboard.layout.azerty", KeyboardText.layoutKey(active.layout().nameId()));
         eq("qsdfghjklm", active.layout().homeRow());
         // Shift levels come from the closest listed layout: digits still need Shift.
         yes(KeyLayout.shift(active.layout().find('1')), "detected AZERTY digits need Shift");
@@ -132,7 +133,8 @@ public final class KeyboardChecks {
         // A layout unlike any listed one keeps its own keys under a generic name.
         int[] odd = reading("`1234567890-=", "zyxwvutsrq[]", "ponmlkjihg;'", "fedcba,./");
         var custom = KeyboardChoice.resolve("AUTO", odd, "en");
-        eq("AUTO: " + KeyboardText.DETECTED, custom.label());
+        eq("DETECTED", custom.layout().nameId());
+        eq("keyboard.layout.detected", KeyboardText.layoutKey(custom.layout().nameId()));
         eq("ponmlkjihg", custom.layout().homeRow());
         // A manual choice wins over the reading.
         eq("DVORAK", KeyboardChoice.resolve("DVORAK", azerty, "fr").layout().id());
@@ -184,9 +186,15 @@ public final class KeyboardChecks {
         eq("café, 42!", KeyboardChoice.latinOnly("café, 42!"));
         eq(Character.UnicodeScript.HAN, KeyboardChoice.foreignScript("你好"));
         eq("", KeyboardChoice.latinOnly("こんにちは"));
-        yes(KeyboardText.foreignScript(Character.UnicodeScript.CYRILLIC).contains("CYRILLIC"), "names the script");
-        yes(KeyboardText.foreignScript(Character.UnicodeScript.HANGUL).contains("KOREAN HANGUL"), "friendly name");
-        yes(KeyboardText.foreignScript(Character.UnicodeScript.ARABIC).contains("LATIN LAYOUT"), "says what to do");
+        eq("keyboard.script.cyrillic", KeyboardText.scriptKey(Character.UnicodeScript.CYRILLIC));
+        eq("keyboard.script.hangul", KeyboardText.scriptKey(Character.UnicodeScript.HANGUL));
+        eq("keyboard.script.kana", KeyboardText.scriptKey(Character.UnicodeScript.HIRAGANA));
+        eq("keyboard.script.han", KeyboardText.scriptKey(Character.UnicodeScript.HAN));
+        eq("keyboard.script.arabic", KeyboardText.scriptKey(Character.UnicodeScript.ARABIC));
+        eq("keyboard.script.thai", KeyboardText.scriptKey(Character.UnicodeScript.THAI));
+        for (KeyLayout layout : KeyLayout.manual()) {
+            yes(KeyboardText.layoutKey(layout.nameId()) != null, "layout key for " + layout.id());
+        }
     }
 
     public static void readingsRoundTrip() {

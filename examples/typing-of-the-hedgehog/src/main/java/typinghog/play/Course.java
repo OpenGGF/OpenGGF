@@ -149,17 +149,21 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private final Announcer announcer = new Announcer();
     private int lastChainCall;
 
-    private final java.util.function.Supplier<String> languageTag;
+    private final com.openggf.mods.ModMessages messages;
 
-    /** {@code languageTag} is the host's language, for the keyboard guide's default layout. */
+    /** {@code messages} supplies the mod's translated text and the host's language tag. */
     public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
-                  java.util.function.Supplier<String> languageTag) {
+                  com.openggf.mods.ModMessages messages) {
         this.storage = storage;
         this.assets = assets;
         this.stagehand = stagehand;
-        this.languageTag = languageTag;
-        this.hud = new Hud(assets);
+        this.messages = messages;
+        this.hud = new Hud(assets, messages);
     }
+
+    com.openggf.mods.ModMessages messages() { return messages; }
+    String msg(String id) { return messages.text(id); }
+    String msg(String id, java.util.Map<String, ?> args) { return messages.text(id, args); }
 
     // ---- frame controller ------------------------------------------------------------------
 
@@ -315,7 +319,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // Sonic's keyboard lights the player's layout. The course cannot read the operating
         // system's layout, so it uses the setting and the reading the hub saved in the profile.
         hud.keyboardLayout(typinghog.hub.model.Profile.decode(storage.read(typinghog.hub.model.Profile.FILE).orElse(null))
-                .keyboardLayout(languageTag.get()).layout());
+                .keyboardLayout(messages.languageTag()).layout());
         cursor = rail == null ? null : new Rail.Cursor(rail);
         nextStand = 0;
         field = new TypingField(intent.capitals());
@@ -469,7 +473,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 : intent.mode() == LaunchIntent.Mode.ENDLESS ? Encounter.endless(this)
                 : Encounter.stand(this, nextStand, standLoaded);
         field.clear();
-        hud.banner(boss ? "WARNING!" : "FIGHT " + nextStand, boss ? 0xFFFF4040 : 0xFFFFD000);
+        hud.banner(boss ? msg("hud.banner.warning") : msg("hud.banner.fight", java.util.Map.of("number", nextStand)),
+                boss ? 0xFFFF4040 : 0xFFFFD000);
         play(Sounds.Cue.STAND_START);
         if (boss) {
             playMusic(Sounds.Cue.BOSS_MUSIC);
@@ -529,7 +534,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 return false;
             }
             enter(Phase.STAND_CLEAR);
-            hud.banner("WAVE CLEAR!", 0xFF60FF60);
+            hud.banner(msg("hud.banner.wave_clear"), 0xFF60FF60);
             play(Sounds.Cue.STAND_CLEAR);
             say(VoiceLine.ANNOUNCER_WAVE_CLEAR);
         }
@@ -651,7 +656,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         stagehand.clear();
         encounter = null;
         hud.flash(0xFFFFFFFF, 12);
-        hud.banner("GO!", 0xFFFFFFFF);
+        hud.banner(msg("hud.banner.go"), 0xFFFFFFFF);
         say(VoiceLine.ANNOUNCER_GO_GO_GO);
         enter(Phase.RUN);
         if (section != null) { sectionRespite = ESCORT_RESPITE_ROWS; return false; }
@@ -683,7 +688,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
         bossWalk = Walk.HELD;
         encounter = boss ? Encounter.boss(this) : Encounter.stand(this, nextStand, standLoaded);
-        hud.banner("TRY AGAIN!", 0xFFFFFFFF);
+        hud.banner(msg("hud.banner.try_again"), 0xFFFFFFFF);
         return section != null ? fightAdvances() : boss ? fightAdvances() : true;
     }
 
@@ -979,7 +984,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         homing.release();
         releaseSection();
         enter(Phase.FAULT);
-        hud.banner(section == null ? "RAIL FAULT" : "SECTION FAULT", 0xFFFF4040);
+        hud.banner(msg(section == null ? "hud.banner.rail_fault" : "hud.banner.section_fault"), 0xFFFF4040);
         return false;
     }
 
@@ -1044,11 +1049,11 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Grants a monitor's power. */
     void grant(Pickup.Kind kind) {
         switch (kind) {
-            case SHIELD -> { shield = true; play(Sounds.Cue.SHIELD); hud.banner("SHIELD!", 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SHIELD); }
-            case SPEED -> { slowRows = 600; hud.banner("SLOW MOTION!", 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SPEED_SHOES); }
-            case INVINCIBLE -> { invincibleRows = 600; playMusic(Sounds.Cue.INVINCIBLE_MUSIC); hud.banner("INVINCIBLE!", 0xFFFFD000); say(VoiceLine.ANNOUNCER_INVINCIBLE); }
-            case SUPER_RING -> { addRings(10); hud.banner("SUPER RING!", 0xFFFFD000); say(VoiceLine.ANNOUNCER_SUPER_RING); }
-            case EXTRA_LIFE -> { lives++; playMusic(Sounds.Cue.EXTRA_LIFE_MUSIC); hud.banner("1-UP!", 0xFF60FF60); say(VoiceLine.ANNOUNCER_EXTRA_LIFE); }
+            case SHIELD -> { shield = true; play(Sounds.Cue.SHIELD); hud.banner(msg("hud.banner.shield"), 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SHIELD); }
+            case SPEED -> { slowRows = 600; hud.banner(msg("hud.banner.slow_motion"), 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SPEED_SHOES); }
+            case INVINCIBLE -> { invincibleRows = 600; playMusic(Sounds.Cue.INVINCIBLE_MUSIC); hud.banner(msg("hud.banner.invincible"), 0xFFFFD000); say(VoiceLine.ANNOUNCER_INVINCIBLE); }
+            case SUPER_RING -> { addRings(10); hud.banner(msg("hud.banner.super_ring"), 0xFFFFD000); say(VoiceLine.ANNOUNCER_SUPER_RING); }
+            case EXTRA_LIFE -> { lives++; playMusic(Sounds.Cue.EXTRA_LIFE_MUSIC); hud.banner(msg("hud.banner.extra_life"), 0xFF60FF60); say(VoiceLine.ANNOUNCER_EXTRA_LIFE); }
             case DECOY, RESCUE -> { }
         }
     }
@@ -1066,7 +1071,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (shield) {
             shield = false;
             play(Sounds.Cue.HIT);
-            hud.banner("SHIELD LOST", 0xFF60C0FF);
+            hud.banner(msg("hud.banner.shield_lost"), 0xFF60C0FF);
             return;
         }
         card.hitTaken();
@@ -1076,7 +1081,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             if (encounter != null) encounter.effects().spill(this, spill);
             play(Sounds.Cue.RING_SPILL);
             say(rings == 0 ? VoiceLine.ANNOUNCER_NO_RINGS : random.nextBoolean() ? VoiceLine.ANNOUNCER_OUCH : VoiceLine.ANNOUNCER_RINGS_LOST);
-            hud.banner("OUCH!", 0xFFFF6060);
+            hud.banner(msg("hud.banner.ouch"), 0xFFFF6060);
             return;
         }
         if (intent.noFail()) {
@@ -1086,14 +1091,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             rings = START_RINGS;
             invincibleRows = NO_FAIL_GRACE_ROWS;
             play(Sounds.Cue.HIT);
-            hud.banner("TOO SLOW!", 0xFFFF4040);
+            hud.banner(msg("hud.banner.too_slow"), 0xFFFF4040);
             say(VoiceLine.ANNOUNCER_OUCH);
             return;
         }
         lives--;
         play(Sounds.Cue.HIT);
         enter(Phase.DYING);
-        hud.banner(lives > 0 ? "TOO SLOW!" : "GAME OVER", 0xFFFF4040);
+        hud.banner(msg(lives > 0 ? "hud.banner.too_slow" : "hud.banner.game_over"), 0xFFFF4040);
         say(lives <= 0 ? VoiceLine.ANNOUNCER_GAME_OVER : lives == 1 ? VoiceLine.ANNOUNCER_LAST_LIFE
                 : VoiceLine.ANNOUNCER_OUCH);
     }

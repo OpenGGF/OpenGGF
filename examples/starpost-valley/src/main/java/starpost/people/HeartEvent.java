@@ -32,6 +32,7 @@ public final class HeartEvent {
     private boolean partner;
     private String summary = "";
     private final List<Step> steps = new ArrayList<>();
+    private int sayIndex;
 
     HeartEvent(String id, String villager, int hearts) {
         this.id = id;
@@ -157,29 +158,39 @@ public final class HeartEvent {
     }
 
     public HeartEvent say(String who, String text) {
-        return step(Op.SAY, who, 0, 0, check(text), null);
+        return sayStep(who, check(text), null, null, null, null);
     }
 
     /** A line with its picture version (for an animal before the translator). */
     public HeartEvent say(String who, String text, String... pictures) {
-        return step(Op.SAY, who, 0, 0, check(text), pictures.clone());
+        return sayStep(who, check(text), pictures.clone(), null, null, null);
     }
 
     /** A line only when a particular hero farms (hero villagers address each farmer differently). */
     public HeartEvent sayIf(String farmerCode, String who, String text) {
-        steps.add(new Step(Op.SAY, who, 0, 0, check(text), null, farmerCode));
-        return this;
+        return sayStep(who, check(text), null, farmerCode, null, null);
     }
 
     /** A farmer-specific line with its picture version. */
     public HeartEvent sayIf(String farmerCode, String who, String text, String... pictures) {
-        steps.add(new Step(Op.SAY, who, 0, 0, check(text), pictures.clone(), farmerCode));
-        return this;
+        return sayStep(who, check(text), pictures.clone(), farmerCode, null, null);
     }
 
     /** Narration, without a speaker. */
     public HeartEvent narrate(String text) {
-        return step(Op.SAY, "narrator", 0, 0, check(text), null);
+        return sayStep("narrator", check(text), null, null, null, null);
+    }
+
+    /** Keyed speech step for ad-hoc scenes with named ICU arguments. */
+    public HeartEvent sayKey(String who, String key, java.util.Map<String, ?> args, String fallback) {
+        return sayStep(who, fallback, null, null, key, args);
+    }
+
+    private HeartEvent sayStep(String who, String text, String[] pics, String farmerCode, String explicitKey,
+            java.util.Map<String, ?> args) {
+        String key = explicitKey != null ? explicitKey : "event." + id + ".step." + (sayIndex++);
+        steps.add(new Step(Op.SAY, who, 0, 0, text, pics, farmerCode, key, args));
+        return this;
     }
 
     public HeartEvent pause(int ticks) {

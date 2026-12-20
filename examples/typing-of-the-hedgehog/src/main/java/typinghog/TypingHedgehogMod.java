@@ -75,7 +75,7 @@ public final class TypingHedgehogMod implements GgfMod {
         context.registerObject("puppet", (spawn, registry) -> new typinghog.play.Puppet(spawn));
         context.registerServiceBundle("course", () -> {
             Stagehand stagehand = new Stagehand();
-            Course course = new Course(storage, assets, stagehand, () -> messages.languageTag());
+            Course course = new Course(storage, assets, stagehand, messages);
             return DirectedWorldPresenter.enableDirectedScroll(GameServiceBundle.builder()
                     .frameController("course", course)
                     .service(Course.class, course)

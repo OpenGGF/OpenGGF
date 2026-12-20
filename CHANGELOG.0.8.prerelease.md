@@ -69,6 +69,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Japanese graphics** in Settings → Display lets you use the original Miles
+  artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
+  takes effect next time you start a game and leaves your menu language and
+  PAL or NTSC timing alone.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
@@ -1552,7 +1556,9 @@ under the matching area heading; see the
   ahead of the reload in Hydrocity, Marble Garden, Flying Battery, Launch
   Base and Lava Reef. The live terrain handoff and visible act switch stay
   on the original frame. Angel Island also prepares the fire transition's
-  object sprite sheets during the approach to the reload.
+  object sprite sheets during the approach to the reload. The flames at
+  the Act 1 miniboss now stay yellow and orange through the change to
+  Act 2 without flashing red.
 
 - **Sonic 3 & Knuckles zone changes:** prepare the destination level’s ROM
   data during the entry fade for installation on the original handoff frame.
@@ -3012,10 +3018,13 @@ under the matching area heading; see the
   mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
   `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Time Attack, Boss Rush,
-  Sonic3K Chaos Mode, Mutator Lab, Slay the Robotnik, Starfall Frontier, Robotnik Tower Defence,
-  Sonic Survivors, Flappy Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON,
-  Second Strike, Emerald Remix and the Stageplay Demo are converted, with machine drafts for all
-  19 languages.
+  Sonic3K Chaos Mode, Mutator Lab, Slay the Robotnik, Typing of the Hedgehog (UI, menus, keyboard
+  confirm screen, Tails' School lessons and speech bubbles, HUD and results; typed English words
+  and phrases stay English), Starfall Frontier, Robotnik Tower Defence, Sonic Survivors, Flappy
+  Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON, Second Strike, Emerald Remix,
+  Stageplay Demo, Three Islands, Eggman's Sky and Starpost Valley are converted, with machine drafts
+  for all 19 languages. Slay the Robotnik's English card text keeps its pixel font, and card names
+  break between words, with a hyphen only for a single word too wide for the card.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout
@@ -3090,7 +3099,7 @@ under the matching area heading; see the
   label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline;
   the ring count is right-aligned in a three-digit column, so a small count sits clear of the
   ring; and combat popups such as a relic's name stay whole inside the screen instead of running off
-  its left edge. Gameplay is unchanged.
+  its left edge, and a tall boss's move name and intent stay below the top bar instead of behind it, with popups that reach it stacking in order without covering each other or the intent. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss
@@ -3102,7 +3111,7 @@ under the matching area heading; see the
   loops under the tally until you continue.
   Battles and dialogue now speak S3K's screen language: compact plates in the level
   select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
-  counter, and a results tally laid out as a centred block above the fighters. Sonic 2 zones
+  counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones
   announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
   letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
   and field control hints fade after a few seconds. The title menu, the field HUD (area name,
@@ -3110,7 +3119,9 @@ under the matching area heading; see the
   same font and plates as the battles, and the results tally's labels stand on its digits'
   baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
   shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
-  Starposts were silent while those areas' music played.
+  Starposts were silent while those areas' music played. Bosses stay whole on screen: they bob just above the
+  floor below the message and RINGS plates, and the Convergence Engine is drawn at the ROM's own
+  size, so its dome no longer runs off the top of the screen.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
@@ -3438,6 +3449,10 @@ under the matching area heading; see the
   fighter descriptions no longer run off the right edge; the move list names the fighter in
   the menu letters above the list instead of the 28-row title-card face it ran under, and the
   title logo has a drop shadow so it stays readable over the drifting clouds.
+  On the character select screen the rules line sits under the roster instead of over the
+  title, the empty cards' join hints and the keyboard names fit inside their cards, and a
+  joining player's cursor waits inside their card rather than on its header. The move list's
+  fighter description has a backing plate, so the demo fighters no longer show through it.
   Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
@@ -3491,6 +3506,20 @@ under the matching area heading; see the
   IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
   and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
   one rides it, and every fighter's full jump from the island reaches it at its highest.
+  Eight stages now have a gimmick built from their zone's own objects, with the ROM's art,
+  motion and sounds. Angel Island's side platforms swing left and right on the game's shared
+  oscillators and its top platform dips under a rider. Hydrocity floods: after a geyser
+  warning the water rises up the island with Hydrocity's foaming surface on top. Below the
+  line the island, background, fighters and items take the zone's underwater palette, split
+  on the line's row as the game does, and fighters are slow and floaty (half run speed, low
+  gravity, a splash on the way in and out) until it drains. Marble Garden's top platform
+  swings round a chained pivot. Carnival Night has two bumpers that throw a fighter away at
+  seven pixels a frame. Launch Base's shuttle slides across the full stage; Mushroom Hill's
+  two mushroom caps squash and throw a fighter up, harder after a fast fall; Sky Sanctuary's
+  clouds sink under a rider and throw them up with their run speed restored; Death Egg's
+  pods rise and fall. Fighters ride every moving platform, and CPU fighters use them. A new
+  **Stage hazards** rule (on by default, saved) turns off bumpers, bouncing platforms and
+  rising water, leaving the moving platforms.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.

@@ -57,7 +57,7 @@ final class Settings {
         loaded.value().ifPresent(value -> {
             music = value.music(); dayMinutes = value.dayMinutes(); stamina = value.stamina();
         });
-        if (!slot.writable()) notice = "OPTIONS PRESERVED - REPLACE TO SAVE";
+        if (!slot.writable()) notice = "save.options_preserved";
     }
 
     static Settings load(SceneStorage storage) { return new Settings(storage); }
@@ -75,17 +75,26 @@ final class Settings {
     }
 
     private boolean outcome(ModSaveWriteResult result) {
-        notice = result.saved() ? "OPTIONS SAVED" : result == ModSaveWriteResult.REPLACEMENT_REQUIRED
-                ? "OPTIONS PRESERVED - REPLACE TO SAVE" : "OPTIONS SAVE PENDING - RETRYING";
+        notice = result.saved() ? "save.options_saved" : result == ModSaveWriteResult.REPLACEMENT_REQUIRED
+                ? "save.options_preserved" : "save.options_pending";
         noticeUntil = -1;
         return result.saved();
     }
 
-    String notice(long ticks) {
+    String noticeKey(long ticks) {
         if (!notice.isEmpty() && slot.writable() && !slot.pending()) {
             if (noticeUntil < 0) noticeUntil = ticks + 120;
             if (ticks >= noticeUntil) return "";
         }
         return notice;
+    }
+
+    String notice(long ticks) {
+        return switch (noticeKey(ticks)) {
+            case "save.options_saved" -> "OPTIONS SAVED";
+            case "save.options_preserved" -> "OPTIONS PRESERVED - REPLACE TO SAVE";
+            case "save.options_pending" -> "OPTIONS SAVE PENDING - RETRYING";
+            default -> "";
+        };
     }
 }

@@ -74,8 +74,13 @@ public final class Snowboard {
 
     /** The run's prizes. Returns notices. */
     public static List<String> reward(Game game, Festivals festivals, int score, int rings, boolean won) {
+        return reward(game, festivals, score, rings, won, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, int score, int rings, boolean won,
+            com.openggf.mods.ModMessages m) {
         festivals.record(FestivalBook.ICE_CAP, game.calendar.year(), won ? 1 : 2, score);
-        return prizes(game, festivals, rings * RINGS_EACH, won);
+        return prizes(game, festivals, rings * RINGS_EACH, won, m);
     }
 
     /**
@@ -84,28 +89,34 @@ public final class Snowboard {
      * ({@link #FISHING_BEST}): the two count different things. Returns notices.
      */
     public static List<String> fishingReward(Game game, Festivals festivals, int points, int record) {
+        return fishingReward(game, festivals, points, record, null);
+    }
+
+    public static List<String> fishingReward(Game game, Festivals festivals, int points, int record,
+            com.openggf.mods.ModMessages m) {
         boolean won = beats(points, record);
         festivals.record(FestivalBook.ICE_CAP, game.calendar.year(), won ? 1 : 2, 0);
         festivals.recordBest(FISHING_BEST, points);
-        return prizes(game, festivals, Math.max(0, points) * RINGS_EACH, won);
+        return prizes(game, festivals, Math.max(0, points) * RINGS_EACH, won, m);
     }
 
     /** The best-score key of the fishing contest (the run's is the festival's own). */
     public static final String FISHING_BEST = FestivalBook.ICE_CAP + ":fishing";
 
-    private static List<String> prizes(Game game, Festivals festivals, int pay, boolean won) {
+    private static List<String> prizes(Game game, Festivals festivals, int pay, boolean won,
+            com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         if (won) {
             if (festivals.takePrize("trophy." + FestivalBook.ICE_CAP)) {
-                Prizes.give(game, festivals, "record_icecap_s3", 1, notices);
-                notices.add("A SNOWBOARD FOR THE TROPHY STAND");
+                Prizes.give(game, festivals, "record_icecap_s3", 1, notices, m);
+                notices.add(starpost.core.Msg.text(m, "fest.icecap.trophy", "A SNOWBOARD FOR THE TROPHY STAND"));
                 Prizes.friendship(game, "frost", 150);
             } else {
                 pay += REPEAT_PURSE;
             }
         }
         game.rings += pay;
-        notices.add(0, "+" + pay + " RINGS");
+        notices.add(0, starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", pay), "+" + pay + " RINGS"));
         Prizes.everyone(game, 20);
         return notices;
     }

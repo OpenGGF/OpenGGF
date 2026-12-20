@@ -59,14 +59,14 @@ public final class PlayScreen implements Screen {
         places.put("workshop", s -> s.push(new WorkshopMenu()));
         places.put("robomart", s -> {
             if (s.game.calendar.dayNumber() < 4) {
-                s.toast("ROBOMART: GRAND OPENING SPRING 5!");
+                s.toast(s.t("place.robomart_opening"));
             } else {
                 s.push(new RobomartMenu());
             }
         });
         places.put("capsule", s -> s.push(new CapsuleMenu()));
-        places.put("ruins", s -> s.toast("THE RUINS ARE DARK. PUD WON'T GO IN."));
-        places.put("lake", s -> s.toast("BARNABY'S JETTY. NO ROD YET."));
+        places.put("ruins", s -> s.toast(s.t("place.ruins_locked")));
+        places.put("lake", s -> s.toast(s.t("place.lake_no_rod")));
         Systems.install(shell, this, actors, places);
     }
 
@@ -207,7 +207,8 @@ public final class PlayScreen implements Screen {
             faint--;
             farm.stepPassOut();
             if (faint == FAINT_TICKS - FarmView.PASS_OUT_FALL) {
-                shell.toast(game.farmer.toUpperCase() + " PASSED OUT...");
+                shell.toast(shell.t("play.passed_out", Map.of("farmer",
+                        starpost.core.Msg.farmerName(shell.messages(), game.farmer))));
                 starpost.people.PeopleSystem people = starpost.people.PeopleSystem.of(this);
                 if (people != null) {
                     people.farmerEmote("zzz", faint + 40, farm.passOutStyle == 1 ? 40 : 26);
@@ -238,7 +239,8 @@ public final class PlayScreen implements Screen {
             return;
         }
         if (!clockStopped && game.calendar.overtime()) {
-            shell.toast(game.farmer.toUpperCase() + " PASSED OUT...");
+            shell.toast(shell.t("play.passed_out", Map.of("farmer",
+                    starpost.core.Msg.farmerName(shell.messages(), game.farmer))));
             shell.go(new DayEndScreen(true));
             return;
         }
@@ -247,7 +249,7 @@ public final class PlayScreen implements Screen {
         }
         if (onFarm) {
             switch (farm.update(shell.in)) {
-                case SLEEP -> shell.push(new ConfirmMenu("GO TO BED FOR THE NIGHT?", () -> shell.go(new DayEndScreen(false))));
+                case SLEEP -> shell.push(new ConfirmMenu(shell.t("play.sleep_confirm"), () -> shell.go(new DayEndScreen(false))));
                 case SHIP -> shell.push(new ShipMenu());
                 case CHEST -> shell.push(new ChestMenu(farm.openedChest));
                 case TO_VALLEY -> {
@@ -361,16 +363,22 @@ public final class PlayScreen implements Screen {
         var frame = starpost.ui.HudFrame.of(canvas, shell);
         hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, frame.left(), 8);
         hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, frame.left(), 24);
-        String date = Calendar.seasonName(cal.season()) + " " + cal.day() + " " + Calendar.weekdayName(cal.weekday());
+        String date = shell.t("hud.date", Map.of(
+                "season", starpost.core.Msg.season(shell.messages(), cal.season()),
+                "day", cal.day(),
+                "weekday", starpost.core.Msg.weekday(shell.messages(), cal.weekday())));
         Text.right(canvas, date, frame.right() - 8, 6, Text.WHITE);
         // Momentum: a bar that drains with chores and refills with Sonic things.
-        int bw = 72, bx = frame.right() - 8 - bw, by = 19;
+        int dateH = Math.max(11, canvas.textHeight(date));
+        int bw = 72, bx = frame.right() - 8 - bw, by = Math.max(19, 6 + dateH + 2);
         canvas.fill(bx - 1, by - 1, bw + 2, 8, 0xFF000000);
         int fillW = Math.round(bw * game.momentum / (float) game.maxMomentum);
         int colour = game.momentum < game.maxMomentum / 5 ? 0xFFFF4924 : 0xFF24B6FF;
         canvas.fill(bx, by, fillW, 6, colour);
         canvas.fill(bx, by, fillW, 2, 0x60FFFFFF);
-        Text.right(canvas, "MOMENTUM", bx - 4, 18, Text.YELLOW);
+        String momLabel = shell.t("hud.momentum");
+        int momY = by + (6 - Math.max(8, canvas.textHeight(momLabel))) / 2;
+        Text.right(canvas, momLabel, bx - 4, momY, Text.YELLOW);
         drawHotbar(shell, canvas,ticks);
     }
 
@@ -399,7 +407,10 @@ public final class PlayScreen implements Screen {
         String id = inv.selectedId();
         if (id != null && ticks - shell.hotbarChangedAt < 120) {
             Item item = game.item(id);
-            String label = item.name() + (id.equals("water_shield") ? "  " + game.waterCharges + "/" + game.waterCapacity : "");
+            String name = starpost.core.Msg.itemName(shell.messages(), item);
+            String label = id.equals("water_shield")
+                    ? shell.t("hud.water_charges", Map.of("name", name, "charges", game.waterCharges, "capacity", game.waterCapacity))
+                    : name;
             Text.centred(canvas, label, y - 14, Text.WHITE);
         }
     }

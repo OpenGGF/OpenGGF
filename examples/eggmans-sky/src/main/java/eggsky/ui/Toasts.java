@@ -173,13 +173,19 @@ public final class Toasts {
         int[] r = warningRect(g, at);
         if (r != null) {
             java.util.List<String> lines = warningLines(g, at);
+            int wlh = Math.max(10, g.font.lineHeight(lines));
             // Opaque: a menu's hint line underneath used to show through the lettering.
             Ui.panel(c, r[0], r[1], r[2], r[3], 0xFF301020);
             int wy = r[1] + 4;
             int cx = (at.left() + at.right()) / 2;
-            for (String line : lines) {
-                g.font.centre(c, line, cx, wy, warning.colour);
-                wy += 10;
+            g.font.beginBlock(lines);
+            try {
+                for (String line : lines) {
+                    g.font.centre(c, line, cx, wy, warning.colour);
+                    wy += wlh;
+                }
+            } finally {
+                g.font.endBlock();
             }
         }
         BannerBox box = bannerBox(g, at);
@@ -188,10 +194,16 @@ public final class Toasts {
             Toast t = tb.toast();
             float a = t.age[0] < 10 ? t.age[0] / 10f : t.age[0] > TOAST_TICKS - 20 ? (TOAST_TICKS - t.age[0]) / 20f : 1;
             int x = tb.x() + (at.fromBottom() || t.age[0] >= 10 ? 0 : (10 - t.age[0]) * 6);
+            int tlh = Math.max(g.font.height() + 2, g.font.lineHeight(tb.lines()));
             c.fill(x, tb.y(), tb.w(), tb.h(), Colour.fade(0xC0081028, a));
             c.fill(x, tb.y(), 2, tb.h(), Colour.fade(t.colour, a));
-            for (int i = 0; i < tb.lines().size(); i++) {
-                g.font.draw(c, tb.lines().get(i), x + 6, tb.y() + 2 + i * (g.font.height() + 2), Colour.fade(t.colour, a));
+            g.font.beginBlock(tb.lines());
+            try {
+                for (int i = 0; i < tb.lines().size(); i++) {
+                    g.font.draw(c, tb.lines().get(i), x + 6, tb.y() + 2 + i * tlh, Colour.fade(t.colour, a));
+                }
+            } finally {
+                g.font.endBlock();
             }
         }
         if (box != null) {
@@ -201,6 +213,7 @@ public final class Toasts {
             int cx = box.x() + box.w() / 2;
             int open = age < 12 ? box.w() * age / 12 : box.w();
             int th = g.font.bigHeight(bannerTitle, 2);
+            int subLh = Math.max(g.font.height() + 2, g.font.lineHeight(box.sub()));
             c.fill(cx - open / 2, box.y(), open, box.h(), Colour.fade(0xC0080818, a));
             c.fill(cx - open / 2, box.y(), open, 1, Colour.fade(bannerColour, a));
             c.fill(cx - open / 2, box.y() + box.h() - 1, open, 1, Colour.fade(bannerColour, a));
@@ -209,7 +222,7 @@ public final class Toasts {
                 int sy = box.y() + 6 + th + 4;
                 for (String line : box.sub()) {
                     g.font.centre(c, line, cx, sy, Colour.fade(0xFFE0E8FF, a));
-                    sy += g.font.height() + 2;
+                    sy += subLh;
                 }
             }
         }
@@ -239,7 +252,6 @@ public final class Toasts {
         if (!at.warnings()) {
             return out;
         }
-        int lh = g.font.height() + 2;
         int y;
         if (at.fromBottom()) {
             y = (r != null ? r[1] : at.edge()) - 2;
@@ -251,7 +263,8 @@ public final class Toasts {
         int count = at.fromBottom() ? Math.min(toasts.size(), BOTTOM_TOASTS) : toasts.size();
         for (int k = 0; k < count; k++) {
             Toast t = toasts.get(at.fromBottom() ? toasts.size() - 1 - k : k);
-            List<String> lines = Ui.wrap(t.text, g.font.chars(maxW - 10));
+            List<String> lines = Ui.wrap(g.font, t.text, maxW - 10, g.langTag());
+            int lh = Math.max(g.font.height() + 2, g.font.lineHeight(lines));
             int w = 0;
             for (String line : lines) {
                 w = Math.max(w, g.font.width(line) + 10);
@@ -266,7 +279,7 @@ public final class Toasts {
     }
 
     private java.util.List<String> warningLines(Game g, Layout at) {
-        return Ui.wrap(warning.text, Math.min(g.font.fit(56), g.font.chars(warningWidth(g, at) - 12)));
+        return Ui.wrap(g.font, warning.text, warningWidth(g, at) - 12, g.langTag());
     }
 
     private static int warningWidth(Game g, Layout at) {
@@ -278,7 +291,9 @@ public final class Toasts {
         if (warning == null || !at.warnings()) {
             return null;
         }
-        int h = warningLines(g, at).size() * 10 + 6;
+        List<String> lines = warningLines(g, at);
+        int wlh = Math.max(10, g.font.lineHeight(lines));
+        int h = lines.size() * wlh + 6;
         int w = warningWidth(g, at);
         int x = (at.left() + at.right()) / 2 - w / 2;
         return new int[] {x, at.fromBottom() ? at.edge() - h : at.edge(), w, h};

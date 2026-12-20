@@ -65,14 +65,20 @@ public final class FlickyNight {
 
     /** The night's rewards: friendship with everyone, more with Pip; the first year, the Record. */
     public static List<String> reward(Game game, Festivals festivals, int waved) {
+        return reward(game, festivals, waved, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, int waved, com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         festivals.record(FestivalBook.FLICKIES, game.calendar.year(), 0, waved);
         Prizes.everyone(game, 30);
         Prizes.friendship(game, "pip", 70 + 10 * Math.min(5, waved));
         if (festivals.takePrize("record." + FestivalBook.FLICKIES)) {
-            Prizes.give(game, festivals, "record_migration", 1, notices);
+            Prizes.give(game, festivals, "record_migration", 1, notices, m);
         }
-        notices.add(0, count(game) + " FLICKIES FLEW SOUTH");
+        int total = count(game);
+        notices.add(0, starpost.core.Msg.text(m, "fest.flickies.flew_south", java.util.Map.of("count", total),
+                total + " FLICKIES FLEW SOUTH"));
         return notices;
     }
 }

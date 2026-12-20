@@ -67,8 +67,7 @@ final class ParadeScreen extends FestivalScreen {
         switch (phase) {
             case 0 -> {
                 if (t == 1) {
-                    caption(host, "THE SUNFLOWER PARADE! THE SUNFLOWERS ARE OUT! EVERYBODY, MARCH!",
-                            "item:sunflower", "sun", "note", "arrow", "!");
+                    captionKey(host, "fest.parade.start", "item:sunflower", "sun", "note", "arrow", "!");
                 }
                 if (t > INTRO) {
                     next(1);
@@ -96,8 +95,7 @@ final class ParadeScreen extends FestivalScreen {
                 if ((t - phaseAt) % REVEAL == 0 && shown <= rivals.size()) {
                     shell.sfx(shown == rivals.size() ? starpost.scene.Sfx.PERFECT : starpost.scene.Sfx.SWITCH);
                     if (shown > 0 && rivals.get(shown - 1).who().equals("robotnik")) {
-                        caption(host, "ROBOTNIK'S... IT'S PLASTIC. IT SAYS ROBOMART ON THE POT. DISQUALIFIED!",
-                                "who:robotnik", "item:sunflower", "no", "anger");
+                        captionKey(host, "fest.parade.plastic", "who:robotnik", "item:sunflower", "no", "anger");
                     }
                 }
                 if (shown == rivals.size() + 1 && (t - phaseAt) % REVEAL == 0) {
@@ -125,6 +123,7 @@ final class ParadeScreen extends FestivalScreen {
     /** The farmer picks a flower to enter (or watches, without one). */
     private void chooseEntry() {
         Game game = shell.game;
+        var m = shell.messages();
         List<String> labels = new ArrayList<>();
         List<Item> icons = new ArrayList<>();
         List<String> ids = new ArrayList<>();
@@ -132,18 +131,20 @@ final class ParadeScreen extends FestivalScreen {
             String id = game.inventory.id(i);
             if (id != null && Parade.flower(id) && !ids.contains(id)) {
                 ids.add(id);
-                labels.add(game.item(id).name());
+                labels.add(starpost.core.Msg.itemName(m, game.item(id)));
                 icons.add(game.item(id));
             }
         }
         if (ids.isEmpty()) {
-            caption(host, "NO FLOWER, {FARMER}? NEXT YEAR! SUNFLOWER SEEDS GROW IN SEVEN DAYS. HINT.");
+            captionKey(host, "fest.parade.no_flower",
+                    java.util.Map.of("farmer", starpost.core.Msg.farmerName(shell.messages(), shell.game.farmer)), "",
+                    "item:sunflower", "?");
             startJudging(null);
             return;
         }
-        labels.add("JUST WATCH");
+        labels.add(shell.t("fest.parade.just_watch"));
         icons.add(null);
-        shell.push(new Choose("ENTER A FLOWER FOR JUDGING", labels, icons,
+        shell.push(new Choose(shell.t("fest.parade.choose_title"), labels, icons,
                 i -> startJudging(i >= 0 && i < ids.size() ? ids.get(i) : null)));
     }
 
@@ -153,16 +154,19 @@ final class ParadeScreen extends FestivalScreen {
         farmerScore = chosen == null ? 0 : Parade.score(chosen);
         next(3);
         if (chosen != null) {
-            caption(host, "OOH. LET'S SEE EVERYONE'S FLOWERS.", "item:sunflower", "?", "sparkle");
+            captionKey(host, "fest.parade.judging", "item:sunflower", "?", "sparkle");
         }
     }
 
     private void announce() {
         if (Parade.place(farmerScore, rivals) == 1) {
-            caption(host, "THE BEST FLOWER IN THE VALLEY IS... {FARMER}'S! LOOK AT IT! IT'S SO YELLOW!",
+            captionKey(host, "fest.parade.winner_farmer",
+                    java.util.Map.of("farmer", starpost.core.Msg.farmerName(shell.messages(), shell.game.farmer)), "",
                     "farmer", "item:sunflower", "heart", "!");
         } else {
-            caption(host, "THE BEST FLOWER IS " + BoardScreen.name(best(), shell.game) + "'S! BEAUTIFULLY GROWN!");
+            captionKey(host, "fest.parade.winner_other",
+                    java.util.Map.of("name", BoardScreen.name(shell, best())), "",
+                    "who:" + best(), "item:sunflower", "heart", "!");
         }
     }
 
@@ -178,14 +182,21 @@ final class ParadeScreen extends FestivalScreen {
 
     private void end() {
         Game game = shell.game;
+        var m = shell.messages();
         List<String> lines = new ArrayList<>();
         int place = Parade.place(farmerScore, rivals);
-        lines.add(entry == null ? "YOU WATCHED THE PARADE" : game.item(entry).name() + ": " + farmerScore + " POINTS");
+        lines.add(entry == null
+                ? shell.t("fest.parade.watched")
+                : shell.t("fest.parade.entry_score", java.util.Map.of(
+                        "item", starpost.core.Msg.itemName(m, game.item(entry)), "score", farmerScore)));
         if (entry != null) {
             game.inventory.remove(entry, 1);       // Dandel keeps the winners for the stall's window
         }
-        lines.addAll(Parade.reward(game, festivals, entry));
-        finish(place == 1 ? "BEST IN SHOW" : entry == null ? "WHAT A PARADE" : placeWord(place) + " PLACE", lines);
+        lines.addAll(Parade.reward(game, festivals, entry, m));
+        String head = place == 1 ? shell.t("fest.parade.head.win")
+                : entry == null ? shell.t("fest.parade.head.watch")
+                : shell.t("fest.parade.head.place", java.util.Map.of("place", placeWordLocal(place)));
+        finish(head, lines);
     }
 
     @Override
@@ -263,32 +274,52 @@ final class ParadeScreen extends FestivalScreen {
         }
         // Dandel's judging card: each entrant, their flower and its score, revealed in turn.
         Game game = shell.game;
+        var m = shell.messages();
         int shown = (t - phaseAt) / REVEAL;
-        int w = 340, h = 24 + (rivals.size() + 1) * 12, x = (canvas.width() - w) / 2, y = 34;
-        solidPanel(canvas, x, y, w, h);
-        Text.shadow(canvas, BoardScreen.name(host, game) + "'S CARD", x + 8, y + 6, Text.YELLOW);
-        for (int i = 0; i <= rivals.size() && i < shown; i++) {
+        List<String> whos = new ArrayList<>(), flowers = new ArrayList<>(), vals = new ArrayList<>();
+        List<Integer> scores = new ArrayList<>();
+        boolean cardAscii = true;
+        for (int i = 0; i <= rivals.size(); i++) {
             String who, flower;
             int score;
             if (i < rivals.size()) {
                 Parade.Entry e = rivals.get(i);
-                who = BoardScreen.name(e.who(), game);
-                flower = e.flower();
+                who = BoardScreen.name(shell, e.who());
+                flower = shell.t("fest.parade.rival." + e.who());
                 score = e.score();
             } else {
-                who = starpost.people.People.words("{FARMER}", game);
-                flower = entry == null ? "NO ENTRY" : game.item(entry).name();
+                who = starpost.core.Msg.farmerName(m, game.farmer);
+                flower = entry == null ? shell.t("fest.fair.head.0") : starpost.core.Msg.itemName(m, game.item(entry));
                 score = farmerScore;
             }
-            int ry = y + 22 + i * 12;
+            String value = score == 0 && i < rivals.size() ? shell.t("fest.parade.disqualified") : Integer.toString(score);
+            whos.add(who);
+            flowers.add(flower);
+            vals.add(value);
+            scores.add(score);
+            if (!Text.isAscii(who) || !Text.isAscii(flower) || !Text.isAscii(value)) cardAscii = false;
+        }
+        int rowH = cardAscii ? 12 : 14;
+        int w = 356, h = 24 + (rivals.size() + 1) * rowH, x = (canvas.width() - w) / 2, y = 34;
+        solidPanel(canvas, x, y, w, h);
+        Text.shadow(canvas, shell.t("fest.parade.card_title", java.util.Map.of("name", BoardScreen.name(shell, host))),
+                x + 8, y + 6, Text.YELLOW);
+        for (int i = 0; i <= rivals.size() && i < shown; i++) {
+            int ry = y + 22 + i * rowH;
             boolean mine = i == rivals.size();
+            int score = scores.get(i);
             int colour = mine ? 0xFFFFDB00 : 0xFFFFFFFF;
-            CompactFont.shadowed(canvas, CompactFont.fit(who, 84, 1), x + 8, ry, 1, colour, 0xFF000000);
-            CompactFont.shadowed(canvas, CompactFont.fit(flower, 170, 1), x + 96, ry, 1, mine ? colour : 0xFFB6B6B6,
-                    0xFF000000);
-            String value = score == 0 && !mine ? "DISQUALIFIED" : Integer.toString(score);
-            CompactFont.shadowed(canvas, value, x + w - 8 - CompactFont.width(value, 1), ry, 1,
-                    score == 0 ? 0xFFFF4949 : 0xFF92FF49, 0xFF000000);
+            if (cardAscii) {
+                CompactFont.shadowed(canvas, CompactFont.fit(whos.get(i), 84, 1), x + 8, ry, 1, colour, 0xFF000000);
+                CompactFont.shadowed(canvas, CompactFont.fit(flowers.get(i), 176, 1), x + 96, ry, 1,
+                        mine ? colour : 0xFFB6B6B6, 0xFF000000);
+                CompactFont.shadowed(canvas, vals.get(i), x + w - 8 - CompactFont.width(vals.get(i), 1), ry, 1,
+                        score == 0 ? 0xFFFF4949 : 0xFF92FF49, 0xFF000000);
+            } else {
+                Text.shadow(canvas, Text.fit(canvas, whos.get(i), 82), x + 8, ry - 1, mine ? Text.YELLOW : Text.WHITE);
+                Text.shadow(canvas, Text.fit(canvas, flowers.get(i), 170), x + 94, ry - 1, mine ? Text.YELLOW : Text.GREY);
+                Text.right(canvas, vals.get(i), x + w - 8, ry - 1, score == 0 ? Text.RED : Text.GREEN);
+            }
         }
     }
 }

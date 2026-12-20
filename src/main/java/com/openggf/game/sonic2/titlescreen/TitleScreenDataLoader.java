@@ -65,7 +65,7 @@ public class TitleScreenDataLoader {
     /** Pattern base ID for the boot SEGA logo. */
     static final int SEGA_LOGO_PATTERN_BASE = PatternAtlasRange.SEGA_BOOT_LOGOS.base() + 0x1000;
     static final int SEGA_GIANT_SONIC_PATTERN_BASE = PatternAtlasRange.SEGA_BOOT_LOGOS.base() + 0x3000;
-    private static final int ART_TILE_SEGA_LOGO = 0x0001;
+    static final int ART_TILE_SEGA_LOGO = 0x0001;
     private static final int SEGA_MID_WIPE_PALETTE_START_FRAME = 12;
     private static final int SEGA_END_WIPE_PALETTE_START_FRAME = 66;
     private static final int SEGA_GIANT_SONIC_SCALED_TILES_PER_FRAME = 0x58;
@@ -309,9 +309,10 @@ public class TitleScreenDataLoader {
             Pattern[] sonicPatterns = PatternDecompressor.uncompressed(
                     reader, Sonic2Constants.ART_UNC_SONIC_ADDR, Sonic2Constants.ART_UNC_SONIC_SIZE);
             var dplcFrames = Sonic2PlayerArt.parseDplcFrames(reader, Sonic2Constants.MAP_R_UNC_SONIC_ADDR);
-            segaGiantSonicMappingFrames = new SpriteMappingFrame[SEGA_GIANT_SONIC_DPLC_FRAMES.length];
             var mappingFrames = S2SpriteDataLoader.loadMappingFrames(
                     reader, address(rom, Sonic2Constants.MAP_UNC_SEGA_GIANT_SONIC_ADDR));
+            // The fifth ObjB1 mapping covers the trademark using the logo bank.
+            segaGiantSonicMappingFrames = mappingFrames.toArray(SpriteMappingFrame[]::new);
             segaGiantSonicPatterns = new Pattern[SEGA_GIANT_SONIC_SCALED_TILE_COUNT];
             Arrays.setAll(segaGiantSonicPatterns, i -> new Pattern());
             for (int i = 0; i < SEGA_GIANT_SONIC_DPLC_FRAMES.length; i++) {
@@ -319,13 +320,10 @@ public class TitleScreenDataLoader {
                 int[] sourceTiles = flattenDplcFrame(dplcFrames.get(dplcIndex));
                 scaleSegaGiantSonicFrame(sonicPatterns, sourceTiles,
                         i * SEGA_GIANT_SONIC_SCALED_TILES_PER_FRAME);
-                segaGiantSonicMappingFrames[i] = mappingFrames.get(i);
             }
             LOGGER.info("Loaded S2 SEGA giant Sonic scaled tile bank");
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warning("Failed to load S2 SEGA giant Sonic art: " + e.getMessage());
-            segaGiantSonicPatterns = null;
-            segaGiantSonicMappingFrames = null;
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot load ObjB1 SEGA screen art", e);
         }
     }
 

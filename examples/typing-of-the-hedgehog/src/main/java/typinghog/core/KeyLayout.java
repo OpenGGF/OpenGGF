@@ -84,6 +84,7 @@ public final class KeyLayout {
     public static KeyLayout us() { return manual().getFirst(); }
 
     private final String id;
+    private final String nameId;
     private final String name;
     private final boolean iso;
     private final int[][] base = new int[ROWS][];
@@ -93,6 +94,7 @@ public final class KeyLayout {
 
     private KeyLayout(String id, boolean iso, String[] base, String[] shifted) {
         this.id = id;
+        this.nameId = id;
         this.name = KeyboardText.layoutName(id);
         this.iso = iso;
         for (int row = 0; row < ROWS; row++) {
@@ -102,8 +104,9 @@ public final class KeyLayout {
         index();
     }
 
-    private KeyLayout(String id, String name, boolean iso, int[][] base, int[][] shifted) {
+    private KeyLayout(String id, String nameId, String name, boolean iso, int[][] base, int[][] shifted) {
         this.id = id;
+        this.nameId = nameId;
         this.name = name;
         this.iso = iso;
         for (int row = 0; row < ROWS; row++) {
@@ -138,6 +141,9 @@ public final class KeyLayout {
 
     /** The stable saved name ({@code US}, {@code AZERTY}, ...; {@code AUTO} for a detected one). */
     public String id() { return id; }
+
+    /** Stable layout identity for looking up the translated display name ({@code US}, ..., {@code DETECTED}). */
+    public String nameId() { return nameId; }
 
     /** What the options show: {@code FRENCH AZERTY} (see {@link KeyboardText#layoutName}). */
     public String name() { return name; }
@@ -336,7 +342,8 @@ public final class KeyLayout {
             }
         }
         boolean close = best * 10 >= size() * 8;
-        return new KeyLayout("AUTO", close ? closest.name : KeyboardText.DETECTED, closest.iso, base, shifted);
+        return new KeyLayout("AUTO", close ? closest.id : "DETECTED",
+                close ? closest.name : KeyboardText.DETECTED, closest.iso, base, shifted);
     }
 
     private int matches(int[] detected) {

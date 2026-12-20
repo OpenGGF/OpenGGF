@@ -6,6 +6,7 @@ public final class Sfx {
     public static final int DEATH = 0x35;          // sfx_Death
     public static final int SKID = 0x36;           // sfx_Skid
     public static final int SPIKE_HIT = 0x37;      // sfx_SpikeHit: the hurt sound
+    public static final int SPLASH = 0x39;         // sfx_Splash: Sonic_InWater / Sonic_OutWater
     public static final int SHIELD = 0x3A;         // sfx_Shield
     public static final int ROLL = 0x3C;           // sfx_Roll
     public static final int BREAK = 0x3D;          // sfx_Break
@@ -32,12 +33,15 @@ public final class Sfx {
     public static final int CRASH = 0x5F;          // sfx_Crash
     public static final int BOSS_ZOOM = 0x60;      // sfx_BossZoom
     public static final int BOSS_HIT_FLOOR = 0x61; // sfx_BossHitFloor
+    public static final int GEYSER = 0x57;         // sfx_Geyser: Hydrocity's water warns before it rises
     public static final int JUMP = 0x62;           // sfx_Jump
     public static final int STARPOST = 0x63;       // sfx_Starpost
     public static final int BLUE_SPHERE = 0x65;    // sfx_BlueSphere
     public static final int BOSS_HIT = 0x6E;       // sfx_BossHit
     public static final int LAVA_BALL = 0x70;      // sfx_LavaBall
     public static final int LIGHTNING = 0x79;      // sfx_Lightning
+    public static final int MUSHROOM_BOUNCE = 0x87; // sfx_MushroomBounce: MHZMushroomCap_BounceCharacter
+    public static final int BOUNCY = 0x8A;         // sfx_Bouncy: Obj_SSZBouncyCloud's throw
     public static final int CLANK = 0x9E;          // sfx_Clank
     public static final int SUPER = 0x9F;          // sfx_SuperTransform
     public static final int MISSILE_SHOOT = 0xA0;  // sfx_MissileShoot

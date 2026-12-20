@@ -9,6 +9,37 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Miniboss fire curtain
+
+The Act 1 miniboss covers the change from layout 0 to layout 1 with fire.
+`AIZ1_AIZ2_Transition` (sonic3k.asm:104678-104683) sets six colours on
+palette line 4. During the reload, `loc_4FD62` (sonic3k.asm:104776-104797)
+loads the burning island palette and rewrites the six colours before
+`VInt_8_NoFlash` (sonic3k.asm:748-752) displays them. Only when the fire
+subsides does `loc_50160` (sonic3k.asm:105124-105140) restore the darker reds.
+
+[`TestS3kAizFireCurtain`](../../../../src/test/java/com/openggf/tools/TestS3kAizFireCurtain.java)
+starts Knuckles alone at `($2FB8,$036B)` in the Act 1 arena with no donor.
+Neutral input lets the miniboss trigger the fire. The test checks the
+centre of the rendered curtain before the reload, on the first Act 2
+picture and on the next frame. It also checks the return of the darker
+palette after the fire clears. The 400-pixel case installs the prepared
+level. The 320-pixel case discards it to exercise the synchronous load.
+
+On `a7b6c95e5e` both paths showed the darker reds for one frame at the
+reload. Both cases now pass. Of 142 Knuckles pictures compared at each
+width, only the reload picture changed. The 400-pixel capture used
+interpolation and native camera bounds. The 320-pixel capture used
+exact frames.
+
+A separate local check exercised both loads with a 320-pixel camera at
+all five display widths. All 60 solo cases passed with interpolation
+(Knuckles native, Sonic native or with S1 or S2 movement, Tails native
+or with S2 movement). `CrossGameFeatureProvider.requireDonorCharacter`
+rejected S1 and S2 as Knuckles donors in all 20 negative cases. These
+positioned checks leave full Knuckles routes, followers and comparison
+with native video open.
+
 ## Rewinding the intro terrain swap
 
 On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues

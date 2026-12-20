@@ -47,10 +47,13 @@ public final class RuinsSystem {
         String[] options = new String[starts.size() + 1];
         for (int i = 0; i < starts.size(); i++) {
             int c = starts.get(i);
-            options[i] = "CHAMBER " + c + (c == 1 ? "" : "  " + Landmarks.spec(c).name());
+            options[i] = c == 1
+                    ? shell.t("ruins.chamber_option", Map.of("number", c))
+                    : shell.t("ruins.chamber_landmark_option", Map.of(
+                            "number", c, "name", shell.t("ruins.landmark." + c)));
         }
-        options[starts.size()] = "NOT NOW";
-        shell.push(new RuinsMenu("MARBLE RUINS ELEVATOR", options, choice -> {
+        options[starts.size()] = shell.t("ruins.not_now");
+        shell.push(new RuinsMenu(shell.t("ruins.elevator_title"), options, choice -> {
             if (choice >= 0 && choice < starts.size()) {
                 shell.startRuinsAct(play,starts.get(choice));
             }

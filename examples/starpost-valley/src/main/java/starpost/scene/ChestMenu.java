@@ -73,10 +73,10 @@ final class ChestMenu implements Screen {
         int h = 40 + chestRows * 20 + 20 + invRows * 20 + 16;
         int y = Math.max(8, (canvas.height() - h) / 2 - 10);
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, "ITEM MONITOR", x + 10, y + 8, Text.YELLOW);
+        Text.shadow(canvas, shell.t("chest.title"), x + 10, y + 8, Text.YELLOW);
         grid(shell, canvas, chest, x + 10, y + 22, inChest);
         int iy = y + 22 + chestRows * 20 + 8;
-        Text.shadow(canvas, "CARRYING", x + 10, iy, Text.YELLOW);
+        Text.shadow(canvas, shell.t("chest.carrying"), x + 10, iy, Text.YELLOW);
         grid(shell, canvas, shell.game.inventory, x + 10, iy + 12, !inChest);
     }
 

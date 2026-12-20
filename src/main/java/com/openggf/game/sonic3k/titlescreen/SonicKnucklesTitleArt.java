@@ -23,6 +23,7 @@ final class SonicKnucklesTitleArt {
     // Verified byte-for-byte against SK CRC0658F691 and skdisasm8b2cf3c.
     private static final int BASE = PatternAtlasRange.S3K_TITLE_SCREEN_ANIMATION.base();
     private final GraphicsManager graphics;
+    private final boolean japaneseGraphics;
     private final Rom rom;
     private final RomByteReader reader;
     private final Pattern[] patterns = new Pattern[0x800];
@@ -45,7 +46,8 @@ final class SonicKnucklesTitleArt {
     private PatternSpriteRenderer copyright;
     private boolean cached;
 
-    SonicKnucklesTitleArt(Rom rom, GraphicsManager graphics) throws IOException {
+    SonicKnucklesTitleArt(Rom rom, GraphicsManager graphics, boolean japaneseGraphics) throws IOException {
+        this.japaneseGraphics = japaneseGraphics;
         this.rom = rom;
         this.graphics = graphics;
         reader = RomByteReader.fromRom(rom);
@@ -64,6 +66,13 @@ final class SonicKnucklesTitleArt {
         menuArt = PatternDecompressor.kosinskiModuled(rom, 0xD5CC6);
         iconAnimations = S3kSpriteDataLoader.loadAnimationSet(reader, 0x5C5A, 3);
         sega = mapping(0xCBA68, 0x849C);
+        if (japaneseGraphics) {
+            // SK_Alone_Title_Screen (sonic3k.asm:6418-6426) uses
+            // the first SEGA tile in palette 1 to cover a 3x2 rectangle.
+            for (int start : new int[]{0x35C / 2, 0x3AC / 2}) {
+                Arrays.fill(sega, start, start + 3, 0xA49C);
+            }
+        }
         background = mapping(0xCC3AA, 0);
         int[] maps = {0xCBB32, 0xCBCE0, 0xCBF3E, 0xCC1C4};
         for (int i = 0; i < maps.length; i++) foreground[i] = mapping(maps[i], 0x80E2);
@@ -176,8 +185,11 @@ final class SonicKnucklesTitleArt {
                 menu.drawFrameIndexWithPaletteBase(exchange ? 2 : 0,
                         ox + 136 + (exchange ? -dx : dx), 208 + (exchange ? -dy : dy), false, false, 0);
                 menu.drawFrameIndexWithPaletteBase(screen.portraitFrame(), ox + 80, 204, false, false, 0);
-                tm.ensurePatternsCached(graphics, BASE + 0x462);
-                tm.drawFrameIndex(0, ox + 290, 157);
+                // Obj_SKTitle_TMDisplay (sonic3k.asm:7256-7259)
+                if (!japaneseGraphics) {
+                    tm.ensurePatternsCached(graphics, BASE + 0x462);
+                    tm.drawFrameIndex(0, ox + 290, 157);
+                }
                 copyright.ensurePatternsCached(graphics, BASE + 0x462);
                 copyright.drawFrameIndex(0, ox + 255, 210);
             }

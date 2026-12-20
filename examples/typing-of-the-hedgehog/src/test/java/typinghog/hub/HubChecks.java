@@ -455,6 +455,12 @@ public final class HubChecks {
         eq("A O E U | H T N S | UH", talk.tails("HOME_ROW", 0, dvorak));
         eq("W X C V B N", talk.tails("BOTTOM_ROW", 0, azerty));
         eq("Z X C V B N M", talk.tails("BOTTOM_ROW", 0, typinghog.core.KeyLayout.us()));
+        var azArgs = SchoolMaterial.tailsArgs(azerty);
+        eq("Q S D F", azArgs.get("homeLeft"));
+        eq("J K L M", azArgs.get("homeRight"));
+        eq("F", azArgs.get("bumpLeft"));
+        eq("J", azArgs.get("bumpRight"));
+        eq("W X C V B N", azArgs.get("bottom"));
     }
 
     public static void profileKeepsTheKeyboardChoice() {

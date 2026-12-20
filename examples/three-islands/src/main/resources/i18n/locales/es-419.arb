@@ -1,0 +1,336 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "item.speed_shoes.name": "Tenis Veloz",
+  "@item.speed_shoes.name": {
+    "x-openggf": {
+      "sourceHash": "098eb5ed9f2495d29705fedd470fafaecc0e5bc69766e2ca837977f801ec4cc8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "gear.power_sneakers.name": "Tenis Potentes",
+  "@gear.power_sneakers.name": {
+    "x-openggf": {
+      "sourceHash": "07ce194900738f34664bfc69510c646b4f7f51da4be60140e4332fa25dd5221c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "gear.work_goggles.name": "Lentes de Taller",
+  "@gear.work_goggles.name": {
+    "x-openggf": {
+      "sourceHash": "8aee3bbad2c2c517431de89b88c176668c123c85a53720fa5b7375b864d1c5d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "gear.warp_shoes.name": "Tenis Dimensionales",
+  "@gear.warp_shoes.name": {
+    "x-openggf": {
+      "sourceHash": "c6d146cf5d0e896d953e84b4fcb57c35e47f9a947baa24773909595bcda7ad83",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "battle.hero.taunt": "Knuckles afianza los pies. «¡Vamos, golpéenme!»",
+  "@battle.hero.taunt": {
+    "x-openggf": {
+      "sourceHash": "30e3356225b1fceed14c4c4438031e1947b9657deea6a77fa5f8f9735f527537",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "battle.enemy.empower.eggman": "Eggman: ¡Basta! ¡Rayaron mi pintura por última vez!",
+  "@battle.enemy.empower.eggman": {
+    "x-openggf": {
+      "sourceHash": "123d0529697601d249a665e7768ea1c0f5cf4edb99eba6e6a620c6598800ba96",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "battle.enemy.knuckles_guard": "Knuckles alza los puños: «¿Eso es todo lo que tienen?»",
+  "@battle.enemy.knuckles_guard": {
+    "x-openggf": {
+      "sourceHash": "0844fcaf3988861279a629acf1da2bf81c2bc48a3ac23651ff885dadb8fc6c81",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "loading.failed_hint": "Presiona un botón para volver al sendero.",
+  "@loading.failed_hint": {
+    "x-openggf": {
+      "sourceHash": "cb4f7c9749ceac84b492f668f61c27e68bb9cec5a774c5b6598490f02bccb531",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "ending.press_a": "Presiona A",
+  "@ending.press_a": {
+    "x-openggf": {
+      "sourceHash": "0c02e8976b12eb82c94c04c1959830260d23316f827f015eb2d2517cd271404e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.south_arrive.3": "Manténganse lejos de ellos por ahora. Averiguaré qué pasa y abriré el camino.",
+  "@story.south_arrive.3": {
+    "x-openggf": {
+      "sourceHash": "26126ceb30cae32eed6738d9efc3b63b7632cda6b8f801b85dbb5222f3e97127",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.slz_enter.4": "Guardaba el diario de mantenimiento en la cripta. Me echaron antes de que pudiera tomarlo.",
+  "@story.slz_enter.4": {
+    "x-openggf": {
+      "sourceHash": "a603e66306f7db01b5e9c6694e9120ee930a9381f1014f8de8d7632ecb038697",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.village_west.1": "Y sitio donde sentarse. Los dos se ven cansados.",
+  "@story.village_west.1": {
+    "x-openggf": {
+      "sourceHash": "7799f3aa953dddf3c3d552fc867e618cda6007d88d4dd505076d92367b203b10",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.cpz_enter.3": "¡Aguanten allá abajo! ¡Estamos buscando cómo ayudarlos!",
+  "@story.cpz_enter.3": {
+    "x-openggf": {
+      "sourceHash": "94e84fe0ea2d341dca7a82aa275c7cb0c3e2b2929aae32ca658f9a0e8edea1e3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.aiz_mid.0": "¡Aléjense del relé!",
+  "@story.aiz_mid.0": {
+    "x-openggf": {
+      "sourceHash": "5f04abd558984818046d986de972b545c5fee67ea22f92d015bf2123901e36d7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.aiz_mid.2": "No debieron haber venido aquí.",
+  "@story.aiz_mid.2": {
+    "x-openggf": {
+      "sourceHash": "65fe39f41bda5848e22435db93d28fbcb2a3afb7f699e04e20fafb6351d2b2cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.aiz_boss.4": "Me avisó de que intentarían apagar esto. Apártense de los controles.",
+  "@story.aiz_boss.4": {
+    "x-openggf": {
+      "sourceHash": "6f06771e4edb99a85b4d52d0268fb42a9188c4576170b4157ec462aa8ab5afe4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.aiz_clear.7": "Voy con ustedes. Tengo que recuperar la Master Emerald.",
+  "@story.aiz_clear.7": {
+    "x-openggf": {
+      "sourceHash": "000081d8b261ad47ba2ca93a2043cf0c0bac79dcd29d803def3a1133f16b8969",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.hcz_boss.1": "Y tú me creíste. ¡Ahora apártense de mi maquinaria!",
+  "@story.hcz_boss.1": {
+    "x-openggf": {
+      "sourceHash": "5a5d3fa3b60480bccc1b5bc2bf1e2db3b00262f4d16b81d740d68d0ca885d04c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.hcz_clear.1": "Pierden el tiempo. ¡El motor ya está a bordo del Death Egg!",
+  "@story.hcz_clear.1": {
+    "x-openggf": {
+      "sourceHash": "cdd10e1f5705a23203706b39ee443e874c53f80bc9652e74511dfe06a8fb449a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.lbz_boss.0": "No van a subir a mi nave.",
+  "@story.lbz_boss.0": {
+    "x-openggf": {
+      "sourceHash": "f63f8985e109ec381186350b33d92df3701da14646142301d391e10ad055b949",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_enter.2": "¿Pueden ustedes dos preparar el apagado?",
+  "@story.dez_enter.2": {
+    "x-openggf": {
+      "sourceHash": "6271df21a1eb28391cc9213f7fd036a9958fcdf28e6dab14df5c708d18abf2f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_mid.1": "Parece más duro que el de la mina. No dejen que se meta entre nosotros.",
+  "@story.dez_mid.1": {
+    "x-openggf": {
+      "sourceHash": "526511bc5574de4852f2175c10d1b03eb07cba2a4198d11f799a0791072206de",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_boss.0": "¡Atrás! ¡Desconecten ese motor y harán caer la nave entera!",
+  "@story.dez_boss.0": {
+    "x-openggf": {
+      "sourceHash": "d3ce5db3850819d1e7d0589b0e5be2cc62db24f50a97ee89c8eb4248dd906dde",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_boss.1": "Miren el color del núcleo. Cambia de elemento débil cada ronda.",
+  "@story.dez_boss.1": {
+    "x-openggf": {
+      "sourceHash": "37f31f2b0763c86ed7869f7f95c4b51001abd3fe311b2218bfeda080a7e55b92",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.ending.0": "La cápsula aterrizó cerca de la playa. ¿Están todos bien?",
+  "@story.ending.0": {
+    "x-openggf": {
+      "sourceHash": "04ea86ba9c3d98833ab54d29bc9016dac061c9e1d51c3892c11a63c68945826a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.ending.5": "De acuerdo. Voy con ustedes.",
+  "@story.ending.5": {
+    "x-openggf": {
+      "sourceHash": "a470934ffb428f29620024bb1e870b8b4ffd2dbdcfa4c87fa04dca0956775143",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.ghz_rescue.3": "Quédense juntas aquí. Yo me ocupo de la barrera.",
+  "@story.ghz_rescue.3": {
+    "x-openggf": {
+      "sourceHash": "a9cdd4c75162ffb52ac61e2fec6ce273cc680adc89249ec2e428c59cc5a17b42",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.ehz_camp.2": "Está bien. Gracias.",
+  "@story.ehz_camp.2": {
+    "x-openggf": {
+      "sourceHash": "5b363fb433d2592403a49f53fe8655d55ea21f5e204bf0e6f5bf740f2d151265",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_signal.3": "Muy bien. Manténganse cerca.",
+  "@story.dez_signal.3": {
+    "x-openggf": {
+      "sourceHash": "6a6cab09b96f9785f52c6f685eb16b088681b6cacad21c736597f6e81f4d0d19",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_camp.2": "Irá justa, pero nos las arreglaremos.",
+  "@story.dez_camp.2": {
+    "x-openggf": {
+      "sourceHash": "bfacebac8989a5d020252ca491bf33723ea5b1b44e41d78fb03e965bbbfc6adb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.ghz_garden_song.1": "Una nota al dorso dice: «Equipo de repuesto. Por favor, devuélvanlo al terminar.»",
+  "@story.ghz_garden_song.1": {
+    "x-openggf": {
+      "sourceHash": "4f62c46b4baf28b8a3dbecd81e7070f725637468cc51669a7c1c2f56d020f54e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.aiz_friend_after.0": "¿Entraron en el santuario? Gracias. Knuckles querrá saber que está a salvo.",
+  "@story.aiz_friend_after.0": {
+    "x-openggf": {
+      "sourceHash": "ee6f1cc7b523b52522fa9e842b3de0f5fce992ff24be188c28aca9df30cfd65e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.lbz_friend_after.0": "Si suben a bordo, díganles a los obreros que vayan a las cápsulas de escape. Les enseñaron a usarlas al llegar.",
+  "@story.lbz_friend_after.0": {
+    "x-openggf": {
+      "sourceHash": "c52d11089f2caf81e064248fe241a92961ce09f2dcf3e4f372967dfbfdaab332",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.dez_friend_after.0": "Estamos preparando las cápsulas. Dejaré una en este muelle para ustedes.",
+  "@story.dez_friend_after.0": {
+    "x-openggf": {
+      "sourceHash": "c3ee3ca7843823db5391959efb492cc2d589caada9412d3c22a8f400f9a46a9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.slz_animal.1": "Rocky estaba preocupado por ustedes. El camino a Green Hill ya está abierto.",
+  "@story.slz_animal.1": {
+    "x-openggf": {
+      "sourceHash": "deb7540bb1b87132c62f188b1cc1fd03ccdf244595f0e82d1d9cbc64f4626fb0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.syz_animal.1": "Saliste de uno de esos robots, ¿verdad? Vamos, el camino está libre.",
+  "@story.syz_animal.1": {
+    "x-openggf": {
+      "sourceHash": "d0ece1d593107a62dd0650b1172ae66be07c437da5e267838e0366e79f9156ef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.mcz_animal.2": "Probablemente igual que nosotros. Vamos, sal.",
+  "@story.mcz_animal.2": {
+    "x-openggf": {
+      "sourceHash": "c43c85b556b4dee67216dca23e82b5eccc783b54ebbacf889cee69ed9b8db51e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.animals_10.2": "«Estamos todos. Hasta el último. Gracias a todos ustedes.»",
+  "@story.animals_10.2": {
+    "x-openggf": {
+      "sourceHash": "e634fbe5ae0fcdc22e33cba5bd9bea4361af5112adbac3354cfae03a01398968",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.animals_10.3": "No hacía falta que hicieran esto.",
+  "@story.animals_10.3": {
+    "x-openggf": {
+      "sourceHash": "a101f20e8eb2b3752232ab6b1773cb2e3ad90a49636ca882e861c39c25b09211",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.syz_echo.1": "Ya los vencí a los dos, ¿no?",
+  "@story.syz_echo.1": {
+    "x-openggf": {
+      "sourceHash": "b6cb2e33290ed9b0f6b60d42aef17afe4db147586d96cb57705062df5ed05948",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "story.syz_echo.3": "De acuerdo. Si el anillo deja escapar viejas peleas, lo cerraré por las malas.",
+  "@story.syz_echo.3": {
+    "x-openggf": {
+      "sourceHash": "21d1528c985c4544602d3af329cc98b12754b7a55cf23996408061dd6ddf93f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  }
+}

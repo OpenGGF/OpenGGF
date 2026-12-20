@@ -43,29 +43,76 @@ public final class EnemyArt {
 
     /**
      * Draws {@code kind} facing left with its lowest pixel on {@code floorY}; fliers hover
-     * {@code hover} pixels higher. Returns the drawn height in pixels (for cursors and numbers).
+     * a little higher. Returns the drawn height in pixels (for cursors and numbers).
      */
     public int draw(SceneCanvas canvas, EnemyKind kind, double x, double floorY, long ticks, SceneDraw style) {
-        float scale = kind.scale / 100f;
-        double hover = kind.motion == Kinds.FLY ? 26 + Math.sin(ticks / 18.0) * 3 : 0;
-        if (kind.motion == Kinds.HOP) hover = Math.abs(Math.sin(ticks / 14.0)) * 6;
         if (kind.art.equals("s3k:knuckles")) {
             heroes.draw(canvas, "s3k", HeroId.KNUCKLES, Heroes.IDLE, x, floorY, true, ticks, style, -1);
             return 40;
         }
-        List<Part> parts = parts(kind, ticks);
-        if (parts.isEmpty()) {
+        SpriteComposition.Placement placed = placement(kind, x, floorY, ticks, style);
+        if (placed == null) {
             // A missing game: draw an outline so the battle still reads.
+            double hover = hover(kind, ticks);
             canvas.fill((int) x - 12, (int) (floorY - 28 - hover), 24, 28, 0x80FFFFFF);
             return 28;
         }
+        placed.draw(canvas);
+        return (int) (floorY - placed.bounds().top());
+    }
+
+    /**
+     * Where {@code kind} draws at {@code ticks} with its floor at ({@code x}, {@code floorY}):
+     * the screen bounds of every sprite it would emit, or null when its art is missing or it is
+     * drawn as a hero.
+     */
+    public SpriteComposition.Bounds bounds(EnemyKind kind, double x, double floorY, long ticks) {
+        if (kind.art.equals("s3k:knuckles")) return null;
+        SpriteComposition.Placement placed = placement(kind, x, floorY, ticks, SceneDraw.plain());
+        return placed == null ? null : placed.bounds();
+    }
+
+    /** Ticks covering every animation a foe runs: hover, claw and blink cycles all repeat within it. */
+    public static final int CYCLE = 360;
+
+    /**
+     * The most {@code kind} rises above its floor over a whole {@link #CYCLE}, hover included
+     * (0 while its art is not decoded).
+     */
+    public int reach(EnemyKind kind) {
+        Integer known = reach.get(kind);
+        if (known != null) return known;
+        if (kind.art.equals("s3k:knuckles")) return 40;
+        float most = 0;
+        for (int t = 0; t < CYCLE; t++) {
+            SpriteComposition.Bounds b = bounds(kind, 0, 0, t);
+            if (b == null) return 0;
+            most = Math.max(most, -b.top());
+        }
+        int value = (int) Math.ceil(most);
+        reach.put(kind, value);
+        return value;
+    }
+
+    private final java.util.Map<EnemyKind, Integer> reach = new java.util.EnumMap<>(EnemyKind.class);
+
+    private static double hover(EnemyKind kind, long ticks) {
+        // Badniks float clear of the floor; a boss is heavy, so it only bobs, keeping the
+        // largest ones inside the stage (BattleScreen.CEILING) at the ROM's own size.
+        if (kind.motion == Kinds.FLY) return (kind.boss ? 12 : 26) + Math.sin(ticks / 18.0) * 3;
+        if (kind.motion == Kinds.HOP) return Math.abs(Math.sin(ticks / 14.0)) * 6;
+        return 0;
+    }
+
+    private SpriteComposition.Placement placement(EnemyKind kind, double x, double floorY, long ticks, SceneDraw style) {
+        List<Part> parts = parts(kind, ticks);
+        if (parts.isEmpty()) return null;
+        float scale = kind.scale / 100f;
         var composition = new SpriteComposition(parts.stream().map(p -> new SpriteComposition.Part(
                 p.sprite(), p.dx(), p.dy(), p.flip())).toList());
-        var bounds = composition.bounds();
-        float originY = (float)(floorY - hover - bounds.bottom() * scale);
+        float originY = (float) (floorY - hover(kind, ticks) - composition.bounds().bottom() * scale);
         // Recipes own their facing; the caller's tint/flash remains local styling.
-        composition.place((float)x, originY, style.withScale(scale).withFlipX(false).withFlipY(false)).draw(canvas);
-        return (int) (bounds.height() * scale + hover);
+        return composition.place((float) x, originY, style.withScale(scale).withFlipX(false).withFlipY(false));
     }
 
     private List<Part> parts(EnemyKind kind, long ticks) {

@@ -1,9 +1,11 @@
 package eggsky.world;
 
+import com.openggf.mods.ModMessages;
 import eggsky.core.Colour;
 import eggsky.core.Recolor;
 import eggsky.core.Rng;
 import eggsky.game.Catalog;
+import java.util.Map;
 
 /**
  * Everything decided about a planet before landing: which act its terrain comes from, its
@@ -148,26 +150,50 @@ public final class PlanetSpec {
         return biomes.get(Math.max(0, rng.weighted(weights)));
     }
 
-    /** One line for scanners and the galaxy map: "Frozen · Aggressive sentinels". */
+    /** One line for scanners and the galaxy map: "Frozen Glacial". */
     public String summary() {
-        String climate = paradise ? "Paradise" : dead ? "Dead" : Biome.climateName(biome.climate());
-        return biome.describe(climate);
+        return summary(null);
+    }
+
+    public String summary(ModMessages m) {
+        String climateKey = paradise ? "paradise" : dead ? "dead" : Biome.climateKey(biome.climate());
+        String climateLabel = m == null
+                ? (paradise ? "Paradise" : dead ? "Dead" : Biome.climateName(biome.climate()))
+                : m.text("climate." + climateKey);
+        return biome.describe(m, climateKey, climateLabel);
     }
 
     public String sentinelName() {
-        return switch (sentinels) {
+        return sentinelName(null);
+    }
+
+    public String sentinelName(ModMessages m) {
+        int clamped = Math.max(0, Math.min(3, sentinels));
+        if (m != null) {
+            return m.text("planet.sentinels." + clamped);
+        }
+        return switch (clamped) {
             case 0 -> "Few heroes";
             case 1 -> "Hero patrols";
             case 2 -> "Aggressive heroes";
-            default -> "FRENZIED HEROES";
+            default -> "Frenzied heroes";
         };
     }
 
     public String stormName() {
+        return stormName(null);
+    }
+
+    public String stormName(ModMessages m) {
+        String level = storms == 0 ? "calm" : storms >= 3 ? "extreme" : storms == 2 ? "frequent" : "occasional";
+        String weather = Biome.weatherName(m, biome.weather());
+        if (m != null) {
+            return m.text("planet.storm", Map.of("level", level, "weather", weather));
+        }
         if (storms == 0) {
             return "Calm";
         }
         return (storms >= 3 ? "Extreme " : storms == 2 ? "Frequent " : "Occasional ")
-                + Biome.weatherName(biome.weather()).toLowerCase();
+                + weather.toLowerCase(java.util.Locale.ROOT);
     }
 }

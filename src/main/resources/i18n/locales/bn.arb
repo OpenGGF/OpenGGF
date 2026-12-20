@@ -23149,6 +23149,22 @@
       "reviewed": false
     }
   },
+  "settings.key.display_japanese_graphics.label": "জাপানি গ্রাফিক্স",
+  "@settings.key.display_japanese_graphics.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b99921c3ca46424dcae11d5490bf6e029a86ec0e43f0ec173e948c191bc1fd11",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_japanese_graphics.help": "Sonic 2 ও Sonic 3 & Knuckles-এ Tails-এর বদলে Miles দেখান এবং ট্রেডমার্ক চিহ্ন লুকান।",
+  "@settings.key.display_japanese_graphics.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fb04d57bf68941d4a82bc1709fdc00686c87aead836fcbd9de4f4e63877d680c",
+      "reviewed": false
+    }
+  },
   "settings.key.display_sprite_scanline_limit.label": "স্প্রাইট স্ক্যানলাইন সীমা",
   "@settings.key.display_sprite_scanline_limit.label": {
     "x-openggf": {

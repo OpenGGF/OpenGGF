@@ -432,11 +432,13 @@ public final class Planet {
             }
             s.health = Math.round((body.animal() ? 3 : 6 + rng.range(0, 6)) * s.scale);
             s.speed = rng.range(0.5f, 1.4f);
-            s.diet = body.animal() ? pick(rng, "Herbivore,Omnivore,Seed eater,Nectar feeder")
-                    : pick(rng, "Scrap eater,Lithovore,Battery grazer,Absorbs sunlight,Carnivore,Oil drinker");
-            s.note = pick(rng, "Hums when content,Leaks sparks,Recently escaped a capsule,Afraid of moustaches,"
-                    + "Builds nests of bolts,Sleeps upside down,Hoards rings,Hates blue hedgehogs,"
-                    + "Squeaks in morse code,Migrates at dusk,Older than the planet's moon,Responds to whistling");
+            s.diet = body.animal()
+                    ? pick(rng, "fauna.diet.herbivore,fauna.diet.omnivore,fauna.diet.seed_eater,fauna.diet.nectar_feeder")
+                    : pick(rng, "fauna.diet.scrap_eater,fauna.diet.lithovore,fauna.diet.battery_grazer,"
+                            + "fauna.diet.sunlight,fauna.diet.carnivore,fauna.diet.oil_drinker");
+            s.note = pick(rng, "fauna.note.hums,fauna.note.sparks,fauna.note.capsule,fauna.note.moustaches,"
+                    + "fauna.note.bolts,fauna.note.upside_down,fauna.note.rings,fauna.note.hedgehogs,"
+                    + "fauna.note.morse,fauna.note.migrates,fauna.note.ancient,fauna.note.whistling");
             s.heightM = rng.range(0.3f, 1.4f) * s.scale;
             s.weightKg = rng.range(8f, 90f) * s.scale * s.scale;
             fauna.add(s);

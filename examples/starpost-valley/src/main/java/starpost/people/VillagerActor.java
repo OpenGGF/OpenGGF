@@ -281,7 +281,7 @@ final class VillagerActor implements Actor {
         }
         if (!scripted && sys.labelled == this) {
             // The name sits on the ground under their feet, clear of the doorway labels above.
-            String name = def.name;
+            String name = starpost.core.Msg.text(shell.messages(), "people." + def.id + ".name", def.name);
             Text.shadow(canvas, name, Math.round(sx) - canvas.textWidth(name) / 2, Math.round(sy) + 3, Text.YELLOW);
         }
     }

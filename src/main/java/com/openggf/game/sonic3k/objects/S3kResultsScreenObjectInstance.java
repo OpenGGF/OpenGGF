@@ -10,6 +10,7 @@ import com.openggf.game.PlayerCharacter;
 import com.openggf.game.TitleCardResetGates;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.S3kFullSaveGame;
+import com.openggf.game.sonic3k.S3kPlayerArt;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.objects.AbstractResultsScreen;
@@ -312,63 +313,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     }
 
     /**
-     * Returns the mapping frame index for the character name.
-     * ROM: character-specific name art frames in Map_LevelResults.
-     */
-    private int getCharNameFrame() {
-        return switch (character) {
-            case TAILS_ALONE -> 0x13 + 2;
-            case KNUCKLES -> 0x13 + 3;
-            default -> 0x13;
-        };
-    }
-
-    private void enqueueResultsKosModules() {
-        Rom rom;
-        try {
-            rom = services().rom();
-        } catch (Exception e) {
-            LOG.fine("Results KosM queue unavailable in construction fixture: " + e.getMessage());
-            return;
-        }
-        if (rom == null) {
-            LOG.fine("Results KosM queue skipped because no ROM is attached");
-            return;
-        }
-
-        boolean secondAct = Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act);
-        int numberSource = secondAct
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
-        int characterSource = switch (character) {
-            case KNUCKLES -> Sonic3kConstants.ART_KOSM_RESULTS_KNUCKLES_ADDR;
-            case TAILS_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR;
-            default -> Sonic3kConstants.ART_KOSM_RESULTS_SONIC_ADDR;
-        };
-        int characterDestination = (secondAct
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1) * Pattern.PATTERN_SIZE_IN_ROM;
-
-        enqueueRequiredKosArchive(rom, Sonic3kConstants.ART_KOSM_RESULTS_GENERAL_ADDR,
-                Sonic3kConstants.VRAM_RESULTS_BASE * Pattern.PATTERN_SIZE_IN_ROM);
-        enqueueRequiredKosArchive(rom, numberSource,
-                Sonic3kConstants.VRAM_RESULTS_NUMBERS * Pattern.PATTERN_SIZE_IN_ROM);
-        enqueueRequiredKosArchive(rom, characterSource, characterDestination);
-    }
-
-    private void enqueueRequiredKosArchive(Rom rom, int sourceAddress, int destinationVramBytes) {
-        try {
-            if (!com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.queueGlobalPatternModule(
-                    services(), sourceAddress, destinationVramBytes)) {
-                throw new IllegalStateException("S3K KosM queue capacity exhausted while queuing results art");
-            }
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException(String.format(
-                    "Could not read results KosM header at $%06X", sourceAddress), e);
-        }
-    }
-
-    /**
      * ROM {@code Obj_LevelResultsCreate}: wait for {@code Kos_modules_left==0},
      * then allocate the 12 entries from {@code ObjArray_LevResults}. A failed
      * first AllocateObjectAfterCurrent leaves this routine active for a retry;
@@ -379,10 +323,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (services().objectManager() == null) {
             return false;
         }
+        var playerArt = S3kPlayerArt.forPlayer(character, services().configuration());
         for (int entryIndex = 0; entryIndex < S3kResultsElementObjectInstance.ENTRY_COUNT; entryIndex++) {
             int index = entryIndex;
             S3kResultsElementObjectInstance child = spawnAfterCurrentSibling(
-                    () -> new S3kResultsElementObjectInstance(this, index, character));
+                    () -> new S3kResultsElementObjectInstance(this, index, playerArt));
             if (child.isDestroyed() || child.getSlotIndex() < 0) {
                 if (entryIndex == 0) {
                     return false;
@@ -1383,7 +1328,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             Sonic3kObjectArt objectArt = new Sonic3kObjectArt(null, reader);
             queuedResultsArt = objectArt.queueResultsArt(
                     rom,
-                    character,
+                    S3kPlayerArt.forPlayer(character, services().configuration()),
                     act,
                     services().romZoneId(),
                     S3kRuntimeArtCoordinator.from(services()).moduleQueue());
@@ -1533,7 +1478,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     /**
      * Adjusts tile indices for character name mapping frames to account for the
      * act-dependent VRAM destination. Character name frames are $13 (Sonic),
-     * $14 (Sonic & Tails label), $15 (Tails), $16 (Knuckles).
+     * $14 (Miles), $15 (Tails), $16 (Knuckles).
      *
      * <p>ROM: Character name child object art_tile = 0 (act 1) or $28 (act 2).
      * Since we use a single combined pattern array without per-element art_tile,

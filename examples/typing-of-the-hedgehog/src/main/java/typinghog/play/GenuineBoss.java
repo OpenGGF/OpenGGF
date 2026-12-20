@@ -1397,7 +1397,7 @@ final class GenuineBoss implements BossFight {
         course.say(VoiceLine.ANNOUNCER_BOSS_DEFEATED);
         course.say(new VoiceLine[] {VoiceLine.ROBOTNIK_DEFEAT_A, VoiceLine.ROBOTNIK_DEFEAT_B,
                 VoiceLine.ROBOTNIK_DEFEAT_C}[course.random().nextInt(3)]);
-        course.hud().banner("BOSS DEFEATED!", 0xFFFFD000);
+        course.hud().banner(course.msg("hud.banner.boss_defeated"), 0xFFFFD000);
     }
 
     // ---- words --------------------------------------------------------------------------------

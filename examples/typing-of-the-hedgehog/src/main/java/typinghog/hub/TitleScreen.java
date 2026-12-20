@@ -107,8 +107,11 @@ final class TitleScreen implements Screen {
             int ly = (int) (-logo.height() + (logo.height() + 10) * bounce) + settle;
             c.draw(logo, (w - logo.width()) / 2f, ly);
         } else {
-            hub.font.outline(c, "THE TYPING OF THE HEDGEHOG", w / 2 - hub.font.width("THE TYPING OF THE HEDGEHOG", 2) / 2,
-                    30, Gfx.WHITE, 0xFF000000, 2);
+            String fallbackTitle = hub.msg("mod.name");
+            boolean own = hub.font.covers(fallbackTitle);
+            int scale = own && hub.font.width(fallbackTitle, 2) <= w - 16 ? 2 : 1;
+            int tx = Math.max(4, (w - hub.font.measure(c, fallbackTitle, scale, own)) / 2);
+            hub.font.drawOutline(c, fallbackTitle, tx, 30, Gfx.WHITE, 0xFF000000, scale, own);
         }
         if (age < DROP / 2) return;
         // The prompt plate.
@@ -120,7 +123,10 @@ final class TitleScreen implements Screen {
             Gfx.plate(c, hub.font, "START", typed, px, py, typed > 0 ? Gfx.GOLD : 0xFFE0E0E0, 2, shake);
             hub.ring(c, px - 44 + shake, py + 11, t);
             if ((t / 24) % 2 == 0 || exitTick >= 0) {
-                hub.font.centred(c, "TYPE START  OR PRESS ENTER", px, py + 32, Gfx.WHITE, 1);
+                String prompt = hub.msg("title.prompt");
+                int maxPromptW = Math.max(120, Math.min(w - sonicX - 44, (w - px - 6) * 2));
+                HubFont.Block promptBlock = hub.font.layout(c, prompt, maxPromptW, 1, hub.languageTag(), false, 11);
+                hub.font.drawBlockCentred(c, promptBlock, px, py + 32, Gfx.WHITE, 1);
             }
         }
         // Which cartridges are plugged in.
@@ -133,7 +139,14 @@ final class TitleScreen implements Screen {
             Gfx.panel(c, bx, c.height() - 18, lw, 14, on ? 0xE0183C9C : 0x90101020, on ? Gfx.GOLD : 0x80505868);
             hub.font.draw(c, label, bx + 4, c.height() - 15, on ? Gfx.WHITE : 0x80808898, 1);
         }
-        hub.font.shadow(c, "AN OPENGGF EXAMPLE MOD", 8, c.height() - 14, 0xC0FFFFFF, 1);
+        String tagline = hub.msg("title.tagline");
+        boolean tagOwn = hub.font.covers(tagline);
+        int tagAvail = bx - 14;
+        String fittedTag = tagAvail > 20 && hub.font.measure(c, tagline, 1, tagOwn) > tagAvail
+                ? hub.font.fitSingleLine(c, tagline, tagAvail, 1, tagOwn, hub.languageTag()) : tagline;
+        int tagH = hub.font.height(c, fittedTag, 1, tagOwn);
+        int tagY = tagOwn ? c.height() - 14 : Math.min(c.height() - 14, c.height() - tagH - 1);
+        hub.font.drawText(c, fittedTag, 8, tagY, 0xC0FFFFFF, 1, tagOwn);
     }
 
     /** Sonic's spot: a quarter of the way in, but never further than on a 4:3 screen's 92. */

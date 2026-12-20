@@ -67,28 +67,37 @@ final class LevelUpScreen implements Screen {
     @Override
     public void draw(Shell shell, SceneCanvas canvas) {
         int w = canvas.width();
+        var m = shell.messages();
         canvas.fill(0, 0, w, canvas.height(), 0xFF000018);
-        shell.art.cardFont.centred(canvas, Skills.name(skill), 40, SceneDraw.plain());
-        Text.centred(canvas, "LEVEL " + level, 72, Text.YELLOW);
+        shell.art.cardFont.centred(canvas, starpost.core.Msg.skill(m, skill), 40, SceneDraw.plain());
+        Text.centred(canvas, shell.t("levelup.level", java.util.Map.of("level", level)), 72, Text.YELLOW);
         if (!choosing()) {
-            Text.centred(canvas, "YOU'RE GETTING THE HANG OF THIS.", 110, Text.WHITE);
-            Text.centred(canvas, "CONFIRM", 180, Text.GREY);
+            Text.centred(canvas, shell.t("levelup.hang"), 110, Text.WHITE);
+            Text.centred(canvas, shell.t("levelup.confirm"), 180, Text.GREY);
             return;
         }
         Skills skills = shell.game.section(Skills.class);
         String[] options = skills.choices(skill, level);
-        Text.centred(canvas, "CHOOSE A PROFESSION", 96, Text.WHITE);
+        Text.centred(canvas, shell.t("levelup.choose"), 96, Text.WHITE);
+        String[] descs = {starpost.core.Msg.professionDesc(m, options[0]), starpost.core.Msg.professionDesc(m, options[1])};
+        boolean compact = Text.isAscii(descs[0]) && Text.isAscii(descs[1]);
         for (int i = 0; i < 2; i++) {
-            int x = w / 2 - 170 + i * 175, y = 118;
-            Text.panel(canvas, x, y, 165, 56);
+            int x = w / 2 - 170 + i * 175, y = 114;
+            Text.panel(canvas, x, y, 165, 64);
             if (i == choice) {
-                canvas.fill(x + 2, y + 2, 161, 52, 0x40FFDB00);
+                canvas.fill(x + 2, y + 2, 161, 60, 0x40FFDB00);
             }
-            String name = options[i].replace('_', ' ').toUpperCase();
+            String name = Text.fit(canvas, starpost.core.Msg.professionName(m, options[i]), 154);
             Text.shadow(canvas, name, x + 82 - canvas.textWidth(name) / 2, y + 8, i == choice ? Text.YELLOW : Text.WHITE);
-            List<String> lines = Text.wrap(canvas, Skills.describe(options[i]), 150);
-            for (int l = 0; l < Math.min(2, lines.size()); l++) {
-                com.openggf.mods.ui.CompactFont.shadowed(canvas, lines.get(l), x + 8, y + 26 + l * 10, 1, 0xFFDBDBDB, 0xFF000000);
+            List<String> lines = Text.wrap(canvas, descs[i], 150, shell.langTag());
+            int pitch = compact ? 10 : Math.min(14, Text.lineHeight(canvas, lines));
+            for (int l = 0; l < Math.min(3, lines.size()); l++) {
+                if (compact) {
+                    com.openggf.mods.ui.CompactFont.shadowed(canvas, lines.get(l), x + 8, y + 24 + l * pitch, 1,
+                            0xFFDBDBDB, 0xFF000000);
+                } else {
+                    Text.shadow(canvas, lines.get(l), x + 8, y + 23 + l * pitch, Text.GREY);
+                }
             }
         }
     }

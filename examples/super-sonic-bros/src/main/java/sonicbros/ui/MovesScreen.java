@@ -154,9 +154,12 @@ public final class MovesScreen implements Screen {
         if (sel.slot() == Slot.GRAB) stats = "THROWS: " + Math.round(def.forwardThrow.damage()) + "% / " + Math.round(def.backThrow.damage())
                 + "% / " + Math.round(def.upThrow.damage()) + "% / " + Math.round(def.downThrow.damage()) + "%";
         g.font.draw(c, stats, 156, h - 11, 0xFFA0C0FF);
-        // The fighter's description, word-wrapped across the top inside the screen's edge.
+        // The fighter's description, word-wrapped across the top inside the screen's edge, on a
+        // plate like the move info's so the demo fighters and their name tags never show through it.
+        java.util.List<String> blurb = g.wrap(def.blurb.toUpperCase(), w - 158 - 8);
+        c.fill(150, 0, w - 150, 6 + blurb.size() * 10, 0xB0081028);
         int ty = 5;
-        for (String line : g.wrap(def.blurb.toUpperCase(), w - 158 - 8)) {
+        for (String line : blurb) {
             g.font.draw(c, line, 158, ty, 0xFFFFFFFF);
             ty += 10;
         }
