@@ -1658,6 +1658,13 @@ under the matching area heading; see the
   missing or stale entries across the host catalog. `TestHostUiLiteralGuard`
   fails when a new English literal reaches a UI text call outside its reviewed
   list.
+  The display hotkey toasts (interpolation, colour profile, shader), Sonic CD
+  disc setup and launch messages, the level editor's object property panel,
+  the route tape editor's remaining labels and Stageplay route summaries follow
+  too. Discord Rich Presence now speaks the player's UI language for menus,
+  zones and acts and special, bonus and Blue Spheres stages; game, zone and
+  character names stay as the games write them. Paths, file names, stage codes
+  and read errors stay exact.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill

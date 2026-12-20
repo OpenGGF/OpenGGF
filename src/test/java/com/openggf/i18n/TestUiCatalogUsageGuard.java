@@ -16,7 +16,7 @@ class TestUiCatalogUsageGuard {
     private static final Set<String> DYNAMIC_ADAPTERS = Set.of(
             "EngineSettingLabels.java", "EditorLabels.java", "EditorCommandPalette.java", "MasterTitleScreen.java",
             "StageplayWorkspace.java", "EngineSettingsScreen.java", "HubSetupChips.java", "LaunchConfigPanel.java",
-            "EditorLevelTeams.java");
+            "EditorLevelTeams.java", "ObjectPropertyText.java");
 
     @Test
     void everyLiteralMessageAndNamedArgumentMatchesTheCanonicalCatalog() throws Exception {
@@ -90,6 +90,40 @@ class TestUiCatalogUsageGuard {
         assertTrue(missing.isEmpty(), () -> "Missing dynamic adapter contracts: " + missing);
         for (var choice : com.openggf.editor.project.EditorLevelTeams.choices())
             assertFalse(choice.label().isBlank(), "Each team preset resolves its declared catalog ID");
+    }
+
+    /**
+     * The subtype property panel reads labels and choices by schema key, field id and value. Every stock
+     * schema field and named choice must have its message, and the English source must equal the schema's
+     * authoring text beside its ROM citation, so the two cannot drift apart.
+     */
+    @Test
+    void objectPropertyAdapterCoversEveryStockSchemaFieldAndChoice() throws Exception {
+        var repository = CatalogRepository.directory(Path.of("src/main/resources/i18n"));
+        var english = repository.view("en", 0);
+        List<String> problems = new ArrayList<>();
+        Map<String, com.openggf.level.metadata.ObjectPropertySchema> schemas = new LinkedHashMap<>();
+        List<java.util.function.IntFunction<com.openggf.level.metadata.ObjectPropertySchema>> games = List.of(
+                com.openggf.game.sonic1.objects.Sonic1ObjectProperties::schema,
+                com.openggf.game.sonic2.objects.Sonic2ObjectProperties::schema,
+                com.openggf.game.sonic3k.objects.Sonic3kObjectProperties::schema);
+        for (var game : games) for (int id = 0; id < 256; id++) {
+            var schema = game.apply(id);
+            var previous = schemas.putIfAbsent(schema.key(), schema);
+            if (previous != null && previous != schema) problems.add("schema key reused: " + schema.key());
+        }
+        for (var schema : schemas.values()) for (var field : schema.fields()) {
+            String label = com.openggf.editor.properties.ObjectPropertyText.labelId(schema, field);
+            if (!repository.ids().contains(label)) problems.add("missing " + label);
+            else if (!english.text(label).equals(field.label())) problems.add(label + " differs from its schema label");
+            for (var choice : field.choices().entrySet()) {
+                String id = com.openggf.editor.properties.ObjectPropertyText.choiceId(schema, field, choice.getKey());
+                if (!repository.ids().contains(id)) problems.add("missing " + id);
+                else if (!english.text(id).equals(choice.getValue())) problems.add(id + " differs from its schema choice");
+            }
+        }
+        assertTrue(schemas.size() > 40, "the stock schemas were found");
+        assertTrue(problems.isEmpty(), () -> String.join("\n", problems));
     }
 
     private static Set<String> literalIds(ExpressionTree expression) {

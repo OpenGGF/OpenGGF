@@ -59,10 +59,7 @@ class TestHostUiLiteralGuard {
             // Route tape engine-fact column heading, paired with the BIZHAWK column; both name the fact source.
             "RouteHud.java: ENGINE",
             // Product name beside its F4 key cap.
-            "EditorHudRuntime.java: Stageplay  F4",
-            // Hotkey display toasts owned by graphics, which cannot depend on i18n (i18n -> graphics);
-            // tracked for semantic notification accessors formatted by the host.
-            "DisplayShaderController.java: Shader: ", "DisplayShaderController.java: Shader failed: ");
+            "EditorHudRuntime.java: Stageplay  F4");
 
     @Test
     void hostUiSinksReceiveCatalogTextNotEnglishLiterals() throws Exception {
