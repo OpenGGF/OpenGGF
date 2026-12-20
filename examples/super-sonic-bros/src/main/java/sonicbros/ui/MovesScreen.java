@@ -131,7 +131,8 @@ public final class MovesScreen implements Screen {
         if (view != null) view.draw(c, false); else g.menuBackground(c, 0);
         FighterDef def = g.roster.get(fighter);
         c.fill(0, 0, 150, h, 0xB0081028);
-        g.bigCentered(c, "< " + def.name + " >", 1, 75, 4, 0xFFFFFFFF, 0xFFFFC040);
+        // The name in the menu letters: the title card's face is 28 rows tall and ran under the list.
+        g.font.drawCentered(c, "< " + def.name.toUpperCase() + " >", 75, 5, 0xFFFFE040);
         int y = 18;
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
@@ -151,19 +152,12 @@ public final class MovesScreen implements Screen {
         if (sel.slot() == Slot.GRAB) stats = "THROWS: " + Math.round(def.forwardThrow.damage()) + "% / " + Math.round(def.backThrow.damage())
                 + "% / " + Math.round(def.upThrow.damage()) + "% / " + Math.round(def.downThrow.damage()) + "%";
         g.font.draw(c, stats, 156, h - 11, 0xFFA0C0FF);
-        // The fighter's description, word-wrapped across the top.
-        int ty = 4;
-        StringBuilder line = new StringBuilder();
-        for (String word : def.blurb.toUpperCase().split(" ")) {
-            if (line.length() + word.length() + 1 > 38) {
-                g.font.draw(c, line.toString(), 158, ty, 0xFFFFFFFF);
-                ty += 10;
-                line.setLength(0);
-            }
-            if (line.length() > 0) line.append(' ');
-            line.append(word);
+        // The fighter's description, word-wrapped across the top inside the screen's edge.
+        int ty = 5;
+        for (String line : g.wrap(def.blurb.toUpperCase(), w - 158 - 8)) {
+            g.font.draw(c, line, 158, ty, 0xFFFFFFFF);
+            ty += 10;
         }
-        if (line.length() > 0) g.font.draw(c, line.toString(), 158, ty, 0xFFFFFFFF);
     }
 
     @Override public String name() { return "moves"; }
