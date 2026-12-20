@@ -1,0 +1,72 @@
+{
+  "@@locale": "ar",
+  "@@name": "العربية",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "مشهد الترحيب",
+  "mod.description": "أصغر مشهد تعديل مفيد. يركض سونيك ويقفز فوق خلفية جزيرة الملاك ويجمع الحلقات، وتأتي الرسوم والأصوات من نسخة ROM الخاصة بك من Sonic 3 & Knuckles. نقطة انطلاق لتعديل المشهد الخاص بك.",
+  "hud.rings": "الحلقات {count}",
+  "hud.best": "الأفضل {score}",
+  "help.controls": "الأسهم أو النقر: ركض   A: قفز",
+  "help.exit": "START: شاشة العنوان الأصلية",
+  "save.preserved": "تم الإبقاء على أفضل نتيجة سابقة",
+  "save.retrying": "لم تُحفظ أفضل نتيجة - جارٍ إعادة المحاولة",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "b2fd5de93d0cc632e50015bf203920f2d6187ebe66968087668c36cebd571aa2",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "7e3fefa85ddae6a8b3ed24b8c5fdca24ffd744b25f636c9c8cc25ee4a4776e57",
+      "reviewed": false
+    }
+  },
+  "@hud.rings": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "a9ef8d1ac2f3fb043b587a5e380ecb6c588dce452e7d4610fe3631f600a78e14",
+      "reviewed": false
+    }
+  },
+  "@hud.best": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "87131df7461a7ef33aeb7c1914fd2090c212b05ca64742d672f1f63bdfdee650",
+      "reviewed": false
+    }
+  },
+  "@help.controls": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "112f281935159b26a21ee05ca57cdaa09bdd65d11374d08a43aa363cb815e022",
+      "reviewed": false
+    }
+  },
+  "@help.exit": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "fde736131144a10a4b909e6097cdcaa6e49c5fc2ea4c36bd6aee41d7f4c13c22",
+      "reviewed": false
+    }
+  },
+  "@save.preserved": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "d81cd10972bac71087e9043fc70073c2ecb3fa7b52fb5e09fc97c0a51994031b",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "ff51923b9336a21f7afc1949687deabdbfa4dda6ba4dde423d1a0e70c2997f47",
+      "reviewed": false
+    }
+  }
+}
