@@ -14,7 +14,7 @@ final class TractorScene implements ModScene {
 
     private final Controls keys = new Controls();
     private final EnumMap<Route.Game, Tractor> fleet = new EnumMap<>(Route.Game.class);
-    private final Workshop view = new Workshop();
+    private Workshop view;
     private Itinerary tour;
     private Itinerary.Bookmark bookmark;
     private boolean resume;
@@ -25,6 +25,7 @@ final class TractorScene implements ModScene {
     private int tick, inspection, pauseRow;
 
     @Override public void enter(SceneContext ctx) {
+        view = new Workshop(ctx.messages());
         var available = ctx.gameplay().availableGames();
         tour = new Itinerary(available);
         bookmark = tour.read(ctx.storage());

@@ -3126,7 +3126,8 @@ under the matching area heading; see the
   inspection. Take the loops and go into orbit with Super Sonic.
   The zone list combines installed games automatically, up to
   87 stops or 136 with every Sonic CD period. The [example](examples/tractor-factor/README.md)
-  also ships in the all-mods edition.
+  ships in the all-mods edition with a [translatable catalogue](examples/tractor-factor/README.md#translating-the-shed)
+  of parts, prompts and safety violations.
 
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. A hosted CD tally now hands the clear back to the mod.

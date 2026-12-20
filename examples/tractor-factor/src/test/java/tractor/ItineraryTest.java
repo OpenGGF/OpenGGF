@@ -92,7 +92,7 @@ class ItineraryTest {
         start.save(shelf);
         var restored = new Itinerary(media.reversed());
         restored.resume(restored.read(shelf));
-        assertEquals("Emerald Hill 1", restored.current().name());
+        assertEquals(new Itinerary(List.of("s2")).current(), restored.current());
         assertEquals(1, restored.clears);
         assertEquals(42, restored.harvest);
         assertNull(new Itinerary(List.of("s1")).read(shelf));

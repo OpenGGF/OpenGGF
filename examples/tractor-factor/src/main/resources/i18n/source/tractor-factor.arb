@@ -1,0 +1,336 @@
+{
+  "@@locale": "en",
+  "@@description": "Tractor Factor. Zone names share a row with a game badge. Use 150 pixels for a zone name. The small HUD, badges, footer hints and inspection stamp use the compact Latin font.",
+  "mod.name": "Tractor Factor",
+  "@mod.name": { "description": "Name on the mod list. Keep the two rhyming words of the logo." },
+  "mod.title_entry": "Tractor Factor",
+  "@mod.title_entry": { "description": "Name of the game under Extras." },
+  "mod.description": "Take a tractor through every loop you can find. Tails fits increasingly agricultural upgrades. Knuckles inspects the vehicle.",
+  "@mod.description": { "description": "Description in the Mod Manager." },
+  "title.start": "PRESS START",
+  "@title.start": { "description": "Blinking start prompt when no confirm key is bound." },
+  "title.press": "PRESS {key}",
+  "@title.press": {
+    "description": "Start prompt. The key is the player's current controller button or keyboard key.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
+  "title.name": "TRACTOR FACTOR",
+  "@title.name": { "description": "Heading on the shed and tour report. Leave room for the stop count." },
+  "key.enter": "ENTER",
+  "@key.enter": { "description": "Keyboard key cap for confirmation." },
+  "key.escape": "ESC",
+  "@key.escape": { "description": "Short Escape key cap for going back." },
+  "action.change": "Change",
+  "@action.change": { "description": "Short footer hint. Change the selected setting or part." },
+  "action.drive": "Drive",
+  "@action.drive": { "description": "Short footer hint. Start the selected route." },
+  "action.back": "Back",
+  "@action.back": { "description": "Short footer hint. Back out of the current menu." },
+  "action.resume": "Resume",
+  "@action.resume": { "description": "Short footer hint. Return to the act." },
+  "action.shed": "Shed",
+  "@action.shed": { "description": "Short footer hint. Return to the shed where you select a zone." },
+  "action.continue": "Continue",
+  "@action.continue": { "description": "Short footer hint. Proceed after Knuckles' inspection." },
+  "action.select": "Select",
+  "@action.select": { "description": "Short footer hint. Choose the highlighted pause action." },
+  "action.retry": "Retry",
+  "@action.retry": { "description": "Short footer hint. Try loading the act again." },
+  "action.fit": "Fit",
+  "@action.fit": { "description": "Short footer hint. Fit the highlighted part." },
+  "shed.zone": "Zone",
+  "@shed.zone": { "description": "Row label in the shed. Keep within 56 pixels." },
+  "shed.act": "Act",
+  "@shed.act": { "description": "Row label in the shed. Keep within 56 pixels." },
+  "shed.route": "Route",
+  "@shed.route": { "description": "Row label in the shed. Keep within 56 pixels." },
+  "shed.parts": "Parts",
+  "@shed.parts": { "description": "Row label in the shed. Keep within 56 pixels." },
+  "shed.empty": "The shed is empty. Add a supported game on the title screen to start farming.",
+  "@shed.empty": { "description": "Shown when no supported game is installed." },
+  "shed.one": "ONE ACT",
+  "@shed.one": { "description": "Upper-right label when the route consists of one act." },
+  "shed.total": "{count} ACTS",
+  "@shed.total": {
+    "description": "Number of stops on a multi-act tour. Compact lettering.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "shed.manual": "I pick the parts",
+  "@shed.manual": { "description": "Pause at every upgrade and let the player choose." },
+  "shed.auto": "Tails picks",
+  "@shed.auto": { "description": "The mechanic chooses while the player keeps driving." },
+  "shed.media": "Check this game's media on the title screen.",
+  "@shed.media": { "description": "A selected game no longer supplies the driver's pictures." },
+  "shed.save_failed": "Could not save the last stop.",
+  "@shed.save_failed": { "description": "Storing a tour bookmark failed." },
+  "shed.bookmark": "Tour in progress. Drive to continue or start fresh.",
+  "@shed.bookmark": { "description": "A saved tour exists for the current combination of games." },
+  "shed.first": "Five rings buy your first visit from Tails.",
+  "@shed.first": { "description": "Tip about the first upgrade." },
+  "shed.pause": "Press Start to pause, retry or leave the field.",
+  "@shed.pause": { "description": "Tip about the pause menu." },
+  "resume.title": "A tractor is still out in the field.",
+  "@resume.title": { "description": "Saved tour prompt." },
+  "resume.stops": "{visited} of {total} stops visited",
+  "@resume.stops": {
+    "description": "Visits include skipped acts.",
+    "placeholders": {
+      "visited": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "resume.continue": "Continue / {field}",
+  "@resume.continue": {
+    "description": "Resume the previous tour at the named stop.",
+    "placeholders": {
+      "field": { "type": "String" }
+    }
+  },
+  "resume.new": "New / {field}",
+  "@resume.new": {
+    "description": "Replace that tour and start at the newly selected stop.",
+    "placeholders": {
+      "field": { "type": "String" }
+    }
+  },
+  "pause.resume": "Resume",
+  "@pause.resume": { "description": "Unpause the act." },
+  "pause.restart": "Restart act",
+  "@pause.restart": { "description": "Start this act over at tractor level one." },
+  "pause.skip": "Skip act",
+  "@pause.skip": { "description": "Visit the next stop without earning a clear." },
+  "pause.exit": "Back to shed",
+  "@pause.exit": { "description": "Leave the current act and return to the zone selector." },
+  "pause.status": "Stop {stop} of {total}    /    {clears} cleared",
+  "@pause.status": {
+    "description": "Tour progress in the pause menu.",
+    "placeholders": {
+      "stop": { "type": "int" },
+      "total": { "type": "int" },
+      "clears": { "type": "int" }
+    }
+  },
+  "hud.level": "LV{level}",
+  "@hud.level": {
+    "description": "Current tractor level, from 1 to 7. Fits 4 compact letters.",
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
+  "hud.maximum": "MAX",
+  "@hud.maximum": { "description": "Every attachment has been fitted." },
+  "hud.ready": "READY",
+  "@hud.ready": { "description": "The next part has been earned." },
+  "hud.progress": "{rings}/{goal}",
+  "@hud.progress": {
+    "description": "Rings earned in this attempt and the threshold for the next part.",
+    "placeholders": {
+      "rings": { "type": "int" },
+      "goal": { "type": "int" }
+    }
+  },
+  "hud.spares": "SPARE X{count}",
+  "@hud.spares": {
+    "description": "Number of spare shields on the tractor.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "hud.call": "TAILS ON CALL",
+  "@hud.call": { "description": "Tails is flying in with a part." },
+  "hud.upgrade": "LEVEL UP!",
+  "@hud.upgrade": { "description": "Tails just fitted the part." },
+  "hud.circle": "CROP CIRCLE +{bonus}",
+  "@hud.circle": {
+    "description": "Bonus rings for a complete loop. A pun on crop circles in fields.",
+    "placeholders": {
+      "bonus": { "type": "int" }
+    }
+  },
+  "parts.question": "Tails brought two parts. Pick one.",
+  "@parts.question": { "description": "Title above the two upgrade choices." },
+  "parts.shield": "Shield or spare",
+  "@parts.shield": { "description": "The protection option banks an extra shield if one is active." },
+  "parts.harvest": "+5 rings, +1 per 10",
+  "@parts.harvest": { "description": "Harvest bonus now and for every ten rings picked up." },
+  "inspection.title": "KNUCKLES' SAFETY INSPECTION",
+  "@inspection.title": { "description": "Large tongue-in-cheek heading as Knuckles wrecks the tractor." },
+  "inspection.cleared": "{field} cleared",
+  "@inspection.cleared": {
+    "description": "Name of the act that the driver just completed.",
+    "placeholders": {
+      "field": { "type": "String" }
+    }
+  },
+  "inspection.finish": "Tails insists on finishing the job.",
+  "@inspection.finish": { "description": "An earned upgrade is still being fitted after the tally." },
+  "inspection.warning": "Just a routine check. Hold still.",
+  "@inspection.warning": { "description": "Knuckles reassures the driver before his punch." },
+  "inspection.failed": "FAILED",
+  "@inspection.failed": { "description": "Red inspection stamp. Aim for six compact letters." },
+  "inspection.reset": "Tractor written off. Back to level 1.",
+  "@inspection.reset": { "description": "The machine is wrecked. The act clear still counts." },
+  "report.perfect": "Outstanding in your field.",
+  "@report.perfect": { "description": "Every act cleared. A farming pun." },
+  "report.finished": "End of the furrow.",
+  "@report.finished": { "description": "The tour is over, with some acts skipped." },
+  "report.total": "{clears} of {total} cleared    /    {rings} rings harvested",
+  "@report.total": {
+    "description": "Final act and ring totals.",
+    "placeholders": {
+      "clears": { "type": "int" },
+      "total": { "type": "int" },
+      "rings": { "type": "int" }
+    }
+  },
+  "report.wrecks": "Tractors written off by Knuckles    {count}",
+  "@report.wrecks": {
+    "description": "Number of machines destroyed. One per act cleared.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "report.failed": "Could not load {field}",
+  "@report.failed": {
+    "description": "The named stage could not start.",
+    "placeholders": {
+      "field": { "type": "String" }
+    }
+  },
+  "report.check": "Check the game on the title screen.",
+  "@report.check": { "description": "Tip after a loading problem." },
+  "report.skip": "Left or right skips this stop.",
+  "@report.skip": { "description": "Skip a failed load while on tour." },
+  "report.next": "Next up",
+  "@report.next": { "description": "Heading between the inspection and the next act." },
+  "badge.s1": "S1",
+  "@badge.s1": { "description": "Source badge beside the zone. Use four compact letters or fewer." },
+  "badge.s2": "S2",
+  "@badge.s2": { "description": "Source badge beside the zone. Use four compact letters or fewer." },
+  "badge.s3k": "S3&K",
+  "@badge.s3k": { "description": "Source badge beside the zone. Use four compact letters or fewer." },
+  "badge.scd": "CD",
+  "@badge.scd": { "description": "Source badge beside the zone. Use four compact letters or fewer." },
+  "route.tour": "World tour",
+  "@route.tour": { "description": "One stop per act." },
+  "route.all_dates": "Every time period",
+  "@route.all_dates": { "description": "Every available time period for each Sonic CD act." },
+  "route.single": "One act",
+  "@route.single": { "description": "Play just the selected act." },
+  "act.single": "Single act",
+  "@act.single": { "description": "The zone has only one entry." },
+  "act.field": "{zone} {act}",
+  "@act.field": {
+    "description": "Name of the zone and the selected act or time period.",
+    "placeholders": {
+      "zone": { "type": "String" },
+      "act": { "type": "String" }
+    }
+  },
+  "act.period": "{number} / {period}",
+  "@act.period": {
+    "description": "The act number and selected era in a Sonic CD round.",
+    "placeholders": {
+      "number": { "type": "int" },
+      "period": { "type": "String" }
+    }
+  },
+  "period.present": "Present",
+  "period.past": "Past",
+  "period.good_future": "Good future",
+  "period.bad_future": "Bad future",
+  "zone.green_hill": "Green Hill",
+  "zone.marble": "Marble",
+  "zone.spring_yard": "Spring Yard",
+  "zone.labyrinth": "Labyrinth",
+  "zone.star_light": "Star Light",
+  "zone.scrap_brain": "Scrap Brain",
+  "zone.final_zone": "Final Zone",
+  "zone.emerald_hill": "Emerald Hill",
+  "zone.chemical_plant": "Chemical Plant",
+  "zone.aquatic_ruin": "Aquatic Ruin",
+  "zone.casino_night": "Casino Night",
+  "zone.hill_top": "Hill Top",
+  "zone.mystic_cave": "Mystic Cave",
+  "zone.oil_ocean": "Oil Ocean",
+  "zone.metropolis": "Metropolis",
+  "zone.sky_chase": "Sky Chase",
+  "zone.wing_fortress": "Wing Fortress",
+  "zone.death_egg": "Death Egg",
+  "zone.angel_island": "Angel Island",
+  "zone.hydrocity": "Hydrocity",
+  "zone.marble_garden": "Marble Garden",
+  "zone.carnival_night": "Carnival Night",
+  "zone.flying_battery": "Flying Battery",
+  "zone.icecap": "IceCap",
+  "zone.launch_base": "Launch Base",
+  "zone.mushroom_hill": "Mushroom Hill",
+  "zone.sandopolis": "Sandopolis",
+  "zone.lava_reef": "Lava Reef",
+  "zone.lava_reef_boss": "Lava Reef boss",
+  "zone.hidden_palace": "Hidden Palace",
+  "zone.sky_sanctuary": "Sky Sanctuary",
+  "zone.death_egg_boss": "Death Egg boss",
+  "zone.the_doomsday": "The Doomsday",
+  "zone.palmtree_panic": "Palmtree Panic",
+  "zone.collision_chaos": "Collision Chaos",
+  "zone.tidal_tempest": "Tidal Tempest",
+  "zone.quartz_quadrant": "Quartz Quadrant",
+  "zone.wacky_workbench": "Wacky Workbench",
+  "zone.stardust_speedway": "Stardust Speedway",
+  "zone.metallic_madness": "Metallic Madness",
+  "verdict.bare": "Doing 90 in a field of 5.",
+  "@verdict.bare": { "description": "Knuckles' verdict when the tractor has no upgrades. A speeding ticket." },
+  "part.corn_drill": "Corn drill",
+  "@part.corn_drill": { "description": "Name of the harvest part earned at 5 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.corn_drill": "That is not a registered vegetable.",
+  "@verdict.corn_drill": { "description": "Knuckles' reason for failing a tractor fitted with the corn drill." },
+  "part.hay_blender": "Hay blender",
+  "@part.hay_blender": { "description": "Name of the protection part earned at 5 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.hay_blender": "That hay was a protected species.",
+  "@verdict.hay_blender": { "description": "Knuckles' reason for failing a tractor fitted with the hay blender." },
+  "part.jet_kettle": "Jet kettle",
+  "@part.jet_kettle": { "description": "Name of the harvest part earned at 12 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.jet_kettle": "Two sugars in mine, cheers.",
+  "@verdict.jet_kettle": { "description": "Knuckles' reason for failing a tractor fitted with the jet kettle." },
+  "part.bee_booster": "Bee booster",
+  "@part.bee_booster": { "description": "Name of the protection part earned at 12 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.bee_booster": "Your exhaust just stung a bus.",
+  "@verdict.bee_booster": { "description": "Knuckles' reason for failing a tractor fitted with the bee booster." },
+  "part.disco_biscuit": "Disco biscuit",
+  "@part.disco_biscuit": { "description": "Name of the harvest part earned at 22 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.disco_biscuit": "No dancing on the hard shoulder.",
+  "@verdict.disco_biscuit": { "description": "Knuckles' reason for failing a tractor fitted with the disco biscuit." },
+  "part.emergency_duck": "Emergency duck",
+  "@part.emergency_duck": { "description": "Name of the protection part earned at 22 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.emergency_duck": "Your horn has laid an egg.",
+  "@verdict.emergency_duck": { "description": "Knuckles' reason for failing a tractor fitted with the emergency duck." },
+  "part.jam_cannon": "Jam cannon",
+  "@part.jam_cannon": { "description": "Name of the harvest part earned at 34 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.jam_cannon": "You've caused a traffic jam.",
+  "@verdict.jam_cannon": { "description": "Knuckles' reason for failing a tractor fitted with the jam cannon." },
+  "part.muck_spreader": "Muck spreader",
+  "@part.muck_spreader": { "description": "Name of the protection part earned at 34 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.muck_spreader": "That was my clean shirt.",
+  "@verdict.muck_spreader": { "description": "Knuckles' reason for failing a tractor fitted with the muck spreader." },
+  "part.windmill": "Windmill",
+  "@part.windmill": { "description": "Name of the harvest part earned at 50 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.windmill": "You're nicking all our wind.",
+  "@verdict.windmill": { "description": "Knuckles' reason for failing a tractor fitted with the windmill." },
+  "part.helicopter_hen": "Helicopter hen",
+  "@part.helicopter_hen": { "description": "Name of the protection part earned at 50 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.helicopter_hen": "That hen isn't cleared for takeoff.",
+  "@verdict.helicopter_hen": { "description": "Knuckles' reason for failing a tractor fitted with the helicopter hen." },
+  "part.orbital_cow": "Orbital cow",
+  "@part.orbital_cow": { "description": "Name of the harvest part earned at 75 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.orbital_cow": "Cows belong in a lower orbit.",
+  "@verdict.orbital_cow": { "description": "Knuckles' reason for failing a tractor fitted with the orbital cow." },
+  "part.flying_pig": "Flying pig",
+  "@part.flying_pig": { "description": "Name of the protection part earned at 75 rings. Shown in a 138-pixel choice panel and a compact ribbon." },
+  "verdict.flying_pig": "Airspace violation. Unlicensed ham.",
+  "@verdict.flying_pig": { "description": "Knuckles' reason for failing a tractor fitted with the flying pig." }
+}

@@ -100,3 +100,12 @@ sheets are absent, the crew wear original farm outfits with goggles and a
 hard hat. The tractor, yard, lettering, attachments, barn dance and sound
 effects are generated in code. The package contains no game images, level
 data or recorded game audio.
+
+## Translating the shed
+
+The [English catalogue](src/main/resources/i18n/source/tractor-factor.arb)
+includes zone names, parts, button hints and the inspector's excuses.
+Follow [Translate a mod](../../docs/guide/contributing/translations.md#translate-a-mod)
+to add a language. Check the menus at 320 pixels wide. The meter, badges,
+footer and inspection stamp use compact Latin lettering. The title logo
+is hand drawn. Changing the labels leaves the tour order and bookmarks intact.

@@ -7,17 +7,17 @@ import java.util.List;
 
 /** One attempt. Harvest counts positive changes in held rings, excluding our own grants. */
 final class Garage {
-    record Pair(int cost, String cash, String cover) {
-        String name(boolean armour) { return armour ? cover : cash; }
+    record Pair(int cost, String harvest, String protection) {
+        String key(boolean armour) { return armour ? protection : harvest; }
     }
 
     final List<Pair> parts = List.of(
-            new Pair(5,  "Corn drill", "Hay blender"),
-            new Pair(12, "Jet kettle", "Bee booster"),
-            new Pair(22, "Disco biscuit", "Emergency duck"),
-            new Pair(34, "Jam cannon", "Muck spreader"),
-            new Pair(50, "Windmill", "Helicopter hen"),
-            new Pair(75, "Orbital cow", "Flying pig"));
+            new Pair(5,  "corn_drill", "hay_blender"),
+            new Pair(12, "jet_kettle", "bee_booster"),
+            new Pair(22, "disco_biscuit", "emergency_duck"),
+            new Pair(34, "jam_cannon", "muck_spreader"),
+            new Pair(50, "windmill", "helicopter_hen"),
+            new Pair(75, "orbital_cow", "flying_pig"));
 
     static final int ARRIVE = 24, FIT = 37, THUMBS = 47, LEAVE = 86, GONE = 108;
     private static final int BONUS_TICKS = 72;

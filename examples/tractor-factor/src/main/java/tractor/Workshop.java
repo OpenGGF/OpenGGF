@@ -1,28 +1,29 @@
 package tractor;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.SceneMenuChrome;
 
+import java.util.Map;
+
 import static com.openggf.mods.ui.MenuTheme.*;
 import static tractor.TractorScene.HIT;
 
 /** Screen-space menus and pit work. The tractor itself goes through the player's world draw. */
 final class Workshop {
-    private final String[] rows = {"Zone", "Act", "Route", "Parts"};
-    private final String[] offences = {
-            "Doing 90 in a field of 5.",
-            "That is not a registered vegetable.", "That hay was a protected species.",
-            "Two sugars in mine, cheers.", "Your exhaust just stung a bus.",
-            "No dancing on the hard shoulder.", "Your horn has laid an egg.",
-            "You've caused a traffic jam.", "That was my clean shirt.",
-            "You're nicking all our wind.", "That hen isn't cleared for takeoff.",
-            "Cows belong in a lower orbit.", "Airspace violation. Unlicensed ham."
-    };
+    private final String[] rows = {"shed.zone", "shed.act", "shed.route", "shed.parts"};
+    private final String[] tourMenu = {"pause.resume", "pause.restart", "pause.skip", "pause.exit"};
+    private final String[] actMenu = {"pause.resume", "pause.restart", "pause.exit"};
+    private final ModMessages messages;
     private final Farmyard yard = new Farmyard();
     private final Marquee marquee = new Marquee();
+
+    Workshop(ModMessages messages) {
+        this.messages = messages;
+    }
 
     void title(SceneCanvas c, Controls keys, Tractor tractor, int tick) {
         int mid = c.width() / 2;
@@ -35,20 +36,21 @@ final class Workshop {
             c.fill(x - 44, 178, 90, 3, 0xff824431);
             c.draw(tractor.picture(), x, 141, SceneDraw.plain().withScale(2));
         }
-        String prompt = keys.yes.isEmpty() ? "PRESS START" : "PRESS " + keys.yes;
+        String prompt = keys.yes.isEmpty() ? messages.text("title.start")
+                : messages.text("title.press", Map.of("key", keys.yes));
         CompactFont.shadowed(c, prompt, mid - CompactFont.width(prompt, 2) / 2, 199, 2,
                 tick / 32 % 2 == 0 ? GOLD : TEXT, 0xff932849);
     }
 
     void shed(SceneCanvas c, Controls keys, Itinerary tour, Tractor tractor, Crew crew, int tick, boolean saved) {
-        SceneMenuChrome.page(c, "TRACTOR FACTOR");
+        SceneMenuChrome.page(c, messages.text("title.name"));
         int w = c.width();
         yard.draw(c, 95, tick * 2, tick);
         if (tour.fields.isEmpty()) {
             SceneMenuChrome.notice(c, SceneMenuChrome.Tone.INFO,
-                    "The shed is empty. Add a supported game on the title screen to start farming.",
+                    messages.text("shed.empty"),
                     MARGIN + 4, 116, w - 2 * MARGIN - 8);
-            SceneMenuChrome.footer(c, keys.hints(false, null, "Back"));
+            SceneMenuChrome.footer(c, keys.hints(messages, false, null, "action.back"));
             return;
         }
         var field = tour.current();
@@ -58,86 +60,93 @@ final class Workshop {
             if (tick / 120 % 7 < 6) crew.visit(c, tick % 120, w / 2, 76, 1);
             c.unclip();
         }
-        String count = tour.stops() == 1 ? "ONE ACT" : tour.stops() + " ACTS";
+        String count = tour.stops() == 1 ? messages.text("shed.one")
+                : messages.text("shed.total", Map.of("count", tour.stops()));
         CompactFont.draw(c, count, w - MARGIN - CompactFont.width(count, 1), 10, 1, CYAN);
-        String[] values = {field.area(), field.entry().isEmpty() ? "Single act" : field.entry(),
-                tour.mode.label, tour.manual ? "I pick the parts" : "Tails picks"};
+        String[] values = {messages.text(field.area()), field.entry(messages), messages.text(tour.mode.labelKey),
+                messages.text(tour.manual ? "shed.manual" : "shed.auto")};
         int x = Math.max(MARGIN + 3, (w - 360) / 2), width = w - 2 * x;
         for (int i = 0; i < rows.length; i++) {
             boolean selected = i == tour.cursor;
             int y = 109 + i * 19;
             if (selected) {
                 SceneMenuChrome.focus(c, x, y, width, 15);
-                if (i != 1 || !field.entry().isEmpty()) {
+                if (i != 1 || field.numbered()) {
                     SceneMenuChrome.arrow(c, x + 70, y + 4, -1);
                     SceneMenuChrome.arrow(c, x + width - 12, y + 4, 1);
                 }
             }
-            NameFont.draw(c, rows[i], x + 9, y + 1, selected ? GOLD : MUTED);
-            NameFont.draw(c, values[i], x + 82, y + 1, selected ? GOLD : TEXT);
+            NameFont.draw(c, NameFont.fit(messages.text(rows[i]), 58), x + 9, y + 1, selected ? GOLD : MUTED);
+            int available = width - 82 - (i == 0 ? 50 : 15);
+            NameFont.draw(c, NameFont.fit(values[i], available), x + 82, y + 1, selected ? GOLD : TEXT);
             if (i == 0) {
-                String label = field.game().shortName;
+                String label = messages.text("badge." + field.game().code);
                 int bx = x + width - 34;
                 c.fill(bx - 14, y + 1, 28, 13, INK);
                 CompactFont.draw(c, label, bx - CompactFont.width(label, 1) / 2, y + 4, 1, CYAN);
             }
         }
-        centre(c, tractor == null ? "Check this game's media on the title screen."
-                : tour.saveFailed ? "Could not save the last stop."
-                : saved ? "Tour in progress. Drive to continue or start fresh."
-                : tick / 240 % 2 == 0 ? "Five rings buy your first visit from Tails."
-                : "Press Start to pause, retry or leave the field.", 187, tractor == null || tour.saveFailed ? RED : CYAN);
-        SceneMenuChrome.footer(c, keys.hints(true, "Drive", "Back"));
+        String tip = tractor == null ? "shed.media" : tour.saveFailed ? "shed.save_failed"
+                : saved ? "shed.bookmark" : tick / 240 % 2 == 0 ? "shed.first" : "shed.pause";
+        centre(c, messages.text(tip), 187, tractor == null || tour.saveFailed ? RED : CYAN);
+        SceneMenuChrome.footer(c, keys.hints(messages, true, "action.drive", "action.back"));
     }
 
     void resume(SceneCanvas c, Controls keys, Itinerary tour, Itinerary.Bookmark bookmark, boolean resume) {
         int x = c.width() / 2 - 140;
         panel(c, x, 53, 280, 117);
-        centre(c, "A tractor is still out in the field.", 61, GOLD);
-        centre(c, bookmark.visited() + " of " + tour.stops() + " stops visited", 78, MUTED);
+        centre(c, messages.text("resume.title"), 61, GOLD);
+        centre(c, messages.text("resume.stops", Map.of("visited", bookmark.visited(), "total", tour.stops())),
+                78, MUTED);
         SceneMenuChrome.focus(c, x + 8, resume ? 101 : 134, 264, 24);
-        centre(c, "Continue / " + tour.fields.get(bookmark.position()).name(), 106, resume ? GOLD : TEXT);
-        centre(c, "New / " + tour.current().name(), 139, resume ? TEXT : GOLD);
-        SceneMenuChrome.footer(c, keys.hints(false, "Drive", "Back"));
+        String last = tour.fields.get(bookmark.position()).name(messages);
+        centre(c, NameFont.fit(messages.text("resume.continue", Map.of("field", last)), 258), 106,
+                resume ? GOLD : TEXT);
+        centre(c, NameFont.fit(messages.text("resume.new", Map.of("field", tour.current().name(messages))), 258),
+                139, resume ? TEXT : GOLD);
+        SceneMenuChrome.footer(c, keys.hints(messages, false, "action.drive", "action.back"));
     }
 
     void drive(SceneCanvas c, Controls keys, Itinerary tour, TractorRun run, Crew crew, int row) {
         var g = run.garage;
         run.drawVisit(c, crew);
         if (run.paused) {
-            String[] actions = tour.stops() > 1
-                    ? new String[]{"Resume", "Restart act", "Skip act", "Back to shed"}
-                    : new String[]{"Resume", "Restart act", "Back to shed"};
+            String[] actions = tour.stops() > 1 ? tourMenu : actMenu;
             int x = c.width() / 2 - 114;
             panel(c, x, 42, 228, 136);
-            centre(c, tour.current().name(), 50, GOLD);
-            centre(c, "Stop " + (tour.visited + 1) + " of " + tour.stops() + "    /    " + tour.clears + " cleared", 65, MUTED);
+            centre(c, NameFont.fit(tour.current().name(messages), 216), 50, GOLD);
+            centre(c, messages.text("pause.status", Map.of("stop", tour.visited + 1, "total", tour.stops(),
+                    "clears", tour.clears)), 65, MUTED);
             for (int i = 0; i < actions.length; i++) {
                 int y = 87 + i * 21;
                 if (row == i) SceneMenuChrome.focus(c, x + 12, y - 2, 204, 16);
-                centre(c, actions[i], y, row == i ? GOLD : TEXT);
+                centre(c, messages.text(actions[i]), y, row == i ? GOLD : TEXT);
             }
-            SceneMenuChrome.footer(c, keys.hints(false, "Select", "Resume"));
+            SceneMenuChrome.footer(c, keys.hints(messages, false, "action.select", "action.resume"));
         } else if (g.choosing()) {
             choose(c, keys, g, run.tractor, run.screenY(c) >= c.height() / 2);
         } else {
             int x = c.width() - 91;
             c.fill(x, 8, 83, 19, 0xd0040e31);
-            CompactFont.draw(c, "LV" + g.level(), x + 4, 11, 1, GOLD);
-            String goal = g.installed() >= g.parts.size() ? "MAX" : g.waiting() ? "READY" :
-                    g.collected() + "/" + g.parts.get(g.installed()).cost();
+            CompactFont.draw(c, messages.text("hud.level", Map.of("level", g.level())), x + 4, 11, 1, GOLD);
+            String goal = g.installed() >= g.parts.size() ? messages.text("hud.maximum")
+                    : g.waiting() ? messages.text("hud.ready")
+                    : messages.text("hud.progress", Map.of("rings", g.collected(),
+                            "goal", g.parts.get(g.installed()).cost()));
             CompactFont.draw(c, goal, x + 79 - CompactFont.width(goal, 1), 11, 1, TEXT);
             c.fill(x + 4, 21, 75, 2, FOCUS_FILL);
             int progress = g.progress(75);
             if (progress > 0) c.fill(x + 4, 21, progress, 2, GOLD);
-            if (g.spares() != 0) CompactFont.outlined(c, "SPARE X" + g.spares(), x + 29, 30, 1, CYAN, INK);
+            if (g.spares() != 0) CompactFont.outlined(c, messages.text("hud.spares", Map.of("count", g.spares())),
+                    x + 29, 30, 1, CYAN, INK);
             if (g.visiting()) {
-                String item = g.time() < Garage.FIT ? "TAILS ON CALL" :
-                        g.time() < Garage.THUMBS ? "LEVEL UP!" : g.part().name(g.cover());
-                ribbon(c, item, 41, g.time() < Garage.FIT ? TEXT : GOLD);
+                String item = g.time() < Garage.FIT ? "hud.call"
+                        : g.time() < Garage.THUMBS ? "hud.upgrade" : "part." + g.part().key(g.cover());
+                ribbon(c, messages.text(item), 41, g.time() < Garage.FIT ? TEXT : GOLD);
             }
             if (g.circleBonus() > 0) {
-                ribbon(c, "CROP CIRCLE +" + g.circleBonus(), g.visiting() ? 56 : 41, CYAN);
+                ribbon(c, messages.text("hud.circle", Map.of("bonus", g.circleBonus())),
+                        g.visiting() ? 56 : 41, CYAN);
             }
         }
     }
@@ -148,24 +157,26 @@ final class Workshop {
         CompactFont.draw(c, text, c.width() - width - 3, y + 3, 1, colour);
     }
 
-    private static void choose(SceneCanvas c, Controls keys, Garage g, Tractor tractor, boolean above) {
+    private void choose(SceneCanvas c, Controls keys, Garage g, Tractor tractor, boolean above) {
         int x = c.width() / 2 - 148;
         int y = above ? 6 : 109;
         panel(c, x, y, 296, 89);
-        centre(c, "Tails brought two parts. Pick one.", y + 4, GOLD);
+        centre(c, messages.text("parts.question"), y + 4, GOLD);
         for (int i = 0; i < 2; i++) {
             boolean cover = i != 0;
             int left = x + 8 + 142 * i;
             if (g.cover() == cover) SceneMenuChrome.focus(c, left, y + 21, 138, 60);
             c.draw(tractor.part(g.slot(), cover), left + 69, y + 34, SceneDraw.plain());
-            centredAt(c, g.part().name(cover), left + 69, y + 46, g.cover() == cover ? GOLD : TEXT);
-            centredAt(c, cover ? "Shield or spare" : "+5 rings, +1 per 10", left + 69, y + 63, CYAN);
+            centredAt(c, NameFont.fit(messages.text("part." + g.part().key(cover)), 132),
+                    left + 69, y + 46, g.cover() == cover ? GOLD : TEXT);
+            centredAt(c, NameFont.fit(messages.text(cover ? "parts.shield" : "parts.harvest"), 132),
+                    left + 69, y + 63, CYAN);
         }
-        SceneMenuChrome.footer(c, keys.hints(true, "Fit", null));
+        SceneMenuChrome.footer(c, keys.hints(messages, true, "action.fit", null));
     }
 
     void inspection(SceneCanvas c, Controls keys, Itinerary tour, TractorRun run, Crew crew, int tick, int elapsed) {
-        SceneMenuChrome.page(c, "KNUCKLES' SAFETY INSPECTION");
+        SceneMenuChrome.page(c, messages.text("inspection.title"));
         int t = elapsed - HIT;
         int floor = 140, x = c.width() / 2 - 24;
         yard.draw(c, floor, 0, tick);
@@ -187,39 +198,43 @@ final class Workshop {
             choose(c, keys, run.garage, run.tractor, false);
             return;
         }
-        centre(c, tour.current().name() + " cleared", 155, GOLD);
-        int offence = run.garage.installed() == 0 ? 0 : run.garage.installed() * 2 - (run.garage.cover() ? 0 : 1);
-        centre(c, run.garage.visiting() ? "Tails insists on finishing the job."
-                : t < 0 ? "Just a routine check. Hold still." : offences[offence], 173, TEXT);
+        centre(c, messages.text("inspection.cleared", Map.of("field", tour.current().name(messages))), 155, GOLD);
+        var g = run.garage;
+        String verdict = g.visiting() ? "inspection.finish" : t < 0 ? "inspection.warning"
+                : g.installed() == 0 ? "verdict.bare" : "verdict." + g.part().key(g.cover());
+        centre(c, messages.text(verdict), 173, TEXT);
         if (t >= 0) {
             int scale = t < 3 ? 4 : t < 6 ? 3 : 2;
-            int w = CompactFont.width("FAILED", scale);
+            String stamp = messages.text("inspection.failed");
+            while (scale > 1 && CompactFont.width(stamp, scale) + 12 > c.width()) scale--;
+            int w = CompactFont.width(stamp, scale);
             int sx = c.width() / 2 - w / 2, sy = 46 + shake;
             c.fill(sx - 6, sy - 5, w + 12, 7 * scale + 10, 0xff941634);
             c.fill(sx - 4, sy - 3, w + 8, 1, TEXT);
             c.fill(sx - 4, sy + 7 * scale + 2, w + 8, 1, TEXT);
-            CompactFont.draw(c, "FAILED", sx, sy, scale, TEXT);
-            centre(c, "Tractor written off. Back to level 1.", 188, RED);
+            CompactFont.draw(c, stamp, sx, sy, scale, TEXT);
+            centre(c, messages.text("inspection.reset"), 188, RED);
         }
-        SceneMenuChrome.footer(c, keys.hints(false, t >= 36 ? "Continue" : null, "Shed"));
+        SceneMenuChrome.footer(c, keys.hints(messages, false, t >= 36 ? "action.continue" : null, "action.shed"));
     }
 
     void report(SceneCanvas c, Controls keys, Itinerary tour, TractorScene.Page page, int tick) {
-        SceneMenuChrome.page(c, "TRACTOR FACTOR");
+        SceneMenuChrome.page(c, messages.text("title.name"));
         yard.draw(c, 92, 0, tick);
         if (page == TractorScene.Page.FINISHED) {
-            centre(c, tour.clears == tour.stops() ? "Outstanding in your field." : "End of the furrow.", 115, GOLD);
-            centre(c, tour.clears + " of " + tour.stops() + " cleared    /    " + tour.harvest + " rings harvested", 138, TEXT);
-            centre(c, "Tractors written off by Knuckles    " + tour.clears, 156, CYAN);
-            SceneMenuChrome.footer(c, keys.hints(false, "Shed", null));
+            centre(c, messages.text(tour.clears == tour.stops() ? "report.perfect" : "report.finished"), 115, GOLD);
+            centre(c, messages.text("report.total", Map.of("clears", tour.clears, "total", tour.stops(),
+                    "rings", tour.harvest)), 138, TEXT);
+            centre(c, messages.text("report.wrecks", Map.of("count", tour.clears)), 156, CYAN);
+            SceneMenuChrome.footer(c, keys.hints(messages, false, "action.shed", null));
         } else if (page == TractorScene.Page.FAILED) {
-            centre(c, "Could not load " + tour.current().name(), 117, RED);
-            centre(c, "Check the game on the title screen.", 139, TEXT);
-            if (tour.stops() > 1) centre(c, "Left or right skips this stop.", 161, CYAN);
-            SceneMenuChrome.footer(c, keys.hints(false, "Retry", "Shed"));
+            centre(c, messages.text("report.failed", Map.of("field", tour.current().name(messages))), 117, RED);
+            centre(c, messages.text("report.check"), 139, TEXT);
+            if (tour.stops() > 1) centre(c, messages.text("report.skip"), 161, CYAN);
+            SceneMenuChrome.footer(c, keys.hints(messages, false, "action.retry", "action.shed"));
         } else {
-            centre(c, "Next up", 118, GOLD);
-            centre(c, tour.current().name(), 140, TEXT);
+            centre(c, messages.text("report.next"), 118, GOLD);
+            centre(c, tour.current().name(messages), 140, TEXT);
         }
     }
 
@@ -231,7 +246,7 @@ final class Workshop {
     }
 
     private static void centre(SceneCanvas c, String text, int y, int colour) {
-        centredAt(c, text, c.width() / 2, y, colour);
+        centredAt(c, NameFont.fit(text, c.width() - 16), c.width() / 2, y, colour);
     }
 
     private static void centredAt(SceneCanvas c, String text, int mid, int y, int colour) {

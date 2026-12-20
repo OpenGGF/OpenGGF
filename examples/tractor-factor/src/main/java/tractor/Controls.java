@@ -3,6 +3,7 @@ package tractor;
 import com.openggf.control.ButtonPrompts;
 import com.openggf.control.ButtonPrompts.Button;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneButtons;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneKeys;
@@ -18,8 +19,8 @@ import static com.openggf.mods.ui.SceneMenuChrome.hint;
 /** Keep all three jump buttons free while driving. Only menus use A/C to accept and B to back out. */
 final class Controls {
     private boolean pad;
-    String yes = "ENTER";
-    private String no = "ESC";
+    String yes = "";
+    private String no = "";
     boolean accept, back, pause, held;
     int dx, dy;
 
@@ -43,10 +44,10 @@ final class Controls {
         held = ctx.buttonDown(SceneButtons.ACTIONS);
         dx = ctx.buttonRepeated(LEFT) ? -1 : ctx.buttonRepeated(RIGHT) ? 1 : 0;
         dy = ctx.buttonRepeated(UP) ? -1 : ctx.buttonRepeated(DOWN) ? 1 : 0;
-        yes = pad ? ctx.buttonLabel(Button.A, true).orElse("A")
-                : enterBacks ? ctx.buttonLabel(Button.A, false).orElse("") : "ENTER";
-        no = pad ? ctx.buttonLabel(Button.B, true).orElse("B")
-                : escapeConfirms ? ctx.buttonLabel(Button.B, false).orElse("") : "ESC";
+        yes = pad ? ctx.buttonLabel(Button.A, true).orElse(Button.A.name())
+                : enterBacks ? ctx.buttonLabel(Button.A, false).orElse("") : ctx.messages().text("key.enter");
+        no = pad ? ctx.buttonLabel(Button.B, true).orElse(Button.B.name())
+                : escapeConfirms ? ctx.buttonLabel(Button.B, false).orElse("") : ctx.messages().text("key.escape");
     }
 
     private static boolean bound(SceneContext ctx, Button b, int key) {
@@ -54,11 +55,11 @@ final class Controls {
         return name.isPresent() && ctx.buttonLabel(b, false).equals(name);
     }
 
-    List<SceneMenuChrome.Hint> hints(boolean arrows, String confirm, String cancel) {
+    List<SceneMenuChrome.Hint> hints(ModMessages messages, boolean arrows, String confirm, String cancel) {
         var hints = new ArrayList<SceneMenuChrome.Hint>();
-        if (arrows) hints.add(hint(ARROWS_LR, "Change"));
-        if (confirm != null && !yes.isEmpty()) hints.add(hint(yes, confirm));
-        if (cancel != null && !no.isEmpty()) hints.add(hint(no, cancel));
+        if (arrows) hints.add(hint(ARROWS_LR, messages.text("action.change")));
+        if (confirm != null && !yes.isEmpty()) hints.add(hint(yes, messages.text(confirm)));
+        if (cancel != null && !no.isEmpty()) hints.add(hint(no, messages.text(cancel)));
         return hints;
     }
 }
