@@ -3007,8 +3007,9 @@ under the matching area heading; see the
   (the ring's sparkle bursts as one goes), around the count in HUD digits; the draw, discard
   and exhaust piles are small card stacks (backs, face-up cards, charred cards under an AIZ
   bridge flame) with HUD-digit counts. The top bar's face, digits, ring, monitor sockets, FLOOR
-  label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline,
-  and combat popups such as a relic's name stay whole inside the screen instead of running off
+  label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline;
+  the ring count is right-aligned in a three-digit column, so a small count sits clear of the
+  ring; and combat popups such as a relic's name stay whole inside the screen instead of running off
   its left edge. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
