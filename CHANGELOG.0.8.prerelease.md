@@ -3051,7 +3051,9 @@ under the matching area heading; see the
   or an echidna-ruins dialog is up. Menus and the batch dialog show warnings on their hint line,
   and the station stacks notices on the hangar floor instead of over its trading lists, newest two
   only. Long toasts wrap in the right half of the screen instead of crossing the ship. Long
-  item names stop short of their counts and prices; the station's tabs spread across its panel,
+  item names stop short of their counts and prices. The menu's tabs spread evenly across it and the
+  station's sit in two rows of three; a menu's selected row stands out on a solid band; the visor's
+  catalogue card fits beside the Egg Mobile instead of over it; the station's title clears its plate,
   its rings and shards stay readable past a million rings, and its system details and the
   controls reminder sit on plates. The system voice (SYSTEM → AI VOICE, on by default) plays at
   0.35 gain, at or below the ROM music and effects, which it never ducks. Launching drops a
