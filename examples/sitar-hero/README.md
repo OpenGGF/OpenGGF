@@ -421,6 +421,21 @@ and the [presentation polish record](../../docs/architecture/designs/2026-10-08-
 hold the engineering evidence. Pad polling has an observation timestamp; captures
 do not certify physical speaker or controller timing.
 
+## Translate it
+
+Player-facing UI, HUD, settings, career and story strings live in
+`src/main/resources/i18n/source/sitar-hero.arb` (English) and
+`src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
+`SceneContext.messages()`. `NativeType` and `SitarUi` fall back to `SceneCanvas.text` whenever a
+translated string falls outside ROM lettering or the 5x7 bitmap font. Check or stamp edits with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/sitar-hero/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/sitar-hero/src/main/resources/i18n check --runtime
+```
+
+See [the translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Use matching creator artifacts
 
 See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:

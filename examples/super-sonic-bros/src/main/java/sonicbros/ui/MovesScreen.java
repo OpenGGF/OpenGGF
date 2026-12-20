@@ -1,8 +1,10 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import sonicbros.sim.Arena;
 import sonicbros.sim.FighterDef;
 import sonicbros.sim.FighterDef.Slot;
@@ -18,12 +20,13 @@ import sonicbros.view.StageBuilder;
  */
 public final class MovesScreen implements Screen {
     /** One entry: a slot, how to input it, and the pad sequence that performs it facing right. */
-    private record Entry(Slot slot, String input, int[] script) { }
+    private record Entry(Slot slot, String inputKey, int[] script) { }
 
     private final Game g;
     private final List<Entry> entries = new ArrayList<>();
     private int fighter;
     private int cursor;
+    private int scroll;
     private Match demo;
     private MatchView view;
     private int frame;
@@ -34,24 +37,24 @@ public final class MovesScreen implements Screen {
         this.fighter = fighter;
         this.cursor = cursor;
         int r = Pad.RIGHT, l = Pad.LEFT, u = Pad.UP, d = Pad.DOWN, a = Pad.ATTACK, b = Pad.SPECIAL, j = Pad.JUMP, s = Pad.SHIELD;
-        entries.add(new Entry(Slot.JAB, "ATTACK", seq(a)));
-        entries.add(new Entry(Slot.FTILT, "HOLD SIDE + ATTACK", seq(r, r, r, r, r, r, r | a)));
-        entries.add(new Entry(Slot.UTILT, "HOLD UP + ATTACK", seq(u, u, u, u, u, u, u | a)));
-        entries.add(new Entry(Slot.DTILT, "HOLD DOWN + ATTACK", seq(d, d, d, d, d, d, d | a)));
-        entries.add(new Entry(Slot.DASH, "ATTACK WHILE RUNNING", seq(r, r, r, r, r, r, r, r, r, r, r, r, r | a)));
-        entries.add(new Entry(Slot.FSMASH, "TAP SIDE + ATTACK", seq(0, r | a, a, a, a, a, a, a, a, a, a, a, a)));
-        entries.add(new Entry(Slot.USMASH, "TAP UP + ATTACK", seq(0, u | a, a, a, a, a, a, a, a, a, a)));
-        entries.add(new Entry(Slot.DSMASH, "TAP DOWN + ATTACK", seq(0, d | a, a, a, a, a, a, a, a, a)));
-        entries.add(new Entry(Slot.NAIR, "AIR: ATTACK", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, a)));
-        entries.add(new Entry(Slot.FAIR, "AIR: FORWARD + ATTACK", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, r | a)));
-        entries.add(new Entry(Slot.BAIR, "AIR: BACK + ATTACK", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, l | a)));
-        entries.add(new Entry(Slot.UAIR, "AIR: UP + ATTACK", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, u | a)));
-        entries.add(new Entry(Slot.DAIR, "AIR: DOWN + ATTACK", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, d | a)));
-        entries.add(new Entry(Slot.NSPEC, "SPECIAL", hold(b, 40)));
-        entries.add(new Entry(Slot.SSPEC, "SIDE + SPECIAL", prefixed(r | b, b, 40)));
-        entries.add(new Entry(Slot.USPEC, "UP + SPECIAL", prefixed(u | b, u | j, 60)));
-        entries.add(new Entry(Slot.DSPEC, "DOWN + SPECIAL", seq(d | b)));
-        entries.add(new Entry(Slot.GRAB, "SHIELD + ATTACK, THEN A DIRECTION", seq(s | a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, r)));
+        entries.add(new Entry(Slot.JAB, "moves.input.jab", seq(a)));
+        entries.add(new Entry(Slot.FTILT, "moves.input.ftilt", seq(r, r, r, r, r, r, r | a)));
+        entries.add(new Entry(Slot.UTILT, "moves.input.utilt", seq(u, u, u, u, u, u, u | a)));
+        entries.add(new Entry(Slot.DTILT, "moves.input.dtilt", seq(d, d, d, d, d, d, d | a)));
+        entries.add(new Entry(Slot.DASH, "moves.input.dash", seq(r, r, r, r, r, r, r, r, r, r, r, r, r | a)));
+        entries.add(new Entry(Slot.FSMASH, "moves.input.fsmash", seq(0, r | a, a, a, a, a, a, a, a, a, a, a, a)));
+        entries.add(new Entry(Slot.USMASH, "moves.input.usmash", seq(0, u | a, a, a, a, a, a, a, a, a, a)));
+        entries.add(new Entry(Slot.DSMASH, "moves.input.dsmash", seq(0, d | a, a, a, a, a, a, a, a, a)));
+        entries.add(new Entry(Slot.NAIR, "moves.input.nair", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, a)));
+        entries.add(new Entry(Slot.FAIR, "moves.input.fair", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, r | a)));
+        entries.add(new Entry(Slot.BAIR, "moves.input.bair", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, l | a)));
+        entries.add(new Entry(Slot.UAIR, "moves.input.uair", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, u | a)));
+        entries.add(new Entry(Slot.DAIR, "moves.input.dair", seq(j, j, j, j, j, j, j, j, j, j, 0, 0, d | a)));
+        entries.add(new Entry(Slot.NSPEC, "moves.input.nspec", hold(b, 40)));
+        entries.add(new Entry(Slot.SSPEC, "moves.input.sspec", prefixed(r | b, b, 40)));
+        entries.add(new Entry(Slot.USPEC, "moves.input.uspec", prefixed(u | b, u | j, 60)));
+        entries.add(new Entry(Slot.DSPEC, "moves.input.dspec", seq(d | b)));
+        entries.add(new Entry(Slot.GRAB, "moves.input.grab", seq(s | a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, r)));
     }
 
     private static int[] seq(int... bits) { return bits; }
@@ -90,8 +93,10 @@ public final class MovesScreen implements Screen {
         demo.fighters.get(1).x = 42;
         demo.fighters.get(1).facing = -1;
         if (stage != null) {
-            view = new MatchView(g.art, g.font, stage, demo);
-            view.setPlayers(new String[] {"P1", "DUMMY"}, new int[] {0xFFF03838, 0xFF9098A8});
+            ModMessages m = g.messages();
+            view = new MatchView(g.art, g.font, stage, demo, m);
+            view.setPlayers(new String[] {m.text("common.player", Map.of("number", 1)), m.text("moves.dummy")},
+                    new int[] {0xFFF03838, 0xFF9098A8});
             view.hud = false;
             view.lockCamera(0, -40, 1.5);
         }
@@ -128,42 +133,63 @@ public final class MovesScreen implements Screen {
     @Override public void draw(SceneCanvas c) {
         int w = g.width();
         int h = g.height();
+        ModMessages msg = g.messages();
         if (view != null) view.draw(c, false); else g.menuBackground(c, 0);
         FighterDef def = g.roster.get(fighter);
-        c.fill(0, 0, 150, h, 0xB0081028);
-        g.bigCentered(c, "< " + def.name + " >", 1, 75, 4, 0xFFFFFFFF, 0xFFFFC040);
-        int y = 18;
-        for (int i = 0; i < entries.size(); i++) {
+        int panelW = 154;
+        c.fill(0, 0, panelW, h, 0xB0081028);
+        g.bigCentered(c, "< " + def.name + " >", 1, panelW / 2, 4, 0xFFFFFFFF, 0xFFFFC040);
+        String firstMoveName = BrosMessages.moveName(msg, def.move(entries.get(0).slot()).id, def.move(entries.get(0).slot()).name);
+        int rowH = Math.max(11, Math.min(16, g.font.lineHeight(c, firstMoveName) + 1));
+        int listTop = 20;
+        int visible = Math.max(1, (h - listTop - 4) / rowH);
+        if (cursor < scroll) scroll = cursor;
+        if (cursor >= scroll + visible) scroll = cursor - visible + 1;
+        int y = listTop;
+        for (int i = scroll; i < entries.size() && i < scroll + visible; i++) {
             Entry e = entries.get(i);
             boolean sel = i == cursor;
-            if (sel) c.fill(2, y - 1, 146, 10, 0xC03060C0);
-            String name = def.move(e.slot()).name.toUpperCase();
+            if (sel) c.fill(2, y - 1, panelW - 4, rowH - 1, 0xC03060C0);
+            var mv = def.move(e.slot());
+            String name = BrosMessages.fitWidth(c, g.font, BrosMessages.moveName(msg, mv.id, mv.name), panelW - 10);
             g.font.draw(c, name, 6, y, sel ? 0xFFFFE040 : 0xFFD0D8E8);
-            y += 11;
+            y += rowH;
         }
         Entry sel = entries.get(cursor);
         var m = def.move(sel.slot());
-        String info = sel.input();
-        c.fill(150, h - 26, w - 150, 26, 0xB0081028);
-        g.font.draw(c, info, 156, h - 22, 0xFFFFFFFF);
+        String info = BrosMessages.fitWidth(c, g.font, msg.text(sel.inputKey()), w - panelW - 12);
         double dmg = m.maxDamage();
-        String stats = (dmg > 0 ? Math.round(dmg) + "%" : "-") + "   STARTUP " + Math.max(0, m.startup() + 1) + "F   LENGTH " + m.duration + "F";
-        if (sel.slot() == Slot.GRAB) stats = "THROWS: " + Math.round(def.forwardThrow.damage()) + "% / " + Math.round(def.backThrow.damage())
-                + "% / " + Math.round(def.upThrow.damage()) + "% / " + Math.round(def.downThrow.damage()) + "%";
-        g.font.draw(c, stats, 156, h - 11, 0xFFA0C0FF);
-        // The fighter's description, word-wrapped across the top.
-        int ty = 4;
-        StringBuilder line = new StringBuilder();
-        for (String word : def.blurb.toUpperCase().split(" ")) {
-            if (line.length() + word.length() + 1 > 38) {
-                g.font.draw(c, line.toString(), 158, ty, 0xFFFFFFFF);
-                ty += 10;
-                line.setLength(0);
-            }
-            if (line.length() > 0) line.append(' ');
-            line.append(word);
+        String stats;
+        if (sel.slot() == Slot.GRAB) {
+            stats = msg.text("moves.stats.throws", Map.of(
+                    "forward", Math.round(def.forwardThrow.damage()),
+                    "back", Math.round(def.backThrow.damage()),
+                    "up", Math.round(def.upThrow.damage()),
+                    "down", Math.round(def.downThrow.damage())));
+        } else if (dmg > 0) {
+            stats = msg.text("moves.stats.damage", Map.of(
+                    "damage", Math.round(dmg),
+                    "startup", Math.max(0, m.startup() + 1),
+                    "length", m.duration));
+        } else {
+            stats = msg.text("moves.stats.no_damage", Map.of(
+                    "startup", Math.max(0, m.startup() + 1),
+                    "length", m.duration));
         }
-        if (line.length() > 0) g.font.draw(c, line.toString(), 158, ty, 0xFFFFFFFF);
+        stats = BrosMessages.fitWidth(c, g.font, stats, w - panelW - 12);
+        int infoH = g.font.lineHeight(c, info);
+        int statsH = g.font.lineHeight(c, stats);
+        int boxH = Math.max(26, infoH + statsH + 6);
+        c.fill(panelW, h - boxH, w - panelW, boxH, 0xB0081028);
+        g.font.draw(c, info, panelW + 6, h - boxH + 3, 0xFFFFFFFF);
+        g.font.draw(c, stats, panelW + 6, h - statsH - 2, 0xFFA0C0FF);
+        // The fighter's description, wrapped across the top using BreakIterator.
+        String blurb = BrosMessages.fighterBlurb(msg, def.id);
+        int ty = 4;
+        for (String line : BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag())) {
+            g.font.draw(c, line, panelW + 6, ty, 0xFFFFFFFF);
+            ty += Math.max(10, g.font.lineHeight(c, line));
+        }
     }
 
     @Override public String name() { return "moves"; }

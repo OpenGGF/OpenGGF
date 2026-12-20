@@ -1,6 +1,8 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
+import java.util.Map;
 
 /** Controls and the basics: damage, knockback, blast lines, specials and monitors. */
 public final class HowToScreen implements Screen {
@@ -22,56 +24,52 @@ public final class HowToScreen implements Screen {
         }
     }
 
-    private void lines(SceneCanvas c, String... lines) {
-        int y = 40;
-        for (String l : lines) {
-            boolean head = l.startsWith("#");
-            g.font.draw(c, head ? l.substring(1) : l, 16, y, head ? 0xFFFFE040 : 0xFFE8E8F0);
-            y += head ? 13 : 12;
+    private int section(SceneCanvas c, ModMessages m, int y, int maxY, String headingKey, String... bodyKeys) {
+        int maxW = g.width() - 32;
+        if (y < maxY) {
+            String head = BrosMessages.fitWidth(c, g.font, m.text(headingKey), maxW);
+            g.font.draw(c, head, 16, y, 0xFFFFE040);
+            y += Math.max(12, g.font.lineHeight(c, head) + 1);
         }
+        for (String key : bodyKeys) {
+            for (String line : BrosMessages.wrapLines(c, g.font, m.text(key), maxW, m.languageTag())) {
+                if (y + 8 > maxY) return y;
+                g.font.draw(c, line, 16, y, 0xFFE8E8F0);
+                y += Math.max(11, g.font.lineHeight(c, line));
+            }
+        }
+        return y + 3;
     }
 
     @Override public void draw(SceneCanvas c) {
         int w = g.width();
+        ModMessages m = g.messages();
         g.menuBackground(c, 0);
-        g.bigCentered(c, "HOW TO PLAY " + (page + 1) + "/3", 2, w / 2, 8, 0xFFFFFFFF, 0xFF80B0FF);
+        g.bigCentered(c, m.text("howto.heading", Map.of("page", page + 1, "total", 3)), 2, w / 2, 8, 0xFFFFFFFF, 0xFF80B0FF);
+        String foot = BrosMessages.fitWidth(c, g.font, m.text("howto.footer"), w - 12);
+        int footY = g.height() - Math.max(12, g.font.lineHeight(c, foot) + 1);
+        int y = 36;
         switch (page) {
-            case 0 -> lines(c,
-                    "#THE GOAL",
-                    "EVERYONE STARTS AT 0%. HITS ADD DAMAGE, AND THE HIGHER IT",
-                    "GOES THE FURTHER YOU FLY. KNOCK RIVALS PAST THE EDGES OF",
-                    "THE SCREEN (THE BLAST LINES) TO SCORE A KO.",
-                    "#MODES",
-                    "STOCK: LAST ONE WITH LIVES LEFT WINS.",
-                    "TIME: MOST KOS WINS. EACH FALL COSTS A POINT.",
-                    "STAMINA: HIT POINTS INSTEAD OF DAMAGE.",
-                    "#RECOVERY",
-                    "JUMP AGAIN IN THE AIR, THEN UP + SPECIAL TO GET BACK.",
-                    "GRAB THE LEDGE, THEN CLIMB, JUMP, ROLL OR ATTACK.");
-            case 1 -> lines(c,
-                    "#KEYBOARD (ARROWS)        KEYBOARD (WASD)",
-                    "ARROWS  MOVE              WASD  MOVE",
-                    "Z  ATTACK  X  SPECIAL     F  ATTACK  G  SPECIAL",
-                    "C/SPACE  JUMP  V  SHIELD  H  JUMP    R  SHIELD",
-                    "ENTER  PAUSE              Q  PAUSE",
-                    "#GAMEPADS",
-                    "X/SQUARE ATTACK  B/CIRCLE SPECIAL  A/CROSS JUMP",
-                    "SHOULDERS/TRIGGERS SHIELD  START PAUSE",
-                    "#TECHNIQUE",
-                    "TAP A DIRECTION WITH ATTACK FOR A SMASH (HOLD TO CHARGE)",
-                    "SHIELD + ATTACK GRABS. SHIELD + DIRECTION ROLLS/DODGES.");
-            default -> lines(c,
-                    "#MONITORS",
-                    "BREAK A MONITOR WITH ANY ATTACK TO TAKE WHAT'S INSIDE:",
-                    "SUPER RING HEALS, SHIELDS BLOCK A HIT, SHOES ADD SPEED,",
-                    "STARS MAKE YOU INVINCIBLE, THE 'S' TURNS YOU SUPER...",
-                    "...AND EGGMAN'S MONITOR EXPLODES. CAREFUL!",
-                    "#DEFENCE",
-                    "SHIELDS SHRINK AS THEY TAKE HITS. LET ONE BREAK AND",
-                    "YOU'RE DIZZY. PRESS SHIELD AS YOU HIT THE GROUND TO",
-                    "TECH, AND HOLD AWAY FROM DANGER WHEN LAUNCHED.");
+            case 0 -> {
+                y = section(c, m, y, footY - 4, "howto.goal.heading", "howto.goal.body");
+                y = section(c, m, y, footY - 4, "howto.modes.heading",
+                        "howto.modes.stock", "howto.modes.time", "howto.modes.stamina");
+                section(c, m, y, footY - 4, "howto.recovery.heading", "howto.recovery.body");
+            }
+            case 1 -> {
+                y = section(c, m, y, footY - 4, "howto.keyboard.heading",
+                        "howto.keyboard.arrows", "howto.keyboard.wasd");
+                y = section(c, m, y, footY - 4, "howto.gamepads.heading",
+                        "howto.gamepads.body");
+                section(c, m, y, footY - 4, "howto.technique.heading",
+                        "howto.technique.body");
+            }
+            default -> {
+                y = section(c, m, y, footY - 4, "howto.monitors.heading", "howto.monitors.body");
+                section(c, m, y, footY - 4, "howto.defence.heading", "howto.defence.body");
+            }
         }
-        g.textCentered(c, "LEFT/RIGHT PAGE   ATTACK BACK", w / 2, g.height() - 12, 0xA0FFFFFF);
+        g.textCentered(c, foot, w / 2, footY, 0xA0FFFFFF);
     }
 
     @Override public String name() { return "howto"; }

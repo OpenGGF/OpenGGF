@@ -64,10 +64,15 @@ public final class TitleScreen implements Screen {
         int lx = (w - top.width() - gap - bros.width()) / 2;
         c.draw(top, Math.max(lx, w + 40 - t * 16), 40);
         c.draw(bros, Math.max(lx + top.width() + gap, w + 120 - t * 16), 40);
+        String tagline = BrosMessages.fitWidth(c, g.font, g.messages().text("title.tagline"), w - 12);
+        int tagH = g.font.lineHeight(c, tagline);
+        int tagY = h - Math.max(11, tagH + 1);
         if (t > 40 && (t / 30) % 2 == 0) {
-            g.textCentered(c, "PRESS START", w / 2, h - 24, 0xFFFFFFFF);
+            String press = g.messages().text("title.press_start");
+            int pressH = g.font.lineHeight(c, press);
+            g.textCentered(c, press, w / 2, Math.min(h - 24, tagY - pressH - 3), 0xFFFFFFFF);
         }
-        g.textCentered(c, "A FAN-MADE FIGHTER. EVERY SPRITE AND SONG FROM YOUR ROM", w / 2, h - 11, 0x80FFFFFF);
+        g.textCentered(c, tagline, w / 2, tagY, 0x80FFFFFF);
     }
 
     @Override public String name() { return "title"; }

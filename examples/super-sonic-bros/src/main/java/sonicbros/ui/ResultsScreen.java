@@ -1,11 +1,13 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import sonicbros.sim.Fighter;
 import sonicbros.sim.Match;
 import sonicbros.sim.Pad;
@@ -63,15 +65,16 @@ public final class ResultsScreen implements Screen {
         }
     }
 
-    private String title() {
+    private String title(ModMessages m) {
         List<Fighter> winners = match.winners();
-        if (winners.isEmpty()) return "NO CONTEST";
+        if (winners.isEmpty()) return m.text("results.no_contest");
         if (match.rules.teams) {
             int team = winners.get(0).team;
-            return (team == 0 ? "RED" : team == 1 ? "BLUE" : "GREEN") + " TEAM WINS!";
+            String key = team == 0 ? "red" : team == 1 ? "blue" : "green";
+            return m.text("results.team_wins", Map.of("team", key));
         }
-        if (winners.size() > 1) return "DRAW!";
-        return winners.get(0).def.name + " WINS!";
+        if (winners.size() > 1) return m.text("results.draw");
+        return m.text("results.fighter_wins", Map.of("fighter", winners.get(0).def.name));
     }
 
     private int color(Fighter f) {
@@ -94,8 +97,10 @@ public final class ResultsScreen implements Screen {
         c.draw(glow, 66 - 50, 120 - 50, SceneDraw.plain().withScale(100f / glow.width()).withTint((heroColor & 0xFFFFFF) | 0x90000000));
         int index = g.roster.indexOf(hero.def.id);
         g.drawVictory(c, index, hero.costume, 66, 168, 1.8, t);
+        ModMessages m = g.messages();
         int slide = (int) Math.max(0, 60 - t * 3);
-        g.bigCentered(c, title(), title().length() > 14 ? 2 : 3, w / 2 + 64 + slide, 10, 0xFFFFFFFF, (heroColor & 0xFFFFFF) | 0xFF000000);
+        String heading = title(m);
+        g.bigCentered(c, heading, heading.length() > 14 ? 2 : 3, w / 2 + 64 + slide, 10, 0xFFFFFFFF, (heroColor & 0xFFFFFF) | 0xFF000000);
         // The table.
         List<Fighter> order = new ArrayList<>(match.fighters);
         order.sort(Comparator.comparingInt(f -> f.placement));
@@ -105,14 +110,22 @@ public final class ResultsScreen implements Screen {
         int label = 0xFFFFE040;
         // Labels laid out from their measured widths, flush right to the row's end; each column of
         // numbers is right-aligned under its label.
-        String[] heads = {"KO", "FALL", "SD", "DMG"};
+        String[] heads = {
+                m.text("results.col.ko"),
+                m.text("results.col.fall"),
+                m.text("results.col.sd"),
+                m.text("results.col.dmg")
+        };
         int[] rights = new int[heads.length];
         int right = x0 + 254;
         for (int i = heads.length - 1; i >= 0; i--) {
             rights[i] = right;
-            right -= g.font.width(heads[i]) + 8;
+            right -= Math.max(20, g.font.width(c, heads[i])) + 8;
         }
-        for (int i = 0; i < heads.length; i++) g.font.draw(c, heads[i], rights[i] - g.font.width(heads[i]), y0 - 11, label);
+        int headH = g.font.lineHeight(c, heads[0]);
+        for (int i = 0; i < heads.length; i++) {
+            g.font.draw(c, heads[i], rights[i] - g.font.width(c, heads[i]), y0 - Math.max(11, headH + 1), label);
+        }
         for (int i = 0; i < order.size(); i++) {
             Fighter f = order.get(i);
             if (t < 20 + i * 10L) continue;
@@ -120,12 +133,15 @@ public final class ResultsScreen implements Screen {
             int col = color(f);
             c.fill(x0, y, 258, 30, 0xC0101828);
             c.fill(x0, y, 3, 30, col);
-            String place = f.placement == 1 ? "1ST" : f.placement == 2 ? "2ND" : f.placement == 3 ? "3RD" : f.placement + "TH";
-            SceneImage pl = g.font.text(place, 2, f.placement == 1 ? 0xFFFFF080 : 0xFFE0E0E0, f.placement == 1 ? 0xFFF09010 : 0xFF808090);
-            c.draw(pl, x0 + 6, y + 7);
+            String place = BrosMessages.placeLabel(m, f.placement);
+            g.font.drawDisplay(c, place, 2, x0 + 6, y + 7,
+                    f.placement == 1 ? 0xFFFFF080 : 0xFFE0E0E0,
+                    f.placement == 1 ? 0xFFF09010 : 0xFF808090);
             c.draw(g.art.portrait(f.def.id, f.costume, 24), x0 + 48, y + 3);
             int slot = slotOfPort.get(f.port);
-            String who = g.slots[slot].kind == Slot.Kind.CPU ? "CPU" : "P" + (slot + 1);
+            String who = g.slots[slot].kind == Slot.Kind.CPU
+                    ? m.text("common.cpu")
+                    : m.text("common.player", Map.of("number", slot + 1));
             // Long names keep their first word, as in the match HUD, clear of the KO column.
             String name = f.def.name.length() > 8 && f.def.name.indexOf(' ') > 0 ? f.def.name.substring(0, f.def.name.indexOf(' ')) : f.def.name;
             g.font.draw(c, name, x0 + 76, y + 4, 0xFFFFFFFF);
@@ -135,7 +151,10 @@ public final class ResultsScreen implements Screen {
             tally(c, f.selfDestructs, rights[2], y + 7);
             tally(c, (int) Math.round(f.damageDealt), rights[3], y + 7);
         }
-        if (t > 60 && (t / 30) % 2 == 0) g.textCentered(c, "PRESS ATTACK TO CONTINUE", w / 2, h - 13, 0xFFFFFFFF);
+        if (t > 60 && (t / 30) % 2 == 0) {
+            String cont = BrosMessages.fitWidth(c, g.font, m.text("results.continue"), w - 16);
+            g.textCentered(c, cont, w / 2, h - Math.max(13, g.font.lineHeight(c, cont) + 1), 0xFFFFFFFF);
+        }
     }
 
     /** A count in the HUD's counter digits, right-aligned to {@code right}. */

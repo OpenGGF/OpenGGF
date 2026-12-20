@@ -1,8 +1,11 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
+import java.util.List;
+import java.util.Map;
 import sonicbros.input.Controls;
 import sonicbros.sim.Pad;
 import sonicbros.view.Costumes;
@@ -266,21 +269,29 @@ public final class SelectScreen implements Screen {
 
     @Override public void draw(SceneCanvas c) {
         int w = g.width();
+        ModMessages m = g.messages();
         g.menuBackground(c, 0);
-        g.bigCentered(c, "CHOOSE YOUR FIGHTER", 2, w / 2, 5, 0xFFFFFFFF, 0xFFFFC040);
-        String rule = g.rules.describe() + (g.rules.teams ? "  TEAMS" : "") + (g.rules.itemFrequency == 0 ? "  NO ITEMS" : "");
+        String heading = m.text("select.heading");
+        g.bigCentered(c, heading, 2, w / 2, 5, 0xFFFFFFFF, 0xFFFFC040);
+        int headW = g.font.displayWidth(c, heading, 2, 0xFFFFFFFF, 0xFFFFC040);
+        int ruleMaxW = Math.max(40, (w - headW) / 2 - 8);
+        String rule = BrosMessages.fitWidth(c, g.font, BrosMessages.rulesSummary(m, g.rules), ruleMaxW);
         g.font.draw(c, rule, 4, 2, 0xA0FFFFFF);
         drawRoster(c);
         for (int i = 0; i < 4; i++) drawPanel(c, i);
         if (ready()) {
-            int y = g.height() - 17;
+            String readyText = BrosMessages.fitWidth(c, g.font, m.text("select.ready"), w - 12);
+            int rh = Math.max(15, g.font.lineHeight(c, readyText) + 4);
+            int y = g.height() - rh - 2;
             int pulse = (int) (Math.sin(t * 0.15) * 40 + 200);
-            c.fill(0, y, w, 15, (pulse << 24) | 0xC02020);
+            c.fill(0, y, w, rh, (pulse << 24) | 0xC02020);
             c.fill(0, y, w, 1, 0xFFFFE040);
-            c.fill(0, y + 14, w, 1, 0xFFFFE040);
-            g.textCentered(c, "READY TO FIGHT!  PRESS START", w / 2, y + 3, 0xFFFFFFFF);
+            c.fill(0, y + rh - 1, w, 1, 0xFFFFE040);
+            g.textCentered(c, readyText, w / 2, y + Math.max(2, (rh - g.font.lineHeight(c, readyText)) / 2), 0xFFFFFFFF);
         } else {
-            g.textCentered(c, "JOIN: ATTACK ON ANY CONTROLLER   TAB KEY: ADD CPU", w / 2, g.height() - 13, 0x90FFFFFF);
+            String foot = BrosMessages.fitWidth(c, g.font, m.text("select.footer"), w - 8);
+            int fh = g.font.lineHeight(c, foot);
+            g.textCentered(c, foot, w / 2, g.height() - Math.max(13, fh + 1), 0x90FFFFFF);
         }
         for (int i = 0; i < 4; i++) drawCursor(c, i);
     }
@@ -300,11 +311,12 @@ public final class SelectScreen implements Screen {
                 SceneImage face = g.art.portrait(g.roster.get(i).id, 0, 32);
                 c.draw(face, x + (CELL - 32) / 2f, CELL_Y + 3);
             }
-            String name = i == n - 1 ? "RANDOM" : g.roster.get(i).name;
+            String name = i == n - 1 ? g.messages().text("common.random") : g.roster.get(i).name;
             if (hover) {
-                int tw = g.font.width(name);
+                int tw = g.font.width(c, name);
+                int th = Math.max(11, g.font.lineHeight(c, name) + 2);
                 int tx = Math.max(2, Math.min(g.width() - tw - 2, x + CELL / 2 - tw / 2));
-                c.fill(tx - 2, CELL_Y + CELL + 1, tw + 4, 11, 0xE0000000);
+                c.fill(tx - 2, CELL_Y + CELL + 1, tw + 4, th, 0xE0000000);
                 g.font.draw(c, name, tx, CELL_Y + CELL + 2, 0xFFFFE040);
             }
         }
@@ -330,47 +342,69 @@ public final class SelectScreen implements Screen {
         c.fill(x, y + PANEL_H - 1, PANEL_W, 1, col);
         c.fill(x, y, 1, PANEL_H, col);
         c.fill(x + PANEL_W - 1, y, 1, PANEL_H, col);
+        ModMessages m = g.messages();
         String tab = switch (s.kind) {
-            case HUMAN -> "P" + (i + 1);
-            case CPU -> "CPU";
-            default -> "N/A";
+            case HUMAN -> m.text("common.player", Map.of("number", i + 1));
+            case CPU -> m.text("common.cpu");
+            default -> m.text("select.panel.empty");
         };
-        g.font.draw(c, tab, x + 4, y + 2, 0xFFFFFFFF);
+        g.font.draw(c, BrosMessages.fitWidth(c, g.font, tab, PANEL_W - (g.rules.teams && s.active() ? 20 : 8)),
+                x + 4, y + 2, 0xFFFFFFFF);
         if (g.rules.teams && s.active()) {
             c.fill(x + PANEL_W - 14, y + 2, 10, 9, 0xFFFFFFFF);
             c.fill(x + PANEL_W - 13, y + 3, 8, 7, Costumes.teamColor(s.team));
         }
         if (!s.active()) {
-            g.textCentered(c, "PRESS ATTACK", x + PANEL_W / 2, y + 48, 0x80FFFFFF);
-            g.textCentered(c, "TO JOIN", x + PANEL_W / 2, y + 60, 0x80FFFFFF);
-            g.textCentered(c, "ATTACK HERE", x + PANEL_W / 2, y + 92, 0x60FFFFFF);
-            g.textCentered(c, "FOR A CPU", x + PANEL_W / 2, y + 103, 0x60FFFFFF);
+            List<String> joinLines = BrosMessages.wrapLines(c, g.font, m.text("select.panel.join"), PANEL_W - 8, m.languageTag());
+            int jy = y + 38;
+            for (String line : joinLines) {
+                g.textCentered(c, line, x + PANEL_W / 2, jy, 0x80FFFFFF);
+                jy += Math.min(14, g.font.lineHeight(c, line));
+            }
+            List<String> cpuLines = BrosMessages.wrapLines(c, g.font, m.text("select.panel.add_cpu"), PANEL_W - 8, m.languageTag());
+            int cy = Math.max(jy + 8, y + 84);
+            for (String line : cpuLines) {
+                if (cy + 8 > y + PANEL_H - 2) break;
+                g.textCentered(c, line, x + PANEL_W / 2, cy, 0x60FFFFFF);
+                cy += Math.min(13, g.font.lineHeight(c, line));
+            }
             return;
         }
+        String name = s.fighter == Slot.NONE ? "" : g.fighterName(s.fighter);
+        String costumeLine = s.fighter >= 0
+                ? m.text("select.panel.costume", Map.of("name", BrosMessages.costumeName(m, g.roster.get(s.fighter).id, s.costume)))
+                : "";
+        String bottomLine = cpu
+                ? m.text("select.panel.cpu_level", Map.of("level", s.cpuLevel))
+                : BrosMessages.deviceName(m, s.device);
+        int nameH = Math.min(13, g.font.lineHeight(c, name));
+        int costH = Math.min(13, g.font.lineHeight(c, costumeLine));
+        int botH = Math.min(13, g.font.lineHeight(c, bottomLine));
+        boolean tall = Math.max(nameH, Math.max(costH, botH)) > 10;
+        int pedY = tall ? y + 72 : y + 82;
+        double figScale = tall ? 1.18 : 1.4;
         // Pedestal and fighter.
-        c.fill(x + 16, y + 82, PANEL_W - 32, 4, 0x60FFFFFF);
-        c.fill(x + 12, y + 86, PANEL_W - 24, 3, 0x30FFFFFF);
+        c.fill(x + 16, pedY, PANEL_W - 32, 4, 0x60FFFFFF);
+        c.fill(x + 12, pedY + 4, PANEL_W - 24, 3, 0x30FFFFFF);
         if (s.fighter >= 0) {
-            g.drawSelected(c, s.fighter, s.costume, x + PANEL_W / 2.0, y + 84, 1.4, s.sinceConfirmed(g.ticks),
+            g.drawSelected(c, s.fighter, s.costume, x + PANEL_W / 2.0, pedY + 2, figScale, s.sinceConfirmed(g.ticks),
                     x + 1, PANEL_W - 2);
         } else if (s.fighter == Slot.RANDOM) {
             int shown = (int) ((t / 6) % g.roster.all().size());
-            g.drawFighter(c, shown, 0, x + PANEL_W / 2.0, y + 84, 1.4, 1, 0x80000000);
+            g.drawFighter(c, shown, 0, x + PANEL_W / 2.0, pedY + 2, figScale, 1, 0x80000000);
             g.bigCentered(c, "?", 3, x + PANEL_W / 2, y + 36, 0xFFFFFFFF, 0xFFA0A0FF);
         } else {
-            g.textCentered(c, "CHOOSE!", x + PANEL_W / 2, y + 44, (t / 15) % 2 == 0 ? 0xFFFFFFFF : 0x80FFFFFF);
+            g.textCentered(c, BrosMessages.fitWidth(c, g.font, m.text("select.panel.choose"), PANEL_W - 8),
+                    x + PANEL_W / 2, y + 44, (t / 15) % 2 == 0 ? 0xFFFFFFFF : 0x80FFFFFF);
         }
-        String name = s.fighter == Slot.NONE ? "" : g.fighterName(s.fighter);
-        g.textCentered(c, name, x + PANEL_W / 2, y + 89, 0xFFFFFFFF);
+        int row1Y = tall ? y + 78 : y + 89;
+        int row2Y = tall ? y + 91 : y + 98;
+        int row3Y = tall ? y + 105 : y + 109;
+        g.textCentered(c, BrosMessages.fitWidth(c, g.font, name, PANEL_W - 6), x + PANEL_W / 2, row1Y, 0xFFFFFFFF);
         if (s.fighter >= 0) {
-            String cn = Costumes.name(g.roster.get(s.fighter).id, s.costume);
-            g.textCentered(c, "< " + cn + " >", x + PANEL_W / 2, y + 98, 0xFFC0D0FF);
+            g.textCentered(c, BrosMessages.fitWidth(c, g.font, costumeLine, PANEL_W - 6), x + PANEL_W / 2, row2Y, 0xFFC0D0FF);
         }
-        if (cpu) {
-            g.textCentered(c, "< LV " + s.cpuLevel + " >", x + PANEL_W / 2, y + 109, 0xFFFFE040);
-        } else {
-            g.textCentered(c, Controls.deviceName(s.device), x + PANEL_W / 2, y + 109, 0x90FFFFFF);
-        }
+        g.textCentered(c, BrosMessages.fitWidth(c, g.font, bottomLine, PANEL_W - 6), x + PANEL_W / 2, row3Y, cpu ? 0xFFFFE040 : 0x90FFFFFF);
     }
 
     private void drawCursor(SceneCanvas c, int i) {
@@ -383,9 +417,11 @@ public final class SelectScreen implements Screen {
         c.draw(disc, x - 10, y - 4, SceneDraw.plain().withScale(1.25f).withTint(0xA0000000));
         // A pointer: a filled arrow tip and a chip with the player number.
         for (int k = 0; k < 7; k++) c.fill((int) x - k / 2, (int) y + k, k + 1, 1, 0xFFFFFFFF);
-        c.fill((int) x - 1, (int) y + 7, 13, 11, col);
-        c.fill((int) x - 1, (int) y + 7, 13, 1, 0xFFFFFFFF);
-        g.font.draw(c, "P" + (i + 1), (int) x, (int) y + 8, 0xFFFFFFFF);
+        String pLabel = g.messages().text("common.player", Map.of("number", i + 1));
+        int pw = Math.max(13, g.font.width(c, pLabel) + 3);
+        c.fill((int) x - 1, (int) y + 7, pw, 11, col);
+        c.fill((int) x - 1, (int) y + 7, pw, 1, 0xFFFFFFFF);
+        g.font.draw(c, pLabel, (int) x, (int) y + 8, 0xFFFFFFFF);
     }
 
     @Override public String name() { return "select"; }

@@ -1,11 +1,14 @@
 package sonicbros.view;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import sonicbros.ui.BrosMessages;
 import sonicbros.sim.Arena;
 import sonicbros.sim.Event;
 import sonicbros.sim.Fighter;
@@ -43,6 +46,7 @@ public final class MatchView {
     private final Art art;
     private final FighterArt fighters;
     private final BigFont font;
+    private final ModMessages messages;
     private final StageBuilder.Built stage;
     private final Match match;
     private final List<Particle> particles = new ArrayList<>();
@@ -63,8 +67,13 @@ public final class MatchView {
     private int[] colors;
 
     public MatchView(Art art, BigFont font, StageBuilder.Built stage, Match match) {
+        this(art, font, stage, match, BrosMessages.fallback());
+    }
+
+    public MatchView(Art art, BigFont font, StageBuilder.Built stage, Match match, ModMessages messages) {
         this.art = art;
         this.font = font;
+        this.messages = messages != null ? messages : BrosMessages.fallback();
         this.fighters = new FighterArt(art);
         this.stage = stage;
         this.match = match;
@@ -75,7 +84,7 @@ public final class MatchView {
         tags = new String[cpu.length];
         colors = new int[cpu.length];
         for (int i = 0; i < cpu.length; i++) {
-            tags[i] = cpu[i] ? "CPU" : "P" + (i + 1);
+            tags[i] = cpu[i] ? this.messages.text("common.cpu") : this.messages.text("common.player", Map.of("number", i + 1));
             colors[i] = Costumes.playerColor(i, cpu[i]);
         }
         camX = 0;
@@ -640,7 +649,7 @@ public final class MatchView {
             c.fill(x - 4 + row, y + row, 1, 1, 0xFF000000);
             c.fill(x + 4 - row, y + row, 1, 1, 0xFF000000);
         }
-        if (!tag.equals("CPU")) font.drawCentered(c, tag, x, y - 9, col);
+        if (!cpu[f.port]) font.drawCentered(c, tag, x, y - Math.max(9, font.lineHeight(c, tag)), col);
     }
 
     private void drawOffscreen(SceneCanvas c) {
@@ -871,8 +880,7 @@ public final class MatchView {
             c.draw(img, width / 2f - img.width() / 2f, 4);
         }
         if (match.suddenDeath && match.countdown == 0) {
-            SceneImage img = font.text("SUDDEN DEATH", 1, 0xFFFF8080, 0xFFFF2020);
-            c.draw(img, width / 2f - img.width() / 2f, 4);
+            font.drawDisplayCentered(c, messages.text("hud.sudden_death"), 1, width / 2, 4, 0xFFFF8080, 0xFFFF2020);
         }
     }
 
@@ -890,13 +898,13 @@ public final class MatchView {
         double shakeX = hudShake[f.port] > 0 ? Math.sin(ticks * 3.1) * hudShake[f.port] : 0;
         double shakeY = hudShake[f.port] > 0 ? Math.cos(ticks * 2.3) * hudShake[f.port] * 0.6 : 0;
         if (out) {
-            font.draw(c, "OUT", x + 28, y + 18, 0xFF909090);
+            font.draw(c, messages.text("hud.out"), x + 28, y + 18, 0xFF909090);
         } else if (match.rules.mode == Rules.Mode.STAMINA) {
             int hp = (int) Math.ceil(Math.max(0, f.stamina));
             double frac = Math.max(0, f.stamina / match.rules.stamina);
             int top = frac > 0.5 ? 0xFFA0FFA0 : frac > 0.25 ? 0xFFFFF080 : 0xFFFF8080;
-            SceneImage img = font.text(hp + "HP", 2, 0xFFFFFFFF, top);
-            c.draw(img, (float) (x + 28 + shakeX), (float) (y + 14 + shakeY));
+            String hpText = messages.text("hud.stamina_hp", Map.of("hp", hp));
+            font.drawDisplay(c, hpText, 2, (int) Math.round(x + 28 + shakeX), (int) Math.round(y + 14 + shakeY), 0xFFFFFFFF, top);
         } else {
             int dmg = (int) Math.floor(f.damage);
             double heat = Math.min(1, f.damage / 160.0);
@@ -920,7 +928,9 @@ public final class MatchView {
             font.draw(c, sc, x + 28, y + 30, f.score >= 0 ? 0xFFA0FFA0 : 0xFFFF8080);
         }
         if (f.combo >= 3 && f.comboTimer > 0 && f.state == Fighter.State.HITSTUN) {
-            font.draw(c, f.combo + " HIT", x + w - 40, y - 11, 0xFFFFE060);
+            String comboText = messages.text("hud.combo", Map.of("count", f.combo));
+            font.draw(c, comboText, x + w - Math.max(40, font.width(c, comboText) + 4),
+                    y - Math.max(11, font.lineHeight(c, comboText)), 0xFFFFE060);
         }
     }
 
@@ -930,26 +940,27 @@ public final class MatchView {
         // as the title card's own words do, instead of zooming the glyphs.
         int mid = height / 2 - 34;
         if (cd > 0) {
-            String t = cd > 110 ? "3" : cd > 60 ? "2" : cd > 10 ? "1" : "GO!";
+            String t = cd > 110 ? "3" : cd > 60 ? "2" : cd > 10 ? "1" : messages.text("hud.go");
             int age = cd > 110 ? 160 - cd : cd > 60 ? 110 - cd : cd > 10 ? 60 - cd : 10 - cd;
             strip(c, mid, 1f);
-            SceneImage img = font.text(t, 1, 0xFFFFF080, 0xFFF08010);
-            c.draw(img, width / 2f - img.width() / 2f + Math.max(0, 6 - age) * 32, mid - img.height() / 2f);
+            int bh = font.displayHeight(c, t, 1, 0xFFFFF080, 0xFFF08010);
+            font.drawDisplayCentered(c, t, 1, width / 2 + Math.max(0, 6 - age) * 32, mid - bh / 2, 0xFFFFF080, 0xFFF08010);
             if (match.suddenDeath && cd > 10) {
-                SceneImage sd = font.text("SUDDEN DEATH", 1, 0xFFFF8080, 0xFFFF2020);
-                c.draw(sd, width / 2f - sd.width() / 2f, 30);
+                font.drawDisplayCentered(c, messages.text("hud.sudden_death"), 1, width / 2, 30, 0xFFFF8080, 0xFFFF2020);
             }
         } else if (goTimer >= 0 && goTimer < 36) {
             float a = (float) Math.max(0, 1 - Math.max(0, goTimer - 20) / 16.0);
             strip(c, mid, a);
-            SceneImage img = font.text("GO!", 1, 0xFFFFF080, 0xFFF08010);
-            c.draw(img, width / 2f - img.width() / 2f - Math.max(0, goTimer - 20) * 32, mid - img.height() / 2f);
+            String goText = messages.text("hud.go");
+            int bh = font.displayHeight(c, goText, 1, 0xFFFFF080, 0xFFF08010);
+            font.drawDisplayCentered(c, goText, 1, width / 2 - Math.max(0, goTimer - 20) * 32, mid - bh / 2, 0xFFFFF080, 0xFFF08010);
         }
         if (match.over) {
             int t = match.endTimer;
             strip(c, mid, 1f);
-            SceneImage img = font.text("GAME!", 1, 0xFFFFFFFF, 0xFFF0A020);
-            c.draw(img, width / 2f - img.width() / 2f + Math.max(0, 8 - t) * 32, mid - img.height() / 2f);
+            String gameText = messages.text("hud.game");
+            int bh = font.displayHeight(c, gameText, 1, 0xFFFFFFFF, 0xFFF0A020);
+            font.drawDisplayCentered(c, gameText, 1, width / 2 + Math.max(0, 8 - t) * 32, mid - bh / 2, 0xFFFFFFFF, 0xFFF0A020);
         }
     }
 

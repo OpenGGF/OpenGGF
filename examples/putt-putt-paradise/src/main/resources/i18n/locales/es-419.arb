@@ -1,0 +1,40 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "menu.controls.keyboard": "FLECHAS / MOUSE  ENTER ELEGIR  ESC VOLVER",
+  "setup.error.address": "INGRESA UNA IP O HOST",
+  "card.handoff.press_ready": "PRESIONA {button} CUANDO ESTÉS LISTO",
+  "results.prompt.menu": "PRESIONA START PARA IR AL MENÚ",
+  "@menu.controls.keyboard": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ef2c64283b3af30efff7057b27600eca3bd7db874dc12e457b2c7c7fbea22995",
+      "reviewed": false
+    }
+  },
+  "@setup.error.address": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "984c7a230d73241fc02315848fd6d1490d934e597b8f473b45b1044103c66402",
+      "reviewed": false
+    }
+  },
+  "@card.handoff.press_ready": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b7f7fbc7d5cc23d8f0b69f86bd2b98f35b0dca345a7182d8d7e1829bf22ade17",
+      "reviewed": false
+    }
+  },
+  "@results.prompt.menu": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dbae068a14c70d2a071cba1b42e6f47f2bcf89840c67d38f077fe0c4ec335afc",
+      "reviewed": false
+    }
+  }
+}

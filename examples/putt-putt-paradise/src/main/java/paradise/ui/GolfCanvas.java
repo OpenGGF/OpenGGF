@@ -1,30 +1,47 @@
 package paradise.ui;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.mods.ui.PixelCanvas;
+import com.openggf.mods.ui.TextLayout;
 
 import java.util.Objects;
 
 /**
  * Immutable screen-space drawing view: translation, opacity and a clip to the viewport.
  * Animated panels can slide past an edge or fade without queueing geometry outside the
- * selected logical screen. Every primitive is a {@link GolfText.Rect}.
+ * selected logical screen. Every primitive is a {@link GolfText.Rect}. Implements
+ * {@link PixelCanvas} so non-ASCII translated strings fall back to host-shaped text.
  */
-public final class GolfCanvas {
+public final class GolfCanvas implements PixelCanvas {
     private final GraphicsManager graphics;
-    private final int width, height, dx, dy;
+    private final int width, height, dx, dy, unicodeLineHeight;
     private final float alpha;
 
-    public GolfCanvas(GraphicsManager graphics, int width, int height) { this(graphics, width, height, 0, 0, 1); }
-    private GolfCanvas(GraphicsManager graphics, int width, int height, int dx, int dy, float alpha) {
+    public GolfCanvas(GraphicsManager graphics, int width, int height) {
+        this(graphics, width, height, 0, 0, 1, 12);
+    }
+    public GolfCanvas(GraphicsManager graphics, int width, int height, int unicodeLineHeight) {
+        this(graphics, width, height, 0, 0, 1, unicodeLineHeight);
+    }
+    private GolfCanvas(GraphicsManager graphics, int width, int height, int dx, int dy, float alpha, int unicodeLineHeight) {
         this.graphics = Objects.requireNonNull(graphics, "graphics");
         if (width < 1 || height < 1) throw new IllegalArgumentException("Canvas size");
-        this.width = width; this.height = height; this.dx = dx; this.dy = dy; this.alpha = Math.clamp(alpha, 0f, 1f);
+        this.width = width; this.height = height; this.dx = dx; this.dy = dy;
+        this.alpha = Math.clamp(alpha, 0f, 1f);
+        this.unicodeLineHeight = Math.max(7, unicodeLineHeight);
     }
 
-    public int width() { return width; }
-    public int height() { return height; }
-    public GolfCanvas offset(int x, int y) { return new GolfCanvas(graphics, width, height, dx + x, dy + y, alpha); }
-    public GolfCanvas fade(float opacity) { return new GolfCanvas(graphics, width, height, dx, dy, alpha * opacity); }
+    @Override public int width() { return width; }
+    @Override public int height() { return height; }
+    public int unicodeLineHeight() { return unicodeLineHeight; }
+    public GolfCanvas offset(int x, int y) { return new GolfCanvas(graphics, width, height, dx + x, dy + y, alpha, unicodeLineHeight); }
+    public GolfCanvas fade(float opacity) { return new GolfCanvas(graphics, width, height, dx, dy, alpha * opacity, unicodeLineHeight); }
+
+    @Override public void fill(int x, int y, int w, int h, int argb) {
+        int a = (argb >>> 24) & 0xFF;
+        if (a == 0 || w <= 0 || h <= 0) return;
+        rect(x, y, w, h, argb & 0xFFFFFF, a / 255f);
+    }
 
     public void rect(int x, int y, int w, int h, int rgb, float opacity) {
         int left = Math.max(0, x + dx), top = Math.max(0, y + dy);
@@ -47,17 +64,45 @@ public final class GolfCanvas {
         rect(x, y + h - 1, w, 1, 0x000000, 0.25f * opacity);
     }
 
+    public int textWidth(String text, int scale) {
+        if (text == null || text.isEmpty()) return 0;
+        return GolfText.covers(text) ? GolfText.width(text, scale) : PixelCanvas.super.textWidth(text);
+    }
+
+    public int textHeight(String text, int scale) {
+        if (text == null || text.isEmpty()) return 7 * scale;
+        return GolfText.covers(text) ? 7 * scale : unicodeLineHeight;
+    }
+
+    public String fit(String text, int pixels, int scale) {
+        if (text == null || text.isEmpty()) return "";
+        if (GolfText.covers(text)) return GolfText.fit(text, pixels, scale);
+        return TextLayout.ellipsis(text, Math.max(0, pixels), PixelCanvas.super::textWidth);
+    }
+
     public void text(String text, int x, int y, int scale, int rgb) { text(text, x, y, scale, rgb, 1); }
     public void text(String text, int x, int y, int scale, int rgb, float opacity) {
-        GolfText.glyphs(text, x, y, scale, (rx, ry, w, h) -> rect(rx, ry, w, h, rgb, opacity));
+        if (text == null || text.isEmpty()) return;
+        if (GolfText.covers(text)) {
+            GolfText.glyphs(text, x, y, scale, (rx, ry, w, h) -> rect(rx, ry, w, h, rgb, opacity));
+        } else {
+            int a = Math.clamp(Math.round(opacity * 255f), 0, 255);
+            if (a > 0) PixelCanvas.super.text(text, x, y, (a << 24) | (rgb & 0xFFFFFF));
+        }
     }
     /** Drop-shadowed text keeps small HUD lettering readable over bright EHZ sky and grass. */
     public void shadowed(String text, int x, int y, int scale, int rgb) {
-        text(text, x + Math.max(1, scale / 2), y + Math.max(1, scale / 2), scale, 0x0A1A24, 0.85f);
-        text(text, x, y, scale, rgb);
+        if (text == null || text.isEmpty()) return;
+        if (GolfText.covers(text)) {
+            text(text, x + Math.max(1, scale / 2), y + Math.max(1, scale / 2), scale, 0x0A1A24, 0.85f);
+            text(text, x, y, scale, rgb);
+        } else {
+            // Host-shaped Unicode text already includes a one-pixel dark outline.
+            text(text, x, y, scale, rgb);
+        }
     }
-    public void centered(String text, int y, int scale, int rgb) { text(text, (width - GolfText.width(text, scale)) / 2, y, scale, rgb); }
+    public void centered(String text, int y, int scale, int rgb) { text(text, (width - textWidth(text, scale)) / 2, y, scale, rgb); }
     public void centeredShadowed(String text, int y, int scale, int rgb) {
-        shadowed(text, (width - GolfText.width(text, scale)) / 2, y, scale, rgb);
+        shadowed(text, (width - textWidth(text, scale)) / 2, y, scale, rgb);
     }
 }

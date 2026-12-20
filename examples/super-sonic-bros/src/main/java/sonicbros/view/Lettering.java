@@ -51,6 +51,31 @@ final class Lettering {
 
     static final int CELL = 8;
 
+    /** True when every character in {@code text} can be drawn by the ROM level-select font. */
+    boolean coversSmall(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 128) return false;
+            if (c == ' ') continue;
+            char u = Character.toUpperCase(c);
+            if (!menu.has(u) && mark(u) == null) return false;
+        }
+        return true;
+    }
+
+    /** True when every character in {@code text} can be drawn by the ROM title-card / HUD-digit faces. */
+    boolean coversDisplay(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 128) return false;
+            if (c == ' ' || isDigit(c)) continue;
+            char u = Character.toUpperCase(c);
+            if (u == 'W' || u == '!' || card.has(u) || menu.has(u) || mark(u) != null) continue;
+            return false;
+        }
+        return true;
+    }
+
     /** Upper-cases {@code text}; characters with neither a glyph nor a mark become spaces. */
     String small(String text) {
         String t = text.toUpperCase(Locale.ROOT).replace("&", "AND");

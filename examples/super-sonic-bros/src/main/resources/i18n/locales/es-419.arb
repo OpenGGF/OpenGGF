@@ -1,0 +1,120 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "title.press_start": "PRESIONA START",
+  "select.ready": "¡LISTOS PARA LUCHAR!  PRESIONA START",
+  "select.footer": "UNIRSE: ATAQUE EN CUALQUIER CONTROL   TAB: AÑADIR CPU",
+  "select.panel.join": "PRESIONA ATAQUE PARA UNIRTE",
+  "rules.help.up_to_jump": "PRESIONAR ARRIBA TAMBIÉN SALTA (LAS CPUS NUNCA LO USAN)",
+  "item.speed_shoes.name": "TENIS DE VELOCIDAD",
+  "device.pad": "CONTROL {number}",
+  "device.gamepad": "CONTROL {number}",
+  "device.gamepad_generic": "CONTROL",
+  "classic.congratulations": "¡FELICIDADES!",
+  "results.continue": "PRESIONA ATAQUE PARA CONTINUAR",
+  "howto.gamepads.heading": "CONTROLES",
+  "howto.monitors.body": "ROMPE UN MONITOR CON CUALQUIER ATAQUE: SÚPER ANILLO CURA, LOS ESCUDOS BLOQUEAN UN GOLPE, TENIS DAN VELOCIDAD, ESTRELLAS HACEN INVENCIBLE, LA «S» TE HACE SUPER Y EL DE EGGMAN EXPLOTA. ¡CUIDADO!",
+  "howto.defence.body": "LOS ESCUDOS SE ENCOGEN AL RECIBIR GOLPES; SI SE ROMPE QUEDAS MAREADO. PRESIONA ESCUDO AL CAER AL SUELO PARA AMORTIGUAR E INCLINA LEJOS DEL PELIGRO AL SALIR LANZADO.",
+  "@title.press_start": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9f6d7bf60a0a12d0cf1cabbc8694a551c55e523ad09806709f4fb596f955b5c8",
+      "reviewed": false
+    }
+  },
+  "@select.ready": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ddb6fa38cf2de2faed7f91b774bdf6835637afc07397febca09c3180abbafe30",
+      "reviewed": false
+    }
+  },
+  "@select.footer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "12df15bd5f5f337ddaa55157e87226aecffa0016032574efed5fd02d7890853a",
+      "reviewed": false
+    }
+  },
+  "@select.panel.join": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3026b370c79eb220360bd4fb2597141e4e8d96fb35c232c5578a9120e0959365",
+      "reviewed": false
+    }
+  },
+  "@rules.help.up_to_jump": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8e3e3c7c9d63df5c2186927ed8388fa72a82d6bcdb8bfdf01a9ab1e2883bc1f2",
+      "reviewed": false
+    }
+  },
+  "@item.speed_shoes.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f861ee55756e374410db69de03992b2dcba4459dff560cb7d6503ee325d05605",
+      "reviewed": false
+    }
+  },
+  "@device.pad": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e0474d06139e4555433dd822c9e3740d4027ea94447273121cd0f5210dfe94e",
+      "reviewed": false
+    }
+  },
+  "@device.gamepad": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "433e1de952bdeb9d14bf26aa647b9e714c771050edb09b368f23c625339f9bcb",
+      "reviewed": false
+    }
+  },
+  "@device.gamepad_generic": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ab282c9eb5cc58a73c982255976bdbd143ea1d06fd19c2fd245431bf014b478d",
+      "reviewed": false
+    }
+  },
+  "@classic.congratulations": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2cf22333b0f5a97a174b38e8e9f1c7c8bae52a397c62e1f6d8bb7b74038c555b",
+      "reviewed": false
+    }
+  },
+  "@results.continue": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "af67dd2850116dc23c076db98c1abf00ea88c0d179ecd0d08df3a4899e99fc4e",
+      "reviewed": false
+    }
+  },
+  "@howto.gamepads.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fc54faa48c5b6bc934088055337537f104126467156e15628064876e8aa48edc",
+      "reviewed": false
+    }
+  },
+  "@howto.monitors.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "reviewed": false
+    }
+  },
+  "@howto.defence.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d043a2ded44c574cccf49577f70a921406f300a1331dcf9b356a896f8cd910e5",
+      "reviewed": false
+    }
+  }
+}

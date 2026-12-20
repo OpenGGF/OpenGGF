@@ -5,6 +5,7 @@ import sitarhero.ui.NativeType;
 import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import sitarhero.audio.HouseAudio;
 import sitarhero.audio.HouseAudio.Cue;
@@ -18,6 +19,7 @@ import sitarhero.stage.TitleStage;
 import sitarhero.story.CareerStory;
 import sitarhero.ui.HighwayView;
 import sitarhero.ui.Motion;
+import sitarhero.ui.SitarMessages;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -66,7 +68,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
     CareerTour careerTour;
     CareerWorld careerWorld;
     CareerStory.Scene story;
+    String storyId = "";
+    String storyLang = "";
     int storyLine;
+    int helpScroll;
     Screen storyReturn = Screen.SONGS;
     boolean careerRoleReturn;
     final HighwayView highway = new HighwayView(), highway2 = new HighwayView();
@@ -120,8 +125,11 @@ public final class SitarScene implements ModScene, DebuggableScene {
     boolean calibratePending;
     boolean mouseAccepted;
     final long[] navigationRepeat = {-1, -1, -1, -1};
-    String notice = "";
-    String error = "";
+    String noticeKey = "";
+    Map<String, ?> noticeArgs = Map.of();
+    String errorKey = "";
+    Map<String, ?> errorArgs = Map.of();
+    String rawError = "";
     final List<Long> calibration = new ArrayList<>();
     long lastCalibrationNote = -1;
     long eofNanos = Long.MIN_VALUE;
@@ -152,6 +160,22 @@ public final class SitarScene implements ModScene, DebuggableScene {
     ConcertStage shownStage, fadingStage;
     long stageTick = Long.MIN_VALUE / 2;
 
+    ModMessages messages() { return context == null ? SitarMessages.fallback() : context.messages(); }
+    void clearNotice() { noticeKey = ""; noticeArgs = Map.of(); }
+    void setNotice(String key) { noticeKey = key; noticeArgs = Map.of(); }
+    void setNotice(String key, Map<String, ?> args) { noticeKey = key; noticeArgs = args; }
+    String noticeText() {
+        if (noticeKey.isEmpty()) return "";
+        return noticeArgs.isEmpty() ? messages().text(noticeKey) : messages().text(noticeKey, noticeArgs);
+    }
+    void setError(String key) { errorKey = key; errorArgs = Map.of(); rawError = ""; }
+    void setError(String key, Map<String, ?> args) { errorKey = key; errorArgs = args; rawError = ""; }
+    void setRawError(String text) { errorKey = ""; errorArgs = Map.of(); rawError = text == null ? "" : text; }
+    String errorText() {
+        if (!errorKey.isEmpty()) return errorArgs.isEmpty() ? messages().text(errorKey) : messages().text(errorKey, errorArgs);
+        return SitarMessages.onlineMessage(messages(), rawError);
+    }
+
     @Override public void enter(SceneContext ctx) {
         context = ctx;
         games = ctx.art().availableGames();
@@ -164,7 +188,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         loadFile("profile.txt", profile::read, profile::encode);
         loadFile("career.txt", career::read, career::encode);
         saveBlocked = !settings.saveEligible() || !settings2.saveEligible() || !profile.saveEligible() || !career.saveEligible();
-        if (saveBlocked) notice = "Existing unsupported/corrupt save preserved; this visit only";
+        if (saveBlocked) setNotice("notice.save_preserved");
         onlineAddress = ctx.storage().read("online-address.txt").filter(t -> t.length() <= 128).orElse(onlineAddress);
         // House cues use the running game's driver, whichever ROM supplies a song or scenery.
         SceneRomArt running = ctx.art().rom();
@@ -173,7 +197,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         highway.effects(effects); highway2.effects(effects);
         house = new HouseAudio(ctx.audio(), running == null ? null : running.gameId());
         ctx.audio().stopMusic();
-        if (roster.isEmpty() || songs.isEmpty()) { error = "Supply a supported Sonic ROM"; screen = Screen.ERROR; return; }
+        if (roster.isEmpty() || songs.isEmpty()) { setError("error.supply_rom"); screen = Screen.ERROR; return; }
         performer = roster.get(0); song = songs.get(0);
         actor(performer);
         stage(song);
@@ -196,7 +220,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         stop(); calibratePending = calibrationMode;
         // Show the song's own venue from the first loading frame (calibration picks its song later).
         if (!calibrationMode) stage(song);
-        screen = Screen.LOADING; loadingTick = context.ticks(); selected = 0; notice = "";
+        screen = Screen.LOADING; loadingTick = context.ticks(); selected = 0; clearNotice();
         preparingPart = false; selectedParts = List.of(); preparedChart = null;
         house.startGig(context.ticks(), calibrationMode ? Cue.CONFIRM : Cue.START);
     }
@@ -246,7 +270,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 player.pause(); online.ready(chart, prepared.sampleRate()); screen = Screen.LOBBY;
             } else screen = calibratePending ? Screen.CALIBRATION : Screen.PLAY;
         } catch (RuntimeException failure) {
-            stop(); error = "Song preparation failed: " + failure.getMessage(); screen = Screen.ERROR;
+            stop(); setError("error.prep_failed", Map.of("detail", String.valueOf(failure.getMessage()))); screen = Screen.ERROR;
         }
     }
 
@@ -330,7 +354,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (online != null) {
             online.tick(ctx.physicalInput().timestampNanos());
             if (!online.error().isEmpty()) {
-                error = online.error(); stop(); online.close(); online = null; screen = Screen.ERROR; return;
+                setRawError(online.error()); stop(); online.close(); online = null; screen = Screen.ERROR; return;
             }
             if (online.connected()) songs = catalogue.available(online.commonGames());
             if (!online.host() && online.round() > preparedRound && screen != Screen.CHARACTERS) {
@@ -347,8 +371,14 @@ public final class SitarScene implements ModScene, DebuggableScene {
         }
         if (screen == Screen.TITLE) { titleMenu(); return; }
         if (screen == Screen.RECORDS || screen == Screen.HELP) {
-            menuMove(songs.size());
-            if (screen == Screen.RECORDS) {
+            if (screen == Screen.HELP) {
+                boolean up = navigationPulse(0, SceneKeys.UP, PhysicalGamepad.BUTTON_DPAD_UP);
+                boolean down = navigationPulse(1, SceneKeys.DOWN, PhysicalGamepad.BUTTON_DPAD_DOWN);
+                if (up) helpScroll = Math.max(0, helpScroll - 16);
+                if (down) helpScroll = Math.min(200, helpScroll + 16);
+                if (context.mouse().wheel() != 0) helpScroll = Math.clamp(helpScroll - context.mouse().wheel() * 16, 0, 200);
+            } else {
+                menuMove(songs.size());
                 Role before = role; Difficulty level = difficulty;
                 if (context.keyPressed(SceneKeys.TAB)) role = Role.values()[(role.ordinal() + 1) % Role.values().length];
                 int direction = left() ? -1 : right() ? 1 : 0;
@@ -375,7 +405,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             if (accept()) {
                 if (selected == 0) resume();
                 else if (selected == 1) retry();
-                else if (online != null && !online.host()) { notice = "The host chooses the next song"; house.cue(Cue.DENIED); }
+                else if (online != null && !online.host()) { setNotice("notice.host_chooses_song"); house.cue(Cue.DENIED); }
                 else { stop(); returnToSongs(); }
             } else if (context.keyPressed(SceneKeys.ESCAPE)) resume();
             return;
@@ -405,7 +435,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (screen == Screen.SONGS && mode == Mode.CAREER && (context.keyPressed(SceneKeys.I) || padPressed(PhysicalGamepad.BUTTON_X)
                 || context.mouse().leftPressed() && context.mouse().over(context.width() - 132, 171, 112, 18))) {
             song = setlistSongs().get(selected); careerRoleReturn = true;
-            screen = Screen.ROLES; selected = role.ordinal(); notice = "Tour progress follows you across instruments"; return;
+            screen = Screen.ROLES; selected = role.ordinal(); setNotice("notice.tour_progress_follows"); return;
         }
         int count = screen == Screen.CHARACTERS ? roster.size() : screen == Screen.ROLES ? Role.values().length
                 : screen == Screen.DIFFICULTY ? Difficulty.values().length : setlistSongs().size();
@@ -423,7 +453,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
             } else if (screen == Screen.ROLES) {
                 Role choice = Role.values()[selected];
                 if (careerRoleReturn && !song.availableRoles().contains(choice)) {
-                    notice = "This ROM song has no " + choice.label() + " part"; house.cue(Cue.DENIED); return;
+                    setNotice("notice.no_role_part", Map.of("role", SitarMessages.roleLabel(messages(), choice)));
+                    house.cue(Cue.DENIED); return;
                 }
                 role = choice; screen = Screen.DIFFICULTY; selected = difficulty.ordinal();
             }
@@ -435,7 +466,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             else {
                 SongSpec choice = setlistSongs().get(selected);
                 if (!choice.availableRoles().contains(role)) {
-                    notice = "This ROM song has no " + shortRole() + " part";
+                    setNotice("notice.no_role_part", Map.of("role", shortRole()));
                     house.cue(Cue.DENIED);
                     if (mode == Mode.CAREER) {
                         song = choice; careerRoleReturn = true; screen = Screen.ROLES;
@@ -459,21 +490,27 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
 
     List<String> titleItems() {
-        return List.of("Career tour", "Quick play", "Practice", "Local co-op", "Local duel", "Direct-connect", "Records", "How to play", "Settings", "Stock Sonic");
+        ModMessages m = messages();
+        return List.of(
+                m.text("title.item.career"), m.text("title.item.quick_play"), m.text("title.item.practice"),
+                m.text("title.item.local_coop"), m.text("title.item.local_duel"), m.text("title.item.online"),
+                m.text("title.item.records"), m.text("title.item.help"), m.text("title.item.settings"),
+                m.text("title.item.stock_sonic"));
     }
     /** One line per title item, shown in the footer while it is selected. */
     String titleHint(int item) {
+        ModMessages m = messages();
         return switch (item) {
-            case 0 -> "Tour every installed game; main acts open the next world";
-            case 1 -> "Any song and part; best scores and stars are saved";
-            case 2 -> "No fail and no records: learn a song at your own pace";
-            case 3 -> "Two players share a song; the band fails only if both do";
-            case 4 -> "Two players share a song; the higher score wins";
-            case 5 -> "Co-op or duel with a peer over LAN or a forwarded port";
-            case 6 -> "Best scores and stars per song, part and difficulty";
-            case 7 -> "Frets, strums, bongos, Star Power and the rock meter";
-            case 8 -> "Remap controls, calibrate timing, reduce flashes";
-            default -> "Leave Sitar Hero for the game's own title screen";
+            case 0 -> m.text("title.hint.career");
+            case 1 -> m.text("title.hint.quick_play");
+            case 2 -> m.text("title.hint.practice");
+            case 3 -> m.text("title.hint.local_coop");
+            case 4 -> m.text("title.hint.local_duel");
+            case 5 -> m.text("title.hint.online");
+            case 6 -> m.text("title.hint.records");
+            case 7 -> m.text("title.hint.help");
+            case 8 -> m.text("title.hint.settings");
+            default -> m.text("title.hint.stock_sonic");
         };
     }
     /** Loading progress, 0-100: the full mix is the first half, your part the second. */
@@ -489,8 +526,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     boolean local() { return mode == Mode.LOCAL_COOP || mode == Mode.LOCAL_VERSUS; }
     private void home() {
         stop(); if (online != null) online.close(); online = null; songs = localSongs();
-        screen = Screen.TITLE; selected = 0; autoplay = false; choosingSecond = false; notice = "";
-        careerRoleReturn = false;
+        screen = Screen.TITLE; selected = 0; autoplay = false; choosingSecond = false; clearNotice();
+        careerRoleReturn = false; helpScroll = 0;
         // Each return to the title stages the band on the next installed venue.
         titleVisits++;
         if (!roster.isEmpty()) title = TitleStage.build(context.art(), games, performer, titleVisits, context.width(), context.height(), titleVenues, band);
@@ -510,10 +547,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     private void returnToSongs() {
         screen = online != null && !online.host() ? Screen.LOBBY : Screen.SONGS;
-        selected = Math.max(0, setlistSongs().indexOf(song)); notice = "";
+        selected = Math.max(0, setlistSongs().indexOf(song)); clearNotice();
     }
     private void openWorldBoard(boolean next) {
-        screen = Screen.WORLDS; notice = "";
+        screen = Screen.WORLDS; clearNotice();
         selected = Math.max(0, careerTour.worlds().indexOf(careerWorld));
         if (next) selected = firstUnclearedWorld();
     }
@@ -528,8 +565,19 @@ public final class SitarScene implements ModScene, DebuggableScene {
             openStory(careerTour.id() + "-outro", Screen.WORLDS);
     }
     private void openStory(String id, Screen destination) {
-        story = CareerStory.scene(id, performer, games); storyLine = 0; storyReturn = destination; screen = Screen.STORY;
-        notice = "";
+        storyId = id;
+        storyLang = messages().languageTag();
+        story = CareerStory.scene(id, performer, games, messages());
+        storyLine = 0; storyReturn = destination; screen = Screen.STORY;
+        clearNotice();
+    }
+    CareerStory.Scene currentStory() {
+        String lang = messages().languageTag();
+        if (!storyId.isEmpty() && !lang.equals(storyLang)) {
+            storyLang = lang;
+            story = CareerStory.scene(storyId, performer, games, messages());
+        }
+        return story;
     }
     private void closeStory() {
         career.markSeen(story.id()); saveCareer(); screen = storyReturn;
@@ -569,7 +617,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     private boolean queueSave(String name, String text) {
         if (!writable(name)) {
             saveBlocked = true;
-            notice = "Existing unsupported/corrupt save preserved; this visit only";
+            setNotice("notice.save_preserved");
             return false;
         }
         if (text.equals(publishedSaves.get(name))) pendingSaves.remove(name);
@@ -590,8 +638,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
             }
         }
         saveFailed = !pendingSaves.isEmpty();
-        if (saveFailed) notice = "Progress remains in memory; storage could not save";
-        else if (notice.equals("Progress remains in memory; storage could not save")) notice = "";
+        if (saveFailed) setNotice("notice.save_failed");
+        else if (noticeKey.equals("notice.save_failed")) clearNotice();
         if (result != null && !autoplay && result.cleared() && (mode == Mode.CAREER || mode == Mode.QUICK_PLAY))
             saved = profile.saveEligible() && !pendingSaves.containsKey("profile.txt");
     }
@@ -624,7 +672,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (screen == Screen.WORLDS && (context.keyPressed(SceneKeys.R) || padPressed(PhysicalGamepad.BUTTON_Y)
                 || context.mouse().leftPressed() && context.mouse().over(context.width() - 132, 171, 112, 12))) {
             CareerWorld replay = careerTour.worlds().get(selected);
-            if (!career.unlocked(careerTour, replay)) { notice = "Clear each main act in the previous world"; house.cue(Cue.DENIED); return; }
+            if (!career.unlocked(careerTour, replay)) { setNotice("notice.clear_prev_world"); house.cue(Cue.DENIED); return; }
             careerWorld = replay; stage(setlistSongs().getFirst()); openStory(replay.id() + "-intro", Screen.WORLDS); return;
         }
         if (screen == Screen.WORLDS && career.complete(careerTour) && (context.keyPressed(SceneKeys.F) || padPressed(PhysicalGamepad.BUTTON_X)
@@ -638,7 +686,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 if (career.complete(careerTour) && !career.seen(careerTour.id() + "-outro")) openStory(careerTour.id() + "-outro", Screen.WORLDS);
             } else {
                 CareerWorld choice = careerTour.worlds().get(selected);
-                if (!career.unlocked(careerTour, choice)) { notice = "Clear each main act in the previous world"; house.cue(Cue.DENIED); return; }
+                if (!career.unlocked(careerTour, choice)) { setNotice("notice.clear_prev_world"); house.cue(Cue.DENIED); return; }
                 careerWorld = choice; song = setlistSongs().getFirst(); stage(song);
                 if (!career.seen(choice.id() + "-intro")) openStory(choice.id() + "-intro", Screen.SONGS);
                 else { returnToSongs(); selected = 0; }
@@ -687,7 +735,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
             mode = selected == 1 ? Mode.ONLINE_VERSUS : Mode.ONLINE_COOP;
             online = new OnlineMatch(host ? context.network().host(port) : context.network().connect(address, port), host, games);
             preparedRound = 0; screen = Screen.LOBBY; selected = 0;
-        } catch (RuntimeException failure) { notice = "Connection unavailable: " + failure.getMessage(); house.cue(Cue.DENIED); }
+        } catch (RuntimeException failure) {
+            setNotice("notice.connection_unavailable", Map.of("detail", String.valueOf(failure.getMessage())));
+            house.cue(Cue.DENIED);
+        }
     }
     private void titleMenu() {
         int count = titleItems().size();
@@ -699,7 +750,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             careerRoleReturn = false;
         } else if (selected == 5) { screen = Screen.ONLINE; selected = 0; }
         else if (selected == 6) { screen = Screen.RECORDS; selected = 0; }
-        else if (selected == 7) { screen = Screen.HELP; selected = 0; }
+        else if (selected == 7) { screen = Screen.HELP; selected = 0; helpScroll = 0; }
         else if (selected == 8) { settingsReturn = Screen.TITLE; screen = Screen.SETTINGS; selected = 0; }
         else leave(true);
     }
@@ -740,7 +791,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (player.finished() && eofNanos == Long.MIN_VALUE) eofNanos = input.timestampNanos();
         if (eofNanos != Long.MIN_VALUE) now = postrollPosition(input.timestampNanos());
         if (input.droppedEvents() != 0 || player.paused() || player.underrunCount() != underruns) {
-            notice = input.droppedEvents() != 0 ? "Input interrupted" : "Audio interrupted";
+            setNotice(input.droppedEvents() != 0 ? "notice.input_interrupted" : "notice.audio_interrupted");
             pause(); underruns = player.underrunCount(); return;
         }
         if (autoplay) {
@@ -821,7 +872,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     private void pause() {
         if (online != null) {
             if (performanceAudio != null) performanceAudio.update(session,session2,online,player.samplePosition());
-            online.requestPause(); notice = "Pause requested for both players"; return;
+            online.requestPause(); setNotice("notice.pause_requested"); return;
         }
         pauseLocal();
     }
@@ -833,16 +884,16 @@ public final class SitarScene implements ModScene, DebuggableScene {
         player.pause(); screen = Screen.PAUSED; selected = 0;
     }
     private void resume() {
-        if (online != null) { online.requestResume(); notice = "Pause released; waiting for peer if still paused"; return; }
+        if (online != null) { online.requestResume(); setNotice("notice.pause_released"); return; }
         resumeLocal();
     }
     private void resumeLocal() {
         player.resume();
-        if (player.paused()) { notice = "Speaker unavailable; restore audio and retry"; return; }
+        if (player.paused()) { setNotice("notice.speaker_unavailable"); return; }
         if (eofNanos != Long.MIN_VALUE) eofNanos += Math.max(0, context.physicalInput().timestampNanos() - pauseNanos);
         controls.reset(context.physicalInput(), role.drums());
         controls2.reset(context.physicalInput(), role.drums());
-        underruns = player.underrunCount(); screen = Screen.PLAY; notice = "";
+        underruns = player.underrunCount(); screen = Screen.PLAY; clearNotice();
     }
     private void finish() {
         if (online != null) online.progress(session, session.position(), true);
@@ -878,7 +929,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     private void retry() {
         if (online != null) {
-            if (!online.host()) { screen = Screen.LOBBY; notice = "Wait for the host to offer a rematch"; house.cue(Cue.DENIED); return; }
+            if (!online.host()) { screen = Screen.LOBBY; setNotice("notice.wait_rematch"); house.cue(Cue.DENIED); return; }
             online.offer(song, role, difficulty, mode == Mode.ONLINE_COOP); preparedRound = online.round();
         }
         load(false);
@@ -889,7 +940,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (context.physicalInput().droppedEvents() > 0) {
             calibrationControls.reset(context.physicalInput(), true);
             calibration.clear(); lastCalibrationNote = -1;
-            notice = "Input interrupted; calibrate again";
+            setNotice("notice.calibrate_interrupted");
             return;
         }
         for (MappedControls.Frame frame : calibrationControls.accept(context.physicalInput())) {
@@ -912,7 +963,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             activeSettings().inputOffsetMs((int) (median * 1000 / prepared.sampleRate()));
             boolean written = saveSettings();
             stop(); screen = Screen.SETTINGS; selected = 10;
-            notice = written ? "Calibration saved" : "Calibration applied in memory; settings could not be saved";
+            setNotice(written ? "notice.calibration_saved" : "notice.calibration_unsaved");
         } else if (back() || player.finished()) { stop(); screen = Screen.SETTINGS; selected = 13; }
     }
 
@@ -1015,10 +1066,16 @@ public final class SitarScene implements ModScene, DebuggableScene {
         screens.draw(type == null ? c : type.wrap(c), ctx.ticks());
     }
 
-    String shortRole() { return role.instrument(); }
+    String shortRole() { return SitarMessages.roleName(messages(), role); }
     String modeLabel() {
-        return switch (mode) { case CAREER -> "CAREER"; case QUICK_PLAY -> "QUICK PLAY";
-            case PRACTICE -> "PRACTICE"; case LOCAL_COOP, ONLINE_COOP -> "CO-OP"; default -> "SCORE DUEL"; };
+        ModMessages m = messages();
+        return switch (mode) {
+            case CAREER -> m.text("mode.career");
+            case QUICK_PLAY -> m.text("mode.quick_play");
+            case PRACTICE -> m.text("mode.practice");
+            case LOCAL_COOP, ONLINE_COOP -> m.text("mode.coop");
+            default -> m.text("mode.duel");
+        };
     }
     boolean reducedFlashes() { return settings.reducedFlashes(); }
 
@@ -1037,7 +1094,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     public String performerId() { return performer.id(); }
     public List<String> availableSongs() { return songs.stream().map(SongSpec::id).toList(); }
     public List<String> availablePerformers() { return roster.stream().map(Roster::id).toList(); }
-    public String error() { return error; }
+    public String error() { return errorText(); }
 
     @Override public boolean debugJump(String command) {
         if (context == null) return false;

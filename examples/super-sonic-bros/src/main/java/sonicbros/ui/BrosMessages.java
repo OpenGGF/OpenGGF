@@ -1,0 +1,256 @@
+package sonicbros.ui;
+
+import com.openggf.mods.ModMessages;
+import com.openggf.mods.scene.SceneCanvas;
+import java.text.BreakIterator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import sonicbros.input.Controls;
+import sonicbros.sim.Item;
+import sonicbros.sim.Rules;
+import sonicbros.view.BigFont;
+
+/**
+ * Localised message helpers and Unicode-aware line wrapping for Super Sonic Bros.
+ */
+public final class BrosMessages {
+    private static final String[] STAGE_KEYS = {
+            "aiz", "hcz", "mgz", "cnz", "icz", "lbz", "mhz", "soz", "ssz", "dez"
+    };
+
+    private static final String[] DIFFICULTY_KEYS = {
+            "classic.diff.easy",
+            "classic.diff.normal",
+            "classic.diff.hard",
+            "classic.diff.very_hard",
+            "classic.diff.intense"
+    };
+
+    private BrosMessages() { }
+
+    /** Fallback handle used when a screen or view is built without a host scene context. */
+    public static ModMessages fallback() {
+        return new ModMessages() {
+            @Override public String text(String id) { return id; }
+            @Override public String text(String id, Map<String, ?> args) { return id; }
+            @Override public boolean has(String id) { return false; }
+            @Override public String languageTag() { return "en"; }
+        };
+    }
+
+    public static String stageKey(int index) {
+        return STAGE_KEYS[Math.floorMod(index, STAGE_KEYS.length)];
+    }
+
+    public static String stageSubtitle(ModMessages m, int index) {
+        return m.text("stage.subtitle." + stageKey(index));
+    }
+
+    public static String modeName(ModMessages m, Rules.Mode mode) {
+        return switch (mode) {
+            case STOCK -> m.text("rules.mode.stock");
+            case TIME -> m.text("rules.mode.time");
+            case STAMINA -> m.text("rules.mode.stamina");
+        };
+    }
+
+    public static String rulesSummary(ModMessages m, Rules r) {
+        String base = switch (r.mode) {
+            case STOCK -> m.text("rules.summary.stock", Map.of("count", r.stocks));
+            case TIME -> m.text("rules.summary.time", Map.of("count", r.minutes));
+            case STAMINA -> m.text("rules.summary.stamina", Map.of("hp", r.stamina));
+        };
+        if (r.teams && r.itemFrequency == 0) {
+            return m.text("rules.summary.teams_no_items", Map.of("base", base));
+        }
+        if (r.teams) {
+            return m.text("rules.summary.teams", Map.of("base", base));
+        }
+        if (r.itemFrequency == 0) {
+            return m.text("rules.summary.no_items", Map.of("base", base));
+        }
+        return base;
+    }
+
+    public static String itemFrequency(ModMessages m, int freq) {
+        return switch (freq) {
+            case 0 -> m.text("common.off");
+            case 1 -> m.text("rules.freq.low");
+            case 2 -> m.text("rules.freq.medium");
+            default -> m.text("rules.freq.high");
+        };
+    }
+
+    public static String itemName(ModMessages m, int kind) {
+        return switch (kind) {
+            case Item.SUPER_RING -> m.text("item.super_ring.name");
+            case Item.FIRE_SHIELD -> m.text("item.fire_shield.name");
+            case Item.BUBBLE_SHIELD -> m.text("item.bubble_shield.name");
+            case Item.LIGHTNING_SHIELD -> m.text("item.lightning_shield.name");
+            case Item.INVINCIBILITY -> m.text("item.invincibility.name");
+            case Item.SPEED_SHOES -> m.text("item.speed_shoes.name");
+            case Item.EGGMAN -> m.text("item.eggman.name");
+            default -> m.text("item.super_emerald.name");
+        };
+    }
+
+    public static String itemHelp(ModMessages m, int kind) {
+        return switch (kind) {
+            case Item.SUPER_RING -> m.text("item.super_ring.help");
+            case Item.FIRE_SHIELD -> m.text("item.fire_shield.help");
+            case Item.BUBBLE_SHIELD -> m.text("item.bubble_shield.help");
+            case Item.LIGHTNING_SHIELD -> m.text("item.lightning_shield.help");
+            case Item.INVINCIBILITY -> m.text("item.invincibility.help");
+            case Item.SPEED_SHOES -> m.text("item.speed_shoes.help");
+            case Item.EGGMAN -> m.text("item.eggman.help");
+            default -> m.text("item.super_emerald.help");
+        };
+    }
+
+    public static String costumeName(ModMessages m, String fighter, int costume) {
+        String key = switch (fighter + ":" + costume) {
+            case "sonic:1" -> "costume.emerald";
+            case "sonic:2" -> "costume.shadow";
+            case "sonic:3" -> "costume.golden";
+            case "tails:1" -> "costume.silver";
+            case "tails:2" -> "costume.sky";
+            case "tails:3" -> "costume.rose";
+            case "knuckles:1" -> "costume.2p_green";
+            case "knuckles:2" -> "costume.amethyst";
+            case "knuckles:3" -> "costume.midnight";
+            default -> switch (costume) {
+                case 0 -> "costume.classic";
+                case 1 -> "costume.verdant";
+                case 2 -> "costume.cobalt";
+                default -> "costume.obsidian";
+            };
+        };
+        return m.text(key);
+    }
+
+    public static String deviceName(ModMessages m, String device) {
+        if (device == null) return "";
+        return switch (device) {
+            case Controls.KEYS_ARROWS -> m.text("device.keys_arrows");
+            case Controls.KEYS_WASD -> m.text("device.keys_wasd");
+            case Controls.LOGICAL_1 -> m.text("device.pad", Map.of("number", 1));
+            case Controls.LOGICAL_2 -> m.text("device.pad", Map.of("number", 2));
+            default -> {
+                if (device.startsWith("PAD")) {
+                    try {
+                        int n = Integer.parseInt(device.substring(3)) + 1;
+                        yield m.text("device.gamepad", Map.of("number", n));
+                    } catch (NumberFormatException ignored) { }
+                }
+                yield m.text("device.gamepad_generic");
+            }
+        };
+    }
+
+    public static String difficultyName(ModMessages m, int index) {
+        int clamped = Math.max(0, Math.min(DIFFICULTY_KEYS.length - 1, index));
+        return m.text(DIFFICULTY_KEYS[clamped]);
+    }
+
+    public static String roundTitle(ModMessages m, int round) {
+        return switch (round) {
+            case 2 -> m.text("classic.round_title.tag_team");
+            case 3 -> m.text("classic.round_title.handicap");
+            case 4 -> m.text("classic.round_title.steel_rival");
+            case 5 -> m.text("classic.round_title.final");
+            default -> m.text("classic.round_title.versus");
+        };
+    }
+
+    public static String placeLabel(ModMessages m, int placement) {
+        return switch (placement) {
+            case 1 -> m.text("results.place.1");
+            case 2 -> m.text("results.place.2");
+            case 3 -> m.text("results.place.3");
+            default -> m.text("results.place.other", Map.of("place", placement));
+        };
+    }
+
+    public static String fighterBlurb(ModMessages m, String fighterId) {
+        return m.text("fighter." + fighterId + ".blurb");
+    }
+
+    public static String moveName(ModMessages m, String moveId, String fallbackName) {
+        if (moveId.endsWith(".grab") && (moveId.startsWith("sonic.") || moveId.startsWith("tails.")
+                || moveId.startsWith("knuckles.") || moveId.startsWith("robo."))) {
+            return m.text("move.common.grab");
+        }
+        String key = "move." + moveId;
+        return m.has(key) ? m.text(key) : fallbackName;
+    }
+
+    /**
+     * Wraps {@code text} to fit {@code maxWidth} pixels using {@link BreakIterator} so CJK and
+     * Thai break cleanly without spaces.
+     */
+    public static List<String> wrapLines(SceneCanvas c, BigFont font, String text, int maxWidth, String languageTag) {
+        List<String> lines = new ArrayList<>();
+        if (text == null || text.isEmpty()) return lines;
+        int limit = Math.max(24, maxWidth);
+        Locale locale = (languageTag == null || languageTag.isBlank())
+                ? Locale.ROOT : Locale.forLanguageTag(languageTag);
+        for (String paragraph : text.split("\n", -1)) {
+            if (paragraph.isEmpty()) {
+                lines.add("");
+                continue;
+            }
+            if (font.width(c, paragraph) <= limit) {
+                lines.add(paragraph);
+                continue;
+            }
+            BreakIterator bi = BreakIterator.getLineInstance(locale);
+            bi.setText(paragraph);
+            StringBuilder current = new StringBuilder();
+            int start = bi.first();
+            for (int end = bi.next(); end != BreakIterator.DONE; start = end, end = bi.next()) {
+                String token = paragraph.substring(start, end);
+                String candidate = current + token;
+                if (!current.isEmpty() && font.width(c, candidate.stripTrailing()) > limit) {
+                    lines.add(current.toString().stripTrailing());
+                    current.setLength(0);
+                    token = token.stripLeading();
+                }
+                if (font.width(c, token.stripTrailing()) > limit) {
+                    // Very long unbroken token: break by code point.
+                    for (int i = 0; i < token.length(); ) {
+                        int cp = token.codePointAt(i);
+                        String ch = new String(Character.toChars(cp));
+                        if (!current.isEmpty() && font.width(c, current + ch) > limit) {
+                            lines.add(current.toString().stripTrailing());
+                            current.setLength(0);
+                        }
+                        current.append(ch);
+                        i += Character.charCount(cp);
+                    }
+                } else {
+                    current.append(token);
+                }
+            }
+            if (!current.isEmpty()) lines.add(current.toString().stripTrailing());
+        }
+        return lines;
+    }
+
+    /** Clips {@code text} with an ellipsis if it exceeds {@code maxWidth} pixels. */
+    public static String fitWidth(SceneCanvas c, BigFont font, String text, int maxWidth) {
+        if (text == null || text.isEmpty() || font.width(c, text) <= maxWidth) return text;
+        String dots = "...";
+        int dotsW = font.width(c, dots);
+        if (dotsW >= maxWidth) return "";
+        int end = text.length();
+        while (end > 0) {
+            int prev = text.offsetByCodePoints(end, -1);
+            String sub = text.substring(0, prev).stripTrailing();
+            if (font.width(c, sub) + dotsW <= maxWidth) return sub + dots;
+            end = prev;
+        }
+        return dots;
+    }
+}

@@ -2988,7 +2988,8 @@ under the matching area heading; see the
   falls back to English. `catalogs.py --root <mod i18n>` runs the host's init, check, stamp and
   status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
   mod. New starter projects include an English catalog, and `build_example.py` checks a mod's
-  catalog before packaging. Hello Scene is converted, with machine drafts for all 19 languages.
+  catalog before packaging. Hello Scene, Putt Putt Paradise, Sitar Hero and Super Sonic Bros. are
+  converted, with machine drafts for all 19 languages.
 
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the

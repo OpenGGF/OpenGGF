@@ -1,10 +1,12 @@
 package sitarhero.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
+import java.util.List;
+import java.util.Map;
 import sitarhero.controls.ControlSettings;
 import sitarhero.model.ChartNote;
 import sitarhero.model.RhythmSession;
-import java.util.List;
 
 /** One readable highway; update owns feedback timers, draw only reads them. */
 public final class HighwayView {
@@ -60,6 +62,13 @@ public final class HighwayView {
     public void draw(SceneCanvas c, RhythmSession session, long position, int rate,
                      ControlSettings settings, boolean drums, int lanes, int x, int top,
                      int width, int height, long ticks) {
+        draw(c, session, position, rate, settings, drums, lanes, x, top, width, height, ticks, SitarMessages.fallback());
+    }
+
+    public void draw(SceneCanvas c, RhythmSession session, long position, int rate,
+                     ControlSettings settings, boolean drums, int lanes, int x, int top,
+                     int width, int height, long ticks, ModMessages messages) {
+        ModMessages m = messages == null ? SitarMessages.fallback() : messages;
         int mid = x + width / 2, bottom = top + height;
         long display = position + (long) settings.displayOffsetMs() * rate / 1000;
         long ahead = rate * 200L / settings.scrollSpeed();
@@ -124,20 +133,21 @@ public final class HighwayView {
             // Callouts on title-card bands: a streak milestone, or Star Power switching on.
             long star = ticks - starAt;
             if (star >= 0 && star < MILESTONE_TICKS)
-                SitarUi.callout(c, "", "STAR POWER", mid, CALLOUT_Y, Math.min(1, (star + 1) / 6.0), false);
+                SitarUi.callout(c, "", m.text("hud.star_power"), mid, CALLOUT_Y, Math.min(1, (star + 1) / 6.0), false);
             else if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS)
-                SitarUi.callout(c, Integer.toString(milestone), "NOTE STREAK", mid, CALLOUT_Y, Math.min(1, (shown + 1) / 6.0), false);
-            if (ticks < feedbackUntil && !good) SitarUi.center(c, "MISS", x, top + 8, width, SitarUi.RED);
+                SitarUi.callout(c, Integer.toString(milestone), m.text("highway.note_streak"), mid, CALLOUT_Y, Math.min(1, (shown + 1) / 6.0), false);
+            if (ticks < feedbackUntil && !good) SitarUi.center(c, m.text("highway.miss"), x, top + 8, width, SitarUi.RED);
             return;
         }
         if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS) {
             double fade = shown < MILESTONE_TICKS - 20 ? 1 : (MILESTONE_TICKS - shown) / 20.0;
             try (var view = new com.openggf.mods.ui.SceneCanvasTransform(c, 0, 0, (float)fade)) {
-                SitarUi.center(view, milestone + " NOTE STREAK!", x, top + 24 - (int) (shown / 10), width, SitarUi.GOLD);
+                SitarUi.center(view, m.text("highway.streak_milestone", Map.of("count", milestone)),
+                        x, top + 24 - (int) (shown / 10), width, SitarUi.GOLD);
             }
         }
         if (ticks < feedbackUntil) {
-            SitarUi.center(c, good ? "HIT!" : "MISS", x, top + 8, width, good ? SitarUi.CYAN : 0xFFFF5969);
+            SitarUi.center(c, m.text(good ? "highway.hit" : "highway.miss"), x, top + 8, width, good ? SitarUi.CYAN : 0xFFFF5969);
             if (!settings.reducedFlashes()) c.fill(x + 8, bottom - 3, width - 16, 2, good ? SitarUi.CYAN : 0xFFFF5969);
         }
     }

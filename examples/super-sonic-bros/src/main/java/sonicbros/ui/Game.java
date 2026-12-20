@@ -1,5 +1,6 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneDraw;
@@ -83,6 +84,8 @@ public final class Game {
     public int width() { return ctx.width(); }
 
     public int height() { return ctx.height(); }
+
+    public ModMessages messages() { return ctx.messages(); }
 
     public void saveRules() { ctx.storage().write("rules.txt", rules.save()); }
 
@@ -249,15 +252,14 @@ public final class Game {
         font.drawCentered(c, t, cx, y, color);
     }
 
-    /** Big gradient lettering centred at {@code cx}. */
+    /** Big gradient lettering centred at {@code cx}, falling back to host Unicode text if needed. */
     public void bigCentered(SceneCanvas c, String t, int scale, int cx, int y, int top, int bottom) {
-        SceneImage img = font.text(t, scale, top, bottom);
-        c.draw(img, cx - img.width() / 2f, y);
+        font.drawDisplayCentered(c, t, scale, cx, y, top, bottom);
     }
 
     /** The fighter's name for menus, accounting for the random slot. */
     public String fighterName(int index) {
-        if (index == Slot.RANDOM) return "RANDOM";
+        if (index == Slot.RANDOM) return messages().text("common.random");
         if (index < 0) return "";
         return roster.get(index).name;
     }

@@ -1,6 +1,8 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
+import java.util.Map;
 import sonicbros.sim.Pad;
 import sonicbros.view.MatchView;
 import sonicbros.view.StageBuilder;
@@ -51,8 +53,9 @@ public final class StageScreen implements Screen {
 
     @Override public void draw(SceneCanvas c) {
         int w = g.width();
+        ModMessages m = g.messages();
         g.menuBackground(c, 1);
-        g.bigCentered(c, "CHOOSE A STAGE", 2, w / 2, 6, 0xFFFFFFFF, 0xFFFF9040);
+        g.bigCentered(c, m.text("stage.heading"), 2, w / 2, 6, 0xFFFFFFFF, 0xFFFF9040);
         int n = count();
         for (int i = 0; i < n; i++) {
             int x = cellX(i);
@@ -72,13 +75,21 @@ public final class StageScreen implements Screen {
                 c.fill(x, y, CW, CH, 0xFF101020);
                 g.textCentered(c, "...", x + CW / 2, y + CH / 2 - 5, 0x80FFFFFF);
             }
-            String name = i == n - 1 ? "RANDOM" : g.stages.get(i).name();
-            int tw = g.font.width(name);
-            if (tw > CW) name = name.split(" ")[0];
+            String name = i == n - 1 ? m.text("common.random") : g.stages.get(i).name();
+            if (g.font.width(c, name) > CW) {
+                if (i != n - 1 && name.contains(" ")) name = name.split(" ")[0];
+                else name = BrosMessages.fitWidth(c, g.font, name, CW);
+            }
             g.textCentered(c, name, x + CW / 2, y + CH + 1, sel ? 0xFFFFE040 : 0xFFC0C0D0);
         }
-        String sub = cursor == n - 1 ? "LET FATE DECIDE" : g.stages.get(cursor).name() + " ZONE - " + g.stages.get(cursor).subtitle().toUpperCase();
-        g.textCentered(c, sub, w / 2, g.height() - 12, 0xFFFFFFFF);
+        String sub = cursor == n - 1
+                ? m.text("stage.random_subtitle")
+                : m.text("stage.footer", Map.of(
+                        "zone", g.stages.get(cursor).name(),
+                        "subtitle", BrosMessages.stageSubtitle(m, cursor)));
+        sub = BrosMessages.fitWidth(c, g.font, sub, w - 12);
+        int sh = g.font.lineHeight(c, sub);
+        g.textCentered(c, sub, w / 2, g.height() - Math.max(12, sh + 1), 0xFFFFFFFF);
     }
 
     @Override public String name() { return "stage"; }

@@ -15,16 +15,10 @@ import java.util.Optional;
 
 /**
  * The running game's own lettering, decoded from the player's ROM through
- * {@link NativeLettering#load(SceneRomArt, Face)}: the menu font for every line of text, the title-card letters
- * for headings and the HUD's labels and counter digits for the score. Coloured with the
- * game's own player palette line (the line the game draws them in), so white, grey, yellow
- * and red are the game's colours, not the mod's.
- *
- * <p>{@link #wrap} returns a canvas that draws this lettering for {@link SceneCanvas#text}.
- * {@link com.openggf.mods.ui.SceneCanvasTransform} passes {@code text} straight through
- * with its offset and fade, so screens that slide and fade keep native type. {@link SitarUi}
- * asks the canvas whether it is native ({@link #isNative}) and otherwise keeps the mod's own
- * 5x7 font, for games whose lettering the API does not supply yet.
+ * {@link NativeLettering#load(SceneRomArt, Face)}: the menu font for every ASCII line of text,
+ * the title-card letters for ASCII headings and the HUD's labels and counter digits for the
+ * score. Any string containing characters the ROM face lacks (accented Latin, Cyrillic, CJK,
+ * Arabic, Devanagari, Bengali, Thai, Urdu) falls back cleanly to the host {@link SceneCanvas}.
  */
 public final class NativeType {
     /** Palette indices the ROM lettering uses: 1 shadow, 6 face, 7 and 8 shading; 12 the HUD label face. */
@@ -48,12 +42,6 @@ public final class NativeType {
         yellow = 0xFF000000 | (white & 0xFF0000) | (white & 0xFF00);
     }
 
-    /**
-     * Sonic 2's own lettering when Sonic 2 is the running game, else null: the mod then keeps its
-     * own font. Sonic 1 has no lettering in the API; Sonic 3 &amp; Knuckles has, but its title-card
-     * letters lack J, Q, W and X (STAR POWER needs W) and its glyph palette indices differ from the
-     * ones below, so its native look is left for later.
-     */
     public static NativeType load(SceneArt art) { return load(art.rom()); }
 
     private static NativeType load(SceneRomArt rom) {
@@ -76,8 +64,38 @@ public final class NativeType {
         return STYLE + "" + face + (char) ('0' + Math.max(1, Math.min(8, scale))) + text;
     }
 
+    /** True when every character is plain ASCII that the ROM menu font can represent. */
+    static boolean asciiMenu(String text) {
+        if (text == null) return true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c > 126) return false;
+        }
+        return true;
+    }
+
+    /** True when the given ROM face covers every character in {@code text}. */
+    private boolean canDraw(char face, String text) {
+        if (text == null || text.isEmpty()) return true;
+        if (face == 'M') return asciiMenu(text);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c > 126) return false;
+            char upper = Character.toUpperCase(c);
+            boolean ok = switch (face) {
+                case 'T' -> (upper >= 'A' && upper <= 'Z') || upper == ' ' || upper == '!';
+                case 'D' -> (upper >= '0' && upper <= '9') || upper == ':' || upper == ' ';
+                case 'L' -> "SCORETIMNG ".indexOf(upper) >= 0;
+                default -> true;
+            };
+            if (!ok) return false;
+        }
+        return true;
+    }
+
     /** The menu font's charset is A-Z, 0-9 and {@code * : .}: other signs become spaces or go. */
     static String menuText(String text) {
+        if (!asciiMenu(text)) return text;
         String t = text.toUpperCase(Locale.ROOT);
         var out = new StringBuilder(t.length());
         for (int i = 0; i < t.length(); i++) {
@@ -133,7 +151,6 @@ public final class NativeType {
             case SitarUi.CREAM & 0xFFFFFF, 0xFFFFFF -> white;
             case SitarUi.GOLD & 0xFFFFFF -> yellow;
             case SitarUi.DIM & 0xFFFFFF -> grey;
-            // Sonic 2's menus speak in white, yellow and grey; its blues are too dark for text.
             case SitarUi.CYAN & 0xFFFFFF -> white;
             case SitarUi.RED & 0xFFFFFF -> red;
             case SitarUi.INK & 0xFFFFFF -> 0xFF000000;
@@ -146,27 +163,47 @@ public final class NativeType {
         return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
-    /** Draws a styled or plain (menu font) string. */
+    /** Draws a styled or plain string, falling back to host canvas text for non-ROM characters. */
     void draw(SceneCanvas target, String text, int x, int y, int argb) {
         char face = 'M';
         int scale = 1;
+        String raw = text;
         if (!text.isEmpty() && text.charAt(0) == STYLE && text.length() >= 3) {
-            face = text.charAt(1); scale = text.charAt(2) - '0'; text = text.substring(3);
+            face = text.charAt(1); scale = text.charAt(2) - '0'; raw = text.substring(3);
         }
         if (argb >>> 24 == 0) return;
+        if (!canDraw(face, raw)) {
+            int alpha = argb & 0xFF000000;
+            target.text(raw, x, y, alpha | (gameColour(argb) & 0xFFFFFF));
+            return;
+        }
         PixelCanvas pixels = new PixelCanvas() {
             @Override public int width() { return target.width(); }
             @Override public int height() { return target.height(); }
             @Override public void fill(int fx, int fy, int w, int h, int colour) { target.fill(fx, fy, w, h, colour); }
         };
-        face(face).draw(pixels, filter(face, text), x, y, scale, colours(face, argb));
+        face(face).draw(pixels, filter(face, raw), x, y, scale, colours(face, argb));
     }
 
-    int measure(String text) {
+    int measure(SceneCanvas target, String text) {
         if (text.equals(PROBE)) return NATIVE;
-        if (!text.isEmpty() && text.charAt(0) == STYLE && text.length() >= 3)
-            return width(text.charAt(1), text.charAt(2) - '0', text.substring(3));
-        return menu.width(menuText(text));
+        if (!text.isEmpty() && text.charAt(0) == STYLE && text.length() >= 3) {
+            char face = text.charAt(1);
+            int scale = text.charAt(2) - '0';
+            String raw = text.substring(3);
+            return canDraw(face, raw) ? width(face, scale, raw) : target.textWidth(raw);
+        }
+        return canDraw('M', text) ? menu.width(menuText(text)) : target.textWidth(text);
+    }
+
+    int height(SceneCanvas target, String text) {
+        if (!text.isEmpty() && text.charAt(0) == STYLE && text.length() >= 3) {
+            char face = text.charAt(1);
+            int scale = text.charAt(2) - '0';
+            String raw = text.substring(3);
+            return canDraw(face, raw) ? (face == 'M' ? 8 : 16) * scale : target.textHeight(raw);
+        }
+        return canDraw('M', text) ? 8 : target.textHeight(text);
     }
 
     /** A canvas that draws this lettering for {@code text}; everything else passes through. */
@@ -185,7 +222,8 @@ public final class NativeType {
             target.drawRegion(image, sx, sy, sw, sh, dx, dy, dw, dh, style);
         }
         @Override public void text(String text, int x, int y, int argb) { NativeType.this.draw(target, text, x, y, argb); }
-        @Override public int textWidth(String text) { return measure(text); }
+        @Override public int textWidth(String text) { return measure(target, text); }
+        @Override public int textHeight(String text) { return NativeType.this.height(target, text); }
         @Override public void clip(int x, int y, int w, int h) { target.clip(x, y, w, h); }
         @Override public void unclip() { target.unclip(); }
         @Override public Optional<SceneClip> clipBounds() { return target.clipBounds(); }
