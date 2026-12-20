@@ -5,6 +5,7 @@ import com.openggf.io.ModInputLimits;
 import com.openggf.mods.BundledModManifest;
 import com.openggf.mods.BundledModSource;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModMessageCatalog;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
 import org.junit.jupiter.api.Test;
@@ -225,6 +226,31 @@ class TestBundledModPackager {
                         new PrintStream(markerLog, true, StandardCharsets.UTF_8)));
         assertTrue(markerLog.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_HOST_MARKER"),
                 () -> markerLog.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test void oversizedBundleKeepsMessagesCreditsAndReviewDecisions() throws Exception {
+        Path root = temp.resolve("i18n");
+        Path locales = Files.createDirectories(root.resolve("locales"));
+        Path de = locales.resolve("de.arb");
+        String translation = """
+                {
+                  "first": "Eins  und  zwei",
+                  "@first": {"x-openggf":{"origin":"editor","sourceHash":"abc","reviewed":false}},
+                  "@second": {"x-openggf":{"reviewed":true,"translationHash":"def"}}
+                }
+                """;
+        Files.writeString(de, translation);
+        BundledModPackager.compactOversizedCatalog(root);
+        assertEquals(translation, Files.readString(de), "small catalogs keep their original bytes");
+
+        // Each document fits individually. Together the whitespace alone uses the full budget.
+        String padded = "{}" + " ".repeat((int) (ModMessageCatalog.MAX_TOTAL_BYTES / 16));
+        for (int i = 0; i < 16; i++) Files.writeString(locales.resolve("extra" + i + ".arb"), padded);
+        BundledModPackager.compactOversizedCatalog(root);
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        assertEquals(json.readTree(translation.replace(",\"reviewed\":false", "")),
+                json.readTree(Files.readString(de)));
+        assertEquals("{}", Files.readString(locales.resolve("extra0.arb")));
     }
 
     @Test void validatorWarningsFailUnlessTheExampleIsOnTheMigrationList() throws Exception {

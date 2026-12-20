@@ -1,10 +1,16 @@
 package com.openggf.tools.modsdk;
 
+import com.fasterxml.jackson.core.StreamReadFeature;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.BooleanNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.BundledModManifest;
 import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
+import com.openggf.mods.ModMessageCatalog;
 
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
@@ -153,6 +159,7 @@ public final class BundledModPackager {
             Path generated = base.resolve("target/bundled-mod-resources").resolve(project);
             if (Files.isDirectory(generated)) applyOverlay(generated, classes);
             if (overlay != null) applyOverlay(overlay, classes);
+            compactOversizedCatalog(classes.resolve("i18n"));
             ModManifest manifest;
             try {
                 manifest = new ModManifestParser(ModInputLimits.production())
@@ -242,6 +249,45 @@ public final class BundledModPackager {
                 if (Files.isDirectory(path)) Files.createDirectories(destination);
                 else Files.copy(path, destination, StandardCopyOption.REPLACE_EXISTING);
             }
+        }
+    }
+
+    /**
+     * Pretty-printed translations can outgrow the combined budget in the all-mods edition.
+     * Only compact the staging copy. Keep credits, hashes and explicit approvals. The reader
+     * treats an absent review flag as false. The normal validator still checks every limit.
+     */
+    static void compactOversizedCatalog(Path root) throws IOException {
+        if (!Files.isDirectory(root)) return;
+        List<Path> files;
+        try (var docs = Files.find(root, 2, (path, attrs) ->
+                attrs.isRegularFile() && path.getFileName().toString().endsWith(".arb"))) {
+            files = docs.limit(ModMessageCatalog.MAX_DOCUMENTS + 1).toList();
+        }
+        if (files.size() > ModMessageCatalog.MAX_DOCUMENTS) return;
+        long total = 0;
+        for (Path file : files) {
+            long size = Files.size(file);
+            if (size > ModInputLimits.production().maxMetadataBytes()) return;
+            total += size;
+        }
+        if (total <= ModMessageCatalog.MAX_TOTAL_BYTES) return;
+
+        var json = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+        for (Path file : files) {
+            var doc = json.readTree(Files.readString(file));
+            if (file.getParent().equals(root.resolve("locales"))) {
+                for (var entry : doc.properties()) {
+                    String key = entry.getKey();
+                    if (key.startsWith("@") && !key.startsWith("@@")
+                            && entry.getValue().path("x-openggf") instanceof ObjectNode stamp
+                            && BooleanNode.FALSE.equals(stamp.get("reviewed"))) {
+                        stamp.remove("reviewed");
+                    }
+                }
+            }
+            Files.writeString(file, json.writeValueAsString(doc));
         }
     }
 
