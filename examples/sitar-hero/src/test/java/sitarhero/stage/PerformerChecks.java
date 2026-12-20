@@ -12,8 +12,8 @@ public final class PerformerChecks {
     public static void main(String[] args) {
         nativePixelsPartitionExactly(); compositeMasksLeaveBackingLayersIntact(); pivotsAndRotationKeepNativePalette();
         hitsHaveFiniteEnvelopes(); drumsAndChordsRemainIndependent(); pauseAndClockResetCancelHits();
-        drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel();
-        System.out.println("8 external performer checks passed");
+        drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel(); kickPedalRestsOnTheFloorRow();
+        System.out.println("9 external performer checks passed");
     }
 
     private static void compositeMasksLeaveBackingLayersIntact() {
@@ -158,6 +158,35 @@ public final class PerformerChecks {
             bodyBottoms.clear(); actor.draw(canvas, 60, 100 - actor.footOffset(), tick, role, false);
             eq(100, bodyBottoms.getFirst()); // idle breathing never lifts planted feet
         }
+    }
+
+    /** The bongos' kick pedal stands on the performer's floor row, never floating below it. */
+    private static void kickPedalRestsOnTheFloorRow() {
+        int[] pixels = new int[32 * 40];
+        for (int y = 0; y < 31; y++) for (int x = 8; x < 24; x++) pixels[y * 32 + x] = 0xFF334477;
+        var set = new SceneSpriteSet() {
+            public int frameCount() { return 1; }
+            public SceneSprite frame(int frame) { return new SceneSprite(new SceneImage(32, 40, pixels), 16, 20); }
+            public int[] animationFrames(int id) { return new int[] {0}; }
+            public int animationDelay(int id) { return 8; }
+        };
+        var rom = (SceneRomArt) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "gameId" -> "s3k";
+                    case "character" -> set;
+                    default -> null;
+                });
+        var actor = new PerformerArt(rom, "sonic");
+        List<int[]> pedals = new ArrayList<>();
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (method.getName().equals("fill") && (int) values[4] == 0xFF555575)
+                        pedals.add(new int[] {(int) values[1], (int) values[3]});
+                    return null;
+                });
+        actor.draw(canvas, 60, 100 - actor.footOffset(), 0, Role.BONGOS, false);
+        eq(1, pedals.size());
+        eq(100, pedals.getFirst()[0] + pedals.getFirst()[1] - 1); // its bottom row is the feet's row
     }
 
     private static void eq(long expected, long actual) { yes(expected == actual, expected + " != " + actual); }

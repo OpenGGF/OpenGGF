@@ -43,6 +43,19 @@ public final class SitarUi {
         if (nativeType(c)) { c.text(text, x, y, color); return; }
         pixels(c, text, x + 1, y + 1, 1, INK); pixels(c, text, x, y, 1, color);
     }
+    /**
+     * Text laid straight over the venue, with no panel behind it: on a native canvas the
+     * menu font gets a one-pixel black rim, so white and yellow words stay legible over
+     * clouds, water and grass. The mod's own font already carries an ink shadow.
+     */
+    public static void overlay(SceneCanvas c, String text, int x, int y, int color) {
+        if (nativeType(c)) {
+            int rim = color & 0xFF000000;
+            c.text(text, x - 1, y, rim); c.text(text, x + 1, y, rim);
+            c.text(text, x, y - 1, rim); c.text(text, x, y + 1, rim);
+        }
+        text(c, text, x, y, color);
+    }
     public static void center(SceneCanvas c, String text, int x, int y, int area, int color) {
         text(c, text, x + (area - width(c, text)) / 2, y, color);
     }
@@ -213,6 +226,10 @@ public final class SitarUi {
             String styled = NativeType.styled('D', scale, number);
             c.text(styled, right - c.textWidth(styled), y, color);
         } else text(c, number, right - CompactFont.width(number, 1), y + 4, color);
+    }
+    /** Pixels wide {@link #digits} draws {@code number} at {@code scale}. */
+    public static int digitsWidth(SceneCanvas c, String number, int scale) {
+        return nativeType(c) ? c.textWidth(NativeType.styled('D', scale, number)) : CompactFont.width(number, 1);
     }
     /** A HUD label word from the letters of SCORE, TIME and RINGS, in the HUD's yellow. */
     public static void hudLabel(SceneCanvas c, String word, int x, int y, int color) {

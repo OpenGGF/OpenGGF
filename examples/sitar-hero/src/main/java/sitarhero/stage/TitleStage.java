@@ -166,7 +166,7 @@ public final class TitleStage {
         }
         if (venue != null) {
             String caption = "LIVE AT " + venue.name().toUpperCase(java.util.Locale.ROOT);
-            SitarUi.text(c, caption, c.width() - 12 - SitarUi.width(c, caption), 188, SitarUi.GOLD);
+            SitarUi.overlay(c, caption, c.width() - 12 - SitarUi.width(c, caption), 188, SitarUi.GOLD);
         }
     }
 
