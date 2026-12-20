@@ -8,6 +8,10 @@ public interface NativeMenuScreen {
     default com.openggf.game.GameMode mode() { return com.openggf.game.GameMode.OPTIONS; }
     /** Native logical output rows; window aspect remains owned by the host. */
     default int presentationHeight() { return 224; }
+    /** The stage and participants shown by a native screen, or null outside a stage visit. */
+    default StageDisplay stageDisplay() { return null; }
+    record StageDisplay(String name, String teamName) { }
+
     void initialize();
     void update(InputHandler input);
     /**

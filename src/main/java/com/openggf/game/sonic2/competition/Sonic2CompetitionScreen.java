@@ -72,6 +72,19 @@ public final class Sonic2CompetitionScreen implements NativeMenuScreen, com.open
         return false;
     }
     @Override public int presentationHeight() { return 448; }
+    @Override public StageDisplay stageDisplay() {
+        // Both players are human. The campaign's selected team does not take part.
+        return switch (session.phase()) {
+            case SPECIAL_STAGE, SPECIAL_ACT_RESULTS -> {
+                String name = "2P Special Stage " + (session.specialStageIndex() + 1);
+                yield new StageDisplay(session.phase() == Sonic2CompetitionSession.Phase.SPECIAL_STAGE
+                        ? name : name + " Results", null);
+            }
+            case SPECIAL_ZONE_RESULTS -> new StageDisplay("2P Special Stage Results", null);
+            default -> null;
+        };
+    }
+
     @Override public GameMode mode() {
         return switch (session.phase()) {
             case SELECT -> GameMode.COMPETITION_MENU;
