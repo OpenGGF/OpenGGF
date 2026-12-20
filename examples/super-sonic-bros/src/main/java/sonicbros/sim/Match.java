@@ -47,7 +47,7 @@ public final class Match {
 
     public Match(Rules rules, Arena arena, List<Entrant> entrants, long seed) {
         this.rules = rules.copy();
-        this.arena = arena;
+        this.arena = arena.fresh(rules.stageHazards);
         this.rng = new Rng(seed);
         for (int i = 0; i < entrants.size(); i++) {
             Entrant e = entrants.get(i);
@@ -90,17 +90,78 @@ public final class Match {
             framesLeft--;
             if (framesLeft == 0) timeUp();
         }
+        stepStage();
         for (int i = 0; i < fighters.size(); i++) {
             Fighter f = fighters.get(i);
             Pad pad = cpus.get(i) != null ? cpus.get(i).think() : pads[i];
             f.step(pad == null ? Pad.none() : pad);
             f.tickVisual();
         }
+        stepBumpers();
         stepProjectiles();
         stepItems();
         resolveHits();
         checkBlastLines();
         checkEnd();
+    }
+
+    // ------------------------------------------------------------------ stage
+
+    /** Bumpers' light: frames left on each bumper's lit frame (Ani_Bumper). */
+    public final int[] bumperLit = new int[8];
+
+    /**
+     * The platforms' own state for this frame, from who stood on them last frame: a bouncing
+     * platform sinks under its rider and wobbles after a throw, and a dipping one sinks four
+     * pixels and rises again. The water sounds its warning.
+     */
+    private void stepStage() {
+        for (int i = 0; i < arena.platforms.size(); i++) {
+            Arena.Platform p = arena.platforms.get(i);
+            int riders = 0;
+            int pressed = -1;
+            for (Fighter f : fighters) {
+                if (f.ground != i + 1) continue;
+                riders++;
+                pressed = Math.max(pressed, f.bounceTimer);
+            }
+            p.pressed = pressed;
+            if (p.thrown >= 0) p.thrown++;
+            double sag = 0;
+            Arena.Bounce b = p.bounce();
+            if (b != null && pressed >= 0) sag = b.sag()[Math.min(pressed, b.sag().length - 1)];
+            else if (b != null && p.thrown >= 0 && p.thrown < b.recoil().length) sag = b.recoil()[p.thrown];
+            if (p.dips()) {
+                p.dip = Math.max(0, Math.min(0x40, p.dip + (riders > 0 ? 4 : -4)));
+                sag += Math.floor(Motion.Circle.sin(p.dip) * 256 / 64);
+            }
+            p.sag = sag;
+        }
+        if (arena.water != null && arena.water.warns(frame)) sound(Sfx.GEYSER);
+        for (int i = 0; i < bumperLit.length; i++) if (bumperLit[i] > 0) bumperLit[i]--;
+    }
+
+    /**
+     * Bumpers throw anyone whose body touches their 16-pixel box straight away from their centre,
+     * as sub_32F56 (sonic3k.asm) does: GetArcTan from the bumper to the player, plus the frame
+     * counter's low two bits, then $700 along it.
+     */
+    private void stepBumpers() {
+        for (int b = 0; b < arena.bumpers.size(); b++) {
+            Arena.Bumper bump = arena.bumpers.get(b);
+            double bx = bump.x(frame);
+            double by = bump.y(frame);
+            for (Fighter f : fighters) {
+                if (!f.onStage() || f.bumperCooldown > 0 || f.state == Fighter.State.HELD) continue;
+                if (Math.abs(f.x - bx) >= 8 + f.halfWidth() || Math.abs(f.centerY() - by) >= 8 + f.height() / 2) continue;
+                int angle = Math.floorMod((int) Math.round(Math.atan2(f.centerY() - by, f.x - bx) * 128 / Math.PI) + (int) (frame & 3), 256);
+                double speed = 0x700 / 256.0;
+                f.bumped(speed * Motion.Circle.cos(angle), speed * Motion.Circle.sin(angle));
+                if (b < bumperLit.length) bumperLit[b] = 12;
+                sound(Sfx.BUMPER);
+                event(Event.BUMP, bx, by, b, 0, f.port);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ helpers for fighters
