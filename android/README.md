@@ -100,7 +100,9 @@ Folder scans need a different folder or a subfolder.
 In the setup guide, choose **Balanced** or **Enhanced** to see **Aspect ratio**.
 The guide shows the size of the Android game surface in pixels. **Best fit**
 marks the preset that uses the most space without cropping or stretching the
-picture. The small previews show where borders will appear.
+picture. The small previews show where borders will appear. Both use your
+current scaling setting. On a 1200 × 900 screen, for example, **Fit** favours
+**Native 4:3** while **Integer** gives **Wide 16:9** the largest picture.
 
 Tap the highlighted ratio to use it, choose **Native 4:3** for the original
 view, or tap any other ratio. For example, a 2400 × 1080 phone gets **Ultra-wide

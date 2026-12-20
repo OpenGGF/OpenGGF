@@ -71,6 +71,7 @@ public final class MenuSetupGuide {
     private final SetupGuideSession session;
     private final Host host;
     private final boolean reentry;
+    private final boolean integerScaling;
     private final List<SetupGuideLibrary.Game> games = SetupGuideLibrary.games();
     private final Deque<SetupGuideLibrary.Conflict> conflicts = new ArrayDeque<>();
     private SetupGuideLibrary.Current library;
@@ -81,6 +82,7 @@ public final class MenuSetupGuide {
     private SetupGuidePreset style;
     private HostWindow.Size surface;
     private WidescreenAspect bestFit;
+    private boolean followBestFit;
     private WidescreenAspect aspect;
     private Prompt prompt = Prompt.NONE;
     private int promptChoice;
@@ -115,6 +117,7 @@ public final class MenuSetupGuide {
         this.session = Objects.requireNonNull(session, "session");
         this.host = Objects.requireNonNull(host, "host");
         this.reentry = reentry;
+        this.integerScaling = !"FIT".equals(config.getString(SonicConfiguration.DISPLAY_SCALING));
         refreshLibrary();
         refreshSurface();
         SetupGuideSession.Progress kept = session.progress();
@@ -153,10 +156,9 @@ public final class MenuSetupGuide {
     private void refreshSurface() {
         var size = host.gameplaySurface();
         if (size == null || size.width() <= 0 || size.height() <= 0 || size.equals(surface)) return;
-        boolean following = step == Step.ASPECT && aspect == null && ASPECTS.get(focus) == bestFit;
         surface = size;
-        bestFit = DisplayWindowPolicy.bestFit(size.width(), size.height());
-        if (following) focus = ASPECTS.indexOf(bestFit);
+        bestFit = DisplayWindowPolicy.bestFit(size.width(), size.height(), integerScaling);
+        if (followBestFit) focus = ASPECTS.indexOf(bestFit);
     }
 
     private WidescreenAspect previewAspect() { return aspect == null ? bestFit : aspect; }
@@ -328,6 +330,7 @@ public final class MenuSetupGuide {
 
     private void updateAspect(boolean back, boolean accept, boolean previous, boolean next) {
         move(previous, next);
+        if (accept || ASPECTS.get(focus) != bestFit) followBestFit = false;
         if (back) { go(Step.STYLE, styles().indexOf(style)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
@@ -379,6 +382,7 @@ public final class MenuSetupGuide {
     private void go(Step next, int newFocus) {
         step = next;
         focus = Math.max(0, newFocus);
+        followBestFit = next == Step.ASPECT && aspect == null;
         message = null;
     }
 
@@ -1160,8 +1164,9 @@ public final class MenuSetupGuide {
         double scale = Math.min(40.0 / surface.width(), (double) height / surface.height());
         int sw = Math.max(1, (int) Math.round(surface.width() * scale));
         int sh = Math.max(1, (int) Math.round(surface.height() * scale));
-        int pw = Math.max(1, Math.min(sw, sh * choice.pixelWidth() / MenuChrome.SCREEN_H));
-        int ph = Math.max(1, Math.min(sh, sw * MenuChrome.SCREEN_H / choice.pixelWidth()));
+        var picture = DisplayWindowPolicy.gameplayBounds(surface.width(), surface.height(), choice, integerScaling);
+        int pw = Math.max(1, (int) Math.round(picture.width() * scale));
+        int ph = Math.max(1, (int) Math.round(picture.height() * scale));
         MenuChrome.fill(font, cx - sw / 2, cy - sh / 2, sw, sh, MenuChrome.INK);
         MenuChrome.outline(font, cx - sw / 2 - 1, cy - sh / 2 - 1, sw + 2, sh + 2, MenuChrome.EDGE, 1f, 1);
         MenuChrome.fill(font, cx - pw / 2, cy - ph / 2, pw, ph, focused ? MenuChrome.GOLD : MenuChrome.CYAN);

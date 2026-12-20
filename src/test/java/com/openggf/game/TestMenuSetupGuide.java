@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.InputBindingFactory;
 import com.openggf.control.InputHandler;
@@ -137,6 +138,7 @@ class TestMenuSetupGuide {
             PlatformRuntime.attachWindow(window);
             available.put("s2", dir.resolve("s2.gen"));
             config = config();
+            config.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "FIT");
             input = keyboard(config);
         }
 
@@ -255,6 +257,39 @@ class TestMenuSetupGuide {
             key(guide, input, GLFW_KEY_ENTER);
             assertEquals(MenuSetupGuide.Exit.HUB, guide.outcome().exit());
             assertEquals("WIDE_16_10", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
+        }
+
+        @Test void integerScalingRecommendsAndPreviewsTheActualThreeTimesPicture() {
+            config.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "INTEGER");
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1200, 900));
+            var guide = atStyle(new SetupGuideSession(true));
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus(), "1200 × 672 beats 960 × 672");
+            var page = draw(guide);
+            var nativePicture = preview(page, "Native 4:3", MenuChrome.CYAN);
+            var widePicture = preview(page, "Wide 16:9", MenuChrome.GOLD);
+            assertEquals(nativePicture.h(), widePicture.h(), "both fit exactly three rows of 224 pixels");
+            assertTrue(nativePicture.w() < widePicture.w());
+        }
+
+        private TestHubDialogGeometry.Fill preview(TestHubDialogGeometry.Recorder page, String label, float[] colour) {
+            var row = page.texts(t -> label.equals(t.text())).getFirst();
+            return page.fills(f -> TestHubDialogGeometry.same(f, colour) && f.x() < row.x()
+                    && f.y() <= row.y() && row.y() < f.y() + f.h()).getFirst();
+        }
+
+        @Test void aManualHighlightStaysPutEvenWhenItBrieflyMatchesTheSuggestion() {
+            var guide = atStyle(new SetupGuideSession(false));
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_UP);
+            assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus());
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1920, 1080));
+            guide.update(input);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1200, 900));
+            guide.update(input);
+            assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus());
         }
 
         @Test void resizingUpdatesTheDefaultButDoesNotReplaceAnExplicitSelection() {

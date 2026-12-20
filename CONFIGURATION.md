@@ -1654,8 +1654,8 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   3 & Knuckles only, and the guide says so for Sonic CD. Per-game Game Setup
   values (`launch.*`) are never changed.
 - **Android aspect ratio** follows Balanced or Enhanced. The guide highlights
-  the preset that fills the largest share of the game surface at a uniform
-  scale. It saves your chosen preset in `display.aspect` when you finish.
+  the preset that covers the most pixels with the current `display.scaling`
+  setting. It saves your chosen preset in `display.aspect` when you finish.
   A wide choice sets `display.widescreenDrawMode: NATIVE`. Native 4:3 leaves
   the widescreen mode alone. A new Android installation starts with 16:9,
   Native widescreen and Fit scaling if you skip the guide.

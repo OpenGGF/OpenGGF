@@ -1,5 +1,7 @@
 package com.openggf.configuration;
 
+import com.openggf.DisplayViewport;
+
 /**
  * Pure window-sizing policy for display aspect presets.
  * When autosize is on AND a widescreen preset is selected, the window is derived
@@ -20,21 +22,22 @@ public final class DisplayWindowPolicy {
     public record Resolved(int pixelWidth, int windowWidth, int windowHeight) {
     }
 
-    /**
-     * The preset covering the largest part of the gameplay surface at uniform scale.
-     * Compare actual pixel shapes, as the preset names round the column-aligned widths.
-     * For equal coverage prefer the narrower view.
-     */
-    public static WidescreenAspect bestFit(int width, int height) {
+    /** Use the same framebuffer bounds for the setup guide's previews and recommendation as for gameplay. */
+    public static DisplayViewport.Bounds gameplayBounds(int width, int height, WidescreenAspect aspect, boolean integer) {
+        return DisplayViewport.fitEdgeToEdge(width, height, aspect.pixelWidth(), PIXEL_HEIGHT, integer);
+    }
+
+    /** The largest displayed picture at the player's scale setting. Prefer the narrower view on a tie. */
+    public static WidescreenAspect bestFit(int width, int height, boolean integer) {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("Empty display surface");
-        double idealWidth = (double) width * PIXEL_HEIGHT / height;
         WidescreenAspect best = WidescreenAspect.NATIVE_4_3;
-        double coverage = 0;
+        long coverage = 0;
         for (WidescreenAspect aspect : WidescreenAspect.values()) {
-            double fit = Math.min(idealWidth, aspect.pixelWidth()) / Math.max(idealWidth, aspect.pixelWidth());
-            if (fit > coverage) {
+            var bounds = gameplayBounds(width, height, aspect, integer);
+            long area = (long) bounds.width() * bounds.height();
+            if (area > coverage) {
                 best = aspect;
-                coverage = fit;
+                coverage = area;
             }
         }
         return best;
