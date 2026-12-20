@@ -1690,6 +1690,18 @@ under the matching area heading; see the
   "entrust". These remain machine translations awaiting a native speaker's
   review.
 
+- **Arabic and Urdu wrapped text keeps its reading order:** when a long message
+  wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,
+  Sega or ROM, that line was laid out left to right. Its words read in the wrong
+  order and the line no longer lined up with the rest of the paragraph. A message
+  that opened with a key name or product name ("D-pad", "F1", "OpenGGF") had the
+  same fault on its first line. Every wrapped line now follows its paragraph's
+  direction, and any paragraph with Arabic or Urdu letters reads right to left.
+  Wrapped as on screen, 337 Arabic and 540 Urdu host messages had such a line
+  (the legal notice, menu descriptions, controls hints and settings help among
+  them); none do now. Short labels drawn without wrapping keep the
+  first-character rule.
+
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
   back to the maximum, hold for a second and hide. Pressing rewind cancels it.
