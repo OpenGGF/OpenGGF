@@ -32,6 +32,9 @@ to the individual route checks.
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
 change. It compares the tiles and the rendered scene on repeated runs.
+At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
+the first camera move checks both HUD anchors in interpolated and exact
+16:9 pictures. It leaves later camera locks and rewind open.
 
 In Sonic 1, `TestFixedSlotShieldReplacementRestore` collects two shields
 during the object loop. Each restore mode must return one live shield in

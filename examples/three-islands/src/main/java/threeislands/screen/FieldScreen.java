@@ -15,6 +15,7 @@ import threeislands.core.Zone;
 import threeislands.field.Field;
 import threeislands.field.DungeonArt;
 import threeislands.field.Stage;
+import threeislands.view.Lettering;
 import threeislands.view.Ui;
 
 /** Free exploration, visible encounters and deliberate conversations in a small connected area. */
@@ -326,13 +327,13 @@ public final class FieldScreen implements Screen {
                 c.fill(edge + i * 6, sy(88), 2, field.height() - 136, 0xB0ACCFFF);
             }
         }
-        if (field.dungeon != null) game.font.shadowed(c, "< Exit", sx(60), sy(312), Ui.GOLD);
+        if (field.dungeon != null) label(game, c, "< Exit", sx(60), sy(312), Ui.GOLD, false);
         if (hidden == null && field.dungeon == null) {
             Zone next = null;
             for (Zone candidate : Zone.values()) if (candidate.ordinal() > zone.ordinal() && game.art.has(candidate.game)) { next = candidate; break; }
             if (next != null) {
                 String label = game.canTravelForward(zone) ? "To " + next.label + " ->" : "Rift-sealed trail";
-                game.font.shadowed(c, label, sx(field.exitX()) - game.font.width(label) - 54, sy(288), Ui.GOLD);
+                label(game, c, label, sx(field.exitX()) - 54, sy(288), Ui.GOLD, true);
                 if (next.island() != zone.island() && game.canTravelForward(zone)) {
                     SceneSpriteSet ring = game.art.sprites("s3k:ring");
                     if (ring != null) c.draw(ring.frame((int) (game.ticks() / 8 % 4)), sx(field.exitX()), sy(328), SceneDraw.plain().withScale(3));
@@ -388,7 +389,7 @@ public final class FieldScreen implements Screen {
                 SceneDraw ghost = SceneDraw.plain().withTint(0xFFC090FF).withAlpha(ticks / 4 % 6 == 0 ? 0.45f : 0.8f);
                 int tall = game.enemies.draw(c, spot.group.get(1), x + 14, y, ticks, ghost);
                 tall = Math.max(tall, game.enemies.draw(c, spot.group.get(0), x - 14, y + 4, ticks + 20, ghost));
-                game.font.shadowed(c, "Rift echo", x - game.font.width("Rift echo") / 2, y - tall - 12, 0xFFC090FF);
+                labelCentred(game, c, "Rift echo", x, y - tall - 12, 0xFFC090FF);
             }
             case ENCOUNTER, MIDBOSS, BOSS, GUARDIAN -> {
                 if ((spot.kind == Field.Kind.BOSS || spot.kind == Field.Kind.MIDBOSS) && !field.anchorExposed()) {
@@ -398,8 +399,8 @@ public final class FieldScreen implements Screen {
                     c.fill(x - 29, y - 55, 58, 2, 0xC0ACCFFF);
                 }
                 game.enemies.draw(c, spot.group.get(0), x, y, ticks, SceneDraw.plain());
-                if (spot.kind == Field.Kind.ENCOUNTER) game.font.shadowed(c, (spot.blocking ? "! " : "") + "x" + spot.group.size(),
-                        x + 10, y - 26, spot.blocking ? Ui.BAD : Ui.DIM);
+                if (spot.kind == Field.Kind.ENCOUNTER) label(game, c, (spot.blocking ? "! " : "") + "x" + spot.group.size(),
+                        x + 10, y - 26, spot.blocking ? Ui.BAD : Ui.DIM, false);
             }
             case MONITOR -> sprite(game, c, "s3k:monitor", spot.done ? 11 : Math.max(0, spot.item.icon), x, y - 15);
             case CHEST -> {
@@ -419,7 +420,7 @@ public final class FieldScreen implements Screen {
             }
             case MERCHANT -> {
                 sprite(game, c, zone.game + ":pocky", 0, x, y - 8);
-                game.font.shadowed(c, "Shop", x - 10, y - 30, Ui.GOLD);
+                labelCentred(game, c, "Shop", x, y - 30, Ui.GOLD);
             }
             case FRIEND -> {
                 if (zone == Zone.EMERALD_HILL && !game.progress.hasJoined(HeroId.TAILS)) {
@@ -443,22 +444,20 @@ public final class FieldScreen implements Screen {
                 String mark = spot.id.contains("-switch-") ? spot.done ? "Set" : spot.label + dial : spot.id.startsWith("bell-") ? switch (spot.id) {
                     case "bell-dawn" -> "Sunrise"; case "bell-noon" -> "High sun"; default -> "Sunset";
                 } : spot.done ? "Closed" : "Open";
-                game.font.shadowed(c, mark, x - game.font.width(mark) / 2, y - 42, Ui.DIM);
+                labelCentred(game, c, mark, x, y - 42, Ui.DIM);
             }
             case DUNGEON -> {
-                game.font.shadowed(c, spot.label, x - game.font.width(spot.label) / 2, y - 124, Ui.GOLD);
+                labelCentred(game, c, spot.label, x, y - 124, Ui.GOLD);
             }
             case RELIC -> {
                 if (zone == Zone.GREEN_HILL) {
                     if (!spot.done) sprite(game, c, "s1:flicky", (int) (ticks / 8 % 2), x, y - 8);
                 } else sprite(game, c, "s3k:ring", (int) (ticks / 8 % 4), x, y - 18);
-                game.font.shadowed(c, spot.done ? "Recorded" : spot.label,
-                        x - game.font.width(spot.done ? "Recorded" : spot.label) / 2, y - 38, Ui.GOLD);
+                labelCentred(game, c, spot.done ? "Recorded" : spot.label, x, y - 38, Ui.GOLD);
             }
             case DISCOVERY -> {
                 sprite(game, c, "s3k:ring", (int) (ticks / 8 % 4), x, y - 18);
-                game.font.shadowed(c, spot.done ? "Recorded" : spot.label,
-                        x - game.font.width(spot.done ? "Recorded" : spot.label) / 2, y - 38, spot.done ? Ui.DIM : Ui.GOLD);
+                labelCentred(game, c, spot.done ? "Recorded" : spot.label, x, y - 38, spot.done ? Ui.DIM : Ui.GOLD);
             }
         }
     }
@@ -466,7 +465,91 @@ public final class FieldScreen implements Screen {
         SceneSpriteSet set = game.art.sprites(key);
         if (set != null) c.draw(set.frame(frame), x, y, SceneDraw.plain());
     }
+    /** A world label in the level-select font (the mod's own font without the ROM face). */
+    private static void label(Game game, SceneCanvas c, String text, int x, int y, int colour, boolean rightAligned) {
+        if (game.lettering.menuReady()) {
+            int tw = game.lettering.textWidth(text);
+            game.lettering.text(c, text, rightAligned ? x - tw : x, y, ink(colour));
+        } else {
+            game.font.shadowed(c, text, rightAligned ? x - game.font.width(text) : x, y, colour);
+        }
+    }
+
+    private static void labelCentred(Game game, SceneCanvas c, String text, int centreX, int y, int colour) {
+        int tw = game.lettering.menuReady() ? game.lettering.textWidth(text) : game.font.width(text);
+        label(game, c, text, centreX - tw / 2, y, colour, false);
+    }
+
+    /** The level-select inks: gold reads yellow, the dim marks grey, warnings red. */
+    private static Lettering.Ink ink(int colour) {
+        if (colour == Ui.GOLD) return Lettering.Ink.YELLOW;
+        if (colour == Ui.DIM) return Lettering.Ink.GREY;
+        if (colour == Ui.BAD || colour == 0xFFC090FF) return Lettering.Ink.RED;
+        return Lettering.Ink.WHITE;
+    }
+
     private void hud(Game game, SceneCanvas c) {
+        if (!game.lettering.menuReady()) {
+            fallbackHud(game, c);
+            return;
+        }
+        // The battles' screen language: level-select letters on Pal_S2Menu plates sized to them.
+        Lettering l = game.lettering;
+        int w = c.width(), h = c.height();
+        String place = field.dungeon == null ? zone.label.toUpperCase() : field.dungeon.label().toUpperCase();
+        l.plate(c, 4, 4, l.textWidth(place) + 14, Lettering.MENU_PITCH + 8);
+        l.text(c, place, 11, 9, Lettering.Ink.YELLOW);
+        // As wide as the longest name and level (KNUCKLES L30), never narrower than the map.
+        int panelW = 76;
+        for (Hero hero : game.progress.party()) {
+            panelW = Math.max(panelW, l.textWidth(hero.id.label.toUpperCase()) + 8 + l.textWidth("L" + hero.level()) + 2 + 14);
+        }
+        int panelX = w - panelW - 4;
+        l.plate(c, panelX, 4, panelW, 51);
+        miniMapCells(c, panelX + (panelW - 60) / 2, 4 + (51 - 40) / 2);
+        List<Hero> party = game.progress.party();
+        int rowH = Lettering.MENU_PITCH + 9;
+        int py = 4 + 51 + 2;
+        l.plate(c, panelX, py, panelW, party.size() * rowH + 7);
+        for (int i = 0; i < party.size(); i++) {
+            Hero hero = party.get(i);
+            int ry = py + 5 + i * rowH;
+            l.text(c, hero.id.label.toUpperCase(), panelX + 7, ry, Lettering.Ink.WHITE);
+            String level = String.valueOf(hero.level());
+            int lx = panelX + panelW - 7 - l.textWidth(level);
+            l.text(c, level, lx, ry, Lettering.Ink.WHITE);
+            l.text(c, "L", lx - 2 - l.textWidth("L"), ry, Lettering.Ink.YELLOW);
+            meter(c, panelX + 7, ry + Lettering.MENU_PITCH, panelW - 14, hero.hp(), hero.maxHp(), false);
+            meter(c, panelX + 7, ry + Lettering.MENU_PITCH + 5, panelW - 14, hero.ep(), hero.maxEp(), true);
+        }
+        Field.Spot nearby = field.nearby(ticks);
+        // The controls line shows for the first few seconds in an area, then only beside things to use.
+        if (nearby != null || (ticks < 180 && !game.quiet())) {
+            String prompt = nearby != null ? "A / Enter: " + nearby.label : "Arrows: explore   Shift: run   M: menu / journal";
+            int pw = l.textWidth(prompt) + 14;
+            int plateH = Lettering.MENU_PITCH + 8;
+            l.plate(c, (w - pw) / 2, h - plateH - 4, pw, plateH);
+            l.centred(c, prompt, w / 2, h - plateH + 1, nearby != null ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+        }
+        if (toastTicks > 0 && toast != null) {
+            List<String> lines = l.wrap(toast, panelX - 4 - 8 - 14);
+            int tw = 0;
+            for (String line : lines) tw = Math.max(tw, l.textWidth(line));
+            int top = 4 + Lettering.MENU_PITCH + 8 + 2;
+            l.plate(c, 4, top, tw + 14, lines.size() * Lettering.MENU_PITCH + 8);
+            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, top + 5 + i * Lettering.MENU_PITCH, Lettering.Ink.WHITE);
+        }
+    }
+
+    /** HP (white, red when low) or EP (the menu's blue) as the battle panel draws them: a black trough. */
+    private static void meter(SceneCanvas c, int x, int y, int w, int value, int max, boolean ep) {
+        c.fill(x, y, w, ep ? 3 : 4, 0xFF000000);
+        int fill = max <= 0 ? 0 : (int) Math.round((w - 2) * Math.max(0, Math.min(1, value / (double) max)));
+        int colour = ep ? 0xFF2490FC : value * 4 <= max ? 0xFFFC2400 : 0xFFFCFCFC;
+        if (fill > 0) c.fill(x + 1, y + 1, fill, ep ? 1 : 2, colour);
+    }
+
+    private void fallbackHud(Game game, SceneCanvas c) {
         int w = c.width(), h = c.height();
         c.fill(0, 0, w, 17, 0xE0102030);
         game.font.draw(c, field.dungeon == null ? zone.label.toUpperCase() : field.dungeon.label().toUpperCase(), 8, 5, Ui.GOLD);
@@ -494,16 +577,21 @@ public final class FieldScreen implements Screen {
     }
     private void miniMap(SceneCanvas c, int x, int y) {
         c.fill(x, y, 76, 51, 0xE0102030);
+        miniMapCells(c, x + 8, y + 5);
+    }
+
+    /** The 60x40 terrain map with its top-left at ({@code x}, {@code y}). */
+    private void miniMapCells(SceneCanvas c, int x, int y) {
         double scaleX = field.width() / 60.0, scaleY = field.height() / 40.0;
         for (int my = 0; my < 40; my++) for (int mx = 0; mx < 60; mx++) {
-            if (field.walkable((mx + 0.5) * scaleX, (my + 0.5) * scaleY)) c.fill(x + 8 + mx, y + 5 + my, 1, 1, 0xFF4B776D);
+            if (field.walkable((mx + 0.5) * scaleX, (my + 0.5) * scaleY)) c.fill(x + mx, y + my, 1, 1, 0xFF4B776D);
         }
         // Geography and your own position remain useful; unseen secrets are not advertised.
         for (Field.Spot spot : field.spots) {
             if (!spot.done || spot.hostile() || spot.kind == Field.Kind.MONITOR) continue;
-            c.fill(x + 7 + (int) (spot.homeX / scaleX), y + 4 + (int) (spot.homeY / scaleY), 2, 2, Ui.DIM);
+            c.fill(x - 1 + (int) (spot.homeX / scaleX), y - 1 + (int) (spot.homeY / scaleY), 2, 2, Ui.DIM);
         }
-        c.fill(x + 7 + (int) (field.x() / scaleX), y + 4 + (int) (field.y() / scaleY), 3, 3, Ui.TEXT);
+        c.fill(x - 1 + (int) (field.x() / scaleX), y - 1 + (int) (field.y() / scaleY), 3, 3, Ui.TEXT);
     }
 
     public void journal(Game game) {

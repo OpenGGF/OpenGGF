@@ -675,6 +675,20 @@ final class CombatView implements RunScreen.RoomView {
         effects.add(flicky);
     }
 
+    /** Margin popups keep from the screen's sides. */
+    static final int POPUP_MARGIN = 4;
+
+    /**
+     * Left x of a popup {@code textWidth} wide centred on {@code centreX}, slid inward so the
+     * whole text (and its outline) stays {@link #POPUP_MARGIN} pixels inside a {@code screenWidth}
+     * screen: a relic's name popped near the left edge reads in full.
+     */
+    static int popupLeft(int textWidth, float centreX, int screenWidth) {
+        int left = Math.round(centreX - textWidth / 2f);
+        int max = screenWidth - POPUP_MARGIN - textWidth;
+        return Math.max(POPUP_MARGIN, Math.min(max, left));
+    }
+
     private void popup(String text, int color, float x, float y, int life, int scale) {
         popups.add(new Popup(text, color, x, y, life, scale));
     }
@@ -1019,7 +1033,7 @@ final class CombatView implements RunScreen.RoomView {
         for (Popup p : popups) {
             float t = p.age / (float) p.life;
             int color = Colors.alpha(p.color, t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f);
-            shell.font.drawOutlined(c, p.text, Math.round(p.x - shell.font.width(p.text) * p.scale / 2f),
+            shell.font.drawOutlined(c, p.text, popupLeft(shell.font.width(p.text) * p.scale, p.x, w),
                     Math.round(p.y), color, p.scale);
         }
         drawBottom(shell, screen, c);

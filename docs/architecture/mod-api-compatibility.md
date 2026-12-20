@@ -32,6 +32,17 @@ class, the enum and their members. `load(SceneRomArt, Face)` gives mod scenes th
 through the scene host's ROM art (internal `NativeLetteringHost`); it returns null for ROM art
 the host did not build from a game module.
 
+`PixelCanvas` gains default `text` and `textWidth`, so canvases that creators receive only
+as `PixelCanvas` (`LevelOverlayCanvas`, `GameplayObserver.drawOverlay`,
+`TitleScreenProvider.drawOverlay`) draw text in every script the host interface supports;
+`SceneCanvas` keeps both abstract. `SceneCanvas` gains default `textHeight`, the line pitch of
+a string, because Arabic, Urdu, Devanagari, Bengali and Thai need 20-22 pixels where menu-font
+text needs 10. Strings covered by the outlined menu atlas keep its cells; other strings are
+shaped by host text in the active interface language and drawn as one cached image (scene
+canvases) or its pixel runs (fill-only canvases), through the engine-internal `SceneText`.
+Mod bitmap fonts decide fallback from their own glyph sets; no coverage query is added. The
+three members extend the unpublished candidate `0.7.0`, and the signature pin includes them.
+
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend

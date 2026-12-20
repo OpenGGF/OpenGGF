@@ -1,5 +1,6 @@
 package com.openggf.audio.presentation;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.openggf.audio.rewind.AudioSourceDescriptor;
 import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.session.SmpsDriverSessionSnapshot;
@@ -21,6 +22,7 @@ public record AudioPresentationSnapshot(
         boolean sfxBlocked,
         boolean sfxBlockHeldThroughFadeIn,
         boolean pendingRestore,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AudioPresentationCommand.ReplaceMusic deferredMusic,
         boolean speedShoesEnabled,
         int speedMultiplier,
         boolean ringLeft,
@@ -50,7 +52,7 @@ public record AudioPresentationSnapshot(
             SmpsDriverSessionSnapshot smpsSession, SmpsDriverSnapshot smpsLogical) {
         this(nextVoiceId, voices, activeMusic, overrideStack, rawPcmVoiceId,
                 fmMuteMask, fmSoloMask, psgMuteMask, psgSoloMask, sfxBlocked,
-                sfxBlockHeldThroughFadeIn, pendingRestore, speedShoesEnabled,
+                sfxBlockHeldThroughFadeIn, pendingRestore, null, speedShoesEnabled,
                 speedMultiplier, ringLeft, coordFlagRuntimeState, smpsSession,
                 smpsLogical, ForwardTiming.INITIAL);
     }

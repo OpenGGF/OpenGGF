@@ -1471,6 +1471,7 @@ class TestAudioPresentationSnapshotParity {
         assertEquals(expected.sfxBlockHeldThroughFadeIn(),
                 actual.sfxBlockHeldThroughFadeIn());
         assertEquals(expected.pendingRestore(), actual.pendingRestore());
+        assertEquals(expected.deferredMusic(), actual.deferredMusic());
         assertEquals(expected.speedShoesEnabled(),
                 actual.speedShoesEnabled());
         assertEquals(expected.speedMultiplier(), actual.speedMultiplier());

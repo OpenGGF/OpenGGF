@@ -1,6 +1,7 @@
 package com.openggf.level.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
 import com.openggf.game.PlayableEntity;
@@ -351,22 +352,24 @@ public class HudRenderManager {
         if (levelGamestate == null) {
             return;
         }
-        SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.HUD);
+        int inset = CameraPresentationAccess.inset(camera);
+        SpritePresentation.beginHud(graphicsManager, inset);
+        int hudOrigin = bonusStageHudLayout ? 0
+                : nativeOriginX(Math.max(viewportWidth, graphicsManager.getProjectionWidth())) - inset;
         if (graphicsManager.isSpriteSatCollectionActive() && nativeSatLayout != null
                 && !collectingSatFragments && (currentProfile().equals(HudProfile.stock()) || bonusStageHudLayout
                 || player != null && player.isDebugMode())) {
             var frame = nativeSatLayout.frame(timerWarning(levelGamestate) && flashCycle(levelGamestate),
                     levelGamestate.getRings() == 0 && flashCycle(levelGamestate), bonusStageHudLayout);
-            int satOrigin = bonusStageHudLayout ? 0 : nativeOrigin();
             var geometry = new java.util.ArrayList<com.openggf.graphics.SpriteSatEntry>();
             for (var piece : frame.pieces()) {
                 geometry.add(com.openggf.graphics.SpriteSatEntry.of(
-                        satOrigin + 16 + camera.getXWithShake() + piece.xOffset(),
+                        hudOrigin + 16 + camera.getXWithShake() + piece.xOffset(),
                         136 + camera.getYWithShake() + piece.yOffset(), piece.widthTiles(), piece.heightTiles(),
                         0, piece.paletteIndex(), piece.hFlip(), piece.vFlip(), true, true));
             }
-            appendOptionalTimeGeometry(geometry, satOrigin, player);
-            if (!bonusStageHudLayout) appendHungerDialGeometry(geometry, satOrigin, player, levelGamestate);
+            appendOptionalTimeGeometry(geometry, hudOrigin, player);
+            if (!bonusStageHudLayout) appendHungerDialGeometry(geometry, hudOrigin, player, levelGamestate);
             collectingSatFragments = true;
             if (satAccess == null) satAccess = com.openggf.graphics.SpriteSatInternalAccess.engine(graphicsManager);
             try { satAccess.submitGroups(geometry, () -> draw(levelGamestate, player)); }
@@ -380,7 +383,7 @@ public class HudRenderManager {
             var source = com.openggf.level.render.SpritePresentationRenderer.prepare(graphicsManager, cameraX, cameraY,
                     () -> draw(levelGamestate, player));
             com.openggf.level.render.SpritePresentationRenderer.draw(graphicsManager, source, cameraX, cameraY,
-                    SpritePresentation.Layer::isHud, null, com.openggf.camera.CameraPresentationAccess.inset(camera));
+                    SpritePresentation.Layer::isHud, null, inset);
             return;
         }
 
@@ -388,15 +391,12 @@ public class HudRenderManager {
         boolean batchOpen = true;
         try {
             boolean debugMode = player != null && player.isDebugMode();
-            int hudOrigin;
             List<HudRow> rows;
             if (bonusStageHudLayout) {
                 // RINGS only; the lives rows below are shared with the ordinary layout.
                 drawBonusStageHud(levelGamestate);
-                hudOrigin = 0;
                 rows = bonusStageRows();
             } else {
-                hudOrigin = nativeOrigin();
                 rows = debugMode ? HudProfile.stock().rows() : currentProfile().rows();
                 drawOrdinaryRows(rows, levelGamestate, player, debugMode, hudOrigin);
                 if (!debugMode) drawHungerDial(rows, hudOrigin, levelGamestate);
@@ -898,12 +898,6 @@ public class HudRenderManager {
     private int timeDisplayWidth() {
         int minutesWidth = minuteDigits() * 8;
         return minutesWidth + (timeHundredths || hostTimeHundredths ? 4 * 8 + 2 * timeSeparatorWidth() : 3 * 8);
-    }
-
-    private int nativeOrigin() {
-        if (bonusStageHudLayout) return 0;
-        return HudProfileAccess.cameraRelativeOriginX(
-                Math.max(viewportWidth, graphicsManager.getProjectionWidth()), screenLeftAnchorEnabled, camera);
     }
 
     int nativeOriginX(int width) {

@@ -110,7 +110,20 @@ final class RecordingCanvas implements SceneCanvas {
 
     @Override
     public void text(String text, int x, int y, int argb) {
-        if (text == null || font == null) {
+        if (text == null) {
+            return;
+        }
+        if (!SceneText.atlasCovers(text)) {
+            // Outside the atlas: one cached image of the whole string, shaped by host text.
+            SceneText.Layout layout = SceneText.host(text);
+            SceneImage image = layout.image();
+            if (image != null && (argb >>> 24) != 0) {
+                ops.add(new SceneDrawOp(image, 0, 0, image.width(), image.height(), x, y, x + image.width(),
+                        y + image.height(), argb, 0, clip));
+            }
+            return;
+        }
+        if (font == null) {
             return;
         }
         int cx = x;
@@ -127,7 +140,7 @@ final class RecordingCanvas implements SceneCanvas {
 
     @Override
     public int textWidth(String text) {
-        return SceneFontAtlas.width(text);
+        return SceneText.width(text);
     }
 
     @Override

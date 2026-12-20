@@ -172,6 +172,9 @@ public final class Lettering {
             case ')' -> "##.|.##|.##|.##|.##|##.";
             case '/' -> "....##|...##.|..##..|.##...|##....";
             case '+' -> "..##..|..##..|######|..##..|..##..";
+            case '<' -> "...##|..##.|.##..|..##.|...##";
+            case '>' -> "##...|.##..|..##.|.##..|##...";
+            case '&' -> ".##..|##.##|.##..|##.##|##.##|.####";
             default -> null;
         };
     }
@@ -229,6 +232,11 @@ public final class Lettering {
             }
             px += charWidth(ch);
         }
+    }
+
+    /** {@link #text} centred on {@code centreX}. */
+    public void centred(SceneCanvas c, String text, int centreX, int y, Ink ink) {
+        text(c, text, centreX - textWidth(text) / 2, y, ink);
     }
 
     /** Splits {@code text} into lines no wider than {@code width} in the level-select font, at spaces. */

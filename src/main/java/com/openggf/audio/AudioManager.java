@@ -208,7 +208,6 @@ public class AudioManager implements MusicRestoreSink {
          */
         AFTER_PRODUCER_COMMIT
     }
-    private boolean shadowRestoreRequested;
     private Object offlineCadenceOwner;
     private int offlineServiceHz;
     private String standaloneGameId;
@@ -1466,13 +1465,6 @@ public class AudioManager implements MusicRestoreSink {
             // The session already owns both the resumed song and its writes.
             mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
         }
-        if (shadowRestoreRequested) {
-            shadowRestoreRequested = false;
-            mirrorShadowCommand(() -> presentationBinding.shadowCommands.submit(
-                    new AudioPresentationCommand.RestoreMusicOverride(),
-                    () -> true,
-                    this::drainShadowCommandsAtOwnerBoundary));
-        }
     }
 
     /**
@@ -1701,11 +1693,8 @@ public class AudioManager implements MusicRestoreSink {
             }
         }
 
-        // The 1-up jingle, invincibility and Super themes interrupt the zone
-        // music instead of replacing it: the interrupted song is pushed so the
-        // driver's "fade in to previous" (E4) and the power-up timeouts can
-        // bring it back. Without this the interrupted song is destroyed and the
-        // restore finds an empty stack, leaving the level silent.
+        // Only the 1-up saves a song. The profile also decides whether a
+        // subsequent ordinary song can interrupt that jingle.
         boolean override = profile != null && profile.isMusicOverride(musicId);
         var musicDuringOverridePolicy = source.rules().musicDuringOverride();
         var retriggerPolicy = source.rules().musicOverrideRetrigger();
@@ -3221,15 +3210,10 @@ public class AudioManager implements MusicRestoreSink {
         return presentationBinding.shadowRegistry.isSoloed(type, channel);
     }
 
-    private void resetShadowRestoreIntent() {
-        shadowRestoreRequested = false;
-    }
-
     private void restoreShadowMusic() {
-        // Native E4 completion is intent authority too, independent of the external observer.
+        // The restore request belongs to the same snapshot as the saved song.
         mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
         presentationBinding.shadowRegistry.requestMusicOverrideRestore();
-        shadowRestoreRequested = true;
     }
 
     private String baseGameId(BaseAudioSource source) {
@@ -3771,7 +3755,6 @@ public class AudioManager implements MusicRestoreSink {
             var previous = shadowProducer;
             heldReverseRestore.invalidatePreparation();
             captureLeases.detachLiveCaptureAudioHandleForRebuild();
-            resetShadowRestoreIntent();
             retireMovementMix();
             adoptPresentationGraph(prepared.staged());
             if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
@@ -3847,7 +3830,6 @@ public class AudioManager implements MusicRestoreSink {
             shadowParity = null;
             shadowTuning = null;
             standaloneTuning = null;
-            resetShadowRestoreIntent();
             presentationCoordFlagHandlers = null;
             presentationCoordHandlerGameIds.clear();
         }
@@ -4919,7 +4901,7 @@ public class AudioManager implements MusicRestoreSink {
             var presentation = new AudioPresentationSnapshot(p.nextVoiceId(), p.voices(), p.activeMusic(),
                     p.overrideStack(), p.rawPcmVoiceId(), p.fmMuteMask(), p.fmSoloMask(), p.psgMuteMask(),
                     p.psgSoloMask(), p.sfxBlocked(), p.sfxBlockHeldThroughFadeIn(), p.pendingRestore(),
-                    p.speedShoesEnabled(), p.speedMultiplier(), p.ringLeft(), p.coordFlagRuntimeState(),
+                    p.deferredMusic(), p.speedShoesEnabled(), p.speedMultiplier(), p.ringLeft(), p.coordFlagRuntimeState(),
                     session, p.smpsLogical(), p.forwardTiming());
             publishDeferredNativeSelection(new AudioLogicalSnapshot(selected.ringLeft(),
                     selected.commandTimelineFrame(), selected.commandTimelineNextOrder(),

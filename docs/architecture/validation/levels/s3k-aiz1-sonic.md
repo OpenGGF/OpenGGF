@@ -36,6 +36,27 @@ This covers the first terrain change with native characters and no donor.
 Other teams, wider views, later transitions and comparison with native
 video remain open.
 
+## HUD during the first camera move with Knuckles
+
+[`TestS3kHudInterpolation.knucklesFirstPanKeepsScoreAndLivesFixed`](../../../../src/test/java/com/openggf/game/sonic3k/TestS3kHudInterpolation.java)
+holds Right from Knuckles’ solo start in Angel Island Act 1 (zone 0, act 0)
+with the locked-on ROM, no donor and a 400×224 `NATIVE` view. The 320-pixel
+camera moves inside the picture until the left margin reaches 40 pixels.
+The test draws each sample with and without the HUD to find the first
+visible column of SCORE, its zero digit, the lives icon and the lives count.
+All four must stay in place before, during and after the wide picture starts to scroll.
+It checks both HUD anchors, two interpolated phases and the exact picture.
+
+On `a7b6c95e5e`, the first sample put SCORE at x=57 instead of 56 when
+centred and at x=17 instead of 16 at the left edge. In a 155-tick capture
+with four pictures per tick the label moved within 25 ticks. Keeping the
+admitted HUD tiles in picture coordinates removed that movement. Of the
+620 pictures, 71 changed, all within the HUD regions. The gameplay rows
+and interpolation phases matched throughout.
+
+This checks the opening pan. Later camera locks, rewind, other teams
+and donor combinations remain separate route obligations.
+
 ## Background interpolation maintenance (2026-11-16)
 
 `TestLevelMotionPixels.aizBackgroundContinuityProbe` checks 180 positioned 320px

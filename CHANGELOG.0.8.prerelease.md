@@ -1641,8 +1641,9 @@ under the matching area heading; see the
   The hub now routes stock game titles and short labels through the UI catalogs
   alongside localized MODS tabs, character chips, setup-guide scan titles and
   hub notices, and all 18 full UI locale catalogs now cover every English source
-  message with zero missing or stale entries (plus Latin American Spanish
-  regional overrides in `es-419`).
+  message with zero missing or stale entries — including the Stageplay
+  Live/Posed/Held vocabulary and localized keyboard/HUD labels (plus Latin
+  American Spanish regional overrides in `es-419`).
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -1777,6 +1778,10 @@ under the matching area heading; see the
 - **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
   pass before the new song starts. The closing pass skips slots claimed by
   active normal or special sound effects.
+
+- **Sonic 3 & Knuckles** now lets the 1-up jingle finish when you enter or
+  leave a bonus stage. In 0.7, dropping out of the Gumball Machine just
+  after collecting an extra life could cut the jingle short.
 
 - **Sonic 2 extra-life audio** restores the previous song as the jingle
   ends. Sound effects wait until the last fade step has finished, so the
@@ -2469,9 +2474,12 @@ under the matching area heading; see the
   uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred
-  in the wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
-  a locked boss arena. Where the wider picture holds still against the level's edge (the
-  start and end of an act, or a narrow arena) while the original screen moves inside it,
+  in the wider picture instead of one margin's width to the right. The HUD stays
+  fully visible when the wider picture slides to frame a locked boss arena.
+  With interpolation on, the HUD stays in place at either anchor when the camera
+  starts following Knuckles in Angel Island Act 1. Where the wider picture
+  holds still against the level's edge (the start and end of an act, or a
+  narrow arena) while the original screen moves inside it,
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
   Island foreground plants, Flying Battery and Sky Sanctuary clouds) hold still with it
   instead of scrolling behind a still foreground, and resume from the same place when the
@@ -2974,6 +2982,15 @@ under the matching area heading; see the
   mod. New starter projects include an English catalog, and `build_example.py` checks a mod's
   catalog before packaging. Hello Scene is converted, with machine drafts for all 19 languages.
 
+- **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
+  translated strings instead of gaps: text outside the outlined menu font (accented Latin,
+  Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
+  player's interface language with the host menus' fonts, joining and right-to-left order, and
+  drawn with the same dark outline; text the menu font covers looks exactly as before. Every
+  `PixelCanvas` gains `text` and `textWidth`, and `SceneCanvas` gains `textHeight`, the line
+  pitch for taller scripts. A mod's own bitmap font can fall back to the canvas for characters
+  it lacks (see the creator-helpers guide). Each string is shaped and rasterized once.
+
 - **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
   highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the
   highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key
@@ -3015,7 +3032,11 @@ under the matching area heading; see the
   gold ring set with one of the AIZ intro's seven Chaos Emeralds per point, dark once spent
   (the ring's sparkle bursts as one goes), around the count in HUD digits; the draw, discard
   and exhaust piles are small card stacks (backs, face-up cards, charred cards under an AIZ
-  bridge flame) with HUD-digit counts. Gameplay is unchanged.
+  bridge flame) with HUD-digit counts. The top bar's face, digits, ring, monitor sockets, FLOOR
+  label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline;
+  the ring count is right-aligned in a three-digit column, so a small count sits clear of the
+  ring; and combat popups such as a relic's name stay whole inside the screen instead of running off
+  its left edge. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss
@@ -3028,7 +3049,12 @@ under the matching area heading; see the
   counter, and a results tally laid out as a centred block above the fighters. Sonic 2 zones
   announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
   letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
-  and field control hints fade after a few seconds.
+  and field control hints fade after a few seconds. The title menu, the field HUD (area name,
+  map, party levels and HP/EP meters, prompts and notices) and the labels on the map now use the
+  same font and plates as the battles, and the results tally's labels stand on its digits'
+  baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
+  shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
+  Starposts were silent while those areas' music played.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
