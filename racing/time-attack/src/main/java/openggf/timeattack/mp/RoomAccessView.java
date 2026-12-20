@@ -115,7 +115,7 @@ public final class RoomAccessView {
     private boolean editing;
     /** Created or cancelled: later presses must not create a second room. */
     private boolean finished;
-    private String notice = "";
+    private LocalizedText.Message notice = LocalizedText.Message.empty();
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
 
     public RoomAccessView(Route route, Actions actions, Consumer<MenuCue> cues) {
@@ -146,7 +146,7 @@ public final class RoomAccessView {
             switch (password.update(input)) {
                 case ACCEPTED -> {
                     editing = false;
-                    notice = "";
+                    notice = LocalizedText.Message.empty();
                     cues.accept(MenuCue.CONFIRM);
                 }
                 case CANCELLED -> {
@@ -183,7 +183,7 @@ public final class RoomAccessView {
         }
         if (!privateRoom && wasPrivate) password.clear();
         if (focus != before || privateRoom != wasPrivate || membersCanInvite != couldInvite) {
-            notice = "";
+            notice = LocalizedText.Message.empty();
             cues.accept(MenuCue.NAVIGATE);
         }
         if (input.accept()) {
@@ -217,8 +217,8 @@ public final class RoomAccessView {
     }
 
     private void create() {
-        String problem = privateRoom ? passwordProblem() : null;
-        if (problem != null) {
+        LocalizedText.Message problem = privateRoom ? passwordProblemMessage() : LocalizedText.Message.empty();
+        if (!problem.isEmpty()) {
             notice = problem;
             focus = Focus.PASSWORD;
             cues.accept(MenuCue.ERROR);
@@ -241,18 +241,25 @@ public final class RoomAccessView {
 
     /** Why the typed password cannot be used, or null; exact code points, no trimming. */
     private String passwordProblem() {
+        LocalizedText.Message problem = passwordProblemMessage();
+        return problem.isEmpty() ? null : problem.resolve(messages);
+    }
+
+    private LocalizedText.Message passwordProblemMessage() {
         String value = password.text();
         int points = value.codePointCount(0, value.length());
-        if (points == 0) return t("access.password.err_empty", "Set a password for a private room");
+        if (points == 0) {
+            return LocalizedText.Message.of("access.password.err_empty", "Set a password for a private room");
+        }
         if (points < MIN_PASSWORD_CODE_POINTS) {
-            return t("access.password.err_short", Map.of("min", MIN_PASSWORD_CODE_POINTS),
+            return LocalizedText.Message.of("access.password.err_short", Map.of("min", MIN_PASSWORD_CODE_POINTS),
                     "Password needs at least " + MIN_PASSWORD_CODE_POINTS + " characters");
         }
         if (points > MAX_PASSWORD_CODE_POINTS
                 || value.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_UTF8_BYTES) {
-            return t("access.password.err_long", "Password is too long");
+            return LocalizedText.Message.of("access.password.err_long", "Password is too long");
         }
-        return null;
+        return LocalizedText.Message.empty();
     }
 
     /** True while the password editor takes keyboard text. */
@@ -280,8 +287,9 @@ public final class RoomAccessView {
         }
         if (reader.draw(canvas)) return;
         int width = canvas.width();
-        MenuPage.page(canvas, t("access.title", "CREATE ROOM"), null, route.summary(messages));
-        int y = MenuPage.BODY_TOP - 2;
+        String subtitle = route.summary(messages);
+        MenuPage.page(canvas, t("access.title", "CREATE ROOM"), null, subtitle);
+        int y = MenuPage.bodyTop(canvas, subtitle) - 2;
         option(canvas, Focus.ACCESS, t("access.row.who_can_join", "Who can join"), y, accessText(), MenuPage.DIM);
         MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1,
                 t("access.switch.public", "PUBLIC"), t("access.switch.private", "PRIVATE"), privateRoom,
@@ -321,8 +329,9 @@ public final class RoomAccessView {
                 focus == Focus.CREATE, true);
         MenuPage.button(canvas, MenuPage.MARGIN + half + 6, y, half, t("access.button.back", "BACK"),
                 focus == Focus.BACK, false);
-        MenuPage.notice(canvas, notice.isEmpty() ? MenuPage.Tone.INFO : MenuPage.Tone.WARNING,
-                notice.isEmpty() ? sharingText() : notice, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6, width - 28,
+        String noticeText = notice.resolve(messages);
+        MenuPage.notice(canvas, noticeText.isEmpty() ? MenuPage.Tone.INFO : MenuPage.Tone.WARNING,
+                noticeText.isEmpty() ? sharingText() : noticeText, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6, width - 28,
                 lang());
         List<MenuPage.Hint> hints = new ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
@@ -376,7 +385,7 @@ public final class RoomAccessView {
                 .field(t("access.row.members_invite", "Members can invite"), membersCanInvite
                         ? t("access.details.members_on", "On. Everyone in the room can share its code")
                         : t("access.details.members_off", "Off. Only you can share the room's code"))
-                .field(t("common.status", "Status"), notice);
+                .field(t("common.status", "Status"), notice.resolve(messages));
     }
 
     List<String> detailsVisibleLines() { return reader.visibleLines(); }

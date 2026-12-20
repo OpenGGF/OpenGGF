@@ -78,7 +78,11 @@ public final class HudTextLayout {
         }
 
         public int height() {
-            boolean tallCompact = !LocalizedText.compactCovers(text, true)
+            return height(false);
+        }
+
+        public int height(boolean forcePlainCanvas) {
+            boolean tallCompact = (!hasName() && forcePlainCanvas) || !LocalizedText.compactCovers(text, true)
                     || (!suffix.isEmpty() && !LocalizedText.compactCovers(suffix, true));
             if (hasName()) {
                 if (LocalizedText.needsShaping(name) || LocalizedText.needsShaping(text)
@@ -96,17 +100,35 @@ public final class HudTextLayout {
 
         /** Pixels the row needs, with a gap before a right-aligned suffix. */
         public int width() {
-            if (!hasName()) return compactTextWidth(text)
-                    + (suffix.isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(suffix));
-            int width = text.isEmpty() ? 0 : compactTextWidth(text) + 1;
+            return width(false);
+        }
+
+        public int width(boolean forcePlainCanvas) {
+            if (!hasName()) return compactTextWidth(text, forcePlainCanvas)
+                    + (suffix.isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(suffix, forcePlainCanvas));
+            int width = text.isEmpty() ? 0 : compactTextWidth(text, false) + 1;
             width += bodyTextWidth(name);
-            return suffix.isEmpty() ? width : width + SUFFIX_GAP + compactTextWidth(suffix);
+            return suffix.isEmpty() ? width : width + SUFFIX_GAP + compactTextWidth(suffix, false);
         }
     }
 
+    private static boolean plainLinesNeedCanvas(List<Line> lines) {
+        for (Line line : lines) {
+            if (!line.hasName() && (!LocalizedText.compactCovers(line.text(), true)
+                    || (!line.suffix().isEmpty() && !LocalizedText.compactCovers(line.suffix(), true)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static int compactTextWidth(String text) {
+        return compactTextWidth(text, false);
+    }
+
+    private static int compactTextWidth(String text, boolean forceCanvas) {
         if (text == null || text.isEmpty()) return 0;
-        if (LocalizedText.compactCovers(text, true)) return CompactFont.width(text, 1);
+        if (!forceCanvas && LocalizedText.compactCovers(text, true)) return CompactFont.width(text, 1);
         return Math.max(NameFont.width(text), new PixelCanvas() {
             @Override public int width() { return 0; }
             @Override public int height() { return 0; }
@@ -136,29 +158,31 @@ public final class HudTextLayout {
                               List<Line> lines, int accent) {
         // Reserve the left 100 pixels for the stock SCORE/TIME/RINGS and lives HUD.
         int maximum = Math.max(1, Math.min(desiredWidth, viewportWidth - 104));
-        List<Line> fitted = lines.stream().map(line -> fit(line, maximum - 12)).toList();
-        int text = fitted.stream().mapToInt(Line::width).max().orElse(0);
+        boolean uniformCanvas = plainLinesNeedCanvas(lines);
+        List<Line> fitted = lines.stream().map(line -> fit(line, maximum - 12, uniformCanvas)).toList();
+        int text = fitted.stream().mapToInt(l -> l.width(uniformCanvas)).max().orElse(0);
         int width = Math.min(maximum, text + 12);
         return new Panel(viewportWidth - width - 4, top, width,
-                4 + fitted.stream().mapToInt(Line::height).sum(), fitted, accent);
+                4 + fitted.stream().mapToInt(l -> l.height(uniformCanvas)).sum(), fitted, accent);
     }
 
     /** A panel whose left edge is {@code x}, as wide as its widest line (at most {@code maxWidth}). */
     public static Panel panelAt(int x, int top, int maxWidth, List<Line> lines, int accent) {
-        List<Line> fitted = lines.stream().map(line -> fit(line, maxWidth - 12)).toList();
-        int text = fitted.stream().mapToInt(Line::width).max().orElse(0);
+        boolean uniformCanvas = plainLinesNeedCanvas(lines);
+        List<Line> fitted = lines.stream().map(line -> fit(line, maxWidth - 12, uniformCanvas)).toList();
+        int text = fitted.stream().mapToInt(l -> l.width(uniformCanvas)).max().orElse(0);
         return new Panel(x, top, Math.min(maxWidth, text + 12),
-                4 + fitted.stream().mapToInt(Line::height).sum(), fitted, accent);
+                4 + fitted.stream().mapToInt(l -> l.height(uniformCanvas)).sum(), fitted, accent);
     }
 
     /** Fits a row into {@code pixels}: plain rows by characters, name rows by cutting the name (whole graphemes). */
-    private static Line fit(Line line, int pixels) {
+    private static Line fit(Line line, int pixels, boolean forcePlainCanvas) {
         if (!line.hasName()) {
-            int suffix = line.suffix().isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(line.suffix());
-            if (suffix > 0 && compactTextWidth(line.text()) + suffix <= pixels) return line;
-            String fitted = LocalizedText.compactCovers(line.text(), true)
+            int suffix = line.suffix().isEmpty() ? 0 : SUFFIX_GAP + compactTextWidth(line.suffix(), forcePlainCanvas);
+            if (suffix > 0 && compactTextWidth(line.text(), forcePlainCanvas) + suffix <= pixels) return line;
+            String fitted = !forcePlainCanvas && LocalizedText.compactCovers(line.text(), true)
                     ? CompactFont.fit(line.text(), pixels, 1)
-                    : LocalizedText.fit(line.text(), pixels, HudTextLayout::compactTextWidth, "en");
+                    : LocalizedText.fit(line.text(), pixels, s -> compactTextWidth(s, forcePlainCanvas), "en");
             return new Line(fitted, line.color());
         }
         String prefix = LocalizedText.compactCovers(line.text(), true)
@@ -194,22 +218,25 @@ public final class HudTextLayout {
 
     /** {@link #aboveFinishStrip(int, int)} for rows of mixed height (name rows are taller). */
     public static int aboveFinishStrip(int viewportHeight, List<Line> lines) {
-        return finishStripTop(viewportHeight) - 3 - (4 + lines.stream().mapToInt(Line::height).sum());
+        boolean uniformCanvas = plainLinesNeedCanvas(lines);
+        return finishStripTop(viewportHeight) - 3 - (4 + lines.stream().mapToInt(l -> l.height(uniformCanvas)).sum());
     }
 
     public static void drawPanel(PixelCanvas canvas, Panel panel) {
         canvas.fill(panel.x(), panel.y(), panel.width(), panel.height(), FILL);
         canvas.fill(panel.x(), panel.y(), 2, panel.height(), panel.accent());
+        boolean uniformCanvas = plainLinesNeedCanvas(panel.lines());
         int y = panel.y() + TEXT_TOP;
         for (Line line : panel.lines()) {
             int x = panel.x() + TEXT_INSET;
-            int lh = line.height();
+            int lh = line.height(uniformCanvas);
             if (!line.hasName()) {
-                compact(canvas, line.text(), x, y, line.color());
+                compact(canvas, line.text(), x, y, line.color(), uniformCanvas);
                 if (!line.suffix().isEmpty()) {
-                    int sw = LocalizedText.compactCovers(line.suffix(), true)
+                    int sw = !uniformCanvas && LocalizedText.compactCovers(line.suffix(), true)
                             ? CompactFont.width(line.suffix(), 1) : canvas.textWidth(line.suffix());
-                    compact(canvas, line.suffix(), panel.x() + panel.width() - TEXT_INSET - sw, y, line.suffixColor());
+                    compact(canvas, line.suffix(), panel.x() + panel.width() - TEXT_INSET - sw, y,
+                            line.suffixColor(), uniformCanvas);
                 }
                 y += lh;
                 continue;
@@ -241,7 +268,11 @@ public final class HudTextLayout {
      * {@link PixelCanvas#text} so every script renders legibly.
      */
     public static void compact(PixelCanvas canvas, String text, int x, int y, int argb) {
-        if (!LocalizedText.compactCovers(text, true)) {
+        compact(canvas, text, x, y, argb, false);
+    }
+
+    private static void compact(PixelCanvas canvas, String text, int x, int y, int argb, boolean forceCanvas) {
+        if (forceCanvas || !LocalizedText.compactCovers(text, true)) {
             canvas.text(text, x, y, argb);
             return;
         }

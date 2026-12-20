@@ -78,37 +78,71 @@ final class BossRushPresentation {
         int hudEnd = canvas.hudOriginX() + HUD_CLEARANCE;
         if (right > canvas.width() || right <= hudEnd) return;
 
+        int maxRoom = right - hudEnd;
         String name = next.name().toUpperCase(Locale.ROOT) + " >";
         String nextWithLabel = BossRushText.msg(messages, "hud.rest_stop.next",
                 Map.of("name", next.name().toUpperCase(Locale.ROOT)), "NEXT " + next.name().toUpperCase(Locale.ROOT) + " >");
-        // Keep the whole name for the two longest finales, even at 320.
-        // Choose once from the room width so scrolling cannot change the text.
-        String destination = BossRushText.compactWidth(canvas, nextWithLabel) + 8 <= SIGN_RIGHT - HUD_CLEARANCE
-                ? nextWithLabel : name;
         String split = BossRushText.msg(messages, "hud.rest_stop.last",
                 Map.of("time", time(last.frames())), "LAST " + time(last.frames()));
         String stock = stop.usesSharedStock()
                 ? BossRushText.msg(messages, "hud.rest_stop.stock",
                 Map.of("rings", stop.stock().rings(), "shields", stop.stock().shields()),
                 "STOCK " + stop.stock().rings() + "R " + stop.stock().shields() + "S") : "";
-        int width = 8 + Math.max(BossRushText.compactWidth(canvas, destination),
-                Math.max(BossRushText.compactWidth(canvas, split), BossRushText.compactWidth(canvas, stock)));
+        boolean forceCanvas = !BossRushText.compactSafe(split) || (!stock.isEmpty() && !BossRushText.compactSafe(stock));
+        boolean nextNeedsCanvas = forceCanvas || !BossRushText.compactSafe(nextWithLabel);
+        // Keep the whole name for the two longest finales, even at 320.
+        // Choose once from the room width so scrolling cannot change the text.
+        int roomBudget = SIGN_RIGHT - HUD_CLEARANCE;
+        String destination = BossRushText.compactWidthLine(canvas, nextWithLabel, nextNeedsCanvas) + 8 <= roomBudget
+                ? nextWithLabel : name;
+        forceCanvas = forceCanvas || !BossRushText.compactSafe(destination);
+        int textBudget = Math.max(16, maxRoom - 8);
+        List<String> destLines;
+        if (forceCanvas) {
+            if (BossRushText.compactWidthLine(canvas, destination, true) <= textBudget) {
+                destLines = List.of(destination);
+            } else if (destination.endsWith(" >")
+                    && BossRushText.compactWidthLine(canvas, destination.substring(0, destination.length() - 2), true) <= textBudget) {
+                destLines = List.of(destination.substring(0, destination.length() - 2));
+            } else {
+                var wrapped = BossRushText.wrap(destination, textBudget, BossRushText.languageTag(messages),
+                        canvas::textWidth);
+                if (wrapped.size() <= 2) {
+                    destLines = wrapped;
+                } else {
+                    destLines = List.of(wrapped.get(0), BossRushText.fitCanvas(canvas,
+                            String.join(" ", wrapped.subList(1, wrapped.size())), textBudget));
+                }
+            }
+            split = BossRushText.fitCanvas(canvas, split, textBudget);
+            if (!stock.isEmpty()) stock = BossRushText.fitCanvas(canvas, stock, textBudget);
+        } else {
+            destLines = List.of(destination);
+        }
+        int contentWidth = Math.max(BossRushText.compactWidthLine(canvas, split, forceCanvas),
+                BossRushText.compactWidthLine(canvas, stock, forceCanvas));
+        for (String dl : destLines) {
+            contentWidth = Math.max(contentWidth, BossRushText.compactWidthLine(canvas, dl, forceCanvas));
+        }
+        int width = 8 + contentWidth;
         int x = right - width;
         if (x < hudEnd) return;
 
-        boolean compactAll = BossRushText.compactSafe(destination) && BossRushText.compactSafe(split)
-                && (stock.isEmpty() || BossRushText.compactSafe(stock));
-        int linePitch = compactAll ? 10 : Math.max(12, Math.max(BossRushText.compactHeight(destination),
+        int linePitch = !forceCanvas ? 10 : Math.max(12, Math.max(BossRushText.compactHeight(destLines.getFirst()),
                 Math.max(BossRushText.compactHeight(split), BossRushText.compactHeight(stock))));
         // Even the highest mount leaves 40 pixels above its box when framed.
         // Keep four pixels clear of the top of the box as the camera settles.
-        int lines = stock.isEmpty() ? 2 : 3;
-        int height = compactAll ? (stock.isEmpty() ? 22 : 32) : lines * linePitch + 4;
+        int lines = destLines.size() + 1 + (stock.isEmpty() ? 0 : 1);
+        int height = !forceCanvas ? (stock.isEmpty() ? 22 : 32) : lines * linePitch + 4;
         int y = Math.max(4, room.floorY() - 124 - height);
         canvas.fill(x, y, width, height, BODY);
-        BossRushText.drawCompact(canvas, destination, x + 4, y + 3, GOLD);
-        BossRushText.drawCompact(canvas, split, x + 4, y + 3 + linePitch, TEXT);
-        if (!stock.isEmpty()) BossRushText.drawCompact(canvas, stock, x + 4, y + 3 + 2 * linePitch, CYAN);
+        int lineY = y + 3;
+        for (String dl : destLines) {
+            BossRushText.drawCompactLine(canvas, dl, x + 4, lineY, GOLD, forceCanvas);
+            lineY += linePitch;
+        }
+        BossRushText.drawCompactLine(canvas, split, x + 4, lineY, TEXT, forceCanvas);
+        if (!stock.isEmpty()) BossRushText.drawCompactLine(canvas, stock, x + 4, lineY + linePitch, CYAN, forceCanvas);
     }
 
     static int resultPages(BossRushRun.Result result) {
@@ -147,26 +181,26 @@ final class BossRushPresentation {
         int centre = canvas.width() / 2;
         int left = centre - RESULT_WIDTH / 2;
         int right = left + RESULT_WIDTH;
-        // Divide unused row space evenly above and below the table.
-        // A short last page keeps the first page's column and TOTAL positions.
-        int rows = Math.min(result.splits().size(), SPLITS_PER_PAGE);
-        int pitch = Math.min(16, SPLIT_HEIGHT / Math.max(1, rows));
-        int headingY = HEADER_H + 9 + (SPLIT_HEIGHT - rows * pitch) / 2;
         String encounterCol = BossRushText.msg(messages, "results.col.encounter", "Encounter");
         String splitCol = BossRushText.msg(messages, "results.col.split", "Split");
         String comparison = BossRushText.msg(messages, "results.col.vs_best", "Vs. personal best");
+        int headingH = Math.max(14, Math.max(BossRushText.nameHeight(canvas, encounterCol),
+                Math.max(BossRushText.nameHeight(canvas, splitCol), BossRushText.nameHeight(canvas, comparison))));
+        int rows = Math.min(result.splits().size(), SPLITS_PER_PAGE);
+        int pitch = Math.min(16, SPLIT_HEIGHT / Math.max(1, rows));
+        int headingY = headingH > 14 ? HEADER_H + 3 : HEADER_H + 9 + (SPLIT_HEIGHT - rows * pitch) / 2;
         int comparisonW = BossRushText.nameWidth(canvas, comparison);
         int comparisonX = right - comparisonW;
         int comparisonCentre = comparisonX + comparisonW / 2;
         BossRushText.drawName(canvas, encounterCol, left, headingY, CYAN);
         BossRushText.drawName(canvas, splitCol, centre - BossRushText.nameWidth(canvas, splitCol) / 2, headingY, CYAN);
         BossRushText.drawName(canvas, comparison, comparisonX, headingY, CYAN);
-        canvas.fill(left, headingY + 14, RESULT_WIDTH, 1, CAP_FACE);
+        canvas.fill(left, headingY + headingH, RESULT_WIDTH, 1, CAP_FACE);
 
         // Centre the usual single-minute-digit times. Extra minutes grow to
         // the left so the decimal points stay aligned, even across pages.
         int splitRight = centre + NameFont.width("0:00.00") / 2;
-        int firstY = headingY + 16;
+        int firstY = headingY + headingH + 2;
         int rowY = firstY;
         for (var split : resultSplits(result, page)) {
             resultLine(canvas, left, splitRight, comparisonCentre, rowY, split.encounter().name(), split.frames(),
@@ -179,38 +213,67 @@ final class BossRushPresentation {
         boolean nativeTime = tally != null && BossRushTally.timeWidth(elapsed) <= 76;
         // The band centres on the 16-pixel letters. Leave clearance above
         // it for the finishing cartridge's complete sprite, including the ball.
+        String totalLabel = BossRushText.msg(messages, "results.row.total", "Total");
+        int totalH = nativeTime ? 16 : BossRushText.nameHeight(canvas, totalLabel);
+        int bandH = Math.max(24, totalH + 6);
         int y = firstY + rows * pitch + 6 + Math.max(7, nativeTime ? tally.total().originY() : 0);
-        canvas.fill(left - MARGIN, y - 4, RESULT_WIDTH + 2 * MARGIN, 24, HEAD);
-        canvas.fill(left - MARGIN, y + 19, RESULT_WIDTH + 2 * MARGIN, 1, GOLD);
-        if (nativeTime) {
-            tally.drawTime(canvas, elapsed, left, centre, y);
-            resultComparison(canvas, comparisonCentre, y + 2, result.totalFrames(), best);
-        } else {
-            String totalLabel = BossRushText.msg(messages, "results.row.total", "Total");
-            resultLine(canvas, left, splitRight, comparisonCentre, y + 2, totalLabel, result.totalFrames(), best, GOLD);
-        }
-        y += 21;
         String deathsLine = BossRushText.msg(messages, "results.stats.deaths_retries",
                 Map.of("deaths", result.deaths(), "retries", result.retries()),
                 "Deaths " + result.deaths() + "  /  Retries " + result.retries());
-        BossRushText.drawName(canvas, deathsLine, left, y, TEXT);
         String stock = result.shield() == null
                 ? BossRushText.msg(messages, "results.stats.rings_shield_no", Map.of("rings", result.rings()),
                 "Rings " + result.rings() + "  /  Shield no")
                 : BossRushText.msg(messages, "results.stats.rings_shield_yes", Map.of("rings", result.rings()),
                 "Rings " + result.rings() + "  /  Shield yes");
-        BossRushText.drawName(canvas, stock, right - BossRushText.nameWidth(canvas, stock), y, TEXT);
+        int statsH = Math.max(BossRushText.nameHeight(canvas, deathsLine), BossRushText.nameHeight(canvas, stock));
+        int retryLabelH = BossRushText.nameHeight(canvas, BossRushText.msg(messages, "results.button.retry", "Retry run"));
+        int btnH = Math.max(16, retryLabelH + 3);
+        int btnY = Math.min(RESULT_BUTTON_Y, FOOTER_Y - 2 - btnH);
+        int maxTotalY = btnY - statsH - (bandH - 4) - 4;
+        if (y > maxTotalY) y = maxTotalY;
+        canvas.fill(left - MARGIN, y - 4, RESULT_WIDTH + 2 * MARGIN, bandH, HEAD);
+        canvas.fill(left - MARGIN, y - 4 + bandH - 1, RESULT_WIDTH + 2 * MARGIN, 1, GOLD);
+        if (nativeTime) {
+            tally.drawTime(canvas, elapsed, left, centre, y);
+            resultComparison(canvas, comparisonCentre, y + 2, result.totalFrames(), best);
+        } else {
+            int labelY = y - 4 + Math.max(2, (bandH - 1 - totalH) / 2);
+            int numY = y - 4 + Math.max(2, (bandH - 1 - NameFont.LINE_HEIGHT) / 2);
+            String totalTime = time(result.totalFrames());
+            int timeX = splitRight - NameFont.width(totalTime);
+            BossRushText.drawName(canvas, BossRushText.fitName(canvas, totalLabel, timeX - left - 6), left, labelY, GOLD);
+            NameFont.draw(canvas, totalTime, timeX, numY, GOLD);
+            resultComparison(canvas, comparisonCentre, numY, result.totalFrames(), best);
+        }
+        y = y - 4 + bandH + 1;
+        int stockW = BossRushText.nameWidth(canvas, stock);
+        int deathsW = BossRushText.nameWidth(canvas, deathsLine);
+        int statsLeft = left;
+        int statsRight = right;
+        if (deathsW + stockW + 8 > RESULT_WIDTH) {
+            statsLeft = MARGIN;
+            statsRight = canvas.width() - MARGIN;
+            int fullW = statsRight - statsLeft;
+            if (deathsW + stockW + 8 > fullW) {
+                int halfW = (fullW - 8) / 2;
+                deathsLine = BossRushText.fitName(canvas, deathsLine, halfW);
+                stock = BossRushText.fitName(canvas, stock, halfW);
+                stockW = BossRushText.nameWidth(canvas, stock);
+            }
+        }
+        BossRushText.drawName(canvas, deathsLine, statsLeft, y, TEXT);
+        BossRushText.drawName(canvas, stock, statsRight - stockW, y, TEXT);
         if (!saved) {
             String warning = BossRushText.msg(messages, "results.save_failed", "Record save failed");
             BossRushText.drawName(canvas, warning, centre - BossRushText.nameWidth(canvas, warning) / 2,
-                    RESULT_BUTTON_Y + 1, AMBER);
+                    btnY + 1, AMBER);
         }
         String retryLabel = BossRushText.msg(messages, "results.button.retry", "Retry run");
         String backLabel = BossRushText.msg(messages, "results.button.back", "Back");
         int retryW = Math.max(70, BossRushText.nameWidth(canvas, retryLabel) + 12);
         int backW = Math.max(70, BossRushText.nameWidth(canvas, backLabel) + 12);
-        resultButton(canvas, retryLabel, left, RESULT_BUTTON_Y, retryW, selected == 0);
-        resultButton(canvas, backLabel, right - backW, RESULT_BUTTON_Y, backW, selected == 1);
+        resultButton(canvas, retryLabel, left, btnY, retryW, btnH, selected == 0);
+        resultButton(canvas, backLabel, right - backW, btnY, backW, btnH, selected == 1);
         var choose = SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.choose", "Choose"));
         var leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.back", "Back"));
         var splitsHint = SceneMenuChrome.hint("UP/DOWN", BossRushText.msg(messages, "hint.splits", "Splits"));
@@ -240,12 +303,14 @@ final class BossRushPresentation {
         NameFont.draw(canvas, comparison, x, y, best >= 0 && frames < best ? GREEN : MUTED);
     }
 
-    private static void resultButton(PixelCanvas canvas, String label, int x, int y, int width, boolean selected) {
+    private static void resultButton(PixelCanvas canvas, String label, int x, int y, int width, int height, boolean selected) {
         if (selected) {
-            SceneMenuChrome.focus(canvas, x, y, width, 16);
+            SceneMenuChrome.focus(canvas, x, y, width, height);
         }
         String fitted = BossRushText.fitName(canvas, label, width - 4);
-        BossRushText.drawName(canvas, fitted, x + (width - BossRushText.nameWidth(canvas, fitted)) / 2, y + 1, TEXT);
+        int textH = BossRushText.nameHeight(canvas, fitted);
+        int textY = y + Math.max(0, (height - textH) / 2);
+        BossRushText.drawName(canvas, fitted, x + (width - BossRushText.nameWidth(canvas, fitted)) / 2, textY, TEXT);
     }
 
     private static String delta(int frames, int best) {

@@ -101,6 +101,48 @@ class TestTimeAttackModPackage {
             assertEquals("Contrarreloj", descriptor.displayName());
             assertTrue(kit.findings().isEmpty(), kit.findings()::toString);
             assertTrue(kit.disabledOwners().isEmpty());
+
+            // Live language switch updates cached menu statuses ("Saved") immediately without re-saving.
+            com.openggf.i18n.UiMessages.selectLanguage("en");
+            var liveMessages = descriptor.messages();
+            Path ghosts = Files.createDirectory(temp.resolve("live-ghosts"));
+            Path idDir = Files.createDirectory(temp.resolve("live-id"));
+            Files.writeString(idDir.resolve("player-identity.key"), "dummy");
+            var liveScene = new TimeAttackScene(ghosts, idDir, "", liveMessages);
+            liveScene.enter(new com.openggf.mods.scene.SceneContext() {
+                @Override public com.openggf.mods.ModMessages messages() { return liveMessages; }
+                @Override public com.openggf.mods.scene.SceneStorage storage() {
+                    return new com.openggf.mods.scene.SceneStorage() {
+                        final java.util.Map<String, String> files = new java.util.HashMap<>();
+                        @Override public java.util.Optional<String> read(String name) { return java.util.Optional.ofNullable(files.get(name)); }
+                        @Override public boolean write(String name, String value) { files.put(name, value); return true; }
+                        @Override public java.util.Optional<byte[]> readBytes(String name) { return java.util.Optional.empty(); }
+                        @Override public boolean writeBytes(String name, byte[] value) { return false; }
+                        @Override public boolean delete(String name) { return files.remove(name) != null; }
+                        @Override public List<String> list() { return List.copyOf(files.keySet()); }
+                    };
+                }
+                @Override public com.openggf.mods.scene.SceneGameplay gameplay() { return gameplay; }
+                @Override public com.openggf.control.LogicalInputSnapshot input() { return com.openggf.control.LogicalInputSnapshot.neutral(); }
+                @Override public com.openggf.control.PhysicalInput physicalInput() { return com.openggf.control.PhysicalInput.neutral(); }
+                @Override public com.openggf.mods.scene.SceneMouse mouse() { return com.openggf.mods.scene.SceneMouse.none(); }
+                @Override public com.openggf.mods.scene.SceneClipboard clipboard() { return text -> () -> com.openggf.mods.scene.SceneClipboard.Result.UNAVAILABLE; }
+                @Override public com.openggf.mods.scene.SceneArt art() { return null; }
+                @Override public com.openggf.mods.scene.SceneAudio audio() { return null; }
+                @Override public com.openggf.mods.scene.SceneNavigator navigator() { return null; }
+                @Override public void exitToGameTitle() { }
+                @Override public void exitToMasterTitle() { }
+            });
+            var changed = TimeAttackScene.class.getDeclaredMethod("settingsChanged");
+            changed.setAccessible(true);
+            changed.invoke(liveScene);
+            assertEquals("Saved", liveScene.status());
+            com.openggf.i18n.UiMessages.selectLanguage("de");
+            assertEquals("Gespeichert", liveScene.status());
+            com.openggf.i18n.UiMessages.selectLanguage("ar");
+            assertEquals("تم الحفظ", liveScene.status());
+            com.openggf.i18n.UiMessages.selectLanguage("th");
+            assertEquals("บันทึกแล้ว", liveScene.status());
         } finally {
             com.openggf.i18n.UiMessages.selectLanguage("en");
         }

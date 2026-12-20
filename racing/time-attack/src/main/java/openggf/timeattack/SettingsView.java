@@ -35,10 +35,11 @@ public final class SettingsView {
     private final ModMessages messages;
     private ProfileView profile;
     private Row focus = Row.DISPLAY_NAME;
+    private int scrollFirst;
     private TextEntry editor;
     private Row editing;
     private boolean capturingKey;
-    private String status = "";
+    private LocalizedText.Message status = LocalizedText.Message.empty();
     private boolean portError;
     private final FullTextReader reader;
     private boolean closeRequested;
@@ -142,7 +143,7 @@ public final class SettingsView {
         if (input.up()) focus = rows[Math.floorMod(focus.ordinal() - 1, rows.length)];
         if (input.down()) focus = rows[(focus.ordinal() + 1) % rows.length];
         if (focus != before) {
-            status = "";
+            status = LocalizedText.Message.empty();
             portError = false;
             cues.accept(MenuCue.NAVIGATE);
         }
@@ -237,7 +238,7 @@ public final class SettingsView {
                     port = Integer.parseInt(value);
                     settings.setHostPort(port);
                 } catch (IllegalArgumentException e) {
-                    status = t("settings.status.port_invalid", "Port must be 1-65535");
+                    status = LocalizedText.Message.of("settings.status.port_invalid", "Port must be 1-65535");
                     portError = true;
                     cues.accept(MenuCue.ERROR);
                     return;
@@ -250,7 +251,7 @@ public final class SettingsView {
 
     private void changed() {
         changed.run();
-        status = t("settings.status.changed", "Changed");
+        status = LocalizedText.Message.of("settings.status.changed", "Changed");
         portError = false;
         cues.accept(MenuCue.CONFIRM);
     }
@@ -274,16 +275,17 @@ public final class SettingsView {
     public void draw(SceneCanvas canvas) {
         int width = canvas.width();
         if (capturingKey) {
-            MenuPage.page(canvas, t("settings.retry_key.title", "RETRY KEY"), null,
-                    t("settings.retry_key.subtitle", "Press the key that restarts the act"));
-            int y = MenuPage.BODY_TOP + 6;
+            String sub = t("settings.retry_key.subtitle", "Press the key that restarts the act");
+            MenuPage.page(canvas, t("settings.retry_key.title", "RETRY KEY"), null, sub);
+            int y = MenuPage.bodyTop(canvas, sub) + 6;
             String currentKey = t("settings.retry_key.current", "Current key");
+            int keyRowH = MenuPage.rowHeight(canvas, currentKey);
             LocalizedText.drawBody(canvas, currentKey, MenuPage.MARGIN + 6, y, MenuPage.MUTED);
-            MenuPage.cap(canvas, MenuPage.MARGIN + 6 + LocalizedText.bodyWidth(canvas, currentKey) + 8, y + 1,
-                    RetryKey.label(settings.retryKey()));
+            MenuPage.cap(canvas, MenuPage.MARGIN + 6 + LocalizedText.bodyWidth(canvas, currentKey) + 8,
+                    y + Math.max(1, (keyRowH - 10) / 2), RetryKey.label(settings.retryKey()));
             MenuPage.notice(canvas, MenuPage.Tone.INFO,
                     t("settings.retry_key.help", "Letters, digits and function keys can be used."),
-                    MenuPage.MARGIN + 6, y + 22, width - 28, lang());
+                    MenuPage.MARGIN + 6, y + Math.max(22, keyRowH + 8), width - 28, lang());
             MenuPage.footer(canvas, "", MenuPage.TEXT, List.of(MenuPage.hint("ESC", t("common.cancel", "Cancel"))));
             return;
         }
@@ -296,8 +298,8 @@ public final class SettingsView {
             return;
         }
         if (reader.draw(canvas)) return;
-        MenuPage.page(canvas, t("settings.title", "SETTINGS"), t("mode.time_attack", "Time Attack"),
-                t("settings.subtitle", "Your name, controls and multiplayer"));
+        String subtitle = t("settings.subtitle", "Your name, controls and multiplayer");
+        MenuPage.page(canvas, t("settings.title", "SETTINGS"), t("mode.time_attack", "Time Attack"), subtitle);
         String lName = t("settings.row.name", "Name");
         String lLook = t("settings.row.look", "Look");
         String lPort = t("settings.row.host_port", "Host port");
@@ -308,43 +310,75 @@ public final class SettingsView {
         String lChat = t("settings.row.room_chat", "Room chat");
         List<String> labels = List.of(lName, lLook, lPort, lMaster, lTls, lMinimap, lRetry, lChat);
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, labels);
-        if (settings.displayName().isBlank()) {
-            row(canvas, Row.DISPLAY_NAME, valueX, lName,
-                    t("settings.value.name_not_set", "Not set (identity prefix)"), MenuPage.DIM, false);
-        } else {
-            row(canvas, Row.DISPLAY_NAME, valueX, lName, "", MenuPage.TEXT, false);
-            NameFont.draw(canvas, NameFont.fit(settings.displayName(), width - valueX - 14), valueX,
-                    y(Row.DISPLAY_NAME), settings.appearanceFor(gameId, character).nameArgb());
+        int rowH = MenuPage.ROW_H;
+        for (String lbl : labels) rowH = Math.max(rowH, MenuPage.rowHeight(canvas, lbl));
+        String backLabel = t("common.back", "Back");
+        rowH = Math.max(rowH, MenuPage.rowHeight(canvas, backLabel));
+        int listTop = MenuPage.bodyTop(canvas, subtitle) - 2;
+        Row[] allRows = Row.values();
+        int noticeReserve = rowH > MenuPage.ROW_H ? rowH + 6 : MenuPage.ROW_H + 8;
+        int visibleRows = Math.max(1, Math.min(allRows.length, (MenuPage.FOOTER_Y - 2 - listTop - noticeReserve) / rowH));
+        scrollFirst = MenuPage.scrollFirst(scrollFirst, focus.ordinal(), allRows.length, visibleRows);
+        int y = listTop;
+        for (int i = scrollFirst; i < Math.min(allRows.length, scrollFirst + visibleRows); i++) {
+            Row r = allRows[i];
+            switch (r) {
+                case DISPLAY_NAME -> {
+                    if (settings.displayName().isBlank()) {
+                        MenuPage.field(canvas, y, rowH, valueX, lName,
+                                t("settings.value.name_not_set", "Not set (identity prefix)"), MenuPage.DIM,
+                                focus == r, false);
+                    } else {
+                        MenuPage.field(canvas, y, rowH, valueX, lName, "", MenuPage.TEXT, focus == r, false);
+                        int nameY = y + Math.max(0, (rowH - NameFont.LINE_HEIGHT) / 2);
+                        NameFont.draw(canvas, NameFont.fit(settings.displayName(), width - valueX - 14), valueX,
+                                nameY, settings.appearanceFor(gameId, character).nameArgb());
+                    }
+                }
+                case LOOK -> MenuPage.field(canvas, y, rowH, valueX, lLook,
+                        LookPresets.label(settings, gameId, character, messages), MenuPage.TEXT, focus == r, false);
+                case HOST_PORT -> MenuPage.field(canvas, y, rowH, valueX, lPort,
+                        Integer.toString(settings.hostPort()), MenuPage.TEXT, focus == r, false);
+                case MASTER_SERVER -> MenuPage.field(canvas, y, rowH, valueX, lMaster, masterLabel(),
+                        settings.masterAddress().isEmpty() ? MenuPage.DIM : MenuPage.TEXT, focus == r, true);
+                case MASTER_TLS -> MenuPage.field(canvas, y, rowH, valueX, lTls,
+                        settings.masterTrustInsecure()
+                                ? t("settings.value.tls_insecure", "Trust any (local testing)")
+                                : t("settings.value.tls_verify", "Verify certificate"),
+                        settings.masterTrustInsecure() ? MenuPage.AMBER : MenuPage.TEXT, focus == r, true);
+                case MINIMAP -> MenuPage.field(canvas, y, rowH, valueX, lMinimap,
+                        settings.minimap() ? t("common.on", "On") : t("common.off", "Off"),
+                        MenuPage.TEXT, focus == r, true);
+                case RETRY_KEY -> {
+                    MenuPage.field(canvas, y, rowH, valueX, lRetry, "", MenuPage.TEXT, focus == r, false);
+                    MenuPage.cap(canvas, valueX, y + Math.max(1, (rowH - 10) / 2), RetryKey.label(settings.retryKey()));
+                }
+                case CHAT_MODE -> MenuPage.field(canvas, y, rowH, valueX, lChat,
+                        chatModeLabel(settings.chatMode()), MenuPage.TEXT, focus == r, true);
+                case BACK -> MenuPage.action(canvas, y, rowH, backLabel, focus == r, true);
+            }
+            y += rowH;
         }
-        row(canvas, Row.LOOK, valueX, lLook, LookPresets.label(settings, gameId, character, messages), MenuPage.TEXT, false);
-        row(canvas, Row.HOST_PORT, valueX, lPort, Integer.toString(settings.hostPort()), MenuPage.TEXT, false);
-        row(canvas, Row.MASTER_SERVER, valueX, lMaster, masterLabel(),
-                settings.masterAddress().isEmpty() ? MenuPage.DIM : MenuPage.TEXT, true);
-        row(canvas, Row.MASTER_TLS, valueX, lTls,
-                settings.masterTrustInsecure()
-                        ? t("settings.value.tls_insecure", "Trust any (local testing)")
-                        : t("settings.value.tls_verify", "Verify certificate"),
-                settings.masterTrustInsecure() ? MenuPage.AMBER : MenuPage.TEXT, true);
-        row(canvas, Row.MINIMAP, valueX, lMinimap,
-                settings.minimap() ? t("common.on", "On") : t("common.off", "Off"), MenuPage.TEXT, true);
-        row(canvas, Row.RETRY_KEY, valueX, lRetry, "", MenuPage.TEXT, false);
-        MenuPage.cap(canvas, valueX, y(Row.RETRY_KEY) + 1, RetryKey.label(settings.retryKey()));
-        row(canvas, Row.CHAT_MODE, valueX, lChat, chatModeLabel(settings.chatMode()), MenuPage.TEXT, true);
-        MenuPage.action(canvas, y(Row.BACK), t("common.back", "Back"), focus == Row.BACK, true);
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, listTop,
+                Math.min(allRows.length, visibleRows) * rowH, scrollFirst, visibleRows, allRows.length);
         String outcome = settings.publicationNotice(messages);
         String outcomeId = settings.publicationNoticeId();
         boolean useStatus = portError || outcome.isEmpty();
-        String message = useStatus ? status : outcome;
-        int noteY = y(Row.BACK) + MenuPage.ROW_H + 5;
+        String message = useStatus ? status.resolve(messages) : outcome;
+        int noteY = y + (rowH > MenuPage.ROW_H ? 3 : 5);
+        int noteLines = Math.max(1, (MenuPage.FOOTER_Y - 1 - noteY) / rowH);
         if (message.isEmpty()) {
-            MenuPage.notice(canvas, MenuPage.Tone.INFO,
+            MenuPage.icon(canvas, MenuPage.Tone.INFO, MenuPage.MARGIN + 6, noteY + Math.max(3, (rowH - 7) / 2));
+            MenuPage.paragraph(canvas,
                     t("settings.note.chat_filters", "Chat filters and hiding are in Settings > Gameplay"),
-                    MenuPage.MARGIN + 6, noteY, width - 28, lang());
+                    MenuPage.MARGIN + 16, noteY, width - 38, noteLines, MenuPage.MUTED, lang());
         } else {
             MenuPage.Tone tone = portError ? MenuPage.Tone.ERROR
                     : (useStatus || "settings.pub.saved".equals(outcomeId)) ? MenuPage.Tone.GOOD
                     : MenuPage.Tone.WARNING;
-            MenuPage.notice(canvas, tone, message, MenuPage.MARGIN + 6, noteY, width - 28, lang());
+            MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, noteY + Math.max(3, (rowH - 7) / 2));
+            MenuPage.paragraph(canvas, message, MenuPage.MARGIN + 16, noteY, width - 38, noteLines,
+                    MenuPage.colour(tone), lang());
         }
         List<MenuPage.Hint> hints = new java.util.ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
@@ -385,14 +419,6 @@ public final class SettingsView {
         };
     }
 
-    private static int y(Row row) {
-        return MenuPage.BODY_TOP - 2 + row.ordinal() * MenuPage.ROW_H;
-    }
-
-    private void row(SceneCanvas canvas, Row row, int valueX, String label, String value, int valueColour,
-                     boolean stepper) {
-        MenuPage.field(canvas, y(row), valueX, label, value, valueColour, focus == row, stepper);
-    }
     /** The page's complete text: every value as the rows show it, whole. */
     private FullTextReader.Text detailsText() {
         String outcome = settings.publicationNotice(messages);
@@ -410,7 +436,7 @@ public final class SettingsView {
                         settings.minimap() ? t("common.on", "On") : t("common.off", "Off"))
                 .field(t("settings.row.retry_key", "Retry key"), RetryKey.label(settings.retryKey()))
                 .field(t("settings.row.room_chat", "Room chat"), chatModeLabel(settings.chatMode()))
-                .field(t("common.status", "Status"), portError || outcome.isEmpty() ? status : outcome)
+                .field(t("common.status", "Status"), portError || outcome.isEmpty() ? status.resolve(messages) : outcome)
                 .line(t("settings.note.chat_filters", "Chat filters and hiding are in Settings > Gameplay"));
     }
 

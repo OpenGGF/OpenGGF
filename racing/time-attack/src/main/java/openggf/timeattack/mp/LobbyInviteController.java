@@ -9,6 +9,7 @@ import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.RoomAccessPolicy;
 import com.openggf.net.protocol.RoomInviteCode;
 import com.openggf.net.protocol.RoomPassword;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.TextEntry;
 import openggf.timeattack.ui.ViewInput;
@@ -47,7 +48,7 @@ public final class LobbyInviteController implements AutoCloseable {
     private TextEntry password;
     private Pending pending = new Idle();
     private Scope observed;
-    private String status = "";
+    private LocalizedText.Message status = LocalizedText.Message.empty();
     private boolean closed;
 
     public LobbyInviteController(MultiplayerRaceCoordinator coordinator, boolean owner, Supplier<String> manualInvite,
@@ -73,7 +74,7 @@ public final class LobbyInviteController implements AutoCloseable {
     public void open() {
         if (closed) return;
         hideDisclosure();
-        if (!(pending instanceof Changing)) status = "";
+        if (!(pending instanceof Changing)) status = LocalizedText.Message.empty();
         view = new InviteCodeView(this::snapshot, this::action, cues, session::hubNowEstimateMillis, messages);
     }
 
@@ -90,7 +91,7 @@ public final class LobbyInviteController implements AutoCloseable {
                         password.clear();
                         password = null;
                         pending = new Changing(scope(), InviteCodeView.Action.CHANGE_PASSWORD, clock.getAsLong());
-                        status = t("invite.status.changing_password", "Changing password...");
+                        status = LocalizedText.Message.of("invite.status.changing_password", "Changing password...");
                         coordinator.changePassword(secret);
                     } catch (IllegalArgumentException invalid) {
                         password.withPrompt(t("menu.prompt.password_length",
@@ -131,7 +132,8 @@ public final class LobbyInviteController implements AutoCloseable {
                 if (view == null || !current.allowed() || !current.sameAccess(fetching.scope())
                         || now - fetching.requestedAt() >= limit) {
                     hideDisclosure();
-                    status = t("invite.status.unavailable_retry", "Invite unavailable. Try again.");
+                    status = LocalizedText.Message.of("invite.status.unavailable_retry",
+                            "Invite unavailable. Try again.");
                     break;
                 }
                 if (fetching.copy() && fetching.disclosureId() == -1 && manual()) {
@@ -142,7 +144,7 @@ public final class LobbyInviteController implements AutoCloseable {
                 if (invite != null && invite.disclosureId() == fetching.disclosureId()
                         && invite.inviteEpoch() == current.invite()) {
                     if (fetching.copy()) copy(clipboard, RoomInviteCode.parse(invite.code()).display(), current);
-                    else { pending = new Idle(); status = ""; }
+                    else { pending = new Idle(); status = LocalizedText.Message.empty(); }
                 }
             }
             case Copying copying -> {
@@ -150,15 +152,16 @@ public final class LobbyInviteController implements AutoCloseable {
                     hideDisclosure();
                 } else if (copying.write().result() != SceneClipboard.Result.PENDING) {
                     status = copying.write().result() == SceneClipboard.Result.SUCCESS
-                            ? t("invite.status.copied", "Copied")
-                            : t("invite.status.copy_unavailable", "Copy unavailable");
+                            ? LocalizedText.Message.of("invite.status.copied", "Copied")
+                            : LocalizedText.Message.of("invite.status.copy_unavailable", "Copy unavailable");
                     pending = new Idle();
                 }
             }
             case Changing changing -> {
                 if (now - changing.requestedAt() >= REQUEST_MILLIS) {
                     pending = new Idle();
-                    status = t("invite.status.change_unconfirmed", "Change not confirmed. Try again.");
+                    status = LocalizedText.Message.of("invite.status.change_unconfirmed",
+                            "Change not confirmed. Try again.");
                 }
             }
             case Idle ignored -> { }
@@ -181,7 +184,8 @@ public final class LobbyInviteController implements AutoCloseable {
         String code = manual ? manualInvite.get() : invite == null ? null : RoomInviteCode.parse(invite.code()).display();
         long expires = manual ? Long.MAX_VALUE : invite == null ? 0 : invite.expiresAtMillis();
         return new InviteCodeView.Snapshot(code, expires, scope.invite(), scope.allowed(), owner,
-                scope.policy().membersCanInvite(), status, manual, scope.policy().passwordRequired());
+                scope.policy().membersCanInvite(), status.resolve(messages), manual,
+                scope.policy().passwordRequired());
     }
 
     private boolean manual() { return owner && manualInvite.get() != null; }
@@ -200,14 +204,14 @@ public final class LobbyInviteController implements AutoCloseable {
                     ControlMessage.RoomInviteRequest request = coordinator.requestInvite();
                     pending = new Fetching(scope(), request.disclosureId(), action == InviteCodeView.Action.COPY,
                             clock.getAsLong());
-                    status = t("invite.status.fetching", "Fetching invite...");
+                    status = LocalizedText.Message.of("invite.status.fetching", "Fetching invite...");
                 }
             }
             case ROTATE, TOGGLE_SHARING -> {
                 if (!owner || manual()) return;
                 hideDisclosure();
                 pending = new Changing(scope(), action, clock.getAsLong());
-                status = t("invite.status.updating", "Updating invite...");
+                status = LocalizedText.Message.of("invite.status.updating", "Updating invite...");
                 if (action == InviteCodeView.Action.ROTATE) coordinator.rotateInvite();
                 else coordinator.setMemberInvites(!session.accessPolicy().membersCanInvite());
             }
@@ -235,8 +239,8 @@ public final class LobbyInviteController implements AutoCloseable {
             hideDisclosure();
             pending = new Idle();
             status = rejected.retryAfterMillis() > 0
-                    ? t("invite.status.unavailable_later", "Invite unavailable. Try again later.")
-                    : t("invite.status.unavailable", "Invite unavailable");
+                    ? LocalizedText.Message.of("invite.status.unavailable_later", "Invite unavailable. Try again later.")
+                    : LocalizedText.Message.of("invite.status.unavailable", "Invite unavailable");
         } else if (pending instanceof Changing changing) {
             Scope current = scope();
             boolean acknowledged = switch (changing.action()) {
@@ -250,8 +254,8 @@ public final class LobbyInviteController implements AutoCloseable {
             if (acknowledged) {
                 pending = new Idle();
                 status = changing.action() == InviteCodeView.Action.CHANGE_PASSWORD
-                        ? t("invite.status.password_changed", "Password changed")
-                        : t("invite.status.updated", "Invite updated");
+                        ? LocalizedText.Message.of("invite.status.password_changed", "Password changed")
+                        : LocalizedText.Message.of("invite.status.updated", "Invite updated");
             }
         }
     }

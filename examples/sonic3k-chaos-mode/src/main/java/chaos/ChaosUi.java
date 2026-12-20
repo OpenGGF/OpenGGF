@@ -16,6 +16,26 @@ public final class ChaosUi {
     public static final int NAVY=0xF00C1A33,NAVY_DEEP=0xF8060E1E,EDGE=0xFF4F7FC8,GOLD=0xFFFFC94A,WHITE=0xFFFFFFFF,
             TEXT=0xFFDCE8F4,DIM=0xFF8CA6BE,CYAN=0xFF75DFFE,SHADOW=0xFF000000,GOOD=0xFF6CE07A,WARN=0xFFFFB13B,BAD=0xFFFF5A4E;
 
+    /** Deferred localized message (ID + arguments) resolved at draw time so live language switches apply immediately. */
+    public record Message(String id,Map<String,?> args,String fallback) {
+        public Message {
+            id=id==null?"":id;
+            args=args==null?Map.of():Map.copyOf(args);
+            fallback=fallback==null?"":fallback;
+        }
+        public static Message empty() {return new Message("",Map.of(),"");}
+        public static Message of(String id,String fallback) {return new Message(id,Map.of(),fallback);}
+        public static Message of(String id,Map<String,?> args,String fallback) {return new Message(id,args,fallback);}
+        public static Message literal(String text) {return text==null || text.isEmpty()?empty():new Message("",Map.of(),text);}
+        public boolean isEmpty() {return id.isEmpty() && fallback.isEmpty();}
+        public String resolve(ModMessages messages) {
+            if(isEmpty())return "";
+            if(id.isEmpty() || messages==null)return fallback;
+            String value=args.isEmpty()?messages.text(id):messages.text(id,args);
+            return id.equals(value)?fallback:value;
+        }
+    }
+
     public static String msg(ModMessages messages,String id,String fallback) {
         return messages==null?fallback:messages.text(id);
     }

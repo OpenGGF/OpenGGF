@@ -183,8 +183,22 @@ public final class MenuPage {
     private static void subtitle(SceneCanvas canvas, String subtitle) {
         if (subtitle == null || subtitle.isBlank()) return;
         String shown = LocalizedText.fitBody(canvas, subtitle, canvas.width() - 2 * MARGIN, "en");
-        int y = HEADER_H + (LocalizedText.needsShaping(shown) ? 0 : 3);
+        int y = HEADER_H + (LocalizedText.needsShaping(shown) ? 1 : 3);
         LocalizedText.drawBody(canvas, shown, MARGIN + 1, y, MUTED);
+    }
+
+    /**
+     * First body Y below {@code subtitle}. Keeps {@link #BODY_TOP} for Latin/CJK scripts while
+     * shifting down below taller shaped scripts (Arabic, Thai, Hindi, Bengali, Urdu) so the
+     * subtitle never collides with the first row's focus border.
+     */
+    public static int bodyTop(SceneCanvas canvas, String subtitle) {
+        if (subtitle == null || subtitle.isBlank() || !LocalizedText.needsShaping(subtitle)) {
+            return BODY_TOP;
+        }
+        int subY = HEADER_H + 1;
+        int subH = LocalizedText.bodyHeight(canvas, subtitle);
+        return Math.max(BODY_TOP, subY + subH + 3);
     }
 
     // ------------------------------------------------------------------ rows
@@ -296,11 +310,17 @@ public final class MenuPage {
     /** Height of {@link #button}. */
     public static final int BUTTON_H = 16;
 
+    /** Measured height of {@link #button} for {@code label}. */
+    public static int buttonHeight(SceneCanvas canvas, String label, boolean primary) {
+        int th = primary ? canvas.textHeight(label) : LocalizedText.bodyHeight(canvas, label);
+        int pad = th > 14 ? 2 : 4;
+        return Math.max(BUTTON_H, th + pad);
+    }
+
     /** A framed button with a centred label. */
     public static void button(SceneCanvas canvas, int x, int y, int w, String label, boolean focused,
                               boolean primary) {
-        int h = primary ? Math.max(BUTTON_H, canvas.textHeight(label) + 4)
-                : Math.max(BUTTON_H, LocalizedText.bodyHeight(canvas, label) + 4);
+        int h = buttonHeight(canvas, label, primary);
         if (focused) focus(canvas, x, y, w, h);
         else {
             canvas.fill(x, y, w, h, BUTTON);

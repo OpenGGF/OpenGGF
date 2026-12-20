@@ -64,11 +64,12 @@ public final class ChaosPreferences {
     }
     public ChaosSettings saved() { return saved; }
     public String error() { return error(messages); }
-    public String error(ModMessages m) {
+    public String error(ModMessages m) { return errorMessage().resolve(m); }
+    public ChaosUi.Message errorMessage() {
         return switch(errorKind) {
-            case NONE -> "";
-            case LOAD_UNAVAILABLE -> ChaosUi.msg(m,"prefs.error.unavailable",Map.of("status",errorDetail),"Settings unavailable: "+errorDetail);
-            case SAVE_FAILED -> ChaosUi.msg(m,"prefs.error.not_saved",Map.of("result",errorDetail),"Settings not saved: "+errorDetail);
+            case NONE -> ChaosUi.Message.empty();
+            case LOAD_UNAVAILABLE -> ChaosUi.Message.of("prefs.error.unavailable",Map.of("status",errorDetail),"Settings unavailable: "+errorDetail);
+            case SAVE_FAILED -> ChaosUi.Message.of("prefs.error.not_saved",Map.of("result",errorDetail),"Settings not saved: "+errorDetail);
         };
     }
     public boolean save(ChaosSettings next) {

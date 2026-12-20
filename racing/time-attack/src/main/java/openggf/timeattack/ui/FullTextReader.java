@@ -177,7 +177,9 @@ public final class FullTextReader {
             }
         }
         int pitch = Math.max(lastRow - firstRow + 1, shapedHeight);
-        int bodyTop = text.context().isBlank() || !underTitle ? MenuPage.HEADER_H + 6 : MenuPage.BODY_TOP;
+        int bodyTop = text.context().isBlank() || !underTitle
+                ? MenuPage.HEADER_H + 6
+                : MenuPage.bodyTop(canvas, text.context());
         int bodyBottom = MenuPage.FOOTER_Y - 4;
         capacity = Math.max(1, (bodyBottom - bodyTop) / pitch);
         lineCount = rows.size();

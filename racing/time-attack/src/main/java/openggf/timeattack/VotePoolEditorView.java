@@ -51,7 +51,7 @@ public final class VotePoolEditorView {
     private int focus;
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
     private int scroll;
-    private String status = "";
+    private LocalizedText.Message status = LocalizedText.Message.empty();
     private MenuPage.Tone statusTone = MenuPage.Tone.WARNING;
     private final FullTextReader reader;
 
@@ -108,7 +108,7 @@ public final class VotePoolEditorView {
                 case ACCEPTED -> {
                     draftName = nameEditor.acceptedName();
                     nameEditor = null;
-                    status = "";
+                    status = LocalizedText.Message.empty();
                     cues.accept(MenuCue.CONFIRM);
                 }
                 case CANCELLED -> {
@@ -186,7 +186,7 @@ public final class VotePoolEditorView {
     private void enterEditPage() {
         focus = 0;
         scroll = 0;
-        status = "";
+        status = LocalizedText.Message.empty();
         cues.accept(MenuCue.CONFIRM);
     }
 
@@ -237,7 +237,7 @@ public final class VotePoolEditorView {
                 settings.removeVotePool(gameId, editing);
                 changed.run();
                 leaveEdit();
-                status = t("pools.status.deleted", "Pool deleted");
+                status = LocalizedText.Message.of("pools.status.deleted", "Pool deleted");
                 statusTone = MenuPage.Tone.GOOD;
                 cues.accept(MenuCue.CONFIRM);
             }
@@ -269,22 +269,22 @@ public final class VotePoolEditorView {
 
     private void toggle(String act) {
         if (draftActs.remove(act)) {
-            status = "";
+            status = LocalizedText.Message.empty();
             cues.accept(MenuCue.NAVIGATE);
             return;
         }
         if (draftActs.size() >= VotePool.MAX_ACTS) {
             status = arenas.isEmpty()
-                    ? t("pools.error.max_acts", Map.of("max", VotePool.MAX_ACTS),
+                    ? LocalizedText.Message.of("pools.error.max_acts", Map.of("max", VotePool.MAX_ACTS),
                             "A pool holds at most " + VotePool.MAX_ACTS + " acts (the room limit)")
-                    : t("pools.error.max_tracks", Map.of("max", VotePool.MAX_ACTS),
+                    : LocalizedText.Message.of("pools.error.max_tracks", Map.of("max", VotePool.MAX_ACTS),
                             "A pool holds at most " + VotePool.MAX_ACTS + " tracks (the room limit)");
             statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
             return;
         }
         draftActs.add(act);
-        status = "";
+        status = LocalizedText.Message.empty();
         cues.accept(MenuCue.NAVIGATE);
     }
 
@@ -298,9 +298,9 @@ public final class VotePoolEditorView {
         });
         if (acts.size() < VoteTrackPools.MIN_KEYS) {
             status = arenas.isEmpty()
-                    ? t("pools.error.min_acts", Map.of("min", VoteTrackPools.MIN_KEYS),
+                    ? LocalizedText.Message.of("pools.error.min_acts", Map.of("min", VoteTrackPools.MIN_KEYS),
                             "Choose at least " + VoteTrackPools.MIN_KEYS + " acts so a vote has a choice")
-                    : t("pools.error.min_tracks", Map.of("min", VoteTrackPools.MIN_KEYS),
+                    : LocalizedText.Message.of("pools.error.min_tracks", Map.of("min", VoteTrackPools.MIN_KEYS),
                             "Choose at least " + VoteTrackPools.MIN_KEYS + " tracks so a vote has a choice");
             statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
@@ -309,14 +309,14 @@ public final class VotePoolEditorView {
         boolean duplicate = settings.votePool(gameId, draftName).isPresent()
                 && (editingNew || !draftName.equals(editing));
         if (duplicate) {
-            status = t("pools.error.duplicate", Map.of("name", draftName),
+            status = LocalizedText.Message.of("pools.error.duplicate", Map.of("name", draftName),
                     "A pool named " + draftName + " already exists");
             statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
             return;
         }
         if (editingNew && settings.votePools(gameId).size() >= TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME) {
-            status = t("pools.error.limit", Map.of("max", TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME),
+            status = LocalizedText.Message.of("pools.error.limit", Map.of("max", TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME),
                     "At most " + TimeAttackSettings.MAX_VOTE_POOLS_PER_GAME + " pools per game");
             statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
@@ -325,7 +325,7 @@ public final class VotePoolEditorView {
         try {
             settings.putVotePool(gameId, editingNew ? null : editing, new VotePool(draftName, acts));
         } catch (IllegalArgumentException | IllegalStateException refused) {
-            status = refused.getMessage();
+            status = LocalizedText.Message.literal(refused.getMessage());
             statusTone = MenuPage.Tone.WARNING;
             cues.accept(MenuCue.ERROR);
             return;
@@ -333,7 +333,7 @@ public final class VotePoolEditorView {
         changed.run();
         String saved = draftName;
         leaveEdit();
-        status = t("pools.status.saved", Map.of("name", saved), "Saved " + saved);
+        status = LocalizedText.Message.of("pools.status.saved", Map.of("name", saved), "Saved " + saved);
         statusTone = MenuPage.Tone.GOOD;
         cues.accept(MenuCue.CONFIRM);
     }
@@ -343,7 +343,7 @@ public final class VotePoolEditorView {
         nameEditor = null;
         focus = 0;
         scroll = 0;
-        status = "";
+        status = LocalizedText.Message.empty();
     }
 
     private void moveFocus(ViewInput input, int count) {
@@ -358,7 +358,7 @@ public final class VotePoolEditorView {
         }
         if (focus != before) {
             cues.accept(MenuCue.NAVIGATE);
-            if (editing == null) status = "";
+            if (editing == null) status = LocalizedText.Message.empty();
         }
         // A group's first row brings its caption into view.
         int top = focus > 0 && focus - 1 < rows.size() && rows.get(focus - 1).startsWith("cap:") ? focus - 1 : focus;
@@ -383,7 +383,7 @@ public final class VotePoolEditorView {
     }
 
     String status() {
-        return status;
+        return status.resolve(messages);
     }
 
     int focusIndex() {
@@ -407,18 +407,24 @@ public final class VotePoolEditorView {
 
     private void drawList(SceneCanvas canvas) {
         int width = canvas.width();
-        MenuPage.page(canvas, t("pools.title", "VOTE POOLS"), MenuPage.gameName(gameId),
-                t("pools.subtitle", "Each vote offers 3 acts from the room's pool"));
+        String subtitle = t("pools.subtitle", "Each vote offers 3 acts from the room's pool");
+        MenuPage.page(canvas, t("pools.title", "VOTE POOLS"), MenuPage.gameName(gameId), subtitle);
         List<String> rows = listRows();
         String chosen = settings.votePoolChoice(gameId);
         String hostingTag = t("pools.tag.hosting", "Hosting");
-        int y = FIRST_ROW_Y;
-        for (int i = scroll; i < rows.size() && i < scroll + VISIBLE_ROWS; i++) {
+        int rowH = Math.max(MenuPage.ROW_H, Math.max(
+                MenuPage.rowHeight(canvas, t("pools.action.new", "New pool")),
+                MenuPage.rowHeight(canvas, t("common.back", "Back"))));
+        int firstRowY = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int visible = Math.max(1, Math.min(VISIBLE_ROWS, (MenuPage.FOOTER_Y - 2 - firstRowY - rowH - 10) / rowH));
+        int listScroll = MenuPage.scrollFirst(scroll, focus, rows.size(), visible);
+        int y = firstRowY;
+        for (int i = listScroll; i < rows.size() && i < listScroll + visible; i++) {
             String row = rows.get(i);
             boolean focused = i == focus;
             switch (row) {
-                case "NEW" -> MenuPage.action(canvas, y, t("pools.action.new", "New pool"), focused, true);
-                case "BACK" -> MenuPage.action(canvas, y, t("common.back", "Back"), focused, true);
+                case "NEW" -> MenuPage.action(canvas, y, rowH, t("pools.action.new", "New pool"), focused, true);
+                case "BACK" -> MenuPage.action(canvas, y, rowH, t("common.back", "Back"), focused, true);
                 default -> {
                     boolean standard = row.equals("DEFAULT");
                     String name = standard ? t("common.default", "Default") : row.substring("pool:".length());
@@ -428,24 +434,29 @@ public final class VotePoolEditorView {
                     String acts = t("common.acts_count", Map.of("count", count), count + " acts");
                     int tagWidth = hosting ? MenuPage.tagWidth(canvas, hostingTag) + 6 : 0;
                     int right = width - MenuPage.MARGIN - 6;
-                    MenuPage.action(canvas, y, "", focused, true);
+                    MenuPage.action(canvas, y, rowH, "", focused, true);
                     int actsW = LocalizedText.bodyWidth(canvas, acts);
                     String shownName = LocalizedText.fitBody(canvas, name,
                             right - MenuPage.MARGIN - 20 - tagWidth - actsW - 8, lang());
-                    LocalizedText.drawBody(canvas, shownName, MenuPage.MARGIN + 14, y,
+                    int textY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, shownName)) / 2);
+                    int actsY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, acts)) / 2);
+                    LocalizedText.drawBody(canvas, shownName, MenuPage.MARGIN + 14, textY,
                             focused ? MenuPage.TEXT : MenuPage.MUTED);
-                    LocalizedText.drawBody(canvas, acts, right - tagWidth - actsW, y, MenuPage.DIM);
+                    LocalizedText.drawBody(canvas, acts, right - tagWidth - actsW, actsY, MenuPage.DIM);
                     if (hosting) MenuPage.tag(canvas, right - tagWidth + 6, y + 1, hostingTag, MenuPage.GREEN);
                 }
             }
-            y += MenuPage.ROW_H;
+            y += rowH;
         }
-        if (status.isEmpty()) {
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, firstRowY,
+                Math.min(rows.size(), visible) * rowH, listScroll, visible, rows.size());
+        String statusText = status.resolve(messages);
+        if (statusText.isEmpty()) {
             MenuPage.notice(canvas, MenuPage.Tone.INFO, t("pools.list.note",
                     "A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host."),
-                    MenuPage.MARGIN + 6, y + 6, width - 28, lang());
+                    MenuPage.MARGIN + 6, y + 4, width - 28, lang());
         } else {
-            MenuPage.notice(canvas, statusTone, status, MenuPage.MARGIN + 6, y + 6, width - 28, lang());
+            MenuPage.notice(canvas, statusTone, statusText, MenuPage.MARGIN + 6, y + 4, width - 28, lang());
         }
         String open = rows.get(focus).equals("BACK") ? t("common.back", "Back")
                 : rows.get(focus).equals("NEW") ? t("pools.hint.create", "Create")
@@ -466,24 +477,31 @@ public final class VotePoolEditorView {
                         draftActs.size() + " of " + VotePool.MAX_ACTS + " acts")
                 : t("pools.count.tracks", Map.of("count", draftActs.size(), "max", VotePool.MAX_ACTS),
                         draftActs.size() + " of " + VotePool.MAX_ACTS + " tracks");
-        LocalizedText.drawBody(canvas, count, MenuPage.MARGIN + 1, MenuPage.HEADER_H + 3,
+        int countY = MenuPage.HEADER_H + (LocalizedText.needsShaping(count) ? 1 : 3);
+        LocalizedText.drawBody(canvas, count, MenuPage.MARGIN + 1, countY,
                 tooFew ? MenuPage.AMBER : MenuPage.MUTED);
-        String note = !status.isEmpty() ? status
+        String statusText = status.resolve(messages);
+        String note = !statusText.isEmpty() ? statusText
                 : tooFew ? t("pools.choose_min", Map.of("min", VoteTrackPools.MIN_KEYS),
                         "Choose at least " + VoteTrackPools.MIN_KEYS) : "";
         if (!note.isEmpty()) {
             int x = MenuPage.MARGIN + 13 + LocalizedText.bodyWidth(canvas, count);
-            MenuPage.Tone tone = status.isEmpty() ? MenuPage.Tone.WARNING : statusTone;
-            MenuPage.icon(canvas, tone, x, MenuPage.HEADER_H + 6);
+            MenuPage.Tone tone = statusText.isEmpty() ? MenuPage.Tone.WARNING : statusTone;
+            MenuPage.icon(canvas, tone, x, countY + 3);
             String fittedNote = LocalizedText.fitBody(canvas, note, width - MenuPage.MARGIN - x - 10, lang());
-            LocalizedText.drawBody(canvas, fittedNote, x + 10, MenuPage.HEADER_H + 3, MenuPage.colour(tone));
+            LocalizedText.drawBody(canvas, fittedNote, x + 10, countY, MenuPage.colour(tone));
         }
         List<String> rows = editRows();
         String nameLabel = t("settings.row.name", "Name");
         int nameCol = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(nameLabel));
-        int y = FIRST_ROW_Y;
+        int firstRowY = LocalizedText.needsShaping(count)
+                ? Math.max(FIRST_ROW_Y, countY + LocalizedText.bodyHeight(canvas, count) + 2)
+                : FIRST_ROW_Y;
+        int visible = Math.max(1, Math.min(VISIBLE_ROWS, (MenuPage.FOOTER_Y - 2 - firstRowY) / MenuPage.ROW_H));
+        int editScroll = MenuPage.scrollFirst(scroll, focus, rows.size(), visible);
+        int y = firstRowY;
         int right = width - MenuPage.MARGIN - 8;
-        for (int i = scroll; i < rows.size() && i < scroll + VISIBLE_ROWS; i++) {
+        for (int i = editScroll; i < rows.size() && i < editScroll + visible; i++) {
             String row = rows.get(i);
             boolean focused = i == focus;
             if (row.equals("NAME")) {
@@ -561,7 +579,7 @@ public final class VotePoolEditorView {
                     .line(t("pools.details.intro", Map.of("max", VotePool.MAX_ACTS),
                             "Each vote offers 3 acts from the room's pool. A pool holds at most "
                                     + VotePool.MAX_ACTS + " acts."))
-                    .field(t("common.status", "Status"), status)
+                    .field(t("common.status", "Status"), status.resolve(messages))
                     .section(t("pools.details.section_pools", "Pools"))
                     .field(t("common.default", "Default"), hosting.isEmpty()
                             ? t("pools.details.acts_hosting", Map.of("count", defCount), defCount + " acts, hosting")
@@ -586,7 +604,7 @@ public final class VotePoolEditorView {
                                 draftActs.size() + " of " + (eligible.size() + arenas.size())
                                         + " chosen; a pool needs at least "
                                         + VoteTrackPools.MIN_KEYS + " and holds at most " + VotePool.MAX_ACTS))
-                .field(t("common.status", "Status"), status)
+                .field(t("common.status", "Status"), status.resolve(messages))
                 .section(t("common.acts", "Acts"));
         for (TimeAttackTrackCatalog.Track track : eligible) detailsRow(text, track);
         if (!arenas.isEmpty()) {

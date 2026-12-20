@@ -304,7 +304,8 @@ public final class ProfileView {
         MenuPage.page(canvas, t("profile.title", "PLAYER PROFILE"),
                 character == null ? null : MenuPage.gameName(gameId), subtitle);
         // The name as other racers will see it over the ghost.
-        int plateY = MenuPage.BODY_TOP - 2;
+        int plateY = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int shift = plateY - (MenuPage.BODY_TOP - 2);
         canvas.fill(MenuPage.MARGIN, plateY, width - 2 * MenuPage.MARGIN, 18, PLATE);
         canvas.fill(MenuPage.MARGIN, plateY, 3, 18, swatch(base == PlayerAppearance.NO_BASE_COLOUR ? -1 : base));
         if (name.isEmpty()) {
@@ -323,33 +324,33 @@ public final class ProfileView {
         String greenLbl = t("profile.row.green", "Green");
         String blueLbl = t("profile.row.blue", "Blue");
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(nameLbl, lookLbl, editLbl, redLbl, greenLbl, blueLbl));
-        row(canvas, Row.NAME, valueX, nameLbl,
+        row(canvas, Row.NAME, shift, valueX, nameLbl,
                 name.isEmpty() ? t("profile.value.choose_to_enter", "Choose to enter")
                         : t("profile.value.change", "Change"), MenuPage.TEXT, false);
-        row(canvas, Row.PRESET, valueX, lookLbl, lookLabel(), MenuPage.TEXT, true);
+        row(canvas, Row.PRESET, shift, valueX, lookLbl, lookLabel(), MenuPage.TEXT, true);
         String editing = target < 0 ? t("profile.value.name_colour", "Name colour")
                 : inRamp(target) ? t("profile.value.entry_body", Map.of("index", target), "Entry " + target + " (body)")
                 : t("profile.value.entry", Map.of("index", target), "Entry " + target);
-        row(canvas, Row.EDIT, valueX, editLbl, editing, MenuPage.TEXT, character != null);
+        row(canvas, Row.EDIT, shift, valueX, editLbl, editing, MenuPage.TEXT, character != null);
         int colour = target < 0 ? base : look.colourAt(target, stock(target));
         String[] channels = {redLbl, greenLbl, blueLbl};
         int[] shifts = {1, 5, 9};
         for (int c = 0; c < 3; c++) {
             Row row = Row.values()[Row.RED.ordinal() + c];
             int level = colour < 0 ? -1 : (colour >> shifts[c]) & 7;
-            int x = row(canvas, row, valueX, channels[c], level < 0 ? "-" : Integer.toString(level),
+            int x = row(canvas, row, shift, valueX, channels[c], level < 0 ? "-" : Integer.toString(level),
                     level < 0 ? MenuPage.DIM : MenuPage.TEXT, true);
             int meterX = x + NameFont.width("7") + 14;
             for (int segment = 0; segment < 7; segment++) {
-                canvas.fill(meterX + segment * 5, y(row) + 5, 4, 3, segment < level ? MenuPage.CYAN : 0xFF1A2B5E);
+                canvas.fill(meterX + segment * 5, y(row) + shift + 5, 4, 3, segment < level ? MenuPage.CYAN : 0xFF1A2B5E);
             }
         }
         int swatchX = width - MenuPage.MARGIN - 52;
-        int swatchY = y(Row.RED) + 1;
+        int swatchY = y(Row.RED) + shift + 1;
         canvas.fill(swatchX - 1, swatchY - 1, 46, 3 * MenuPage.ROW_H, 0xFF000000);
         canvas.fill(swatchX, swatchY, 44, 3 * MenuPage.ROW_H - 2, swatch(colour));
-        MenuPage.action(canvas, y(Row.SAVE), t("common.save", "Save"), focus == Row.SAVE, true);
-        MenuPage.action(canvas, y(Row.CANCEL), t("profile.row.discard", "Discard changes"), focus == Row.CANCEL, true);
+        MenuPage.action(canvas, y(Row.SAVE) + shift, t("common.save", "Save"), focus == Row.SAVE, true);
+        MenuPage.action(canvas, y(Row.CANCEL) + shift, t("profile.row.discard", "Discard changes"), focus == Row.CANCEL, true);
         drawPalette(canvas, look);
         List<MenuPage.Hint> hints = new java.util.ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
@@ -429,9 +430,9 @@ public final class ProfileView {
         return colour < 0 ? STOCK_SWATCH : 0xFF000000 | PlayerAppearance.rgb(colour);
     }
 
-    private int row(SceneCanvas canvas, Row row, int valueX, String label, String value, int valueColour,
+    private int row(SceneCanvas canvas, Row row, int shift, int valueX, String label, String value, int valueColour,
                     boolean stepper) {
-        return MenuPage.field(canvas, y(row), valueX, label, value, valueColour, focus == row, stepper);
+        return MenuPage.field(canvas, y(row) + shift, valueX, label, value, valueColour, focus == row, stepper);
     }
 
     /** The page's complete text: the name, the look and the entry being edited, as the rows show them. */

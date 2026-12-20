@@ -141,14 +141,18 @@
   "@picker.summary_empty": {
     "description": "Header summary when no bosses are in the custom route.",
     "placeholders": {
-      "character": {}
+      "character": {
+        "type": "String"
+      }
     }
   },
   "picker.summary_fights": "{character}  {count, plural, one {# FIGHT} other {# FIGHTS}}",
   "@picker.summary_fights": {
     "description": "Header summary showing character and total fights in custom route.",
     "placeholders": {
-      "character": {},
+      "character": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
@@ -170,15 +174,21 @@
   "@picker.detail.moving": {
     "description": "Detail bar prompt while reordering a boss in the route.",
     "placeholders": {
-      "boss": {},
-      "confirm": {}
+      "boss": {
+        "type": "String"
+      },
+      "confirm": {
+        "type": "String"
+      }
     }
   },
   "picker.detail.remove": "Remove {boss} from route",
   "@picker.detail.remove": {
     "description": "Detail bar prompt when the inline remove button is focused.",
     "placeholders": {
-      "boss": {}
+      "boss": {
+        "type": "String"
+      }
     }
   },
   "picker.detail.start": "Start custom run ({count, plural, one {# fight} other {# fights}})",
@@ -194,33 +204,51 @@
   "@picker.unit.single": {
     "description": "Detail text for a single non-final boss entry.",
     "placeholders": {
-      "game": {},
-      "names": {}
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
     }
   },
   "picker.unit.final": "{game}: {names} - final",
   "@picker.unit.final": {
     "description": "Detail text for a single finale-only boss entry.",
     "placeholders": {
-      "game": {},
-      "names": {}
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
     }
   },
   "picker.unit.final_rings": "{game}: {names} - final ({rings}+ rings)",
   "@picker.unit.final_rings": {
     "description": "Detail text for a single finale-only boss entry with a minimum ring grant.",
     "placeholders": {
-      "game": {},
-      "names": {},
-      "rings": {}
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
+      "rings": {
+        "type": "int"
+      }
     }
   },
   "picker.unit.multi": "{game}: {names} ({count, plural, one {# fight} other {# fights}})",
   "@picker.unit.multi": {
     "description": "Detail text for a linked multi-fight boss entry.",
     "placeholders": {
-      "game": {},
-      "names": {},
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
@@ -230,8 +258,12 @@
   "@picker.unit.multi_final": {
     "description": "Detail text for a linked finale-only boss entry.",
     "placeholders": {
-      "game": {},
-      "names": {},
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
@@ -241,34 +273,48 @@
   "@picker.unit.multi_final_rings": {
     "description": "Detail text for a linked finale-only boss entry with minimum rings.",
     "placeholders": {
-      "game": {},
-      "names": {},
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       },
-      "rings": {}
+      "rings": {
+        "type": "int"
+      }
     }
   },
   "hud.rest_stop.next": "NEXT {name} >",
   "@hud.rest_stop.next": {
     "description": "Rest stop sign line pointing to the next boss.",
     "placeholders": {
-      "name": {}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "hud.rest_stop.last": "LAST {time}",
   "@hud.rest_stop.last": {
     "description": "Rest stop sign line showing the previous boss split time.",
     "placeholders": {
-      "time": {}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "hud.rest_stop.stock": "STOCK {rings}R {shields}S",
   "@hud.rest_stop.stock": {
     "description": "Rest stop sign line showing remaining shared ring and shield stock.",
     "placeholders": {
-      "rings": {},
-      "shields": {}
+      "rings": {
+        "type": "int"
+      },
+      "shields": {
+        "type": "int"
+      }
     }
   },
   "results.title.clear": "BOSS RUSH CLEAR",
@@ -299,22 +345,30 @@
   "@results.stats.deaths_retries": {
     "description": "Results summary line for deaths and retries.",
     "placeholders": {
-      "deaths": {},
-      "retries": {}
+      "deaths": {
+        "type": "int"
+      },
+      "retries": {
+        "type": "int"
+      }
     }
   },
   "results.stats.rings_shield_yes": "Rings {rings}  /  Shield yes",
   "@results.stats.rings_shield_yes": {
     "description": "Results summary line for ending rings when a shield is equipped.",
     "placeholders": {
-      "rings": {}
+      "rings": {
+        "type": "int"
+      }
     }
   },
   "results.stats.rings_shield_no": "Rings {rings}  /  Shield no",
   "@results.stats.rings_shield_no": {
     "description": "Results summary line for ending rings when no shield is equipped.",
     "placeholders": {
-      "rings": {}
+      "rings": {
+        "type": "int"
+      }
     }
   },
   "results.save_failed": "Record save failed",

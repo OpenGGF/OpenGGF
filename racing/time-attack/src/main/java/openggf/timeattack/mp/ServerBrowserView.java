@@ -59,7 +59,8 @@ public final class ServerBrowserView {
     private final FullTextReader reader;
     private Focus focus = Focus.ROOMS;
     private List<ControlMessage.RoomSummary> rooms = List.of();
-    private String status;
+    private LocalizedText.Message status;
+    private boolean showingRoomStatus;
     private boolean loadingStatus = true;
     private boolean problemStatus;
     private boolean ownerReport;
@@ -93,7 +94,7 @@ public final class ServerBrowserView {
         this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
         this.messages = messages;
         this.reader = new FullTextReader(messages);
-        this.status = t("browser.loading", "Loading rooms...");
+        this.status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
         refresh(clockMillis.getAsLong());
     }
 
@@ -116,7 +117,8 @@ public final class ServerBrowserView {
             ownerReport = false;
             loadingStatus = false;
             problemStatus = true;
-            status = t("browser.status.master_lost", "Master connection lost");
+            showingRoomStatus = false;
+            status = LocalizedText.Message.of("browser.status.master_lost", "Master connection lost");
         } else if (lastRefreshAt == Long.MIN_VALUE || now - lastRefreshAt >= REFRESH_INTERVAL_MILLIS) {
             refresh(now);
         }
@@ -144,7 +146,8 @@ public final class ServerBrowserView {
                 selectedRoomClosed = false;
                 problemStatus = false;
                 loadingStatus = false;
-                status = roomStatus();
+                showingRoomStatus = true;
+                status = roomStatusMessage();
             }
             dropReport();
             cues.accept(MenuCue.NAVIGATE);
@@ -202,10 +205,18 @@ public final class ServerBrowserView {
      */
     public void showStatus(String message) {
         if (message != null && !message.isBlank()) {
+            showStatus(LocalizedText.Message.literal(message));
+        }
+    }
+
+    /** Deferred status line from the owner so it follows live language switches. */
+    public void showStatus(LocalizedText.Message message) {
+        if (message != null && !message.isEmpty()) {
             status = message;
             loadingStatus = false;
             problemStatus = true;
             ownerReport = true;
+            showingRoomStatus = false;
         }
     }
 
@@ -215,7 +226,8 @@ public final class ServerBrowserView {
         ownerReport = false;
         problemStatus = false;
         loadingStatus = false;
-        status = roomStatus();
+        showingRoomStatus = true;
+        status = roomStatusMessage();
     }
 
     private void manualRefresh(long now) {
@@ -248,9 +260,10 @@ public final class ServerBrowserView {
             page = next;
             selected = 0;
             rooms = List.of();
-            status = t("browser.loading", "Loading rooms...");
+            status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
             loadingStatus = true;
             problemStatus = false;
+            showingRoomStatus = false;
             refresh(now);
         }
     }
@@ -258,24 +271,25 @@ public final class ServerBrowserView {
     public void draw(SceneCanvas canvas) {
         if (reader.draw(canvas)) return;
         int width = canvas.width();
-        MenuPage.page(canvas, t("browser.title", "ROOMS"), MenuPage.gameName(gameId),
-                t("browser.subtitle", "Rooms listed on your master server"));
+        String subtitle = t("browser.subtitle", "Rooms listed on your master server");
+        MenuPage.page(canvas, t("browser.title", "ROOMS"), MenuPage.gameName(gameId), subtitle);
         List<ControlMessage.RoomSummary> snapshot = rooms;
-        int first = selected / VISIBLE_ROOMS * VISIBLE_ROOMS;
-        int top = MenuPage.BODY_TOP - 2;
+        int top = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int visibleRooms = top > MenuPage.BODY_TOP - 2 ? Math.max(2, VISIBLE_ROOMS - 1) : VISIBLE_ROOMS;
+        int first = selected / visibleRooms * visibleRooms;
         if (snapshot.isEmpty()) {
             MenuPage.icon(canvas, MenuPage.Tone.INFO, MenuPage.MARGIN + 6, top + 6);
-            LocalizedText.drawBody(canvas, loadingStatus ? t("browser.loading_heading", "Loading rooms")
-                            : t("browser.empty_heading", "No rooms yet"),
-                    MenuPage.MARGIN + 16, top + 3, MenuPage.TEXT);
+            String heading = loadingStatus ? t("browser.loading_heading", "Loading rooms")
+                    : t("browser.empty_heading", "No rooms yet");
+            LocalizedText.drawBody(canvas, heading, MenuPage.MARGIN + 16, top + 3, MenuPage.TEXT);
             if (!loadingStatus) MenuPage.paragraph(canvas,
                     t("browser.empty_body", "Create one below, or refresh in a moment."),
-                    MenuPage.MARGIN + 16, top + 3 + NameFont.LINE_HEIGHT, width - 40, 2, MenuPage.DIM, lang());
+                    MenuPage.MARGIN + 16, top + 3 + LocalizedText.bodyHeight(canvas, heading), width - 40, 2, MenuPage.DIM, lang());
         }
         boolean mixedModes = snapshot.stream().map(ControlMessage.RoomSummary::mode).distinct().count() > 1;
         String officialTag = t("badge.official", "OFFICIAL");
         String sharedTimes = RoomAccessView.sharedTimes(messages);
-        for (int i = first; i < Math.min(snapshot.size(), first + VISIBLE_ROOMS); i++) {
+        for (int i = first; i < Math.min(snapshot.size(), first + visibleRooms); i++) {
             int y = top + (i - first) * CARD_PITCH;
             ControlMessage.RoomSummary room = snapshot.get(i);
             boolean focused = focus == Focus.ROOMS && i == selected;
@@ -314,16 +328,17 @@ public final class ServerBrowserView {
             fact(canvas, x, y + 13, verification, timesColour);
         }
         int pages = Math.max(1, totalPages);
-        if (pages > 1 || snapshot.size() > VISIBLE_ROOMS) {
-            MenuPage.scrollbar(canvas, width - MenuPage.MARGIN + 3, top, VISIBLE_ROOMS * CARD_PITCH - 2, first,
-                    VISIBLE_ROOMS, Math.max(snapshot.size(), VISIBLE_ROOMS));
+        if (pages > 1 || snapshot.size() > visibleRooms) {
+            MenuPage.scrollbar(canvas, width - MenuPage.MARGIN + 3, top, visibleRooms * CARD_PITCH - 2, first,
+                    visibleRooms, Math.max(snapshot.size(), visibleRooms));
         }
-        int statusY = top + VISIBLE_ROOMS * CARD_PITCH;
-        if (ownerReport || !status.isEmpty() && !snapshot.isEmpty() && !status.equals(roomStatus())
+        int statusY = top + visibleRooms * CARD_PITCH;
+        String statusText = status.resolve(messages);
+        if (ownerReport || !statusText.isEmpty() && !snapshot.isEmpty() && !showingRoomStatus
                 || problemStatus) {
             MenuPage.Tone tone = problemStatus ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
             MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, statusY + 3);
-            String fittedStatus = LocalizedText.fitBody(canvas, status, width - 2 * MenuPage.MARGIN - 18, lang());
+            String fittedStatus = LocalizedText.fitBody(canvas, statusText, width - 2 * MenuPage.MARGIN - 18, lang());
             LocalizedText.drawBody(canvas, fittedStatus, MenuPage.MARGIN + 16, statusY,
                     tone == MenuPage.Tone.INFO ? MenuPage.DIM : MenuPage.AMBER);
         }
@@ -418,7 +433,7 @@ public final class ServerBrowserView {
         FullTextReader.Text text = FullTextReader.Text.of(t("browser.title", "ROOMS"),
                         t("browser.subtitle", "Rooms listed on your master server"))
                 .field(t("menu.row.game", "Game"), MenuPage.gameName(gameId))
-                .field(t("common.status", "Status"), status);
+                .field(t("common.status", "Status"), status.resolve(messages));
         if (rooms.isEmpty()) text.line(loadingStatus ? t("browser.loading", "Loading rooms...")
                 : t("browser.empty_details", "No rooms yet. Create one below, or refresh in a moment."));
         if (selected < rooms.size()) {
@@ -496,9 +511,10 @@ public final class ServerBrowserView {
         refreshInFlight = false;
         if (completion.error() != null) {
             if (!ownerReport) {
-                status = t("browser.status.list_unavailable", "Room list unavailable");
+                status = LocalizedText.Message.of("browser.status.list_unavailable", "Room list unavailable");
                 loadingStatus = false;
                 problemStatus = true;
+                showingRoomStatus = false;
             }
             cues.accept(MenuCue.ERROR);
             return;
@@ -524,13 +540,18 @@ public final class ServerBrowserView {
         if (!ownerReport) {
             loadingStatus = false;
             problemStatus = selectedRoomClosed;
-            status = selectedRoomClosed ? t("browser.status.selected_closed", "Selected room closed") : roomStatus();
+            showingRoomStatus = !selectedRoomClosed;
+            status = selectedRoomClosed
+                    ? LocalizedText.Message.of("browser.status.selected_closed", "Selected room closed")
+                    : roomStatusMessage();
         }
     }
 
-    private String roomStatus() {
-        return rooms.isEmpty() ? t("browser.status.no_rooms", "No rooms found")
-                : t("browser.status.page", Map.of("page", page + 1, "total", Math.max(1, totalPages)),
+    private LocalizedText.Message roomStatusMessage() {
+        return rooms.isEmpty()
+                ? LocalizedText.Message.of("browser.status.no_rooms", "No rooms found")
+                : LocalizedText.Message.of("browser.status.page",
+                        Map.of("page", page + 1, "total", Math.max(1, totalPages)),
                         "Page " + (page + 1) + "/" + Math.max(1, totalPages));
     }
 }

@@ -31,6 +31,65 @@ public final class LocalizedText {
 
     private LocalizedText() { }
 
+    /**
+     * A deferred player-visible message stored as catalog ID + arguments (or literal external text)
+     * so cached statuses and notices always resolve in the player's current language at draw time.
+     */
+    public record Message(String id, Map<String, ?> args, String fallback) {
+        public Message {
+            id = id == null ? "" : id;
+            args = args == null ? Map.of() : Map.copyOf(args);
+            fallback = fallback == null ? "" : fallback;
+        }
+
+        public static Message empty() {
+            return new Message("", Map.of(), "");
+        }
+
+        public static Message of(String id, String fallback) {
+            return new Message(id, Map.of(), fallback);
+        }
+
+        public static Message of(String id, Map<String, ?> args, String fallback) {
+            return new Message(id, args, fallback);
+        }
+
+        public static Message literal(String text) {
+            return text == null || text.isEmpty() ? empty() : new Message("", Map.of(), text);
+        }
+
+        public boolean isEmpty() {
+            return id.isEmpty() && fallback.isEmpty();
+        }
+
+        public String resolve(ModMessages messages) {
+            if (isEmpty()) return "";
+            if (id.isEmpty() || messages == null) return fallback;
+            if (args.isEmpty()) {
+                String value = messages.text(id);
+                return id.equals(value) ? fallback : value;
+            }
+            Map<String, ?> resolved = args;
+            boolean hasNested = false;
+            for (Object value : args.values()) {
+                if (value instanceof Message) {
+                    hasNested = true;
+                    break;
+                }
+            }
+            if (hasNested) {
+                Map<String, Object> copy = new java.util.LinkedHashMap<>();
+                for (Map.Entry<String, ?> entry : args.entrySet()) {
+                    Object value = entry.getValue();
+                    copy.put(entry.getKey(), value instanceof Message nested ? nested.resolve(messages) : value);
+                }
+                resolved = copy;
+            }
+            String value = messages.text(id, resolved);
+            return id.equals(value) ? fallback : value;
+        }
+    }
+
     /** Stateless fallback catalog for direct unit tests constructed without a mod context. */
     public static ModMessages identity() {
         return new ModMessages() {
@@ -115,8 +174,13 @@ public final class LocalizedText {
 
     /** Measured width for a compact-style label (uses {@link CompactFont} for ASCII, canvas text otherwise). */
     public static int compactWidth(PixelCanvas canvas, String text) {
+        return compactWidthLine(canvas, text, !compactCovers(text));
+    }
+
+    /** Width of a compact-style label with an explicit uniform-font override. */
+    public static int compactWidthLine(PixelCanvas canvas, String text, boolean forceCanvas) {
         if (text == null || text.isEmpty()) return 0;
-        if (compactCovers(text)) return CompactFont.width(text, 1);
+        if (!forceCanvas && compactCovers(text)) return CompactFont.width(text, 1);
         return canvas != null ? canvas.textWidth(text) : NameFont.width(text);
     }
 

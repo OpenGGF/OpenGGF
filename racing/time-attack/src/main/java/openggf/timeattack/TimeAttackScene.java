@@ -63,6 +63,7 @@ public final class TimeAttackScene implements ModScene {
     private TimeAttackLaunchRequest lastSoloRequest;
     private int focus;
     private String status = "";
+    private LocalizedText.Message statusMessage = LocalizedText.Message.empty();
     private MenuPage.Tone statusTone = MenuPage.Tone.WARNING;
     private ModMessages messages;
     private FullTextReader reader = new FullTextReader();
@@ -122,9 +123,23 @@ public final class TimeAttackScene implements ModScene {
 
     private String lang() { return messages == null ? "en" : messages.languageTag(); }
 
-    private void setStatus(String message, MenuPage.Tone tone) {
-        this.status = message == null ? "" : message;
+    private void setStatus(LocalizedText.Message message, MenuPage.Tone tone) {
+        this.status = "";
+        this.statusMessage = message == null ? LocalizedText.Message.empty() : message;
         this.statusTone = tone;
+    }
+
+    private void setStatus(String message, MenuPage.Tone tone) {
+        setStatus(LocalizedText.Message.literal(message), tone);
+    }
+
+    private void clearStatus() {
+        this.status = "";
+        this.statusMessage = LocalizedText.Message.empty();
+    }
+
+    private String currentStatus() {
+        return !status.isEmpty() ? status : statusMessage.resolve(messages);
     }
 
     @Override
@@ -141,12 +156,12 @@ public final class TimeAttackScene implements ModScene {
         try {
             settings = LegacyTimeAttackSettings.loadOrImport(storage, legacyConfigDirectory);
             if (settings.pendingPublication()) {
-                setStatus(t("menu.status.previous_save_pending", "Previous settings active - save pending"),
-                        MenuPage.Tone.WARNING);
+                setStatus(LocalizedText.Message.of("menu.status.previous_save_pending",
+                        "Previous settings active - save pending"), MenuPage.Tone.WARNING);
             }
         } catch (java.io.IOException failure) {
-            setStatus(t("menu.status.previous_import_failed", "Previous settings could not be imported"),
-                    MenuPage.Tone.WARNING);
+            setStatus(LocalizedText.Message.of("menu.status.previous_import_failed",
+                    "Previous settings could not be imported"), MenuPage.Tone.WARNING);
             settings = TimeAttackSettings.load(storage);
         }
         settings.setBuildDefaultMaster(buildDefaultMaster);
@@ -466,26 +481,27 @@ public final class TimeAttackScene implements ModScene {
             return;
         }
         if (mode == TimeAttackMenuState.Mode.JOIN_LAN && joinInvite.isBlank()) {
-            setStatus(t("menu.status.enter_lan_invite", "Enter the host's LAN invite first"), MenuPage.Tone.WARNING);
+            setStatus(LocalizedText.Message.of("menu.status.enter_lan_invite",
+                    "Enter the host's LAN invite first"), MenuPage.Tone.WARNING);
             return;
         }
         Optional<String> fingerprint = ctx.gameplay().determinismFingerprint(request.gameId());
         if (fingerprint.isEmpty()) {
             String g = request.gameId().toUpperCase(java.util.Locale.ROOT);
-            setStatus(t("menu.status.rom_unavailable", Map.of("game", g),
+            setStatus(LocalizedText.Message.of("menu.status.rom_unavailable", Map.of("game", g),
                     "The " + g + " ROM is not available for racing"), MenuPage.Tone.WARNING);
             return;
         }
         List<String> votePool = hostedVotePool(request.gameId());
         if (mode != TimeAttackMenuState.Mode.JOIN_LAN) {
-            Optional<String> rejected = VoteTrackPools.rejection(request.gameId(), votePool, state.lockedCharacter(),
-                    state.raceMode(), messages);
+            Optional<LocalizedText.Message> rejected = VoteTrackPools.rejectionMessage(request.gameId(), votePool,
+                    state.lockedCharacter(), state.raceMode());
             if (rejected.isPresent()) {
                 setStatus(rejected.get(), MenuPage.Tone.WARNING);
                 return;
             }
         }
-        status = "";
+        clearStatus();
         RaceSession.RoundSetup setup = new RaceSession.RoundSetup(request.gameId(), request.zone(),
                 request.act(), request.character(), state.characterPolicy(), state.lockedCharacter(),
                 state.windowSeconds(), votePool, request.kind(), state.competitionSettings());
@@ -509,12 +525,12 @@ public final class TimeAttackScene implements ModScene {
         RunHandle handle = ctx.gameplay().launch(run.runSpec(), run);
         run.attachHandle(handle);
         runtime = run;
-        status = "";
+        clearStatus();
     }
 
     /** Creates, keeps or drops the browser and lobby views to match the session. */
     private void syncViews() {
-        String notice = session.consumeNotice();
+        LocalizedText.Message notice = session.consumeNoticeMessage();
         RaceSession.State current = session.state();
         boolean browsing = current == RaceSession.State.BROWSING || session.connectingFromBrowser();
         if (browsing && browser == null && session.roomDirectory() != null) {
@@ -571,7 +587,7 @@ public final class TimeAttackScene implements ModScene {
             lobby = null;
             lobbyCoordinator = null;
         }
-        if (notice != null) {
+        if (!notice.isEmpty()) {
             if (browser != null && current == RaceSession.State.BROWSING) {
                 browser.showStatus(notice);
             } else if (lobby != null && inRoom) {
@@ -612,7 +628,8 @@ public final class TimeAttackScene implements ModScene {
     private void settingsChanged() {
         settings.save(storage);
         String id = settings.publicationNoticeId();
-        setStatus(settings.publicationNotice(messages),
+        setStatus(id.isEmpty() ? LocalizedText.Message.empty()
+                        : LocalizedText.Message.of(id, settings.publicationNotice()),
                 "settings.pub.saved".equals(id) ? MenuPage.Tone.GOOD : MenuPage.Tone.WARNING);
         session.settingsChanged();
     }
@@ -663,7 +680,8 @@ public final class TimeAttackScene implements ModScene {
         if (session.state() == RaceSession.State.RACING) {
             session.runEnded();
             if (reason == RunEndReason.LOAD_FAILED && lobby != null) {
-                lobby.showStatus(t("menu.status.round_load_failed", "The round could not be loaded"));
+                lobby.showStatus(LocalizedText.Message.of("menu.status.round_load_failed",
+                        "The round could not be loaded"));
             }
             session.poll();
             return;
@@ -679,14 +697,16 @@ public final class TimeAttackScene implements ModScene {
         // A solo arena leaves on its own once its finish has been shown.
         boolean finished = ended != null && ended.consumeLastRunFinished();
         switch (reason) {
-            case ACT_COMPLETED -> setStatus(t("menu.status.run_complete", "Run complete"), MenuPage.Tone.GOOD);
+            case ACT_COMPLETED -> setStatus(LocalizedText.Message.of("menu.status.run_complete", "Run complete"),
+                    MenuPage.Tone.GOOD);
             case LEFT -> {
-                if (finished) setStatus(t("menu.status.run_complete", "Run complete"), MenuPage.Tone.GOOD);
-                else setStatus("", MenuPage.Tone.WARNING);
+                if (finished) setStatus(LocalizedText.Message.of("menu.status.run_complete", "Run complete"),
+                        MenuPage.Tone.GOOD);
+                else setStatus(LocalizedText.Message.empty(), MenuPage.Tone.WARNING);
             }
-            case ABORTED -> setStatus("", MenuPage.Tone.WARNING);
-            case LOAD_FAILED -> setStatus(t("menu.status.route_load_failed", "The route could not be loaded"),
-                    MenuPage.Tone.WARNING);
+            case ABORTED -> setStatus(LocalizedText.Message.empty(), MenuPage.Tone.WARNING);
+            case LOAD_FAILED -> setStatus(LocalizedText.Message.of("menu.status.route_load_failed",
+                    "The route could not be loaded"), MenuPage.Tone.WARNING);
         }
         if (state != null) {
             state.refreshGhostSummary();
@@ -768,14 +788,14 @@ public final class TimeAttackScene implements ModScene {
 
     private void drawConnecting(SceneCanvas canvas) {
         if (reader.draw(canvas)) return;
-        MenuPage.page(canvas, t("menu.title", "TIME ATTACK"), null, t("menu.connecting", "Connecting"));
+        String sub = t("menu.connecting", "Connecting");
+        MenuPage.page(canvas, t("menu.title", "TIME ATTACK"), null, sub);
         int width = canvas.width();
-        MenuPage.notice(canvas, MenuPage.Tone.INFO, session.status(), 14, MenuPage.BODY_TOP + 8, width - 28, lang());
+        MenuPage.notice(canvas, MenuPage.Tone.INFO, session.status(), 14, MenuPage.bodyTop(canvas, sub) + 6, width - 28, lang());
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT,
                 java.util.List.of(MenuPage.hint(keys.back(), t("common.cancel", "Cancel"))), messages);
     }
 
-    private static final int MENU_TOP = MenuPage.BODY_TOP - 2;
     /** Field rows that fit above the button, the Settings row and the status line. */
     private static final int MENU_FIELD_ROWS = 8;
     private int menuFirst;
@@ -785,8 +805,9 @@ public final class TimeAttackScene implements ModScene {
         int width = canvas.width();
         String title = t("menu.title", "TIME ATTACK");
         if (state == null) {
-            MenuPage.page(canvas, title, null, t("menu.subtitle.empty", "Race a route against your best"));
-            int y = MENU_TOP + 8;
+            String emptySub = t("menu.subtitle.empty", "Race a route against your best");
+            MenuPage.page(canvas, title, null, emptySub);
+            int y = MenuPage.bodyTop(canvas, emptySub) + 6;
             MenuPage.icon(canvas, MenuPage.Tone.INFO, 14, y + 3);
             String heading = t("menu.empty.heading", "No games to race yet");
             LocalizedText.drawBody(canvas, heading, 24, y, MenuPage.TEXT);
@@ -796,7 +817,9 @@ public final class TimeAttackScene implements ModScene {
                     java.util.List.of(MenuPage.hint(keys.back(), t("menu.hint.title", "Title"))), messages);
             return;
         }
-        MenuPage.page(canvas, title, MenuPage.gameName(state.currentGameId()), subtitle());
+        String sub = subtitle();
+        MenuPage.page(canvas, title, MenuPage.gameName(state.currentGameId()), sub);
+        int menuTop = MenuPage.bodyTop(canvas, sub) - 2;
         java.util.List<TimeAttackMenuState.Row> rows = state.visibleRows();
         java.util.List<String> labels = new java.util.ArrayList<>();
         for (TimeAttackMenuState.Row row : rows) labels.add(label(row));
@@ -804,10 +827,17 @@ public final class TimeAttackScene implements ModScene {
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, labels);
         int rowH = MenuPage.ROW_H;
         for (String lbl : labels) rowH = Math.max(rowH, MenuPage.rowHeight(canvas, lbl));
-        int buttonH = Math.max(MenuPage.BUTTON_H, canvas.textHeight(t("menu.action.start_run", "START RUN")) + 4);
-        int fixedBelow = (joining() ? rowH : 0) + 3 + buttonH + 3 + rowH + 3 + rowH;
-        int visibleFields = Math.max(1, Math.min(MENU_FIELD_ROWS, (MenuPage.FOOTER_Y - 2 - MENU_TOP - fixedBelow) / rowH));
-        int y = MENU_TOP;
+        String action = switch (state.mode()) {
+            case SOLO -> t("menu.action.start_run", "START RUN");
+            case HOST_LAN -> t("menu.action.create_lan", "CREATE LAN ROOM");
+            case JOIN_LAN -> t("menu.action.join_lan", "JOIN LAN ROOM");
+            case BROWSE -> t("menu.action.browse_rooms", "BROWSE ROOMS");
+        };
+        int buttonH = MenuPage.buttonHeight(canvas, action, true);
+        int gap = rowH > MenuPage.ROW_H ? 2 : 3;
+        int fixedBelow = (joining() ? rowH : 0) + gap + buttonH + gap + rowH + gap + rowH;
+        int visibleFields = Math.max(1, Math.min(MENU_FIELD_ROWS, (MenuPage.FOOTER_Y - 1 - menuTop - fixedBelow) / rowH));
+        int y = menuTop;
         int index = 0;
         menuFirst = MenuPage.scrollFirst(menuFirst, focus, rows.size(), visibleFields);
         for (TimeAttackMenuState.Row row : rows) {
@@ -818,7 +848,7 @@ public final class TimeAttackScene implements ModScene {
             }
             index++;
         }
-        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, MENU_TOP, Math.min(rows.size(), visibleFields)
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, menuTop, Math.min(rows.size(), visibleFields)
                 * rowH, menuFirst, visibleFields, rows.size());
         if (joining()) {
             boolean set = !joinInvite.isBlank();
@@ -826,26 +856,21 @@ public final class TimeAttackScene implements ModScene {
                     : t("menu.value.invite_not_entered", "Not entered");
             int x = MenuPage.field(canvas, y, rowH, valueX, t("menu.row.invite", "Invite"), inviteVal,
                     set ? MenuPage.TEXT : MenuPage.DIM, focus == index, false);
-            if (set) MenuPage.lock(canvas, x, y + 3, MenuPage.CYAN);
+            if (set) MenuPage.lock(canvas, x, y + Math.max(3, (rowH - 8) / 2), MenuPage.CYAN);
             y += rowH;
             index++;
         }
-        String action = switch (state.mode()) {
-            case SOLO -> t("menu.action.start_run", "START RUN");
-            case HOST_LAN -> t("menu.action.create_lan", "CREATE LAN ROOM");
-            case JOIN_LAN -> t("menu.action.join_lan", "JOIN LAN ROOM");
-            case BROWSE -> t("menu.action.browse_rooms", "BROWSE ROOMS");
-        };
-        y += 3;
+        y += gap;
         MenuPage.button(canvas, MenuPage.MARGIN, y, width - 2 * MenuPage.MARGIN, action, focus == index, true);
-        y += Math.max(MenuPage.BUTTON_H, canvas.textHeight(action) + 4) + 3;
+        y += buttonH + gap;
         index++;
         MenuPage.action(canvas, y, rowH, t("menu.row.settings", "Settings"), focus == index, true);
-        y += rowH + 3;
+        y += rowH + gap;
+        String activeStatus = currentStatus();
         int lines = Math.max(1, (MenuPage.FOOTER_Y - 1 - y) / rowH);
-        if (!status.isEmpty()) {
-            MenuPage.icon(canvas, statusTone, 14, y + 3);
-            MenuPage.paragraph(canvas, status, 24, y, width - 38, lines, MenuPage.colour(statusTone), lang());
+        if (!activeStatus.isEmpty()) {
+            MenuPage.icon(canvas, statusTone, 14, y + Math.max(3, (rowH - 7) / 2));
+            MenuPage.paragraph(canvas, activeStatus, 24, y, width - 38, lines, MenuPage.colour(statusTone), lang());
         } else {
             String summary = state.bestExists()
                     ? t("menu.ghost.summary_saved", Map.of("count", state.importCount()),
@@ -975,7 +1000,7 @@ public final class TimeAttackScene implements ModScene {
 
     /** The menu's status line (tests). */
     String status() {
-        return status;
+        return currentStatus();
     }
 
     /** True while the first-run name prompt is shown (tests). */
@@ -999,7 +1024,7 @@ public final class TimeAttackScene implements ModScene {
             return FullTextReader.Text.of(title, t("menu.subtitle.empty", "Race a route against your best"))
                     .line(t("menu.empty.details", "No game ROM is available."))
                     .line(t("menu.empty.body", "Add your games from the title screen, then come back."))
-                    .field(t("common.status", "Status"), status);
+                    .field(t("common.status", "Status"), currentStatus());
         }
         FullTextReader.Text text = FullTextReader.Text.of(title, subtitle());
         for (TimeAttackMenuState.Row row : state.visibleRows()) text.field(label(row), value(row));
@@ -1009,7 +1034,7 @@ public final class TimeAttackScene implements ModScene {
         text.field(t("menu.details.best_ghost", "Best ghost"), state.bestExists()
                 ? t("menu.details.best_saved", "Saved") : t("menu.details.best_none", "None yet"));
         text.field(t("menu.details.imported_ghosts", "Imported ghosts"), Integer.toString(state.importCount()));
-        text.field(t("common.status", "Status"), status);
+        text.field(t("common.status", "Status"), currentStatus());
         text.field(t("menu.details.connection", "Connection"), session.status());
         return text;
     }

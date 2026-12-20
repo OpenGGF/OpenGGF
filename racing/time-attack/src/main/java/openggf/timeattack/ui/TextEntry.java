@@ -50,7 +50,7 @@ public final class TextEntry {
     private int codePoints;
     private ModMessages messages;
     private String prompt = "";
-    private String error = "";
+    private LocalizedText.Message error = LocalizedText.Message.empty();
     private boolean masked;
     private boolean rejectedPasswordInput;
     private FullTextReader reader = new FullTextReader();
@@ -120,7 +120,7 @@ public final class TextEntry {
         for (int i = 0; i < text.length(); i++) text.setCharAt(i, '\0');
         text.setLength(0);
         codePoints = 0;
-        error = "";
+        error = LocalizedText.Message.empty();
         rejectedPasswordInput = false;
     }
 
@@ -145,7 +145,8 @@ public final class TextEntry {
             if (rejectedPasswordInput) return false;
             if (!allowed(codePoint) || codePoints >= maxLength) {
                 rejectedPasswordInput = true;
-                error = t("text_entry.error.password_refused", "Password input refused. Backspace clears it.");
+                error = LocalizedText.Message.of("text_entry.error.password_refused",
+                        "Password input refused. Backspace clears it.");
                 return false;
             }
         }
@@ -233,7 +234,7 @@ public final class TextEntry {
 
     /** The validation message shown after a refused Enter, or empty. */
     public String error() {
-        return error;
+        return error.resolve(messages);
     }
 
     /** One tick of input. */
@@ -247,7 +248,7 @@ public final class TextEntry {
         if (input.keyPressed(SceneKeys.ENTER) || input.keyPressed(SceneKeys.KP_ENTER)) {
             if (rejectedPasswordInput) return Result.NONE;
             if (kind == Kind.NAME && !DisplayNames.isCanonical(acceptedName())) {
-                error = t("text_entry.error.name_empty", "Type at least one visible character");
+                error = LocalizedText.Message.of("text_entry.error.name_empty", "Type at least one visible character");
                 return Result.NONE;
             }
             return Result.ACCEPTED;
@@ -255,12 +256,12 @@ public final class TextEntry {
         if (input.keyPressed(SceneKeys.BACKSPACE)) {
             if (rejectedPasswordInput) clear();
             else backspace();
-            error = "";
+            error = LocalizedText.Message.empty();
         }
         String typed = input.typedText();
         if (!typed.isEmpty()) {
             typed.codePoints().forEach(this::feedCodePoint);
-            if (!rejectedPasswordInput) error = "";
+            if (!rejectedPasswordInput) error = LocalizedText.Message.empty();
         }
         return Result.NONE;
     }
@@ -279,7 +280,8 @@ public final class TextEntry {
         else y += 4;
         int boxWidth = width - 2 * MenuPage.MARGIN;
         int inner = boxWidth - 12;
-        int bottom = error.isEmpty() ? 182 : 164;
+        String errorText = error();
+        int bottom = errorText.isEmpty() ? 182 : 164;
         String nothingYet = t("text_entry.nothing_yet", "Nothing entered yet");
         int boxHeight;
         if (masked) {
@@ -326,8 +328,8 @@ public final class TextEntry {
             noteY = MenuPage.paragraph(canvas, allowed, MenuPage.MARGIN + 1, below - 1,
                     width - 2 * MenuPage.MARGIN - countWidth - 10, 3, MenuPage.DIM, lang()) + 2;
         }
-        if (!error.isEmpty()) {
-            MenuPage.notice(canvas, MenuPage.Tone.ERROR, error, MenuPage.MARGIN + 1, noteY, width - 18, lang());
+        if (!errorText.isEmpty()) {
+            MenuPage.notice(canvas, MenuPage.Tone.ERROR, errorText, MenuPage.MARGIN + 1, noteY, width - 18, lang());
         }
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(
                 MenuPage.hint("BKSP", t("common.delete", "Delete")),
@@ -392,7 +394,7 @@ public final class TextEntry {
                         : t("common.count_of", Map.of("count", codePoints, "total", maxLength),
                                 codePoints + " of " + maxLength))
                 .field(t("text_entry.details.allowed", "Allowed"), allowedText())
-                .field(t("text_entry.details.problem", "Problem"), error);
+                .field(t("text_entry.details.problem", "Problem"), error());
     }
 
     /** What an ASCII field takes, in words; empty for fields that take any visible text. */

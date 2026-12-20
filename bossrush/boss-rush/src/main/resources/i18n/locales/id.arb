@@ -387,7 +387,7 @@
   "@picker.unit.final_rings": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "5c504e3ed24de31818e4da11625d89c6f1d61085fed84e7c0ab828bbee538cb5",
+      "sourceHash": "4ca450083cc66718f634502d32cbcb28b3db886d5a9c376e4b7f6be8b28ebbdd",
       "reviewed": false
     }
   },
@@ -408,7 +408,7 @@
   "@picker.unit.multi_final_rings": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "0e9ba7aa4dda03ce0fe732f59db17a8b261562b69e66e9d101d38990f71f1c79",
+      "sourceHash": "6161ca934adb001891d44327776b4a3a74ac7550eed77180c4a4b6ce74022310",
       "reviewed": false
     }
   },
@@ -429,7 +429,7 @@
   "@hud.rest_stop.stock": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "316af135b000b95578488c54cc8eda8aa81a0da8d6135ce6eb6ab8cbc8050ac4",
+      "sourceHash": "4261618b0ee4d0bc55736ba535fad62b6e3ca668b4790bbed763c5d0449eaa38",
       "reviewed": false
     }
   },
@@ -478,21 +478,21 @@
   "@results.stats.deaths_retries": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "b4b1212319ccd0aaa03453b2533dfc0a1261e1d7147b5b7d0b308f1ec5691c3d",
+      "sourceHash": "67786e0908021088c555fbecde0785ed8490050177a63e051eb693d293e2da77",
       "reviewed": false
     }
   },
   "@results.stats.rings_shield_yes": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "068fae544822a3ee2cd872987bd945c488c4e832d1404fed562709b415eb93ab",
+      "sourceHash": "8103fdc6592c4caeabd902c7d0513650d174f9623f39c1d083067fb33aae920e",
       "reviewed": false
     }
   },
   "@results.stats.rings_shield_no": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "71c2d47df180737bb5aadca7f2c6fd54799b5a80e36fe47cba5b5fbf22a83572",
+      "sourceHash": "846ea0041254f845d6b85b3918078f7e28967a33fa5727a2b7dc854469d33218",
       "reviewed": false
     }
   },

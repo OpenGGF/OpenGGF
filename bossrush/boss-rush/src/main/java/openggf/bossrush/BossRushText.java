@@ -93,6 +93,11 @@ final class BossRushText {
         return canvas.textWidth(text);
     }
 
+    static int nameHeight(PixelCanvas canvas, String text) {
+        if (text == null || text.isEmpty() || nameFontSafe(text)) return NameFont.LINE_HEIGHT;
+        return Math.max(NameFont.LINE_HEIGHT, sceneTextHeight(canvas, text));
+    }
+
     static String fitName(PixelCanvas canvas, String text, int maxWidth) {
         if (text == null || text.isEmpty() || maxWidth <= 0) return "";
         if (nameFontSafe(text)) return NameFont.fit(text, maxWidth);
@@ -141,8 +146,12 @@ final class BossRushText {
     }
 
     static int compactWidth(PixelCanvas canvas, String text) {
+        return compactWidthLine(canvas, text, !compactSafe(text));
+    }
+
+    static int compactWidthLine(PixelCanvas canvas, String text, boolean forceCanvas) {
         if (text == null || text.isEmpty()) return 0;
-        if (compactSafe(text)) return CompactFont.width(text, 1);
+        if (!forceCanvas && compactSafe(text)) return CompactFont.width(text, 1);
         return canvas.textWidth(text);
     }
 
@@ -152,8 +161,12 @@ final class BossRushText {
     }
 
     static void drawCompact(PixelCanvas canvas, String text, int x, int y, int argb) {
+        drawCompactLine(canvas, text, x, y, argb, !compactSafe(text));
+    }
+
+    static void drawCompactLine(PixelCanvas canvas, String text, int x, int y, int argb, boolean forceCanvas) {
         if (text == null || text.isEmpty()) return;
-        if (compactSafe(text)) {
+        if (!forceCanvas && compactSafe(text)) {
             CompactFont.draw(canvas, text, x, y, 1, argb);
         } else {
             canvas.text(text, x, Math.max(0, y - 1), argb);

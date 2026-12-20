@@ -1,6 +1,7 @@
 package openggf.timeattack.mp;
 
 import com.openggf.mods.ModMessages;
+import openggf.timeattack.ui.LocalizedText;
 
 /**
  * Player-facing words for a room connection that ended. A master relay room that closes on
@@ -35,13 +36,18 @@ public final class RoomCloseNotice {
 
     /** Localized menu notice for a room connection that ended with {@code reason}. */
     public static String notice(String reason, ModMessages messages) {
+        return noticeMessage(reason).resolve(messages);
+    }
+
+    /** Deferred menu notice message for a room connection that ended with {@code reason}. */
+    public static LocalizedText.Message noticeMessage(String reason) {
         if (OPERATOR_CLOSED_REASON.equals(reason)) {
-            return messages == null ? OPERATOR_CLOSED : messages.text("close.operator_closed");
+            return LocalizedText.Message.of("close.operator_closed", OPERATOR_CLOSED);
         }
         if (RELAY_HOST_LEFT_REASON.equals(reason)) {
-            return messages == null ? HOST_LEFT : messages.text("close.host_left");
+            return LocalizedText.Message.of("close.host_left", HOST_LEFT);
         }
-        return messages == null ? CONNECTION_LOST : messages.text("close.connection_lost");
+        return LocalizedText.Message.of("close.connection_lost", CONNECTION_LOST);
     }
 
     /** The in-race HUD plate for the same ending. */

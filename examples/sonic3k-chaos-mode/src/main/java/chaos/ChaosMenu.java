@@ -22,7 +22,10 @@ public final class ChaosMenu implements LevelInputOverlay {
     private int row,panel,availableRow,selectedRow,availableFirst,selectedFirst,filter,width=320,height=224;
     /** Menu-only animation clock, advanced with menu input rather than drawing. */
     private long age,messageAt;
-    private String search="",message="",confirm="Enter",back="Esc",directions="Arrows",sideways="Left/Right";
+    private String search="",confirm="Enter",back="Esc",directions="Arrows",sideways="Left/Right";
+    private ChaosUi.Message message=ChaosUi.Message.empty();
+    private String messageEffectId="";
+    private boolean messageEffectAdded;
     private Command command=Command.NONE;
     /** S3K sfx_Switch ($5B), the native menu cursor sound (MICA settings and the shared mutator screen use it too). */
     static final int SFX_SWITCH=0x5B;
@@ -42,11 +45,28 @@ public final class ChaosMenu implements LevelInputOverlay {
     private long cursor() {
         return Objects.hash(row,panel,availableRow,selectedRow,filter,draft.intervalSeconds(),draft.durationQuarters(),draft.maxActive());
     }
+    private void setMessage(ChaosUi.Message value) {
+        message=value==null?ChaosUi.Message.empty():value;
+        messageEffectId="";
+    }
+    private void clearMessage() {
+        message=ChaosUi.Message.empty();
+        messageEffectId="";
+    }
+    private String currentMessage() {
+        if(!messageEffectId.isEmpty()) {
+            String name=catalogue.effect(messageEffectId).name(msg());
+            return messageEffectAdded
+                    ? t("menu.notice.added_one",Map.of("effect",name),"Added "+name)
+                    : t("menu.notice.removed_one",Map.of("effect",name),"Removed "+name);
+        }
+        return message.resolve(msg());
+    }
     public ChaosMenu(ChaosController controller,ChaosCatalog catalogue,ChaosPreferences preferences) {
         this.controller=controller;this.catalogue=catalogue;this.preferences=preferences;draft=preferences.saved();
     }
     public void configuration(SonicConfigurationService value) {configuration=value;}
-    public void openTitle() {title=true;open=true;configure=false;waiting=false;row=0;draft=preferences.saved();message=preferences.error();}
+    public void openTitle() {title=true;open=true;configure=false;waiting=false;row=0;draft=preferences.saved();setMessage(preferences.errorMessage());}
     public boolean open() {return open;}
     public boolean title() {return title;}
     public boolean consumeLaunch() {boolean result=launch;launch=false;return result;}
@@ -62,7 +82,7 @@ public final class ChaosMenu implements LevelInputOverlay {
                 || configuration!=null && input.isKeyPressed(configuration.getInt(SonicConfiguration.PAUSE_KEY)));
         if(!open) {
             if(!pause || controller.sidegameActive()) return false;
-            open=true;configure=false;row=0;draft=preferences.saved();message=preferences.error();cue(false);return true;
+            open=true;configure=false;row=0;draft=preferences.saved();setMessage(preferences.errorMessage());cue(false);return true;
         }
         if(!waiting) handle(input);
         return true;
@@ -162,9 +182,9 @@ public final class ChaosMenu implements LevelInputOverlay {
             return;
         }
         if(MenuInput.back(input)) {
-            if(configure) {configure=false;row=title?2:1;message="";}
-            else if(title) {message=t("menu.notice.title_back","Choose Play normally or Return to hub.");}
-            else message=t("menu.notice.pause_back","Choose Resume play to apply settings.");
+            if(configure) {configure=false;row=title?2:1;clearMessage();}
+            else if(title) {setMessage(ChaosUi.Message.of("menu.notice.title_back","Choose Play normally or Return to hub."));}
+            else setMessage(ChaosUi.Message.of("menu.notice.pause_back","Choose Resume play to apply settings."));
             cue(false);return;
         }
         long before=cursor();
@@ -206,9 +226,9 @@ public final class ChaosMenu implements LevelInputOverlay {
     }
     private void move(ChaosCatalog.Effect effect,boolean include) {
         draft=draft.select(effect.id(),include,catalogue);
-        String name=effect.name(msg());
-        message=include?t("menu.notice.added_one",Map.of("effect",name),"Added "+name)
-                :t("menu.notice.removed_one",Map.of("effect",name),"Removed "+name);
+        message=ChaosUi.Message.empty();
+        messageEffectId=effect.id();
+        messageEffectAdded=include;
         messageAt=age;
         for(int p=1;p<=2;p++) {
             boolean selected=p==2;int count=list(selected).size();int focus=Math.clamp(selected?selectedRow:availableRow,0,Math.max(0,count-1));
@@ -217,19 +237,19 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     private void activateControl(int control) {
-        if(control==SEARCH) {searchEditing=true;message="";}
+        if(control==SEARCH) {searchEditing=true;clearMessage();}
         else if(control==ADD || control==REMOVE) {
             boolean add=control==ADD;var next=new LinkedHashSet<>(draft.selected());
             var shown=filtered()?list(!add).stream().map(ChaosCatalog.Effect::id).toList():catalogue.effects().stream().map(ChaosCatalog.Effect::id).toList();
             if(add)next.addAll(shown);else shown.forEach(next::remove);
             draft=draft.selection(next);
             int n=shown.size();
-            message=add?t("menu.notice.added_count",Map.of("count",n),"Added "+n+(n==1?" effect":" effects"))
-                    :t("menu.notice.removed_count",Map.of("count",n),"Removed "+n+(n==1?" effect":" effects"));
+            setMessage(add?ChaosUi.Message.of("menu.notice.added_count",Map.of("count",n),"Added "+n+(n==1?" effect":" effects"))
+                    :ChaosUi.Message.of("menu.notice.removed_count",Map.of("count",n),"Removed "+n+(n==1?" effect":" effects")));
             messageAt=age;
             availableRow=selectedRow=availableFirst=selectedFirst=0;
         }
-        else if(control==DONE) {configure=false;row=title?2:1;message="";}
+        else if(control==DONE) {configure=false;row=title?2:1;clearMessage();}
     }
     private void pointerConfigure(MenuInput.Pointer pointer) {
         if(!pointer.leftPressed())return;
@@ -245,19 +265,19 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     private boolean save() {
-        if(!preferences.save(draft)) {message=preferences.error();messageAt=age;cue(true);return false;}
+        if(!preferences.save(draft)) {setMessage(preferences.errorMessage());messageAt=age;cue(true);return false;}
         controller.requestSettings(draft);return true;
     }
     private void activateHome() {
-        if(row==1 && !title || row==2 && title) {configure=true;searchEditing=false;panel=0;row=0;message="";return;}
+        if(row==1 && !title || row==2 && title) {configure=true;searchEditing=false;panel=0;row=0;clearMessage();return;}
         if(title) {
             if(row==0 || row==1) {draft=draft.enabled(row==0);if(save()){open=false;launch=true;cue(false);}}
-            else if(row==3) {if(preferences.reset()){draft=preferences.saved();controller.requestSettings(draft);message=t("menu.notice.defaults_restored","Defaults restored and saved.");}else message=preferences.error();}
+            else if(row==3) {if(preferences.reset()){draft=preferences.saved();controller.requestSettings(draft);setMessage(ChaosUi.Message.of("menu.notice.defaults_restored","Defaults restored and saved."));}else setMessage(preferences.errorMessage());}
             else if(row==4 && save()) {command=Command.RETURN_TO_HUB;waiting=true;}
         } else {
             if(row==0 && save()) {command=Command.RESUME;waiting=true;}
-            else if(row==2) {draft=draft.enabled(!draft.enabled());if(save())message=draft.enabled()?t("menu.notice.enabled","Chaos enabled. Resume to play."):t("menu.notice.paused","Chaos paused. Active effects cleared.");}
-            else if(row==3) {controller.requestClear();message=t("menu.notice.cleared","Active effects cleared.");}
+            else if(row==2) {draft=draft.enabled(!draft.enabled());if(save())setMessage(draft.enabled()?ChaosUi.Message.of("menu.notice.enabled","Chaos enabled. Resume to play."):ChaosUi.Message.of("menu.notice.paused","Chaos paused. Active effects cleared."));}
+            else if(row==3) {controller.requestClear();setMessage(ChaosUi.Message.of("menu.notice.cleared","Active effects cleared."));}
             else if(row==4 && save()) {command=Command.FULL_RESTART;waiting=true;}
             else if(row==5 && save()) {command=Command.RETURN_TO_HUB;waiting=true;}
         }
@@ -277,18 +297,19 @@ public final class ChaosMenu implements LevelInputOverlay {
         canvas.fill(0,configure?20:38,width,1,ChaosUi.GOLD);
         if(configure) drawConfigure(canvas); else drawHome(canvas);
         // Configuration feedback replaces the hint line briefly; home messages stay above the hints.
-        boolean recent=!message.isEmpty() && age-messageAt<150;
+        String activeMessage=currentMessage();
+        boolean recent=!activeMessage.isEmpty() && age-messageAt<150;
         String footerText=hint();
         int footerH=ChaosUi.compactSafe(footerText)?7:Math.min(14,ChaosUi.height(footerText,1));
         int footerY=height-footerH-2;
         if(configure) {
-            String line=recent?message:footerText;
+            String line=recent?activeMessage:footerText;
             int lh=ChaosUi.compactSafe(line)?7:Math.min(14,ChaosUi.height(line,1));
             ChaosUi.centred(canvas,ChaosUi.fit(canvas,line,width-8,1),width/2,height-lh-2,1,recent?ChaosUi.WARN:ChaosUi.DIM);
         } else {
-            if(!message.isEmpty()) {
-                int msgH=ChaosUi.compactSafe(message)?7:Math.min(14,ChaosUi.height(message,1));
-                ChaosUi.centred(canvas,ChaosUi.fit(canvas,message,width-16,1),width/2,footerY-msgH-2,1,ChaosUi.WARN);
+            if(!activeMessage.isEmpty()) {
+                int msgH=ChaosUi.compactSafe(activeMessage)?7:Math.min(14,ChaosUi.height(activeMessage,1));
+                ChaosUi.centred(canvas,ChaosUi.fit(canvas,activeMessage,width-16,1),width/2,footerY-msgH-2,1,ChaosUi.WARN);
             }
             ChaosUi.centred(canvas,ChaosUi.fit(canvas,footerText,width-8,1),width/2,footerY,1,ChaosUi.DIM);
         }
