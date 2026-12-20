@@ -2151,8 +2151,9 @@ under the matching area heading; see the
   write the same flag without the water timer masking later bomb writes. Water
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
-  If you rewind past the terrain change after Sonic’s intro, running forward
-  again now loads the main level art each time.
+  Running forward after rewinding past Sonic’s intro loads the main level
+  art each time. Spikes and springs stay visible when the terrain changes,
+  and rings still appear after a trip to Blue Spheres and past the signpost.
 
 - S3K headless capture and route planning preserve the camera set by the
   native level load before player placement.

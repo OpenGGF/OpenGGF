@@ -31,7 +31,12 @@ to the individual route checks.
 
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
-change. It compares the tiles and the rendered scene on repeated runs.
+change. It checks the spike and spring art against the ROM and compares
+the tiles and rendered scene on repeated runs. The [Blue Spheres return
+check](../architecture/validation/levels/s3k-aiz1-sonic.md#ring-visibility-after-blue-spheres)
+also checks that the first ring on the slope draws and can be collected
+in native widescreen.
+
 At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
 the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.
