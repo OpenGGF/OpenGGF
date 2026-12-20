@@ -8,7 +8,9 @@ import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.output.OpenAlPcmSink;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -94,6 +96,79 @@ class TestSpeakerRateRegulation {
             for (int repeat = 0; repeat < 100; repeat++) sink.updateDevice();
             assertEquals(ratio, sink.playbackRate(), 0.0, "no elapsed time means no filtering, integration or slew");
             assertEquals(0, sink.saturationCount());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"50, 250, 0", "60, 250, 0", "60, 250, 8", "60, 85, 14", "50, 85, 17"})
+    void repeatedStallsCannotAccumulateSecondsOfSpeakerDelay(int hz, int stallMillis, int millisPerTick) {
+        var clock = new AtomicLong();
+        var device = new ClockedDevice(clock, 0);
+        try (var sink = sink(device, clock)) {
+            int packet = SAMPLE_RATE / hz;
+            offer(sink, TARGET);
+            sink.updateDevice();
+            for (int stall = 1; stall <= 5; stall++) {
+                long start = clock.get();
+                clock.addAndGet(stallMillis * 1_000_000L);
+                // Each live tick pumps the device and its work adds more elapsed
+                // time. An 85 ms stall at 60 Hz can take 26 ticks to repay.
+                for (int tick = 1; tick * 1_000_000_000L <= (clock.get() - start) * hz; tick++) {
+                    clock.addAndGet(millisPerTick * 1_000_000L);
+                    device.advance();
+                    offer(sink, packet);
+                    sink.updateDevice();
+                }
+                assertEquals(stall, sink.underrunCount());
+                assertTrue(sink.backlogStereoFrames() <= TARGET + OpenAlPcmSink.DEVICE_BUFFER_FRAMES,
+                        () -> "stale source frames after catch-up: " + sink.backlogStereoFrames());
+                for (int tick = 0; tick < 2 * hz; tick++) {
+                    clock.addAndGet(1_000_000_000L / hz);
+                    device.advance();
+                    offer(sink, packet);
+                    sink.updateDevice();
+                }
+                assertEquals(stall, sink.underrunCount(), "resuming normal play must not starve the device");
+                assertEquals(device.consumedStereoFrames() + sink.droppedStereoFrames(), sink.consumedStereoFrames());
+            }
+            assertTrue(sink.droppedStereoFrames() > 0);
+            long skipped = sink.droppedStereoFrames();
+            offer(sink, 2 * OpenAlPcmSink.DEVICE_BUFFER_FRAMES);
+            sink.updateDevice();
+            assertEquals(skipped, sink.droppedStereoFrames(), "after the refill ordinary jitter is harmless");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void sustainedDeviceShortfallDropsStaleSamplesEvenWithoutRateControl(boolean supportsRate) {
+        var clock = new AtomicLong();
+        // A device consuming 10% too slowly cannot catch up even at maximum trim.
+        var device = new ClockedDevice(clock, -0.10);
+        device.supportsRate = supportsRate;
+        try (var sink = sink(device, clock)) {
+            offer(sink, TARGET);
+            sink.updateDevice();
+            short[] packet = new short[800 * 2];
+            long skipped = 0;
+            for (int tick = 1; tick <= 120 * 60; tick++) {
+                clock.set(tick * 1_000_000_000L / 60);
+                device.advance();
+                sink.acceptStereoPcm(packet);
+                sink.updateDevice();
+                long backlog = sink.backlogStereoFrames();
+                assertTrue(backlog <= 2 * TARGET, "even continuous playback needs a hard limit");
+                if (sink.droppedStereoFrames() != skipped) {
+                    assertEquals(TARGET, backlog, "leave enough PCM to keep playing");
+                    skipped = sink.droppedStereoFrames();
+                }
+                assertEquals(TARGET + 800L * tick, device.consumedStereoFrames() + skipped + backlog);
+                if (tick == 30) assertEquals(0, skipped, "give the drift controller room first");
+            }
+            assertTrue(skipped > 0);
+            assertEquals(0, sink.underrunCount(), "recovery must not stop the playing device");
+            if (supportsRate) assertTrue(sink.saturationCount() > 0);
+            else assertEquals(1.0, sink.playbackRate());
         }
     }
 
