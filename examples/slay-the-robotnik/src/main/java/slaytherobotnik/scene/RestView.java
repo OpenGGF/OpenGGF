@@ -210,10 +210,8 @@ final class RestView implements RunScreen.RoomView {
                         o.enabled() ? Colors.GOLD : Colors.TEXT_DIM);
                 int ly = s.y() + 4 + Math.max(11, f.height(c, label) + 2);
                 c.clip(s.x() + 3, ly, s.w() - 6, Math.max(0, s.y() + s.h() - 3 - ly));
-                for (String line : f.wrap(c, shell.tr(o.detail()), s.w() - 8)) {
-                    f.drawCentered(c, line, s.x() + s.w() / 2, ly, o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
-                    ly += f.lineHeight(c, line);
-                }
+                f.drawParagraphCentered(c, f.wrap(c, shell.tr(o.detail()), s.w() - 8), s.x() + s.w() / 2, ly,
+                        o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
                 c.unclip();
             }
         } else if (!picking()) {

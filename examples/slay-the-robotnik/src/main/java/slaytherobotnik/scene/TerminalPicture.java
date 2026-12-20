@@ -153,12 +153,13 @@ final class TerminalPicture extends TimedPicture {
         if (clock < SCAN) {
             shell.font.draw(c, shell.font.ellipsis(c, shell.tr("pic.terminal.download"), SCREEN_W - 10), sx + 6, sy + 6, GREEN);
             String name = card == null ? "" : slaytherobotnik.core.Cards.name(shell.messages(), card);
+            boolean nameHost = !shell.font.ownFont(name);
             int line = 0;
             int ny = sy + 18;
-            for (String part : shell.font.wrap(c, name, SCREEN_W - 10)) {
+            for (String part : shell.font.wrap(c, name, SCREEN_W - 10, nameHost)) {
                 if (line < 2 && ny < sy + 36) {
-                    shell.font.draw(c, part, sx + 6, ny, 0xFFB6FFB6);
-                    ny += shell.font.lineHeight(c, part);
+                    shell.font.draw(c, part, sx + 6, ny, 0xFFB6FFB6, 1, nameHost);
+                    ny += shell.font.lineHeight(c, part, nameHost);
                 }
                 line++;
             }

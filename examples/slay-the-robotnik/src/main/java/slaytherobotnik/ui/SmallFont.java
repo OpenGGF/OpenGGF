@@ -31,6 +31,13 @@ public final class SmallFont {
     public static final int HEIGHT = 5;
     public static final int LINE = 7;
     private static final int CACHE_LIMIT = 2048;
+    /**
+     * Zero-width space ({@code Character.FORMAT}) appended to pure-ASCII lines inside a host-font
+     * paragraph so {@link SceneCanvas#text} routes them through the engine's proportional host
+     * shaper instead of its fixed-width 10px ASCII atlas, keeping every line of a paragraph in
+     * one uniform face.
+     */
+    private static final String HOST_MARKER = "\u200B";
 
     private final AtlasFont font;
     private final Set<Character> glyphs = new HashSet<>();
@@ -123,12 +130,31 @@ public final class SmallFont {
         return width(canvas, text, 1);
     }
 
+    /** True when any non-empty string in {@code texts} contains characters outside {@code art/font.txt}. */
+    public boolean needsHost(String... texts) {
+        for (String t : texts) {
+            if (t != null && !t.isEmpty() && !ownFont(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Routes a pure-ASCII string through the engine's proportional host face when inside a host block. */
+    private String hostArg(String plain, boolean forceHost) {
+        if (!forceHost || plain == null || plain.isEmpty()) {
+            return plain == null ? "" : plain;
+        }
+        return ownFont(plain) ? plain + HOST_MARKER : plain;
+    }
+
     /** Width in pixels at {@code scale}; host-rendered text always renders at scale 1. */
     public int width(SceneCanvas canvas, String text, int scale) {
         return width(canvas, text, scale, false);
     }
 
-    private int width(SceneCanvas canvas, String text, int scale, boolean forceHost) {
+    /** Width in pixels at {@code scale}, forcing the engine's proportional host face when {@code forceHost} is true. */
+    public int width(SceneCanvas canvas, String text, int scale, boolean forceHost) {
         if (text == null || text.isEmpty()) {
             return 0;
         }
@@ -142,11 +168,11 @@ public final class SmallFont {
         if (hasTags(text) && !containsRtl(plain)) {
             int total = 0;
             for (Run run : splitRuns(text, 0)) {
-                total += measurePlainWidth(canvas, run.text);
+                total += measurePlainWidth(canvas, hostArg(run.text, true));
             }
             return total;
         }
-        return measurePlainWidth(canvas, plain);
+        return measurePlainWidth(canvas, hostArg(plain, true));
     }
 
     private int measurePlainWidth(SceneCanvas canvas, String plain) {
@@ -172,22 +198,28 @@ public final class SmallFont {
 
     /** Glyph height in pixels at {@code scale}; host-rendered text always renders at scale 1. */
     public int height(SceneCanvas canvas, String text, int scale) {
+        return height(canvas, text, scale, false);
+    }
+
+    /** Glyph height in pixels at {@code scale}, forcing the host face when {@code forceHost} is true. */
+    public int height(SceneCanvas canvas, String text, int scale, boolean forceHost) {
         if (text == null || text.isEmpty()) {
             return HEIGHT * scale;
         }
         String plain = strip(text);
-        if (plain.isEmpty() || ownFont(plain)) {
+        if (plain.isEmpty() || (!forceHost && ownFont(plain))) {
             return HEIGHT * scale;
         }
+        String measured = hostArg(plain, true);
         if (canvas != null) {
-            int h = canvas.textHeight(plain);
+            int h = canvas.textHeight(measured);
             if (heightCache.size() >= CACHE_LIMIT) {
                 heightCache.clear();
             }
-            heightCache.put(plain, h);
+            heightCache.put(measured, h);
             return h;
         }
-        Integer cached = heightCache.get(plain);
+        Integer cached = heightCache.get(measured);
         return cached != null ? cached : 15;
     }
 
@@ -196,7 +228,8 @@ public final class SmallFont {
         return lineHeight(canvas, text, false);
     }
 
-    private int lineHeight(SceneCanvas canvas, String text, boolean forceHost) {
+    /** Vertical line pitch, forcing the host face when {@code forceHost} is true. */
+    public int lineHeight(SceneCanvas canvas, String text, boolean forceHost) {
         if (text == null || text.isEmpty()) {
             return LINE;
         }
@@ -204,16 +237,32 @@ public final class SmallFont {
         if (plain.isEmpty() || (!forceHost && ownFont(plain))) {
             return LINE;
         }
+        String measured = hostArg(plain, true);
         if (canvas != null) {
-            int h = canvas.textHeight(plain);
+            int h = canvas.textHeight(measured);
             if (heightCache.size() >= CACHE_LIMIT) {
                 heightCache.clear();
             }
-            heightCache.put(plain, h);
+            heightCache.put(measured, h);
             return Math.max(LINE, h);
         }
-        Integer cached = heightCache.get(plain);
+        Integer cached = heightCache.get(measured);
         return Math.max(LINE, cached != null ? cached : 15);
+    }
+
+    /** Tighter vertical step for dense boxes (card banners/names) without clipping glyph ink. */
+    public int compactStep(SceneCanvas canvas, String text, boolean forceHost) {
+        int h = lineHeight(canvas, text, forceHost);
+        if (!forceHost && ownFont(text)) {
+            return LINE;
+        }
+        if (h <= 12) {
+            return Math.max(10, h - 1);
+        }
+        if (h <= 16) {
+            return Math.max(12, h - 1);
+        }
+        return Math.max(15, h - 6);
     }
 
     private boolean anyNeedsHost(List<String> lines) {
@@ -227,7 +276,11 @@ public final class SmallFont {
 
     /** Total height of a wrapped list of lines (uniform host pitch if any line needs the host font). */
     public int linesHeight(SceneCanvas canvas, List<String> lines) {
-        boolean forceHost = anyNeedsHost(lines);
+        return linesHeight(canvas, lines, anyNeedsHost(lines));
+    }
+
+    /** Total height of a wrapped list of lines with explicit host-font selection. */
+    public int linesHeight(SceneCanvas canvas, List<String> lines, boolean forceHost) {
         int total = 0;
         for (String line : lines) {
             total += lineHeight(canvas, line, forceHost);
@@ -235,13 +288,26 @@ public final class SmallFont {
         return total;
     }
 
-    /** Truncates plain {@code text} with {@code "..."} so it fits within {@code maxWidth}. */
+    /** Truncates plain {@code text} with an ellipsis so it fits within {@code maxWidth}. */
     public String ellipsis(SceneCanvas canvas, String text, int maxWidth) {
-        if (text == null || text.isEmpty() || width(canvas, text) <= maxWidth) {
-            return text == null ? "" : text;
+        return ellipsis(canvas, text, maxWidth, false);
+    }
+
+    /**
+     * Truncates plain {@code text} so it fits within {@code maxWidth}. Uses ASCII {@code "..."}
+     * in the mod's bitmap font and compact {@code "…"} (U+2026) in the host font to preserve
+     * more characters when truncation is unavoidable.
+     */
+    public String ellipsis(SceneCanvas canvas, String text, int maxWidth, boolean forceHost) {
+        if (text == null || text.isEmpty()) {
+            return "";
         }
-        String dots = "...";
-        int dotsW = width(canvas, dots);
+        boolean host = forceHost || !ownFont(text);
+        if (width(canvas, text, 1, host) <= maxWidth) {
+            return text;
+        }
+        String dots = host ? "\u2026" : "...";
+        int dotsW = width(canvas, dots, 1, host);
         if (maxWidth <= dotsW) {
             return dots;
         }
@@ -250,7 +316,7 @@ public final class SmallFont {
         int lastGood = 0;
         for (int end = chars.next(); end != BreakIterator.DONE; end = chars.next()) {
             String candidate = text.substring(0, end).stripTrailing() + dots;
-            if (width(canvas, candidate) > maxWidth) {
+            if (width(canvas, candidate, 1, host) > maxWidth) {
                 break;
             }
             lastGood = end;
@@ -263,35 +329,45 @@ public final class SmallFont {
 
     /** Draws plain text. */
     public void draw(SceneCanvas canvas, String text, int x, int y, int argb) {
-        draw(canvas, text, x, y, argb, 1);
+        draw(canvas, text, x, y, argb, 1, false);
     }
 
     /** Draws plain text at an integer scale (host-rendered scripts draw at scale 1 with their built-in outline). */
     public void draw(SceneCanvas canvas, String text, int x, int y, int argb, int scale) {
+        draw(canvas, text, x, y, argb, scale, false);
+    }
+
+    /** Draws plain text, forcing the proportional host face when {@code forceHost} is true. */
+    public void draw(SceneCanvas canvas, String text, int x, int y, int argb, int scale, boolean forceHost) {
         if (text == null || text.isEmpty()) {
             return;
         }
-        if (ownFont(text)) {
+        if (!forceHost && ownFont(text)) {
             font.draw(canvas, text, x, y, argb, scale);
         } else {
-            canvas.text(text, x, y, argb);
+            canvas.text(hostArg(text, true), x, y, argb);
         }
     }
 
     /** Text with a 1-pixel drop shadow, readable over any background. */
     public void drawShadowed(SceneCanvas canvas, String text, int x, int y, int argb) {
-        drawShadowed(canvas, text, x, y, argb, 1);
+        drawShadowed(canvas, text, x, y, argb, 1, false);
     }
 
     public void drawShadowed(SceneCanvas canvas, String text, int x, int y, int argb, int scale) {
+        drawShadowed(canvas, text, x, y, argb, scale, false);
+    }
+
+    /** Draws shadowed text, forcing the proportional host face when {@code forceHost} is true. */
+    public void drawShadowed(SceneCanvas canvas, String text, int x, int y, int argb, int scale, boolean forceHost) {
         if (text == null || text.isEmpty()) {
             return;
         }
-        if (ownFont(text)) {
+        if (!forceHost && ownFont(text)) {
             font.draw(canvas, text, x + scale, y + scale, 0xC0000000, scale);
             font.draw(canvas, text, x, y, argb, scale);
         } else {
-            canvas.text(text, x, y, argb);
+            canvas.text(hostArg(text, true), x, y, argb);
         }
     }
 
@@ -315,7 +391,11 @@ public final class SmallFont {
     }
 
     public void drawCentered(SceneCanvas canvas, String text, int centerX, int y, int argb) {
-        drawShadowed(canvas, text, centerX - width(canvas, text) / 2, y, argb);
+        drawCentered(canvas, text, centerX, y, argb, false);
+    }
+
+    public void drawCentered(SceneCanvas canvas, String text, int centerX, int y, int argb, boolean forceHost) {
+        drawShadowed(canvas, text, centerX - width(canvas, text, 1, forceHost) / 2, y, argb, 1, forceHost);
     }
 
     // ------------------------------------------------------------------ markup
@@ -341,21 +421,73 @@ public final class SmallFont {
      * Markup tags stay balanced per line.
      */
     public List<String> wrap(SceneCanvas canvas, String markup, int maxWidth) {
+        return wrap(canvas, markup, maxWidth, !ownFont(markup));
+    }
+
+    /** Wraps markup text to {@code maxWidth} with explicit host-font selection across all paragraphs. */
+    public List<String> wrap(SceneCanvas canvas, String markup, int maxWidth, boolean forceHost) {
         List<String> lines = new ArrayList<>();
         if (markup == null) {
             return lines;
         }
+        boolean host = forceHost || !ownFont(markup);
         for (String paragraph : markup.split("\n", -1)) {
             if (paragraph.isEmpty()) {
                 lines.add("");
                 continue;
             }
-            wrapParagraph(canvas, paragraph, Math.max(8, maxWidth), lines);
+            wrapParagraph(canvas, paragraph, Math.max(8, maxWidth), Math.max(8, maxWidth), host, lines);
         }
         return lines;
     }
 
-    private void wrapParagraph(SceneCanvas canvas, String paragraph, int maxWidth, List<String> out) {
+    /**
+     * Wraps plain text using {@code firstWidth} for the first line and {@code restWidth} for
+     * subsequent lines (e.g. a card title banner whose first line sits beside the cost gem),
+     * capping at {@code maxLines} and ellipsizing the final line only if text still overflows.
+     */
+    public List<String> wrapBounded(SceneCanvas canvas, String text, int firstWidth, int restWidth,
+            int maxLines, boolean forceHost) {
+        List<String> out = new ArrayList<>();
+        if (text == null || text.isEmpty()) {
+            return out;
+        }
+        boolean host = forceHost || !ownFont(text);
+        wrapParagraph(canvas, text, Math.max(8, firstWidth), Math.max(8, restWidth), host, out);
+        if (out.size() <= maxLines || maxLines <= 0) {
+            return out;
+        }
+        // If an unspaced script (e.g. Thai/CJK) overflowed maxLines because BreakIterator left
+        // an under-filled first line, pack by grapheme clusters before resorting to ellipsis.
+        if (text.indexOf(' ') < 0) {
+            List<String> packed = new ArrayList<>();
+            char[] noTags = new char[text.length()];
+            int tail = breakLongSegment(canvas, text, noTags, 0, text.length(), 0,
+                    Math.max(8, firstWidth), Math.max(8, restWidth), host, packed);
+            if (tail < text.length()) {
+                packed.add(text.substring(tail));
+            }
+            if (packed.size() <= maxLines) {
+                return packed;
+            }
+            out = packed;
+        }
+        List<String> bounded = new ArrayList<>(maxLines);
+        int consumed = 0;
+        for (int i = 0; i < maxLines - 1; i++) {
+            String line = out.get(i);
+            bounded.add(line);
+            int idx = text.indexOf(line, consumed);
+            consumed = idx >= 0 ? idx + line.length() : Math.min(text.length(), consumed + line.length());
+        }
+        String rest = text.substring(Math.min(consumed, text.length())).stripLeading();
+        int lastWidth = maxLines == 1 ? firstWidth : restWidth;
+        bounded.add(ellipsis(canvas, rest, Math.max(8, lastWidth), host));
+        return bounded;
+    }
+
+    private void wrapParagraph(SceneCanvas canvas, String paragraph, int firstWidth, int restWidth,
+            boolean forceHost, List<String> out) {
         // Parse paragraph into plain characters plus a parallel tag-code array (0=none, 'g', 'r', 'k').
         StringBuilder plainBuf = new StringBuilder(paragraph.length());
         char[] tagAt = new char[paragraph.length()];
@@ -380,13 +512,14 @@ public final class SmallFont {
             out.add("");
             return;
         }
-        boolean forceHost = !ownFont(plain);
+        int startCount = out.size();
         BreakIterator brk = BreakIterator.getLineInstance(locale);
         brk.setText(plain);
         int lineStart = 0;
         int lineEnd = 0;
         int segStart = brk.first();
         for (int segEnd = brk.next(); segEnd != BreakIterator.DONE; segStart = segEnd, segEnd = brk.next()) {
+            int maxWidth = out.size() == startCount ? firstWidth : restWidth;
             if (lineStart == lineEnd) {
                 // Skip leading ASCII spaces on a new line.
                 while (segStart < segEnd && plain.charAt(segStart) == ' ') {
@@ -404,28 +537,42 @@ public final class SmallFont {
             if (width(canvas, candidate, 1, forceHost) <= maxWidth) {
                 lineEnd = segEnd;
             } else if (lineEnd > lineStart) {
-                out.add(rebuildMarkup(plain, tagAt, lineStart, trimRightSpaces(plain, lineStart, lineEnd)));
                 // Start new line with current segment (trimmed on left).
                 int nextStart = segStart;
                 while (nextStart < segEnd && plain.charAt(nextStart) == ' ') {
                     nextStart++;
                 }
-                if (nextStart == segEnd) {
-                    lineStart = segEnd;
+                boolean attached = nextStart == segStart && (segStart == 0 || plain.charAt(segStart - 1) != ' ');
+                if (attached && nextStart < segEnd
+                        && width(canvas, rebuildMarkup(plain, tagAt, nextStart, trimRightSpaces(plain, nextStart, segEnd)),
+                                1, forceHost) > restWidth) {
+                    // An unspaced script (e.g. Thai) split off a tiny prefix before an overlong stem;
+                    // break smoothly across the full span rather than stranding a 1-glyph orphan line.
+                    lineStart = breakLongSegment(canvas, plain, tagAt, lineStart, segEnd, startCount,
+                            firstWidth, restWidth, forceHost, out);
                     lineEnd = segEnd;
                 } else {
-                    String single = rebuildMarkup(plain, tagAt, nextStart, trimRightSpaces(plain, nextStart, segEnd));
-                    if (width(canvas, single, 1, forceHost) <= maxWidth) {
-                        lineStart = nextStart;
+                    out.add(rebuildMarkup(plain, tagAt, lineStart, trimRightSpaces(plain, lineStart, lineEnd)));
+                    if (nextStart == segEnd) {
+                        lineStart = segEnd;
                         lineEnd = segEnd;
                     } else {
-                        lineStart = breakLongSegment(canvas, plain, tagAt, nextStart, segEnd, maxWidth, forceHost, out);
-                        lineEnd = segEnd;
+                        int nextMax = out.size() == startCount ? firstWidth : restWidth;
+                        String single = rebuildMarkup(plain, tagAt, nextStart, trimRightSpaces(plain, nextStart, segEnd));
+                        if (width(canvas, single, 1, forceHost) <= nextMax) {
+                            lineStart = nextStart;
+                            lineEnd = segEnd;
+                        } else {
+                            lineStart = breakLongSegment(canvas, plain, tagAt, nextStart, segEnd, startCount,
+                                    firstWidth, restWidth, forceHost, out);
+                            lineEnd = segEnd;
+                        }
                     }
                 }
             } else {
                 // Single segment exceeds maxWidth on an empty line: break by grapheme clusters.
-                lineStart = breakLongSegment(canvas, plain, tagAt, lineStart, segEnd, maxWidth, forceHost, out);
+                lineStart = breakLongSegment(canvas, plain, tagAt, lineStart, segEnd, startCount,
+                        firstWidth, restWidth, forceHost, out);
                 lineEnd = segEnd;
             }
         }
@@ -438,14 +585,15 @@ public final class SmallFont {
     }
 
     /** Breaks an overlong segment at grapheme boundaries, returning the start index of the remaining tail. */
-    private int breakLongSegment(SceneCanvas canvas, String plain, char[] tagAt, int from, int to, int maxWidth,
-            boolean forceHost, List<String> out) {
+    private int breakLongSegment(SceneCanvas canvas, String plain, char[] tagAt, int from, int to, int startCount,
+            int firstWidth, int restWidth, boolean forceHost, List<String> out) {
         BreakIterator chars = BreakIterator.getCharacterInstance(locale);
         chars.setText(plain.substring(from, to));
         int curStart = from;
         int curEnd = from;
         for (int pos = chars.next(); pos != BreakIterator.DONE; pos = chars.next()) {
             int abs = from + pos;
+            int maxWidth = out.size() == startCount ? firstWidth : restWidth;
             String candidate = rebuildMarkup(plain, tagAt, curStart, trimRightSpaces(plain, curStart, abs));
             if (curEnd > curStart && width(canvas, candidate, 1, forceHost) > maxWidth) {
                 out.add(rebuildMarkup(plain, tagAt, curStart, trimRightSpaces(plain, curStart, curEnd)));
@@ -545,7 +693,8 @@ public final class SmallFont {
         drawMarkup(canvas, markup, x, y, base, false);
     }
 
-    private void drawMarkup(SceneCanvas canvas, String markup, int x, int y, int base, boolean forceHost) {
+    /** Draws one line of markup, forcing the proportional host face when {@code forceHost} is true. */
+    public void drawMarkup(SceneCanvas canvas, String markup, int x, int y, int base, boolean forceHost) {
         if (markup == null || markup.isEmpty()) {
             return;
         }
@@ -564,34 +713,88 @@ public final class SmallFont {
         }
         // Host-shaped scripts: RTL lines must be shaped whole so right-to-left order and joining stay intact.
         if (!hasTags(markup) || containsRtl(plain)) {
-            canvas.text(plain, x, y, singleTagColor(markup, base));
+            canvas.text(hostArg(plain, true), x, y, singleTagColor(markup, base));
             return;
         }
         int cx = x;
         for (Run run : splitRuns(markup, base)) {
-            canvas.text(run.text, cx, y, run.color);
-            cx += measurePlainWidth(canvas, run.text);
+            String shaped = hostArg(run.text, true);
+            canvas.text(shaped, cx, y, run.color);
+            cx += measurePlainWidth(canvas, shaped);
         }
     }
 
     /** Draws wrapped markup lines left-aligned at {@code (x, y)} with uniform font selection. Returns the height used. */
     public int drawParagraph(SceneCanvas canvas, List<String> lines, int x, int y, int base) {
-        boolean forceHost = anyNeedsHost(lines);
+        return drawParagraph(canvas, lines, x, y, base, anyNeedsHost(lines));
+    }
+
+    /** Draws wrapped markup lines left-aligned at {@code (x, y)} with explicit host-font selection. Returns the height used. */
+    public int drawParagraph(SceneCanvas canvas, List<String> lines, int x, int y, int base, boolean forceHost) {
+        boolean host = forceHost || anyNeedsHost(lines);
         int cy = y;
         for (String line : lines) {
-            drawMarkup(canvas, line, x, cy, base, forceHost);
-            cy += lineHeight(canvas, line, forceHost);
+            drawMarkup(canvas, line, x, cy, base, host);
+            cy += lineHeight(canvas, line, host);
         }
         return cy - y;
     }
 
     /** Draws wrapped markup lines centred on {@code centerX} with uniform font selection. Returns the height used. */
     public int drawParagraphCentered(SceneCanvas canvas, List<String> lines, int centerX, int y, int base) {
-        boolean forceHost = anyNeedsHost(lines);
+        return drawParagraphCentered(canvas, lines, centerX, y, base, anyNeedsHost(lines));
+    }
+
+    /** Draws wrapped markup lines centred on {@code centerX} with explicit host-font selection. Returns the height used. */
+    public int drawParagraphCentered(SceneCanvas canvas, List<String> lines, int centerX, int y, int base,
+            boolean forceHost) {
+        boolean host = forceHost || anyNeedsHost(lines);
         int cy = y;
         for (String line : lines) {
-            drawMarkup(canvas, line, centerX - width(canvas, line, 1, forceHost) / 2, cy, base, forceHost);
-            cy += lineHeight(canvas, line, forceHost);
+            drawMarkup(canvas, line, centerX - width(canvas, line, 1, host) / 2, cy, base, host);
+            cy += lineHeight(canvas, line, host);
+        }
+        return cy - y;
+    }
+
+    /** Height that {@link #drawParagraphCenteredFitting} will use for {@code lines} within {@code maxHeight}. */
+    public int linesHeightFitting(SceneCanvas canvas, List<String> lines, int maxHeight, boolean forceHost) {
+        if (lines.isEmpty()) {
+            return 0;
+        }
+        boolean host = forceHost || anyNeedsHost(lines);
+        int full = linesHeight(canvas, lines, host);
+        if (!host || lines.size() <= 1 || full <= maxHeight) {
+            return full;
+        }
+        int total = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            total += i + 1 < lines.size()
+                    ? compactStep(canvas, lines.get(i), host)
+                    : lineHeight(canvas, lines.get(i), host);
+        }
+        return total;
+    }
+
+    /**
+     * Draws wrapped markup lines centred on {@code centerX} inside {@code maxHeight}, switching
+     * to {@link #compactStep} when full line pitch would exceed {@code maxHeight} (for tall-script
+     * card descriptions). Returns the height used.
+     */
+    public int drawParagraphCenteredFitting(SceneCanvas canvas, List<String> lines, int centerX, int y,
+            int maxHeight, int base, boolean forceHost) {
+        if (lines.isEmpty()) {
+            return 0;
+        }
+        boolean host = forceHost || anyNeedsHost(lines);
+        boolean compact = host && lines.size() > 1 && linesHeight(canvas, lines, true) > maxHeight;
+        int cy = y;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            drawMarkup(canvas, line, centerX - width(canvas, line, 1, host) / 2, cy, base, host);
+            cy += (compact && i + 1 < lines.size())
+                    ? compactStep(canvas, line, host)
+                    : lineHeight(canvas, line, host);
         }
         return cy - y;
     }

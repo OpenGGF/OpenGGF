@@ -1441,11 +1441,7 @@ final class CombatView implements RunScreen.RoomView {
                 spots.isFocused("puse"), true, shell.ticks);
         Gfx.button(c, shell.font, shell.tr("combat.potion.discard"), px, RunScreen.TOP_BAR + 21, 56, 16,
                 spots.isFocused("ptoss"), true, shell.ticks);
-        int ly = RunScreen.TOP_BAR + 4;
-        for (String line : lines) {
-            shell.font.drawShadowed(c, line, px + 60, ly, Colors.TEXT);
-            ly += shell.font.lineHeight(c, line);
-        }
+        shell.font.drawParagraph(c, lines, px + 60, RunScreen.TOP_BAR + 4, Colors.TEXT);
     }
 
     private void drawChoice(Shell shell, RunScreen screen, SceneCanvas c) {

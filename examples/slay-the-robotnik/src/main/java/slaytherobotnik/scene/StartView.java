@@ -179,11 +179,7 @@ final class StartView implements RunScreen.RoomView {
         Hotspots.Spot last = room.done() ? spots.spot("go") : spots.spot("opt" + (room.options().size() - 1));
         int bottom = last.y() + last.h();
         Gfx.panel(c, 20, top, w - 40, bottom + 4 - top);
-        int y = top + 6;
-        for (String line : speech) {
-            f.drawShadowed(c, line, 30, y, Colors.TEXT);
-            y += f.lineHeight(c, line);
-        }
+        f.drawParagraph(c, speech, 30, top + 6, Colors.TEXT);
         if (!room.done()) {
             int rowW = w - 52;
             for (int i = 0; i < room.options().size(); i++) {

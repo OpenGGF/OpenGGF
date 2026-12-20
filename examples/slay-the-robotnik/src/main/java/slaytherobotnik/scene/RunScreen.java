@@ -460,19 +460,16 @@ final class RunScreen implements Screen {
     private void drawTooltip(Shell shell, SceneCanvas c) {
         SmallFont f = shell.font;
         String body = tooltipBody == null ? "" : tooltipBody;
-        boolean hostText = !f.ownFont(tooltipTitle) || !f.ownFont(body);
+        boolean hostText = f.needsHost(tooltipTitle, body);
         int width = hostText ? 172 : 140;
-        List<String> lines = f.wrap(c, body, width - 10);
-        int titleH = f.height(c, tooltipTitle);
-        int h = 6 + titleH + 3 + f.linesHeight(c, lines) + 4;
+        List<String> lines = f.wrap(c, body, width - 10, hostText);
+        int titleH = f.height(c, tooltipTitle, 1, hostText);
+        int h = 6 + titleH + 3 + f.linesHeight(c, lines, hostText) + 4;
         int x = Math.max(2, Math.min(shell.width() - width - 2, tooltipX));
         int y = Math.max(2, Math.min(shell.height() - h - 2, tooltipAbove ? tooltipY - h - 2 : tooltipY));
         Gfx.panel(c, x, y, width, h, 0xF0081028, Colors.PANEL_EDGE);
-        f.drawShadowed(c, f.ellipsis(c, tooltipTitle, width - 10), x + 5, y + 4, Colors.GOLD);
+        f.drawShadowed(c, f.ellipsis(c, tooltipTitle, width - 10, hostText), x + 5, y + 4, Colors.GOLD, 1, hostText);
         int ly = y + 4 + titleH + 3;
-        for (String line : lines) {
-            f.drawMarkup(c, line, x + 5, ly, Colors.TEXT);
-            ly += f.lineHeight(c, line);
-        }
+        f.drawParagraph(c, lines, x + 5, ly, Colors.TEXT, hostText);
     }
 }

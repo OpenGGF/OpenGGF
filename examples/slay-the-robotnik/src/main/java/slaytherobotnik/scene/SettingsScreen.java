@@ -78,10 +78,6 @@ final class SettingsScreen implements Screen {
             Gfx.button(c, f, text, s.x(), s.y(), s.w(), s.h(), spots.isFocused(s.id()), true, shell.ticks);
         }
         String hint = shell.tr("settings.speed_hint");
-        int hy = 156;
-        for (String line : f.wrap(c, hint, shell.width() - 24)) {
-            f.drawShadowed(c, line, (shell.width() - f.width(c, line)) / 2, hy, Colors.TEXT_DIM);
-            hy += f.lineHeight(c, line);
-        }
+        f.drawParagraphCentered(c, f.wrap(c, hint, shell.width() - 24), shell.width() / 2, 156, Colors.TEXT_DIM);
     }
 }

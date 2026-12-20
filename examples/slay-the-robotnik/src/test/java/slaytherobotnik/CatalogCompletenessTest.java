@@ -161,6 +161,83 @@ class CatalogCompletenessTest {
         assertTrue(thLines.size() > 1, "Thai should wrap via BreakIterator: " + thLines);
     }
 
+    @Test
+    void smallFontUsesUniformHostFaceAcrossMixedGermanParagraph() throws Exception {
+        SmallFont font = new SmallFont(CatalogCompletenessTest.class.getResourceAsStream("/art/font.txt").readAllBytes());
+        font.setLanguage("de");
+        List<String> hostCalls = new ArrayList<>();
+        int[] bitmapCalls = {0};
+        SceneCanvas canvas = (SceneCanvas) Proxy.newProxyInstance(
+                SceneCanvas.class.getClassLoader(),
+                new Class<?>[] {SceneCanvas.class},
+                (p, m, a) -> switch (m.getName()) {
+                    case "textWidth" -> a[0].toString().replace("\u200B", "").length() * 7;
+                    case "textHeight" -> 12;
+                    case "text" -> {
+                        hostCalls.add(a[0].toString());
+                        yield null;
+                    }
+                    case "drawRegion" -> {
+                        bitmapCalls[0]++;
+                        yield null;
+                    }
+                    default -> null;
+                });
+        String narrative = "Tief in den Ruinen ruht ein grünes Idol auf einem Steinsockel. "
+                + "Der Boden ringsum ist verdächtig abgelaufen.";
+        List<String> lines = font.wrap(canvas, narrative, 160);
+        assertTrue(lines.size() >= 3, "Expected multi-line paragraph: " + lines);
+        font.drawParagraph(canvas, lines, 0, 0, 0xFFFFFFFF);
+        assertTrue(bitmapCalls[0] == 0, "Mixed German paragraph must never fall back to bitmap glyphs");
+        assertTrue(hostCalls.size() == lines.size(), "Every line must draw via canvas.text");
+        for (String drawn : hostCalls) {
+            assertFalse(font.ownFont(drawn),
+                    "Every host-block line must carry a non-ASCII char or ZWSP to stay on HostText: " + drawn);
+        }
+    }
+
+    @Test
+    void cardNamesFitWithoutEarlyTruncationInHandAndPreview() throws Exception {
+        SmallFont font = new SmallFont(CatalogCompletenessTest.class.getResourceAsStream("/art/font.txt").readAllBytes());
+        SceneCanvas canvas = (SceneCanvas) Proxy.newProxyInstance(
+                SceneCanvas.class.getClassLoader(),
+                new Class<?>[] {SceneCanvas.class},
+                (p, m, a) -> switch (m.getName()) {
+                    case "textWidth" -> {
+                        String s = a[0].toString().replace("\u200B", "");
+                        int w = 0;
+                        for (int i = 0; i < s.length(); i++) {
+                            char ch = s.charAt(i);
+                            w += ch == '\u2026' ? 11 : ch < 128 ? 7 : 10;
+                        }
+                        yield w;
+                    }
+                    case "textHeight" -> 15;
+                    default -> null;
+                });
+
+        font.setLanguage("ja");
+        for (String name : List.of("ホーミングアタック", "スピンダッシュ", "ドロップダッシュ")) {
+            List<String> big = font.wrapBounded(canvas, name, 70, 78, 2, true);
+            assertFalse(String.join("", big).contains("\u2026"),
+                    "Focused card should show full Japanese name without truncation: " + big);
+            List<String> small = font.wrapBounded(canvas, name, 42, 42, 2, true);
+            String visibleSmall = String.join("", small).replace("\u2026", "");
+            assertTrue(visibleSmall.length() >= 4,
+                    "Hand card should show at least 4 CJK characters: " + small);
+        }
+
+        font.setLanguage("ar");
+        for (String name : List.of("اندفاع دوّار", "هجوم موجه")) {
+            List<String> big = font.wrapBounded(canvas, name, 70, 78, 2, true);
+            assertFalse(String.join(" ", big).contains("\u2026"),
+                    "Focused card should show full Arabic name without truncation: " + big);
+            List<String> small = font.wrapBounded(canvas, name, 42, 42, 2, true);
+            assertTrue(small.size() <= 2 && String.join(" ", small).length() >= 6,
+                    "Hand card should show recognisable Arabic words: " + small);
+        }
+    }
+
     private static void check(ModMessageCatalog m, String id, List<String> problems, String tag) {
         String out = m.text(id);
         if (out.equals(id)) problems.add(tag + " unresolved key: " + id);

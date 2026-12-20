@@ -150,25 +150,23 @@ final class CharacterSelectScreen implements Screen {
         Relic relic = shell.catalog.newRelic(def.startingRelic());
         String relicName = shell.tr(relic.nameMsg());
         String relicDesc = shell.tr(relic.descriptionMsg());
-        List<String> relicLines = f.wrap(c, relicDesc, s.w() - 12);
-        int relicSectionH = f.lineHeight(c, relicName) + f.linesHeight(c, relicLines) + 6;
+        boolean relicHost = f.needsHost(relicName, relicDesc);
+        List<String> relicLines = f.wrap(c, relicDesc, s.w() - 12, relicHost);
+        int relicSectionH = f.lineHeight(c, relicName, relicHost) + f.linesHeight(c, relicLines, relicHost) + 6;
         int relicTop = Math.max(y + 18, s.y() + s.h() - Math.min(54, relicSectionH));
 
+        String blurb = shell.tr(TextKeys.heroBlurb(def.id()));
+        boolean blurbHost = f.needsHost(blurb);
         c.clip(s.x() + 3, y, s.w() - 6, Math.max(0, relicTop - 4 - y));
-        for (String line : f.wrap(c, shell.tr(TextKeys.heroBlurb(def.id())), s.w() - 12)) {
-            f.drawShadowed(c, line, s.x() + 6, y, Colors.TEXT);
-            y += f.lineHeight(c, line);
-        }
+        f.drawParagraph(c, f.wrap(c, blurb, s.w() - 12, blurbHost), s.x() + 6, y, Colors.TEXT, blurbHost);
         c.unclip();
 
         c.fill(s.x() + 4, relicTop - 3, s.w() - 8, 1, Colors.alpha(Colors.WHITE, 0.25f));
         c.clip(s.x() + 3, relicTop, s.w() - 6, Math.max(0, s.y() + s.h() - 3 - relicTop));
-        f.drawShadowed(c, f.ellipsis(c, relicName, s.w() - 12), s.x() + 6, relicTop, Colors.GOLD);
-        int ry = relicTop + f.lineHeight(c, relicName);
-        for (String line : relicLines) {
-            f.drawShadowed(c, line, s.x() + 6, ry, Colors.TEXT_DIM);
-            ry += f.lineHeight(c, line);
-        }
+        f.drawShadowed(c, f.ellipsis(c, relicName, s.w() - 12, relicHost), s.x() + 6, relicTop, Colors.GOLD, 1,
+                relicHost);
+        int ry = relicTop + f.lineHeight(c, relicName, relicHost);
+        f.drawParagraph(c, relicLines, s.x() + 6, ry, Colors.TEXT_DIM, relicHost);
         c.unclip();
     }
 }

@@ -155,9 +155,9 @@ final class ShopView implements RunScreen.RoomView {
             Gfx.panel(c, 4, bubbleY, 94, bubbleH, own ? 0xF0FFFFFF : 0xF0101830, own ? Colors.BLACK : Colors.PANEL_EDGE);
             c.clip(6, bubbleY + 2, 90, bubbleH - 4);
             int ly = bubbleY + 4;
-            for (String l : f.wrap(c, speech, 86)) {
-                f.draw(c, l, 8, ly, own ? 0xFF101010 : Colors.TEXT);
-                ly += f.lineHeight(c, l);
+            for (String l : f.wrap(c, speech, 86, !own)) {
+                f.draw(c, l, 8, ly, own ? 0xFF101010 : Colors.TEXT, 1, !own);
+                ly += f.lineHeight(c, l, !own);
             }
             c.unclip();
         }

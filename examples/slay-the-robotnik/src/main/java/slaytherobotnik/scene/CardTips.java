@@ -65,14 +65,17 @@ public final class CardTips {
         }
         int tipW = hostText ? HOST_WIDTH : ASCII_WIDTH;
         List<List<String>> lines = new ArrayList<>();
+        boolean[] tipHost = new boolean[titles.size()];
         int[] heights = new int[titles.size()];
         int total = 0;
         int fitCount = 0;
         int maxStackH = shell.height() - 4;
         for (int i = 0; i < titles.size(); i++) {
-            List<String> wrapped = f.wrap(c, bodies.get(i), tipW - 10);
-            int titleH = f.height(c, titles.get(i));
-            int h = 6 + titleH + 3 + f.linesHeight(c, wrapped) + 4;
+            boolean th = f.needsHost(titles.get(i), bodies.get(i));
+            tipHost[i] = th;
+            List<String> wrapped = f.wrap(c, bodies.get(i), tipW - 10, th);
+            int titleH = f.height(c, titles.get(i), 1, th);
+            int h = 6 + titleH + 3 + f.linesHeight(c, wrapped, th) + 4;
             lines.add(wrapped);
             heights[i] = h;
             if (fitCount == 0 || total + h + GAP <= maxStackH) {
@@ -88,12 +91,13 @@ public final class CardTips {
             if (h < 14) {
                 break;
             }
+            boolean th = tipHost[i];
             Gfx.panel(c, x, y, tipW, h, 0xF0081028, Colors.PANEL_EDGE);
-            String title = f.ellipsis(c, titles.get(i), tipW - 10);
-            f.drawShadowed(c, title, x + 5, y + 4, Colors.TEXT_KEYWORD);
-            int ly = y + 4 + f.height(c, title) + 3;
+            String title = f.ellipsis(c, titles.get(i), tipW - 10, th);
+            f.drawShadowed(c, title, x + 5, y + 4, Colors.TEXT_KEYWORD, 1, th);
+            int ly = y + 4 + f.height(c, title, 1, th) + 3;
             c.clip(x + 3, ly, tipW - 6, Math.max(0, y + h - 3 - ly));
-            f.drawParagraph(c, lines.get(i), x + 5, ly, Colors.TEXT);
+            f.drawParagraph(c, lines.get(i), x + 5, ly, Colors.TEXT, th);
             c.unclip();
             y += h + GAP;
         }

@@ -296,18 +296,16 @@ final class CompendiumScreen implements Screen {
             sub = shell.tr("compendium.monitor_sub", Map.of("rarity", shell.tr(TextKeys.cardRarity(p.rarity()))));
             body = shell.tr(p.describeMsg(p.potency()));
         }
+        boolean detailHost = f.needsHost(name, sub, body, flavor);
         c.clip(px + 3, GRID_TOP + 3, pw - 6, ph - 6);
         int y = GRID_TOP + 5;
-        for (String line : f.wrap(c, name, pw - 10)) {
-            f.drawShadowed(c, line, px + 5, y, Colors.GOLD);
-            y += f.lineHeight(c, line);
-        }
-        f.drawShadowed(c, f.ellipsis(c, sub, pw - 10), px + 5, y, Colors.TEXT_DIM);
-        y += f.lineHeight(c, sub) + 2;
-        y += f.drawParagraph(c, f.wrap(c, body, pw - 10), px + 5, y, Colors.TEXT);
+        y += f.drawParagraph(c, f.wrap(c, name, pw - 10, detailHost), px + 5, y, Colors.GOLD, detailHost);
+        f.drawShadowed(c, f.ellipsis(c, sub, pw - 10, detailHost), px + 5, y, Colors.TEXT_DIM, 1, detailHost);
+        y += f.lineHeight(c, sub, detailHost) + 2;
+        y += f.drawParagraph(c, f.wrap(c, body, pw - 10, detailHost), px + 5, y, Colors.TEXT, detailHost);
         if (flavor != null && !flavor.isEmpty()) {
             y += 3;
-            f.drawParagraph(c, f.wrap(c, flavor, pw - 10), px + 5, y, Colors.TEXT_DIM);
+            f.drawParagraph(c, f.wrap(c, flavor, pw - 10, detailHost), px + 5, y, Colors.TEXT_DIM, detailHost);
         }
         c.unclip();
     }

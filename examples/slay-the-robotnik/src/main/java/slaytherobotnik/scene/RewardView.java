@@ -244,14 +244,14 @@ final class RewardView implements RunScreen.RoomView {
                 int panelH = 122;
                 Gfx.panel(c, s.x(), s.y(), s.w(), panelH);
                 HudIcons.relic(shell, c, relic, s.x() + s.w() / 2 - 8, s.y() + 4, 16);
-                String name = f.ellipsis(c, shell.tr(relic.nameMsg()), s.w() - 8);
-                f.drawCentered(c, name, s.x() + s.w() / 2, s.y() + 22, Colors.GOLD);
-                int ly = s.y() + 22 + f.lineHeight(c, name) + 2;
+                String rawName = shell.tr(relic.nameMsg());
+                String rawDesc = shell.tr(relic.descriptionMsg());
+                boolean relicHost = f.needsHost(rawName, rawDesc);
+                String name = f.ellipsis(c, rawName, s.w() - 8, relicHost);
+                f.drawCentered(c, name, s.x() + s.w() / 2, s.y() + 22, Colors.GOLD, relicHost);
+                int ly = s.y() + 22 + f.lineHeight(c, name, relicHost) + 2;
                 c.clip(s.x() + 3, ly, s.w() - 6, Math.max(0, s.y() + panelH - 4 - ly));
-                for (String line : f.wrap(c, shell.tr(relic.descriptionMsg()), s.w() - 10)) {
-                    f.drawMarkup(c, line, s.x() + 5, ly, Colors.TEXT);
-                    ly += f.lineHeight(c, line);
-                }
+                f.drawParagraph(c, f.wrap(c, rawDesc, s.w() - 10, relicHost), s.x() + 5, ly, Colors.TEXT, relicHost);
                 c.unclip();
                 if (focus) {
                     Gfx.focusFrame(c, s.x(), s.y(), s.w(), panelH, shell.ticks);
