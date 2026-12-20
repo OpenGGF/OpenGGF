@@ -12816,7 +12816,7 @@
   "legal.body": "OpenGGF est une réimplémentation indépendante et open source des jeux originaux Sonic the Hedgehog sur Sega Mega Drive / Genesis. Elle est développée et vérifiée à partir de désassemblages maintenus par la communauté.\n\nCe moteur ne distribue aucune ressource protégée par le droit d’auteur de Sega. Les données ROM, sprites, musiques et toutes les autres ressources du jeu doivent être fournis par l’utilisateur à partir d’une copie obtenue légalement.\n\nCe projet n’est ni affilié à Sega ni approuvé par elle. Sonic the Hedgehog et tous les personnages, noms et marques associés sont la propriété de Sega Corporation, sans revendication de notre part.",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "En confirmant, vous faites confiance à ce JAR et activez ces mods.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "En choisissant « Approuver et activer », vous accordez votre confiance à ce fichier JAR et activez ces mods.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "Approuver et activer",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

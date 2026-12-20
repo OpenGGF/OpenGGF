@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF to niezależna, otwartoźródłowa reimplementacja oryginalnych gier Sonic the Hedgehog na konsolę Sega Mega Drive / Genesis. Została opracowana i zweryfikowana w oparciu o dezasemblacje utrzymywane przez społeczność.\n\nTen silnik nie rozpowszechnia żadnych zasobów firmy Sega chronionych prawem autorskim. Dane ROM, grafiki, muzyka i wszystkie inne zasoby gry muszą zostać dostarczone przez użytkownika z legalnie uzyskanej kopii.\n\nProjekt nie jest powiązany z firmą Sega ani przez nią zatwierdzony. Sonic the Hedgehog oraz wszystkie powiązane postacie, nazwy i znaki towarowe są własnością Sega Corporation, wobec których nie zgłaszamy żadnych roszczeń.",
+  "legal.body": "OpenGGF to niezależna, otwartoźródłowa reimplementacja oryginalnych gier Sonic the Hedgehog na konsolę Sega Mega Drive / Genesis. Jest rozwijana i weryfikowana na podstawie dezasemblacji utrzymywanych przez społeczność.\n\nTen silnik nie rozpowszechnia żadnych zasobów firmy Sega chronionych prawem autorskim. Dane ROM, sprite'y, muzyka i wszystkie inne zasoby gry muszą zostać dostarczone przez użytkownika z legalnie uzyskanej kopii.\n\nProjekt nie jest powiązany z firmą Sega ani przez nią zatwierdzony. Sonic the Hedgehog oraz wszystkie powiązane postacie, nazwy i znaki towarowe są własnością Sega Corporation; nie rościmy sobie do nich żadnych praw.",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "gemini-4-neon",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Wybranie „Potwierdź” oznacza zaufanie temu plikowi JAR i włączenie tych modów.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Po wybraniu opcji „Zaufaj i włącz” ten plik JAR zostanie oznaczony jako zaufany, a te mody zostaną włączone.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "Zaufaj i włącz",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

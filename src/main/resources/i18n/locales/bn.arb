@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF Sega Mega Drive / Genesis-এর মূল Sonic the Hedgehog গেমগুলোর একটি স্বাধীন, ওপেন-সোর্স পুনর্বাস্তবায়ন। এটি সম্প্রদায়-রক্ষণাবেক্ষণ করা ডিসঅ্যাসেম্বলি দিয়ে উন্নত ও যাচাই করা হয়।\n\nএই ইঞ্জিনের সাথে কোনো কপিরাইটযুক্ত Sega সম্পদ বিতরণ করা হয় না। ROM ডেটা, স্প্রাইট, সঙ্গীত ও অন্য সব গেম সম্পদ ব্যবহারকারীকে বৈধভাবে পাওয়া কপি থেকে সরবরাহ করতে হবে।\n\nএই প্রকল্পটি Sega-র সাথে সংযুক্ত নয় বা তার অনুমোদনপ্রাপ্ত নয়। Sonic the Hedgehog ও সব সংশ্লিষ্ট চরিত্র, নাম ও ট্রেডমার্ক Sega Corporation-এর সম্পত্তি, যাতে এখানে কোনো দাবি করা হচ্ছে না।",
+  "legal.body": "OpenGGF হলো Sega Mega Drive / Genesis-এর মূল Sonic the Hedgehog গেমগুলোর একটি স্বাধীন, ওপেন-সোর্স পুনর্বাস্তবায়ন। কমিউনিটির রক্ষণাবেক্ষণ করা ডিসঅ্যাসেম্বলির সঙ্গে মিলিয়ে এটি তৈরি ও যাচাই করা হয়।\n\nএই ইঞ্জিনের সাথে কোনো কপিরাইটযুক্ত Sega অ্যাসেট বিতরণ করা হয় না। ROM ডেটা, স্প্রাইট, সঙ্গীত ও অন্য সব গেম অ্যাসেট ব্যবহারকারীকে বৈধভাবে পাওয়া কপি থেকে সরবরাহ করতে হবে।\n\nএই প্রকল্পটি Sega-র সাথে সংযুক্ত নয় এবং Sega-র অনুমোদনপ্রাপ্তও নয়। Sonic the Hedgehog ও সব সংশ্লিষ্ট চরিত্র, নাম ও ট্রেডমার্ক Sega Corporation-এর সম্পত্তি; এগুলোর ওপর এখানে কোনো দাবি করা হচ্ছে না।",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "“নিশ্চিত করুন” বেছে নিলে এই JAR-কে বিশ্বাস করা হবে এবং এই মডগুলো চালু হবে।",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "“বিশ্বাস ও সক্রিয় করুন” বেছে নিলে এই JAR-কে বিশ্বাস করা হবে এবং এই মডগুলো সক্রিয় হবে।",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,16 +21416,16 @@
   "menu.mods.merge.trust_and_enable": "বিশ্বাস ও সক্রিয় করুন",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
   },
-  "menu.mods.merge.trust_and_enable_caps": "বিশ্বাস করুন ও চালু করুন",
+  "menu.mods.merge.trust_and_enable_caps": "বিশ্বাস ও সক্রিয় করুন",
   "@menu.mods.merge.trust_and_enable_caps": {
     "x-openggf": {
       "sourceHash": "607a1415dec9b8a2d1f8cf534dfb633e187bcff3187c9fc49d135f31b1120650",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },

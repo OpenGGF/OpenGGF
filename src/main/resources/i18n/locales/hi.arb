@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF एक स्वतंत्र, ओपन-सोर्स पुनर्निर्माण है, जो Sega Mega Drive / Genesis के मूल Sonic the Hedgehog गेम के लिए है। यह समुदाय द्वारा अनुरक्षित डिसअसेंबली से विकसित और सत्यापित किया गया है।\n\nइस इंजन के साथ कोई कॉपीराइट Sega संपत्ति वितरित नहीं की जाती। ROM डेटा, स्प्राइट, संगीत और अन्य सभी गेम संपत्तियाँ उपयोगकर्ता को वैध रूप से प्राप्त प्रति से देनी होंगी।\n\nयह परियोजना Sega से संबद्ध या उसके द्वारा समर्थित नहीं है। Sonic the Hedgehog और सभी संबंधित पात्र, नाम और ट्रेडमार्क Sega Corporation की संपत्ति हैं, जिस पर कोई दावा नहीं किया जाता।",
+  "legal.body": "OpenGGF, Sega Mega Drive / Genesis के मूल Sonic the Hedgehog गेम्स का एक स्वतंत्र, ओपन-सोर्स पुनः कार्यान्वयन है। इसे समुदाय द्वारा अनुरक्षित डिसअसेंबली से मिलान करके विकसित और सत्यापित किया जाता है।\n\nइस इंजन के साथ Sega की कोई भी कॉपीराइट-संरक्षित एसेट वितरित नहीं की जाती। ROM डेटा, स्प्राइट, संगीत और अन्य सभी गेम एसेट उपयोगकर्ता को वैध रूप से प्राप्त प्रति से उपलब्ध करानी होंगी।\n\nयह प्रोजेक्ट Sega से संबद्ध नहीं है और न ही Sega द्वारा अनुमोदित है। Sonic the Hedgehog और सभी संबंधित पात्र, नाम और ट्रेडमार्क Sega Corporation की संपत्ति हैं, जिन पर कोई दावा नहीं किया जाता।",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "gemini-4-neon",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "“पुष्टि करें” चुनने पर इस JAR पर भरोसा किया जाएगा और ये मॉड चालू होंगे।",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "“भरोसा करें और सक्षम करें” चुनने पर इस JAR पर भरोसा किया जाएगा और ये मॉड सक्षम हो जाएँगे।",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,16 +21416,16 @@
   "menu.mods.merge.trust_and_enable": "भरोसा करें और सक्षम करें",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
   },
-  "menu.mods.merge.trust_and_enable_caps": "भरोसा करें और चालू करें",
+  "menu.mods.merge.trust_and_enable_caps": "भरोसा करें और सक्षम करें",
   "@menu.mods.merge.trust_and_enable_caps": {
     "x-openggf": {
       "sourceHash": "607a1415dec9b8a2d1f8cf534dfb633e187bcff3187c9fc49d135f31b1120650",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },

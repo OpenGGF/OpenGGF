@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF는 Sega Mega Drive / Genesis용 원작 Sonic the Hedgehog 게임을 독립적으로 오픈소스 재구현한 프로젝트입니다. 커뮤니티가 관리하는 디스어셈블리를 기준으로 개발하고 검증합니다.\n\n이 엔진은 Sega의 저작권이 있는 자산을 배포하지 않습니다. ROM 데이터, 스프라이트, 음악 및 기타 모든 게임 자산은 사용자가 합법적으로 얻은 사본에서 직접 제공해야 합니다.\n\n이 프로젝트는 Sega의 제휴 또는 보증을 받지 않았습니다. Sonic the Hedgehog와 모든 관련 캐릭터, 이름, 상표는 Sega Corporation의 자산이며, 이에 대해 어떠한 권리 주장도 하지 않습니다.",
+  "legal.body": "OpenGGF는 Sega Mega Drive / Genesis용 원작 Sonic the Hedgehog 게임을 독립적으로 재구현한 오픈소스 프로젝트입니다. 커뮤니티가 관리하는 디스어셈블리를 기준으로 개발하고 검증합니다.\n\n이 엔진은 Sega의 저작권이 있는 에셋을 배포하지 않습니다. ROM 데이터, 스프라이트, 음악 및 기타 모든 게임 에셋은 사용자가 합법적으로 얻은 사본에서 직접 제공해야 합니다.\n\n이 프로젝트는 Sega와 제휴 관계가 없으며 Sega의 승인을 받지 않았습니다. Sonic the Hedgehog 및 모든 관련 캐릭터, 이름, 상표는 Sega Corporation의 소유이며, 이에 대해 어떠한 권리도 주장하지 않습니다.",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "확인을 선택하면 이 JAR을 신뢰하고 이 Mod들을 켭니다.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "‘신뢰하고 켜기’를 선택하면 이 JAR을 신뢰하고 이 Mod들을 켭니다.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "신뢰하고 켜기",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

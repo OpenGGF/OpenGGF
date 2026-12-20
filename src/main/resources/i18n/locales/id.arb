@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF adalah reimplementasi independen dan open-source dari game Sonic the Hedgehog asli untuk Sega Mega Drive / Genesis. Dikembangkan dan diverifikasi dengan disassembly yang dikelola komunitas.\n\nTidak ada aset Sega yang berhak cipta yang didistribusikan dengan mesin ini. Data ROM, sprite, musik, dan semua aset game lainnya harus disediakan pengguna dari salinan yang diperoleh secara sah.\n\nProyek ini tidak berafiliasi dengan atau didukung oleh Sega. Sonic the Hedgehog dan semua karakter, nama, dan merek dagang terkait adalah milik Sega Corporation, yang tidak diklaim di sini.",
+  "legal.body": "OpenGGF adalah reimplementasi independen dan open-source dari game Sonic the Hedgehog asli untuk Sega Mega Drive / Genesis. Proyek ini dikembangkan dan diverifikasi berdasarkan disassembly yang dikelola komunitas.\n\nTidak ada aset Sega yang dilindungi hak cipta yang didistribusikan dengan mesin ini. Data ROM, sprite, musik, dan semua aset game lainnya harus disediakan oleh pengguna dari salinan yang diperoleh secara sah.\n\nProyek ini tidak berafiliasi dengan atau disetujui oleh Sega. Sonic the Hedgehog dan semua karakter, nama, dan merek dagang terkait adalah milik Sega Corporation; tidak ada klaim apa pun atas semua itu.",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Memilih Konfirmasi menandai JAR ini sebagai tepercaya dan mengaktifkan mod-mod ini.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Memilih “Percaya dan aktifkan” menandai JAR ini sebagai tepercaya dan mengaktifkan mod-mod ini.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "Percaya dan aktifkan",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
