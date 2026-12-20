@@ -1,0 +1,32 @@
+{
+  "@@locale": "zh-Hant",
+  "@@name": "繁體中文",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Second Strike",
+  "mod.description": "面向《Sonic 3 & Knuckles》的實驗性困難模式擴充，包含協同作戰的敵人、稀缺的金環路線以及重製的原版攻擊。原創內容聚焦於 Angel Island 與戰役前期。",
+  "title.badge": "SECOND STRIKE",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e085ebd288e8bb31caff2be5e0e8f55cd44e024c9dcd375ae9b039cb09bbf61f",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78458e056a34e511864e6c3365a96f158435433e3f0e25ff01f00ecdb1baa211",
+      "reviewed": false
+    }
+  },
+  "@title.badge": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bb12d9a4f8eca1de9045f7bd459cd9bf16996bae15c521facfc2897f0d2967db",
+      "reviewed": false
+    }
+  }
+}

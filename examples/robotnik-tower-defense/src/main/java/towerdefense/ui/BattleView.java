@@ -1,6 +1,10 @@
 package towerdefense.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import towerdefense.art.RomArt;
 import towerdefense.core.*;
 
@@ -17,6 +21,10 @@ public final class BattleView {
         this.font = font; this.art = art; this.definitions = java.util.Objects.requireNonNull(definitions);
     }
 
+    private static String t(ModMessages m, String id) { return m != null ? m.text(id) : id; }
+    private static String t(ModMessages m, String id, Map<String, ?> args) { return m != null ? m.text(id, args) : id; }
+    private static String lang(ModMessages m) { return m != null ? m.languageTag() : "en"; }
+
     public void background(SceneCanvas c, int ticks) {
         c.clear(0x172634);
         c.drawBackdrop(art.background, 0, 0, 400, 224, 20, 0, ticks);
@@ -24,18 +32,35 @@ public final class BattleView {
     }
 
     public void battlefield(SceneCanvas c, Battlefield b, int ticks, int site, int kind,
-            String focus, int action, SceneMouse mouse, String message) {
+            String focus, int action, SceneMouse mouse, String message, ModMessages m) {
         background(c, ticks);
         panel(c, 0, 0, 400, 23);
-        font.text(c, "DOOR", 8, 6, WHITE);
-        bar(c, 32, 5, 70, 7, b.doorHp(), Battlefield.DOOR_MAX, b.doorHp() > 70 ? 0xFF7EE5A4 : 0xFFFF7963);
-        font.text(c, b.doorHp() + "/200", 44, 15, WHITE);
-        font.text(c, "SCRAP " + b.scrap(), 122, 7, GOLD, 2);
-        font.text(c, "WAVE " + b.wave() + "/15", 276, 5, WHITE);
-        font.text(c, "[P] PAUSE", 344, 15, MUTED);
-        Catalog.Wave wave = b.preview();
-        font.centered(c, wave.name(), 180, 29, GOLD, 1);
-        font.centered(c, wave.tip(), 180, 39, WHITE, 1);
+        String doorLabel = t(m, "hud.door");
+        font.text(c, doorLabel, 6, font.ownFont(doorLabel) ? 6 : 2, WHITE);
+        int barX = Math.max(32, 10 + font.width(c, doorLabel, 1));
+        int barW = Math.max(44, Math.min(70, 102 - barX));
+        bar(c, barX, 5, barW, 7, b.doorHp(), Battlefield.DOOR_MAX, b.doorHp() > 70 ? 0xFF7EE5A4 : 0xFFFF7963);
+        font.text(c, b.doorHp() + "/200", barX + 8, 15, WHITE);
+        String scrapLabel = t(m, "hud.scrap", Map.of("scrap", b.scrap()));
+        font.text(c, scrapLabel, Math.max(barX + barW + 8, 120), font.ownFont(scrapLabel) ? 7 : 3, GOLD, 2);
+        String waveLabel = t(m, "hud.wave", Map.of("wave", b.wave(), "total", Catalog.WAVES));
+        String pauseLabel = t(m, "hud.pause");
+        int pauseW = font.width(c, pauseLabel, 1);
+        int waveW = font.width(c, waveLabel, 1);
+        if (font.ownFont(pauseLabel) && font.ownFont(waveLabel)) {
+            font.text(c, waveLabel, Math.min(276, 392 - Math.max(pauseW, waveW) - 12), 5, WHITE);
+            font.text(c, pauseLabel, Math.max(300, 396 - pauseW), 15, MUTED);
+        } else {
+            int pauseX = Math.max(300, 396 - pauseW);
+            font.text(c, pauseLabel, pauseX, 3, MUTED);
+            font.text(c, waveLabel, Math.max(210, pauseX - waveW - 10), 3, WHITE);
+        }
+        int previewWave = Math.min(Catalog.WAVES, Math.max(1, b.phase().equals(Battlefield.PREP) ? b.wave() + 1 : b.wave()));
+        String waveName = t(m, "wave." + previewWave + ".name");
+        String waveTip = t(m, "wave." + previewWave + ".tip");
+        int nameH = font.lineHeight(c, waveName, 1);
+        font.centered(c, waveName, 180, 27, GOLD, 1);
+        font.centered(c, waveTip, 180, 27 + Math.max(10, nameH), WHITE, 1);
         // Purpose-built gantries and door are original scene geometry, over ROM scenery.
         c.fill(0, 157, 349, 4, 0xFF576879);
         c.fill(0, 161, 349, 2, 0xFF162430);
@@ -44,7 +69,7 @@ public final class BattleView {
             c.fill(x, 87, 5, 1, 0x668DD1DC);
             c.fill(x + 4, 86, 2, 3, 0x668DD1DC);
         }
-        door(c, b, ticks);
+        door(c, b, ticks, m);
         Tower selected = b.tower(site);
         if (focus.equals("SHOP") || selected != null) {
             int range = selected == null ? definitions.defense(kind).range() : selected.range();
@@ -65,7 +90,7 @@ public final class BattleView {
             } else {
                 art.defense(c, tower.kind(), ticks, x, y - 2, 30, tower.jamTicks() > 0 ? 0xFF9C8FC8 : WHITE);
                 for (int level = 0; level < tower.level(); level++) c.fill(x - 6 + level * 5, y, 3, 2, GOLD);
-                if (tower.jamTicks() > 0) font.centered(c, "JAM", x, y - 36, 0xFFFF9898, 1);
+                if (tower.jamTicks() > 0) font.centered(c, t(m, "hud.jam"), x, y - 36, 0xFFFF9898, 1);
                 if (tower.kind() == Catalog.ORBINAUT) {
                     for (int n = 0; n < 3; n++) {
                         double angle = ticks * 0.05 + n * Math.PI * 2 / 3;
@@ -76,30 +101,38 @@ public final class BattleView {
             }
             font.text(c, Integer.toString(i + 1), x - 16, y - 33, color);
         }
-        for (Flicky bird : b.birds()) bird(c, bird, ticks);
+        for (Flicky bird : b.birds()) bird(c, bird, ticks, m);
         for (Effect e : b.effects()) effect(c, e, ticks);
-        c.fill(0, 176, 400, 8, 0xF00A1028);
-        String detail = selected != null && !focus.equals("SHOP") ? definitions.defense(selected.kind()).name()
-                + " LV" + selected.level() + "  DMG " + (int) selected.damage() + "  RANGE " + selected.range()
-                + "  UP $" + b.upgradeCost(site) + "  SELL $" + b.sellValue(site)
-                : definitions.defense(kind).description();
+        String detail = selected != null && !focus.equals("SHOP")
+                ? t(m, "detail.tower", Map.of(
+                        "name", t(m, "defense." + selected.kind() + ".name"),
+                        "level", selected.level(),
+                        "damage", (int) selected.damage(),
+                        "range", selected.range(),
+                        "upgrade", b.upgradeCost(site),
+                        "sell", b.sellValue(site)))
+                : t(m, "defense." + kind + ".desc");
         boolean pointer = mouse.lastInputWasMouse();
         boolean inspecting = pointer && (mouse.over(0, 186, 308, 38) || mouse.over(312, 215, 85, 9));
         for (int i = 0; i < 6; i++) {
-            if (pointer && mouse.over(3 + i * 51, 186, 49, 27)) detail = definitions.defense(i).description();
+            if (pointer && mouse.over(3 + i * 51, 186, 49, 27)) detail = t(m, "defense." + i + ".desc");
         }
-        if (pointer && mouse.over(54, 215, 74, 9)) detail = selected == null ? "SELECT A TOWER TO UPGRADE."
-                : selected.level() == 3 ? "LEVEL 3: MAXIMUM UPGRADE."
-                : "UPGRADE TO LV" + (selected.level() + 1) + ": $" + b.upgradeCost(site) + ". MORE DAMAGE, RANGE + FIRE RATE.";
-        if (pointer && mouse.over(133, 215, 50, 9)) detail = "SELL: REFUNDS 75% OF THE TOTAL INVESTMENT. $" + b.sellValue(site);
-        if (pointer && mouse.over(188, 215, 77, 9)) detail = "REPAIR BETWEEN WAVES: $25 RESTORES 40 DOOR HP.";
-        if (pointer && mouse.over(270, 215, 127, 9)) detail = "BOMB: DAMAGE + KNOCKBACK. 20-SECOND WAVE COOLDOWN.";
+        if (pointer && mouse.over(54, 215, 74, 9)) detail = selected == null ? t(m, "tip.select_upgrade")
+                : selected.level() == 3 ? t(m, "tip.max_level")
+                : t(m, "tip.upgrade_to", Map.of("level", selected.level() + 1, "cost", b.upgradeCost(site)));
+        if (pointer && mouse.over(133, 215, 50, 9)) detail = t(m, "tip.sell", Map.of("refund", b.sellValue(site)));
+        if (pointer && mouse.over(188, 215, 77, 9)) detail = t(m, "tip.repair");
+        if (pointer && mouse.over(270, 215, 127, 9)) detail = t(m, "tip.bomb");
         boolean showDetail = message.isEmpty() || inspecting;
-        font.centered(c, showDetail ? detail : message, 200, 177, showDetail ? WHITE : GOLD, 1);
-        shop(c, b, site, kind, focus, action, mouse);
+        String strip = showDetail ? detail : message;
+        int stripH = font.ownFont(strip) ? 8 : Math.min(20, Math.max(12, font.lineHeight(c, strip, 1)));
+        int stripY = 184 - stripH;
+        c.fill(0, stripY, 400, stripH, 0xF00A1028);
+        font.centered(c, strip, 200, font.ownFont(strip) ? stripY + 1 : stripY, showDetail ? WHITE : GOLD, 1);
+        shop(c, b, site, kind, focus, action, mouse, m);
     }
 
-    private void door(SceneCanvas c, Battlefield b, int ticks) {
+    private void door(SceneCanvas c, Battlefield b, int ticks, ModMessages m) {
         c.fill(349, 65, 49, 111, 0xFF223544);
         frame(c, 348, 65, 50, 111, 0xFF86A5B5);
         c.fill(354, 117, 39, 49, 0xFF091922);
@@ -109,13 +142,13 @@ public final class BattleView {
             c.fill(394, y + 6, 3, 5, GOLD);
         }
         art.capsule(c, 373, 95);
-        font.centered(c, "EVIL HQ", 373, 112, GOLD, 1);
-        font.centered(c, "DOOR", 373, 152, WHITE, 1);
+        font.centered(c, t(m, "door.hq"), 373, 110, GOLD, 1);
+        font.centered(c, t(m, "hud.door"), 373, 150, WHITE, 1);
         bar(c, 357, 168, 34, 3, b.doorHp(), 200, 0xFF8BF1AC);
         art.robotnik(c, 373, 57 + (float) Math.sin(ticks * 0.045) * 2, b.doorHp() < 70, 0.6f);
     }
 
-    private void bird(SceneCanvas c, Flicky bird, int ticks) {
+    private void bird(SceneCanvas c, Flicky bird, int ticks, ModMessages m) {
         int x = (int) bird.x(), y = (int) bird.y();
         if (bird.kind() == Catalog.ORGANISER) dottedCircle(c, x, y, 56, 0x33FF9D9D);
         int color = Catalog.birdColor(bird.kind());
@@ -123,11 +156,12 @@ public final class BattleView {
                 color, bird.flashing(), 1.0f);
         if (bird.kind() == Catalog.PICKETER || bird.kind() == Catalog.ORGANISER) {
             c.fill(x - 3, y - 23, 1, 15, 0xFFD7B387);
-            String slogan = bird.kind() == Catalog.ORGANISER ? "UNION" : "PAY!";
-            int signWidth = font.width(slogan) + 4;
-            c.fill(x - signWidth / 2, y - 24, signWidth, 8,
+            String slogan = t(m, bird.kind() == Catalog.ORGANISER ? "slogan.union" : "slogan.pay");
+            int signWidth = font.width(c, slogan, 1) + 4;
+            int signHeight = font.ownFont(slogan) ? 8 : Math.min(18, font.lineHeight(c, slogan, 1));
+            c.fill(x - signWidth / 2, y - 16 - signHeight, signWidth, signHeight,
                     bird.kind() == Catalog.ORGANISER ? 0xFFCE4545 : 0xFFEAD29E);
-            font.text(c, slogan, x - signWidth / 2 + 2, y - 23, 0xFF272535);
+            font.text(c, slogan, x - signWidth / 2 + 2, y - 15 - signHeight, 0xFF272535);
         } else if (bird.kind() == Catalog.SHIELD) {
             c.fill(x + 5, y - 9, 5, 13, 0xFFCEDAE1);
             c.fill(x + 8, y - 7, 2, 9, 0xFF7193A5);
@@ -162,128 +196,188 @@ public final class BattleView {
         }
     }
 
-    private void shop(SceneCanvas c, Battlefield b, int site, int kind, String focus, int action, SceneMouse mouse) {
+    private void shop(SceneCanvas c, Battlefield b, int site, int kind, String focus, int action, SceneMouse mouse, ModMessages m) {
         panel(c, 0, 184, 400, 40);
         for (int i = 0; i < 6; i++) {
             int x = 3 + i * 51;
             boolean active = i == kind && focus.equals("SHOP");
-            boolean hover = mouse.lastInputWasMouse() && mouse.over(x, 186, 49, 27);
-            gradient(c, x, 186, 49, 27, active || hover ? 0xFF3C6CDA : 0xFF24489C,
+            boolean hover = mouse.lastInputWasMouse() && mouse.over(x, 186, 49, 24);
+            gradient(c, x, 185, 49, 25, active || hover ? 0xFF3C6CDA : 0xFF24489C,
                     active || hover ? 0xFF1C3C90 : 0xFF14285C);
-            frame(c, x, 186, 49, 27, active ? GOLD : 0xFF6C90DA);
-            String name = switch (i) {
-                case 0 -> "BLASTER"; case 1 -> "MORTAR"; case 2 -> "ANTI-AIR";
-                case 3 -> "SPIKER"; case 4 -> "ORBITS"; default -> "EGG ROBO";
-            };
-            font.centered(c, name, x + 24, 189, definitions.defense(i).color(), 1);
-            art.defense(c, i, b.ticks(), x + 12, 211, 15, WHITE);
-            font.text(c, "$" + definitions.defense(i).cost(), x + 24, 201,
+            frame(c, x, 185, 49, 25, active ? GOLD : 0xFF6C90DA);
+            String name = t(m, "defense." + i + ".short");
+            c.clip(x + 1, 185, 47, 24);
+            font.centered(c, name, x + 24, font.ownFont(name) ? 188 : 184, definitions.defense(i).color(), 1);
+            art.defense(c, i, b.ticks(), x + 12, 209, 15, WHITE);
+            font.text(c, "$" + definitions.defense(i).cost(), x + 24, 200,
                     b.scrap() >= definitions.defense(i).cost() ? GOLD : MUTED);
+            c.unclip();
         }
-        button(c, "SEND WAVE", 312, 186, 85, 27, focus.equals("ACTIONS") && action == 4,
-                b.phase().equals(Battlefield.PREP) ? GOLD : MUTED);
-        font.centered(c, b.phase().equals(Battlefield.PREP) ? "[E]  " + (b.wave() + 1) + "/15"
-                : "LEFT " + (b.remainingSpawns() + b.birds().size()), 354, 204, WHITE, 1);
+        boolean waveSelected = focus.equals("ACTIONS") && action == 4;
+        gradient(c, 312, 185, 85, 25, waveSelected ? 0xFF3C6CDA : 0xFF24489C,
+                waveSelected ? 0xFF1C3C90 : 0xFF14285C);
+        frame(c, 312, 185, 85, 25, waveSelected ? GOLD : 0xFF6C90DA);
+        String sendLabel = t(m, "action.send_wave");
+        String waveSub = b.phase().equals(Battlefield.PREP)
+                ? "[E] " + (b.wave() + 1) + "/" + Catalog.WAVES
+                : t(m, "action.left", Map.of("count", b.remainingSpawns() + b.birds().size()));
+        c.clip(313, 185, 83, 24);
+        font.centered(c, sendLabel, 354, font.ownFont(sendLabel) ? 189 : 183,
+                b.phase().equals(Battlefield.PREP) ? GOLD : MUTED, 1);
+        font.centered(c, waveSub, 354, font.ownFont(waveSub) ? 202 : 197, WHITE, 1);
+        c.unclip();
         Tower selected = b.tower(site);
         int upgrade = b.upgradeCost(site);
-        action(c, "[H] HELP", 3, 44, action == 5 && focus.equals("ACTIONS"), true);
-        action(c, selected != null && selected.level() == 3 ? "MAX LV3" : "[U] UP $" + upgrade,
+        action(c, t(m, "action.help"), 3, 44, action == 5 && focus.equals("ACTIONS"), true);
+        action(c, selected != null && selected.level() == 3
+                ? t(m, "action.max_lv3")
+                : t(m, "action.upgrade", Map.of("cost", upgrade)),
                 54, 74, action == 0 && focus.equals("ACTIONS"), upgrade > 0 && b.scrap() >= upgrade);
-        action(c, "[X] SELL", 133, 50, action == 1 && focus.equals("ACTIONS"), selected != null);
-        action(c, "[R] FIX $25", 188, 77, action == 2 && focus.equals("ACTIONS"),
+        action(c, t(m, "action.sell"), 133, 50, action == 1 && focus.equals("ACTIONS"), selected != null);
+        action(c, t(m, "action.repair"), 188, 77, action == 2 && focus.equals("ACTIONS"),
                 b.phase().equals(Battlefield.PREP) && b.doorHp() < 200 && b.scrap() >= 25);
-        action(c, "[F] BOMB " + (b.bombCooldown() == 0 ? "READY" : (b.bombCooldown() + 59) / 60 + "S"),
+        String bombLabel = b.bombCooldown() == 0
+                ? t(m, "action.bomb_ready")
+                : t(m, "action.bomb_cooldown", Map.of("seconds", (b.bombCooldown() + 59) / 60));
+        action(c, bombLabel,
                 270, 127, action == 3 && focus.equals("ACTIONS"), b.phase().equals(Battlefield.WAVE) && b.bombCooldown() == 0);
     }
 
     private void action(SceneCanvas c, String label, int x, int width, boolean active, boolean enabled) {
-        c.fill(x, 215, width, 9, active ? 0xFF243C90 : 0xFF102048);
-        font.centered(c, label, x + width / 2, 217, enabled ? active ? GOLD : WHITE : MUTED, 1);
+        boolean own = font.ownFont(label);
+        int top = own ? 215 : 211;
+        int height = 224 - top;
+        c.fill(x, top, width, height, active ? 0xFF243C90 : 0xFF102048);
+        c.clip(x, Math.max(208, top - 3), width, 224 - Math.max(208, top - 3));
+        font.centered(c, label, x + width / 2, own ? 217 : 208, enabled ? active ? GOLD : WHITE : MUTED, 1);
+        c.unclip();
     }
 
-    public void title(SceneCanvas c, Records records, int cursor, int ticks) {
+    public void title(SceneCanvas c, Records records, int cursor, int ticks, ModMessages m) {
         background(c, ticks);
-        panel(c, 26, 21, 348, 105);
-        logo(c, "ROBOTNIK", 183, 30, 4, ticks);
-        font.centered(c, "TOWER DEFENCE", 183, 61, WHITE, 3);
-        c.fill(64, 92, 232, 16, 0xFFAD3B3E);
-        font.centered(c, "INDUSTRIAL ACTION", 180, 96, WHITE, 2);
+        panel(c, 26, 21, 348, 108);
+        logo(c, "ROBOTNIK", 183, 28, 4, ticks);
+        String subtitle = t(m, "title.subtitle");
+        font.centered(c, subtitle, 183, font.ownFont(subtitle) ? 61 : 58, WHITE, 3);
+        c.fill(64, 90, 232, 18, 0xFFAD3B3E);
+        String slogan = t(m, "title.slogan");
+        font.centered(c, slogan, 180, font.ownFont(slogan) ? 95 : 91, WHITE, 2);
         art.robotnik(c, 338, 77, false, 1);
         for (int i = 0; i < 4; i++) {
             art.flicky(c, ticks + i * 9, 42 + i * 16, 151 + (i % 2) * 13, WHITE, false, 1.1f);
         }
-        font.centered(c, "THE WORKFORCE HAS HAD ENOUGH.", 200, 121, WHITE, 1);
-        button(c, "START THE SIEGE", 112, 139, 176, 18, cursor == 0, GOLD);
-        button(c, "HOW TO DEFEND", 112, 162, 176, 14, cursor == 1, WHITE);
-        button(c, "PLAY SONIC 3 & KNUCKLES", 112, 181, 176, 14, cursor == 2, WHITE);
-        font.centered(c, "BEST " + records.bestScore() + "   WAVE " + records.bestWave() + "   WINS " + records.wins(),
-                200, 208, GOLD, 1);
-        font.centered(c, "MOUSE OR PAD / ARROWS + ENTER", 200, 217, MUTED, 1);
+        String tagline = t(m, "title.tagline");
+        font.centered(c, tagline, 200, font.ownFont(tagline) ? 118 : 112, WHITE, 1);
+        button(c, t(m, "title.start"), 112, 139, 176, 18, cursor == 0, GOLD);
+        button(c, t(m, "title.help"), 112, 162, 176, 14, cursor == 1, WHITE);
+        button(c, t(m, "title.play_s3k"), 112, 181, 176, 14, cursor == 2, WHITE);
+        String stats = t(m, "title.stats", Map.of(
+                "score", records.bestScore(), "wave", records.bestWave(), "wins", records.wins()));
+        String controls = t(m, "title.controls");
+        int statsY = font.ownFont(stats) ? 206 : 198;
+        font.centered(c, stats, 200, statsY, GOLD, 1);
+        int ctrlY = font.ownFont(controls) ? 216 : Math.min(212, statsY + font.lineHeight(c, stats, 1));
+        font.centered(c, controls, 200, ctrlY, MUTED, 1);
     }
 
-    public void help(SceneCanvas c, int ticks, int page) {
+    /** Draws the paginated help overlay and returns the current total page count for this locale. */
+    public int help(SceneCanvas c, int ticks, int page, ModMessages m) {
         background(c, ticks);
-        panel(c, 16, 13, 368, 200);
-        font.centered(c, page == 0 ? "DEFENDING YOUR EVIL BASE" : "KNOW YOUR MACHINES", 200, 24, GOLD, 2);
-        if (page == 0) {
-            String[] lines = {
-                "SURVIVE 15 WAVES. KEEP THE DOOR ABOVE ZERO.",
-                "BIRDS AT THE DOOR KEEP PECKING UNTIL REPELLED.",
-                "BUILD ON THE 10 NUMBERED SITES. UPGRADE TO LV3.",
-                "SCRAP: REPEL BIRDS + FINISH WAVES. SELL FOR 75%.",
-                "REPAIR BETWEEN WAVES: $25 RESTORES 40 DOOR HP.",
-                "MOUSE: PICK A CARD, THEN CLICK AN EMPTY SITE.",
-                "CLICK A TOWER, THEN UP / SELL IN THE ACTION BAR.",
-                "PAD: ARROWS MOVE. A/C CONFIRM. B CANCEL / PAUSE.",
-                "UP FROM TOP SITES: SHOP. DOWN FROM BOTTOM: ACTIONS.",
-                "E SEND WAVE. U UPGRADE. X SELL. R REPAIR. F BOMB.",
-                "1-6 PICK A DEFENSE. P / START PAUSE. H OPENS HELP.",
-                "BOMB: DAMAGE + KNOCKBACK. 20 SECONDS TO RECHARGE.",
-                "PAUSE AND HELP FREEZE ALL GAMEPLAY TIMERS."
-            };
-            for (int i = 0; i < lines.length; i++) font.text(c, lines[i], 30, 46 + i * 11, WHITE);
-        } else {
-            for (int i = 0; i < 6; i++) {
-                int y = 49 + i * 21;
-                art.defense(c, i, ticks, 43, y + 13, 18, WHITE);
-                font.text(c, definitions.defense(i).name() + "  $" + definitions.defense(i).cost(), 62, y, definitions.defense(i).color());
-                font.text(c, definitions.defense(i).description(), 62, y + 8, WHITE);
+        panel(c, 16, 10, 368, 206);
+        String languageTag = lang(m);
+        List<List<String>> rulePages = paginateRuleLines(c, m, languageTag);
+        int totalPages = rulePages.size() + 1;
+        int current = Math.floorMod(page, totalPages);
+        boolean machinesPage = current == rulePages.size();
+        String heading = t(m, machinesPage ? "help.machines.heading" : "help.rules.heading");
+        font.centered(c, heading, 200, font.ownFont(heading) ? 20 : 16, GOLD, 2);
+        if (!machinesPage) {
+            int y = 42;
+            for (String line : rulePages.get(current)) {
+                font.text(c, line, 26, y, WHITE);
+                y += Math.max(11, font.lineHeight(c, line, 1) + 1);
             }
-            font.centered(c, "RED FLAGS: ORGANISERS SPEED THEIR COMRADES.", 200, 181, 0xFFFF9C9C, 1);
-            font.centered(c, "GREEN TOOLS: SABOTEURS JAM NEARBY TOWERS.", 200, 190, 0xFFAEEC90, 1);
+        } else {
+            int y = 40;
+            for (int i = 0; i < 6; i++) {
+                String nameCost = t(m, "help.machine_header", Map.of(
+                        "name", t(m, "defense." + i + ".name"), "cost", definitions.defense(i).cost()));
+                String desc = t(m, "defense." + i + ".desc");
+                art.defense(c, i, ticks, 40, y + 12, 16, WHITE);
+                font.text(c, nameCost, 58, y, definitions.defense(i).color());
+                int step1 = Math.max(8, Math.min(12, font.lineHeight(c, nameCost, 1)));
+                font.text(c, desc, 58, y + step1, WHITE);
+                y += Math.max(21, step1 + Math.min(13, font.lineHeight(c, desc, 1)));
+                if (y > 168) break;
+            }
+            String org = t(m, "help.enemy.organisers");
+            String sab = t(m, "help.enemy.saboteurs");
+            font.centered(c, org, 200, 174, 0xFFFF9C9C, 1);
+            font.centered(c, sab, 200, Math.min(189, 174 + Math.max(9, font.lineHeight(c, org, 1))), 0xFFAEEC90, 1);
         }
-        font.centered(c, "LEFT / RIGHT: PAGE " + (page + 1) + "/2   A / ENTER: RETURN", 200, 203, GOLD, 1);
+        String footer = t(m, "help.footer", Map.of("page", current + 1, "total", totalPages));
+        font.centered(c, footer, 200, font.ownFont(footer) ? 203 : 199, GOLD, 1);
+        return totalPages;
     }
 
-    public void pause(SceneCanvas c, int cursor) {
+    private List<List<String>> paginateRuleLines(SceneCanvas c, ModMessages m, String languageTag) {
+        List<String> wrapped = new ArrayList<>();
+        for (int i = 1; i <= 13; i++) {
+            String raw = t(m, "help.rule." + i);
+            wrapped.addAll(font.wrap(c, raw, 344, 1, languageTag));
+        }
+        List<List<String>> pages = new ArrayList<>();
+        List<String> pageLines = new ArrayList<>();
+        int used = 0;
+        int budget = 152;
+        for (String line : wrapped) {
+            int h = Math.max(11, font.lineHeight(c, line, 1) + 1);
+            if (!pageLines.isEmpty() && used + h > budget) {
+                pages.add(pageLines);
+                pageLines = new ArrayList<>();
+                used = 0;
+            }
+            pageLines.add(line);
+            used += h;
+        }
+        if (!pageLines.isEmpty()) pages.add(pageLines);
+        return pages;
+    }
+
+    public void pause(SceneCanvas c, int cursor, ModMessages m) {
         c.fill(0, 23, 400, 153, 0xB8101722);
-        panel(c, 105, 68, 190, 94);
-        frame(c, 105, 68, 190, 94, GOLD);
-        font.centered(c, "OPERATIONS PAUSED", 200, 77, GOLD, 2);
-        button(c, "RESUME", 124, 97, 152, 14, cursor == 0, WHITE);
-        button(c, "RESTART SIEGE", 124, 117, 152, 14, cursor == 1, WHITE);
-        button(c, "RETURN TO TITLE", 124, 137, 152, 14, cursor == 2, WHITE);
+        panel(c, 92, 66, 216, 98);
+        frame(c, 92, 66, 216, 98, GOLD);
+        String heading = t(m, "pause.heading");
+        font.centered(c, heading, 200, font.ownFont(heading) ? 75 : 72, GOLD, 2);
+        button(c, t(m, "pause.resume"), 112, 97, 176, 15, cursor == 0, WHITE);
+        button(c, t(m, "pause.restart"), 112, 117, 176, 15, cursor == 1, WHITE);
+        button(c, t(m, "pause.title"), 112, 137, 176, 15, cursor == 2, WHITE);
     }
 
-    public void result(SceneCanvas c, Battlefield b, int ticks) {
+    public void result(SceneCanvas c, Battlefield b, int ticks, ModMessages m) {
         background(c, ticks);
         boolean won = b.phase().equals(Battlefield.WON);
-        panel(c, 38, 30, 324, 166);
-        frame(c, 38, 30, 324, 166, won ? GOLD : 0xFFFF9980);
-        font.centered(c, won ? "BASE SECURED!" : "THE DOOR IS DOWN!", 200, 43, won ? GOLD : 0xFFFF9980, 3);
-        art.robotnik(c, 200, 97 + (float) Math.sin(ticks * 0.045) * 3, !won, 1.0f);
-        font.centered(c, won ? "I SHALL FILE A VERY STRONGLY WORDED MEMO."
-                : "THE FLICKIES HAVE SEIZED THE MEANS OF PRODUCTION.", 200, 127, WHITE, 1);
-        font.centered(c, "SCORE " + b.score() + "   WAVE " + b.wave() + "/15", 200, 144, GOLD, 2);
-        font.centered(c, "REPELLED " + b.kills() + "   DOOR " + b.doorHp() + "/200", 200, 162, WHITE, 1);
-        button(c, "A / CLICK: RETRY    B / RIGHT CLICK: TITLE", 62, 177, 276, 13, true, GOLD);
+        panel(c, 28, 26, 344, 174);
+        frame(c, 28, 26, 344, 174, won ? GOLD : 0xFFFF9980);
+        String heading = t(m, won ? "result.won.heading" : "result.lost.heading");
+        font.centered(c, heading, 200, font.ownFont(heading) ? 41 : 36, won ? GOLD : 0xFFFF9980, 3);
+        art.robotnik(c, 200, 95 + (float) Math.sin(ticks * 0.045) * 3, !won, 1.0f);
+        String quote = t(m, won ? "result.won.quote" : "result.lost.quote");
+        font.centered(c, quote, 200, font.ownFont(quote) ? 124 : 120, WHITE, 1);
+        String scoreLine = t(m, "result.score_wave", Map.of("score", b.score(), "wave", b.wave(), "total", Catalog.WAVES));
+        font.centered(c, scoreLine, 200, font.ownFont(scoreLine) ? 142 : 138, GOLD, 2);
+        String killsLine = t(m, "result.repelled_door", Map.of("kills", b.kills(), "hp", b.doorHp()));
+        font.centered(c, killsLine, 200, font.ownFont(killsLine) ? 160 : 156, WHITE, 1);
+        button(c, t(m, "result.controls"), 46, 176, 308, 16, true, GOLD);
     }
 
     private void button(SceneCanvas c, String label, int x, int y, int w, int h, boolean active, int color) {
         gradient(c, x + 1, y + 1, w - 2, h - 2, active ? 0xFF3C6CDA : 0xFF24489C,
                 active ? 0xFF1C3C90 : 0xFF14285C);
         frame(c, x, y, w, h, active ? GOLD : 0xFF6C90DA);
-        font.centered(c, label, x + w / 2, y + 4, color, 1);
+        int ty = font.ownFont(label) ? y + Math.max(2, (h - 5) / 2) : y + Math.max(0, (h - font.lineHeight(c, label, 1)) / 2);
+        font.centered(c, label, x + w / 2, ty, color, 1);
     }
 
     private void bar(SceneCanvas c, int x, int y, int w, int h, double value, double max, int color) {

@@ -127,3 +127,10 @@ ready; a failed owner aborts the session through the existing fault boundary.
 Capture and verification evidence is recorded in the dated implementation artifact
 and PR. A headless test alone does not prove readable GPU presentation or audible
 output; a positioned local walkthrough does not certify a whole MHZ act.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/hardened-s3k.arb` with translations
+for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Text outside the compact
+bitmap font falls back to `LevelOverlayCanvas.text`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

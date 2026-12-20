@@ -1,0 +1,24 @@
+{
+  "@@locale": "th",
+  "@@name": "ไทย",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "เดโม OpenGGF Stageplay",
+  "mod.description": "ฉากความยาวสิบห้าวินาทีที่สร้างเป็นข้อมูล Stageplay แบบนำกลับมาใช้ซ้ำได้ ด่านแรกจะหยุดชั่วคราวเพื่อแสดงฉากแล้วจึงเล่นต่อ",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fbb79282691a9a7ca2ce8e188acb21c30887ed86b1c5cc44c9009d63a4c28ef3",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "reviewed": false
+    }
+  }
+}

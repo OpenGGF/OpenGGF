@@ -3,6 +3,7 @@ package micaandtalon;
 import com.openggf.audio.GameMusic;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.mutators.*;
 
 import java.util.List;
@@ -77,9 +78,11 @@ final class GildedSettings {
 
     static final class Patch implements GamePatch {
         private final String game;
+        private final ModMessages messages;
 
-        Patch(String game) {
+        Patch(String game, ModMessages messages) {
             this.game = game;
+            this.messages = messages;
         }
 
         public String id() {
@@ -87,7 +90,7 @@ final class GildedSettings {
         }
 
         public String displayName() {
-            return "MICA Gilded settings";
+            return messages != null ? messages.text("patch.gilded_settings") : "MICA Gilded settings";
         }
 
         public String baseGameId() {
@@ -107,7 +110,7 @@ final class GildedSettings {
         }
 
         public GameModule apply(GameModule base, PatchContext context) {
-            return new Module(base, id());
+            return new Module(base, id(), messages);
         }
     }
 
@@ -117,18 +120,22 @@ final class GildedSettings {
             return true;
         }
 
+        private final ModMessages messages;
         private MutatorConfigurationScreen screen;
 
-        Module(GameModule base, String id) {
+        Module(GameModule base, String id, ModMessages messages) {
             super(base, id);
+            this.messages = messages;
         }
 
         private MutatorConfigurationScreen screen() {
             if (screen == null) {
                 boolean s3k = getGameId() == GameId.S3K;
+                String title = messages != null ? messages.text("screen.title") : "MICA SETTINGS";
+                if (title.isBlank() || title.length() > 28) title = "MICA SETTINGS";
                 screen =
                         MutatorConfigurationScreen.forCurrentWorld(
-                                "MICA SETTINGS",
+                                title,
                                 super.getTitleScreenProvider(),
                                 s3k ? 0x5B : 0xCD,
                                 s3k ? 0x33 : 0xB5,

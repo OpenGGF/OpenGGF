@@ -1,5 +1,6 @@
 package towerdefense;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import towerdefense.art.RomArt;
 import towerdefense.core.*;
@@ -7,6 +8,7 @@ import towerdefense.ui.BattleView;
 import towerdefense.ui.PixelFont;
 import com.openggf.mods.ui.FocusRegions;
 import java.util.List;
+import java.util.Map;
 
 /** Input and scene lifecycle; the rules core remains engine-independent. */
 public final class TowerDefenseScene implements ModScene, DebuggableScene {
@@ -16,7 +18,8 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
     private Battlefield battle;
     private Records records = new Records(0, 0, 0);
     private String screen = "TITLE", returnScreen = "TITLE", focus = "GRID", message = "";
-    private int ticks, site, kind, action, cursor, helpPage, messageTicks;
+    private Map<String, ?> messageArgs = Map.of();
+    private int ticks, site, kind, action, cursor, helpPage, helpPages = 2, messageTicks;
     private boolean paused, recorded, debugRun;
     private boolean recordsDirty, recordsWritable = true;
     private String saveNotice = "";
@@ -39,11 +42,12 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
     @Override public void update(SceneContext ctx) {
         if (!paused && !screen.equals("HELP")) ticks++;
         if (recordsDirty && ticks >= nextSaveTick) saveRecords(ctx);
-        if (messageTicks > 0 && --messageTicks == 0) message = "";
+        if (messageTicks > 0 && --messageTicks == 0) { message = ""; messageArgs = Map.of(); }
         switch (screen) {
             case "TITLE" -> titleInput(ctx);
             case "HELP" -> {
-                if (left(ctx) || right(ctx) || ctx.mouse().wheel() != 0) helpPage = 1 - helpPage;
+                if (left(ctx) || ctx.mouse().wheel() < 0) helpPage = Math.floorMod(helpPage - 1, Math.max(1, helpPages));
+                if (right(ctx) || ctx.mouse().wheel() > 0) helpPage = Math.floorMod(helpPage + 1, Math.max(1, helpPages));
                 if (accept(ctx) || back(ctx) || ctx.mouse().rightPressed() || ctx.keyPressed(SceneKeys.H)
                         || ctx.mouse().leftPressed() && ctx.mouse().over(16, 197, 368, 16)) screen = returnScreen;
             }
@@ -84,7 +88,8 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
         focus = "GRID";
         screen = "BATTLE";
         paused = recorded = debugRun = false;
-        message = "PICK AN EMPTY SITE. A / ENTER OPENS THE SHOP.";
+        message = "msg.pick_empty_site";
+        messageArgs = Map.of();
         messageTicks = 360;
         ctx.audio().playMusic(0x0D); // Launch Base Act 1
     }
@@ -153,8 +158,8 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
             switch (focus) {
                 case "SHOP" -> {
                     boolean ok = battle.build(site, kind);
-                    outcome(ctx, ok, "BUILT " + definitions.defense(kind).name(),
-                            battle.tower(site) != null ? "SITE OCCUPIED. SELECT AN EMPTY SITE." : "NOT ENOUGH SCRAP.");
+                    outcome(ctx, ok, "msg.built." + kind, Map.of(),
+                            battle.tower(site) != null ? "msg.site_occupied" : "msg.not_enough_scrap", Map.of());
                     if (ok) focus = "GRID";
                 }
                 case "ACTIONS" -> perform(ctx, action);
@@ -178,7 +183,7 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
                     recordsDirty = true;
                     saveRecords(ctx);
                 }
-                outcome(ctx, true, "WAVE CLEAR! REPAIR, UPGRADE, THEN SEND THE NEXT.", "");
+                outcome(ctx, true, "msg.wave_clear", Map.of(), "", Map.of());
             } else if (battle.finished()) {
                 screen = "RESULT";
                 record(ctx);
@@ -219,7 +224,7 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
                 site = i;
                 if (focus.equals("SHOP") && battle.tower(site) == null) {
                     boolean ok = battle.build(site, kind);
-                    outcome(ctx, ok, "BUILT " + definitions.defense(kind).name(), "NOT ENOUGH SCRAP.");
+                    outcome(ctx, ok, "msg.built." + kind, Map.of(), "msg.not_enough_scrap", Map.of());
                     if (!ok) return;
                 } else if (battle.tower(site) == null) {
                     focus = "SHOP";
@@ -243,19 +248,20 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
         switch (action) {
             case 0 -> {
                 int cost = battle.upgradeCost(site);
-                outcome(ctx, battle.upgrade(site), "UPGRADED FOR $" + cost,
-                        battle.tower(site) == null ? "SELECT A TOWER FIRST." : cost == 0 ? "ALREADY LEVEL 3." : "UPGRADE COSTS $" + cost);
+                outcome(ctx, battle.upgrade(site), "msg.upgraded", Map.of("cost", cost),
+                        battle.tower(site) == null ? "msg.select_tower" : cost == 0 ? "msg.already_lv3" : "msg.upgrade_costs",
+                        cost > 0 ? Map.of("cost", cost) : Map.of());
             }
             case 1 -> {
                 int refund = battle.sellValue(site);
-                outcome(ctx, battle.sell(site), "SOLD FOR $" + refund, "SELECT A TOWER FIRST.");
+                outcome(ctx, battle.sell(site), "msg.sold", Map.of("refund", refund), "msg.select_tower", Map.of());
             }
-            case 2 -> outcome(ctx, battle.repair(), "DOOR REPAIRED: +40 HP.", "REPAIR: BETWEEN WAVES, DAMAGED DOOR, $25.");
-            case 3 -> outcome(ctx, battle.bomb(), "EMERGENCY BOMB!", "BOMB: DURING A WAVE, WHEN RECHARGED.");
+            case 2 -> outcome(ctx, battle.repair(), "msg.repaired", Map.of(), "msg.repair_rules", Map.of());
+            case 3 -> outcome(ctx, battle.bomb(), "msg.bomb_fired", Map.of(), "msg.bomb_rules", Map.of());
             case 4 -> {
                 if (battle.startWave()) {
                     focus = "GRID";
-                    outcome(ctx, true, battle.preview().name(), "");
+                    outcome(ctx, true, "wave." + battle.wave() + ".name", Map.of(), "", Map.of());
                     ctx.audio().playSfx(0x86); // Launch Base alarm
                     if (battle.wave() == 15) ctx.audio().playMusic(0x19); // boss theme for general strike
                 }
@@ -265,8 +271,10 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
         }
     }
 
-    private void outcome(SceneContext ctx, boolean ok, String success, String failure) {
+    private void outcome(SceneContext ctx, boolean ok, String success, Map<String, ?> successArgs,
+                         String failure, Map<String, ?> failureArgs) {
         message = ok ? success : failure;
+        messageArgs = ok ? successArgs : failureArgs;
         messageTicks = ok ? 160 : 220;
         ctx.audio().playSfx(ok ? 0x5B : 0xB2); // switch / error
     }
@@ -281,7 +289,7 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
             recordsLoad = recordsWritable ? LoadDisposition.VALID
                     : input.orElse("").startsWith("version=") ? LoadDisposition.INCOMPATIBLE : LoadDisposition.CORRUPT;
         } catch (RuntimeException unreadable) { recordsWritable = false; recordsLoad = LoadDisposition.CORRUPT; }
-        if (!recordsWritable) saveNotice = "EXISTING RECORDS PRESERVED / THIS VISIT ONLY";
+        if (!recordsWritable) saveNotice = "save.preserved_visit";
     }
 
     private void record(SceneContext ctx) {
@@ -300,22 +308,29 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
         catch (RuntimeException unavailable) { written = false; }
         recordsDirty = !written;
         nextSaveTick = ticks + 60;
-        saveNotice = written ? "" : "RECORDS NOT SAVED - RETRYING";
-        if (!written) { message = saveNotice; messageTicks = 120; }
+        saveNotice = written ? "" : "save.retrying";
+        if (!written) { message = saveNotice; messageArgs = Map.of(); messageTicks = 120; }
     }
 
     @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
+        ModMessages messages = ctx.messages();
+        String resolvedMessage = message.isEmpty() ? ""
+                : messages == null ? message
+                : messageArgs.isEmpty() ? messages.text(message) : messages.text(message, messageArgs);
         switch (screen) {
-            case "TITLE" -> view.title(canvas, records, cursor, ticks);
-            case "HELP" -> view.help(canvas, ticks, helpPage);
+            case "TITLE" -> view.title(canvas, records, cursor, ticks, messages);
+            case "HELP" -> helpPages = view.help(canvas, ticks, helpPage, messages);
             case "BATTLE" -> {
-                view.battlefield(canvas, battle, ticks, site, kind, focus, action, ctx.mouse(), message);
-                if (paused) view.pause(canvas, cursor);
+                view.battlefield(canvas, battle, ticks, site, kind, focus, action, ctx.mouse(), resolvedMessage, messages);
+                if (paused) view.pause(canvas, cursor, messages);
             }
-            case "RESULT" -> view.result(canvas, battle, ticks);
+            case "RESULT" -> view.result(canvas, battle, ticks, messages);
             default -> { }
         }
-        if (!saveNotice.isEmpty()) canvas.text(saveNotice, 8, 210, 0xFFFFDA24);
+        if (!saveNotice.isEmpty()) {
+            String notice = messages != null ? messages.text(saveNotice) : saveNotice;
+            canvas.text(notice, 8, Math.min(210, canvas.height() - canvas.textHeight(notice)), 0xFFFFDA24);
+        }
     }
 
     @Override public void exit(SceneContext ctx) { record(ctx); saveRecords(ctx); }

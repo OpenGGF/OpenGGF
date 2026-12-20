@@ -212,3 +212,10 @@ Explicit paths create isolated development configuration and saves; no ROM is co
 The creator kit exports this example with a portable POM and `tools/build_project.py`. Only
 production sources and resources enter the validated jar. Read
 [recipient installation](../../docs/modding/installing-mods.md) before sharing.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/flappy-tails.arb` with translations
+for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Strings outside the compact
+bitmap font fall back to `SceneCanvas.text`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

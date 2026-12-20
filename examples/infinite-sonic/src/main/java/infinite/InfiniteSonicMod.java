@@ -5,6 +5,7 @@ import com.openggf.data.Rom;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
 import com.openggf.level.Level;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.code.*;
 import java.io.IOException;
 import java.util.List;
@@ -18,14 +19,19 @@ public final class InfiniteSonicMod implements GgfMod {
         context.registerObject("burst", (spawn, registry) -> new CourseBurst(spawn));
         context.registerObject("monitor", (spawn, registry) -> new CourseMonitor(spawn));
         context.registerObject("hazard", (spawn, registry) -> new CourseHazard(spawn));
-        context.registerGamePatch(new Patch(context.storage()));
+        context.registerGamePatch(new Patch(context.storage(), context.messages()));
     }
 
     public static final class Patch implements GamePatch {
         private final com.openggf.mods.ModStorage storage;
-        public Patch(com.openggf.mods.ModStorage storage) { this.storage = java.util.Objects.requireNonNull(storage); }
+        private final ModMessages messages;
+        public Patch(com.openggf.mods.ModStorage storage) { this(storage, null); }
+        Patch(com.openggf.mods.ModStorage storage, ModMessages messages) {
+            this.storage = java.util.Objects.requireNonNull(storage);
+            this.messages = messages;
+        }
         @Override public String id() { return "infinite-sonic:terrain"; }
-        @Override public String displayName() { return "Infinite Sonic"; }
+        @Override public String displayName() { return messages != null ? messages.text("mod.name") : "Infinite Sonic"; }
         @Override public String baseGameId() { return "s1"; }
         @Override public boolean activatesFor(GameplayLaunchRequest request) {
             return request.gameId().equals("s1") && request.mainCharacter().equals("sonic")
@@ -33,7 +39,7 @@ public final class InfiniteSonicMod implements GgfMod {
         }
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S1); }
         @Override public List<String> providedMainCharacters() { return List.of(); }
-        @Override public GameModule apply(GameModule base, PatchContext context) { return new Module(base, storage); }
+        @Override public GameModule apply(GameModule base, PatchContext context) { return new Module(base, storage, messages); }
     }
 
     /** Set to pin every course to one seed (decimal or 0x hex), for tests and reproducing a course. */
@@ -85,6 +91,7 @@ public final class InfiniteSonicMod implements GgfMod {
         private final CourseSession session = new CourseSession();
         private final CourseRewind rewind = new CourseRewind(this::courseController);
         private final com.openggf.mods.ModStorage storage;
+        private final ModMessages messages;
         private Leaderboard leaderboard;
         // Identifies the current level load's run on the leaderboard.
         private CourseRun run = new CourseRun(0);
@@ -101,7 +108,12 @@ public final class InfiniteSonicMod implements GgfMod {
         };
         private com.openggf.level.objects.ObjectRegistry stockObjects;
         public Module(GameModule base, com.openggf.mods.ModStorage storage) {
-            super(base, "infinite-sonic:terrain"); this.storage = storage;
+            this(base, storage, null);
+        }
+        Module(GameModule base, com.openggf.mods.ModStorage storage, ModMessages messages) {
+            super(base, "infinite-sonic:terrain");
+            this.storage = storage;
+            this.messages = messages;
         }
         /** The session's object registry, which the course uses to spawn stock platforms. */
         private com.openggf.level.objects.ObjectRegistry stockObjects() {
@@ -201,7 +213,8 @@ public final class InfiniteSonicMod implements GgfMod {
             TitleScreenProvider stock = super.getTitleScreenProvider();
             if (stock == null) return null;
             if (title == null || title.base() != stock) {
-                title = new TitleWordmark(stock, courseZoneNames(), new LeaderboardScreen(courseZoneNames(), this::leaderboard),
+                title = new TitleWordmark(stock, courseZoneNames(),
+                        new LeaderboardScreen(courseZoneNames(), this::leaderboard, messages),
                         base().getZoneRegistry(), COURSE_ZONES);
             }
             return title;
@@ -267,6 +280,7 @@ public final class InfiniteSonicMod implements GgfMod {
             if (type == CourseRewind.class) return type.cast(rewind);
             if (type == Leaderboard.class) return type.cast(leaderboard());
             if (type == CourseRun.class) return type.cast(run);
+            if (type == ModMessages.class) return type.cast(messages);
             // The live input the title last saw: the course reads Escape from it to leave.
             if (type == com.openggf.control.InputHandler.class) return title == null ? null : type.cast(title.input());
             if (type == com.openggf.level.objects.ObjectRegistry.class) return type.cast(stockObjects());
