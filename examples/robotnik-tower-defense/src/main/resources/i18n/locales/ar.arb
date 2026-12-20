@@ -82,7 +82,7 @@
   "action.left": "بقي {count}",
   "action.help": "[H] شرح",
   "action.max_lv3": "أقصى م3",
-  "action.upgrade": "[U] رَقِّ ${cost}",
+  "action.upgrade": "[U] ترقية ${cost}",
   "action.sell": "[X] بيع",
   "action.repair": "[R] صلح $25",
   "action.bomb_ready": "[F] قنبلة جاهزة",

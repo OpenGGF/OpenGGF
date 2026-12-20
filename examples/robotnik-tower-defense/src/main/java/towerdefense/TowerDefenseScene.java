@@ -216,15 +216,21 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
     private void mouseInput(SceneContext ctx) {
         SceneMouse mouse = ctx.mouse();
         if (!mouse.leftPressed()) return;
+        boolean compact = view == null || view.compactBottomBar(ctx.messages());
+        int cardY = view == null ? 186 : view.shopCardY(compact);
+        int cardH = view == null ? 27 : view.shopCardH(compact);
+        int actY = view == null ? 215 : view.actionBarY(compact);
+        int actH = view == null ? 9 : view.actionBarH(compact);
         for (int i = 0; i < 6; i++) {
-            if (mouse.over(3 + i * 51, 186, 49, 27)) { kind = i; focus = "SHOP"; return; }
+            if (mouse.over(3 + i * 51, cardY, 49, cardH)) { kind = i; focus = "SHOP"; return; }
         }
         for (int i = 0; i < Battlefield.SITES; i++) {
             if (mouse.over(Battlefield.siteX(i) - 18, Battlefield.siteY(i) - 35, 36, 39)) {
                 site = i;
                 if (focus.equals("SHOP") && battle.tower(site) == null) {
                     boolean ok = battle.build(site, kind);
-                    outcome(ctx, ok, "msg.built." + kind, Map.of(), "msg.not_enough_scrap", Map.of());
+                    outcome(ctx, ok, "msg.built." + kind, Map.of(),
+                            battle.tower(site) != null ? "msg.site_occupied" : "msg.not_enough_scrap", Map.of());
                     if (!ok) return;
                 } else if (battle.tower(site) == null) {
                     focus = "SHOP";
@@ -234,13 +240,19 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
                 return;
             }
         }
-        if (mouse.over(312, 186, 85, 27)) { perform(ctx, 4); return; }
-        if (mouse.y() >= 215 && mouse.inside()) {
-            if (mouse.over(3, 215, 44, 9)) perform(ctx, 5);
-            else if (mouse.over(54, 215, 74, 9)) perform(ctx, 0);
-            else if (mouse.over(133, 215, 50, 9)) perform(ctx, 1);
-            else if (mouse.over(188, 215, 77, 9)) perform(ctx, 2);
-            else if (mouse.over(270, 215, 127, 9)) perform(ctx, 3);
+        if (mouse.over(312, cardY, 85, cardH)) { perform(ctx, 4); return; }
+        if (mouse.y() >= actY && mouse.inside()) {
+            int[] xs = view == null ? new int[]{3, 54, 133, 188, 270}
+                    : new int[]{view.actionSlotX(compact, 0), view.actionSlotX(compact, 1),
+                            view.actionSlotX(compact, 2), view.actionSlotX(compact, 3), view.actionSlotX(compact, 4)};
+            int[] ws = view == null ? new int[]{44, 74, 50, 77, 127}
+                    : new int[]{view.actionSlotW(compact, 0), view.actionSlotW(compact, 1),
+                            view.actionSlotW(compact, 2), view.actionSlotW(compact, 3), view.actionSlotW(compact, 4)};
+            if (mouse.over(xs[0], actY, ws[0], actH)) perform(ctx, 5);
+            else if (mouse.over(xs[1], actY, ws[1], actH)) perform(ctx, 0);
+            else if (mouse.over(xs[2], actY, ws[2], actH)) perform(ctx, 1);
+            else if (mouse.over(xs[3], actY, ws[3], actH)) perform(ctx, 2);
+            else if (mouse.over(xs[4], actY, ws[4], actH)) perform(ctx, 3);
         }
     }
 

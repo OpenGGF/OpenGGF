@@ -25,6 +25,38 @@ public final class BattleView {
     private static String t(ModMessages m, String id, Map<String, ?> args) { return m != null ? m.text(id, args) : id; }
     private static String lang(ModMessages m) { return m != null ? m.languageTag() : "en"; }
 
+    public boolean compactBottomBar(ModMessages m) {
+        return font.ownFont(t(m, "action.help"))
+                && font.ownFont(t(m, "action.sell"))
+                && font.ownFont(t(m, "action.repair"))
+                && font.ownFont(t(m, "action.bomb_ready"))
+                && font.ownFont(t(m, "action.send_wave"));
+    }
+
+    public int shopPanelY(boolean compact) { return compact ? 184 : 176; }
+    public int shopCardY(boolean compact) { return compact ? 186 : 178; }
+    public int shopCardH(boolean compact) { return compact ? 27 : 25; }
+    public int actionBarY(boolean compact) { return compact ? 215 : 205; }
+    public int actionBarH(boolean compact) { return compact ? 9 : 17; }
+    public int actionSlotX(boolean compact, int slot) {
+        return switch (slot) {
+            case 0 -> 3;
+            case 1 -> compact ? 54 : 60;
+            case 2 -> compact ? 133 : 143;
+            case 3 -> compact ? 188 : 204;
+            default -> compact ? 270 : 291;
+        };
+    }
+    public int actionSlotW(boolean compact, int slot) {
+        return switch (slot) {
+            case 0 -> compact ? 44 : 54;
+            case 1 -> compact ? 74 : 80;
+            case 2 -> compact ? 50 : 58;
+            case 3 -> compact ? 77 : 84;
+            default -> compact ? 127 : 106;
+        };
+    }
+
     public void background(SceneCanvas c, int ticks) {
         c.clear(0x172634);
         c.drawBackdrop(art.background, 0, 0, 400, 224, 20, 0, ticks);
@@ -112,24 +144,27 @@ public final class BattleView {
                         "upgrade", b.upgradeCost(site),
                         "sell", b.sellValue(site)))
                 : t(m, "defense." + kind + ".desc");
+        boolean compact = compactBottomBar(m);
+        int panelY = shopPanelY(compact), cardY = shopCardY(compact), cardH = shopCardH(compact);
+        int actY = actionBarY(compact), actH = actionBarH(compact);
         boolean pointer = mouse.lastInputWasMouse();
-        boolean inspecting = pointer && (mouse.over(0, 186, 308, 38) || mouse.over(312, 215, 85, 9));
+        boolean inspecting = pointer && (mouse.over(0, cardY, 308, 224 - cardY) || mouse.over(312, actY, 85, actH));
         for (int i = 0; i < 6; i++) {
-            if (pointer && mouse.over(3 + i * 51, 186, 49, 27)) detail = t(m, "defense." + i + ".desc");
+            if (pointer && mouse.over(3 + i * 51, cardY, 49, cardH)) detail = t(m, "defense." + i + ".desc");
         }
-        if (pointer && mouse.over(54, 215, 74, 9)) detail = selected == null ? t(m, "tip.select_upgrade")
+        if (pointer && mouse.over(actionSlotX(compact, 1), actY, actionSlotW(compact, 1), actH)) detail = selected == null ? t(m, "tip.select_upgrade")
                 : selected.level() == 3 ? t(m, "tip.max_level")
                 : t(m, "tip.upgrade_to", Map.of("level", selected.level() + 1, "cost", b.upgradeCost(site)));
-        if (pointer && mouse.over(133, 215, 50, 9)) detail = t(m, "tip.sell", Map.of("refund", b.sellValue(site)));
-        if (pointer && mouse.over(188, 215, 77, 9)) detail = t(m, "tip.repair");
-        if (pointer && mouse.over(270, 215, 127, 9)) detail = t(m, "tip.bomb");
+        if (pointer && mouse.over(actionSlotX(compact, 2), actY, actionSlotW(compact, 2), actH)) detail = t(m, "tip.sell", Map.of("refund", b.sellValue(site)));
+        if (pointer && mouse.over(actionSlotX(compact, 3), actY, actionSlotW(compact, 3), actH)) detail = t(m, "tip.repair");
+        if (pointer && mouse.over(actionSlotX(compact, 4), actY, actionSlotW(compact, 4), actH)) detail = t(m, "tip.bomb");
         boolean showDetail = message.isEmpty() || inspecting;
         String strip = showDetail ? detail : message;
-        int stripH = font.ownFont(strip) ? 8 : Math.min(20, Math.max(12, font.lineHeight(c, strip, 1)));
-        int stripY = 184 - stripH;
+        int stripH = font.ownFont(strip) ? 8 : Math.min(18, Math.max(12, font.lineHeight(c, strip, 1)));
+        int stripY = panelY - stripH;
         c.fill(0, stripY, 400, stripH, 0xF00A1028);
         font.centered(c, strip, 200, font.ownFont(strip) ? stripY + 1 : stripY, showDetail ? WHITE : GOLD, 1);
-        shop(c, b, site, kind, focus, action, mouse, m);
+        shop(c, b, site, kind, focus, action, mouse, m, compact);
     }
 
     private void door(SceneCanvas c, Battlefield b, int ticks, ModMessages m) {
@@ -196,60 +231,69 @@ public final class BattleView {
         }
     }
 
-    private void shop(SceneCanvas c, Battlefield b, int site, int kind, String focus, int action, SceneMouse mouse, ModMessages m) {
-        panel(c, 0, 184, 400, 40);
+    private void shop(SceneCanvas c, Battlefield b, int site, int kind, String focus, int action,
+            SceneMouse mouse, ModMessages m, boolean compact) {
+        int panelY = shopPanelY(compact), cardY = shopCardY(compact), cardH = shopCardH(compact);
+        int actY = actionBarY(compact), actH = actionBarH(compact);
+        panel(c, 0, panelY, 400, 224 - panelY);
         for (int i = 0; i < 6; i++) {
             int x = 3 + i * 51;
             boolean active = i == kind && focus.equals("SHOP");
-            boolean hover = mouse.lastInputWasMouse() && mouse.over(x, 186, 49, 24);
-            gradient(c, x, 185, 49, 25, active || hover ? 0xFF3C6CDA : 0xFF24489C,
+            boolean hover = mouse.lastInputWasMouse() && mouse.over(x, cardY, 49, cardH);
+            gradient(c, x, cardY, 49, cardH, active || hover ? 0xFF3C6CDA : 0xFF24489C,
                     active || hover ? 0xFF1C3C90 : 0xFF14285C);
-            frame(c, x, 185, 49, 25, active ? GOLD : 0xFF6C90DA);
+            frame(c, x, cardY, 49, cardH, active ? GOLD : 0xFF6C90DA);
             String name = t(m, "defense." + i + ".short");
-            c.clip(x + 1, 185, 47, 24);
-            font.centered(c, name, x + 24, font.ownFont(name) ? 188 : 184, definitions.defense(i).color(), 1);
-            art.defense(c, i, b.ticks(), x + 12, 209, 15, WHITE);
-            font.text(c, "$" + definitions.defense(i).cost(), x + 24, 200,
+            c.clip(x + 1, cardY, 47, cardH - 1);
+            font.centered(c, name, x + 24, font.ownFont(name) ? cardY + 3 : cardY - 1, definitions.defense(i).color(), 1);
+            art.defense(c, i, b.ticks(), x + 12, cardY + cardH - 1, 15, WHITE);
+            font.text(c, "$" + definitions.defense(i).cost(), x + 24, cardY + cardH - 10,
                     b.scrap() >= definitions.defense(i).cost() ? GOLD : MUTED);
             c.unclip();
         }
         boolean waveSelected = focus.equals("ACTIONS") && action == 4;
-        gradient(c, 312, 185, 85, 25, waveSelected ? 0xFF3C6CDA : 0xFF24489C,
+        gradient(c, 312, cardY, 85, cardH, waveSelected ? 0xFF3C6CDA : 0xFF24489C,
                 waveSelected ? 0xFF1C3C90 : 0xFF14285C);
-        frame(c, 312, 185, 85, 25, waveSelected ? GOLD : 0xFF6C90DA);
+        frame(c, 312, cardY, 85, cardH, waveSelected ? GOLD : 0xFF6C90DA);
         String sendLabel = t(m, "action.send_wave");
         String waveSub = b.phase().equals(Battlefield.PREP)
                 ? "[E] " + (b.wave() + 1) + "/" + Catalog.WAVES
                 : t(m, "action.left", Map.of("count", b.remainingSpawns() + b.birds().size()));
-        c.clip(313, 185, 83, 24);
-        font.centered(c, sendLabel, 354, font.ownFont(sendLabel) ? 189 : 183,
+        c.clip(313, cardY, 83, cardH - 1);
+        font.centered(c, sendLabel, 354, font.ownFont(sendLabel) ? cardY + 4 : cardY - 2,
                 b.phase().equals(Battlefield.PREP) ? GOLD : MUTED, 1);
-        font.centered(c, waveSub, 354, font.ownFont(waveSub) ? 202 : 197, WHITE, 1);
+        font.centered(c, waveSub, 354, font.ownFont(waveSub) ? cardY + cardH - 8 : cardY + cardH - 13, WHITE, 1);
         c.unclip();
         Tower selected = b.tower(site);
         int upgrade = b.upgradeCost(site);
-        action(c, t(m, "action.help"), 3, 44, action == 5 && focus.equals("ACTIONS"), true);
+        action(c, t(m, "action.help"), actionSlotX(compact, 0), actionSlotW(compact, 0), actY, actH,
+                action == 5 && focus.equals("ACTIONS"), true);
         action(c, selected != null && selected.level() == 3
                 ? t(m, "action.max_lv3")
                 : t(m, "action.upgrade", Map.of("cost", upgrade)),
-                54, 74, action == 0 && focus.equals("ACTIONS"), upgrade > 0 && b.scrap() >= upgrade);
-        action(c, t(m, "action.sell"), 133, 50, action == 1 && focus.equals("ACTIONS"), selected != null);
-        action(c, t(m, "action.repair"), 188, 77, action == 2 && focus.equals("ACTIONS"),
+                actionSlotX(compact, 1), actionSlotW(compact, 1), actY, actH,
+                action == 0 && focus.equals("ACTIONS"), upgrade > 0 && b.scrap() >= upgrade);
+        action(c, t(m, "action.sell"), actionSlotX(compact, 2), actionSlotW(compact, 2), actY, actH,
+                action == 1 && focus.equals("ACTIONS"), selected != null);
+        action(c, t(m, "action.repair"), actionSlotX(compact, 3), actionSlotW(compact, 3), actY, actH,
+                action == 2 && focus.equals("ACTIONS"),
                 b.phase().equals(Battlefield.PREP) && b.doorHp() < 200 && b.scrap() >= 25);
         String bombLabel = b.bombCooldown() == 0
                 ? t(m, "action.bomb_ready")
                 : t(m, "action.bomb_cooldown", Map.of("seconds", (b.bombCooldown() + 59) / 60));
         action(c, bombLabel,
-                270, 127, action == 3 && focus.equals("ACTIONS"), b.phase().equals(Battlefield.WAVE) && b.bombCooldown() == 0);
+                actionSlotX(compact, 4), actionSlotW(compact, 4), actY, actH,
+                action == 3 && focus.equals("ACTIONS"), b.phase().equals(Battlefield.WAVE) && b.bombCooldown() == 0);
     }
 
-    private void action(SceneCanvas c, String label, int x, int width, boolean active, boolean enabled) {
+    private void action(SceneCanvas c, String label, int x, int width, int top, int height,
+            boolean active, boolean enabled) {
         boolean own = font.ownFont(label);
-        int top = own ? 215 : 211;
-        int height = 224 - top;
         c.fill(x, top, width, height, active ? 0xFF243C90 : 0xFF102048);
-        c.clip(x, Math.max(208, top - 3), width, 224 - Math.max(208, top - 3));
-        font.centered(c, label, x + width / 2, own ? 217 : 208, enabled ? active ? GOLD : WHITE : MUTED, 1);
+        c.clip(x, top, width, height);
+        int lh = font.lineHeight(c, label, 1);
+        int ty = own ? top + (height - 5) / 2 : top + (height - lh) / 2;
+        font.centered(c, label, x + width / 2, ty, enabled ? active ? GOLD : WHITE : MUTED, 1);
         c.unclip();
     }
 
