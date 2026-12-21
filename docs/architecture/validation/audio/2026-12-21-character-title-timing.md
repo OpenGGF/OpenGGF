@@ -48,18 +48,40 @@ The two FM voices now start on E. Voice 4 enters on channel 2 at frame 96
 and on channel 0 at frame 108, with the second detuned by −10. The PSG
 lines climb alternately, three frames apart.
 
-At `4010498a2e` the sweep was in tune but led to E♭5 over A♭1. Raising
-the hook one semitone fixed the key change but left the lead high above
-the title instruments. The cartridge’s lead opens on A4 with the bass
-on A2. The Sunshine arrangement now picks up on E4 over A2 at frame
-192, retaining the fifth that starts the hook. The stereo brass uses
-opposing offsets of −4 and +4. The final A4 starts at frame 832 and
-holds for 56 ticks. The last active frame is still 895.
+The hook at `4010498a2e` ran on a 20-frame pulse. The lead and its
+double played two frames apart. Moving the hook into A major and
+lowering the lead at `766800d1d2` put it closer to the title brass but
+lost the register of the song. Auditions that also matched the native
+A4 opening and backbeat made the tune hard to recognise.
 
-For a repeatable comparison, check that the first 153,600 stereo
-samples per channel at 48 kHz match the previous arrangement. On frame
-192 the lead should read block 4, F-number 813 and the bass block 2,
-F-number 1084. The held lead should reach block 4, F-number 1084.
+Keep the first 192 frames of the locked-on arrangement unchanged.
+At 48 kHz this is 153,600 sample pairs. From the E♭ pickup, compare
+the two *Sunshine* cues from frame 96 on Sonic 3 and frame 192 on
+Sonic 3 & Knuckles. The drum and note attacks match, including the
+echo eleven frames after the lead. Each arrangement uses its own
+title voices, so compare pitch classes and rests across these channels.
+
+| Part | Sonic 3 FM channel | Locked-on FM channel |
+| --- | --- | --- |
+| Lead | 0 | 0 |
+| Echo | 1 | 2 |
+| Bass | 2 | 1 |
+| Left and right harmony | 3, 4 | 4, 3 |
+
+For a direct check against the full song, take the last note of
+`Hook A / Lead` as tick −42 and `Hook B / Lead` through tick 630.
+For each tick `t` in this phrase the locked-on frame is
+`234 + t + floor((138 + t) / 127)`. The 31 attacks and 64 tied steps
+match in pitch and timing. Keep the last A♭ instead of playing the
+descending slide into the next phrase.
+
+Sonic 3 uses 21 ticks per eighth note. Its tempo byte of 2 adds
+one frame per 127 ticks. The locked-on score writes those frame
+intervals directly so that the intro can keep its original clock.
+On the locked-on title, FM channel 0 starts at block 5, F-number 766
+and lands on A♭ at frame 870 (block 5, F-number 1023). Hold that
+last note for 46 frames and leave six frames of release. The last
+active frame is 921, before the demo transition.
 
 Compare the first 192 frames of `channels.csv` with the cartridge, using
 zero-based FM channels 0, 2, 3 and 4 and all three PSG channels. Check

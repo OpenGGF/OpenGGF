@@ -3873,11 +3873,11 @@ under the matching area heading; see the
   appears on the title screen, Sonic 1 and 2 bring in the bass and chords
   first, then a short snare fill leads into the rising phrase at 0:34.
   Sonic 3 opens with a drum roll. Sonic 3 & Knuckles keeps the low choir
-  and rising synth at the cartridge’s original pitch, then plays the hook
-  in A major. Choosing the Sonic 3 soundtrack on a locked-on cartridge
-  also selects the drum roll arrangement. Both pick up the melody one
-  beat before 0:29. All four arrangements use each game’s own title
-  instruments and end on the held high note. With MICA or TALON as the
+  and rising synth at the cartridge’s original pitch. Both play the hook
+  from 0:29 with the same phrasing, echo and drum rhythm. Choosing the
+  Sonic 3 soundtrack on a locked-on cartridge selects the drum roll.
+  All four arrangements use each game’s own title instruments and end
+  on the held high note. With MICA or TALON as the
   default leader, play **25** in the Sonic 3 & Knuckles Level Select
   Sound Test to hear the full song.
   On the Sonic 2 title screen, MICA stays behind the ribbon as she rises

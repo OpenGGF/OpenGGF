@@ -37,46 +37,46 @@
   "bank": {
     "form": "embedded",
     "path": "track.bin",
-    "sha256": "23a6be099add0c288f16b4824989845a08a73afd1545e4f16980928aa731ad66",
-    "assembledSha256": "6c20ba01d01ceaa5e36871388a7ffb9af6df8100ff49dc120e040d63ab7e6584",
+    "sha256": "0971fed9af2515f9089bba825205462b1e360ee8edbb9932a1411c5aacd34180",
+    "assembledSha256": "b7f97da87772aa6f4f32f2c55002593472fba190115bf877e699817ac3947b2c",
     "base": 0,
     "headerOffset": 0,
     "localVoiceCount": 6,
-    "previewFrames": 958,
+    "previewFrames": 984,
     "relocations": [
-      0, 6, 10, 14, 18, 22, 26, 30, 36, 42, 81, 84,
-      101, 106, 117, 238, 479, 711, 716, 733, 764, 779, 832, 849,
-      862, 875, 888, 1014, 1059, 1173, 1208
+      0, 6, 10, 14, 18, 22, 26, 30, 36, 42, 81, 94,
+      111, 132, 261, 533, 795, 800, 815, 828, 853, 868, 921, 946,
+      975, 988, 1428, 1473, 1593, 1642, 2056, 2097
     ],
     "relocationsComplete": true,
     "fills": [
       {
-        "offset": 2161,
+        "offset": 2104,
         "length": 25,
         "asset": "fm/0"
       },
       {
-        "offset": 2186,
+        "offset": 2129,
         "length": 25,
         "asset": "fm/1"
       },
       {
-        "offset": 2211,
+        "offset": 2154,
         "length": 25,
         "asset": "fm/2"
       },
       {
-        "offset": 2236,
+        "offset": 2179,
         "length": 25,
         "asset": "fm/3"
       },
       {
-        "offset": 2261,
+        "offset": 2204,
         "length": 25,
         "asset": "fm/4"
       },
       {
-        "offset": 2286,
+        "offset": 2229,
         "length": 25,
         "asset": "fm/5"
       }
@@ -188,6 +188,22 @@
     {
       "key": "psg/0",
       "kind": "PSG_VOLUME",
+      "id": "psg2",
+      "name": "Title psg 2",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "psg",
+        "index": 2,
+        "sha256": "45356815a46f183ee6bb16102678d8ac10747a4e1f1a1e98a3d94ba3c005487b"
+      },
+      "transforms": []
+    },
+    {
+      "key": "psg/1",
+      "kind": "PSG_VOLUME",
       "id": "psg10",
       "name": "Title psg 10",
       "origin": {
@@ -232,28 +248,16 @@
         "sha256": "0565c02299dba433faeb87d72c0814c002f792d28314a44684abb91287122160"
       },
       "transforms": []
-    },
-    {
-      "key": "dac/2",
-      "kind": "DAC_SAMPLE",
-      "id": "dac136",
-      "name": "Title dac 136",
-      "origin": {
-        "type": "stock"
-      },
-      "ref": {
-        "game": "s3k",
-        "table": "dac",
-        "note": 136,
-        "sha256": "f3560fc3fe22fefe6ba4c4a30b2992e7b92cab18d53937f0657d59300103e73e"
-      },
-      "transforms": []
     }
   ],
   "envelopeBindings": [
     {
       "asset": "psg/0",
       "slot": 1
+    },
+    {
+      "asset": "psg/1",
+      "slot": 2
     }
   ],
   "dacBindings": [
@@ -266,17 +270,12 @@
       "note": 130,
       "asset": "dac/1",
       "rate": 4
-    },
-    {
-      "note": 131,
-      "asset": "dac/2",
-      "rate": 6
     }
   ],
   "globalVoices": null,
   "source": {
     "path": "source.smps.json",
-    "sha256": "1af9c80c61216fdcefe42c62af77d607024a8ecb0f4966a4cad99571a2f7f431",
+    "sha256": "366dc6c19c52718af0afddbba71954263e35d13e276811b3517cb8deae13d60f",
     "redacted": true
   }
 }
