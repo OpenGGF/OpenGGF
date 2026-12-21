@@ -70,9 +70,10 @@ matching area heading; see the
     atlas uploads per VBlank, reuse unchanged rewind tile snapshots, remove
     redundant per-frame GL queries and GLES `glFinish()` stalls, and skip
     `ScopedValue` lookups outside level preparation.
-  - Prepare both sprite shaders during OpenGL ES startup. On Android's
-    SwiftShader renderer this removes two pauses during the Angel Island
-    intro, when the first sprite appears and when the title card slides in.
+  - Prepare the sprite and water shaders during OpenGL ES startup. On
+    Android's SwiftShader renderer this avoids pauses when Angel Island's
+    first sprite and title card appear and when the water surface enters
+    view in Hydrocity.
 
 ## Modding and tools
 

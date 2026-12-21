@@ -563,9 +563,27 @@ public class GraphicsManager {
 			nativeSpriteOwnership = null;
 			glDisable(GL_STENCIL_TEST);
 			instancedPatternRenderer.drawEmptyBatch();
+			drawStartupWaterTile(palette);
 		} finally {
 			nativeSpriteOwnership = null;
 			glDeleteTextures(palette);
+		}
+	}
+
+	/** Prepare the separate immediate water program with its actual vertex layout. */
+	private void drawStartupWaterTile(int palette) {
+		// A zero-area quad needs only the first atlas texture, no resident tile.
+		var empty = new PatternAtlas.Entry(0, 0, 0, 0, 0, 0, 0, 0, 0);
+		setUseWaterShader(true);
+		try {
+			var tile = PatternRenderCommand.obtain(empty, palette, this);
+			tile.capturePalette(0);
+			tile.finish(false, false, false, 0, 0, 0, 0);
+			tile.execute(0, 0, 1, 1);
+		} finally {
+			PatternRenderCommand.cleanupFrameState(this);
+			PatternRenderCommand.resetFrameState();
+			setUseWaterShader(false);
 		}
 	}
 

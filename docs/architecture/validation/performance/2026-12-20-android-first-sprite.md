@@ -57,7 +57,8 @@ colour target. Android can still be running without a window surface.
 vertex layout, atlas, blend function and priority program. The second
 instance uses the ordinary program with stencil testing disabled. Both
 use the same temporary palette with nearest filtering and edge clamping.
-They cover no pixels and require no art or gameplay state.
+The follow-up for water also submits one zero-area immediate tile before
+releasing the palette. These draws cover no pixels and need no art.
 
 Closing the scope restores the caller's state. The temporary target and
 palette are released before initialisation returns. The tile mask stays
@@ -138,11 +139,13 @@ sprites before the level. A direct level start exposed both pauses.
 
 ## Checking the picture
 
-`TestLevelPriorityPass` observes both startup draws on a real GLES
+`TestLevelPriorityPass` observes all three startup draws on a real GLES
 context, checks their programs, stencil state and samplers, then checks
 that the window and viewport survived. It renders an eight-row sprite
 with a letterbox offset. The rows must be red above water and blue below. A fully submerged
-priority draw must be blue throughout. Dry cases cover both programs.
+priority draw must be blue throughout. Dry cases cover both instanced
+programs. The immediate water program must also split the colours correctly
+on its first draw with a real atlas entry and real palettes.
 Desktop GL runs the same pixel checks with no startup draws.
 
 In separate Android runs I locked pacing to one update per picture and
@@ -185,6 +188,60 @@ counter advanced by 1.89 s. The app reported no GL error at the end of
 each run. The 142 intro and 84 title card pictures matched stock on
 ANGLE as well. ANGLE and SwiftShader produced different hashes even
 on stock, so these comparisons are within each renderer.
+
+## When the water surface enters view
+
+The measurements above describe the original two-program change at
+`8fc68e3f6c`. On 21 December I also checked the separate immediate water
+program on an Android 12 API 31 x86-64 guest (system image revision 3),
+with two virtual CPUs, 2 GiB, SwiftShader and a 2280 × 1080 window. I used
+the same `next` base with the pacing and terrain changes at `b149ddb56f`
+and `8246cb1477`. Each performance job ran under `agent-run --exclusive`.
+
+The first of 48 surface tiles took 67.18 ms through completion on a
+direct Hydrocity start. The next launch reproduced 65.98 ms. With normal
+asynchronous submission a following buffer upload could absorb that
+wait. Starting the measurement after 140 updates missed it entirely.
+
+| Preparation | First water draw through completion |
+| --- | ---: |
+| Original immediate program, no preparation | 67.18 ms |
+| Priority batch instead of the original draw | 59.94 ms |
+| Immediate program and constant vertex attributes | 8.55 ms |
+| Immediate program using the real command and vertex layout | 0.39 ms |
+
+These are individual diagnostic draws with explicit completion waits.
+The priority batch changed 19 early pictures at each resolution. It
+would have passed a later 143-picture comparison. Keep the original
+immediate command. Its zero-area tile uses the first atlas texture and
+the temporary startup palette, then releases the command and resets its
+binding cache before the real palette arrives. No level code changes.
+
+I compared the complete window against the two-program change, holding
+the other patches constant. All 70 entrance pictures at 2280 × 1080,
+46 at 1140 × 540 and 143 subsequent pictures at full size matched.
+
+I then alternated eight fresh app starts in ABBA, BAAB order, with A
+using the two-program setup and B preparing the water draw too. Each run
+started directly in the level, warmed for 16 active updates and measured
+321 more. I pressed Right after update 105. These runs used automatic
+pacing with audio, rewind and the touch overlay, without diagnostic
+waits or window reads. Each column gives medians from four launches.
+
+| Measurement | A | B |
+| --- | ---: | ---: |
+| Graphics setup | 185.6 ms | 272.8 ms |
+| Worst app picture interval across updates 99–116 | 100.2 ms | 29.0 ms |
+| Worst interval over the entire measurement | 100.2 ms | 30.8 ms |
+| Discarded time | 39.8 ms | 0 ms |
+| Pictures/s after update 140 | 50.9 | 51.9 |
+
+The four entrance intervals ranged from 95.7 to 107.0 ms with A and
+27.8 to 31.4 ms with B. Across each set of four runs the app counted
+five audio underruns with A and none with B. This moves about 87 ms of
+work into graphics setup on this guest, including on routes that never
+reach water. The overlap in steady rates gives little evidence for a
+change to sustained throughput. A phone may have different driver costs.
 
 ## Repeating the display check on a phone
 

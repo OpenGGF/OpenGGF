@@ -47,11 +47,20 @@ class TestLevelPriorityPass {
                 driver.glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, 1);
                 return null;
             }).when(calls).glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, 1);
+            doAnswer(invocation -> {
+                int program = glGetInteger(GL_CURRENT_PROGRAM);
+                assertEquals(graphics.getWaterShaderProgram().getProgramId(), program);
+                assertTrue(programs.add(program), "prepare the immediate water draw just once");
+                assertSpriteWarmupState(graphics, program);
+                driver.glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+                return null;
+            }).when(calls).glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
             try {
                 GL.install(calls);
                 graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
                 GL.install(driver);
-                assertEquals(driver.isEmbedded() ? 2 : 0, programs.size());
+                assertEquals(driver.isEmbedded() ? 3 : 0, programs.size());
+                assertNotSame(graphics.getWaterShaderProgram(), graphics.getShaderProgram());
                 verify(calls, never()).glFinish();
                 assertTarget(0, 0, viewport);
                 assertFalse(glIsEnabled(GL_STENCIL_TEST));
@@ -85,6 +94,18 @@ class TestLevelPriorityPass {
                 assertSpriteColours(graphics, false, -1, 0);
                 graphics.setUseSpritePriorityShader(false);
                 assertSpriteColours(graphics, false, -1, 0);
+                // Surface tiles use the immediate shader. Centre the waterline
+                // in the letterboxed window, with four real rows on each side.
+                graphics.setUseWaterShader(true);
+                graphics.setBatchingEnabled(false);
+                var waterShader = graphics.getWaterShaderProgram();
+                waterShader.use();
+                waterShader.setIndexedTextureWidth(graphics.getPatternAtlasWidth());
+                waterShader.setScreenDimensions(8, 8);
+                waterShader.setWindowHeight(viewport[3] + 2 * viewport[1]);
+                waterShader.setWaterlineScreenY(4);
+                waterShader.stop();
+                assertSpriteColours(graphics, true, 4, 4);
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);
@@ -97,7 +118,8 @@ class TestLevelPriorityPass {
     // operation or sampler can make the first visible sprite repeat the setup.
     private static void assertSpriteWarmupState(GraphicsManager graphics, int program) {
         assertNotEquals(0, glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING));
-        if (program == graphics.getInstancedShaderProgram().getProgramId()) {
+        if (program == graphics.getInstancedShaderProgram().getProgramId()
+                || program == graphics.getWaterShaderProgram().getProgramId()) {
             assertFalse(glIsEnabled(GL_STENCIL_TEST));
         } else {
             assertTrue(glIsEnabled(GL_STENCIL_TEST));
