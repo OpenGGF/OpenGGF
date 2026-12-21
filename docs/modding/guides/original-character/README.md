@@ -25,6 +25,8 @@ The example demonstrates the Mod API. All its art is original. It never ships a 
 - Your own ROMs, set up for the engine, for each game you want to play. Drawing,
   reducing and assembling art needs no ROM.
 - For part 3, an image model that takes reference images. The example used GPT Image.
+- For the optional [music exercise in part 6](06-every-screen.md#how-we-made-the-music-in-opensmps-deck),
+  OpenSMPS-Deck and your Sonic 3 & Knuckles ROM. The mod already includes the music.
 
 Run every command from the repository root.
 
@@ -37,7 +39,7 @@ Run every command from the repository root.
 | [3. Drawing in the game's style](03-drawing-in-style.md) | One frame, from native pose to indexed sprite | The native-pose method, the size check, style per surface | the finished example |
 | [4. The full sheet](04-full-sheet.md) | Every animation, slopes included | Canonical animations, families, `assemble.py`, the coverage audit | the finished example |
 | [5. Moves and the duo](05-moves-and-duo.md) | MICA's homing attack, TALON's flight, carry and divebomb | `onAbilityActivate`, `HomingAttack`, default sidekick | the finished example |
-| [6. Every screen](06-every-screen.md) | HUD, signs, results, titles, special stages | `CharacterPresentation` and the native rendering rules | the finished example |
+| [6. Every screen](06-every-screen.md) | HUD, signs, results, titles, special stages | `CharacterPresentation`, native rendering rules and arranging title music in OpenSMPS-Deck | the finished example |
 | [7. Powered forms](07-powered-forms.md) | Gilded and Solar | `SuperFormProfile` and palette cycles | the finished example |
 | [8. Competition, reels and endings](08-competition-reels-endings.md) | The last surfaces | Miniatures, slot symbols, ending actors | the finished example |
 | [9. Proving it](09-proving-it.md) | Evidence that it all works | Stock-vs-mod captures, focused tests, the audit, filming | the finished example |
