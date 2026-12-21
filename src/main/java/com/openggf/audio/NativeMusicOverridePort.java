@@ -2,7 +2,6 @@ package com.openggf.audio;
 
 import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.DacData;
-import com.openggf.audio.smps.SmpsLoader;
 
 /** Native counterpart to the streamed side of the launch-owned music resolver. */
 public interface NativeMusicOverridePort extends StreamedMusicPort {
@@ -14,7 +13,7 @@ public interface NativeMusicOverridePort extends StreamedMusicPort {
 
     /** Profile-owned choice when the same cartridge has more than one title soundtrack. */
     interface TitleSoundtrack {
-        boolean usesAlternateTitle(SmpsLoader loader);
+        boolean usesAlternateTitle();
     }
 
     /** Character is the persisted registry key of a visible mascot. */

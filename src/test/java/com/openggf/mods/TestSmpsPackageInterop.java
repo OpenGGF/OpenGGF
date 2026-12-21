@@ -20,7 +20,6 @@ import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
-import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.io.ModAssetRoot;
@@ -187,9 +186,8 @@ class TestSmpsPackageInterop {
     }
 
     @Test
-    void lockedOnTitleFollowsTheActiveMusicTableWithoutSwitchingSoundTestOrOverrides() throws Exception {
+    void lockedOnTitleFollowsTheLaunchSoundtrackWithoutSwitchingSoundTestOrOverrides() throws Exception {
         int title = Sonic3kMusic.TITLE.id;
-        int s3Title = Sonic3kAudioResourceProfile.SONIC_3.musicId(title);
         var manifest = new ModManifest(1, "fixture", "Fixture", SemanticVersion.parse("1.0.0"),
                 List.of("Author"), "Two soundtracks", VersionRange.parse("*"), ModType.PATCH, "s3k", null,
                 List.of(), Map.of(title, "roll", title + 1, "sweep"), Map.of(), null, OptionalInt.empty());
@@ -218,30 +216,25 @@ class TestSmpsPackageInterop {
                          PreparedModMusic.build(catalog, registry, session, 48_000), "s3k")) {
                 assertEquals(Set.of(new TrackKey("fixture", "sweep"), new TrackKey("fixture", "roll")),
                         session.smpsTracks().keySet());
-                var loader = mock(SmpsLoader.class, CALLS_REAL_METHODS);
-                when(loader.loadDacData()).thenReturn(new DacData(Map.of(), Map.of(), 297));
                 var sweep = new StreamedMusicPort.TrackRef("fixture", "sweep");
                 var roll = new StreamedMusicPort.TrackRef("fixture", "roll");
                 var audio = AudioManager.getInstance();
                 audio.resetState();
                 audio.setBackend(new NullAudioBackend());
                 try {
-                    installAudio(audio, new Sonic3kAudioProfile() {
-                        @Override public SmpsLoader createSmpsLoader(Rom source) { return loader; }
-                    });
-                    audio.setRom(rom);
+                    installAudio(audio, new Sonic3kAudioProfile());
                     var port = view.streamedMusicPort();
                     audio.installStreamedMusicPort(port);
-                    assertEquals(sweep, audio.characterSong("fixture:lead", false), "Neither table available");
-                    when(loader.findMusicOffset(s3Title)).thenReturn(split + 100);
-                    when(loader.findMusicOffset(title)).thenReturn(100);
                     assertEquals(sweep, audio.characterSong("fixture:lead", false));
-                    when(loader.findMusicOffset(title)).thenReturn(split + 100);
+                    assertEquals(sweep, audio.characterSong("fixture:lead", true));
+                    installAudio(audio, Sonic3kAudioProfile.withSonic3Music());
                     assertEquals(roll, audio.characterSong("fixture:lead", false));
                     assertEquals(sweep, audio.characterSong("fixture:lead", true));
                     assertNull(NativeMusicOverridePort.find(port, title), "S3 cannot override locked-on requests");
                     assertEquals(roll, NativeMusicOverridePort.find(port, title, roll).track());
                     assertEquals(sweep, NativeMusicOverridePort.find(port, title + 1, roll).track());
+                    installAudio(audio, new Sonic3kAudioProfile());
+                    assertEquals(sweep, audio.characterSong("fixture:lead", false));
                 } finally {
                     audio.resetState();
                 }

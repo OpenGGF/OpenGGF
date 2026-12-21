@@ -48,16 +48,6 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
             Arrays.stream(Sonic3kSfx.values()).map(sfx ->
                     new Entry(sfx.name(), sfx.displayName, sfx.id, sfx.id)).toList());
 
-    @Override
-    public boolean usesAlternateTitle(SmpsLoader loader) {
-        if (resources != Sonic3kAudioResourceProfile.LOCKED_ON) return false;
-        // Both soundtracks request $25. Follow the loader's selection for this launch
-        // without re-reading the user's current Game Setup preferences.
-        int title = Sonic3kMusic.TITLE.id;
-        int alternate = loader.findMusicOffset(Sonic3kAudioResourceProfile.SONIC_3.musicId(title));
-        return alternate >= 0 && loader.findMusicOffset(title) == alternate;
-    }
-
     /** Native request IDs and names, independent of ROM loading and live playback. */
     public static RomSoundCatalog.Catalog nativeSounds() { return NATIVE_SOUNDS; }
 
@@ -174,6 +164,11 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
         super(SOUND_MAP, musicMap(resources));
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
         this.sonic3Music = sonic3Music;
+    }
+
+    @Override
+    public boolean usesAlternateTitle() {
+        return sonic3Music;
     }
 
     public Sonic3kAudioResourceProfile resourceProfile() {
