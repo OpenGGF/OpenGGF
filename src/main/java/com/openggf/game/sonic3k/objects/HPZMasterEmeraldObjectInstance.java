@@ -12,6 +12,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DirectedAppearancePreparation;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -25,7 +26,7 @@ import java.util.List;
 
 /** ROM {@code Obj_HPZMasterEmerald} (SKL object $B0). */
 public final class HPZMasterEmeraldObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements RewindRecreatable, ObjectVisualFacing.NonDirectional, DirectedAppearancePreparation {
     private static final int X = 0x1640;
     private static final int Y = 0x340;
     private static final int MAPPING_FRAME = 0xB;
@@ -139,6 +140,46 @@ public final class HPZMasterEmeraldObjectInstance extends AbstractObjectInstance
             }
             colors = paletteScript.colors()[currentColorIndex];
         }
+        writeVisibleColors(colors);
+    }
+
+    /**
+     * The emerald's green is not in Pal_HPZ: loc_90700 (sonic3k.asm:197617-197623) writes it each
+     * frame the emerald is on screen. A directed picture prepared outside HPZ applies the colours
+     * that routine writes on its first visible frame, without advancing the palette script.
+     */
+    @Override
+    public void prepareDirectedAppearance() {
+        if (tryServices() == null) {
+            return;
+        }
+        latchCompletion();
+        byte[] colors;
+        if (!completedAtSpawn) {
+            colors = INCOMPLETE_COLORS;
+        } else if (ensurePaletteScript()) {
+            colors = paletteScript.colors()[firstVisibleColorIndex()];
+        } else {
+            return;
+        }
+        writeVisibleColors(colors);
+        S3kPaletteWriteSupport.resolvePendingWritesNow(
+                services().paletteOwnershipRegistryOrNull(),
+                services().currentLevel(),
+                services().graphicsManager());
+    }
+
+    /** The colour {@link #update} selects on its next visible frame, read without stepping. */
+    private int firstVisibleColorIndex() {
+        if (rotationTimer - 1 >= 0) {
+            return currentColorIndex;
+        }
+        int nextEntry = (scriptByteOffset + 2) / 2;
+        return paletteScript.colorIndices()[
+                nextEntry >= paletteScript.colorIndices().length ? 0 : nextEntry];
+    }
+
+    private void writeVisibleColors(byte[] colors) {
         // loc_90700 owns Normal_palette_line_4 colors 1-2. Incomplete
         // emeralds use the fixed green pair; completion runs off_914CE.
         S3kPaletteWriteSupport.applyContiguousPatch(
