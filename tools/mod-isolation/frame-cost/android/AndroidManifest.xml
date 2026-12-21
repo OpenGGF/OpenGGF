@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A standalone test-only APK. No activity, service export, storage or Internet permission. -->
+    <instrumentation android:name="com.openggf.android.FrameCostCheck"
+        android:targetPackage="com.openggf.isolation.framecheck" />
+    <application android:testOnly="true" android:allowBackup="false">
+        <service android:name="com.openggf.android.IsolatedSessionService" android:exported="false"
+            android:isolatedProcess="true" android:process=":game" />
+    </application>
+</manifest>

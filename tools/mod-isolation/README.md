@@ -60,6 +60,30 @@ They exclude real game simulation, audio playback, display and phone input
 latency. Compare the [recorded measurements](../../docs/architecture/plans/2026-12-21-isolated-mod-sessions.md#linux)
 only under comparable system load.
 
+For Android, use [the standalone instrumentation build](frame-cost/android/build.py)
+after building the Android engine JAR. It creates a separate test-only APK
+without a launcher activity, storage grant or network permission. Only its
+private copy of the service runs the same [synthetic drawing loop](frame-cost/FrameCost.java).
+The real service's UID checks, Binder connection, pipes, GL driver and worker
+window stay in the measurement. The APK has no package selection or gameplay.
+
+Use a disposable emulator. Set `serial` to that emulator's serial number
+and `TMPDIR` to a private disk-backed directory. Leave the device idle and
+stop other heavy jobs during the measurement.
+
+```bash
+python3 tools/mod-isolation/frame-cost/android/build.py --scratch "$TMPDIR" \
+  --output "$TMPDIR/frame-test.apk"
+adb -s "$serial" install -t "$TMPDIR/frame-test.apk"
+adb -s "$serial" shell am instrument -w \
+  com.openggf.isolation.framecheck/com.openggf.android.FrameCostCheck
+```
+
+Require `FRAME_COST_OK` and 840 identical pairs. After 120 warm-up pairs the
+probe reports the median, p95 and p99 of both paths and their differences
+within each of the 720 pairs. Timings from an emulator with a software GPU
+cannot predict a physical phone's frame budget.
+
 The [Linux confinement tests](linux/tests/test_openggf_isolate.py) use a disposable fixture. Run the Windows and macOS [qualification probes](windows/probe/qualify.py) on their actual operating systems with [the CI workflow](../../.github/workflows/mod-isolation-platforms.yml). These check the restriction mechanisms using a small worker. Repeat a real game run on the staged, signed product before distributing it. A report or a tier file alone provides no runtime protection.
 
 [FrameTransfer](timing/com/openggf/isolation/probe/FrameTransfer.java)

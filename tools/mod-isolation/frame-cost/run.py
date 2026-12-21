@@ -29,7 +29,7 @@ def run():
         # Create a fresh test installation. Never update any supplied archive or installed runtime.
         shutil.copyfile(engine, fixture)
         subprocess.run(["javac", "--release", "25", "-proc:none", "-cp", str(fixture), "-d", str(classes),
-                        str(HERE / "IsolatedGameMain.java")], check=True, cwd=root)
+                        str(HERE / "IsolatedGameMain.java"), str(HERE / "FrameCost.java")], check=True, cwd=root)
         subprocess.run(["jar", "--update", "--file", str(fixture), "-C", str(classes), "."],
                        check=True, cwd=root)
         subprocess.run(["python3", str(HERE.parent / "package_worker.py"), str(fixture)],
