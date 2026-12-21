@@ -135,8 +135,9 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             for (ActorKey key : actor.keys()) {
                 // Posed intervals of a Live player take any hand-keyed position, pose and easing.
                 if (puppet.modeAt(key.frame()) == PlayerMode.POSED) continue;
-                require(key.interpolation() == Interpolation.HOLD && key.animation() == 0 && key.pose() == -1
-                                && key.scale() == 1,
+                // Live keys keep native animation, or carry an idle-hold/gesture marker (StageplayGestures).
+                require(key.interpolation() == Interpolation.HOLD && key.scale() == 1
+                                && StageplayGestures.liveMarker(actor.gameId(), actor.character(), key.animation(), key.pose()),
                         "Live player keys are held, unit-scale and use native animation: " + actor.id());
                 // A shot entry or a hand-back from Posed is where native physics starts again.
                 if (boundaries.contains(key.frame()) || puppet.handsBackAt(key.frame())) anchor = key;
@@ -147,6 +148,10 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             for (PuppetCommand command : puppet.commands()) {
                 require(puppet.modeAt(command.frame()) == PlayerMode.LIVE,
                         "Live actions cannot fall in a Posed interval: " + command.id());
+                ActorKey held = actor.keys().getFirst();
+                for (ActorKey key : actor.keys()) if (key.frame() <= command.frame()) held = key;
+                require(StageplayGestures.marked(actor.gameId(), actor.character(), held.animation(), held.pose()).isEmpty(),
+                        "Live actions cannot start during a gesture: " + command.id());
                 if (command.kind() == PuppetCommandKind.FLY_TO || command.kind() == PuppetCommandKind.HOVER)
                     require(actor.gameId().equals("s3k") && actor.character().equals("tails"), "Native flight requires S3K Tails");
                 if (command.kind() == PuppetCommandKind.GLIDE_TO)

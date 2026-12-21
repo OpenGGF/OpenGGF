@@ -55,9 +55,12 @@ public final class StageplayTimeline {
                 if (previous.frame() < sceneStart || previous.animation() != key.animation() || previous.pose() != key.pose()) break;
                 phaseStart--;
             }
+            // A Live key's animation/pose is a presentation marker for the native animator
+            // (StageplayGestures), not a picture: off the native world it shows native animation.
+            boolean live = track != null && track.modeAt(key.frame()) == PlayerMode.LIVE;
             actors.add(new ActorPose(actor.id(), actor.gameId(), actor.character(),
-                    lerp(key.x(), next.x(), weight), lerp(key.y(), next.y(), weight), key.animation(),
-                    frame - keys.get(phaseStart).frame(), key.pose(), (key.facing() == Facing.LEFT), key.visible(),
+                    lerp(key.x(), next.x(), weight), lerp(key.y(), next.y(), weight), live ? 0 : key.animation(),
+                    frame - keys.get(phaseStart).frame(), live ? -1 : key.pose(), (key.facing() == Facing.LEFT), key.visible(),
                     lerp(key.scale(), next.scale(), weight)));
         }
         List<CameraKey> cameraKeys = document.camera();

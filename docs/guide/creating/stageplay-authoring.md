@@ -115,7 +115,50 @@ and act with its name, start position and `musicId`, the game's `music` list
 actions (`intents`) and its animations and sprite frames. Sound numbers are the
 game's own request IDs: Sonic 2's Emerald Hill is 130 (`$82`). With
 `--zone` and `--act` it also decodes that level and reports its playable area.
-`--character` defaults to `sonic`.
+`--character` defaults to `sonic`. `gestures` lists the names a `GESTURE` action
+accepts for that character, each with its mode, ROM animation, script entries,
+mapping frames and a short description; see
+[Poses and gestures](#poses-and-gestures).
+
+### Poses and gestures
+
+Two switches stop a Live player looking bored while it delivers lines.
+
+- `"idle": false` on a cast member holds the standing frame whenever the player
+  stands still. Each game's wait and boredom stages are later entries of one ROM
+  animation script; the switch keeps that script on its first entry. Physics,
+  input and the other animations are unchanged. Sonic CD's separate three-minute
+  give-up timer is gameplay and still runs.
+- `{"frame":120,"kind":"GESTURE","gesture":"point","holdFrames":90}` shows a
+  catalogued pose or animation for 90 frames, then hands the picture back to the
+  game. During the hold the player gets no buttons, so put it where the player
+  stands. A gesture and `"idle": false` combine: afterwards the player returns to
+  its held standing frame.
+
+Every gesture selects entries of the character's own ROM animation scripts;
+nothing is drawn by hand. A pose holds one entry, `LOOP` repeats a run of
+entries at the script's own speed, `ONCE` plays them once and holds the last,
+and `PLAY` runs the whole ROM script with its own ending.
+
+| Game | Character | Gestures |
+| --- | --- | --- |
+| `s3k` | `sonic` | `point`, `thumbs-up`, `look-back`, `foot-tap`, `face-camera`, `victory` (finger wag) |
+| `s3k` | `tails` | `face-camera`, `yawn`, `victory` |
+| `s3k` | `knuckles` | `face-camera`, `foot-tap`, `shadowbox`, `punch`, `victory` |
+| `s2` | `sonic` | `look-back`, `face-camera`, `foot-tap`, `lie-down` |
+| `s2` | `tails` | `face-camera`, `yawn` |
+| `s1` | `sonic` | `face-camera`, `foot-tap` |
+
+Knuckles' laughing and arms-crossed cutscene frames are not on his playable
+sprite sheet; they belong to the separate cutscene-Knuckles object with its own
+art, so they are not gestures. A Posed key's `animation` and `pose` fields still
+choose any script or mapping frame for hand-keyed choreography; a gesture is the
+Live-player equivalent that needs no position keys and no hand-back.
+The compiled scene stores both switches in the Live keys' `animation` and
+`pose` pair (`5`, `0` holds the idle script; a gesture's script and first entry
+select it), so the scene format is unchanged and `decompile` restores the
+screenplay form. Write new gestures in the screenplay; the editors do not set
+them.
 
 ### validate, inspect and timeline
 

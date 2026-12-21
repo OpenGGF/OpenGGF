@@ -254,6 +254,99 @@ class TestStageplayTool {
         assertEquals(Set.of("source.stageplay", "round-trip.json"), entries(directory));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+            "s3k|s3k.rom.path|sonic|point,thumbs-up,look-back,foot-tap,face-camera,victory",
+            "s3k|s3k.rom.path|tails|face-camera,yawn,victory",
+            "s3k|s3k.rom.path|knuckles|face-camera,foot-tap,shadowbox,punch,victory",
+            "s2|sonic2.rom.path|sonic|look-back,face-camera,foot-tap,lie-down",
+            "s2|sonic2.rom.path|tails|face-camera,yawn",
+            "s1|sonic1.rom.path|sonic|face-camera,foot-tap"})
+    void catalogListsEachCharactersRomBackedGestures(String game, String property, String character, String names)
+            throws Exception {
+        String rom = System.getProperty(property);
+        org.junit.jupiter.api.Assumptions.assumeTrue(rom != null, "Explicit catalog ROM path required");
+        // The catalog command reads each gesture's entries from the ROM's own script and refuses a mismatch.
+        var result = execute("catalog", "--game", game, "--rom", rom, "--character", character);
+        assertEquals(0, result.status(), result.json().toString());
+        var gestures = result.json().path("result").path("gestures");
+        assertEquals(List.of(names.split(",")), java.util.stream.StreamSupport.stream(gestures.spliterator(), false)
+                .map(g -> g.path("name").asText()).toList());
+        for (JsonNode gesture : gestures) {
+            var expected = com.openggf.stageplay.StageplayGestures.find(game, character, gesture.path("name").asText()).orElseThrow();
+            assertEquals(expected.mappingFrames(), java.util.stream.StreamSupport.stream(
+                    gesture.path("mappingFrames").spliterator(), false).map(JsonNode::asInt).toList());
+            assertTrue(gesture.path("delay").asInt() > 0 && !gesture.path("description").asText().isBlank());
+        }
+        assertTrue(java.util.stream.StreamSupport.stream(result.json().path("result").path("intents").spliterator(), false)
+                .anyMatch(intent -> intent.asText().equals("GESTURE")));
+    }
+
+    @Test void idleSwitchAndGesturesCompileRoundTripAndLeaveOtherScenesByteIdentical() throws Exception {
+        byte[] plain = StageplayStore.encode(StageplayScriptCompiler.compile(StageplayTool.scaffold().getBytes(StandardCharsets.UTF_8)));
+        String plainText = new String(plain, StandardCharsets.UTF_8);
+        assertFalse(plainText.contains("idle") || plainText.contains("gesture"),
+                "Scenes without the new fields keep their exact bytes");
+
+        var recipe = recipe();
+        ((ObjectNode) recipe.path("cast").get(0)).put("idle", false);
+        ((com.fasterxml.jackson.databind.node.ArrayNode) shot(recipe).path("actions").path("tails")).addObject()
+                .put("frame", 120).put("kind", "GESTURE").put("gesture", "yawn").put("holdFrames", 40);
+        var document = StageplayScriptCompiler.compile(JSON.writeValueAsBytes(recipe));
+        // The Live keys carry the markers: the idle hold, and the yawn's (animation, first entry) from
+        // frame 120 to its end at 160, at keys inserted there that repeat the key in force.
+        var yawn = com.openggf.stageplay.StageplayGestures.find("s2", "tails", "yawn").orElseThrow();
+        var keys = document.actors().stream().filter(a -> a.id().equals("tails")).findFirst().orElseThrow().keys();
+        for (var key : keys) {
+            boolean gesturing = key.frame() >= 120 && key.frame() < 160;
+            assertEquals(gesturing ? yawn.animation() : 5, key.animation(), "key " + key.frame());
+            assertEquals(gesturing ? yawn.first() : 0, key.pose(), "key " + key.frame());
+        }
+        assertTrue(keys.stream().anyMatch(k -> k.frame() == 120) && keys.stream().anyMatch(k -> k.frame() == 160));
+        assertTrue(document.puppets().getFirst().commands().stream().allMatch(c -> c.frame() != 120),
+                "A gesture is not a command");
+        assertEquals(document, StageplayStore.decode(StageplayStore.encode(document)));
+
+        Path scene = directory.resolve("gesture.stageplay"), screenplay = directory.resolve("gesture.json");
+        StageplayStore.write(scene, document);
+        assertEquals(0, execute("decompile", "--scene", scene.toString(), "--out", screenplay.toString()).status());
+        var exported = JSON.readTree(Files.readAllBytes(screenplay));
+        assertFalse(exported.path("cast").get(0).path("idle").asBoolean(true));
+        var actions = exported.path("shots").get(0).path("actions").path("tails");
+        assertFalse(actions.get(0).has("gesture"), "Only GESTURE actions name a gesture");
+        assertEquals("yawn", actions.get(2).path("gesture").asText());
+        assertEquals(document, StageplayScriptCompiler.compile(Files.readAllBytes(screenplay)));
+
+        var unknown = recipe.deepCopy();
+        ((ObjectNode) shot(unknown).path("actions").path("tails").get(2)).put("gesture", "moonwalk");
+        assertThrows(IOException.class, () -> StageplayScriptCompiler.compile(JSON.writeValueAsBytes(unknown)));
+        var crowded = recipe.deepCopy();
+        ((com.fasterxml.jackson.databind.node.ArrayNode) shot(crowded).path("actions").path("tails")).addObject()
+                .put("frame", 130).put("kind", "STOP");
+        assertThrows(IOException.class, () -> StageplayScriptCompiler.compile(JSON.writeValueAsBytes(crowded)),
+                "No other action may start inside a gesture's hold");
+        var posed = recipe.deepCopy();
+        ((ObjectNode) posed.path("cast").get(0)).put("puppet", false);
+        ((ObjectNode) shot(posed)).remove("actions");
+        assertThrows(IOException.class, () -> StageplayScriptCompiler.compile(JSON.writeValueAsBytes(posed)),
+                "The idle switch belongs to Live cast members");
+
+        // Committed current-format example scenes still compile to their exact committed bytes
+        // (older committed scenes are v9 files that load unchanged and save as current).
+        int checked = 0;
+        try (var files = Files.walk(Path.of("examples"))) {
+            for (Path source : files.filter(path -> path.toString().endsWith(".screenplay.json")).toList()) {
+                Path canonical = source.resolveSibling(source.getFileName().toString().replace(".screenplay.json", ".stageplay"));
+                if (!Files.isRegularFile(canonical) || !new String(Files.readAllBytes(canonical), StandardCharsets.UTF_8)
+                        .startsWith("{\"version\":" + StageplayDocument.VERSION + ",")) continue;
+                checked++;
+                assertArrayEquals(Files.readAllBytes(canonical),
+                        StageplayStore.encode(StageplayScriptCompiler.compile(Files.readAllBytes(source))), source.toString());
+            }
+        }
+        assertTrue(checked >= 5, "Three Islands' current scenes are checked: " + checked);
+    }
+
     @Test void decompilePreservesRelativeAssetRootAndAllowsAssetFreeOutputElsewhere() throws Exception {
         Path elsewhere = Files.createDirectory(directory.resolve("elsewhere"));
         var recipe = recipe();

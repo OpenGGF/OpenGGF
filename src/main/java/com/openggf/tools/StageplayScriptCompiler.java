@@ -8,11 +8,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayGestures;
 import com.openggf.stageplay.StageplayStore;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -103,6 +106,7 @@ public final class StageplayScriptCompiler {
             Map<String, ObjectNode> lastPoses = new LinkedHashMap<>();
             Map<String, ArrayNode> commands = new LinkedHashMap<>();
             Map<String, PlayerModes> modes = new LinkedHashMap<>();
+            Map<String, Presentation> presentations = new LinkedHashMap<>();
             for (JsonNode item : cast) {
                 ObjectNode role =
                         object(
@@ -115,7 +119,8 @@ public final class StageplayScriptCompiler {
                                                     "character",
                                                     "puppet",
                                                     "snapToFloor",
-                                                    "collisionPath"
+                                                    "collisionPath",
+                                                    "idle"
                                                 })
                                 .deepCopy();
                 String id = text(role, "id");
@@ -128,11 +133,12 @@ public final class StageplayScriptCompiler {
                                     .put("collisionPath", integer(role, "collisionPath", 0));
                     commands.put(id, track.putArray("commands"));
                     modes.put(id, new PlayerModes(track.putArray("modes"), modeSwitches));
-                } else if (role.has("snapToFloor") || role.has("collisionPath")) {
+                    presentations.put(id, new Presentation(role, (ArrayNode) track.get("modes"), bool(role, "idle", true)));
+                } else if (role.has("snapToFloor") || role.has("collisionPath") || role.has("idle")) {
                     throw new IOException(
-                            "Floor snapping and collision paths require a Live cast member (puppet: true): " + id);
+                            "Floor snapping, collision paths and idle require a Live cast member (puppet: true): " + id);
                 }
-                role.remove(java.util.List.of("puppet", "snapToFloor", "collisionPath"));
+                role.remove(java.util.List.of("puppet", "snapToFloor", "collisionPath", "idle"));
                 role.putArray("keys");
                 actors.add(role);
             }
@@ -281,7 +287,7 @@ public final class StageplayScriptCompiler {
                         keys.add(hidden);
                     }
                 }
-                appendActions(shot, commands, id, offset, duration);
+                appendActions(shot, commands, presentations, id, offset, duration);
                 {
                     appendObjectTracks(shot, objectRoles, lastObjectPoses, id, offset, duration);
                     appendObjectActions(shot, objectCommands, id, offset, duration);
@@ -331,6 +337,7 @@ public final class StageplayScriptCompiler {
                 offset += duration;
             }
             document.put("durationFrames", offset);
+            for (var presentation : presentations.values()) presentation.mark(offset);
             // Frozen physical input tracks use absolute scene frames and pass through unchanged.
             document.set("inputTracks", script.has("inputTracks") ? array(script, "inputTracks").deepCopy()
                     : JSON.createArrayNode());
@@ -524,6 +531,7 @@ public final class StageplayScriptCompiler {
     private static void appendActions(
             ObjectNode shot,
             Map<String, ArrayNode> tracks,
+            Map<String, Presentation> presentations,
             String shotId,
             int offset,
             int duration)
@@ -551,13 +559,26 @@ public final class StageplayScriptCompiler {
                                         "holdFrames",
                                         "target",
                                         "condition",
-                                        "timeoutFrames", "motion")
+                                        "timeoutFrames", "motion", "gesture")
                                 .deepCopy();
                 int frame = integer(command, "frame", -1);
                 if (frame < previous || frame < 0 || frame >= duration)
                     throw new IOException("Live actions must ascend within their shot");
                 previous = frame;
                 String kind = text(command, "kind");
+                if (kind.equals("GESTURE")) {
+                    // A gesture is presentation, not a command: it marks the Live keys it covers.
+                    var unexpected = command.deepCopy();
+                    unexpected.remove(java.util.List.of("frame", "kind", "gesture", "holdFrames"));
+                    if (!unexpected.isEmpty())
+                        throw new IOException("A GESTURE takes only frame, gesture and holdFrames: " + actor);
+                    int hold = integer(command, "holdFrames", -1);
+                    if (hold < 1) throw new IOException("A GESTURE needs holdFrames of at least 1: " + actor);
+                    if (hold > duration - frame) throw new IOException("Gesture hold crosses a shot boundary");
+                    presentations.get(actor).gesture(text(command, "gesture"), offset + frame, offset + frame + hold);
+                    continue;
+                }
+                if (command.has("gesture")) throw new IOException("Only a GESTURE action names a gesture");
                 if (kind.equals("MOVE_TO") || kind.equals("FLY_TO") || kind.equals("GLIDE_TO") || kind.equals("SPINDASH")) {
                     required(command, "x");
                     required(command, "y");
@@ -711,6 +732,86 @@ public final class StageplayScriptCompiler {
      * A Live player's mode as the shots are read in order. A key's optional {@code mode} (LIVE or
      * POSED) switches it at that key; omitted, the key keeps the mode in force.
      */
+    /**
+     * A Live player's presentation markers: cast {@code idle: false} and GESTURE actions become the
+     * {@code animation}/{@code pose} pair of the Live keys they cover ({@link StageplayGestures}),
+     * with keys inserted at a gesture's start and end that repeat the key in force.
+     */
+    private static final class Presentation {
+        private record Span(StageplayGestures.Gesture gesture, int start, int end) { }
+
+        private final ObjectNode role;
+        private final ArrayNode switches;
+        private final boolean idle;
+        private final List<Span> gestures = new ArrayList<>();
+
+        Presentation(ObjectNode role, ArrayNode switches, boolean idle) {
+            this.role = role;
+            this.switches = switches;
+            this.idle = idle;
+        }
+
+        void gesture(String name, int start, int end) throws IOException {
+            String game = text(role, "gameId"), character = text(role, "character");
+            var gesture = StageplayGestures.find(game, character, name)
+                    .orElseThrow(() -> new IOException("Unknown gesture for " + game + " "
+                            + character + ": " + name + " (see catalog --character)"));
+            if (!gestures.isEmpty()) {
+                Span last = gestures.getLast();
+                if (start < last.end()) throw new IOException("Gestures cannot overlap: " + text(role, "id"));
+                if (start == last.end() && last.gesture().equals(gesture))
+                    throw new IOException("Repeat a gesture after a gap, or lengthen its hold: " + text(role, "id"));
+            }
+            gestures.add(new Span(gesture, start, end));
+        }
+
+        private boolean live(int frame) {
+            boolean live = true;
+            for (JsonNode change : switches)
+                if (change.path("frame").intValue() <= frame) live = change.path("mode").asText().equals("LIVE");
+            return live;
+        }
+
+        void mark(int durationFrames) throws IOException {
+            if (idle && gestures.isEmpty()) return;
+            ArrayNode keys = (ArrayNode) role.get("keys");
+            for (Span span : gestures) {
+                for (JsonNode change : switches) {
+                    int frame = change.path("frame").intValue();
+                    if (frame > span.start() && frame < span.end())
+                        throw new IOException("A gesture cannot continue into a Posed interval: " + text(role, "id"));
+                }
+                if (!live(span.start())) throw new IOException("A gesture needs a Live interval: " + text(role, "id"));
+                ensureKey(keys, span.start());
+                if (span.end() < durationFrames) ensureKey(keys, span.end());
+            }
+            for (JsonNode item : keys) {
+                ObjectNode key = (ObjectNode) item;
+                int frame = key.path("frame").intValue();
+                if (!live(frame)) continue;
+                if (key.path("animation").intValue() != 0 || key.path("pose").intValue() != -1)
+                    throw new IOException("Live keys use idle and GESTURE, not animation or pose: " + text(role, "id"));
+                int animation = idle ? 0 : StageplayGestures.IDLE_HOLD_ANIMATION;
+                int pose = idle ? -1 : StageplayGestures.IDLE_HOLD_POSE;
+                for (Span span : gestures)
+                    if (frame >= span.start() && frame < span.end()) {
+                        animation = span.gesture().animation();
+                        pose = span.gesture().first();
+                    }
+                key.put("animation", animation).put("pose", pose);
+            }
+        }
+
+        private static void ensureKey(ArrayNode keys, int frame) {
+            int index = 0;
+            while (index < keys.size() && keys.get(index).path("frame").intValue() < frame) index++;
+            if (index < keys.size() && keys.get(index).path("frame").intValue() == frame) return;
+            ObjectNode copy = ((ObjectNode) keys.get(index - 1)).deepCopy();
+            copy.put("frame", frame);
+            keys.insert(index, copy);
+        }
+    }
+
     private static final class PlayerModes {
         private final ArrayNode switches;
         private final boolean allowed;
