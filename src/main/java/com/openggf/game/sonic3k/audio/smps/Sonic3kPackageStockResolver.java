@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.audio.smps;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.PackageStockResolver;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
@@ -12,6 +13,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import java.io.IOException;
 import java.util.Arrays;
 
+import static com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants.S3_ROM_OFFSET_IN_COMBINED;
 import static com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants.Z80_BANK_MASK;
 
 /** Launch-scoped lookup against the base game's pinned cartridge view. */
@@ -21,6 +23,7 @@ public final class Sonic3kPackageStockResolver implements CartridgePackageStockR
     private Sonic3kSmpsLoader loader;
     private DacData dac;
     private boolean unknownImage;
+    private Sonic3kPackageStockResolver sonic3Title;
 
     public Sonic3kPackageStockResolver(Rom rom) {
         this.rom = rom;
@@ -41,6 +44,19 @@ public final class Sonic3kPackageStockResolver implements CartridgePackageStockR
             case SONIC_3 -> RomIdentity.S3;
             case SONIC_KNUCKLES -> RomIdentity.SK;
         };
+    }
+
+    @Override
+    public CartridgePackageStockResolver alternateTitle(RomIdentity requested) throws IOException {
+        if (requested != RomIdentity.S3 || cartridge() != RomIdentity.S3K) return null;
+        if (sonic3Title == null) {
+            // The S3 score names S3-local voices, envelopes and DAC samples. Use a
+            // bounded view of the attached cartridge, just as a standalone S3 launch does.
+            var image = RomByteReader.fromRom(rom);
+            var view = image.window(S3_ROM_OFFSET_IN_COMBINED, image.size() - S3_ROM_OFFSET_IN_COMBINED);
+            sonic3Title = new Sonic3kPackageStockResolver(Rom.fromReader(view, "Sonic 3 title soundtrack"));
+        }
+        return sonic3Title;
     }
 
     @Override

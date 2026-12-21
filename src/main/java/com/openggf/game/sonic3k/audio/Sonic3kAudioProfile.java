@@ -33,7 +33,7 @@ import java.util.Map;
  * </ul>
  */
 public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.openggf.audio.NativeAudioEffectCues,
-        com.openggf.audio.NativeMailboxMusicRoutes {
+        com.openggf.audio.NativeMailboxMusicRoutes, com.openggf.audio.NativeMusicOverridePort.TitleSoundtrack {
     // mus_AIZ1 through mus_Ending are native $01-$32
     // (sonic3k.constants.asm:1463-1512). Engine-only S3 driver variants are excluded.
     // mus_CreditsK (sonic3k.constants.asm:1691) is native $DC; $33 belongs to
@@ -47,6 +47,16 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
                             music == Sonic3kMusic.CREDITS_SK ? 0xDC : music.id, music.id)).toList(),
             Arrays.stream(Sonic3kSfx.values()).map(sfx ->
                     new Entry(sfx.name(), sfx.displayName, sfx.id, sfx.id)).toList());
+
+    @Override
+    public boolean usesAlternateTitle(SmpsLoader loader) {
+        if (resources != Sonic3kAudioResourceProfile.LOCKED_ON) return false;
+        // Both soundtracks request $25. Follow the loader's selection for this launch
+        // without re-reading the user's current Game Setup preferences.
+        int title = Sonic3kMusic.TITLE.id;
+        int alternate = loader.findMusicOffset(Sonic3kAudioResourceProfile.SONIC_3.musicId(title));
+        return alternate >= 0 && loader.findMusicOffset(title) == alternate;
+    }
 
     /** Native request IDs and names, independent of ROM loading and live playback. */
     public static RomSoundCatalog.Catalog nativeSounds() { return NATIVE_SOUNDS; }

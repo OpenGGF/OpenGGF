@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.audio.NativeMusicOverridePort.CharacterCue;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.ModKeySyntax;
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ public final class PreparedModMusic implements AutoCloseable {
     private Map<TrackKey, Integer> trackIndices;
     private Map<SfxKey, Integer> sfxIndices;
     private Map<String, Map<Integer, TrackKey>> overrides;
-    private record CharacterSong(String characterKey, boolean soundTest) {}
+    private record CharacterSong(String characterKey, CharacterCue cue) {}
     private Map<CharacterSong, TrackKey> characterSongs;
     private List<OverrideTarget> overrideReport;
     private final boolean permanentEmpty;
@@ -106,14 +107,17 @@ public final class PreparedModMusic implements AutoCloseable {
                 String owner = declaredTrack.key().modId();
                 if (!owners.contains(owner) || session.failedOwners().contains(owner)
                         || (exposedOwner != null && !exposedOwner.equals(owner))) continue;
-                // Only this launch's cartridge passed package preparation.
                 if (declaredTrack.isSmpsPackage()) {
-                    if (!session.smpsTracks().containsKey(declaredTrack.key())) continue;
+                    var song = session.smpsTracks().get(declaredTrack.key());
+                    if (song == null) continue;
+                    var title = song.alternateTitleOnly() ? CharacterCue.ALTERNATE_TITLE : CharacterCue.TITLE;
                     for (String name : declaredTrack.titleFor()) {
-                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name), false), declaredTrack.key());
+                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name), title), song.key());
                     }
+                    if (song.alternateTitleOnly()) continue;
                     for (String name : declaredTrack.soundTestFor()) {
-                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name), true), declaredTrack.key());
+                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name),
+                                CharacterCue.SOUND_TEST), song.key());
                     }
                 } else if (!localIndices.containsKey(declaredTrack.key())) {
                     throw new IllegalArgumentException(
@@ -170,7 +174,8 @@ public final class PreparedModMusic implements AutoCloseable {
                         throw new IllegalArgumentException("Override target owner differs from manifest owner");
                     }
                     if (declaredTrack.isSmpsPackage()) {
-                        if (!session.smpsTracks().containsKey(target)) continue;
+                        var song = session.smpsTracks().get(target);
+                        if (song == null || song.alternateTitleOnly()) continue;
                     } else if (!localIndices.containsKey(target)) {
                         throw new IllegalArgumentException("Override target was not prepared: " + target);
                     }
@@ -242,9 +247,9 @@ public final class PreparedModMusic implements AutoCloseable {
         return key == null ? null : session.smpsTracks().get(key);
     }
 
-    public synchronized TrackKey characterSong(String characterKey, boolean soundTest) {
+    public synchronized TrackKey characterSong(String characterKey, CharacterCue cue) {
         requireOpen();
-        return characterSongs.get(new CharacterSong(characterKey, soundTest));
+        return characterSongs.get(new CharacterSong(characterKey, cue));
     }
 
     /** Only packages admitted for this launch are addressable by a presentation. */

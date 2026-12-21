@@ -1656,7 +1656,16 @@ public class AudioManager implements MusicRestoreSink {
     /** Look up the current launch's prepared default without making it a stock override. */
     @EngineOnly
     public StreamedMusicPort.TrackRef characterSong(String characterKey, boolean soundTest) {
-        return NativeMusicOverridePort.characterSong(streamedMusicPort, characterKey, soundTest);
+        // The installed loader owns this launch's soundtrack, including after suspend/resume.
+        var source = sourcePublication.base();
+        var cue = NativeMusicOverridePort.CharacterCue.TITLE;
+        if (soundTest) {
+            cue = NativeMusicOverridePort.CharacterCue.SOUND_TEST;
+        } else if (source.profile() instanceof NativeMusicOverridePort.TitleSoundtrack soundtrack
+                && source.loader() != null && soundtrack.usesAlternateTitle(source.loader())) {
+            cue = NativeMusicOverridePort.CharacterCue.ALTERNATE_TITLE;
+        }
+        return NativeMusicOverridePort.characterSong(streamedMusicPort, characterKey, cue);
     }
 
     /** Keep the native request, timing and fallback. Only the selected song can change. */

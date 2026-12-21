@@ -13,10 +13,16 @@ import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsMusicParameters;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.data.RomHeaderName;
+import com.openggf.data.RomIdentity;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import org.junit.jupiter.api.Test;
@@ -33,6 +39,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.Properties;
 import java.util.Set;
 import java.util.zip.ZipEntry;
@@ -177,6 +184,74 @@ class TestSmpsPackageInterop {
                 }
             }
         }
+    }
+
+    @Test
+    void lockedOnTitleFollowsTheActiveMusicTableWithoutSwitchingSoundTestOrOverrides() throws Exception {
+        int title = Sonic3kMusic.TITLE.id;
+        int s3Title = Sonic3kAudioResourceProfile.SONIC_3.musicId(title);
+        var manifest = new ModManifest(1, "fixture", "Fixture", SemanticVersion.parse("1.0.0"),
+                List.of("Author"), "Two soundtracks", VersionRange.parse("*"), ModType.PATCH, "s3k", null,
+                List.of(), Map.of(title, "roll", title + 1, "sweep"), Map.of(), null, OptionalInt.empty());
+        var registry = new ModTrackRegistry(List.of(
+                titleTrack("sweep", RomIdentity.S3K), titleTrack("roll", RomIdentity.S3),
+                titleTrack("other", RomIdentity.SK)));
+        Path jar = temp.resolve("titles.jar");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(jar))) {
+            for (var track : registry.tracks()) writeExport(zip, track.smpsPackage(), "s3k", "dac-percussion");
+        }
+
+        // Header-only image. These portable test scores contain no cartridge instruments.
+        int split = Sonic3kSmpsConstants.S3_ROM_OFFSET_IN_COMBINED;
+        byte[] image = new byte[split * 2];
+        var headers = Map.of(0, "SONIC & KNUCKLES", split, "SONIC THE HEDGEHOG 3");
+        headers.forEach((base, name) -> System.arraycopy(name.getBytes(StandardCharsets.US_ASCII), 0,
+                image, base + RomHeaderName.DOMESTIC_NAME_OFFSET, name.length()));
+        try (var root = ModAssetRoot.jar(temp, jar);
+             var rom = Rom.fromReader(RomByteReader.fromBytes(image), "locked-on fixture")) {
+            var descriptor = new ModDescriptor(jar, manifest, root.immutableSha256(), false, List.of());
+            var catalog = new EffectiveModCatalog(List.of(descriptor));
+            var preparer = new ModAudioPreparer(temp, ModInputLimits.production(), new ModRuntimeFindingStore(),
+                    owners -> fail("Both title packages should be valid"));
+            try (var session = preparer.prepare(catalog, registry, ModSfxRegistry.EMPTY, 48_000, "s3k", rom);
+                 var view = SessionExternalContentView.fromPreparedMusic(
+                         PreparedModMusic.build(catalog, registry, session, 48_000), "s3k")) {
+                assertEquals(Set.of(new TrackKey("fixture", "sweep"), new TrackKey("fixture", "roll")),
+                        session.smpsTracks().keySet());
+                var loader = mock(SmpsLoader.class, CALLS_REAL_METHODS);
+                when(loader.loadDacData()).thenReturn(new DacData(Map.of(), Map.of(), 297));
+                var sweep = new StreamedMusicPort.TrackRef("fixture", "sweep");
+                var roll = new StreamedMusicPort.TrackRef("fixture", "roll");
+                var audio = AudioManager.getInstance();
+                audio.resetState();
+                audio.setBackend(new NullAudioBackend());
+                try {
+                    installAudio(audio, new Sonic3kAudioProfile() {
+                        @Override public SmpsLoader createSmpsLoader(Rom source) { return loader; }
+                    });
+                    audio.setRom(rom);
+                    var port = view.streamedMusicPort();
+                    audio.installStreamedMusicPort(port);
+                    assertEquals(sweep, audio.characterSong("fixture:lead", false), "Neither table available");
+                    when(loader.findMusicOffset(s3Title)).thenReturn(split + 100);
+                    when(loader.findMusicOffset(title)).thenReturn(100);
+                    assertEquals(sweep, audio.characterSong("fixture:lead", false));
+                    when(loader.findMusicOffset(title)).thenReturn(split + 100);
+                    assertEquals(roll, audio.characterSong("fixture:lead", false));
+                    assertEquals(sweep, audio.characterSong("fixture:lead", true));
+                    assertNull(NativeMusicOverridePort.find(port, title), "S3 cannot override locked-on requests");
+                    assertEquals(roll, NativeMusicOverridePort.find(port, title, roll).track());
+                    assertEquals(sweep, NativeMusicOverridePort.find(port, title + 1, roll).track());
+                } finally {
+                    audio.resetState();
+                }
+            }
+        }
+    }
+
+    private static ModAudioTrack titleTrack(String id, RomIdentity cartridge) {
+        return new ModAudioTrack(new TrackKey("fixture", id), null, false, 0, OptionalLong.empty(),
+                1.0f, false, "audio/smps/" + id + "/", cartridge, List.of("lead"), List.of("lead"));
     }
 
     private static void assertTitlePlayback(AudioManager audio, int frame, StreamedMusicPort.TrackRef selection,

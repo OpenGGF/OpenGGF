@@ -154,12 +154,15 @@ public final class ModAudioPreparer {
                         if (!game.equals(driver)) continue;
                         var warnings = new LinkedHashSet<String>();
                         try {
-                            if (track.forRom() != null && track.forRom() != stockResolver.cartridge()) continue;
+                            boolean alternate = track.forRom() != null && track.forRom() != stockResolver.cartridge();
+                            if (alternate && track.titleFor().isEmpty()) continue;
+                            var source = alternate ? stockResolver.alternateTitle(track.forRom()) : stockResolver;
+                            if (source == null) continue;
                             SmpsPackageReader.Result song = new SmpsPackageReader(assets,
                                     sourceAssets.validatedEntryNames(), track.smpsPackage(), limits,
                                     locator -> {
-                                        byte[] bytes = stockResolver.resolve(locator);
-                                        if (stockResolver.unknownImage()) warnings.add(
+                                        byte[] bytes = source.resolve(locator);
+                                        if (source.unknownImage()) warnings.add(
                                                 "UNKNOWN_ROM_IMAGE: The ROM image is unknown. Asset hashes determine compatibility.");
                                         return bytes;
                                     }, warnings::add).read(driver, track.gain(), track.tempoEffects());
@@ -167,7 +170,8 @@ public final class ModAudioPreparer {
                                 throw new IOException("Prepared audio cache budget exceeded");
                             }
                             provisionalBytes += song.retainedBytes();
-                            preparedSmps.put(track.key(), new PreparedSmpsTrack(track.key(), song.data(), song.dac()));
+                            preparedSmps.put(track.key(), new PreparedSmpsTrack(
+                                    track.key(), song.data(), song.dac(), alternate));
                         } catch (IOException error) {
                             String message = track.key() + ": " + safeMessage(error);
                             LOGGER.warning(message);

@@ -36,6 +36,11 @@ choir and rising synth. At tick 192 the lead comes in on E over an A
 bass, in the key of the title music. Both versions play the pickup
 one beat before the full hook at **0:29**.
 
+On a locked-on cartridge, the title follows the active soundtrack.
+With the **Soundtrack** option in **Game Setup**, choose **Sonic 3**
+and save to hear the drum roll on your next launch. Choose **Sonic 3&K**
+for the rising synth. Sound Test **25** plays the full song either way.
+
 All four versions use the title instruments from your cartridge and end
 on the held high note. The demo timers and Sonic CD title stay as they were.
 

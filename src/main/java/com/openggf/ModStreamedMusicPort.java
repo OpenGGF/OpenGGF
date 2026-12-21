@@ -49,9 +49,9 @@ public final class ModStreamedMusicPort implements NativeMusicOverridePort {
     }
 
     @Override
-    public TrackRef characterSong(String characterKey, boolean soundTest) {
+    public TrackRef characterSong(String characterKey, CharacterCue cue) {
         requireOpen();
-        TrackKey key = music.characterSong(characterKey, soundTest);
+        TrackKey key = music.characterSong(characterKey, cue);
         return key == null ? null : new TrackRef(key.modId(), key.localName());
     }
 

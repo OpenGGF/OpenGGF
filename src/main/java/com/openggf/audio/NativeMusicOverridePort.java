@@ -2,6 +2,7 @@ package com.openggf.audio;
 
 import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.DacData;
+import com.openggf.audio.smps.SmpsLoader;
 
 /** Native counterpart to the streamed side of the launch-owned music resolver. */
 public interface NativeMusicOverridePort extends StreamedMusicPort {
@@ -9,12 +10,19 @@ public interface NativeMusicOverridePort extends StreamedMusicPort {
 
     Song nativeMusicOverride(int musicId);
 
-    /** Character is the persisted registry key of a visible mascot. */
-    TrackRef characterSong(String characterKey, boolean soundTest);
+    enum CharacterCue { TITLE, ALTERNATE_TITLE, SOUND_TEST }
 
-    static TrackRef characterSong(StreamedMusicPort port, String characterKey, boolean soundTest) {
+    /** Profile-owned choice when the same cartridge has more than one title soundtrack. */
+    interface TitleSoundtrack {
+        boolean usesAlternateTitle(SmpsLoader loader);
+    }
+
+    /** Character is the persisted registry key of a visible mascot. */
+    TrackRef characterSong(String characterKey, CharacterCue cue);
+
+    static TrackRef characterSong(StreamedMusicPort port, String characterKey, CharacterCue cue) {
         return port instanceof NativeMusicOverridePort nativePort
-                ? nativePort.characterSong(characterKey, soundTest) : null;
+                ? nativePort.characterSong(characterKey, cue) : null;
     }
 
     /** Optional, owner-scoped package for a single music request. */

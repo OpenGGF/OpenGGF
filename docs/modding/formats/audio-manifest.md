@@ -56,11 +56,18 @@ A patch with `baseGame: any` must specify `forRom` on
 each package track. This optional selector on single-game patches also lets
 you distinguish cartridges that share a driver. Use `S1` or `S2` for those
 drivers and `S3`, `SK` or `S3K` for the three cartridges with the `s3k`
-driver. Only the selected cartridge's packages are prepared.
+driver. Packages use the selected cartridge. On a locked-on image the
+engine can also prepare `S3` title music from the attached cartridge.
 
 ```yaml
 formatVersion: 2
 tracks:
+  - id: sunshine-s3
+    smpsPackage: audio/smps/sunshine-s3/
+    forRom: S3
+    titleFor: [mica, talon]
+    gain: 1.0
+    tempoEffects: false
   - id: sunshine-s3k
     smpsPackage: audio/smps/sunshine-s3k/
     forRom: S3K
@@ -80,6 +87,13 @@ mod. Both require `forRom`. A character can have one title track and one
 Sound Test track per cartridge. The host selects a [visible mascot](../characters.md#native-title-mascots)
 for the title screen. Sonic 3 & Knuckles also uses the leader's
 `soundTestFor` track when you play **25** in Level Select.
+
+For a locked-on game, the title follows the active soundtrack. A
+`titleFor` binding with `forRom: S3` supplies the Sonic 3 rendition, and
+`forRom: S3K` supplies the default. If the selected rendition is missing,
+the native title music plays. Sound Test bindings and global overrides
+still require the launch cartridge. An explicit soundtrack override
+takes priority over either character title.
 
 Multi-game patches still cannot declare global `audioOverrides`.
 
