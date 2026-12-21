@@ -49,6 +49,7 @@ public final class LaunchConfigPanel {
         ASPECT(LaunchProfile.Row.WIDESCREEN, "launch.item.aspect", 96),
         REWIND(LaunchProfile.Row.REWIND, "launch.item.rewind", 122),
         DEBUG(LaunchProfile.Row.DEBUG_TOOLS, "launch.item.debug", 135),
+        SOUNDTRACK(LaunchProfile.Row.SOUNDTRACK, "settings.key.launch_s3k_soundtrack.label", 135),
         MODS(null, "launch.item.mods", 148),
         SAVE(null, "launch.item.save", 209);
 
@@ -231,7 +232,8 @@ public final class LaunchConfigPanel {
     /**
      * Where a row draws: rows step 13 px, and each group caption sits 14 px below the group above
      * it, so the one-row Team (under the Sonic 3&K donor) closes the gap Character and Sidekick
-     * leave instead of a blank row. With Character and Sidekick these are the enum's fixed rows.
+     * leave instead of a blank row. With a soundtrack row, screen and extras share a caption
+     * to keep the mods row above the description at 320 by 224.
      */
     int rowY(Item item) {
         if (item == Item.SAVE) return Item.SAVE.y;
@@ -240,7 +242,7 @@ public final class LaunchConfigPanel {
         Item previous = null;
         for (Item row : items()) {
             if (row == Item.SAVE) continue;
-            if (previous != null) y += (row == Item.ASPECT || row == Item.REWIND) ? 26 : 13;
+            if (previous != null) y += (row == Item.ASPECT || row == Item.REWIND && !hasSoundtrack()) ? 26 : 13;
             if (row == item) return y;
             previous = row;
         }
@@ -290,12 +292,17 @@ public final class LaunchConfigPanel {
         LaunchProfile stock = LaunchProfile.stockFor(entry);
         LaunchProfile p = profile;
         LaunchProfile reset = switch (item) {
-            case REWIND -> new LaunchProfile(stock.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(), p.mainCharacter(), p.sidekick());
-            case DEBUG -> new LaunchProfile(p.rewind(), p.crossGameSource(), stock.debugTools(), p.aspect(), p.mainCharacter(), p.sidekick());
-            case ASPECT -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), stock.aspect(), p.mainCharacter(), p.sidekick());
-            case BORROW -> new LaunchProfile(p.rewind(), stock.crossGameSource(), p.debugTools(), p.aspect(), p.mainCharacter(), p.sidekick());
+            case REWIND -> new LaunchProfile(stock.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music());
+            case DEBUG -> new LaunchProfile(p.rewind(), p.crossGameSource(), stock.debugTools(), p.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music());
+            case ASPECT -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), stock.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music());
+            case BORROW -> new LaunchProfile(p.rewind(), stock.crossGameSource(), p.debugTools(), p.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music());
             case CHARACTER, SIDEKICK -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
-                    stock.mainCharacter(), stock.sidekick());
+                    stock.mainCharacter(), stock.sidekick(), p.sonic3Music());
+            case SOUNDTRACK -> p.withSonic3Music(stock.sonic3Music());
             default -> p;
         };
         return store.sanitize(reset, entry);
@@ -388,8 +395,12 @@ public final class LaunchConfigPanel {
             MenuChrome.header(font, w, heading, scope);
             if (!tallRows()) {
                 MenuChrome.section(font, UiMessages.text("launch.ui.players_caps"), 12, 32, w - 24);
-                MenuChrome.section(font, UiMessages.text("launch.ui.screen_caps"), 12, rowY(Item.ASPECT) - 12, w - 24);
-                MenuChrome.section(font, UiMessages.text("launch.ui.extras_caps"), 12, rowY(Item.REWIND) - 12, w - 24);
+                if (hasSoundtrack()) {
+                    MenuChrome.section(font, UiMessages.text("launch.ui.options_caps"), 12, rowY(Item.ASPECT) - 12, w - 24);
+                } else {
+                    MenuChrome.section(font, UiMessages.text("launch.ui.screen_caps"), 12, rowY(Item.ASPECT) - 12, w - 24);
+                    MenuChrome.section(font, UiMessages.text("launch.ui.extras_caps"), 12, rowY(Item.REWIND) - 12, w - 24);
+                }
             }
             Item focused = focusedItem();
             for (Item item : items()) {
@@ -597,6 +608,7 @@ public final class LaunchConfigPanel {
                 colors.add(null);
                 colors.add(profile.debugTools().isDefault() ? null : MenuChrome.AMBER);
             }
+            case SOUNDTRACK -> lines.add(UiMessages.text("settings.key.launch_s3k_soundtrack.help"));
             case SAVE -> {
                 lines.add(UiMessages.text("launch.save_count", java.util.Map.of("count", unsavedCount())));
             }
@@ -728,6 +740,10 @@ public final class LaunchConfigPanel {
     // Model views
     // -------------------------------------------------------------------------
 
+    private boolean hasSoundtrack() {
+        return profile.isVisibleInLaunchPanel(LaunchProfile.Row.SOUNDTRACK, entry);
+    }
+
     private List<Item> items() {
         List<Item> items = new ArrayList<>();
         items.add(Item.BORROW);
@@ -740,6 +756,7 @@ public final class LaunchConfigPanel {
         items.add(Item.ASPECT);
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
+        if (hasSoundtrack()) items.add(Item.SOUNDTRACK);
         items.add(Item.MODS);
         if (unsavedCount() != 0) items.add(Item.SAVE);
         return items;
@@ -835,6 +852,7 @@ public final class LaunchConfigPanel {
                 case WIDESCREEN -> profile.aspect().equals(originalProfile.aspect());
                 case MAIN_CHARACTER -> profile.mainCharacter().equals(originalProfile.mainCharacter());
                 case SIDEKICK -> profile.sidekick().equals(originalProfile.sidekick());
+                case SOUNDTRACK -> profile.sonic3Music() == originalProfile.sonic3Music();
             };
             if (!same) count++;
         }

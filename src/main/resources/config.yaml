@@ -195,6 +195,7 @@ launch:
     aspect: "global"   # Default Sonic 3&K launch profile: display aspect override
     mainCharacter: "sonic"   # Default Sonic 3&K launch profile: main character
     sidekick: "tails"   # Default Sonic 3&K launch profile: sidekick character
+    soundtrack: "s3k"   # Music for Sonic 3&K (s3k or s3)
 
 # ── Discord Rich Presence ──
 discord:

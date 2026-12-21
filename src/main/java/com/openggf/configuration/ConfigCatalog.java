@@ -49,6 +49,7 @@ public final class ConfigCatalog {
         // ---- DERIVED (never on disk) ----
         put(SCREEN_WIDTH_PIXELS, derived(INT, "Derived screen width in pixels (from display.aspect)"));
         put(SCREEN_HEIGHT_PIXELS, derived(INT, "Derived screen height in pixels (always 224)"));
+        put(S3K_USE_SONIC_3_MUSIC, derived(BOOL, "Sonic 3 music selected for the running Sonic 3&K game"));
 
         // ───────────────── NORMAL SECTIONS ─────────────────
 
@@ -346,6 +347,8 @@ public final class ConfigCatalog {
                 "Default Sonic 3&K launch profile: main character"));
         put(LAUNCH_S3K_SIDEKICK, of("launch.s3k", "sidekick", STRING,
                 "Default Sonic 3&K launch profile: sidekicks in follow order"));
+        put(LAUNCH_S3K_SOUNDTRACK, ofEnum("launch.s3k", "soundtrack",
+                "Music for Sonic 3&K (s3k or s3)", Set.of("s3k", "s3")));
 
         // discord
         put(DISCORD_RICH_PRESENCE_ENABLED, of("discord", "enabled", BOOL,
