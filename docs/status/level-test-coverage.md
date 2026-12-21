@@ -541,6 +541,10 @@ New Game run to Palmtree Panic's Good Future boss with both generators
 destroyed. Load Game retains the zone credit after the boss-clear
 callback. The full input route and boss fight remain open.
 
+[Fixed-period hosted acts](../architecture/validation/levels/scd-stages.md#fixed-period-hosted-acts)
+cover the time post, giant ring, charged moves and campaign save isolation
+in Palmtree Panic 1 Present. The mod's controller route reaches the next act.
+
 [Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
 check which object carries Sonic on bridges, platforms and seesaws.
 The same group checks release from the freezer and moving hazards.

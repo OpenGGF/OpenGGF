@@ -119,6 +119,16 @@ Special-stage fade pacing, the return to the next act, and giant-ring rewind
 remain open for these movies.
 [Trace frontier](../../../status/trace-frontier-log.md#2026-12-01---sonic-cd-giant-ring-camera-lock)
 
+## Fixed-period hosted acts
+
+In Palmtree Panic 1 Present, `TestHostedPlayerBoost` drives through a
+placed time post under power and checks that no warp starts. It also
+checks the giant ring with special stages disabled, both timed charges
+and the absence of a campaign save after backup RAM opens.
+`TestTractorFactorExample` drives the disc-only mod through the tally
+and into Palmtree Panic 2 Present. This covers one route, leaving the
+other periods and rounds to their own playthroughs.
+
 ## Time Attack object rules
 
 `TestCdTimeAttackObjects` loads the USA disc for R11A and R31A, both with

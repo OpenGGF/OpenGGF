@@ -6,6 +6,7 @@ import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.managers.PlayableSpriteMovement;
 
 import java.util.ArrayDeque;
 
@@ -26,6 +27,9 @@ public final class HostedPlayerBoost {
     public boolean request(AbstractPlayableSprite player) {
         if (!free(player) || player.getSpindash() || player.getPinballMode()
                 || player.getAir() && !player.getRolling()) return false;
+        // Both timed charges own the speed. Entering a roll here would turn a peel-out into a spin dash.
+        if (player.getMovementManager() instanceof PlayableSpriteMovement movement
+                && movement.timedChargeTimer() != 0) return false;
         requested = player;
         return true;
     }

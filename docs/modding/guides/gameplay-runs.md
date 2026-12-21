@@ -8,9 +8,11 @@ If you use a candidate kit, rebuild when you change commits. Signatures can chan
 
 CD runs admit native Sonic alone. Zone indices are 0–6; act indices include time
 period (0–3 for act 1, 4–7 for act 2, 8–9 for act 3). The launcher opens the
-verified USA disc through the hosted-media pipeline. Hosted arenas are a separate
-capability and CD does not provide one. Stageplay/route tapes and editor/import
-work remain outside this runtime lane.
+verified USA disc and keeps backup RAM local to the session. When an act
+returns to its host, the selected period stays fixed and time posts are
+inactive. The special-stage ring follows `specialStageEntry`. CD does not
+provide hosted arenas. Stageplay, route tapes and editor imports remain
+outside this launch path.
 
 ## Register a title entry
 
@@ -155,8 +157,8 @@ In a loaded act with live rewind disabled, call `handle.boostPlayer()`
 inside `RunHost.admitStep`. Repeat on each step that needs thrust.
 A true result queues the request for this step only. A held step,
 suppressed input or a retry cancels the request. The method returns
-false while the player is hurt or under scripted control. Calls outside
-admission or in a rewindable act throw `IllegalStateException`.
+false while the player is hurt, charging a move or under scripted control.
+Calls outside admission or in a rewindable act throw `IllegalStateException`.
 
 On the ground the player rolls along the surface. A rolling jump keeps
 its vertical velocity. The normal attack handles enemies and breakable

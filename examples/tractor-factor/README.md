@@ -61,6 +61,7 @@ rewind. The plough works straight out of the shed. No corn drill required.
 
 - Drive straight through badniks and walls you can break by rolling.
   Boost in a rolling jump to punch through a badnik without bouncing.
+  Finish charging a spin dash or a Super Peel Out before boosting.
 - **Only a firing jet breaks spikes.** Let go and the tractor keeps rolling,
   but the next row has right of way. A shield or a very fast roll won't
   smash it. A block under a spike still stops you.
@@ -109,7 +110,8 @@ starts at level one. Death and retry also start with a fresh tractor.
 A tour starts where you choose and wraps once. World tour takes each CD
 act once, keeping the chosen period for the starting act and using the
 present for later acts 1 and 2 and the bad future for act 3. Every time
-period visits all ten starts per CD round.
+period visits all ten starts per CD round. Each stop stays in its chosen
+period, so the time posts sit this one out.
 
 The [hosted runs](../../docs/modding/guides/gameplay-runs.md) use solo Sonic,
 fast restarts and direct act entry. Special stages, bonus stages, live rewind

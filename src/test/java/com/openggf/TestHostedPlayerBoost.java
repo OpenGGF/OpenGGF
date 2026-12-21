@@ -1,9 +1,11 @@
 package com.openggf;
 
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
+import com.openggf.game.save.SaveManager;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.Sonic1BreakableWallObjectInstance;
@@ -15,7 +17,12 @@ import com.openggf.game.sonic2.objects.SpikyBlockObjectInstance;
 import com.openggf.game.sonic2.objects.SpikyBlockSpikeInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.Sonic3kSpikeObjectInstance;
+import com.openggf.game.soniccd.objects.common.CdBigRing;
 import com.openggf.game.soniccd.objects.common.CdSpikes;
+import com.openggf.game.soniccd.objects.common.CdTimePost;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.game.soniccd.timetravel.CdTimeTravel;
+import com.openggf.game.soniccd.timetravel.CdTimeWarp;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.mods.run.RunHandle;
@@ -34,10 +41,13 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
 import java.util.List;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 /** Exercise the hosted command through each game's own solid and touch passes. */
 class TestHostedPlayerBoost extends BossRushSceneFixture {
@@ -161,6 +171,61 @@ class TestHostedPlayerBoost extends BossRushSceneFixture {
         fire = false;
         advanceUntil(() -> !player().isControlLocked(), 240, "CD title card releases input");
         crossRow(0x26, CdSpikes::new);
+    }
+
+    @Test void cdBoostLeavesPeelOutAndSpinDashCharging() throws Exception {
+        start("scd");
+        advanceUntil(() -> !player().isControlLocked(), 240, "title card releases input");
+        for (var direction : List.of(SonicConfiguration.UP, SonicConfiguration.DOWN)) {
+            // Let the double-tap look timer expire between the two directions.
+            for (int i = 0; i < 16; i++) tick();
+            int key = GameServices.configuration().getInt(direction);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(jump, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(jump, GLFW_RELEASE);
+            assertTrue(CdTimeWarp.charging(player()), "native charge started with " + direction);
+            boolean rolling = direction == SonicConfiguration.DOWN;
+            assertEquals(rolling, player().getRolling());
+            fire = true;
+            tick();
+            assertFalse(accepted, "boost must leave the charge to " + direction);
+            assertTrue(CdTimeWarp.charging(player()));
+            assertEquals(rolling, player().getRolling());
+            fire = false;
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            tick();
+            assertFalse(CdTimeWarp.charging(player()), "early release cancels the charge");
+            assertFalse(player().getRolling());
+        }
+    }
+
+    @Test void isolatedCdActKeepsItsPeriodAndLeavesTheCampaignAlone() throws Exception {
+        start("scd");
+        advanceUntil(() -> !player().isControlLocked(), 240, "title card releases input");
+        var module = player().currentGameModule();
+        var time = CdTimeTravel.of(module);
+        var objects = GameServices.level().getObjectManager();
+        var post = new CdTimePost(new ObjectSpawn(player().getCentreX() + 48, player().getCentreY(),
+                0x19, CdTimePost.PAST_SUBTYPE, 0, false, player().getCentreY()));
+        objects.addDynamicObject(post);
+        fire = true;
+        advanceUntil(() -> player().getCentreX() > post.getX() + 32, 30, "pass the post under power");
+        int direction = time.warpDirection();
+        handle.setPlayerLoadout(60, null);
+        var ring = new CdBigRing(spawn(0x14, 0, 0));
+        objects.addDynamicObject(ring);
+        tick();
+        // Opening IPX initialises backup RAM, even when there is no campaign route to return to.
+        assertNotNull(module.getGameService(CdSceneCoordinator.class).flow().backupRam());
+        var saveRoot = temp.resolve("saves");
+        new SaveManager(saveRoot).flushPendingWrites();
+        assertAll(
+                () -> assertEquals(0, direction, "a fixed-period act cannot arm a time warp"),
+                () -> assertTrue(ring.isDestroyed(), "no special-stage entrance in an isolated run"),
+                () -> assertFalse(Files.exists(saveRoot.resolve("soniccd/slot0.json")),
+                        "session backup RAM must not create a campaign save"));
     }
 
     private void crossRow(int id, Function<ObjectSpawn, AbstractObjectInstance> create) throws Exception {

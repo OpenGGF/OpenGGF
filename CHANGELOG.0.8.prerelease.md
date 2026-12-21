@@ -3134,7 +3134,8 @@ under the matching area heading; see the
   of parts, prompts and safety violations.
 
 - Master-title mods can use supplied Sonic CD art and acts alongside
-  cartridges. A hosted CD tally now hands the clear back to the mod.
+  cartridges. An isolated CD act stays in the chosen period and hands
+  the clear back to the mod after the tally. The campaign save stays untouched.
   A run's fingerprint uses only its own cartridge. Disc runs leave the
   cartridge checksum at zero.
   Fast restarts return to the chosen act even after Angel Island changes
