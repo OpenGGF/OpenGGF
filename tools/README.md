@@ -43,7 +43,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Tools
 
-- [Character title music probe](../src/test/java/com/openggf/tools/audio/CharacterMusicProbe.java) records a packed mod’s title song and SMPS track positions without a sound device. See the [timing check](../docs/architecture/validation/audio/2026-12-21-character-title-timing.md) for commands and examples.
+- [Character title music probe](../src/test/java/com/openggf/tools/audio/CharacterMusicProbe.java) records the cartridge or packed mod’s title song, SMPS events and per-frame channel state without a sound device. See the [timing check](../docs/architecture/validation/audio/2026-12-21-character-title-timing.md) for commands and examples.
 
 - [SMPS synthesis probe](../src/test/java/com/openggf/tools/audio/SmpsSynthesisProbe.java) checks stereo PCM hashes and times Fast FM and PSG through the paced driver. Run `com.openggf.tools.audio.SmpsSynthesisProbe <check|round-number> s1.gen s2.gen s3k.gen` on the test classpath. See the [2026-12-15 audio measurements and instructions](../docs/architecture/validation/audio/2026-12-15-fast-fm-psg.md).
 

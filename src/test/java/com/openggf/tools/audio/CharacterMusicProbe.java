@@ -40,13 +40,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Audition a packed mod's character title in isolation. Run in a fresh JVM with
- * a verified cartridge, mod JAR, local character ID, frame count and new output directory.
+ * Audition a packed mod's character title or its cartridge reference in a fresh JVM.
+ * Supply a verified cartridge, either a mod JAR and local character ID or --stock,
+ * a frame count and a new output directory.
  * Origin: Run Into the Sunshine count-in and hook timing, December 2026.
  *
- * <p>Each CSV row reports a change in SMPS track position after presenting a frame.
- * This includes rests, ties and volume changes. The title screen's own sound effects
- * and transition timer belong to a separate in-game check.
+ * <p>events.csv reports changes in SMPS track position, including rests, ties and
+ * volume changes. channels.csv also covers frames between events, so a pitch sweep
+ * can be checked through a held note. Check sound effects and transitions in-game.
  */
 public final class CharacterMusicProbe {
     private CharacterMusicProbe() {}
@@ -71,14 +72,16 @@ public final class CharacterMusicProbe {
     }
 
     public static void main(String... args) throws IOException {
-        if (args.length != 5) {
-            throw new IllegalArgumentException("Expected <rom> <mod.jar> <character> <frames> <new-directory>");
+        boolean stock = args.length >= 2 && args[1].equals("--stock");
+        if (args.length != (stock ? 4 : 5)) {
+            throw new IllegalArgumentException(
+                    "Expected <rom> (--stock | <mod.jar> <character>) <frames> <new-directory>");
         }
-        int frames = Integer.parseInt(args[3]);
+        int frames = Integer.parseInt(args[args.length - 2]);
         if (frames < 1 || frames > 3600) {
             throw new IllegalArgumentException("Expected 1 to 3600 title frames");
         }
-        Path jar = Path.of(args[1]).toAbsolutePath().normalize();
+        Path out = Path.of(args[args.length - 1]);
         try (Rom rom = new Rom()) {
             if (!rom.open(args[0])) throw new IOException("Cannot open " + args[0]);
             var host = identify(rom);
@@ -91,7 +94,12 @@ public final class CharacterMusicProbe {
             try {
                 AudioTestSupport.installAudio(audio, host.profile());
                 audio.setRom(rom);
-                audition(audio, rom, host, jar, args[2], frames, Path.of(args[4]));
+                if (stock) {
+                    record(audio, null, host.title(), frames, out);
+                } else {
+                    Path jar = Path.of(args[1]).toAbsolutePath().normalize();
+                    audition(audio, rom, host, jar, args[2], frames, out);
+                }
             } finally {
                 audio.resetState();
             }
@@ -137,9 +145,12 @@ public final class CharacterMusicProbe {
             throws IOException {
         Files.createDirectory(out);
         try (var capture = audio.beginLiveCaptureAudio(audio.presentationFrameRate());
-             var csv = Files.newBufferedWriter(out.resolve("events.csv"))) {
+             var csv = Files.newBufferedWriter(out.resolve("events.csv"));
+             var channels = Files.newBufferedWriter(out.resolve("channels.csv"))) {
             csv.write("frame,track,channel,position,note,duration,rest,detune\n");
-            String expected = song.owner() + ":" + song.name();
+            channels.write("frame,track,channel,rest,block,fnum,detune,modulation,volume,voice,pan,envelope\n");
+            var source = song == null ? SmpsSourceDescriptor.Kind.BASE_MUSIC : SmpsSourceDescriptor.Kind.PACKAGE_MUSIC;
+            String expected = song == null ? "stock title " + title : song.owner() + ":" + song.name();
             var positions = new HashMap<String, Integer>();
             short[] packet = new short[2 * capture.maxStereoFramesPerPacket()];
             short[] pcm = new short[frames * packet.length];
@@ -158,21 +169,25 @@ public final class CharacterMusicProbe {
                 var smps = audio.captureLogicalSnapshot().presentation().smpsLogical();
                 if (smps == null) continue;
                 for (var part : smps.sequencers()) {
-                    if (part.source().kind() != SmpsSourceDescriptor.Kind.PACKAGE_MUSIC) continue;
-                    if (!expected.equals(part.source().name())) {
+                    if (part.source().kind() != source) continue;
+                    if (song != null && !expected.equals(part.source().name())) {
                         throw new IOException("Unexpected SMPS package " + part.source().name());
                     }
                     for (var track : part.snapshot().tracks()) {
                         if (!track.active()) continue;
                         lastActive = frame;
                         String key = track.type() + "," + track.channelId();
+                        channels.write(frame + "," + key + "," + track.resting() + "," + track.baseBlock() + ","
+                                + track.baseFnum() + "," + track.detune() + "," + track.modAccumulator() + ","
+                                + track.volumeOffset() + "," + track.voiceId() + "," + track.pan() + ","
+                                + track.envValue() + "\n");
                         if (Objects.equals(positions.put(key, track.pos()), track.pos())) continue;
                         csv.write(frame + "," + key + "," + track.pos() + "," + track.note() + ","
                                 + track.rawDuration() + "," + track.resting() + "," + track.detune() + "\n");
                     }
                 }
             }
-            if (lastActive < 0 || peak == 0) throw new IOException("No audible SMPS title for " + song);
+            if (lastActive < 0 || peak == 0) throw new IOException("No audible SMPS title for " + expected);
             StereoPcmWavWriter.write(out.resolve("title.wav"), Arrays.copyOf(pcm, samples), capture.sampleRate());
             System.out.printf("%s at %d fps, peak %d, last active frame %d of %d (zero-based)%n",
                     expected, capture.frameRate(), peak, lastActive, frames);

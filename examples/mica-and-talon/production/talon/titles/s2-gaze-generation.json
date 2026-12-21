@@ -142,11 +142,21 @@
     },
     "size_ratio": 1.0040338384227985
   },
+  "beak_cleanup": {
+    "date": "2026-12-21",
+    "method": "Cleared detached pixels in front of the beak after the gaze pass. All main silhouette pixels, origins and palettes are unchanged. Coordinates start at the upper left.",
+    "body_1": "(90, 38), (89, 40)",
+    "body_4": "(88, 35), (88, 36), (89, 36), (89, 37)",
+    "final_opaque_pixels": {
+      "1": 2455,
+      "4": 3057
+    }
+  },
   "final_png_sha256": {
     "0": "1f8229c95558487a9412bc97858fa06609fbc02d71c1b4c75414b967252ade36",
-    "1": "c9002c73774beff0aa3a172c1839906a03696263f9f7a4a71ee6fdfff8954a58",
+    "1": "c144ceafb1c79f4b5860a93722c3c58283b624b424d8c3e01752637fd046b99e",
     "2": "ba2e1a9110630d477bf680d2f67000f885d080acdc8b1f40174aceab4249cd11",
     "3": "82594604a0a6c2c9d638beda47dac21a438f48cab7e28f5c9f5aea15653c2fa6",
-    "4": "c5c27abba5f80302acfed502c4f74505b13ce27ee3c819957b1604b73494eed7"
+    "4": "e415c6ae3ccf4526a793a8515c65ba22fa5f81048be5adbb1eca1f7fa5aff29b"
   }
 }

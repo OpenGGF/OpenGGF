@@ -38,11 +38,31 @@ the rhythm of the climb and the early arrival of the held high A♭.
 | Sonic 1 | 57 | 76, 85 | 85 | 209, 247, 285, 323 | 351 |
 | Sonic 2 | 76 | 95, 104 | 104 | 228, 266, 304, 342 | 371 |
 
+## Sonic 3 & Knuckles opening
+
+At `ea7028bbb7` the rising sound used the right instrument, but both
+sweeps started a semitone low. The first PSG line played eleven semitones
+high. Changing only the FM notes left the bright line in the wrong octave.
+
+The two FM voices now start on E. Voice 4 enters on channel 2 at frame 96
+and on channel 0 at frame 108, with the second detuned by −10. The PSG
+lines climb alternately, three frames apart. The pickup for *Run Into the
+Sunshine* still starts on E♭ at frame 192.
+
+Compare the first 192 frames of `channels.csv` with the cartridge, using
+zero-based FM channels 0, 2, 3 and 4 and all three PSG channels. Check
+rests first. For sounding notes compare the block, the sum of `fnum`,
+`detune` and `modulation`, the volume offset, voice, pan and envelope.
+The middle PSG channel starts at 1015 + 12 in the score and 1023 + 4 on
+the cartridge, before modulation. The period is the same. The bass and
+drums keep the arrangement’s rhythm.
+
 ## Repeat the check
 
 Run [CharacterMusicProbe](../../../../src/test/java/com/openggf/tools/audio/CharacterMusicProbe.java)
 on the test classpath in a fresh JVM. Supply a verified cartridge, a packed
-mod, the local character ID, 1–3600 frames and a new output directory.
+mod and local character ID (or `--stock`), 1–3600 frames and a new output
+directory.
 For example, after building the bundled mods and compiling the test tools, run
 the following with `CP` set to the test classpath and `OUT` to a scratch directory.
 
@@ -51,13 +71,19 @@ java -cp "$CP" com.openggf.tools.audio.CharacterMusicProbe s1.gen \
     target/bundled/mica-and-talon-0.1.0.jar mica 450 "$OUT/sonic1"
 java -cp "$CP" com.openggf.tools.audio.CharacterMusicProbe s2.gen \
     target/bundled/mica-and-talon-0.1.0.jar talon 600 "$OUT/sonic2"
+java -cp "$CP" com.openggf.tools.audio.CharacterMusicProbe s3k.gen \
+    --stock 192 "$OUT/locked-on-reference"
+java -cp "$CP" com.openggf.tools.audio.CharacterMusicProbe s3k.gen \
+    target/bundled/mica-and-talon-0.1.0.jar mica 960 "$OUT/locked-on"
 ```
 
-Listen to `title.wav` alongside `events.csv`. The probe captures the prepared
-package at NTSC speed and full music volume without opening a sound device.
-Each CSV row marks a change of track position. A tied pitch bend or volume
-step can produce a row without a fresh attack. In these two songs DAC 129 is
-the kick, DAC 130 the snare, and FM channels 0 and 1 carry the lead and bass.
+Listen to `title.wav` alongside `events.csv`. The probe plays the title at NTSC
+speed and full music volume without opening a sound device. Each event marks
+a change of track position. A tied pitch bend or volume step can produce an
+event without a fresh attack. In the Sonic 1 and 2 scores DAC 129 is the kick,
+DAC 130 the snare, and FM channels 0 and 1 carry the lead and bass.
+`channels.csv` includes every active channel on every frame, so it also
+shows the pitch changing between events.
 
 Check the actual title separately for sound effects and demo transitions.
 With MICA leading on REV01 at 60 Hz, the last active tracks were at

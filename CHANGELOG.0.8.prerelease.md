@@ -3843,11 +3843,15 @@ under the matching area heading; see the
   editable OpenSMPS-Deck score and a portable `.smps.zip`. When MICA or TALON
   appears on the title screen, Sonic 1 and 2 bring in the bass and chords
   first, then a short snare fill leads into the rising phrase at 0:34.
-  Sonic 3 opens with a drum roll and Sonic 3 & Knuckles with a low choir
-  before the full hook from 0:29. All four arrangements use each game’s
-  own title instruments and end on the held high note. With MICA or TALON
-  as the default leader, play **25** in the Sonic 3 & Knuckles Level Select
+  Sonic 3 opens with a drum roll. Sonic 3 & Knuckles keeps the low choir
+  and rising synth at the cartridge’s original pitch. Both lead into the
+  full hook from 0:29. All four arrangements use each game’s own title
+  instruments and end on the held high note. With MICA or TALON as the
+  default leader, play **25** in the Sonic 3 & Knuckles Level Select
   Sound Test to hear the full song.
+  On the Sonic 2 title screen, MICA stays behind the ribbon as she rises
+  and keeps looking at you through the thumbs-up. The stray pixels in
+  front of TALON’s beak are gone.
   Example build instructions identify the kit's API status.
   Enable it in the mod manager; saved enable/disable choices survive upgrades. TALON’s S3K lives label now
   spells his full name using native glyph pixels with tighter blank padding; S1,

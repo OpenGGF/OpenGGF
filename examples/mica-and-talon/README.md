@@ -31,8 +31,9 @@ hit of a short snare fill, the lead slides from C to D♭ as it does at
 **0:34** in the second half of the hook.
 
 Sonic 3 opens with drums as the mascot rolls in. Sonic 3 & Knuckles
-opens with a low stereo choir and a rising sweep. Both pick up the E♭
-one beat before the full hook at **0:29**.
+keeps the pitch of the cartridge’s low stereo choir and rising synth.
+At tick 192 the sweep gives way to the E♭ pickup. Both games play that
+pickup one beat before the full hook at **0:29**.
 
 All four versions use the title instruments from your cartridge and end
 on the held high note. The demo timers and Sonic CD title stay as they were.
@@ -172,9 +173,11 @@ the historical command names remain available. Form rules and timing stay in Jav
 
 To change an image binding, edit its row and rebuild. Keep native bank names,
 selectors, origins, palettes and ownership unless the intended art change
-specifically requires them. MICA's S2 HAND selector 9 intentionally uses the
-owner-approved −18 origin. Title masks and clear-mask rules remain in
-`TitlePresentation`; the table only binds drawings.
+specifically requires them. In Sonic 2, MICA's `BODY 5` includes both gloves.
+Her torso continues behind them to meet the curved ribbon throughout
+the rise. Keep those bottom rows when trimming the drawing. The separate
+`HAND 9` first appears with `BODY 18` and uses an X origin of −18.
+`TitlePresentation` owns the title masks and clearing rules.
 
 ## Art rules
 
@@ -310,8 +313,7 @@ S2 cockpit ownership follows the cast: TALON pilots for MICA (paired or solo),
 and MICA pilots for solo TALON. The optional solo companion ending banks retain
 native pilot selectors and clocks in the ending and SCZ/WFZ. S3K endings use the
 same companion policy; the small S3K title fly-by remains native. The S2 title
-body pass now honors the native emblem mask, including transparent logo gaps;
-settled poses and MICA's hand origin remain unchanged.
+body pass honors the native emblem mask, including transparent logo gaps.
 
 The S2 final front-view Tornado has its own pilot surface: TALON for MICA and
 MICA for solo TALON. Authored binary masks remove the stock cockpit pilot while
