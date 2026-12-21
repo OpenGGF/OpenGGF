@@ -45,6 +45,21 @@ All 24 packages in the all-mods build started in separate workers and returned a
 
 The probe observed changing frames and non-silent PCM on all four visits. It sent Start, held movement and requested rewind in the longest visit. The paced game and the polling interval affect these results. The transfer tail excludes GPU readback, the first chunk and display. Establishing the incremental cost of a full game needs a matched local control. These short runs establish transport and startup behaviour only.
 
+The Linux release packaging check at `144d623e71` ran the archive steps from
+the release workflow. The extracted native player passed its member audit
+and package checks. On a private display without a cartridge, Time Attack
+opened its menu and returned through Save and exit. Boss Rush opened in
+a separate trial. End trial returned to the package list.
+
+The [signed catalogue check](../../../tools/mod-isolation/README.md#test-a-signed-catalogue-through-to-playback)
+used two temporary keys and a private HTTPS server. It rejected a single
+signature, a redirect to an unapproved origin, incorrect bytes of the right
+size, stale release bytes and an older signed catalogue. A trial left no
+profile. An installed game persisted mod storage. A failed update preserved
+the previous package. A successful update rolled back until that version
+was revoked. Revocation also applied to a loose copy after reopening the
+store offline. The clean version still ran after the server stopped.
+
 ### Android
 
 The Android packager converted all 24 desktop packages, retaining each original entry byte for byte. The example and release APKs passed build, lint and portability checks. The release APK had no isolated session service, dynamic DEX loader or internet permission. The example build keeps the worker, storage and signature provider. The instrumentation package alone contains the two imported-code fixtures and the session timing probe.
@@ -82,7 +97,10 @@ setup screen and covered menu targets with controls. With `baf965e723`,
 the worker opens Extras directly for Act Practice. Only the pause control
 appears until entering the mod. The same check caught the edge of the A button
 crossing the Back hint at 960×640. Reserve the standard menu footer on
-displays where these controls sit inside the picture.
+displays where these controls sit inside the picture. The final Android 14
+check at `f88642f092` confirmed the clear footer, Back, Send Back to game,
+pause on resume, the typing consent prompt and trial exit. The same APK
+passed the complete package admission checks on Android 10 and 14.
 
 ### Incremental frame cost
 

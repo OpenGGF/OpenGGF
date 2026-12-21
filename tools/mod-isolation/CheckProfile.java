@@ -28,7 +28,7 @@ public final class CheckProfile {
             formatVersion: 1
             id: session-probe
             name: Session probe
-            version: 1.0.0
+            version: %s
             authors: [OpenGGF]
             description: Disposable session qualification fixture
             engineApiRange: "%s"
@@ -69,7 +69,7 @@ public final class CheckProfile {
             }
             """;
 
-    private static Path pack(Path directory, Path marker) throws Exception {
+    static Path pack(Path directory, Path marker, String version) throws Exception {
         Path source = directory.resolve("SessionProbe.java");
         Files.writeString(source, FIXTURE.formatted(marker.toUri().toASCIIString()));
         int result = ToolProvider.getSystemJavaCompiler().run(null, null, null,
@@ -78,7 +78,7 @@ public final class CheckProfile {
         Path jar = directory.resolve("session-probe.jar");
         try (var zip = new ZipOutputStream(Files.newOutputStream(jar))) {
             zip.putNextEntry(new ZipEntry("META-INF/openggf-mod.yaml"));
-            zip.write(MANIFEST.formatted(ModApiVersion.CURRENT).getBytes(StandardCharsets.UTF_8));
+            zip.write(MANIFEST.formatted(version, ModApiVersion.CURRENT).getBytes(StandardCharsets.UTF_8));
             zip.closeEntry();
             zip.putNextEntry(new ZipEntry("fixture/SessionProbe.class"));
             Files.copy(directory.resolve("fixture/SessionProbe.class"), zip);
@@ -87,7 +87,7 @@ public final class CheckProfile {
         return jar;
     }
 
-    private static void visit(SessionLauncher launcher, SessionPlan plan, SessionProfiles profiles) throws Exception {
+    static void visit(SessionLauncher launcher, SessionPlan plan, SessionProfiles profiles) throws Exception {
         try (var player = new SessionClient(launcher, plan, profiles, null)) {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(75);
             while ((player.state() == SessionClient.State.STARTING || player.state() == SessionClient.State.PLAYING)
@@ -113,7 +113,7 @@ public final class CheckProfile {
             try (var socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
                 if (!socket.isBound()) throw new AssertionError("Loopback control failed");
             }
-            var plan = new SessionPlan(List.of(SessionPlan.Artifact.local(pack(root, marker))), List.of(), true);
+            var plan = new SessionPlan(List.of(SessionPlan.Artifact.local(pack(root, marker, "1.0.0"))), List.of(), true);
             var profiles = new SessionProfiles(root);
             Path slot = root.resolve("isolated-profiles").resolve(plan.profile() + ".bin");
             visit(launcher, plan, profiles);

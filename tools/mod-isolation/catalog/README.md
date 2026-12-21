@@ -9,6 +9,10 @@ configuration is packaged, `SessionCatalog.configured()` returns `false`, no net
 requests are ever issued, and locally installed isolated packages continue to list, play,
 uninstall, and roll back normally.
 
+For a local test of the real downloader and worker, run the
+[loopback catalogue check](../README.md#test-a-signed-catalogue-through-to-playback).
+It uses temporary credentials and leaves installed trust settings alone.
+
 ## Distribution Configuration (`META-INF/openggf/isolated-catalog.properties`)
 
 A distributor enables remote catalog refreshes by bundling a UTF-8 `.properties` file at

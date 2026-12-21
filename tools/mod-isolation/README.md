@@ -38,6 +38,28 @@ java --enable-native-access=ALL-UNNAMED -cp "target/qa:$jar" CheckSession target
 
 [CheckSession](CheckSession.java) uses the production launcher and protocol. It checks for a nonuniform picture and a successful save acknowledgement. It counts audio frames and non-silent blocks without playing them. The first picture includes process startup. Later intervals measure the pictures consumed by this probe, including scheduler delays. A missed poll can skip an older picture. The probe sends logical Start, movement and rewind on longer runs. An interval alone cannot establish the incremental cost of isolation, gameplay correctness or an end-to-end mod playthrough.
 
+### Test a signed catalogue through to playback
+
+Use the staged engine JAR from above and a private disk-backed scratch
+directory. Run this on a supported Linux host with JDK 25.
+
+```bash
+python3 tools/mod-isolation/catalog/check_session.py "$jar" --scratch "$TMPDIR"
+```
+
+The [probe](catalog/CheckSignedSession.java) uses the production transport,
+signing tool, catalogue, package store and game launcher. Only the test JVM
+trusts its temporary loopback HTTPS certificate. Two temporary signing keys
+approve two versions of the [storage fixture](CheckProfile.java). No live
+catalogue, cartridge or user profile is needed.
+
+Require `PASS signed HTTPS catalogue to isolated game`. Check that the trial
+leaves no profile, a failed update preserves the installed bytes and a clean
+version still runs after the server stops. The probe also exercises rollback,
+uninstall, denied file and socket access, and persistent revocation through
+both the installed and loose file paths. The runner removes its keys, store
+and compiled classes on exit.
+
 ### Compare frame costs
 
 [The paired probe](frame-cost/run.py) takes the assembled engine JAR above
