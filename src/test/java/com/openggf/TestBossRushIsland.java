@@ -1267,7 +1267,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
 
     private void withGame(boolean render, RouteCheck check) throws Exception {
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, screenHeight,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE) : null) {
             try {
                 boot(render, installed);
                 check.play();

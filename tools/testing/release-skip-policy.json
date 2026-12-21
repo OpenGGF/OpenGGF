@@ -204,7 +204,7 @@
     {
       "match": "com.openggf.graphics.shaderlib.TestDisplayShaderPackDiagnostics#writeCompatibilityReportForLocalShaderPack",
       "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/graphics/shaderlib/TestDisplayShaderPackDiagnostics.java:26",
+      "evidence": "src/test/java/com/openggf/graphics/shaderlib/TestDisplayShaderPackDiagnostics.java:27",
       "allowed_when_absent": null,
       "note": "ENABLED_PROPERTY"
     },
@@ -379,7 +379,7 @@
     {
       "match": "com.openggf.graphics.TestSlotWindowGpuPassNative#pixelsAndDrawStateSurviveResizeCleanupAndContextRecreation(boolean)",
       "category": "opt-in-gate",
-      "evidence": "src/test/java/com/openggf/graphics/TestSlotWindowGpuPassNative.java:30",
+      "evidence": "src/test/java/com/openggf/graphics/TestSlotWindowGpuPassNative.java:29",
       "allowed_when_absent": null,
       "note": "Explicit opt-in selector openggf.slotNative; @EnabledIfSystemProperty(named = \"openggf.slotNative\", matches = \"true\")"
     },

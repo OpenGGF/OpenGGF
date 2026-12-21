@@ -103,7 +103,7 @@ class TestModCanvasHostText {
     void sceneCanvasDrawsAsciiPixelIdenticallyAndOtherScriptsInsideTheirMeasuredBox() throws Exception {
         SceneFontAtlas font = SceneFontAtlas.load();
         try (var context = PresentationOffscreenTestContext.openConfigured(W, H,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             SceneRenderer renderer = new SceneRenderer();
             renderer.init();
             try {

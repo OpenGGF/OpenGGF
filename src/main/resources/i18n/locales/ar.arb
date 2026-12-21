@@ -31940,5 +31940,13 @@
       "sourceHash": "bd951cb971381f537475c2857a7e17a0039d484ab1701a2caa8f7280df75b87d",
       "reviewed": false
     }
+  },
+  "menu.display_toast.intel_driver": "حدّث تعريف رسومات Intel إلى {version} أو أحدث",
+  "@menu.display_toast.intel_driver": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3c04f834d5a4150a111d8a999d0f0269b406fec192e69403971b9097c934ceaa",
+      "reviewed": false
+    }
   }
 }

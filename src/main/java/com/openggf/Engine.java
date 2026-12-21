@@ -754,20 +754,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 		glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE); // DPI-aware window scaling
 
-		// Request OpenGL 4.1 core profile for macOS compatibility
-		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-		glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE); // Required for macOS
-
 		// Identify the window to the desktop shell so Wayland/X11 can match its icon
 		WindowIconLoader.applyWindowClassHints();
 
 		// Create the window
-		window = glfwCreateWindow(windowWidth, windowHeight,
-				buildWindowTitle(), NULL, NULL);
+		window = DesktopGlProfile.createCoreWindow(windowWidth, windowHeight, buildWindowTitle());
 		if (window == NULL) {
-			throw new RuntimeException("Failed to create the GLFW window");
+			DesktopGlProfile minimum = DesktopGlProfile.MINIMUM;
+			throw new RuntimeException("Failed to create the game window. OpenGGF requires OpenGL "
+					+ minimum.major() + "." + minimum.minor() + " core or later.");
 		}
 
 		// Apply the application icon (ignored on platforms that manage icons themselves)
@@ -846,6 +841,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// This line is critical for LWJGL's interoperation with GLFW's
 		// OpenGL context, or any context that is managed externally.
 		GL.createCapabilities();
+		DisplayDriverDiagnostics.reportCurrent(LOGGER, displayProfileToasts);
 
 		try {
 			initializePresentationGraphics();

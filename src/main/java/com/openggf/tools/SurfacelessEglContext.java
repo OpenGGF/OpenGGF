@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.DesktopGlProfile;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Library;
 import org.lwjgl.system.MemoryStack;
@@ -32,6 +33,7 @@ final class SurfacelessEglContext implements AutoCloseable {
 
     private static final int EGL_PLATFORM_SURFACELESS_MESA = 0x31DD;
     private static final int EGL_NONE = 0x3038;
+    private static final int EGL_BAD_MATCH = 0x3009;
     private static final int EGL_SURFACE_TYPE = 0x3033, EGL_PBUFFER_BIT = 0x0001;
     private static final int EGL_RENDERABLE_TYPE = 0x3040, EGL_OPENGL_BIT = 0x0008;
     private static final int EGL_RED_SIZE = 0x3024, EGL_GREEN_SIZE = 0x3023, EGL_BLUE_SIZE = 0x3022,
@@ -55,7 +57,7 @@ final class SurfacelessEglContext implements AutoCloseable {
         return true;
     }
 
-    /** Creates and makes current a pbuffer-backed context, or throws without any fallback. */
+    /** Creates and makes current a pbuffer-backed context, or throws without a display fallback. */
     static SurfacelessEglContext create(int width, int height, boolean coreProfile) {
         SharedLibrary egl = Library.loadNative(SurfacelessEglContext.class, "org.lwjgl.egl", "libEGL.so.1");
         try {
@@ -77,23 +79,33 @@ final class SurfacelessEglContext implements AutoCloseable {
             if (invokePPPI(display, memAddress(major), memAddress(minor), function("eglInitialize")) == 0)
                 throw failure("eglInitialize");
             if (invokeI(EGL_OPENGL_API, function("eglBindAPI")) == 0) throw failure("eglBindAPI(OpenGL)");
-            IntBuffer attributes = stack.ints(EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+            IntBuffer configAttributes = stack.ints(EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
                     EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
                     EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE);
             PointerBuffer config = stack.mallocPointer(1);
             IntBuffer count = stack.mallocInt(1);
-            if (invokePPPPI(display, memAddress(attributes), memAddress(config), 1, memAddress(count),
+            if (invokePPPPI(display, memAddress(configAttributes), memAddress(config), 1, memAddress(count),
                     function("eglChooseConfig")) == 0 || count.get(0) < 1) throw failure("eglChooseConfig(pbuffer)");
             surfaceHandle = invokePPPP(display, config.get(0),
                     memAddress(stack.ints(EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE)),
                     function("eglCreatePbufferSurface"));
             if (surfaceHandle == NULL) throw failure("eglCreatePbufferSurface");
-            IntBuffer contextAttributes = coreProfile
-                    ? stack.ints(EGL_CONTEXT_MAJOR_VERSION, 4, EGL_CONTEXT_MINOR_VERSION, 1,
-                            EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE)
-                    : stack.ints(EGL_CONTEXT_MAJOR_VERSION, 2, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE);
-            contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(contextAttributes),
-                    function("eglCreateContext"));
+            long createContext = function("eglCreateContext");
+            if (coreProfile) {
+                // EGL may return exactly the requested version, even on a newer driver.
+                for (DesktopGlProfile profile : DesktopGlProfile.REQUEST_ORDER) {
+                    IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, profile.major(),
+                            EGL_CONTEXT_MINOR_VERSION, profile.minor(),
+                            EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE);
+                    contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(attributes), createContext);
+                    if (contextHandle != NULL || profile == DesktopGlProfile.MINIMUM) break;
+                    int error = invokeI(function("eglGetError"));
+                    if (error != EGL_BAD_MATCH) throw failure("eglCreateContext", error);
+                }
+            } else {
+                IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, 2, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE);
+                contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(attributes), createContext);
+            }
             if (contextHandle == NULL) throw failure("eglCreateContext");
             if (invokePPPPI(display, surfaceHandle, surfaceHandle, contextHandle, function("eglMakeCurrent")) == 0)
                 throw failure("eglMakeCurrent");
@@ -126,7 +138,10 @@ final class SurfacelessEglContext implements AutoCloseable {
     }
 
     private IllegalStateException failure(String step) {
-        int error = invokeI(function("eglGetError"));
+        return failure(step, invokeI(function("eglGetError")));
+    }
+
+    private static IllegalStateException failure(String step, int error) {
         return new IllegalStateException("Surfaceless EGL " + step + " failed (0x"
                 + Integer.toHexString(error) + "); no display fallback is used");
     }

@@ -69,6 +69,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Older graphics drivers** on Windows and Linux can run OpenGGF with
+  OpenGL 3.3 or 4.0 core. macOS and drivers that support 4.1 keep the
+  existing shaders, including GLSL 4.10 display presets. Sonic 2 special
+  stages can also restore texture sampling without the direct state access
+  extension. If you're on Windows 10 with an older Intel HD Graphics
+  2500 or 4000 driver, a startup message suggests an update that can
+  fix slow OpenGL rendering.
 - **Japanese graphics** in Settings → Display lets you use the original Miles
   artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
   takes effect next time you start a game and leaves your menu language and

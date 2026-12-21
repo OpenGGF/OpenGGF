@@ -12,7 +12,8 @@ public class ShaderLoader {
 
     public static int loadShader(String filePath, int shaderType) throws IOException {
         // Load the shader source code from the classpath
-        String shaderSource = loadShaderSource(filePath);
+        String source = loadShaderSource(filePath);
+        String shaderSource = DesktopGlProfile.current().builtInSource(source);
 
         // Create a new shader object
         int shaderId = glCreateShader(shaderType);

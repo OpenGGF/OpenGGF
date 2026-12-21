@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.DesktopGlProfile;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.ContentImportScreen;
 import com.openggf.ContentImportScreenRenderer;
@@ -157,14 +158,10 @@ public final class MenuDesignCaptureTool {
             glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
             glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
             glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
             if (surfaceless) {
                 egl = SurfacelessEglContext.create(fbw, fbh, true);
             } else {
-                window = glfwCreateWindow(fbw, fbh, "Menu design capture", NULL, NULL);
+                window = DesktopGlProfile.createCoreWindow(fbw, fbh, "Menu design capture");
                 if (window == NULL) throw new IllegalStateException("Failed to create hidden window");
                 glfwMakeContextCurrent(window);
             }

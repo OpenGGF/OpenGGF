@@ -1,6 +1,9 @@
 package com.openggf.graphics.shaderlib;
 
+import com.openggf.graphics.DesktopGlProfile;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,6 +18,28 @@ public class TestRetroArchGlslCompat {
 
         assertTrue(staged.startsWith("#version 410 core\n#define FRAGMENT\n"));
         assertFalse(staged.contains("#version 120"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GL_33, 330, 400", "GL_40, 400, 410", "GL_41, 410, 420"})
+    void combinedPresetUsesTheSameTargetForBothStages(DesktopGlProfile profile, int target, int newer)
+            throws Exception {
+        String source = """
+                #version 120
+                #if defined(VERTEX)
+                attribute vec4 VertexCoord;
+                void main() { gl_Position = VertexCoord; }
+                #elif defined(FRAGMENT)
+                void main() { gl_FragColor = vec4(1.0); }
+                #endif
+                """;
+        for (String stage : new String[]{"VERTEX", "FRAGMENT"}) {
+            String staged = RetroArchGlslCompat.stageSource(source, stage, true, profile);
+            assertTrue(staged.startsWith("#version " + target + " core\n#define " + stage + "\n"));
+            assertFalse(staged.contains("#version 120"));
+            assertThrows(UnsupportedShaderException.class, () -> RetroArchGlslCompat.stageSource(
+                    source.replace("120", Integer.toString(newer)), stage, true, profile));
+        }
     }
 
     @Test

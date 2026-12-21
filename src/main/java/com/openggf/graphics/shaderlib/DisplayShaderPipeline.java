@@ -1,5 +1,6 @@
 package com.openggf.graphics.shaderlib;
 
+import com.openggf.graphics.DesktopGlProfile;
 import com.openggf.util.FboHelper;
 import com.openggf.util.FboHelper.FboHandle;
 
@@ -396,16 +397,17 @@ public class DisplayShaderPipeline {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
 
+        DesktopGlProfile profile = DesktopGlProfile.current();
         GlslShape shape = pass.shape() == null ? GlslShape.FRAGMENT_ONLY : pass.shape();
         String rawVertexSource = shape == GlslShape.FRAGMENT_ONLY
                 ? FULLSCREEN_VERTEX_SOURCE
                 : firstPresent(pass.vertexSource(), pass.fragmentSource());
         boolean enableParameterUniforms = !pass.parameterValues().isEmpty();
         String vertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? rawVertexSource
-                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms);
+                ? profile.builtInSource(rawVertexSource)
+                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms, profile);
         String fragmentSource = RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT",
-                enableParameterUniforms);
+                enableParameterUniforms, profile);
         int programId = compileProgram(vertexSource, fragmentSource, shape);
         return CompiledPass.create(programId, shape, sanitizeScale(pass.scaleX()), sanitizeScale(pass.scaleY()),
                 pass.scaleTypeX() == null ? ScaleType.SOURCE : pass.scaleTypeX(),

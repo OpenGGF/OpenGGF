@@ -10,7 +10,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.util.Arrays;
 
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -26,7 +26,7 @@ class TestTilemapGpuRendererAtlasPages {
     void levelLookupSelectsThePageForBothForegroundAndBackground() throws Exception {
         int width = 16;
         int height = 8;
-        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, CORE_41);
+        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, ENGINE_CORE);
              var stack = MemoryStack.stackPush()) {
             var atlas = new PatternAtlas(8, 8);
             var renderer = new TilemapGpuRenderer(width);
@@ -91,7 +91,7 @@ class TestTilemapGpuRendererAtlasPages {
 
     @Test
     void queuedColumnsCanBeCancelledOrPublishedWhileTheLivePlaneKeepsChanging() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(16, 8, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(16, 8, ENGINE_CORE)) {
             var live = new TilemapTexture(true);
             var incoming = new TilemapTexture(true);
             try {
@@ -126,7 +126,7 @@ class TestTilemapGpuRendererAtlasPages {
 
     @Test
     void preparedSpritesAppendToWarmUploadsAndReturnThemEvenOnFailure() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(8, 8, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(8, 8, ENGINE_CORE)) {
             var graphics = new GraphicsManager() {
                 @Override PatternAtlas createPatternAtlas(boolean withGl) {
                     return new PatternAtlas(8, 8);

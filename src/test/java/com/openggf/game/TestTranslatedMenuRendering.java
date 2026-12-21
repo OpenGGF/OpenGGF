@@ -27,7 +27,7 @@ class TestTranslatedMenuRendering {
     @Test
     void translatedMenusAndLanguageRecoveryKeepTheirTextInsideTheNativeViewport() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             TexturedQuadRenderer renderer = new TexturedQuadRenderer();
             MenuPixelFont font = spy(new MenuPixelFont());
             List<Draw> draws = new ArrayList<>();

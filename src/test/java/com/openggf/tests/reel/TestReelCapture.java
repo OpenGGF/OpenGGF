@@ -116,7 +116,7 @@ public final class TestReelCapture implements AutoCloseable {
     private void prepareHeadlessPresentation() throws IOException {
         if (context != null) return;
         context = PresentationOffscreenTestContext.openConfigured(320,224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41);
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
         var graphics = GameServices.graphics();
         var cachedArt = com.openggf.graphics.TestReelPatternTransfer.capture(graphics);
         graphics.setHeadlessMode(false); graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);

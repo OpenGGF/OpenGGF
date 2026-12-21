@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL13.*;
@@ -18,7 +18,7 @@ import static org.lwjgl.opengl.GL20.*;
 class TestShaderPixelCentreSampling {
     @Test
     void pixelCentresSurviveNativeIntegerAndFractionalScalingWithViewportOffsets() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(1024, 768, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(1024, 768, ENGINE_CORE)) {
             exerciseViewportSizes();
         }
     }

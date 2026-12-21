@@ -195,7 +195,13 @@ archive's top-level folder, stores update metadata in
 when the install/update finishes. That folder is owned by the installer; put personal
 shaders in a sibling folder such as `shaders/Custom/`.
 
-Compatibility is intentionally bounded. Fragment-only shaders can sample the current
+On macOS, OpenGGF uses OpenGL 4.1 core and GLSL 4.10. Windows and Linux also
+use GLSL 4.10 on OpenGL 4.1 and newer, with GLSL 4.00 on OpenGL 4.0 and
+GLSL 3.30 on OpenGL 3.3. A preset that explicitly requires a newer
+version than the active target is rejected. The previous selection stays active.
+If a saved preset fails during startup, the game starts with display shaders off.
+
+Fragment-only shaders can sample the current
 scene through declared samplers named `s_p`, `SceneTexture`, or `Texture`. RetroArch and
 BizHawk-style uniforms are populated by location when declared: `IN.video_size`,
 `IN.texture_size`, `IN.output_size`, `InputSize`, `TextureSize`, `OutputSize`,

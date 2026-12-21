@@ -40,7 +40,7 @@ class TestCdHostedMenuRendering {
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.ROMS_DIRECTORY, root.toString());
         try (var context = PresentationOffscreenTestContext.openConfigured(960, 672,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var screen = new MasterTitleScreen(config, new LaunchProfileStore(config),
                     List.of(MasterTitleEntry.Hosted.of(GameId.SCD)));
             try {

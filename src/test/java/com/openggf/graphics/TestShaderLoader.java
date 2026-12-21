@@ -1,21 +1,38 @@
 package com.openggf.graphics;
 
 import org.junit.jupiter.api.Test;
+import org.lwjgl.system.Platform;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class TestShaderLoader {
+
+    @Test
+    void macKeepsTheOriginalInstancedShaderWhileOtherDesktopsCanUse330() throws IOException {
+        String shader = ShaderLoader.loadShaderSource("shaders/shader_instanced.vert");
+        var mac = DesktopGlProfile.requestOrder(Platform.MACOSX);
+        assertEquals(List.of(DesktopGlProfile.GL_41), mac);
+        assertTrue(shader.startsWith("#version 410 core"));
+        assertSame(shader, mac.getFirst().builtInSource(shader));
+        for (Platform platform : new Platform[]{Platform.WINDOWS, Platform.LINUX}) {
+            var order = DesktopGlProfile.requestOrder(platform);
+            assertEquals(List.of(DesktopGlProfile.GL_41, DesktopGlProfile.GL_40, DesktopGlProfile.GL_33), order);
+            assertEquals(shader.replace("#version 410 core", "#version 330 core"), order.getLast().builtInSource(shader));
+        }
+    }
 
     @Test
     public void loadShaderSourceFindsBasicVertexShader() throws IOException {

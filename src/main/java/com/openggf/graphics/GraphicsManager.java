@@ -794,7 +794,7 @@ public class GraphicsManager {
 	 * Reset OpenGL state for shader-based rendering.
 	 * Call this between different rendering phases to ensure clean state.
 	 * Note: Fixed-function calls (glDisable(GL_TEXTURE_2D), glMatrixMode, etc.)
-	 * have been removed for OpenGL 4.1 core profile compatibility.
+	 * have been removed for OpenGL core profile compatibility.
 	 */
 	public void resetForFixedFunction() {
 		if (headlessMode || !glInitialized) {
@@ -2883,7 +2883,7 @@ public class GraphicsManager {
 	/**
 	 * Enqueue OpenGL state for debug line rendering.
 	 * Note: Deprecated fixed-function calls (GL_TEXTURE_2D, GL_LIGHTING, GL_COLOR_MATERIAL)
-	 * have been removed for OpenGL 4.1 core profile compatibility.
+	 * have been removed for OpenGL core profile compatibility.
 	 */
 	public void enqueueDebugLineState() {
 		if (spritePresentationBuilder != null) return;
@@ -2895,7 +2895,7 @@ public class GraphicsManager {
 
 	/**
 	 * Enqueue OpenGL state for default shader rendering.
-	 * Note: glEnable(GL_TEXTURE_2D) has been removed for OpenGL 4.1 core profile compatibility.
+	 * Note: glEnable(GL_TEXTURE_2D) has been removed for OpenGL core profile compatibility.
 	 * Texturing is now controlled entirely through shaders.
 	 */
 	public void enqueueDefaultShaderState() {
