@@ -30,6 +30,7 @@ public class PlayerSpriteRenderer {
     private RenderContext renderContext;
     private int lastFrame = -1;
     private HostedPlayerBody hostedBody;
+    HostedSignpost hostedSignpost;
 
     private int headFragmentBase = -1;
     /** Set when a native owner models this bank's DPLC command path itself. */

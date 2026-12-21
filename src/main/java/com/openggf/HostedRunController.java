@@ -10,6 +10,7 @@ import com.openggf.control.PhysicalInputEvent;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.RemoteMovementAudio;
+import com.openggf.game.CharacterPresentation.SignFrame;
 import com.openggf.game.GameServices;
 import com.openggf.game.RomDataSource;
 import com.openggf.game.ShieldType;
@@ -32,6 +33,8 @@ import com.openggf.mods.run.RunStep;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.render.HostedPlayerBody;
+import com.openggf.sprites.render.HostedSignpost;
 import com.openggf.version.AppVersion;
 
 import java.io.IOException;
@@ -341,7 +344,7 @@ final class HostedRunController {
         // bases; clear them before the new level's first render.
         ghostRenderer.clearSlots();
         // The load built fresh player renderers; point them at the look before the first draw.
-        handle.clearSprite();
+        handle.clearPictures();
         refreshLocalLook();
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         stopSpectating();
@@ -759,7 +762,7 @@ final class HostedRunController {
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
-        handle.clearSprite();
+        handle.clearPictures();
         handle.closeMovementAudio();
         handle.active = false;
         var retiringLevel = GameServices.levelOrNull();
@@ -934,7 +937,8 @@ final class HostedRunController {
 
         private boolean active = true;
         private boolean levelReady;
-        private com.openggf.sprites.render.HostedPlayerBody body;
+        private HostedPlayerBody body;
+        private final HostedSignpost signpost = new HostedSignpost();
         private RemoteMovementAudio.Request movementRequest;
         private RemoteMovementAudio movementAudio;
 
@@ -1270,15 +1274,29 @@ final class HostedRunController {
             if (spec.policy().liveRewind()) {
                 throw new IllegalStateException("Custom player pictures require an act without live rewind");
             }
-            int limit = com.openggf.sprites.render.HostedPlayerBody.LIMIT;
+            int limit = HostedPlayerBody.LIMIT;
             if (sprite.width() > limit || sprite.height() > limit
                     || sprite.originX() < 0 || sprite.originX() >= sprite.width()
                     || sprite.originY() < 0 || sprite.originY() >= sprite.height()) {
                 throw new IllegalArgumentException("Player picture must fit 96x96 and contain its origin");
             }
-            if (body == null) body = new com.openggf.sprites.render.HostedPlayerBody();
+            if (body == null) body = new HostedPlayerBody();
             body.submit(player.getSpriteRenderer(), sprite.width(), sprite.height(),
                     sprite.originX(), sprite.originY(), sprite.image().pixels());
+        }
+
+        @Override
+        public void setSignpostFace(SignFrame face) {
+            var player = loadoutPlayer();
+            if (face != null && spec.policy().liveRewind()) {
+                throw new IllegalStateException("Custom signpost pictures require an act without live rewind");
+            }
+            signpost.set(player.getSpriteRenderer(), face);
+        }
+
+        private void clearPictures() {
+            clearSprite();
+            signpost.clear();
         }
 
         private void clearSprite() {

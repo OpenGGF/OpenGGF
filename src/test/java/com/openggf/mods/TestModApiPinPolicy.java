@@ -50,9 +50,9 @@ class TestModApiPinPolicy {
 
         String signatures = Files.readString(PIN_DIRECTORY.resolve(pin)).replace("\r\n", "\n");
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures.getBytes(StandardCharsets.UTF_8));
-        assertEquals("d951299384aad36dc9dcd2f7649adfff7e99247705e879a119e305e291f429e9",
+        assertEquals("82b477f0801c04e29df7a7f8e7d437b1962ce722c4d8b28d5799daa326cf9645",
                 HexFormat.of().formatHex(digest),
-                pin + " differs from the Dec 20 API freeze. See docs/project/v0.8-mod-api-publication-runbook.md");
+                pin + " differs from the Dec 21 API freeze. See docs/project/v0.8-mod-api-publication-runbook.md");
     }
 
     private static void assertPins(ModApiReleasePolicy policy, Path directory, Set<String> currentSurface)

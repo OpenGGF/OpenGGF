@@ -6,6 +6,8 @@ import com.openggf.level.Pattern;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.*;
 import com.openggf.level.render.*;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.render.HostedSignpost;
 import java.io.IOException;
 import java.util.*;
 
@@ -29,20 +31,18 @@ public final class CharacterSignRenderer {
         if (nativeSheet == null || services.spriteManager() == null || services.gameModule() == null) return false;
         var player = services.spriteManager().getMainPlayable();
         if (player == null) return false;
-        var current = services.gameModule().getPlayableCharacterRegistry().find(player.characterKey()).orElse(null);
-        CharacterPresentation presentation = null;
-        if (current != null && current.presentationSupplier() != null) {
-            try { presentation = current.presentationSupplier().load(player.characterKey().persisted()); }
-            catch (IOException failure) { throw new IllegalStateException("Unable to load sign presentation", failure); }
-        }
-        Art art=presentation==null ? null : presentation.art().get(host);
-        SignFrame pose=select(art,frame,faceFrame,alternateFrame,spin1Frame,edgeFrame,spin3Frame);
-        if (art != null && art.sign() == null && host == Host.S3K && frame == faceFrame) {
-            pose = art.endSignFace() == null ? null : new SignFrame(art.endSignFace(), null);
+        var playerRenderer = player.getSpriteRenderer();
+        SignFrame pose = frame == faceFrame ? HostedSignpost.faceOf(playerRenderer) : null;
+        if (pose == null) {
+            Art art = characterArt(services, player, host);
+            pose = select(art, frame, faceFrame, alternateFrame, spin1Frame, edgeFrame, spin3Frame);
+            if (art != null && art.sign() == null && host == Host.S3K && frame == faceFrame) {
+                pose = art.endSignFace() == null ? null : new SignFrame(art.endSignFace(), null);
+            }
         }
         if (pose==null) return false;
         var graphics=services.graphicsManager();
-        var context=player.getSpriteRenderer()==null ? null : player.getSpriteRenderer().getRenderContext();
+        var context = playerRenderer == null ? null : playerRenderer.getRenderContext();
         int palette=context==null ? 0 : context.getPaletteLineBase();
         var sheet=compose(nativeSheet,frame,pose,palette,
                 pose.backing()==null ? null : services.levelManager().getCurrentLevel().getPalette(pose.backing().paletteLine()),
@@ -52,6 +52,17 @@ public final class CharacterSignRenderer {
         renderer.ensurePatternsCached(graphics,graphics.objectHeadFragmentBase());
         renderer.drawFrameIndex(0,x,y,false,false);
         return true;
+    }
+
+    private static Art characterArt(ObjectServices services, AbstractPlayableSprite player, Host host) {
+        var current = services.gameModule().getPlayableCharacterRegistry().find(player.characterKey()).orElse(null);
+        if (current == null || current.presentationSupplier() == null) return null;
+        try {
+            var presentation = current.presentationSupplier().load(player.characterKey().persisted());
+            return presentation == null ? null : presentation.art().get(host);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Unable to load sign presentation", failure);
+        }
     }
 
     public static SignFrame select(Art art,int frame,int face,int alternate,int spin1,int edge,int spin3) {

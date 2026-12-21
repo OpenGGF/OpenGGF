@@ -13230,6 +13230,7 @@ METHOD com.openggf.mods.run.RunHandle public  void setPlayerAppearance(com.openg
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerLoadout(int,com.openggf.game.ShieldType)
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerSprite(com.openggf.mods.scene.SceneSprite)
 METHOD com.openggf.mods.run.RunHandle public  void setRunwayMonitors(java.util.Map<java.lang.Integer,com.openggf.game.mutators.MonitorContent>)
+METHOD com.openggf.mods.run.RunHandle public  void setSignpostFace(com.openggf.game.CharacterPresentation$SignFrame)
 METHOD com.openggf.mods.run.RunHandle public  void startLinkedApproach()
 METHOD com.openggf.mods.run.RunHandle public  void startRunway(com.openggf.mods.run.RunHandle$Runway)
 METHOD com.openggf.mods.run.RunHandle public,abstract  boolean isActive()

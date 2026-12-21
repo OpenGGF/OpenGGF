@@ -327,6 +327,16 @@ public interface RunHandle {
         throw new UnsupportedOperationException("This run has no player sprite presentation");
     }
 
+    /**
+     * Replace the player-facing board on a native end sign. The sign keeps its other
+     * poses, pole, position and spin timing. The indexed picture uses the character
+     * palette and includes the rim. Submit in a loaded act with live rewind disabled.
+     * Null, reload and run end restore the character's sign independently of the body.
+     */
+    default void setSignpostFace(com.openggf.game.CharacterPresentation.SignFrame face) {
+        throw new UnsupportedOperationException("This run has no signpost presentation");
+    }
+
     /** The current camera's drawn world rectangle in logical pixels. */
     @ModApi
     record Viewport(int left, int top, int width, int height) { }

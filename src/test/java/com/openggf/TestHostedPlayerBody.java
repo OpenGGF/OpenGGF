@@ -1,10 +1,14 @@
 package com.openggf;
 
+import com.openggf.game.CharacterPresentation;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
+import com.openggf.game.sonic1.objects.Sonic1SignpostObjectInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunLevelStart;
@@ -15,6 +19,7 @@ import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneSprite;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.render.HostedSignpost;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
@@ -54,8 +59,57 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
         start("s1", 0, false, GameplayRunPolicy.stock());
         assertNotNull(handle.playerMotion());
         assertThrows(IllegalStateException.class, () -> handle.setPlayerSprite(magentaSprite(8, 8)));
+        assertThrows(IllegalStateException.class, () -> handle.setSignpostFace(whiteBoard()));
         handle.setPlayerSprite(null);
+        handle.setSignpostFace(null);
         assertTrue(handle.isActive());
+    }
+
+    private static CharacterPresentation.SignFrame whiteBoard() {
+        byte[] pixels = new byte[48 * 32];
+        Arrays.fill(pixels, (byte) 6);
+        return new CharacterPresentation.SignFrame(new CharacterPresentation.Image(48, 32, pixels), null);
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void hostedSignReplacesOnlyTheWinnersBoard() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            try {
+                start("s1", 0);
+                // Keep the real sign's camera lock at this viewport and let it run its own spin.
+                var camera = GameServices.camera();
+                camera.setMaxX(camera.getX());
+                int x = player().getCentreX(), y = camera.getY() + 88;
+                var sign = new Sonic1SignpostObjectInstance(
+                        new ObjectSpawn(x, y, Sonic1ObjectIds.SIGNPOST, 0, 0, false, y));
+                GameServices.level().getObjectManager().addDynamicObject(sign);
+                tick();
+                var eggman = drawGameplay();
+                handle.setSignpostFace(whiteBoard());
+                assertArrayEquals(eggman.pixels(), drawGameplay().pixels(), "leave Eggman's face alone");
+                for (int i = 0; i < 130; i++) tick();
+                handle.setPlayerSprite(null);
+                var custom = drawGameplay();
+                handle.setSignpostFace(null);
+                var stock = drawGameplay();
+                var view = handle.viewport();
+                int changed = 0;
+                for (int row = 0; row < HEIGHT; row++) {
+                    for (int col = 0; col < WIDTH; col++) {
+                        if (custom.argb(col, row) == stock.argb(col, row)) continue;
+                        int dx = col + view.left() - x, dy = row + view.top() - y;
+                        assertTrue(dx >= -24 && dx < 24 && dy >= -16 && dy < 16,
+                                "the pole and surrounding scene stay native");
+                        changed++;
+                    }
+                }
+                assertTrue(changed > 1000, "a full board of character-palette white must replace Sonic");
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
     }
 
     @Test @RequiresRom(SonicGame.SONIC_3K)
@@ -191,14 +245,22 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
                 }
                 assertTrue(visible > 100, "the picture must still be drawn");
                 assertTrue(covered > 100, "the foreground must occlude the low-priority body");
+                var owner = player().getSpriteRenderer();
+                handle.setSignpostFace(whiteBoard());
                 handle.retry();
                 advanceUntil(() -> loads == 2, 180, "reload");
                 waitForLevel();
                 assertEquals(0, magenta(drawGameplay()), "a retry must shed the picture");
+                assertNull(HostedSignpost.faceOf(owner), "release the previous renderer on retry");
+                var next = player().getSpriteRenderer();
+                assertNull(HostedSignpost.faceOf(next));
+                handle.setSignpostFace(whiteBoard());
                 handle.leave();
                 advanceUntil(() -> !handle.isActive(), 100, "retire handle");
+                assertNull(HostedSignpost.faceOf(next), "release the renderer on leave");
                 assertThrows(IllegalStateException.class, handle::playerMotion);
                 assertThrows(IllegalStateException.class, () -> handle.setPlayerSprite(sprite));
+                assertThrows(IllegalStateException.class, () -> handle.setSignpostFace(whiteBoard()));
             } finally {
                 close();
                 GraphicsManager.getInstance().cleanup();

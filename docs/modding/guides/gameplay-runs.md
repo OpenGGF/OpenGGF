@@ -136,9 +136,18 @@ the centre, visibility and priority, including foreground cover in a loop.
 Collision and movement keep using the native player. Passing null, loading
 another act, retrying or finishing the run restores the original art.
 
-[Tractor Factor](../../../examples/tractor-factor/README.md) uses this for
-the tractor and its rider. The scene draws the visiting mechanic and
-upgrade meter over the level with `launchBehind`.
+In a loaded act without live rewind, call `handle.setSignpostFace(face)`
+to replace the winning portrait on a native signpost. Supply a
+`CharacterPresentation.SignFrame` with a tile-aligned image up to 48 pixels
+wide and exactly 32 pixels tall. Include the rim and use the player palette
+for the face. The sign keeps its pole, other poses and spin timing.
+Passing null restores the character's portrait independently of the body.
+Set it again in `onLevelReady` after a retry or level change.
+
+[Tractor Factor](../../../examples/tractor-factor/README.md) gives the
+tractor and its rider a shared body but puts only the tractor on the
+sign. The scene draws the visiting mechanic and upgrade meter over the
+level with `launchBehind`.
 
 ## The run policy
 

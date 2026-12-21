@@ -6,6 +6,9 @@ Drive Sonic's tractor through the stock acts, collect rings and keep an eye on
 the right-hand gauge. At five rings Tails flies in with a spanner. At 75 a
 winged farm animal is orbiting the cab. Knuckles has some concerns.
 
+When the signpost stops spinning, the tractor gets the portrait.
+Sonic was only driving.
+
 ## Play
 
 Use a JVM build and mod from the same candidate checkout. With Java 25, from

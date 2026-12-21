@@ -28,6 +28,23 @@ class TractorTest {
         }
     }
 
+    @Test void theSameEmptyTractorGetsTheSignInEveryGame() {
+        byte[] original = FinishSign.portrait("s1").face().pixels();
+        assertEquals(48 * 32, original.length);
+        assertEquals(15, original[7 * 48 + 15], "gold showing through the empty cab");
+        assertEquals(12, original[16 * 48 + 32], "red paint on the bonnet");
+        // Translate S1 indices to the other hosts' native colours, leaving the blue ramp unused.
+        byte[] sequel = {0, 1, -1, -1, -1, -1, 6, 7, 8, 9, 10, -1, 12, 13, -1, 14};
+        byte[] lockedOn = {0, 15, -1, -1, -1, -1, 1, 12, 13, 14, 10, -1, 6, 7, -1, 9};
+        var s2 = FinishSign.portrait("s2").face().pixels();
+        var s3k = FinishSign.portrait("s3k").face().pixels();
+        for (int i = 0; i < original.length; i++) {
+            assertEquals(sequel[original[i]], s2[i]);
+            assertEquals(lockedOn[original[i]], s3k[i]);
+        }
+        assertArrayEquals(original, FinishSign.portrait("scd").face().pixels());
+    }
+
     @Test void poweringUpOnlyChangesTheRider() {
         var normal = new RunHandle.PlayerMotion(0, 0, 0, 0, 19,
                 false, false, false, false, false, true, false);

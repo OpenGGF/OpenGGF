@@ -36,6 +36,7 @@ final class TractorRun implements RunHost {
         paused = false;
         skipping = false;
         suppressJump = false;
+        handle.setSignpostFace(FinishSign.portrait(start.spec().gameId()));
         present(handle.playerMotion(), 0, false);
     }
 
