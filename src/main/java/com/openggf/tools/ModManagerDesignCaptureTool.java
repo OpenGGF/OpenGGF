@@ -24,6 +24,7 @@ import static org.lwjgl.opengl.GL11.*;
  * Inputs: {@code <output-dir> [width=320] [scale=3]}. Synthetic descriptors never load
  * code or user jars. All editable state stays in a temporary directory; no audio or
  * desktop connection is opened. Requires the surfaceless EGL property.
+ * Set {@code openggf.capture.examplePatchArt=true} for the pre-trust example previews.
  * Origin: 2026-10-27 menu-design review, round 3 Mod manager (base 191701bfeb).
  */
 public final class ModManagerDesignCaptureTool {
@@ -44,6 +45,10 @@ public final class ModManagerDesignCaptureTool {
             try {
                 renderer.init();
                 font.init("pixel-font.png", renderer);
+                if (Boolean.getBoolean("openggf.capture.examplePatchArt")) {
+                    captureExamplePatchArt(temp, out, width, scale, renderer, font);
+                    return;
+                }
                 ModDescriptor core = descriptor("art-library", "Shared art library", false, List.of(), List.of());
                 ModDescriptor code = descriptor("moonlight", "Moonlight adventures", true,
                         List.of(new ModDependency("art-library", VersionRange.parse(">=1.0.0 <2.0.0"))),
@@ -101,6 +106,49 @@ public final class ModManagerDesignCaptureTool {
             try (var paths = Files.walk(temp)) {
                 for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
             }
+        }
+    }
+
+    /** Repackages only manifest data and preview pixels for the pre-trust manager capture. */
+    private static void captureExamplePatchArt(Path temp, Path out, int width, int scale,
+                                               TexturedQuadRenderer renderer, MenuPixelFont font) throws Exception {
+        Path packages = Files.createDirectory(temp.resolve("preview-packages"));
+        var parser = new ModManifestParser();
+        for (Path path : MasterTitleCaptureTool.exampleManifests()) {
+            String yaml = Files.readString(path);
+            if (!yaml.lines().anyMatch("type: patch"::equals) || yaml.lines().noneMatch(line -> line.startsWith("art:"))) continue;
+            if (yaml.lines().noneMatch(line -> line.startsWith("entrypoint:"))) yaml += "\nentrypoint: preview.Entrypoint\n";
+            byte[] manifestBytes = yaml.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ModManifest manifest = parser.parse(manifestBytes);
+            Path jar = packages.resolve(manifest.id() + ".jar");
+            try (var stream = new java.util.jar.JarOutputStream(Files.newOutputStream(jar))) {
+                stream.putNextEntry(new java.util.jar.JarEntry("META-INF/openggf-mod.yaml"));
+                stream.write(manifestBytes);
+                stream.closeEntry();
+                stream.putNextEntry(new java.util.jar.JarEntry(manifest.art()));
+                Files.copy(path.getParent().getParent().resolve(manifest.art()), stream);
+                stream.closeEntry();
+            }
+        }
+        var mods = new DefaultModRepositoryScanner().scan(packages).stream()
+                .map(ModDescriptor.class::cast)
+                .map(mod -> new ModDescriptor(mod.jarPath(), mod.manifest(), mod.sha256(), true, mod.findings()))
+                .toList();
+        if (mods.isEmpty()) throw new IllegalStateException("No patch artwork packages found");
+        var state = new ModState(1, List.of());
+        var catalog = new EffectiveCatalogBuilder().build(mods, state);
+        var editor = new PendingModStateEditor(state, catalog.scanned(), new ModStateStore(temp));
+        var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), ModManagerScreenHost.textSink(font));
+        try {
+            for (int i = 0; i < mods.size(); i++) {
+                screen.select(i);
+                press(screen, 'r');
+                press(screen, 'a');
+                save(screen, renderer, font, width, scale, out, "patch-" + screen.rows().get(i).identity());
+                press(screen, 'b');
+            }
+        } finally {
+            screen.close();
         }
     }
 

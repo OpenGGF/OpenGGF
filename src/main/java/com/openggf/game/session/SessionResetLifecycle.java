@@ -34,7 +34,7 @@ public final class SessionResetLifecycle {
             EngineTiming.vIntRunCounter(services).seed(0);
         }
         GameplayModeContext replacement = SessionManager.openGameplaySession(
-                world.rootGameModule(), module, world.getDataSource(), null, admission);
+                world.rootGameModule(), module, world.getDataSource(), null, admission, world.nativeSaveRoot);
         try {
             GameplaySessionFactory.attachManagers(replacement, services);
             retained.restore(replacement);

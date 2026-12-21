@@ -1,0 +1,33 @@
+{
+  "sources": [
+    "ZoneArt.java reads foreground strips for the pillars; this preview uses simple gates in the hub palette."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#05123b", "shadow": "#02081c", "light": "#e8edff", "gold": "#ffd64d", "cyan": "#80e8ff", "blue": "#2b4f9e", "navy": "#1a2b5e", "green": "#73eb94", "dark": "#0a245c"},
+  "wordmark": [
+    ["FLAPPY", 1, "gold"],
+    ["TAILS", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 69, 123, 75, "blue"],
+    [0, 69, 123, 70, "cyan"],
+    [15, 38, 29, 46, "blue"],
+    [13, 46, 31, 48, "cyan"],
+    [15, 62, 29, 69, "blue"],
+    [13, 60, 31, 62, "cyan"],
+    [85, 38, 99, 40, "blue"],
+    [83, 40, 101, 42, "cyan"],
+    [85, 56, 99, 69, "blue"],
+    [83, 54, 101, 56, "cyan"],
+    [25, 62, 27, 63, "cyan"],
+    [38, 57, 40, 58, "cyan"],
+    [53, 48, 55, 49, "cyan"],
+    [70, 48, 72, 49, "cyan"],
+    [86, 53, 88, 54, "cyan"]
+  ],
+  "polygons": [
+    [[66, 49], [76, 47], [84, 51], [75, 55], [67, 55], [69, 52], "gold"]
+  ]
+}

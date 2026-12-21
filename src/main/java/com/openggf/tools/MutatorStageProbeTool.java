@@ -138,7 +138,8 @@ public final class MutatorStageProbeTool {
             config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
             config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, true);
             boot = new HeadlessGameBoot(320, 224, services);
-            boot.setModuleDecorator(DevelopmentPatchLoader.fromJar(mod));
+            var patch = DevelopmentPatchLoader.openJar(mod);
+            boot.setLaunchModuleDecorator(patch.ownerId(), patch::apply);
             var romKey = switch (game) {
                 case "s1" -> SonicConfiguration.SONIC_1_ROM;
                 case "s2" -> SonicConfiguration.SONIC_2_ROM;

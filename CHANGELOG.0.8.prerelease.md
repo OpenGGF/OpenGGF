@@ -69,6 +69,25 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The hub gives complete games made with mods their own cards. The game library
+  groups Sonic games and mod games, remembers recent play, and lets players keep
+  favourites on the shelf. Individual Sonic games can start with external mods
+  off from Game Setup. Time Attack opens directly to online room browsing.
+  Creators can declare several cards with their own artwork and scene entries.
+  The shelf and library use each card's play history. The library labels each
+  thumbnail in the hub font, and patch mods can show artwork in Mod Manager Details.
+  Press **L** to open **All games**. Select a mod game and press **Tab**,
+  then **Enter**, to keep it on the shelf. You can leave several games
+  enabled at once. Each card loads its own game and dependencies.
+  Native saves, Competition records, and Sonic CD backup RAM are separate for each
+  active mod set. Mods Off opens the existing unmodded saves, and turning mods
+  back on restores access to that mod set’s saves.
+
+- **Mutators are configured in Game Setup.** The row shows how many mutators
+  are on and opens the same catalogue used from Pause. Starting a game keeps
+  its native title and save selection. Mods Off also switches off mutators for
+  that launch.
+
 - **Japanese graphics** in Settings → Display lets you use the original Miles
   artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
   takes effect next time you start a game and leaves your menu language and
@@ -3028,6 +3047,12 @@ under the matching area heading; see the
     five laps.
 
 ## Modding and tools
+
+- **Small mods can start with a manifest and one Java file.** Empty manifest
+  metadata defaults automatically, and the SDK infers a sole Java entrypoint.
+  `ggfmod init --kind tweak` creates a Low Gravity switch that uses the engine's
+  Mutators page in Game Setup and the pause menu. Always-on character tuning can use
+  `ModContext.transformPhysics` to edit the stock profile in one registration.
 
 - **Stageplay films line up at every width.** A camera key is the top-left of the picture, but a
   player's NATIVE widescreen preference made a 400-pixel film simulate through a 320-pixel camera:

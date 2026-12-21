@@ -95,7 +95,7 @@ class TestTranslatedMenuRendering {
                     recordBounds(draws, language.tag() + " language picker", failures);
                     export(language.tag() + "-languages");
                     var guide = new MenuSetupGuide(config, new SetupGuideSession(false), new MenuSetupGuide.Host() {
-                        @Override public boolean onlineAvailable() { return true; }
+                        @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return MenuSetupGuide.OnlineRacing.READY; }
                         @Override public void libraryChanged() { }
                     }, false, ignored -> new SetupGuideLibrary.Current() {
                         @Override public boolean available(SetupGuideLibrary.Game game) { return false; }

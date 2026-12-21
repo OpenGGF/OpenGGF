@@ -37,8 +37,13 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                                   Map<String, com.openggf.level.LevelPatch> decodedLevelPatches,
                                   int contributionLimit,
                                   Map<String, com.openggf.mods.mutators.OwnedMutator> mutators,
-                                  Map<Integer, com.openggf.level.LevelPlacementPlan> levelPlacements) {
+                                  Map<Integer, com.openggf.level.LevelPlacementPlan> levelPlacements,
+                                  List<PhysicsTransform> physicsTransforms) {
     public ModRegistrationPlan {
+        physicsTransforms = List.copyOf(physicsTransforms);
+        if (!physicsTransforms.isEmpty() && baseGameId == null) {
+            throw new IllegalArgumentException("Physics transforms require a stock-game patch owner");
+        }
         if (contributionLimit < 1 || contributionLimit > com.openggf.io.ModInputLimits.production().maxCollectionEntries())
             throw new IllegalArgumentException("Invalid contribution limit");
         serviceBundles = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(Objects.requireNonNull(serviceBundles)));
@@ -161,7 +166,7 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                 explicitPatches.stream().filter(patch -> game.equals(patch.baseGameId())).toList(),
                 zones, preparedZones, objectPreviewArtKeys, characters, null, romObjectArt,
                 launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect,
-                serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements)).toList();
+                serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements, physicsTransforms)).toList();
     }
 
     private static void validatePolicies(String ownerModId,
@@ -203,7 +208,7 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
             Map<String, com.openggf.level.LevelPatch> decodedLevelPatches,
             int contributionLimit,
             Map<String, com.openggf.mods.mutators.OwnedMutator> mutators) {
-        this(ownerModId, baseGameId, objectFactories, objectArt, preparedObjectArt, explicitPatches, zones, preparedZones, objectPreviewArtKeys, characters, standaloneModule, romObjectArt, launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect, serviceBundles, decodedLevelPatches, contributionLimit, mutators, Map.of());
+        this(ownerModId, baseGameId, objectFactories, objectArt, preparedObjectArt, explicitPatches, zones, preparedZones, objectPreviewArtKeys, characters, standaloneModule, romObjectArt, launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect, serviceBundles, decodedLevelPatches, contributionLimit, mutators, Map.of(), List.of());
     }
 
     /** Compatibility constructor for the pre-mutator canonical shape. */
@@ -401,7 +406,8 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                 || !characters.isEmpty() || !romObjectArt.isEmpty()
                 || !launchTeams.isEmpty() || !inputFilters.isEmpty() || !hudProfiles.isEmpty()
                 || startupScene != null || requiredDisplayAspect != null || !mutators.isEmpty()
-                || !serviceBundles.isEmpty() || !decodedLevelPatches.isEmpty() || !levelPlacements.isEmpty();
+                || !serviceBundles.isEmpty() || !decodedLevelPatches.isEmpty() || !levelPlacements.isEmpty()
+                || !physicsTransforms.isEmpty();
     }
 
     /** Resolves and validates all declared sheets before the contribution is published. */
@@ -422,7 +428,7 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
         return new ModRegistrationPlan(ownerModId, baseGameId, objectFactories, objectArt,
                 prepared, explicitPatches, zones, preparedZones,objectPreviewArtKeys,characters,
                 standaloneModule, romObjectArt, launchTeams, inputFilters, hudProfiles, startupScene,
-                requiredDisplayAspect, serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements);
+                requiredDisplayAspect, serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements, physicsTransforms);
     }
 
     /** Resolves all level exports while the bounded creator view is still alive. */

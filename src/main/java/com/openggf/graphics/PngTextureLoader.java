@@ -102,6 +102,25 @@ public class PngTextureLoader {
         return lastWidth;
     }
 
+    /** Uploads top-down RGBA pixels with pixel-art sampling. */
+    public static int uploadRgba(int width, int height, byte[] rgba) {
+        ByteBuffer pixels = MemoryUtil.memAlloc(rgba.length);
+        try {
+            int stride = width * 4;
+            for (int y = height - 1; y >= 0; y--) pixels.put(rgba, y * stride, stride);
+            pixels.flip();
+            int id = glGenTextures();
+            glBindTexture(GL_TEXTURE_2D, id);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return id;
+        } finally {
+            MemoryUtil.memFree(pixels);
+        }
+    }
+
     public static int getLastHeight() {
         return lastHeight;
     }

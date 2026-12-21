@@ -1,30 +1,38 @@
-package mutators;
+package com.openggf.mods.mutators;
 
+import com.openggf.catalog.StockGameCatalog;
+import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
 import com.openggf.game.mutators.MonitorContent;
-import com.openggf.mods.ModMessages;
-import com.openggf.mods.mutators.*;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
-/** The example owns native-game metadata; shared engine policy consumers use semantic values. */
-public final class NativeLabProfile implements MutatorSupportProfile {
+/** Native game presentation and capability metadata for the default mutator host. */
+final class StockMutatorSupport implements MutatorSupportProfile {
     private final String game;
-    private final java.util.function.BooleanSupplier donorActive;
-    private final ModMessages messages;
-    public NativeLabProfile(String game) { this(game, () -> false, null); }
-    public NativeLabProfile(String game, java.util.function.BooleanSupplier donorActive) {
-        this(game, donorActive, null);
+    private final BooleanSupplier donorActive;
+
+    static StockMutatorSupport forGame(GameId game, BooleanSupplier donorActive) {
+        String code = game.code();
+        return StockGameCatalog.isStockCode(code) ? new StockMutatorSupport(code, donorActive) : null;
     }
-    public NativeLabProfile(String game, java.util.function.BooleanSupplier donorActive, ModMessages messages) {
-        if (!Set.of("s1", "s2", "s3k", "scd").contains(game)) throw new IllegalArgumentException("Native Lab requires a stock game");
+
+    private StockMutatorSupport(String game, BooleanSupplier donorActive) {
         this.game = game;
         this.donorActive = java.util.Objects.requireNonNull(donorActive);
-        this.messages = messages;
     }
-    public String game() { return game; }
-    public String patchId() { return "example-mutators:lab" + (game.equals("s2") ? "" : "-" + game); }
-    public String gameTitle() { return switch (game) { case "s1" -> "Sonic 1"; case "s2" -> "Sonic 2"; case "scd" -> "Sonic CD"; default -> "Sonic 3 & Knuckles"; }; }
+
+    private String gameTitle() {
+        return switch (game) {
+            case "s1" -> UiMessages.text("settings.value.s1");
+            case "s2" -> UiMessages.text("settings.value.s2");
+            case "scd" -> UiMessages.text("settings.value.scd");
+            default -> UiMessages.text("launch.value.sonic_3_k");
+        };
+    }
+
     private String openingZone() {
         return switch (game) {
             case "s1" -> "Green Hill";
@@ -33,20 +41,21 @@ public final class NativeLabProfile implements MutatorSupportProfile {
             default -> "Angel Island";
         };
     }
+
     @Override public String startLabel() {
-        if (messages == null) return "Start " + openingZone();
-        return messages.text("lab.start_zone", Map.of("zone", openingZone()));
+        return UiMessages.text("mutator.lab.start_zone", Map.of("zone", openingZone()));
     }
+
     @Override public String locationLabel(int zone, int act) {
-        // Progression remains native; this label must never pretend later acts are the opening zone.
         int actNumber = game.equals("scd") ? act / 4 + 1 : act + 1;
         if (zone == 0) {
-            if (messages == null) return gameTitle() + " / " + openingZone() + " " + actNumber;
-            return messages.text("lab.location.named", Map.of("game", gameTitle(), "zone", openingZone(), "act", actNumber));
+            return UiMessages.text("mutator.lab.location.named",
+                    Map.of("game", gameTitle(), "zone", openingZone(), "act", actNumber));
         }
-        if (messages == null) return gameTitle() + " / Zone " + (zone + 1) + " " + actNumber;
-        return messages.text("lab.location.zone", Map.of("game", gameTitle(), "zone", zone + 1, "act", actNumber));
+        return UiMessages.text("mutator.lab.location.zone",
+                Map.of("game", gameTitle(), "zone", zone + 1, "act", actNumber));
     }
+
     @Override public Set<MutatorCapability> capabilities(int zone, int act) {
         if (donorActive.getAsBoolean()) return Set.of();
         if (game.equals("scd")) return Set.of(
@@ -62,7 +71,8 @@ public final class NativeLabProfile implements MutatorSupportProfile {
         }
         return Set.copyOf(available);
     }
-    /** The native games expose six ROM-backed character/game combinations. */
+
+    /** The native leaders supported by each game. */
     public boolean supportsNativeCharacter(String key) {
         return switch (game) {
             case "s1", "scd" -> key.equals("sonic");
@@ -70,9 +80,11 @@ public final class NativeLabProfile implements MutatorSupportProfile {
             default -> Set.of("sonic", "tails", "knuckles").contains(key);
         };
     }
+
     @Override public boolean supportsPlayer(String key, boolean leader) {
         return game.equals("scd") ? supportsNativeCharacter(key) : Set.of("sonic", "tails", "knuckles").contains(key);
     }
+
     @Override public boolean supportsPlayer(MutatorCapability capability, String key, boolean leader) {
         return switch (capability) {
             case DRY_SONIC_GRAVITY -> key.equals("sonic");
@@ -85,26 +97,22 @@ public final class NativeLabProfile implements MutatorSupportProfile {
             default -> false;
         };
     }
+
     @Override public String optionUnavailableReason(String localId, String optionId) {
         if (localId.equals("no-bonus-stages") && !game.equals("s3k"))
-            return messages == null
-                    ? gameTitle()+" has no bonus stages. This switch applies to Sonic 3 & Knuckles."
-                    : messages.text("lab.unavailable.no_bonus_stages", Map.of("game", gameTitle()));
+            return UiMessages.text("mutator.lab.unavailable.no_bonus_stages", Map.of("game", gameTitle()));
         if (localId.equals("beta-flight") && !game.equals("s3k"))
-            return messages == null
-                    ? "Beta Flight is for Knuckles in Sonic 3 & Knuckles."
-                    : messages.text("lab.unavailable.beta_flight");
+            return UiMessages.text("mutator.lab.unavailable.beta_flight");
         if (!localId.equals("no-powerups") || optionId.isEmpty()) return "";
         MonitorContent content;
         try { content = MonitorContent.valueOf(optionId.toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException invalid) {
-            return messages == null ? "Unknown native monitor type." : messages.text("lab.unavailable.unknown_monitor");
+            return UiMessages.text("mutator.lab.unavailable.unknown_monitor");
         }
-        return monitorContents().contains(content) ? "" : messages == null
-                ? "This monitor type is not present in " + gameTitle() + "."
-                : messages.text("lab.unavailable.monitor_not_present", Map.of("game", gameTitle()));
+        return monitorContents().contains(content) ? "" :
+                UiMessages.text("mutator.lab.unavailable.monitor_not_present", Map.of("game", gameTitle()));
     }
-    public Set<MonitorContent> monitorContents() {
+    private Set<MonitorContent> monitorContents() {
         return switch (game) {
             case "s1" -> Set.of(MonitorContent.STATIC, MonitorContent.EGGMAN, MonitorContent.LIFE,
                     MonitorContent.SPEED_SHOES, MonitorContent.BASIC_SHIELD, MonitorContent.INVINCIBILITY,

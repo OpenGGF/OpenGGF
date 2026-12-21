@@ -32,8 +32,9 @@ packages: `com.openggf.mods.code` (`GgfMod`, `ModContext`) to register, and
 
 ## 1. Register a startup scene
 
-A **patch** mod registers a startup scene. When the player picks the mod's base game on
-the master title, the scene opens instead of that game's title screen.
+A `type: game` manifest gives a mod its own card in the hub. Start opens the
+startup scene registered by that mod. Its launch admits the mod and its declared
+dependencies. Players can still open the base game's title from the Sonic card.
 
 ```yaml
 # src/main/resources/META-INF/openggf-mod.yaml
@@ -45,7 +46,7 @@ authors:
   - Your Name
 description: What the mod does, in a sentence or two.
 engineApiRange: ">=0.7.0 <0.8.0"
-type: patch
+type: game
 baseGame: s3k
 entrypoint: hello.HelloSceneMod
 dependencies: []
@@ -67,16 +68,30 @@ public final class HelloSceneMod implements GgfMod {
 }
 ```
 
-A mod registers at most one startup scene (a second call fails registration). If several
-enabled mods register one for the same game, the mod applied last in load order wins.
+A game or standalone manifest can supply a [`cards` list](../formats/manifest.md).
+Use a ROM-free PNG with a 124 × 76 design area. For an omitted image, the hub
+draws the mod name over subdued base-game art or on a plain hub panel.
 
-Use `baseGame: any` for a game-independent ROM-backed startup scene or a mod that
-plays in several stock games. It registers the same scene on each installed stock
-game; `ggfmod run` chooses an available configured game. An `any` mod may also
+Choose the launch path that fits each card:
+
+- Omit `entry` when the card should open the existing game startup scene or
+  the standalone game's normal launch. A game can register one startup scene
+  with `registerStartupScene`. This path starts a native session and exposes
+  the active game's ROM art and the game mod's launch-scoped contributions.
+- Set `entry` and call `context.registerCardEntry("online", OnlineScene::new)`
+  for a named hub scene such as an online lobby. The scene obtains the hosted-run
+  API and can offer several stock games before loading one. It has no active
+  cartridge world. Each declared key needs one binding and may be shared by
+  several cards. The mod owns all callbacks and fault handling follows the usual
+  scene rules.
+
+Use `baseGame: any` for a ROM-backed scene that plays in several stock games. The
+game card opens on an available host and the scene can switch games. A scene that
+uses the hosted run API can bind a named card entry. An `any` mod may also
 register objects, object art, service bundles and game patches: each patch names
 its own game (`s1`, `s2` or `s3k`) and applies only when that game launches, so one
 jar can carry a patch per game while sharing its code and its save folder. A startup
-scene, title entry or at least one per-game patch gives the package a code role
+scene, named card entry, Extras title entry or at least one per-game patch gives the package a code role
 that may publish those shared objects, art and services. A typed mutator catalogue
 can stand alone, but needs a code role to add shared runtime content. Mixed code
 and mutator packages keep both capabilities; patches alone need no scene.

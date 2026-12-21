@@ -21,7 +21,7 @@ public final class S3kDataSelectManager extends S3kDataSelectPresentation {
 
     public S3kDataSelectManager() {
         this(new DataSelectSessionController(new S3kDataSelectProfile()),
-                com.openggf.game.save.SavePaths.root(),
+                null,
                 EngineServices.current().configuration());
     }
 
@@ -30,7 +30,7 @@ public final class S3kDataSelectManager extends S3kDataSelectPresentation {
     }
 
     public S3kDataSelectManager(DataSelectSessionController controller) {
-        this(controller, com.openggf.game.save.SavePaths.root(), EngineServices.current().configuration());
+        this(controller, null, EngineServices.current().configuration());
     }
 
     /**
@@ -72,7 +72,7 @@ public final class S3kDataSelectManager extends S3kDataSelectPresentation {
                          IntConsumer musicPlayer,
                          IntConsumer menuSfxPlayer) {
         super(controller,
-                new SaveManager(saveRoot),
+                saveRoot == null ? null : new SaveManager(saveRoot),
                 config,
                 assets,
                 renderer,

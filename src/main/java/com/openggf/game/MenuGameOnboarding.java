@@ -79,7 +79,7 @@ public final class MenuGameOnboarding {
                 found = result.games();
                 kis2Path = result.settings().get(SonicConfiguration.KNUCKLES_IN_SONIC_2_ROM);
                 scanNotice = result.notice();
-                if (found.isEmpty()) message = scanning ? UiMessages.text("menu.onboarding.no_supported_games_found") : UiMessages.text("menu.onboarding.not_a_supported_rom_image");
+                if (found.isEmpty()) message = result.formatNotice() != null ? result.formatNotice() : scanning ? UiMessages.text("menu.onboarding.no_supported_games_found") : UiMessages.text("menu.onboarding.not_a_supported_rom_image");
                 else {
                     EngineSettingsDraft draft = new EngineSettingsDraft(config);
                     result.settings().forEach(draft::set);

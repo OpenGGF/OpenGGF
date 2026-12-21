@@ -112,7 +112,7 @@ public final class HostedGameHandoff {
         }
         int prepared = 0;
         // Keep verification, snapshot readers and all per-ROM caches local.
-        var images = com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(GameServices.configuration());
+        var images = com.openggf.data.RomImageCatalogue.forConfiguration(GameServices.configuration());
         for (GameId game : games.keySet()) {
             var module = GameModuleRegistry.createStockModule(game);
             module.createObjectRegistry().reportCoverage(List.of());

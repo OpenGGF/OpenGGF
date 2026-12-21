@@ -2,15 +2,15 @@
   "@@locale": "en",
   "mod.name": "Time Attack",
   "@mod.name": {
-    "description": "The mod's name in the Mod Manager and Extras. OpenGGF reads this reserved ID; it takes no arguments."
+    "description": "The mod's name in the Mod Manager. OpenGGF reads this reserved ID; it takes no arguments."
   },
-  "mod.description": "Race any curated act against your best ghost, with instant retry, splits and imported ghosts, or race other players over LAN or a master server. Bundled with OpenGGF; opens through Extras > Time Attack.",
+  "mod.description": "Race any curated act against your best ghost, with instant retry, splits and imported ghosts, or race other players over LAN or a master server. Bundled with OpenGGF.",
   "@mod.description": {
     "description": "The mod's description in the Mod Manager. OpenGGF reads this reserved ID; it takes no arguments."
   },
   "mod.title_entry": "Time Attack",
   "@mod.title_entry": {
-    "description": "The Extras menu entry that opens Time Attack. OpenGGF reads this reserved ID; it takes no arguments."
+    "description": "The title entry for Time Attack. OpenGGF reads this reserved ID; it takes no arguments."
   },
   "common.on": "On",
   "@common.on": {

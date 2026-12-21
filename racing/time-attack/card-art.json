@@ -1,0 +1,156 @@
+{
+  "output": "art/card.png",
+  "top": 4,
+  "sources": [
+    "The original Time Attack preview's chequered flag and cyan, white and gold split timing bar, rearranged to leave the scene on the lower half for library thumbnails."
+  ],
+  "palette": {
+    "background": "#111a29",
+    "shadow": "#070c16",
+    "track": "#182436",
+    "white": "#ecf4ff",
+    "gold": "#ffd45f",
+    "cyan": "#79ecff",
+    "muted": "#657488"
+  },
+  "wordmark": [
+    [
+      "TIME",
+      1,
+      "gold"
+    ],
+    [
+      "ATTACK",
+      2,
+      "white"
+    ]
+  ],
+  "rectangles": [
+    [
+      0,
+      39,
+      123,
+      75,
+      "track"
+    ],
+    [
+      10,
+      60,
+      106,
+      61,
+      "muted"
+    ],
+    [
+      10,
+      57,
+      11,
+      65,
+      "muted"
+    ],
+    [
+      21,
+      59,
+      29,
+      63,
+      "cyan"
+    ],
+    [
+      47,
+      59,
+      55,
+      63,
+      "white"
+    ],
+    [
+      73,
+      59,
+      81,
+      63,
+      "gold"
+    ],
+    [
+      94,
+      43,
+      99,
+      48,
+      "white"
+    ],
+    [
+      100,
+      43,
+      105,
+      48,
+      "shadow"
+    ],
+    [
+      106,
+      43,
+      111,
+      48,
+      "white"
+    ],
+    [
+      94,
+      49,
+      99,
+      54,
+      "shadow"
+    ],
+    [
+      100,
+      49,
+      105,
+      54,
+      "white"
+    ],
+    [
+      106,
+      49,
+      111,
+      54,
+      "shadow"
+    ],
+    [
+      94,
+      55,
+      99,
+      60,
+      "white"
+    ],
+    [
+      100,
+      55,
+      105,
+      60,
+      "shadow"
+    ],
+    [
+      106,
+      55,
+      111,
+      60,
+      "white"
+    ],
+    [
+      94,
+      61,
+      99,
+      66,
+      "shadow"
+    ],
+    [
+      100,
+      61,
+      105,
+      66,
+      "white"
+    ],
+    [
+      106,
+      61,
+      111,
+      66,
+      "shadow"
+    ]
+  ]
+}

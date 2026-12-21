@@ -1,0 +1,23 @@
+{
+  "sources": [
+    "The creator tutorial's art/sheet/frames/wait-00.png is an original authored Mica frame."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#123346", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd150", "cyan": "#74d8f4", "blue": "#345784", "navy": "#214357", "green": "#65aa87", "dark": "#326350"},
+  "wordmark": [
+    ["MICA", 1, "gold"],
+    ["FIRST PLAY", 1, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 66, 123, 75, "blue"],
+    [14, 61, 20, 62, "cyan"],
+    [29, 61, 35, 62, "cyan"],
+    [91, 61, 97, 62, "cyan"],
+    [106, 61, 112, 62, "cyan"]
+  ],
+  "images": [
+    {"source": "art/sheet/frames/wait-00.png", "at": [47, 34]}
+  ]
+}

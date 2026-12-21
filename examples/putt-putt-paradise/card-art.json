@@ -1,0 +1,33 @@
+{
+  "sources": [
+    "Game rules and putting HUD in the mini-golf mod. A simple approach green, cup and putt arc represent a hole."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#101c38", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffe182", "cyan": "#74d8f4", "blue": "#345784", "navy": "#1e3156", "green": "#56ac66", "dark": "#224c37"},
+  "wordmark": [
+    ["PUTT PUTT", 1, "gold"],
+    ["PARADISE", 1, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "dark"],
+    [0, 56, 123, 75, "green"],
+    [96, 40, 97, 65, "light"],
+    [26, 62, 27, 63, "light"],
+    [36, 54, 37, 55, "light"],
+    [47, 48, 48, 49, "light"],
+    [61, 45, 62, 46, "light"],
+    [74, 49, 75, 50, "light"],
+    [83, 54, 84, 55, "light"],
+    [91, 60, 92, 61, "light"]
+  ],
+  "polygons": [
+    [[97, 39], [114, 42], [97, 49], "gold"]
+  ],
+  "ellipses": [
+    [53, 58, 118, 79, "dark"],
+    [55, 59, 116, 76, "green"],
+    [90, 63, 102, 67, "navy"],
+    [19, 62, 23, 66, "light"]
+  ]
+}

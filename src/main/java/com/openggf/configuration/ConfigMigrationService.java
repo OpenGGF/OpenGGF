@@ -150,6 +150,13 @@ public class ConfigMigrationService {
                 dropped++;
             }
         }
+        for (HubPreference preference : HubPreference.values()) {
+            String key = preference.storageKey();
+            if (config.get(key) instanceof String value && value.isBlank()) {
+                config.remove(key);
+                dropped++;
+            }
+        }
         LOGGER.info("[ConfigMigration] Converted config.yaml to the sparse format; dropped "
                 + dropped + " materialised default(s)");
         return dropped > 0;

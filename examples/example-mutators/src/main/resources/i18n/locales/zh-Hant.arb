@@ -7,15 +7,6 @@
   ],
   "mod.name": "變異實驗室",
   "mod.description": "面向 Sonic 1、Sonic 2 與 Sonic 3 & Knuckles 的原版變異實驗室目錄，支援分選項生效時機、原生 ROM 標題/畫面/音效、暫停重開與工作階段倒帶。",
-  "lab.patch.display_name": "變異實驗室 / {game}",
-  "lab.screen.title": "變異實驗室",
-  "lab.start_zone": "開始 {zone}",
-  "lab.location.named": "{game} / {zone} {act}",
-  "lab.location.zone": "{game} / 區域 {zone} {act}",
-  "lab.unavailable.no_bonus_stages": "{game} 沒有獎勵關卡。此開關適用於 Sonic 3 & Knuckles。",
-  "lab.unavailable.beta_flight": "測試版飛行僅限 Sonic 3 & Knuckles 中的納克魯斯。",
-  "lab.unavailable.unknown_monitor": "未知的原生監視器類型。",
-  "lab.unavailable.monitor_not_present": "{game} 中不存在這種監視器類型。",
   "mutator.gravity.title": "重力",
   "mutator.gravity.description": "縮放索尼克在陸地上的下落加速度。跳躍、水下、受傷與劇情動作保持原生。",
   "mutator.gravity.percent.label": "下落加速度",
@@ -165,69 +156,6 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
-      "reviewed": false
-    }
-  },
-  "@lab.patch.display_name": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "2a78f31bf5dbaaa8eec9bd2595601fe49e340e77feb4b615b15fa5746238e72e",
-      "reviewed": false
-    }
-  },
-  "@lab.screen.title": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "70846072fa10e080d53168da61193db20337b4c91d1f9ae5bbfd804d621c4f2a",
-      "reviewed": false
-    }
-  },
-  "@lab.start_zone": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "2de643fe432d5fcf0082c4594217dcde12634210adcb5a26ee6f3a994d91fbcd",
-      "reviewed": false
-    }
-  },
-  "@lab.location.named": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "547d15403b93f6d45a105bf900a58051878c2b6425824a5c5af695f8b3c52972",
-      "reviewed": false
-    }
-  },
-  "@lab.location.zone": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "71e496f44befb439fad9d890b7291d044cc9b350cc946311530a0853c162a4f3",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.no_bonus_stages": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "16c358ecd9ddc13c0fbe32b3c4bda577308c3ec8e41a0b2cda81e3d8a38ce99a",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.beta_flight": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "207b3bffe8c400eb01e936556978243c772c6f59e292badc92a00ff6452397de",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.unknown_monitor": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "ac3792734ff413dd3d9e2e28a23780e918c9cebaae6b0ba4339cfe970c01267d",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.monitor_not_present": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "6985324c90df026aad9a467d6c26b02c9c527f673731b30e3f9eee5bb1682dd2",
       "reviewed": false
     }
   },

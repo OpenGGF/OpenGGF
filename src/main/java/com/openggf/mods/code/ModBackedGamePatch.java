@@ -3,7 +3,14 @@ package com.openggf.mods.code;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
-import com.openggf.game.patch.GamePatch;
+import com.openggf.game.PhysicsProvider;
+import com.openggf.game.mutators.MutatorHostPatch;
+import com.openggf.game.mutators.MutatorSetupPage;
+import com.openggf.game.patch.PatchOwner;
+import com.openggf.game.patch.ResolutionResult;
+import com.openggf.mods.mutators.DefaultMutatorHost;
+import com.openggf.mods.mutators.MutatorCatalog;
+import com.openggf.mods.mutators.MutatorSetup;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
@@ -23,7 +30,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /** Engine-owned backing decorator for one frozen content registration plan. */
-public final class ModBackedGamePatch implements GamePatch {
+public final class ModBackedGamePatch implements MutatorHostPatch {
     private final ModRegistrationPlan plan;
     private final ModFaultBoundary faultBoundary;
     private final java.util.function.BiConsumer<String,
@@ -159,6 +166,8 @@ public final class ModBackedGamePatch implements GamePatch {
         if (!plan.hasContent()) throw new IllegalArgumentException("Backing patch requires content");
         if (!plan.mutators().isEmpty() && faultBoundary == null)
             throw new IllegalArgumentException("Mutators require an installed owner fault boundary");
+        if (!plan.physicsTransforms().isEmpty() && faultBoundary == null)
+            throw new IllegalArgumentException("Physics transforms require an installed owner fault boundary");
         if (!plan.objectArt().isEmpty()
                 && !plan.preparedObjectArt().keySet().equals(plan.objectArt().keySet())) {
             throw new IllegalArgumentException("Backing patch requires validated object art");
@@ -187,6 +196,35 @@ public final class ModBackedGamePatch implements GamePatch {
     }
 
     public ModRegistrationPlan plan() { return plan; }
+
+    @Override public boolean contributesMutators() { return !plan.mutators().isEmpty(); }
+
+    /** Builds the editor from prepared registrations without applying patches or calling creators. */
+    @Override public MutatorSetupPage.Factory prepareSetup(com.openggf.game.GameId game, List<MutatorHostPatch> contributions) {
+        MutatorCatalog combined = null;
+        for (var contribution : contributions) {
+            if (contribution instanceof ModBackedGamePatch patch
+                    && patch.faultBoundary.isOwnerAvailable(patch.plan.ownerModId())) {
+                var definitions = List.copyOf(patch.plan.mutators().values());
+                combined = combined == null ? new MutatorCatalog(definitions, patch.faultBoundary)
+                        : combined.append(definitions, patch.faultBoundary);
+            }
+        }
+        MutatorCatalog catalogue = combined;
+        return catalogue == null ? null : donorActive -> new MutatorSetup(game, catalogue, donorActive);
+    }
+
+    @Override public ResolutionResult hostMutators(ResolutionResult.Resolved resolved,
+                                                   GameplayLaunchRequest request, PatchContext context) {
+        try {
+            return new ResolutionResult.Resolved(DefaultMutatorHost.decorate(resolved.module(), request, context),
+                    resolved.ownerFailures());
+        } catch (ModFaultBoundary.CallbackAborted failure) {
+            var owner = new PatchOwner.Mod(failure.owner());
+            return new ResolutionResult.LaunchAborted(owner, "mutator-host", failure, Set.of(owner));
+        }
+    }
+
     @Override public String id() { return plan.ownerModId() + ":" + contentId; }
     @Override public String displayName() { return plan.ownerModId() + " content"; }
     @Override public String baseGameId() { return plan.baseGameId(); }
@@ -258,6 +296,8 @@ public final class ModBackedGamePatch implements GamePatch {
             private com.openggf.game.dataselect.DataSelectHostProfile dataSelectHost;
             private com.openggf.game.dataselect.DataSelectPresentationProvider dataSelectPresentation;
             private com.openggf.game.GameplayPolicyProvider gameplayPolicies;
+            private PhysicsProvider physicsSource;
+            private PhysicsProvider physicsProvider;
             private com.openggf.game.session.WorldSessionPolicyProvider worldPolicies;
 
             @Override
@@ -383,6 +423,21 @@ public final class ModBackedGamePatch implements GamePatch {
              * game service (so the game package never depends on mod scene types). Only this
              * package can build one, and it runs every scene callback inside the fault boundary.
              */
+            @Override
+            public synchronized PhysicsProvider getPhysicsProvider() {
+                PhysicsProvider inherited = super.getPhysicsProvider();
+                if (plan.physicsTransforms().isEmpty() || inherited == null) return inherited;
+                if (physicsSource != inherited) {
+                    PhysicsProvider edited = inherited;
+                    for (var transform : plan.physicsTransforms()) {
+                        edited = transform.apply(edited, plan.ownerModId(), faultBoundary);
+                    }
+                    physicsProvider = edited;
+                    physicsSource = inherited;
+                }
+                return physicsProvider;
+            }
+
             /** The width the mod asked for ({@code ModContext.requireDisplayWidth}), else the base's. */
             @Override
             public String requiredDisplayAspect() {
@@ -407,7 +462,7 @@ public final class ModBackedGamePatch implements GamePatch {
                 if (type == com.openggf.mods.mutators.MutatorCatalog.class && !plan.mutators().isEmpty()) {
                     var inherited = super.getGameService(com.openggf.mods.mutators.MutatorCatalog.class);
                     var catalog = inherited == null
-                            ? new com.openggf.mods.mutators.MutatorCatalog(List.copyOf(plan.mutators().values()), faultBoundary)
+                            ? new MutatorCatalog(List.copyOf(plan.mutators().values()), faultBoundary)
                             : inherited.append(List.copyOf(plan.mutators().values()), faultBoundary);
                     return type.cast(catalog);
                 }

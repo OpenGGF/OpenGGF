@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "計時挑戰",
-  "mod.description": "在任意精選關卡中挑戰你的最佳幽靈，支援即時重試、分段計時與匯入幽靈，也能透過區域網路或主伺服器與其他玩家競速。隨 OpenGGF 內建；可從「額外內容 > 計時挑戰」開啟。",
+  "mod.description": "在任意精選關卡中挑戰你的最佳幽靈，支援即時重試、分段計時與匯入幽靈，也能透過區域網路或主伺服器與其他玩家競速。隨 OpenGGF 內建。",
   "mod.title_entry": "計時挑戰",
   "common.on": "開",
   "common.off": "關",
@@ -633,21 +633,21 @@
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "84a2d8867b012355cb33e1e490e1b07cf2ad3c2efd239eef6f6027ee34cde070",
+      "sourceHash": "5240372c61a3aacffb6bbe40b6179912f76a5616dc0f1bf1073766a2256bc44d",
       "reviewed": false
     }
   },
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },
   "@mod.title_entry": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "3668b8f8b13b8e471f766cdd74b04ee7378865c082ac00c17db1fae83134a451",
+      "sourceHash": "2fe64c5f4b8231af0879d6015dccb62c66f0c341ee5e01ca10480b8db02266e1",
       "reviewed": false
     }
   },

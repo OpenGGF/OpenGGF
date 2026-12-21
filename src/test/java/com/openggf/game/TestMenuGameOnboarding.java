@@ -65,7 +65,7 @@ class TestMenuGameOnboarding {
         Path knuckles = image(Files.createDirectory(folder.resolve("knuckles")), "cartridge.backup",
                 0x200000, "SONIC & KNUCKLES");
         var config = scanAndReload(folder, false);
-        var resolved = RomImageCatalogue.forCurrentWorkingDirectory(config).resolve(RomIdentity.S3K).orElseThrow();
+        var resolved = RomImageCatalogue.forConfiguration(config).resolve(RomIdentity.S3K).orElseThrow();
         assertTrue(resolved.isComposite());
         assertEquals(folder.toString(), config.getString(SonicConfiguration.ROMS_DIRECTORY));
         assertEquals(List.of(knuckles, three), resolved.parts().stream().map(part -> part.image().path()).toList());
@@ -82,7 +82,7 @@ class TestMenuGameOnboarding {
         Files.write(kis2, bytes);
         var config = scanAndReload(folder, true);
         config.setConfigValue(SonicConfiguration.SONIC_2_ROM, two.toString());
-        var catalogue = RomImageCatalogue.forCurrentWorkingDirectory(config);
+        var catalogue = RomImageCatalogue.forConfiguration(config);
         assertEquals(two, catalogue.resolve(RomIdentity.S2).orElseThrow().wholeImagePath().orElseThrow());
         assertEquals(kis2, catalogue.resolve(RomIdentity.KIS2).orElseThrow().wholeImagePath().orElseThrow());
     }

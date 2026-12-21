@@ -8,6 +8,7 @@ description: "An experimental Sonic 3 & Knuckles hard-mode layer with cooperativ
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: s3k
+art: art/card.png
 entrypoint: secondstrike.SecondStrikeMod
 dependencies: []
 audioOverrides: {}

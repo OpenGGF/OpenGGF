@@ -19,6 +19,7 @@ class TestMasterTitleStandaloneEntries {
     @Test
     void entryListIsDefensivelyCopiedAndDrivesSelection() {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
+        TestMasterTitleHub.keepOnShelf(config, "sample-game");
         List<MasterTitleEntry> supplied = new ArrayList<>(List.of(
                 new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2),
                 new MasterTitleEntry.Standalone("sample-game", "Sample Game", false)));
@@ -73,6 +74,7 @@ class TestMasterTitleStandaloneEntries {
 
     private MasterTitleScreen standaloneScreen(boolean canContinue) {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
+        TestMasterTitleHub.keepOnShelf(config, "sample-game");
         MasterTitleScreen screen = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of(
                 new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2),
                 new MasterTitleEntry.Standalone("sample-game", "Sample Game", canContinue)));

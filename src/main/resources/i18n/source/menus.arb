@@ -470,6 +470,27 @@
       }
     }
   },
+  "menu.onboarding.compressed_archive": "Compressed archive. Extract it, then pick the .gen, .bin or .md file inside.",
+  "@menu.onboarding.compressed_archive": {
+    "description": "Setup advice for a selected or scanned ZIP or 7z archive."
+  },
+  "menu.onboarding.interleaved_smd": "Interleaved .smd files are unsupported. Choose a plain .bin or .gen dump.",
+  "@menu.onboarding.interleaved_smd": {
+    "description": "Setup advice for an unsupported interleaved cartridge ROM file."
+  },
+  "menu.setup.games.unverified": "Unrecognised version",
+  "@menu.setup.games.unverified": {
+    "description": "Cartridge status when the contents do not match a known retail dump."
+  },
+  "menu.setup.games.unverified_help": "This version may not work. Try {release}.",
+  "@menu.setup.games.unverified_help": {
+    "description": "Explain the unrecognised cartridge warning and name one verified retail release.",
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
   "menu.onboarding.no_supported_games_found": "No supported games found.",
   "@menu.onboarding.no_supported_games_found": {
     "description": "OpenGGF host UI: menu.onboarding.no_supported_games_found. Translate the complete message; preserve named arguments."
@@ -797,9 +818,33 @@
   "@menu.setup.mp.rom_note": {
     "description": "First-run setup guide: Rooms admit only players with the host's game."
   },
-  "menu.setup.mp.unavailable": "Time Attack is turned off. Turn it on in Mods.",
+  "menu.setup.mp.enable_online": "Turn on Time Attack and browse online rooms",
+  "@menu.setup.mp.enable_online": {
+    "description": "Setup guide and game library: What choosing online racing will do when the installed Time Attack mode is switched off."
+  },
+  "menu.setup.mp.enable_and_open": "Turn on and open",
+  "@menu.setup.mp.enable_and_open": {
+    "description": "Game library button for an installed Time Attack mode that can be turned on and opened in one action."
+  },
+  "menu.setup.mp.unavailable": "Online racing isn't included in this build",
   "@menu.setup.mp.unavailable": {
-    "description": "First-run setup guide: Shown when the bundled Time Attack mode is disabled."
+    "description": "Setup guide: Race online is unavailable because Time Attack is missing."
+  },
+  "menu.setup.mp.online_unavailable": "Time Attack can't open right now",
+  "@menu.setup.mp.online_unavailable": {
+    "description": "Setup guide: Time Attack is present but cannot be opened or turned on here."
+  },
+  "menu.setup.mp.enable_failed": "Couldn't turn on Time Attack. Try again or choose another way to play.",
+  "@menu.setup.mp.enable_failed": {
+    "description": "Game library and setup guide: Failure to enable Time Attack."
+  },
+  "menu.setup.mp.local_unavailable": "Add Sonic 2 to play together on one screen",
+  "@menu.setup.mp.local_unavailable": {
+    "description": "Setup guide: The local two-player route is unavailable without Sonic 2."
+  },
+  "menu.setup.mp.back_to_styles": "Choose another play style",
+  "@menu.setup.mp.back_to_styles": {
+    "description": "Setup guide: Goes back to the play style page when neither multiplayer option is available."
   },
   "menu.setup.ready.play": "Play {game}",
   "@menu.setup.ready.play": {
@@ -1768,6 +1813,23 @@
   "launch.item.mods": "Mods",
   "@launch.item.mods": {
     "description": "OpenGGF host UI: launch.item.mods. Translate the complete message; preserve named arguments."
+  },
+  "launch.item.mutators": "Mutators",
+  "@launch.item.mutators": {
+    "description": "Game Setup row and page title for optional gameplay changes supplied by a mod."
+  },
+  "launch.mutators.on_count": "{count, number} on",
+  "@launch.mutators.on_count": {
+    "description": "Game Setup row value. Shows how many mutator switches are on.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "launch.mutators.open": "OPEN",
+  "@launch.mutators.open": {
+    "description": "Game Setup footer key hint for opening the Mutators page."
+  },
+  "launch.mutators.description": "Choose which mutators to use on your next start.",
+  "@launch.mutators.description": {
+    "description": "Game Setup help for the Mutators row."
   },
   "launch.item.save": "Save changes",
   "@launch.item.save": {
@@ -4748,6 +4810,14 @@
   "@mutator.menu.enabled": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."
   },
+  "mutator.setup.back": "Back to Game Setup",
+  "@mutator.setup.back": {"description": "Action at the bottom of the Game Setup Mutators page."},
+  "mutator.setup.saved": "Saved for your next start.",
+  "@mutator.setup.saved": {"description": "Confirm a saved change made in Game Setup."},
+  "mutator.setup.location": "Choose what changes the next time you start this game.",
+  "@mutator.setup.location": {"description": "Description under the Game Setup Mutators header."},
+  "mutator.setup.scope": "GAME SETUP",
+  "@mutator.setup.scope": {"description": "Header chip identifying the parent menu of the Mutators page."},
   "mutator.menu.new_game": "NEW GAME",
   "@mutator.menu.new_game": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."
@@ -5618,6 +5688,127 @@
       "bonus": {
         "type": "String",
         "example": "gumball"
+      }
+    }
+  },
+  "hub.library.count": "All games ({count})",
+  "@hub.library.count": {"description": "OpenGGF host UI: hub.library.count. Translate the complete message; preserve named arguments.", "placeholders": {"count": {"type": "int"}}},
+  "hub.library.title": "All games",
+  "@hub.library.title": {"description": "OpenGGF host UI: hub.library.title. Translate the complete message; preserve named arguments."},
+  "hub.library.open": "Open library",
+  "hub.library.manage": "Open Mods",
+  "@hub.library.manage": {"description": "Play action for a card whose mod needs attention."},
+  "hub.library.manage_to_play": "Open Mods to play",
+  "@hub.library.manage_to_play": {"description": "Card help for a mod that cannot be launched yet."},
+  "@hub.library.open": {"description": "OpenGGF host UI: hub.library.open. Translate the complete message; preserve named arguments."},
+  "hub.library.all": "All",
+  "@hub.library.all": {"description": "OpenGGF host UI: hub.library.all. Translate the complete message; preserve named arguments."},
+  "hub.library.sonic": "Sonic",
+  "@hub.library.sonic": {"description": "OpenGGF host UI: hub.library.sonic. Translate the complete message; preserve named arguments."},
+  "hub.library.mods": "Mods",
+  "@hub.library.mods": {"description": "OpenGGF host UI: hub.library.mods. Translate the complete message; preserve named arguments."},
+  "hub.library.empty": "No games here",
+  "@hub.library.empty": {"description": "OpenGGF host UI: hub.library.empty. Translate the complete message; preserve named arguments."},
+  "hub.library.actions": "Card action",
+  "@hub.library.actions": {"description": "Move focus from the library card to its action button or back."},
+  "hub.library.kept": "Keep on shelf: On",
+  "@hub.library.kept": {"description": "OpenGGF host UI: hub.library.kept. Translate the complete message; preserve named arguments."},
+  "hub.library.unkept": "Keep on shelf: Off",
+  "@hub.library.unkept": {"description": "OpenGGF host UI: hub.library.unkept. Translate the complete message; preserve named arguments."},
+  "hub.library.needs": "Needs {game}",
+  "@hub.library.needs": {"description":"Missing base game on a mod card.","placeholders":{"game":{"type":"String"}}},
+  "hub.library.needs_any": "Needs a Sonic game",
+  "@hub.library.needs_any": {"description":"Missing base game on a multi-game mod card."},
+  "hub.library.detail": "{title} · {subtitle}",
+  "@hub.library.detail": {"description":"Selected game and its base game requirement.","placeholders":{"title":{"type":"String"},"subtitle":{"type":"String"}}},
+  "hub.library.page": "Page",
+  "@hub.library.page": {"description":"Move one page through the game library."},
+  "hub.library.find": "Find {game}",
+  "@hub.library.find": {"description": "OpenGGF host UI: hub.library.find. Translate the complete message; preserve named arguments.", "placeholders": {"game": {"type": "String"}}},
+  "hub.library.uses": "Uses {game}",
+  "@hub.library.uses": {"description": "OpenGGF host UI: hub.library.uses. Translate the complete message; preserve named arguments.", "placeholders": {"game": {"type": "String"}}},
+  "hub.library.uses_any": "Uses your Sonic games",
+  "@hub.library.uses_any": {"description": "OpenGGF host UI: hub.library.uses_any. Translate the complete message; preserve named arguments."},
+  "hub.library.add_games": "Find a game",
+  "@hub.library.add_games": {"description": "OpenGGF host UI: hub.library.add_games. Translate the complete message; preserve named arguments."},
+  "hub.library.range": "{first}–{last} of {total}",
+  "@hub.library.range": {"description": "OpenGGF host UI: hub.library.range. Translate the complete message; preserve named arguments.", "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}, "total": {"type": "int"}}},
+  "hub.chip.mod_count": "{count, plural, one {# mod} other {# mods}}",
+  "@hub.chip.mod_count": {"description": "OpenGGF host UI: hub.chip.mod_count. Translate the complete message; preserve named arguments.", "placeholders": {"count": {"type": "int"}}},
+  "hub.chip.mods_off": "Mods off",
+  "@hub.chip.mods_off": {"description": "OpenGGF host UI: hub.chip.mods_off. Translate the complete message; preserve named arguments."},
+  "launch.mods_on": "On",
+  "@launch.mods_on": {"description": "OpenGGF host UI: launch.mods_on. Translate the complete message; preserve named arguments."},
+  "launch.mods_off": "Off",
+  "@launch.mods_off": {"description": "OpenGGF host UI: launch.mods_off. Translate the complete message; preserve named arguments."},
+  "launch.mods_toggle_save": "Switch and save",
+  "@launch.mods_toggle_save": {"description": "OpenGGF host UI: launch.mods_toggle_save. Translate the complete message; preserve named arguments."},
+  "mutator.lab.screen.title": "MUTATOR LAB",
+  "@mutator.lab.screen.title": {
+    "description": "Title heading on the MutatorConfigurationScreen (must be 28 characters or fewer)."
+  },
+  "mutator.lab.start_zone": "Start {zone}",
+  "@mutator.lab.start_zone": {
+    "description": "Start button label on the Mutator Lab screen.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "mutator.lab.location.named": "{game} / {zone} {act}",
+  "@mutator.lab.location.named": {
+    "description": "Location label for zone 1 with a named zone.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      },
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "mutator.lab.location.zone": "{game} / Zone {zone} {act}",
+  "@mutator.lab.location.zone": {
+    "description": "Location label for numbered zones beyond zone 1.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "int"
+      },
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "mutator.lab.unavailable.no_bonus_stages": "{game} has no bonus stages. This switch applies to Sonic 3 & Knuckles.",
+  "@mutator.lab.unavailable.no_bonus_stages": {
+    "description": "Unavailability reason for No Bonus Stages outside Sonic 3 & Knuckles.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "mutator.lab.unavailable.beta_flight": "Beta Flight is for Knuckles in Sonic 3 & Knuckles.",
+  "@mutator.lab.unavailable.beta_flight": {
+    "description": "Unavailability reason for Beta Flight outside Sonic 3 & Knuckles."
+  },
+  "mutator.lab.unavailable.unknown_monitor": "Unknown native monitor type.",
+  "@mutator.lab.unavailable.unknown_monitor": {
+    "description": "Unavailability reason when a monitor option ID is unknown."
+  },
+  "mutator.lab.unavailable.monitor_not_present": "This monitor type is not present in {game}.",
+  "@mutator.lab.unavailable.monitor_not_present": {
+    "description": "Unavailability reason when a monitor type does not exist in the selected game.",
+    "placeholders": {
+      "game": {
+        "type": "String"
       }
     }
   }

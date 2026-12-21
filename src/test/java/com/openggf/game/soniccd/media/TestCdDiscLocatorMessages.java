@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.i18n.UiMessages;
@@ -14,8 +16,27 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Disc findings are complete catalog sentences with the file name and read error kept exact. */
+@org.junit.jupiter.api.parallel.Isolated
 class TestCdDiscLocatorMessages {
     @TempDir Path dir;
+
+    @Test void relativeDiscPathAndScanUseTheActiveConfigDirectory() throws Exception {
+        Path cue = SyntheticProgramDisc.write(dir.resolve("games/usa"), CdReleaseVariant.USA);
+        var config = SonicConfigurationService.createStandalone(dir);
+        config.setConfigValue(SonicConfiguration.ROMS_DIRECTORY, "games");
+        config.setConfigValue(SonicConfiguration.SONIC_CD_DISC, dir.relativize(cue).toString());
+
+        String root = System.clearProperty(CdHostedMedia.MEDIA_ROOT_PROPERTY);
+        String disc = System.clearProperty(CdHostedMedia.DISC_PATH_PROPERTY);
+        try {
+            assertEquals(cue, CdDiscLocator.locate(config).disc().orElseThrow());
+            config.setConfigValue(SonicConfiguration.SONIC_CD_DISC, "");
+            assertEquals(cue, CdDiscLocator.locate(config).disc().orElseThrow());
+        } finally {
+            if (root != null) System.setProperty(CdHostedMedia.MEDIA_ROOT_PROPERTY, root);
+            if (disc != null) System.setProperty(CdHostedMedia.DISC_PATH_PROPERTY, disc);
+        }
+    }
 
     @BeforeEach @AfterEach void english() { UiMessages.selectLanguage("en"); }
 
