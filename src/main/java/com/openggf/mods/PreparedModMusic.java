@@ -1,6 +1,5 @@
 package com.openggf.mods;
 
-import com.openggf.audio.NativeMusicOverridePort.CharacterCue;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.ModKeySyntax;
 import java.util.ArrayList;
@@ -18,12 +17,15 @@ import java.util.Set;
  * Close this value only after every resolver using it has been retired.
  */
 public final class PreparedModMusic implements AutoCloseable {
+    /** Independent manifest bindings available to the launch's character music adapter. */
+    public enum CharacterSlot { TITLE, ALTERNATE_TITLE, SOUND_TEST }
+
     private final int outputRate;
     private PreparedAudioSession session;
     private Map<TrackKey, Integer> trackIndices;
     private Map<SfxKey, Integer> sfxIndices;
     private Map<String, Map<Integer, TrackKey>> overrides;
-    private record CharacterSong(String characterKey, CharacterCue cue) {}
+    private record CharacterSong(String characterKey, CharacterSlot slot) {}
     private Map<CharacterSong, TrackKey> characterSongs;
     private List<OverrideTarget> overrideReport;
     private final boolean permanentEmpty;
@@ -110,14 +112,14 @@ public final class PreparedModMusic implements AutoCloseable {
                 if (declaredTrack.isSmpsPackage()) {
                     var song = session.smpsTracks().get(declaredTrack.key());
                     if (song == null) continue;
-                    var title = song.alternateTitleOnly() ? CharacterCue.ALTERNATE_TITLE : CharacterCue.TITLE;
+                    var title = song.alternateTitleOnly() ? CharacterSlot.ALTERNATE_TITLE : CharacterSlot.TITLE;
                     for (String name : declaredTrack.titleFor()) {
                         characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name), title), song.key());
                     }
                     if (song.alternateTitleOnly()) continue;
                     for (String name : declaredTrack.soundTestFor()) {
                         characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name),
-                                CharacterCue.SOUND_TEST), song.key());
+                                CharacterSlot.SOUND_TEST), song.key());
                     }
                 } else if (!localIndices.containsKey(declaredTrack.key())) {
                     throw new IllegalArgumentException(
@@ -247,9 +249,9 @@ public final class PreparedModMusic implements AutoCloseable {
         return key == null ? null : session.smpsTracks().get(key);
     }
 
-    public synchronized TrackKey characterSong(String characterKey, CharacterCue cue) {
+    public synchronized TrackKey characterSong(String characterKey, CharacterSlot slot) {
         requireOpen();
-        return characterSongs.get(new CharacterSong(characterKey, cue));
+        return characterSongs.get(new CharacterSong(characterKey, slot));
     }
 
     /** Only packages admitted for this launch are addressable by a presentation. */
