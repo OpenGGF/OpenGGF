@@ -5305,6 +5305,16 @@
       }
     }
   },
+  "menu.display_toast.intel_driver": "Update Intel GPU driver to {version}+",
+  "@menu.display_toast.intel_driver": {
+    "description": "One-line startup warning for a slow Intel graphics driver on Windows 10. Keep within 312 pixels in the compact menu font, including the version. The plus sign means this version or newer.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "10.18.10.5059"
+      }
+    }
+  },
   "menu.display_toast.interpolation_on": "Interpolation: On",
   "@menu.display_toast.interpolation_on": {
     "description": "Gameplay toast after the interpolation shortcut switches frame interpolation (smoothing between game frames on high-refresh displays) on. Keep it short: one line over gameplay."

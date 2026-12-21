@@ -841,8 +841,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// This line is critical for LWJGL's interoperation with GLFW's
 		// OpenGL context, or any context that is managed externally.
 		GL.createCapabilities();
-		LOGGER.info(() -> "OpenGL " + glGetString(GL_VERSION) + " on " + glGetString(GL_RENDERER)
-				+ ", shader target " + DesktopGlProfile.current().directive());
+		DisplayDriverDiagnostics.reportCurrent(LOGGER, displayProfileToasts);
 
 		try {
 			initializePresentationGraphics();

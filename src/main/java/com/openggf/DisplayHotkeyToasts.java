@@ -5,26 +5,50 @@ import com.openggf.graphics.shaderlib.DisplayShaderPresetRef;
 import com.openggf.i18n.UiMessages;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /**
- * Formats the display hotkey toasts (interpolation, colour profile, shader) from the facts graphics
+ * Formats the startup driver warning and display hotkey toasts from the facts graphics
  * publishes, as complete catalog messages. The shader's file name is an exact value, never translated.
  * The last text is kept until the notice or the UI language changes, so a toast held on screen does not
  * reformat every frame.
  */
 final class DisplayHotkeyToasts {
+    private static final long DRIVER_WARNING_NANOS = TimeUnit.SECONDS.toNanos(8);
+    private final LongSupplier clock;
+    private String driverUpdate;
+    private long firstShown;
     private DisplayHotkeyNotice lastNotice;
     private long lastRevision = -1;
     private String lastText;
 
+    DisplayHotkeyToasts() { this(System::nanoTime); }
+
+    DisplayHotkeyToasts(LongSupplier clock) { this.clock = clock; }
+
+    void suggestIntelDriver(String version) {
+        driverUpdate = version;
+        firstShown = Long.MIN_VALUE;
+        lastRevision = -1;
+    }
+
     /** The toast for {@code notice}, or null when there is nothing to show. */
     String text(DisplayHotkeyNotice notice) {
-        if (notice == null) return null;
+        if (driverUpdate != null) {
+            // A slow startup should not use up the warning before the first visible frame.
+            long now = clock.getAsLong();
+            if (firstShown == Long.MIN_VALUE) firstShown = now;
+            if (notice != null || now - firstShown >= DRIVER_WARNING_NANOS) driverUpdate = null;
+        }
+        if (notice == null && driverUpdate == null) return null;
         long revision = UiMessages.revision();
         if (notice != lastNotice || revision != lastRevision) {
             lastNotice = notice;
             lastRevision = revision;
-            lastText = format(notice);
+            lastText = notice == null
+                    ? UiMessages.text("menu.display_toast.intel_driver", Map.of("version", driverUpdate))
+                    : format(notice);
         }
         return lastText;
     }

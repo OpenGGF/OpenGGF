@@ -46,6 +46,14 @@ version, renderer and shader target. On a 4.0 driver, look for
 `shader target #version 400 core`. Turning off display shaders can help with
 slow rendering, but the game still needs a working OpenGL context to start.
 
+**Update Intel GPU driver.** On Windows 10, some Intel HD Graphics 2500
+and 4000 drivers can make OpenGL games run slowly. If you see this
+message, check the startup log for your driver version. Install driver
+`10.18.10.5059` or later from your PC manufacturer or Intel.
+[Intel's OpenGL fix](https://www.intel.com/content/www/us/en/support/articles/000033969/graphics.html)
+first shipped in package `15.33.47.5059`. The message clears after eight
+seconds. You can keep playing with your current settings.
+
 ## The crash page appears
 
 When the engine hits a fault during play or on a menu (a rewind that cannot
