@@ -378,7 +378,7 @@
   },
   {
    "id": "join_return",
-   "durationFrames": 400,
+   "durationFrames": 270,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -428,7 +428,7 @@
       "holdFrames": 70
      },
      {
-      "frame": 262,
+      "frame": 150,
       "kind": "GESTURE",
       "gesture": "punch",
       "holdFrames": 60
@@ -437,10 +437,10 @@
     "tails": [],
     "sonic": [
      {
-      "frame": 120,
+      "frame": 200,
       "kind": "GESTURE",
       "gesture": "thumbs-up",
-      "holdFrames": 80
+      "holdFrames": 60
      }
     ]
    },
@@ -471,9 +471,9 @@
    "dialogue": [
     {
      "startFrame": 24,
-     "endFrame": 380,
+     "endFrame": 244,
      "speakerActor": "knuckles",
-     "text": "I'm coming with you. I want it back.",
+     "text": "I'm coming with you.",
      "x": 150,
      "y": 10,
      "width": 240,

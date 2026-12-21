@@ -221,9 +221,9 @@
     {
      "startFrame": 0,
      "endFrame": 144,
-     "amplitudeX": 0,
-     "amplitudeY": 1,
-     "frequency": 6,
+     "amplitudeX": 2,
+     "amplitudeY": 2,
+     "frequency": 12,
      "seed": 2
     },
     {
@@ -345,6 +345,84 @@
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 134
+    },
+    {
+     "frame": 0,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
+    },
+    {
+     "frame": 48,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 89
+    },
+    {
+     "frame": 96,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
+    },
+    {
+     "frame": 144,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 89
+    },
+    {
+     "frame": 192,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
+    },
+    {
+     "frame": 240,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 89
+    },
+    {
+     "frame": 288,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
+    },
+    {
+     "frame": 336,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 89
+    },
+    {
+     "frame": 384,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
+    },
+    {
+     "frame": 432,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 89
+    },
+    {
+     "frame": 480,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
+    },
+    {
+     "frame": 528,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 89
+    },
+    {
+     "frame": 576,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 111
     }
    ],
    "objects": {
@@ -2155,6 +2233,24 @@
       "mode": "POSE",
       "interpolation": "LINEAR"
      }
+    ],
+    "spark_a": [
+     {
+      "frame": 0,
+      "x": 1812,
+      "y": 1900,
+      "mode": "FREE",
+      "interpolation": "HOLD"
+     }
+    ],
+    "spark_b": [
+     {
+      "frame": 0,
+      "x": 1868,
+      "y": 1930,
+      "mode": "FREE",
+      "interpolation": "HOLD"
+     }
     ]
    }
   },
@@ -2702,6 +2798,22 @@
    "zone": 22,
    "act": 1,
    "objectId": 176
+  },
+  {
+   "id": "spark_a",
+   "name": "Lightning",
+   "gameId": "s3k",
+   "zone": 11,
+   "act": 0,
+   "objectId": 82
+  },
+  {
+   "id": "spark_b",
+   "name": "Lightning",
+   "gameId": "s3k",
+   "zone": 11,
+   "act": 0,
+   "objectId": 82
   }
  ]
 }
