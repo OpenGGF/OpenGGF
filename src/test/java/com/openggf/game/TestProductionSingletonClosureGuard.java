@@ -69,6 +69,8 @@ public class TestProductionSingletonClosureGuard {
             "java.security.KeyFactory",
             "java.security.KeyPairGenerator",
             "java.security.Signature",
+            "javax.crypto.Cipher",
+            "javax.crypto.Mac",
             "javax.crypto.SecretKeyFactory",
             // Parses the JDK room host's self-signed certificate (net.host.jdk).
             "java.security.cert.CertificateFactory",
@@ -1025,6 +1027,8 @@ public class TestProductionSingletonClosureGuard {
 
                 import java.lang.StackWalker;
                 import java.security.MessageDigest;
+                import javax.crypto.Cipher;
+                import javax.crypto.Mac;
                 import javax.crypto.SecretKeyFactory;
 
                 class ImportedFactory {
@@ -1036,6 +1040,8 @@ public class TestProductionSingletonClosureGuard {
                                 .
                                 getInstance
                                 ("SHA-256");
+                        Cipher.getInstance("AES/GCM/NoPadding");
+                        Mac.getInstance("HmacSHA256");
                         SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
                         javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
                     }
@@ -1078,6 +1084,8 @@ public class TestProductionSingletonClosureGuard {
                                 ();
                         MessageDigest.getInstance("custom");
                         SecretKeyFactory.getInstance("custom");
+                        sample.Cipher.getInstance("custom");
+                        Mac.getInstance("custom");
                     }
                 }
 
@@ -1100,7 +1108,9 @@ public class TestProductionSingletonClosureGuard {
         assertEquals(List.of(
                 "ProjectFactories.java:5 - .getInstance(",
                 "ProjectFactories.java:9 - .getInstance(",
-                "ProjectFactories.java:10 - .getInstance("), violations);
+                "ProjectFactories.java:10 - .getInstance(",
+                "ProjectFactories.java:11 - .getInstance(",
+                "ProjectFactories.java:12 - .getInstance("), violations);
     }
 
     @Test
