@@ -208,12 +208,6 @@ together). `i18n/openggf-host-catalog.list` marks OpenGGF's own catalog on a cla
 so a mod that ships it is rejected (`MOD_CATALOG_HOST_MARKER`). [Hello Scene](../../../examples/hello-scene/README.md#translate-it) is the
 reference conversion.
 
-If a first-party catalog exceeds the combined limit, the bundled build
-compacts the JSON in its staging directory and omits `reviewed: false`
-from translation metadata. An absent flag already means unreviewed. The
-source files, credits, hashes and approvals stay intact. The same size
-limits and validation checks apply to the finished package.
-
 Mod scene canvases draw text with their own font, which may not cover every
 script; check each language on screen.
 
