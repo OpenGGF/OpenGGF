@@ -55,7 +55,7 @@ to check the normal path on a newer driver.
 ```sh
 MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
   python3 tools/testing/maven_queue.py -Dmse=off \
-  '-Dtest=TestShaderPixelCentreSampling,TestDisplayShaderPipelineSmoke,TestTilemapGpuRendererAtlasPages' test
+  '-Dtest=TestShaderLoader,TestShaderPixelCentreSampling,TestDisplayShaderPipelineSmoke,TestTilemapGpuRendererAtlasPages,TestSonic2SpecialStageTerrainPass' test
 ```
 
 For an installed libretro pack, run `TestDisplayShaderPackDiagnostics` with
