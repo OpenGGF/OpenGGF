@@ -83,7 +83,7 @@
  "shots": [
   {
    "id": "core",
-   "durationFrames": 1062,
+   "durationFrames": 654,
    "set": {
     "gameId": "s3k",
     "zone": 11,
@@ -92,67 +92,7 @@
    "camera": [
     {
      "frame": 0,
-     "x": 1380,
-     "y": 1804,
-     "interpolation": "HOLD"
-    },
-    {
-     "frame": 416,
-     "x": 1380,
-     "y": 1804,
-     "interpolation": "SMOOTH"
-    },
-    {
-     "frame": 478,
-     "x": 1460,
-     "y": 1878,
-     "zoom": 2,
-     "interpolation": "HOLD"
-    },
-    {
-     "frame": 641,
-     "x": 1460,
-     "y": 1878,
-     "interpolation": "SMOOTH",
-     "zoom": 2
-    },
-    {
-     "frame": 649,
-     "x": 1463,
-     "y": 1913,
-     "interpolation": "HOLD",
-     "zoom": 3
-    },
-    {
-     "frame": 722,
-     "x": 1463,
-     "y": 1913,
-     "interpolation": "SMOOTH",
-     "zoom": 3
-    },
-    {
-     "frame": 760,
-     "x": 1460,
-     "y": 1878,
-     "interpolation": "HOLD",
-     "zoom": 2
-    },
-    {
-     "frame": 926,
-     "x": 1460,
-     "y": 1878,
-     "zoom": 2,
-     "interpolation": "SMOOTH"
-    },
-    {
-     "frame": 954,
-     "x": 1400,
-     "y": 1804,
-     "interpolation": "SMOOTH"
-    },
-    {
-     "frame": 1019,
-     "x": 1420,
+     "x": 1560,
      "y": 1804,
      "interpolation": "HOLD"
     }
@@ -161,7 +101,7 @@
     "tails": [
      {
       "frame": 0,
-      "x": 1530,
+      "x": 1610,
       "y": 1964,
       "facing": "RIGHT"
      }
@@ -169,7 +109,7 @@
     "sonic": [
      {
       "frame": 0,
-      "x": 1566,
+      "x": 1650,
       "y": 1964,
       "facing": "RIGHT"
      }
@@ -177,88 +117,69 @@
     "knuckles": [
      {
       "frame": 0,
-      "x": 1630,
+      "x": 1700,
       "y": 1964,
-      "facing": "LEFT"
+      "facing": "RIGHT"
      }
     ]
    },
    "actions": {
     "knuckles": [
      {
-      "frame": 26,
+      "frame": 14,
       "kind": "MOVE_TO",
-      "x": 1680,
+      "x": 1812,
       "y": 1964,
-      "urgency": 0.3
+      "urgency": 0.6,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "WALK",
+       "endingAction": "HARD_STOP",
+       "endingFacing": "RIGHT"
+      }
      },
      {
-      "frame": 86,
-      "kind": "CROUCH",
+      "frame": 104,
+      "kind": "GESTURE",
+      "gesture": "punch",
       "holdFrames": 30
      },
      {
-      "frame": 240,
-      "kind": "MOVE_TO",
-      "x": 1626,
-      "y": 1964,
-      "urgency": 0.3
-     },
-     {
-      "frame": 320,
+      "frame": 156,
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 940,
-      "kind": "GESTURE",
-      "gesture": "punch",
-      "holdFrames": 46
-     },
-     {
-      "frame": 990,
+      "frame": 612,
       "kind": "MOVE_TO",
-      "x": 1840,
+      "x": 1500,
       "y": 1964,
       "urgency": 1.0
      }
     ],
     "tails": [
      {
-      "frame": 240,
+      "frame": 200,
       "kind": "LOOK_UP",
       "holdFrames": 60
      },
      {
-      "frame": 647,
-      "kind": "JUMP",
-      "holdFrames": 2
-     },
-     {
-      "frame": 1002,
+      "frame": 600,
       "kind": "MOVE_TO",
-      "x": 1840,
+      "x": 1500,
       "y": 1964,
       "urgency": 1.0
      }
     ],
     "sonic": [
      {
-      "frame": 220,
-      "kind": "FACE_LEFT"
-     },
-     {
-      "frame": 456,
+      "frame": 380,
       "kind": "LOOK_UP",
-      "holdFrames": 40
+      "holdFrames": 50
      },
      {
-      "frame": 681,
-      "kind": "FACE_RIGHT"
-     },
-     {
-      "frame": 996,
+      "frame": 604,
       "kind": "MOVE_TO",
-      "x": 1840,
+      "x": 1500,
       "y": 1964,
       "urgency": 1.0
      }
@@ -267,13 +188,13 @@
    "worldCommands": [
     {
      "frame": 0,
-     "kind": "CLEAR_BADNIKS"
+     "kind": "CLEAR_OBJECTS"
     }
    ],
    "dialogue": [
     {
-     "startFrame": 16,
-     "endFrame": 206,
+     "startFrame": 156,
+     "endFrame": 372,
      "text": "The core's stopped.",
      "typerId": "talk",
      "skinId": "knuckles",
@@ -284,86 +205,74 @@
      "speakerActor": "knuckles"
     },
     {
-     "startFrame": 210,
-     "endFrame": 444,
-     "text": "The islands are moving apart.",
+     "startFrame": 380,
+     "endFrame": 650,
+     "text": "We're losing altitude. Run!",
      "typerId": "talk",
      "skinId": "tails",
      "x": 24,
      "y": 10,
      "width": 208,
-     "height": 62,
-     "speakerActor": "tails"
-    },
-    {
-     "startFrame": 448,
-     "endFrame": 637,
-     "text": "What about the ship?",
-     "typerId": "talk",
-     "skinId": "sonic",
-     "x": 60,
-     "y": 10,
-     "width": 184,
      "height": 51,
-     "speakerActor": "sonic"
-    },
-    {
-     "startFrame": 641,
-     "endFrame": 926,
-     "text": "Losing altitude. We need to leave now.",
-     "typerId": "talk",
-     "skinId": "tails",
-     "x": 24,
-     "y": 4,
-     "width": 208,
-     "height": 62,
      "speakerActor": "tails"
-    },
-    {
-     "startFrame": 930,
-     "endFrame": 1192,
-     "text": "I've got the emerald. Let's go.",
-     "typerId": "talk",
-     "skinId": "knuckles",
-     "x": 168,
-     "y": 10,
-     "width": 208,
-     "height": 62,
-     "speakerActor": "knuckles"
     }
    ],
    "cameraEffects": [
     {
      "startFrame": 0,
-     "endFrame": 60,
-     "amplitudeX": 2,
-     "amplitudeY": 2,
-     "frequency": 14,
-     "seed": 1
-    },
-    {
-     "startFrame": 60,
-     "endFrame": 641,
+     "endFrame": 144,
      "amplitudeX": 0,
      "amplitudeY": 1,
      "frequency": 6,
      "seed": 2
     },
     {
-     "startFrame": 641,
-     "endFrame": 691,
+     "startFrame": 144,
+     "endFrame": 168,
      "amplitudeX": 3,
      "amplitudeY": 3,
      "frequency": 16,
      "seed": 4
     },
     {
-     "startFrame": 691,
-     "endFrame": 1020,
-     "amplitudeX": 1,
-     "amplitudeY": 1,
-     "frequency": 10,
+     "startFrame": 168,
+     "endFrame": 376,
+     "amplitudeX": 0,
+     "amplitudeY": 0,
+     "frequency": 1,
+     "seed": 5
+    },
+    {
+     "startFrame": 376,
+     "endFrame": 420,
+     "amplitudeX": 3,
+     "amplitudeY": 4,
+     "frequency": 16,
      "seed": 6
+    },
+    {
+     "startFrame": 420,
+     "endFrame": 520,
+     "amplitudeX": 1,
+     "amplitudeY": 2,
+     "frequency": 10,
+     "seed": 7
+    },
+    {
+     "startFrame": 520,
+     "endFrame": 600,
+     "amplitudeX": 2,
+     "amplitudeY": 3,
+     "frequency": 12,
+     "seed": 8
+    },
+    {
+     "startFrame": 600,
+     "endFrame": 654,
+     "amplitudeX": 3,
+     "amplitudeY": 4,
+     "frequency": 14,
+     "seed": 9
     }
    ],
    "audio": [
@@ -378,49 +287,61 @@
      "soundId": 204
     },
     {
-     "frame": 250,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 134
-    },
-    {
-     "frame": 508,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 134
-    },
-    {
-     "frame": 641,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 180
-    },
-    {
-     "frame": 761,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 134
-    },
-    {
-     "frame": 990,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 203
-    },
-    {
-     "frame": 90,
+     "frame": 30,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 156
     },
     {
-     "frame": 1048,
+     "frame": 114,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 96
+    },
+    {
+     "frame": 144,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 74
     },
     {
-     "frame": 645,
+     "frame": 150,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 203
+    },
+    {
+     "frame": 376,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 380,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 520,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 530,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 600,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 640,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 134
@@ -430,64 +351,1807 @@
     "emerald": [
      {
       "frame": 0,
-      "x": 1712,
-      "y": 1962,
+      "x": 1822,
+      "y": 1950,
       "mode": "POSE",
       "interpolation": "HOLD"
      },
      {
-      "frame": 1046,
-      "x": 1712,
-      "y": 1962,
+      "frame": 116,
+      "x": 1822,
+      "y": 1950,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 130,
+      "x": 1800,
+      "y": 1882,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 144,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "HOLD"
+     },
+     {
+      "frame": 146,
+      "x": 1778,
+      "y": 1922,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
-      "frame": 1048,
-      "x": 1713,
-      "y": 1958,
+      "frame": 148,
+      "x": 1778,
+      "y": 1922,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
-      "frame": 1050,
-      "x": 1719,
-      "y": 1958,
+      "frame": 150,
+      "x": 1778,
+      "y": 1922,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
-      "frame": 1052,
-      "x": 1724,
-      "y": 1958,
+      "frame": 152,
+      "x": 1778,
+      "y": 1922,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
-      "frame": 1054,
-      "x": 1730,
-      "y": 1958,
+      "frame": 154,
+      "x": 1778,
+      "y": 1922,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
-      "frame": 1056,
+      "frame": 156,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 158,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 160,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 162,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 164,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 166,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 168,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 170,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 172,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 174,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 176,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 178,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 180,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 182,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 184,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 186,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 188,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 190,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 192,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 194,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 196,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 198,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 200,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 202,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 204,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 206,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 208,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 210,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 212,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 214,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 216,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 218,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 220,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 222,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 224,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 226,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 228,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 230,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 232,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 234,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 236,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 238,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 240,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 242,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 244,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 246,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 248,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 250,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 252,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 254,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 256,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 258,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 260,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 262,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 264,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 266,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 268,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 270,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 272,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 274,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 276,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 278,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 280,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 282,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 284,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 286,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 288,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 290,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 292,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 294,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 296,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 298,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 300,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 302,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 304,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 306,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 308,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 310,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 312,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 314,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 316,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 318,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 320,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 322,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 324,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 326,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 328,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 330,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 332,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 334,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 336,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 338,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 340,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 342,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 344,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 346,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 348,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 350,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 352,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 354,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 356,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 358,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 360,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 362,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 364,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 366,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 368,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 370,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 372,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 374,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 376,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 378,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 380,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 382,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 384,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 386,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 388,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 390,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 392,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 394,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 396,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 398,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 400,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 402,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 404,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 406,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 408,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 410,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 412,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 414,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 416,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 418,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 420,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 422,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 424,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 426,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 428,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 430,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 432,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 434,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 436,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 438,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 440,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 442,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 444,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 446,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 448,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 450,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 452,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 454,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 456,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 458,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 460,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 462,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 464,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 466,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 468,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 470,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 472,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 474,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 476,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 478,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 480,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 482,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 484,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 486,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 488,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 490,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 492,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 494,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 496,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 498,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 500,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 502,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 504,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 506,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 508,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 510,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 512,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 514,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 516,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 518,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 520,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 522,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 524,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 526,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 528,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 530,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 532,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 534,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 536,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 538,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 540,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 542,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 544,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 546,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 548,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 550,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 552,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 554,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 556,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 558,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 560,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 562,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 564,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 566,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 568,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 570,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 572,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 574,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 576,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 578,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 580,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 582,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 584,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 586,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 588,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 590,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 592,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 594,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 596,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 598,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 600,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 602,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 604,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 606,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 608,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 610,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 612,
+      "x": 1778,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 614,
+      "x": 1777,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 616,
+      "x": 1777,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 618,
+      "x": 1776,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 620,
+      "x": 1775,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 622,
+      "x": 1774,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 624,
+      "x": 1773,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 626,
+      "x": 1772,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 628,
+      "x": 1770,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 630,
+      "x": 1769,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 632,
+      "x": 1767,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 634,
+      "x": 1765,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 636,
+      "x": 1762,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 638,
+      "x": 1760,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 640,
+      "x": 1757,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 642,
+      "x": 1754,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 644,
+      "x": 1751,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 646,
+      "x": 1748,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 648,
+      "x": 1745,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 650,
+      "x": 1741,
+      "y": 1922,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 652,
       "x": 1737,
-      "y": 1958,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 1058,
-      "x": 1743,
-      "y": 1958,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 1060,
-      "x": 1750,
-      "y": 1958,
+      "y": 1922,
       "mode": "POSE",
       "interpolation": "LINEAR"
      }
@@ -496,7 +2160,7 @@
   },
   {
    "id": "run",
-   "durationFrames": 170,
+   "durationFrames": 100,
    "set": {
     "gameId": "s3k",
     "zone": 11,
@@ -505,13 +2169,13 @@
    "camera": [
     {
      "frame": 0,
-     "x": 0,
+     "x": 220,
      "y": 2316,
      "interpolation": "LINEAR"
     },
     {
-     "frame": 169,
-     "x": 220,
+     "frame": 99,
+     "x": 60,
      "y": 2316,
      "interpolation": "HOLD"
     }
@@ -520,22 +2184,25 @@
     "knuckles": [
      {
       "frame": 0,
-      "x": 126,
-      "y": 2476
+      "x": 340,
+      "y": 2476,
+      "facing": "LEFT"
      }
     ],
     "sonic": [
      {
       "frame": 0,
-      "x": 78,
-      "y": 2476
+      "x": 388,
+      "y": 2476,
+      "facing": "LEFT"
      }
     ],
     "tails": [
      {
       "frame": 0,
-      "x": 30,
-      "y": 2476
+      "x": 436,
+      "y": 2476,
+      "facing": "LEFT"
      }
     ]
    },
@@ -544,7 +2211,7 @@
      {
       "frame": 0,
       "kind": "MOVE_TO",
-      "x": 437,
+      "x": 30,
       "y": 2476,
       "urgency": 1.0
      }
@@ -553,7 +2220,7 @@
      {
       "frame": 2,
       "kind": "MOVE_TO",
-      "x": 389,
+      "x": 78,
       "y": 2476,
       "urgency": 1.0
      }
@@ -562,7 +2229,7 @@
      {
       "frame": 4,
       "kind": "MOVE_TO",
-      "x": 341,
+      "x": 126,
       "y": 2476,
       "urgency": 1.0
      }
@@ -577,28 +2244,62 @@
    "cameraEffects": [
     {
      "startFrame": 0,
-     "endFrame": 170,
+     "endFrame": 40,
      "amplitudeX": 2,
-     "amplitudeY": 2,
+     "amplitudeY": 3,
      "frequency": 12,
      "seed": 7
+    },
+    {
+     "startFrame": 40,
+     "endFrame": 70,
+     "amplitudeX": 3,
+     "amplitudeY": 4,
+     "frequency": 14,
+     "seed": 8
+    },
+    {
+     "startFrame": 70,
+     "endFrame": 100,
+     "amplitudeX": 4,
+     "amplitudeY": 5,
+     "frequency": 16,
+     "seed": 9
     }
    ],
    "audio": [
     {
-     "frame": 20,
+     "frame": 0,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 12,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 180
     },
     {
-     "frame": 90,
+     "frame": 40,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 180
     },
     {
-     "frame": 140,
+     "frame": 62,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 134
+    },
+    {
+     "frame": 76,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 180
+    },
+    {
+     "frame": 92,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 204
@@ -608,301 +2309,350 @@
     "emerald": [
      {
       "frame": 0,
-      "x": 126,
+      "x": 340,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
+      "frame": 2,
+      "x": 339,
+      "y": 2435,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
       "frame": 4,
-      "x": 127,
+      "x": 339,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 6,
+      "x": 338,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
       "frame": 8,
-      "x": 130,
+      "x": 336,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 10,
+      "x": 335,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
       "frame": 12,
-      "x": 132,
+      "x": 334,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 14,
+      "x": 332,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
       "frame": 16,
-      "x": 136,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 20,
-      "x": 140,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 24,
-      "x": 146,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 28,
-      "x": 152,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 32,
-      "x": 158,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 36,
-      "x": 166,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 40,
-      "x": 174,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 44,
-      "x": 183,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 48,
-      "x": 192,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 52,
-      "x": 203,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 56,
-      "x": 214,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 60,
-      "x": 226,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 64,
-      "x": 238,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 68,
-      "x": 252,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 72,
-      "x": 266,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 76,
-      "x": 281,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 80,
-      "x": 297,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 84,
-      "x": 313,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 88,
       "x": 330,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
+      "frame": 18,
+      "x": 328,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 20,
+      "x": 326,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 22,
+      "x": 323,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 24,
+      "x": 320,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 26,
+      "x": 318,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 28,
+      "x": 314,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 30,
+      "x": 311,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 32,
+      "x": 308,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 34,
+      "x": 304,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 36,
+      "x": 300,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 38,
+      "x": 296,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 40,
+      "x": 292,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 42,
+      "x": 288,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 44,
+      "x": 283,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 46,
+      "x": 279,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 48,
+      "x": 274,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 50,
+      "x": 269,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 52,
+      "x": 263,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 54,
+      "x": 258,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 56,
+      "x": 252,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 58,
+      "x": 246,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 60,
+      "x": 240,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 62,
+      "x": 234,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 64,
+      "x": 228,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 66,
+      "x": 221,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 68,
+      "x": 214,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 70,
+      "x": 207,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 72,
+      "x": 200,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 74,
+      "x": 193,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 76,
+      "x": 185,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 78,
+      "x": 177,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 80,
+      "x": 169,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 82,
+      "x": 161,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 84,
+      "x": 153,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 86,
+      "x": 145,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 88,
+      "x": 136,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 90,
+      "x": 127,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
       "frame": 92,
-      "x": 348,
+      "x": 118,
+      "y": 2434,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 94,
+      "x": 109,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
       "frame": 96,
-      "x": 367,
+      "x": 99,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
      },
      {
-      "frame": 100,
-      "x": 386,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 104,
-      "x": 406,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 108,
-      "x": 422,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 112,
-      "x": 430,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 116,
-      "x": 432,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 120,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 124,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 128,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 132,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 136,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 140,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 144,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 148,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 152,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 156,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 160,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 164,
-      "x": 434,
-      "y": 2434,
-      "mode": "POSE",
-      "interpolation": "LINEAR"
-     },
-     {
-      "frame": 168,
-      "x": 434,
+      "frame": 98,
+      "x": 90,
       "y": 2434,
       "mode": "POSE",
       "interpolation": "LINEAR"
