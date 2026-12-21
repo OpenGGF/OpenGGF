@@ -1693,7 +1693,9 @@ under the matching area heading; see the
   to a Confirm button that the page does not have. It now names the Trust and
   enable button in every language. The Russian button now says "trust", not
   "entrust". These remain machine translations awaiting a native speaker's
-  review.
+  review. When the startup notice spans several pages, you can now leave the
+  first page open for the full five seconds without the game crashing as the
+  next-page prompt appears.
 
 - **Arabic and Urdu wrapped text keeps its reading order:** when a long message
   wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,
