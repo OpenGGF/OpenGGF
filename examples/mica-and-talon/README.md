@@ -25,11 +25,12 @@ Choose MICA or TALON as your default leader with the mod enabled to hear
 Raiscan's *Run Into the Sunshine* on the title screen. In Sonic 2 the default
 sidekick can supply the song as well.
 
-Look for `Hook B / Lead` in the full score. Sonic 1 and 2 count in on the
-snare, then play the A♭ that leads into the second half of the hook at
-**0:34**. Sonic 3 opens with drums as the mascot rolls in. Sonic 3 &
-Knuckles opens with a low stereo choir and a rising sweep. Both pick up
-the E♭ one beat before the full hook at **0:29**.
+Look for `Hook B / Lead` in the full score. In Sonic 1 and 2 the snare
+sets the pace for the second half of the hook at **0:34**. The bass
+and kick land with the lead’s opening A♭. Sonic 3 opens with drums as
+the mascot rolls in. Sonic 3 & Knuckles opens with a low stereo choir
+and a rising sweep. Both pick up the E♭ one beat before the full hook
+at **0:29**.
 
 All four versions use the title instruments from your cartridge and end
 on the held high note. The demo timers and Sonic CD title stay as they were.
