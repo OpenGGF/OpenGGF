@@ -548,7 +548,7 @@ public final class AudioPresentationCommandResolver {
      * pushing an override: it carries no stock music id to restore back to.
      */
     private void submitStreamedTrack(
-            TrackRef track) {
+            com.openggf.audio.StreamedMusicPort.TrackRef track) {
         AudioPresentationCommand.MusicVoiceEntry voice;
         try {
             voice = factory.streamedTrack(allocateVoiceId(), track);
