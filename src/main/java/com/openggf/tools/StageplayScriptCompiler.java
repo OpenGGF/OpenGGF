@@ -633,7 +633,8 @@ public final class StageplayScriptCompiler {
                                     "padding",
                                     "decorationAsset",
                                     "decorationBorder",
-                                    "pointer")
+                                    "pointer",
+                                    "font")
                             .deepCopy();
             defaults(skin, "textArgb", 0xFFF6F0DC);
             defaults(skin, "nameArgb", 0xFFFFD45C);

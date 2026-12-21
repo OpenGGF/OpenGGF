@@ -40,8 +40,14 @@ public final class BattleScreen implements Screen {
         int flash;
         int hurt;
         int dying = -1;
+        boolean vanished;
+        int shownHp;
         int buff;
         int buffColour;
+
+        Look(int hp) {
+            this.shownHp = hp;
+        }
     }
 
     private record Popup(double x, double y, String text, int colour, int age) {}
@@ -96,8 +102,9 @@ public final class BattleScreen implements Screen {
         this.battle = spot.kind == Field.Kind.ECHO
                 ? new Battle(game.progress, group, Field.echoLevel(field.zone()), Field.echoHp(game.progress.party().size()), game.messages)
                 : new Battle(game.progress, group, Math.min(field.zone().level, game.progress.partyLevel() + 1), 100, game.messages);
-        for (Combatant c : battle.party) { looks.put(c, new Look()); place(game, c); }
-        for (Combatant c : battle.foes) { looks.put(c, new Look()); place(game, c); }
+        battle.deferVictoryRewards();
+        for (Combatant c : battle.party) { looks.put(c, new Look(c.hp)); place(game, c); }
+        for (Combatant c : battle.foes) { looks.put(c, new Look(c.hp)); place(game, c); }
         battle.start();
         load(game);
         music(game);
@@ -373,12 +380,14 @@ public final class BattleScreen implements Screen {
                 Look look = looks.get(target);
                 look.flash = 10;
                 look.hurt = target.isHero() ? 18 : 0;
+                look.shownHp = Math.max(0, look.shownHp - e.amount());
                 popup(target, String.valueOf(e.amount()), e.critical() || techHit ? Ui.GOLD : 0xFFFFFFFF);
                 if (techHit) { shake = 24; flash = 6; }
                 else if (e.critical() || (target.kind != null && target.kind.boss)) shake = Math.max(shake, 8);
                 game.audio.sfx(target.isHero() ? Audio.SFX_HURT : Audio.SFX_BOSS_HIT);
             }
             case BattleEvent.HEAL -> {
+                looks.get(target).shownHp = Math.min(target.maxHp, looks.get(target).shownHp + e.amount());
                 popup(target, "+" + e.amount(), Ui.GOOD);
                 game.audio.sfx(Audio.SFX_RING);
             }
@@ -394,6 +403,7 @@ public final class BattleScreen implements Screen {
                 game.audio.sfx(Audio.SFX_SHIELD);
             }
             case BattleEvent.KO -> {
+                looks.get(target).shownHp = 0;
                 if (!target.isHero() && target.kind == EnemyKind.KNUCKLES_RIVAL) {
                     looks.get(target).flash = 30;
                     shake = 20;
@@ -407,6 +417,7 @@ public final class BattleScreen implements Screen {
                 }
             }
             case BattleEvent.REVIVE -> {
+                looks.get(target).shownHp = e.amount();
                 popup(target, game.messages.text("battle.popup.revived"), Ui.GOOD);
                 game.audio.sfx(Audio.SFX_RING);
             }
@@ -430,7 +441,7 @@ public final class BattleScreen implements Screen {
                 game.audio.sfx(Audio.SFX_SPINDASH);
             }
             case BattleEvent.SUMMON -> {
-                looks.put(target, new Look());
+                looks.put(target, new Look(target.maxHp));
                 place(game, target);
                 game.audio.sfx(Audio.SFX_SPRING);
             }
@@ -471,6 +482,8 @@ public final class BattleScreen implements Screen {
     }
 
     private void proceed(Game game) {
+        for (Combatant c : battle.party) { Look l = looks.get(c); if (l != null) l.shownHp = c.hp; }
+        for (Combatant c : battle.foes) { Look l = looks.get(c); if (l != null) l.shownHp = c.hp; }
         switch (battle.phase()) {
             case CHOOSE -> {
                 mode = Mode.COMMAND;
@@ -787,6 +800,7 @@ public final class BattleScreen implements Screen {
                 tallyXp = 0;
                 tallyRings = 0;
                 tallied = true;
+                battle.claimVictoryRewards();
                 resultsAge = TALLY_DELAY;
                 game.audio.sfx(Audio.SFX_REGISTER);
                 return;
@@ -805,6 +819,7 @@ public final class BattleScreen implements Screen {
             tallyTotal += step;
             if (step == 0) {
                 tallied = true;
+                battle.claimVictoryRewards();
                 resultsAge = TALLY_DELAY;
                 game.audio.sfx(Audio.SFX_REGISTER);
             } else if (resultsAge % 4 == 0) {
@@ -814,6 +829,7 @@ public final class BattleScreen implements Screen {
         }
         if (!tallied) return;
         if (resultsAge > TALLY_DELAY + 10 && (game.controls.accept() || game.controls.back())) {
+            battle.claimVictoryRewards();
             mode = Mode.DONE;
             field.afterBattle(game, spot, true, this);
         }
@@ -825,6 +841,13 @@ public final class BattleScreen implements Screen {
         eventIndex = 0;
         mode = Mode.ANIMATE;
         for (Look look : looks.values()) look.out = 0;
+        for (Combatant foe : battle.foes) {
+            Look look = looks.get(foe);
+            if (look != null && foe.kind != EnemyKind.KNUCKLES_RIVAL) {
+                look.vanished = true;
+                look.shownHp = 0;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ drawing
@@ -1174,7 +1197,7 @@ public final class BattleScreen implements Screen {
         Look look = looks.get(foe);
         int fade = foe.kind.boss ? 70 : 30;
         boolean standing = foe.kind == EnemyKind.KNUCKLES_RIVAL;
-        if (!foe.alive() && !standing && (look.dying < 0 || look.dying > fade + 10)) return;
+        if (!standing && (look.vanished || look.dying >= fade)) return;
         double x = screenX(foe);
         int feet = floorY(foe);
         SceneDraw style = SceneDraw.plain();
@@ -1204,23 +1227,26 @@ public final class BattleScreen implements Screen {
                         feet - height / 2f, SceneDraw.plain());
             }
         }
-        if (foe.alive()) {
+        boolean showBar = look.dying < 0 && !look.vanished && (foe.alive() || !standing || look.shownHp > 0);
+        if (showBar) {
             int bw = Math.max(24, Math.min(60, foe.kind.boss ? 60 : 30));
-            game.ui.bar(c, (int) x - bw / 2, feet + 3, bw, 3, foe.hp, foe.maxHp, Ui.BAD);
-            if (foe.stance) {
-                boolean spikes = foe.kind.signature == Kinds.SIG_COUNTER;
-                ring(c, x, feet - height / 2.0, Math.max(20, height / 2 + 6), spikes ? 0xFFC0C0D0 : 0xFF80FFFF, ticks);
-                if (!spikes) c.fill((int) x - height / 2 - 6, feet - height - 6, height + 12, height + 8, 0x3060E0FF);
+            game.ui.bar(c, (int) x - bw / 2, feet + 3, bw, 3, look.shownHp, foe.maxHp, Ui.BAD);
+            if (foe.alive()) {
+                if (foe.stance) {
+                    boolean spikes = foe.kind.signature == Kinds.SIG_COUNTER;
+                    ring(c, x, feet - height / 2.0, Math.max(20, height / 2 + 6), spikes ? 0xFFC0C0D0 : 0xFF80FFFF, ticks);
+                    if (!spikes) c.fill((int) x - height / 2 - 6, feet - height - 6, height + 12, height + 8, 0x3060E0FF);
+                }
+                if (foe.fuse > 0) {
+                    String fuse = String.valueOf(foe.fuse);
+                    if (game.lettering.menuReady()) {
+                        game.lettering.text(c, fuse, (int) x - game.lettering.textWidth(c, fuse) / 2, feet - height - 12,
+                                foe.fuse == 1 && ticks / 6 % 2 == 0 ? Lettering.Ink.RED : Lettering.Ink.YELLOW);
+                    } else game.font.shadowed(c, fuse, (int) x - game.font.width(c, fuse) / 2, feet - height - 12,
+                            foe.fuse == 1 ? (ticks / 6 % 2 == 0 ? Ui.BAD : Ui.GOLD) : Ui.GOLD);
+                }
+                statusMarks(game, c, foe, x, feet + 8);
             }
-            if (foe.fuse > 0) {
-                String fuse = String.valueOf(foe.fuse);
-                if (game.lettering.menuReady()) {
-                    game.lettering.text(c, fuse, (int) x - game.lettering.textWidth(c, fuse) / 2, feet - height - 12,
-                            foe.fuse == 1 && ticks / 6 % 2 == 0 ? Lettering.Ink.RED : Lettering.Ink.YELLOW);
-                } else game.font.shadowed(c, fuse, (int) x - game.font.width(c, fuse) / 2, feet - height - 12,
-                        foe.fuse == 1 ? (ticks / 6 % 2 == 0 ? Ui.BAD : Ui.GOLD) : Ui.GOLD);
-            }
-            statusMarks(game, c, foe, x, feet + 8);
         }
         if (mode == Mode.TARGET_FOE) {
             List<Combatant> foes = battle.livingFoes();

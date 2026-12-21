@@ -38,6 +38,8 @@ public final class StageplayResources implements AutoCloseable {
     private Map<String, Integer> dialogueImageBytes = Map.of();
     private Map<String, StageplayDocument.DialogueSkin> dialogueStyles = Map.of();
     private Map<String, StageplayDialogue.Layout> dialogueLayouts = Map.of();
+    private final Map<StageplayDocument.DialogueFont, com.openggf.mods.ui.NativeLettering> dialogueLettering =
+            new java.util.EnumMap<>(StageplayDocument.DialogueFont.class);
     private StageplayDocument preparedDialogue;
     private StageplayAssets.Reader assetReader;
     private Path projectRoot;
@@ -439,6 +441,18 @@ public final class StageplayResources implements AutoCloseable {
         if (image == null) throw new IllegalArgumentException("Dialogue image was not prepared: " + path);
         return image;
     }
+    /** The ROM menu lettering a dialogue skin chose, decoded once from that game's ROM art. */
+    public com.openggf.mods.ui.NativeLettering dialogueLettering(StageplayDocument.DialogueFont font) {
+        requireOpen();
+        if (font == StageplayDocument.DialogueFont.SCENE) throw new IllegalArgumentException("The scene font has no ROM lettering");
+        return dialogueLettering.computeIfAbsent(font, value -> {
+            var lettering = com.openggf.mods.ui.NativeLettering.load(rom(value.gameId()),
+                    com.openggf.mods.ui.NativeLettering.Face.MENU);
+            if (lettering == null) throw new IllegalStateException("The " + value.gameId() + " ROM has no menu lettering");
+            return lettering;
+        });
+    }
+
     public StageplayDialogue.Layout dialogueLayout(String cueId) {
         requireOpen();
         var layout = dialogueLayouts.get(cueId);

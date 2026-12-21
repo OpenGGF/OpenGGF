@@ -143,6 +143,31 @@ class BattleTest {
     }
 
     @Test
+    void deferredVictoryRewardsHoldRingsAndXpUntilClaimed() {
+        Progress progress = party(6, 2);
+        int rings = progress.rings();
+        int levelBefore = progress.hero(HeroId.SONIC).level();
+        Battle battle = new Battle(progress, List.of(EnemyKind.MOTOBUG, EnemyKind.MOTOBUG), 6);
+        battle.deferVictoryRewards();
+        battle.start();
+        battle.forceVictory();
+        assertEquals(Battle.Phase.VICTORY, battle.phase());
+        assertFalse(battle.rewardsClaimed());
+        assertTrue(battle.ringReward() > 0);
+        assertEquals(rings, progress.rings(), "rings must not jump before tally claim");
+        assertEquals(levelBefore, progress.hero(HeroId.SONIC).level(), "XP must wait for tally claim");
+
+        battle.claimVictoryRewards();
+        assertTrue(battle.rewardsClaimed());
+        assertEquals(rings + battle.ringReward(), progress.rings());
+        assertTrue(progress.hero(HeroId.SONIC).level() >= 3);
+
+        // Claiming twice must not double-pay rings.
+        battle.claimVictoryRewards();
+        assertEquals(rings + battle.ringReward(), progress.rings());
+    }
+
+    @Test
     void bossesCannotBeFledButOrdinaryFightsCan() {
         Battle boss = new Battle(party(7, 5), List.of(EnemyKind.GIGA_MOTOBUG), 0);
         boss.start();

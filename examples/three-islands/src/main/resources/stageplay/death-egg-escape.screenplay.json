@@ -37,21 +37,24 @@
    "nameArgb": -10444545,
    "panelArgb": -267380680,
    "borderArgb": -12554048,
-   "padding": 6
+   "padding": 6,
+   "font": "s3k-menu"
   },
   {
    "id": "tails",
    "nameArgb": -16320,
    "panelArgb": -266332152,
    "borderArgb": -4161504,
-   "padding": 6
+   "padding": 6,
+   "font": "s3k-menu"
   },
   {
    "id": "knuckles",
    "nameArgb": -40864,
    "panelArgb": -266335220,
    "borderArgb": -4177856,
-   "padding": 6
+   "padding": 6,
+   "font": "s3k-menu"
   },
   {
    "id": "eggman",
@@ -59,7 +62,8 @@
    "panelArgb": -266859516,
    "borderArgb": -2068448,
    "padding": 6,
-   "pointer": false
+   "pointer": false,
+   "font": "s3k-menu"
   }
  ],
  "voices": [
@@ -76,7 +80,7 @@
  "shots": [
   {
    "id": "core",
-   "durationFrames": 930,
+   "durationFrames": 1062,
    "set": {
     "gameId": "s3k",
     "zone": 11,
@@ -90,33 +94,33 @@
      "interpolation": "HOLD"
     },
     {
-     "frame": 398,
+     "frame": 416,
      "x": 1380,
      "y": 1804,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 438,
+     "frame": 478,
      "x": 1460,
      "y": 1878,
      "zoom": 2,
      "interpolation": "HOLD"
     },
     {
-     "frame": 836,
+     "frame": 926,
      "x": 1460,
      "y": 1878,
      "zoom": 2,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 864,
+     "frame": 954,
      "x": 1400,
      "y": 1804,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 929,
+     "frame": 1019,
      "x": 1420,
      "y": 1804,
      "interpolation": "HOLD"
@@ -163,18 +167,18 @@
       "holdFrames": 30
      },
      {
-      "frame": 222,
+      "frame": 240,
       "kind": "MOVE_TO",
       "x": 1626,
       "y": 1964,
       "urgency": 0.3
      },
      {
-      "frame": 302,
+      "frame": 320,
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 900,
+      "frame": 990,
       "kind": "MOVE_TO",
       "x": 1840,
       "y": 1964,
@@ -183,17 +187,17 @@
     ],
     "tails": [
      {
-      "frame": 222,
+      "frame": 240,
       "kind": "LOOK_UP",
       "holdFrames": 60
      },
      {
-      "frame": 594,
+      "frame": 647,
       "kind": "JUMP",
       "holdFrames": 2
      },
      {
-      "frame": 912,
+      "frame": 1002,
       "kind": "MOVE_TO",
       "x": 1840,
       "y": 1964,
@@ -202,20 +206,20 @@
     ],
     "sonic": [
      {
-      "frame": 202,
+      "frame": 220,
       "kind": "FACE_LEFT"
      },
      {
-      "frame": 416,
+      "frame": 456,
       "kind": "LOOK_UP",
       "holdFrames": 40
      },
      {
-      "frame": 628,
+      "frame": 681,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 906,
+      "frame": 996,
       "kind": "MOVE_TO",
       "x": 1840,
       "y": 1964,
@@ -232,7 +236,7 @@
    "dialogue": [
     {
      "startFrame": 16,
-     "endFrame": 188,
+     "endFrame": 206,
      "text": "The core's stopped.",
      "typerId": "talk",
      "skinId": "knuckles",
@@ -243,8 +247,8 @@
      "speakerActor": "knuckles"
     },
     {
-     "startFrame": 192,
-     "endFrame": 404,
+     "startFrame": 210,
+     "endFrame": 444,
      "text": "The islands are moving apart.",
      "typerId": "talk",
      "skinId": "tails",
@@ -255,8 +259,8 @@
      "speakerActor": "tails"
     },
     {
-     "startFrame": 408,
-     "endFrame": 584,
+     "startFrame": 448,
+     "endFrame": 637,
      "text": "What about the ship?",
      "typerId": "talk",
      "skinId": "sonic",
@@ -267,8 +271,8 @@
      "speakerActor": "sonic"
     },
     {
-     "startFrame": 588,
-     "endFrame": 836,
+     "startFrame": 641,
+     "endFrame": 926,
      "text": "Losing altitude. We need to leave now.",
      "typerId": "talk",
      "skinId": "tails",
@@ -279,8 +283,8 @@
      "speakerActor": "tails"
     },
     {
-     "startFrame": 840,
-     "endFrame": 1060,
+     "startFrame": 930,
+     "endFrame": 1192,
      "text": "I've got the emerald. Let's go.",
      "typerId": "talk",
      "skinId": "knuckles",
@@ -302,23 +306,23 @@
     },
     {
      "startFrame": 60,
-     "endFrame": 588,
+     "endFrame": 641,
      "amplitudeX": 0,
      "amplitudeY": 1,
      "frequency": 6,
      "seed": 2
     },
     {
-     "startFrame": 588,
-     "endFrame": 638,
+     "startFrame": 641,
+     "endFrame": 691,
      "amplitudeX": 3,
      "amplitudeY": 3,
      "frequency": 16,
      "seed": 4
     },
     {
-     "startFrame": 638,
-     "endFrame": 930,
+     "startFrame": 691,
+     "endFrame": 1020,
      "amplitudeX": 1,
      "amplitudeY": 1,
      "frequency": 10,
@@ -337,31 +341,31 @@
      "soundId": 204
     },
     {
-     "frame": 232,
+     "frame": 250,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 134
     },
     {
-     "frame": 468,
+     "frame": 508,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 134
     },
     {
-     "frame": 588,
+     "frame": 641,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 180
     },
     {
-     "frame": 708,
+     "frame": 761,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 134
     },
     {
-     "frame": 900,
+     "frame": 990,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 203

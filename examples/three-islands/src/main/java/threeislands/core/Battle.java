@@ -44,6 +44,8 @@ public final class Battle {
     private final int level;
     /** True while a dual or triple tech's blows land: only techs crack a barrier. */
     private boolean techStrike;
+    private boolean deferRewards;
+    private boolean rewardsClaimed;
 
     public Battle(Progress progress, List<EnemyKind> kinds, int level) {
         this(progress, kinds, level, 100, null);
@@ -1039,17 +1041,24 @@ public final class Battle {
         return false;
     }
 
-    private void win() {
-        phase = Phase.VICTORY;
-        for (Combatant foe : foes) {
-            if (foe.fuse < 0) continue;
-            int share = foe.summoner != null ? 3 : 1;
-            xpReward += foe.xp / share;
-            ringReward += foe.rings / share;
-            if (!foe.kind.boss && foe.summoner == null && rng.chance(22)) {
-                drops.add(rng.chance(70) ? Item.SUPER_RING : Item.BLUE_SPHERE);
-            }
-        }
+    /**
+     * Defers applying victory rings, drops, XP, level-ups and post-battle recovery until
+     * {@link #claimVictoryRewards()} is called, so the presentation can land them with the
+     * results tally rather than mid-attack.
+     */
+    public void deferVictoryRewards() {
+        this.deferRewards = true;
+    }
+
+    /** True once victory rewards have been applied to {@link Progress}. */
+    public boolean rewardsClaimed() {
+        return rewardsClaimed;
+    }
+
+    /** Applies victory rewards once; safe to call repeatedly or when already applied. */
+    public void claimVictoryRewards() {
+        if (phase != Phase.VICTORY || rewardsClaimed) return;
+        rewardsClaimed = true;
         progress.addRings(ringReward);
         for (Item item : drops) progress.addItem(item, 1);
         writeBack();
@@ -1063,6 +1072,20 @@ public final class Battle {
         }
         if (bossBattle) progress.restAll();
         else progress.recoverAfterBattle();
+    }
+
+    private void win() {
+        phase = Phase.VICTORY;
+        for (Combatant foe : foes) {
+            if (foe.fuse < 0) continue;
+            int share = foe.summoner != null ? 3 : 1;
+            xpReward += foe.xp / share;
+            ringReward += foe.rings / share;
+            if (!foe.kind.boss && foe.summoner == null && rng.chance(22)) {
+                drops.add(rng.chance(70) ? Item.SUPER_RING : Item.BLUE_SPHERE);
+            }
+        }
+        if (!deferRewards) claimVictoryRewards();
         events.add(BattleEvent.message(TextRef.of("battle.victory", "Victory!")));
     }
 
