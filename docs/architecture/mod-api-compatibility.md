@@ -1562,6 +1562,11 @@ adds `menuGlyph`, `advance` and `textWidth` for that layout. The mutable `0.7` p
 gains only these additions; the candidate remains `0.7.0`, and descriptor
 topology/status and published baselines are unchanged.
 
+A Java record pattern must match all ten components. The constructor overload
+does not preserve nine-component source patterns. See the
+[dialogue skin migration](../modding/guides/mod-scenes.md#updating-a-java-dialogue-skin-pattern)
+before rebuilding a mod that destructures a skin.
+
 ### Stageplay unified worlds (2026-10-22)
 
 The unpublished engine-aligned 0.7.0 candidate has one `LIVE` world policy.

@@ -131,6 +131,47 @@ class TestStageplayDialogueWorkspace {
         workspace.invoke(UNDO); assertEquals(before,workspace.controller().document());
     }
 
+    @Test void editingThePointerKeepsTheFontAndSkinOrderOnSaveAndUndo() throws IOException {
+        var other = new DialogueSkin("outro", -1, -1, -1, -1, 8, "", 0, true);
+        for (var face : DialogueFont.values()) {
+            var workspace = workspace();
+            var skin = new DialogueSkin("intro", -1, -1, 0xff101522, -1, 6, "", 0, true, face.id());
+            var before = workspace.controller().document().withDialogueSkins(List.of(skin, other));
+            workspace.controller().replace(before);
+            workspace.invoke(DIALOGUE_SKINS);
+            choose(workspace.menu(), 1);
+            choose(workspace.menu(), 0);
+            workspace.menu().setValue("pointer", "false");
+            workspace.menu().submit();
+            assertNull(workspace.menu().error());
+
+            Path file = root.resolve("intro-" + face.id() + ".stageplay");
+            workspace.saveTo(file);
+            var edited = new DialogueSkin("intro", -1, -1, 0xff101522, -1, 6, "", 0, false, face.id());
+            assertEquals(List.of(edited, other), StageplayStore.read(file).dialogueSkins());
+            workspace.invoke(UNDO);
+            assertEquals(before, workspace.controller().document());
+        }
+    }
+
+    @Test void applyingAnOpenDecorationFormKeepsTheFontRestoredByUndo() {
+        var workspace = workspace();
+        var original = new DialogueSkin("intro", -1, -1, -1, -1, 6, "", 0, true, "s2-menu");
+        var newer = new DialogueSkin("intro", -1, -1, -1, -1, 6, "", 0, true, "s3k-menu");
+        workspace.controller().edit(d -> d.withDialogueSkins(List.of(original)));
+        workspace.controller().edit(d -> d.withDialogueSkins(List.of(newer)));
+        workspace.invoke(DIALOGUE_SKINS);
+        choose(workspace.menu(), 1);
+        choose(workspace.menu(), 0);
+        workspace.invoke(UNDO);
+        workspace.menu().setValue("pointer", "false");
+        workspace.menu().submit();
+        assertNull(workspace.menu().error());
+        var saved = workspace.controller().document().dialogueSkins().getFirst();
+        assertFalse(saved.pointer());
+        assertEquals(original.font(), saved.font());
+    }
+
     @Test void everyNamedPresetIsSelectableEditableUndoableAndDefaultResetUsesTheApprovedVoice() {
         var workspace=workspace();String actor=workspace.controller().selectedActorId();
         var before=workspace.controller().document();

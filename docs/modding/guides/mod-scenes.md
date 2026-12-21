@@ -757,6 +757,26 @@ mod's cutscene is rejected, as is a cutscene while a `launchBehind` run still pl
 scene, and actors are detached performers: bind the native player in a
 level with `StageplayPlayback` instead.
 
+### Updating a Java dialogue skin pattern
+
+If `javac` reports `incorrect number of nested patterns` when you rebuild a
+mod, check for a nine-component `StageplayDocument.DialogueSkin` pattern.
+The tenth component is now `font`. Previously compiled patterns still run,
+and the nine-argument constructor still selects the scene font. Your
+screenplays and compiled scenes need no edits.
+
+To support both versions, use a type pattern and accessors. This case in a
+`switch` over an `Object` reads the pointer flag and ID.
+
+```java
+case DialogueSkin skin -> skin.pointer() ? skin.id() : "";
+```
+
+If you keep a record pattern in a `case` or `instanceof`, add `, _` after
+the pointer in the pattern to ignore the font, or `, var font` to read it.
+When copying a skin with the new kit, pass `skin.font()` as the last
+constructor argument to keep its lettering.
+
 ## Visiting a real act from a scene
 
 Register a mod zone normally, then call `ctx.startAct` from `enter`, `update` or a
