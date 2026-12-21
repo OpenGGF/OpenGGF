@@ -645,8 +645,28 @@
    "name": "Eggman",
    "gameId": "s3k",
    "zone": 6,
-   "act": 1,
-   "objectId": 198
+   "act": 0,
+   "objectId": 195
+  }
+ ],
+ "voices": [
+  {
+   "speakerActor": "knuckles",
+   "tone": "BUZZ",
+   "rhythm": "LETTER",
+   "pitch": 62,
+   "variation": 2,
+   "lengthFrames": 3,
+   "level": 78
+  },
+  {
+   "speakerName": "Knuckles",
+   "tone": "BUZZ",
+   "rhythm": "LETTER",
+   "pitch": 62,
+   "variation": 2,
+   "lengthFrames": 3,
+   "level": 78
   }
  ]
 }
