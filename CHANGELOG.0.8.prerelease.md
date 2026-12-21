@@ -3841,8 +3841,8 @@ under the matching area heading; see the
   The creator kit includes its six playable sheets and the matching art from
   the engine package. It also includes Raiscan’s *Run Into the Sunshine* as an
   editable OpenSMPS-Deck score and a portable `.smps.zip`. When MICA or TALON
-  appears on the title screen, Sonic 1, 2, 3 and 3 & Knuckles play short
-  arrangements of the chorus with each game’s own title instruments. With
+  appears on the title screen, Sonic 1, 2, 3 and 3 & Knuckles play the
+  melody from 0:29 using each game’s own title instruments. With
   either character as the default leader, play **25** in the Sonic 3 & Knuckles
   Level Select Sound Test to hear the full song.
   Example build instructions identify the kit's API status.

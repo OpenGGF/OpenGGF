@@ -22,11 +22,14 @@ checkpoint mod is in [`tutorial/part-2-first-playable`](tutorial/part-2-first-pl
 ## Run Into the Sunshine
 
 Choose MICA or TALON as your default leader with the mod enabled. Sonic 1,
-Sonic 2, Sonic 3 and Sonic 3 & Knuckles play the chorus of Raiscan's
-*Run Into the Sunshine* when their title mascot appears. In Sonic 2 the
-default sidekick can supply the song as well. Each version uses the original
-title instruments from your cartridge. The demo timers and Sonic CD title
-stay as they were.
+Sonic 2, Sonic 3 and Sonic 3 & Knuckles play the melody from **0:29** in
+Raiscan's *Run Into the Sunshine* when their title mascot appears. In Sonic 2
+the default sidekick can supply the song as well.
+
+Look for `Hook B / Lead` in the full score. Sonic 1 and 2 use its first
+phrase. Sonic 3 and 3 & Knuckles have room for the answer as well. Each
+version uses the original title instruments from your cartridge. The demo
+timers and Sonic CD title stay as they were.
 
 For the full song, open Level Select in Sonic 3 & Knuckles with either
 character as your default leader. With debug tools enabled, press **F9**
