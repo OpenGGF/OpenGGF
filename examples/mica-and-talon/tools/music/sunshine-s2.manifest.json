@@ -39,12 +39,12 @@
   "bank": {
     "form": "embedded",
     "path": "track.bin",
-    "sha256": "0ce54e787510cd7ef59131c1e9ff62de34ef1b9d6191793a6793c9c0d20b787e",
-    "assembledSha256": "7ce8668340aacf16700f4bb05c0497b7c9c56f1e22bd678208fd50134f93c2a9",
+    "sha256": "78d859bbde05a7940133e4c0dcc2fe177d3893b19ca7156065813bde14ce1202",
+    "assembledSha256": "022b409a8af39c072265a21e7303a77fc69e1d75194dfba664a0b8ede994fc5e",
     "base": 0,
     "headerOffset": 0,
     "localVoiceCount": 4,
-    "previewFrames": 528,
+    "previewFrames": 519,
     "relocations": [
       0,
       6,
@@ -60,22 +60,22 @@
     "relocationsComplete": true,
     "fills": [
       {
-        "offset": 1172,
+        "offset": 1126,
         "length": 25,
         "asset": "fm/0"
       },
       {
-        "offset": 1197,
+        "offset": 1151,
         "length": 25,
         "asset": "fm/1"
       },
       {
-        "offset": 1222,
+        "offset": 1176,
         "length": 25,
         "asset": "fm/2"
       },
       {
-        "offset": 1247,
+        "offset": 1201,
         "length": 25,
         "asset": "fm/3"
       }
@@ -240,7 +240,7 @@
   "globalVoices": null,
   "source": {
     "path": "source.smps.json",
-    "sha256": "f440b201877806e47a86734f2ff6efc612176a820677ad4cbda8ebbcf911f317",
+    "sha256": "e281966cb1c666b40e0081c17a34c71bc0d1d5b3852e38f28336c9973b4cb557",
     "redacted": true
   }
 }
