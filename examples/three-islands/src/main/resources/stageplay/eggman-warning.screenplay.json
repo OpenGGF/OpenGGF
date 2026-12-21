@@ -137,7 +137,7 @@
     {
      "frame": 905,
      "x": 252,
-     "y": 2274,
+     "y": 2326,
      "interpolation": "HOLD",
      "zoom": 2
     },
@@ -436,252 +436,252 @@
      {
       "frame": 84,
       "x": 352,
-      "y": 2330,
+      "y": 2410,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 114,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 144,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 174,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 204,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 234,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 264,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 294,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 324,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 354,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 384,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 414,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 444,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 474,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 504,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 534,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 564,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 594,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 624,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 654,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 684,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 714,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 744,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 774,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 804,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 834,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 864,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 894,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 924,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 954,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 984,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 1014,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 1044,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 1074,
       "x": 352,
-      "y": 2326,
+      "y": 2406,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 1104,
       "x": 352,
-      "y": 2333,
+      "y": 2413,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
      {
       "frame": 1120,
       "x": 352,
-      "y": 2330,
+      "y": 2410,
       "mode": "POSE",
       "interpolation": "SMOOTH"
      },
@@ -702,8 +702,8 @@
    "name": "Eggman",
    "gameId": "s3k",
    "zone": 6,
-   "act": 1,
-   "objectId": 198
+   "act": 0,
+   "objectId": 195
   }
  ]
 }
