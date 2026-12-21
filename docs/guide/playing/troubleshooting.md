@@ -37,11 +37,14 @@ check the runtime used for a JAR. On macOS, launch it with
 
 **OpenGL version too low.** Development builds need OpenGL 3.3 core or later
 on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
-all platforms. Check which graphics driver is active, especially
-on remote or virtual displays. On Windows, check that the GPU manufacturer's
-driver is active. On Linux, check your Mesa or proprietary driver installation.
-Turning off display shaders can help with slow rendering once the window opens,
-but the game still needs a working OpenGL context to start.
+all platforms. Check which driver is active, especially on remote or virtual
+displays. On Windows, check for the GPU manufacturer's driver. On Linux,
+check your Mesa or proprietary driver installation.
+
+Once a development build opens a window, the startup log lists the OpenGL
+version, renderer and shader target. On a 4.0 driver, look for
+`shader target #version 400 core`. Turning off display shaders can help with
+slow rendering, but the game still needs a working OpenGL context to start.
 
 ## The crash page appears
 

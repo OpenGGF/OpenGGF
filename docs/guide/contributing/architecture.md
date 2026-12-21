@@ -475,9 +475,14 @@ and `TestObjectRemovalCallbackOwnership`.
 
 ## Rendering Pipeline
 
-`DesktopGlProfile` requests a forward-compatible OpenGL 4.1 core context.
-Windows and Linux can retry with 4.0 and 3.3. Keep macOS on 4.1 for game and
-capture windows. [GLFW's Cocoa backend](https://github.com/glfw/glfw/blob/3.4/src/nsgl_context.m)
+`DesktopGlProfile` sets the request order for GLFW windows and offscreen EGL
+core contexts. Start with 4.1. Windows and Linux can retry with 4.0 and 3.3.
+Requesting the minimum first can hide support for newer presets because
+[EGL can grant exactly the version requested](https://registry.khronos.org/EGL/specs/eglspec.1.5.pdf#page=60).
+Only an `EGL_BAD_MATCH` from context creation triggers a lower request.
+Offscreen tests stay on EGL even if every request fails.
+Keep macOS on forward-compatible 4.1 for game and capture windows.
+[GLFW's Cocoa backend](https://github.com/glfw/glfw/blob/3.4/src/nsgl_context.m)
 maps 3.x requests to Apple's 3.2 profile, below the renderer's minimum.
 
 All three versions use the same renderer. [OpenGL 3.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf#page=381)
