@@ -78,8 +78,9 @@ Choose the launch path that fits each card:
   the standalone game's normal launch. A game can register one startup scene
   with `registerStartupScene`. This path starts a native session and exposes
   the active game's ROM art and the game mod's launch-scoped contributions.
-- Set `entry` and call `context.registerCardEntry("online", OnlineScene::new)`
-  for a named hub scene such as an online lobby. The scene obtains the hosted-run
+- Set `entry` and call `context.registerTitleEntry("online", OnlineScene::new)`
+  for a named hub scene such as an online lobby. Pass the key from the manifest
+  as the first argument. The card supplies its own title. The scene obtains the hosted-run
   API and can offer several stock games before loading one. It has no active
   cartridge world. Each declared key needs one binding and may be shared by
   several cards. The mod owns all callbacks and fault handling follows the usual

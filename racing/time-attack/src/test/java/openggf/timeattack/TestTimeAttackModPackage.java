@@ -55,7 +55,7 @@ class TestTimeAttackModPackage {
         assertEquals(0, status, text);
         assertTrue(text.contains("Validation passed: 0 findings"), text);
 
-        // Verify the packaged catalog translates the mod name, title entry and scene live across all 19 locales.
+        // Verify the packaged catalog translates the mod name, named card entry and scene live across all 19 locales.
         Path repo = Files.createDirectory(temp.resolve("repo"));
         Files.copy(jar, repo.resolve("time-attack.jar"));
         try (var kit = com.openggf.mods.testing.ModTestKit.openTrusted(repo, temp.resolve("saves"))) {
@@ -66,7 +66,7 @@ class TestTimeAttackModPackage {
                     "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "ur", "zh-Hans", "zh-Hant"),
                     descriptor.messages().locales());
             assertEquals("Time Attack", descriptor.displayName());
-            assertEquals("Time Attack", kit.titleEntry("time-attack").displayLabel());
+            assertEquals("Time Attack", kit.cardEntry("time-attack", "online").displayLabel());
 
             var gameplay = new com.openggf.mods.scene.SceneGameplay() {
                 @Override public List<String> availableGames() { return List.of("s2"); }
@@ -77,13 +77,13 @@ class TestTimeAttackModPackage {
             };
             var svc = new com.openggf.mods.scene.host.SceneServices(null, null, temp.resolve("saves"),
                     null, () -> { }, () -> { }, null, gameplay);
-            kit.sceneHost().open(kit.titleEntry("time-attack").scene(), svc, 400, 224);
+            kit.sceneHost().open(kit.cardEntry("time-attack", "online").scene(), svc, 400, 224);
             kit.tick();
             assertFalse(kit.draw().isEmpty());
 
             com.openggf.i18n.UiMessages.selectLanguage("de");
             assertEquals("Zeitangriff", descriptor.displayName());
-            assertEquals("Zeitangriff", kit.titleEntry("time-attack").displayLabel());
+            assertEquals("Zeitangriff", kit.cardEntry("time-attack", "online").displayLabel());
             kit.tick();
             assertFalse(kit.draw().isEmpty());
 

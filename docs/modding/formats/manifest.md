@@ -49,8 +49,9 @@ A patch may supply top-level `art: art/preview.png` for its Mod Manager Details
 page. It uses the same package-relative PNG, dimensions and byte limit as card art.
 The manager shows it before code trust. A patch preview never adds a game card.
 
-`entry` selects a scene bound with `ModContext.registerCardEntry`. Cards can
-share an entry. A card without an entry follows its mod's default launch, and
+Pass the exact `entry` key to `ModContext.registerTitleEntry` as its first
+argument. The card's `title` supplies the visible label. Cards can share an
+entry. A card without an entry follows its mod's default launch, and
 a game or standalone mod can omit the list for one implicit card. The
 [scene guide](../guides/mod-scenes.md) describes both launch paths and fallback art.
 

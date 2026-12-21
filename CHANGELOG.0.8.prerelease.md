@@ -3051,8 +3051,7 @@ under the matching area heading; see the
 - **Small mods can start with a manifest and one Java file.** Empty manifest
   metadata defaults automatically, and the SDK infers a sole Java entrypoint.
   `ggfmod init --kind tweak` creates a Low Gravity switch that uses the engine's
-  Mutators page in Game Setup and the pause menu. Always-on character tuning can use
-  `ModContext.transformPhysics` to edit the stock profile in one registration.
+  Mutators page in Game Setup and the pause menu.
 
 - **Stageplay films line up at every width.** A camera key is the top-left of the picture, but a
   player's NATIVE widescreen preference made a 400-pixel film simulate through a 320-pixel camera:

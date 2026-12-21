@@ -60,24 +60,24 @@ registration pass alone proves neither placement nor a playable encounter.
 
 ## One character's movement
 
-Call `transformPhysics` from `GgfMod.register` in a patch mod:
+Register a [GamePatch](../../src/main/java/com/openggf/game/patch/GamePatch.java)
+and return a [DelegatingGameModule](../../src/main/java/com/openggf/game/patch/DelegatingGameModule.java)
+that overrides `getPhysicsProvider()`. Build the edited provider from the
+base module so earlier edits still apply.
 
 ```java
-context.transformPhysics("sonic"::equals, profile -> profile.withMax(0x0C00));
+var edited = base.getPhysicsProvider().transform("sonic"::equals, p -> p.withMax(0x0C00));
 ```
 
-This stages an always-on edit for the manifest's `baseGame`. It composes with
-earlier edits in mod load order, preserves host water and speed-shoes modifiers,
-and updates matching normal and optional initialization profiles. Keep both
-callbacks deterministic and side-effect-free. The engine attributes callback
-failures to the registering mod. Use
+[PhysicsProvider.transform](../../src/main/java/com/openggf/game/PhysicsProvider.java)
+preserves water and speed-shoes modifiers and updates the matching character's
+normal profile and optional initial profile. Use
 [`PhysicsProfile.toBuilder()`](../../src/main/java/com/openggf/game/PhysicsProfile.java)
-for grouped immutable edits. Speeds use fixed-point units.
+for grouped immutable edits. Speeds use fixed-point units. Choose when the
+patch applies in `activatesFor`.
 
 For a configurable gravity effect, use the
-[mutator starter](guides/mutators.md#minimal-gravity-tweak). Gravity is a distinct
-movement policy. For launch-specific admission or changes beyond profile values,
-use an expert [GamePatch](../../src/main/java/com/openggf/game/patch/GamePatch.java).
+[mutator starter](guides/mutators.md#minimal-gravity-tweak).
 
 **State:** a constant profile needs no extra mutable rewind state. If an earned
 upgrade controls the choice, its session state needs an owned captured service;

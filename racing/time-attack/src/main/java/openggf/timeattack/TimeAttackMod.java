@@ -15,6 +15,6 @@ public final class TimeAttackMod implements GgfMod {
         // The build's default master comes from the generated asset, read while registration is open.
         String buildDefaultMaster = NetworkDefaults.defaultMaster(context.modAssets());
         ModMessages messages = context.messages();
-        context.registerCardEntry("online", () -> TimeAttackScene.online(buildDefaultMaster, messages));
+        context.registerTitleEntry("online", () -> TimeAttackScene.online(buildDefaultMaster, messages));
     }
 }

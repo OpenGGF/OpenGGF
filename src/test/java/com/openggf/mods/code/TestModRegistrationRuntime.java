@@ -44,20 +44,29 @@ class TestModRegistrationRuntime {
     @Test
     void namedCardEntriesAreBoundToTheOwnersManifestTransaction() {
         ModContext game = cardContext(Set.of("online", "solo"));
-        game.registerCardEntry("online", SCENE);
-        game.registerCardEntry("solo", SCENE);
+        game.registerTitleEntry("online", SCENE);
+        game.registerTitleEntry("solo", SCENE);
         assertNull(game.freeze().startupScene());
         assertEquals(Map.of("online", SCENE, "solo", SCENE), game.cardEntries());
 
         ModContext missing = cardContext(Set.of("online"));
         assertThrows(ModRegistrationException.class, missing::freeze);
         ModContext duplicate = cardContext(Set.of("online"));
-        duplicate.registerCardEntry("online", SCENE);
-        assertThrows(ModRegistrationException.class, () -> duplicate.registerCardEntry("online", SCENE));
+        duplicate.registerTitleEntry("online", SCENE);
+        assertThrows(ModRegistrationException.class, () -> duplicate.registerTitleEntry("online", SCENE));
         ModContext foreign = cardContext(Set.of("online"));
-        assertThrows(ModRegistrationException.class, () -> foreign.registerCardEntry("solo", SCENE));
+        assertThrows(ModRegistrationException.class, () -> foreign.registerTitleEntry("solo", SCENE));
+        assertThrows(ModRegistrationException.class, foreign::freeze);
+        assertNull(game.titleEntry(), "A named card must not also add an Extras item");
+    }
+
+    @Test
+    void withoutNamedCardsAPatchCanStillAddOneExtrasItem() {
         ModContext patch = new ModContext("racing", "s2", ModAssetRoot.forTests("racing"));
-        assertThrows(ModRegistrationException.class, () -> patch.registerCardEntry("online", SCENE));
+        patch.registerTitleEntry("Race a Ghost", SCENE);
+        patch.freeze();
+        assertEquals(new ModTitleEntry("Race a Ghost", SCENE), patch.titleEntry());
+        assertTrue(patch.cardEntries().isEmpty());
     }
 
     private ModContext cardContext(Set<String> entries) {

@@ -24,7 +24,7 @@ import java.util.Objects;
 public final class ModContext {
     private final String owner;
     private final String baseGame;
-    static final String ANY_GAME_RULE = "baseGame any needs a startup scene, title entry, per-game patch, playable characters, physics transform or typed mutator catalogue; "
+    static final String ANY_GAME_RULE = "baseGame any needs a startup scene, title entry, per-game patch, playable characters or typed mutator catalogue; "
             + "objects, object art, previews and service bundles require a scene, title entry or patch; "
             + "zones, ROM art intake, launch teams, input/HUD policies and decoded level patches "
             + "need a single base game";
@@ -67,7 +67,6 @@ public final class ModContext {
     private final Map<String, com.openggf.mods.scene.ModSceneFactory> cardEntries = new LinkedHashMap<>();
     private ModTitleEntry titleEntry;
     private String requiredDisplayAspect;
-    private final java.util.List<PhysicsTransform> physicsTransforms = new java.util.ArrayList<>();
     private final Map<String, com.openggf.mods.mutators.OwnedMutator> mutators = new LinkedHashMap<>();
 
     ModContext(String owner, String baseGame, ModAssetRoot assets) {
@@ -399,35 +398,29 @@ public final class ModContext {
         });
     }
 
-    /**
-     * Binds a manifest card's named entry to an owner-scoped scene. The hub opens it directly
-     * and supplies the hosted gameplay API. Several cards may share an entry.
-     */
-    public void registerCardEntry(String key, com.openggf.mods.scene.ModSceneFactory factory) {
-        mutate(() -> {
-            if (!declaredCardEntries.contains(ModKeySyntax.requireLocalName(key)))
-                throw failure("Card entry is not declared by this mod: " + key);
-            if (cardEntries.putIfAbsent(key, Objects.requireNonNull(factory, "factory")) != null)
-                throw failure("Duplicate card entry: " + key);
-        });
-    }
-
     Map<String, com.openggf.mods.scene.ModSceneFactory> cardEntries() {
         return Map.copyOf(cardEntries);
     }
 
     /**
-     * Adds an entry to the OpenGGF master title's action menu that opens a full-screen
-     * {@link com.openggf.mods.scene.ModScene}. Unlike a startup scene it never replaces a game's
-     * title: the player chooses it. The scene may launch stock gameplay runs through
-     * {@link com.openggf.mods.scene.SceneContext#gameplay()} and is resumed when each run ends.
-     * Available to patch mods of any base game, including {@code any}. One entry per mod; the
-     * label is shown upper-case and truncated to 24 characters.
+     * Registers a master-title scene. If the manifest declares named card entries, pass
+     * the exact {@code entry} key as the label. Bind each key once, even if several
+     * cards share it. The manifest supplies the visible title of each card.
+     *
+     * <p>Without named entries a patch can add one item to Extras. Its display label
+     * is limited to 24 characters. Both routes can launch stock runs through
+     * {@link com.openggf.mods.scene.SceneContext#gameplay()} and resume when a run ends.
      */
     public void registerTitleEntry(String label, com.openggf.mods.scene.ModSceneFactory factory) {
         mutate(() -> {
-            if (standalone) throw failure("Standalone manifests cannot register a title entry");
             Objects.requireNonNull(factory, "factory");
+            if (!declaredCardEntries.isEmpty()) {
+                String key = ModKeySyntax.requireLocalName(label);
+                if (!declaredCardEntries.contains(key)) throw failure("Card entry is not declared by this mod: " + key);
+                if (cardEntries.putIfAbsent(key, factory) != null) throw failure("Duplicate card entry: " + key);
+                return;
+            }
+            if (standalone) throw failure("Standalone manifests cannot register a title entry");
             String text = Objects.requireNonNull(label, "label").strip();
             if (text.isEmpty()) throw failure("Title entry label must not be blank");
             if (titleEntry != null) throw failure("Title entry is already registered");
@@ -462,20 +455,6 @@ public final class ModContext {
                 throw failure("Display width " + width + " is not a preset (320, 352, 400, 528 or 800)");
             }
             requiredDisplayAspect = preset;
-        });
-    }
-
-    /**
-     * Stages a stock-game physics profile edit for matching character codes.
-     * Edits compose in registration and mod load order. Both the normal and optional
-     * initial profiles are edited; host water and speed-shoes modifiers are preserved.
-     * Both callbacks must be deterministic and side-effect-free.
-     */
-    public void transformPhysics(java.util.function.Predicate<String> characters,
-                                 java.util.function.Function<com.openggf.game.PhysicsProfile, com.openggf.game.PhysicsProfile> edit) {
-        mutate(() -> {
-            if (standalone) throw failure("Physics transforms require a stock-game patch owner");
-            physicsTransforms.add(new PhysicsTransform(characters, edit));
         });
     }
 
@@ -546,7 +525,7 @@ public final class ModContext {
             boolean codeRole = startupScene != null || titleEntry != null || !cardEntries.isEmpty() || !patches.isEmpty();
             boolean sharedRuntimeContent = !objects.isEmpty() || !art.isEmpty()
                     || !objectPreviewArtKeys.isEmpty() || !serviceBundles.isEmpty();
-            if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty() && characters.isEmpty() && physicsTransforms.isEmpty())
+            if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty() && characters.isEmpty())
                     || (sharedRuntimeContent && !codeRole) || !zones.isEmpty()
                     || !romArt.isEmpty() || !launchTeams.isEmpty()
                     || !inputFilters.isEmpty() || !hudProfiles.isEmpty() || !decodedLevelPatches.isEmpty())) {
@@ -581,7 +560,7 @@ public final class ModContext {
             return new ModRegistrationPlan(owner, baseGame, objects, art, Map.of(), patches,
                     zones, prepared,objectPreviewArtKeys,characters,gameModule,romArt,
                     launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect,
-                    serviceBundles, decodedLevelPatches, assets.limits().maxCollectionEntries(), mutators, levelPlacements, physicsTransforms);
+                    serviceBundles, decodedLevelPatches, assets.limits().maxCollectionEntries(), mutators, levelPlacements);
         } catch (java.io.IOException | RuntimeException rejected) {
             if (rejected instanceof ModRegistrationException registration) poison = registration;
             else poison = new ModRegistrationException(owner, "MOD_LEVEL_ASSET_INVALID",

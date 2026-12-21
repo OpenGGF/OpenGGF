@@ -20,7 +20,6 @@ public final class ScopedLaunch {
         return plan.explicitPatches().stream().anyMatch(patch -> gameId.equals(patch.baseGameId()))
                 || !plan.characters().isEmpty()
                 || !plan.mutators().isEmpty() && StockGameCatalog.isStockCode(gameId)
-                || !plan.physicsTransforms().isEmpty()
                 || !plan.objectFactories().isEmpty() || !plan.serviceBundles().isEmpty()
                 || plan.requiredDisplayAspect() != null;
     }

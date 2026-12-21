@@ -3,7 +3,6 @@ package com.openggf.mods.code;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
-import com.openggf.game.PhysicsProvider;
 import com.openggf.game.mutators.MutatorHostPatch;
 import com.openggf.game.mutators.MutatorSetupPage;
 import com.openggf.game.patch.PatchOwner;
@@ -166,8 +165,6 @@ public final class ModBackedGamePatch implements MutatorHostPatch {
         if (!plan.hasContent()) throw new IllegalArgumentException("Backing patch requires content");
         if (!plan.mutators().isEmpty() && faultBoundary == null)
             throw new IllegalArgumentException("Mutators require an installed owner fault boundary");
-        if (!plan.physicsTransforms().isEmpty() && faultBoundary == null)
-            throw new IllegalArgumentException("Physics transforms require an installed owner fault boundary");
         if (!plan.objectArt().isEmpty()
                 && !plan.preparedObjectArt().keySet().equals(plan.objectArt().keySet())) {
             throw new IllegalArgumentException("Backing patch requires validated object art");
@@ -296,8 +293,6 @@ public final class ModBackedGamePatch implements MutatorHostPatch {
             private com.openggf.game.dataselect.DataSelectHostProfile dataSelectHost;
             private com.openggf.game.dataselect.DataSelectPresentationProvider dataSelectPresentation;
             private com.openggf.game.GameplayPolicyProvider gameplayPolicies;
-            private PhysicsProvider physicsSource;
-            private PhysicsProvider physicsProvider;
             private com.openggf.game.session.WorldSessionPolicyProvider worldPolicies;
 
             @Override
@@ -423,21 +418,6 @@ public final class ModBackedGamePatch implements MutatorHostPatch {
              * game service (so the game package never depends on mod scene types). Only this
              * package can build one, and it runs every scene callback inside the fault boundary.
              */
-            @Override
-            public synchronized PhysicsProvider getPhysicsProvider() {
-                PhysicsProvider inherited = super.getPhysicsProvider();
-                if (plan.physicsTransforms().isEmpty() || inherited == null) return inherited;
-                if (physicsSource != inherited) {
-                    PhysicsProvider edited = inherited;
-                    for (var transform : plan.physicsTransforms()) {
-                        edited = transform.apply(edited, plan.ownerModId(), faultBoundary);
-                    }
-                    physicsProvider = edited;
-                    physicsSource = inherited;
-                }
-                return physicsProvider;
-            }
-
             /** The width the mod asked for ({@code ModContext.requireDisplayWidth}), else the base's. */
             @Override
             public String requiredDisplayAspect() {

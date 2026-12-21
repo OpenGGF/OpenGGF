@@ -274,7 +274,6 @@ public final class ModApiVersion {
      * on SpriteManagerSnapshot (the earlier constructors remain), and InputHandler gains
      * heroesSwitchPress(int, int); ordinals are preserved and the
      * candidate remains 0.7.0.
-     * ModContext.transformPhysics stages owner-bound character profile edits in the 0.7 candidate.
      * GameModule.getPolicies() owns the immutable GamePolicies record (GameRules rules);
      * GameModule/DelegatingGameModule/PhysicsProvider getRules() are removed,
      * PhysicsProvider.fixed drops its rules argument, StandaloneGameSpec gains policies(), and
@@ -309,8 +308,6 @@ public final class ModApiVersion {
     // Runway.floorY() crops obstructed strips. startLinkedApproach() preserves a native corridor and retry.
     // RunHandle exposes optional movement cues and RemoteGhostRegistry delivers real lobby samples.
     // CourseControl reads live bosses (with their own attack window and attack cycle) and touch boxes and arms one directed-attack row.
-    // Candidate hub cards: ModContext.registerCardEntry binds a manifest entry to an owned hub scene.
-    // registerStartupScene remains the default game-card launch for that card's owner.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);
