@@ -55,19 +55,25 @@ lost the register of the song. Auditions that also matched the native
 A4 opening and backbeat made the tune hard to recognise.
 
 At `5bc3974332` the sweeps held E until the E♭ pickup. Both voices
-stopped as the lead and brass came in. The level rose by 2.8 dB across
-the join. Compare stereo RMS over frames 186–191 and 192–197 of the
-48 kHz probe recording. With the softer entrance the rise is 1.2 dB.
+stopped as the lead and brass came in. The level rose by 2.76 dB
+across the join. At `4d24f47a02` easing down from E to E♭ over twelve
+frames softened the change but gave the held note an audible pitch dip.
 
-The first 180 frames still match that recording exactly (144,000
-stereo sample pairs). Over the next twelve frames both sweeps bend
-down to E♭. The bass and the last four PSG notes move down a semitone
-too. At frame 190 both FM sweeps reach block 4, F-number 1532 after
-detune and modulation. This gives the same frequency as the lead at
-block 5, F-number 766. Channel 2 fades under the lead for nine frames,
-then rests for two before playing the echo. The first chord is quieter.
-All channel settings match the preceding arrangement from frame 224.
-The PSG oscillators can retain a different phase after the new notes.
+Let the synth reach E♭ on the way up. The first 154 frames match
+`5bc3974332` exactly (123,200 stereo sample pairs at 48 kHz). At frame
+154 on FM channel 2 and 166 on channel 0, hold the sweep two frames
+earlier. Its final step takes the frequency number from 1510 or 1500
+to 1532. Both voices then hold steady. Check that the sum of `fnum`,
+`detune` and `modulation` never decreases during either sweep.
+Block 4 at 1532 has the same pitch as the lead at block 5, F-number
+766. The last bass and PSG notes follow the new key from frame 156.
+
+At frame 192 channel 2 fades under the lead for nine frames, then
+rests for two before playing the echo. The lead and brass come in
+more quietly. Compare stereo RMS over frames 186–191 and 192–197 of
+the probe recording. The rise is now 1.34 dB. All channel settings
+match `5bc3974332` from frame 224. The PSG oscillators can retain a
+different phase after the new notes.
 
 Compare the two *Sunshine* cues from frame 96 on Sonic 3 and frame
 192 on Sonic 3 & Knuckles. The drum and note attacks match, including
@@ -98,7 +104,7 @@ and lands on A♭ at frame 870 (block 5, F-number 1023). Hold that
 last note for 46 frames and leave six frames of release. The last
 active frame is 921, before the demo transition.
 
-Compare the first 180 frames of `channels.csv` with the cartridge, using
+Compare the first 154 frames of `channels.csv` with the cartridge, using
 zero-based FM channels 0, 2, 3 and 4 and all three PSG channels. Check
 rests first. For sounding notes compare the block, the sum of `fnum`,
 `detune` and `modulation`, the volume offset, voice, pan and envelope.
