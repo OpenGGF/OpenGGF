@@ -30,10 +30,11 @@ a drum count, then the bass and chords come in together. On the second
 hit of a short snare fill, the lead slides from C to D♭ as it does at
 **0:34** in the second half of the hook.
 
-Sonic 3 opens with drums as the mascot rolls in. Sonic 3 & Knuckles
-keeps the pitch of the cartridge’s low stereo choir and rising synth.
-At tick 192 the sweep gives way to the E♭ pickup. Both games play that
-pickup one beat before the full hook at **0:29**.
+Sonic 3 opens with drums as the mascot rolls in, then picks up the
+melody on E♭. Sonic 3 & Knuckles keeps the cartridge’s low stereo
+choir and rising synth. At tick 192 the lead comes in on E over an A
+bass, in the key of the title music. Both versions play the pickup
+one beat before the full hook at **0:29**.
 
 All four versions use the title instruments from your cartridge and end
 on the held high note. The demo timers and Sonic CD title stay as they were.

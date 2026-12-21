@@ -46,8 +46,20 @@ high. Changing only the FM notes left the bright line in the wrong octave.
 
 The two FM voices now start on E. Voice 4 enters on channel 2 at frame 96
 and on channel 0 at frame 108, with the second detuned by −10. The PSG
-lines climb alternately, three frames apart. The pickup for *Run Into the
-Sunshine* still starts on E♭ at frame 192.
+lines climb alternately, three frames apart.
+
+At `4010498a2e` the sweep was in tune but led to E♭5 over A♭1. Raising
+the hook one semitone fixed the key change but left the lead high above
+the title instruments. The cartridge’s lead opens on A4 with the bass
+on A2. The Sunshine arrangement now picks up on E4 over A2 at frame
+192, retaining the fifth that starts the hook. The stereo brass uses
+opposing offsets of −4 and +4. The final A4 starts at frame 832 and
+holds for 56 ticks. The last active frame is still 895.
+
+For a repeatable comparison, check that the first 153,600 stereo
+samples per channel at 48 kHz match the previous arrangement. On frame
+192 the lead should read block 4, F-number 813 and the bass block 2,
+F-number 1084. The held lead should reach block 4, F-number 1084.
 
 Compare the first 192 frames of `channels.csv` with the cartridge, using
 zero-based FM channels 0, 2, 3 and 4 and all three PSG channels. Check

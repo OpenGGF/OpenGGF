@@ -37,46 +37,46 @@
   "bank": {
     "form": "embedded",
     "path": "track.bin",
-    "sha256": "49a659e6d39526bb8f122239c35e012b8d3ffde41b9c2ec90656dad4592c6661",
-    "assembledSha256": "691c137878df283292056bfb3afdcafaf58bf3f5fc16c1b086f101779432d648",
+    "sha256": "23a6be099add0c288f16b4824989845a08a73afd1545e4f16980928aa731ad66",
+    "assembledSha256": "6c20ba01d01ceaa5e36871388a7ffb9af6df8100ff49dc120e040d63ab7e6584",
     "base": 0,
     "headerOffset": 0,
     "localVoiceCount": 6,
     "previewFrames": 958,
     "relocations": [
       0, 6, 10, 14, 18, 22, 26, 30, 36, 42, 81, 84,
-      101, 106, 117, 244, 514, 776, 781, 798, 829, 844, 897, 914,
-      927, 940, 953, 1079, 1124, 1233, 1268
+      101, 106, 117, 238, 479, 711, 716, 733, 764, 779, 832, 849,
+      862, 875, 888, 1014, 1059, 1173, 1208
     ],
     "relocationsComplete": true,
     "fills": [
       {
-        "offset": 2284,
+        "offset": 2161,
         "length": 25,
         "asset": "fm/0"
       },
       {
-        "offset": 2309,
+        "offset": 2186,
         "length": 25,
         "asset": "fm/1"
       },
       {
-        "offset": 2334,
+        "offset": 2211,
         "length": 25,
         "asset": "fm/2"
       },
       {
-        "offset": 2359,
+        "offset": 2236,
         "length": 25,
         "asset": "fm/3"
       },
       {
-        "offset": 2384,
+        "offset": 2261,
         "length": 25,
         "asset": "fm/4"
       },
       {
-        "offset": 2409,
+        "offset": 2286,
         "length": 25,
         "asset": "fm/5"
       }
@@ -276,7 +276,7 @@
   "globalVoices": null,
   "source": {
     "path": "source.smps.json",
-    "sha256": "56c632bdbdf626fe45898a420d48edd12841ff16adf22ea907d54c3cee5271fc",
+    "sha256": "1af9c80c61216fdcefe42c62af77d607024a8ecb0f4966a4cad99571a2f7f431",
     "redacted": true
   }
 }
