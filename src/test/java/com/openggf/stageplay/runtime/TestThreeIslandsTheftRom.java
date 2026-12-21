@@ -23,7 +23,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestThreeIslandsTheftRom {
-    @Test void flashbackLiftsTheAltarEmeraldAndShocksKnuckles() throws Exception {
+    // The flashback shows only the part Knuckles allows: the ship and crane lift the emerald while he stands at the altar.
+    // The shot cuts before his leap, so the native shock never plays on screen.
+    @Test void flashbackLiftsTheAltarEmeraldBeforeKnucklesLeaps() throws Exception {
         var scene = StageplayStore.read(Path.of(
                 "examples/three-islands/src/main/resources/stageplay/knuckles-joins.stageplay"));
         SessionManager.clear();
@@ -47,14 +49,12 @@ class TestThreeIslandsTheftRom {
                     assertTrue(objects.stream().anyMatch(HpzShipCraneObjectInstance.class::isInstance));
                     lifted = true;
                 }
-                if (objects.stream().anyMatch(o -> o instanceof CutsceneKnucklesHpzInstance knuckles
-                        && knuckles.routineForTest() == 0x3C)) {
-                    assertTrue(lifted);
-                    assertTrue(objects.stream().anyMatch(HpzShipSparkEmitterObjectInstance.class::isInstance));
-                    return;
-                }
+                assertFalse(objects.stream().anyMatch(o -> o instanceof CutsceneKnucklesHpzInstance knuckles
+                        && knuckles.routineForTest() == 0x3C), "the shock belongs after the cut");
+                assertFalse(objects.stream().anyMatch(HpzShipSparkEmitterObjectInstance.class::isInstance),
+                        "the spark chains belong after the cut");
             }
-            fail("Knuckles never reached the native electric shock before the cut");
+            assertTrue(lifted, "the crane never lifted the emerald before the cut");
         }
     }
 }

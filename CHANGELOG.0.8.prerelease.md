@@ -3179,7 +3179,8 @@ under the matching area heading; see the
   the escape from the Death Egg and the reunion on the beach. Start skips one, nothing is saved
   until it ends, and without the ROM a cutscene needs its written dialogue plays instead.
   In Knuckles' flashback, Hidden Palace's own cutscene takes over as Robotnik lowers the
-  crane, lifts the Master Emerald and shocks Knuckles when he tries to hang on.
+  crane and lifts the Master Emerald while Knuckles stands by. The scene ends before his leap:
+  "He said it needed repairs. I let him take it."
   Battles and dialogue now speak S3K's screen language: compact plates in the level
   select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
   counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones

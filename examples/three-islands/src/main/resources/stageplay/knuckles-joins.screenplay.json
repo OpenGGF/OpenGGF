@@ -81,7 +81,7 @@
  "shots": [
   {
    "id": "join",
-   "durationFrames": 124,
+   "durationFrames": 284,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -127,7 +127,7 @@
      {
       "frame": 0,
       "kind": "CROUCH",
-      "holdFrames": 120
+      "holdFrames": 284
      }
     ],
     "tails": [
@@ -162,7 +162,20 @@
      }
     }
    ],
-   "dialogue": [],
+   "dialogue": [
+    {
+     "startFrame": 20,
+     "endFrame": 278,
+     "text": "He said it needed repairs.",
+     "x": 150,
+     "y": 158,
+     "width": 240,
+     "typerId": "knuckles",
+     "skinId": "knuckles",
+     "height": 56,
+     "speakerName": "Knuckles"
+    }
+   ],
    "audio": [
     {
      "frame": 0,
@@ -174,7 +187,7 @@
   },
   {
    "id": "shrine",
-   "durationFrames": 1010,
+   "durationFrames": 260,
    "set": {
     "gameId": "s3k",
     "zone": 22,
@@ -196,36 +209,6 @@
      "x": 5576,
      "y": 670,
      "interpolation": "SMOOTH"
-    },
-    {
-     "frame": 282,
-     "x": 5636,
-     "y": 745,
-     "interpolation": "LINEAR"
-    },
-    {
-     "frame": 332,
-     "x": 5684,
-     "y": 745,
-     "interpolation": "HOLD"
-    },
-    {
-     "frame": 422,
-     "x": 5684,
-     "y": 745,
-     "interpolation": "LINEAR"
-    },
-    {
-     "frame": 504,
-     "x": 5912,
-     "y": 745,
-     "interpolation": "LINEAR"
-    },
-    {
-     "frame": 592,
-     "x": 6088,
-     "y": 745,
-     "interpolation": "HOLD"
     }
    ],
    "audio": [
@@ -262,9 +245,9 @@
    },
    "dialogue": [
     {
-     "startFrame": 30,
-     "endFrame": 440,
-     "text": "He told me it was being repaired. I let him take it.",
+     "startFrame": 24,
+     "endFrame": 234,
+     "text": "I let him take it.",
      "x": 150,
      "y": 158,
      "width": 240,
