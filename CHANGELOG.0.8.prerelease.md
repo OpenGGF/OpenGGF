@@ -3178,6 +3178,8 @@ under the matching area heading; see the
   Emerald Hill, Knuckles confronting the party and later joining on Angel Island, Eggman's warning,
   the escape from the Death Egg and the reunion on the beach. Start skips one, nothing is saved
   until it ends, and without the ROM a cutscene needs its written dialogue plays instead.
+  In Knuckles' flashback, Hidden Palace's own cutscene takes over as Robotnik lowers the
+  crane, lifts the Master Emerald and shocks Knuckles when he tries to hang on.
   Battles and dialogue now speak S3K's screen language: compact plates in the level
   select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
   counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones

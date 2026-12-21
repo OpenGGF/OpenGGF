@@ -303,6 +303,14 @@ their arena position; their keys show **Live: native arena position, anchor
 ignored**. An object placed from a level (`layoutIndex` ≥ 0) can only appear in
 its own level.
 
+In Hidden Palace (`s3k`, zone 22, act 1), a new Live Cutscene Knuckles
+(object 130, subtype 40) at his post-fight position (5664, 940) starts the
+Master Emerald theft. Keep one Live Master Emerald (object 176) at the altar
+(5696, 832). The ship, crane and sparks run on their own. Frame the altar
+and follow the ship to the right with camera keys. Stageplay skips the player
+lock and camera pan from the fight. Taking over the level placement still
+starts the duel.
+
 `objectActions` move Held objects:
 
 | `kind` | Fields | Effect |
