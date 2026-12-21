@@ -31,10 +31,11 @@ hit of a short snare fill, the lead slides from C to D♭ as it does at
 **0:34** in the second half of the hook.
 
 Sonic 3 opens with drums as the mascot rolls in. Sonic 3 & Knuckles
-keeps the cartridge’s low stereo choir and rising synth. Both pick up
-the melody on E♭ one beat before the hook at **0:29**. Listen for
-the echo just after the lead. The phrasing and drum hits match, with
-each title using its own instruments.
+opens with the cartridge’s low stereo choir and rising synth. The
+synth settles on E♭ and fades under the lead. Both versions pick up
+the melody one beat before the hook at **0:29**. Listen for the echo
+just after the lead. The phrasing and drum hits match, with each
+title using its own instruments.
 
 On a locked-on cartridge, the title follows the active soundtrack.
 With the **Soundtrack** option in **Game Setup**, choose **Sonic 3**

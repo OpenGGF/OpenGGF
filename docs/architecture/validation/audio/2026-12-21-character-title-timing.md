@@ -54,12 +54,26 @@ lowering the lead at `766800d1d2` put it closer to the title brass but
 lost the register of the song. Auditions that also matched the native
 A4 opening and backbeat made the tune hard to recognise.
 
-Keep the first 192 frames of the locked-on arrangement unchanged.
-At 48 kHz this is 153,600 sample pairs. From the E♭ pickup, compare
-the two *Sunshine* cues from frame 96 on Sonic 3 and frame 192 on
-Sonic 3 & Knuckles. The drum and note attacks match, including the
-echo eleven frames after the lead. Each arrangement uses its own
+At `5bc3974332` the sweeps held E until the E♭ pickup. Both voices
+stopped as the lead and brass came in. The level rose by 2.8 dB across
+the join. Compare stereo RMS over frames 186–191 and 192–197 of the
+48 kHz probe recording. With the softer entrance the rise is 1.2 dB.
+
+The first 180 frames still match that recording exactly (144,000
+stereo sample pairs). Over the next twelve frames both sweeps bend
+down to E♭. The bass and the last four PSG notes move down a semitone
+too. At frame 190 both FM sweeps reach block 4, F-number 1532 after
+detune and modulation. This gives the same frequency as the lead at
+block 5, F-number 766. Channel 2 fades under the lead for nine frames,
+then rests for two before playing the echo. The first chord is quieter.
+All channel settings match the preceding arrangement from frame 224.
+The PSG oscillators can retain a different phase after the new notes.
+
+Compare the two *Sunshine* cues from frame 96 on Sonic 3 and frame
+192 on Sonic 3 & Knuckles. The drum and note attacks match, including
+the echo eleven frames after the lead. Each arrangement uses its own
 title voices, so compare pitch classes and rests across these channels.
+Exclude the tail of the sweep on locked-on channel 2 at frames 192–200.
 
 | Part | Sonic 3 FM channel | Locked-on FM channel |
 | --- | --- | --- |
@@ -72,8 +86,9 @@ For a direct check against the full song, take the last note of
 `Hook A / Lead` as tick −42 and `Hook B / Lead` through tick 630.
 For each tick `t` in this phrase the locked-on frame is
 `234 + t + floor((138 + t) / 127)`. The 31 attacks and 64 tied steps
-match in pitch and timing. Keep the last A♭ instead of playing the
-descending slide into the next phrase.
+match in pitch and timing. The extra ties at locked-on frames 195,
+198, 201 and 206 change only the volume of the pickup. Keep the last
+A♭ instead of playing the descending slide into the next phrase.
 
 Sonic 3 uses 21 ticks per eighth note. Its tempo byte of 2 adds
 one frame per 127 ticks. The locked-on score writes those frame
@@ -83,7 +98,7 @@ and lands on A♭ at frame 870 (block 5, F-number 1023). Hold that
 last note for 46 frames and leave six frames of release. The last
 active frame is 921, before the demo transition.
 
-Compare the first 192 frames of `channels.csv` with the cartridge, using
+Compare the first 180 frames of `channels.csv` with the cartridge, using
 zero-based FM channels 0, 2, 3 and 4 and all three PSG channels. Check
 rests first. For sounding notes compare the block, the sum of `fnum`,
 `detune` and `modulation`, the volume offset, voice, pan and envelope.
