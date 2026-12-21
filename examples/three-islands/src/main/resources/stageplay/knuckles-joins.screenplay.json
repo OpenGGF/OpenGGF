@@ -81,7 +81,7 @@
  "shots": [
   {
    "id": "join",
-   "durationFrames": 124,
+   "durationFrames": 284,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -127,7 +127,7 @@
      {
       "frame": 0,
       "kind": "CROUCH",
-      "holdFrames": 120
+      "holdFrames": 284
      }
     ],
     "tails": [
@@ -162,7 +162,20 @@
      }
     }
    ],
-   "dialogue": [],
+   "dialogue": [
+    {
+     "startFrame": 20,
+     "endFrame": 278,
+     "speakerActor": "knuckles",
+     "text": "He said it needed repairs.",
+     "x": 150,
+     "y": 10,
+     "width": 240,
+     "typerId": "knuckles",
+     "skinId": "knuckles",
+     "height": 64
+    }
+   ],
    "audio": [
     {
      "frame": 0,
@@ -174,7 +187,7 @@
   },
   {
    "id": "shrine",
-   "durationFrames": 452,
+   "durationFrames": 260,
    "set": {
     "gameId": "s3k",
     "zone": 22,
@@ -187,9 +200,15 @@
    "camera": [
     {
      "frame": 0,
-     "x": 5496,
-     "y": 712,
+     "x": 5576,
+     "y": 670,
      "interpolation": "HOLD"
+    },
+    {
+     "frame": 213,
+     "x": 5576,
+     "y": 670,
+     "interpolation": "SMOOTH"
     }
    ],
    "audio": [
@@ -198,180 +217,43 @@
      "kind": "ROM_MUSIC",
      "gameId": "s3k",
      "soundId": 43
-    },
-    {
-     "frame": 40,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 156
-    },
-    {
-     "frame": 76,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 96
-    },
-    {
-     "frame": 232,
-     "kind": "ROM_SFX",
-     "gameId": "s3k",
-     "soundId": 74
     }
    ],
    "worldCommands": [
     {
      "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 33,
-      "objectId": 180,
-      "subtype": 5
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 34,
-      "objectId": 180,
-      "subtype": 3
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 35,
-      "objectId": 180,
-      "subtype": 1
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 38,
-      "objectId": 180,
-      "subtype": 0
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 40,
-      "objectId": 180,
-      "subtype": 2
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 41,
-      "objectId": 180,
-      "subtype": 4
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 42,
-      "objectId": 180,
-      "subtype": 6
-     }
-    },
-    {
-     "frame": 0,
-     "kind": "REMOVE_OBJECT",
-     "target": {
-      "layoutIndex": 37,
-      "objectId": 176,
-      "subtype": 0
-     }
+     "kind": "CLEAR_OBJECTS"
     }
    ],
    "objects": {
-    "eggmobile": [
-     {
-      "frame": 0,
-      "x": 5640,
-      "y": 640,
-      "mode": "POSE",
-      "interpolation": "HOLD"
-     },
-     {
-      "frame": 70,
-      "x": 5640,
-      "y": 640,
-      "mode": "POSE",
-      "interpolation": "SMOOTH"
-     },
-     {
-      "frame": 170,
-      "x": 5696,
-      "y": 786,
-      "mode": "POSE",
-      "interpolation": "SMOOTH"
-     },
-     {
-      "frame": 200,
-      "x": 5696,
-      "y": 792,
-      "mode": "POSE",
-      "interpolation": "SMOOTH"
-     },
-     {
-      "frame": 232,
-      "x": 5696,
-      "y": 792,
-      "mode": "POSE",
-      "interpolation": "SMOOTH"
-     },
-     {
-      "frame": 370,
-      "x": 5836,
-      "y": 612,
-      "mode": "POSE",
-      "interpolation": "HOLD"
-     }
-    ],
     "emerald": [
      {
       "frame": 0,
       "x": 5696,
       "y": 832,
-      "mode": "POSE",
-      "interpolation": "HOLD"
-     },
+      "mode": "FREE"
+     }
+    ],
+    "theft": [
      {
-      "frame": 232,
-      "x": 5696,
-      "y": 832,
-      "mode": "POSE",
-      "interpolation": "SMOOTH"
-     },
-     {
-      "frame": 370,
-      "x": 5836,
-      "y": 652,
-      "mode": "POSE",
-      "interpolation": "HOLD"
+      "frame": 0,
+      "x": 5664,
+      "y": 940,
+      "mode": "FREE"
      }
     ]
    },
    "dialogue": [
     {
-     "startFrame": 30,
-     "endFrame": 440,
-     "text": "He told me it was being repaired. I let him take it.",
+     "startFrame": 24,
+     "endFrame": 234,
+     "text": "I let him take it.",
      "x": 150,
-     "y": 150,
+     "y": 158,
      "width": 240,
      "typerId": "knuckles",
      "skinId": "knuckles",
-     "height": 64,
+     "height": 56,
      "speakerName": "Knuckles"
     }
    ]
@@ -641,12 +523,13 @@
    "objectId": 176
   },
   {
-   "id": "eggmobile",
-   "name": "Eggman",
+   "id": "theft",
+   "name": "Knuckles",
    "gameId": "s3k",
-   "zone": 6,
-   "act": 0,
-   "objectId": 195
+   "zone": 22,
+   "act": 1,
+   "objectId": 130,
+   "subtype": 40
   }
  ],
  "voices": [
