@@ -3607,7 +3607,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glViewport(0, 0, windowWidth, windowHeight);
 		float[] matte = com.openggf.game.MenuChrome.INK;
 		glClearColor(safeMenuViewport ? matte[0] : 0, safeMenuViewport ? matte[1] : 0, safeMenuViewport ? matte[2] : 0, 1);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		// The ES level pass orders 2D sprites with stencil and never reads window
+		// depth. Keep the ordinary matte and viewport clears for partial draws.
+		int depth = isEmbedded() && getCurrentGameMode() == GameMode.LEVEL ? 0 : GL_DEPTH_BUFFER_BIT;
+		glClear(GL_COLOR_BUFFER_BIT | depth);
 	}
 
 	private void renderWindowPicture(FrameAdvance frame, boolean performanceOverlayEnabled, boolean capture) {

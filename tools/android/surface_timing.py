@@ -4,9 +4,12 @@
 Use a running OpenGGF device or a saved single-layer latency dump. The Android
 terrain investigation (December 2026) needed a check independent of game ticks
 and buffer swaps. SurfaceFlinger only retains a short history for each layer.
+For a short event such as the Angel Island title card, compare the same two
+game events on each launch using that launch's device monotonic timestamps.
 """
 
 import argparse
+from collections import Counter
 import math
 import os
 from pathlib import Path
@@ -14,41 +17,83 @@ import shlex
 import subprocess
 
 
-def measure(lines, limit):
-    """Summarise a suffix of actual presentation times. All input times are ns."""
+LONG_GAP_NS = 25_000_000
+
+
+def first_long_gap(previous, current, repeated):
+    """Locate a threshold crossing, without assigning a cause or inferring a buffer."""
+    desired, actual, ready = current
+    last_desired, last_actual, last_ready = previous
+    if (actual in repeated or last_actual in repeated
+            or not 0 < last_desired <= last_actual or not 0 < desired <= actual
+            or not 0 < last_ready <= last_actual or not 0 < ready <= actual
+            or desired < last_desired or ready < last_ready):
+        return "uncertain"
+    if desired - last_desired > LONG_GAP_NS:
+        return "desired"
+    if ready - last_ready > LONG_GAP_NS:
+        return "ready"
+    return "display"
+
+
+def measure(lines, limit=None, *, window_ns=None, stages=False):
+    """Count complete presentation intervals in a trailing sample or inclusive window."""
+    if window_ns is not None and limit is not None:
+        raise ValueError("Choose a timestamp window or a trailing sample count.")
+    if limit is not None and limit < 2:
+        raise ValueError("At least two samples are required.")
     lines = iter(line for line in lines if line.strip())
     period = int(next(lines, "0"))
     if period <= 0:
         raise ValueError("Missing display period. Check SurfaceFlinger latency support.")
-    times = []
+    frames = []
     interrupted = False
     for line in lines:
         # Desired presentation time, actual presentation time, frame ready time.
-        _, actual, _ = map(int, line.split())
+        desired, actual, ready = map(int, line.split())
         if not 0 < actual < (1 << 63) - 1:
             interrupted = True
             continue
         # Keep the last complete run. A pending fence at the end is normal,
         # but a missing time between two pictures would create a false hitch.
         if interrupted:
-            times.clear()
+            frames.clear()
             interrupted = False
-        if times and actual < times[-1]:
+        if frames and actual < frames[-1][1]:
             raise ValueError("Presentation timestamps went backwards.")
-        times.append(actual)
+        frames.append((desired, actual, ready))
+    # Identify ambiguous instants before a suffix can cut through a group.
+    if stages:
+        counts = Counter(frame[1] for frame in frames)
+        repeated = {stamp for stamp, count in counts.items() if count > 1}
+    if window_ns is not None:
+        first, last = window_ns
+        if not 0 <= first < last:
+            raise ValueError("Expected increasing, nonnegative timestamps in nanoseconds.")
+        if not frames or frames[0][1] > first or frames[-1][1] < last:
+            raise ValueError("The complete window is missing from the continuous display history.")
+        frames = [frame for frame in frames if first <= frame[1] <= last]
+    elif limit is not None:
+        frames = frames[-limit:]
     # Multiple submissions can share a presentation. Count that instant once.
-    stamps = list(dict.fromkeys(times[-limit:]))
+    stamps = list(dict.fromkeys(frame[1] for frame in frames))
     if len(stamps) < 2:
         raise ValueError("No presentation interval. Keep the level visible and try again.")
     gaps = sorted((b - a) / 1e6 for a, b in zip(stamps, stamps[1:]))
-    return {
-        "samples": min(len(times), limit),
+    result = {
+        "samples": len(frames),
         "distinct": len(stamps),
         "period_ms": period / 1e6,
         "pictures_per_second": len(gaps) * 1e9 / (stamps[-1] - stamps[0]),
         "gap_p95_ms": gaps[math.ceil(0.95 * len(gaps)) - 1],
         "gap_max_ms": gaps[-1],
+        "gaps_over_25_ms": sum(gap > LONG_GAP_NS / 1e6 for gap in gaps),
     }
+    if stages:
+        long_gaps = Counter(first_long_gap(a, b, repeated) for a, b in zip(frames, frames[1:])
+                            if b[1] - a[1] > LONG_GAP_NS)
+        result["stages"] = {key: long_gaps[key] for key in ("desired", "ready", "display", "uncertain")}
+    return result
 
 
 def select_layer(names, package):
@@ -79,18 +124,27 @@ def main():
     source.add_argument("--serial", help="ADB serial of the running device")
     source.add_argument("--input", type=Path, help="Saved dumpsys SurfaceFlinger --latency output")
     parser.add_argument("--package", default="com.openggf.android.dev", help="OpenGGF application ID")
-    parser.add_argument("--samples", type=int, default=100, help="Maximum trailing valid timestamps")
+    parser.add_argument("--stages", action="store_true",
+                        help="For long display gaps, show where the interval first exceeded 25 ms")
+    span = parser.add_mutually_exclusive_group()
+    span.add_argument("--samples", type=int, help="Maximum trailing valid timestamps (default 100)")
+    span.add_argument("--window-ns", type=int, nargs=2, metavar=("START", "END"),
+                      help="Inclusive device monotonic time bounds in ns, both covered by this dump")
     args = parser.parse_args()
-    if args.samples < 2:
-        parser.error("--samples must be at least 2")
+    if args.samples is None and args.window_ns is None:
+        args.samples = 100
     try:
         lines = args.input.read_text().splitlines() if args.input else read_device(args.serial, args.package)
-        result = measure(lines, args.samples)
+        result = measure(lines, args.samples, window_ns=args.window_ns, stages=args.stages)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.error(str(error))
     print("{distinct} distinct presentations in {samples} samples at {period_ms:.2f} ms refresh. "
           "{pictures_per_second:.2f} pictures/s, p95 gap {gap_p95_ms:.2f} ms, "
-          "longest gap {gap_max_ms:.2f} ms.".format(**result))
+          "longest gap {gap_max_ms:.2f} ms, {gaps_over_25_ms} intervals over 25 ms.".format(**result))
+    if args.stages:
+        print("Of those intervals, {desired} were already long at desired presentation time, "
+              "{ready} first ran long at buffer readiness and {display} at display. "
+              "{uncertain} could not be classified.".format(**result["stages"]))
 
 
 if __name__ == "__main__":

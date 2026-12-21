@@ -15,6 +15,38 @@ class SurfaceTimingTest(unittest.TestCase):
         self.assertEqual(40, result["pictures_per_second"])
         self.assertEqual(34, result["gap_p95_ms"])
 
+    def test_event_window_counts_whole_intervals_and_excludes_neighbouring_hitches(self):
+        times = [1, 70, 95, 95, 125, 141, 201]
+        lines = ["16666667"] + [f"0 {stamp * 1000000} 0" for stamp in times]
+        result = measure(lines, window_ns=(70000000, 141000000))
+        self.assertEqual(5, result["samples"])
+        self.assertEqual(4, result["distinct"])
+        self.assertAlmostEqual(3000 / 71, result["pictures_per_second"])
+        self.assertEqual(30, result["gap_max_ms"])
+        self.assertEqual(1, result["gaps_over_25_ms"])
+
+    def test_does_not_silently_shorten_a_window_when_history_is_missing(self):
+        lines = ["16666667", "1 10 1", "2 0 3", "4 30 5", "6 40 7", "8 50 9"]
+        for bounds in ((10, 50), (30, 51), (40, 30), (31, 49)):
+            with self.subTest(bounds=bounds), self.assertRaises(ValueError):
+                measure(lines, window_ns=bounds)
+
+    def test_classifies_only_long_presentations_and_counts_each_once(self):
+        # The 25 ms desired interval at the third picture is exactly on the threshold.
+        frames = [(1, 10, 7), (32, 41, 38), (57, 73, 70), (77, 105, 91), (106, 120, 117)]
+        lines = ["16666667"] + [" ".join(str(t * 1000000) for t in row) for row in frames]
+        result = measure(lines, stages=True)
+        self.assertEqual(3, result["gaps_over_25_ms"])
+        self.assertEqual({"desired": 1, "ready": 1, "display": 1, "uncertain": 0}, result["stages"])
+        self.assertEqual(0, measure(lines, 2, stages=True)["gaps_over_25_ms"])
+
+    def test_does_not_guess_when_a_fence_is_missing_or_a_presentation_is_shared(self):
+        lines = ["16666667", "1 10000000 5", "2 10000000 6", "4 40000000 9",
+                 "5 70000000 9223372036854775807", "6 110000000 7", "0 145000000 8"]
+        result = measure(lines, 5, stages=True)
+        self.assertEqual(4, result["gaps_over_25_ms"])
+        self.assertEqual(4, result["stages"]["uncertain"])
+
     def test_does_not_count_a_missing_timestamp_as_a_hitch(self):
         result = measure(["16666666", "1 1 1", "2 9223372036854775807 3",
                           "4 100000000 5", "6 116000000 7"], 100)

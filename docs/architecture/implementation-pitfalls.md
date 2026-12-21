@@ -3034,6 +3034,17 @@ pairs in both orders and requires each stage to equal itself alone, row for
 row; `CdFixtureReplay.replaySequence` is the harness. Before these resets,
 46 of 182 ordered pairs of 14 stages differed (lane SESSION, 2026-11-13).
 
+### Read a frozen scroll raster once per picture
+
+`ScrollProjection.horizontal()` returns a private copy of the whole array.
+Reading it inside the row loop in `LevelScrollPresentation` copied about
+200 KiB per picture when the widescreen camera held at a level edge.
+Read it once and combine the foreground and background words in that
+copy. Keep the projection immutable for other views. When profiling,
+record the actual logical width and viewport. A preset name alone missed
+the difference between fresh and saved Android settings in the
+[Angel Island measurements](validation/performance/2026-12-21-android-terrain.md).
+
 ### A new GL context must forget the old context's object names
 
 GL object names restart in each context. A `HeadlessGameBoot` closes its

@@ -8,6 +8,7 @@ import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
 import com.openggf.graphics.ShaderProgram;
+import com.openggf.graphics.TilePriorityFBO;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.graphics.TilemapGpuRendererInternalAccess;
 import com.openggf.graphics.VScrollBuffer;
@@ -70,7 +71,9 @@ public class BackgroundRenderer {
     private int priorityMetadataLocation, priorityMaskLocation;
     private ParallaxShaderProgram parallaxShader;
     private ShaderProgram terrainShader;
-    private int terrainViewport;
+    private int terrainViewport, terrainPacked;
+    private ShaderProgram terrainMaskShader;
+    private TilePriorityFBO terrainTarget;
     private boolean logicalColour;
     private final QuadRenderer quadRenderer = new QuadRenderer();
     private final GraphicsManager graphicsManager;
@@ -89,7 +92,11 @@ public class BackgroundRenderer {
     private int shimmerFrameCounter = 0;
     private int shimmerStyle = 0;
     private float shimmerWaterlineScreenY = 9999.0f;
-    private boolean priorityMetadata;
+    // Values shared with shader_parallax_bg.glsl. Only the packed pass keeps
+    // the rear plane's coverage codes for the foreground alpha maximum.
+    private static final int OPAQUE_COLOUR = 1;
+    private static final int KEEP_PRIORITY = 2;
+    private int priorityMetadata;
     private boolean priorityMask;
     private boolean priorityReplayReady;
     private int[] priorityHScroll = new int[224];
@@ -106,7 +113,7 @@ public class BackgroundRenderer {
         if (initialized && phase != 0 && cinematicColumnPhaseX == 0)
             cinematicNativeColumnCount = vScrollColumnBuffer.getEntryCount();
         cinematicColumnPhaseX = phase;
-        if (initialized) applyResolvedDisplayWidth((cinematicNativeColumnCount + (phase == 0 ? 0 : 1)) * 16);
+        if (initialized) resizeScrollColumns((cinematicNativeColumnCount + (phase == 0 ? 0 : 1)) * 16);
     }
 
     private int priorityShimmerFrame, priorityShimmerStyle;
@@ -150,8 +157,8 @@ public class BackgroundRenderer {
         hScrollBuffer.init();
         vScrollBuffer = new VScrollBuffer();
         vScrollBuffer.init();
-        vScrollColumnBuffer = new VScrollBuffer(columnCount(
-                GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS)));
+        int screenWidth = GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+        vScrollColumnBuffer = new VScrollBuffer(columnCount(screenWidth));
         vScrollColumnBuffer.init();
 
         // Load parallax shader
@@ -167,6 +174,10 @@ public class BackgroundRenderer {
         if (isEmbedded()) {
             terrainShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_present.frag");
             terrainViewport = glGetUniformLocation(terrainShader.getProgramId(), "Viewport");
+            terrainPacked = glGetUniformLocation(terrainShader.getProgramId(), "PackedPriority");
+            terrainMaskShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_mask.frag");
+            terrainTarget = new TilePriorityFBO();
+            terrainTarget.init(screenWidth, hScrollBuffer.lineCount());
         }
         quadRenderer.init();
 
@@ -175,7 +186,7 @@ public class BackgroundRenderer {
         // native (320) the FBO starts at 320px and at widescreen presets it starts
         // at the wider configured width. ensureCapacity() (called every frame) will
         // grow the FBO further if a zone's BG period exceeds this initial size.
-        fboAllocWidth = GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+        fboAllocWidth = screenWidth;
         createFBO(fboAllocWidth, fboAllocHeight);
 
         initialized = true;
@@ -442,13 +453,31 @@ public class BackgroundRenderer {
                 && width == GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
     }
 
+    TilePriorityFBO terrainWithPriority(int width, int height) {
+        return terrainTarget != null && terrainTarget.isInitialized()
+                && terrainTarget.getWidth() == width && terrainTarget.getHeight() == height ? terrainTarget : null;
+    }
+
+    void unpackTerrainPriority(int texture) {
+        terrainMaskShader.use();
+        try {
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            drawFullscreenQuad();
+        } finally {
+            glBindTexture(GL_TEXTURE_2D, 0);
+            terrainMaskShader.stop();
+        }
+    }
+
     /** The host target and viewport have already been restored by the scratch pass. */
     void presentTerrain(int texture, int[] viewport) {
-        // The RGBA8 target already contains the complete colour. Copy it verbatim,
-        // even when the host entered the plane passes with alpha blending enabled.
+        // Packed alpha belongs to the mask. Publish the original opaque
+        // coverage for that path. An intervening overlay retains its alpha.
         terrainShader.use();
         try {
             if (savedTilePassBlending) glDisable(GL_BLEND);
+            glUniform1i(terrainPacked, terrainTarget != null && texture == terrainTarget.getTextureId() ? 1 : 0);
             glUniform4f(terrainViewport, viewport[0], viewport[1], viewport[2], viewport[3]);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, texture);
@@ -461,7 +490,7 @@ public class BackgroundRenderer {
     }
 
     void renderWithPriorityMetadata(IntIndexedView hScroll, ShortIndexedView lineVScroll,
-            ShortIndexedView columnVScroll, int midpoint, int extraBuffer, int vScroll, boolean noHScroll, boolean logical) {
+            ShortIndexedView columnVScroll, int midpoint, int extraBuffer, int vScroll, boolean noHScroll, boolean logical, boolean keepPriority) {
         if (!initialized) return;
         priorityHScrollLength = hScroll.size();
         if (priorityHScroll.length < priorityHScrollLength) priorityHScroll = new int[priorityHScrollLength];
@@ -482,14 +511,14 @@ public class BackgroundRenderer {
         priorityShimmerStyle = shimmerStyle;
         priorityShimmerWaterline = shimmerWaterlineScreenY;
         priorityReplayReady = false;
-        priorityMetadata = true;
+        priorityMetadata = keepPriority ? KEEP_PRIORITY : OPAQUE_COLOUR;
         logicalColour = logical;
         try {
             renderWithScrollWide(hScroll, lineVScroll, columnVScroll, midpoint, extraBuffer, vScroll, noHScroll);
             priorityReplayReady = true;
         } finally {
             logicalColour = false;
-            priorityMetadata = false;
+            priorityMetadata = 0;
         }
     }
 
@@ -520,7 +549,7 @@ public class BackgroundRenderer {
         shimmerFrameCounter = priorityShimmerFrame;
         shimmerStyle = priorityShimmerStyle;
         shimmerWaterlineScreenY = priorityShimmerWaterline;
-        priorityMetadata = true;
+        priorityMetadata = OPAQUE_COLOUR;
         priorityMask = mask;
         try {
             renderWithScrollWide(priorityHScrollView,
@@ -528,7 +557,7 @@ public class BackgroundRenderer {
                     priorityColumnVScrollLength == 0 ? null : priorityColumnVScrollView,
                     priorityMidpoint, priorityExtraBuffer, priorityVScroll, priorityNoHScroll);
         } finally {
-            priorityMetadata = false;
+            priorityMetadata = 0;
             priorityMask = false;
             preparedColumns = savedColumns;
             cinematicColumnPhaseX = savedColumnPhase;
@@ -574,7 +603,7 @@ public class BackgroundRenderer {
         // Bind shader and set uniforms
         parallaxShader.use();
         com.openggf.platform.gl.GL.glUniform1f(cinematicColumnPhaseLocation, cinematicColumnPhaseX);
-        com.openggf.platform.gl.GL.glUniform1i(priorityMetadataLocation, priorityMetadata ? 1 : 0);
+        com.openggf.platform.gl.GL.glUniform1i(priorityMetadataLocation, priorityMetadata);
         com.openggf.platform.gl.GL.glUniform1i(priorityMaskLocation, priorityMask ? 1 : 0);
         com.openggf.platform.gl.GL.glUniform1i(remapEnabledLocation, columns != null ? 1 : 0);
         com.openggf.platform.gl.GL.glUniform1i(remapXLocation, 4);
@@ -673,11 +702,16 @@ public class BackgroundRenderer {
     }
 
     /**
-     * Matches the per-column VScroll buffer to a new picture width. The renderer outlives game
-     * sessions, so a later launch or a resumed game at another aspect needs every visible column;
-     * the FBO already grows on demand in {@link #ensureCapacity}.
+     * The renderer outlives game sessions. A launch or resume at a new aspect
+     * needs a matching terrain target and every visible scroll column. The
+     * background period target grows separately in {@link #ensureCapacity}.
      */
     void applyResolvedDisplayWidth(int screenWidth) {
+        if (terrainTarget != null && screenWidth > 0) terrainTarget.resize(screenWidth, hScrollBuffer.lineCount());
+        resizeScrollColumns(screenWidth);
+    }
+
+    private void resizeScrollColumns(int screenWidth) {
         int columns = columnCount(Math.max(1, screenWidth));
         if (vScrollColumnBuffer == null || vScrollColumnBuffer.getEntryCount() == columns) return;
         vScrollColumnBuffer.cleanup();
@@ -774,6 +808,14 @@ public class BackgroundRenderer {
         }
         if (parallaxShader != null) {
             parallaxShader.cleanup();
+        }
+        if (terrainTarget != null) {
+            terrainTarget.cleanup();
+            terrainTarget = null;
+        }
+        if (terrainMaskShader != null) {
+            terrainMaskShader.cleanup();
+            terrainMaskShader = null;
         }
         if (terrainShader != null) {
             terrainShader.cleanup();

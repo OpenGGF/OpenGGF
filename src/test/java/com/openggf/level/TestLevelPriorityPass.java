@@ -153,6 +153,22 @@ class TestLevelPriorityPass {
                 assertArrayEquals(blended, terrainPixels(level, viewport, true));
                 verify(calls, times(driver.isEmbedded() ? 2 : 1)).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
 
+                // Keep the original mask semantics on overlapping high tiles. The
+                // rear plane can hide sprites even behind a low foreground pixel.
+                verifyOverlappingPlanes(level, viewport, calls, driver.isEmbedded());
+                installAlternatingTerrain(level, width, height);
+
+                // Shimmer can move visible tiles independently of the sprite
+                // mask. Use the original mask draw whenever it is active.
+                var tiles = graphics.getTilemapGpuRenderer();
+                tiles.setShimmerState(0, 1);
+                clearInvocations(calls);
+                assertArrayEquals(expected, terrainPixels(level, viewport, true));
+                verify(calls, never()).glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
+                assertArrayEquals(expectedMask, RgbaTextureTestReadback.read(
+                        graphics.getTilePriorityFBO().getTextureId(), 0, 0, width, height));
+                tiles.setShimmerState(0, 0);
+
                 // Window replacement clips in physical pixels. A fractional scale can
                 // put the scissor edge between two copies of the same logical row.
                 level.zoneFeatureProvider = mock(com.openggf.game.ZoneFeatureProvider.class);
@@ -183,6 +199,7 @@ class TestLevelPriorityPass {
                         graphics.getTilePriorityFBO().getTextureId(), 0, 0, width, height);
                 clearInvocations(calls);
                 assertArrayEquals(replay, terrainPixels(level, viewport, true));
+                verify(calls, never()).glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
                 verify(calls, times(driver.isEmbedded() ? 2 : 1)).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
                 assertArrayEquals(replayMask, RgbaTextureTestReadback.read(
                         graphics.getTilePriorityFBO().getTextureId(), 0, 0, width, height));
@@ -213,6 +230,41 @@ class TestLevelPriorityPass {
                 graphics.initHeadless();
             }
         }
+    }
+
+    private static void verifyOverlappingPlanes(LevelManager level, int[] viewport, GlDriver calls, boolean embedded) {
+        var graphics = GameServices.graphics();
+        var tiles = graphics.getTilemapGpuRenderer();
+        int width = level.cachedScreenWidth, height = level.cachedScreenHeight;
+        byte[] front = new byte[width / 8 * (height / 8) * 4];
+        byte[] rear = new byte[front.length];
+        for (int line = 1; line < 4; line++) {
+            var palette = new Palette();
+            palette.getColor(1).fromSegaFormat(0x000e << (line % 3 * 4));
+            palette.getColor(2).fromSegaFormat(0x0eee);
+            graphics.cachePaletteTexture(palette, line);
+        }
+        for (int i = 0; i < front.length; i += 4) {
+            int line = (i / 8) & 3;
+            front[i + 1] = (byte) (((i & 4) == 0 ? 0x80 : 0) | line << 3);
+            rear[i + 1] = (byte) (0xa0 | (3 - line) << 3);
+            front[i + 3] = rear[i + 3] = -1;
+        }
+        tiles.setTilemapData(TilemapGpuRenderer.Layer.FOREGROUND, front, width / 8, height / 8);
+        tiles.setTilemapData(TilemapGpuRenderer.Layer.BACKGROUND, rear, width / 8, height / 8);
+        int mask = graphics.getTilePriorityFBO().getTextureId();
+        byte[] expected = terrainPixels(level, viewport, false);
+        byte[] priority = RgbaTextureTestReadback.read(mask, 0, 0, width, height);
+        int seen = 0;
+        for (int i = 0; i < priority.length; i += 4) {
+            if (priority[i] != 0) seen |= 1 << ((priority[i + 1] & 255) / 85);
+        }
+        assertEquals(15, seen, "Exercise all four high-priority palette lines");
+        clearInvocations(calls);
+        assertArrayEquals(expected, terrainPixels(level, viewport, true));
+        verify(calls, times(embedded ? 1 : 0)).glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
+        assertArrayEquals(priority, RgbaTextureTestReadback.read(mask, 0, 0, width, height));
+        assertTarget(0, 0, viewport);
     }
 
     private static void installAlternatingTerrain(LevelManager level, int width, int height) {
