@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import threeislands.Game;
+import threeislands.art.EnemyArt;
 import threeislands.art.Heroes;
 import threeislands.audio.Audio;
 import threeislands.core.Battle;
@@ -32,6 +33,15 @@ import threeislands.view.Ui;
 public final class BattleScreen implements Screen {
     private enum Mode { ANIMATE, COMMAND, SKILL, ITEM, TARGET_FOE, TARGET_ALLY, RESULTS, DONE }
     private enum BattleCommand { ATTACK, SKILLS, SUPER, ITEMS, GUARD, FLEE }
+    /** Stages of the Convergence Engine's multi-second defeat finale (at 60 Hz). */
+    enum FinalePhase { NONE, CHAIN_SLOW, CHAIN_FAST, PEAK_FLASH, BREAKUP_AND_EJECT, DONE }
+
+    static final int FINALE_SLOW_END = 60;
+    static final int FINALE_FAST_END = 120;
+    static final int FINALE_PEAK_END = 146;
+    static final int FINALE_TICKS = 210;
+
+    private record BossBurst(double x, double y, int age) {}
 
     private static final class Look {
         double out;
@@ -60,6 +70,7 @@ public final class BattleScreen implements Screen {
     public final Battle battle;
     private final Map<Combatant, Look> looks = new HashMap<>();
     private final List<Popup> popups = new ArrayList<>();
+    private final List<BossBurst> bossBursts = new ArrayList<>();
     private final List<BattleEvent> queue = new ArrayList<>();
     private int eventIndex;
     private int eventAge;
@@ -81,7 +92,14 @@ public final class BattleScreen implements Screen {
     private int techMask;
     private boolean techHit;
     private int shake;
+    private int shakeAmp;
     private int flash;
+    private int finaleFlash;
+    private int burstSeq;
+    private boolean aftershock;
+    private int aftershockTicks;
+    private int nextAftershockBurst;
+    private int aftershockBurstSeq;
     private String actionKey = "";
     private int tallyXp;
     private int tallyRings;
@@ -238,7 +256,68 @@ public final class BattleScreen implements Screen {
     }
 
     private int shakeX() {
-        return shake <= 0 ? 0 : (shake % 4 < 2 ? 1 : -1) * Math.min(3, 1 + shake / 6);
+        if (aftershock && mode != Mode.DONE) {
+            int amp = (aftershockTicks % 18) < 6 ? 2 : 1;
+            return ((aftershockTicks / 3) % 2 == 0 ? 1 : -1) * amp;
+        }
+        if (shake <= 0) return 0;
+        int amp = Math.max(shakeAmp, Math.min(3, 1 + shake / 6));
+        return (shake % 4 < 2 ? 1 : -1) * amp;
+    }
+
+    /** Current horizontal world-layer shake offset in pixels (HUD and tally stay still). */
+    int worldShakeX() {
+        return shakeX();
+    }
+
+    /** True while the post-finale Death Egg collapse rumble/explosions are running. */
+    boolean aftershockActive() {
+        return aftershock && mode != Mode.DONE;
+    }
+
+    private int shakeY() {
+        if (shake <= 0 || shakeAmp <= 1) return 0;
+        return ((shake / 2) % 2 == 0 ? 1 : -1) * Math.max(1, shakeAmp / 2);
+    }
+
+    /** Flash cadence helper capped at 3 Hz (10 ticks on / 10 ticks off at 60 Hz). */
+    private static boolean flashOn(int timer) {
+        return timer > 0 && ((timer - 1) / 10) % 2 == 0;
+    }
+
+    static FinalePhase finalePhaseFor(int dying) {
+        if (dying < 0) return FinalePhase.NONE;
+        if (dying < FINALE_SLOW_END) return FinalePhase.CHAIN_SLOW;
+        if (dying < FINALE_FAST_END) return FinalePhase.CHAIN_FAST;
+        if (dying < FINALE_PEAK_END) return FinalePhase.PEAK_FLASH;
+        if (dying < FINALE_TICKS) return FinalePhase.BREAKUP_AND_EJECT;
+        return FinalePhase.DONE;
+    }
+
+    /** Current defeat-finale phase of the Convergence Engine, or {@link FinalePhase#NONE}. */
+    FinalePhase finalePhase() {
+        for (Combatant foe : battle.foes) {
+            if (foe.kind == EnemyKind.CONVERGENCE_ENGINE) {
+                Look look = looks.get(foe);
+                return look == null ? FinalePhase.NONE : finalePhaseFor(look.dying);
+            }
+        }
+        return FinalePhase.NONE;
+    }
+
+    /** Active boss-explosion bursts during the Convergence Engine finale (for tests). */
+    int activeBossBurstCount() {
+        return bossBursts.size();
+    }
+
+    private static boolean isConvergenceKo(BattleEvent e) {
+        return e != null && e.type() == BattleEvent.KO && e.target() != null
+                && !e.target().isHero() && e.target().kind == EnemyKind.CONVERGENCE_ENGINE;
+    }
+
+    private boolean hasConvergenceEngine() {
+        for (Combatant foe : battle.foes) if (foe.kind == EnemyKind.CONVERGENCE_ENGINE) return true;
+        return false;
     }
 
     private int floorY(Combatant c) {
@@ -282,12 +361,26 @@ public final class BattleScreen implements Screen {
         if (superFlash > 0) superFlash--;
         for (Combatant foe : battle.foes) {
             Look look = looks.get(foe);
-            if (look != null && foe.kind.boss && look.dying > 0 && look.dying < 56 && look.dying % 8 == 0) {
+            if (look == null || look.dying <= 0) continue;
+            if (foe.kind == EnemyKind.CONVERGENCE_ENGINE) {
+                stepConvergenceFinale(game, foe, look);
+            } else if (foe.kind.boss && look.dying < 56 && look.dying % 8 == 0) {
                 game.audio.sfx(Audio.SFX_EXPLODE);
             }
         }
-        if (shake > 0) shake--;
+        if (aftershock && mode != Mode.DONE) {
+            stepAftershock(game);
+        }
+        if (shake > 0) {
+            shake--;
+            if (shake == 0) shakeAmp = 0;
+        }
         if (flash > 0) flash--;
+        if (finaleFlash > 0) finaleFlash--;
+        List<BossBurst> liveBursts = new ArrayList<>();
+        for (BossBurst b : bossBursts) if (b.age() < 18) liveBursts.add(new BossBurst(b.x(), b.y(), b.age() + 1));
+        bossBursts.clear();
+        bossBursts.addAll(liveBursts);
         List<Popup> aged = new ArrayList<>();
         for (Popup p : popups) if (p.age() < 50) aged.add(new Popup(p.x(), p.y(), p.text(), p.colour(), p.age() + 1));
         popups.clear();
@@ -312,22 +405,155 @@ public final class BattleScreen implements Screen {
         }
     }
 
+    /** Drives the Convergence Engine's rising-tempo explosion chain, shake, peak flash and breakup cues. */
+    private void stepConvergenceFinale(Game game, Combatant foe, Look look) {
+        int d = look.dying;
+        if (d >= FINALE_TICKS) {
+            if (!aftershock && mode != Mode.DONE) beginAftershock();
+            return;
+        }
+        double cx = homeX(foe);
+        double cy = floorY(foe);
+        if (d < FINALE_SLOW_END) {
+            shake = Math.max(shake, 8);
+            shakeAmp = 1 + d / 30;
+            if (d % 12 == 0) {
+                spawnBossBurst(cx, cy);
+                game.audio.sfx(Audio.SFX_EXPLODE);
+            }
+        } else if (d < FINALE_FAST_END) {
+            shake = Math.max(shake, 12);
+            shakeAmp = d < 90 ? 3 : 4;
+            int step = d < 90 ? 8 : 5;
+            if ((d - FINALE_SLOW_END) % step == 0) {
+                spawnBossBurst(cx, cy);
+                if (d >= 90) spawnBossBurst(cx, cy);
+                game.audio.sfx(d == 100 || d == 115 ? Audio.SFX_MISSILE_EXPLODE : Audio.SFX_EXPLODE);
+            }
+        } else if (d < FINALE_PEAK_END) {
+            if (d == FINALE_FAST_END) {
+                for (int i = 0; i < 4; i++) spawnBossBurst(cx, cy);
+                shake = 34;
+                shakeAmp = 5;
+                finaleFlash = FINALE_PEAK_END - FINALE_FAST_END;
+                game.audio.sfx(Audio.SFX_BLAST);
+                game.audio.sfx(Audio.SFX_EXPLODE);
+            } else if (d == FINALE_FAST_END + 8 || d == FINALE_FAST_END + 16) {
+                spawnBossBurst(cx, cy);
+                spawnBossBurst(cx, cy);
+                game.audio.sfx(Audio.SFX_EXPLODE);
+            }
+        } else {
+            int breakup = d - FINALE_PEAK_END;
+            if (breakup == 0) {
+                shake = 28;
+                shakeAmp = 3;
+                spawnBossBurst(cx, cy);
+                game.audio.sfx(Audio.SFX_COLLAPSE);
+            } else if (breakup == 10 || breakup == 24) {
+                spawnBossBurst(cx, cy + breakup);
+                game.audio.sfx(Audio.SFX_EXPLODE);
+            } else if (breakup == 16) {
+                game.audio.sfx(Audio.SFX_BOSS_ZOOM);
+            }
+            if (breakup > 18) shakeAmp = Math.max(0, 3 - (breakup - 18) / 8);
+        }
+    }
+
+    private void spawnBossBurst(double cx, double feetY) {
+        // Spread explosions across the Big Arm's claw, forearm, shoulder, dome and cockpit.
+        int[][] offsets = {
+            {0, -68}, {-44, -28}, {18, -52}, {-24, -84}, {26, -24},
+            {-54, -40}, {4, -96}, {-12, -46}, {32, -70}, {-36, -64}
+        };
+        int[] o = offsets[burstSeq++ % offsets.length];
+        bossBursts.add(new BossBurst(cx + o[0], feetY + o[1], 0));
+    }
+
+    private void beginAftershock() {
+        aftershock = true;
+        aftershockTicks = 0;
+        aftershockBurstSeq = 0;
+        nextAftershockBurst = 8;
+        finaleFlash = 0;
+        flash = 0;
+    }
+
+    private void stopAftershock() {
+        aftershock = false;
+        aftershockTicks = 0;
+        shake = 0;
+        shakeAmp = 0;
+        bossBursts.clear();
+    }
+
+    /**
+     * Continues a low Death Egg collapse rumble and sporadic edge/background explosions through
+     * Victory and the DEFEATED tally until the screen hands off to the escape cutscene. No white
+     * flashes occur after the finale's peak bloom.
+     */
+    private void stepAftershock(Game game) {
+        aftershockTicks++;
+        if (aftershockTicks >= nextAftershockBurst) {
+            // Edges and far background of the 400x224 Death Egg arena, clear of the centre tally plate.
+            int[][] edgeSpots = {
+                {368, 72}, {30, 82}, {378, 146}, {46, 138},
+                {348, 44}, {22, 114}, {374, 184}, {62, 54},
+                {332, 112}, {356, 168}
+            };
+            int[] intervals = {26, 18, 34, 22, 28};
+            int seq = aftershockBurstSeq++;
+            int[] spotPos = edgeSpots[seq % edgeSpots.length];
+            bossBursts.add(new BossBurst(spotPos[0], spotPos[1], 0));
+            if (seq % 2 == 0) game.audio.sfx(Audio.SFX_EXPLODE);
+            nextAftershockBurst = aftershockTicks + intervals[seq % intervals.length];
+        }
+        if (aftershockTicks % 54 == 10) {
+            int cycle = aftershockTicks / 54;
+            game.audio.sfx(cycle % 2 == 0 ? Audio.SFX_RUMBLE : Audio.SFX_COLLAPSE);
+        }
+    }
+
+    private void skipConvergenceFinale(Combatant foe) {
+        Look look = foe == null ? null : looks.get(foe);
+        if (look != null) {
+            look.dying = FINALE_TICKS;
+            look.vanished = true;
+            look.shownHp = 0;
+        }
+        bossBursts.clear();
+        finaleFlash = 0;
+        flash = 0;
+        shake = 0;
+        shakeAmp = 0;
+        beginAftershock();
+    }
+
     private int duration(BattleEvent e) {
         return switch (e.type()) {
             case BattleEvent.LUNGE -> 14;
             case BattleEvent.HIT, BattleEvent.HEAL, BattleEvent.BLOCK, BattleEvent.EP -> 22;
-            case BattleEvent.KO -> e.target() != null && !e.target().isHero() && e.target().kind.boss ? 60 : 26;
+            case BattleEvent.KO -> isConvergenceKo(e) ? FINALE_TICKS
+                    : (e.target() != null && !e.target().isHero() && e.target().kind.boss ? 60 : 26);
             case BattleEvent.SUPER -> 48;
             case BattleEvent.CHARGE -> 42;
-            default -> 38;
+            default -> battle.phase() == Battle.Phase.VICTORY && hasConvergenceEngine() ? 18 : 38;
         };
     }
 
     private void animate(Game game) {
-        int speed = game.controls.holdAccept() ? 3 : 1;
         if (eventIndex < queue.size()) {
+            BattleEvent current = queue.get(eventIndex);
+            if (isConvergenceKo(current) && eventAge >= 6
+                    && (game.controls.menu() || game.controls.accept())) {
+                skipConvergenceFinale(current.target());
+                eventIndex = queue.size();
+                eventAge = 0;
+                return;
+            }
+            int speed = isConvergenceKo(current) ? 1 : (game.controls.holdAccept() ? 3 : 1);
             eventAge += speed;
-            if (eventAge >= duration(queue.get(eventIndex))) {
+            if (eventAge >= duration(current)) {
                 eventIndex++;
                 eventAge = 0;
                 if (eventIndex < queue.size()) begin(game, queue.get(eventIndex));
@@ -378,8 +604,9 @@ public final class BattleScreen implements Screen {
             }
             case BattleEvent.HIT -> {
                 Look look = looks.get(target);
-                look.flash = 10;
-                look.hurt = target.isHero() ? 18 : 0;
+                boolean playable = target.isHero() || EnemyArt.isPlayableSprite(target.kind);
+                look.flash = playable ? 8 : 10;
+                look.hurt = playable ? 20 : 0;
                 look.shownHp = Math.max(0, look.shownHp - e.amount());
                 popup(target, String.valueOf(e.amount()), e.critical() || techHit ? Ui.GOLD : 0xFFFFFFFF);
                 if (techHit) { shake = 24; flash = 6; }
@@ -406,11 +633,22 @@ public final class BattleScreen implements Screen {
                 looks.get(target).shownHp = 0;
                 if (!target.isHero() && target.kind == EnemyKind.KNUCKLES_RIVAL) {
                     looks.get(target).flash = 30;
+                    looks.get(target).hurt = 24;
                     shake = 20;
                     game.audio.sfx(Audio.SFX_BOSS_HIT);
                 } else if (!target.isHero()) {
                     looks.get(target).dying = 0;
-                    if (target.kind.boss) { shake = 40; flash = 8; }
+                    if (target.kind == EnemyKind.CONVERGENCE_ENGINE) {
+                        for (Look l : looks.values()) l.outTarget = 0;
+                        burstSeq = 0;
+                        bossBursts.clear();
+                        spawnBossBurst(homeX(target), floorY(target));
+                        shake = 14;
+                        shakeAmp = 1;
+                    } else if (target.kind.boss) {
+                        shake = 40;
+                        flash = 8;
+                    }
                     game.audio.sfx(Audio.SFX_EXPLODE);
                 } else {
                     game.audio.sfx(Audio.SFX_HURT);
@@ -830,6 +1068,7 @@ public final class BattleScreen implements Screen {
         if (!tallied) return;
         if (resultsAge > TALLY_DELAY + 10 && (game.controls.accept() || game.controls.back())) {
             battle.claimVictoryRewards();
+            stopAftershock();
             mode = Mode.DONE;
             field.afterBattle(game, spot, true, this);
         }
@@ -858,6 +1097,7 @@ public final class BattleScreen implements Screen {
         int h = c.height();
         if (arena != null) arena.draw(c, ticks, shakeX());
         else field.drawBattleground(game, c);
+        if (aftershock && mode != Mode.DONE) drawBossBursts(game, c);
         List<Combatant> order = new ArrayList<>();
         for (Combatant foe : battle.foes) if (looks.containsKey(foe)) order.add(foe);
         order.addAll(battle.party);
@@ -890,6 +1130,14 @@ public final class BattleScreen implements Screen {
         }
         if (superFlash > 28) c.fill(0, 0, w, h, Math.min(0xC0, (superFlash - 28) * 16) << 24 | 0xFFFFFF);
         if (flash > 0) c.fill(0, 0, w, h, (flash * 20) << 24 | 0xFFFFFF);
+        if (finaleFlash > 0) {
+            // Single smooth peak white bloom (6-tick rise, 4-tick hold, 16-tick fade — zero strobing).
+            int elapsed = (FINALE_PEAK_END - FINALE_FAST_END) - finaleFlash;
+            int alpha = elapsed < 6 ? (elapsed + 1) * 0xE8 / 6
+                    : elapsed < 10 ? 0xE8
+                    : Math.max(0, (FINALE_PEAK_END - FINALE_FAST_END - elapsed) * 0xE8 / 16);
+            if (alpha > 0) c.fill(0, 0, w, h, (alpha << 24) | 0xFFFFFF);
+        }
         if (game.screen() != this || intro != null) return;
         if (mode == Mode.RESULTS || mode == Mode.DONE) {
             if (mode == Mode.RESULTS) drawResults(game, c, w, h);
@@ -1164,11 +1412,15 @@ public final class BattleScreen implements Screen {
         double x = screenX(hero);
         int feet = floorY(hero);
         int pose = ticks < 24 ? Heroes.WALK : Heroes.IDLE;
-        if (!hero.alive()) pose = Heroes.DOWN;
-        else if (look.hurt > 0) pose = Heroes.HURT;
+        if (look.hurt > 0) {
+            pose = Heroes.HURT;
+            double recoil = Math.sin(Math.PI * Math.min(20, look.hurt) / 20.0);
+            x -= recoil * 8.0;
+            feet -= (int) Math.round(recoil * 3.0);
+        } else if (!hero.alive() && look.shownHp <= 0) pose = Heroes.DOWN;
         else if (look.out > 0.1) pose = hero.hero.id == HeroId.TAILS || hero.superForm ? Heroes.RUN : Heroes.ROLL;
         SceneDraw style = SceneDraw.plain();
-        if (look.flash > 0 && look.flash % 4 < 2) style = style.withFlash(0xC0FFFFFF);
+        if (flashOn(look.flash)) style = style.withFlash(0xC0FFFFFF);
         if (hero.guarding && hero.alive()) style = style.withTint(0xFFB0C8FF);
         String g = game.heroes.gameFor(field.zone().game, hero.hero.id);
         int superEntry = hero.superForm ? 6 + (int) (ticks / 7 % 3) : -1;
@@ -1195,28 +1447,61 @@ public final class BattleScreen implements Screen {
 
     private void drawFoe(Game game, SceneCanvas c, Combatant foe) {
         Look look = looks.get(foe);
-        int fade = foe.kind.boss ? 70 : 30;
+        boolean convergence = foe.kind == EnemyKind.CONVERGENCE_ENGINE;
+        int fade = convergence ? FINALE_TICKS : (foe.kind.boss ? 70 : 30);
         boolean standing = foe.kind == EnemyKind.KNUCKLES_RIVAL;
         if (!standing && (look.vanished || look.dying >= fade)) return;
         double x = screenX(foe);
-        int feet = floorY(foe);
+        int feet = floorY(foe) + (convergence && look.dying >= 0 ? shakeY() : 0);
+        boolean playable = EnemyArt.isPlayableSprite(foe.kind);
+        int pose = Heroes.IDLE;
+        if (playable) {
+            if (look.hurt > 0) {
+                pose = Heroes.HURT;
+                double recoil = Math.sin(Math.PI * Math.min(20, look.hurt) / 20.0);
+                x += recoil * 10.0;
+                feet -= (int) Math.round(recoil * 4.0);
+            } else if (look.out > 0.1) {
+                pose = Heroes.RUN;
+            }
+        }
         SceneDraw style = SceneDraw.plain();
-        if (look.flash > 0 && look.flash % 4 < 2) style = style.withFlash(0xD0FFFFFF);
+        if (flashOn(look.flash)) style = style.withFlash(0xD0FFFFFF);
         else if (foe.charging) style = style.withFlash(((int) (100 + 80 * Math.sin(ticks / 4.0)) << 24) | 0xFF3030);
         else if (foe.defDown > 0) style = style.withTint(0xFFD0A0FF);
         if (field.zone().tier == 9 && !foe.kind.boss) style = style.withTint(0xFFE0B0FF);
         if (spot.kind == Field.Kind.ECHO && foe.summoner == null) style = style.withTint(0xFFC8A0FF);
-        if (look.dying >= 0) style = foe.kind.boss && look.dying < fade - 16
-                ? style.withFlash(look.dying % 4 < 2 ? 0xC0FFFFFF : 0x00FFFFFF)
-                : style.withAlpha(Math.max(0, 1f - look.dying / (float) fade));
-        c.fill((int) x - 12, feet - 2, 24, 4, 0x50000000);
-        int height = game.enemies.draw(c, foe.kind, x, feet, ticks, style);
-        if (look.dying >= 0 && look.dying < fade) {
-            SceneSpriteSet boom = game.art.sprites("s3k:explosion");
+        if (look.dying >= 0) {
+            if (convergence) {
+                // Keep flash cadence strictly <= 3 Hz (12-tick half-period slow = 2.5 Hz, 10-tick fast = 3.0 Hz).
+                if (look.dying < FINALE_PEAK_END) {
+                    int half = look.dying < FINALE_SLOW_END ? 12 : 10;
+                    if ((look.dying / half) % 2 == 0) style = style.withFlash(0x80FFFFFF);
+                }
+            } else {
+                style = foe.kind.boss && look.dying < fade - 16
+                        ? style.withFlash((look.dying / 10) % 2 == 0 ? 0xC0FFFFFF : 0x00FFFFFF)
+                        : style.withAlpha(Math.max(0, 1f - look.dying / (float) fade));
+            }
+        }
+        boolean drawShadow = !(convergence && look.dying >= FINALE_PEAK_END);
+        if (drawShadow) c.fill((int) x - 12, feet - 2, 24, 4, 0x50000000);
+        int height;
+        if (convergence && look.dying >= 0) {
+            int breakup = look.dying < FINALE_PEAK_END ? -1 : look.dying - FINALE_PEAK_END;
+            height = game.enemies.drawConvergenceFinale(c, x, feet, ticks, look.dying, breakup, style);
+        } else {
+            height = game.enemies.draw(c, foe.kind, x, feet, ticks, style, pose);
+        }
+        if (convergence && look.dying >= 0) {
+            drawBossBursts(game, c);
+        } else if (look.dying >= 0 && look.dying < fade) {
+            SceneSpriteSet boom = foe.kind.boss ? game.art.sprites("s3k:boss_explosion") : null;
+            if (boom == null) boom = game.art.sprites("s3k:explosion");
             if (boom != null && foe.kind.boss) {
                 for (int k = 0; k < 3; k++) {
-                    int age = (look.dying + k * 5) % 15;
-                    int burst = (look.dying + k * 5) / 15 * 3 + k;
+                    int age = (look.dying + k * 5) % 18;
+                    int burst = (look.dying + k * 5) / 18 * 3 + k;
                     double ox = ((burst * 37) % 9 - 4) * Math.max(8, height / 3) / 4.0;
                     double oy = ((burst * 53) % 7) * Math.max(8, height) / 7.0;
                     c.draw(boom.frame(Math.min(boom.frameCount() - 1, age / 3)), (float) (x + ox), (float) (feet - oy),
@@ -1253,6 +1538,17 @@ public final class BattleScreen implements Screen {
             if (!foes.isEmpty() && foes.get(Math.min(foeIndex, foes.size() - 1)) == foe) {
                 game.ui.pointer(c, (int) x, feet - height - 12, ticks);
             }
+        }
+    }
+
+    private void drawBossBursts(Game game, SceneCanvas c) {
+        if (bossBursts.isEmpty()) return;
+        SceneSpriteSet bossBoom = game.art.sprites("s3k:boss_explosion");
+        if (bossBoom == null) bossBoom = game.art.sprites("s3k:explosion");
+        if (bossBoom == null || bossBoom.frameCount() == 0) return;
+        for (BossBurst b : bossBursts) {
+            int frame = Math.min(bossBoom.frameCount() - 1, b.age() / 3);
+            c.draw(bossBoom.frame(frame), (float) (b.x() + shakeX()), (float) (b.y() + shakeY()), SceneDraw.plain());
         }
     }
 
