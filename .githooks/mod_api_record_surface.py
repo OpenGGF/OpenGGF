@@ -135,14 +135,14 @@ def terminal_names(source):
 
 
 def terminal_source(source, established):
-    """Hide only nested terminal internals, retaining declaration/owner identity.
+    """Project nested terminal internals and host-only enum fields out of the API.
 
     Origin: 2026-10-25 audit remediation, native fixed-tail rewind prerequisite.
     Both hook implementations feed this projection to their existing conservative
     declaration probes. The compiled signature remains authoritative. Registry
     intersection prevents a newly classified type from exempting its own edit.
     """
-    if not established:
+    if not established and 'EngineOnly' not in source:
         return source
     if '\\u' in source:
         raise ValueError('Unsupported Unicode escape in terminal source')
@@ -156,6 +156,41 @@ def terminal_source(source, established):
         if not re.fullmatch(r'[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*', package):
             raise ValueError('Unsupported Java package declaration')
     replacements = []
+
+    def engine_only_tail(start, end):
+        # ModApiSignatureSurface excludes @EngineOnly fields. Accept only a
+        # suffix of plain constants so every public name and ordinal remains
+        # visible. Leave constructors, anonymous bodies and other annotations
+        # to the conservative declaration check.
+        annotation = tokens('com.openggf.game.EngineOnly')
+        declaration = ['import', *annotation, ';']
+        imported = (any(ts[i:i + len(declaration)] == declaration
+                        for i in range(start) if ts[i] == 'import')
+                    and not any(ts[i] in KINDS and ts[i + 1] == 'EngineOnly'
+                                for i in range(len(ts) - 1)))
+        i = start
+        first = None
+        while i < end and ts[i] != ';':
+            if i != start:
+                if ts[i] != ',':
+                    return
+                i += 1
+            if ts[i:i + 1] == ['@'] and i != start:
+                if first is None:
+                    first = i - 1
+                if imported and ts[i + 1:i + 2] == ['EngineOnly']:
+                    i += 2
+                elif ts[i + 1:i + 1 + len(annotation)] == annotation:
+                    i += 1 + len(annotation)
+                else:
+                    return
+            elif first is not None:
+                return
+            if i >= end or not re.fullmatch(r'[A-Za-z_$][\w$]*', ts[i]):
+                return
+            i += 1
+        if first is not None:
+            replacements.append((matches[first].start(), matches[i - 1].end(), ''))
 
     def type_header(start, end):
         parens = 0
@@ -196,6 +231,8 @@ def terminal_source(source, established):
                             replacement = '() {}' if ts[kind] == 'record' else ' {}'
                             replacements.append((matches[kind + 1].end(), matches[stop].end(), replacement))
                         else:
+                            if ts[kind] == 'enum' and 'EngineOnly' in ts[i + 1:stop]:
+                                engine_only_tail(i + 1, stop)
                             visit(i + 1, stop, [*owners, name])
                     header = stop + 1
                     initializer = False

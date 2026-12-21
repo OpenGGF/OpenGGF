@@ -723,6 +723,30 @@ public record Rules(int value) {
             with self.subTest(before=before, new=new):
                 self.record_change(before, before.replace(old, new), 'candidate signature pin')
 
+    def test_host_preferences_can_append_engine_only_enum_constants(self):
+        before = ('import com.openggf.game.EngineOnly;\n'
+                  '@ModApi public enum Value { ONE, TWO, @EngineOnly INTERNAL; }')
+        after = before.replace('INTERNAL;', 'INTERNAL, /* host */ @EngineOnly OTHER;')
+        self.check_api_source_change(before, after, None)
+        self.record_change(before, after, None)
+
+    def test_engine_only_enum_tail_does_not_hide_api_changes(self):
+        before = ('import com.openggf.game.EngineOnly;\n'
+                  '@ModApi public enum Value { ONE, TWO, @EngineOnly INTERNAL; }')
+        path = 'src/main/java/example/Value.java'
+        self.write(path, before)
+        self.base = self.commit('existing candidate enum')
+        for after in (before.replace('TWO', 'TWO, NEW'),
+                      before.replace('TWO', '@EngineOnly TWO'),
+                      before.replace('@EngineOnly INTERNAL', 'INTERNAL'),
+                      before.replace('INTERNAL;', 'INTERNAL; public int value;'),
+                      before.replace('INTERNAL;', 'INTERNAL, @EngineOnly NEXT { };'),
+                      before.replace('INTERNAL;', 'INTERNAL, @EngineOnly NEXT; private @interface EngineOnly {}'),
+                      before.replace('com.openggf.game', 'other')):
+            with self.subTest(after=after):
+                self.write(path, after)
+                self.assert_api_commit_policy('candidate signature pin')
+
     def test_annotation_defaults_in_classes_and_annotation_types_still_require_pin(self):
         wrappers = [('@ModApi public @interface Value { ', ' }'),
                     ('@ModApi public class Value { public @interface Contract { ', ' } }')]
