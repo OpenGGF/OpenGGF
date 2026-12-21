@@ -177,6 +177,25 @@ class TestSessionBoundaries {
         assertFalse(Files.exists(root.resolve("escaped")));
     }
 
+    @Test void controlHintsAreClosedAndInvalidValuesFailBeforeThePicture() throws Exception {
+        for (var hint : SessionWire.Controls.values()) {
+            var encoded = new ByteArrayOutputStream();
+            var picture = new SessionWire.Picture();
+            picture.controls = hint;
+            picture.rgba[0] = 19;
+            picture.write(new DataOutputStream(encoded), 7);
+            var result = new SessionWire.Picture();
+            byte[] frame = encoded.toByteArray();
+            result.read(new DataInputStream(new ByteArrayInputStream(frame)), 7);
+            assertEquals(hint, result.controls);
+            assertEquals(19, result.rgba[0]);
+            frame[9] = (byte) 255;
+            result.rgba[0] = 0;
+            assertThrows(IOException.class, () -> result.read(new DataInputStream(new ByteArrayInputStream(frame)), 7));
+            assertEquals(0, result.rgba[0]);
+        }
+    }
+
     @Test void oversizedAudioSaveAndOutOfOrderVideoAreRefusedWithoutPublishing() throws Exception {
         var picture = new SessionWire.Picture();
         for (int[] header : List.of(new int[]{1, 0}, new int[]{0, -1}, new int[]{0, Integer.MAX_VALUE})) {

@@ -31,6 +31,8 @@ final class SessionLibrary implements AutoCloseable {
         boolean catalog() { return origin == Source.CATALOGUE || origin == Source.INSTALLED; }
     }
     record Listing(List<Entry> items, boolean configured, boolean rollback, List<RomIdentity> games) { }
+    record Installation(Listing listing, Entry installed) { }
+    private static final int FILES_PER_DIRECTORY = 256;
 
     private final StorageLocations storage;
     private final boolean external;
@@ -88,7 +90,7 @@ final class SessionLibrary implements AutoCloseable {
         try (var files = Files.list(dir)) {
             for (var path : files.limit(2048).filter(SessionLibrary::packageName)
                     .filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
-                    .sorted(Comparator.comparing(Path::getFileName)).limit(256).toList()) {
+                    .sorted(Comparator.comparing(Path::getFileName)).limit(FILES_PER_DIRECTORY).toList()) {
                 entries.add(local(path, Source.LOCAL));
             }
         }
@@ -110,11 +112,14 @@ final class SessionLibrary implements AutoCloseable {
         return text.replaceAll("[\\p{Cc}\\p{Cf}]", " ").strip();
     }
 
-    void install(Entry entry) throws IOException {
+    Installation install(Entry entry) throws IOException {
         if (!external || entry.revoked() && !entry.update()) throw new IOException("Unavailable");
         if (entry.catalog()) {
             catalog.installOrUpdate(entry.id());
-            return;
+            Listing result = list();
+            return new Installation(result, result.items().stream()
+                    .filter(item -> item.origin() == Source.INSTALLED && item.id().equals(entry.id()))
+                    .findFirst().orElseThrow(IOException::new));
         }
         if (entry.origin() != Source.PICKED) throw new IOException("Invalid source");
         var selected = SessionPlan.Artifact.local(entry.path());
@@ -124,6 +129,14 @@ final class SessionLibrary implements AutoCloseable {
         String name = entry.label().replaceAll("[^a-zA-Z0-9_.-]", "_");
         if (name.length() > 128) name = name.substring(name.length() - 128);
         Path destination = imports.resolve(selected.sha256() + "-" + name);
+        // Never silently install a package past the browsing limit.
+        if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
+            try (var existing = Files.list(imports)) {
+                if (existing.filter(SessionLibrary::packageName).limit(FILES_PER_DIRECTORY).count() >= FILES_PER_DIRECTORY) {
+                    throw new IOException("Import store full");
+                }
+            }
+        }
         Path staging = Files.createTempFile(imports, ".incoming-", ".tmp");
         try {
             try (var in = selected.source().open(); var out = Files.newOutputStream(staging, LinkOption.NOFOLLOW_LINKS,
@@ -145,6 +158,9 @@ final class SessionLibrary implements AutoCloseable {
         } finally {
             Files.deleteIfExists(staging);
         }
+        Listing result = list();
+        return new Installation(result, result.items().stream().filter(item -> destination.equals(item.path()))
+                .findFirst().orElseThrow(IOException::new));
     }
 
     boolean removable(Entry entry) {

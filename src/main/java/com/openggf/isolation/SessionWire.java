@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
 final class SessionWire {
     private SessionWire() { }
 
-    static final int MAGIC = 0x47474604;
+    static final int MAGIC = 0x47474605;
     static final int HELLO = 0x48454c01;
     static final int READY = 0x52445901;
     static final int STEP = 1;
@@ -86,17 +86,28 @@ final class SessionWire {
         out.flush();
     }
 
+    /** Layout hint only. All three choices retain the player-owned Pause control. */
+    enum Controls {
+        BUTTONS, MENU, BUTTONS_WITH_REWIND;
+        private static final Controls[] VALUES = values();
+        static Controls read(DataInputStream in) throws IOException {
+            return VALUES[bounded(in.readUnsignedByte(), 0, VALUES.length - 1)];
+        }
+    }
+
     /** Reused by the host. Audio and video bytes are opaque to the protocol. */
     static final class Picture {
         final byte[] rgba = new byte[VIDEO_BYTES];
         private final byte[] audio = new byte[MAX_AUDIO_FRAMES * 4];
         final short[] pcm = new short[MAX_AUDIO_FRAMES * 2];
         int frames;
+        Controls controls = Controls.BUTTONS;
 
         void read(DataInputStream in, int sequence) throws IOException {
             expect(in.readUnsignedByte(), FRAME);
             expect(in.readInt(), sequence);
             frames = bounded(in.readInt(), 0, MAX_AUDIO_FRAMES);
+            controls = Controls.read(in);
             in.readFully(rgba);
             in.readFully(audio, 0, frames * 4);
             ByteBuffer.wrap(audio).asShortBuffer().get(pcm, 0, frames * 2);
@@ -106,6 +117,7 @@ final class SessionWire {
             out.writeByte(FRAME);
             out.writeInt(sequence);
             out.writeInt(bounded(frames, 0, MAX_AUDIO_FRAMES));
+            out.writeByte(controls.ordinal());
             out.write(rgba);
             ByteBuffer.wrap(audio).asShortBuffer().put(pcm, 0, frames * 2);
             out.write(audio, 0, frames * 4);

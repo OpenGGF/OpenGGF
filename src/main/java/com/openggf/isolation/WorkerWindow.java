@@ -9,6 +9,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.util.function.BooleanSupplier;
 
 /** The shared live loop still owns simulation timing, including rewind and catch-up. */
 final class WorkerWindow implements HostWindow {
@@ -22,6 +23,8 @@ final class WorkerWindow implements HostWindow {
     private final SessionInput.Dispatch controls;
     private final SessionWire.Picture picture = new SessionWire.Picture();
     private final ByteBuffer pixels = ByteBuffer.allocateDirect(SessionWire.VIDEO_BYTES);
+    private BooleanSupplier menu = () -> false;
+    private BooleanSupplier rewind = () -> false;
     private int sequence;
     private boolean ready;
     private boolean pending;
@@ -41,6 +44,11 @@ final class WorkerWindow implements HostWindow {
         } catch (Exception unavailable) {
             throw new IllegalStateException("No isolated offscreen renderer", unavailable);
         }
+    }
+
+    void observeControls(BooleanSupplier menu, BooleanSupplier rewind) {
+        this.menu = menu;
+        this.rewind = rewind;
     }
 
     @Override public Size size() { return SIZE; }
@@ -86,6 +94,8 @@ final class WorkerWindow implements HostWindow {
         pixels.position(0);
         pixels.get(picture.rgba);
         audio.drain(picture);
+        picture.controls = menu.getAsBoolean() ? SessionWire.Controls.MENU
+                : rewind.getAsBoolean() ? SessionWire.Controls.BUTTONS_WITH_REWIND : SessionWire.Controls.BUTTONS;
         try {
             picture.write(out, sequence++);
             pending = false;

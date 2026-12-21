@@ -86,6 +86,8 @@ public final class TouchControls implements GamepadStateSource {
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
             boolean scene = context.primary == ABC;
+            // In an isolated game, Start occupies the corner opposite Pause.
+            if (scene) history = secondary;
             if (scene) padding = Math.min(padding, (bottom - top) / 48);
             int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;

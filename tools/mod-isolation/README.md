@@ -38,6 +38,28 @@ java --enable-native-access=ALL-UNNAMED -cp "target/qa:$jar" CheckSession target
 
 [CheckSession](CheckSession.java) uses the production launcher and protocol. It checks for a nonuniform picture and a successful save acknowledgement. It counts audio frames and non-silent blocks without playing them. The first picture includes process startup. Later intervals measure the pictures consumed by this probe, including scheduler delays. A missed poll can skip an older picture. The probe sends logical Start, movement and rewind on longer runs. An interval alone cannot establish the incremental cost of isolation, gameplay correctness or an end-to-end mod playthrough.
 
+### Compare frame costs
+
+[The paired probe](frame-cost/run.py) takes the assembled engine JAR above
+and a private disk-backed scratch directory. It builds a temporary runtime
+with a [synthetic worker](frame-cost/IsolatedGameMain.java). Supply only an
+engine build you trust. The fixture never loads a mod or cartridge.
+
+```bash
+agent-run --exclusive --cores 3 --mem 860M --est 30s --label "Compare mod frames" -- \
+  python3 tools/mod-isolation/frame-cost/run.py "$jar" --scratch "$TMPDIR"
+```
+
+Both paths draw the same moving rectangle over a clear colour. Each pair
+alternates its order and ends both draws with GL completion. The isolated
+path includes the input round trip, readback, a fixed PCM block, frame
+publication copies and a texture upload. The probe compares pixels outside
+the timed region. Use `--smoke` to check the setup without collecting a
+timing sample. These numbers measure the frame pipeline on this host.
+They exclude real game simulation, audio playback, display and phone input
+latency. Compare the [recorded measurements](../../docs/architecture/plans/2026-12-21-isolated-mod-sessions.md#linux)
+only under comparable system load.
+
 The [Linux confinement tests](linux/tests/test_openggf_isolate.py) use a disposable fixture. Run the Windows and macOS [qualification probes](windows/probe/qualify.py) on their actual operating systems with [the CI workflow](../../.github/workflows/mod-isolation-platforms.yml). These check the restriction mechanisms using a small worker. Repeat a real game run on the staged, signed product before distributing it. A report or a tier file alone provides no runtime protection.
 
 [FrameTransfer](timing/com/openggf/isolation/probe/FrameTransfer.java)
@@ -74,8 +96,8 @@ and qualifying the OS restrictions are three separate checks. The
 
 * Before sending player data, verify the fixed protocol number and a build identity derived from the base version, revision and dirty flag. This catches mismatches and provides no assurance about package behaviour. The operating system must already have confined the worker.
 * A selection contains at most 32 packages, each at most 128 MiB and at most 192 MiB in aggregate. The worker independently checks each digest before it opens the archive. It gets only explicitly granted cartridge bytes and an opaque save for the selected profile. A trial receives an empty profile.
-* One request can be in flight. The response has a sequence number, a fixed 320 × 224 RGBA picture and at most 4,096 stereo frames of 48 kHz PCM. The host owns buffer sizes, rejects invalid counts and never decodes worker-provided media formats. Only host-defined failure messages reach the player.
-* The player supplies mapped buttons, pointer state and optional typing controls. Typing defaults off. Enabling it shares selected game keys and bounded printable ASCII while focused. The worker cannot read the clipboard, browse host files or ask the player to open a URL. A mod can imitate a prompt inside its picture. Never enter credentials into a game.
+* One request can be in flight. The response has a sequence number, one of three control layouts, a fixed 320 × 224 RGBA picture and at most 4,096 stereo frames of 48 kHz PCM. The host owns buffer sizes, rejects invalid counts and unknown layouts, and never decodes worker-provided media formats. Only host-defined failure messages reach the player.
+* The host retains Pause in every layout. The player supplies mapped buttons, pointer state and optional typing controls. Typing defaults off. Enabling it shares selected game keys and bounded printable ASCII while focused. The worker cannot read the clipboard, browse host files or ask the player to open a URL. A mod can imitate a prompt inside its picture. Never enter credentials into a game.
 * Only the host asks for saves. It atomically replaces a bounded profile after a complete reply. The limit is 8 MiB per profile and 128 profiles. Archive contents and file names are interpreted only in the next worker. An update cannot silently inherit another version's saves. Explicit transfer starts from a copy.
 * A stalled worker is closed independently of the game thread. Initial startup has a 60-second budget. A frame or save has a 12-second budget. Losing a worker can lose recent progress. Stop a game from the host-owned pause menu.
 

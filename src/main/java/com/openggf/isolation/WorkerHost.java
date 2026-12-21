@@ -50,6 +50,11 @@ public final class WorkerHost implements ModExecutionHost, RomImageCatalogue.Pro
         }
     }
 
+    /** The worker can suggest one of three layouts, never a binding or a permission. */
+    public void observeControls(java.util.function.BooleanSupplier menu, java.util.function.BooleanSupplier rewind) {
+        window.observeControls(menu, rewind);
+    }
+
     public List<ModDescriptor> mods() { return payload.mods(); }
     @Override public RomImageCatalogue images() { return payload.catalogue(); }
     @Override public Role modRole() { return Role.WORKER; }

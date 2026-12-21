@@ -34,6 +34,24 @@ class TestMasterTitleSetupGuide {
         assertTrue(empty.extrasRowsForTest().isEmpty(), "no Extras entry without a session");
     }
 
+    @Test void fixedLibraryUsesOnlyGrantedCardsOrOpensExtrasWithoutOfferingImport() {
+        var config = SonicConfigurationService.createStandalone(dir);
+        var screen = hub(config, null, false);
+        screen.useFixedLibrary();
+        screen.setTitleEntries(List.of("Practice"), (games, index) -> { });
+        screen.openStartupChildForTest();
+        assertNull(screen.getSelectedGameId());
+        assertFalse(screen.onboardingOpenForTest());
+        assertNull(screen.setupGuideForTest());
+        assertTrue(screen.blocksGlobalShortcuts(), "Extras owns the first input");
+        var granted = hub(config, null, true);
+        granted.useFixedLibrary();
+        granted.openStartupChildForTest();
+        assertEquals("s2", granted.getSelectedGameId());
+        assertFalse(granted.onboardingOpenForTest());
+        assertFalse(granted.setSelectedIndex(1), "no ungranted cards");
+    }
+
     @Test void theGuideOpensOnItsOwnOncePerRunEvenWhenTheHubIsRebuilt() {
         var config = SonicConfigurationService.createStandalone(dir);
         var session = new SetupGuideSession(false);

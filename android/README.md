@@ -119,7 +119,9 @@ policy. No cartridges are transferred. The checks cover registration,
 the first 30 pictures at the game shelf, shutdown and the save exchange.
 Each mod's own scene and gameplay need separate play tests.
 
-Android 14 and later must start the hybrid. Earlier versions must refuse it independently in the worker. Both paths also exercise a data-only JAR.
+Android 14 and later must start the hybrid. Earlier versions must refuse it independently in the worker. Both paths also exercise a data-only JAR through a document provider and check that file URIs are refused. The player transfers opaque bytes. The worker checks what kind of package it received before loading any code.
+
+In an isolated game the shelf and its menus accept taps and swipes. During play the pad, A, B, C and Start return. Rewind appears beside Pause when the current game permits it. The player keeps control of Pause and Android Back, including at the shelf.
 
 Add `-e timing true` to measure launch and picture intervals. This extends
 each successful visit to 180 frames. The test polls the player's frame

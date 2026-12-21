@@ -37,6 +37,7 @@ public final class SessionClient implements AutoCloseable {
     private volatile long lastUpdated;
     private volatile long accepted;
     private volatile boolean audioUnavailable;
+    private volatile SessionWire.Controls controls = SessionWire.Controls.BUTTONS;
     private volatile boolean paused;
     private volatile boolean checkpoint;
     private SessionInput pending = SessionInput.NONE;
@@ -75,6 +76,7 @@ public final class SessionClient implements AutoCloseable {
     public Stage stage() { return stage; }
     public long acceptedFrames() { return accepted; }
     public boolean audioUnavailable() { return audioUnavailable; }
+    SessionWire.Controls controls() { return controls; }
 
     public synchronized void pause(boolean value) {
         current = pending = SessionInput.NONE;
@@ -112,8 +114,9 @@ public final class SessionClient implements AutoCloseable {
         return true;
     }
 
-    private synchronized void publish(byte[] frame) {
-        System.arraycopy(frame, 0, latest, 0, latest.length);
+    private synchronized void publish(SessionWire.Picture picture) {
+        System.arraycopy(picture.rgba, 0, latest, 0, latest.length);
+        controls = picture.controls;
         accepted++;
     }
 
@@ -197,6 +200,9 @@ public final class SessionClient implements AutoCloseable {
                     stage = Stage.GAME;
                     nextCheckpoint = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
                     deadline = System.nanoTime() + frameBudget;
+                    // Finish or cancellation may have arrived during the checkpoint reply.
+                    // Recheck state before issuing another STEP to a paused game.
+                    continue;
                 }
                 // If focus was lost during launch, finish the first frame so we can checkpoint
                 // and the player can offer Resume. Never keep stepping behind a suspended window.
@@ -210,7 +216,7 @@ public final class SessionClient implements AutoCloseable {
                 picture.read(in, sequence++);
                 if (!active()) return;
                 deadline = System.nanoTime() + frameBudget;
-                publish(picture.rgba);
+                publish(picture);
                 state.compareAndSet(State.STARTING, State.PLAYING);
                 if (device != null) {
                     try {

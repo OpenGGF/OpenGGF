@@ -78,7 +78,7 @@ public final class FrameTransfer implements SessionLauncher {
         long now = System.nanoTime();
         // The production client validates the previous frame before sending another
         // request. Skip HELLO, READY, checkpoints and any incomplete response.
-        if (tag == 3 && bytes >= 9 + 320 * 224 * 4 && ++pictures > warmup && samples < tailMicros.length) {
+        if (tag == 3 && bytes >= 10 + 320 * 224 * 4 && ++pictures > warmup && samples < tailMicros.length) {
             replyMicros[samples] = (last - started) / 1000;
             tailMicros[samples++] = (last - first) / 1000;
         }

@@ -3,6 +3,7 @@ package com.openggf.isolation;
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.control.TouchControlContext;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
 import com.openggf.game.GameServices;
@@ -125,7 +126,9 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void action(SessionText label, Runnable choose) { row(label.text(), "", choose); }
     private void row(String name, String tag, Runnable choose) { rows.add(new Row(name, tag, choose)); }
 
-    private void home() {
+    private void home() { home(null); }
+
+    private void home(Entry installed) {
         page(MODS.text(), group.isEmpty() ? ENTRY.text() : GROUP_INFO.text(), this::exit);
         if (!group.isEmpty()) {
             row(GROUP.text(), Integer.toString(group.size()), () -> chooseMedia(List.copyOf(group), false));
@@ -136,6 +139,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         action(SAVES, this::manageSaves);
         if (listing.rollback()) action(ROLLBACK, () -> confirm(ROLLBACK_CONFIRM, () -> change(library::rollback, STORE_FAILED)));
         for (var entry : listing.items()) {
+            if (entry.equals(installed)) lastSelection = rows.size();
             String badge = switch (entry.origin()) {
                 case INCLUDED -> INCLUDED.text();
                 case LOCAL, PICKED -> LOCAL.text();
@@ -148,7 +152,8 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         }
         if (rows.isEmpty()) action(BACK, this::exit);
         select(Math.min(lastSelection, rows.size() - 1));
-        if (player.sessionLauncher() == null) message = MISSING.text();
+        if (installed != null) message = INSTALLED.text();
+        else if (player.sessionLauncher() == null) message = MISSING.text();
         else if (player.acceptsExternalPackages() && !player.acceptsCreatorCode()) message = DATA_ONLY.text();
         else if (listing.items().isEmpty()) message = EMPTY.text();
     }
@@ -186,14 +191,14 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             message = DATA_ONLY.text();
         }
         if (entry.revoked() && entry.update()) {
-            action(UPDATE, () -> change(() -> library.install(entry), STORE_FAILED));
+            action(UPDATE, () -> install(entry));
         }
         if (!entry.revoked()) {
             boolean available = entry.origin() != Source.CATALOGUE && entry.origin() != Source.PICKED;
             if (available) action(PLAY, () -> chooseMedia(List.of(entry), false));
             action(TRY_ONCE, () -> chooseMedia(List.of(entry), true));
             if (!available || entry.update()) {
-                action(available ? UPDATE : INSTALL, () -> change(() -> library.install(entry), STORE_FAILED));
+                action(available ? UPDATE : INSTALL, () -> install(entry));
             }
             if (available) action(group.contains(entry) ? REMOVE : ADD, () -> {
                 if (!group.remove(entry)) group.add(entry);
@@ -204,6 +209,14 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             action(UNINSTALL, () -> confirm(REMOVE_CONFIRM, () -> change(() -> library.uninstall(entry), STORE_FAILED)));
         }
         action(BACK, this::home);
+    }
+
+    private void install(Entry entry) {
+        read(() -> library.install(entry), result -> {
+            listing = result.listing();
+            group.clear();
+            home(result.installed());
+        }, STORE_FAILED);
     }
 
     private void confirm(SessionText prompt, Runnable yes) {
@@ -446,14 +459,12 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
                     pause();
                     return true;
                 }
-                boolean rewindTap = player.capabilities().touch() && p.x() >= 217 && p.x() < 247
-                        && p.y() >= 0 && p.y() < 20;
                 boolean pressed = p.click() || input.isMouseButtonDown(0);
                 boolean focused = PlatformRuntime.window().focused();
                 if (!focused) typing = false;
                 SessionInput pad = new SessionInput(SessionInput.mask(input.logical().player1()),
-                        SessionInput.mask(input.logical().player2()), input.isRewindHeld() || rewindTap && pressed, false,
-                        p.x(), p.y(), !rewindTap && pressed, p.wheel(),
+                        SessionInput.mask(input.logical().player2()), input.isRewindHeld(), false,
+                        p.x(), p.y(), pressed, p.wheel(),
                         typing ? SessionKeyboard.sample(input) : SessionKeyboard.OFF);
                 if (pulse != null) { pad = pulse; pulse = null; }
                 if (!focused) pad = SessionInput.NONE;
@@ -514,14 +525,16 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         }
         if (rows.isEmpty()) return;
         int old = focus;
-        if (MenuInput.down(input) || p.wheel() < 0) select((focus + 1) % rows.size());
-        if (MenuInput.up(input) || p.wheel() > 0) select(Math.floorMod(focus - 1, rows.size()));
+        if (MenuInput.down(input)) select((focus + 1) % rows.size());
+        if (MenuInput.up(input)) select(Math.floorMod(focus - 1, rows.size()));
+        // A swipe can deliver several wheel notches at once. Stop at the edge of the list.
+        if (p.wheel() != 0) select((int) Math.max(0, Math.min(rows.size() - 1L, (long) focus - p.wheel())));
         if (MenuInput.left(input)) select(Math.max(0, focus - VISIBLE));
         if (MenuInput.right(input)) select(Math.min(rows.size() - 1, focus + VISIBLE));
         int over = top + (p.y() - ROW_Y) / ROW_H;
         boolean inside = p.x() >= 8 && p.x() < 312 && p.y() >= ROW_Y && p.y() < ROW_Y + VISIBLE * ROW_H
                 && over >= top && over < rows.size();
-        if (inside && (p.moved() || p.click())) select(over);
+        if (inside && (p.moved() && p.wheel() == 0 || p.click())) select(over);
         if (old != focus) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
         if (MenuInput.accept(input) || inside && p.click()) {
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
@@ -547,11 +560,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
                 MenuChrome.panel(font, 4, 2, MenuChrome.compactWidth(indicator) + 10, 14);
                 MenuChrome.compact(font, indicator, 9, 5, MenuChrome.AMBER);
             }
-            if (player.capabilities().touch()) {
-                // The shared touch controller already owns Start and Pause.
-                MenuChrome.panel(font, 220, 2, 23, 14);
-                MenuChrome.compact(font, "<<", 225, 5, MenuChrome.GOLD);
-            } else {
+            if (!player.capabilities().touch()) {
                 MenuChrome.panel(font, 299, 2, 18, 14);
                 MenuChrome.compact(font, "II", 303, 5, MenuChrome.GOLD);
             }
@@ -589,6 +598,13 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     }
 
     private void exit() { close = true; }
+    @Override public TouchControlContext sessionControls() {
+        return game.controls() == SessionWire.Controls.MENU
+                ? TouchControlContext.SESSION_MENU : TouchControlContext.SCENE;
+    }
+    @Override public boolean sessionRewindAvailable() {
+        return game.controls() == SessionWire.Controls.BUTTONS_WITH_REWIND;
+    }
     @Override public boolean playing() {
         return game != null && !paused && game.state() == SessionClient.State.PLAYING;
     }

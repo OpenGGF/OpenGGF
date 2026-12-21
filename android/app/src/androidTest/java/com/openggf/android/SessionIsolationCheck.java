@@ -201,7 +201,8 @@ public final class SessionIsolationCheck extends Instrumentation {
                     + "\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: {}\nartOverrides: {}\n")
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
-        runGame(SessionPlan.Artifact.local(data));
+        runGame(SessionPlan.Artifact.local(ModDocumentCheck.importData(app, data)));
+        Log.i(TAG, "Data document import and play passed");
         checkHybrid(host, "creator.jar");
         if (checkAll) checkHybrid(host, "time-attack.jar");
     }

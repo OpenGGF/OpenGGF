@@ -41,7 +41,8 @@ final class RomImport {
     /** A short-lived, opaque picker copy. The ordinary ROM and mod directories are never staging areas. */
     static synchronized Result mod(Context context, Intent selection) {
         var uri = selection.getData();
-        if (!BuildConfig.SIDELOAD_CODE || android.os.Build.VERSION.SDK_INT < 34 || uri == null
+        // Copy opaque documents on every sideload API. Only the worker can admit Java code.
+        if (!BuildConfig.SIDELOAD_CODE || uri == null
                 || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
             return new Result(List.of(), 1, "Choose one mod document.");
         }

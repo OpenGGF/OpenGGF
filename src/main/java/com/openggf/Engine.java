@@ -768,6 +768,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void runLive() {
 		try {
 			init();
+			if (PlatformRuntime.host() instanceof WorkerHost worker)
+				worker.observeControls(() -> getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN, gameLoop::touchRewindAllowed);
 			loop();
 		} finally {
 			com.openggf.configuration.PendingRestart.clearAtShutdown();
@@ -922,7 +924,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
 		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
-		if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()) next = TouchControlContext.SCENE;
+		if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()) next = masterTitleScreen.sessionControls();
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
@@ -932,9 +934,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return next;
 	}
 
+	private boolean touchRewindAvailable() {
+		return masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()
+				? masterTitleScreen.sessionRewindAvailable() : gameLoop.touchRewindAllowed();
+	}
+
 	private TouchControls.Layout touchLayout(TouchControlContext context) {
 		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportWidth, viewportHeight,
-				window.safeArea(), window.pixelsPerMillimetre(), context, gameLoop.touchRewindAllowed(), touchPreferences());
+				window.safeArea(), window.pixelsPerMillimetre(), context, touchRewindAvailable(), touchPreferences());
 	}
 
 	private TouchPreferences touchPreferences() {
@@ -984,6 +991,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
+		} else if (context == TouchControlContext.SESSION_MENU) {
+			touchPointer.touch(inputHandler, pointer, action, x, y, size.height() * layout.scale() / windowHeight);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
 				|| context == TouchControlContext.MENU) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
@@ -2663,7 +2672,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int multiplayerEntry = -1;
 		for (int i = 0; i < titleEntries.size(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
-		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
+		if (PlatformRuntime.host() instanceof WorkerHost) screen.useFixedLibrary();
+		else screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
 		return screen;
 	}
 
@@ -3627,7 +3637,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private FrameAdvance advanceWindowFrame() {
 		if (touchControls == null) return advanceFrame();
 		syncTouchContext();
-		touchControls.rewindAllowed(gameLoop.touchRewindAllowed());
+		touchControls.rewindAllowed(touchRewindAvailable());
 		GameMode mode = getCurrentGameMode();
 		long acknowledged = InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
 		try {

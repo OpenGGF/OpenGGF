@@ -11,9 +11,11 @@ Open **Mods** on the game shelf. On a supported installation, a fresh game proce
 
 For a combination, use **Add to group** on each package, then **Play selected group**. A catalogue package brings its pinned dependencies. For loose files, add dependencies yourself. Group members share one worker and can affect each other. Never combine private work with an unfamiliar mod.
 
-On desktop, the library also lists regular `.jar` and `.ggfmod` files already in `mods/`. These are references to your own files. The file picker copies an installation into `isolated-imports/`. On [Android](../../android/README.md#build-with-example-mods), a local sideload build on Android 14 or newer can import a package with Android bytecode. A desktop-only Java JAR needs conversion by its author. A package without code needs no conversion.
+On desktop, the library also lists regular `.jar` and `.ggfmod` files already in `mods/`. These are references to your own files. The file picker copies an installation into `isolated-imports/`. On [Android](../../android/README.md#build-with-example-mods), a local sideload build on Android 14 or newer can import a package with Android bytecode. A desktop-only Java JAR needs conversion by its author. A package without code needs no conversion. Android sideload builds support data packages from Android 10. After installation, the library selects the installed copy.
 
 If the player says the isolated runtime is unavailable, use a build with a [matching worker](../../tools/mod-isolation/README.md). A standalone Java download needs its companion runtime. Never run a downloaded mod with `java -jar`, a developer tool or an authoring command to get around a failure.
+
+A session can use only the games you granted when you started it. If you choose **No game** and a mod supplies only Extras, its Extras menu opens first. To change game access, leave the session and start a new one.
 
 ## Leave a session
 

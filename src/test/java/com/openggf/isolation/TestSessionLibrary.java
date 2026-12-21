@@ -27,6 +27,7 @@ class TestSessionLibrary {
             @Override public Path workingDirectory() { return files; }
         });
         when(player.acceptsExternalPackages()).thenReturn(external);
+        when(player.catalogSignatures()).thenCallRealMethod();
         return new SessionLibrary(player, roms);
     }
 
@@ -38,10 +39,12 @@ class TestSessionLibrary {
         var picked = SessionLibrary.local(original, PICKED);
         try (var library = library(true, roms)) {
             assertEquals(List.of(RomIdentity.S2), library.list().games());
-            library.install(picked);
-            var local = library.list().items().stream().filter(e -> e.origin() == LOCAL).toList();
+            var installation = library.install(picked);
+            var local = installation.listing().items().stream().filter(e -> e.origin() == LOCAL).toList();
             assertEquals(2, local.size());
             var imported = local.stream().filter(library::removable).findFirst().orElseThrow();
+            assertEquals(imported, installation.installed(), "focus the managed copy after import");
+            assertEquals(imported, library.install(picked).installed(), "re-import selects the same package");
             var loose = local.stream().filter(e -> !library.removable(e)).findFirst().orElseThrow();
             assertThrows(IOException.class, () -> library.uninstall(loose));
             var before = library.prepare(List.of(imported, loose), List.of(), true, false);

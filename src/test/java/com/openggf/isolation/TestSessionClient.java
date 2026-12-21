@@ -77,6 +77,7 @@ class TestSessionClient {
                         assertEquals(0, payload.save().length);
                     }
                     pipes.out.writeInt(SessionWire.READY);
+                    pipes.out.flush();
                     pipes.frame(0);
                 }
                 assertTrue(pipes.stopped.await(4, TimeUnit.SECONDS));
@@ -118,6 +119,7 @@ class TestSessionClient {
                 assertArrayEquals(new byte[]{7}, payload.save());
             }
             pipes.out.writeInt(SessionWire.READY);
+            pipes.out.flush();
             pipes.frame(0);
             await(() -> client.acceptedFrames() == 1);
             var frame = ByteBuffer.allocateDirect(SessionWire.VIDEO_BYTES);
@@ -133,10 +135,12 @@ class TestSessionClient {
                 command = pipes.in.readUnsignedByte();
             }
             assertEquals(SessionWire.CHECKPOINT, command);
+            // Hold the reply until Finish is latched. No further frame may follow this save.
+            client.finish();
+            assertEquals(SessionClient.State.SAVING, client.state());
             pipes.out.writeByte(SessionWire.SAVED);
             SessionWire.writeSave(pipes.out, new byte[]{8});
             pipes.out.flush();
-            client.finish();
             assertEquals(SessionWire.SAVE_AND_EXIT, pipes.in.readUnsignedByte());
             pipes.out.writeByte(SessionWire.SAVED);
             pipes.out.writeInt(100);
@@ -159,6 +163,7 @@ class TestSessionClient {
                 assertEquals(0, payload.save().length);
             }
             pipes.out.writeInt(SessionWire.READY);
+            pipes.out.flush();
             pipes.frame(0);
             await(() -> client.state() == SessionClient.State.PLAYING);
             client.finish();
