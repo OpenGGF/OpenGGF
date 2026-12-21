@@ -3307,6 +3307,15 @@ under the matching area heading; see the
     front end works this out with one bounded Run rehearsal of its own; the
     rehearsal is advice only and is never applied.
 
+- **Stageplay: the Master Emerald keeps its green outside Hidden Palace.** A
+  Posed or Held object from another zone is drawn from a picture prepared in
+  its own zone, where only its constructor runs. The S3K Master Emerald writes
+  its green itself each frame it is on screen (loc_90700), so the picture kept
+  Hidden Palace's level colours and the emerald drew red with a white arrow in
+  every other zone. Objects whose on-screen routine writes their own colours
+  can now apply just those writes while the picture is prepared; the Master
+  Emerald does so, without advancing its palette script.
+
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
   coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
