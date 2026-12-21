@@ -318,6 +318,9 @@ public final class StageplayResources implements AutoCloseable {
                 var nativeArt = actorArt(source, actor.gameId());
                 var art = nativeArt.character(actor.character());
                 for (var key : actor.keys()) {
+                    // Live keys carry presentation markers (StageplayGestures), checked against the ROM script at run time.
+                    if ((key.animation() != 0 || key.pose() != -1)
+                            && document.playerModeAt(actor.id(), key.frame()) == StageplayDocument.PlayerMode.LIVE) continue;
                     if (key.pose() >= art.frameCount()) throw new IllegalArgumentException("Missing mapping frame for " + actor.name());
                     if (key.pose() < 0 && art.animationFrames(key.animation()).length == 0)
                         throw new IllegalArgumentException("Missing animation " + key.animation() + " for " + actor.name());

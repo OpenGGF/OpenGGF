@@ -72,6 +72,11 @@ hand-edit generated IDs or split intervals across shots.
   restarts physics at that key's position with zero speed and the game's own
   floor check decides landing or falling. No actions, held buttons or frozen
   input tracks inside a Posed interval.
+- A speaking Live player can hold still without boredom: cast `"idle": false`
+  keeps its standing frame. Act on cue with `GESTURE` (`gesture` from `catalog
+  --character`, `holdFrames`); the player gets no buttons during the hold and
+  then returns to Live control. Gestures are ROM animation entries; never ask
+  for frames the catalog lacks.
 - Use `route` (the editors' **Plan route**) for paths. Only `VERIFIED` is
   certified, and only for that exact input; search failures are not proof of
   impossibility. A verified player route is saved as a frozen input track: the

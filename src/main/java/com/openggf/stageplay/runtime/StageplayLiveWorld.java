@@ -21,6 +21,7 @@ import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayGestures;
 import com.openggf.stageplay.StageplayTimeline;
 
 import java.io.IOException;
@@ -375,6 +376,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
     private void hold(Performer p) {
         p.posed = true;
         p.goal = null; p.wait = null; p.jumpEnd = 0; p.previousHeld = 0;
+        if (p.gesture >= 0) { p.sprite.setForcedAnimationId(-1); p.gesture = -1; }
         p.status = PuppetStatus.POSED;
         p.sprite.setHidden(true);
         p.sprite.setDebugMode(true);
@@ -475,7 +477,14 @@ public final class StageplayLiveWorld implements AutoCloseable {
     private PlayerInputState input(Performer p, int frame) {
         if (p.posed) return PlayerInputState.neutral();
         var frozen = frozenInput(p, frame);
-        if (frozen != null) return frozen;
+        if (frozen != null) { perform(p, frame); return frozen; }
+        if (gestureAt(p, frame) != null) {
+            // A gesture holds the player still: no command starts inside one (document validation),
+            // and any goal or jump still running when it begins is dropped.
+            p.goal = null; p.jumpEnd = 0; p.previousHeld = 0;
+            perform(p, frame);
+            return PlayerInputState.neutral();
+        }
         if (p.wait != null && waitSatisfied(p)) { event(p, frame, "WAIT_SATISFIED", p.wait.condition().name()); p.wait = null; p.status = PuppetStatus.SATISFIED; }
         if (p.wait != null && frame >= p.deadline) { event(p, frame, "WAIT_TIMED_OUT", p.wait.condition().name()); p.wait = null; p.status = PuppetStatus.TIMED_OUT; }
         var commands = p.track.commands();
@@ -530,10 +539,103 @@ public final class StageplayLiveWorld implements AutoCloseable {
                 event(p, frame, "INTENT_TIMED_OUT", goal.kind().name()); p.goal = null; p.status = PuppetStatus.TIMED_OUT; held = 0; jump = false;
             }
         }
+        perform(p, frame);
         if (jump) held |= AbstractPlayableSprite.INPUT_JUMP;
         int pressed = held & ~p.previousHeld; p.previousHeld = held;
         return PlayerInputState.of(held, pressed, jump ? InputActionMasks.ACTION_C : 0,
                 (pressed & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_C : 0, false, false);
+    }
+
+    /**
+     * Presentation of a Live player's standing picture, applied before the world tick so the native
+     * {@code Animate_*} pass publishes it (and its DPLC) in the ordinary way. A GESTURE selects
+     * catalogued entries of the character's own ROM animation script ({@link StageplayGestures});
+     * once it ends the native animation owner takes over again. Under the idle-hold marker the idle
+     * script is held on its first entry, the standing frame. Both are read from the Live key in
+     * force, whose {@code animation}/{@code pose} pair carries the marker. Each game's wait/boredom stages are
+     * entries of that one script, advanced only by its animation timer: S1 SonAni_Wait
+     * (_anim/Sonic.asm:181) under Sonic_Animate (_incObj/01 Sonic.asm:2176); S2 SonAni_Wait
+     * (s2.asm:38702) under Sonic_Animate (s2.asm:38379) and TailsAni_Wait (s2.asm:41566) under
+     * Tails_Animate (s2.asm:41268); S3K AniSonic05, AniTails05 and AniKnuckles05 under
+     * Animate_Sonic (sonic3k.asm:24773), Animate_Tails (sonic3k.asm:29393) and Animate_Knuckles
+     * (sonic3k.asm:33069). Sonic's S3K ground mode also reads {@code cmpi.b #$1E,anim_frame} on the
+     * Wait script (loc_107F6, sonic3k.asm:21633-21643) and so never reaches that branch while held. Sonic CD's separate give-up timer
+     * ({@code ObjSonic_ChkBoredom}, see {@code CdBoredom}) is gameplay and is not changed.
+     * Input is never altered here.
+     */
+    private void perform(Performer p, int frame) {
+        var sprite = p.sprite;
+        var run = gestureAt(p, frame);
+        if (run != null) {
+            var gesture = run.gesture();
+            int elapsed = frame - run.start();
+            var script = sprite.getAnimationSet() == null ? null : sprite.getAnimationSet().getScript(gesture.animation());
+            if (elapsed == 0) {
+                if (script == null || script.frames().size() <= gesture.last()
+                        || !script.frames().subList(gesture.first(), gesture.last() + 1).equals(gesture.mappingFrames()))
+                    throw new IllegalStateException("The performer's ROM sheet does not hold gesture " + gesture.name()
+                            + " for " + p.actor.id());
+                event(p, frame, "GESTURE", gesture.name());
+            }
+            // The grounded control path drops a forced animation once move_lock is clear (the
+            // stale-force release in PlayableSpriteMovement); a one-tick lock, which that same tick's
+            // slope check counts back down, keeps the gesture's animation for this tick only.
+            // Input is neutral throughout a gesture, so the lock changes no movement decision.
+            if (sprite.getMoveLockTimer() < 1) sprite.setMoveLockTimer(1);
+            sprite.setForcedAnimationId(gesture.animation());
+            p.gesture = gesture.animation();
+            if (gesture.mode() == StageplayGestures.Mode.PLAY) {
+                if (elapsed == 0) sprite.forceAnimationRestart();
+                return;
+            }
+            sprite.setAnimationId(gesture.animation());
+            sprite.getAnimationManager().publishPreviousAnimationId(gesture.animation());
+            sprite.setAnimationFrameIndex(StageplayGestures.entryAt(gesture, elapsed, (script.delay() & 0xFF) + 1));
+            sprite.setAnimationTick(0); // this tick's Animate pass publishes the selected entry
+            return;
+        }
+        if (p.gesture >= 0) {
+            // The native animator selects again and restarts its script, as on any animation change.
+            sprite.setForcedAnimationId(-1);
+            sprite.forceAnimationRestart();
+            p.gesture = -1;
+        }
+        var key = keyAt(p, frame);
+        if (StageplayGestures.idleHold(key.animation(), key.pose())
+                && sprite.getAnimationProfile() instanceof com.openggf.sprites.animation.ScriptedVelocityAnimationProfile profile
+                && sprite.getAnimationId() == profile.getIdleAnimId() && sprite.getAnimationFrameIndex() > 0)
+            sprite.setAnimationFrameIndex(0);
+    }
+
+    private record GestureRun(StageplayGestures.Gesture gesture, int start) { }
+
+    private ActorKey keyAt(Performer p, int frame) {
+        var keys = p.actor.keys();
+        ActorKey held = keys.getFirst();
+        for (ActorKey key : keys) if (key.frame() <= frame) held = key;
+        return held;
+    }
+
+    /** The gesture marked on the Live key in force, with the frame its run of marked keys began. */
+    private GestureRun gestureAt(Performer p, int frame) {
+        var keys = p.actor.keys();
+        int index = 0;
+        for (int i = 0; i < keys.size(); i++) if (keys.get(i).frame() <= frame) index = i;
+        ActorKey key = keys.get(index);
+        var gesture = StageplayGestures.marked(p.actor.gameId(), p.actor.character(), key.animation(), key.pose());
+        if (gesture.isEmpty()) return null;
+        // A run of keys with the same marker is one gesture; shot entries and mode switches start a new one.
+        while (index > 0 && !runBreak(p, keys.get(index).frame())) {
+            ActorKey previous = keys.get(index - 1);
+            if (previous.animation() != key.animation() || previous.pose() != key.pose()) break;
+            index--;
+        }
+        return new GestureRun(gesture.get(), keys.get(index).frame());
+    }
+
+    private boolean runBreak(Performer p, int frame) {
+        if (frame == 0 || p.track.modes().stream().anyMatch(m -> m.frame() == frame)) return true;
+        return document().sceneChanges().stream().anyMatch(c -> c.frame() == frame);
     }
 
     private static boolean airAbilityButton(Performer performer) {
@@ -801,7 +903,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
     private Saved capture() {
         return new Saved(owned.getRewindRegistry().capture(), director, cast.stream().map(p -> new Control(p.index, p.previousHeld,
                 p.jumpEnd, p.goalStart, p.routeApproach, p.routeReturning, p.deadline, p.waitRings, p.lastProgress, p.rings, p.ringDelta, p.best, p.hoverY,
-                p.goal, p.wait, p.command, p.status, p.arrived, p.targetStatus, p.hurt, p.onObject, p.abilityState, Set.copyOf(p.seenTargets), p.posed)).toList(), List.copyOf(events), objectCast == null ? null : objectCast.capture());
+                p.goal, p.wait, p.command, p.status, p.arrived, p.targetStatus, p.hurt, p.onObject, p.abilityState, Set.copyOf(p.seenTargets), p.posed, p.gesture)).toList(), List.copyOf(events), objectCast == null ? null : objectCast.capture());
     }
     private void restore(Saved saved) {
         owned.getRewindRegistry().restore(saved.world()); director = saved.camera();
@@ -811,19 +913,20 @@ public final class StageplayLiveWorld implements AutoCloseable {
             var p = cast.get(i); var s = saved.cast().get(i);
             p.index=s.index(); p.previousHeld=s.previousHeld(); p.jumpEnd=s.jumpEnd(); p.goalStart=s.goalStart(); p.routeApproach=s.routeApproach(); p.routeReturning=s.routeReturning();
             p.deadline=s.deadline(); p.waitRings=s.waitRings(); p.lastProgress=s.lastProgress(); p.rings=s.rings(); p.ringDelta=s.ringDelta();
-            p.best=s.best(); p.hoverY=s.hoverY(); p.goal=s.goal(); p.wait=s.waiting(); p.command=s.command(); p.status=s.status(); p.arrived=s.arrived(); p.targetStatus=s.targetStatus(); p.hurt=s.hurt(); p.onObject=s.onObject(); p.abilityState=s.abilityState(); p.seenTargets.clear(); p.seenTargets.addAll(s.seenTargets()); p.posed=s.posed();
+            p.best=s.best(); p.hoverY=s.hoverY(); p.goal=s.goal(); p.wait=s.waiting(); p.command=s.command(); p.status=s.status(); p.arrived=s.arrived(); p.targetStatus=s.targetStatus(); p.hurt=s.hurt(); p.onObject=s.onObject(); p.abilityState=s.abilityState(); p.seenTargets.clear(); p.seenTargets.addAll(s.seenTargets()); p.posed=s.posed(); p.gesture=s.gesture();
         }
     }
     private record Saved(CompositeSnapshot world, CameraPose camera, List<Control> cast, List<LiveEvent> events, StageplayObjectCast.Snapshot objects) { }
     private record Control(int index, int previousHeld, int jumpEnd, int goalStart, int routeApproach, boolean routeReturning, int deadline, int waitRings,
                            int lastProgress, int rings, int ringDelta, double best, double hoverY, PuppetCommand goal,
-                           PuppetCommand waiting, PuppetCommand command, PuppetStatus status, boolean arrived, String targetStatus, boolean hurt, boolean onObject, int abilityState, Set<Integer> seenTargets, boolean posed) { }
+                           PuppetCommand waiting, PuppetCommand command, PuppetStatus status, boolean arrived, String targetStatus, boolean hurt, boolean onObject, int abilityState, Set<Integer> seenTargets, boolean posed, int gesture) { }
     private static final class Performer {
         final Actor actor; final PuppetTrack track; final ActorKey anchor; AbstractPlayableSprite sprite;
         final Set<Integer> seenTargets = new HashSet<>();
         int index, previousHeld, jumpEnd, goalStart, routeApproach, deadline, waitRings, lastProgress, rings, ringDelta;
         double best = Double.POSITIVE_INFINITY, hoverY; boolean arrived, hurt, onObject, routeReturning, posed; int abilityState;
         PuppetCommand goal, wait, command; PuppetStatus status = PuppetStatus.IDLE; String targetStatus = "NONE";
+        int gesture = -1; // the animation a GESTURE forces, until it is released
         Performer(Actor actor, PuppetTrack track, ActorKey anchor) { this.actor=actor; this.track=track; this.anchor=anchor; }
     }
     /** Read-only diagnostics for native route qualification and focused authoring checks. */

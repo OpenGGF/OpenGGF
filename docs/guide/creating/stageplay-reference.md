@@ -75,6 +75,7 @@ The whole scene can be up to 36,000 frames (ten minutes).
 | `puppet` | no | `true` | `true` for a **Live** player (moves with the game's physics; it can switch to Posed at a key), `false` for a player that is **Posed** throughout (you key every position). |
 | `snapToFloor` | no | `true` | Live players only. At the start of each shot, attach the feet to a floor within 14 pixels. Turn it off for a deliberate fall. A hand-back from Posed never snaps. |
 | `collisionPath` | no | `0` | Live players only. Terrain layer `0` or `1`. |
+| `idle` | no | `true` | Live players only. `false` holds the standing frame while the player stands still, so the game's own wait and boredom animation (foot tap, look-back, lying down) never starts mid-line. Movement and actions are unchanged. |
 
 A character from one game can appear in a set from another, for example Sonic
 1's Sonic in Sonic 3 & Knuckles' Angel Island. Each character's game must have a
@@ -238,11 +239,14 @@ character directly, so a destination is an attempt, not a promise.
 | `GLIDE_TO` | like `MOVE_TO` | Sonic 3 & Knuckles Knuckles only: glide toward a point. |
 | `SPINDASH` | like `MOVE_TO`; `holdFrames` must be 24 | Charge and release a spin dash. Written by the route planner. |
 | `FACE_LEFT`, `FACE_RIGHT` | | Tap left or right once to turn. Written by the route planner; you may also write them. |
+| `GESTURE` | `gesture`, `holdFrames` (1–3600) | Show a named pose or animation from the character's own ROM animations for the hold, then return to normal Live control. The player gets no buttons during the hold. `catalog --character` lists the names. |
 
 Rules:
 
 - Two movement actions cannot share a frame; a movement and a jump can.
 - Two jumps need at least one released frame between them.
+- No other action of the same player may start inside a `GESTURE` hold, and the
+  hold must end inside the shot and before a switch to Posed.
 - A jump, hover, crouch or look-up hold cannot cross into the next shot.
 - Every shot resets the cast to their frame-0 keys and forgets earlier actions.
 
@@ -289,7 +293,7 @@ Each shot's `objects` maps role IDs to keys:
 | `mode` | `FREE` | `FREE` is **Live**: the object runs its own behaviour. `PUPPET` is **Held**: frozen so you can move it with `objectActions`. `POSE` is **Posed**: placed with its frame exactly at each key. |
 | `facing` | `RIGHT` | `LEFT` or `RIGHT`, as seen on screen. |
 | `visible` | `true` | Show or hide it. |
-| `animation`, `pose` | `0`, `-1` | Animation, or a held sprite frame (`pose` ≥ 0). Live keys must keep the defaults. |
+| `animation`, `pose` | `0`, `-1` | Animation, or a held sprite frame (`pose` ≥ 0). Live keys must keep the defaults; use the cast `idle` switch and `GESTURE` actions instead. In the compiled scene those set the Live keys' pair to `5`, `0` (idle held) or the gesture's script and first entry. |
 | `interpolation` | `HOLD` (Live), `LINEAR` (others) | Live keys must use `HOLD`. |
 | `parts` | `[]` | Frames for individual parts of a multi-part object: `{"partId":"root/0","animation":0,"pose":0}`. |
 

@@ -3039,6 +3039,15 @@ under the matching area heading; see the
   of squashed onto it, and a dialogue's last line keeps them inside its panel. The line metric is
   still ten rows, and engine menus are unchanged.
 
+- **Stageplay actors stand still and gesture on cue.** A Live cast member with `"idle": false`
+  holds its standing frame instead of drifting into the game's wait and boredom animation
+  mid-line. A `GESTURE` action (`"gesture": "point", "holdFrames": 90`) shows a named pose or
+  animation for its hold, then hands the player back to Live control. Gestures are entries of
+  each character's own ROM animation scripts: Sonic 3 & Knuckles Sonic (`point`, `thumbs-up`,
+  `look-back`, `foot-tap`, `face-camera`, `victory`), Tails and Knuckles, plus Sonic 2 Sonic and
+  Tails and Sonic 1 Sonic. `catalog --character` lists each character's gestures. Existing
+  scenes keep their exact bytes.
+
 - **Stageplay dialogue can use the games' own lettering.** A dialogue skin's optional `font`
   chooses `s2-menu` or `s3k-menu`, the level-select capitals decoded from that game's ROM, so a
   mod's cutscenes can match its menus. Lowercase draws as capitals in 8-pixel cells on a 10-pixel

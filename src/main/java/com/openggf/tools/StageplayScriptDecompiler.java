@@ -5,13 +5,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayGestures;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** Reconstructs editable, shot-local screenplay from the complete canonical document. */
 public final class StageplayScriptDecompiler {
@@ -50,6 +55,10 @@ public final class StageplayScriptDecompiler {
         for (var puppet : canonical.withArray("puppets")) {
             puppets.put(puppet.path("actorId").textValue(), (ObjectNode) puppet);
         }
+        Set<Integer> boundaries = new HashSet<>();
+        boundaries.add(0);
+        for (var change : canonical.withArray("sceneChanges")) boundaries.add(change.path("frame").intValue());
+        Map<String, List<ObjectNode>> gestures = new LinkedHashMap<>();
         ArrayNode cast = script.putArray("cast");
         for (var actor : canonical.withArray("actors")) {
             ObjectNode role = actor.deepCopy();
@@ -59,6 +68,10 @@ public final class StageplayScriptDecompiler {
             if (puppet != null) {
                 role.set("snapToFloor", puppet.get("snapToFloor"));
                 role.set("collisionPath", puppet.get("collisionPath"));
+                List<ObjectNode> spans = new ArrayList<>();
+                if (!unmark((ObjectNode) actor, puppet, boundaries, document.durationFrames(), spans))
+                    role.put("idle", false);
+                gestures.put(role.path("id").textValue(), spans);
             }
             cast.add(role);
         }
@@ -120,8 +133,16 @@ public final class StageplayScriptDecompiler {
                             if (key.path("frame").intValue() == frame)
                                 ((ObjectNode) key).set("mode", mode.get("mode"));
                     }
-                    actions.set(
-                            id, localize((ArrayNode) puppet.get("commands"), first, end, "frame"));
+                    ArrayNode local = localize((ArrayNode) puppet.get("commands"), first, end, "frame");
+                    // GESTURE actions rejoin the shot's actions in frame order (none shares a command's frame).
+                    for (ObjectNode gesture : gestures.get(id)) {
+                        int frame = gesture.path("frame").intValue();
+                        if (frame < first || frame >= end) continue;
+                        int at = 0;
+                        while (at < local.size() && local.get(at).path("frame").intValue() < frame - first) at++;
+                        local.insert(at, gesture.deepCopy().put("frame", frame - first));
+                    }
+                    actions.set(id, local);
                 }
             }
             ObjectNode objectTracks = shot.putObject("objects");
@@ -142,6 +163,68 @@ public final class StageplayScriptDecompiler {
             first = end;
         }
         return script;
+    }
+
+    /**
+     * Inverts the screenplay compiler's Live presentation markers on {@code actor}'s canonical keys:
+     * gesture runs become GESTURE actions in {@code spans} (absolute frames), the keys the compiler
+     * inserted at a gesture's start and end are dropped, and Live keys return to native animation.
+     * Returns whether the player idles natively (false when its Live keys hold the idle script).
+     */
+    private static boolean unmark(
+            ObjectNode actor, ObjectNode puppet, Set<Integer> boundaries, int duration, List<ObjectNode> spans) {
+        String game = actor.path("gameId").textValue(), character = actor.path("character").textValue();
+        ArrayNode keys = (ArrayNode) actor.get("keys");
+        Set<Integer> switches = new HashSet<>();
+        for (JsonNode change : puppet.withArray("modes")) switches.add(change.path("frame").intValue());
+        List<Boolean> live = new ArrayList<>();
+        boolean liveNow = true;
+        int changeIndex = 0;
+        var changes = puppet.withArray("modes");
+        for (JsonNode key : keys) {
+            int frame = key.path("frame").intValue();
+            while (changeIndex < changes.size() && changes.get(changeIndex).path("frame").intValue() <= frame)
+                liveNow = changes.get(changeIndex++).path("mode").asText().equals("LIVE");
+            live.add(liveNow);
+        }
+        boolean idleHeld = false;
+        List<Integer> synthetic = new ArrayList<>();
+        StageplayGestures.Gesture running = null;
+        for (int index = 0; index < keys.size(); index++) {
+            ObjectNode key = (ObjectNode) keys.get(index);
+            int frame = key.path("frame").intValue();
+            boolean breaks = boundaries.contains(frame) || switches.contains(frame);
+            var gesture = live.get(index)
+                    ? StageplayGestures.marked(game, character, key.path("animation").intValue(), key.path("pose").intValue())
+                            .orElse(null)
+                    : null;
+            if (running != null && (breaks || gesture != running)) {
+                // The run ends here; this key is synthetic when it only repeats the key before it.
+                spans.getLast().put("holdFrames", frame - spans.getLast().path("frame").intValue());
+                if (!breaks && same(keys.get(index - 1), key)) synthetic.add(index);
+                running = null;
+            }
+            if (gesture != null && running == null) {
+                spans.add(JSON.createObjectNode().put("frame", frame).put("kind", "GESTURE")
+                        .put("gesture", gesture.name()).put("holdFrames", duration - frame));
+                if (!breaks && index > 0 && same(keys.get(index - 1), key) && !synthetic.contains(index))
+                    synthetic.add(index);
+                running = gesture;
+            }
+            if (live.get(index) && gesture == null)
+                idleHeld |= StageplayGestures.idleHold(key.path("animation").intValue(), key.path("pose").intValue());
+        }
+        for (int index = 0; index < keys.size(); index++)
+            if (live.get(index)) ((ObjectNode) keys.get(index)).put("animation", 0).put("pose", -1);
+        for (int index = synthetic.size() - 1; index >= 0; index--) keys.remove((int) synthetic.get(index));
+        return !idleHeld;
+    }
+
+    /** Whether two keys differ only in frame and presentation marker. */
+    private static boolean same(JsonNode before, JsonNode key) {
+        ObjectNode a = before.deepCopy(), b = key.deepCopy();
+        for (ObjectNode node : List.of(a, b)) node.remove(List.of("frame", "animation", "pose"));
+        return a.equals(b);
     }
 
     /** A crossing interval remains owned by its start shot; its end is relative to that origin. */
