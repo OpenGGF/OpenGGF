@@ -1,6 +1,6 @@
 # Starpost Valley — a farming life in Green Hill, after the credits
 
-A code mod for OpenGGF's JVM build: a complete *Stardew Valley*–style farming and life game played
+A code mod for OpenGGF, a complete *Stardew Valley*–style farming and life game played
 through a belt-view farm **mod scene** and real Sonic 3 & Knuckles **acts** for the valley,
 Marble Ruins, running festivals and Waterfall Lake. Every Sonic game ends with Sonic running away
 from the wreckage of his victory. This is the part the credits skip: Green Hill churned up by
@@ -25,7 +25,9 @@ icons, and tilling stays the farmer's spin dash.
 
 ## Requirements
 
-- The OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
+- An OpenGGF installation with a matching
+  [isolation runtime](../../tools/mod-isolation/README.md) (or a Java 25
+  checkout for unsandboxed development runs).
 - **Sonic 3 & Knuckles** (locked-on) **and Sonic 1**, both set up as for the stock games. Without
   Sonic 1 the mod explains what is missing. **Sonic 2** is optional: when supplied, more tracks join
   the jukebox.
@@ -38,9 +40,17 @@ examples/starpost-valley/play.sh --fresh     # ...after deleting the save and se
 python3 examples/build_example.py starpost-valley   # just package target/examples/starpost-valley/starpost-valley.jar
 ```
 
-To install the jar instead, copy it into `mods/` and enable and trust it in the Mod Manager; then
-choose **Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). *Play Sonic 3 &
-Knuckles* on its title returns to the stock game; holding Escape returns to the master title.
+`play.sh` runs trusted local source unsandboxed through `ggfmod run`. To play
+the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/examples/starpost-valley/starpost-valley.jar` (or place it in `mods/` on
+desktop), grant **All three games** (or the cartridges you own, including
+**Sonic 3 & Knuckles** and **Sonic 1**), choose **Play** or **Try once**, and
+choose **Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. The mod plays at 16:9 (400×224). *Play Sonic 3 & Knuckles* on its
+title enters the stock game inside the session, and leaving through the player's
+pause menu returns to the ordinary game. See
+[Installing mods](../../docs/modding/installing-mods.md).
 
 ## Saves and options
 

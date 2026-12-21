@@ -1,0 +1,115 @@
+package com.openggf.isolation;
+
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+
+/**
+ * Single request in flight. The player allocates picture storage once. No worker-chosen
+ * dimensions, message types, object graphs, paths, text or compression formats.
+ */
+final class SessionWire {
+    private SessionWire() { }
+
+    static final int MAGIC = 0x47474604;
+    static final int HELLO = 0x48454c01;
+    static final int READY = 0x52445901;
+    static final int STEP = 1;
+    static final int SAVE_AND_EXIT = 2;
+    static final int FRAME = 3;
+    static final int SAVED = 4;
+    static final int CHECKPOINT = 5;
+    static final int WIDTH = 320;
+    static final int HEIGHT = 224;
+    static final int VIDEO_BYTES = WIDTH * HEIGHT * 4;
+    static final int AUDIO_RATE = 48_000;
+    static final int MAX_AUDIO_FRAMES = 4096;
+    static final int MAX_SAVE = 8 << 20;
+
+    static void sendVersion(DataOutputStream out) throws IOException {
+        out.writeInt(MAGIC);
+        out.write(buildId());
+        out.flush();
+    }
+
+    static void checkVersion(DataInputStream in) throws IOException {
+        expect(in.readInt(), MAGIC);
+        byte[] build = new byte[32];
+        in.readFully(build);
+        if (!java.util.Arrays.equals(build, buildId())) throw new IOException("Worker build mismatch");
+    }
+
+    /** Compare builds before admitting packages. This is a compatibility check, not attestation. */
+    static byte[] buildId() {
+        var build = com.openggf.version.AppVersion.identity();
+        return SessionPlan.digest().digest((build.baseVersion() + "\n" + build.commit() + "\n" + build.dirty())
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    static void start(DataOutputStream out, SessionPlan selection, byte[] save, SessionSettings settings)
+            throws IOException {
+        settings.send(out);
+        out.writeBoolean(selection.startAtHub());
+        out.writeByte(selection.artifacts().size());
+        for (var artifact : selection.artifacts()) artifact.send(out);
+        out.writeByte(selection.cartridges().size());
+        for (var cartridge : selection.cartridges()) cartridge.send(out);
+        writeSave(out, save);
+        out.flush();
+    }
+
+    static void expect(int actual, int expected) throws IOException {
+        if (actual != expected) throw new IOException("Invalid session response");
+    }
+
+    static int bounded(int value, int min, int max) throws IOException {
+        if (value < min || value > max) throw new IOException("Session limit exceeded");
+        return value;
+    }
+
+    static byte[] readSave(DataInputStream in) throws IOException {
+        byte[] bytes = new byte[bounded(in.readInt(), 0, MAX_SAVE)];
+        in.readFully(bytes);
+        return bytes;
+    }
+
+    static void writeSave(DataOutputStream out, byte[] bytes) throws IOException {
+        out.writeInt(bounded(bytes.length, 0, MAX_SAVE));
+        out.write(bytes);
+    }
+
+    static void request(DataOutputStream out, int sequence, SessionInput pad) throws IOException {
+        out.writeByte(STEP);
+        out.writeInt(sequence);
+        pad.write(out);
+        out.flush();
+    }
+
+    /** Reused by the host. Audio and video bytes are opaque to the protocol. */
+    static final class Picture {
+        final byte[] rgba = new byte[VIDEO_BYTES];
+        private final byte[] audio = new byte[MAX_AUDIO_FRAMES * 4];
+        final short[] pcm = new short[MAX_AUDIO_FRAMES * 2];
+        int frames;
+
+        void read(DataInputStream in, int sequence) throws IOException {
+            expect(in.readUnsignedByte(), FRAME);
+            expect(in.readInt(), sequence);
+            frames = bounded(in.readInt(), 0, MAX_AUDIO_FRAMES);
+            in.readFully(rgba);
+            in.readFully(audio, 0, frames * 4);
+            ByteBuffer.wrap(audio).asShortBuffer().get(pcm, 0, frames * 2);
+        }
+
+        void write(DataOutputStream out, int sequence) throws IOException {
+            out.writeByte(FRAME);
+            out.writeInt(sequence);
+            out.writeInt(bounded(frames, 0, MAX_AUDIO_FRAMES));
+            out.write(rgba);
+            ByteBuffer.wrap(audio).asShortBuffer().put(pcm, 0, frames * 2);
+            out.write(audio, 0, frames * 4);
+            out.flush();
+        }
+    }
+}

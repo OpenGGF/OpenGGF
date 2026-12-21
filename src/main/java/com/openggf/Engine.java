@@ -30,7 +30,7 @@ import com.openggf.editor.project.EditorProjectMenuRenderer;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.DebugFailAfterFramesAudioHandle;
-import com.openggf.io.ModInputLimits;
+import com.openggf.isolation.WorkerHost;
 import com.openggf.capture.*;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.FrameRateResolver;
@@ -756,7 +756,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				configuration.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
 				configuration.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "FIT");
 			}
-			configuration.ensureConfigFileExists();
+			if (host instanceof WorkerHost worker) worker.configure(configuration);
+			else configuration.ensureConfigFileExists();
 
 			new Engine(services).runLive();
 		} finally {
@@ -874,6 +875,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void focused(boolean focused) {
 				observeWindowActivation();
 				if (!focused) cancelTouch();
+				if (!focused && masterTitleScreen != null) masterTitleScreen.suspendModSession();
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
@@ -883,6 +885,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void iconified(boolean iconified) {
 				observeWindowActivation();
+				if (iconified && masterTitleScreen != null) masterTitleScreen.suspendModSession();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
 				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
@@ -919,6 +922,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
 		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
+		if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()) next = TouchControlContext.SCENE;
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
@@ -1024,7 +1028,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void dispatchTouchCommand(TouchControlContext context) {
 		switch (context.secondary) {
-			case PAUSE -> openTouchPause();
+			case PAUSE -> {
+				if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession())
+					InputHandlerInternalAccess.backPointerPress(inputHandler);
+				else openTouchPause();
+			}
 			case BACK -> gameLoop.touchMenus.backFromTouchScreen();
 			case SKIP -> {
 				touchControls.noteTouch();
@@ -1102,6 +1110,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean suspending = event == HostWindow.Lifecycle.PAUSE || !wasSuspended && hostSuspended();
 		if (suspending) {
 			cancelTouch();
+			if (masterTitleScreen != null) masterTitleScreen.suspendModSession();
 			if (liveFrames != null) liveFrames.suspendOutput();
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(false);
@@ -2536,22 +2545,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private java.util.function.Supplier<ModSubsystem> modCatalogLoader() {
-		return ModSubsystem.normalBootLoader(
-				() -> PlatformRuntime.storage().mods().toAbsolutePath().normalize(),
-				ModInputLimits.production(), StockMusicDomains::containsSupported,
-				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
-				com.openggf.mods.BundledModSource.Locator.production(), romManager::loadedRom);
+		return ModSubsystem.liveLoader(PlatformRuntime.host(), audioManager, romManager::loadedRom);
 	}
 
 	private void initializeExternalContentAtBoot() {
-		ExternalContentPolicy policy = new ExternalContentPolicy(PlatformRuntime.capabilities().codeMods()
-				? externalContentBootMode(configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED))
-				: ExternalContentMode.STARTUP_DETERMINISTIC);
+		ExternalContentPolicy policy = ModSubsystem.livePolicy(PlatformRuntime.host(),
+				externalContentBootMode(configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)));
 		ModSubsystem.installAtBoot(policy, modCatalogLoader());
 		try {
 			ModSubsystem subsystem = ModSubsystem.current();
 			installModRuntime(subsystem, subsystem.createRuntime());
 		} catch (IOException error) {
+			if (PlatformRuntime.host() instanceof WorkerHost) throw new java.io.UncheckedIOException(error);
 			LOGGER.log(java.util.logging.Level.WARNING, "Compiled-mod runtime initialization failed", error);
 		}
 	}
@@ -2605,7 +2610,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private com.openggf.game.SetupGuideSession setupGuideSession;
 
 	private MasterTitleScreen createMasterTitleScreen() {
-		if (setupGuideSession == null)
+		// The player owns first-run setup. A disposable game cannot save installation preferences.
+		if (setupGuideSession == null && !(PlatformRuntime.host() instanceof WorkerHost))
 			setupGuideSession = com.openggf.game.SetupGuideSession.forConfiguration(configService);
 		ensureMasterTitleAudioBackend();
 		ModuleResolutionService.LaunchPolicy policy =
@@ -2631,7 +2637,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();
-		if (modsAtBoot) {
+		if (ModSubsystem.isPlayer(PlatformRuntime.host()) && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) {
+			screen.setModManagerScreenFactory(font -> new com.openggf.isolation.SessionScreen(font, romManager, audioManager));
+		} else if (modsAtBoot && !(PlatformRuntime.host() instanceof WorkerHost)) {
 			screen.setModManagerScreenFactory(font -> ModSubsystem.current().createManager(font));
 			screen.setModManagerApplyHandler(this::reloadExternalContentAtTitle);
 		}
@@ -2639,7 +2647,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		List<com.openggf.game.nativemenu.NativeExtra> extras =
 				com.openggf.game.BuiltInNativeExtras.available(romManager);
 		List<com.openggf.mods.code.OwnedTitleEntry> titleEntries =
-				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.capabilities().multiplayer()
+				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.host() instanceof WorkerHost
+						|| PlatformRuntime.capabilities().multiplayer()
 						|| !MULTIPLAYER_MOD_ID.equals(entry.ownerModId())).toList() : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());

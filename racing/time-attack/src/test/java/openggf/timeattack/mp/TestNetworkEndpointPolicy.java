@@ -6,6 +6,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestNetworkEndpointPolicy {
     @Test
+    void portableLoopbackCheckRejectsMalformedAndNonlocalAddressesWithoutNameResolution() {
+        for (String literal : new String[]{"127.0.1.5", "127.255.255.255", "::1", "0:0:0:0:0:0:0:0001",
+                "[0:00::0:1]", "::ffff:7f00:1"}) {
+            assertTrue(NetworkEndpoints.literalLoopback(literal), literal);
+        }
+        for (String literal : new String[]{"127.0.0.256", "127.01.1.1", "127.0.0.1.", "::", "1::1", ":::1",
+                "0::0::1", "0:0:0:0:0:0:0::1", "::01:", "::2", "::ffff:8000:1", "[::1%25en0]", "::ffff:127.0.0.1"}) {
+            assertFalse(NetworkEndpoints.literalLoopback(literal), literal);
+        }
+    }
+
+    @Test
     void fakeTransportExplicitlySelectsNormalOrLocalInsecureAdmission() throws Exception {
         var delivered = new java.util.concurrent.ConcurrentLinkedQueue<String>();
         var completed = new java.util.concurrent.CountDownLatch(3);

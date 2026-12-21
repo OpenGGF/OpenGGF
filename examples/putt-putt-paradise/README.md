@@ -1,7 +1,9 @@
 # Putt Putt Paradise
 
-**Sonic 2 Mini Golf** is a Java mod for OpenGGF. Use the JVM build that
-matches your SDK. The 0.6 engines and native builds cannot load this mod.
+**Sonic 2 Mini Golf** is a Java mod for OpenGGF. Player launches require a
+matching OpenGGF installation with a qualified
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. The 0.6 engines cannot load this mod.
 
 The courses use the player's Sonic 2 ROM and the full Emerald Hill Act 1 and
 Act 2 terrain. No ROM, Sega art, or music is included in the jar. Bosses and
@@ -25,16 +27,19 @@ validation boundary. The output is `target/putt-putt-paradise/putt-putt-paradise
 It skips engine tests; packaging validation is not gameplay verification.
 `--dry-run` prints these steps without changing files or starting Maven/Java.
 
-`--run` launches through `ggfmod run`. It requires an existing ROM path and
-writes an isolated configuration and runtime state under
+`--run` launches an unsandboxed development session with your own privileges
+through `ggfmod run` for trusted local source. It requires an existing ROM path
+and writes a separate configuration and runtime state under
 `target/putt-putt-paradise/run`, leaving the checkout's configuration alone.
 The ROM is referenced by absolute path, never copied or linked into the build.
 Use Sonic 2 World REV01 (SHA-1
-`8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9`). For normal installation, place the
-validated jar in the matching engine's `mods` directory and choose Apply in the
-master title's Mod Manager to rescan. Enable it, explicitly trust its Java code,
-and choose Apply again. After replacing the jar, rescan with Apply, review trust
-for its new hash, and choose Apply again to load the update.
+`8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9`). To play the packaged JAR as a
+player, open **Mods** on the game shelf, import
+`target/putt-putt-paradise/putt-putt-paradise.jar` (or place it in `mods/` on
+desktop), grant **Sonic 2**, choose **Play** or **Try once**, and choose
+**Start game**. A matching [isolation runtime](../../tools/mod-isolation/README.md)
+is required. Updating to a rebuilt JAR creates a fresh save profile keyed by its
+new hash. See [Installing mods](../../docs/modding/installing-mods.md).
 
 ## Play
 
@@ -59,6 +64,12 @@ The prompt follows that player's actual binding: for example, `SPACE` for P1,
 `RIGHT SHIFT` for P2, or the assigned controller's physical button. A held button
 cannot confirm the handoff or accidentally start the next shot. Practice and a
 rewind retry keep their existing shot flow.
+
+In an isolated **Mods** session, the worker has no network access, so **Host**
+and **Join** direct-TCP online play is unavailable there. Practice and local
+alternating two-player competition run offline inside the session. The direct
+TCP online modes below work only in an unsandboxed development launch
+(`ggfmod run`) for trusted local source.
 
 Online, both peers see the same handoff. The active player confirms; the other
 sees who they are waiting for. The host accepts readiness before allowing a shot,

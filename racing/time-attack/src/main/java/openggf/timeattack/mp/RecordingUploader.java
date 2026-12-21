@@ -2,13 +2,17 @@ package openggf.timeattack.mp;
 
 import openggf.timeattack.AttemptInputRecording;
 
+import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.URLConnection;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -17,9 +21,14 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -50,23 +59,130 @@ public final class RecordingUploader implements AutoCloseable {
 
     @FunctionalInterface
     interface UploadTransport {
-        int send(HttpRequest request, byte[] body) throws Exception;
+        int send(UploadRequest request, byte[] body) throws Exception;
+
+        /** Aborts in-flight work and refuses later sends; called once when the uploader closes. */
+        default void abort() { }
+    }
+
+    /**
+     * One authenticated PUT. Header values are validated here (no CR/LF or other control
+     * characters), so a malformed token fails the send instead of reaching the wire.
+     */
+    record UploadRequest(URI uri, Map<String, String> headers, Duration timeout) {
+        UploadRequest {
+            Objects.requireNonNull(uri, "uri");
+            Objects.requireNonNull(timeout, "timeout");
+            headers = Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+            headers.forEach(UploadRequest::requireValidHeader);
+        }
+
+        String header(String name) { return headers.get(name); }
+
+        private static void requireValidHeader(String name, String value) {
+            if (name.isEmpty()) throw new IllegalArgumentException("empty header name");
+            for (int i = 0; i < name.length(); i++) {
+                char c = name.charAt(i);
+                if (c <= 0x20 || c >= 0x7F || c == ':') throw new IllegalArgumentException("invalid header name");
+            }
+            for (int i = 0; i < value.length(); i++) {
+                char c = value.charAt(i);
+                if ((c < 0x20 && c != '\t') || c == 0x7F || c > 0xFF)
+                    throw new IllegalArgumentException("invalid header value");
+            }
+        }
     }
 
     public RecordingUploader(String sessionToken, boolean trustInsecure) {
         this(sessionToken, httpTransport(trustInsecure), trustInsecure);
     }
 
+    /**
+     * Uses only java.base HttpURLConnection (present on desktop JDKs and Android alike). The
+     * insecure context only replaces certificate-chain trust, and only for an uploader whose
+     * admission is restricted to literal loopback; hostname verification stays the platform default.
+     */
     private static UploadTransport httpTransport(boolean trustInsecure) {
-        HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10));
-        if (trustInsecure) builder.sslContext(insecureSslContext());
-        HttpClient client = builder.build();
-        return new HttpTransport(client);
+        return new UrlConnectionTransport(trustInsecure ? insecureSslContext().getSocketFactory() : null,
+                Duration.ofSeconds(10));
     }
 
-    private record HttpTransport(HttpClient client) implements UploadTransport {
-        @Override public int send(HttpRequest request, byte[] body) throws Exception {
-            return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+    /**
+     * Matches the former java.net.http client: PUT with a fixed Content-Length, redirects never
+     * followed (3xx is a failed upload), connect timeout, a whole-request deadline that also bounds
+     * the body write, response body discarded, and close aborting in-flight sends.
+     */
+    static final class UrlConnectionTransport implements UploadTransport {
+        private final SSLSocketFactory socketFactory;
+        private final Duration connectTimeout;
+        private final ScheduledThreadPoolExecutor deadlines;
+        private final Set<HttpURLConnection> active = Collections.newSetFromMap(new IdentityHashMap<>());
+        private boolean aborted;
+
+        UrlConnectionTransport(SSLSocketFactory socketFactory, Duration connectTimeout) {
+            this.socketFactory = socketFactory;
+            this.connectTimeout = Objects.requireNonNull(connectTimeout, "connectTimeout");
+            deadlines = new ScheduledThreadPoolExecutor(1, runnable -> {
+                Thread thread = new Thread(runnable, "recording-uploader-deadline");
+                thread.setDaemon(true);
+                return thread;
+            });
+            deadlines.setRemoveOnCancelPolicy(true);
+        }
+
+        @Override public int send(UploadRequest request, byte[] body) throws IOException {
+            URLConnection opened = request.uri().toURL().openConnection();
+            if (!(opened instanceof HttpURLConnection connection))
+                throw new IOException("upload endpoint is not HTTP(S)");
+            if (socketFactory != null && connection instanceof HttpsURLConnection https)
+                https.setSSLSocketFactory(socketFactory);
+            connection.setConnectTimeout(timeoutMillis(connectTimeout));
+            connection.setReadTimeout(timeoutMillis(request.timeout()));
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setDoOutput(true);
+            connection.setRequestMethod("PUT");
+            connection.setFixedLengthStreamingMode(body.length);
+            request.headers().forEach(connection::setRequestProperty);
+
+            AtomicBoolean expired = new AtomicBoolean();
+            ScheduledFuture<?> deadline;
+            synchronized (this) {
+                if (aborted) throw new IOException("upload transport closed");
+                active.add(connection);
+                deadline = deadlines.schedule(() -> { expired.set(true); connection.disconnect(); },
+                        request.timeout().toNanos(), TimeUnit.NANOSECONDS);
+            }
+            try {
+                try (OutputStream out = connection.getOutputStream()) { out.write(body); }
+                int status = connection.getResponseCode();
+                if (expired.get()) throw new SocketTimeoutException("upload request timed out");
+                return status;
+            } catch (IOException failure) {
+                if (expired.get()) throw new SocketTimeoutException("upload request timed out");
+                throw failure;
+            } finally {
+                deadline.cancel(false);
+                synchronized (this) { active.remove(connection); }
+                connection.disconnect(); // discard the response body; never reuse a token-bearing socket.
+            }
+        }
+
+        @Override public void abort() {
+            ArrayList<HttpURLConnection> inFlight;
+            synchronized (this) {
+                if (aborted) return;
+                aborted = true;
+                inFlight = new ArrayList<>(active);
+                deadlines.shutdownNow();
+            }
+            for (HttpURLConnection connection : inFlight) connection.disconnect();
+        }
+
+        private static int timeoutMillis(Duration timeout) {
+            long millis = timeout.toMillis();
+            if (millis <= 0 || millis > Integer.MAX_VALUE) throw new IllegalArgumentException("invalid timeout");
+            return (int) millis;
         }
     }
 
@@ -255,18 +371,16 @@ public final class RecordingUploader implements AutoCloseable {
         }
         // Includes work removed from the executor queue; a late worker result cannot resolve twice.
         for (Job job : accepted) job.finish(false);
-        if (transport instanceof HttpTransport http) http.client().shutdownNow();
+        transport.abort();
     }
 
     private boolean send(String uploadUrl, byte[] recording) {
         if (isClosed() || Thread.currentThread().isInterrupted()) return false;
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(uploadUrl))
-                    .timeout(requestTimeout)
-                    .header("Authorization", "Bearer " + sessionToken)
-                    .header("Content-Type", "application/octet-stream")
-                    .PUT(HttpRequest.BodyPublishers.ofByteArray(recording))
-                    .build();
+            Map<String, String> headers = new LinkedHashMap<>();
+            headers.put("Authorization", "Bearer " + sessionToken);
+            headers.put("Content-Type", "application/octet-stream");
+            UploadRequest request = new UploadRequest(URI.create(uploadUrl), headers, requestTimeout);
             if (isClosed() || Thread.currentThread().isInterrupted()) return false;
             int status = transport.send(request, recording);
             return status / 100 == 2;

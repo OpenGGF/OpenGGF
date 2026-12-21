@@ -12,7 +12,7 @@
 -keep class com.fasterxml.jackson.dataformat.yaml.YAMLMapper { public <init>(); }
 
 # Bridges installed by the Android engine packager.
--keep class com.openggf.android.AndroidCompat { *; }
+-keep class com.openggf.platform.android.AndroidCompat { *; }
 -keep class com.openggf.game.session.EngineCallerInspectionBootstrap { *; }
 -keep class com.openggf.util.EngineCallerAccess { *; }
 -keep class com.openggf.platform.IndexedRecords { *; }

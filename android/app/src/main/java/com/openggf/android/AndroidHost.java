@@ -2,7 +2,9 @@ package com.openggf.android;
 
 import android.app.Application;
 import android.content.SharedPreferences;
-import com.openggf.mods.code.PrelinkedSceneHost;
+import com.openggf.isolation.PlayerPlatform;
+import com.openggf.isolation.SessionLauncher;
+import com.openggf.mods.marketplace.Ed25519SignatureProvider;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
 
@@ -10,7 +12,6 @@ import com.openggf.platform.HostGamepads;
 import com.openggf.platform.PcmDevice;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
-import com.openggf.platform.PlatformHost;
 import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
 
@@ -22,9 +23,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-final class AndroidHost implements PlatformHost, PrelinkedSceneHost {
+final class AndroidHost implements PlayerPlatform {
     private final AndroidSession session;
     private final Application application;
+    private final SessionLauncher sessions;
     private final StorageLocations storage;
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
@@ -36,6 +38,7 @@ final class AndroidHost implements PlatformHost, PrelinkedSceneHost {
         storage = StorageLocations.rootedAt(application.getFilesDir().toPath());
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
+        sessions = IsolatedSessionLauncher.create(application);
     }
 
     private TouchPreferences readTouchPreferences() {
@@ -55,18 +58,32 @@ final class AndroidHost implements PlatformHost, PrelinkedSceneHost {
         return new TouchPreferences(size, opacity, right, vibration);
     }
 
-    @Override public Startup isolatedStartup(String owner, String baseGame, String entrypoint) {
-        // Only the exampleMods manifest installs a prelinked scene policy. Missing it must
-        // never cause an isolated example to be constructed in the application process.
-        if (!(application instanceof PrelinkedSceneHost scenes)) {
-            throw new IllegalStateException("Missing prelinked scene policy");
-        }
-        return scenes.isolatedStartup(owner, baseGame, entrypoint);
+    /** Mod code never runs in this process. Null when this build has no isolated sessions. */
+    @Override public SessionLauncher sessionLauncher() { return sessions; }
+
+    @Override public Ed25519SignatureProvider catalogSignatures() {
+        return IsolatedSessionLauncher.catalogSignatures();
     }
+
+    @Override public boolean acceptsExternalPackages() {
+        return BuildConfig.SIDELOAD_CODE && sessions != null;
+    }
+
+    @Override public boolean acceptsCreatorCode() {
+        return acceptsExternalPackages() && android.os.Build.VERSION.SDK_INT >= 34;
+    }
+
+    @Override public boolean pickModFiles(Consumer<List<Path>> result) {
+        if (!acceptsExternalPackages() || !pickerResult.compareAndSet(null, result)) return false;
+        session.withActivity(MainActivity::pickMod, () -> pickerFinished(Collections.emptyList()));
+        return true;
+    }
+
+    @Override public void releasePickedFiles() { RomImport.clearModCache(application); }
 
     @Override public StorageLocations storage() { return storage; }
     @Override public HostCapabilities capabilities() {
-        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true);
+        return new HostCapabilities(false, false, false, sessions != null, false, false, true);
     }
     @Override public void touchPulse() {
         session.withActivity(MainActivity::touchPulse);

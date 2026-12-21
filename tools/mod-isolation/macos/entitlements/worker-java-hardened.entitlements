@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Bundled bin/java in hardened-runtime (--hardened) builds only: the JIT
+     needs MAP_JIT. Nothing else; in particular no app-sandbox (the helper
+     applies a Seatbelt profile that java inherits across exec), no
+     disable-library-validation, no network or file entitlements. The
+     launcher refuses a java carrying any other entitlement. Ad-hoc builds
+     sign java with no entitlements. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+</dict>
+</plist>

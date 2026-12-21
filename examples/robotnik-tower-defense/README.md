@@ -4,12 +4,14 @@ Robotnik's workforce has unionised. The Flickies are marching on the base door,
 and his response is predictably mechanical: build badnik defenses, upgrade
 them, and survive a 15-wave general strike.
 
-This is an experimental S3K **mod scene** for OpenGGF's JVM build.
+This is an experimental S3K **mod scene** for OpenGGF.
 It owns its screen and rules without
 changing the stock game's physics. Its Flickies, badniks, Robotnik, Launch Base
 background, music and sounds come from your **locked-on Sonic 3 & Knuckles ROM**
-at runtime. The packaged jar contains code and the original text font only.
-Native builds cannot load code mods.
+at runtime. The packaged JAR contains code and the original text font only.
+Player launches require a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback.
 
 Each scene prepares the campaign waves and defense definitions once, sharing them with simulation and previews. Another scene owns its own immutable tables; drawing does not regenerate lineups.
 
@@ -23,12 +25,14 @@ examples/robotnik-tower-defense/play.sh
 python3 examples/build_example.py robotnik-tower-defense
 ```
 
-The script launches this mod directly through `ggfmod run`. To install it,
-copy `target/examples/robotnik-tower-defense/robotnik-tower-defense.jar` into
-`mods/` and choose Apply in the master title's Mod Manager to rescan. Enable/trust it,
-choose Apply again, then choose Sonic 3 & Knuckles. The title offers **Play Sonic 3 & Knuckles** to return to the stock
-game. Holding Escape returns to the master title. The scene asks for 400×224;
-the engine restores your display aspect at the master title.
+The script launches trusted local source unsandboxed through `ggfmod run`. To
+play the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/examples/robotnik-tower-defense/robotnik-tower-defense.jar` (or place it
+in `mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. Leave the session from the player's
+pause menu to return to the ordinary game. The title offers **Play Sonic 3 &
+Knuckles** to enter the stock game inside the session. The scene asks for
+400×224. See [Installing mods](../../docs/modding/installing-mods.md).
 
 ## Play
 

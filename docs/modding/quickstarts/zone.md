@@ -14,8 +14,9 @@ format-v2 adapter; see [S3K zones](../content-mods.md#add-a-sonic-3k-zone).
    valid stock progression anchor.
 4. Use namespaced object and track keys in the level definition; stock ids remain
    numeric and game-local.
-5. Package the exploded directory, validate the resulting jar, load it headless during
-   development, and test save/disable fallback.
+5. Package the exploded directory, validate the resulting JAR, test your own build
+   with `ggfmod run` or headless tests, and launch the packaged JAR in an isolated
+   **Mods** session to verify saves and session exit.
 
 Tiled covers bulk layout and point spawns. Custom collision-profile shaping remains a
 binary/editor concern. See [`ModLevelDefinition` v1](../formats/level-definition.md)

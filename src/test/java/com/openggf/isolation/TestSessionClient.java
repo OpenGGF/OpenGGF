@@ -1,0 +1,190 @@
+package com.openggf.isolation;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PipedInputStream;
+import java.io.PipedOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@Timeout(12)
+class TestSessionClient {
+    @TempDir Path root;
+
+    /** A peer at the exact wire boundary. Closing its end wakes both blocked directions. */
+    private static final class Pipes implements SessionTransport {
+        final PipedInputStream commands = new PipedInputStream(65536);
+        final PipedOutputStream requests = new PipedOutputStream(commands);
+        final PipedInputStream responses = new PipedInputStream(65536);
+        final PipedOutputStream frames = new PipedOutputStream(responses);
+        final DataInputStream in = new DataInputStream(commands);
+        final DataOutputStream out = new DataOutputStream(frames);
+        final CountDownLatch stopped = new CountDownLatch(1);
+
+        Pipes() throws IOException { }
+
+        WorkerPayload selection(Path root) throws IOException {
+            SessionWire.checkVersion(in);
+            out.writeInt(SessionWire.HELLO);
+            out.flush();
+            return WorkerPayload.read(in, root, false);
+        }
+
+        @Override public InputStream input() { return responses; }
+        @Override public OutputStream output() { return requests; }
+        @Override public void close() {
+            try { frames.close(); requests.close(); } catch (IOException ignored) { }
+            stopped.countDown();
+        }
+
+        void frame(int sequence) throws IOException {
+            assertEquals(SessionWire.STEP, in.readUnsignedByte());
+            assertEquals(sequence, in.readInt());
+            SessionInput.read(in);
+            var picture = new SessionWire.Picture();
+            picture.rgba[0] = (byte) (42 + sequence);
+            picture.write(out, sequence);
+        }
+    }
+
+    private static void await(BooleanSupplier done) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (!done.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertTrue(done.getAsBoolean());
+    }
+
+    @Test void stalledStartAndStalledFrameAreTerminatedWithoutUiActivity() throws Exception {
+        for (boolean ready : new boolean[]{false, true}) {
+            var pipes = new Pipes();
+            try (var client = new SessionClient(() -> pipes, TestSessionBoundaries.plan(root), null,
+                    null, SessionSettings.DEFAULT, ready ? 3000 : 250, 250)) {
+                if (ready) {
+                    try (var payload = pipes.selection(root)) {
+                        assertEquals(0, payload.save().length);
+                    }
+                    pipes.out.writeInt(SessionWire.READY);
+                    pipes.frame(0);
+                }
+                assertTrue(pipes.stopped.await(4, TimeUnit.SECONDS));
+                assertEquals(SessionClient.State.TIMEOUT, client.state());
+                assertEquals(ready ? 1 : 0, client.acceptedFrames());
+            }
+        }
+    }
+
+    @Test void suspensionDuringStartupCheckpointsAndWaitsForExplicitResume() throws Exception {
+        var pipes = new Pipes();
+        var plan = TestSessionBoundaries.plan(root);
+        var profiles = new SessionProfiles(root);
+        try (var client = new SessionClient(() -> pipes, plan, profiles, null)) {
+            try (var payload = pipes.selection(root)) {
+                assertEquals(0, payload.save().length);
+            }
+            client.pause(true);
+            pipes.out.writeInt(SessionWire.READY);
+            pipes.out.flush();
+            pipes.frame(0);
+            assertEquals(SessionWire.CHECKPOINT, pipes.in.readUnsignedByte());
+            WorkerSaves.send(Files.createDirectory(root.resolve("game-saves")), pipes.out);
+            await(() -> client.state() == SessionClient.State.PLAYING);
+            assertEquals(1, client.acceptedFrames());
+            client.pause(false);
+            pipes.frame(1);
+            await(() -> client.acceptedFrames() == 2);
+        }
+    }
+
+    @Test void checkpointSurvivesTruncatedExitAndOnlyCompleteFramesBecomeVisible() throws Exception {
+        var pipes = new Pipes();
+        var plan = TestSessionBoundaries.plan(root);
+        var profiles = new SessionProfiles(root);
+        profiles.commit(plan.profile(), new byte[]{7});
+        try (var client = new SessionClient(() -> pipes, plan, profiles, null)) {
+            try (var payload = pipes.selection(root)) {
+                assertArrayEquals(new byte[]{7}, payload.save());
+            }
+            pipes.out.writeInt(SessionWire.READY);
+            pipes.frame(0);
+            await(() -> client.acceptedFrames() == 1);
+            var frame = ByteBuffer.allocateDirect(SessionWire.VIDEO_BYTES);
+            assertTrue(client.copyLatest(frame));
+            assertEquals(42, frame.get(0));
+            assertFalse(client.copyLatest(frame));
+            client.pause(true);
+            int command = pipes.in.readUnsignedByte();
+            if (command == SessionWire.STEP) {
+                assertEquals(1, pipes.in.readInt());
+                SessionInput.read(pipes.in);
+                new SessionWire.Picture().write(pipes.out, 1);
+                command = pipes.in.readUnsignedByte();
+            }
+            assertEquals(SessionWire.CHECKPOINT, command);
+            pipes.out.writeByte(SessionWire.SAVED);
+            SessionWire.writeSave(pipes.out, new byte[]{8});
+            pipes.out.flush();
+            client.finish();
+            assertEquals(SessionWire.SAVE_AND_EXIT, pipes.in.readUnsignedByte());
+            pipes.out.writeByte(SessionWire.SAVED);
+            pipes.out.writeInt(100);
+            pipes.out.writeByte(99);
+            pipes.out.close();
+            assertTrue(pipes.stopped.await(3, TimeUnit.SECONDS));
+            assertEquals(SessionClient.State.FAILED, client.state());
+            assertEquals(SessionClient.Stage.SAVE, client.stage());
+            assertArrayEquals(new byte[]{8}, profiles.load(plan.profile()));
+        }
+    }
+
+    @Test void trialSeesNoSaveAndCannotCommitEvenOnFinish() throws Exception {
+        var plan = TestSessionBoundaries.plan(root);
+        var profiles = new SessionProfiles(root);
+        profiles.commit(plan.profile(), new byte[]{17});
+        var pipes = new Pipes();
+        try (var client = new SessionClient(() -> pipes, plan, null, null)) {
+            try (var payload = pipes.selection(root)) {
+                assertEquals(0, payload.save().length);
+            }
+            pipes.out.writeInt(SessionWire.READY);
+            pipes.frame(0);
+            await(() -> client.state() == SessionClient.State.PLAYING);
+            client.finish();
+            assertTrue(pipes.stopped.await(3, TimeUnit.SECONDS));
+            assertEquals(SessionClient.State.CANCELLED, client.state());
+            assertArrayEquals(new byte[]{17}, profiles.load(plan.profile()));
+        }
+    }
+
+    @Test void missingSandboxAndUnexpectedControlResponsesNeverStartThePlayer() throws Exception {
+        var plan = TestSessionBoundaries.plan(root);
+        try (var denied = new SessionClient(() -> { throw new IOException("No sandbox"); }, plan, null, null)) {
+            await(() -> denied.state() == SessionClient.State.FAILED);
+            assertEquals(0, denied.acceptedFrames());
+            assertEquals(SessionClient.Stage.LAUNCH, denied.stage());
+        }
+        var sent = new java.io.ByteArrayOutputStream();
+        var response = new SessionTransport() {
+            @Override public InputStream input() { return new ByteArrayInputStream(new byte[]{1, 2, 3, 4}); }
+            @Override public OutputStream output() { return sent; }
+            @Override public void close() { }
+        };
+        try (var bad = new SessionClient(() -> response, plan, null, null)) {
+            await(() -> bad.state() == SessionClient.State.FAILED);
+            assertEquals(0, bad.acceptedFrames());
+            assertEquals(36, sent.size(), "only the protocol and build ID may precede a valid greeting");
+        }
+    }
+}

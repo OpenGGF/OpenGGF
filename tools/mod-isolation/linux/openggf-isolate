@@ -1,0 +1,823 @@
+#!/usr/bin/python3 -I
+"""Start the OpenGGF isolated game worker inside a fail-closed Linux sandbox.
+
+Usage: openggf-isolate <runtime-root>
+
+The runtime root is a dedicated, trusted installation holding bin/java and
+lib/openggf-worker.jar. See README.md beside this file for the full contract:
+what the worker sees, host requirements, exit status and known gaps.
+
+Structure (one file, standard library only):
+
+  supervisor  (this process, outside the sandbox)
+    validates arguments, stdio, runtime root and host requirements, then
+    starts `systemd-run --user --scope` and watches the parent and child
+    through pidfds. Parent death or SIGTERM/SIGINT/SIGHUP kills the sandbox.
+  stage 2     (this script again, now inside the transient scope)
+    verifies the scope's cgroup limits, sets rlimits, builds the seccomp
+    filter and execs bubblewrap.
+  bubblewrap  (namespaces, file system, seccomp) execs the worker JVM.
+
+The launcher never writes to stdout; diagnostics go to stderr.
+"""
+
+import ctypes
+import ctypes.util
+import errno
+import json
+import os
+import platform
+import resource
+import secrets
+import select
+import signal
+import stat
+import subprocess
+import sys
+
+# ---------------------------------------------------------------- constants
+
+EXIT_USAGE = 64        # not exactly one absolute argument
+EXIT_UNAVAILABLE = 69  # a host requirement is missing
+EXIT_OSERR = 71        # sandbox or limits could not be set up or verified
+EXIT_CONFIG = 78       # runtime root or stdio failed validation
+LAUNCHER_CODES = frozenset({EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_OSERR, EXIT_CONFIG})
+
+STAGE2_FLAG = "--openggf-internal-stage2"
+PRINT_FILTER_FLAG = "--openggf-internal-print-filter"
+
+SANDBOX_RUNTIME = "/opt/openggf/runtime"
+SANDBOX_ROOT = "/sandbox"
+SANDBOX_WORK = SANDBOX_ROOT + "/work"
+SANDBOX_TMP = SANDBOX_ROOT + "/tmp"
+SANDBOX_HOME = SANDBOX_ROOT + "/home"
+SANDBOX_USER = "openggf"
+SANDBOX_HOSTNAME = "openggf-sandbox"
+EGL_VENDOR_FILE = "/etc/openggf/50_mesa.json"
+MAIN_CLASS = "com.openggf.isolation.IsolatedGameMain"
+
+MIB = 1024 * 1024
+MEMORY_MAX_BYTES = 1536 * MIB
+TASKS_MAX = 512
+CPU_QUOTA_PERCENT = 200
+CPU_PERIOD_USEC = 100000
+TMPFS_BYTES = 256 * MIB
+RLIMIT_NOFILE_MAX = 4096
+RLIMIT_FSIZE_BYTES = 256 * MIB
+RLIMIT_MEMLOCK_BYTES = 64 * MIB
+
+JVM_OPTIONS = (
+    "-Xms32m",
+    "-Xmx512m",
+    "-XX:MaxMetaspaceSize=256m",
+    "-XX:ReservedCodeCacheSize=128m",
+    "-XX:MaxDirectMemorySize=256m",
+    "-XX:ActiveProcessorCount=2",
+    "-XX:+DisableAttachMechanism",
+    "-XX:-UsePerfData",
+    "-XX:+ExitOnOutOfMemoryError",
+    # HotSpot prints unified-logging warnings and its tty (fatal-error summaries, thread dumps) to
+    # stdout by default; stdout is the binary protocol, so send all VM output to stderr.
+    "-Xlog:disable",
+    "-Xlog:all=warning:stderr:uptime,level,tags",
+    "-XX:+DisplayVMOutputToStderr",
+    "-XX:ErrorFile=" + SANDBOX_TMP + "/hs_err_pid%p.log",
+    "-Djava.io.tmpdir=" + SANDBOX_TMP,
+    "-Duser.home=" + SANDBOX_HOME,
+    "-Duser.name=" + SANDBOX_USER,
+    "-Djava.awt.headless=true",
+    "-Dopenggf.headless.gl=surfaceless-egl",
+    "-Dfile.encoding=UTF-8",
+    "--enable-native-access=ALL-UNNAMED",
+)
+
+SANDBOX_ENV = (
+    ("PATH", SANDBOX_RUNTIME + "/bin"),
+    ("HOME", SANDBOX_HOME),
+    ("TMPDIR", SANDBOX_TMP),
+    ("USER", SANDBOX_USER),
+    ("LOGNAME", SANDBOX_USER),
+    ("LANG", "C.UTF-8"),
+    ("LC_ALL", "C.UTF-8"),
+    ("TZ", "UTC"),
+    ("MALLOC_ARENA_MAX", "2"),
+    ("XDG_CACHE_HOME", SANDBOX_HOME + "/.cache"),
+    ("XDG_CONFIG_HOME", SANDBOX_HOME + "/.config"),
+    ("XDG_DATA_HOME", SANDBOX_HOME + "/.local/share"),
+    ("EGL_PLATFORM", "surfaceless"),
+    ("__EGL_VENDOR_LIBRARY_FILENAMES", EGL_VENDOR_FILE),
+    ("__GLX_VENDOR_LIBRARY_NAME", "mesa"),
+    ("LIBGL_ALWAYS_SOFTWARE", "1"),
+    ("GALLIUM_DRIVER", "llvmpipe"),
+    ("LP_NUM_THREADS", "2"),
+    ("MESA_SHADER_CACHE_DISABLE", "true"),
+)
+
+TRUSTED_BWRAP = ("/usr/bin/bwrap", "/bin/bwrap")
+TRUSTED_SYSTEMD_RUN = ("/usr/bin/systemd-run", "/bin/systemd-run")
+TRUSTED_SYSTEMCTL = ("/usr/bin/systemctl", "/bin/systemctl")
+HOST_LIB_ROOTS = ("/usr/lib", "/usr/lib64", "/lib", "/lib64")
+REQUIRED_GL_LIBS = ("libEGL.so.1", "libGL.so.1", "libOpenGL.so.0", "libGLESv2.so.2", "libEGL_mesa.so.0")
+FORBIDDEN_ROOTS = frozenset({
+    "/", "/bin", "/boot", "/dev", "/etc", "/home", "/lib", "/lib64", "/media", "/mnt", "/opt",
+    "/proc", "/root", "/run", "/sbin", "/srv", "/sys", "/tmp", "/usr", "/var",
+    "/usr/lib", "/usr/lib64", "/usr/local", "/usr/share", "/usr/bin",
+})
+
+ARCHES = {
+    # machine: (libseccomp SCMP_ARCH value, multiarch triplet, dynamic loader)
+    "x86_64": (0xC000003E, "x86_64-linux-gnu", "/lib64/ld-linux-x86-64.so.2"),
+    "aarch64": (0xC00000B7, "aarch64-linux-gnu", "/lib/ld-linux-aarch64.so.1"),
+}
+
+
+class LaunchError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def log(message):
+    try:
+        os.write(2, ("openggf-isolate: " + message + "\n").encode("utf-8", "replace"))
+    except OSError:
+        pass
+
+
+# ------------------------------------------------------------- validation
+
+def check_platform():
+    if sys.platform != "linux":
+        raise LaunchError(EXIT_UNAVAILABLE, "Linux is required")
+    if sys.version_info < (3, 9):
+        raise LaunchError(EXIT_UNAVAILABLE, "Python 3.9 or newer is required")
+    machine = platform.machine()
+    if machine not in ARCHES:
+        raise LaunchError(EXIT_UNAVAILABLE, "unsupported architecture %s (x86_64 or aarch64 only)" % machine)
+    return machine
+
+
+def check_stdio():
+    for fd in (0, 1, 2):
+        try:
+            st = os.fstat(fd)
+        except OSError:
+            raise LaunchError(EXIT_CONFIG, "file descriptor %d is not open" % fd)
+        if os.isatty(fd):
+            raise LaunchError(EXIT_CONFIG, "file descriptor %d is a terminal; pipes are required" % fd)
+        if fd in (0, 1) and not stat.S_ISFIFO(st.st_mode):
+            raise LaunchError(EXIT_CONFIG, "file descriptor %d must be a pipe" % fd)
+        if fd == 2 and not (stat.S_ISFIFO(st.st_mode) or stat.S_ISREG(st.st_mode)
+                            or (stat.S_ISCHR(st.st_mode) and os.path.samestat(st, os.stat("/dev/null")))):
+            raise LaunchError(EXIT_CONFIG, "file descriptor 2 must be a pipe, a regular file or /dev/null")
+
+
+def _within(path, root):
+    return path == root or path.startswith(root + "/")
+
+
+def validate_runtime_root(raw):
+    """Returns the canonical runtime root or raises LaunchError(EXIT_CONFIG)."""
+    def bad(message):
+        return LaunchError(EXIT_CONFIG, "runtime root %r rejected: %s" % (raw, message))
+
+    if not raw or not os.path.isabs(raw):
+        raise LaunchError(EXIT_USAGE, "the runtime root must be an absolute path")
+    if "\0" in raw or any(part == ".." for part in raw.split("/")):
+        raise bad("path contains '..' or NUL")
+    root = os.path.realpath(raw)
+    try:
+        root_st = os.lstat(root)
+    except OSError as e:
+        raise bad(e.strerror or "cannot stat")
+    if not stat.S_ISDIR(root_st.st_mode):
+        raise bad("not a directory")
+    if root in FORBIDDEN_ROOTS:
+        raise bad("a system directory cannot be a runtime root")
+    uid = os.getuid()
+    homes = {os.path.realpath(os.path.expanduser("~"))}
+    try:
+        import pwd
+        homes.add(os.path.realpath(pwd.getpwuid(uid).pw_dir))
+    except (ImportError, KeyError):
+        pass
+    for home in homes:
+        if home not in ("", "/") and _within(home, root):
+            raise bad("it is, or contains, the user's home directory")
+
+    # Ancestors must not let another user replace the root.
+    ancestor = os.path.dirname(root)
+    while True:
+        st = os.stat(ancestor)
+        if st.st_uid not in (0, uid):
+            raise bad("ancestor %s is owned by another user" % ancestor)
+        if st.st_mode & stat.S_IWOTH and not st.st_mode & stat.S_ISVTX:
+            raise bad("ancestor %s is world-writable" % ancestor)
+        if st.st_mode & stat.S_IWGRP and st.st_uid != 0:
+            raise bad("ancestor %s is group-writable" % ancestor)
+        if ancestor == "/":
+            break
+        ancestor = os.path.dirname(ancestor)
+
+    def check_entry(path, st):
+        if st.st_uid not in (0, uid):
+            raise bad("%s is owned by another user" % path)
+        if not stat.S_ISLNK(st.st_mode) and st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            raise bad("%s is group- or world-writable" % path)
+        if st.st_mode & (stat.S_ISUID | stat.S_ISGID) and not stat.S_ISDIR(st.st_mode):
+            raise bad("%s is setuid or setgid" % path)
+        if stat.S_ISLNK(st.st_mode):
+            target = os.path.realpath(path)
+            if not _within(target, root):
+                raise bad("symlink %s leaves the root" % path)
+        elif not (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)):
+            raise bad("%s is not a regular file, directory or symlink" % path)
+
+    check_entry(root, root_st)
+    count = 0
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        for name in dirnames + filenames:
+            path = os.path.join(dirpath, name)
+            check_entry(path, os.lstat(path))
+            count += 1
+            if count > 200000:
+                raise bad("more than 200000 entries; not a dedicated runtime root")
+
+    java = os.path.join(root, "bin", "java")
+    jar = os.path.join(root, "lib", "openggf-worker.jar")
+    for path, executable in ((java, True), (jar, False)):
+        real = os.path.realpath(path)
+        if not _within(real, root):
+            raise bad("%s resolves outside the root" % path)
+        try:
+            st = os.stat(real)
+        except OSError:
+            raise bad("missing %s" % os.path.relpath(path, root))
+        if not stat.S_ISREG(st.st_mode):
+            raise bad("%s is not a regular file" % os.path.relpath(path, root))
+        if executable and not os.access(real, os.X_OK):
+            raise bad("%s is not executable" % os.path.relpath(path, root))
+    return root
+
+
+def first_existing(candidates, what):
+    for path in candidates:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    raise LaunchError(EXIT_UNAVAILABLE, "%s not found (looked in %s)" % (what, ", ".join(candidates)))
+
+
+REQUIRED_BWRAP_OPTIONS = ("--unshare-all", "--unshare-user", "--unshare-cgroup", "--unshare-net",
+                          "--die-with-parent", "--new-session", "--cap-drop", "--hostname", "--clearenv",
+                          "--setenv", "--ro-bind", "--ro-bind-data", "--symlink", "--proc", "--dev", "--tmpfs",
+                          "--dir", "--remount-ro", "--chdir", "--seccomp")
+
+
+def bwrap_features(bwrap):
+    """Returns the options this bubblewrap supports, read from its --help (no version guessing)."""
+    try:
+        proc = subprocess.run([bwrap, "--help"], stdin=subprocess.DEVNULL, capture_output=True,
+                              timeout=10, env={"PATH": "/usr/bin:/bin"})
+    except (OSError, subprocess.SubprocessError) as e:
+        raise LaunchError(EXIT_UNAVAILABLE, "cannot run %s: %s" % (bwrap, e))
+    text = (proc.stdout + proc.stderr).decode("ascii", "replace")
+    options = {word for word in text.replace(",", " ").split() if word.startswith("--")}
+    missing = [o for o in REQUIRED_BWRAP_OPTIONS if o not in options]
+    if missing:
+        raise LaunchError(EXIT_UNAVAILABLE, "%s lacks required options %s; install bubblewrap 0.6 or newer"
+                          % (bwrap, " ".join(missing)))
+    return frozenset(options)
+
+
+def host_lib_dirs(machine):
+    triplet = ARCHES[machine][1]
+    dirs = []
+    for base in HOST_LIB_ROOTS:
+        for path in (base, base + "/" + triplet):
+            if os.path.isdir(path) and os.path.realpath(path) not in [os.path.realpath(d) for d in dirs]:
+                dirs.append(path)
+    return dirs
+
+
+def check_graphics(machine):
+    dirs = host_lib_dirs(machine)
+    missing = [lib for lib in REQUIRED_GL_LIBS if not any(os.path.exists(os.path.join(d, lib)) for d in dirs)]
+    llvmpipe = any(
+        os.path.exists(os.path.join(d, "dri", "swrast_dri.so"))
+        or any(n.startswith("libgallium") and ".so" in n for n in os.listdir(d))
+        for d in dirs)
+    if not llvmpipe:
+        missing.append("Mesa llvmpipe (libgallium-*.so or dri/swrast_dri.so)")
+    if missing:
+        raise LaunchError(EXIT_UNAVAILABLE, "Mesa/GLVND software rendering is incomplete; missing: "
+                          + ", ".join(missing))
+    loader = ARCHES[machine][2]
+    if not os.path.exists(loader):
+        raise LaunchError(EXIT_UNAVAILABLE, "dynamic loader %s not found" % loader)
+    if not os.path.isdir("/usr/lib") or os.path.islink("/usr/lib"):
+        raise LaunchError(EXIT_UNAVAILABLE, "/usr/lib must be a real directory")
+
+
+def check_cgroup2():
+    if not os.path.exists("/sys/fs/cgroup/cgroup.controllers"):
+        raise LaunchError(EXIT_UNAVAILABLE, "cgroup v2 is not mounted at /sys/fs/cgroup")
+
+
+def user_manager_env():
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C"}
+    for key in ("XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"):
+        value = os.environ.get(key)
+        if value:
+            env[key] = value
+    runtime_dir = env.get("XDG_RUNTIME_DIR")
+    if runtime_dir and not os.path.isabs(runtime_dir):
+        del env["XDG_RUNTIME_DIR"]
+    if "XDG_RUNTIME_DIR" not in env and "DBUS_SESSION_BUS_ADDRESS" not in env:
+        raise LaunchError(EXIT_UNAVAILABLE, "no systemd user manager: neither XDG_RUNTIME_DIR nor "
+                          "DBUS_SESSION_BUS_ADDRESS is set")
+    return env
+
+
+def systemd_version(systemd_run, env):
+    try:
+        out = subprocess.run([systemd_run, "--version"], stdin=subprocess.DEVNULL, capture_output=True,
+                             timeout=10, env=env).stdout.decode("ascii", "replace").split()
+        return int(out[1]) if len(out) > 1 and out[0] == "systemd" else 0
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return 0
+
+
+def preflight(raw_root):
+    machine = check_platform()
+    root = validate_runtime_root(raw_root)
+    check_cgroup2()
+    bwrap = first_existing(TRUSTED_BWRAP, "bubblewrap (bwrap)")
+    features = bwrap_features(bwrap)
+    load_libseccomp()
+    check_graphics(machine)
+    return {"machine": machine, "root": root, "bwrap": bwrap, "bwrap_features": features}
+
+
+# --------------------------------------------------------------- seccomp
+
+SCMP_ACT_ALLOW = 0x7FFF0000
+SCMP_ACT_KILL_PROCESS = 0x80000000
+SCMP_FLTATR_ACT_BADARCH = 2
+SCMP_CMP_NE = 1
+SCMP_CMP_EQ = 4
+SCMP_CMP_MASKED_EQ = 7
+
+
+def SCMP_ACT_ERRNO(value):
+    return 0x00050000 | (value & 0xFFFF)
+
+
+class ScmpArgCmp(ctypes.Structure):
+    _fields_ = [("arg", ctypes.c_uint), ("op", ctypes.c_int),
+                ("datum_a", ctypes.c_uint64), ("datum_b", ctypes.c_uint64)]
+
+
+_libseccomp = None
+
+
+def load_libseccomp():
+    global _libseccomp
+    if _libseccomp is not None:
+        return _libseccomp
+    lib = None
+    for name in ("libseccomp.so.2", ctypes.util.find_library("seccomp")):
+        if not name:
+            continue
+        try:
+            lib = ctypes.CDLL(name, use_errno=True)
+            break
+        except OSError:
+            continue
+    if lib is None:
+        raise LaunchError(EXIT_UNAVAILABLE, "libseccomp.so.2 not found")
+    lib.seccomp_init.restype = ctypes.c_void_p
+    lib.seccomp_init.argtypes = [ctypes.c_uint32]
+    lib.seccomp_release.argtypes = [ctypes.c_void_p]
+    lib.seccomp_attr_set.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32]
+    lib.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
+    lib.seccomp_syscall_resolve_name.restype = ctypes.c_int
+    lib.seccomp_rule_add_array.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint,
+                                           ctypes.POINTER(ScmpArgCmp)]
+    lib.seccomp_arch_native.restype = ctypes.c_uint32
+    lib.seccomp_export_bpf.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.seccomp_export_pfc.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    _libseccomp = lib
+    return lib
+
+
+EPERM_SYSCALLS = (
+    "_sysctl", "acct", "add_key", "adjtimex", "bpf", "chroot", "clock_adjtime", "clock_adjtime64",
+    "clock_settime", "clock_settime64", "create_module", "delete_module", "fanotify_init", "finit_module",
+    "fsconfig", "fsmount", "fsopen", "fspick", "get_kernel_syms", "init_module", "ioperm", "iopl", "kcmp",
+    "kexec_file_load", "kexec_load", "keyctl", "lookup_dcookie", "migrate_pages", "mount", "mount_setattr",
+    "move_mount", "move_pages", "name_to_handle_at", "nfsservctl", "open_by_handle_at", "open_tree",
+    "perf_event_open", "pidfd_getfd", "pivot_root", "process_madvise", "process_vm_readv",
+    "process_vm_writev", "ptrace", "query_module", "quotactl", "quotactl_fd", "reboot", "request_key",
+    "setdomainname", "sethostname", "setns", "settimeofday", "stime", "swapoff", "swapon", "syslog",
+    "umount", "umount2", "unshare", "uselib", "userfaultfd", "vhangup", "vm86", "vm86old",
+)
+ENOSYS_SYSCALLS = ("clone3", "io_uring_setup", "io_uring_enter", "io_uring_register")
+CLONE_NAMESPACE_FLAGS = (0x00020000, 0x02000000, 0x04000000, 0x08000000, 0x10000000, 0x20000000, 0x40000000)
+AF_UNIX = 1
+TIOCSTI = 0x5412
+TIOCLINUX = 0x541C
+ADDR_NO_RANDOMIZE = 0x0040000
+READ_IMPLIES_EXEC = 0x0400000
+
+
+def build_filter(machine):
+    """Returns a libseccomp context for the sandbox policy (caller releases it)."""
+    lib = load_libseccomp()
+    expected_arch = ARCHES[machine][0]
+    if lib.seccomp_arch_native() != expected_arch:
+        raise LaunchError(EXIT_OSERR, "libseccomp native architecture does not match %s" % machine)
+    ctx = lib.seccomp_init(SCMP_ACT_ALLOW)
+    if not ctx:
+        raise LaunchError(EXIT_OSERR, "seccomp_init failed")
+    try:
+        # A foreign ABI (i386 int 0x80, x32) is not in the filter's arch list: kill the process.
+        if lib.seccomp_attr_set(ctx, SCMP_FLTATR_ACT_BADARCH, SCMP_ACT_KILL_PROCESS) != 0:
+            if lib.seccomp_attr_set(ctx, SCMP_FLTATR_ACT_BADARCH, 0) != 0:  # SCMP_ACT_KILL (thread)
+                raise LaunchError(EXIT_OSERR, "cannot set the seccomp bad-architecture action")
+
+        def rule(name, action, *cmps):
+            nr = lib.seccomp_syscall_resolve_name(name.encode())
+            if nr < 0:
+                return  # not a syscall on this architecture
+            array = (ScmpArgCmp * max(1, len(cmps)))(*[ScmpArgCmp(*c) for c in cmps])
+            rc = lib.seccomp_rule_add_array(ctx, action, nr, len(cmps), array)
+            if rc != 0:
+                raise LaunchError(EXIT_OSERR, "seccomp rule for %s failed (%d)" % (name, rc))
+
+        for name in EPERM_SYSCALLS:
+            rule(name, SCMP_ACT_ERRNO(errno.EPERM))
+        for name in ENOSYS_SYSCALLS:
+            rule(name, SCMP_ACT_ERRNO(errno.ENOSYS))
+        # No new sockets of any family; anonymous AF_UNIX socket pairs stay available to the JDK.
+        rule("socket", SCMP_ACT_ERRNO(errno.EACCES))
+        rule("socketpair", SCMP_ACT_ERRNO(errno.EAFNOSUPPORT), (0, SCMP_CMP_NE, AF_UNIX, 0))
+        for flag in CLONE_NAMESPACE_FLAGS:  # clone(flags, ...) on x86_64 and aarch64
+            rule("clone", SCMP_ACT_ERRNO(errno.EPERM), (0, SCMP_CMP_MASKED_EQ, flag, flag))
+        for request in (TIOCSTI, TIOCLINUX):
+            rule("ioctl", SCMP_ACT_ERRNO(errno.EPERM), (1, SCMP_CMP_MASKED_EQ, 0xFFFFFFFF, request))
+        for flag in (ADDR_NO_RANDOMIZE, READ_IMPLIES_EXEC):
+            rule("personality", SCMP_ACT_ERRNO(errno.EPERM), (0, SCMP_CMP_MASKED_EQ, flag, flag))
+        return ctx
+    except BaseException:
+        lib.seccomp_release(ctx)
+        raise
+
+
+def export_filter_fd(machine):
+    lib = load_libseccomp()
+    ctx = build_filter(machine)
+    try:
+        fd = os.memfd_create("openggf-seccomp", 0)
+        rc = lib.seccomp_export_bpf(ctx, fd)
+        if rc != 0:
+            os.close(fd)
+            raise LaunchError(EXIT_OSERR, "seccomp_export_bpf failed (%d)" % rc)
+        size = os.lseek(fd, 0, os.SEEK_END)
+        if size <= 0 or size % 8 != 0:
+            os.close(fd)
+            raise LaunchError(EXIT_OSERR, "exported seccomp program has invalid size %d" % size)
+        os.lseek(fd, 0, os.SEEK_SET)
+        return fd
+    finally:
+        lib.seccomp_release(ctx)
+
+
+def data_fd(name, content):
+    fd = os.memfd_create(name, 0)
+    os.write(fd, content.encode("utf-8"))
+    os.lseek(fd, 0, os.SEEK_SET)
+    return fd
+
+
+# ---------------------------------------------------------------- stage 2
+
+def read_small(path):
+    with open(path, "r", encoding="ascii") as f:
+        return f.read().strip()
+
+
+def own_cgroup():
+    with open("/proc/self/cgroup", "r", encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("0::"):
+                return line[3:].strip()
+    raise LaunchError(EXIT_OSERR, "no cgroup v2 membership in /proc/self/cgroup")
+
+
+def verify_limits(unit):
+    path = own_cgroup()
+    if not path.endswith("/" + unit):
+        raise LaunchError(EXIT_OSERR, "not running in the expected scope %s (cgroup %s)" % (unit, path))
+    base = "/sys/fs/cgroup" + path
+    expected = {"memory.max": str(MEMORY_MAX_BYTES), "memory.swap.max": "0", "pids.max": str(TASKS_MAX),
+                "cpu.max": "%d %d" % (CPU_QUOTA_PERCENT * CPU_PERIOD_USEC // 100, CPU_PERIOD_USEC)}
+    for name, value in expected.items():
+        try:
+            actual = read_small(os.path.join(base, name))
+        except OSError as e:
+            raise LaunchError(EXIT_OSERR, "cannot verify %s for %s: %s (is the %s controller delegated?)"
+                              % (name, unit, e.strerror, name.split(".")[0]))
+        if actual != value:
+            raise LaunchError(EXIT_OSERR, "%s is %r, expected %r" % (name, actual, value))
+    return path
+
+
+def apply_rlimits():
+    def lower(which, value):
+        soft, hard = resource.getrlimit(which)
+        new_hard = value if hard == resource.RLIM_INFINITY else min(hard, value)
+        resource.setrlimit(which, (min(new_hard, value), new_hard))
+
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    lower(resource.RLIMIT_NOFILE, RLIMIT_NOFILE_MAX)
+    lower(resource.RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES)
+    lower(resource.RLIMIT_MEMLOCK, RLIMIT_MEMLOCK_BYTES)
+
+
+def lib_binds():
+    args = []
+    for path in HOST_LIB_ROOTS:
+        if os.path.islink(path):
+            args += ["--symlink", os.readlink(path), path]
+        elif os.path.isdir(path):
+            args += ["--ro-bind", path, path]
+    if os.path.isfile("/etc/ld.so.cache"):
+        args += ["--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache"]
+    return args
+
+
+def bwrap_argv(plan, seccomp_fd, passwd_fd, group_fd, vendor_fd):
+    features = plan["bwrap_features"]
+    argv = [plan["bwrap"],
+            "--unshare-all", "--unshare-user", "--unshare-cgroup", "--unshare-net",
+            "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+            "--hostname", SANDBOX_HOSTNAME, "--clearenv"]
+    if "--disable-userns" in features:  # bubblewrap 0.8+; seccomp blocks nested namespaces regardless
+        argv += ["--disable-userns"]
+    argv += lib_binds()
+    argv += ["--ro-bind", plan["root"], SANDBOX_RUNTIME,
+             "--proc", "/proc",
+             "--dev", "/dev",
+             "--ro-bind-data", str(passwd_fd), "/etc/passwd",
+             "--ro-bind-data", str(group_fd), "/etc/group",
+             "--ro-bind-data", str(vendor_fd), EGL_VENDOR_FILE]
+    if "--size" in features:  # otherwise the tmpfs is bounded only by the cgroup memory limit
+        argv += ["--size", str(TMPFS_BYTES)]
+    argv += ["--tmpfs", SANDBOX_ROOT,
+             "--dir", SANDBOX_WORK, "--dir", SANDBOX_TMP, "--dir", SANDBOX_HOME,
+             "--symlink", SANDBOX_TMP, "/tmp",
+             "--remount-ro", "/",
+             "--chdir", SANDBOX_WORK]
+    for key, value in SANDBOX_ENV:
+        argv += ["--setenv", key, value]
+    argv += ["--seccomp", str(seccomp_fd), "--",
+             SANDBOX_RUNTIME + "/bin/java"] + list(JVM_OPTIONS) + [
+             "-cp", SANDBOX_RUNTIME + "/lib/openggf-worker.jar", MAIN_CLASS]
+    return argv
+
+
+def stage2(args):
+    """Runs inside the transient scope; on success never returns (execs bubblewrap)."""
+    if len(args) != 3:
+        raise LaunchError(EXIT_USAGE, "internal stage invoked incorrectly")
+    raw_root, unit, status = args
+    status_fd = int(status)
+    os.set_inheritable(status_fd, False)
+    plan = preflight(raw_root)
+    cgroup = verify_limits(unit)
+    apply_rlimits()
+    uid, gid = os.getuid(), os.getgid()
+    seccomp_fd = export_filter_fd(plan["machine"])
+    passwd_fd = data_fd("openggf-passwd", "%s:x:%d:%d:OpenGGF sandbox:%s:/nonexistent\n"
+                        % (SANDBOX_USER, uid, gid, SANDBOX_HOME))
+    group_fd = data_fd("openggf-group", "%s:x:%d:\n" % (SANDBOX_USER, gid))
+    vendor_fd = data_fd("openggf-egl-vendor", json.dumps(
+        {"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_mesa.so.0"}}) + "\n")
+    keep = {0, 1, 2, seccomp_fd, passwd_fd, group_fd, vendor_fd}
+    for fd in keep:
+        os.set_inheritable(fd, True)
+    argv = bwrap_argv(plan, seccomp_fd, passwd_fd, group_fd, vendor_fd)
+    for sig in (signal.SIGPIPE, signal.SIGXFSZ, signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_SETMASK, [])
+    os.write(status_fd, b"E" + cgroup.encode("utf-8") + b"\n")
+    os.close(status_fd)
+    for name in os.listdir("/proc/self/fd"):
+        fd = int(name)
+        if fd not in keep:
+            try:
+                os.close(fd)
+            except OSError:
+                pass  # the descriptor listdir itself used
+    os.execve(argv[0], argv, {"PATH": "/usr/bin:/bin"})
+
+
+# -------------------------------------------------------------- supervisor
+
+def pidfd_open_checked(pid):
+    try:
+        return os.pidfd_open(pid)
+    except OSError as e:
+        raise LaunchError(EXIT_UNAVAILABLE, "pidfd_open unavailable (Linux 5.3+ required): %s" % e.strerror)
+
+
+def scope_procs(cgroup):
+    try:
+        with open("/sys/fs/cgroup" + cgroup + "/cgroup.procs", "r", encoding="ascii") as f:
+            return [line for line in f.read().split() if line]
+    except FileNotFoundError:
+        return []
+    except OSError:
+        return []
+
+
+def clean_scope(unit, cgroup, env):
+    """Kills anything still in our own scope (never another unit)."""
+    if not cgroup or not cgroup.endswith("/" + unit) or not scope_procs(cgroup):
+        return
+    log("processes remain in %s; killing the scope" % unit)
+    systemctl = None
+    for path in TRUSTED_SYSTEMCTL:
+        if os.path.isfile(path):
+            systemctl = path
+            break
+    if systemctl:
+        subprocess.run([systemctl, "--user", "kill", "--signal=SIGKILL", unit],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=env, timeout=10, check=False)
+    for _ in range(100):
+        if not scope_procs(cgroup):
+            return
+        select.select([], [], [], 0.02)
+    log("warning: processes still remain in %s" % unit)
+
+
+def supervise(raw_root):
+    parent_pid = os.getppid()
+    if parent_pid == 1:
+        raise LaunchError(EXIT_OSERR, "the parent process has already exited")
+    parent_fd = pidfd_open_checked(parent_pid)
+    if os.getppid() != parent_pid:
+        raise LaunchError(EXIT_OSERR, "the parent process has already exited")
+
+    wake_r, wake_w = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
+    received = []
+
+    def on_signal(signum, frame):
+        received.append(signum)
+
+    signal.set_wakeup_fd(wake_w, warn_on_full_buffer=False)
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, on_signal)
+
+    check_stdio()
+    plan = preflight(raw_root)
+    systemd_run = first_existing(TRUSTED_SYSTEMD_RUN, "systemd-run")
+    env = user_manager_env()
+    if received:
+        return 128 + received[0]
+
+    unit = "openggf-isolate-%s.scope" % secrets.token_hex(8)
+    status_r, status_w = os.pipe2(os.O_CLOEXEC)
+    script = os.path.realpath(__file__)
+    command = [systemd_run, "--user", "--scope", "--quiet", "--collect", "--unit=" + unit,
+               "--description=OpenGGF isolated mod worker",
+               "-p", "MemoryMax=%d" % MEMORY_MAX_BYTES, "-p", "MemorySwapMax=0",
+               "-p", "TasksMax=%d" % TASKS_MAX, "-p", "CPUQuota=%d%%" % CPU_QUOTA_PERCENT,
+               "-p", "CPUQuotaPeriodSec=%dus" % CPU_PERIOD_USEC]
+    if systemd_version(systemd_run, env) >= 253:
+        command += ["-p", "OOMPolicy=kill"]  # an OOM kill takes the whole scope down at once
+    command += ["--", sys.executable, "-I", script, STAGE2_FLAG, plan["root"], unit, str(status_w)]
+    supervisor_pid = os.getpid()
+    libc = ctypes.CDLL(None, use_errno=True)
+
+    def die_with_supervisor():
+        # Runs in the forked child before exec. The supervisor is single-threaded, so the parent-thread
+        # caveat of PR_SET_PDEATHSIG does not apply; the setting survives exec into systemd-run, stage 2
+        # and bubblewrap, covering the window before bubblewrap's own --die-with-parent takes effect.
+        if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != supervisor_pid:  # PR_SET_PDEATHSIG
+            os._exit(EXIT_OSERR)
+
+    try:
+        child = subprocess.Popen(command, pass_fds=(status_w,), close_fds=True, env=env, cwd="/",
+                                 preexec_fn=die_with_supervisor)
+    except OSError as e:
+        raise LaunchError(EXIT_UNAVAILABLE, "cannot start systemd-run: %s" % e.strerror)
+    os.close(status_w)
+    child_fd = os.pidfd_open(child.pid)
+    log("started %s" % unit)
+
+    # Release our copies of the worker's stdin and stdout so EOF reaches the parent with the sandbox.
+    null = os.open("/dev/null", os.O_RDWR)
+    os.dup2(null, 0)
+    os.dup2(null, 1)
+    os.close(null)
+
+    started = False
+    cgroup = None
+    status_buf = b""
+    killed_for = None
+    poller = select.poll()
+    for fd in (child_fd, parent_fd, wake_r, status_r):
+        poller.register(fd, select.POLLIN)
+
+    def kill_child(reason):
+        nonlocal killed_for
+        if killed_for is None:
+            killed_for = reason
+            log("%s; killing the sandbox" % reason)
+        try:
+            signal.pidfd_send_signal(child_fd, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    while True:
+        if received:
+            kill_child("received signal %d" % received[0])
+        try:
+            events = poller.poll()
+        except InterruptedError:
+            continue
+        ready = {fd for fd, _ in events}
+        if wake_r in ready:
+            try:
+                while os.read(wake_r, 64):
+                    pass
+            except BlockingIOError:
+                pass
+        if status_r in ready:
+            chunk = os.read(status_r, 4096)
+            if chunk:
+                status_buf += chunk
+            else:
+                poller.unregister(status_r)
+                os.close(status_r)
+                status_r = -1
+            if status_buf.startswith(b"E") and b"\n" in status_buf:
+                started = True
+                cgroup = status_buf[1:status_buf.index(b"\n")].decode("utf-8", "replace")
+        if parent_fd in ready:
+            poller.unregister(parent_fd)
+            kill_child("the parent process exited")
+        if child_fd in ready:
+            break
+
+    _, wait_status = os.waitpid(child.pid, 0)
+    child.returncode = 0  # reaped above; stops Popen from waiting again
+    if os.WIFEXITED(wait_status):
+        code = os.WEXITSTATUS(wait_status)
+    elif os.WIFSIGNALED(wait_status):
+        code = 128 + os.WTERMSIG(wait_status)
+    else:
+        code = EXIT_OSERR
+    if status_r != -1:
+        os.close(status_r)
+    clean_scope(unit, cgroup, env)
+    if not started and killed_for is None and code not in LAUNCHER_CODES:
+        log("the sandbox scope could not be created (systemd-run status %d)" % code)
+        return EXIT_OSERR
+    return code
+
+
+def print_filter():
+    machine = check_platform()
+    lib = load_libseccomp()
+    ctx = build_filter(machine)
+    try:
+        lib.seccomp_export_pfc(ctx, 2)
+    finally:
+        lib.seccomp_release(ctx)
+    return 0
+
+
+def main(argv):
+    try:
+        if len(argv) >= 2 and argv[1] == STAGE2_FLAG:
+            stage2(argv[2:])
+            return EXIT_OSERR  # stage2 only returns on failure
+        if len(argv) == 2 and argv[1] == PRINT_FILTER_FLAG:
+            return print_filter()
+        if len(argv) != 2:
+            log("usage: openggf-isolate <absolute runtime root>")
+            return EXIT_USAGE
+        return supervise(argv[1])
+    except LaunchError as e:
+        log(str(e))
+        return e.code
+    except Exception as e:  # unexpected launcher fault: refuse rather than continue
+        log("internal error: %s: %s" % (type(e).__name__, e))
+        return EXIT_OSERR
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

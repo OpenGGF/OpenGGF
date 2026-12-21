@@ -12,7 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
-- [Android scene sessions](android/check_scene_sessions.py) replays the three startup scenes with cartridge art on the JVM. The [on-device checks](../android/README.md#check-scene-isolation) exercise worker failures and compare frame times with and without isolation.
+- [Mod session qualification](mod-isolation/README.md) covers the [real game worker](mod-isolation/CheckSession.java), [profile and permission checks](mod-isolation/CheckProfile.java), [software GL binding](mod-isolation/CheckSoftwareMesa.java), [Linux confinement tests](mod-isolation/linux/tests/test_openggf_isolate.py), [Windows and macOS probes](mod-isolation/windows/probe/qualify.py), [Android service checks](../android/README.md#check-session-isolation) and [catalogue signing](mod-isolation/catalog/README.md).
 - [Three Openings](../examples/three-openings/README.md#reproducible-authoring-and-evidence) gives commands for [ChallengeProbe](../src/main/java/com/openggf/tools/challenge/ChallengeProbe.java) and [WorkerReplayDiagnostic](../src/main/java/com/openggf/tools/challenge/WorkerReplayDiagnostic.java). Compare solo and shared input, GPU frames, pre-focus audio and checkpoint replay across isolated game processes.
 - [Window capture](challenge/capture_host.py), [lifecycle checks](challenge/check_host_lifecycle.py) and [startup checks](challenge/check_window_startup.py) record the Three Openings host, its private audio output and worker recovery. Run them on an isolated display.
 

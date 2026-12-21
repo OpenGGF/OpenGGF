@@ -44,8 +44,14 @@ explicitly. This writes an isolated configuration under `target/examples/sitar-h
 python3 examples/sitar-hero/build.py --run --s1 /path/to/s1.gen --s3k /path/to/s3k.gen
 ```
 
-Both build `target/examples/sitar-hero/sitar-hero.jar` and run it as a development mod.
-Code mods use the JVM engine's normal trust prompt.
+Both build `target/examples/sitar-hero/sitar-hero.jar` and run trusted local
+source unsandboxed through `ggfmod run`. To play the packaged JAR as a player,
+open **Mods** on the game shelf, import the JAR (or place it in `mods/` on
+desktop), grant the cartridges you want to include (pick **All three games**
+when you have all three), choose **Play** or **Try once**, and choose
+**Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. See [Installing mods](../../docs/modding/installing-mods.md).
 
 The library combines every ROM you supply: 11 Sonic 1, 22 Sonic 2 and 46 Sonic 3 &
 Knuckles songs. Any performer can play any game's songs. Sonic and Robotnik come from
@@ -79,7 +85,9 @@ the menu sound effects, whichever ROM a song or stage comes from:
   controls, performer, score and rock meter. Co-op fails only when both meters empty; a
   duel compares scores.
 - **Direct-connect** plays co-op or a duel with a peer over a LAN or a forwarded TCP port
-  (see [below](#direct-connect)).
+  in an unsandboxed development launch (see [below](#direct-connect)). Features
+  requiring direct network access are unavailable inside an isolated **Mods**
+  session.
 
 The career is a satirical story: Robotnik promotes the tour with a takeover scheme behind
 the staging. Sonic plays for the crowds, Tails tinkers with the equipment and his own
@@ -172,6 +180,10 @@ and exit retries publish them without counting the performance again. Calibratio
 only after a successful settings write.
 
 ### Direct-connect
+
+Direct-connect is unavailable inside an isolated **Mods** session because the
+worker has no network access. It works only in an unsandboxed development launch
+(`ggfmod run`) for trusted local source.
 
 Choose Direct-connect, enter `IP:PORT` (default `127.0.0.1:34917`; type `;` for the
 colon), then host co-op or a score duel, or join a host. Mod version 0.3.0 uses the SH2 match protocol and requires matching mod

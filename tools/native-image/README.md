@@ -1,6 +1,6 @@
 # Default native build
 
-`mvn -Pnative package -Dmaven.test.skip=true` builds code-mod-capable images using
+`mvn -Pnative package -Dmaven.test.skip=true` builds native players using
 **GraalVM Community 25.4.4.1.1+1.1**, Python 3.12+ and the platform C toolchain.
 The builder checks the Community release identity and its actual runtime-loading
 option; unsupported toolchains fail instead of producing a closed-world image.
@@ -63,13 +63,19 @@ Runtime loading is an experimental VM feature. Retention and member lookup canno
 prove every invocation, reflection target, generated class or external library.
 Rendered qualification and runtime-loaded bootstrap controls supplement the audit;
 they do not certify all mods, drivers, routes or performance. The [feasibility record](../../docs/architecture/research/2026-10-08-graalvm-native-mod-feasibility.md#default-native-promotion-2026-10-27)
-documents observed failures and coverage. No code-mod kind is rejected
-solely because the application is native.
+documents observed failures and coverage.
 
-Qualification commands on the actual image are `--check-mods [owner-id]`,
-`--check-engine owner-id` (normal boot, or a selected development directory), and
+The player launches all mod content, including bundled packages, in a
+[separate restricted worker](../mod-isolation/README.md). A native executable
+alone cannot run these sessions. `--check-bundle owner-id` checks the installed
+package against the build manifest without calling its entry point.
+
+Only the separate developer build made with `tools/native-image/build.py --author-checks`
+offers `--check-mods [owner-id]`, `--check-engine owner-id` and
 `--check-gameplay slug output s1-rom s2-rom s3k-rom [scene-command ...]`.
-They explicitly execute trusted local mods; use disposable working/save directories.
+These commands run code with your full privileges. Use your own test packages
+and disposable working and save directories. Set `-Dggfmod.dev.modDir` to the
+author's project for the development engine check.
 `--check-mods` reads `mods/` beside the executable; `--check-gameplay` reads it from
 the working directory. The latter uses the existing friends probe and original ROMs, with no-device audio.
 Title-entry mods exercise their menu callbacks and reopen through the production

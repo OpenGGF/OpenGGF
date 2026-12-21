@@ -1,7 +1,7 @@
 # Sonic Survivors — a bounce-driven survivors roguelike for Sonic 2
 
-A code mod for OpenGGF's JVM build. Select **Sonic or Tails** as the main character on the
-engine's launch screen, then start Sonic 2. Runs are **solo**: configured sidekicks are disabled.
+A code mod for OpenGGF. Select **Sonic or Tails** as the main character on the
+launch screen inside the mod session, then start Sonic 2. Runs are **solo**, with configured sidekicks disabled.
 Every zone on the route becomes a walled **arena** cut from its own act's terrain, and badniks pour in from both sides and from above.
 Your character starts with nothing but their jump: **bounce on badniks to keep going**. Each rebound off an
 enemy chains a **combo** that multiplies stomp damage, chained bounces charge a six-second **Fever** burst, and defeated badniks drop **rings**, which are both
@@ -360,12 +360,17 @@ retains the same command identity.
 
 ```bash
 python3 examples/sonic-survivors/build.py        # compile and package target/sonic-survivors/sonic-survivors.jar
-python3 examples/sonic-survivors/build.py --run  # ... then launch the engine with the mod (JVM build)
+python3 examples/sonic-survivors/build.py --run  # ... then launch an unsandboxed dev session for trusted source
 ```
 
-Install the jar through the Mod Manager like any trusted code mod. Native builds cannot load
-code mods. The mod plays at 16:9 and hides the stock level select. Version 0.5.0 requires the engine
-build containing `GameplayFrameDisposition`; rebuild the matching engine/SDK artifacts when updating an older candidate. Existing
+To play the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/sonic-survivors/sonic-survivors.jar` (or place it in `mods/` on
+desktop), grant **Sonic 2**, choose **Play** or **Try once**, and choose
+**Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. The mod plays at 16:9 and hides the stock level select. Version 0.5.0
+requires the engine build containing `GameplayFrameDisposition`, so rebuild the
+matching engine and SDK artefacts when updating an older candidate. Existing
 profile saves remain compatible.
 
 Film it headlessly with the gameplay capture tool's `--mod` option, for example:

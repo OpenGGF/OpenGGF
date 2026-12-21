@@ -4,11 +4,13 @@ This page is the detailed additive-content reference. New creators should start 
 the [handbook index](index.md), which orders the six quickstarts by effort and links
 the format, trust, identity, troubleshooting, and sample references.
 
-The OpenGGF Mod API supports title-loaded music packs, code-backed objects,
-baked art, flat Sonic 1 levels, Sonic 2 and bounded Sonic 3&K zones, playable characters, and no-ROM
-standalone games. Mods are discovered from the
-process `mods/` directory at boot and when Apply is chosen at the title; executable mods must be enabled and granted
-trust in the Mod Manager before they run.
+The OpenGGF Mod API supports music packs, code-backed objects, baked art, flat
+Sonic 1 levels, Sonic 2 and bounded Sonic 3&K zones, playable characters, and
+no-ROM standalone games. The normal player disables in-process discovery and the
+old Trust and Apply flow for every package, including bundled mods. Players
+select packages in **Mods** on the game shelf to launch an isolated game session
+using a matching [OS isolation runtime](../../tools/mod-isolation/README.md).
+See [Installing mods](installing-mods.md) and [Executable-mod trust](concepts/trust.md).
 
 The current Mod API is the unpublished, mutable `0.7.0` candidate on `develop`; no
 creator contract has been published yet. Maintained samples should
@@ -125,18 +127,27 @@ only the generated outputs before rebuilding. Review the sorted validation findi
 including warnings permitted by this prototype's explicit policy.
 
 Manual `convert` and `package` commands are an expert alternative. Choose fresh
-output paths: converters and the packager intentionally refuse to overwrite an
-existing destination. The generated project does that cleanup in its Maven lifecycle.
-Copy the validated `*-mod.jar` into `mods/`, start the engine, enable it in the Mod
-Manager, confirm the code-trust warning, and choose Apply.
+output paths because converters and the packager refuse to overwrite an existing
+destination. The generated project does that cleanup in its Maven lifecycle. To
+test your packaged `*-mod.jar` as a player, import it or place it in `mods/` so
+the desktop library lists it, open **Mods** on the game shelf, choose its
+cartridge grants and start an isolated session.
 
-Code-bearing mods and data-only music packs and reskins run in both the JVM jar
-and default native packages. Code mods use the same trust confirmation, structural
-validation and fault handling. Native packages need no Java installation.
-For an explicit local development launch, use `ggfmod run target/classes`. This is
-the only exploded-directory entry point. The engine snapshots that directory once;
-later source-tree changes are not observed by the running session. Deterministic
-test, replay, capture, and time-attack launches still force external mods off.
+Every package selected in the normal player, whether code-bearing, data-only or
+included with the build, runs in a separate isolated game process using the same
+worker validation and fault boundaries. Both the packaged Java client and desktop
+distributions need a matching [OS isolation runtime](../../tools/mod-isolation/README.md),
+and unqualified platforms refuse to start mod sessions. Direct network features
+are unavailable inside an isolated session, so Time Attack and other modes that
+need unrestricted networking run offline in the player and desktop multiplayer
+uses [controller pairing](installing-mods.md#pair-a-second-controller).
+
+For local authoring of your own source code, `ggfmod run target/classes` starts
+an unsandboxed development launch with your own privileges. It is the only
+exploded-directory entry point and snapshots that directory once, so later
+source-tree edits require a fresh run. Never use `ggfmod run` or another author
+command to open a downloaded mod. Deterministic test, replay and capture launches
+keep external mods off.
 
 ## Add an object
 
@@ -479,18 +490,18 @@ filter unwanted directions, and use already-published character ability state.
 
 ## Make a data-only art reskin
 
-A reskin needs no Java entrypoint and no trust grant. Set `type: patch` and the
-appropriate `baseGame`, omit `entrypoint`, convert the sheet, and map an exact stock
-art key in `artOverrides`:
+A reskin needs no Java entrypoint. Set `type: patch` and the appropriate
+`baseGame`, omit `entrypoint`, convert the sheet, and map an exact stock art key
+in `artOverrides`.
 
 ```yaml
 artOverrides:
   signpost: art/reskin.ggfs
 ```
 
-Package the directory and validate the resulting jar with the same commands. With the
-mod disabled, the engine retains the original provider instance and behavior; with it
-enabled, only the named art lookup is decorated. Run `ggfmod art-keys` to list
+Package the directory and validate the resulting JAR with the same commands.
+Ordinary gameplay keeps the original provider instance and behaviour. Selecting
+the reskin in an isolated **Mods** session decorates only the named art lookup. Run `ggfmod art-keys` to list
 known exact stock provider keys; unknown keys produce `UNKNOWN_ART_OVERRIDE_KEY`.
 Availability still depends on the game/zone. Preserve every mapping frame consumed
 by the stock animation. Sonic 2 signpost uses frames 0–5: Sonic, Tails, Eggman and
@@ -666,7 +677,9 @@ tails and use the caller's presentation clock, without changing animation,
 physics or dynamic-art clocks in the playable world.
 [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) demonstrates
 independent golfer checkpoints and a host-authoritative direct TCP room. Its
-transport is separate from time-attack ghost races.
+transport is separate from time-attack ghost races. Direct network features are
+unavailable in the normal isolated player, where desktop multiplayer uses
+[controller pairing](installing-mods.md#pair-a-second-controller).
 
 
 Module title screens can read `MenuInput.pointer(input, width, height)`, an
@@ -823,12 +836,13 @@ Audio is reported separately by `PreparedModMusic.overrideReport()` after actual
 decoding and publication, with winner and shadowed track identities. Failed audio
 preparation excludes that owner's tracks and retains the previous healthy override.
 Stock data claim validity is checked in catalog eligibility before audio preparation;
-compiled claim validity is checked before registration publication. The Mod Manager
-combines declaration warnings with published contribution overlap, attributed
-callback evidence and verified preparation blockers. Blockers separately identify
-the content that cannot be prepared and other participants supplying context.
-See [compatibility evidence](installing-mods.md#compatibility-evidence) for the
-player-facing levels and their observation limits.
+compiled claim validity is checked before registration publication. The authoring tools and worker engine combine declaration warnings with published
+contribution overlap, attributed callback evidence and verified preparation
+blockers. Blockers separately identify the content that cannot be prepared and
+other participants supplying context. The normal player keeps creator-supplied
+findings inside the isolation boundary. See
+[compatibility evidence](installing-mods.md#compatibility-evidence) for the
+evidence levels and their observation limits.
 
 ## Advanced module session controls
 

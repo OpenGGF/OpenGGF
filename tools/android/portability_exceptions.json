@@ -106,7 +106,14 @@
     "jdk type java/net/http/HttpConnectTimeoutException": "Shared network clients still need the Android HTTP and WebSocket transport.",
     "jdk type java/net/http/WebSocketHandshakeException": "Shared network clients still need the Android HTTP and WebSocket transport."
   },
-  "apk29": {},
+  "sideloadApk": {
+    "jdk method sun/misc/Unsafe getUnsafe ()Lsun/misc/Unsafe;": "Guava Android optional optimisers probe Unsafe. Atomic helpers also have updater and synchronised implementations. Isolated Jimfs save and restore exercised on API 29 and 34.",
+    "jdk type javax/annotation/ParametersAreNonnullByDefault": "Jimfs package-level nullness annotation metadata only.",
+    "jdk type javax/lang/model/element/Modifier": "Error Prone annotation metadata in Guava Android. No annotation processor runs on device."
+  },
+  "apk29": {
+    "jdk field java/lang/annotation/ElementType MODULE Ljava/lang/annotation/ElementType;": "Module target in transitive annotation metadata from Guava Android. No module inspection runs on device."
+  },
   "apk34": {},
   "guardedDex": {
     "com/openggf/graphics/text/OpenTypeFace": [

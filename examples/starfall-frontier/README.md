@@ -139,17 +139,21 @@ python3 examples/starfall-frontier/build.py --skip-engine --run
 ```
 
 The first command queues the engine compile and packages the creator sources
-through `ggfmod package`. The jar is
-`target/examples/starfall-frontier/starfall-frontier.jar`. `--install` copies
-it to this checkout's `mods/`, enables it, and grants code trust to that exact
-jar hash, preserving other mod state. At the master title, open Mod Manager and
-choose Apply, then select **Sonic 3 & Knuckles**. The mod requests a 528 × 224 logical viewport.
-Other installed mods remain enabled; later applicable startup scenes take
-precedence. Use Mod Manager to disable Starfall Frontier when you want the
-stock S3K title again. This code mod does not run in native-image releases.
+through `ggfmod package`. The JAR is
+`target/examples/starfall-frontier/starfall-frontier.jar`. `--install` copies it
+into this checkout's `mods/` folder (the ordinary player ignores legacy
+`mods/modstate.json` trust and enable entries). To play the packaged JAR as a
+player, open **Mods** on the game shelf, select it from `mods/` or choose
+**Import a file**, grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. Launching a mod session requires a
+matching [isolation runtime](../../tools/mod-isolation/README.md), with no
+in-process fallback. The mod requests a 528 × 224 logical viewport. Leave the
+session from the player's pause menu to return to the ordinary game. See
+[Installing mods](../../docs/modding/installing-mods.md).
 
-`--run` uses the existing engine configuration and its ROM paths. The generic
-runner also supports an isolated launch with an explicit ROM:
+`--run` executes trusted local source unsandboxed through `ggfmod run` using the
+existing engine configuration and its ROM paths. The generic runner also
+supports a separate development launch with an explicit ROM.
 
 ```sh
 python3 examples/build_example.py starfall-frontier --skip-engine --run --s3k /absolute/path/to/sonic3k.gen

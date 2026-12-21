@@ -1,5 +1,7 @@
 # Convert the engine classfiles in one pass and keep reflection-visible members.
--dontshrink
+# Retain the entire debug surface except the unused algorithms and JCA services
+# of the lightweight Ed25519 library. The app never installs a global provider.
+-keep class !org.bouncycastle.**,** { *; }
 -dontoptimize
 -dontobfuscate
 -keepattributes *
@@ -17,3 +19,8 @@
 -dontwarn javax.naming.**
 -dontwarn javax.sound.sampled.**
 -dontwarn com.sun.management.ThreadMXBean
+
+# Compile-time annotations in Jimfs and Guava. No runtime method references these types.
+-dontwarn com.google.auto.service.AutoService
+-dontwarn javax.annotation.ParametersAreNonnullByDefault
+-dontwarn javax.lang.model.element.Modifier

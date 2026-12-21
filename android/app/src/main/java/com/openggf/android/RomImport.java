@@ -38,6 +38,40 @@ final class RomImport {
 
     private RomImport() {}
 
+    /** A short-lived, opaque picker copy. The ordinary ROM and mod directories are never staging areas. */
+    static synchronized Result mod(Context context, Intent selection) {
+        var uri = selection.getData();
+        if (!BuildConfig.SIDELOAD_CODE || android.os.Build.VERSION.SDK_INT < 34 || uri == null
+                || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            return new Result(List.of(), 1, "Choose one mod document.");
+        }
+        var resolver = context.getContentResolver();
+        try {
+            var info = metadata(resolver, uri, null);
+            if (!List.of(".jar", ".ggfmod").contains(extension(info.name()))) {
+                return new Result(List.of(), 1, "Choose a .jar or .ggfmod package.");
+            }
+            File cache = context.getCacheDir();
+            clearModCache(context);
+            Path root = Files.createDirectories(cache.toPath().resolve("mod-picker"));
+            var file = copyFile(resolver, uri, info, cache, root, 128 * MIB);
+            return new Result(List.of(file), 0, "");
+        } catch (IOException | SecurityException error) {
+            return new Result(List.of(), 1, "Cannot read this package.");
+        }
+    }
+
+    static synchronized void clearModCache(Context context) {
+        Path root = context.getCacheDir().toPath().resolve("mod-picker");
+        if (!Files.isDirectory(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
+        try (var paths = Files.walk(root, 2)) {
+            // The directory belongs exclusively to the picker. Never follow a link to a document.
+            paths.sorted(java.util.Comparator.reverseOrder()).forEach(RomImport::deleteTemporary);
+        } catch (IOException | java.io.UncheckedIOException unavailable) {
+            Log.w("OpenGGF", "Temporary picker storage unavailable");
+        }
+    }
+
     static Result copy(Context context, Intent selection, boolean folder) {
         ContentResolver resolver = context.getContentResolver();
         var files = new LinkedHashSet<Path>();
@@ -117,6 +151,11 @@ final class RomImport {
     private static Path copyFile(ContentResolver resolver, Uri uri, Metadata metadata, File storage, Path root)
             throws IOException {
         long limit = extension(metadata.name()).equals(".chd") ? MAX_CHD_BYTES : MAX_CARTRIDGE_BYTES;
+        return copyFile(resolver, uri, metadata, storage, root, limit);
+    }
+
+    private static Path copyFile(ContentResolver resolver, Uri uri, Metadata metadata, File storage, Path root,
+                                 long limit) throws IOException {
         checkSize(metadata.size(), limit);
         availableSpace(storage, Math.max(0, metadata.size()));
 

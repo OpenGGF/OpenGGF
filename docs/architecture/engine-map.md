@@ -180,6 +180,16 @@ enforces it, and `TestNoServicesInObjectConstructors` ensures objects don't call
 
 ## Session ownership
 
+For a modded game, the [whole gameplay session runs in a restricted worker](../../tools/mod-isolation/README.md).
+`SessionScreen` owns the player controls and package selection. `SessionLibrary`
+prepares the exact bytes and grants. `SessionClient` exchanges input, pictures,
+audio and bounded save snapshots over a `SessionTransport`. The player never
+parses the mod's archive. A platform without a qualified launcher refuses
+the session. Inside the worker, `WorkerHost` boots the ordinary `Engine`
+with those packages and its own offscreen window. Selected mods share that
+engine's lifetime, privileges and progress. See the [trust model](../modding/concepts/trust.md)
+for the separate authoring path.
+
 Gameplay state is split by lifetime across three layers in `com.openggf.game.session`:
 
 - **`WorldSession`** — durable across editor mode swaps. Owns the active `GameModule`, its

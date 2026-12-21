@@ -1,0 +1,114 @@
+# Isolated Mod Catalog Distribution & Signing
+
+`com.openggf.isolation.catalog.SessionCatalog` bridges the isolated player UI to
+`com.openggf.mods.marketplace.IsolatedPackageManager` over a strict HTTPS transport and
+an atomic local signed catalog cache.
+
+No catalog endpoints or signing keys are hardcoded in OpenGGF. When no distribution
+configuration is packaged, `SessionCatalog.configured()` returns `false`, no network
+requests are ever issued, and locally installed isolated packages continue to list, play,
+uninstall, and roll back normally.
+
+## Distribution Configuration (`META-INF/openggf/isolated-catalog.properties`)
+
+A distributor enables remote catalog refreshes by bundling a UTF-8 `.properties` file at
+the fixed classpath path:
+
+```text
+META-INF/openggf/isolated-catalog.properties
+```
+
+The native build includes this resource when present. The default build
+ships without a catalogue endpoint or trust anchors. Local play remains
+available on qualified hosts.
+
+### Example Configuration (Placeholders Only)
+
+```properties
+# Exact HTTPS URL of the v1 SignedCatalogEnvelope JSON.
+catalog.url=https://github.com/<org>/<repo>/releases/download/<tag>/catalog.signed.json
+
+# Optional HTTPS base URL for relative artifact downloadUri entries.
+# Defaults to the parent directory of catalog.url.
+catalog.packageBaseUrl=https://github.com/<org>/<repo>/releases/download/<tag>/
+
+# Comma-separated exact HTTPS origins (https://host or https://host:port) allowed
+# for catalog fetches, artifact downloads, and HTTP redirects.
+# GitHub Releases redirects asset downloads to release-assets.githubusercontent.com.
+catalog.allowedOrigins=https://github.com,https://release-assets.githubusercontent.com
+
+# One or more pinned Ed25519 public keys (canonical Base64 of 32 raw bytes or
+# 44 RFC 8410 X.509 SPKI bytes). Keep private keys strictly offline.
+catalog.key.release-2026-a=<canonical-base64-ed25519-public-key>
+
+# Optional policy & transport bounds (shown with defaults):
+catalog.signatureThreshold=1
+catalog.revokedKeyIds=
+catalog.maxClockSkewSeconds=300
+catalog.maxValidityDays=90
+catalog.maxCatalogBytes=1048576
+catalog.maxArtifactBytes=134217728
+catalog.connectTimeoutMillis=10000
+catalog.readTimeoutMillis=15000
+catalog.catalogTimeoutMillis=30000
+catalog.artifactTimeoutMillis=120000
+catalog.maxRedirects=3
+```
+
+Configuration loading fails closed on unknown properties, non-HTTPS URLs, wildcards,
+userinfo/credentials in URLs, missing `catalog.url` or `catalog.key.<id>`, non-canonical
+Base64 keys, or origins omitted from `catalog.allowedOrigins`.
+
+## Security Properties
+
+- **No automatic network activity**: `open()` and `list()` never perform network I/O.
+  Metadata is fetched only when the caller invokes `refresh()`.
+- **Strict HTTPS transport**: Uses standard `HttpsURLConnection` (JDK 25 and Android
+  API 29 compatible) with automatic redirect following disabled, exact operator origin
+  allowlisting on every hop, no `Authorization` or `Cookie` headers, strict byte caps,
+  and wall-clock deadlines.
+- **Ed25519 & anti-rollback verification**: Envelopes are verified by
+  `IsolatedPackageManager` / `CatalogVerifier` over exact UTF-8 payload bytes with domain
+  separation (`openggf-isolated-catalog-v1\0`), expiry and clock-skew bounds, monotonic
+  `catalogVersion` watermarks, and persistent SHA-256 digest revocations.
+- **Atomic local signed cache**: Verified raw envelopes are written atomically to
+  `<appFiles>/isolated-packages/catalog-cache/catalog-envelope.json` (strictly outside
+  legacy `mods/`) and re-verified on reopen.
+- **Host isolation & trials**: Artifacts are streamed as opaque bounded bytes verified
+  against exact length and SHA-256 without ever parsing JARs in the host. One-time trials
+  keep verified read-only file channels open until `releaseTrial()` or `close()` and
+  discard trial staging directories on release without mutating the active profile.
+
+## Offline Catalog Signing CLI
+
+`tools/mod-isolation/catalog/SignCatalog.java` is a dependency-free JDK 25 offline tool
+that generates Ed25519 keypairs and signs v1 catalog documents (see
+`example-catalog-v1.json`) into the exact `SignedCatalogEnvelope` format verified by
+`CatalogVerifier`.
+
+```bash
+# 1. Generate an offline Ed25519 signing keypair (keep the private key out of git):
+java tools/mod-isolation/catalog/SignCatalog.java keygen \
+  --key-id release-2026-a \
+  --out-dir /secure/offline/keys
+
+# 2. Sign exact catalog JSON bytes:
+java tools/mod-isolation/catalog/SignCatalog.java sign \
+  --key-id release-2026-a \
+  --private-key /secure/offline/keys/release-2026-a.ed25519.pkcs8.b64 \
+  --payload path/to/catalog.json \
+  --out path/to/catalog.signed.json
+
+# 3. Optional: add a second signature for M-of-N threshold signing:
+java tools/mod-isolation/catalog/SignCatalog.java sign \
+  --key-id release-2026-b \
+  --private-key /secure/offline/keys/release-2026-b.ed25519.pkcs8.b64 \
+  --payload path/to/catalog.json \
+  --out path/to/catalog.signed.json \
+  --append
+
+# 4. Verify offline before publishing:
+java tools/mod-isolation/catalog/SignCatalog.java verify \
+  --public-key "$(cat /secure/offline/keys/release-2026-a.ed25519.spki.b64)" \
+  --envelope path/to/catalog.signed.json
+```

@@ -121,7 +121,7 @@ def prepare(args):
     # The default native recipe owns flags, retention, hosted checks and entry point.
     run([sys.executable, ROOT / "tools/native-image/build.py",
          "--graal", graal, "--classes", ROOT / "target/classes", "--classpath", args.runtime_classpath.resolve(),
-         "--output", work, "--mods", scan_inputs, "--prepare-only"], ROOT)
+         "--output", work, "--mods", scan_inputs, "--prepare-only", "--author-checks"], ROOT)
 
 def compile_image(args):
     work=args.output.resolve();graal=args.graal.resolve(strict=True)

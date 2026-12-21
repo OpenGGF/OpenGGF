@@ -1,6 +1,9 @@
 package com.openggf;
 
 import com.openggf.platform.HexBytes;
+import com.openggf.mods.code.ModExecutionHost;
+import com.openggf.isolation.WorkerHost;
+import com.openggf.platform.PlatformHost;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModCatalog;
@@ -208,8 +211,13 @@ public final class ModSubsystem implements AutoCloseable {
 
     ModRuntime createRuntime() throws java.io.IOException {
         transferDevelopmentSourceOwnership();
-        return new ModClassLoaderFactory(ModSubsystem.class.getClassLoader())
+        ModRuntime runtime = new ModClassLoaderFactory(ModSubsystem.class.getClassLoader())
                 .create(processCatalog.effective(), trustedCodeOwners, bundledSource());
+        if (com.openggf.platform.PlatformRuntime.host() instanceof WorkerHost && !runtime.rejectedOwners().isEmpty()) {
+            runtime.close();
+            throw new java.io.IOException("One or more selected code owners could not load");
+        }
+        return runtime;
     }
 
     private BundledModSource bundledSource() {
@@ -299,6 +307,11 @@ public final class ModSubsystem implements AutoCloseable {
     /** Publishes one launch-preparation failure batch and pending-disables its owners. */
     public synchronized void recordRegistrationFailures(Map<String, Throwable> failures) {
         Objects.requireNonNull(failures, "failures");
+        // A player requested this exact group. Do not continue as an apparently successful
+        // vanilla game or a smaller group under its save profile.
+        if (!failures.isEmpty() && com.openggf.platform.PlatformRuntime.host() instanceof WorkerHost) {
+            throw new IllegalStateException("Selected package failed to register", failures.values().iterator().next());
+        }
         runtimeFindings.replaceCompatibility("registration-blockers", compatibilityReporter.registrationFailures(failures));
         failures.forEach((owner, failure) -> {
             java.util.logging.Logger.getLogger(ModSubsystem.class.getName()).log(
@@ -448,6 +461,48 @@ public final class ModSubsystem implements AutoCloseable {
         returnToTitle();
         try { bootResource.close(); } catch (Exception ignored) { }
         bootResource = () -> { };
+    }
+
+    static boolean isPlayer(PlatformHost host) {
+        return ModExecutionHost.isPlayer(host);
+    }
+
+    static ExternalContentPolicy livePolicy(PlatformHost host, ExternalContentMode mode) {
+        if (host instanceof WorkerHost) return new ExternalContentPolicy(ExternalContentMode.NORMAL);
+        return new ExternalContentPolicy(host == null || isPlayer(host) || !host.capabilities().codeMods()
+                ? ExternalContentMode.STARTUP_DETERMINISTIC : mode);
+    }
+
+    static Supplier<ModSubsystem> liveLoader(PlatformHost host, AudioManager audio, Supplier<Rom> loadedRom) {
+        var boundary = SessionAudioBoundary.audioManager(audio);
+        if (host instanceof WorkerHost worker) return () -> isolated(worker, boundary, loadedRom);
+        if (isPlayer(host)) return () -> { throw new IllegalStateException("Mod discovery in player"); };
+        return normalBootLoader(() -> com.openggf.platform.PlatformRuntime.storage().mods().toAbsolutePath().normalize(),
+                ModInputLimits.production(), StockMusicDomains::containsSupported, boundary,
+                BundledModSource.Locator.production(), loadedRom);
+    }
+
+    /** A worker has one fixed selection. There is no persisted enable list, bundled overlay or directory scan. */
+    private static ModSubsystem isolated(WorkerHost worker, SessionAudioBoundary boundary, Supplier<Rom> loadedRom) {
+        var limits = ModInputLimits.production();
+        Path root = worker.storage().mods();
+        var validated = new ModCatalogValidator(root, limits, StockMusicDomains::containsSupported)
+                .validate(new java.util.ArrayList<ModCatalogEntry>(worker.mods()));
+        var enabled = new java.util.ArrayList<ModState.Entry>();
+        for (ModDescriptor descriptor : worker.mods()) {
+            enabled.add(new ModState.Entry(descriptor.manifest().id(), true, enabled.size(), descriptor.containsCode(),
+                    descriptor.containsCode() ? descriptor.sha256() : null));
+        }
+        var state = new ModState(ModState.CURRENT_FORMAT_VERSION, enabled);
+        var catalog = new EffectiveCatalogBuilder().build(validated.entries(), state);
+        if (catalog.effective().orderedEnabled().size() != enabled.size()) {
+            throw new IllegalStateException("Incomplete mod selection or incompatible dependency");
+        }
+        var findings = new ModRuntimeFindingStore();
+        var preparer = new ModAudioPreparer(root, limits, findings, ignored -> new ModStateSaveResult.Saved());
+        return new ModSubsystem(catalog, null, findings, preparedAudioFactory(preparer, catalog.effective(),
+                validated.registry(), validated.sfxRegistry(), loadedRom), boundary,
+                new ExternalContentPolicy(ExternalContentMode.NORMAL), state.trustedCodeOwners(validated.entries()), state);
     }
 
     private static ModSubsystem disabled(ExternalContentPolicy policy) {

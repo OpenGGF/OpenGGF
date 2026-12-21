@@ -444,9 +444,8 @@ the row amber. **Borrow from** (cross-game donation) and the Players rows are
 per-game only. When Borrow from is Sonic 3&K, the donated save screen picks the
 team, so the Players rows show **Chosen on save screen** directly below it; the hub then
 shows one **FROM SONIC 3&K** chip and says "Team chosen on the Sonic 3&K save screen"
-under the buttons. The Mods row lists the
-enabled mods that change this game; `Enter` opens the mod manager, and Game Setup
-resumes when it closes.
+under the buttons. On supported builds, open **Mods** to choose packages and
+grant access to a game. The isolated game has its own setup and saves.
 
 Edits form a draft. A **Save changes** footer button appears while edits are unsaved;
 reach it after Mods with Down, before the first row with Up, or click it to save and close. `Esc`/B with unsaved
@@ -553,9 +552,11 @@ but yield to the other hub rows and child pages so typing or rebinding a key
 cannot change unrelated settings. Playback shortcuts do not run on the master title.
 
 Recordings has a separate options page for the target frame, pause-on-desync,
-fast-forward, playback, and full recording details. Time Attack is the bundled
-Time Attack mod's entry; see [Time Attack (bundled mod)](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
-**Apply**, with paginated findings and confirmations. Trace replay lists,
+fast-forward, playback, and full recording details. Open the
+[Mods library](docs/modding/installing-mods.md) to run an isolated game,
+try a package or manage its saves. The
+[Time Attack entry](#time-attack-bundled-mod) appears in its game menu.
+Trace replay lists,
 loading/failure pages, standalone New Game/Continue, and help share the same
 native typography and keyboard/controller navigation.
 
@@ -927,8 +928,24 @@ Audio: headless capture installs `HeadlessSmpsAudioBackend`, a true no-device SM
 
 ## Time Attack (bundled mod)
 
-Time Attack and multiplayer racing ship as the bundled, enabled-by-default **Time Attack**
-mod. Open it through **Extras > Time Attack**; disable or re-enable it in **Mods**.
+In builds that include **Time Attack**, open **Mods**, select the package,
+choose **Play**, then grant the cartridge you want to race. Choose
+**Open game menu** and select **Extras > Time Attack** inside the isolated
+game. Solo runs are offline. The worker cannot read your
+normal configuration, identity or ghosts and has no access to the network.
+The player keeps mod progress in a separate save slot for your selection.
+The worker sets `openggf.isolatedSession=true` to let packages such as Time
+Attack hide unavailable network options. This property is a UI hint. It
+cannot enable networking or change the process restrictions.
+[Controller pairing](docs/modding/installing-mods.md) sends logical inputs only.
+It cannot connect a race to a master server.
+
+### Time Attack in a trusted development environment
+
+The following migration and network options apply when running the mod
+with ordinary filesystem and network access in an unsandboxed author build.
+Never import someone else's package into an author build.
+
 The engine no longer owns `timeAttack.*` settings. On its first opening, the mod imports
 previous retry, network and minimap preferences from `config.yaml` or legacy `config.json`,
 including the engine's `.bak` and numbered backup files, if it has no `settings.txt` yet.
@@ -1502,7 +1519,8 @@ stored in `config.yaml`.
 
 | Property | Default | Purpose |
 | --- | --- | --- |
-| `openggf.installDir` | Directory holding the engine jar or native executable (for an exploded class directory such as `target/classes`, its parent) | Application install directory whose `bundled/` folder supplies the jars of mods bundled with this build. The working directory is never used for this. Set it only when the engine jar was moved away from its `bundled/` folder. |
+| `openggf.installDir` | Directory holding the engine jar or native executable | Location of the build's external `bundled/` packages when they are absent from the engine resources. Each must match the build manifest. This setting cannot redirect the worker launcher or its runtime. |
+| `openggf.modPairAddress` | `127.0.0.1` | Local bind address for explicit desktop controller pairing. For LAN use, set the host's own private IPv4 address in dotted decimal. Loopback and private addresses only. The player only listens after you choose to host. |
 
 ### Build properties for bundled mods
 
@@ -1514,15 +1532,12 @@ read at packaging time, not at run time.
 | `openggf.multiplayer.channel` | `develop` | Selects the build's default Time Attack master from `racing/deploy/master-channels.properties` (`master` → `multi.openggf.com`, `develop` → `multi-dev.openggf.com`, `next` → `multi-next.openggf.com`). It is written into each bundled mod as `network-defaults.properties` before the mod is validated and hashed. CI passes the branch (pull requests pass their base branch); release builds pass `master`. Local builds of any branch default to develop's master unless the channel is passed. An unknown channel fails the build. |
 | `openggf.multiplayer.defaultMaster` | empty | Replaces the channel's host for a private build: a bare host name or a `wss://` URL, checked with the engine's master-address parser (no network I/O). Invalid text fails the build. |
 
-Bundled mods are listed, with their exact SHA-256, in a manifest inside the engine
-artifact; only jars matching it are trusted by default (see
-[trust](docs/modding/concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
-The universal jar embeds them and extracts them to `bundled-mod-cache/` under the save
-root (`saves/` unless `openggf.saveRoot` is set). The cache is re-verified on every
-normal start, pruned of earlier builds' jars, and safe to delete. Native packages carry
-the same bundled mods in `bundled/` beside the executable. Code mods use the same
-trust, validation and fault handling as the JVM. A player's enable/disable choice is stored in `mods/modstate.json`
-like any other mod's.
+The engine manifest pins the SHA-256 of every bundled package. The universal
+jar embeds the packages and native builds can carry them in `bundled/` beside
+the executable. The [Mods library](docs/modding/installing-mods.md) checks
+the package bytes before sending them to an isolated game. Bundling gives
+a package no extra privileges. The ordinary player ignores previous trust
+and enable choices in `mods/modstate.json`. See the [trust model](docs/modding/concepts/trust.md).
 
 ---
 

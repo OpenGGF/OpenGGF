@@ -1,22 +1,24 @@
 # Music packs
 
-Phase 1 music packs are title-loaded patch mods that replace stock music with
-bounded WAV or Ogg/Vorbis assets. They do not contain executable code, and they
-never replace ROM data on disk.
+Phase 1 music packs are data-only patch mods that replace stock music with
+bounded WAV or Ogg/Vorbis assets. They contain no executable code and never
+modify ROM data on disk.
 
-The music-pack path accepts packed, data-only patch JARs only. The current
-The Mod API also supports code-backed objects, art reskins, Sonic 2 zones,
-playable characters, no-ROM standalone games, and explicit development-directory
-runs through `ggfmod`; those use separate eligibility and trust rules documented in
-[Content mods](content-mods.md). Standalone games may play declared streamed SFX
-through their own namespaced one-shot route. Base-game streamed SFX overrides, MP3,
-and applying changes within running gameplay remain unsupported.
+The music-pack path accepts packed, data-only patch JARs only. The Mod API also
+supports code-backed objects, art reskins, Sonic 2 zones, playable characters,
+no-ROM standalone games and unsandboxed local development runs through
+`ggfmod run`. In the normal player, every package runs in an isolated session
+regardless of whether it contains code, as described in
+[Installing mods](installing-mods.md) and [Executable-mod trust](concepts/trust.md).
+See [Content mods](content-mods.md) for code-mod authoring rules. Standalone
+games may play declared streamed SFX through their own namespaced one-shot
+route. Base-game streamed SFX overrides, MP3 and live hot-swapping during
+gameplay remain unsupported.
 
 ## Source and packaged layout
 
-Package the source tree as a JAR and place the JAR in the process `mods/`
-directory. Paths in both manifests are case-sensitive, forward-slash-separated,
-normalized JAR paths.
+Package the source tree as a JAR. Paths in both manifests are case-sensitive,
+forward-slash-separated, normalised JAR paths.
 
 ```text
 META-INF/openggf-mod.yaml
@@ -24,12 +26,16 @@ audio/audio-manifest.yaml
 audio/emerald-hill.wav
 ```
 
-Open the Mod Manager through the master title's `MODS` action. Newly discovered
-mods start disabled. Enable, disable, or reorder entries; dependency cascades
-require confirmation. Apply saves the pending state to `mods/modstate.json` and
-reloads the catalog and runtime at the title; Back asks before discarding unsaved changes.
-A failed owner is disabled for the next reload while independent
-owners and stock fallbacks continue.
+The normal player disables in-process discovery and `mods/modstate.json`
+activation for every package, including data-only music packs. Open **Mods** on
+the game shelf, then import the JAR or select a regular `.jar` or `.ggfmod` file
+placed in `mods/` on desktop. Choose **Try once** or **Install**, grant the
+required cartridge, and start an isolated session with a matching
+[OS isolation runtime](../../tools/mod-isolation/README.md). To combine packs,
+use **Add to group** in your desired order and choose **Play selected group**.
+Leaving the session returns to the ordinary game. For local authoring of your
+own source tree, `ggfmod run` starts an unsandboxed development launch with your
+own privileges.
 
 ## `META-INF/openggf-mod.yaml`
 
@@ -69,8 +75,8 @@ artOverrides: {}
   comparators. Ranges must not be empty or contradictory. Maintained
   manifests use `>=0.7.0 <0.8.0`.
 - The schema accepts `type: patch` or `standalone`. A music pack uses `patch` and
-  requires `baseGame: s1`, `s2`, `s3k`, or `scd`; a standalone manifest omits `baseGame`,
-  requires a trusted entrypoint, and follows the separate
+  requires `baseGame: s1`, `s2`, `s3k`, or `scd`. A standalone manifest omits
+  `baseGame`, requires a Java entrypoint, and follows the separate
   [standalone-game contract](standalone-games.md).
 - Each dependency is `{id, versionRange}`. Dependency ids must be unique.
 - `audioOverrides` is an explicit mapping from a canonical nonnegative decimal
@@ -165,14 +171,13 @@ into keyframes. Restore resolves the saved key against the still-open prepared
 session; a missing key fails closed to stock SMPS or silence. Re-simulation
 bypasses live mod resolution so replay cannot overwrite the restored stream.
 
-Tests, headless tools, and trace processes choose a startup-deterministic policy
-before resolving or scanning `mods/`. Attempt replay, recording playback, trace
-capture, and all Time Attack modes entered after a normal boot atomically install
-an empty external-content view, release prepared PCM, invoke no mod callback,
-and perform no new scan before deterministic stepping. Returning to the title
-keeps the process catalog visible but does not hot-restore content into the old
-session; the next normal launch prepares a fresh audio session at the negotiated
-device rate.
+Tests, headless tools and trace processes choose a startup-deterministic policy
+that keeps external mods off. Attempt replay, recording playback and trace
+capture run with an empty external-content view, release prepared PCM and invoke
+no mod callback before deterministic stepping. In the normal player, Time Attack
+is an **Included** package launched in its own isolated session from **Mods**,
+separate from any other package selection, and its direct network features are
+unavailable there.
 
 Standalone one-shots are presentation-only. They use a bounded 16-voice pool, are
 not recorded in the SMPS rewind command timeline, and are suppressed during rewind.
@@ -227,10 +232,10 @@ speed-shoes behavior. S1 and S2 use the package's optional tempo byte. S3K
 uses its native frame multiplier. A native replacement participates in the
 game's fades, jingles and rewind.
 
-A stock reference is resolved from the game cartridge already loaded for the
-session. The Mod Manager reports invalid packages and missing or mismatched
-assets. An affected track drops out of the override order, leaving the prior
-valid override or stock music.
+A stock reference is resolved from the game cartridge granted to the session.
+`ggfmod validate` and authoring runs report invalid packages and missing or
+mismatched assets. Inside a session, an affected track drops out of the override
+order, leaving the prior valid override or stock music.
 Packages marked as containing retail song or ROM-derived bytes are for personal
 use only. Use stock references when preparing a package for distribution.
 

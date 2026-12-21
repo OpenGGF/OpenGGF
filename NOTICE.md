@@ -271,3 +271,15 @@ The crash page draws its QR code of the issue form with Project Nayuki's QR Code
 generator library for Java (`io.nayuki:qrcodegen` 1.8.0), copyright (c) Project
 Nayuki, under the MIT License; the notice is in `LICENSES/MIT-qrcodegen.txt`.
 Source: https://www.nayuki.io/page/qr-code-generator-library
+
+## Android isolated sessions
+
+The sideload builds use Jimfs 1.3.0 and Guava 33.4.8-android for the isolated
+worker's private in-memory files. Both projects use the Apache License 2.0
+in `LICENSES/Apache-2.0.txt`.
+[Jimfs](https://github.com/google/jimfs) and [Guava](https://github.com/google/guava)
+are maintained by Google and their contributors.
+
+The player verifies signed catalogues with the lightweight Ed25519 implementation
+in [Bouncy Castle](https://www.bouncycastle.org/) `bcprov-jdk15to18` 1.87.
+The distribution notice is in `LICENSES/Bouncy-Castle.txt`.

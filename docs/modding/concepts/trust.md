@@ -1,47 +1,30 @@
 # Executable-mod trust
 
-Data-only music and reskin jars do not execute creator code. A jar with classes needs
-a manifest entrypoint, structural validation, explicit user trust for its exact jar
-hash, and an API-compatible range before the engine creates its owner classloader.
-Changing any byte changes the hash and requires a new grant.
+Treat every package as untrusted, including data archives, executable mods, imported files, dependencies and packages shipped with OpenGGF. The ordinary player selects opaque bytes and starts a new restricted game process. An unavailable or failed restriction stops the launch. There is no option to run a downloaded mod in the player.
 
-## First-party bundled mods: a deliberate narrowing
+A session receives only the selected packages, chosen cartridge images, its own save snapshot, language and volume preferences, and logical game input. The worker parses archives and manifests, links and runs mod code, decodes content, renders and rewinds. The player accepts bounded pixels, PCM and an opaque save for the active profile. It never uses a worker message as a host path, URL, class name or command. Profiles are keyed by the actual hashes, order and approved games. **Try once** skips existing saves and all save commits.
 
-Each bundle has a build-pinned enable default: Time Attack starts enabled; MICA
-and TALON starts disabled. A saved player choice takes precedence.
+Mods in the same session can see and change that session's data. Malicious code can spoil progress, display misleading prompts, use resources or crash its game. A worker shares an operating system with the player. Keep the system and game up to date. Use a separate trial when unsure, and do not grant games or progress to a mod that should not see them.
 
-Mods bundled with an OpenGGF build are the one exception to the explicit-grant rule.
-The build packages each first-party mod with `ggfmod package --warnings error` and
-writes its id, version, file name, size and SHA-256 into a manifest inside the engine
-artifact itself (`META-INF/openggf/bundled-mods.json`). That build-pinned manifest is
-the only source of this default trust:
+The game picture belongs to the selected mods. A mod can draw a convincing
+login or system prompt. Never type a password, invitation, recovery code or
+other secret into the game. Only switch on **Typing controls** for a game
+that needs text. Leave the session before opening files or changing the
+player's settings. Use **Esc**, controller Back or the player's pause button
+to return to the trusted controls.
 
-- A bundled jar is trusted only when its
-  immutable snapshot matches the manifest's hash, size, id and version. Nothing the jar
-  declares about itself grants trust; there is no first-party flag, package exception
-  or validator exemption. The engine validates and class-loads it exactly like any other
-  code mod, through the same structural validator and owner classloader.
-- The trust is derived on every boot and never written to `modstate.json`, which keeps
-  recording only the player's own grants and choices. A new build trusts only the hash
-  its own manifest names; an older grant never carries over to changed bytes.
-- A missing, resized, tampered or mislabelled bundled jar is not loaded and is shown as
-  an error entry (`BUNDLED_MOD_*` findings). It is never silently trusted, and the
-  player-installed copy of the same id does not take its place.
-- Manifest ids are reserved: a jar in `mods/` with a bundled id is ignored and reported
-  (`BUNDLED_MOD_ID_RESERVED`) rather than blocking both copies as duplicates.
-- The player can disable a bundled mod in the Mod Manager; the choice persists across
-  upgrades. It cannot be uninstalled from the manager, because the engine artifact owns it.
-- Deterministic, certifying and development boots never read, extract or load bundled
-  mods. Default native packages use the same pinned bundled manifest and jars as JVM
-  packages, and code mods use this same trust policy.
+## Bundled mods
 
-Anyone able to replace files in the install directory can already replace the engine
-jar, so trusting the engine's own manifest adds no new authority. The narrowing is
-limited to that manifest; it does not extend to any other directory or to user mods.
+The build pins its own packages by ID, version, file name, length and digest in `META-INF/openggf/bundled-mods.json`. The player offers them under **Included**. The pins detect replaced packages. They grant no exemption from isolation. Earlier entries in `mods/modstate.json` do not approve execution in the player. A signed catalogue authenticates the source of a release. Its signature cannot establish that the code behaves safely.
+
+## Development only
+
+**`ggfmod run` and the native author qualification builds run with your own privileges.** Use them only for your own source and trusted test inputs. Setting `ggfmod.dev.modDir` in the ordinary player does not change it into an author tool. Never accept command-line instructions to bypass a package error.
+
+The following checks concern authoring compatibility. On Android the loader verifies package identity for prelinked code, and checks DEX structure, class ownership and reserved names for supported sideloads inside the worker. A class name match cannot prove that two implementations behave alike.
 
 `ggfmod package` always validates its staging jar before publication. The separate
-`ggfmod validate` command prints sorted findings for an existing jar. The engine
-independently repeats validation and does not trust an author-generated report.
+`ggfmod validate` command prints sorted findings for an existing jar. The desktop worker independently validates the classes it loads.
 Validation rejects reserved engine-package
 classes, malformed/duplicate classes, unsupported static state, constructor service
 access, missing rewind recreation/identity coverage, and invalid entrypoints. Direct
@@ -68,6 +51,6 @@ allowlisted engine API resources, with no fallback for a rejected creator enum;
 it does not grant general static array, collection, or object state.
 
 Runtime registration is transactional. A callback failure disables the owner for the
-session and routes through the engine fault boundary; it must not publish a partial
-registry. Use the [finding catalog](../troubleshooting.md) before asking users to grant
-trust.
+session and routes through the engine fault boundary without publishing a partial
+registry. See the [finding catalog](../troubleshooting.md) for the checks to run
+before distributing a package.

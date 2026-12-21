@@ -1,9 +1,13 @@
 # Boss Rush
 
-Open **Extras > Boss Rush**. Use Left and Right on **Games** to pick
-a single cartridge, a pair, all three, or **Custom**. Only configured cartridges
-appear. The longest available route starts selected. **Start run**
-shows the number of fights for your character.
+Open **Mods** on the game shelf, choose **Boss Rush** under **Included**, grant
+the cartridges you want to include, choose **Play** or **Try once**, then choose
+**Open game menu** and open **Extras > Boss Rush**. Launching a mod session
+requires a matching [isolation runtime](../../tools/mod-isolation/README.md),
+with no in-process fallback, and saves stay in the session's separate profile.
+Use Left and Right on **Games** to pick a single cartridge, a pair, all three,
+or **Custom**. Only granted cartridges appear. The longest available route
+starts selected. **Start run** shows the number of fights for your character.
 
 Choose **Custom** on **Games** and press confirm (or choose **Start run**
 when no custom route is saved yet) to open the **Custom Route** picker.

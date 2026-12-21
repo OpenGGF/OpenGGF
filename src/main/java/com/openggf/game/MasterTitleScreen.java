@@ -601,6 +601,7 @@ public class MasterTitleScreen {
                 return;
             }
             if (modManagerScreen == menu && menu.consumeCloseRequested()) {
+                menu.cleanup();
                 modManagerScreen = null;
                 if (entrySource != null) replaceEntries(entrySource.get());
                 if (launchConfigPanel != null && selectedEntry() instanceof MasterTitleEntry.Stock stock) {
@@ -1502,7 +1503,7 @@ public class MasterTitleScreen {
      */
     public void draw() {
         if (modManagerScreen != null) {
-            drawNativePage(modManagerScreen::render);
+            drawNativePage(() -> modManagerScreen.renderOn(renderer));
             return;
         }
         if (renderer == null) return;
@@ -3150,6 +3151,14 @@ public class MasterTitleScreen {
         return modManagerScreen != null;
     }
 
+    public boolean playingIsolatedSession() {
+        return modManagerScreen != null && modManagerScreen.playing();
+    }
+
+    public void suspendModSession() {
+        if (modManagerScreen != null) modManagerScreen.suspend();
+    }
+
     public void setUserRecordingPlaybackStarter(UserRecordingMenu.PlaybackStarter playbackStarter) {
         this.userRecordingPlaybackStarter = Objects.requireNonNull(playbackStarter, "playbackStarter");
     }
@@ -3220,6 +3229,7 @@ public class MasterTitleScreen {
 
     /** Cleans up all GL resources. */
     public void cleanup() {
+        if (modManagerScreen != null) modManagerScreen.cleanup();
         if (settingsScreen != null) settingsScreen.cancelDisplayTrial();
         hubProgress.flush();
         cancelCatalogLoad();
@@ -3282,6 +3292,10 @@ public class MasterTitleScreen {
         default void setGameFilter(String gameId) { }
         void update(InputHandler input);
         void render();
+        default void renderOn(com.openggf.graphics.TexturedQuadRenderer renderer) { render(); }
+        default void cleanup() { }
+        default boolean playing() { return false; }
+        default void suspend() { }
         boolean consumeCloseRequested();
         void suppressInputUntilNeutral();
         /** This frame's mouse in the manager's 320-pixel page, before {@link #update}. */

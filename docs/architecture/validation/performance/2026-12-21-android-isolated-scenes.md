@@ -1,6 +1,8 @@
 # Isolated Android startup scenes
 
-21 December 2026 • OpenGGF 0.9 prerelease • [Build and device checks](../../../../android/README.md#check-scene-isolation)
+21 December 2026 • OpenGGF 0.9 prerelease • [Original build and device checks](https://github.com/OpenGGF/OpenGGF/blob/a95c8abda4bffe352d9025414ac4c58dab18d280/android/README.md#check-scene-isolation)
+
+This report records the three-scene prototype at `a95c8abda4`. The [full game worker](../../../../tools/mod-isolation/README.md) supersedes it. These measurements do not describe the new protocol.
 
 ## Scope
 
@@ -112,7 +114,7 @@ Compare placements within each system. Both runs had exclusive use of the
 shared build queue.
 
 Compile both installed packages in speed mode before the
-[full timing check](../../../../android/README.md#check-scene-isolation).
+[full timing check](https://github.com/OpenGGF/OpenGGF/blob/a95c8abda4bffe352d9025414ac4c58dab18d280/android/README.md#check-scene-isolation).
 
 ```sh
 adb shell cmd package compile -m speed -f com.openggf.android.dev
@@ -200,7 +202,7 @@ and exactly the same 50 entries. The exception list is unchanged.
 These emulator runs cover off-screen drawing. A physical ARM device,
 its display compositor, input latency, sustained heat and live audio still
 need measurement. The device checks run without installed cartridges.
-[The separate cartridge replay](../../../../tools/android/check_scene_sessions.py)
+[The separate cartridge replay](https://github.com/OpenGGF/OpenGGF/blob/a95c8abda4bffe352d9025414ac4c58dab18d280/tools/android/check_scene_sessions.py)
 uses the packaged engine with verified S1, S2 and S3&K on the JVM. It
 compares the encoded and replayed drawing packets across 4,800 ticks and
 3,924 requested pictures, including skipped and repeated draws.

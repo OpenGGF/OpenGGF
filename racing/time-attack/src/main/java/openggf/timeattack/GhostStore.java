@@ -13,14 +13,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Best-run persistence. The atomic ghost file selects a verified input sidecar by content hash. */
+/**
+ * Best-run persistence. On a host directory, the atomic ghost file selects a verified input sidecar by
+ * content hash and two previous bests are kept. A store {@linkplain #inStorage in the mod's own
+ * storage} keeps one atomic ghost-and-inputs snapshot per record instead ({@link StoredGhosts}).
+ */
 public final class GhostStore {
     public static final int MAX_SCAN_ENTRIES=4096, MAX_SCAN_SIDECARS=512, MAX_SCAN_DEPTH=6;
     public enum SaveStatus { SAVED, NOT_BEST, REJECTED_PRIMARY, FAILED }
@@ -65,14 +68,28 @@ public final class GhostStore {
     @FunctionalInterface interface Publisher { void move(Path from,Path to) throws IOException; }
     private final Path root;
     private final Publisher publisher;
+    /** Non-null for a store in the mod's own storage, which never touches a host path. */
+    private final StoredGhosts stored;
     public GhostStore(Path root) { this(root,(from,to)->Files.move(from,to,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)); }
-    GhostStore(Path root,Publisher publisher) { this.root=Objects.requireNonNull(root).toAbsolutePath().normalize();this.publisher=Objects.requireNonNull(publisher); }
+    GhostStore(Path root,Publisher publisher) { this.root=Objects.requireNonNull(root).toAbsolutePath().normalize();this.publisher=Objects.requireNonNull(publisher);this.stored=null; }
+    private GhostStore(StoredGhosts stored) { this.root=null;this.publisher=null;this.stored=stored; }
+
+    /**
+     * Bests kept in {@code storage} (the scene's or module's own {@link com.openggf.mods.ModStorage}),
+     * for sessions with no host directory: one best per record with its inputs, no history and no
+     * imports, within a fixed share of the save area.
+     */
+    public static GhostStore inStorage(com.openggf.mods.ModStorage storage) { return new GhostStore(new StoredGhosts(storage)); }
 
     public Optional<GhostRecording> loadBest(String gameId,int zone,int act,String character) throws IOException {
         return loadBest(RecordKey.act(gameId,zone,act,character));
     }
 
     public Optional<GhostRecording> loadBest(RecordKey key) throws IOException {
+        if(stored!=null) {
+            GhostFileCodec.validateRoute(key.gameId(),key.zone(),key.act(),key.character());
+            synchronized(this) { return stored.load(key); }
+        }
         Path best=bestPath(key);
         IOException rejected=null;
         for(Path path:List.of(best,stemSuffix(best,"-prev1"),stemSuffix(best,"-prev2"))) {
@@ -88,6 +105,7 @@ public final class GhostStore {
     public SaveResult saveBest(GhostRecording candidate,AttemptInputRecording inputs) {
         try { return saveChecked(candidate,inputs); }
         catch(RejectedPrimary rejected) { return new SaveResult(SaveStatus.REJECTED_PRIMARY,"EXISTING RECORD PRESERVED"); }
+        catch(StoredGhosts.StorageFull full) { return new SaveResult(SaveStatus.FAILED,"GHOST STORAGE FULL"); }
         catch(IOException | IllegalArgumentException | UncheckedIOException failed) { return new SaveResult(SaveStatus.FAILED,"SAVE NOT CONFIRMED"); }
     }
     /** Compatibility path: invalid input binding remains an argument error and IO rejection stays checked. */
@@ -103,13 +121,16 @@ public final class GhostStore {
         RecordKey key;
         try { key=RecordKey.of(h); }
         catch(IllegalArgumentException invalid) { throw new IllegalArgumentException("ghost names no solo record",invalid); }
-        Path best=bestPath(key);
+        // Validates the route for both stores; a store in mod storage has no host path.
+        Path best=stored==null ? bestPath(key) : null;
+        if(stored!=null)GhostFileCodec.validateRoute(key.gameId(),key.zone(),key.act(),key.character());
         if(inputs.frameCount()>AttemptInputRecording.MAX_FRAMES)throw new IOException("Attempt recording exceeds frame limit");
         byte[] encoded=inputs.encode();
         AttemptInputRecording checked=AttemptInputRecording.decodeChecked(encoded);
         if(!Arrays.equals(h.inputRecordingHash(),checked.sha256()))throw new IllegalArgumentException("ghost header inputRecordingHash does not match the supplied input recording");
         if(!sameRoute(h,checked.start()))
             throw new IllegalArgumentException("ghost and input recording routes differ");
+        if(stored!=null)return stored.save(key,candidate,encoded);
         GhostRecording existing=null;
         if(Files.exists(best)) {
             try { existing=readMatching(best,key); }
@@ -150,6 +171,7 @@ public final class GhostStore {
 
     public List<Path> listImports(String gameId) throws IOException {
         GhostFileCodec.validateRoute(gameId,0,0,"sonic");
+        if(stored!=null)return List.of(); // Imports are files a player drops beside a host store.
         Path dir=root.resolve(gameId).resolve("import");
         if(!Files.isDirectory(dir))return List.of();
         try(Stream<Path> files=Files.list(dir)) {
@@ -166,6 +188,7 @@ public final class GhostStore {
     /** Lazy bounded lookup includes legacy aliases and retained hash-addressed sidecars. */
     public Optional<byte[]> findInputRecording(String hashHex) throws IOException {
         if(hashHex==null || !hashHex.matches("[a-fA-F0-9]{64}"))return Optional.empty();
+        if(stored!=null) { synchronized(this) { return stored.findInputs(hashHex); } }
         if(!Files.isDirectory(root))return Optional.empty();
         try(Stream<Path> files=Files.walk(root,MAX_SCAN_DEPTH)) {
             var iterator=files.iterator();int entries=0,sidecars=0;
@@ -184,7 +207,7 @@ public final class GhostStore {
                 }
                 try {
                     byte[] encoded=readInputs(file);
-                    if(HexFormat.of().formatHex(AttemptInputRecording.decodeChecked(encoded).sha256()).equalsIgnoreCase(hashHex))return Optional.of(encoded);
+                    if(hex(AttemptInputRecording.decodeChecked(encoded).sha256()).equalsIgnoreCase(hashHex))return Optional.of(encoded);
                 } catch(IOException | IllegalArgumentException invalid) { /* A rejected file remains untouched; keep looking. */ }
             }
             if(legacyLimit)throw new IOException("Recording sidecar scan limit exceeded");
@@ -192,8 +215,9 @@ public final class GhostStore {
         } catch(UncheckedIOException failure) { throw failure.getCause(); }
     }
 
-    /** Where {@code key}'s best is saved. */
+    /** Where {@code key}'s best is saved; a store in mod storage has no host path. */
     public Path pathFor(RecordKey key) throws IOException {
+        if(stored!=null)throw new IOException("Ghosts in mod storage have no host path");
         return bestPath(key);
     }
 
@@ -215,14 +239,14 @@ public final class GhostStore {
         return recording;
     }
     /** The ghost and its input recording describe the same start: route, track kind and arena rules. */
-    private static boolean sameRoute(GhostHeader h,AttemptStartDescriptor start) {
+    static boolean sameRoute(GhostHeader h,AttemptStartDescriptor start) {
         return h.gameId().equals(start.gameId()) && h.zone()==start.zone() && h.act()==start.act()
                 && h.character().equals(start.character()) && h.trackKind()==start.trackKind()
                 && h.monitors()==start.monitors() && h.mode()==start.mode()
                 && (h.trackKind()!=com.openggf.mods.run.TrackKind.ARENA || h.lapFrames().length==start.arenaOptions().laps());
     }
     private Path inputDirectory(Path best) { return best.resolveSibling(stem(best)+".recordings"); }
-    private Path inputPath(Path best,GhostHeader h) { return inputDirectory(best).resolve(HexFormat.of().formatHex(h.inputRecordingHash())+".ggfinputs"); }
+    private Path inputPath(Path best,GhostHeader h) { return inputDirectory(best).resolve(hex(h.inputRecordingHash())+".ggfinputs"); }
     private void putInputs(Path best,GhostHeader h,byte[] encoded) throws IOException {
         Path target=inputPath(best,h);
         if(Files.exists(target)) {
@@ -249,7 +273,7 @@ public final class GhostStore {
         try {
             Set<String> retained=new HashSet<>();
             for(Path ghost:List.of(best,stemSuffix(best,"-prev1"),stemSuffix(best,"-prev2")))
-                if(Files.exists(ghost))retained.add(HexFormat.of().formatHex(GhostFileCodec.read(ghost).header().inputRecordingHash())+".ggfinputs");
+                if(Files.exists(ghost))retained.add(hex(GhostFileCodec.read(ghost).header().inputRecordingHash())+".ggfinputs");
             try(Stream<Path> files=Files.list(inputDirectory(best))) {
                 var iterator=files.iterator();int count=0;
                 while(iterator.hasNext() && ++count<=MAX_SCAN_ENTRIES) {
@@ -281,5 +305,11 @@ public final class GhostStore {
     private static String stem(Path file) { String name=file.getFileName().toString();return name.substring(0,name.length()-".ggfghost".length()); }
     private static Path stemSuffix(Path file,String suffix) { return file.resolveSibling(stem(file)+suffix+".ggfghost"); }
     private static Path sibling(Path file,String extension) { return file.resolveSibling(stem(file)+extension); }
-    private static final class RejectedPrimary extends IOException { private RejectedPrimary(IOException cause) { super("Existing ghost primary rejected and preserved",cause); } }
+    /** Lower-case hex, as the hash-addressed sidecars are named (java.util.HexFormat is not on every runtime). */
+    static String hex(byte[] bytes) {
+        char[] text=new char[bytes.length*2];
+        for(int i=0;i<bytes.length;i++) { text[2*i]=Character.forDigit((bytes[i]>>4)&15,16);text[2*i+1]=Character.forDigit(bytes[i]&15,16); }
+        return new String(text);
+    }
+    static final class RejectedPrimary extends IOException { RejectedPrimary(IOException cause) { super("Existing ghost primary rejected and preserved",cause); } }
 }

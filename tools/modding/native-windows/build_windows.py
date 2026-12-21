@@ -209,7 +209,7 @@ def build(args):
     shutil.copytree(ROOT / "target/bundled", work / "bundled")
     run([sys.executable, ROOT / "tools/native-image/build.py", "--graal", graal,
          "--classes", ROOT / "target/classes", "--classpath", args.runtime_classpath.resolve(),
-         "--output", work, "--mods", scan_inputs], ROOT)
+         "--output", work, "--mods", scan_inputs, "--author-checks"], ROOT)
     native = work
     classes = work / "native-mods/host-classes"
     contract = work / "native-mods/contract"

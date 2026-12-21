@@ -2,9 +2,8 @@
 
 Read [setup and first build](../getting-started.md) first: Java 25, Maven, and matching absolute engine/SDK jars from one commit. Generate a complete starter with `ggfmod init /absolute/my-object --id my-object --kind object --package example.myobject`. Build with the jar properties shown there, edit source, and repeat the same package command.
 
-The Mod API supports new objects and zones. Build against
-the current API, declare `engineApiRange: ">=0.7.0 <0.8.0"`, then grant explicit
-code trust.
+The Mod API supports new objects and zones. Build against the current API and
+declare `engineApiRange: ">=0.7.0 <0.8.0"`.
 
 1. Run `ggfmod init <dir> --id <id> --kind object --package <java.package>`.
 2. Extend the supported object/badnik base in the generated project and use injected
@@ -13,8 +12,9 @@ code trust.
    `<mod-id>:<local-name>`.
 4. Keep mutable gameplay state on instances/session services, implement the supported
    rewind recreate path, and bake art with `convert art`.
-5. Build, run `ggfmod package`, then run `ggfmod validate` on the jar; fix every error
-   and understand any warning before granting trust.
+5. Build, run `ggfmod package`, then run `ggfmod validate` on the JAR. Fix every
+   error and review any warning before testing your own build with `ggfmod run`
+   or launching the packaged JAR in an isolated **Mods** session.
 
 [`sample-mod-src`](../../../src/test/resources/mods/sample-mod-src/README.md) is the
 maintained badnik+zone project. The [trust](../concepts/trust.md),

@@ -73,12 +73,14 @@ matching area heading; see the
 
 ## Modding and tools
 
-- The [Android example build](android/README.md#build-with-example-mods) includes
-  all 22 example mods. Switch them on in **Mods** and choose **Apply**.
-  Mod scenes have touch controls for A, B, C and Start, and Android plays
-  the bundled Vorbis voice clips. Hello Scene, Flappy Tails and Eggman's Sky
-  each run in a fresh isolated Android process. The app keeps control of
-  input, drawing, audio and saves. The other 19 examples still run in the app.
+- Play mods in a separate, restricted game process on supported builds.
+  Choose a package and the games it can read in **Mods**. This also applies
+  to the [Android examples](android/README.md#build-with-example-mods).
+  Try a mod without sharing existing saves, or keep a separate save for each
+  selection. See [installation and recovery](docs/modding/installing-mods.md).
+- Add signed catalogue installation, trials, updates and rollback for builds
+  with a configured catalogue. Desktop players can pair two controllers
+  without giving a mod network access.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8
@@ -90,7 +92,7 @@ matching area heading; see the
     verify bundled mod JARs in a single SHA-256 pass, and reuse asynchronous
     `MediaCodec` Vorbis decoders on Android.
 - The all-mods Java download includes [Post Two Ambush](examples/hardened-s3k/README.md).
-  Enable it in the Mod Manager. The standard download still includes three mods.
+  Choose it in Mods on a supported installation. The standard download still includes three mods.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.

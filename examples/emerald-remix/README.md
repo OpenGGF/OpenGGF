@@ -15,8 +15,9 @@ Ordinary Sonic 2 with two level changes:
 
 Everything else is stock: the title, save slots, the other zones and Act 2.
 
-This code mod needs Java 25, an OpenGGF JVM build that matches the SDK
-and a Sonic 2 World REV01 ROM.
+This code mod needs a matching OpenGGF installation with a qualified
+[isolation runtime](../../tools/mod-isolation/README.md) (or Java 25 for
+unsandboxed development runs) and a Sonic 2 World REV01 ROM.
 
 ## Build and install
 
@@ -26,8 +27,13 @@ python3 examples/emerald-remix/build.py --skip-engine   # reuse an already compi
 python3 examples/emerald-remix/build.py --run           # build, then launch with the mod
 ```
 
-Copy the jar into `mods/`, enable and trust it in the Mod Manager, choose **Apply**, then
-start Sonic 2.
+`--run` launches an unsandboxed development session with your own privileges for
+trusted local source. To play the packaged JAR as a player, open **Mods** on the
+game shelf, import `target/emerald-remix/emerald-remix.jar` (or place it in
+`mods/` on desktop), grant **Sonic 2**, choose **Play** or **Try once**, and
+choose **Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. See [Installing mods](../../docs/modding/installing-mods.md).
 
 ## The remix recipe
 

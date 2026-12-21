@@ -152,8 +152,16 @@ public final class RomImageCatalogue {
         this.verifyTies = verifyTies;
     }
 
+    /** Allows a host to supply only its explicit cartridge grants without scanning a directory. */
+    public interface Provider {
+        RomImageCatalogue images();
+    }
+
     /** Builds the catalogue from the configuration and the process working directory. */
     public static RomImageCatalogue forCurrentWorkingDirectory(SonicConfigurationService configuration) {
+        if (com.openggf.platform.PlatformRuntime.host() instanceof Provider provider) {
+            return provider.images();
+        }
         return build(configuration, RomLocationResolver.currentWorkingDirectory());
     }
 

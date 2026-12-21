@@ -1,6 +1,6 @@
 # Slay the Robotnik — a Sonic deck-building roguelike
 
-A code mod for OpenGGF's JVM build: a complete *Slay the Spire*-style deck-builder played
+A code mod for OpenGGF, a complete *Slay the Spire*-style deck-builder played
 on top of **Sonic 3 & Knuckles**. Choose Sonic, Tails or Knuckles, fly the Tornado to
 Angel Island, and climb four acts of branching zone maps — fights against the zones'
 badniks, elites and bosses, "?" events, the Egg Robo's shop, Starposts to rest at and
@@ -14,7 +14,9 @@ The jar holds only code and text files.
 
 ## Requirements
 
-- The OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
+- An OpenGGF installation with a matching
+  [isolation runtime](../../tools/mod-isolation/README.md) (or a Java 25
+  checkout for unsandboxed development runs).
 - Your **Sonic 3 & Knuckles** (locked-on) ROM, set up as for the stock game.
 
 ## Build and run
@@ -26,14 +28,17 @@ examples/slay-the-robotnik/play.sh --rebuild   # ...forcing an engine rebuild
 python3 examples/slay-the-robotnik/build.py    # just compile and package target/examples/slay-the-robotnik/slay-the-robotnik.jar
 ```
 
-`play.sh` (and `build.py --run`) launches the engine with the mod as a development mod,
-which opens Sonic 3 & Knuckles, and so the mod's title screen, straight away. To install it
-normally instead, copy the jar into `mods/` and enable it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title and the mod's title screen opens instead of the
-stock one. *Play Sonic 3 & Knuckles* on that menu returns to the stock game, and
-holding Escape returns to the master title as everywhere else. The mod always plays in
-16:9 (400×224, from `ModContext.requireDisplayWidth(400)`), and the window refits to it; your
-aspect setting returns at the master title.
+`play.sh` and `build.py --run` launch trusted local source unsandboxed through
+`ggfmod run`. To play the packaged JAR as a player, open **Mods** on the game
+shelf, import `target/examples/slay-the-robotnik/slay-the-robotnik.jar` (or
+place it in `mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play**
+or **Try once**, and choose **Start game**. Launching a mod session requires a
+matching [isolation runtime](../../tools/mod-isolation/README.md), with no
+in-process fallback. Leave the session from the player's pause menu to return to
+the ordinary game. *Play Sonic 3 & Knuckles* on the mod's title enters the stock
+game inside the session. The mod always plays in 16:9 (400×224, from
+`ModContext.requireDisplayWidth(400)`). See
+[Installing mods](../../docs/modding/installing-mods.md).
 
 ## How to play
 

@@ -1,5 +1,409 @@
 {
   "@@locale": "en",
+  "menu.isolated.mods": "Mods",
+  "@menu.isolated.mods": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.local": "Local file",
+  "@menu.isolated.local": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.included": "Included",
+  "@menu.isolated.included": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.available": "Get mods",
+  "@menu.isolated.available": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.installed": "Installed",
+  "@menu.isolated.installed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.update_ready": "Update ready",
+  "@menu.isolated.update_ready": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.unavailable": "Unavailable",
+  "@menu.isolated.unavailable": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.try_once": "Try once",
+  "@menu.isolated.try_once": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.play": "Play",
+  "@menu.isolated.play": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.add": "Add to group",
+  "@menu.isolated.add": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.remove": "Remove from group",
+  "@menu.isolated.remove": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.group": "Play selected group",
+  "@menu.isolated.group": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.clear": "Clear selection",
+  "@menu.isolated.clear": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.import_file": "Import a file",
+  "@menu.isolated.import_file": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.choose": "Choose a JAR or GGFMOD file",
+  "@menu.isolated.choose": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.refresh": "Refresh catalogue",
+  "@menu.isolated.refresh": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.rollback": "Undo last catalogue change",
+  "@menu.isolated.rollback": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.install": "Install",
+  "@menu.isolated.install": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.update": "Update",
+  "@menu.isolated.update": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.uninstall": "Uninstall",
+  "@menu.isolated.uninstall": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.remove_confirm": "Uninstall and keep saves?",
+  "@menu.isolated.remove_confirm": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.rollback_confirm": "Restore the previous installation?",
+  "@menu.isolated.rollback_confirm": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.no": "Cancel",
+  "@menu.isolated.no": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.confirm": "Continue",
+  "@menu.isolated.confirm": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.choose_media": "Choose games",
+  "@menu.isolated.choose_media": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.grant": "Only selected games will be shared.",
+  "@menu.isolated.grant": {
+    "description": "Only the cartridges granted here can enter the disposable game process. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.all": "All three games",
+  "@menu.isolated.all": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.none": "No game",
+  "@menu.isolated.none": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.start": "Start game",
+  "@menu.isolated.start": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.hub": "Open game menu",
+  "@menu.isolated.hub": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.trial": "Trial. Saves will be discarded.",
+  "@menu.isolated.trial": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.normal": "Changes save every 15 seconds and on pause.",
+  "@menu.isolated.normal": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.access": "Game access",
+  "@menu.isolated.access": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.host": "Invite second controller",
+  "@menu.isolated.host": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.guest": "Paste invite from clipboard",
+  "@menu.isolated.guest": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.host_info": "Private key copied. Share only with player 2.",
+  "@menu.isolated.host_info": {
+    "description": "Warn the host to share the copied private invitation with the intended second player only. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.guest_info": "Send controller input to this device?",
+  "@menu.isolated.guest_info": {
+    "description": "Confirm the recipient before sending controller input to the displayed network address. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.guest_join": "Connect",
+  "@menu.isolated.guest_join": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.allow": "Allow second controller",
+  "@menu.isolated.allow": {
+    "description": "The host authorises input from a second controller. No file or game-state transfer. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.deny": "Decline",
+  "@menu.isolated.deny": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.pair_wait": "Waiting for a controller",
+  "@menu.isolated.pair_wait": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.pair_failed": "Pairing failed. Check the invite and mods.",
+  "@menu.isolated.pair_failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.peer": "Controller connected",
+  "@menu.isolated.peer": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.disconnect": "Controller disconnected",
+  "@menu.isolated.disconnect": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.abort": "Exit using last save",
+  "@menu.isolated.abort": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.stop": "End trial",
+  "@menu.isolated.stop": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.finish": "Save and exit",
+  "@menu.isolated.finish": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.paused": "Session paused",
+  "@menu.isolated.paused": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.resume": "Resume",
+  "@menu.isolated.resume": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.back_game": "Send Back to game",
+  "@menu.isolated.back_game": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.back": "Back",
+  "@menu.isolated.back": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.select": "Select",
+  "@menu.isolated.select": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.empty": "No packages in this library.",
+  "@menu.isolated.empty": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.progress": "Working...",
+  "@menu.isolated.progress": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.loading": "Starting isolated game...",
+  "@menu.isolated.loading": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.saving": "Saving...",
+  "@menu.isolated.saving": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.failed": "The isolated game stopped unexpectedly.",
+  "@menu.isolated.failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.timeout": "The game stopped responding.",
+  "@menu.isolated.timeout": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.missing": "Isolated runtime unavailable on this build.",
+  "@menu.isolated.missing": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.file_failed": "Cannot read this package.",
+  "@menu.isolated.file_failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.media_failed": "Check game files and package selection.",
+  "@menu.isolated.media_failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.store_failed": "Library change failed. Check available space.",
+  "@menu.isolated.store_failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.catalog_failed": "Catalogue unavailable or signature invalid.",
+  "@menu.isolated.catalog_failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.saved": "Game saved.",
+  "@menu.isolated.saved": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.group_info": "Mods in a group share game data.",
+  "@menu.isolated.group_info": {
+    "description": "All selected mods and their dependencies run together and can read shared game data. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.discard": "Stop at the last save?",
+  "@menu.isolated.discard": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.muted": "No sound device",
+  "@menu.isolated.muted": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.input": "Controller input only. No game data.",
+  "@menu.isolated.input": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.multi_info": "Controller only. Games may drift apart.",
+  "@menu.isolated.multi_info": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.rejected": "Package blocked. Do not run this version.",
+  "@menu.isolated.rejected": {
+    "description": "The player blocked this specific package version, including revoked digests. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.entry": "Choose a package or select a group.",
+  "@menu.isolated.entry": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.reset_save": "Reset this group's saves",
+  "@menu.isolated.reset_save": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.reset_confirm": "Permanently erase this group's saves?",
+  "@menu.isolated.reset_confirm": {
+    "description": "The player is about to delete this group's private save. This is permanent. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.clipboard_failed": "Clipboard unavailable.",
+  "@menu.isolated.clipboard_failed": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.saves": "Manage session saves",
+  "@menu.isolated.saves": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.save_info": "Profiles are listed by ID and date.",
+  "@menu.isolated.save_info": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.profile": "Save profile",
+  "@menu.isolated.profile": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.copy_save": "Use a previous save",
+  "@menu.isolated.copy_save": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.copy_confirm": "Share this save with the selected mods?",
+  "@menu.isolated.copy_confirm": {
+    "description": "Explicit confirmation before the selected mods receive a copy of a previous save. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.copy_warning": "Only share a save you trust these mods with.",
+  "@menu.isolated.copy_warning": {
+    "description": "Sharing sends this previous save to every package in the selected group. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.save_full": "Save unavailable. Check Manage session saves.",
+  "@menu.isolated.save_full": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.bad_package": "Could not load this group. Check compatibility.",
+  "@menu.isolated.bad_package": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.bad_runtime": "Worker could not start. Check installation.",
+  "@menu.isolated.bad_runtime": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.bad_save": "Save failed. Previous checkpoint retained.",
+  "@menu.isolated.bad_save": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.invite_warning": "Clipboard history can keep this private key.",
+  "@menu.isolated.invite_warning": {
+    "description": "Clipboard history and sync may retain the invitation secret. Shown before copying. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.copy_invite": "Copy private invite",
+  "@menu.isolated.copy_invite": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.typing": "Typing controls",
+  "@menu.isolated.typing": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.type_warning": "This game will receive letters you type.",
+  "@menu.isolated.type_warning": {
+    "description": "Explain that the isolated game receives keyboard input after the player opts in. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.type_allow": "Allow while focused",
+  "@menu.isolated.type_allow": {
+    "description": "Opt in to typing controls only while the player window has focus. Keep the label short for the 320-pixel display.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "menu.isolated.stop_typing": "Turn off typing",
+  "@menu.isolated.stop_typing": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.type_active": "Typing on",
+  "@menu.isolated.type_active": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.data_only": "Imports on this device support data only.",
+  "@menu.isolated.data_only": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
   "menu.soniccd.stage8.cleared": "Special Stage 8 cleared",
   "@menu.soniccd.stage8.cleared": {
     "description": "Heading on the acknowledgement after clearing the secret Special Stage 8 in Sonic CD."

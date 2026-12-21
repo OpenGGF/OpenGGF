@@ -126,9 +126,10 @@ native life loss, restart and game-over owners run underneath your retry menu.
 
 ## Package, verify and report
 
-Build with the example command, inspect the jar inventory for classes/manifest
-only, and run the real SDK validator. Document trust/installation/recovery and
-the JVM-only code-mod limitation. Maintain exact controls and supported cells.
+Build with the example command, inspect the JAR inventory for classes and manifest
+only, and run the real SDK validator. Document isolated installation, save recovery
+and the matching [OS isolation runtime](../../../tools/mod-isolation/README.md)
+requirement. Maintain exact controls and supported cells.
 
 Change one authored rule at a time. First run the corresponding regression and
 native contact/retry/replay checks, then the combined change-based selection and

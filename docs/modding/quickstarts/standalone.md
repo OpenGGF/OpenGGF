@@ -11,9 +11,11 @@ surface.
    registration while editing the game.
 3. Edit its terminal progression route, default owner-tagged character, literal
    physics, source levels/art, and namespaced streamed music/SFX.
-4. Repeat the Maven package command; it converts and packages the authored assets.
-   Validate `target/my-standalone-mod.jar`, grant trust, then test New Game, slot-1
-   Continue, completion/title return, and corrupt-save fallback without ROM files present.
+4. Repeat the Maven package command to convert and package the authored assets.
+   Validate `target/my-standalone-mod.jar`, then test your own build with
+   `ggfmod run` or launch the JAR in an isolated **Mods** session with **No game**
+   granted. Verify New Game, slot-1 Continue, completion, title return and
+   corrupt-save fallback without ROM files present.
 
 [`sample-standalone-src`](../../../src/test/resources/mods/sample-standalone-src/README.md)
 is the maintained reference. As an alternative checkout route, follow its build-script

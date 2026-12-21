@@ -163,27 +163,13 @@ public final class ModSceneHost {
      * inside its owner's fault boundary); any previous scene is closed first.
      */
     public void open(OwnedSceneFactory factory, SceneServices services, int logicalWidth, int logicalHeight) {
-        open(factory, services, logicalWidth, logicalHeight, null);
-    }
-
-    /** An isolated loop has no window, device or filesystem of its own. */
-    public record WorkerPorts(SceneSessionInput input, SceneAudio audio, SceneStorage storage) {
-        public WorkerPorts {
-            java.util.Objects.requireNonNull(input);
-            java.util.Objects.requireNonNull(audio);
-            java.util.Objects.requireNonNull(storage);
-        }
-    }
-
-    public void open(OwnedSceneFactory factory, SceneServices services, int logicalWidth, int logicalHeight,
-                     WorkerPorts worker) {
         close();
         width = logicalWidth;
         height = logicalHeight;
         if (font == null) {
             font = SceneFontAtlas.load();
         }
-        context = new Context(factory, services, worker);
+        context = new Context(factory, services);
         exiting = false;
         try {
             scene = factory.create();
@@ -401,27 +387,6 @@ public final class ModSceneHost {
         if (action != null) action.run();
     }
 
-    // The transport samples the same admitted tick. Enumerating key state via keyDown()
-    // would incorrectly claim the player's Start binding on behalf of every scene.
-    static void writeSessionInput(SceneContext scene, java.nio.ByteBuffer target) {
-        Context visit = (Context) scene;
-        visit.requireCurrentVisit();
-        SceneSessionInput.write(target, visit.input, visit.logical, visit.mouse,
-                visit.heldButtons, visit.pressedButtons, visit.repeatedButtons);
-    }
-
-    static void claimSessionStartKey(SceneContext scene) {
-        Context visit = (Context) scene;
-        visit.requireCurrentVisit();
-        visit.startKeyOwned = true;
-    }
-
-    static SceneRomLibrary visitLibrary(SceneContext scene) {
-        Context visit = (Context) scene;
-        visit.requireCurrentVisit();
-        return visit.services.romLibrary();
-    }
-
     /** The context handed to the scene for one visit. */
     private final class Context implements SceneContext {
         private final String owner;
@@ -462,10 +427,7 @@ public final class ModSceneHost {
         private int lastY = -1;
         private boolean mouseLast;
 
-        private final WorkerPorts worker;
-
-        Context(OwnedSceneFactory factory, SceneServices services, WorkerPorts worker) {
-            this.worker = worker;
+        Context(OwnedSceneFactory factory, SceneServices services) {
             this.owner = factory.ownerModId();
             String owner = this.owner;
             this.clipboard = new ManagedSceneClipboard(clipboardPlatform,
@@ -546,11 +508,6 @@ public final class ModSceneHost {
                     return library.rom(gameId);
                 }
             };
-            if (worker != null) {
-                this.audio = worker.audio();
-                this.storage = worker.storage();
-                return;
-            }
             this.audio = new SceneAudio() {
                 @Override
                 public void playMusic(int musicId) {
@@ -663,15 +620,6 @@ public final class ModSceneHost {
             physical = handler == null ? PhysicalInput.neutral() : handler.capturePhysicalInput();
             typed = handler == null ? "" : handler.consumeTypedText();
             LogicalInputSnapshot raw = handler == null ? LogicalInputSnapshot.neutral() : handler.logical();
-            if (worker != null) {
-                SceneSessionInput forwarded = worker.input();
-                logical = forwarded.logical();
-                mouse = forwarded.mouse();
-                heldButtons = forwarded.held();
-                pressedButtons = forwarded.pressed();
-                repeatedButtons = forwarded.repeated();
-                return;
-            }
             heldButtons = buttons(raw.player1(), true);
             pressedButtons = buttons(raw.player1(), false);
             if (startKeyOwned && handler != null) {
@@ -864,7 +812,6 @@ public final class ModSceneHost {
         @Override
         public boolean keyDown(int key) {
             if (input == null) return false;
-            if (worker != null) return worker.input().keyDown(key);
             noteKeyRead(key);
             // The scene owns any claim it made, so its own reads see claimed keys.
             return input.isKeyboardTextCaptured() ? input.isCapturedKeyDown(key) : input.isKeyDown(key);
@@ -873,7 +820,6 @@ public final class ModSceneHost {
         @Override
         public boolean keyPressed(int key) {
             if (input == null) return false;
-            if (worker != null) return worker.input().keyPressed(key);
             noteKeyRead(key);
             return input.isKeyboardTextCaptured() ? input.isCapturedKeyPressed(key) : input.isKeyPressed(key);
         }

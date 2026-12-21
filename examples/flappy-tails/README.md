@@ -8,12 +8,13 @@ real title card slides in and its music starts. Clear all five and he turns **Su
 golden, ringed by Flickies, to the invincibility theme, bursting every pillar he touches.
 Then the tour begins again, faster.
 
-This is an S3K **mod scene** for OpenGGF's JVM build. Everything you
+This is an S3K **mod scene** for OpenGGF. Everything you
 see and hear comes from **your own locked-on Sonic 3 & Knuckles ROM** at runtime: Tails'
 frames and animation scripts, his spinning tails, the zone backdrops and their parallax, the
 pillars, the ground, the title cards and their lettering, the HUD digits, badniks, Eggman, the
-music and the sounds. The jar contains only code and a manifest. Native builds cannot load
-code mods.
+music and the sounds. The JAR contains only code and a manifest. Player launches
+require a matching [isolation runtime](../../tools/mod-isolation/README.md), with
+no in-process fallback.
 
 It is also the finished game of the [Flappy Tails tutorial](../../docs/modding/guides/flappy-tails/README.md),
 which builds it step by step. Its first part asks whether you want to change the native game
@@ -30,10 +31,13 @@ From the repository root, with Java 25, Maven and your S3K ROM set up for OpenGG
 python3 examples/build_example.py flappy-tails   # just package target/examples/flappy-tails/flappy-tails.jar
 ```
 
-To install it instead, copy the jar into `mods/` and choose Apply in the master title's
-Mod Manager to rescan. Enable and trust it, choose Apply again, then choose Sonic 3 &
-Knuckles. The game always plays on the 400-pixel 16:9 screen; your
-own display setting returns at the master title. Holding Escape returns to the master title.
+`./launch-flappy-tails.sh` runs trusted local source unsandboxed through
+`ggfmod run`. To play the packaged JAR as a player, open **Mods** on the game
+shelf, import `target/examples/flappy-tails/flappy-tails.jar` (or place it in
+`mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. The game always plays on the 400-pixel
+16:9 screen. Leave the session from the player's pause menu to return to the
+ordinary game. See [Installing mods](../../docs/modding/installing-mods.md).
 
 | Control | Does |
 | --- | --- |

@@ -42,7 +42,11 @@ from `android/` after packaging the engine.
 The packager rewrites newer Java calls against the APIs available on Android
 10. Run `python3 tools/android/check_portability.py` after packaging to check
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check
-the Android 14 baseline. Pass `--apk PATH` to inspect an assembled app.
+the Android 14 baseline. Pass `--apk PATH` to inspect a sideload APK
+which retains the full engine. Add `--release-apk RELEASE_PATH` to check the distribution APK from
+the same build. The sideload app checks for stale exceptions. Every reviewed
+exception that survives shrinking must also occur there and belong to the
+engine. Sideload dependencies have no exceptions in the distribution APK.
 
 ## Build with example mods
 
@@ -57,86 +61,77 @@ This non-debuggable APK uses the same `com.openggf.android.dev` ID and debug
 signing key as the other local builds. It can replace a local build signed
 with that key while keeping your games, settings and saves.
 
-Open **Mods** on the game shelf, swipe up or down to browse, tap an example
-to switch it on and choose **Apply**. The app remembers your choices.
-For example, **Act Practice** appears under **Extras**. **Flappy Tails**
-launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
-time for each game. Mods still require their usual games and play settings.
+Open **Mods** and choose an included package. Choose **Play**, select a cartridge if needed, then choose **Start game** or **Open game menu**. The example build compiles the examples into the APK. Each selected group gets its own [isolated service](https://developer.android.com/guide/topics/manifest/service-element). The main player never executes an example. The worker owns the game loop, mod callbacks, rendering and rewind. The player sends input and presents the results.
 
-In mod scenes, steer with the directional pad and use **A**, **B**, **C**
-and **Start**. Tap or drag on the picture for mouse controls. Android Back
-opens the pause menu. Keyboard-specific actions still need a keyboard.
-Android's multiplayer restrictions still apply.
+Use the pad and A, B, C and Start. Tap **II** to open the player's pause menu. Some mods require controls that are unavailable on a phone. See [installing mods](../docs/modding/installing-mods.md) for groups, save recovery and catalogue behaviour.
 
-The build discovers complete projects at
-`examples/*/src/main/resources/META-INF/openggf-mod.yaml`. It validates and
-compiles their Java code into the APK and keeps each mod's assets in its
-own verified archive. Examples start switched off. Android runs only code
-linked into the APK at build time and skips external mod discovery and
-installation. The ordinary Android builds omit the example catalog.
+### Import a mod
 
-### Which examples run separately?
+The local debug, localRelease and exampleMods variants accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.
 
-**Hello Scene**, **Flappy Tails** and **Eggman's Sky** each get a fresh
-[isolated Android service](https://developer.android.com/guide/topics/manifest/service-element)
-every time you open them. You use the same Mods screen and the same saves.
-The other 19 examples run as trusted application code. Only install an
-example build from someone you trust. This build cannot import a Java mod.
+For Java packages, authors should run the ordinary SDK packaging and validation first. Build the Android engine JAR with the normal local build, then use JDK 25 and the Android SDK to add a DEX entry to a new package.
 
-The app schedules each tick and supplies the game controls. The service
-runs the scene's game loop and sends a drawing list only when the app asks
-for a picture. The app checks the list, renders it and handles audio and
-save requests. The service receives the logical Sonic 3 & Knuckles cartridge
-in memory. Eggman's Sky can also use Sonic 1 and Sonic 2 when available.
-It receives no paths to your games or saves.
+```sh
+python3 tools/android/package_mod_dex.py path/to/mod.jar path/to/mod-android.jar
+```
 
-If a worker stops responding, the app closes that visit and uses its usual
-mod failure handling. It never retries an isolated scene as local code.
-When adding a project, review its entrypoint and required capabilities in
-[`ExampleApplication`](app/src/exampleMods/java/com/openggf/android/scene/ExampleApplication.java)
-and [`BundledScene`](app/src/exampleMods/java/com/openggf/android/scene/BundledScene.java).
-An unknown Java entrypoint fails registration.
+The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. A release APK has external code disabled. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
 
-The isolated path currently supports a single startup scene with an optional
-display width. It supplies scene buttons, keys and pointer input, cartridge
-art, audio requests and fixed text save slots. A mod that patches gameplay,
-registers objects or starts other runs needs more interfaces. Keep it out
-of the isolated list until those operations have their own checks.
+### Check session isolation
 
-### Check scene isolation
+The sideload variants verify catalogue signatures with Bouncy Castle on all
+devices. The Android [system signature provider](https://developer.android.com/reference/java/security/Signature)
+only supports Ed25519 from API 33. This checkout ships without a live catalogue.
+See the [publisher instructions](../tools/mod-isolation/catalog/README.md)
+to configure one for a distribution.
 
-After building and installing the example APK above, build its matching
-test APK and run it on a test phone or emulator. This restarts the app.
-The check uses temporary saves and needs no imported games.
+After building and installing the example APK, run the instrumentation on a disposable device. It restarts the app and uses private test storage.
 
 ```sh
 (cd android && ./gradlew :app:assembleExampleModsAndroidTest)
 adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exampleMods-androidTest.apk
-adb shell am instrument -w com.openggf.android.dev.test/com.openggf.android.scene.SceneIsolationCheck
+adb shell am instrument -w com.openggf.android.dev.test/com.openggf.android.SessionIsolationCheck
 ```
 
-Look for `SCENE_ISOLATION_OK`. The check opens the bundled catalog, tries
-invalid requests, runs all three scenes, disconnects a worker and opens a
-fresh visit. With the three verified cartridges available locally, also run
-`python3 tools/android/check_scene_sessions.py` on the development machine.
-It exercises the Android engine's ROM art, input and drawing packets on the
-JVM with skipped and repeated pictures. It never installs a ROM on a device.
+Look for `SESSION_ISOLATION_OK`. Each service must see a distinct isolated UID,
+no internet permission and no read, write or directory traversal access to
+the player's data directory. The check confirms that the player itself
+has those permissions and refuses mod code, exercises malformed DEX, starts independent workers, closes a stalled pipe, relaunches and checks real game frames and the save handshake. The test also verifies a signed catalogue, rejects an invalid signature,
+consumes a trial once, installs the test bytes and restores a previous
+profile on the Android filesystem. The ROM-free test opens the game menu. It does not certify every mod or game route.
 
-To compare the same scenes with and without isolation, run the optional
-timing check. Only the test APK can select the in-process control.
+To require a creator DEX test, use a freshly built Boss Rush JAR and the normal Android engine JAR. Boss Rush is absent from the prelinked example set. Generate this fixture before assembling the instrumentation APK. Only the test APK includes it.
 
 ```sh
-adb shell am instrument -w -e timing full com.openggf.android.dev.test/com.openggf.android.scene.SceneIsolationCheck
+mkdir -p target/android/isolated-test-assets
+python3 tools/android/package_mod_dex.py target/bundled/boss-rush-*.jar target/android/isolated-test-assets/creator.jar
+(cd android && ./gradlew :app:assembleExampleModsAndroidTest)
+adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exampleMods-androidTest.apk
+adb shell am instrument -w -e requireHybrid true com.openggf.android.dev.test/com.openggf.android.SessionIsolationCheck
 ```
 
-Use `quick` instead of `full` to check the setup. A full run takes about
-four minutes and alternates which version goes first. Look for `PAIRED_OK`
-and one JSON object per visit. The test compares checksums of each visit's
-drawing lists and sampled pixels. It times through off-screen GLES completion
-and excludes those checks, the display compositor, live audio and ROM decoding.
-Times are in nanoseconds. `first` includes scene startup, `update` is the
-median tick and `slow` counts measured frames longer than 1/60 second.
-See the [measurements and limitations](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
+For the full catalogue check, also package Time Attack as
+`target/android/isolated-test-assets/time-attack.jar` with the same command,
+rebuild and reinstall the instrumentation APK, and pass both
+`-e requireHybrid true -e checkAll true`. This runs each included package
+in a fresh service and checks both imported fixtures against the device
+policy. No cartridges are transferred. The checks cover registration,
+the first 30 pictures at the game shelf, shutdown and the save exchange.
+Each mod's own scene and gameplay need separate play tests.
+
+Android 14 and later must start the hybrid. Earlier versions must refuse it independently in the worker. Both paths also exercise a data-only JAR.
+
+Add `-e timing true` to measure launch and picture intervals. This extends
+each successful visit to 180 frames. The test polls the player's frame
+buffer every millisecond and reports the time to first picture, then the
+median and p95 intervals after the first 30 observed pictures. Read the
+`SessionIsolationCheck` tag in logcat. The same check reports the
+[response and transfer durations](../tools/mod-isolation/README.md#exercise-the-packaged-game-on-linux)
+on the host clock. Polling can miss pictures. This
+measures the full worker and transport at the game shelf. It excludes
+display composition and audio playback and gives no in-process baseline.
+
+The [earlier three-scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md) describe a separate prototype.
 
 ## Run in an emulator window
 

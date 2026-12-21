@@ -30,10 +30,14 @@ Green Hill, Emerald Hill, Angel Island or Palmtree Panic respectively. Lab Start
 challenge rather than the Sonic 3 & Knuckles stock save-slot screen. Native
 progression and supported native teammates remain available. For packaging only, omit `--run`.
 
-Ordinary JVM launches can install that jar in the Mod Manager: enable it, trust
-its exact hash and restart the executable. Code installation/replacement remains
-boot-scoped. Prepared settings can be changed without restarting the executable.
-Compiled creator code is unavailable in the engine's standard native image; see the
+`--run` executes trusted local source unsandboxed through `ggfmod run`. To play
+the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/example-mutators/example-mutators.jar` (or place it in `mods/` on
+desktop), grant the cartridge you want to play, choose **Play** or **Try once**,
+and choose **Start game**. Launching any mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. Prepared settings can be changed during the session without restarting
+it. See [Installing mods](../../docs/modding/installing-mods.md) and the
 [trust guide](../../docs/modding/concepts/trust.md).
 
 ## Catalogue and boundaries
@@ -302,8 +306,10 @@ external driver; it is not a new modified recording format.
 
 - Configure the game's original recognized ROM in the hub. No fallback art,
   sound or physics is supplied; do not create ROM links just to satisfy a recipe.
-- Check JVM mode, enabled state and exact-hash trust if the Lab is absent. Rebuild
-  the package after API drift.
+- Confirm you launched the package through **Mods** with a matching
+  [isolation runtime](../../tools/mod-isolation/README.md) (or through the
+  unsandboxed `--run` developer launcher for your own source) if the Lab is
+  absent. Rebuild the package after API drift.
 - Enable the effect and choose its displayed boundary. A pending LOAD edit is not
   applied by Resume; a 100% slider can deliberately be an identity setting.
 - No Rings can make ring-dependent paths, including the final Sonic 3 & Knuckles
