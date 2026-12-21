@@ -188,6 +188,176 @@ average two launch medians for each build. We kept the original upload.
 Asking for swap interval zero also failed to reduce the gaps. The EGL
 configuration advertised a minimum of one.
 
+## Scaling the final picture behind the title card
+
+With the packed terrain and [title-card change](https://github.com/OpenGGF/OpenGGF/pull/1049)
+in place, the renderer still had to scale 400 × 224 texels to a
+1928 × 1080 viewport. We compared `735916a7ea` with the separate
+row shader. Both builds included `b149ddb56f`, `9e18bf49ec` and
+`60af038c7e`. We kept the same two virtual CPUs, SwiftShader,
+2280 × 1080 window, audio output, rewind and touch settings.
+
+The first boot had four pairs in two blocks of reference, change,
+change, reference. Each installation had one 1,650-update opening
+and two short display captures. The display windows overlap but
+come from separate launches so each fits Android's history.
+
+Entry and hold (1106–1215) averaged 59.83 → 60.05 fps. Late hold
+and exit (1160–1250) averaged 58.24 → 59.98 fps. The new shader
+showed one picture per update in all 744 intervals ending during
+the card (1100–1237). The longest was 23.54 ms. We kept the one
+25.67 ms interval that ended at 1242 in the later window's rate.
+
+Ten of the reference's 14 long gaps came from the last pair of
+display captures. CPU savings were more consistent. Each matched
+sample used fewer host cores. We divided the emulator process's
+user and system CPU time by elapsed host time over each card
+sample. That includes the guest and renderer. It doesn't measure
+battery use on a phone.
+
+### Retaining the same texels
+
+At each output row, the old program rounded the quotient and checked
+whether the sample was on or above a boundary. For even logical heights,
+a sample away from an exact boundary is at least one divided by the
+viewport height from that boundary. With 22 fractional bits and at most 2048 output
+rows, truncating the step loses less than that distance across the
+viewport. Start half a step in and exclude exact ties, since the planes
+count from the top. With at most 512 logical rows the last sample fits
+a signed 32-bit shader integer. Other sizes and overlays retain the
+original program.
+
+We checked 492,197,120 coordinates for even logical dimensions from 2
+through 512 and viewport sizes from twice the logical size through 2048.
+The ideal calculation had no discrepancies. The GLES test still caught
+a difference in the horizontal version. Scaling 320 columns to 664,
+output column 124 can land at 59.999996 instead of 60 when the driver
+uses a rounded reciprocal. Keep the plane shader's horizontal division.
+
+A single program selecting the row calculation in the fragment stage
+cut host CPU use by 3.5% over six pairs, but both builds still had
+three early display gaps. In a separate test with frozen poses, choosing
+between two coordinate calculations inside the shader saved 1.00 ms
+on the hold and 0.62 ms on exit. The short program alone saved 1.73
+and 1.47 ms. Those timings used both axes. We kept only the safe row
+change, selecting the program once per draw. A background shortcut
+saved about half a millisecond but left a texture exposed to mods stale.
+We dropped it. A bounded retry of display lock also failed to hold the
+lock through the card in any of four full openings.
+
+### Reversing the order on another boot
+
+We repeated two pairs on a fresh boot, starting with the new shader.
+That gave 60.03 fps during entry and 59.92 fps in the later window,
+against 59.61 and 60.02 fps. In these launches the new program showed
+370 pictures for 370 card updates. The previous one showed 369 for
+371. Its one interval above 25 ms ended at update 1186. The new shader
+used 10.4% less CPU in these six matched samples.
+
+Across the two boots we measured six pairs for each of the three
+windows. For display rates we weighted each launch equally. For gaps
+we counted individual intervals by the update at which they ended.
+
+| Two SwiftShader boots | Previous | Row shader |
+| --- | ---: | ---: |
+| Entry and hold, displayed fps | 59.75 | 60.04 |
+| Late hold and exit, displayed fps | 58.83 | 59.96 |
+| Card intervals shown / game updates | 1098 / 1111 | 1114 / 1114 |
+| Card display gaps above 25 ms | 15 | 0 |
+| Card display gap at the 99th percentile | 28.36 ms | 21.95 ms |
+| Longest card display gap | 44.32 ms | 23.54 ms |
+| Mean game thread CPU per picture in the full openings | 12.53 ms | 10.12 ms |
+
+The CPU cost fell in all 18 pairs, by 10.1% overall. Omitting one
+installation pair at a time, the saving ranged from 9.9 to 10.3%.
+Exit was faster in three of six pairs. Each display window with the
+new shader averaged 59.89–60.09 fps. Its mean time from iteration
+start to presentation rose from 31.05 to 32.43 ms on entry and from
+31.03 to 31.09 ms on exit. Individual intervals still varied. Of the
+1114 intervals, 80 exceeded 20 ms. We kept the current clock and
+swap interval. No audio underruns or discarded time were recorded in
+these 36 launches.
+
+### The whole card in one launch
+
+Android's display history is shorter than the card. We read it
+once during play and once afterwards, checking 23–65 identical
+request, readiness and presentation triples in the overlap.
+We moved the first read between two points, near updates 1155
+and 1195. This control has a different observation cost from the
+two shorter windows above, so we report it separately.
+
+| Four full plays per build, updates 1100–1237 | Previous | Row shader |
+| --- | ---: | ---: |
+| Mean displayed fps | 59.56 | 59.73 |
+| Display intervals / updates | 543 / 548 | 546 / 548 |
+| Launches with one picture per update and no gap above 25 ms | 1 / 4 | 3 / 4 |
+| Display gaps above 25 ms | 4 | 2 |
+| Longest gap | 32.06 ms | 31.17 ms |
+
+Both remaining gaps were in the same play. At update 1141 the
+buffers were ready 17.4 ms apart but reached the display 31.2 ms
+apart. At 1145 the requests were already 28.5 ms apart. That
+iteration spent 8.0 ms updating and 16.1 ms drawing. Neither gap
+coincided with the extra read.
+
+We inspected updates 1138–1148 after seeing that cluster. The
+other three row-shader plays took at most 1.58 ms per update
+there. Over the 224 ms host sample bracketing the slow passage,
+Linux swapped out 11.7 MiB and recorded 11.9 ms of full memory
+pressure. In the other three samples the corresponding figures
+were zero and at most 0.05 ms. The emulator recorded no major
+faults in the slow sample. System counters cannot identify which
+task caused the delay. All submissions reached the display and
+audio and game time stayed intact. These runs do not establish
+an uninterrupted 60 fps on a handset.
+
+### Changing only the software output size
+
+We installed the new build once and alternated the 2280 × 1080 and
+1520 × 720 windows in four more pairs. Each launch used the same
+400 × 224 game field. At 1080p, three plays again showed all 137
+intervals without a gap above 25 ms. One play averaged 57.86 fps
+with five gaps, one near the extra read. The mean was 59.48 fps.
+At 720p the mean was 60.03 fps. The game showed one picture per
+update in all four plays. One 25.45 ms gap first appeared at
+presentation. Average host CPU use fell from 4.30 to 3.26 cores.
+
+Across both sets of continuous tests at 1080p, the new program
+averaged 59.61 fps. Six plays out of eight showed one picture per
+update without a gap above 25 ms. All seven long gaps came from the
+other two plays. Those eight runs include two different installation
+procedures, so use the paired tests above to compare builds.
+
+### A separate problem with host graphics
+
+We compared full-window RGBA hashes at fixed updates. The new
+program matched all 997 pictures on SwiftShader and all 997 in
+a second comparison on ANGLE running on a host Radeon RX 9070 XT.
+The tests compare builds within each driver.
+
+On ANGLE at 2280 × 1080 the mean entry rate was 53.45 fps before
+and 53.84 afterwards. Drawing took about a millisecond. On the
+171.44 ms display gap, Android held a buffer for 158.20 ms after it
+was ready. In a reference launch, the emulator's GPU allocation
+grew by 10.07 MiB per picture well before the card came on.
+Total device usage reached 16,119 of 16,304 MiB across the run.
+
+We tried a separate Android app with a GLES 3 context. It
+cleared one colour 420 times per test. At 1080p the offscreen
+pbuffer stayed around 205 MiB. The window grew by 10.13 MiB per
+swap. At 1520 × 720 the blank window grew by 4.51 MiB per swap
+and the game averaged 4.50 MiB. The growth followed the emulator's
+window presentation even with no game code, assets or shaders.
+
+We repeated two pairs at 1520 × 720 with the same 400 × 224 game
+field. Both builds averaged 60.00 fps in the early and late
+windows. All 788 display intervals were below 19 ms. Neither
+build had an audio underrun or discarded time. This makes output
+size useful as an emulator control. We left the game's display
+settings alone. This test can't tell us whether a Galaxy S10 has
+the same problem.
+
 ## A moving camera and a priority replay
 
 With Right held after 105 active updates, the camera moved from X 4895
@@ -256,6 +426,14 @@ times for that launch. The tool rejects windows extending outside the
 last continuous history. For the visible card, use the first completed
 swaps at or after updates 1106 and 1215. Including entry and exit in
 the app comparison gives a longer window, updates 1100–1237.
+
+If a whole event exceeds one dump, capture the same layer twice in the
+same launch. Pass both files in time order with
+`--input EARLY --input LATE --window-ns START END`. The tool checks the
+refresh period and all three timestamps across at least one common
+interval. Keep this check separate from timing runs that read the
+display only after play. A read during play can delay a frame.
+
 Record the actual viewport. Both a clean install at 320 × 224 and a
 saved launch at 400 × 224 reported the same 16:9 preset in the probe.
 

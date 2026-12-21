@@ -36,12 +36,8 @@ def first_long_gap(previous, current, repeated):
     return "display"
 
 
-def measure(lines, limit=None, *, window_ns=None, stages=False):
-    """Count complete presentation intervals in a trailing sample or inclusive window."""
-    if window_ns is not None and limit is not None:
-        raise ValueError("Choose a timestamp window or a trailing sample count.")
-    if limit is not None and limit < 2:
-        raise ValueError("At least two samples are required.")
+def history(lines):
+    """Return the refresh period and the most recent uninterrupted presentation records."""
     lines = iter(line for line in lines if line.strip())
     period = int(next(lines, "0"))
     if period <= 0:
@@ -62,6 +58,27 @@ def measure(lines, limit=None, *, window_ns=None, stages=False):
         if frames and actual < frames[-1][1]:
             raise ValueError("Presentation timestamps went backwards.")
         frames.append((desired, actual, ready))
+    return period, frames
+
+
+def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
+    """Count intervals across one or more overlapping dumps of the same layer."""
+    if window_ns is not None and limit is not None:
+        raise ValueError("Choose a timestamp window or a trailing sample count.")
+    if limit is not None and limit < 2:
+        raise ValueError("At least two samples are required.")
+    period, frames = history(lines)
+    for later in following:
+        refresh, more = history(later)
+        if period != refresh or not frames or not more or more[-1][1] <= frames[-1][1]:
+            raise ValueError("Expected the same refresh period and a later presentation.")
+        # Match all three timestamps across at least one complete interval.
+        # Joining by presentation time alone could hide a missing buffer.
+        start = next((i for i, frame in enumerate(frames) if frame == more[0]), len(frames))
+        overlap = len(frames) - start
+        if overlap < 2 or more[0][1] == frames[-1][1] or frames[start:] != more[:overlap]:
+            raise ValueError("Dumps must share a continuous, identical presentation interval.")
+        frames.extend(more[overlap:])
     # Identify ambiguous instants before a suffix can cut through a group.
     if stages:
         counts = Counter(frame[1] for frame in frames)
@@ -122,20 +139,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--serial", help="ADB serial of the running device")
-    source.add_argument("--input", type=Path, help="Saved dumpsys SurfaceFlinger --latency output")
+    source.add_argument("--input", type=Path, action="append",
+                        help="Saved SurfaceFlinger --latency dump. Repeat in order for overlapping dumps.")
     parser.add_argument("--package", default="com.openggf.android.dev", help="OpenGGF application ID")
     parser.add_argument("--stages", action="store_true",
                         help="For long display gaps, show where the interval first exceeded 25 ms")
     span = parser.add_mutually_exclusive_group()
     span.add_argument("--samples", type=int, help="Maximum trailing valid timestamps (default 100)")
     span.add_argument("--window-ns", type=int, nargs=2, metavar=("START", "END"),
-                      help="Inclusive device monotonic time bounds in ns, both covered by this dump")
+                      help="Inclusive device monotonic time bounds in ns, covered by the supplied history")
     args = parser.parse_args()
     if args.samples is None and args.window_ns is None:
         args.samples = 100
     try:
-        lines = args.input.read_text().splitlines() if args.input else read_device(args.serial, args.package)
-        result = measure(lines, args.samples, window_ns=args.window_ns, stages=args.stages)
+        dumps = (path.read_text().splitlines() for path in args.input or ())
+        lines = next(dumps) if args.input else read_device(args.serial, args.package)
+        result = measure(lines, args.samples, window_ns=args.window_ns, stages=args.stages, following=dumps)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.error(str(error))
     print("{distinct} distinct presentations in {samples} samples at {period_ms:.2f} ms refresh. "

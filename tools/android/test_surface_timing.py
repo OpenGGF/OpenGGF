@@ -25,6 +25,28 @@ class SurfaceTimingTest(unittest.TestCase):
         self.assertEqual(30, result["gap_max_ms"])
         self.assertEqual(1, result["gaps_over_25_ms"])
 
+    def test_joins_overlapping_histories_before_applying_a_window_or_limit(self):
+        frames = ["1 10000000 2", "3 21000000 4", "5 38000000 6", "7 38000000 8",
+                  "9 73000000 10", "11 90000000 12", "13 101000000 14"]
+        period = ["16666667"]
+        first = period + frames[:4] + ["9 9223372036854775807 10"]
+        later = [period + frames[1:5], period + frames[2:]]
+        for options in ({"window_ns": (10000000, 90000000)}, {"limit": 4}):
+            with self.subTest(options=options):
+                expected = measure(period + frames, stages=True, **options)
+                self.assertEqual(expected, measure(first, following=later, stages=True, **options))
+                self.assertEqual(1, expected["gaps_over_25_ms"])
+
+    def test_refuses_a_false_join_or_a_single_shared_presentation(self):
+        first = ["16666667", "1 10 2", "3 20 4", "5 30 6", "7 30 8"]
+        for later in (["16666667", "9 40 10"], first,
+                      ["16666667", "5 30 6", "7 30 8", "9 40 10"],
+                      ["16666667", "3 20 4", "7 30 8", "9 40 10"],
+                      ["16666667", "3 20 4", "5 30 6", "7 30 9", "9 40 10"],
+                      ["8333333", "3 20 4", "5 30 6", "7 30 8", "9 40 10"]):
+            with self.subTest(later=later), self.assertRaises(ValueError):
+                measure(first, following=[later])
+
     def test_does_not_silently_shorten_a_window_when_history_is_missing(self):
         lines = ["16666667", "1 10 1", "2 0 3", "4 30 5", "6 40 7", "8 50 9"]
         for bounds in ((10, 50), (30, 51), (40, 30), (31, 49)):

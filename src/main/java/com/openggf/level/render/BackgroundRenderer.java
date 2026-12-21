@@ -72,6 +72,8 @@ public class BackgroundRenderer {
     private ParallaxShaderProgram parallaxShader;
     private ShaderProgram terrainShader;
     private int terrainViewport, terrainPacked;
+    private ShaderProgram terrainRowShader;
+    private int terrainRowViewport, terrainRowStepLocation;
     private ShaderProgram terrainMaskShader;
     private TilePriorityFBO terrainTarget;
     private boolean logicalColour;
@@ -175,6 +177,9 @@ public class BackgroundRenderer {
             terrainShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_present.frag");
             terrainViewport = glGetUniformLocation(terrainShader.getProgramId(), "Viewport");
             terrainPacked = glGetUniformLocation(terrainShader.getProgramId(), "PackedPriority");
+            terrainRowShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_rows.frag");
+            terrainRowViewport = glGetUniformLocation(terrainRowShader.getProgramId(), "Viewport");
+            terrainRowStepLocation = glGetUniformLocation(terrainRowShader.getProgramId(), "RowStep");
             terrainMaskShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_mask.frag");
             terrainTarget = new TilePriorityFBO();
             terrainTarget.init(screenWidth, hScrollBuffer.lineCount());
@@ -470,21 +475,40 @@ public class BackgroundRenderer {
         }
     }
 
+    // Use 22 fractional bits. For even game heights, a non-tie is at least
+    // 2^22 / viewportHeight units from a boundary. Rounding the step down
+    // loses less than one unit per row, so it cannot cross that boundary
+    // through 2048 rows. The last sample must also fit a signed shader int.
+    private static int terrainRowStep(int height, int viewportHeight) {
+        if (height <= 0 || height > 512 || (height & 1) != 0
+                || viewportHeight < 2 * height || viewportHeight > 2048) return 0;
+        return (int) (((long) height << 22) / viewportHeight);
+    }
+
     /** The host target and viewport have already been restored by the scratch pass. */
     void presentTerrain(int texture, int[] viewport) {
-        // Packed alpha belongs to the mask. Publish the original opaque
-        // coverage for that path. An intervening overlay retains its alpha.
-        terrainShader.use();
+        // SwiftShader pays for the alternate calculation even behind a
+        // uniform branch. Select the program once for the whole viewport.
+        boolean packed = terrainTarget != null && texture == terrainTarget.getTextureId();
+        int step = packed ? terrainRowStep(terrainTarget.getHeight(), viewport[3]) : 0;
+        ShaderProgram program = step > 0 ? terrainRowShader : terrainShader;
+        program.use();
         try {
             if (savedTilePassBlending) glDisable(GL_BLEND);
-            glUniform1i(terrainPacked, terrainTarget != null && texture == terrainTarget.getTextureId() ? 1 : 0);
-            glUniform4f(terrainViewport, viewport[0], viewport[1], viewport[2], viewport[3]);
+            if (step > 0) {
+                glUniform2i(terrainRowStepLocation, step, (step - 1) / 2);
+            } else {
+                // An intervening overlay retains its own alpha.
+                glUniform1i(terrainPacked, packed ? 1 : 0);
+            }
+            glUniform4f(step > 0 ? terrainRowViewport : terrainViewport,
+                    viewport[0], viewport[1], viewport[2], viewport[3]);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, texture);
             drawFullscreenQuad();
         } finally {
             glBindTexture(GL_TEXTURE_2D, 0);
-            terrainShader.stop();
+            program.stop();
             if (savedTilePassBlending) glEnable(GL_BLEND);
         }
     }
@@ -816,6 +840,10 @@ public class BackgroundRenderer {
         if (terrainMaskShader != null) {
             terrainMaskShader.cleanup();
             terrainMaskShader = null;
+        }
+        if (terrainRowShader != null) {
+            terrainRowShader.cleanup();
+            terrainRowShader = null;
         }
         if (terrainShader != null) {
             terrainShader.cleanup();

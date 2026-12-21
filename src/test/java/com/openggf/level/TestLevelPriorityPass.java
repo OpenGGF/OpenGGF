@@ -15,6 +15,7 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.RgbaTextureTestReadback;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 import static com.openggf.platform.gl.GL.*;
@@ -121,7 +122,7 @@ class TestLevelPriorityPass {
         // Fractional scale with ties on logical row boundaries and a nonzero origin.
         int[] viewport = {7, 13, width * 2 + 24, height * 2 + 32};
         try (var context = PresentationOffscreenTestContext.openConfigured(
-                viewport[2] + 16, viewport[3] + 32, CORE_41)) {
+                viewport[2] + 16, 2080, CORE_41)) {
             var driver = GL.driver();
             graphics.setHeadlessMode(false);
             try {
@@ -220,6 +221,14 @@ class TestLevelPriorityPass {
                 assertArrayEquals(overlay, terrainPixels(level, viewport, false));
                 assertFalse(java.util.Arrays.equals(expected, overlay));
                 assertEquals(GL_NO_ERROR, glGetError());
+
+                if (driver.isEmbedded()) {
+                    GL.install(driver);
+                    var terrain = BackgroundRendererInternalAccess.terrainWithPriority(
+                            graphics.getBackgroundRenderer(), width, height);
+                    assertNotNull(terrain);
+                    checkTerrainRows(terrain);
+                }
             } finally {
                 level.level = previousLevel;
                 level.tilemapManager = previousTiles;
@@ -229,6 +238,37 @@ class TestLevelPriorityPass {
                 graphics.cleanup();
                 graphics.initHeadless();
             }
+        }
+    }
+
+    // A narrow strip exercises every output row without reading a second full
+    // window. Alternate fast and fallback sizes on the same renderer.
+    private static void checkTerrainRows(TilePriorityFBO target) {
+        var background = GameServices.graphics().getBackgroundRenderer();
+        var data = ByteBuffer.allocateDirect(2049 * 4);
+        glDisable(GL_BLEND);
+        glDisable(GL_SCISSOR_TEST);
+        for (int[] size : new int[][]{{224, 1080}, {223, 1079}, {512, 2048}, {224, 2049}, {224, 565}}) {
+            int height = size[0], rows = size[1];
+            target.resize(1, height);
+            data.clear();
+            for (int y = 0; y < height; y++) {
+                data.put((byte) y).put((byte) (y >> 8)).put((byte) 0).put((byte) 64);
+            }
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, target.getTextureId());
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, height, GL_RGBA, GL_UNSIGNED_BYTE, data.flip());
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glViewport(7, 13, 2, rows);
+            BackgroundRendererInternalAccess.presentTerrain(background, target.getTextureId(), new int[]{7, 13, 2, rows});
+            glReadPixels(7, 13, 1, rows, GL_RGBA, GL_UNSIGNED_BYTE, data.clear());
+            for (int y = 0; y < rows; y++) {
+                int source = (data.get(4 * y) & 255) + ((data.get(4 * y + 1) & 255) << 8);
+                int fromTop = (2 * (rows - y) - 1) * height / (2 * rows);
+                assertEquals(height - 1 - fromTop, source, "row " + y + " at height " + rows);
+                assertEquals(255, data.get(4 * y + 3) & 255);
+            }
+            assertEquals(GL_NO_ERROR, glGetError());
         }
     }
 
