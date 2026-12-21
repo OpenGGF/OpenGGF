@@ -202,6 +202,22 @@ class TestTouchControls {
     }
 
     @Test
+    void modControlsLeaveTheStandardSceneFooterReadableInLetterboxAndFullscreen() {
+        // The 960×640 emulator letterboxes a widescreen shelf. Check the native canvas too.
+        for (int viewportHeight : List.of(500, 640)) {
+            for (var preferences : List.of(TouchPreferences.DEFAULT, TouchPreferences.DEFAULT.swapSides())) {
+                var layout = TouchControls.Layout.fit(960, 640, 0, 960, viewportHeight,
+                        HostWindow.Insets.NONE, 240 / 25.4, TouchControlContext.SCENE, true, preferences);
+                double footer = (layout.height() - 224) / 2 + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
+                for (var disc : List.of(layout.pad(), layout.jump(), layout.scene().b(), layout.scene().c())) {
+                    assertTrue(disc.radius() > 0);
+                    assertTrue(disc.y() + disc.radius() + layout.hitPadding() <= footer, disc.toString());
+                }
+            }
+        }
+    }
+
+    @Test
     void isolatedMenuLeavesThePictureClearAndGameRewindDoesNotCaptureStart() {
         var controls = enabledControls();
         for (var right : List.of(Set.of(Control.REWIND), Set.of(Control.PAUSE), EnumSet.allOf(Control.class))) {

@@ -68,11 +68,17 @@ public final class TouchControls implements GamepadStateSource {
             int right = (int) Math.floor((framebufferWidth - safe.right()) / scale) - margin;
             int top = (int) Math.ceil(safe.top() / scale) + margin;
             int bottom = (int) Math.floor((framebufferHeight - safe.bottom()) / scale) - margin;
+            boolean scene = context.primary == ABC;
+            boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
+            // Inside the picture, keep A and the pad clear of the standard scene key hints.
+            if (scene && !clearCenter) {
+                int footer = (int) ((height - 224) / 2) + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
+                bottom = Math.min(bottom, footer);
+            }
             if (right <= left || bottom <= top) return null;
 
             double size = preferences.size() / 100.0;
             double center = (viewportX + viewportWidth / 2.0) / scale;
-            boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
             // On narrow displays the lower-left controls share space with the lives counter.
             int leftBottom = !clearCenter && context.floating()
                     ? Math.min(bottom, (int) ((height - 224) / 2 + 196)) : bottom;
@@ -85,7 +91,6 @@ public final class TouchControls implements GamepadStateSource {
             Side secondary = preferences.onRight(Control.PAUSE) ? east : west;
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
-            boolean scene = context.primary == ABC;
             // In an isolated game, Start occupies the corner opposite Pause.
             if (scene) history = secondary;
             if (scene) padding = Math.min(padding, (bottom - top) / 48);
