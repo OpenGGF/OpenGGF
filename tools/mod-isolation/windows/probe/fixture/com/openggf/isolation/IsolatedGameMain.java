@@ -260,6 +260,14 @@ public final class IsolatedGameMain {
             sb.append(key).append('=').append(System.getProperty(key, "")).append('\n');
         }
         sb.append("env=").append(String.join(",", new TreeSet<>(System.getenv().keySet()))).append('\n');
+        // macOS deliberately supplies a private home and a fixed search path. Never
+        // return arbitrary environment values, even in the unsandboxed control.
+        String tmp = System.getProperty("java.io.tmpdir");
+        boolean privateHome = tmp != null && tmp.equals(System.getenv("HOME"))
+                && tmp.equals(System.getProperty("user.home"))
+                && (tmp + "/").equals(System.getenv("TMPDIR"));
+        sb.append("privateHome=").append(privateHome).append('\n');
+        sb.append("fixedPath=").append("/usr/bin:/bin".equals(System.getenv("PATH"))).append('\n');
         return sb.toString();
     }
 

@@ -887,23 +887,61 @@ static int build_command_line(wchar_t *cmd, size_t cap, const struct runtime *rt
 }
 
 /* Environment: nothing inherited. JAVA_TOOL_OPTIONS, _JAVA_OPTIONS,
- * JDK_JAVA_OPTIONS, tokens and user paths are therefore absent. */
+ * JDK_JAVA_OPTIONS, tokens and other user paths are therefore absent.
+ *
+ * LOCALAPPDATA is required, not optional: when PROC_THREAD_ATTRIBUTE_SECURITY_
+ * CAPABILITIES is present, CreateProcessW rewrites LOCALAPPDATA, TEMP and TMP
+ * in the supplied block to the container's own Packages\<moniker>\AC folders,
+ * and fails with ERROR_ENVVAR_NOT_FOUND (203) before creating the process when
+ * the block has no LOCALAPPDATA. Microsoft does not document this; it is
+ * reported by other AppContainer launchers and matches the 203 this launcher
+ * hit on the Windows Server 2025 hosted runner. The value given is the launcher's own
+ * Local AppData known folder, the root under which the container folder (and
+ * the session scratch) already lives, so the worker learns no new location and
+ * gains no access: the token, not the variable, decides what it can open.
+ * Names are kept in case-insensitive sorted order, as CreateProcessW expects. */
+#define ENV_VAR_COUNT 4
+static const wchar_t *const ENV_VAR_NAMES[ENV_VAR_COUNT] = { L"LOCALAPPDATA", L"SystemRoot", L"TEMP", L"TMP" };
+
 static int build_environment(wchar_t *env, size_t cap, const wchar_t *scratch) {
-    wchar_t sysroot[MAX_PATH];
+    wchar_t sysroot[MAX_PATH], local[PATH_CAP];
     UINT n = GetSystemWindowsDirectoryW(sysroot, MAX_PATH);
     if (n == 0 || n >= MAX_PATH) return 0;
-    const wchar_t *vars[3][2] = { { L"SystemRoot=", sysroot }, { L"TEMP=", scratch }, { L"TMP=", scratch } };
+    PWSTR known = NULL;
+    HRESULT hr = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DONT_VERIFY, NULL, &known);
+    int have_local = SUCCEEDED(hr) && known && known[0] && wcopy(local, PATH_CAP, known, NULL);
+    if (known) CoTaskMemFree(known);
+    if (!have_local) {
+        diag("cannot resolve the Local AppData known folder (HRESULT 0x%08lx)", (unsigned long)hr);
+        return 0;
+    }
+    const wchar_t *values[ENV_VAR_COUNT] = { local, sysroot, scratch, scratch };
     size_t pos = 0;
-    for (int i = 0; i < 3; i++) {
-        size_t a = wcslen(vars[i][0]), b = wcslen(vars[i][1]);
-        if (pos + a + b + 2 > cap) return 0;
-        memcpy(env + pos, vars[i][0], a * sizeof(wchar_t));
-        memcpy(env + pos + a, vars[i][1], b * sizeof(wchar_t));
-        pos += a + b;
+    for (int i = 0; i < ENV_VAR_COUNT; i++) {
+        size_t a = wcslen(ENV_VAR_NAMES[i]), b = wcslen(values[i]);
+        if (pos + a + 1 + b + 2 > cap) return 0;
+        memcpy(env + pos, ENV_VAR_NAMES[i], a * sizeof(wchar_t));
+        env[pos + a] = L'=';
+        memcpy(env + pos + a + 1, values[i], b * sizeof(wchar_t));
+        pos += a + 1 + b;
         env[pos++] = 0;
     }
     env[pos] = 0;
     return 1;
+}
+
+/* Names only (values hold user paths): enough to diagnose a CreateProcessW
+ * environment rejection from a CI log without exposing the account. */
+static void diag_environment_names(void) {
+    char names[256];
+    size_t pos = 0;
+    names[0] = 0;
+    for (int i = 0; i < ENV_VAR_COUNT; i++) {
+        int m = _snprintf(names + pos, sizeof(names) - pos, "%s%ls", i ? "," : "", ENV_VAR_NAMES[i]);
+        if (m < 0 || (size_t)m >= sizeof(names) - pos) break;
+        pos += (size_t)m;
+    }
+    diag("worker environment variable names: %s", names);
 }
 
 /* ---- main ---------------------------------------------------------------- */
@@ -1109,7 +1147,9 @@ static int run(int argc, wchar_t **argv) {
                         EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT |
                             DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
                         env, scratch, &si.StartupInfo, &pi)) {
-        diag_err("CreateProcessW(worker)");
+        DWORD create_err = GetLastError();
+        diag("CreateProcessW(worker) failed (Win32 error %lu)", (unsigned long)create_err);
+        if (create_err == ERROR_ENVVAR_NOT_FOUND) diag_environment_names();
         goto fail;
     }
     started = 1;

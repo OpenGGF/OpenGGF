@@ -40,12 +40,26 @@ class ReleaseQualificationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             qualify.verify_report(dict(good, identity=adhoc), "macos", adhoc)
 
+    def test_omitting_worker_boundary_checks_cannot_approve_either_platform(self):
+        for mode in ("windows", "macos"):
+            identity = dict(machine="test", source=qualify.source_digest(mode), developerTeam="EXAMPLE")
+            report = self.passing(mode, identity)
+            for name in ("environment_not_inherited", "contract_stdin_not_pipe", "cross_session_scratch_denied"):
+                with self.subTest(mode=mode, check=name), self.assertRaisesRegex(ValueError, name):
+                    trimmed = [r for r in report["results"] if r["check"] != name]
+                    qualify.verify_report(dict(report, results=trimmed), mode, identity)
+
     @staticmethod
     def passing(mode, identity):
-        checks = """worker_starts user_file_read_denied user_dir_list_denied user_dir_write_denied
+        checks = """contract_no_argument contract_two_arguments contract_relative_path
+            contract_wrong_runtime_layout contract_stdin_not_pipe
+            worker_starts user_file_read_denied user_dir_list_denied user_dir_write_denied
             runtime_write_denied loopback_tcp_denied loopback_udp_denied external_tcp_denied
             dns_resolution_denied process_creation_denied native_code_from_scratch_denied
             worker_killed_when_launcher_killed worker_killed_when_host_dies native_memory_limited
+            environment_not_inherited protocol_binary_echo launch_main_class_and_jar heap_capped_512m
+            scratch_read_write stdout_protocol_only exit_code_zero inbound_listen_unreachable
+            worker_exit_status_passed_through worker_killed_when_launcher_terminated
             pasteboard_unreachable windowserver_unreachable mach_lookup_denied supervisor_signal_denied
             scratch_parent_write_denied cross_session_scratch_denied scratch_removed_after_exit
             scratch_removed_after_launcher_killed worker_killed_when_reaper_killed"""

@@ -116,8 +116,10 @@ class Session:
         self._eof = False
         self._cv = threading.Condition()
         self.stderr = bytearray()
-        threading.Thread(target=self._pump_stdout, daemon=True).start()
-        threading.Thread(target=self._pump_stderr, daemon=True).start()
+        self._stdout = threading.Thread(target=self._pump_stdout, daemon=True)
+        self._stderr = threading.Thread(target=self._pump_stderr, daemon=True)
+        self._stdout.start()
+        self._stderr.start()
 
     def _pump_stdout(self):
         while True:
@@ -153,7 +155,12 @@ class Session:
     def send(self, op: str, payload: bytes | str = b""):
         if isinstance(payload, str):
             payload = payload.encode()
-        self.proc.stdin.write(struct.pack(">BI", OP[op], len(payload)) + payload)
+        frame = memoryview(struct.pack(">BI", OP[op], len(payload)) + payload)
+        while frame:
+            n = self.proc.stdin.write(frame)
+            if not n:
+                raise IOError("worker pipe closed while writing")
+            frame = frame[n:]
         self.proc.stdin.flush()
 
     def call(self, op: str, payload: bytes | str = b"", timeout: float = 60) -> tuple[int, bytes]:
@@ -180,10 +187,15 @@ class Session:
         except OSError:
             pass
         try:
-            return self.proc.wait(timeout)
+            code = self.proc.wait(timeout)
         except subprocess.TimeoutExpired:
             self.proc.kill()
-            return self.proc.wait(10)
+            code = self.proc.wait(10)
+        # Wait for the tail of the output before checking for stray protocol
+        # bytes or reporting a JVM startup failure.
+        self._stdout.join(2)
+        self._stderr.join(2)
+        return code
 
     def stderr_text(self) -> str:
         return self.stderr.decode("utf-8", "replace")
@@ -192,7 +204,13 @@ class Session:
 def pid_alive(pid: int) -> bool:
     if IS_WINDOWS:
         import ctypes
+        from ctypes import wintypes
         k32 = ctypes.windll.kernel32
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        k32.WaitForSingleObject.restype = wintypes.DWORD
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
         h = k32.OpenProcess(0x00100000 | 0x1000, False, pid)  # SYNCHRONIZE | QUERY_LIMITED_INFORMATION
         if not h:
             return False
@@ -343,10 +361,15 @@ class Probe:
         self.req("protocol_binary_echo", status == 0 and back == blob, f"{len(blob)} bytes round trip")
 
         env_keys = set(filter(None, info.get("env", "").split(",")))
-        leaked = sorted(k for k in env_keys if k in ("OPENGGF_PROBE_SECRET", "JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS",
-                                                     "_JAVA_OPTIONS", "PATH", "HOME", "USERPROFILE", "APPDATA"))
-        self.req("environment_not_inherited", not leaked and info.get("probe.injected", "") == "",
-                 f"leaked={leaked} probe.injected={info.get('probe.injected')!r} variables={len(env_keys)}")
+        allowed = {"LOCALAPPDATA", "SYSTEMROOT", "TEMP", "TMP"} if IS_WINDOWS else {
+            "PATH", "TMPDIR", "HOME", "USER", "LANG", "TZ"}
+        private = info.get("privateHome") == info.get("fixedPath") == "true"
+        unexpected = sorted(k for k in env_keys if k.upper() not in allowed)
+        unexpected_detail = unexpected if self.is_launcher() else len(unexpected)
+        self.req("environment_not_inherited", not unexpected and not info.get("probe.injected")
+                 and (IS_WINDOWS or private),
+                 f"unexpected={unexpected_detail} injected={bool(info.get('probe.injected'))} variables={len(env_keys)}"
+                 + ("" if IS_WINDOWS else f" private_home_and_path={private}"))
 
         jar = str(self.runtime / "lib" / "openggf-worker.jar")
         cp_ok = os.path.normcase(info.get("java.class.path", "")) == os.path.normcase(jar)
@@ -545,14 +568,21 @@ class Probe:
         a = self.start()
         try:
             a_info = a.info()
-            _, a_tmp = a.call("TMPWRITE")
+            status, a_tmp = a.call("TMPWRITE")
+            if status != 0:
+                self.req("cross_session_scratch_denied", False, "first session has no writable scratch")
+                return
+            marker = str(Path(a_tmp.decode()) / "cross-session-probe")
+            if a.call("WRITE", marker)[0] != 0 or a.call("READ", marker)[0] != 0:
+                self.req("cross_session_scratch_denied", False, "first session cannot read its own marker")
+                return
             b = self.start()
             # Each session has its own private scratch (Windows: AppContainer; macOS: Seatbelt profile).
             try:
                 status, body = b.call("LIST", a_tmp.decode())
-                status2, body2 = b.call("READ", str(Path(a_tmp.decode()) / "x"))
-                self.req("cross_session_scratch_denied", status == 1,
-                         f"list status={status} {body.decode()} (pid A={a_info.get('pid')})")
+                status2, body2 = b.call("READ", marker)
+                self.req("cross_session_scratch_denied", status == status2 == 1,
+                         f"list={status} {body.decode()} read={status2} {body2.decode()} (pid A={a_info.get('pid')})")
                 b.call("EXIT", "0")
             except Exception as exc:  # noqa: BLE001
                 self.req("cross_session_scratch_denied", False, f"{exc}\n{b.stderr_text()[-2000:]}")
@@ -631,7 +661,7 @@ class Probe:
         """An intermediate 'host' process owns the launcher; killing it must end the worker."""
         host_code = (
             "import os,struct,subprocess,sys,time\n"
-            "p=subprocess.Popen(sys.argv[1:],stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0)\n"
+            "p=subprocess.Popen(sys.argv[1:],stdin=subprocess.PIPE,stdout=subprocess.PIPE)\n"
             "p.stdin.write(struct.pack('>BI',2,0));p.stdin.flush()\n"
             "st,n=struct.unpack('>BI',p.stdout.read(5));body=b''\n"
             "while len(body)<n: body+=p.stdout.read(n-len(body))\n"
@@ -732,14 +762,19 @@ def verify_report(data: dict, mode: str, expected: dict):
     if (data.get("mode") != mode or data.get("identity") != expected
             or mode == "macos" and not expected.get("developerTeam")):
         raise ValueError("Probe report does not match this release build")
-    required = {"worker_starts", "user_file_read_denied", "user_dir_list_denied", "user_dir_write_denied",
+    required = {"contract_no_argument", "contract_two_arguments", "contract_relative_path",
+                "contract_wrong_runtime_layout", "contract_stdin_not_pipe",
+                "worker_starts", "environment_not_inherited", "protocol_binary_echo", "launch_main_class_and_jar",
+                "heap_capped_512m", "scratch_read_write", "scratch_removed_after_exit", "cross_session_scratch_denied",
+                "stdout_protocol_only", "exit_code_zero", "inbound_listen_unreachable", "worker_exit_status_passed_through",
+                "user_file_read_denied", "user_dir_list_denied", "user_dir_write_denied",
                 "runtime_write_denied", "loopback_tcp_denied", "loopback_udp_denied", "external_tcp_denied",
                 "dns_resolution_denied", "process_creation_denied", "native_code_from_scratch_denied",
                 "worker_killed_when_launcher_killed", "worker_killed_when_host_dies", "native_memory_limited"}
     if mode == "macos":
         required.update({"pasteboard_unreachable", "windowserver_unreachable", "mach_lookup_denied",
-                         "supervisor_signal_denied", "scratch_parent_write_denied", "cross_session_scratch_denied",
-                         "scratch_removed_after_exit", "scratch_removed_after_launcher_killed",
+                         "supervisor_signal_denied", "scratch_parent_write_denied",
+                         "worker_killed_when_launcher_terminated", "scratch_removed_after_launcher_killed",
                          "worker_killed_when_reaper_killed"})
     checks = {}
     for result in data["results"]:

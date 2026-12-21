@@ -55,7 +55,9 @@ openggf-isolate[.exe] <absolute worker runtime directory>
   the worker's stderr. The host discards it.
 - **No ROM paths, mod directories, secrets or environment variables** reach
   the worker. Each platform builds a fresh environment:
-  - Windows: `SystemRoot`, `TEMP` and `TMP`.
+  - Windows: `LOCALAPPDATA`, `SystemRoot`, `TEMP` and `TMP`. The launcher resolves
+    Local AppData from the OS known folder for AppContainer creation. The JVM
+    uses the session scratch for its home, working directory and temporary files.
   - macOS: `PATH`, `TMPDIR`, `HOME`, `USER=openggf`, `LANG` and `TZ=UTC`.
 - **The host spawns the launcher directly, not through a shell.** The
   launcher supervises its parent process.

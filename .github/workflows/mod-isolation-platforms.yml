@@ -104,11 +104,39 @@ jobs:
           --runtime-source "$RUNNER_TEMP/oggf-probe/worker-runtime"
           --out "$RUNNER_TEMP/oggf-mac"
       - name: Qualify isolation on macOS
+        id: qualify
         run: >
           python3 tools/mod-isolation/windows/probe/qualify.py run --platform macos
           --launcher "$RUNNER_TEMP/oggf-mac/openggf-isolate"
           --runtime "$RUNNER_TEMP/oggf-mac/OpenGGFWorker.app/Contents/runtime"
           --report "$RUNNER_TEMP/macos-report.json"
+      - name: Identify denied operations and early JVM exits
+        if: failure() && steps.qualify.outcome == 'failure'
+        run: |
+          /usr/bin/log show --last 4m --style compact --predicate \
+            'eventMessage CONTAINS "deny(" AND (eventMessage CONTAINS "java(" OR eventMessage CONTAINS "openggf-worker")' \
+            | tail -50 | cut -c 1-280 || true
+          # dyld and libSystem can abort before Java can write to stderr.
+          # Extract just the termination reason and symbol names for our bundle.
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          bundle = Path(os.environ["RUNNER_TEMP"], "oggf-mac", "OpenGGFWorker.app").resolve()
+          reports = Path.home() / "Library/Logs/DiagnosticReports"
+          for path in sorted(reports.glob("java-*.ips"), reverse=True)[:4]:
+              try:
+                  first, body = path.read_text().split("\n", 1)
+                  report = json.loads(body)
+                  if bundle not in Path(report["procPath"]).resolve().parents:
+                      continue
+                  for key in ("exception", "termination", "asi"):
+                      print(key, json.dumps(report.get(key))[:800])
+                  for thread in report.get("threads", []):
+                      if thread.get("triggered"):
+                          print("Stack", [f.get("symbol", "?") for f in thread.get("frames", [])[:18]])
+              except (OSError, KeyError, ValueError):
+                  continue
+          PY
       - if: always()
         uses: actions/upload-artifact@v7
         with:
