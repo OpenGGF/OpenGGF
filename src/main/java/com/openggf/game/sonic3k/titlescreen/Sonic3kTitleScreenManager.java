@@ -868,10 +868,28 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         // Play title music
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(dataLoader.profile().musicId(Sonic3kMusic.TITLE.id));
+            playTitleMusic();
         }
 
         LOGGER.fine("S3K title screen entered SONIC_ANIMATION phase");
+    }
+
+    private void playTitleMusic() {
+        resolveTitleCharacters();
+        var profile = dataLoader.profile();
+        playTitleMusic(profile.musicId(Sonic3kMusic.TITLE.id), false, titleLead);
+    }
+
+    /** The locked-on Sound Test requests the full song from the same title mascot. */
+    public static void playSoundTestTitle() {
+        playTitleMusic(Sonic3kMusic.TITLE.id, true,
+                TitleCharacterPresentation.configured(Host.S3K, false));
+    }
+
+    private static void playTitleMusic(int musicId, boolean soundTest,
+                                       TitleCharacterPresentation lead) {
+        TitleCharacterPresentation.playMusic(musicId, soundTest,
+                lead != null && lead.hasPlane(FINAL_FRAME_INDEX) ? lead : null);
     }
 
     /**
@@ -1209,7 +1227,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         // Play title music if not already playing
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(dataLoader.profile().musicId(Sonic3kMusic.TITLE.id));
+            playTitleMusic();
         }
 
         LOGGER.fine("S3K title screen entered WHITE_FLASH phase");

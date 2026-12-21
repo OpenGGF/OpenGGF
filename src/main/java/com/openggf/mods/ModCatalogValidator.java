@@ -186,7 +186,7 @@ public final class ModCatalogValidator {
                     String baseGame = descriptor.manifest().type() == ModType.PATCH
                             ? descriptor.manifest().baseGame() : null;
                     new SmpsPackageReader(assets, inventory, track.smpsPackage(), limits, null, warnings::add)
-                            .read(baseGame);
+                            .read(track.packageDriver(baseGame));
                 } catch (IOException failure) {
                     findings.add(new ModFinding(ModFindingSeverity.WARNING, "SMPS_PACKAGE_DISABLED",
                             track.key() + ": " + safeMessage(failure), track.smpsPackage()));

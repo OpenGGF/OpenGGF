@@ -33,7 +33,7 @@ import java.util.Map;
  * </ul>
  */
 public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.openggf.audio.NativeAudioEffectCues,
-        com.openggf.audio.NativeMailboxMusicRoutes {
+        com.openggf.audio.NativeMailboxMusicRoutes, com.openggf.audio.NativeMusicOverridePort.TitleSoundtrack {
     // mus_AIZ1 through mus_Ending are native $01-$32
     // (sonic3k.constants.asm:1463-1512). Engine-only S3 driver variants are excluded.
     // mus_CreditsK (sonic3k.constants.asm:1691) is native $DC; $33 belongs to
@@ -164,6 +164,11 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
         super(SOUND_MAP, musicMap(resources));
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
         this.sonic3Music = sonic3Music;
+    }
+
+    @Override
+    public boolean usesAlternateTitle() {
+        return sonic3Music;
     }
 
     public Sonic3kAudioResourceProfile resourceProfile() {

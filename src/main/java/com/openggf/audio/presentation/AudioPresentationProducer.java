@@ -1299,7 +1299,7 @@ public final class AudioPresentationProducer {
                 forwardResolver.beginResolutionBatch(resolvingBoundary.sfxHeaderTranspose());
         resolvingBatch = candidate;
         try {
-            resolvingResult = candidate.resolve(command);
+            resolvingResult = candidate.resolve(command, resolvingBoundary.packageTrack());
             if (resolvingResult instanceof AudioPresentationCommandResolver.CompleteSuccess) {
                 resolvingBoundary.reserveOutcome(candidate.reservation());
             }
@@ -1411,7 +1411,7 @@ public final class AudioPresentationProducer {
                 forwardBoundary.prepareCommit();
                 List<AudioCommand> durableRequests =
                         List.of(requestOutcome.request());
-                timelineAppend = forwardTimeline.prepareAppend(durableRequests);
+                timelineAppend = forwardTimeline.prepareAppend(durableRequests, forwardBoundary.packageTrack());
                 parityCommit = forwardParity.prepareCommandSubmissions(
                         durableRequests.size());
             } else if (forwardBoundary != null && forwardResolver != null) {

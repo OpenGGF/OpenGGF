@@ -657,7 +657,12 @@ public final class AudioPresentationSourceFactory
 
     public SmpsAssetKey registerPackageMusic(String gameId, int musicId, long generation,
                                             SmpsSequencerConfig config) {
-        var song = NativeMusicOverridePort.find(streamedSession.port(), musicId);
+        return registerPackageMusic(gameId, musicId, generation, config, null);
+    }
+
+    public SmpsAssetKey registerPackageMusic(String gameId, int musicId, long generation,
+                                            SmpsSequencerConfig config, StreamedMusicPort.TrackRef packageTrack) {
+        var song = NativeMusicOverridePort.find(streamedSession.port(), musicId, packageTrack);
         if (song == null) return null;
         var key = new SmpsAssetKey(gameId, SmpsAssetKey.Route.PACKAGE_MUSIC, musicId,
                 song.track().owner() + ":" + song.track().name());

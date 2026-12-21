@@ -1,10 +1,16 @@
 package com.openggf.audio.presentation;
 
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.rewind.AudioCommand;
 
 /** Typed optional ingress plus forward lifecycle for a game-owned request front end. */
 public interface AudioRequestService extends AudioPresentationForwardService {
     void submitMusic(int nativeRequestId, AudioCommand command);
+
+    /** An optional local package follows the request through drivers that queue title music. */
+    default void submitMusic(int nativeRequestId, AudioCommand command, TrackRef packageTrack) {
+        submitMusic(nativeRequestId, command);
+    }
 
     void submitSound(int nativeRequestId, AudioCommand command);
 

@@ -594,7 +594,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
                 GameServices.module().getGameService(com.openggf.data.RetailRomRevision.class));
 
         // QueueSound2(Title) precedes the first title object pass in GM_Title.
-        GameServices.audio().playMusic(Sonic1Music.TITLE.id);
+        resolveTitleCharacters();
+        TitleCharacterPresentation.playMusic(Sonic1Music.TITLE.id, false,
+                titleLead != null && titleLead.owns(TitlePart.BODY, 6) ? titleLead : null);
 
         // GM_Title runs ExecuteObjects, DeformLayers and BuildSprites exactly once
         // before PaletteFadeIn, so the fade-in shows the already-built first frame:

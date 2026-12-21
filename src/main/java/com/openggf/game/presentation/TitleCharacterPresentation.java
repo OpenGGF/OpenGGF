@@ -13,6 +13,7 @@ public final class TitleCharacterPresentation {
     private static final Logger LOG = Logger.getLogger(TitleCharacterPresentation.class.getName());
     private final CharacterPresentation.TitleMascot mascot;
     private final int roleBankOffset;
+    private final CharacterKey character;
     private RenderContext context;
     private final EnumMap<CharacterPresentation.TitlePart, PlayerSpriteRenderer> renderers =
             new EnumMap<>(CharacterPresentation.TitlePart.class);
@@ -20,7 +21,8 @@ public final class TitleCharacterPresentation {
     private final java.util.Map<Integer, byte[]> clearedPixels = new java.util.HashMap<>();
     private final java.util.Map<Integer, Integer> planeTiles = new java.util.HashMap<>();
     private int residentPlaneFrame = -1;
-    TitleCharacterPresentation(CharacterPresentation.TitleMascot mascot, boolean sidekick) {
+    TitleCharacterPresentation(CharacterPresentation.TitleMascot mascot, boolean sidekick, CharacterKey character) {
+        this.character = character;
         roleBankOffset = sidekick ? 0x8000 : 0;
         this.mascot = mascot;
         mascot.planeMasks().forEach((frame, mask) -> {
@@ -51,11 +53,25 @@ public final class TitleCharacterPresentation {
             String code = GameServices.configuration().getString(sidekick
                     ? SonicConfiguration.SIDEKICK_CHARACTER_CODE : SonicConfiguration.MAIN_CHARACTER_CODE);
             var mascot = resolve(host, code, module.getPlayableCharacterRegistry());
-            return mascot == null ? null : new TitleCharacterPresentation(mascot, sidekick);
+            return mascot == null ? null : new TitleCharacterPresentation(mascot, sidekick, CharacterKey.parsePersisted(code));
         } catch (java.io.IOException failure) {
             LOG.warning("Title mascot retained native fallback: " + failure.getMessage());
             return null;
         }
+    }
+
+    /** Hosts pass the mascots that own visible poses in display order. */
+    public static void playMusic(int musicId, boolean soundTest, TitleCharacterPresentation... visible) {
+        var audio = GameServices.audio();
+        for (var mascot : visible) {
+            if (mascot == null) continue;
+            var track = audio.characterSong(mascot.character.persisted(), soundTest);
+            if (track != null) {
+                audio.playMusic(musicId, track);
+                return;
+            }
+        }
+        audio.playMusic(musicId);
     }
 
     /** Pair-only opt-in keeps partial and native fallback on their original paths. */

@@ -122,6 +122,13 @@ showing the sky. The reference's
 [native title mascots](../../characters.md#native-title-mascots) section is the full
 contract.
 
+You can also give the mascot a song. MICA and TALON use a short arrangement
+of *Run Into the Sunshine* on each cartridge, with its own title instruments.
+In [the audio manifest](../../formats/audio-manifest.md#version-2-native-music),
+set `forRom` to the cartridge and list the characters under `titleFor`.
+List them under `soundTestFor` on the longer version to make it available
+in the Sonic 3 & Knuckles Sound Test.
+
 ### 6. Special stages
 
 Blue Sphere, the Sonic 2 half-pipe and the slot machine use their own player drawings,

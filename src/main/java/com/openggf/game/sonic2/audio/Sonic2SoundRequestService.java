@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.audio;
 
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.audio.presentation.AudioPresentationCommand;
 import com.openggf.audio.presentation.AudioPresentationForwardService;
@@ -47,7 +48,12 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
 
     @Override
     public void submitMusic(int nativeRequestId, AudioCommand command) {
-        PendingRequest pending = new PendingRequest(nativeRequestId, command);
+        submitMusic(nativeRequestId, command, null);
+    }
+
+    @Override
+    public void submitMusic(int nativeRequestId, AudioCommand command, TrackRef packageTrack) {
+        PendingRequest pending = new PendingRequest(nativeRequestId, command, packageTrack);
         Sonic2SoundRequestPipeline.SourceSlot slot =
                 pipeline.snapshot().music0().requestByte() == 0
                         ? Sonic2SoundRequestPipeline.SourceSlot.MUSIC0
@@ -152,6 +158,7 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         private final List<EventTemplate> stagedEvents = new ArrayList<>();
         private boolean serviced;
         private AudioCommand stagedConsequence;
+        private TrackRef packageTrack;
         private int sfxHeaderTranspose;
         private OutcomeReservation outcomeReservation;
         private AppliedOutcome appliedOutcome;
@@ -225,6 +232,7 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
                 AudioCommand consequence = consequence(dispatch);
                 if (consequence != null) {
                     stagedConsequence = consequence;
+                    packageTrack = dispatch.payload().packageTrack();
                     // zPlaySound_CheckSpindash (s2.sounddriver.asm:2152-2175)
                     // selects the index for this request. zPlaySound adds it to
                     // each copied header key independently of pitch (:2297-2307).
@@ -234,6 +242,9 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
             }
             pipeline.finishDriverInvocation();
         }
+
+        @Override
+        public TrackRef packageTrack() { return packageTrack; }
 
         @Override
         public int sfxHeaderTranspose() {
@@ -462,7 +473,11 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         return reason;
     }
 
-    public record PendingRequest(int nativeRequestId, AudioCommand command) {
+    public record PendingRequest(int nativeRequestId, AudioCommand command, TrackRef packageTrack) {
+        public PendingRequest(int nativeRequestId, AudioCommand command) {
+            this(nativeRequestId, command, null);
+        }
+
         public PendingRequest {
             if (nativeRequestId < 0 || nativeRequestId > 0xFF) {
                 throw new IllegalArgumentException("native request id must be an unsigned byte");

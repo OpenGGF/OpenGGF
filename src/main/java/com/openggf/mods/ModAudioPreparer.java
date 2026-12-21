@@ -1,7 +1,7 @@
 package com.openggf.mods;
 
-import com.openggf.audio.smps.PackageStockResolver;
 import com.openggf.data.Rom;
+import com.openggf.game.audio.CartridgePackageStockResolver;
 import com.openggf.game.sonic1.audio.smps.Sonic1PackageStockResolver;
 import com.openggf.game.sonic2.audio.smps.Sonic2PackageStockResolver;
 import com.openggf.game.sonic3k.audio.smps.Sonic3kPackageStockResolver;
@@ -105,7 +105,7 @@ public final class ModAudioPreparer {
         LinkedHashMap<CacheKey, CachedPcm> nextCache = new LinkedHashMap<>();
         LinkedHashMap<PrimaryKey, CacheKey> nextPrimaryCache = new LinkedHashMap<>();
         Map<TrackKey, PreparedSmpsTrack> preparedSmps = new LinkedHashMap<>();
-        PackageStockResolver stockResolver = switch (Objects.toString(game, "")) {
+        CartridgePackageStockResolver stockResolver = switch (Objects.toString(game, "")) {
             case "s1" -> new Sonic1PackageStockResolver(rom);
             case "s2" -> new Sonic2PackageStockResolver(rom);
             default -> new Sonic3kPackageStockResolver(rom);
@@ -149,24 +149,29 @@ public final class ModAudioPreparer {
                             declarations.add(new Declaration(track.assetPath(), track, null));
                             continue;
                         }
-                        String baseGame = descriptor.manifest().baseGame();
-                        if (descriptor.manifest().type() != ModType.PATCH
-                                || !Objects.equals(baseGame, game)) continue;
+                        if (descriptor.manifest().type() != ModType.PATCH || game == null) continue;
+                        String driver = track.packageDriver(descriptor.manifest().baseGame());
+                        if (!game.equals(driver)) continue;
                         var warnings = new LinkedHashSet<String>();
                         try {
+                            boolean alternate = track.forRom() != null && track.forRom() != stockResolver.cartridge();
+                            if (alternate && track.titleFor().isEmpty()) continue;
+                            var source = alternate ? stockResolver.alternateTitle(track.forRom()) : stockResolver;
+                            if (source == null) continue;
                             SmpsPackageReader.Result song = new SmpsPackageReader(assets,
                                     sourceAssets.validatedEntryNames(), track.smpsPackage(), limits,
                                     locator -> {
-                                        byte[] bytes = stockResolver.resolve(locator);
-                                        if (stockResolver.unknownImage()) warnings.add(
+                                        byte[] bytes = source.resolve(locator);
+                                        if (source.unknownImage()) warnings.add(
                                                 "UNKNOWN_ROM_IMAGE: The ROM image is unknown. Asset hashes determine compatibility.");
                                         return bytes;
-                                    }, warnings::add).read(baseGame, track.gain(), track.tempoEffects());
+                                    }, warnings::add).read(driver, track.gain(), track.tempoEffects());
                             if (song.retainedBytes() > limits.maxAudioCacheBytes() - retainedBytes - provisionalBytes) {
                                 throw new IOException("Prepared audio cache budget exceeded");
                             }
                             provisionalBytes += song.retainedBytes();
-                            preparedSmps.put(track.key(), new PreparedSmpsTrack(track.key(), song.data(), song.dac()));
+                            preparedSmps.put(track.key(), new PreparedSmpsTrack(
+                                    track.key(), song.data(), song.dac(), alternate));
                         } catch (IOException error) {
                             String message = track.key() + ": " + safeMessage(error);
                             LOGGER.warning(message);

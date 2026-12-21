@@ -3868,7 +3868,23 @@ under the matching area heading; see the
 - **MICA, an original character framework example:** The complete MICA and TALON
   mod now ships bundled with JVM and native distributions, disabled by default.
   The creator kit includes its six playable sheets and the matching art from
-  the engine package. Example build instructions identify the kit's API status.
+  the engine package. It also includes Raiscan’s *Run Into the Sunshine* as an
+  editable OpenSMPS-Deck score and a portable `.smps.zip`. When MICA or TALON
+  appears on the title screen, Sonic 1 and 2 bring in the bass and chords
+  first, then a short snare fill leads into the rising phrase at 0:34.
+  Sonic 3 opens with a drum roll. In Sonic 3 & Knuckles a synth rises
+  over the low choir and holds E♭ for the first note of the melody.
+  The lead takes over on the second note. Both versions play the hook
+  from 0:29 with the same drum rhythm. Choosing the Sonic 3 soundtrack
+  on a locked-on cartridge selects the drum roll.
+  All four arrangements use each game’s own title instruments and end
+  on the held high note. With MICA or TALON as the default leader,
+  play **25** in the Sonic 3 & Knuckles Level Select Sound Test to hear
+  the full song.
+  On the Sonic 2 title screen, MICA stays behind the ribbon as she rises
+  and keeps looking at you through the thumbs-up. The stray pixels in
+  front of TALON’s beak are gone.
+  Example build instructions identify the kit's API status.
   Enable it in the mod manager; saved enable/disable choices survive upgrades. TALON’s S3K lives label now
   spells his full name using native glyph pixels with tighter blank padding; S1,
   S2 and MICA retain their existing words and portraits. Creator S3K lives names
