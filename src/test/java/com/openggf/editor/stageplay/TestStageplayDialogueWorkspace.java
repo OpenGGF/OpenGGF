@@ -154,6 +154,24 @@ class TestStageplayDialogueWorkspace {
         }
     }
 
+    @Test void applyingAnOpenDecorationFormKeepsTheFontRestoredByUndo() {
+        var workspace = workspace();
+        var original = new DialogueSkin("intro", -1, -1, -1, -1, 6, "", 0, true, "s2-menu");
+        var newer = new DialogueSkin("intro", -1, -1, -1, -1, 6, "", 0, true, "s3k-menu");
+        workspace.controller().edit(d -> d.withDialogueSkins(List.of(original)));
+        workspace.controller().edit(d -> d.withDialogueSkins(List.of(newer)));
+        workspace.invoke(DIALOGUE_SKINS);
+        choose(workspace.menu(), 1);
+        choose(workspace.menu(), 0);
+        workspace.invoke(UNDO);
+        workspace.menu().setValue("pointer", "false");
+        workspace.menu().submit();
+        assertNull(workspace.menu().error());
+        var saved = workspace.controller().document().dialogueSkins().getFirst();
+        assertFalse(saved.pointer());
+        assertEquals(original.font(), saved.font());
+    }
+
     @Test void everyNamedPresetIsSelectableEditableUndoableAndDefaultResetUsesTheApprovedVoice() {
         var workspace=workspace();String actor=workspace.controller().selectedActorId();
         var before=workspace.controller().document();
