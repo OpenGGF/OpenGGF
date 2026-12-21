@@ -547,8 +547,11 @@ jobs:
               missing = sorted(required - set(members))
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
-              if (members["OpenGGF/OpenGGF"].mode & stat.S_IXUSR) == 0:
-                  fail(f"{archive_path} OpenGGF/OpenGGF is not executable")
+              for executable in ("OpenGGF/OpenGGF", "OpenGGF/isolation/openggf-isolate",
+                                 "OpenGGF/isolation/runtime/bin/java"):
+                  member = members.get(executable)
+                  if member is None or not member.isfile() or (member.mode & stat.S_IXUSR) == 0:
+                      fail(f"{archive_path} needs an executable regular file at {executable}")
               if not any(name.startswith("OpenGGF/") and name.endswith(".so") for name in members):
                   fail(f"{archive_path} does not include packaged LWJGL .so libraries")
               require_bundled(archive_path, members)
