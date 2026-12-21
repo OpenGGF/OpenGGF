@@ -48,7 +48,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
         boolean render = PresentationOffscreenTestContext.requested();
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE) : null) {
             try {
                 // Capture each cartridge's own results without a second art source.
                 boolean standalone = second.equals("MZ") || second.equals("DEZ2");

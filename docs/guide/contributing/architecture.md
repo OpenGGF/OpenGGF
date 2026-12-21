@@ -475,8 +475,12 @@ and `TestObjectRemovalCallbackOwnership`.
 
 ## Rendering Pipeline
 
-The rendering pipeline is GPU-based (OpenGL 4.1 core profile). Contributors adding
-objects or zones rarely need to interact with it directly.
+The renderer uses OpenGL 3.3 core or later. `DesktopGlProfile` requests 4.1,
+then 4.0 and 3.3 if needed. Keep bundled shaders within GLSL 3.30. They retain
+their 4.10 source on newer contexts, and the loader changes only the version
+directive on older ones. The [offscreen checks](headless-testing.md#offscreen-rendering-prerequisites)
+exercise the lower versions. Contributors adding objects or zones rarely need
+to interact with the renderer directly.
 
 **What you need to know:**
 

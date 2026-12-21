@@ -1,5 +1,6 @@
 package com.openggf.graphics.shaderlib;
 
+import com.openggf.graphics.DesktopGlProfile;
 import com.openggf.util.FboHelper;
 import com.openggf.util.FboHelper.FboHandle;
 
@@ -82,8 +83,9 @@ public class DisplayShaderPipeline {
         int newCombinedVao = 0;
         int newCombinedVbo = 0;
         try {
+            DesktopGlProfile profile = DesktopGlProfile.current();
             for (DisplayShaderPass pass : preset.passes()) {
-                compiled.add(compilePass(pass));
+                compiled.add(compilePass(pass, profile));
             }
             newFragmentOnlyVao = glGenVertexArrays();
             CombinedQuadResources quad = createCombinedQuadResources();
@@ -391,7 +393,8 @@ public class DisplayShaderPipeline {
         }
     }
 
-    private CompiledPass compilePass(DisplayShaderPass pass) throws DisplayShaderLoadException {
+    private CompiledPass compilePass(DisplayShaderPass pass, DesktopGlProfile profile)
+            throws DisplayShaderLoadException {
         if (pass == null || pass.fragmentSource() == null || pass.fragmentSource().isBlank()) {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
@@ -402,10 +405,10 @@ public class DisplayShaderPipeline {
                 : firstPresent(pass.vertexSource(), pass.fragmentSource());
         boolean enableParameterUniforms = !pass.parameterValues().isEmpty();
         String vertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? rawVertexSource
-                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms);
+                ? profile.builtInSource(rawVertexSource)
+                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms, profile);
         String fragmentSource = RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT",
-                enableParameterUniforms);
+                enableParameterUniforms, profile);
         int programId = compileProgram(vertexSource, fragmentSource, shape);
         return CompiledPass.create(programId, shape, sanitizeScale(pass.scaleX()), sanitizeScale(pass.scaleY()),
                 pass.scaleTypeX() == null ? ScaleType.SOURCE : pass.scaleTypeX(),

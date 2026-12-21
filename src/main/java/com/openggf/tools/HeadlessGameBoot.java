@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.DesktopGlProfile;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.GameLoop;
@@ -88,9 +89,8 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  */
 public final class HeadlessGameBoot implements AutoCloseable {
     /**
-     * macOS answers a 2.1 context request with a legacy context that cannot compile the
-     * engine's {@code #version 410} shaders, so there the boot requests the 4.1 core
-     * profile {@code Engine} uses and skips the fixed-function matrix calls.
+     * macOS answers a 2.1 request with a legacy context that cannot compile our shaders.
+     * Use the same core context as Engine there and skip fixed-function matrix calls.
      */
     private final boolean coreProfile =
             System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
@@ -399,16 +399,12 @@ public final class HeadlessGameBoot implements AutoCloseable {
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
         if (coreProfile) {
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(org.lwjgl.glfw.GLFW.GLFW_OPENGL_PROFILE, org.lwjgl.glfw.GLFW.GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(org.lwjgl.glfw.GLFW.GLFW_OPENGL_FORWARD_COMPAT, org.lwjgl.glfw.GLFW.GLFW_TRUE);
+            window = DesktopGlProfile.createCoreWindow(width, height, "Headless Game Boot");
         } else {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
             glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+            window = glfwCreateWindow(width, height, "Headless Game Boot", NULL, NULL);
         }
-
-        window = glfwCreateWindow(width, height, "Headless Game Boot", NULL, NULL);
         if (window == NULL) {
             throw new RuntimeException("Failed to create GLFW window");
         }

@@ -48,6 +48,22 @@ and render into an owned pbuffer without connecting to X11 or Wayland. Ubuntu ne
 push, pull-request/manual and release test jobs. Context creation failures in
 mandatory rendering tests fail the run rather than silently dropping pixel coverage.
 
+On Mesa, check the minimum desktop shader version with both limits set. Repeat
+with `4.0` and `400` for the intermediate profile. Leave the variables unset
+to check the normal path on a newer driver.
+
+```sh
+MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
+  python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestShaderPixelCentreSampling,TestDisplayShaderPipelineSmoke,TestTilemapGpuRendererAtlasPages' test
+```
+
+For an installed libretro pack, run `TestDisplayShaderPackDiagnostics` with
+`-Dshaderlib.diagnostic.enabled=true` and `-Dshaderlib.diagnostic.root=/path/to/shaders`.
+Compare the same pack's failed entries across profiles. The diagnostic checks
+activation. The pixel tests exercise the draw calls. Mesa's version limits
+cannot reproduce another vendor's compiler or performance.
+
 ## Preferred setup
 
 Use `@ExtendWith(SingletonResetExtension.class)` or the `@FullReset` annotation for

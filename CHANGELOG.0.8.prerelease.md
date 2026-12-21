@@ -69,6 +69,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Older graphics drivers** can run OpenGGF with OpenGL 3.3 or 4.0 core.
+  Drivers that support 4.1 keep the existing shaders. Display presets can
+  still use GLSL up to 4.10 where the driver supports it.
 - **Japanese graphics** in Settings → Display lets you use the original Miles
   artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
   takes effect next time you start a game and leaves your menu language and

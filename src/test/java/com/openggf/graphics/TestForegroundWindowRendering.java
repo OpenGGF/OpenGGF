@@ -25,7 +25,7 @@ class TestForegroundWindowRendering {
         int palette = 0;
         try {
             offscreen = PresentationOffscreenTestContext.openConfigured(64, 64,
-                    PresentationOffscreenTestContext.LegacyProfile.CORE_41);
+                    PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
             glViewport(0, 0, 64, 64);
             renderer = new TilemapGpuRenderer();
             renderer.init("shaders/shader_tilemap.glsl");

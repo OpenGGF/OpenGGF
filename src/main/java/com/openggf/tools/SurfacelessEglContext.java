@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.DesktopGlProfile;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Library;
 import org.lwjgl.system.MemoryStack;
@@ -89,7 +90,8 @@ final class SurfacelessEglContext implements AutoCloseable {
                     function("eglCreatePbufferSurface"));
             if (surfaceHandle == NULL) throw failure("eglCreatePbufferSurface");
             IntBuffer contextAttributes = coreProfile
-                    ? stack.ints(EGL_CONTEXT_MAJOR_VERSION, 4, EGL_CONTEXT_MINOR_VERSION, 1,
+                    ? stack.ints(EGL_CONTEXT_MAJOR_VERSION, DesktopGlProfile.GL_33.major(),
+                            EGL_CONTEXT_MINOR_VERSION, DesktopGlProfile.GL_33.minor(),
                             EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE)
                     : stack.ints(EGL_CONTEXT_MAJOR_VERSION, 2, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE);
             contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(contextAttributes),

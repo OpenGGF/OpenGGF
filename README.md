@@ -88,7 +88,8 @@ things the original developers never had to plan for.
 
 ### What you need
 
-- A Windows, macOS or Linux computer whose graphics driver supports OpenGL 4.1.
+- Windows, macOS or Linux with a driver that supports OpenGL 3.3 core or later
+  for development builds. The 0.7 release requires OpenGL 4.1.
 - ROMs for the games you want to play. Our tests use these versions:
 
 | Game | Version | CRC32 | SHA-1 |
@@ -227,7 +228,8 @@ And modern Java is fast enough to run all three games at full speed.
 
 ### What platforms does it run on?
 
-Windows, macOS and Linux. OpenGGF uses OpenGL 4.1, the newest version macOS supports.
+Windows, macOS and Linux. OpenGGF requests OpenGL 4.1 first. Development builds
+also run with OpenGL 4.0 or 3.3 core.
 Native packages are available for Windows and Linux, and they load mods that
 contain code. The 0.7 Apple Silicon package follows later; until then, and on Intel
 Macs, use the Java version, which needs Java 25.

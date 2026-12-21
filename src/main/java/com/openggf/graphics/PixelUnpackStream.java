@@ -27,7 +27,7 @@ import static org.lwjgl.opengl.GL32.glFenceSync;
  * before returning. Staging through a buffer keeps the texture copy ordered on
  * the GPU. Appending also avoids polling or creating a fence on every upload.
  * Storage is allocated lazily, with at most two live buffer names per stream.
- * OpenGL 4.1 supports this without persistent mapping.
+ * OpenGL 3.3 supports this without persistent mapping.
  *
  * <p>{@link #stage} leaves the unpack buffer bound. The caller issues the
  * texture copies using the returned offset and then calls {@link #unbind()},

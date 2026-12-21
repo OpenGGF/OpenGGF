@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.DesktopGlProfile;
 import org.junit.jupiter.api.Assumptions;
 import org.lwjgl.opengl.GL;
 
@@ -9,7 +10,7 @@ import static org.lwjgl.system.MemoryUtil.NULL;
 /** Owns the native context and GL capabilities for component pixel tests. */
 public final class PresentationOffscreenTestContext implements AutoCloseable {
     /** Requirements for the legacy hidden-window path when no backend is selected. */
-    public enum LegacyProfile { DEFAULT, CORE_41 }
+    public enum LegacyProfile { DEFAULT, ENGINE_CORE }
 
     private final SurfacelessEglContext egl;
     private final long window;
@@ -81,13 +82,10 @@ public final class PresentationOffscreenTestContext implements AutoCloseable {
             if (!initialized) throw new IllegalStateException("GLFW unavailable for a hidden OpenGL context");
             glfwDefaultWindowHints();
             glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-            if (profile == LegacyProfile.CORE_41) {
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-                glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-                glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-            }
-            window = glfwCreateWindow(width, height, "Owned component pixel test", NULL, NULL);
+            String title = "Owned component pixel test";
+            window = profile == LegacyProfile.ENGINE_CORE
+                    ? DesktopGlProfile.createCoreWindow(width, height, title)
+                    : glfwCreateWindow(width, height, title, NULL, NULL);
             if (window == NULL) throw new IllegalStateException("Hidden OpenGL context unavailable: " + profile);
             glfwMakeContextCurrent(window);
             GL.createCapabilities();

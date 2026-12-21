@@ -35,10 +35,12 @@ executables do not need a separate Java installation. Run `java -version` to
 check the runtime used for a JAR. On macOS, launch it with
 `java -XstartOnFirstThread -jar <your-jar-file>`.
 
-**OpenGL version too low.** The engine requires an OpenGL 4.1 core context.
-Support depends on the GPU and operating-system driver, including remote or
-virtual display drivers. Check that your driver provides that context. On Linux, ensure you have the correct Mesa or
-proprietary driver installed.
+**OpenGL version too low.** Development builds need OpenGL 3.3 core or later.
+The 0.7 release requires OpenGL 4.1. Check the graphics driver in use, especially
+on remote or virtual displays. On Windows, check that the GPU manufacturer's
+driver is active. On Linux, check your Mesa or proprietary driver installation.
+Turning off display shaders can help with slow rendering once the window opens,
+but the game still needs a working OpenGL context to start.
 
 ## The crash page appears
 
@@ -115,13 +117,14 @@ even if `display.fps` is different. Region support is not a claim of complete
 PAL hardware parity.
 
 **System performance.** If simulation alone cannot sustain the region rate, the game will run
-slowly. Check that your GPU driver supports OpenGL 4.1 and that no other application is
-consuming GPU resources.
+slowly. Try a smaller window and set the display shader to **Off**. Check whether
+other applications are using the GPU.
 
 ## Garbled graphics or wrong colors
 
-**GPU driver issues.** Update your graphics driver to the latest version. The engine uses
-OpenGL 4.1 core profile features that may not work correctly with outdated drivers.
+**GPU driver issues.** Check for a driver update and try the game with the
+display shader set to **Off**. If the problem appears only with one preset,
+check its [shader requirements](../../../CONFIGURATION.md#display-shader-library).
 
 **Window sizing.** If `display.windowAutosize` is disabled and `debug.window.width` /
 `debug.window.height` are set to unusual values, the output may look incorrect. Re-enable

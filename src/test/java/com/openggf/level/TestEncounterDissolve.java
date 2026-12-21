@@ -8,7 +8,7 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
 
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.mockito.Mockito.mock;
@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 class TestEncounterDissolve {
     @Test
     void retainedTerrainBlendsLinearlyWithTheLiveTerrainBelowTheHud() {
-        try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             var pass = new ScenePresentationPass();
             try {
@@ -59,7 +59,7 @@ class TestEncounterDissolve {
 
     @Test
     void runwayRetainsTheBlendedBackgroundAndForegroundBeforeSprites() {
-        try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             var preview = new ScenePresentationPass();
             var terrain = new ScenePresentationPass();
@@ -93,7 +93,7 @@ class TestEncounterDissolve {
     @org.junit.jupiter.params.provider.ValueSource(ints = {320, 426})
     void stockRowsTravelWithTheDisplayedEdgeIncludingBacktracking(int width) {
         int height = 224;
-        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             var source = new ScenePresentationPass();
             var destination = new ScenePresentationPass();
@@ -146,7 +146,7 @@ class TestEncounterDissolve {
 
     @Test
     void resizingTransferredHudKeepsTheOldCellAndTheNewRightEdgeAtNativeScale() {
-        try (var context = PresentationOffscreenTestContext.openConfigured(426, 240, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(426, 240, ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             var source = new ScenePresentationPass();
             var destination = new ScenePresentationPass();

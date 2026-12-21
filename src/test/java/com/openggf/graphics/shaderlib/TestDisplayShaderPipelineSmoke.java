@@ -96,6 +96,41 @@ public class TestDisplayShaderPipelineSmoke {
     }
 
     @Test
+    void displayShaderUsesTheCurrentContextUpTo410AndRejectsNewerPresetsWithoutReplacingIt() {
+        try (GlContext ignored = GlContext.open()) {
+            int version = Math.min(410, glGetInteger(GL_MAJOR_VERSION) * 100 + glGetInteger(GL_MINOR_VERSION) * 10);
+            glDisable(GL_DITHER);
+            DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
+            try {
+                pipeline.resize(32, 32, 32, 32);
+                String fragment = """
+                        #version %d core
+                        void main() {
+                            gl_FragColor = vec4(float(__VERSION__ - 300) / 255.0, 0.0, 0.0, 1.0);
+                        }
+                        """;
+                assertTrue(pipeline.activate(versionedPreset(fragment.formatted(version))), pipeline::lastActivationFailure);
+                int newer = version == 330 ? 400 : version + 10;
+                assertFalse(pipeline.activate(versionedPreset(fragment.formatted(newer))));
+                assertTrue(pipeline.lastActivationFailure().contains("GLSL version " + newer));
+                pipeline.apply(0, 0, 32, 32, 1);
+                ByteBuffer pixel = ByteBuffer.allocateDirect(4);
+                glReadPixels(16, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+                assertEquals(version - 300, Byte.toUnsignedInt(pixel.get(0)));
+                assertTrue(pipeline.isActive());
+            } finally {
+                pipeline.dispose();
+            }
+        }
+    }
+
+    private static DisplayShaderPreset versionedPreset(String source) {
+        return new DisplayShaderPreset("version check", ShaderPhase.FINAL, List.of(
+                new DisplayShaderPass(null, source, GlslShape.FRAGMENT_ONLY, 1, ScaleType.SOURCE,
+                        false, WrapMode.CLAMP_TO_EDGE)));
+    }
+
+    @Test
     public void combinedRetroArchStyleSourceCompilesAndActivates() {
         try (GlContext ignored = GlContext.open()) {
             DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
@@ -634,7 +669,7 @@ public class TestDisplayShaderPipelineSmoke {
 
     private static int createSentinelProgram() {
         int vertex = compileSentinelShader(GL_VERTEX_SHADER, """
-                #version 410 core
+                #version 330 core
                 void main() {
                     gl_Position = vec4(0.0);
                 }
@@ -644,7 +679,7 @@ public class TestDisplayShaderPipelineSmoke {
         boolean linked = false;
         try {
             fragment = compileSentinelShader(GL_FRAGMENT_SHADER, """
-                    #version 410 core
+                    #version 330 core
                     out vec4 FragColor;
                     void main() {
                         FragColor = vec4(1.0);
@@ -689,7 +724,7 @@ public class TestDisplayShaderPipelineSmoke {
 
         static GlContext open() {
             return new GlContext(PresentationOffscreenTestContext.openConfigured(64, 64,
-                    PresentationOffscreenTestContext.LegacyProfile.CORE_41));
+                    PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE));
         }
 
         @Override
