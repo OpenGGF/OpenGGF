@@ -68,18 +68,25 @@ to 1532. Both voices then hold steady. Check that the sum of `fnum`,
 Block 4 at 1532 has the same pitch as the lead at block 5, F-number
 766. The last bass and PSG notes follow the new key from frame 156.
 
-At frame 192 channel 2 fades under the lead for nine frames, then
-rests for two before playing the echo. The lead and brass come in
-more quietly. Compare stereo RMS over frames 186–191 and 192–197 of
-the probe recording. The rise is now 1.34 dB. All channel settings
-match `5bc3974332` from frame 224. The PSG oscillators can retain a
-different phase after the new notes.
+At `63bfc25c85` the synth held its pitch but a new instrument still
+attacked the first note. Use the synth itself for that note. On the
+downbeat at frame 192 both channels keep voice 4 and hold E♭. Channel
+0 swells through the pickup and releases at frame 224. Channel 2
+fades out by frame 231 in place of the first echo. The usual lead
+enters on the second note at frame 235. The last six frames before
+the downbeat and first six after it now differ by 1.45 dB in stereo RMS.
+
+To check for a second attack, enable `FINE` logging for
+`com.openggf.audio.smps.SmpsSequencer` and its console handler. Run
+the probe for 235 frames. Each of channels 0 and 2 should log just
+one `FM KEY ON` during the rise and pickup combined. A position
+change in `events.csv` can be a volume change on a tied note.
 
 Compare the two *Sunshine* cues from frame 96 on Sonic 3 and frame
-192 on Sonic 3 & Knuckles. The drum and note attacks match, including
-the echo eleven frames after the lead. Each arrangement uses its own
-title voices, so compare pitch classes and rests across these channels.
-Exclude the tail of the sweep on locked-on channel 2 at frames 192–200.
+192 on Sonic 3 & Knuckles. All 43 drum hits match. Each arrangement
+uses its own title voices, so compare pitch classes and rests across
+these channels. For the locked-on pickup check E♭ on voice 4 as above.
+Resume the comparison on channel 0 at frame 224 and channel 2 at 231.
 
 | Part | Sonic 3 FM channel | Locked-on FM channel |
 | --- | --- | --- |
@@ -91,18 +98,20 @@ Exclude the tail of the sweep on locked-on channel 2 at frames 192–200.
 For a direct check against the full song, take the last note of
 `Hook A / Lead` as tick −42 and `Hook B / Lead` through tick 630.
 For each tick `t` in this phrase the locked-on frame is
-`234 + t + floor((138 + t) / 127)`. The 31 attacks and 64 tied steps
-match in pitch and timing. The extra ties at locked-on frames 195,
-198, 201 and 206 change only the volume of the pickup. Keep the last
-A♭ instead of playing the descending slide into the next phrase.
+`234 + t + floor((138 + t) / 127)`. The score holds the first
+note from the sweep. Check its sounding pitch in `channels.csv`.
+The ties at frames 192, 195, 198, 202 and 220 change only its volume.
+The remaining 30 attacks and 64 tied pitch steps match in pitch and
+timing. Keep the last A♭ instead of playing the descending slide into
+the next phrase.
 
 Sonic 3 uses 21 ticks per eighth note. Its tempo byte of 2 adds
 one frame per 127 ticks. The locked-on score writes those frame
 intervals directly so that the intro can keep its original clock.
-On the locked-on title, FM channel 0 starts at block 5, F-number 766
-and lands on A♭ at frame 870 (block 5, F-number 1023). Hold that
-last note for 46 frames and leave six frames of release. The last
-active frame is 921, before the demo transition.
+On the locked-on title, FM channel 0 lands on A♭ at frame 870
+(block 5, F-number 1023). Hold that last note for 46 frames and
+leave six frames of release. The last active frame is 921, before
+the demo transition.
 
 Compare the first 154 frames of `channels.csv` with the cartridge, using
 zero-based FM channels 0, 2, 3 and 4 and all three PSG channels. Check
