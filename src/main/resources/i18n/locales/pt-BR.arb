@@ -31892,5 +31892,53 @@
       "sourceHash": "3edaed2c696f6b1c4d0d1a87bf06b3a2fe4325133ecbc37ec13a9549faf0c1d4",
       "reviewed": false
     }
+  },
+  "settings.key.launch_s3k_soundtrack.label": "Trilha sonora",
+  "settings.key.launch_s3k_soundtrack.help": "Muda a música e as vinhetas. Os efeitos sonoros continuam iguais.",
+  "hub.chip.sonic_3_music": "MÚSICA S3",
+  "hub.chip.sonic_3_music_summary": "música de Sonic 3",
+  "launch.ui.options_caps": "OPÇÕES",
+  "settings.value.s3": "Sonic 3",
+  "@settings.key.launch_s3k_soundtrack.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9522a23543d6380a0163cbe0adc06db54b13382d707618c28a9cf6e41e3eceea",
+      "reviewed": false
+    }
+  },
+  "@settings.key.launch_s3k_soundtrack.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b65e8492b0794af272ebdc2ad92910fbdbbba702ecd00831652d19dc37ae8d0e",
+      "reviewed": false
+    }
+  },
+  "@hub.chip.sonic_3_music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "996d0cd7dc693f726a469f1468d11123d95c58b5386081fd24c985c93ce549b5",
+      "reviewed": false
+    }
+  },
+  "@hub.chip.sonic_3_music_summary": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e6433a1df0a05f83fcff3eb667c3ed5dcfa77834ba610893b6416ab911bc2c44",
+      "reviewed": false
+    }
+  },
+  "@launch.ui.options_caps": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b046ce5fb1cdd2fbccfb485c4f77c9bd9e4300bf4217be53fd78f3673a22c270",
+      "reviewed": false
+    }
+  },
+  "@settings.value.s3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bd951cb971381f537475c2857a7e17a0039d484ab1701a2caa8f7280df75b87d",
+      "reviewed": false
+    }
   }
 }
