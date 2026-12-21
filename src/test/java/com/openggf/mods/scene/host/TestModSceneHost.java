@@ -208,6 +208,13 @@ class TestModSceneHost {
             @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
         }), services(new ArrayList<>()), 320, 224);
         assertFalse(retained[0].audio().playSfx("voice-alert"));
+        var audio = retained[0].audio();
+        assertFalse(audio.playGeneratedSfx(8000, new short[4000]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(8000, new short[4001]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(7999, new short[1]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(48001, new short[1]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(24000, new short[0]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(24000, null));
         assertThrows(IllegalArgumentException.class, () -> retained[0].audio().playSfx("../alert"));
         host.close();
     }

@@ -1,5 +1,14 @@
 # Level test coverage backlog
 
+The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
+follows a hosted player picture from Sonic to the board and back.
+
+The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
+covers changing player pictures, powered colours and scripted spins.
+
+A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
+must return a hosted run to the Angel Island Act 1 entrance.
+
 The [December five-game replay sweep](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 counts each installed recording once. The [disc matrix](../architecture/validation/levels/scd-stages.md)
 includes the two standalone stage recordings and the run checks.
@@ -531,6 +540,10 @@ cover the title card, signpost and giant ring across rewind, plus a
 New Game run to Palmtree Panic's Good Future boss with both generators
 destroyed. Load Game retains the zone credit after the boss-clear
 callback. The full input route and boss fight remain open.
+
+[Fixed-period hosted acts](../architecture/validation/levels/scd-stages.md#fixed-period-hosted-acts)
+cover the time post, giant ring, charged moves and campaign save isolation
+in Palmtree Panic 1 Present. The mod's controller route reaches the next act.
 
 [Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
 check which object carries Sonic on bridges, platforms and seesaws.

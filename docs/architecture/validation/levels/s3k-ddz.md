@@ -66,6 +66,43 @@ and restoration. The controller has no character branch, but only Sonic is the
 shipped campaign route. Other admitted main/donor forms are existing level-select
 extensions; their field/behavior evidence is not native character-route parity.
 
+## Hosted player in flight
+
+Tractor Factor launches a solo Sonic act directly with the locked-on
+game at 320 × 224. In a 1,570-frame playtest the controller spun Sonic
+after asteroid hits with the air flag clear. None of those spins should
+pay a loop bonus. The first 50 rings call the mechanic, and the driver's
+blue quills change to gold without repainting the tractor.
+
+[`GarageTest`](../../../../examples/tractor-factor/src/test/java/tractor/GarageTest.java)
+covers the difference between a loop and a scripted spin.
+[`TractorTest`](../../../../examples/tractor-factor/src/test/java/tractor/TractorTest.java)
+checks the palette change.
+[`TestHostedPlayerBody`](../../../../src/test/java/com/openggf/TestHostedPlayerBody.java)
+alternates two silhouettes in flight and checks that the published sprite
+table keeps its own pixels while the next picture reuses the tile bank.
+These checks leave the incoming Hyper route, wide views, rewind and the
+ending to their own fixtures.
+
+### Cartridge to disc playtest, 20 December 2026
+
+With just Sonic 3 & Knuckles and the USA disc installed, start a world
+tour at The Doomsday and let Tails choose the parts. The next stop should
+be Palmtree Panic 1 in the present.
+
+The solo 320-pixel run used the directions and jump button from
+[`ddz-super-fresh-320.bk2`](../../../../src/test/resources/routes/s3k/ddz-super-fresh-320.bk2)
+on approach. Replaying its fixed timing throughout left the tractor in
+the first fight. For the clear, the pilot used the controller strategy
+in [`DdzIncomingRouteAuthorTool`](../../../../src/main/java/com/openggf/tools/DdzIncomingRouteAuthorTool.java)
+to lure missiles above the live boss and dash into the chase boss.
+No emerald, ring, camera or position setup was needed.
+
+All six parts fitted. The last hit landed with one ring left. No loop
+bonus or death occurred. The inspection took the place of the stock
+ending and the disc loaded round 1, act 1 with one clear and no parts.
+This tests the isolated act exit. The campaign ending remains separate.
+
 ## Obligations
 
 | Obligation + spot | Contract / oracle | Config cases | Test binding | Implementation | Result (revision) | Gap / action |

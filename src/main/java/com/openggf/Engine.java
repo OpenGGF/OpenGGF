@@ -2684,8 +2684,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
         var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(spec.gameId());
         if (hosted.isPresent()) {
             try {
-                var opened = hostedMediaLaunch.open(hosted.get(), configService,
-                        com.openggf.game.save.SavePaths.root());
+                var opened = hostedMediaLaunch.openSession(hosted.get(), configService);
                 rootModule = opened.module();
                 dataSource = opened.source();
             } catch (IOException e) {

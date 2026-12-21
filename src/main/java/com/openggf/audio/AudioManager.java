@@ -598,6 +598,15 @@ public class AudioManager implements MusicRestoreSink {
                     outputSampleRate(), 1, gain * gains.get(key)));
         }
 
+        /** This overlay runs after the main mix, so apply the player's SFX setting at admission. */
+        @EngineOnly
+        public void playGeneratedSfx(int rate, short[] mono) {
+            var config = configuredServicesOrNull();
+            int percent = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
+            float gain = (float) volumeGain(percent) / AudioPresentationMixer.UNITY_GAIN;
+            playTransient(new StreamedMusicPort.SfxPcm(rate, 1, mono, gain));
+        }
+
         /** Admits generated scene speech without growing an asset cache. Each copied packet is at most half a second. */
         public void playTransient(StreamedMusicPort.SfxPcm pcm) {
             requireCurrent(); java.util.Objects.requireNonNull(pcm);
@@ -616,8 +625,10 @@ public class AudioManager implements MusicRestoreSink {
 
         /** Seeking and cancellation silence owned voices without changing the ROM soundtrack. */
         public void stop() { voices.clear(); }
+        @EngineOnly
+        public boolean expired() { return closed || producer != presentationBinding.shadowProducer; }
         private void requireCurrent() {
-            if (closed || producer != presentationBinding.shadowProducer) throw new IllegalStateException("Scene audio scope has expired");
+            if (expired()) throw new IllegalStateException("Scene audio scope has expired");
         }
         private void mix(short[] target, int frames) {
             if (voices.isEmpty()) return;

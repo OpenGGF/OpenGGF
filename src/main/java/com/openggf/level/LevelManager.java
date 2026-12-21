@@ -3745,7 +3745,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void restartCurrentLevelFromStartAfterDeath() {
-        checkpointCoordinator.restartFromStartAfterDeath();
+        checkpointCoordinator.restartFromStartAfterDeath(SessionManager.getCurrentGameplayMode());
     }
 
     /**

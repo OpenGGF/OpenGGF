@@ -168,6 +168,11 @@ public final class OwnedSceneFactory {
             }
 
             @Override
+            public void onSpikeBreak(int centreX, int centreY) {
+                boundary.run(ownerModId, () -> host.onSpikeBreak(centreX, centreY));
+            }
+
+            @Override
             public void afterStep(com.openggf.mods.run.RunStep step) {
                 boundary.run(ownerModId, () -> host.afterStep(step));
             }

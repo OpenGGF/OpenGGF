@@ -121,7 +121,7 @@ class TestTimeAttackScene {
 
     @Test
     void fieldSelectionDoesNotLaunchButTheStartRowLaunchesAnIsolatedAct() {
-        open(List.of("s2"));
+        open(List.of("scd", "s2")); // A present disc alone supplies no Time Attack tracks.
         for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertTrue(launched.isEmpty(), "field selection must not launch a run");
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
@@ -156,6 +156,14 @@ class TestTimeAttackScene {
     void backLeavesForTheMasterTitle() {
         open(List.of("s1"));
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+        assertEquals(List.of("master"), exits);
+        assertTrue(launched.isEmpty());
+    }
+
+    @Test
+    void discOnlyHasNoTimeAttackTracks() {
+        open(List.of("scd"));
+        press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(List.of("master"), exits);
         assertTrue(launched.isEmpty());
     }

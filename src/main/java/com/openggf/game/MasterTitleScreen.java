@@ -854,10 +854,9 @@ public class MasterTitleScreen {
     private void openTitleEntry(int index) {
         if (askToEndSuspended(UiMessages.text("hub.ui.opening_extras_ends_it"), () -> openTitleEntry(index))) return;
         List<String> games = entries.stream()
-                .filter(MasterTitleEntry.Stock.class::isInstance)
-                .map(MasterTitleEntry.Stock.class::cast)
+                .filter(entry -> entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)
                 .filter(this::isEntryAvailable)
-                .map(stock -> stock.game().gameId)
+                .map(MasterTitleEntry::gameId)
                 .toList();
         playConfirmSound();
         titleEntryOpener.accept(games, index);

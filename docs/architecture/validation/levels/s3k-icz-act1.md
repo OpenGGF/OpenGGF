@@ -21,6 +21,20 @@ Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and 
 
 The initial native/default binding covers all three solo mains at 320; the finite product follow-up extends that floor. The 140 finite normal-entry products below now qualify all five production presets, supported main/donor pairs and solo/pair/mixed/duplicate/seven-follower examples. Independent actual death/reload now qualifies the same 140 supported products. Other entry mechanisms, physical posts, mechanic-specific authority and route composition remain separate obligations. Raw 512/640 injection, when used by older local tests, is custom geometry evidence rather than production-preset coverage.
 
+## Hosted rider on the snowboard
+
+The intro object draws Sonic and the board together while the ordinary
+player is hidden. [`TestHostedPlayerBody.iceCapCarriesTheBodyThroughTheSnowboardAndBackToThePlayer`](../../../../src/test/java/com/openggf/TestHostedPlayerBody.java)
+starts solo Sonic at the locked-on Act 1 entrance, 320×224, without a
+donor. A marker submitted by the host must reach the framebuffer during
+the descent. Releasing the picture removes the marker while the board
+still owns Sonic. The same submission must pass back to the player
+after the crash. The test lets the intro drive the route.
+
+This covers the isolated run without live rewind. The normal entry
+matrix, other viewport sizes and later snow-pile interactions keep
+their existing scope.
+
 ## Obligations
 
 | Obligation | Contract / existing binding | Current evidence and shortest remaining action |

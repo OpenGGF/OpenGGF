@@ -174,7 +174,8 @@ public final class TimeAttackScene implements ModScene {
         session.setChatPreferenceSource(ctx::censorMultiplayerProfanity, ctx::multiplayerChatDisabled);
         // Each room's lobby is a short level of its game, playing behind the lobby menu.
         session.setLobbyLauncher((spec, host) -> ctx.gameplay().launchBehind(spec, host));
-        List<String> games = ctx.gameplay().availableGames();
+        List<String> games = ctx.gameplay().availableGames().stream()
+                .filter(game -> !TimeAttackTrackCatalog.eligibleFor(game).isEmpty()).toList();
         if (!games.isEmpty()) {
             state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices());
         }

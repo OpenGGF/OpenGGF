@@ -297,6 +297,56 @@ public interface RunHandle {
         throw new IllegalStateException("The run has no loaded act");
     }
 
+    /**
+     * Motion for drawing the act's main player. The surface angle is clockwise in 256ths of
+     * a turn, before gravity inversion. Speeds are signed 8.8, the current radius is in pixels.
+     * Facing is the player's direction, independent of mapping flips on a wall or ceiling.
+     * An object can drive the player with terrain movement suppressed. In that case the
+     * angle can describe a scripted spin even when the airborne flag is clear. Powered
+     * includes Super and Hyper forms.
+     */
+    @ModApi
+    record PlayerMotion(int angle, int groundSpeed, int xSpeed, int ySpeed, int yRadius,
+                        boolean airborne, boolean facingLeft, boolean reverseGravity,
+                        boolean rolling, boolean inWater, boolean objectDriven, boolean powered) { }
+
+    /**
+     * Ask for a rolling boost during {@link RunHost#admitStep}. The request applies only
+     * to this step, if admitted with controls enabled. Repeat while the button is held.
+     * The player rolls along the surface or carries a rolling jump horizontally. Stock
+     * solid and attack rules still apply, except that contact can shatter spikes.
+     * Returns false when the player cannot boost (e.g. hurt or under scripted control).
+     * Requires a loaded act without live rewind.
+     */
+    default boolean boostPlayer() { return false; }
+
+    /** Read the current motion at level ready or after a step. Requires a loaded act. */
+    default PlayerMotion playerMotion() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /**
+     * Replace just the local player's body picture, already oriented, at the native render
+     * centre. The player's sprite priority, visibility, physics and touch box still apply.
+     * The engine snapshots at most 96 by 96 pixels with an origin inside the picture and
+     * up to 15 opaque colours plus transparency. Null, reload and run end restore native art.
+     * Submit from the level-ready or step callback of an act with live rewind disabled.
+     * The scene owns these pictures outside the world's rewind history.
+     */
+    default void setPlayerSprite(com.openggf.mods.scene.SceneSprite sprite) {
+        throw new UnsupportedOperationException("This run has no player sprite presentation");
+    }
+
+    /**
+     * Replace the player-facing board on a native end sign. The sign keeps its other
+     * poses, pole, position and spin timing. The indexed picture uses the character
+     * palette and includes the rim. Submit in a loaded act with live rewind disabled.
+     * Null, reload and run end restore the character's sign independently of the body.
+     */
+    default void setSignpostFace(com.openggf.game.CharacterPresentation.SignFrame face) {
+        throw new UnsupportedOperationException("This run has no signpost presentation");
+    }
+
     /** The current camera's drawn world rectangle in logical pixels. */
     @ModApi
     record Viewport(int left, int top, int width, int height) { }

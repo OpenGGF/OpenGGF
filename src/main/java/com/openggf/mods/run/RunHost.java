@@ -48,6 +48,13 @@ public interface RunHost {
         return false;
     }
 
+    /**
+     * A rolling boost shattered a spike object at this world position. Delivered once
+     * per object after collision processing, just before {@link #afterStep}.
+     */
+    default void onSpikeBreak(int centreX, int centreY) {
+    }
+
     /** The step just executed. */
     default void afterStep(RunStep step) {
     }

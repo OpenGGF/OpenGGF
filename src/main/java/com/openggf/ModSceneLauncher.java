@@ -74,7 +74,7 @@ final class ModSceneLauncher {
     }
 
     /**
-     * A master-title entry has no running game. Named cartridge art is opened on demand
+     * A master-title entry has no running game. Named cartridge or disc art is opened on demand
      * by the scene host for games offered by {@code gameplay}. Both exits return to the master title.
      */
     static void openTitleEntryScene(GameLoop gameLoop, long window, GraphicsManager graphics,

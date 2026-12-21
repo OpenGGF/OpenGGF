@@ -3121,6 +3121,31 @@ under the matching area heading; see the
   highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key
   pages a long list of affected mods, and pointing at a button highlights it.
 
+- **Tractor Factor** adds a farm vehicle to the stock acts. Collect rings to
+  let Tails assemble one of 64 tractors before Knuckles conducts a safety
+  inspection. Take the loops and go into orbit with Super Sonic.
+  Hold **X** or **RT/R2** for nitro. Plough through badniks and breakable
+  walls. Only a firing jet lets the tractor scrap a row of spikes.
+  Rings top up the tank. Knuckles would like a word.
+  The tractor gets its own portrait on the finish sign. Sonic was only driving.
+  The zone list combines installed games automatically, up to
+  87 stops or 136 with every Sonic CD period. The [example](examples/tractor-factor/README.md)
+  ships in the all-mods edition with a [translatable catalogue](examples/tractor-factor/README.md#translating-the-shed)
+  of parts, prompts and safety violations.
+
+- Master-title mods can use supplied Sonic CD art and acts alongside
+  cartridges. An isolated CD act stays in the chosen period and hands
+  the clear back to the mod after the tally. The campaign save stays untouched.
+  A run's fingerprint uses only its own cartridge. Disc runs leave the
+  cartridge checksum at zero.
+  Fast restarts return to the chosen act even after Angel Island changes
+  terrain midway through Act 1.
+  Act hosts can read player motion and replace the body sprite in the
+  normal priority pass, including IceCap's snowboard descent. They can also
+  replace the winning face on native signposts, request a rolling
+  boost for one step and react to broken spikes. Scenes can mix
+  short generated sound effects.
+
 - **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
   use the level-select font, the wordmark, song cards and callouts use title-card letters on
   the card's blue band, and a song shows the stock HUD's SCORE and TIME (the song's clock)
