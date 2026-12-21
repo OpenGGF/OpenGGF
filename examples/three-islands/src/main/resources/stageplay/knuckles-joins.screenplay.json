@@ -166,14 +166,14 @@
     {
      "startFrame": 20,
      "endFrame": 278,
+     "speakerActor": "knuckles",
      "text": "He said it needed repairs.",
      "x": 150,
-     "y": 158,
+     "y": 10,
      "width": 240,
      "typerId": "knuckles",
      "skinId": "knuckles",
-     "height": 56,
-     "speakerName": "Knuckles"
+     "height": 64
     }
    ],
    "audio": [
