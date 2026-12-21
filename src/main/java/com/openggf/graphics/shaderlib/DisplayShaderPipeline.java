@@ -83,9 +83,8 @@ public class DisplayShaderPipeline {
         int newCombinedVao = 0;
         int newCombinedVbo = 0;
         try {
-            DesktopGlProfile profile = DesktopGlProfile.current();
             for (DisplayShaderPass pass : preset.passes()) {
-                compiled.add(compilePass(pass, profile));
+                compiled.add(compilePass(pass));
             }
             newFragmentOnlyVao = glGenVertexArrays();
             CombinedQuadResources quad = createCombinedQuadResources();
@@ -393,12 +392,12 @@ public class DisplayShaderPipeline {
         }
     }
 
-    private CompiledPass compilePass(DisplayShaderPass pass, DesktopGlProfile profile)
-            throws DisplayShaderLoadException {
+    private CompiledPass compilePass(DisplayShaderPass pass) throws DisplayShaderLoadException {
         if (pass == null || pass.fragmentSource() == null || pass.fragmentSource().isBlank()) {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
 
+        DesktopGlProfile profile = DesktopGlProfile.current();
         GlslShape shape = pass.shape() == null ? GlslShape.FRAGMENT_ONLY : pass.shape();
         String rawVertexSource = shape == GlslShape.FRAGMENT_ONLY
                 ? FULLSCREEN_VERTEX_SOURCE
