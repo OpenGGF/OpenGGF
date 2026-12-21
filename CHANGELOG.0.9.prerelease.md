@@ -76,6 +76,8 @@ matching area heading; see the
 - Play mods in a separate, restricted game process on supported builds.
   Choose a package and the games it can read in **Mods**. This also applies
   to the [Android examples](android/README.md#build-with-example-mods).
+  A [separate Android build](android/README.md#build-a-sideload-distribution)
+  supports sideloaded mods and has its own app ID and saves.
   Try a mod without sharing existing saves, or keep a separate save for each
   selection. See [installation and recovery](docs/modding/installing-mods.md).
 - Add signed catalogue installation, trials, updates and rollback for builds

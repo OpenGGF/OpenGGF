@@ -9,7 +9,7 @@ OpenGGF starts a separate game for every group chosen in [Mods](../../docs/moddi
 | Linux | [Launcher and requirements](linux/README.md), a private Java 25 runtime and Mesa software rendering | Needs working user namespaces, bubblewrap, the seccomp filter and a systemd user manager with the required resource controllers |
 | Windows | [LPAC supervisor and Job Object](platforms.md), private Java 25 runtime and OSMesa | Requires native qualification and the release marker |
 | macOS | [Signed helper, private scratch directory and reaper](platforms.md), Java 25 and OSMesa | Experimental until qualified and signed. The deny-by-default Seatbelt profile uses a deprecated platform interface |
-| Android | [Dedicated isolated service](../../android/README.md#check-session-isolation) with offscreen GLES and bounded in-memory storage | Included examples on API 29+. Creator DEX only in sideload variants on API 34+. Release APKs omit executable imports |
+| Android | [Dedicated isolated service](../../android/README.md#check-session-isolation) with offscreen GLES and bounded in-memory storage | Included examples on API 29+. Creator DEX only in sideload variants on API 34+. The standard release APK omits the service and executable imports |
 
 The desktop launcher resolves its companion directory beside the running binary or JAR. Replacing the installed launcher, runtime, player, or OS compromises that boundary. Install the whole distribution in a directory other users cannot modify. A product without a qualified runtime must refuse to launch a mod. The SDK's local author command is a separate, unsandboxed tool for sources you control.
 

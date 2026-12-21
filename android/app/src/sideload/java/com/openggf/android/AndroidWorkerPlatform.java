@@ -207,7 +207,7 @@ final class AndroidWorkerPlatform implements WorkerPlatform, IsolatedModLoader {
         return shipped;
     }
 
-    /** The APK's own bundled catalog. Present only in the exampleMods build. */
+    /** The APK's own bundled catalog. Present in the exampleMods and sideload builds. */
     private static final class Shipped {
         final Map<String, BundledModManifest.Entry> byId;
         private Set<String> classNames;

@@ -62,9 +62,15 @@ store offline. The clean version still ran after the server stopped.
 
 ### Android
 
-The Android packager converted all 24 desktop packages, retaining each original entry byte for byte. The example and release APKs passed build, lint and portability checks. The release APK had no isolated session service, dynamic DEX loader or internet permission. The example build keeps the worker, storage and signature provider. The instrumentation package alone contains the two imported-code fixtures and the session timing probe.
+The Android packager converted all 24 desktop packages, retaining each
+original entry byte for byte. The example, sideload and standard release
+APKs passed build, lint and portability checks. The standard release APK
+had no isolated session service, dynamic DEX loader or internet permission.
+The other two builds keep the worker, storage and signature provider. The
+instrumentation package alone contains the two imported-code fixtures and
+the session timing probe.
 
-On Android 10 and 14, the same sideload APK passed `SessionIsolationCheck` with
+On Android 10 and 14, the same example APK passed `SessionIsolationCheck` with
 `checkAll`, `requireHybrid` and `timing`. The player refused all 22 included
 code packages. Each launched in a separate worker. The two systems both
 ran a data package from a document provider. Android 10 refused the two
@@ -101,6 +107,13 @@ displays where these controls sit inside the picture. The final Android 14
 check at `f88642f092` confirmed the clear footer, Back, Send Back to game,
 pause on resume, the typing consent prompt and trial exit. The same APK
 passed the complete package admission checks on Android 10 and 14.
+
+A separate check used the [sideload distribution](../../../android/README.md#build-a-sideload-distribution).
+Without a keystore, Gradle produced an unsigned, non-debuggable APK with
+its own application ID. With a temporary test key, the signed APK and its
+instrumentation had matching certificates. On both Android 10 and 14, the
+signed build repeated the 22 included launches, data import and the two
+API-specific creator-code checks. These runs used no distribution key.
 
 ### Incremental frame cost
 

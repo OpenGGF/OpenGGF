@@ -48,6 +48,27 @@ the same build. The sideload app checks for stale exceptions. Every reviewed
 exception that survives shrinking must also occur there and belong to the
 engine. Sideload dependencies have no exceptions in the distribution APK.
 
+## Build a sideload distribution
+
+Use the `sideload` build for a separately signed APK with isolated sessions.
+It includes the example packages and accepts imports. Its application ID is
+`com.openggf.android.sideload`, so it has its own private library and saves.
+It cannot replace a developer build or the standard release. The standard
+`release` build omits the isolated service, creator DEX loader and internet
+permission.
+
+```sh
+python3 tools/android/build_apk.py --with-example-mods
+(cd android && ./gradlew :app:assembleSideload)
+```
+
+Use the signed **sideload** output for distribution. The first command
+also creates a local build signed with the debug key. The second writes to
+`android/app/build/outputs/apk/sideload/`. Without signing credentials it
+produces `app-sideload-unsigned.apk`. To produce `app-sideload.apk`, provide
+the keystore settings above when running Gradle. Keep that signing key for
+future updates. This build has no default catalogue endpoint.
+
 ## Build with example mods
 
 To try the example mods on a phone, run these commands from the repository root.
@@ -67,7 +88,7 @@ Use the pad and A, B, C and Start. Tap **II** to open the player's pause menu. S
 
 ### Import a mod
 
-The local debug, localRelease and exampleMods variants accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.
+The debug, localRelease, exampleMods and sideload variants accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.
 
 For Java packages, authors should run the ordinary SDK packaging and validation first. Build the Android engine JAR with the normal local build, then use JDK 25 and the Android SDK to add a DEX entry to a new package.
 
@@ -75,7 +96,7 @@ For Java packages, authors should run the ordinary SDK packaging and validation 
 python3 tools/android/package_mod_dex.py path/to/mod.jar path/to/mod-android.jar
 ```
 
-The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. A release APK has external code disabled. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
+The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. The standard release APK has external code disabled. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
 
 ### Check session isolation
 
