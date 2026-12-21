@@ -1980,6 +1980,10 @@
   "@launch.ui.screen_caps": {
     "description": "OpenGGF host UI: launch.ui.screen_caps. Translate the complete message; preserve named arguments."
   },
+  "launch.ui.options_caps": "OPTIONS",
+  "@launch.ui.options_caps": {
+    "description": "Group heading for display, gameplay and music settings in Game Setup."
+  },
   "launch.ui.extras_caps": "EXTRAS",
   "@launch.ui.extras_caps": {
     "description": "OpenGGF host UI: launch.ui.extras_caps. Translate the complete message; preserve named arguments."
@@ -3117,6 +3121,14 @@
         "type": "String"
       }
     }
+  },
+  "hub.chip.sonic_3_music": "S3 MUSIC",
+  "@hub.chip.sonic_3_music": {
+    "description": "Short label when Sonic 3 music is selected for Sonic 3 & Knuckles."
+  },
+  "hub.chip.sonic_3_music_summary": "Sonic 3 music",
+  "@hub.chip.sonic_3_music_summary": {
+    "description": "Soundtrack choice in the list of Game Setup changes on the hub."
   },
   "hub.chip.debug": "DEBUG {state, select, on {ON} other {OFF}}",
   "@hub.chip.debug": {

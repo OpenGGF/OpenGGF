@@ -431,12 +431,20 @@ starts it, the wheel changes game and the right button goes back.
 ### Game Setup
 
 Game Setup edits one game's launch profile. Its header reads **THIS GAME ONLY**.
-Rows are grouped as **Players** (Borrow from, then Character and Sidekick, which it
-decides), **Screen** (Aspect ratio), and **Extras** (Rewind, Debug tools, Mods). Up/Down moves between
-rows; Left/Right or `Enter` changes the value; `Backspace` (controller north
+**Players** starts with **Borrow from**, which sets the choices for **Character**
+and **Sidekick**. **Screen** holds Aspect ratio and **Extras** holds Rewind,
+Debug tools and Mods. Sonic 3 & Knuckles groups these under **Options** to
+make room for **Soundtrack**. Up/Down moves between rows. Left/Right or
+`Enter` changes the value. `Backspace` (controller north
 button) returns the focused row to its default. The description box explains the
 focused row and, for switches, shows both the all-games value and this game's
 value.
+
+**Soundtrack** defaults to **Sonic 3&K**. Choose **Sonic 3** and save to use
+the original songs from the Sonic 3 half of the same ROM, including the title,
+Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
+stay the same. The hub's optional title music follows the saved choice. A
+suspended game keeps its current soundtrack until you start a new game.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
@@ -624,6 +632,7 @@ Stock defaults:
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
+| `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
 
 Allowed launch profile enums:
 

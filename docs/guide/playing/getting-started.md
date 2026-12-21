@@ -202,12 +202,17 @@ music** and its volume are under Settings → Sound.
 
 | Menu | Scope | What you set there |
 |---|---|---|
-| **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds) and debug tools |
+| **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds), debug tools and the Sonic 3 & Knuckles soundtrack |
 | **Settings** | Every game | Tabs for Display, Sound, Controls, Gameplay, Files and Capture |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
 
 In Game Setup, rewind, debug tools and aspect ratio show **Default** and follow
 Settings until you choose a value for that game.
+
+To hear the original Sonic 3 music, select **Sonic 3 & Knuckles** on the hub,
+open **Game Setup → Soundtrack**, choose **Sonic 3** and save. Start the game
+to hear the change. Both soundtracks are in the same ROM. Choose **Sonic 3&K**
+to switch back.
 
 Settings, Game Setup and Mods all keep a draft: the footer counts unsaved changes,
 and Back lists the old and new values before asking **Save**, **Discard** or

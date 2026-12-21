@@ -549,6 +549,11 @@ under the matching area heading; see the
   Doomsday are timed from their release, since the Tornado and the flight
   controller carry the player before control.
 
+- **Sonic 3 & Knuckles** now has a **Soundtrack** option in **Game Setup**.
+  Choose **Sonic 3** for the original title, Knuckles' theme, miniboss music,
+  jingles and more. Both soundtracks come from the same ROM. **Sonic 3&K**
+  stays selected by default.
+
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
   PSG volume and signed modulation envelopes follow the cartridge driver,

@@ -18,6 +18,8 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.util.List;
@@ -26,14 +28,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kBonusStageMusic {
-    @Test
-    void exitFadeAndActMusicLeaveEveryJingleSampleIntact() throws IOException {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void exitFadeAndActMusicLeaveEveryJingleSampleIntact(boolean sonic3Music) throws IOException {
         var control = AudioManagerInternalAccess.createDeviceFreePresentation();
         var exit = AudioManagerInternalAccess.createDeviceFreePresentation();
         try {
             for (var audio : List.of(control, exit)) {
                 AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
-                        new Sonic3kAudioProfile(), Sonic3kAudioRules.RULES);
+                        sonic3Music ? Sonic3kAudioProfile.withSonic3Music() : new Sonic3kAudioProfile(),
+                        Sonic3kAudioRules.RULES);
                 audio.playMusic(Sonic3kMusic.GUMBALL.id);
                 audio.presentFrame(PresentationMode.FORWARD);
                 audio.playMusic(Sonic3kMusic.EXTRA_LIFE.id);

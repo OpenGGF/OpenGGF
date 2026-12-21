@@ -61,6 +61,10 @@ final class HubSetupChips {
                 LaunchProfile.Row.REWIND);
         addToggle(chips, "hub.chip.debug", profile.debugTools(), config.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED),
                 LaunchProfile.Row.DEBUG_TOOLS);
+        if (profile.sonic3Music() && profile.isVisibleInLaunchPanel(LaunchProfile.Row.SOUNDTRACK, game)) {
+            chips.add(new Chip(UiMessages.text("hub.chip.sonic_3_music"), true,
+                    LaunchProfile.Row.SOUNDTRACK, UiMessages.text("hub.chip.sonic_3_music_summary")));
+        }
         if (modCount > 0) {
             chips.add(new Chip(UiMessages.text("hub.chip.mods", java.util.Map.of("count", modCount)), false, null, UiMessages.text("hub.chip.mods_summary", java.util.Map.of("count", modCount))));
         }
