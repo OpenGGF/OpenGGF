@@ -116,35 +116,42 @@
     },
     {
      "frame": 764,
-     "x": 6470,
+     "x": 6476,
      "y": 964,
      "zoom": 2,
      "interpolation": "HOLD"
     },
     {
      "frame": 790,
-     "x": 6470,
+     "x": 6476,
      "y": 964,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
      "frame": 850,
-     "x": 6526,
-     "y": 998,
+     "x": 6524,
+     "y": 964,
      "interpolation": "HOLD",
-     "zoom": 3
+     "zoom": 2
     },
     {
      "frame": 1061,
-     "x": 6470,
+     "x": 6524,
+     "y": 964,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 1097,
+     "x": 6476,
      "y": 964,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
      "frame": 1295,
-     "x": 6470,
+     "x": 6476,
      "y": 964,
      "zoom": 2,
      "interpolation": "SMOOTH"
