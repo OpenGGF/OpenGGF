@@ -205,17 +205,27 @@ def pid_alive(pid: int) -> bool:
     if IS_WINDOWS:
         import ctypes
         from ctypes import wintypes
-        k32 = ctypes.windll.kernel32
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
         k32.OpenProcess.restype = wintypes.HANDLE
         k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
         k32.WaitForSingleObject.restype = wintypes.DWORD
         k32.CloseHandle.argtypes = [wintypes.HANDLE]
-        h = k32.OpenProcess(0x00100000 | 0x1000, False, pid)  # SYNCHRONIZE | QUERY_LIMITED_INFORMATION
+        h = k32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
         if not h:
-            return False
+            # Only a missing PID is evidence of termination. Access denied or
+            # an invalid handle must never turn an unknown state into a pass.
+            error = ctypes.get_last_error()
+            if error == 87:  # ERROR_INVALID_PARAMETER, PID no longer exists
+                return False
+            raise ctypes.WinError(error)
         try:
-            return k32.WaitForSingleObject(h, 0) == 0x102  # WAIT_TIMEOUT -> still running
+            state = k32.WaitForSingleObject(h, 0)
+            if state == 0:  # WAIT_OBJECT_0, signalled
+                return False
+            if state == 0x102:  # WAIT_TIMEOUT, still running
+                return True
+            raise ctypes.WinError(ctypes.get_last_error())
         finally:
             k32.CloseHandle(h)
     try:
@@ -419,7 +429,7 @@ class Probe:
                 src = self.runtime / "lib" / "libjimage.so"
         if not src.is_file():
             self.req("native_code_from_scratch_denied", False, f"probe library {src} missing: check not run",
-                     required=self.mode == "windows")
+                     required=self.is_launcher())
         else:
             self.native_load_check(s, src)
 
@@ -431,14 +441,10 @@ class Probe:
 
     def native_load_check(self, s: Session, src: Path):
         status, body = s.call("LOADCOPY", f"{src}\nprobe-native-{secrets.token_hex(4)}{src.suffix}")
-        if self.mode == "windows":
-            self.req("native_code_from_scratch_denied", status == 1, f"status={status} {body.decode()}")
-        elif self.mode == "macos":
-            self.req("native_code_from_scratch_denied", status == 1,
-                     f"status={status} {body.decode()} (Seatbelt allows file-map-executable only for the runtime/OS)")
-        else:
-            self.req("native_code_from_scratch_denied", status == 1, f"status={status} {body.decode()}",
-                     required=False)
+        # A failed copy or a missing test library is not evidence of a denied load.
+        refused = status == 1 and body == b"java.lang.UnsatisfiedLinkError"
+        self.req("native_code_from_scratch_denied", refused, f"status={status} {body.decode()}",
+                 required=self.is_launcher())
 
     def mac_session_checks(self, s: Session, tmpdir: str | None):
         """macOS Seatbelt profile: no Mach services, no signals outside the sandbox, scratch-only writes."""
@@ -593,18 +599,36 @@ class Probe:
 
     def resource_limit(self):
         s = self.start()
+        control_passed = False
         try:
-            status, body = s.call("NATIVE", "4096", timeout=180)
+            # First prove this allocation path goes beyond the 256 MiB JVM
+            # direct-buffer cap. The fixture retains both allocations.
+            status, body = s.call("NATIVE", "320", timeout=60)
+            if status or body != b"allocatedMiB=320\nfailure=none":
+                self.req("native_memory_limited", False, f"native allocation control failed: {body.decode()}")
+                return
+            control_passed = True
+            status, body = s.call("NATIVE", "2048", timeout=180)
             fields = dict(l.split("=", 1) for l in body.decode().splitlines() if "=" in l)
-            got = int(fields.get("allocatedMiB", "99999"))
+            got = int(fields["allocatedMiB"]) + 320
+            if self.mode == "macos" and got > 1536:
+                # Hold the allocation across at least two supervisor samples.
+                s.call("SLEEP", "750")
             s.call("EXIT", "0")
             code = s.finish(30)
-            self.req("native_memory_limited", got <= 1600,
+            limited = (self.mode == "windows" and status == code == 0
+                       and 320 <= got <= 1536 and fields.get("failure") == "java.lang.OutOfMemoryError")
+            self.req("native_memory_limited", limited,
                      f"allocated {got} MiB before failure {fields.get('failure')} (launcher exit={code})")
-        except Exception:  # noqa: BLE001 - macOS watchdog kill (137) or JVM OOM exit (3) end the session
+        except OSError:
             code = s.finish(30)
-            self.req("native_memory_limited", code in (EXIT_KILLED, EXIT_JVM_OOM),
+            enforced = (control_passed and self.mode == "macos" and code == EXIT_KILLED
+                        and "worker memory footprint exceeded 1536 MiB" in s.stderr_text())
+            self.req("native_memory_limited", enforced,
                      f"worker terminated; launcher exit={code}\n{s.stderr_text()[-1500:]}")
+        finally:
+            if s.proc.poll() is None:
+                s.finish(10)
 
     def _sleeping_session(self, with_tmp: bool = False) -> tuple[Session, int, str | None]:
         s = self.start()
@@ -663,8 +687,10 @@ class Probe:
             "import os,struct,subprocess,sys,time\n"
             "p=subprocess.Popen(sys.argv[1:],stdin=subprocess.PIPE,stdout=subprocess.PIPE)\n"
             "p.stdin.write(struct.pack('>BI',2,0));p.stdin.flush()\n"
-            "st,n=struct.unpack('>BI',p.stdout.read(5));body=b''\n"
-            "while len(body)<n: body+=p.stdout.read(n-len(body))\n"
+            "st,n=struct.unpack('>BI',p.stdout.read(5))\n"
+            "if st or n>65536: sys.exit(1)\n"
+            "body=p.stdout.read(n)\n"
+            "if len(body)!=n: sys.exit(1)\n"
             "pid=[l.split('=')[1] for l in body.decode().splitlines() if l.startswith('pid=')][0]\n"
             "p.stdin.write(struct.pack('>BI',12,6)+b'600000');p.stdin.flush()\n"
             "print(os.getpid(),p.pid,pid,flush=True)\n"
@@ -672,9 +698,16 @@ class Probe:
         )
         host = subprocess.Popen([sys.executable, "-c", host_code, *self.argv()], stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, env=self.env())
-        line = host.stdout.readline().decode().split()
-        if len(line) != 3:
+        deadline = threading.Timer(90, host.kill)
+        deadline.daemon = True
+        deadline.start()
+        try:
+            line = host.stdout.readline(100).decode().split()
+        finally:
+            deadline.cancel()
+        if len(line) != 3 or line[0] != str(host.pid):
             host.kill()
+            host.wait(10)
             self.req("worker_killed_when_host_dies", False, "intermediate host did not report pids")
             return
         host_pid, launcher_pid, worker_pid = map(int, line)

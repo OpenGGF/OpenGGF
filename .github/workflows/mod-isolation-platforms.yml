@@ -1,10 +1,9 @@
 name: Mod isolation platforms
 
 # Native qualification of the mod-worker isolation launchers on real hosted
-# operating systems (tools/mod-isolation/platforms.md). Each job builds its
-# launcher, builds a throwaway runtime containing only the harmless probe
-# fixture, and runs tools/mod-isolation/windows/probe/qualify.py through the
-# production launch contract. No secrets, no publishing, no ROMs, no user data.
+# operating systems (tools/mod-isolation/platforms.md). Check each launcher
+# with the harmless probe fixture before staging any real game worker.
+# No secrets, no publishing, no ROMs, no user data.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -78,6 +77,39 @@ jobs:
           --launcher "$env:RUNNER_TEMP\oggf-launcher\openggf-isolate.exe"
           --runtime "$env:RUNNER_TEMP\oggf-probe\worker-runtime"
           --report "$env:RUNNER_TEMP\windows-report.json"
+      - name: Build the Windows player and bundled packages
+        shell: bash
+        run: |
+          python -m pip install Pillow==13.0.0
+          mkdir -p target/maven-tmp
+          mvn -B -ntp -Dmse=off -Puniversal-jar -Dmaven.test.skip=true -Dbundled.python=python package
+      - name: Stage the qualified Windows worker and check gameplay without a cartridge
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          # A test-only renderer. Check the download before extraction and
+          # the single DLL before placing it in the restricted worker.
+          $archive = "$env:RUNNER_TEMP\mesa-msvc.7z"
+          $mesa = "$env:RUNNER_TEMP\oggf-test-mesa"
+          $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/25.0.7/mesa3d-25.0.7-release-msvc.7z'
+          curl.exe --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 180 --max-filesize 68184937 -o $archive $url
+          if ((Get-FileHash $archive).Hash -ne 'e81be9e5990fabc5e528f544b1a2e2f37f70fe098822eb9c70555501f3621287') {
+            throw 'Unexpected Mesa archive'
+          }
+          7z e $archive x64/osmesa.dll "-o$mesa" -y
+          if ((Get-FileHash "$mesa\osmesa.dll").Hash -ne '206f06935830096a8ae37a354d5fa6fc749b6d572d9fb5dc6eead0409975b2c2') {
+            throw 'Unexpected software GL library'
+          }
+          $engine = (Get-Item target/OpenGGF-*-jar-with-dependencies.jar).FullName
+          $package = (Get-Item target/bundled/boss-rush-*.jar).FullName
+          $launcher = "$env:RUNNER_TEMP\oggf-launcher\openggf-isolate.exe"
+          python tools/mod-isolation/package_worker.py $engine --osmesa $mesa --launcher $launcher --qualification-report "$env:RUNNER_TEMP\windows-report.json"
+          $qa = "$env:RUNNER_TEMP\oggf-game-check"
+          $tools = 'tools/mod-isolation'
+          javac --release 25 -proc:none -cp $engine -d $qa "$tools/CheckProfile.java" "$tools/CheckSession.java" "$tools/timing/com/openggf/isolation/probe/FrameTransfer.java"
+          java --enable-native-access=ALL-UNNAMED -cp "$qa;$engine" CheckProfile
+          java --enable-native-access=ALL-UNNAMED -cp "$qa;$engine" CheckSession $package 90
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -114,21 +146,24 @@ jobs:
         if: failure() && steps.qualify.outcome == 'failure'
         run: |
           /usr/bin/log show --last 4m --style compact --predicate \
-            'eventMessage CONTAINS "deny(" AND (eventMessage CONTAINS "java(" OR eventMessage CONTAINS "openggf-worker")' \
-            | tail -50 | cut -c 1-280 || true
+            'eventMessage CONTAINS "deny(" AND eventMessage CONTAINS "java("' \
+            | grep -E 'java\([0-9]+\) deny\(' | tail -50 | cut -c 1-280 || true
           # dyld and libSystem can abort before Java can write to stderr.
           # Extract just the termination reason and symbol names for our bundle.
           python3 - <<'PY'
-          import json, os
+          import json
           from pathlib import Path
-          bundle = Path(os.environ["RUNNER_TEMP"], "oggf-mac", "OpenGGFWorker.app").resolve()
-          reports = Path.home() / "Library/Logs/DiagnosticReports"
-          for path in sorted(reports.glob("java-*.ips"), reverse=True)[:4]:
+          # Diagnostic reports anonymise home directories on some runners.
+          suffix = "/oggf-mac/OpenGGFWorker.app/Contents/runtime/bin/java"
+          reports = [root / "Library/Logs/DiagnosticReports" for root in (Path.home(), Path("/"))]
+          matched = False
+          for path in sorted((f for d in reports for f in d.glob("java-*.ips")), reverse=True)[:4]:
               try:
-                  first, body = path.read_text().split("\n", 1)
+                  _, body = path.read_text().split("\n", 1)
                   report = json.loads(body)
-                  if bundle not in Path(report["procPath"]).resolve().parents:
+                  if not report["procPath"].endswith(suffix):
                       continue
+                  matched = True
                   for key in ("exception", "termination", "asi"):
                       print(key, json.dumps(report.get(key))[:800])
                   for thread in report.get("threads", []):
@@ -136,6 +171,8 @@ jobs:
                           print("Stack", [f.get("symbol", "?") for f in thread.get("frames", [])[:18]])
               except (OSError, KeyError, ValueError):
                   continue
+          if not matched:
+              print("No crash report for the bundled Java process")
           PY
       - if: always()
         uses: actions/upload-artifact@v7

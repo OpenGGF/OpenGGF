@@ -199,14 +199,25 @@ static void sb_ancestors(struct sb *s, const char *path) {
  * mach-lookup, mach-register, iokit-open, network*, process-fork,
  * user-preference-*, ipc-posix-shm*, file-write outside the scratch,
  * file-write-flags/-acl/-xattr/-owner (so the launcher can always delete the
- * scratch), file-link, or reads of /Users, /Volumes, /System/Volumes/Data,
- * /Library, /private/etc or /private/var outside the paths listed.
+ * scratch), file-link, file-map-executable on the scratch, or reads of
+ * /Users, /Volumes, /System/Volumes/Data, /Library, /private/etc or
+ * /private/var outside the paths listed.
+ *
+ * dynamic-code-generation allows anonymous MAP_JIT / CodeCache pages that
+ * HotSpot requires on Apple Silicon without allowing file-backed executable
+ * mappings (file-map-executable) from the scratch directory.
  */
 static int build_profile(struct sb *s, const char *runtime, const char *java, const char *scratch) {
     s->len = 0;
     s->overflow = 0;
     sb_add(s, "(version 1)\n(deny default)\n");
-    sb_add(s, "(allow file-read-metadata (literal \"/\")");
+    sb_add(s,
+           "(allow file-read-metadata (literal \"/\")\n"
+           "  (literal \"/System\") (literal \"/System/Volumes\") (literal \"/System/Volumes/Preboot\")\n"
+           "  (literal \"/private\") (literal \"/private/preboot\") (literal \"/private/var\")\n"
+           "  (literal \"/private/var/db\") (literal \"/var\") (literal \"/usr\") (literal \"/dev\")\n"
+           "  (literal \"/Library\") (literal \"/Library/Apple\") (literal \"/Library/Apple/usr\")\n"
+           "  (literal \"/Library/Apple/usr/libexec\")");
     sb_ancestors(s, runtime);
     sb_ancestors(s, scratch);
     sb_add(s, ")\n");
@@ -225,6 +236,7 @@ static int build_profile(struct sb *s, const char *runtime, const char *java, co
            "  (subpath \"/System/Volumes/Preboot/Cryptexes\") (subpath \"/private/preboot/Cryptexes\")\n"
            "  (subpath \"/usr/lib\") (subpath \"/Library/Apple/usr/libexec/oah\"))\n",
            runtime);
+    sb_add(s, "(allow dynamic-code-generation)\n");
     sb_add(s,
            "(allow file-write-create file-write-data file-write-unlink file-write-times file-write-mode\n"
            "  (subpath \"%s\"))\n",

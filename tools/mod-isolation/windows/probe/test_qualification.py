@@ -5,12 +5,39 @@ launcher fixture. Origin: the Windows and macOS worker qualification gates.
 """
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
 
 import qualify
 
 
 class ReleaseQualificationTest(unittest.TestCase):
+    def test_native_limit_requires_allocation_beyond_the_direct_buffer_cap(self):
+        def qualified(mode, replies, code=0, diagnostic=""):
+            proc = Mock()
+            proc.call.side_effect = replies
+            proc.finish.return_value = code
+            proc.stderr_text.return_value = diagnostic
+            probe = Mock(mode=mode)
+            probe.start.return_value = proc
+            qualify.Probe.resource_limit(probe)
+            probe.req.assert_called_once()
+            self.assertEqual("native_memory_limited", probe.req.call_args.args[0])
+            return probe.req.call_args.args[1]
+
+        initial = (0, b"allocatedMiB=320\nfailure=none")
+        exhausted = (0, b"allocatedMiB=1120\nfailure=java.lang.OutOfMemoryError")
+        exit_ok = (0, b"exiting")
+        self.assertTrue(qualified("windows", [initial, exhausted, exit_ok]))
+        self.assertFalse(qualified("windows", [exhausted]))
+        self.assertFalse(qualified("windows", [initial, (0, b"allocatedMiB=0\nfailure=java.lang.Error"), exit_ok]))
+        self.assertFalse(qualified("windows", [initial, OSError()], code=3))
+        self.assertFalse(qualified("macos", [initial, OSError()], code=137))
+        self.assertFalse(qualified("macos", [OSError()], code=137,
+                                   diagnostic="worker memory footprint exceeded 1536 MiB; killed"))
+        self.assertTrue(qualified("macos", [initial, OSError()], code=137,
+                                  diagnostic="worker memory footprint exceeded 1536 MiB; killed"))
+
     def test_changed_launcher_or_qualification_invalidates_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             launcher = Path(folder) / "openggf-isolate.exe"

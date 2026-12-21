@@ -235,8 +235,9 @@ The profile starts with `(deny default)` and allows only:
 | Allowed | Scope |
 | --- | --- |
 | `file-read*` | The sealed runtime; the session scratch; `/System/Library`, `/System/Cryptexes`, the Preboot cryptexes, `/usr/lib`, `/usr/share`, `/private/var/db/timezone`, Rosetta's `oah` directory; `/dev/null`, `/dev/zero`, `/dev/random`, `/dev/urandom`, `/dev/autofs_nowait` |
-| `file-read-metadata` | `/` and each ancestor directory of the runtime and the scratch, as single literals (so `realpath` works without listing anything) |
-| `file-map-executable` | The runtime and the OS library paths above. **Not** the scratch, so native code dropped by a mod cannot be loaded, even in ad-hoc builds |
+| `file-read-metadata` | `/` and named ancestors of the runtime, scratch and OS paths so path resolution can inspect individual directories |
+| `file-map-executable` | Only the runtime and the OS library paths above |
+| `dynamic-code-generation` | Anonymous executable memory for HotSpot. Assume worker code can execute arbitrary machine instructions inside the sandbox |
 | `file-write-create`, `-data`, `-unlink`, `-times`, `-mode` | The session scratch only. `file-write-flags`, ACL, xattr, owner and hard-link operations stay denied, so the worker cannot make its files undeletable |
 | `file-write-data` | `/dev/null` |
 | `process-exec` | The runtime's `bin/java` only (the helper's own exec) |
@@ -389,8 +390,8 @@ Status key:
 | Property | Mechanism | Status |
 | --- | --- | --- |
 | No network without network capabilities | AppContainer + LPAC, no network capability | Doc ("without the network capability, an AppContainer cannot access the network"); CI (`loopback_tcp_denied`, `loopback_udp_denied`, `inbound_listen_unreachable`, `external_tcp_denied`) |
-| No DNS exfiltration | As above | **Unverified**: the docs do not mention DNS. CI `dns_resolution_denied` is required and will show it |
-| Loopback blocked | AppContainer loopback default | **Unverified** in the docs read; CI |
+| DNS control | AppContainer without network capabilities | On Windows Server 2025 the worker failed to resolve `example.com` |
+| Loopback blocked | AppContainer loopback default | CI denied TCP, UDP and a listening socket on Windows Server 2025 |
 | LPAC: no ALL APPLICATION PACKAGES access | `ALL_APPLICATION_PACKAGES_POLICY` opt-out | Doc (AppContainer launch sample); checked at launch through `AccessCheck` behaviour |
 | LPAC registry and COM | LPAC opens no registry keys without `registryRead` and uses no COM without `lpacCom` | Doc. `registryRead` is granted because the JVM reads HKLM (assumption, following Chromium precedent); `lpacCom` is not granted |
 | No user files | No ACE for the session SID or capabilities on user data | Doc (AppContainer isolation); CI (`user_file_read_denied`, `user_dir_list_denied`, `user_dir_write_denied`) |
@@ -401,10 +402,10 @@ Status key:
 | Worker dies with the host | Parent-process wait → `TerminateJobObject` | CI `worker_killed_when_host_dies` |
 | Exit status passthrough | Worker code ≤ 255 returned unchanged | CI `worker_exit_status_passed_through`; Here (Wine: 64/78/71/69 paths) |
 | Clipboard, foreign windows, desktop switching, ExitWindows | Job UI restrictions | Doc (flag meanings) |
-| Separate desktop and window station | Private winsta and desktop, Low label, session SID ACE | Precedent (Chromium alternate winsta). **Unverified:** whether these grants are enough for the JVM's `user32` start-up under LPAC. Too few would make the JVM fail to start (a non-zero worker status), not run unconfined. CI `worker_starts` will show it |
+| Separate desktop and window station | Private winsta and desktop, Low label, session SID ACE | The fixture JVM started inside the private desktop in CI |
 | Commit memory cap | `JOB_MEMORY` 1536 MiB (committed memory) | Doc; CI `native_memory_limited` |
 | Heap cap | `-Xmx512m` | CI `heap_capped_512m`; Here (self-test) |
-| No native code dropped into scratch | `IMAGE_LOAD_NO_LOW_LABEL` | Doc (describes Low-label images). **Unverified** that files created by an AppContainer get the Low label; CI `native_code_from_scratch_denied` is required |
+| No native code dropped into scratch | `IMAGE_LOAD_NO_LOW_LABEL` | The Windows fixture failed to load a copy of `jimage.dll` from scratch. The test checks behaviour without inspecting the file label |
 | Scratch cleanup | Safe tree delete + `DeleteAppContainerProfile` | CI `scratch_removed_after_exit` |
 | Stale-container sweep | Profile folder `%LOCALAPPDATA%\Packages\<name>` | **Unverified** folder naming. If it differs, the sweep finds nothing and stale profiles remain; that is not a security failure |
 | Sessions cannot see each other | Distinct AppContainer per session | CI `cross_session_scratch_denied` |
@@ -476,20 +477,37 @@ Known limitations of the profile:
   - Protocol, heap-cap, main-class and stdout-cleanliness checks pass.
   - Every isolation check fails, as required. That proves the probe can
     detect a missing boundary.
-- Not run: the probe against a real Windows or macOS host. Those are the
-  hosted CI jobs, which have not been run.
 - macOS Seatbelt rework (same day):
   - `launcher.c` and `worker_helper.c` compile with zig for `aarch64-macos`
     and `x86_64-macos` at `-Wall -Wextra -Werror`, with local stubs for
     Security, CoreFoundation and `servers/bootstrap.h`. This checks syntax
     and types only.
   - The generated profile was rendered on Linux for a CI-like path set and
-    has balanced parentheses. Whether macOS accepts it is unknown until CI.
+    has balanced parentheses. The first hosted run reached Java startup.
   - The fixture's new `MACHLOOKUP` and `KILL` operations were tested on
     Linux. `kill` returns `errno=1` for PID 1, `errno=3` for a missing pid,
     and `signalled` for an own process. A lookup that cannot run reports an
     exception class, which the probe counts as a failure, not a denial.
   - `qualify.py selftest` still reports OK.
+
+### Hosted platform checks
+
+At `7e158120b9` the Windows Server 2025 runner passed all 31 fixture
+checks, including the live cross-session marker, network controls and both
+process teardown checks. The earlier run failed to create the AppContainer
+process with error 203 until the supervisor supplied Local AppData.
+
+The Windows workflow also builds the universal JAR and stages a real worker
+after verifying the platform report. It checks the archive and extracted
+x64 library from the [Mesa test build](https://github.com/pal1000/mesa-dist-win/releases/tag/25.0.7)
+against fixed SHA-256 values. Only the restricted worker uses that library.
+The job runs [CheckProfile](CheckProfile.java) and
+[CheckSession](CheckSession.java) without a cartridge. It publishes no
+binaries. A distribution needs a separately maintained renderer.
+
+The first macOS 15 runs reached the signed helper and Java startup.
+Java then aborted before sending a reply. The experimental build stays
+separate from the signed release qualification.
 
 ## Qualification probe
 

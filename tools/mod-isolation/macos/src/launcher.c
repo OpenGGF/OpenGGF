@@ -179,6 +179,41 @@ static void kill_and_reap(pid_t pid, int *status, int *reaped) {
     *reaped = 1;
 }
 
+static void relay_stderr_chunk(const char *buf, size_t len, size_t *relayed, int *truncated) {
+    if (*relayed < STDERR_RELAY_LIMIT) {
+        size_t take = len;
+        if (*relayed + take > STDERR_RELAY_LIMIT) take = STDERR_RELAY_LIMIT - *relayed;
+        (void)!write(2, buf, take);
+        *relayed += take;
+        if (take < len && !*truncated) {
+            *truncated = 1;
+            diag("worker stderr exceeded %d bytes; discarding the rest", STDERR_RELAY_LIMIT);
+        }
+    } else if (!*truncated) {
+        *truncated = 1;
+        diag("worker stderr exceeded %d bytes; discarding the rest", STDERR_RELAY_LIMIT);
+    }
+}
+
+/* Drains any buffered helper/dyld/JVM stderr once the worker has been reaped,
+ * bounded to STDERR_RELAY_LIMIT. Non-blocking so it never hangs if anything
+ * else unexpectedly still holds the write end. */
+static void drain_stderr(int fd, size_t *relayed, int *truncated) {
+    if (fd < 0) return;
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags >= 0) (void)fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+    for (;;) {
+        char buf[4096];
+        ssize_t r = read(fd, buf, sizeof(buf));
+        if (r < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        if (r == 0) break;
+        relay_stderr_chunk(buf, (size_t)r, relayed, truncated);
+    }
+}
+
 /* ---- private session directory ------------------------------------------ */
 
 /* Deletes a tree the (dead) worker wrote. Never follows symlinks, stays on
@@ -432,6 +467,8 @@ int main(int argc, char **argv) {
     uint32_t size = sizeof(exe);
     int ready_pipe[2] = { -1, -1 }, go_pipe[2] = { -1, -1 }, err_pipe[2] = { -1, -1 };
     int result = EXIT_SANDBOX, status = 0, reaped = 0, session = 0, lock_fd = -1, life_w = -1, reaper_reaped = 0;
+    size_t relayed = 0;
+    int truncated = 0;
     pid_t pid = -1, reaper = -1;
 
     signal(SIGPIPE, SIG_IGN);
@@ -579,12 +616,11 @@ int main(int argc, char **argv) {
     /* Supervision. */
     {
         int kq = kqueue();
-        struct kevent ev[8];
+        struct kevent ev[7];
         int n = 0;
         signal(SIGTERM, SIG_IGN);
         signal(SIGINT, SIG_IGN);
         signal(SIGHUP, SIG_IGN);
-        EV_SET(&ev[n++], (uintptr_t)pid, EVFILT_PROC, EV_ADD, NOTE_EXIT, 0, NULL);
         EV_SET(&ev[n++], (uintptr_t)reaper, EVFILT_PROC, EV_ADD, NOTE_EXIT, 0, NULL);
         EV_SET(&ev[n++], (uintptr_t)SIGTERM, EVFILT_SIGNAL, EV_ADD, 0, 0, NULL);
         EV_SET(&ev[n++], (uintptr_t)SIGINT, EVFILT_SIGNAL, EV_ADD, 0, 0, NULL);
@@ -593,18 +629,31 @@ int main(int argc, char **argv) {
         EV_SET(&ev[n++], 1, EVFILT_TIMER, EV_ADD, 0, WATCHDOG_MS, NULL);
         if (kq < 0 || kevent(kq, ev, n, NULL, 0, NULL) < 0) {
             diag("kqueue setup failed (or the reaper is gone): %s", strerror(errno));
+            if (kq >= 0) close(kq);
             kill_and_reap(pid, &status, &reaped);
+            goto report;
+        }
+        struct kevent pidev;
+        EV_SET(&pidev, (uintptr_t)pid, EVFILT_PROC, EV_ADD, NOTE_EXIT, 0, NULL);
+        if (kevent(kq, &pidev, 1, NULL, 0, NULL) < 0) {
+            if (waitpid(pid, &status, WNOHANG) == pid) {
+                reaped = 1;
+            } else {
+                diag("kqueue worker registration failed: %s", strerror(errno));
+                kill_and_reap(pid, &status, &reaped);
+            }
+            close(kq);
             goto report;
         }
         struct kevent hostev;
         EV_SET(&hostev, (uintptr_t)host, EVFILT_PROC, EV_ADD, NOTE_EXIT, 0, NULL);
         if (kevent(kq, &hostev, 1, NULL, 0, NULL) < 0 || getppid() != host) {
             diag("host exited");
+            close(kq);
             kill_and_reap(pid, &status, &reaped);
             goto report;
         }
-        size_t relayed = 0;
-        int truncated = 0, err_open = 1, ended = 0;
+        int err_open = 1, ended = 0;
         while (!ended) {
             struct kevent got[8];
             int k = kevent(kq, NULL, 0, got, 8, NULL);
@@ -643,14 +692,8 @@ int main(int argc, char **argv) {
                         EV_SET(&del, (uintptr_t)err_pipe[0], EVFILT_READ, EV_DELETE, 0, 0, NULL);
                         kevent(kq, &del, 1, NULL, 0, NULL);
                         err_open = 0;
-                    } else if (relayed < STDERR_RELAY_LIMIT) {
-                        size_t take = (size_t)r;
-                        if (relayed + take > STDERR_RELAY_LIMIT) take = STDERR_RELAY_LIMIT - relayed;
-                        (void)!write(2, buf, take);
-                        relayed += take;
-                    } else if (!truncated) {
-                        truncated = 1;
-                        diag("worker stderr exceeded %d bytes; discarding the rest", STDERR_RELAY_LIMIT);
+                    } else {
+                        relay_stderr_chunk(buf, (size_t)r, &relayed, &truncated);
                     }
                 } else if (e->filter == EVFILT_TIMER) {
                     struct rusage_info_v4 ri;
@@ -678,6 +721,11 @@ int main(int argc, char **argv) {
 report:
     /* Report like the Linux launcher: worker status, or 128+signal. */
     if (!reaped) kill_and_reap(pid, &status, &reaped);
+    if (err_pipe[1] >= 0) {
+        close(err_pipe[1]);
+        err_pipe[1] = -1;
+    }
+    drain_stderr(err_pipe[0], &relayed, &truncated);
     if (WIFEXITED(status)) {
         result = WEXITSTATUS(status);
     } else {
@@ -689,6 +737,11 @@ report:
 fail:
     result = EXIT_SANDBOX;
     if (pid > 0) kill_and_reap(pid, &status, &reaped);
+    if (err_pipe[1] >= 0) {
+        close(err_pipe[1]);
+        err_pipe[1] = -1;
+    }
+    drain_stderr(err_pipe[0], &relayed, &truncated);
     diag("isolation could not be established; the worker was not started");
 
 done:
