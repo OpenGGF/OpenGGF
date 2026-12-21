@@ -1,0 +1,27 @@
+{
+  "sources": [
+    "SecondStrikeTitle.java original navy/gold badge palette and the campaign's three alert roles."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#102438", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd685", "cyan": "#74d8f4", "blue": "#345784", "navy": "#223c50", "green": "#65aa87", "dark": "#203d46"},
+  "wordmark": [
+    ["SECOND", 1, "gold"],
+    ["STRIKE", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 65, 123, 75, "blue"]
+  ],
+  "polygons": [
+    [[11, 61], [11, 51], [22, 45], [33, 51], [33, 61], [22, 68], "dark"],
+    [[22, 50], [27, 55], [22, 60], [17, 55], "gold"],
+    [[46, 61], [46, 51], [57, 45], [68, 51], [68, 61], [57, 68], "dark"],
+    [[57, 50], [62, 55], [57, 60], [52, 55], "gold"],
+    [[81, 61], [81, 51], [92, 45], [103, 51], [103, 61], [92, 68], "dark"],
+    [[92, 50], [97, 55], [92, 60], [87, 55], "gold"]
+  ],
+  "lines": [
+    [[2, 69], [25, 69], [48, 62], [76, 62], [110, 69], [123, 69], "cyan", 1]
+  ]
+}

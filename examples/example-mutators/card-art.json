@@ -1,0 +1,31 @@
+{
+  "sources": [
+    "Mod definitions and settings UI: independent switches and motion modifiers."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#05123b", "shadow": "#02081c", "light": "#e8edff", "gold": "#ffd64d", "cyan": "#80e8ff", "blue": "#2b4f9e", "navy": "#1a2b5e", "green": "#73eb94", "dark": "#0a245c"},
+  "wordmark": [
+    ["MUTATOR", 1, "gold"],
+    ["LAB", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 72, 123, 75, "blue"],
+    [10, 48, 38, 57, "blue"],
+    [11, 49, 37, 49, "cyan"],
+    [29, 50, 35, 55, "gold"],
+    [10, 60, 38, 61, "dark"],
+    [48, 53, 76, 62, "blue"],
+    [49, 54, 75, 54, "cyan"],
+    [53, 55, 59, 60, "light"],
+    [48, 65, 76, 66, "dark"],
+    [86, 44, 114, 53, "blue"],
+    [87, 45, 113, 45, "cyan"],
+    [105, 46, 111, 51, "gold"],
+    [86, 56, 114, 57, "dark"],
+    [24, 39, 24, 70, "blue"],
+    [62, 39, 62, 70, "blue"],
+    [100, 39, 100, 70, "blue"]
+  ]
+}

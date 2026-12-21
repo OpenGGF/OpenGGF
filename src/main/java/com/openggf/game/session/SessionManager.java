@@ -10,6 +10,7 @@ import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.Objects;
 
 @CompositionRoot
@@ -70,12 +71,12 @@ public final class SessionManager {
                 return openAdmittedGameplaySession(rootModule, resolvedModule,
                         StockGameDataSources.pinned(
                                 EngineServices.current().roms().getRom(), rootModule),
-                        saveSessionContext, admissionPolicy);
+                        saveSessionContext, admissionPolicy, null);
             }
         } catch (java.io.IOException sourceFailure) {
             throw new IllegalStateException("Failed to pin active ROM data source", sourceFailure);
         }
-        return openAdmittedGameplaySession(rootModule, resolvedModule, null, saveSessionContext, admissionPolicy);
+        return openAdmittedGameplaySession(rootModule, resolvedModule, null, saveSessionContext, admissionPolicy, null);
     }
 
     public static synchronized GameplayModeContext openGameplaySession(GameModule rootModule,
@@ -89,23 +90,36 @@ public final class SessionManager {
             GameModule resolvedModule, GameDataSource dataSource,
             SaveSessionContext saveSessionContext,
             HardwareReadinessAdmissionPolicy admissionPolicy) {
+        return openGameplaySession(rootModule, resolvedModule, dataSource, saveSessionContext, admissionPolicy, null);
+    }
+
+    public static synchronized GameplayModeContext openScopedGameplaySession(GameModule rootModule,
+            GameModule resolvedModule, GameDataSource dataSource,
+            SaveSessionContext saveSessionContext, Path saveRoot) {
+        return openGameplaySession(rootModule, resolvedModule, dataSource, saveSessionContext,
+                consumeNextGameplayAdmissionPolicy(), saveRoot);
+    }
+
+    static synchronized GameplayModeContext openGameplaySession(GameModule rootModule,
+            GameModule resolvedModule, GameDataSource dataSource,
+            SaveSessionContext saveSessionContext, HardwareReadinessAdmissionPolicy admissionPolicy, Path saveRoot) {
         Objects.requireNonNull(rootModule, "rootModule");
         Objects.requireNonNull(resolvedModule, "resolvedModule");
         Objects.requireNonNull(dataSource, "dataSource");
         Objects.requireNonNull(admissionPolicy, "admissionPolicy");
         return openAdmittedGameplaySession(rootModule, resolvedModule, dataSource,
-                admitSaveContext(resolvedModule, saveSessionContext), admissionPolicy);
+                admitSaveContext(resolvedModule, saveSessionContext), admissionPolicy, saveRoot);
     }
 
     private static GameplayModeContext openAdmittedGameplaySession(GameModule rootModule,
             GameModule resolvedModule, GameDataSource dataSource,
-            SaveSessionContext saveSessionContext, HardwareReadinessAdmissionPolicy admissionPolicy) {
+            SaveSessionContext saveSessionContext, HardwareReadinessAdmissionPolicy admissionPolicy, Path saveRoot) {
         nextGameplayAdmissionPolicy = HardwareReadinessAdmissionPolicy.LIVE;
         destroyCurrentMode();
         retireCurrentWorld();
         currentWorldSession = dataSource == null
                 ? new WorldSession(rootModule, resolvedModule, saveSessionContext)
-                : new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext);
+                : new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext, saveRoot);
         currentGameplayMode = new GameplayModeContext(currentWorldSession, admissionPolicy);
         return currentGameplayMode;
     }

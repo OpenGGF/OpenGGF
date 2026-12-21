@@ -571,12 +571,22 @@ public class SonicConfigurationService {
 
 	/** Publish a validated settings patch before making it visible to readers. */
 	void applySettings(Map<SonicConfiguration, Object> changes) throws IOException {
+		applySettings(changes, Map.of());
+	}
+
+	Object hubPreference(HubPreference preference) {
+		return config.get(preference.storageKey());
+	}
+
+	void applySettings(Map<SonicConfiguration, Object> changes, Map<HubPreference, String> preferences)
+			throws IOException {
 		if (configReadFailed) {
 			throw new IOException(
 					"Cannot persist settings after startup configuration read failure; original file left in place");
 		}
 		Map<String, Object> candidate = new HashMap<>(config);
 		changes.forEach((key, value) -> candidate.put(key.name(), value));
+		preferences.forEach((key, value) -> candidate.put(key.storageKey(), value));
         // The scope selector replaces the old UI switch. Publish its legacy
         // launch/tool gate atomically without showing a duplicate unsaved row.
         if (changes.containsKey(SonicConfiguration.REWIND_BUDGET_SCOPE))
@@ -1188,6 +1198,10 @@ public class SonicConfigurationService {
 			}
 		}
 		return f;
+	}
+
+	Path configDirectory() {
+		return resolveConfigFile().toPath().toAbsolutePath().normalize().getParent();
 	}
 
 	private File resolveConfigFile() {

@@ -9,6 +9,10 @@ import com.openggf.game.patch.PatchContext;
 import com.openggf.game.patch.RegisteredPatch;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.mods.*;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.ModSceneFactory;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.validation.ModValidationReport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,6 +35,60 @@ class TestModRegistrationRuntime {
 
     @TempDir Path temp;
 
+    private static final ModSceneFactory SCENE = () -> new ModScene() {
+        @Override public void enter(SceneContext context) { }
+        @Override public void update(SceneContext context) { }
+        @Override public void draw(SceneContext context, SceneCanvas canvas) { }
+    };
+
+    @Test
+    void namedCardEntriesAreBoundToTheOwnersManifestTransaction() {
+        ModContext game = cardContext(Set.of("online", "solo"));
+        game.registerTitleEntry("online", SCENE);
+        game.registerTitleEntry("solo", SCENE);
+        assertNull(game.freeze().startupScene());
+        assertEquals(Map.of("online", SCENE, "solo", SCENE), game.cardEntries());
+
+        ModContext missing = cardContext(Set.of("online"));
+        assertThrows(ModRegistrationException.class, missing::freeze);
+        ModContext duplicate = cardContext(Set.of("online"));
+        duplicate.registerTitleEntry("online", SCENE);
+        assertThrows(ModRegistrationException.class, () -> duplicate.registerTitleEntry("online", SCENE));
+        ModContext foreign = cardContext(Set.of("online"));
+        assertThrows(ModRegistrationException.class, () -> foreign.registerTitleEntry("solo", SCENE));
+        assertThrows(ModRegistrationException.class, foreign::freeze);
+        assertNull(game.titleEntry(), "A named card must not also add an Extras item");
+    }
+
+    @Test
+    void withoutNamedCardsAPatchCanStillAddOneExtrasItem() {
+        ModContext patch = new ModContext("racing", "s2", ModAssetRoot.forTests("racing"));
+        patch.registerTitleEntry("Race a Ghost", SCENE);
+        patch.freeze();
+        assertEquals(new ModTitleEntry("Race a Ghost", SCENE), patch.titleEntry());
+        assertTrue(patch.cardEntries().isEmpty());
+    }
+
+    private ModContext cardContext(Set<String> entries) {
+        return new ModContext("racing", "any", ModAssetRoot.forTests("racing"), null,
+                ModType.GAME, temp, entries);
+    }
+
+    @Test
+    void onlyGameManifestsCanRegisterStartupScenes() {
+        for (var type : ModType.values()) {
+            ModContext context = new ModContext("arcade", type == ModType.STANDALONE ? null : "any",
+                    ModAssetRoot.forTests("arcade"), null, type, temp);
+            if (type == ModType.GAME) {
+                context.registerStartupScene(SCENE);
+                assertSame(SCENE, context.freeze().startupScene());
+            } else {
+                assertThrows(ModRegistrationException.class, () -> context.registerStartupScene(SCENE));
+                assertThrows(ModRegistrationException.class, context::freeze);
+            }
+        }
+    }
+
     @Test
     void anyGameStartupScenePublishesUniqueOrdinaryStockDecorators() throws Exception {
         ModDescriptor shared = descriptor("shared-scene", SharedSceneEntrypoint.class, List.of(), "any");
@@ -51,7 +109,8 @@ class TestModRegistrationRuntime {
 
     @Test
     void contributionReportScopesAnyRegistrationToSonicCd() {
-        var context = new ModContext("demo", "any", ModAssetRoot.forTests("demo"));
+        var context = new ModContext("demo", "any", ModAssetRoot.forTests("demo"), null,
+                ModType.GAME, temp);
         new SharedSceneEntrypoint().register(context);
         assertEquals(List.of("s1", "s2", "s3k", "scd"), ModContributionReport.scopes(context.freeze()));
     }
@@ -539,7 +598,8 @@ class TestModRegistrationRuntime {
             archive.closeEntry();
         }
         ModManifest manifest = new ModManifest(1, id, id, SemanticVersion.parse("1.0.0"),
-                List.of("test"), "test", VersionRange.parse("*"), ModType.PATCH, baseGame,
+                List.of("test"), "test", VersionRange.parse("*"),
+                entrypoint == SharedSceneEntrypoint.class ? ModType.GAME : ModType.PATCH, baseGame,
                 entrypoint.getName(), dependencies, Map.of(), Map.of(), null, OptionalInt.empty());
         String hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(Files.readAllBytes(jar)));

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "टाइम अटैक",
-  "mod.description": "तुरंत रीट्राई, स्प्लिट्स और आयातित घोस्ट के साथ अपने सर्वश्रेष्ठ घोस्ट के विरुद्ध किसी भी चुने गए एक्ट में रेस करें, या LAN अथवा मास्टर सर्वर पर अन्य खिलाड़ियों से मुकाबला करें। OpenGGF में शामिल; अतिरिक्त > टाइम अटैक से खुलता है।",
+  "mod.description": "तुरंत रीट्राई, स्प्लिट्स और आयातित घोस्ट के साथ अपने सर्वश्रेष्ठ घोस्ट के विरुद्ध किसी भी चुने गए एक्ट में रेस करें, या LAN अथवा मास्टर सर्वर पर अन्य खिलाड़ियों से मुकाबला करें। OpenGGF में शामिल.",
   "mod.title_entry": "टाइम अटैक",
   "common.on": "चालू",
   "common.off": "बंद",
@@ -633,21 +633,21 @@
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "84a2d8867b012355cb33e1e490e1b07cf2ad3c2efd239eef6f6027ee34cde070",
+      "sourceHash": "5240372c61a3aacffb6bbe40b6179912f76a5616dc0f1bf1073766a2256bc44d",
       "reviewed": false
     }
   },
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },
   "@mod.title_entry": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "3668b8f8b13b8e471f766cdd74b04ee7378865c082ac00c17db1fae83134a451",
+      "sourceHash": "2fe64c5f4b8231af0879d6015dccb62c66f0c341ee5e01ca10480b8db02266e1",
       "reviewed": false
     }
   },

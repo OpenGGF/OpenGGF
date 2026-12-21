@@ -18,6 +18,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSavePaths;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public final class NativeDataSelectLaunchFlow {
         var hosted = module.getGameService(HostedDataSelect.class);
         Map<String, Object> payload = null;
         if (hosted == null) {
-            var saves = new SaveManager(SavePaths.root());
+            var saves = new SaveManager(WorldSavePaths.currentRoot());
             payload = loadPayload(module, action, saves);
             requireSlotMatchesSelection(module, action, saves, payload);
         }
@@ -108,7 +109,8 @@ public final class NativeDataSelectLaunchFlow {
                     : unavailable.key().ownerModId().orElse("engine");
             throw host.unavailableCharacter(owner, unavailable.getMessage(), unavailable);
         }
-        return SessionManager.openGameplaySession(root, resolved, dataSource, launchContext);
+        return SessionManager.openScopedGameplaySession(root, resolved, dataSource, launchContext,
+                WorldSavePaths.root(previous));
     }
 
     public static void loadAvailableTeams(DataSelectSessionController controller, String extraTeams) {

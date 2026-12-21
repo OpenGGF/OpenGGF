@@ -7,15 +7,6 @@
   ],
   "mod.name": "মিউটেটর ল্যাব",
   "mod.description": "Sonic 1, Sonic 2 ও Sonic 3 & Knuckles-এর মূল মিউটেটর ল্যাব ক্যাটালগ, যাতে বিকল্পভিত্তিক জীবনচক্র, মূল ROM শিরোনাম/গ্রাফিক্স/শব্দ, বিরতি/পুনরারম্ভ ও সেশন রিওয়াইন্ড রয়েছে।",
-  "lab.patch.display_name": "মিউটেটর ল্যাব / {game}",
-  "lab.screen.title": "মিউটেটর ল্যাব",
-  "lab.start_zone": "{zone} শুরু করুন",
-  "lab.location.named": "{game} / {zone} {act}",
-  "lab.location.zone": "{game} / জোন {zone} {act}",
-  "lab.unavailable.no_bonus_stages": "{game}-এ কোনো বোনাস স্টেজ নেই। এই সুইচটি Sonic 3 & Knuckles-এর জন্য।",
-  "lab.unavailable.beta_flight": "বিটা ফ্লাইট Sonic 3 & Knuckles-এ নাকলসের জন্য।",
-  "lab.unavailable.unknown_monitor": "অজানা মূল মনিটর ধরন।",
-  "lab.unavailable.monitor_not_present": "এই মনিটর ধরনটি {game}-এ নেই।",
   "mutator.gravity.title": "মাধ্যাকর্ষণ",
   "mutator.gravity.description": "স্থলে সনিকের পতন ত্বরণ পরিবর্তন করুন। লাফ, পানি, আঘাত ও স্ক্রিপ্ট গতি মূল থাকে।",
   "mutator.gravity.percent.label": "পতন ত্বরণ",
@@ -165,69 +156,6 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
-      "reviewed": false
-    }
-  },
-  "@lab.patch.display_name": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "2a78f31bf5dbaaa8eec9bd2595601fe49e340e77feb4b615b15fa5746238e72e",
-      "reviewed": false
-    }
-  },
-  "@lab.screen.title": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "70846072fa10e080d53168da61193db20337b4c91d1f9ae5bbfd804d621c4f2a",
-      "reviewed": false
-    }
-  },
-  "@lab.start_zone": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "2de643fe432d5fcf0082c4594217dcde12634210adcb5a26ee6f3a994d91fbcd",
-      "reviewed": false
-    }
-  },
-  "@lab.location.named": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "547d15403b93f6d45a105bf900a58051878c2b6425824a5c5af695f8b3c52972",
-      "reviewed": false
-    }
-  },
-  "@lab.location.zone": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "71e496f44befb439fad9d890b7291d044cc9b350cc946311530a0853c162a4f3",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.no_bonus_stages": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "16c358ecd9ddc13c0fbe32b3c4bda577308c3ec8e41a0b2cda81e3d8a38ce99a",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.beta_flight": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "207b3bffe8c400eb01e936556978243c772c6f59e292badc92a00ff6452397de",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.unknown_monitor": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "ac3792734ff413dd3d9e2e28a23780e918c9cebaae6b0ba4339cfe970c01267d",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.monitor_not_present": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "6985324c90df026aad9a467d6c26b02c9c527f673731b30e3f9eee5bb1682dd2",
       "reviewed": false
     }
   },

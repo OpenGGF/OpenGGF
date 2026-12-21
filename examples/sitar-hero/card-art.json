@@ -1,0 +1,25 @@
+{
+  "sources": [
+    "Original rhythm highway geometry and beat markers. The performers and stage art are supplied from a ROM."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#111d38", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd449", "cyan": "#8cd7ff", "blue": "#355a8b", "navy": "#263a63", "green": "#65aa87", "dark": "#203d46", "warm": "#ee9c62"},
+  "wordmark": [
+    ["SITAR", 1, "gold"],
+    ["HERO", 2, "light"]
+  ],
+  "polygons": [
+    [[46, 35], [79, 35], [110, 75], [13, 75], "navy"],
+    [[43, 49], [63, 49], [62, 53], [40, 53], "gold"],
+    [[62, 57], [87, 57], [92, 62], [62, 62], "cyan"],
+    [[26, 65], [61, 65], [60, 71], [22, 71], "warm"]
+  ],
+  "lines": [
+    [[46, 36], [13, 75], "cyan", 1],
+    [[57, 36], [44, 75], "cyan", 1],
+    [[68, 36], [78, 75], "cyan", 1],
+    [[79, 36], [110, 75], "cyan", 1],
+    [[19, 73], [106, 73], "light", 1]
+  ]
+}

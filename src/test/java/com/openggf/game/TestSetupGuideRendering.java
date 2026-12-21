@@ -39,6 +39,7 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
@@ -62,6 +63,56 @@ class TestSetupGuideRendering {
     private record Draw(String text, int x, int y, float scale, TextLanguage language) { }
 
     @AfterEach void english() { UiMessages.selectLanguage("en"); }
+
+    @Test void firstRunWarningsAndDisclaimerSettingFitTheNativeFrame() throws Exception {
+        UiMessages.selectLanguage("en");
+        Path install = Files.createDirectory(dir.resolve("install"));
+        Path games = Files.createDirectory(dir.resolve("downloads"));
+        writeCartridge(games.resolve("unverified.gen"), 0x100000, "SONIC THE HEDGEHOG 2");
+        Files.write(games.resolve("game.zip"), new byte[] {0x50, 0x4b, 3, 4});
+        Files.write(games.resolve("game.smd"), new byte[0x80200]);
+        var config = SonicConfigurationService.createStandalone(install);
+        var guide = new MenuSetupGuide(config, SetupGuideSession.forConfiguration(config), new MenuSetupGuide.Host() {
+            @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return MenuSetupGuide.OnlineRacing.ABSENT; }
+            @Override public void libraryChanged() { }
+        }, false);
+        guide.showForTest(MenuSetupGuide.Step.GAMES, 0, null);
+        guide.acceptFindings(SetupGuideLibrary.scan(games, SetupGuideLibrary.games()));
+        assertEquals(SetupGuideLibrary.Status.UNVERIFIED, guide.status(SetupGuideLibrary.games().stream()
+                .filter(game -> game.key() == SonicConfiguration.SONIC_2_ROM).findFirst().orElseThrow()));
+
+        int width = 320;
+        try (var context = PresentationOffscreenTestContext.openConfigured(width, 224,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            var renderer = new TexturedQuadRenderer();
+            var font = new MenuPixelFont();
+            try {
+                renderer.init();
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
+                font.init(null, renderer);
+
+                clear(width);
+                guide.render(font, width);
+                assertTrue(guide.gamesLayout().bottom() < MenuChrome.FOOTER_Y);
+                export("first-run-your-games", width);
+
+                var settings = new EngineSettingsScreen(config, font);
+                var input = new InputHandler(InputBindingFactory.supplier(config), List::of);
+                for (int key : new int[] {GLFW_KEY_UP, GLFW_KEY_RIGHT, GLFW_KEY_RIGHT, GLFW_KEY_RIGHT,
+                        GLFW_KEY_DOWN, GLFW_KEY_DOWN, GLFW_KEY_DOWN}) {
+                    input.handleKeyEvent(key, GLFW_PRESS);
+                    input.refreshLogicalSnapshot(); settings.update(input); input.update();
+                    input.handleKeyEvent(key, GLFW_RELEASE);
+                    input.refreshLogicalSnapshot(); settings.update(input); input.update();
+                }
+                assertEquals(SonicConfiguration.SHOW_LEGAL_DISCLAIMER_ON_STARTUP, settings.selectedForTest());
+                clear(width);
+                settings.render(width);
+                export("first-run-startup-disclaimer", width);
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally { font.cleanup(); renderer.cleanup(); }
+        }
+    }
 
     @Test void everyStateFitsTheFrameInEveryLanguageAtEveryPresetWidth() throws Exception {
         Path cd = SyntheticProgramDisc.write(dir.resolve("cd"), CdReleaseVariant.USA);
@@ -174,7 +225,7 @@ class TestSetupGuideRendering {
             }
             try (var cleared = com.openggf.game.soniccd.CdTestMedia.withoutDiscProperties()) {
                 var g = new MenuSetupGuide(scanConfig, new SetupGuideSession(false), new MenuSetupGuide.Host() {
-                    @Override public boolean onlineAvailable() { return true; }
+                    @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return MenuSetupGuide.OnlineRacing.READY; }
                     @Override public void libraryChanged() { }
                 }, false);
                 g.showForTest(MenuSetupGuide.Step.GAMES, 0, null);
@@ -212,6 +263,14 @@ class TestSetupGuideRendering {
             g.showForTest(MenuSetupGuide.Step.TOGETHER, 0, SetupGuidePreset.MULTIPLAYER);
             return g;
         }, keyboard));
+        for (var online : List.of(MenuSetupGuide.OnlineRacing.ABSENT, MenuSetupGuide.OnlineRacing.DISABLED)) {
+            states.add(new State("together-" + online.name().toLowerCase(java.util.Locale.ROOT), () -> {
+                var g = guide(config, Map.of(), false, online);
+                g.showForTest(MenuSetupGuide.Step.TOGETHER,
+                        online.selectable() ? 0 : 2, SetupGuidePreset.MULTIPLAYER);
+                return g;
+            }, keyboard));
+        }
         states.add(new State("ready", () -> {
             var g = guide(config, partial, false);
             g.showForTest(MenuSetupGuide.Step.READY, 0, SetupGuidePreset.BALANCED);
@@ -226,15 +285,25 @@ class TestSetupGuideRendering {
     }
 
     private MenuSetupGuide guide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade) {
-        var guide = openGuide(config, available, upgrade);
+        return guide(config, available, upgrade, MenuSetupGuide.OnlineRacing.READY);
+    }
+
+    private MenuSetupGuide guide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade,
+                                 MenuSetupGuide.OnlineRacing online) {
+        var guide = openGuide(config, available, upgrade, online);
         guide.showForTest(MenuSetupGuide.Step.GAMES, 0, null);
         return guide;
     }
 
     private MenuSetupGuide openGuide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade) {
+        return openGuide(config, available, upgrade, MenuSetupGuide.OnlineRacing.READY);
+    }
+
+    private MenuSetupGuide openGuide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade,
+                                     MenuSetupGuide.OnlineRacing online) {
         Map<String, Path> games = new HashMap<>(available);
         return new MenuSetupGuide(config, new SetupGuideSession(upgrade), new MenuSetupGuide.Host() {
-            @Override public boolean onlineAvailable() { return true; }
+            @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return online; }
             @Override public void libraryChanged() { }
         }, false, ignored -> new SetupGuideLibrary.Current() {
             @Override public boolean available(SetupGuideLibrary.Game g) { return games.containsKey(g.id()); }

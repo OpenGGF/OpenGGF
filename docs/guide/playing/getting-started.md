@@ -145,7 +145,9 @@ If the window does not open, see [Troubleshooting](troubleshooting.md).
 
 ## First Launch
 
-The legal disclaimer appears first by default. After accepting it:
+The legal disclaimer appears on every launch by default. You can turn it off
+under **Settings → Gameplay → Show the startup disclaimer** and save the
+change. After accepting the disclaimer:
 
 1. **Master title screen.** A shelf of game cards. Left/right changes game and
    Enter (A) starts it.
@@ -158,18 +160,34 @@ asks for your language (the choice applies at once), finds your games (scan a fo
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
 want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
 original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
-multiplayer), then starts a game. If OpenGGF finds your existing settings,
-the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
+multiplayer), then starts a game. **Balanced** is preselected on a fresh install.
+Upgrades keep their settings unless you choose otherwise. Reopen the guide from
+**Extras › Setup guide**.
+
+The guide marks cartridges whose fingerprints it cannot verify as
+**Unrecognised version**. You can still try to play them. Open **Details** for a
+recommended release. For a ZIP or 7z archive, extract it and choose the `.gen`,
+`.bin` or `.md` inside. Interleaved `.smd` files require a plain `.bin` or
+`.gen` dump instead.
 
 Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
-for all three supported games. A missing game's card also opens its ROM browser.
+for all four supported games. A missing game's card also opens its ROM browser.
 The browser has Home, Downloads and Last folder shortcuts and lists likely ROM
 files first. Your files stay in their original locations.
 
 <details>
 <summary>Master title screen tour</summary>
 
-Each game card shows the game's original animated title logo. Under the card,
+Press **L** (controller **RB** or **R1**) to open **All games**. Choose
+**Mods** in the library to browse games made with mods. **Enter** opens the
+selected card. If it needs enabling, open **Mods**, enable it and choose
+**Apply**. Select **Online Time Attack** to go straight to the room browser.
+
+To keep a favourite on the shelf, highlight its card in the library, press
+**Tab** and then **Enter** to turn on **Keep on shelf**. Press **L** again
+to return. Recently played games fill spare places on the shelf.
+
+Each stock game card shows the game's original animated title logo. Under the card,
 **setup chips** show what Start will launch, such as `SONIC & TAILS`, `4:3` or
 `REWIND ON`; amber chips are set for that game only. The chips are status only;
 change them in **Game Setup**. If they do not all fit, a `+N MORE` chip counts the
@@ -179,15 +197,15 @@ and on Start, with set-for-this-game values in amber.
 | From the game card | Reaches |
 |---|---|
 | Down | **Start**, **Game Setup** and **Recordings** |
-| Up | Engine-wide tabs: **Mods**, **Settings**, **Extras** (**Blue Spheres** and mod-added modes such as the bundled **Time Attack** mod), **Advanced** and **Quit** |
+| Up | Engine-wide tabs: **Mods**, **Settings**, **Extras** (including **Blue Spheres** and **Boss Rush**), **Advanced** and **Quit** |
 | Back | Asks whether to quit (from any other row, Back returns to the game card) |
 
 The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
-Opening Mods from Game Setup shows mods for that game, including shared mods. The
-header Mods tab shows the full catalog. The Mods list labels each installed mod
-with its target game: S1, S2, S3K, S1/S2/S3K for all three, or Standalone. When
+Use **Game Setup → Mods** to switch external mods on or off for one stock
+game. **Off** opens its original saves. Turn mods back on to return to the
+saves for that set of mods. The header **Mods** tab manages installed mods. When
 audio is enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.
 

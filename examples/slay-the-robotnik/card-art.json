@@ -1,0 +1,34 @@
+{
+  "sources": [
+    "The three icons are pixel sprites from src/main/resources/art/icons.txt. Card shapes recreate the mod's hand arrangement."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#130e21", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd66b", "cyan": "#d1b0ed", "blue": "#60335b", "navy": "#30213d", "green": "#65aa87", "dark": "#351e33", "red": "#962c42"},
+  "wordmark": [
+    ["SLAY THE", 1, "light"],
+    ["ROBOTNIK", 1, "gold"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 63, 123, 75, "blue"]
+  ],
+  "polygons": [
+    [[16, 47], [40, 47], [44, 70], [19, 72], "red"],
+    [[17, 48], [39, 48], [42, 68], [20, 70], "dark"],
+    [[49, 41], [73, 41], [77, 64], [52, 66], "red"],
+    [[50, 42], [72, 42], [75, 62], [53, 64], "dark"],
+    [[82, 47], [106, 47], [110, 70], [85, 72], "red"],
+    [[83, 48], [105, 48], [108, 68], [86, 70], "dark"]
+  ],
+  "lines": [
+    [[18, 50], [38, 50], "cyan", 1],
+    [[51, 44], [71, 44], "cyan", 1],
+    [[84, 50], [104, 50], "cyan", 1]
+  ],
+  "images": [
+    {"source": "src/main/resources/art/icons.txt", "name": "intent_attack", "at": [22, 53]},
+    {"source": "src/main/resources/art/icons.txt", "name": "intent_defend", "at": [56, 48]},
+    {"source": "src/main/resources/art/icons.txt", "name": "intent_buff", "at": [89, 53]}
+  ]
+}

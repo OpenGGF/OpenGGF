@@ -27,7 +27,9 @@ validation and fault handling on either build.
    individually. Enable cascades never grant unseen dependencies code trust.
 5. Use Order to arrange independent mods. Dependencies load before their dependents;
    later applicable art/music/startup-scene overrides win. Details/Notices explain
-   blocked entries and conflicts. Apply saves pending settings and reloads mods at the title.
+   blocked entries and conflicts. **Apply** saves pending settings, rescans jars,
+   and rebuilds the compiled-mod runtime at the master title. The next launch uses
+   the applied selection. Apply retires any suspended game, so start a fresh session.
 
 If no mod appears, check working directory, `.jar` extension, manifest compatibility
 and whether deterministic test/trace/time-attack mode excludes external mods.
@@ -72,13 +74,15 @@ hangs and routes that become impossible are not certified compatible.
 Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
 **BUNDLED** badge. They are trusted by default, with no trust prompt, because
 the engine build itself pins their exact jar hashes; they are still validated like any
-other code mod. Time Attack starts enabled. MICA and TALON and the additional mods
+other code mod. Time Attack and Boss Rush start enabled. MICA and TALON and the additional mods
 in `OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
-and choose Apply. For mods that replace a game's startup scene, enable one at a time.
+and choose **Apply**. Press **L** at the hub to see game cards in **All games**.
+Each game card starts its own mod and dependencies. You can leave several
+games enabled together. Patch mods apply to the stock games they support.
 Saved choices survive upgrades
 (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 
-- Disable or re-enable one like any mod, then Apply and restart. Your choice is kept in
+- Disable or re-enable one like any mod, then choose **Apply**. Your choice is kept in
   `mods/modstate.json` and survives engine upgrades. A bundled mod cannot be uninstalled
   from the manager; disabling it is the supported opt-out.
 - The universal jar carries bundled mods inside itself and extracts them to
@@ -89,7 +93,7 @@ Saved choices survive upgrades
 - Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
   reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
   (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.
-- Native packages carry the standard bundle of Time Attack and MICA and TALON.
+- Native packages carry the standard bundle of Time Attack, Boss Rush and MICA and TALON.
   Trace, test and other deterministic launches never load bundled mods.
 
 ## Update or roll back

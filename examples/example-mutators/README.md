@@ -24,17 +24,17 @@ preparation, compiles the maintained example source and runs `ggfmod package`.
 Known build-only preparation holds this worktree's build/test lock without
 reserving a shared test slot. Its jar is
 `target/example-mutators/example-mutators.jar`. The shared `baseGame: any`
-catalogue installs once. Choose **Sonic 1**, **Sonic 2**, **Sonic 3 & Knuckles** or **Sonic CD**
-from the hub with native Sonic as leader. Configure the Lab title, then start
-Green Hill, Emerald Hill, Angel Island or Palmtree Panic respectively. Lab Start opens a fresh
-challenge rather than the Sonic 3 & Knuckles stock save-slot screen. Native
-progression and supported native teammates remain available. For packaging only, omit `--run`.
+catalogue installs once; choose **Sonic 1**, **Sonic 2**, **Sonic 3 & Knuckles** or **Sonic CD**
+from the hub with native Sonic as leader. Open **Game Setup → Mutators** to
+configure the Lab, go back to the game card, and choose **Start**. The game
+opens its native title and follows its usual progression and save selection.
+For packaging only, omit `--run`.
 
-Ordinary JVM launches can install that jar in the Mod Manager: enable it, trust
-its exact hash and restart the executable. Code installation/replacement remains
-boot-scoped. Prepared settings can be changed without restarting the executable.
-Compiled creator code is unavailable in the engine's standard native image; see the
-[trust guide](../../docs/modding/concepts/trust.md).
+Install the jar in the Mod Manager, enable it, trust its exact hash, and choose
+**Apply**. The engine reloads the compiled catalogue at the master title. The
+**Mutators** row appears in each supported game's **Game Setup** while
+**Mods** is **On**. Setting **Mods** to **Off** skips the Lab for that launch.
+See the [installation guide](../../docs/modding/installing-mods.md).
 
 ## Catalogue and boundaries
 
@@ -71,7 +71,7 @@ edits; a full restart, death reload or qualifying full stage return applies LOAD
 edits. Loading a preview, restoring a checkpoint or a seamless handoff does not.
 The host also supports LAUNCH-scoped authoring, which requires a new game session:
 Start with Score and Start with Lives are launch-only, because score and lives belong to
-the whole game session. Edit them from the Lab title before Start; an edit during play
+the whole game session. Edit them in **Game Setup → Mutators** before Start; an edit during play
 waits for the next new game.
 
 No Powerups, No Checkpoints and No Rings leave the existing world intact while an
@@ -245,13 +245,13 @@ are world effects; hiding an attached shield or spindash effect must not remove
 those world effects. Turning Stealth off restores presentation without rewriting
 movement state.
 
-The title card and rows animate on the native 320×224 grid. Long catalogues and
+The configuration rows animate on the native 320×224 grid. Long catalogues and
 monitor options scroll while keeping the focused row visible, and backing out of
 a page returns to the row that opened it. Each row names the choice that applies
 its edit: Start before play, then Resume or a restart/death reload. Unsupported
 rows are dimmed with their reason; an already saved unavailable toggle still shows
 On and can be turned off. Choosing Restart or Return to game hub holds native play
-frozen behind its fade-out. Menus use each game's native sound IDs and priority arbitration.
+frozen behind its fade-out. The pause menu uses the game's native sound cues.
 Actual graphics and PCM verification are recorded in the expansion plan; a queued
 cue, synthetic screenshot or nonzero audio amplitude alone is not audible proof.
 
@@ -259,7 +259,7 @@ cue, synthetic screenshot or nonzero audio amplitude alone is not audible proof.
 
 | Context | Keyboard defaults | Controller |
 | --- | --- | --- |
-| Title/configuration | Arrows choose/change; Enter select; Esc back/hub | D-pad; displayed confirm/back buttons |
+| Game Setup → Mutators | Arrows choose/change; Enter select; Esc back | D-pad; displayed confirm/back buttons |
 | Native play | Left/Right move; Space jump | Native mapped movement and A/B/C |
 | Pause / unpause | Enter (Pause or Start) | Start |
 | Open configuration while paused | Press and hold the bound Up key | Press and hold D-pad Up |
@@ -274,7 +274,7 @@ in about five seconds.
 
 The pause plate shows which Up control to hold and fills a short meter. Release
 Up if it was already down when you paused, then hold it for about half a second.
-How to play quotes your actual bindings. Esc inside gameplay configuration backs
+The footer shows your active bindings. Esc inside gameplay configuration backs
 out of options and keeps play held. Simultaneous cancel/confirm cancels. Native
 fade commands stay visibly queued until the fade completes. Resume releases user
 pause, while a window-focus pause remains an independent owner.
@@ -340,28 +340,7 @@ Option ids are the Lab's: `start-rings` (`rings`, `delay`), `start-time`
 `hungry-for-rings` (`grace`, `loss`, `period`, `threshold`, `starve`); every other
 mutator's ids are in its class under `src/main/java/mutators`.
 
-The development launcher opens this package's declared Sonic 2 base game. The
-Sonic 1 and Sonic 3 & Knuckles window recipes first finish that intro, return
-to the master hub with Escape, and select their native game there. Read the
-actual title and game subtitle before interpreting the following screenshots;
-an action filename does not establish which game was launched.
-
-Use `capture.script` for Sonic 1/2 and `capture-s3k.script` for Sonic 3 &
-Knuckles. The S3K input script and its window walkthrough wait thirty seconds
-after entry/restart for the native intro; this is an input margin, not an engine
-readiness gate. Inspect actual control release before using the following play
-frames. The canonical recipes remain one native tick per frame and cannot
-certify the interactive Game Speed setting.
-
-## Translations
-
-Mutator Lab's eighteen mutators (via reserved `mutator.<id>...` IDs) and its
-screen, patch and support labels live in `src/main/resources/i18n/`
-(`source/example-mutators.arb` and `locales/<tag>.arb` for all 19 OpenGGF
-languages) and follow OpenGGF's Settings language live. Check the catalog with:
-
-```bash
-python3 tools/i18n/catalogs.py --root examples/example-mutators/src/main/resources/i18n check --runtime
-```
-
-See the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+The development launcher chooses an available game for this shared package.
+The older `capture*.script` and `window-walkthrough*.jsonl` recipes document
+evidence from the Lab title before the move to Game Setup. Use the capture
+flags above for current scripted launches.

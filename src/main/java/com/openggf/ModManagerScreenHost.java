@@ -9,6 +9,10 @@ import com.openggf.game.MenuStyle;
 import java.util.List;
 import com.openggf.game.MenuFeedback;
 import com.openggf.mods.ui.ModManagerScreen;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.PngTextureLoader;
+import com.openggf.mods.ModCardArt;
+import com.openggf.mods.ModDescriptor;
 
 import java.util.Objects;
 
@@ -42,6 +46,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     @Override public void render() { screen.render(); }
+    @Override public void close() { screen.close(); }
     @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }
     /** The neutral screen this host adapts; for same-package composition tests. */
     ModManagerScreen screen() { return screen; }
@@ -111,6 +116,38 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         Objects.requireNonNull(font, "font");
         int[] ticks = new int[1];
         return new ModManagerScreen.TextSink() {
+            private ModDescriptor artOwner;
+            private int artTexture;
+            private int artWidth;
+            private int artHeight;
+
+            @Override public void artwork(ModDescriptor descriptor, int x, int y) {
+                if (!(font instanceof MenuPixelFont menu)) return;
+                if (artOwner != descriptor) {
+                    releaseArtwork();
+                    artOwner = descriptor;
+                    try {
+                        var image = ModCardArt.read(descriptor, descriptor.manifest().art());
+                        artTexture = PngTextureLoader.uploadRgba(image.width(), image.height(), image.rgba());
+                        int divisor = Math.ceilDiv(image.width(), 124);
+                        while (image.width() % divisor != 0 || image.height() % divisor != 0) divisor++;
+                        artWidth = image.width() / divisor;
+                        artHeight = image.height() / divisor;
+                    } catch (java.io.IOException failure) {
+                        java.util.logging.Logger.getLogger(ModManagerScreenHost.class.getName())
+                                .warning("Cannot display mod artwork: " + failure.getMessage());
+                    }
+                }
+                if (artTexture != 0) menu.drawMenuTexture(artTexture, x + (124 - artWidth) / 2,
+                        y + (76 - artHeight) / 2, artWidth, artHeight);
+            }
+
+            @Override public void releaseArtwork() {
+                PngTextureLoader.deleteTexture(artTexture);
+                artTexture = 0;
+                artOwner = null;
+            }
+
             @Override public void begin() { ticks[0]++; font.beginMegaBatch(); }
             @Override public void draw(String text, int x, int y, float scale,
                                        float r, float g, float b, float a) {

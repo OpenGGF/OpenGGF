@@ -1,7 +1,10 @@
 package com.openggf.game;
 
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.data.RomGame;
+import com.openggf.data.RomIdentityTable;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
@@ -43,10 +46,35 @@ public final class MenuSetupGuide {
     /** The guide's result: the exit and, for {@link Exit#PLAY}, the game to start. */
     public record Outcome(Exit exit, String gameId) { }
 
+    public enum OnlineRacing {
+        READY(true),
+        DISABLED(true),
+        ABSENT(false),
+        UNAVAILABLE(false);
+
+        private final boolean selectable;
+
+        OnlineRacing(boolean selectable) {
+            this.selectable = selectable;
+        }
+
+        String note() {
+            return switch (this) {
+                case READY -> UiMessages.text("menu.setup.mp.online_note");
+                case DISABLED -> UiMessages.text("menu.setup.mp.enable_online");
+                case ABSENT -> UiMessages.text("menu.setup.mp.unavailable");
+                case UNAVAILABLE -> UiMessages.text("menu.setup.mp.online_unavailable");
+            };
+        }
+
+        boolean selectable() { return selectable; }
+    }
+
+    record TogetherRow(MenuChrome.Icon icon, String label, String note, boolean selectable) { }
+
     /** What the hosting hub supplies. */
     public interface Host {
-        /** Whether Race online can open (the bundled Time Attack mode is enabled). */
-        boolean onlineAvailable();
+        OnlineRacing onlineRacing();
         /** Called after the guide wrote games, so the hub refreshes its shelf. */
         void libraryChanged();
     }
@@ -105,6 +133,7 @@ public final class MenuSetupGuide {
             step = kept.step();
             style = kept.style();
             focus = kept.focus();
+            if (step == Step.TOGETHER) keepTogetherFocus(togetherRows());
         }
     }
 
@@ -212,7 +241,7 @@ public final class MenuSetupGuide {
             case LANGUAGE -> 1;
             case GAMES -> 3;
             case STYLE -> styles().size();
-            case TOGETHER -> 2;
+            case TOGETHER -> togetherRows().size();
             case READY -> anyAvailable() ? 2 : 1;
         };
     }
@@ -272,19 +301,56 @@ public final class MenuSetupGuide {
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         style = styles().get(Math.min(focus, styles().size() - 1));
         styleAccepted = false;
-        if (style == SetupGuidePreset.MULTIPLAYER) { go(Step.TOGETHER, 0); return; }
+        if (style == SetupGuidePreset.MULTIPLAYER) {
+            go(Step.TOGETHER, 0);
+            keepTogetherFocus(togetherRows());
+            return;
+        }
         if (offersKeep() && !style.changes(config).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
         styleAccepted = true;
         go(Step.READY, 0);
     }
 
+    List<TogetherRow> togetherRows() {
+        OnlineRacing online = host.onlineRacing();
+        boolean local = twoPlayerAvailable();
+        var onlineRow = new TogetherRow(MenuChrome.Icon.GLOBE, UiMessages.text("menu.setup.mp.online"),
+                online.note(), online.selectable());
+        var localRow = new TogetherRow(MenuChrome.Icon.PLAYERS, UiMessages.text("menu.setup.mp.local"),
+                UiMessages.text(local ? "menu.setup.mp.local_note" : "menu.setup.mp.local_unavailable"), local);
+        if (online.selectable() || local) return List.of(onlineRow, localRow);
+        return List.of(onlineRow, localRow, new TogetherRow(MenuChrome.Icon.BALANCE,
+                UiMessages.text("menu.setup.mp.back_to_styles"), "", true));
+    }
+
+    private void keepTogetherFocus(List<TogetherRow> rows) {
+        if (focus >= 0 && focus < rows.size() && rows.get(focus).selectable()) return;
+        focus = 0;
+        while (!rows.get(focus).selectable()) focus++;
+    }
+
     private void updateTogether(boolean back, boolean accept, boolean previous, boolean next) {
-        move(previous, next);
-        if (back) { go(Step.STYLE, styles().indexOf(SetupGuidePreset.MULTIPLAYER)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
-        if (!accept) return;
-        if (focus == 0 && !host.onlineAvailable() || focus == 1 && !twoPlayerAvailable()) { MenuFeedback.emit(MenuFeedback.Cue.ERROR); return; }
-        MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-        finish(SetupGuidePreset.MULTIPLAYER, new Outcome(focus == 0 ? Exit.ONLINE : Exit.LOCAL_TWO_PLAYER, focus == 1 ? "s2" : null));
+        var rows = togetherRows();
+        keepTogetherFocus(rows);
+        int direction = (next ? 1 : 0) - (previous ? 1 : 0);
+        if (direction != 0) {
+            int destination = focus + direction;
+            while (destination >= 0 && destination < rows.size() && !rows.get(destination).selectable())
+                destination += direction;
+            if (destination >= 0 && destination < rows.size()) {
+                focus = destination;
+                MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+            }
+        }
+        if (back || accept && focus == 2) {
+            go(Step.STYLE, styles().indexOf(SetupGuidePreset.MULTIPLAYER));
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+        } else if (accept) {
+            Outcome result = focus == 0 ? new Outcome(Exit.ONLINE, null) : new Outcome(Exit.LOCAL_TWO_PLAYER, "s2");
+            // The hub supplies the launch cue, including when it has to enable Time Attack first.
+            if (focus == 1) MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            finish(SetupGuidePreset.MULTIPLAYER, result);
+        }
     }
 
     boolean twoPlayerAvailable() {
@@ -388,11 +454,17 @@ public final class MenuSetupGuide {
 
     // ------------------------------------------------------------------ files
 
+    void openLocateGame() {
+        go(Step.GAMES, 1);
+        openBrowser(false);
+    }
+
     private void openBrowser(boolean folder) {
         scanning = folder;
         message = null;
         notice = null;
-        String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
+        String initial = ConfigurationPersistence.configDirectory(config)
+                .resolve(config.getString(SonicConfiguration.ROMS_DIRECTORY)).normalize().toString();
         browser = folder
                 ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"),
                         UiMessages.text("menu.onboarding.choose_a_folder_containing_your_games"))
@@ -421,6 +493,7 @@ public final class MenuSetupGuide {
     void acceptFindings(SetupGuideLibrary.Findings found) {
         findings = found;
         notice = found.notice();
+        message = found.formatNotice();
         var plan = SetupGuideLibrary.plan(found, games, library);
         try { SetupGuideLibrary.apply(config, plan); }
         catch (IOException failure) {
@@ -432,9 +505,9 @@ public final class MenuSetupGuide {
         conflicts.clear();
         conflicts.addAll(plan.conflicts());
         boolean anything = !found.findings().isEmpty();
-        if (!anything) message = scanning ? UiMessages.text("menu.onboarding.no_supported_games_found")
+        if (!anything && message == null) message = scanning ? UiMessages.text("menu.onboarding.no_supported_games_found")
                 : UiMessages.text("menu.onboarding.not_a_supported_rom_image");
-        else MenuFeedback.emit(plan.added().isEmpty() ? MenuFeedback.Cue.NAVIGATE : MenuFeedback.Cue.CONFIRM);
+        if (anything) MenuFeedback.emit(plan.added().isEmpty() ? MenuFeedback.Cue.NAVIGATE : MenuFeedback.Cue.CONFIRM);
         if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
         focus = anyAvailable() || hasUsableHosted() ? continueIndex() : (scanning ? 0 : 1);
     }
@@ -475,6 +548,11 @@ public final class MenuSetupGuide {
                 if (g.hosted() && status == SetupGuideLibrary.Status.FOUND) {
                     text.add(UiMessages.text("menu.setup.games.cd_check_note"));
                 }
+                if (status == SetupGuideLibrary.Status.UNVERIFIED) {
+                    var identity = RomGame.valueOf(g.id().toUpperCase(java.util.Locale.ROOT)).identity();
+                    var recommended = RomIdentityTable.knownImages(identity).getFirst();
+                    text.add(UiMessages.text("menu.setup.games.unverified_help", Map.of("release", recommended.label())));
+                }
                 library.file(g).ifPresent(p -> text.add(p.toString()));
                 if (findings != null) findings.best(g.id()).filter(SetupGuideLibrary.Finding::usable).ifPresent(found -> {
                     if (found.paths().size() > 1) {
@@ -490,6 +568,7 @@ public final class MenuSetupGuide {
                 if (findings != null) findings.findings().stream().filter(f -> f.gameId().equals(g.id()) && !f.usable())
                         .forEach(f -> { text.add(UiMessages.text("crash.field.error") + ": " + f.detail()); text.add(problemFix(f)); });
             }
+            if (message != null) text.add(message);
             if (notice != null) text.add(notice);
             text.add(UiMessages.text("menu.setup.games.cd_hint"));
             text.add(UiMessages.text("menu.setup.games.locate_note"));
@@ -514,6 +593,7 @@ public final class MenuSetupGuide {
             case READY -> UiMessages.text("menu.setup.games.ready");
             case FOUND -> UiMessages.text("menu.setup.games.found");
             case KEPT -> UiMessages.text("menu.setup.games.kept");
+            case UNVERIFIED -> UiMessages.text("menu.setup.games.unverified");
             case MISSING -> UiMessages.text("menu.setup.games.missing");
             case INCOMPLETE -> UiMessages.text("menu.setup.games.incomplete");
             case WRONG_RELEASE -> UiMessages.text("menu.setup.games.wrong_release");
@@ -682,7 +762,7 @@ public final class MenuSetupGuide {
             String verb = step == Step.GAMES && focus == continueIndex() && (anyAvailable() || hasUsableHosted())
                     ? UiMessages.text("menu.onboarding.continue_caps")
                     : step == Step.READY && focus == 0 && playGame() != null ? UiMessages.text("hub.ui.start_caps")
-                    : step == Step.TOGETHER ? UiMessages.text("hub.ui.open_caps")
+                    : step == Step.TOGETHER && focus != 2 ? UiMessages.text("hub.ui.open_caps")
                     : UiMessages.text("menu.onboarding.choose_caps");
             hints.add(MenuChrome.hint(confirm, verb));
             hints.add(MenuChrome.hint(back, step == Step.LANGUAGE ? UiMessages.text("menu.setup.skip_caps")
@@ -829,7 +909,7 @@ public final class MenuSetupGuide {
             boolean good = status == SetupGuideLibrary.Status.READY || status == SetupGuideLibrary.Status.KEPT
                     || status == SetupGuideLibrary.Status.FOUND;
             boolean problemRow = status == SetupGuideLibrary.Status.INCOMPLETE || status == SetupGuideLibrary.Status.WRONG_RELEASE
-                    || status == SetupGuideLibrary.Status.UNREADABLE;
+                    || status == SetupGuideLibrary.Status.UNREADABLE || status == SetupGuideLibrary.Status.UNVERIFIED;
             float[] colour = status == SetupGuideLibrary.Status.FOUND ? MenuChrome.CYAN : good ? MenuChrome.GREEN
                     : problemRow ? MenuChrome.AMBER : MenuChrome.DIM;
             MenuChrome.Icon icon = good ? MenuChrome.Icon.CHECK : problemRow ? MenuChrome.Icon.WARNING : MenuChrome.Icon.INFO;
@@ -1030,17 +1110,34 @@ public final class MenuSetupGuide {
     }
 
     private void renderTogether(PixelFont font) {
-        int rw = Math.min(width - 48, 300), x = (width - rw) / 2, rh = MenuChrome.actionRowHeight();
+        int rw = Math.min(width - 48, 300), x = (width - rw) / 2;
         int y = MenuChrome.HEADER_H + 11;
-        boolean online = host.onlineAvailable(), local = twoPlayerAvailable();
-        actionRow(font, x, y, rw, MenuChrome.Icon.GLOBE, UiMessages.text("menu.setup.mp.online"),
-                online ? UiMessages.text("menu.setup.mp.online_note") : UiMessages.text("menu.setup.mp.unavailable"), focus == 0);
-        target(0, x, y, rw, rh);
-        y += rh + 5;
-        actionRow(font, x, y, rw, MenuChrome.Icon.PLAYERS, UiMessages.text("menu.setup.mp.local"),
-                UiMessages.text("menu.setup.mp.local_note"), focus == 1);
-        target(1, x, y, rw, rh);
-        y += rh + 10;
+        var rows = togetherRows();
+        int tx = x + 10 + MenuChrome.ACTION_TEXT_DX, room = x + rw - 8 - tx;
+        for (int i = 0; i < rows.size(); i++) {
+            TogetherRow row = rows.get(i);
+            boolean focused = row.selectable() && focus == i;
+            String label = MenuStyle.pageText(row.label(), room, MenuStyle.COMPACT, frame);
+            int noteHeight = row.note().isEmpty() ? 0 : paragraphHeight(row.note(), room);
+            int noteY = y + MenuChrome.ACTION_LABEL_DY + Math.max(10, line());
+            int rh = row.note().isEmpty() ? Math.max(20, line() + 10)
+                    : noteY - y + noteHeight - pitch() + line() + 3;
+            if (focused) MenuChrome.focus(font, x, y, rw, rh, frame);
+            else MenuChrome.panel(font, x, y, rw, rh);
+            MenuChrome.icon(font, row.icon(), x + 10, y + (rh - MenuChrome.ICON_SIZE + 1) / 2,
+                    focused ? MenuChrome.GOLD : row.selectable() ? MenuChrome.CYAN : MenuChrome.DIM);
+            paragraph(font, label, tx, y + MenuChrome.ACTION_LABEL_DY, room,
+                    focused ? MenuChrome.WHITE : row.selectable() ? MenuChrome.TEXT : MenuChrome.DIM, false);
+            if (noteHeight > 0) paragraph(font, row.note(), tx, noteY, room,
+                    focused ? MenuChrome.MUTED : MenuChrome.DIM, false);
+            if (row.selectable()) target(i, x, y, rw, rh);
+            y += rh + 5;
+        }
+        if (!rows.getFirst().selectable()) {
+            if (message != null) paragraph(font, message, x, y + 2, rw, MenuChrome.AMBER, true);
+            return;
+        }
+        y += 5;
         y = paragraph(font, UiMessages.text("menu.setup.mp.rom_note"), x, y, rw, MenuChrome.MUTED, true) + 5;
         List<SetupGuideLibrary.Game> cartridges = games.stream().filter(g -> !g.hosted()).toList();
         int badge = 0;

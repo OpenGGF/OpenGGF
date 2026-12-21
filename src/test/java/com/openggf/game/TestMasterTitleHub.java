@@ -83,8 +83,18 @@ class TestMasterTitleHub {
         assertEquals("s2", screen.getSelectedGameId());
     }
 
+    static void keepOnShelf(SonicConfigurationService config, String gameIds) {
+        try {
+            com.openggf.configuration.ConfigurationPersistence.apply(config, java.util.Map.of(),
+                    java.util.Map.of(com.openggf.configuration.HubPreference.KEPT_MOD_GAMES, gameIds));
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
     @Test void standaloneGamesOnlyOfferStart() {
         var config = SonicConfigurationService.createStandalone(directory);
+        TestMasterTitleHub.keepOnShelf(config, "example-game");
         var screen = new MasterTitleScreen(config, new LaunchProfileStore(config),
                 List.of(new MasterTitleEntry.Standalone("example-game", "Example Game", false)));
         screen.setStateForTest(MasterTitleScreen.State.ACTIVE);

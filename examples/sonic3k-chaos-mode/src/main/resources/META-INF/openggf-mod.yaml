@@ -8,6 +8,7 @@ description: A mod-owned 105-effect Chaos catalogue over native Sonic 3 & Knuckl
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: s3k
+art: art/card.png
 entrypoint: chaos.ChaosMod
 dependencies: []
 audioOverrides: {}

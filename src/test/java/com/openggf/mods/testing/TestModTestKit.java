@@ -382,13 +382,13 @@ class TestModTestKit {
                 authors: [OpenGGF]
                 description: Original production pipeline test fixture
                 engineApiRange: "%s"
-                type: patch
+                type: %s
                 baseGame: %s
                 entrypoint: fixture.Entry
                 dependencies:%s
                 audioOverrides: {}
                 artOverrides: {}
-                """.formatted(owner, CURRENT_API_RANGE, gameId,
+                """.formatted(owner, CURRENT_API_RANGE, registration.contains("registerStartupScene") ? "game" : "patch", gameId,
                         dependencies.isEmpty() ? " []" : "\n" + dependencies.stripTrailing()));
         for (var resource : resources.entrySet()) {
             Path destination = classes.resolve(resource.getKey());

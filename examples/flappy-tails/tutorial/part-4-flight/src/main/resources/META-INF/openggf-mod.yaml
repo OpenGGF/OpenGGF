@@ -7,9 +7,14 @@ authors:
 description: >-
   Checkpoint 4 of the Flappy Tails tutorial: the ROM's flight routine, one button.
 engineApiRange: ">=0.7.0 <0.8.0"
-type: patch
+type: game
 baseGame: s3k
 entrypoint: flappytails.FlappyTailsMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Flappy Tails: Flight"
+    subtitle: "Creator tutorial, part 4"
+    art: art/card.png

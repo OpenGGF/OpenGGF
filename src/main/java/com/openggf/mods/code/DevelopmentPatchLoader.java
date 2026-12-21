@@ -102,6 +102,8 @@ public final class DevelopmentPatchLoader {
         /** Exact accepted development owner and loader, valid only until this capture closes. */
         public com.openggf.level.objects.RewindClassResolver rewindClassResolver() { return rewindResolver; }
 
+        public String ownerId() { return manifest.id(); }
+
         @Override public GameModule apply(GameModule base) {
             return apply(base, GameplayLaunchRequest.fromConfig(GameServices.configuration(), base.getGameId().code()));
         }
@@ -112,7 +114,8 @@ public final class DevelopmentPatchLoader {
             java.util.Objects.requireNonNull(request, "request");
             ModRegistrationPlan frozen;
             try (var assets = ModAssetRoot.jar(jar.getParent(), jar, ModInputLimits.production())) {
-                var context = new ModContext(manifest.id(), manifest.baseGame(), assets, manifest.insertAfter());
+                var context = new ModContext(manifest.id(), manifest.baseGame(), assets, manifest.insertAfter(),
+                        manifest.type(), com.openggf.game.save.SavePaths.root(), manifest.cardEntryKeys());
                 ModCampaignRegistration.register(manifest, context);
                 if (entrypoint != null) entrypoint.getConstructor().newInstance().register(context);
                 frozen = context.freeze();
@@ -143,7 +146,8 @@ public final class DevelopmentPatchLoader {
                     effective = owned.apply(effective, patchContext);
             }
             accepted = true;
-            return effective;
+            return nativePlan.mutators().isEmpty() ? effective
+                    : com.openggf.mods.mutators.DefaultMutatorHost.decorate(effective, request, patchContext);
         }
 
         @Override public void close() throws IOException {

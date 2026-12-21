@@ -14,16 +14,10 @@ import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.GL_NEAREST;
 import static org.lwjgl.opengl.GL11.GL_RGBA;
 import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER;
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER;
 import static org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE;
 import static org.lwjgl.opengl.GL11.glBindTexture;
-import static org.lwjgl.opengl.GL11.glGenTextures;
-import static org.lwjgl.opengl.GL11.glTexImage2D;
-import static org.lwjgl.opengl.GL11.glTexParameteri;
 import static org.lwjgl.opengl.GL11.glTexSubImage2D;
 
 /** ROM-source lifetime and GL upload boundary for detached stock title previews. */
@@ -65,22 +59,7 @@ final class MasterTitleRomPreview {
     }
 
     static int uploadTexture(Image image) {
-        ByteBuffer pixels = MemoryUtil.memAlloc(image.rgba().length);
-        try {
-            putFlippedRows(pixels, image);
-            pixels.flip();
-
-            int texId = glGenTextures();
-            glBindTexture(GL_TEXTURE_2D, texId);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.width(), image.height(),
-                    0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glBindTexture(GL_TEXTURE_2D, 0);
-            return texId;
-        } finally {
-            MemoryUtil.memFree(pixels);
-        }
+        return com.openggf.graphics.PngTextureLoader.uploadRgba(image.width(), image.height(), image.rgba());
     }
 
     static void updateTexture(int textureId, Image image) {

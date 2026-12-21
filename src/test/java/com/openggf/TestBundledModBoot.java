@@ -105,6 +105,35 @@ class TestBundledModBoot {
         assertEquals("time-attack", third.processCatalog().effective().orderedEnabled().getFirst().manifest().id());
     }
 
+    @Test void titleShortcutReenablesTheVerifiedBundleWithoutPersistingTrust() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        var store = new ModStateStore(mods);
+        assertInstanceOf(com.openggf.mods.ModStateSaveResult.Saved.class,
+                store.save(new ModState(ModState.CURRENT_FORMAT_VERSION,
+                        List.of(new ModState.Entry("time-attack", false, 0)))));
+        Bundle bundle = bundle("1.0.0");
+        var disabled = boot(mods, bundle);
+        assertTrue(disabled.canEnableTitleMod("time-attack"));
+        assertInstanceOf(com.openggf.mods.ModStateSaveResult.Saved.class, disabled.enableTitleMod("time-attack"));
+        assertEquals(List.of(new ModState.Entry("time-attack", true, 0)), store.load().state().entries());
+
+        var enabled = boot(mods, bundle);
+        assertEquals("time-attack", enabled.processCatalog().effective().orderedEnabled().getFirst().manifest().id());
+        assertEquals(java.util.Set.of("time-attack"), enabled.trustedCodeOwners());
+        assertFalse(enabled.canEnableTitleMod("time-attack"));
+    }
+
+    @Test void titleShortcutCannotGrantTrustToAnInstalledCopy() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Files.write(mods.resolve("time-attack.jar"), modJar("time-attack", "1.0.0"));
+        var subsystem = ModSubsystem.normalBootLoader(() -> mods, ModInputLimits.production(),
+                (game, id) -> true, new Boundary(), BundledModSource.Locator.NONE).get();
+        opened.add(subsystem);
+        assertFalse(subsystem.canEnableTitleMod("time-attack"));
+        assertInstanceOf(com.openggf.mods.ModStateSaveResult.Failed.class, subsystem.enableTitleMod("time-attack"));
+        assertFalse(Files.exists(mods.resolve("modstate.json")));
+    }
+
     @Test void userInstalledCopyOfABundledIdIsReportedAndIgnored() throws Exception {
         Path mods = Files.createDirectories(temp.resolve("mods"));
         Files.write(mods.resolve("old-time-attack.jar"), modJar("time-attack", "0.9.0"));

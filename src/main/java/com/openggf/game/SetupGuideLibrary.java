@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,23 +41,27 @@ import java.util.Optional;
  */
 public final class SetupGuideLibrary {
     /** A game's status as the guide shows it. */
-    public enum Status { READY, FOUND, KEPT, MISSING, INCOMPLETE, WRONG_RELEASE, UNREADABLE }
+    public enum Status { READY, FOUND, KEPT, UNVERIFIED, MISSING, INCOMPLETE, WRONG_RELEASE, UNREADABLE }
 
     /** One shelf game. {@code hosted} games use media other than a cartridge ROM. */
     public record Game(String id, SonicConfiguration key, boolean hosted) { }
 
     /** What a scan or a chosen file found for one game: its file, kind and exact English diagnostic. */
     public record Finding(String gameId, Path file, MediaKind kind, String detail, List<Path> paths,
-                          Map<SonicConfiguration, String> settings) {
+                          Map<SonicConfiguration, String> settings, boolean unverified) {
         Finding(String gameId, Path file, MediaKind kind, String detail) {
-            this(gameId, file, kind, detail, List.of(file), Map.of());
+            this(gameId, file, kind, detail, List.of(file), Map.of(), false);
         }
 
         public boolean usable() { return kind == MediaKind.READY; }
     }
 
     /** All findings, the walker's notice (null when nothing was skipped) and whether anything was readable. */
-    public record Findings(List<Finding> findings, String notice) {
+    public record Findings(List<Finding> findings, String notice, String formatNotice) {
+        public Findings(List<Finding> findings, String notice) {
+            this(findings, notice, null);
+        }
+
         public Findings { findings = List.copyOf(findings); }
         public Optional<Finding> best(String gameId) {
             Finding problem = null;
@@ -89,6 +94,7 @@ public final class SetupGuideLibrary {
     /** Reads the current library: which games are available now, and through which file. */
     public interface Current {
         boolean available(Game game);
+        default boolean unverifiedCartridge(Game game) { return false; }
         default boolean hasTierTwoDump() { return false; }
         /** The file the game currently plays from, if it is one whole file. */
         Optional<Path> file(Game game);
@@ -112,8 +118,16 @@ public final class SetupGuideLibrary {
 
     /** The live library from the ROM catalogue and each hosted game's probe. */
     public static Current current(SonicConfigurationService config) {
-        RomImageCatalogue catalogue = RomImageCatalogue.forCurrentWorkingDirectory(config);
+        RomImageCatalogue catalogue = RomImageCatalogue.forConfiguration(config);
         return new Current() {
+            private final Map<Game, Boolean> unverified = new HashMap<>();
+
+            @Override public boolean unverifiedCartridge(Game game) {
+                return !game.hosted() && unverified.computeIfAbsent(game, key -> catalogue
+                        .resolve(RomGame.valueOf(key.id().toUpperCase(java.util.Locale.ROOT)).identity())
+                        .map(resolution -> !resolution.verified()).orElse(false));
+            }
+
             @Override public boolean hasTierTwoDump() {
                 return catalogue.isAvailable(RomIdentity.KIS2_CHIP);
             }
@@ -135,11 +149,30 @@ public final class SetupGuideLibrary {
         };
     }
 
+    enum UnsupportedFormat {
+        ARCHIVE, SMD;
+
+        String message() {
+            return switch (this) {
+                case ARCHIVE -> UiMessages.text("menu.onboarding.compressed_archive");
+                case SMD -> UiMessages.text("menu.onboarding.interleaved_smd");
+            };
+        }
+
+        static java.util.Optional<UnsupportedFormat> of(Path path) {
+            String name = path.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+            if (name.endsWith(".zip") || name.endsWith(".7z")) return java.util.Optional.of(ARCHIVE);
+            if (name.endsWith(".smd")) return java.util.Optional.of(SMD);
+            return java.util.Optional.empty();
+        }
+    }
+
     record DiscoveryResult(Map<GameEntry, List<Path>> games, Map<SonicConfiguration, String> settings,
-                           boolean limitReached, boolean unreadable, List<Finding> hostedFindings) {
+                           boolean limitReached, boolean unreadable, List<Finding> hostedFindings,
+                           java.util.Set<GameEntry> unverified, java.util.Set<UnsupportedFormat> unsupported) {
         DiscoveryResult(Map<GameEntry, List<Path>> games, Map<SonicConfiguration, String> settings,
                         boolean limitReached, boolean unreadable) {
-            this(games, settings, limitReached, unreadable, List.of());
+            this(games, settings, limitReached, unreadable, List.of(), java.util.Set.of(), java.util.Set.of());
         }
 
         DiscoveryResult {
@@ -148,6 +181,13 @@ public final class SetupGuideLibrary {
             games = Collections.unmodifiableMap(ordered);
             settings = Map.copyOf(settings);
             hostedFindings = List.copyOf(hostedFindings);
+            unverified = java.util.Set.copyOf(unverified);
+            unsupported = java.util.Set.copyOf(unsupported);
+        }
+
+        String formatNotice() {
+            return unsupported.isEmpty() ? null : unsupported.stream().sorted()
+                    .map(UnsupportedFormat::message).collect(java.util.stream.Collectors.joining("\n"));
         }
 
         /** Report incomplete coverage if the scan could have missed another game. */
@@ -179,11 +219,12 @@ public final class SetupGuideLibrary {
         Path source = selection.toAbsolutePath().normalize();
         List<Path> files = new ArrayList<>();
         List<PhysicalImage> cartridges = new ArrayList<>();
+        var unsupported = EnumSet.noneOf(UnsupportedFormat.class);
         boolean[] limited = {false};
         boolean[] unreadable = {false};
         if (!folder) {
             if (!Files.isRegularFile(source)) throw new IOException(UiMessages.text("menu.onboarding.choose_a_rom_file"));
-            probeFile(source, files, cartridges);
+            probeFile(source, files, cartridges, unsupported);
         } else {
             if (!Files.isDirectory(source)) throw new IOException(UiMessages.text("menu.onboarding.choose_a_folder"));
             // Do not follow directory links. Limits and denied subtrees preserve prior discoveries.
@@ -210,7 +251,7 @@ public final class SetupGuideLibrary {
                             if (next == FileVisitResult.TERMINATE) return next;
                             if (attrs.isDirectory()) limited[0] = true; // Maximum walk depth reached.
                             if (attrs.isRegularFile()) {
-                                try { probeFile(path, files, cartridges); }
+                                try { probeFile(path, files, cartridges, unsupported); }
                                 catch (IOException | SecurityException failure) { unreadable[0] = true; }
                             }
                             return FileVisitResult.CONTINUE;
@@ -241,11 +282,13 @@ public final class SetupGuideLibrary {
         var games = new EnumMap<GameEntry, List<Path>>(GameEntry.class);
         var settings = new EnumMap<SonicConfiguration, String>(SonicConfiguration.class);
         var catalogue = RomImageCatalogue.forDiscovery(cartridges, preferComposite);
+        var unverified = EnumSet.noneOf(GameEntry.class);
         for (GameEntry game : GameEntry.values()) {
             checkInterrupted();
             GameId id = GameId.fromCode(game.gameId);
             if (game.cartridge()) {
                 catalogue.resolve(id.romGame().identity()).ifPresent(resolution -> {
+                    if (!resolution.verified()) unverified.add(game);
                     List<Path> paths = resolution.parts().stream().map(part -> part.image().path()).distinct().toList();
                     games.put(game, paths);
                     if (paths.size() == 1) {
@@ -271,7 +314,7 @@ public final class SetupGuideLibrary {
                 .ifPresent(chip -> settings.put(SonicConfiguration.KNUCKLES_IN_SONIC_2_ROM,
                         chip.parts().getFirst().image().path().toString()));
         checkInterrupted();
-        return new DiscoveryResult(games, settings, limited[0], unreadable[0], hosted);
+        return new DiscoveryResult(games, settings, limited[0], unreadable[0], hosted, unverified, unsupported);
     }
 
     private static void checkInterrupted() throws IOException {
@@ -280,9 +323,11 @@ public final class SetupGuideLibrary {
         }
     }
 
-    private static void probeFile(Path path, List<Path> files, List<PhysicalImage> cartridges) throws IOException {
+    private static void probeFile(Path path, List<Path> files, List<PhysicalImage> cartridges,
+                                  EnumSet<UnsupportedFormat> unsupported) throws IOException {
         PhysicalImage image = PhysicalImage.probe(path);
         if (RomImageClassifier.layoutOf(image).isPresent()) cartridges.add(image);
+        else UnsupportedFormat.of(path).ifPresent(unsupported::add);
         files.add(path);
     }
 
@@ -313,12 +358,13 @@ public final class SetupGuideLibrary {
                 if (result.settings().containsKey(key)) settings.put(key, result.settings().get(key));
             }
             Path first = paths.getFirst();
-            findings.add(new Finding(game.id(), first, MediaKind.READY, first.toString(), paths, Map.copyOf(settings)));
+            findings.add(new Finding(game.id(), first, MediaKind.READY, first.toString(), paths,
+                    Map.copyOf(settings), result.unverified().contains(entry)));
         }
         result.hostedFindings().stream().filter(f -> !f.usable())
                 .filter(f -> games.stream().anyMatch(game -> game.id().equals(f.gameId())))
                 .forEach(findings::add);
-        return new Findings(findings, folder ? result.notice() : null);
+        return new Findings(findings, folder ? result.notice() : null, result.formatNotice());
     }
 
     /**
@@ -366,10 +412,13 @@ public final class SetupGuideLibrary {
 
     /** A game's status for the guide's list, combining the live library with this visit's findings. */
     public static Status status(Game game, Current current, Findings findings, boolean upgrade) {
-        if (current.available(game)) return upgrade ? Status.KEPT : game.hosted() ? Status.FOUND : Status.READY;
+        if (current.available(game)) {
+            if (current.unverifiedCartridge(game)) return Status.UNVERIFIED;
+            return upgrade ? Status.KEPT : game.hosted() ? Status.FOUND : Status.READY;
+        }
         if (findings == null) return Status.MISSING;
         return findings.best(game.id()).map(f -> switch (f.kind()) {
-            case READY -> game.hosted() ? Status.FOUND : Status.READY;
+            case READY -> f.unverified() ? Status.UNVERIFIED : game.hosted() ? Status.FOUND : Status.READY;
             case INCOMPLETE -> Status.INCOMPLETE;
             case OTHER_RELEASE -> Status.WRONG_RELEASE;
             case UNREADABLE -> Status.UNREADABLE;

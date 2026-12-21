@@ -168,7 +168,7 @@ public final class CreatorCatalogProbe {
             out.setLevel(1);
             String manifest = "formatVersion: 1\nid: " + id + "\nname: Catalog Probe\nversion: 1.0.0\nauthors: [OpenGGF]\ndescription: Original bounded scalability fixture.\n"
                     + "engineApiRange: \"" + ProjectScaffolder.starterApiRange() + "\"\n"
-                    + "type: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: {}\nartOverrides: {}\n" + (compiled == null ? "" : "entrypoint: creatorprobe.ProbeMod\n");
+                    + "type: " + (compiled == null ? "patch" : "game") + "\nbaseGame: s2\ndependencies: []\naudioOverrides: {}\nartOverrides: {}\n" + (compiled == null ? "" : "entrypoint: creatorprobe.ProbeMod\n");
             entry(out, "META-INF/openggf-mod.yaml"); out.write(manifest.getBytes(StandardCharsets.UTF_8)); out.closeEntry();
             if (compiled != null) try (var paths = Files.walk(compiled)) {
                 for (Path file : paths.filter(Files::isRegularFile).sorted().toList()) {

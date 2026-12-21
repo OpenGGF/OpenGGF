@@ -1,0 +1,28 @@
+{
+  "sources": [
+    "ChaosMode HUD: the original countdown and colour-coded effect cascade."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#142134", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffe267", "cyan": "#74d8f4", "blue": "#345784", "navy": "#1e3156", "green": "#65aa87", "dark": "#203d46", "warm": "#ff7963"},
+  "wordmark": [
+    ["CHAOS", 1, "gold"],
+    ["MODE", 2, "light"]
+  ],
+  "rectangles": [
+    [20, 36, 43, 73, "navy"],
+    [20, 37, 43, 39, "blue"],
+    [55, 36, 78, 73, "navy"],
+    [55, 37, 78, 39, "blue"],
+    [90, 36, 113, 73, "navy"],
+    [90, 37, 113, 39, "blue"],
+    [20, 71, 48, 73, "warm"],
+    [50, 71, 80, 73, "cyan"],
+    [82, 71, 111, 73, "green"]
+  ],
+  "polygons": [
+    [[32, 43], [25, 55], [31, 55], [28, 67], [40, 52], [33, 52], "gold"],
+    [[67, 43], [60, 55], [66, 55], [63, 67], [75, 52], [68, 52], "gold"],
+    [[102, 43], [95, 55], [101, 55], [98, 67], [110, 52], [103, 52], "gold"]
+  ]
+}

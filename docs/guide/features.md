@@ -246,8 +246,8 @@ The supported Sonic 2 and Sonic 3 cartridges select their own lock-on games.
 
 ## Time Attack and multiplayer
 
-New in 0.7. Experimental. Time Attack is a bundled mod. Open it from
-**Extras > Time Attack**.
+New in 0.7. Experimental. Time Attack is a bundled mod. Press **L** on the
+master title screen and choose **Online Time Attack** to browse rooms.
 
 - **Solo runs.** Time your runs, retry instantly and race ghosts of your best times.
 - **Racing.** Host or join races on your local network, or browse public and private

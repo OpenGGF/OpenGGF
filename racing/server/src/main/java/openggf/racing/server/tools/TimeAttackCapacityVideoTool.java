@@ -220,18 +220,6 @@ public final class TimeAttackCapacityVideoTool {
         Object scene = capture.openScene();
         session = field(scene, "session");
         chapter("Time Attack setup");
-        capture.frames(90);
-        Object menu = field(scene, "state");
-        for (int i = 0; i < 8 && !"s1".equals(call(menu, "currentGameId")); i++) capture.tap(GLFW_KEY_RIGHT);
-        if (!"s1".equals(call(menu, "currentGameId"))) throw new IllegalStateException("Sonic 1 unavailable");
-        // Both the track selector and room settings affect how many rows precede Browse.
-        int mode = ((List<?>) call(menu, "visibleRows")).stream().map(Object::toString).toList().indexOf("MODE");
-        if (mode < 0) throw new IllegalStateException("Time Attack mode row missing");
-        for (int i = 0; i < mode; i++) capture.tap(GLFW_KEY_DOWN);
-        for (int i = 0; i < 3; i++) capture.tap(GLFW_KEY_RIGHT);
-        int rows = ((List<?>) call(menu, "visibleRows")).size();
-        for (int i = mode; i < rows; i++) capture.tap(GLFW_KEY_DOWN);
-        capture.tap(GLFW_KEY_ENTER);
         await(() -> state().equals("BROWSING"), 1200, "server browser");
         chapter("Server browser");
         capture.frames(150);

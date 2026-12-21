@@ -7,15 +7,6 @@
   ],
   "mod.name": "म्यूटेटर लैब",
   "mod.description": "Sonic 1, Sonic 2 और Sonic 3 & Knuckles के लिए मूल म्यूटेटर लैब कैटलॉग, जिसमें विकल्प-वार जीवनचक्र, मूल ROM शीर्षक/कला/ध्वनि, पॉज़/रीस्टार्ट और सत्र रिवाइंड शामिल हैं।",
-  "lab.patch.display_name": "म्यूटेटर लैब / {game}",
-  "lab.screen.title": "म्यूटेटर लैब",
-  "lab.start_zone": "{zone} शुरू करें",
-  "lab.location.named": "{game} / {zone} {act}",
-  "lab.location.zone": "{game} / ज़ोन {zone} {act}",
-  "lab.unavailable.no_bonus_stages": "{game} में बोनस स्टेज नहीं हैं। यह स्विच Sonic 3 & Knuckles पर लागू होता है।",
-  "lab.unavailable.beta_flight": "बीटा फ़्लाइट Sonic 3 & Knuckles में नकल्स के लिए है।",
-  "lab.unavailable.unknown_monitor": "अज्ञात मूल मॉनिटर प्रकार।",
-  "lab.unavailable.monitor_not_present": "यह मॉनिटर प्रकार {game} में मौजूद नहीं है।",
   "mutator.gravity.title": "गुरुत्व",
   "mutator.gravity.description": "सूखी ज़मीन पर सोनिक के गिरने का त्वरण बदलें। छलांग, पानी, चोट और स्क्रिप्ट गति मूल रहती हैं।",
   "mutator.gravity.percent.label": "पतन त्वरण",
@@ -165,69 +156,6 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
-      "reviewed": false
-    }
-  },
-  "@lab.patch.display_name": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "2a78f31bf5dbaaa8eec9bd2595601fe49e340e77feb4b615b15fa5746238e72e",
-      "reviewed": false
-    }
-  },
-  "@lab.screen.title": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "70846072fa10e080d53168da61193db20337b4c91d1f9ae5bbfd804d621c4f2a",
-      "reviewed": false
-    }
-  },
-  "@lab.start_zone": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "2de643fe432d5fcf0082c4594217dcde12634210adcb5a26ee6f3a994d91fbcd",
-      "reviewed": false
-    }
-  },
-  "@lab.location.named": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "547d15403b93f6d45a105bf900a58051878c2b6425824a5c5af695f8b3c52972",
-      "reviewed": false
-    }
-  },
-  "@lab.location.zone": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "71e496f44befb439fad9d890b7291d044cc9b350cc946311530a0853c162a4f3",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.no_bonus_stages": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "16c358ecd9ddc13c0fbe32b3c4bda577308c3ec8e41a0b2cda81e3d8a38ce99a",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.beta_flight": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "207b3bffe8c400eb01e936556978243c772c6f59e292badc92a00ff6452397de",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.unknown_monitor": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "ac3792734ff413dd3d9e2e28a23780e918c9cebaae6b0ba4339cfe970c01267d",
-      "reviewed": false
-    }
-  },
-  "@lab.unavailable.monitor_not_present": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "6985324c90df026aad9a467d6c26b02c9c527f673731b30e3f9eee5bb1682dd2",
       "reviewed": false
     }
   },
