@@ -3791,10 +3791,10 @@
     "description": "OpenGGF host UI: legal.next_action. Preserve the complete message and its named arguments.",
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       },
       "page": {
-        "type": "String"
+        "type": "int"
       }
     }
   },

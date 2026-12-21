@@ -1,10 +1,14 @@
 package com.openggf.game;
 
+import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.control.PlayerInputState;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,6 +34,31 @@ class TestLegalDisclaimerWidescreenLayout {
         int tagX = 400 - 8 - (MenuChrome.compactWidth("FAN PROJECT") + 10) + 5;
         assertEquals(List.of(new Text("LEGAL NOTICE", 9, 9), new Text("FAN PROJECT", tagX, 10),
                 new Text("BODY", 40 + 22, 41)), font.texts);
+    }
+
+    @Test
+    void waitingOnTheFirstPageShowsItsNumberThenContinueOnTheLastPage() throws Exception {
+        LegalDisclaimerScreen screen = new LegalDisclaimerScreen(new com.openggf.graphics.FadeManager());
+        RecordingFont font = new RecordingFont();
+        setField(screen, "renderer", new RecordingRenderer());
+        setField(screen, "font", font);
+        setField(screen, "wrappedBodyLines", Collections.nCopies(20, "BODY"));
+        Field state = LegalDisclaimerScreen.class.getDeclaredField("state");
+        state.setAccessible(true);
+        ((LegalDisclaimerState) state.get(screen)).onFadeInComplete();
+
+        InputHandler input = new InputHandler();
+        for (int i = 0; i < LegalDisclaimerState.READING_FRAMES; i++) {
+            screen.update(input);
+        }
+        screen.drawForTesting();
+        assertEquals("NEXT (1/2)", font.texts.getLast().text());
+
+        input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(
+                PlayerInputState.of(0, 0, 0, 0, false, true), PlayerInputState.neutral()));
+        screen.update(input);
+        screen.drawForTesting();
+        assertEquals("CONTINUE", font.texts.getLast().text());
     }
 
     private static void setField(Object target, String name, Object value) throws Exception {
