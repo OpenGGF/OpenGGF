@@ -12,7 +12,13 @@ fitting, wrapping, shaping, caret/hit geometry and glyph selection. `MenuPixelFo
 `EditorHudCanvas` and `EditorTextRenderer` measure through it. ROM, gameplay HUD and the debug
 `PixelFont` paths are untouched.
 
-- Bidi: `java.text.Bidi` (first-strong unless the language says otherwise). Graphemes and line
+- Bidi: `java.text.Bidi` (first-strong unless the language says otherwise). `wrap` decides
+  direction once per paragraph, not per line. In an Arabic or Urdu interface, a paragraph that
+  holds any right-to-left letters is right to left even when it opens with "D-pad", "F1" or
+  "OpenGGF"; other paragraphs take their first strong character. A wrapped line that would
+  otherwise flip starts with an invisible LRM or RLM. An example is an Arabic line that begins
+  "Sonic the Hedgehog". `HostText.joinWrapped` re-joins wrapped lines, dropping the marks wrap added after the first line.
+  Graphemes and line
   breaks: `java.text.BreakIterator` (JDK 25: extended clusters incl. Indic conjuncts and emoji
   ZWJ; Thai dictionary breaks; CJK kinsoku). All `java.base`, no AWT.
 - Shaping: HarfBuzz 12.3.2; rasterization: FreeType 2.14.1, both from LWJGL 3.4.1

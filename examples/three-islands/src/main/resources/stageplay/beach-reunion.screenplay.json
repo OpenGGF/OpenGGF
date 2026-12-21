@@ -1,0 +1,316 @@
+{
+ "version": 8,
+ "name": "Beach reunion",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic"
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails"
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles"
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "talk",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -10444545,
+   "panelArgb": -267380680,
+   "borderArgb": -12554048,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "tails",
+   "nameArgb": -16320,
+   "panelArgb": -266332152,
+   "borderArgb": -4161504,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -40864,
+   "panelArgb": -266335220,
+   "borderArgb": -4177856,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "eggman",
+   "nameArgb": -28624,
+   "panelArgb": -266859516,
+   "borderArgb": -2068448,
+   "padding": 6,
+   "pointer": false,
+   "font": "s3k-menu"
+  }
+ ],
+ "voices": [
+  {
+   "speakerName": "Eggman",
+   "tone": "HOLLOW",
+   "rhythm": "WORD",
+   "pitch": 48,
+   "variation": 3,
+   "lengthFrames": 11,
+   "level": 90
+  }
+ ],
+ "shots": [
+  {
+   "id": "shore",
+   "durationFrames": 1359,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6340,
+     "y": 560,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 72,
+     "x": 6340,
+     "y": 884,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 716,
+     "x": 6340,
+     "y": 884,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 764,
+     "x": 6440,
+     "y": 964,
+     "zoom": 2,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 1259,
+     "x": 6440,
+     "y": 964,
+     "zoom": 2,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 1358,
+     "x": 6380,
+     "y": 560,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6400,
+      "y": 1050
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6880,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": false
+     },
+     {
+      "frame": 186,
+      "x": 6880,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": true
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 7000,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": false
+     },
+     {
+      "frame": 456,
+      "x": 7000,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": true
+     }
+    ]
+   },
+   "actions": {
+    "tails": [
+     {
+      "frame": 4,
+      "kind": "MOVE_TO",
+      "x": 6496,
+      "y": 1050,
+      "urgency": 0.4
+     },
+     {
+      "frame": 146,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 190,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 800,
+      "kind": "JUMP",
+      "holdFrames": 8
+     },
+     {
+      "frame": 1085,
+      "kind": "LOOK_UP",
+      "holdFrames": 40
+     },
+     {
+      "frame": 1283,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 186,
+      "kind": "MOVE_TO",
+      "x": 6548,
+      "y": 1050,
+      "urgency": 0.6
+     },
+     {
+      "frame": 480,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 1187,
+      "kind": "JUMP",
+      "holdFrames": 10
+     },
+     {
+      "frame": 1283,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 456,
+      "kind": "JUMP",
+      "holdFrames": 14
+     },
+     {
+      "frame": 468,
+      "kind": "GLIDE_TO",
+      "x": 6604,
+      "y": 1050,
+      "urgency": 0.6
+     },
+     {
+      "frame": 736,
+      "kind": "STOP"
+     },
+     {
+      "frame": 1283,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_OBJECTS"
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 66,
+     "endFrame": 436,
+     "text": "The pod landed close to the beach. Is everyone alright?",
+     "typerId": "talk",
+     "skinId": "tails",
+     "x": 12,
+     "y": 10,
+     "width": 232,
+     "height": 73,
+     "speakerActor": "tails"
+    },
+    {
+     "startFrame": 440,
+     "endFrame": 636,
+     "text": "I'm fine. Knuckles?",
+     "typerId": "talk",
+     "skinId": "sonic",
+     "x": 168,
+     "y": 10,
+     "width": 176,
+     "height": 51,
+     "speakerActor": "sonic"
+    },
+    {
+     "startFrame": 740,
+     "endFrame": 1021,
+     "text": "Fine. And the Master Emerald's safe.",
+     "typerId": "talk",
+     "skinId": "knuckles",
+     "x": 168,
+     "y": 10,
+     "width": 216,
+     "height": 62,
+     "speakerActor": "knuckles"
+    },
+    {
+     "startFrame": 1025,
+     "endFrame": 1259,
+     "text": "I can bring the Tornado over.",
+     "typerId": "talk",
+     "skinId": "tails",
+     "x": 40,
+     "y": 10,
+     "width": 208,
+     "height": 62,
+     "speakerActor": "tails"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "ENDING"
+    }
+   ]
+  }
+ ]
+}

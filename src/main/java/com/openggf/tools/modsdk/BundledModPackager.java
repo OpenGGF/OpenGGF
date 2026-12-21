@@ -44,13 +44,17 @@ import java.util.stream.Stream;
  * a generated entry that collides with a project resource fails the build, so a committed copy
  * can never shadow the build's value.
  *
- * <p>Project-specific generated assets are read from
+ * <p>For trusted first-party source projects Maven supplies {@code --trusted-generator-python}.
+ * This runs a project's optional {@code generate_resources.py} on its copied resources, just as
+ * the Creator Kit does. The ordinary package and validation commands never run project scripts.
+ * Additional generated assets are read from
  * {@code target/bundled-mod-resources/<project>}. Optional {@code bundled.properties}
  * in the project sets {@code enabledByDefault=true|false}. The fallback is true
  * and can be overridden with {@code --default-enabled=false}.
  *
  * <p>Usage: {@code BundledModPackager <basedir> <jar-output-dir> <manifest-output>
- * [<project>[,<project>...]] [--overlay=<directory>] [--default-enabled=true|false]},
+ * [<project>[,<project>...]] [--overlay=<directory>] [--default-enabled=true|false]
+ * [--trusted-generator-python=<executable>]},
  * with project paths relative to {@code basedir}.
  * Maven runs it at {@code prepare-package} with the {@code openggf.bundled.mods} property.
  *
@@ -63,13 +67,16 @@ public final class BundledModPackager {
 
     private static final String OVERLAY_OPTION = "--overlay=";
     private static final String DEFAULT_ENABLED_OPTION = "--default-enabled=";
+    private static final String GENERATOR_OPTION = "--trusted-generator-python=";
 
     public static void main(String[] args) throws Exception {
         List<String> positional = new ArrayList<>();
         Path overlay = null;
         String defaultEnabled = "true";
+        String generatorPython = null;
         for (String arg : args) {
             if (arg.startsWith(OVERLAY_OPTION)) overlay = Path.of(arg.substring(OVERLAY_OPTION.length()));
+            else if (arg.startsWith(GENERATOR_OPTION)) generatorPython = arg.substring(GENERATOR_OPTION.length());
             else if (arg.startsWith(DEFAULT_ENABLED_OPTION)) {
                 defaultEnabled = arg.substring(DEFAULT_ENABLED_OPTION.length());
             }
@@ -77,13 +84,14 @@ public final class BundledModPackager {
         }
         if (positional.size() < 3 || positional.size() > 4) {
             System.err.println("Usage: BundledModPackager <basedir> <jar-output-dir> <manifest-output> "
-                    + "[<project>[,<project>...]] [--overlay=<directory>] [--default-enabled=true|false]");
+                    + "[<project>[,<project>...]] [--overlay=<directory>] [--default-enabled=true|false] "
+                    + "[--trusted-generator-python=<executable>]");
             System.exit(2);
         }
         try {
             BundledModManifest manifest = packageProjects(Path.of(positional.get(0)), Path.of(positional.get(1)),
                     Path.of(positional.get(2)), projects(positional.size() == 4 ? positional.get(3) : ""), overlay,
-                    defaultEnabled, System.getProperty("java.class.path"), System.out);
+                    defaultEnabled, generatorPython, System.getProperty("java.class.path"), System.out);
             System.out.println("Bundled mods: " + manifest.mods().size());
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             System.err.println("Bundled mod packaging failed: " + failure.getMessage());
@@ -107,12 +115,12 @@ public final class BundledModPackager {
     public static BundledModManifest packageProjects(Path basedir, Path jarOutput, Path manifestOutput,
                                                      List<String> projects, Path overlay, String classpath,
                                                      PrintStream log) throws IOException {
-        return packageProjects(basedir, jarOutput, manifestOutput, projects, overlay, "true", classpath, log);
+        return packageProjects(basedir, jarOutput, manifestOutput, projects, overlay, "true", null, classpath, log);
     }
 
-    private static BundledModManifest packageProjects(Path basedir, Path jarOutput, Path manifestOutput,
-                                                      List<String> projects, Path overlay, String defaultEnabled,
-                                                      String classpath, PrintStream log) throws IOException {
+    static BundledModManifest packageProjects(Path basedir, Path jarOutput, Path manifestOutput,
+                                              List<String> projects, Path overlay, String defaultEnabled,
+                                              String generatorPython, String classpath, PrintStream log) throws IOException {
         if (!defaultEnabled.equals("true") && !defaultEnabled.equals("false")) {
             throw new IllegalArgumentException("--default-enabled must be true or false");
         }
@@ -141,6 +149,7 @@ public final class BundledModPackager {
             Path classes = Files.createDirectories(work.resolve(root.getFileName().toString()).resolve("classes"));
             compile(root.resolve("src/main/java"), classes, classpath);
             copyTree(resources, classes);
+            if (generatorPython != null) generateResources(base, root, classes, generatorPython, classpath);
             Path generated = base.resolve("target/bundled-mod-resources").resolve(project);
             if (Files.isDirectory(generated)) applyOverlay(generated, classes);
             if (overlay != null) applyOverlay(overlay, classes);
@@ -182,6 +191,28 @@ public final class BundledModPackager {
         writeAtomically(manifestOutput.toAbsolutePath().normalize(), manifest.toJson());
         deleteTree(work);
         return manifest;
+    }
+
+    private static void generateResources(Path base, Path project, Path classes, String python,
+                                          String classpath) throws IOException {
+        Path script = project.resolve("generate_resources.py");
+        if (Files.notExists(script, LinkOption.NOFOLLOW_LINKS)) return;
+        if (!Files.isRegularFile(script, LinkOption.NOFOLLOW_LINKS)
+                || !script.toRealPath().equals(base.toRealPath().resolve(base.relativize(script)))) {
+            throw new IllegalArgumentException("Expected an unlinked project generator: " + script);
+        }
+        ProcessBuilder builder = new ProcessBuilder(python, script.toString(), classes.toString())
+                .directory(project.toFile()).inheritIO();
+        builder.environment().put("OPENGGF_CLI_CLASSPATH", classpath);
+        Process process = builder.start();
+        try {
+            int exit = process.waitFor();
+            if (exit != 0) throw new IOException("Resource generation failed for " + project + " (exit " + exit + ")");
+        } catch (InterruptedException interrupted) {
+            process.destroyForcibly();
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted generating resources for " + project, interrupted);
+        }
     }
 
     private static void compile(Path sources, Path classes, String classpath) throws IOException {

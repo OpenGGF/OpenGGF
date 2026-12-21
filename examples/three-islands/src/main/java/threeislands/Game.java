@@ -6,6 +6,7 @@ import com.openggf.mods.state.ModSaveCodec;
 import com.openggf.mods.state.ModSaveLoadResult;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import com.openggf.stageplay.StageplayCutscene;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +59,7 @@ public final class Game {
     public final Audio audio;
     public final Controls controls = new Controls();
     public final Story story;
+    public final Cutscenes cutscenes;
     public Progress progress;
     private Screen screen;
     private Screen next;
@@ -72,9 +74,18 @@ public final class Game {
     private final ModSaveSlot<Progress> saveSlot;
     private String saveNoticeKey;
     private final java.util.Map<Zone, DungeonArt> dungeonArt = new java.util.EnumMap<>(Zone.class);
+    /** The cutscene playing over the game: its story scene, the screen beneath and what follows. */
+    private String cutsceneScene;
+    private Screen cutsceneBackground;
+    private Runnable cutsceneThen;
 
     public Game(SceneContext ctx, byte[] font, byte[] script) {
+        this(ctx, font, script, Cutscenes.none());
+    }
+
+    public Game(SceneContext ctx, byte[] font, byte[] script, Cutscenes cutscenes) {
         this.ctx = ctx;
+        this.cutscenes = cutscenes;
         this.messages = ctx.messages();
         this.saveSlot = new ModSaveSlot<>(ctx.storage(), SAVE, BACKUP, new ModSaveCodec<>() {
             public ModSaveLoadResult<Progress> decode(String text) {
@@ -142,7 +153,7 @@ public final class Game {
     /** Changes screen with a short fade through black. */
     public void go(Screen target) {
         next = target;
-        if (fade > 12) fade = 24 - fade;
+        if (fade > 8) fade = 16 - fade;
     }
 
     /** Changes screen immediately (overlays such as menus and story over the current view). */
@@ -162,14 +173,14 @@ public final class Game {
         controls.bind(ctx);
         if (next != null) {
             fade = Math.max(1, fade + 1);
-            if (fade >= 12) {
+            if (fade >= 8) {
                 screen = next;
                 next = null;
-                fade = 12;
+                fade = 8;
             }
             return;
         }
-        if (fade > 0 && ++fade >= 24) fade = 0;
+        if (fade > 0 && ++fade >= 16) fade = 0;
         screen.update(this);
     }
 
@@ -181,7 +192,7 @@ public final class Game {
             font.centered(canvas, notice, width() / 2, height() - lh, Ui.BAD);
         }
         if (fade > 0) {
-            int alpha = fade <= 12 ? fade * 255 / 12 : (24 - fade) * 255 / 12;
+            int alpha = fade <= 8 ? fade * 255 / 8 : (16 - fade) * 255 / 8;
             canvas.fill(0, 0, canvas.width(), canvas.height(), Math.max(0, Math.min(255, alpha)) << 24);
         }
     }
@@ -320,8 +331,7 @@ public final class Game {
         List<HeroId> cast = new ArrayList<>();
         for (var hero : progress.party()) cast.add(hero.id);
         if (arriving && zone.island() == Island.WEST && !cast.contains(HeroId.TAILS)) cast.add(HeroId.TAILS);
-        VistaScreen vista = VistaScreen.create(this, field, cast);
-        if (vista != null && !scenes && !vista.hasCard()) vista = null;
+        VistaScreen vista = scenes ? VistaScreen.create(this, field, cast) : null;
         Screen stage = vista != null ? vista : field;
         Runnable zoneScene = () -> playStory(zone.key + "-enter", stage, () -> {
             save();
@@ -351,12 +361,62 @@ public final class Game {
      * {@code then}. Scenes already seen are not repeated; missing scenes are skipped.
      */
     public void playStory(String scene, Screen background, Runnable then) {
-        if (!story.has(scene) || progress.seen(scene)) {
+        boolean cutscene = cutscenes.has(scene);
+        if ((!cutscene && !story.has(scene)) || progress.seen(scene)) {
             then.run();
             return;
         }
         progress.markSeen(scene);
-        swap(new StoryScreen(this, story.scene(scene), background == null ? screen : background, then));
+        if (cutscene) playCutscene(scene, background, then);
+        else swap(new StoryScreen(this, story.scene(scene), background == null ? screen : background, then));
+    }
+
+    /** True when {@code scene} is performed as a Stageplay cutscene rather than written dialogue. */
+    public boolean hasCutscene(String scene) {
+        return cutscenes.has(scene);
+    }
+
+    /**
+     * Plays the cutscene that performs {@code scene} full-screen; the game is not updated or drawn
+     * until {@link #stageplayEnded} runs {@code then}. Nothing is saved while it plays: the scene is
+     * marked seen in memory only, so quitting mid-cutscene replays it from the last checkpoint.
+     */
+    public void playCutscene(String scene, Screen background, Runnable then) {
+        if (cutsceneScene != null) throw new IllegalStateException("Cutscene " + cutsceneScene + " is still playing");
+        StageplayCutscene cutscene = cutscenes.get(scene);
+        cutsceneScene = scene;
+        cutsceneBackground = background == null ? screen : background;
+        cutsceneThen = then;
+        log("STAGEPLAY start " + scene + " " + Cutscenes.scenes().getOrDefault(scene, "?"));
+        ctx.playStageplay(cutscene, true);
+    }
+
+    /** A cutscene ended: the story carries on, or plays the written scene if it could not start. */
+    public void stageplayEnded(StageplayCutscene.Result result) {
+        String scene = cutsceneScene;
+        Screen background = cutsceneBackground;
+        Runnable then = cutsceneThen;
+        if (scene == null) throw new IllegalStateException("No cutscene was playing: " + result.asset());
+        cutsceneScene = null;
+        cutsceneBackground = null;
+        cutsceneThen = null;
+        log("STAGEPLAY end " + scene + " " + result.outcome() + " " + result.frames()
+                + (result.failure().isEmpty() ? "" : " " + result.failure()));
+        if (trace != null) ctx.storage().write("trace.txt", trace.toString());
+        if (result.outcome() == StageplayCutscene.Outcome.FAILED && story.has(scene)) {
+            swap(new StoryScreen(this, story.scene(scene), background, then));
+        } else {
+            then.run();
+        }
+    }
+
+    /** The story scene whose cutscene is playing, or null. */
+    public String cutscenePlaying() {
+        return cutsceneScene;
+    }
+
+    private void log(String line) {
+        if (trace != null) trace.append(ticks).append(' ').append(line).append('\n');
     }
 
     /** Plays a scene even when already seen (village talk). */
@@ -436,8 +496,17 @@ public final class Game {
         swap(new BattleScreen(this, field, spot, group, null));
     }
 
-    /** A battle whose story scene {@code intro} plays on the battle's own stage before the first turn. */
+    /**
+     * A battle whose story scene {@code intro} plays first. Written dialogue plays on the battle's own
+     * stage before the first turn; a cutscene plays from the field and hands over to the battle when it
+     * ends, so the arena never shows before it. The battle still keeps its intro: having been seen, it
+     * only holds the first turn while the fighters take their places, as it does after dialogue.
+     */
     public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group, String intro) {
+        if (intro != null && cutscenes.has(intro) && !progress.seen(intro)) {
+            playStory(intro, field, () -> swap(new BattleScreen(this, field, spot, group, intro)));
+            return;
+        }
         swap(new BattleScreen(this, field, spot, group, intro));
     }
 

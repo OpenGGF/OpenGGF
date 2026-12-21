@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF 是对原版 Sonic the Hedgehog 系列游戏的独立开源重新实现，适用于 Sega Mega Drive / Genesis。它依据社区维护的反汇编代码开发并进行验证。\n\n本引擎不分发任何受版权保护的 Sega 素材。ROM 数据、精灵图、音乐及所有其他游戏素材，均须由用户从合法获得的副本中提供。\n\n本项目与 Sega 无关联，也未获其认可。Sonic the Hedgehog 及所有相关角色、名称和商标均为 Sega Corporation 的财产，本项目不主张任何权利。",
+  "legal.body": "OpenGGF 是对 Sega Mega Drive / Genesis 平台原版 Sonic the Hedgehog 系列游戏的独立开源重新实现。它依据社区维护的反汇编代码开发并进行验证。\n\n本引擎不分发任何受版权保护的 Sega 素材。ROM 数据、精灵图、音乐及所有其他游戏素材，均须由用户从合法获得的副本中提供。\n\n本项目与 Sega 无关联，也未获其认可。Sonic the Hedgehog 及所有相关角色、名称和商标均为 Sega Corporation 的财产，本项目不对上述财产主张任何权利。",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "选择“确认”将信任此 JAR 并启用这些模组。",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "选择“信任并启用”后，将信任此 JAR 并启用这些模组。",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "信任并启用",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

@@ -54,6 +54,7 @@ public final class ShopScreen implements Screen {
             game.audio.sfx(Audio.SFX_CURSOR);
         }
         if (game.controls.back()) {
+            game.audio.sfx(Audio.SFX_CURSOR);
             game.swap(field);
             return;
         }
@@ -85,14 +86,20 @@ public final class ShopScreen implements Screen {
                 message = TextRef.of("shop.msg.bought_item", Map.of("item", item.label(game.messages)),
                         "Bought a " + item.label + ".");
             }
-            messageTicks = 90;
+            messageTicks = Ui.textHoldTicks(message.format(game.messages));
         }
     }
 
     private void updateGear(Game game) {
         List<Gear> stock = stock(game);
-        if (game.controls.up()) gearSelected = (gearSelected + stock.size() - 1) % stock.size();
-        if (game.controls.down()) gearSelected = (gearSelected + 1) % stock.size();
+        if (game.controls.up()) {
+            gearSelected = (gearSelected + stock.size() - 1) % stock.size();
+            game.audio.sfx(Audio.SFX_CURSOR);
+        }
+        if (game.controls.down()) {
+            gearSelected = (gearSelected + 1) % stock.size();
+            game.audio.sfx(Audio.SFX_CURSOR);
+        }
         if (!game.controls.accept()) return;
         Gear gear = stock.get(gearSelected);
         Progress progress = game.progress;
@@ -108,7 +115,7 @@ public final class ShopScreen implements Screen {
             message = TextRef.of("shop.msg.bought_gear", Map.of("gear", gear.label(game.messages)),
                     "Bought the " + gear.label + ". Equip it from the menu.");
         }
-        messageTicks = 120;
+        messageTicks = Ui.textHoldTicks(message.format(game.messages));
     }
 
     @Override
@@ -116,40 +123,40 @@ public final class ShopScreen implements Screen {
         field.draw(game, c);
         int w = c.width();
         int h = c.height();
-        c.fill(0, 0, w, h, 0x70000010);
+        c.fill(0, 0, w, h, 0x8002081C);
         String title = game.messages.text("shop.title");
         String rings = game.messages.text("menu.stat.rings", Map.of("count", game.progress.rings()));
         String sup = game.messages.text("shop.tab.supplies");
         String acc = game.messages.text("shop.tab.accessories");
-        int headerH = Math.max(26, Math.max(game.font.lineHeight(c, title), game.font.lineHeight(c, sup)) + 12);
-        game.ui.window(c, 10, 8, w - 20, headerH);
+        int headerH = Math.max(24, Math.max(game.font.lineHeight(c, title), game.font.lineHeight(c, sup)) + 10);
+        game.ui.window(c, 8, 8, w - 16, headerH, Ui.PLATE_HEAD, Ui.PLATE_EDGE);
         int hy = 8 + (headerH - game.font.lineHeight(c, title)) / 2;
-        game.font.shadowed(c, title, 18, hy, Ui.GOLD);
-        game.font.draw(c, rings, w - 20 - game.font.width(c, rings), hy, Ui.GOLD);
-        int tabX = 18 + game.font.width(c, title) + 12;
-        int second = tabX + game.font.width(c, sup) + 8;
-        int rightEdge = w - 20 - game.font.width(c, rings) - 8;
+        game.font.shadowed(c, title, 16, hy, Ui.GOLD);
+        game.font.draw(c, rings, w - 16 - game.font.width(c, rings), hy, Ui.GOLD);
+        int tabX = 16 + game.font.width(c, title) + 12;
+        int second = tabX + game.font.width(c, sup) + 10;
+        int rightEdge = w - 16 - game.font.width(c, rings) - 8;
         if (second + game.font.width(c, acc) <= rightEdge) {
             game.font.draw(c, sup, tabX, hy, gearTab ? Ui.DIM : Ui.TEXT);
             game.font.draw(c, acc, second, hy, gearTab ? Ui.TEXT : Ui.DIM);
             int underline = gearTab ? second : tabX;
-            c.fill(underline, 8 + headerH - 4, game.font.width(c, gearTab ? acc : sup), 1, Ui.GOLD);
+            c.fill(underline, 8 + headerH - 3, game.font.width(c, gearTab ? acc : sup), 2, Ui.GOLD);
         } else {
             // Long locale labels: put tabs cleanly above the list.
-            game.font.draw(c, sup, 18, 8 + headerH + 2, gearTab ? Ui.DIM : Ui.TEXT);
-            int s2 = 18 + game.font.width(c, sup) + 12;
+            game.font.draw(c, sup, 16, 8 + headerH + 2, gearTab ? Ui.DIM : Ui.TEXT);
+            int s2 = 16 + game.font.width(c, sup) + 12;
             game.font.draw(c, acc, s2, 8 + headerH + 2, gearTab ? Ui.TEXT : Ui.DIM);
-            c.fill(gearTab ? s2 : 18, 8 + headerH + 2 + game.font.lineHeight(c, sup) - 1,
-                    game.font.width(c, gearTab ? acc : sup), 1, Ui.GOLD);
+            c.fill(gearTab ? s2 : 16, 8 + headerH + 2 + game.font.lineHeight(c, sup) - 1,
+                    game.font.width(c, gearTab ? acc : sup), 2, Ui.GOLD);
         }
-        int listTop = Math.max(42, 8 + headerH + (second + game.font.width(c, acc) <= rightEdge ? 6 : game.font.lineHeight(c, sup) + 6));
+        int listTop = Math.max(38, 8 + headerH + (second + game.font.width(c, acc) <= rightEdge ? 6 : game.font.lineHeight(c, sup) + 6));
         if (gearTab) drawGear(game, c, w, h, listTop);
         else drawShop(game, c, w, h, listTop);
         if (messageTicks > 0 && message != null) {
             String msg = message.format(game.messages);
-            int mh = Math.max(22, game.ui.paragraphHeight(c, msg, w - 36, 2, game.lang()) + 10);
-            game.ui.window(c, 10, h - mh - 6, w - 20, mh);
-            game.ui.paragraph(c, msg, 18, h - mh - 1, w - 36, Ui.TEXT, 2, game.lang());
+            int mh = Math.max(24, game.ui.paragraphHeight(c, msg, w - 32, 2, game.lang()) + 12);
+            game.ui.window(c, 8, h - mh - 6, w - 16, mh, Ui.MODAL_FILL, Ui.GOLD);
+            game.ui.paragraph(c, msg, 16, h - mh, w - 32, Ui.TEXT, 2, game.lang());
         }
     }
 
@@ -160,28 +167,29 @@ public final class ShopScreen implements Screen {
         List<Boolean> enabled = new ArrayList<>();
         for (Item item : items) {
             labels.add(item.label(game.messages) + "  x" + game.progress.count(item));
-            prices.add(item.price + "~");
+            prices.add(item.price + " ~");
             enabled.add(game.progress.rings() >= item.price);
         }
         int pitch = game.ui.rowPitch(c, labels);
-        int footerH = 42;
-        int maxRows = Math.max(3, (h - listTop - footerH - 22) / pitch);
+        int footerH = 44;
+        int maxRows = Math.max(3, (h - listTop - footerH - 18) / pitch);
         int rows = Math.min(items.length, maxRows);
-        int listW = 220;
+        int listW = 232;
         for (int i = 0; i < labels.size(); i++) {
-            listW = Math.max(listW, game.font.width(c, labels.get(i)) + game.font.width(c, prices.get(i)) + 28);
+            listW = Math.max(listW, game.font.width(c, labels.get(i)) + game.font.width(c, prices.get(i)) + 30);
         }
-        listW = Math.min(w - 20, listW);
+        listW = Math.min(w - 16, listW);
         int boxH = rows * pitch + 12;
-        game.ui.window(c, 10, listTop, listW, boxH);
-        game.ui.list(c, 16, listTop + 6, listW - 14, rows, labels, enabled, shopSelected, prices, ticks);
+        game.ui.window(c, 8, listTop, listW, boxH);
+        game.ui.list(c, 14, listTop + 6, listW - 12, rows, labels, enabled, shopSelected, prices, ticks);
         Item item = items[shopSelected];
         String footer = game.messages.text("shop.item_footer", Map.of("desc", item.description(game.messages)));
-        int fh = Math.max(34, game.ui.paragraphHeight(c, footer, w - 76, 3, game.lang()) + 12);
-        int y = Math.min(listTop + boxH + 6, h - fh - 6);
-        game.ui.window(c, 10, y, w - 20, fh);
-        monitor(game, c, item, 30, y + Math.min(26, fh - 8));
-        game.ui.paragraph(c, footer, 50, y + 6, w - 76, Ui.TEXT, 3, game.lang());
+        int textH = game.ui.paragraphHeight(c, footer, w - 74, 3, game.lang());
+        int fh = Math.max(42, textH + 14);
+        int y = h - fh - 6;
+        game.ui.window(c, 8, y, w - 16, fh);
+        monitor(game, c, item, 30, y + fh / 2 + 15);
+        game.ui.paragraph(c, footer, 52, y + (fh - textH) / 2, w - 74, Ui.TEXT, 3, game.lang());
     }
 
     private void drawGear(Game game, SceneCanvas c, int w, int h, int listTop) {
@@ -193,27 +201,28 @@ public final class ShopScreen implements Screen {
         for (Gear gear : stock) {
             boolean owned = game.progress.owns(gear);
             labels.add(gear.label(game.messages));
-            prices.add(owned ? ownedLabel : gear.price + "~");
+            prices.add(owned ? ownedLabel : gear.price + " ~");
             enabled.add(!owned && game.progress.rings() >= gear.price);
         }
         int pitch = game.ui.rowPitch(c, labels);
-        int footerH = 42;
-        int maxRows = Math.max(3, (h - listTop - footerH - 22) / pitch);
+        int footerH = 44;
+        int maxRows = Math.max(3, (h - listTop - footerH - 18) / pitch);
         int rows = Math.min(stock.size(), maxRows);
-        int listW = 220;
+        int listW = 232;
         for (int i = 0; i < labels.size(); i++) {
-            listW = Math.max(listW, game.font.width(c, labels.get(i)) + game.font.width(c, prices.get(i)) + 28);
+            listW = Math.max(listW, game.font.width(c, labels.get(i)) + game.font.width(c, prices.get(i)) + 30);
         }
-        listW = Math.min(w - 20, listW);
+        listW = Math.min(w - 16, listW);
         int boxH = rows * pitch + 12;
-        game.ui.window(c, 10, listTop, listW, boxH);
-        game.ui.list(c, 16, listTop + 6, listW - 14, rows, labels, enabled, gearSelected, prices, ticks);
+        game.ui.window(c, 8, listTop, listW, boxH);
+        game.ui.list(c, 14, listTop + 6, listW - 12, rows, labels, enabled, gearSelected, prices, ticks);
         Gear gear = stock.get(Math.min(gearSelected, stock.size() - 1));
         String footer = game.messages.text("shop.gear_footer", Map.of("desc", gear.description(game.messages)));
-        int fh = Math.max(34, game.ui.paragraphHeight(c, footer, w - 36, 3, game.lang()) + 12);
-        int y = Math.min(listTop + boxH + 6, h - fh - 6);
-        game.ui.window(c, 10, y, w - 20, fh);
-        game.ui.paragraph(c, footer, 18, y + 6, w - 36, Ui.TEXT, 3, game.lang());
+        int textH = game.ui.paragraphHeight(c, footer, w - 32, 3, game.lang());
+        int fh = Math.max(42, textH + 14);
+        int y = h - fh - 6;
+        game.ui.window(c, 8, y, w - 16, fh);
+        game.ui.paragraph(c, footer, 16, y + (fh - textH) / 2, w - 32, Ui.TEXT, 3, game.lang());
     }
 
     static void monitor(Game game, SceneCanvas c, Item item, int x, int feet) {

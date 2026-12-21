@@ -1,0 +1,388 @@
+{
+ "version": 8,
+ "name": "Eggman's warning",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic"
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails"
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles"
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "talk",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -10444545,
+   "panelArgb": -267380680,
+   "borderArgb": -12554048,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "tails",
+   "nameArgb": -16320,
+   "panelArgb": -266332152,
+   "borderArgb": -4161504,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -40864,
+   "panelArgb": -266335220,
+   "borderArgb": -4177856,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "eggman",
+   "nameArgb": -28624,
+   "panelArgb": -266859516,
+   "borderArgb": -2068448,
+   "padding": 6,
+   "pointer": false,
+   "font": "s3k-menu"
+  }
+ ],
+ "voices": [
+  {
+   "speakerName": "Eggman",
+   "tone": "HOLLOW",
+   "rhythm": "WORD",
+   "pitch": 48,
+   "variation": 3,
+   "lengthFrames": 11,
+   "level": 90
+  }
+ ],
+ "shots": [
+  {
+   "id": "warn",
+   "durationFrames": 1214,
+   "set": {
+    "gameId": "s3k",
+    "zone": 11,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 0,
+     "y": 2306,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 94,
+     "x": 0,
+     "y": 2306,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 234,
+     "x": 0,
+     "y": 2286,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 460,
+     "x": 0,
+     "y": 2286,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 586,
+     "x": 80,
+     "y": 2390,
+     "zoom": 2,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 840,
+     "x": 80,
+     "y": 2390,
+     "zoom": 2,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 933,
+     "x": 0,
+     "y": 2286,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 1124,
+     "x": 0,
+     "y": 2286,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 1194,
+     "x": 50,
+     "y": 2306,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "tails": [
+     {
+      "frame": 0,
+      "x": 24,
+      "y": 2476
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 54,
+      "y": 2476
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 84,
+      "y": 2476
+     }
+    ]
+   },
+   "actions": {
+    "sonic": [
+     {
+      "frame": 4,
+      "kind": "MOVE_TO",
+      "x": 190,
+      "y": 2476,
+      "urgency": 0.35
+     },
+     {
+      "frame": 154,
+      "kind": "LOOK_UP",
+      "holdFrames": 70
+     },
+     {
+      "frame": 280,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 334,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 582,
+      "kind": "MOVE_TO",
+      "x": 206,
+      "y": 2476,
+      "urgency": 0.2
+     },
+     {
+      "frame": 1122,
+      "kind": "MOVE_TO",
+      "x": 262,
+      "y": 2476,
+      "urgency": 0.6
+     }
+    ],
+    "tails": [
+     {
+      "frame": 10,
+      "kind": "MOVE_TO",
+      "x": 152,
+      "y": 2476,
+      "urgency": 0.35
+     },
+     {
+      "frame": 98,
+      "kind": "JUMP",
+      "holdFrames": 4
+     },
+     {
+      "frame": 128,
+      "kind": "MOVE_TO",
+      "x": 136,
+      "y": 2476,
+      "urgency": 0.3
+     },
+     {
+      "frame": 214,
+      "kind": "LOOK_UP",
+      "holdFrames": 90
+     },
+     {
+      "frame": 802,
+      "kind": "JUMP",
+      "holdFrames": 6
+     },
+     {
+      "frame": 921,
+      "kind": "MOVE_TO",
+      "x": 124,
+      "y": 2476,
+      "urgency": 0.3
+     },
+     {
+      "frame": 1132,
+      "kind": "MOVE_TO",
+      "x": 222,
+      "y": 2476,
+      "urgency": 0.6
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "kind": "MOVE_TO",
+      "x": 230,
+      "y": 2476,
+      "urgency": 0.35
+     },
+     {
+      "frame": 184,
+      "kind": "MOVE_TO",
+      "x": 250,
+      "y": 2476,
+      "urgency": 0.25
+     },
+     {
+      "frame": 294,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     },
+     {
+      "frame": 949,
+      "kind": "CROUCH",
+      "holdFrames": 16
+     },
+     {
+      "frame": 1126,
+      "kind": "MOVE_TO",
+      "x": 304,
+      "y": 2476,
+      "urgency": 0.6
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 84,
+     "endFrame": 540,
+     "text": "Stay back! Disconnect that engine and you'll bring the whole ship down!",
+     "typerId": "talk",
+     "skinId": "eggman",
+     "x": 60,
+     "y": 8,
+     "width": 280,
+     "height": 73,
+     "speakerName": "Eggman"
+    },
+    {
+     "startFrame": 546,
+     "endFrame": 903,
+     "text": "You've had enough chances. We're shutting it down.",
+     "typerId": "talk",
+     "skinId": "sonic",
+     "x": 96,
+     "y": 8,
+     "width": 208,
+     "height": 73,
+     "speakerActor": "sonic"
+    },
+    {
+     "startFrame": 909,
+     "endFrame": 1118,
+     "text": "I can still finish this!",
+     "typerId": "talk",
+     "skinId": "eggman",
+     "x": 120,
+     "y": 8,
+     "width": 160,
+     "height": 62,
+     "speakerName": "Eggman"
+    }
+   ],
+   "cameraEffects": [
+    {
+     "startFrame": 60,
+     "endFrame": 94,
+     "amplitudeX": 1,
+     "amplitudeY": 1,
+     "frequency": 14,
+     "seed": 3
+    },
+    {
+     "startFrame": 909,
+     "endFrame": 979,
+     "amplitudeX": 2,
+     "amplitudeY": 2,
+     "frequency": 12,
+     "seed": 5
+    },
+    {
+     "startFrame": 1097,
+     "endFrame": 1136,
+     "amplitudeX": 3,
+     "amplitudeY": 3,
+     "frequency": 16,
+     "seed": 9
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "MUSIC_STOP"
+    },
+    {
+     "frame": 60,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 190
+    },
+    {
+     "frame": 909,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 204
+    },
+    {
+     "frame": 1097,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 145
+    },
+    {
+     "frame": 1148,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "BOSS"
+    }
+   ]
+  }
+ ]
+}

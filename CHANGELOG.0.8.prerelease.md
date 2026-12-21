@@ -1678,6 +1678,29 @@ under the matching area heading; see the
   translations of those 363 messages as well (with Latin American Spanish
   regional overrides in `es-419`), keeping zero missing or stale entries across
   the host catalog.
+  The startup legal notice and the mod trust page were checked again in every
+  language and corrected where a translation changed the meaning. The fixes
+  cover Thai, Hindi, Urdu, Chinese, Russian, Arabic, Korean, Polish, German,
+  Japanese, Indonesian, Italian, Portuguese and Bengali. Examples: Thai said
+  OpenGGF rebuilds "the engine of" Sonic; Chinese said OpenGGF runs on the
+  Mega Drive; "endorsed by Sega" had become "supported by Sega"; and "no claim
+  is made" attached to Sega Corporation. The trust page's last line referred
+  to a Confirm button that the page does not have. It now names the Trust and
+  enable button in every language. The Russian button now says "trust", not
+  "entrust". These remain machine translations awaiting a native speaker's
+  review.
+
+- **Arabic and Urdu wrapped text keeps its reading order:** when a long message
+  wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,
+  Sega or ROM, that line was laid out left to right. Its words read in the wrong
+  order and the line no longer lined up with the rest of the paragraph. A message
+  that opened with a key name or product name ("D-pad", "F1", "OpenGGF") had the
+  same fault on its first line. Every wrapped line now follows its paragraph's
+  direction, and any paragraph with Arabic or Urdu letters reads right to left.
+  Wrapped as on screen, 337 Arabic and 540 Urdu host messages had such a line
+  (the legal notice, menu descriptions, controls hints and settings help among
+  them); none do now. Short labels drawn without wrapping keep the
+  first-character rule.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -3006,6 +3029,23 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Stageplay films line up at every width.** A camera key is the top-left of the picture, but a
+  player's NATIVE widescreen preference made a 400-pixel film simulate through a 320-pixel camera:
+  actors and objects were drawn 40 pixels right of the floor and walls, and speech-bubble pointers
+  and Posed actors matched neither. Stageplay worlds and exports now always use the EDGE draw mode,
+  so terrain, actors and pointers agree with the simulation at 320 and 400 pixels whatever the
+  player's settings. Pointers aim at the bounded camera the picture uses. Scene text (dialogue,
+  captions, `SceneCanvas.text`) draws g, j, p, q and y with descenders below the baseline instead
+  of squashed onto it, and a dialogue's last line keeps them inside its panel. The line metric is
+  still ten rows, and engine menus are unchanged.
+
+- **Stageplay dialogue can use the games' own lettering.** A dialogue skin's optional `font`
+  chooses `s2-menu` or `s3k-menu`, the level-select capitals decoded from that game's ROM, so a
+  mod's cutscenes can match its menus. Lowercase draws as capitals in 8-pixel cells on a 10-pixel
+  row pitch, and punctuation the face lacks (`,` `!` `?` and the rest) draws from the scene font in
+  its own cell. Skins without a font keep the scene font, and their files are byte-for-byte
+  unchanged.
+
 - **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
   (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and
   reads it through `ModContext.messages()` or `SceneContext.messages()`: ICU messages with named
@@ -3028,6 +3068,14 @@ under the matching area heading; see the
   English card text keeps its pixel font, and card names break between words, with a hyphen only
   for a single word too wide for the card (using per-locale syllable/morpheme hyphenation tables
   across all Latin-script translations).
+
+- **Mod scenes can play Stageplay cutscenes.** A mod loads a compiled `.stageplay` with
+  `StageplayCutscene.load(context, path)` during registration and plays it full-screen from its
+  scene with `SceneContext.playStageplay(cutscene, skippable)`. The same scene instance gets
+  `ModScene.stageplayEnded` once with `COMPLETED`, `SKIPPED` (player 1 Start) or `FAILED`, with
+  input reset and the driver music restored; a cutscene needing a ROM the player has not
+  supplied fails at once so the story can continue. Title-first gameplay captures add the playing cutscene and its dialogue
+  line, reveal and line-end state to `state.csv`.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
   character a `SceneKeys` key types without Shift in the player's operating-system layout
@@ -3112,6 +3160,10 @@ under the matching area heading; see the
   explosion chain, and victory counts down an S3K-style results tally with the tally and
   register sounds. **High Tide**, an original victory fanfare, opens with FM brass and
   loops under the tally until you continue.
+  Six turning points now play as Stageplay cutscenes on the games' own acts: Tails arriving on
+  Emerald Hill, Knuckles confronting the party and later joining on Angel Island, Eggman's warning,
+  the escape from the Death Egg and the reunion on the beach. Start skips one, nothing is saved
+  until it ends, and without the ROM a cutscene needs its written dialogue plays instead.
   Battles and dialogue now speak S3K's screen language: compact plates in the level
   select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
   counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones
@@ -3123,8 +3175,23 @@ under the matching area heading; see the
   baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
   shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
   Starposts were silent while those areas' music played. Bosses stay whole on screen: they bob just above the
-  floor below the message and RINGS plates, and the Convergence Engine is drawn at the ROM's own
+  floor below the message, RINGS and turn-order plates, and the Convergence Engine is drawn at the ROM's own
   size, so its dome no longer runs off the top of the screen.
+  Battle plates, the turn strip, menus, shop, results tally, field HUD and dialogue boxes share
+  the MenuChrome navy plate language with inset focus bands and divider rules; pause menus lay
+  out in two non-overlapping columns so party cards remain unobstructed beside open submenus,
+  ring prices and footer icons sit cleanly inside their plates, and the idle field control hint
+  fits on one row. Item monitors match Sonic 3 & Knuckles' `Map_Monitor` frames (with Blue
+  Spheres drawn as spheres), Tails draws his separate tail only on idle and roll poses instead
+  of doubling up while walking or running, and animated enemies anchor to a steady per-kind
+  ground baseline so frame-height changes no longer jitter them vertically. Arrival vistas slide
+  Sonic 2's title card directly onto the screen, hold briskly and accept skip once landed;
+  screen fades and victory tallies move snappily (press Accept to finish counting early) while
+  keeping notices readable; cursor sounds respond across every battle, menu, shop and title
+  navigation step; **High Tide** is balanced to sit cleanly under the tally and register
+  sound effects; and defeating foes and bosses keeps them drawn through the finishing lunge
+  and damage popup until their explosion animation completes, landing victory ring and XP
+  rewards with the results tally rather than mid-attack.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
@@ -3404,6 +3471,8 @@ under the matching area heading; see the
   [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+  The build runs each project's resource generator so Starpost Valley ships all 19 translations
+  within the catalog limit and Three Islands includes its High Tide victory music.
 
 - **Starpost Valley**'s Star Light Feast fireworks pop with Sonic 3 & Knuckles' badnik explosion (`sfx_Explode`, $B4) on each burst. They played the ring chime before.
 

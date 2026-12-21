@@ -77,8 +77,9 @@ class TestModCanvasHostText {
         for (char c : ASCII.toCharArray()) {
             int[] glyph = font.glyph(c);
             if (glyph != null) {
-                expected.add(new SceneDrawOp(font.image(), glyph[0], glyph[1], glyph[0] + 9, glyph[1] + 10,
-                        x, 30, x + 9, 40, 0xFFFFCC00, 0, null));
+                // Ten-row line metric; cells draw two more rows for g, j, p, q and y descenders.
+                expected.add(new SceneDrawOp(font.image(), glyph[0], glyph[1], glyph[0] + 9, glyph[1] + 12,
+                        x, 30, x + 9, 42, 0xFFFFCC00, 0, null));
             }
             x += 10;
         }
@@ -117,7 +118,7 @@ class TestModCanvasHostText {
                 for (char c : ASCII.toCharArray()) {
                     int[] glyph = font.glyph(c);
                     if (glyph != null) {
-                        viaAtlas.drawRegion(font.image(), glyph[0], glyph[1], 9, 10, x, 11, 9, 10,
+                        viaAtlas.drawRegion(font.image(), glyph[0], glyph[1], 9, 12, x, 11, 9, 12,
                                 SceneDraw.plain().withTint(0xFFFFCC00));
                     }
                     x += 10;

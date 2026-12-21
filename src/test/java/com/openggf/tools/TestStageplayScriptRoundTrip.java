@@ -41,6 +41,10 @@ class TestStageplayScriptRoundTrip {
             byte[] bytes = Files.readAllBytes(path);
             StageplayDocument document = path.toString().endsWith(".stageplay")
                     ? StageplayStore.decode(bytes) : StageplayScriptCompiler.compile(bytes);
+            assertFalse(new String(StageplayStore.encode(document), java.nio.charset.StandardCharsets.UTF_8)
+                    .contains("\"font\""), "scenes that choose no dialogue font encode exactly as before");
+            assertFalse(new String(StageplayScriptDecompiler.decompile(document), java.nio.charset.StandardCharsets.UTF_8)
+                    .contains("\"font\""), "nor do they decompile with one");
             roundTrip(document);
         }));
     }

@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF เป็นการสร้างเอนจินของ Sonic the Hedgehog รุ่นดั้งเดิมสำหรับ Sega Mega Drive / Genesis ขึ้นใหม่แบบอิสระและเป็นโอเพนซอร์ส พัฒนาและตรวจสอบโดยอ้างอิงกับดิสแอสเซมบลีที่ชุมชนดูแล\n\nเอนจินนี้ไม่แจกจ่ายทรัพยากรที่มีลิขสิทธิ์ของ Sega ข้อมูล ROM สไปรต์ เพลง และทรัพยากรเกมอื่นทั้งหมดต้องจัดหาจากสำเนาที่ได้มาอย่างถูกกฎหมายโดยผู้ใช้\n\nโครงการนี้ไม่ได้เกี่ยวข้องกับหรือได้รับการรับรองจาก Sega Sonic the Hedgehog และตัวละคร ชื่อ และเครื่องหมายการค้าที่เกี่ยวข้องทั้งหมดเป็นทรัพย์สินของ Sega Corporation ซึ่งเราไม่อ้างสิทธิ์ใดๆ",
+  "legal.body": "OpenGGF เป็นการนำเกม Sonic the Hedgehog ดั้งเดิมสำหรับ Sega Mega Drive / Genesis มาเขียนโปรแกรมขึ้นใหม่แบบอิสระและเป็นโอเพนซอร์ส โดยพัฒนาและตรวจสอบเทียบกับดิสแอสเซมบลีที่ชุมชนดูแล\n\nเอนจินนี้ไม่แจกจ่ายทรัพยากรที่มีลิขสิทธิ์ของ Sega ผู้ใช้ต้องจัดหาข้อมูล ROM สไปรต์ เพลง และทรัพยากรเกมอื่นทั้งหมดเองจากสำเนาที่ได้มาอย่างถูกกฎหมาย\n\nโครงการนี้ไม่มีส่วนเกี่ยวข้องกับ Sega และไม่ได้รับการรับรองจาก Sega ทั้งนี้ Sonic the Hedgehog รวมถึงตัวละคร ชื่อ และเครื่องหมายการค้าที่เกี่ยวข้องทั้งหมด เป็นทรัพย์สินของ Sega Corporation โดยโครงการนี้ไม่อ้างสิทธิ์ใด ๆ ในสิ่งเหล่านี้",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "การเลือกยืนยันจะเชื่อถือไฟล์ JAR นี้และเปิดใช้งานม็อดเหล่านี้",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "เมื่อเลือก “เชื่อถือและเปิดใช้งาน” ระบบจะถือว่าไฟล์ JAR นี้เชื่อถือได้และเปิดใช้งานม็อดเหล่านี้",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21416,7 +21416,7 @@
   "menu.mods.merge.trust_and_enable": "เชื่อถือและเปิดใช้งาน",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

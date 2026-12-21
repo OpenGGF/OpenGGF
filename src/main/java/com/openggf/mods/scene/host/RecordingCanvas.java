@@ -131,8 +131,8 @@ final class RecordingCanvas implements SceneCanvas {
             int[] glyph = font.glyph(text.charAt(i));
             if (glyph != null) {
                 ops.add(new SceneDrawOp(font.image(), glyph[0], glyph[1], glyph[0] + SceneFontAtlas.GLYPH_W,
-                        glyph[1] + SceneFontAtlas.GLYPH_H, cx, y, cx + SceneFontAtlas.GLYPH_W,
-                        y + SceneFontAtlas.GLYPH_H, argb, 0, clip));
+                        glyph[1] + SceneFontAtlas.DRAW_H, cx, y, cx + SceneFontAtlas.GLYPH_W,
+                        y + SceneFontAtlas.DRAW_H, argb, 0, clip));
             }
             cx += SceneFontAtlas.ADVANCE;
         }

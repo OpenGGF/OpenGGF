@@ -119,6 +119,11 @@ public final class OwnedSceneFactory {
         }
 
         @Override
+        public void stageplayEnded(SceneContext ctx, com.openggf.stageplay.StageplayCutscene.Result result) {
+            boundary.run(ownerModId, () -> scene.stageplayEnded(ctx, result));
+        }
+
+        @Override
         public void resumed(SceneContext ctx, com.openggf.mods.run.RunEndReason reason) {
             boundary.run(ownerModId, () -> scene.resumed(ctx, reason));
         }

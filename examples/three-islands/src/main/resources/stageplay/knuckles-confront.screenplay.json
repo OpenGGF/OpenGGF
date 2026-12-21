@@ -1,0 +1,355 @@
+{
+ "version": 8,
+ "name": "Knuckles confronts",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic"
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails"
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles"
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "sonic",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "tails",
+   "framesPerGrapheme": 2,
+   "punctuationPauseFrames": 8,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "knuckles",
+   "framesPerGrapheme": 2,
+   "punctuationPauseFrames": 10,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -8407809,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -12947496,
+   "padding": 7,
+   "pointer": true,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "tails",
+   "nameArgb": -15798,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -2586070,
+   "padding": 7,
+   "pointer": true,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -38310,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -3657174,
+   "padding": 7,
+   "pointer": true,
+   "font": "s3k-menu"
+  }
+ ],
+ "shots": [
+  {
+   "id": "confront",
+   "durationFrames": 1081,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6360.0,
+     "y": 878.0,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 174,
+     "x": 6360.0,
+     "y": 878.0,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 220,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 953,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "LINEAR",
+     "zoom": 2
+    },
+    {
+     "frame": 1080,
+     "x": 6433.33,
+     "y": 974.67,
+     "interpolation": "HOLD",
+     "zoom": 3
+    }
+   ],
+   "cameraEffects": [
+    {
+     "startFrame": 1055,
+     "endFrame": 1081,
+     "amplitudeX": 2,
+     "amplitudeY": 2,
+     "frequency": 20,
+     "seed": 7
+    }
+   ],
+   "actors": {
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6400,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6380,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 6905,
+      "y": 988,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "sonic": [
+     {
+      "frame": 6,
+      "kind": "MOVE_TO",
+      "x": 6440,
+      "y": 1050,
+      "urgency": 0.5,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "WALK",
+       "endingAction": "GENTLE_STOP",
+       "endingFacing": "RIGHT"
+      }
+     },
+     {
+      "frame": 825,
+      "kind": "CROUCH",
+      "holdFrames": 132
+     },
+     {
+      "frame": 1049,
+      "kind": "JUMP",
+      "holdFrames": 14
+     }
+    ],
+    "tails": [
+     {
+      "frame": 16,
+      "kind": "MOVE_TO",
+      "x": 6412,
+      "y": 1050,
+      "urgency": 0.5,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "WALK",
+       "endingAction": "GENTLE_STOP",
+       "endingFacing": "RIGHT"
+      }
+     },
+     {
+      "frame": 178,
+      "kind": "JUMP",
+      "holdFrames": 3
+     },
+     {
+      "frame": 179,
+      "kind": "WAIT",
+      "condition": "GROUNDED",
+      "timeoutFrames": 60
+     },
+     {
+      "frame": 180,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 252,
+      "kind": "MOVE_TO",
+      "x": 6396,
+      "y": 1050,
+      "urgency": 0.3,
+      "motion": {
+       "startingAction": "WALK",
+       "travelSpeed": "WALK",
+       "endingAction": "GENTLE_STOP",
+       "endingFacing": "RIGHT"
+      }
+     },
+     {
+      "frame": 312,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 755,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 825,
+      "kind": "FACE_RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 36,
+      "kind": "JUMP",
+      "holdFrames": 16
+     },
+     {
+      "frame": 54,
+      "kind": "GLIDE_TO",
+      "x": 6560,
+      "y": 1050,
+      "urgency": 1.0
+     },
+     {
+      "frame": 75,
+      "kind": "WAIT",
+      "condition": "ARRIVED",
+      "timeoutFrames": 90
+     },
+     {
+      "frame": 76,
+      "kind": "RELEASE"
+     },
+     {
+      "frame": 77,
+      "kind": "WAIT",
+      "condition": "GROUNDED",
+      "timeoutFrames": 90
+     },
+     {
+      "frame": 78,
+      "kind": "STOP"
+     },
+     {
+      "frame": 224,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 504,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 703,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 1047,
+      "kind": "JUMP",
+      "holdFrames": 12
+     },
+     {
+      "frame": 1048,
+      "kind": "MOVE_TO",
+      "x": 6440,
+      "y": 1050,
+      "urgency": 1.0
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 202,
+     "endFrame": 444,
+     "speakerActor": "knuckles",
+     "text": "Don't touch that anchor.",
+     "x": 194,
+     "y": 10,
+     "width": 196,
+     "typerId": "knuckles",
+     "skinId": "knuckles"
+    },
+    {
+     "startFrame": 454,
+     "endFrame": 695,
+     "speakerActor": "sonic",
+     "text": "Knuckles, he's lying to you.",
+     "x": 10,
+     "y": 10,
+     "width": 196,
+     "typerId": "sonic",
+     "skinId": "sonic"
+    },
+    {
+     "startFrame": 705,
+     "endFrame": 1043,
+     "speakerActor": "knuckles",
+     "text": "I'm not risking the island on your word.",
+     "x": 194,
+     "y": 10,
+     "width": 196,
+     "typerId": "knuckles",
+     "skinId": "knuckles"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "AIZ1"
+    },
+    {
+     "frame": 180,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "KNUCKLES"
+    }
+   ]
+  }
+ ]
+}

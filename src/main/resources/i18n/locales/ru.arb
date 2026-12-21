@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF — независимая реализация оригинальных игр Sonic the Hedgehog для Sega Mega Drive / Genesis с открытым исходным кодом. Она разрабатывается и проверяется по дизассемблированным листингам, которые поддерживает сообщество.\n\nЭтот движок не распространяет защищённые авторским правом ресурсы Sega. Данные ROM, спрайты, музыку и все остальные игровые ресурсы пользователь должен предоставить из законно полученной копии.\n\nЭтот проект не связан с Sega и не одобрен ею. Sonic the Hedgehog и все связанные персонажи, названия и товарные знаки принадлежат Sega Corporation; никаких претензий на них здесь не заявляется.",
+  "legal.body": "OpenGGF — независимый проект с открытым исходным кодом, повторная реализация оригинальных игр Sonic the Hedgehog для Sega Mega Drive / Genesis. Он разрабатывается и проверяется по дизассемблированным листингам, которые поддерживает сообщество.\n\nЭтот движок не распространяет защищённые авторским правом ресурсы Sega. Данные ROM, спрайты, музыку и все остальные игровые ресурсы пользователь должен предоставить из законно полученной копии.\n\nЭтот проект не связан с Sega и не одобрен ею. Sonic the Hedgehog и все связанные персонажи, названия и товарные знаки принадлежат Sega Corporation; никаких прав на них не заявляется.",
   "@legal.body": {
     "x-openggf": {
-      "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "gemini-4-neon",
+      "sourceHash": "b63586f5aeb730406669bd3b0732af84b2e8ccb49be734d4c2783a5554fb6c66",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -14013,11 +14013,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.ui.trust_enable_caps": "ДОВЕРИТЬ И ВКЛЮЧИТЬ",
+  "menu.mods.ui.trust_enable_caps": "ДОВЕРЯТЬ И ВКЛЮЧИТЬ",
   "@menu.mods.ui.trust_enable_caps": {
     "x-openggf": {
       "sourceHash": "08de992ae555a446e827fcec6a01f06bcb6f7a750adf7ecd763f99b616a6e997",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21117,11 +21117,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Выбор «Подтвердить» означает доверие этому JAR-файлу и включение этих модов.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Если выбрать «Доверять и включить», этот JAR-файл будет отмечен как доверенный, а эти моды будут включены.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
     "x-openggf": {
-      "sourceHash": "69002845b31b9e1849261cfddfdd875a88361821462c35badff631da092d9d69",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "6a016d4c6c1409cd632a9185f43931a9548c65056cdc67c67c771bd13c9d8163",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
@@ -21413,19 +21413,19 @@
       "reviewed": false
     }
   },
-  "menu.mods.merge.trust_and_enable": "Доверить и включить",
+  "menu.mods.merge.trust_and_enable": "Доверять и включить",
   "@menu.mods.merge.trust_and_enable": {
     "x-openggf": {
-      "sourceHash": "bac2267ae3435edbbaac1633155bfd8eceb0f8d54c5ca124ebc1509ef8cb3bc8",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "0e6be92661d91aee01535d86ff8d40cb52786fc4da1e6a57722bca1ce146add0",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },
-  "menu.mods.merge.trust_and_enable_caps": "ДОВЕРИТЬ И ВКЛЮЧИТЬ",
+  "menu.mods.merge.trust_and_enable_caps": "ДОВЕРЯТЬ И ВКЛЮЧИТЬ",
   "@menu.mods.merge.trust_and_enable_caps": {
     "x-openggf": {
       "sourceHash": "607a1415dec9b8a2d1f8cf534dfb633e187bcff3187c9fc49d135f31b1120650",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-5",
       "reviewed": false
     }
   },

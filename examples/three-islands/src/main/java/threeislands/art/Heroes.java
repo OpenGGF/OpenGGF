@@ -79,24 +79,26 @@ public final class Heroes {
             case ROLL -> frame = frameOf(set, 2, ticks, 2);
             default -> frame = firstFrame(set, anim(pose));
         }
-        if (hero == HeroId.TAILS && pose != ROLL && pose != DOWN) tails(canvas, game, pose, x, y, ticks, draw);
+        // Walk, run, hurt and down body mappings already include Tails' tails (Obj05AniSelection = Blank).
+        // Only Wait (IDLE) and Roll draw the separate tails accessory behind his body.
+        if (hero == HeroId.TAILS && (pose == IDLE || pose == ROLL)) tails(canvas, game, pose, x, y, ticks, draw);
         SceneSprite sprite = set.frame(frame);
         if (sprite != null) canvas.draw(sprite, (float) x, (float) y, draw);
     }
 
     /** Tails' two tails, drawn behind him at his own origin. */
     private void tails(SceneCanvas canvas, String game, int pose, double x, double y, long ticks, SceneDraw draw) {
-        boolean moving = pose == WALK || pose == RUN;
+        boolean rolling = pose == ROLL;
         if (game.equals("s2")) {
-            // Obj05Ani_Swish (frames 9-$D) while standing, Obj05Ani_Directional ($49-$4C) moving.
+            // Obj05Ani_Swish (frames 9-$D) while standing, Obj05Ani_Directional ($49-$4C) while rolling.
             SceneSpriteSet set = art.hero(game, HeroId.TAILS);
-            int frame = moving ? 0x49 + (int) (ticks / 3 % 4) : 9 + (int) (ticks / 7 % 5);
+            int frame = rolling ? 0x49 + (int) (ticks / 3 % 4) : 9 + (int) (ticks / 7 % 5);
             canvas.draw(set.frame(frame), (float) x, (float) y, draw);
         } else if (game.equals("s3k")) {
             SceneSpriteSet set = art.tailsAccessory(game);
             if (set == null) return;
-            // Obj_Tails_Tail: standing swish $22-$26; level flight frames 1-4 while moving.
-            int frame = moving ? 1 + (int) (ticks / 3 % 4) : 0x22 + (int) (ticks / 8 % 5);
+            // Obj_Tails_Tail: standing swish $22-$26; directional spin frames 1-4 while rolling.
+            int frame = rolling ? 1 + (int) (ticks / 3 % 4) : 0x22 + (int) (ticks / 8 % 5);
             canvas.draw(set.frame(frame), (float) x, (float) y, draw);
         }
     }
