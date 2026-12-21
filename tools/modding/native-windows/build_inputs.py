@@ -28,7 +28,7 @@ def build(engine, sdk, output):
     engine = Path(engine).resolve(strict=True)
     sdk = Path(sdk).resolve(strict=True)
     sys.path.insert(0, str(ROOT / "tools/modding"))
-    from build_project import matching_artifacts
+    from build_project import copy_resources, matching_artifacts
     matching_artifacts(engine, sdk)
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -49,7 +49,7 @@ def build(engine, sdk, output):
         run([*cli, "convert", *args])
 
     def compile_project(project, classes):
-        shutil.copytree(project / "src/main/resources", classes, dirs_exist_ok=True)
+        copy_resources(project, classes, classpath)
         sources = sorted((project / "src/main/java").rglob("*.java"))
         if sources:
             arguments = ["--release", "25", "-cp", classpath, "-d", str(classes), *map(str, sources)]

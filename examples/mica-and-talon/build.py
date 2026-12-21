@@ -42,7 +42,7 @@ def main():
     parser.add_argument("--run", action="store_true", help="launch the JVM engine with this development mod")
     parser.add_argument("--save-root", type=Path, default=OUTPUT / "player-settings",
                         help="developer player settings root (requested settings only)")
-    parser.add_argument("--prepare-resources", type=Path, help="prepare bundled resources only in this directory")
+    parser.add_argument("--prepare-resources", type=Path, help="prepare bundled art only in this directory")
     parser.add_argument("--classpath", help="matching engine build classpath for resource preparation")
     args = parser.parse_args()
     if args.prepare_resources and (not args.classpath or args.run):
@@ -66,9 +66,9 @@ def main():
     if not args.prepare_resources:
         run([java_tool("javac"), "--release", "25", "-cp", classpath, "-d", str(classes),
              *map(str, sorted((PROJECT / "src/main/java").rglob("*.java")))])
-    if not args.prepare_resources:
         shutil.copytree(PROJECT / "src/main/resources", classes, dirs_exist_ok=True)
-    run([sys.executable, str(PROJECT / "generate_resources.py"), str(classes)])
+        # The bundled packager runs this generator itself before adding the art.
+        run([sys.executable, str(PROJECT / "generate_resources.py"), str(classes)])
     (classes / "art").mkdir(exist_ok=True)
     cli = [java_tool("java"), "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
            "com.openggf.tools.modsdk.GgfModCli"]
