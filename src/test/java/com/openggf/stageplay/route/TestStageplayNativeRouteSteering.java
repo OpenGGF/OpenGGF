@@ -146,9 +146,15 @@ class TestStageplayNativeRouteSteering {
     @Test
     void faceAndPassiveCommandsKeepTheirExistingButtonAndSchedulingSemantics() {
         var actor = motion(100.75, 0x300, 0x300, 0, false);
-        assertEquals(new StageplayRouteSteering.Buttons(-1, false, true, true, true),
+        // A tap against ground inertia only brakes; the press holds until it can turn the actor.
+        assertEquals(new StageplayRouteSteering.Buttons(-1, false, true, true, false),
                 StageplayRouteSteering.input(command(PuppetCommandKind.FACE_LEFT, RouteMotion.DEFAULT, 0),
                         0, actor, true, true, 1, 500));
+        for (var still : List.of(motion(100.75, 0, 0, 0, false), motion(100.75, -0x80, -0x80, 0, false),
+                motion(100.75, 0x300, 0, 0, true)))
+            assertEquals(new StageplayRouteSteering.Buttons(-1, false, true, true, true),
+                    StageplayRouteSteering.input(command(PuppetCommandKind.FACE_LEFT, RouteMotion.DEFAULT, 0),
+                            0, still, true, true, 1, 500), still.toString());
         assertEquals(new StageplayRouteSteering.Buttons(1, false, true, true, true),
                 StageplayRouteSteering.input(command(PuppetCommandKind.FACE_RIGHT, RouteMotion.DEFAULT, 0),
                         0, actor, true, true, 1, 500));

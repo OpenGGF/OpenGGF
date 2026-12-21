@@ -290,7 +290,7 @@
       "kind": "STOP"
      },
      {
-      "frame": 770,
+      "frame": 780,
       "kind": "GESTURE",
       "gesture": "victory",
       "holdFrames": 120

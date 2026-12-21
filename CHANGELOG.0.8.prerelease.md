@@ -3034,6 +3034,17 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Stageplay actors settle facing the way they travelled.** In the air, any held direction
+  turns a player, as in the games, so a Live arrival or stop that braked mid-jump or mid-glide
+  landed the actor facing backwards. Ground braking keeps that facing, so the actor stood turned
+  away until a later action moved it, sometimes for hundreds of frames (Wait for Me, One More
+  Take, Knuckles Confront, Beach Reunion). The brake is unchanged, so every trajectory and landing
+  stays the same, but once the actor stands still it turns back to face the way it travelled,
+  unless a later action has chosen a direction. A `FACE_LEFT` or `FACE_RIGHT` given while the actor
+  still slides the other way keeps pressing until the slide is spent, then turns; before, it
+  braked once and left the actor facing the old way (Tails Joins, Day Off). The braking turn in
+  mid-air is still drawn.
+
 - **Stageplay films line up at every width.** A camera key is the top-left of the picture, but a
   player's NATIVE widescreen preference made a 400-pixel film simulate through a 320-pixel camera:
   actors and objects were drawn 40 pixels right of the floor and walls, and speech-bubble pointers
