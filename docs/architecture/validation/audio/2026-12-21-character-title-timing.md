@@ -69,12 +69,18 @@ Block 4 at 1532 has the same pitch as the lead at block 5, F-number
 766. The last bass and PSG notes follow the new key from frame 156.
 
 At `63bfc25c85` the synth held its pitch but a new instrument still
-attacked the first note. Use the synth itself for that note. On the
-downbeat at frame 192 both channels keep voice 4 and hold E♭. Channel
-0 swells through the pickup and releases at frame 224. Channel 2
-fades out by frame 231 in place of the first echo. The usual lead
-enters on the second note at frame 235. The last six frames before
-the downbeat and first six after it now differ by 1.45 dB in stereo RMS.
+attacked the first note. At `4d3f881cfc` the synth carried that note,
+but channel 0 grew too loud. Its volume offset dropped from 21 to 8
+in ten frames while both voices were still playing.
+
+Keep the synth on E♭ at its original level across the drum hit at
+frame 192. Check voice 4 on both channels in `channels.csv`. Channel
+0 keeps volume offset 21 until it releases at frame 224. Channel 2
+stays at 16 until frame 218, then fades out by frame 231 in place
+of the first echo. The usual lead enters on the second note at frame
+235. The last six frames before the drum hit and first six after it
+differ by 1.20 dB in stereo RMS. Compared with `4d3f881cfc`, only
+frames 192–224 of the probe audio change.
 
 To check for a second attack, enable `FINE` logging for
 `com.openggf.audio.smps.SmpsSequencer` and its console handler. Run
@@ -100,7 +106,7 @@ For a direct check against the full song, take the last note of
 For each tick `t` in this phrase the locked-on frame is
 `234 + t + floor((138 + t) / 127)`. The score holds the first
 note from the sweep. Check its sounding pitch in `channels.csv`.
-The ties at frames 192, 195, 198, 202 and 220 change only its volume.
+Channel 0 has no new event between frames 166 and 224.
 The remaining 30 attacks and 64 tied pitch steps match in pitch and
 timing. Keep the last A♭ instead of playing the descending slide into
 the next phrase.
