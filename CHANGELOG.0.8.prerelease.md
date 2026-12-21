@@ -3160,6 +3160,10 @@ under the matching area heading; see the
   explosion chain, and victory counts down an S3K-style results tally with the tally and
   register sounds. **High Tide**, an original victory fanfare, opens with FM brass and
   loops under the tally until you continue.
+  Six turning points now play as Stageplay cutscenes on the games' own acts: Tails arriving on
+  Emerald Hill, Knuckles confronting the party and later joining on Angel Island, Eggman's warning,
+  the escape from the Death Egg and the reunion on the beach. Start skips one, nothing is saved
+  until it ends, and without the ROM a cutscene needs its written dialogue plays instead.
   Battles and dialogue now speak S3K's screen language: compact plates in the level
   select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
   counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones

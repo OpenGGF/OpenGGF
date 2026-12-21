@@ -71,6 +71,10 @@ import org.lwjgl.opengl.GL11;
  *   <li>{@code --input-out f}: write the controller input of the kept ticks as
  *       {@code frame,held,pressed} (frame zero at {@code --keep-from}; only {@code --input-csv}
  *       input appears, never scripted keys).</li>
+ *   <li>When a mod scene plays a Stageplay cutscene inside the kept range, {@code stageplay.csv}
+ *       records each kept tick's cutscene ({@code frame} from zero at {@code --keep-from}, the
+ *       cutscene asset or empty, its scene frame, the active dialogue line or -1, and whether that
+ *       line is fully revealed and on its last frame), so dialogue holds can be measured.</li>
  *   <li>{@code --stem full|sfx|music}: pin the audio mix to music and effects at full volume
  *       ({@code full}), effects alone with the music silenced ({@code sfx}), or music alone
  *       ({@code music}); the engine's presentation-only mix gains do this, so the driver plays
@@ -288,6 +292,8 @@ public final class ExampleModCapture {
             List<Step> releases = new ArrayList<>();
             int next = 0;
             StringBuilder inputRows = keep.inputOut() == null ? null : new StringBuilder("frame,held,pressed\n");
+            StringBuilder stageplayRows = new StringBuilder("frame,stageplay,scene_frame,dialogue_line,dialogue_ready,dialogue_end\n");
+            boolean anyStageplay = false;
             if (keep.framesDir() != null) {
                 Files.createDirectories(keep.framesDir());
             }
@@ -311,6 +317,14 @@ public final class ExampleModCapture {
                 harness.tick();
                 if (wav != null) {
                     HeadlessGameBoot.presentHeadlessOuterAudioFrame();
+                }
+                if (kept) {
+                    var dialogue = harness.host().stageplayDialogue();
+                    anyStageplay |= dialogue != null;
+                    stageplayRows.append(tick - keep.from()).append(',')
+                            .append(dialogue == null ? ",-1,-1,0,0" : dialogue.asset() + "," + dialogue.frame() + ","
+                                    + dialogue.line() + "," + (dialogue.ready() ? 1 : 0) + "," + (dialogue.end() ? 1 : 0))
+                            .append('\n');
                 }
                 boolean png = kept && every > 0 && (tick % every == 0 || tick == total);
                 boolean numbered = kept && keep.framesDir() != null;
@@ -341,6 +355,9 @@ public final class ExampleModCapture {
                         wav.write(pcm, frames * 2);
                     }
                 }
+            }
+            if (anyStageplay) {
+                Files.writeString(out.resolve("stageplay.csv"), stageplayRows.toString());
             }
             if (inputRows != null) {
                 Files.writeString(keep.inputOut(), inputRows.toString());
