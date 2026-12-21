@@ -14,7 +14,8 @@ import java.util.function.LongSupplier;
 /**
  * Minimal trusted HTTPS transport over standard {@link HttpsURLConnection} (JDK 25 and Android
  * API 29 compatible). Enforces strict fixed origins, constrained redirects within the operator
- * allowlist, no authentication headers or cookies, and strict byte and wall-clock time budgets.
+ * allowlist, bounded reads and deadlines. Supplies no credentials. The host must leave process-wide
+ * authenticators and cookie handlers unset because connections can inherit those defaults.
  */
 final class TrustedHttpsClient {
     private static final String USER_AGENT = "OpenGGF-IsolatedCatalog/1";

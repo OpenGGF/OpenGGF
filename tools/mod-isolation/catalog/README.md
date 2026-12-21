@@ -39,6 +39,7 @@ catalog.allowedOrigins=https://github.com,https://release-assets.githubuserconte
 
 # One or more pinned Ed25519 public keys (canonical Base64 of 32 raw bytes or
 # 44 RFC 8410 X.509 SPKI bytes). Keep private keys strictly offline.
+# Each ID must pin a different public key, including revoked IDs.
 catalog.key.release-2026-a=<canonical-base64-ed25519-public-key>
 
 # Optional policy & transport bounds (shown with defaults):
@@ -65,8 +66,9 @@ Base64 keys, or origins omitted from `catalog.allowedOrigins`.
   Metadata is fetched only when the caller invokes `refresh()`.
 - **Strict HTTPS transport**: Uses standard `HttpsURLConnection` (JDK 25 and Android
   API 29 compatible) with automatic redirect following disabled, exact operator origin
-  allowlisting on every hop, no `Authorization` or `Cookie` headers, strict byte caps,
-  and wall-clock deadlines.
+  allowlisting on every hop, strict byte caps and wall-clock deadline checks. The client
+  supplies no credentials or cookies. Keep process-wide authenticators and cookie handlers
+  unset in the player since the connection can use those defaults.
 - **Ed25519 & anti-rollback verification**: Envelopes are verified by
   `IsolatedPackageManager` / `CatalogVerifier` over exact UTF-8 payload bytes with domain
   separation (`openggf-isolated-catalog-v1\0`), expiry and clock-skew bounds, monotonic

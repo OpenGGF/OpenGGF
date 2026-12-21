@@ -35,10 +35,15 @@ public final class CatalogTrustPolicy {
 
     private CatalogTrustPolicy(Builder builder) {
         Map<String, TrustedCatalogKey> keys = new LinkedHashMap<>();
+        Set<String> fingerprints = new LinkedHashSet<>();
         for (TrustedCatalogKey key : builder.trustedKeys) {
             Objects.requireNonNull(key, "trustedKey");
             if (keys.putIfAbsent(key.keyId(), key) != null) {
                 throw new IllegalArgumentException("Duplicate trusted catalog keyId: " + key.keyId());
+            }
+            // Count independent public keys. Reject aliases even if one of the IDs is revoked.
+            if (!fingerprints.add(key.fingerprintSha256())) {
+                throw new IllegalArgumentException("Duplicate trusted catalog public key");
             }
         }
         Set<String> revoked = new LinkedHashSet<>();

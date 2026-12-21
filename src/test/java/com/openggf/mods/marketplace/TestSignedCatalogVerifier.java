@@ -117,6 +117,16 @@ class TestSignedCatalogVerifier {
     }
 
     @Test
+    void eachSignerMustHaveItsOwnPublicKeyAcrossEncodingsAndRevocations() throws Exception {
+        var original = TrustedCatalogKey.fromPublicKey("primary", ephemeralEd25519().getPublic());
+        var alias = TrustedCatalogKey.fromRawEd25519("backup", original.rawPublicKey());
+        assertThrows(IllegalArgumentException.class, () -> CatalogTrustPolicy.builder()
+                .addTrustedKey(original).addTrustedKey(alias).signatureThreshold(2).build());
+        assertThrows(IllegalArgumentException.class, () -> CatalogTrustPolicy.builder()
+                .addTrustedKey(original).addTrustedKey(alias).revokeKeyId("primary").build());
+    }
+
+    @Test
     void enforcesMultiKeyThresholdRevokedKeysAndDuplicateSignerRejection() throws Exception {
         KeyPair k1 = ephemeralEd25519();
         KeyPair k2 = ephemeralEd25519();
@@ -385,9 +395,6 @@ class TestSignedCatalogVerifier {
     @Test
     void exampleCatalogSchemaFixtureParsesAndVerifiesWithEphemeralKey() throws Exception {
         java.nio.file.Path examplePath = java.nio.file.Path.of("tools/mod-isolation/catalog/example-catalog-v1.json");
-        if (!java.nio.file.Files.isRegularFile(examplePath)) {
-            return;
-        }
         byte[] payload = java.nio.file.Files.readAllBytes(examplePath);
         KeyPair kp = ephemeralEd25519();
         CatalogTrustPolicy policy = CatalogTrustPolicy.builder()

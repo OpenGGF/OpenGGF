@@ -15,9 +15,11 @@ For legacy in-process executable-mod trust rules, see [Executable-mod trust](con
    download URLs, or credentials in `com.openggf.mods.marketplace`. Callers supply pinned Ed25519
    public keys through `CatalogTrustPolicy`.
 3. **Exact raw-byte signatures:** Signatures are verified over
-   `"openggf-isolated-catalog-v1\0" || exactPayloadBytes` using an established JCA `Ed25519`
-   provider (`Signature.getInstance("Ed25519")` / `KeyFactory.getInstance("Ed25519")`). Untrusted
-   JSON is never re-serialized prior to signature verification.
+   `"openggf-isolated-catalog-v1\0" || exactPayloadBytes` using the JCA Ed25519
+   provider on desktop or Bouncy Castle in Android sideload builds. Each ID must pin a distinct
+   public key, including revoked IDs. The verifier rejects a second ID for the same key even when
+   one is raw and the other uses SPKI encoding. It verifies the exact signed payload before
+   parsing its JSON.
 4. **Strict separation from legacy `mods/` and `modstate.json`:** The isolated store root must be
    absolute, normalized, non-symlink, not named `mods`, disjoint from any configured legacy `mods/`
    directory, and free of `modstate.json`. Installing, enabling, or trialing a package never writes
