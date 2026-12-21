@@ -1016,6 +1016,14 @@
   "@settings.key.launch_s3k_main_character.help": {
     "description": "Settings help for stable configuration key LAUNCH_S3K_MAIN_CHARACTER. Technical YAML documentation remains separate."
   },
+  "settings.key.launch_s3k_soundtrack.label": "Soundtrack",
+  "@settings.key.launch_s3k_soundtrack.label": {
+    "description": "Music selection in Sonic 3 & Knuckles Game Setup."
+  },
+  "settings.key.launch_s3k_soundtrack.help": "Changes music and jingles. Sound effects stay the same.",
+  "@settings.key.launch_s3k_soundtrack.help": {
+    "description": "Help for the Sonic 3 & Knuckles soundtrack selection."
+  },
   "settings.key.launch_s3k_sidekick.label": "S3K: Sidekick",
   "@settings.key.launch_s3k_sidekick.label": {
     "description": "Settings label for stable configuration key LAUNCH_S3K_SIDEKICK (launch.s3k.sidekick)."
@@ -1603,6 +1611,10 @@
   "settings.value.size": "Size",
   "@settings.value.size": {
     "description": "OpenGGF host UI: settings.value.size. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.s3": "Sonic 3",
+  "@settings.value.s3": {
+    "description": "Original Sonic 3 music in the Sonic 3 & Knuckles soundtrack selection."
   },
   "settings.value.s3k": "Sonic 3 & Knuckles",
   "@settings.value.s3k": {

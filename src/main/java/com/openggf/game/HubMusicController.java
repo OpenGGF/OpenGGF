@@ -9,6 +9,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
+import com.openggf.game.launch.LaunchProfileStore;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -65,7 +66,8 @@ public final class HubMusicController implements AutoCloseable {
                 config.getString(ROMS_DIRECTORY) + "|" + config.getString(SONIC_1_ROM) + "|"
                         + config.getString(SONIC_2_ROM) + "|" + config.getString(SONIC_3K_ROM)
                         + "|" + config.getString(SONIC_3_ROM) + "|" + config.getString(SONIC_KNUCKLES_ROM)
-                        + "|" + config.getBoolean(ROMS_PREFER_COMPOSITE) + "|" + config.getString(SONIC_CD_DISC));
+                        + "|" + config.getBoolean(ROMS_PREFER_COMPOSITE) + "|" + config.getString(SONIC_CD_DISC)
+                        + "|" + LaunchProfileStore.usesSonic3Music(gameId, config));
         if (pending.compareAndSet(false, true)) executor.execute(() -> {
             try { if (!closed) present(request); }
             finally { pending.set(false); }
@@ -113,7 +115,7 @@ public final class HubMusicController implements AutoCloseable {
         if (GameModuleRegistry.mediaKind(selected) == GameModuleRegistry.MediaKind.HOSTED_MEDIA)
             return openHostedSession(selected, config, noDevice);
         RomIdentity identity = selected.romGame().identity();
-        var source = GameModuleRegistry.createStockMenuAudio(selected);
+        var source = GameModuleRegistry.createStockMenuAudio(selected, config);
         GameAudioProfile profile = source.profile();
         int titleId = source.titleMusicId();
         try (Rom rom = Rom.fromReader(RomImageCatalogue.forCurrentWorkingDirectory(config).open(identity), "hub " + gameId)) {

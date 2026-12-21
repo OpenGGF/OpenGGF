@@ -8,19 +8,22 @@
    "id": "sonic",
    "name": "Sonic",
    "gameId": "s3k",
-   "character": "sonic"
+   "character": "sonic",
+   "idle": false
   },
   {
    "id": "tails",
    "name": "Tails",
    "gameId": "s3k",
-   "character": "tails"
+   "character": "tails",
+   "idle": false
   },
   {
    "id": "knuckles",
    "name": "Knuckles",
    "gameId": "s3k",
-   "character": "knuckles"
+   "character": "knuckles",
+   "idle": false
   }
  ],
  "dialogueTypers": [
@@ -28,6 +31,12 @@
    "id": "talk",
    "framesPerGrapheme": 1,
    "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "eggman_rage",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 3,
    "spacePauseFrames": 0
   }
  ],
@@ -62,19 +71,19 @@
    "panelArgb": -266859516,
    "borderArgb": -2068448,
    "padding": 6,
-   "pointer": false,
+   "pointer": true,
    "font": "s3k-menu"
   }
  ],
  "voices": [
   {
-   "speakerName": "Eggman",
    "tone": "HOLLOW",
    "rhythm": "WORD",
    "pitch": 48,
    "variation": 3,
    "lengthFrames": 11,
-   "level": 90
+   "level": 90,
+   "speakerActor": "eggmobile"
   }
  ],
  "shots": [
@@ -126,19 +135,20 @@
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 933,
-     "x": 0,
-     "y": 2286,
-     "interpolation": "HOLD"
+     "frame": 905,
+     "x": 252,
+     "y": 2326,
+     "interpolation": "HOLD",
+     "zoom": 2
     },
     {
-     "frame": 1124,
+     "frame": 1150,
      "x": 0,
      "y": 2286,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 1194,
+     "frame": 1200,
      "x": 50,
      "y": 2306,
      "interpolation": "HOLD"
@@ -197,6 +207,12 @@
       "urgency": 0.2
      },
      {
+      "frame": 620,
+      "kind": "GESTURE",
+      "gesture": "point",
+      "holdFrames": 110
+     },
+     {
       "frame": 1122,
       "kind": "MOVE_TO",
       "x": 262,
@@ -242,6 +258,12 @@
       "urgency": 0.3
      },
      {
+      "frame": 960,
+      "kind": "GESTURE",
+      "gesture": "face-camera",
+      "holdFrames": 90
+     },
+     {
       "frame": 1132,
       "kind": "MOVE_TO",
       "x": 222,
@@ -275,6 +297,12 @@
       "holdFrames": 16
      },
      {
+      "frame": 968,
+      "kind": "GESTURE",
+      "gesture": "shadowbox",
+      "holdFrames": 120
+     },
+     {
       "frame": 1126,
       "kind": "MOVE_TO",
       "x": 304,
@@ -296,11 +324,11 @@
      "text": "Stay back! Disconnect that engine and you'll bring the whole ship down!",
      "typerId": "talk",
      "skinId": "eggman",
-     "x": 60,
+     "x": 12,
      "y": 8,
      "width": 280,
      "height": 73,
-     "speakerName": "Eggman"
+     "speakerActor": "eggmobile"
     },
     {
      "startFrame": 546,
@@ -318,13 +346,13 @@
      "startFrame": 909,
      "endFrame": 1118,
      "text": "I can still finish this!",
-     "typerId": "talk",
+     "typerId": "eggman_rage",
      "skinId": "eggman",
      "x": 120,
      "y": 8,
      "width": 160,
      "height": 62,
-     "speakerName": "Eggman"
+     "speakerActor": "eggmobile"
     }
    ],
    "cameraEffects": [
@@ -359,7 +387,7 @@
      "kind": "MUSIC_STOP"
     },
     {
-     "frame": 60,
+     "frame": 40,
      "kind": "ROM_SFX",
      "gameId": "s3k",
      "soundId": 190
@@ -381,8 +409,301 @@
      "kind": "ROM_MUSIC",
      "gameId": "s3k",
      "music": "BOSS"
+    },
+    {
+     "frame": 1120,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 96
     }
-   ]
+   ],
+   "objects": {
+    "eggmobile": [
+     {
+      "frame": 0,
+      "x": 352,
+      "y": 2160,
+      "mode": "POSE",
+      "interpolation": "HOLD"
+     },
+     {
+      "frame": 40,
+      "x": 352,
+      "y": 2160,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 84,
+      "x": 352,
+      "y": 2410,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 114,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 144,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 174,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 204,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 234,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 264,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 294,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 324,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 354,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 384,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 414,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 444,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 474,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 504,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 534,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 564,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 594,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 624,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 654,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 684,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 714,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 744,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 774,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 804,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 834,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 864,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 894,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 924,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 954,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 984,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 1014,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 1044,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 1074,
+      "x": 352,
+      "y": 2406,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 1104,
+      "x": 352,
+      "y": 2413,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 1120,
+      "x": 352,
+      "y": 2410,
+      "mode": "POSE",
+      "interpolation": "SMOOTH"
+     },
+     {
+      "frame": 1146,
+      "x": 352,
+      "y": 2150,
+      "mode": "POSE",
+      "interpolation": "HOLD"
+     }
+    ]
+   }
+  }
+ ],
+ "objectCast": [
+  {
+   "id": "eggmobile",
+   "name": "Eggman",
+   "gameId": "s3k",
+   "zone": 6,
+   "act": 0,
+   "objectId": 195
   }
  ]
 }

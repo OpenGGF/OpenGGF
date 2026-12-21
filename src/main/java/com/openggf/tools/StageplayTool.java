@@ -283,6 +283,23 @@ public final class StageplayTool {
                 capabilities.add("FLY_TO"); capabilities.add("HOVER");
             }
             if (definition.secondaryAbility() == com.openggf.sprites.playable.SecondaryAbility.GLIDE && module.getPolicies().rules().playerCapability().glideAttacksEnabled()) capabilities.add("GLIDE_TO");
+            // Named Live gestures: catalogued entries of this character's own ROM scripts.
+            var gestures = report.putArray("gestures");
+            for (var gesture : com.openggf.stageplay.StageplayGestures.forCharacter(code, character)) {
+                int[] frames = sprites.animationFrames(gesture.animation());
+                var shown = new java.util.ArrayList<Integer>();
+                for (int entry = gesture.first(); entry <= gesture.last() && entry < frames.length; entry++)
+                    shown.add(frames[entry]);
+                if (!shown.equals(gesture.mappingFrames()))
+                    throw new IOException("ROM script does not hold gesture " + gesture.name());
+                var entry = gestures.addObject();
+                entry.put("name", gesture.name()).put("mode", gesture.mode().name())
+                        .put("animation", gesture.animation()).put("firstEntry", gesture.first())
+                        .put("lastEntry", gesture.last()).put("delay", sprites.animationDelay(gesture.animation()))
+                        .put("description", gesture.description());
+                entry.set("mappingFrames", JSON.valueToTree(shown));
+            }
+            if (!gestures.isEmpty()) capabilities.add("GESTURE");
             var animations = report.putArray("animations");
             // Stock animation bytecode indexes are bytes; absent scripts return an empty array.
             for (int animation = 0; animation < 256; animation++) {

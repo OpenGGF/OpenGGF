@@ -549,6 +549,11 @@ under the matching area heading; see the
   Doomsday are timed from their release, since the Tornado and the flight
   controller carry the player before control.
 
+- **Sonic 3 & Knuckles** now has a **Soundtrack** option in **Game Setup**.
+  Choose **Sonic 3** for the original title, Knuckles' theme, miniboss music,
+  jingles and more. Both soundtracks come from the same ROM. **Sonic 3&K**
+  stays selected by default.
+
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
   PSG volume and signed modulation envelopes follow the cartridge driver,
@@ -3039,6 +3044,15 @@ under the matching area heading; see the
   of squashed onto it, and a dialogue's last line keeps them inside its panel. The line metric is
   still ten rows, and engine menus are unchanged.
 
+- **Stageplay actors stand still and gesture on cue.** A Live cast member with `"idle": false`
+  holds its standing frame instead of drifting into the game's wait and boredom animation
+  mid-line. A `GESTURE` action (`"gesture": "point", "holdFrames": 90`) shows a named pose or
+  animation for its hold, then hands the player back to Live control. Gestures are entries of
+  each character's own ROM animation scripts: Sonic 3 & Knuckles Sonic (`point`, `thumbs-up`,
+  `look-back`, `foot-tap`, `face-camera`, `victory`), Tails and Knuckles, plus Sonic 2 Sonic and
+  Tails and Sonic 1 Sonic. `catalog --character` lists each character's gestures. Existing
+  scenes keep their exact bytes.
+
 - **Stageplay dialogue can use the games' own lettering.** A dialogue skin's optional `font`
   chooses `s2-menu` or `s3k-menu`, the level-select capitals decoded from that game's ROM, so a
   mod's cutscenes can match its menus. Lowercase draws as capitals in 8-pixel cells on a 10-pixel
@@ -3189,9 +3203,15 @@ under the matching area heading; see the
   screen fades and victory tallies move snappily (press Accept to finish counting early) while
   keeping notices readable; cursor sounds respond across every battle, menu, shop and title
   navigation step; **High Tide** is balanced to sit cleanly under the tally and register
-  sound effects; and defeating foes and bosses keeps them drawn through the finishing lunge
+  sound effects; defeating foes and bosses keeps them drawn through the finishing lunge
   and damage popup until their explosion animation completes, landing victory ring and XP
-  rewards with the results tally rather than mid-attack.
+  rewards with the results tally rather than mid-attack; rival Knuckles and party heroes recoil
+  with their ROM hurt pose and knockback when hit; and destroying the Convergence Engine plays
+  a skippable multi-stage finale with rising-tempo Sonic 3 & Knuckles boss explosions, building
+  screen shake, a single white peak bloom, breaking machine parts sinking out of frame, and
+  Eggman ejecting and fleeing in the Egg Mobile before the DEFEATED tally opens, while a low
+  Death Egg rumble and sporadic background explosions continue behind the still tally plates
+  until the escape cutscene begins.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
@@ -3297,6 +3317,15 @@ under the matching area heading; see the
     x=…: needs Run* (and *more Attempt frames* when needed). The Stageplay
     front end works this out with one bounded Run rehearsal of its own; the
     rehearsal is advice only and is never applied.
+
+- **Stageplay: the Master Emerald keeps its green outside Hidden Palace.** A
+  Posed or Held object from another zone is drawn from a picture prepared in
+  its own zone, where only its constructor runs. The S3K Master Emerald writes
+  its green itself each frame it is on screen (loc_90700), so the picture kept
+  Hidden Palace's level colours and the emerald drew red with a white arrow in
+  every other zone. Objects whose on-screen routine writes their own colours
+  can now apply just those writes while the picture is prepared; the Master
+  Emerald does so, without advancing its palette script.
 
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a

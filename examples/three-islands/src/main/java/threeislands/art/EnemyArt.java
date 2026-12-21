@@ -30,9 +30,21 @@ public final class EnemyArt {
         this.heroes = heroes;
     }
 
+    /** Playable hero represented by {@code kind} when it uses a character sprite sheet, or null for badniks/machines. */
+    public static HeroId playableHero(EnemyKind kind) {
+        if (kind != null && kind.art.equals("s3k:knuckles")) return HeroId.KNUCKLES;
+        return null;
+    }
+
+    /** True when {@code kind} is rendered from a playable character's ROM sprite sheet (e.g. rival Knuckles). */
+    public static boolean isPlayableSprite(EnemyKind kind) {
+        return playableHero(kind) != null;
+    }
+
     /** True when every sprite this foe needs decoded. */
     public boolean available(EnemyKind kind) {
-        if (kind.art.equals("s3k:knuckles")) return heroes.available("s3k", HeroId.KNUCKLES);
+        HeroId hero = playableHero(kind);
+        if (hero != null) return heroes.available("s3k", hero);
         return !parts(kind, 0).isEmpty();
     }
 
@@ -46,8 +58,17 @@ public final class EnemyArt {
      * a little higher. Returns the drawn height in pixels (for cursors and numbers).
      */
     public int draw(SceneCanvas canvas, EnemyKind kind, double x, double floorY, long ticks, SceneDraw style) {
-        if (kind.art.equals("s3k:knuckles")) {
-            heroes.draw(canvas, "s3k", HeroId.KNUCKLES, Heroes.IDLE, x, floorY, true, ticks, style, -1);
+        return draw(canvas, kind, x, floorY, ticks, style, Heroes.IDLE);
+    }
+
+    /**
+     * Draws {@code kind} using {@code pose} when it is a playable-character sprite (such as
+     * {@link Heroes#HURT} on a rival hit); badniks and machines ignore {@code pose}.
+     */
+    public int draw(SceneCanvas canvas, EnemyKind kind, double x, double floorY, long ticks, SceneDraw style, int pose) {
+        HeroId hero = playableHero(kind);
+        if (hero != null) {
+            heroes.draw(canvas, "s3k", hero, pose, x, floorY, true, ticks, style, -1);
             return 40;
         }
         SpriteComposition.Placement placed = placement(kind, x, floorY, ticks, style);
@@ -59,6 +80,104 @@ public final class EnemyArt {
         }
         placed.draw(canvas);
         return (int) (floorY - placed.bounds().top());
+    }
+
+    /**
+     * Draws the Convergence Engine during its multi-stage defeat finale: panicking inside the
+     * shell while explosions build ({@code breakupTicks < 0}), then splitting into falling
+     * ROM machine parts as Eggman ejects in the Egg Mobile ({@code s3k:ship_lbz} frame 5,
+     * defeated head frame 3, thruster flame frame 6) and flees off the upper-right edge.
+     */
+    public int drawConvergenceFinale(SceneCanvas canvas, double x, double floorY, long ticks,
+            int dyingTicks, int breakupTicks, SceneDraw style) {
+        float baseOriginY = (float) (floorY - 8.0 - restBottom(EnemyKind.CONVERGENCE_ENGINE));
+        if (breakupTicks < 0) {
+            // Intact machine with Robotnik panicking (frame 2) or defeated (frame 3) in the cockpit.
+            int headFrame = dyingTicks >= 110 ? 3 : 2;
+            List<Part> parts = bigArmParts(ticks, headFrame);
+            if (parts.isEmpty()) return 120;
+            var composition = new SpriteComposition(parts.stream().map(p -> new SpriteComposition.Part(
+                    p.sprite(), p.dx(), p.dy(), p.flip())).toList());
+            SpriteComposition.Placement placed = composition.place(
+                    (float) x, baseOriginY, style.withFlipX(false).withFlipY(false));
+            placed.draw(canvas);
+            return (int) (floorY - placed.bounds().top());
+        }
+        // Phase: machine parts break apart and sink below the floor under gravity.
+        double t = breakupTicks;
+        float pieceAlpha = breakupTicks <= 44 ? 1f : Math.max(0f, 1f - (breakupTicks - 44) / 18f);
+        SceneDraw pieceStyle = style.withAlpha(pieceAlpha).withFlipX(false).withFlipY(false);
+        if (pieceAlpha > 0f) {
+            // {frame, restDx, restDy, vx, vy, gravity}
+            double[][] pieces = {
+                {1,   0,   -0x18, -0.9, -2.1, 0.16}, // dome spikes
+                {0,   0xC, -0x14,  0.2, -0.4, 0.13}, // armored torso
+                {3,   0x21, 0x0B,  1.1, -1.1, 0.15}, // upper arm
+                {2,   0x14, 0x22,  0.7, -0.5, 0.16}, // elbow
+                {4,  -0x16, 0x20, -1.1, -0.8, 0.15}, // forearm
+                {8,  -0x36, 0x20, -1.7, -1.4, 0.16}, // claw
+            };
+            SceneSpriteSet boss = art.sprites("s3k:lbz_boss2");
+            if (boss != null) {
+                for (double[] p : pieces) {
+                    int frame = (int) p[0];
+                    if (frame >= boss.frameCount()) continue;
+                    SceneSprite sprite = boss.frame(frame);
+                    if (sprite == null) continue;
+                    double px = x + p[1] + p[3] * t;
+                    double py = baseOriginY + p[2] + p[4] * t + 0.5 * p[5] * t * t;
+                    if (py - sprite.height() < canvas.height() + 16) {
+                        canvas.draw(sprite, (float) px, (float) py, pieceStyle);
+                    }
+                }
+            }
+        }
+        // Eggman ejecting in the standalone Egg Mobile (Map_RobotnikShip frame 5 + defeated head 3 + flame 6).
+        SceneSpriteSet ship = art.sprites("s3k:ship_lbz");
+        if (ship != null && ship.frameCount() > 6) {
+            boolean fleeing = breakupTicks >= 16;
+            double eggX;
+            double eggY;
+            if (!fleeing) {
+                eggX = x;
+                eggY = Math.max(54.0, baseOriginY - 2.0 * t + 0.04 * t * t);
+            } else {
+                double u = breakupTicks - 16;
+                eggX = x + 1.4 * u + 0.14 * u * u;
+                eggY = Math.max(54.0, baseOriginY - 21.8 - 0.12 * u);
+            }
+            if (eggX < canvas.width() + 48 && eggY > -48) {
+                SceneDraw shipDraw = SceneDraw.plain().withFlipX(fleeing);
+                if (fleeing) {
+                    SceneSprite flame = ship.frame(6);
+                    if (flame != null) canvas.draw(flame, (float) (eggX - 0x1E), (float) eggY, shipDraw);
+                }
+                SceneSprite head = ship.frame(3);
+                if (head != null) canvas.draw(head, (float) eggX, (float) (eggY - 0x1C), shipDraw);
+                SceneSprite hull = ship.frame(5);
+                if (hull != null) canvas.draw(hull, (float) eggX, (float) eggY, shipDraw);
+            }
+        }
+        return 120;
+    }
+
+    private List<Part> bigArmParts(long ticks, int headFrame) {
+        List<Part> parts = new ArrayList<>();
+        // Obj_LBZFinalBoss2: Robotnik's cockpit (ship 8) on the arm's shoulder (1, 0), the
+        // upper arm (3, 2) and the claw (4-7 forearm, 8-$B tip) cycling its grab.
+        if (headFrame < 2 && ticks % 2 == 0) add(parts, "s3k:lbz_boss2_l0", 0xC, 0x38, -0x14, false);
+        add(parts, "s3k:lbz_boss2", 1, 0, -0x18, false);
+        add(parts, "s3k:ship_lbz", headFrame, 0, -0x1C, false);
+        add(parts, "s3k:ship_lbz", 8, 0, 0, false);
+        add(parts, "s3k:lbz_boss2", 0, 0xC, -0x14, false);
+        int[] tip = {8, 9, 0xA, 9, 8, 0xB};
+        int[] fore = {4, 5, 6, 5, 4, 7};
+        int step = headFrame >= 2 ? 0 : (int) ((ticks / 10) % 6);
+        add(parts, "s3k:lbz_boss2", 3, 0x21, 0xB, false);
+        add(parts, "s3k:lbz_boss2", tip[step], -0x36, 0x20, false);
+        add(parts, "s3k:lbz_boss2", 2, 0x14, 0x22, false);
+        add(parts, "s3k:lbz_boss2", fore[step], -0x16, 0x20, false);
+        return parts;
     }
 
     /**
@@ -176,22 +295,7 @@ public final class EnemyArt {
                 add(parts, "s3k:lbz_boss1", 0, 0, 8, false);
                 add(parts, "s3k:lbz_boss1", 2, 0, -0x14, false);
             }
-            case "boss:big_arm" -> {
-                // Obj_LBZFinalBoss2: Robotnik's cockpit (ship 8) on the arm's shoulder (1, 0), the
-                // upper arm (3, 2) and the claw (4-7 forearm, 8-$B tip) cycling its grab.
-                if (ticks % 2 == 0) add(parts, "s3k:lbz_boss2_l0", 0xC, 0x38, -0x14, false);
-                add(parts, "s3k:lbz_boss2", 1, 0, -0x18, false);
-                add(parts, "s3k:ship_lbz", (ticks / 6) % 2 == 0 ? 0 : 1, 0, -0x1C, false);
-                add(parts, "s3k:ship_lbz", 8, 0, 0, false);
-                add(parts, "s3k:lbz_boss2", 0, 0xC, -0x14, false);
-                int[] tip = {8, 9, 0xA, 9, 8, 0xB};
-                int[] fore = {4, 5, 6, 5, 4, 7};
-                int step = (int) ((ticks / 10) % 6);
-                add(parts, "s3k:lbz_boss2", 3, 0x21, 0xB, false);
-                add(parts, "s3k:lbz_boss2", tip[step], -0x36, 0x20, false);
-                add(parts, "s3k:lbz_boss2", 2, 0x14, 0x22, false);
-                add(parts, "s3k:lbz_boss2", fore[step], -0x16, 0x20, false);
-            }
+            case "boss:big_arm" -> parts.addAll(bigArmParts(ticks, (ticks / 6) % 2 == 0 ? 0 : 1));
             case "boss:egg_robo" -> {
                 // ChildObjDat_919D0: gun arm (2) at (-$1C,-4) and legs (4-6) at (-$C,$1C) behind
                 // the body, which alternates 1/3 (backpack flame).

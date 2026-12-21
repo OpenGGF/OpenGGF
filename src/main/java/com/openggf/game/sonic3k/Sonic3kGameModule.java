@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
 import com.openggf.game.Game;
@@ -162,6 +163,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
     private final java.util.Map<Sonic3kAudioResourceProfile, GameAudioProfile> audioProfiles =
             new java.util.EnumMap<>(Sonic3kAudioResourceProfile.class);
+    private final GameAudioProfile sonic3MusicProfile = Sonic3kAudioProfile.withSonic3Music();
     /**
      * ROM {@code AIZ_vine_angle}, advanced by {@code ChangeRingFrame}
      * (sonic3k.asm:9729) and never cleared by a level or special-stage init --
@@ -372,13 +374,16 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     public GameAudioProfile getAudioProfile() {
         var resources = Sonic3kAudioResourceProfile.LOCKED_ON;
         var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        boolean activeRoot = false;
         if (world != null) {
             if (com.openggf.game.internal.NativeGameModuleLineage.root(world.rootGameModule()) == this) {
+                activeRoot = true;
                 resources = world.getDataSource().rom()
                         .map(Sonic3kAudioResourceProfile::fromRom).orElse(resources);
             }
         } else if (com.openggf.game.internal.NativeGameModuleLineage.root(
                 GameServices.bootstrapGameModule()) == this) {
+            activeRoot = true;
             var roms = GameServices.rom();
             if (roms.isRomAvailable()) {
                 try {
@@ -391,6 +396,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         // Detached S3K donors declare locked-on resources. Only this actual root
         // resolves its current source; another world's ambient ROM has no authority.
         // Cache immutable profiles, never a ROM reader or an old world's selection.
+        if (activeRoot && resources == Sonic3kAudioResourceProfile.LOCKED_ON
+                && GameServices.configuration().getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC)) {
+            return sonic3MusicProfile;
+        }
         return audioProfiles.computeIfAbsent(resources, Sonic3kAudioProfile::new);
     }
 

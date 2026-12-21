@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 
 import static com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2;
+import static com.openggf.game.MasterTitleScreen.GameEntry.SONIC_3K;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,6 +74,30 @@ class TestSuspendedSettings {
         config.clearSessionOverrides(); // the next launch, as MasterTitleLaunchCoordinator.prepareExit does
         assertEquals(!audioBefore, config.getBoolean(SonicConfiguration.AUDIO_ENABLED));
         assertTrue(config.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS));
+    }
+
+    @Test
+    void soundtrackEditsWaitForANewGameInBothDirections() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        var launch = new MasterTitleLaunchCoordinator(config);
+        launch.prepareExit(SONIC_3K.gameId, false);
+        for (boolean selectSonic3 : new boolean[]{true, false}) {
+            var paused = SuspendedSettings.suspend(config);
+            var edited = store.load(SONIC_3K).withNext(LaunchProfile.Row.SOUNDTRACK, SONIC_3K);
+            store.save(SONIC_3K, edited);
+            store.save(SONIC_2, LaunchProfile.stockFor(SONIC_2));
+            var saved = new LaunchProfileStore(SonicConfigurationService.createStandalone(directory));
+            assertEquals(selectSonic3, saved.load(SONIC_3K).sonic3Music());
+            assertFalse(saved.load(SONIC_2).sonic3Music());
+            paused.resume(config, SONIC_3K, true);
+            assertEquals(!selectSonic3, config.getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC));
+            launch.prepareExit(SONIC_3K.gameId, true);
+            assertFalse(config.getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC),
+                    "Programmatic launches skip Game Setup");
+            launch.prepareExit(SONIC_3K.gameId, false);
+            assertEquals(selectSonic3, config.getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC));
+        }
     }
 
     @Test

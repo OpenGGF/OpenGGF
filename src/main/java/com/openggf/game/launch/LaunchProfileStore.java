@@ -91,6 +91,12 @@ public class LaunchProfileStore {
     }
 
 
+    /** Saved choice for a fresh launch or the hub's independent title preview. */
+    public static boolean usesSonic3Music(String gameId, SonicConfigurationService config) {
+        return MasterTitleScreen.GameEntry.SONIC_3K.gameId.equals(gameId)
+                && "s3".equals(config.getString(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK));
+    }
+
     public LaunchProfile load(MasterTitleScreen.GameEntry entry) {
         Keys keys = keysFor(entry);
         String crossGameSource = configService.getString(keys.crossGameSource());
@@ -105,7 +111,8 @@ public class LaunchProfileStore {
                 LaunchToggle.parse(configService.getString(keys.debugTools())),
                 configService.getString(keys.aspect()),
                 configService.getString(keys.mainCharacter()),
-                configService.getString(keys.sidekick()))
+                configService.getString(keys.sidekick()),
+                usesSonic3Music(entry.gameId, configService))
                 .sanitizedFor(entry, patchMainCharacters(entry));
     }
 
@@ -117,14 +124,16 @@ public class LaunchProfileStore {
         Objects.requireNonNull(profile, "profile");
         Keys keys = keysFor(entry);
         LaunchProfile sanitized = sanitize(profile, entry);
-        // Keep sanitization with the launch-profile owner; publish all six values together.
-        Map<SonicConfiguration, Object> values = Map.of(
-                keys.rewind(), sanitized.rewind().persisted(),
-                keys.crossGameSource(), sanitized.crossGameSource(),
-                keys.debugTools(), sanitized.debugTools().persisted(),
-                keys.aspect(), sanitized.aspect(),
-                keys.mainCharacter(), sanitized.mainCharacter(),
-                keys.sidekick(), sanitized.sidekick());
+        Map<SonicConfiguration, Object> values = new EnumMap<>(SonicConfiguration.class);
+        values.put(keys.rewind(), sanitized.rewind().persisted());
+        values.put(keys.crossGameSource(), sanitized.crossGameSource());
+        values.put(keys.debugTools(), sanitized.debugTools().persisted());
+        values.put(keys.aspect(), sanitized.aspect());
+        values.put(keys.mainCharacter(), sanitized.mainCharacter());
+        values.put(keys.sidekick(), sanitized.sidekick());
+        if (entry == MasterTitleScreen.GameEntry.SONIC_3K) {
+            values.put(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, sanitized.sonic3Music() ? "s3" : "s3k");
+        }
         try {
             ConfigurationPersistence.apply(configService, values);
         } catch (IOException e) {
@@ -157,8 +166,7 @@ public class LaunchProfileStore {
                 .find(com.openggf.game.CharacterKey.parsePersisted(after.mainCharacter()));
         var sidekick = definition.map(com.openggf.game.CharacterDefinition::defaultSidekick).orElse(null);
         if (sidekick == null || !patchMainCharacters(entry).contains(sidekick.persisted())) return after;
-        return sanitize(new LaunchProfile(after.rewind(), after.crossGameSource(), after.debugTools(),
-                after.aspect(), after.mainCharacter(), sidekick.persisted()), entry);
+        return sanitize(after.withSidekicks(sidekick.persisted()), entry);
     }
 
     public boolean isNonStandard(LaunchProfile profile, LaunchProfile.Row row,

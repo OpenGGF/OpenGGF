@@ -780,6 +780,14 @@ public enum SonicConfiguration {
 
 	/** Host display preference for Japanese cartridge graphics, independent of PAL/NTSC timing. */
 	@EngineOnly
-	DISPLAY_JAPANESE_GRAPHICS;
+	DISPLAY_JAPANESE_GRAPHICS,
+
+	/** Soundtrack saved in Sonic 3 &amp; Knuckles Game Setup. */
+	@EngineOnly
+	LAUNCH_S3K_SOUNDTRACK,
+
+	/** Running game's music selection, independent of edits made while suspended. */
+	@EngineOnly
+	S3K_USE_SONIC_3_MUSIC;
 
 }

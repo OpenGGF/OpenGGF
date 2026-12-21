@@ -65,6 +65,7 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     private static final int MUS_CREDITS_K = 0xDC;
 
     private final Sonic3kAudioResourceProfile resources;
+    private final boolean sonic3Music;
 
     /**
      * {@code zPlaySoundByIndex} (Sound/Z80 Sound Driver.asm:1641-1644) tests the native
@@ -161,8 +162,18 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     }
 
     public Sonic3kAudioProfile(Sonic3kAudioResourceProfile resources) {
+        this(resources, false);
+    }
+
+    /** Select the second cartridge's songs while keeping the locked-on driver, requests and SFX. */
+    public static Sonic3kAudioProfile withSonic3Music() {
+        return new Sonic3kAudioProfile(Sonic3kAudioResourceProfile.LOCKED_ON, true);
+    }
+
+    private Sonic3kAudioProfile(Sonic3kAudioResourceProfile resources, boolean sonic3Music) {
         super(SOUND_MAP, musicMap(resources));
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
+        this.sonic3Music = sonic3Music;
     }
 
     public Sonic3kAudioResourceProfile resourceProfile() {
@@ -179,7 +190,7 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
 
     @Override
     public SmpsLoader createSmpsLoader(Rom rom) {
-        return new Sonic3kSmpsLoader(rom, resources);
+        return new Sonic3kSmpsLoader(rom, resources, sonic3Music);
     }
 
     @Override

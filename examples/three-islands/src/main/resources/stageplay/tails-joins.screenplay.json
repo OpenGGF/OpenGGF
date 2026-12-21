@@ -8,19 +8,22 @@
    "id": "sonic",
    "name": "Sonic",
    "gameId": "s3k",
-   "character": "sonic"
+   "character": "sonic",
+   "idle": false
   },
   {
    "id": "tails",
    "name": "Tails",
    "gameId": "s3k",
-   "character": "tails"
+   "character": "tails",
+   "idle": false
   },
   {
    "id": "knuckles",
    "name": "Knuckles",
    "gameId": "s3k",
-   "character": "knuckles"
+   "character": "knuckles",
+   "idle": false
   }
  ],
  "dialogueTypers": [
@@ -41,6 +44,12 @@
    "framesPerGrapheme": 2,
    "punctuationPauseFrames": 10,
    "spacePauseFrames": 0
+  },
+  {
+   "id": "tails_shy",
+   "framesPerGrapheme": 3,
+   "punctuationPauseFrames": 18,
+   "spacePauseFrames": 1
   }
  ],
  "dialogueSkins": [
@@ -78,7 +87,7 @@
  "shots": [
   {
    "id": "arrive",
-   "durationFrames": 1286,
+   "durationFrames": 1348,
    "set": {
     "gameId": "s2",
     "zone": 0,
@@ -92,41 +101,41 @@
      "interpolation": "HOLD"
     },
     {
-     "frame": 84,
+     "frame": 106,
      "x": 300.0,
      "y": 448.0,
      "interpolation": "SMOOTH"
     },
     {
-     "frame": 140,
+     "frame": 116,
      "x": 412.0,
      "y": 544.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
-     "frame": 940,
+     "frame": 1002,
      "x": 412.0,
      "y": 544.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
-     "frame": 1050,
+     "frame": 1112,
      "x": 370.0,
      "y": 544.0,
      "interpolation": "HOLD",
      "zoom": 2
     },
     {
-     "frame": 1194,
+     "frame": 1256,
      "x": 370.0,
      "y": 544.0,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
-     "frame": 1285,
+     "frame": 1347,
      "x": 460.0,
      "y": 544.0,
      "interpolation": "HOLD",
@@ -137,9 +146,9 @@
     "sonic": [
      {
       "frame": 0,
-      "x": 430,
-      "y": 624,
-      "facing": "LEFT"
+      "x": 262,
+      "y": 648,
+      "facing": "RIGHT"
      }
     ],
     "tails": [
@@ -180,6 +189,12 @@
    "actions": {
     "tails": [
      {
+      "frame": 140,
+      "kind": "GESTURE",
+      "gesture": "victory",
+      "holdFrames": 120
+     },
+     {
       "frame": 450,
       "kind": "MOVE_TO",
       "x": 549,
@@ -193,18 +208,24 @@
       }
      },
      {
-      "frame": 924,
+      "frame": 630,
+      "kind": "GESTURE",
+      "gesture": "face-camera",
+      "holdFrames": 110
+     },
+     {
+      "frame": 986,
       "kind": "JUMP",
       "holdFrames": 10
      },
      {
-      "frame": 925,
+      "frame": 987,
       "kind": "WAIT",
       "condition": "GROUNDED",
       "timeoutFrames": 60
      },
      {
-      "frame": 926,
+      "frame": 988,
       "kind": "MOVE_TO",
       "x": 414,
       "y": 624,
@@ -217,17 +238,17 @@
       }
      },
      {
-      "frame": 927,
+      "frame": 989,
       "kind": "WAIT",
       "condition": "ARRIVED",
       "timeoutFrames": 150
      },
      {
-      "frame": 928,
+      "frame": 990,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 1206,
+      "frame": 1268,
       "kind": "MOVE_TO",
       "x": 740,
       "y": 624,
@@ -236,21 +257,23 @@
     ],
     "sonic": [
      {
-      "frame": 46,
-      "kind": "FACE_RIGHT"
-     },
-     {
-      "frame": 194,
+      "frame": 6,
       "kind": "MOVE_TO",
       "x": 452,
       "y": 624,
-      "urgency": 0.25,
+      "urgency": 1.0,
       "motion": {
        "startingAction": "WALK",
-       "travelSpeed": "WALK",
-       "endingAction": "GENTLE_STOP",
+       "travelSpeed": "RUN",
+       "endingAction": "HARD_STOP",
        "endingFacing": "RIGHT"
       }
+     },
+     {
+      "frame": 290,
+      "kind": "GESTURE",
+      "gesture": "thumbs-up",
+      "holdFrames": 76
      },
      {
       "frame": 718,
@@ -258,7 +281,13 @@
       "holdFrames": 50
      },
      {
-      "frame": 1194,
+      "frame": 980,
+      "kind": "GESTURE",
+      "gesture": "point",
+      "holdFrames": 100
+     },
+     {
+      "frame": 1256,
       "kind": "MOVE_TO",
       "x": 760,
       "y": 624,
@@ -297,18 +326,18 @@
     },
     {
      "startFrame": 608,
-     "endFrame": 888,
+     "endFrame": 950,
      "speakerActor": "tails",
      "text": "I'm Tails. I'd like to come.",
      "x": 194,
      "y": 10,
      "width": 196,
-     "typerId": "tails",
+     "typerId": "tails_shy",
      "skinId": "tails"
     },
     {
-     "startFrame": 900,
-     "endFrame": 1176,
+     "startFrame": 962,
+     "endFrame": 1238,
      "speakerActor": "sonic",
      "text": "Alright. Show me what you've found.",
      "x": 10,
@@ -324,12 +353,40 @@
      "kind": "ROM_MUSIC",
      "gameId": "s2",
      "soundId": 130
+    },
+    {
+     "frame": 0,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 186
+    },
+    {
+     "frame": 34,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 186
+    },
+    {
+     "frame": 68,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 186
+    }
+   ],
+   "cameraEffects": [
+    {
+     "startFrame": 116,
+     "endFrame": 126,
+     "amplitudeX": 2,
+     "amplitudeY": 3,
+     "frequency": 24,
+     "seed": 1
     }
    ]
   },
   {
    "id": "watcher",
-   "durationFrames": 180,
+   "durationFrames": 246,
    "set": {
     "gameId": "s2",
     "zone": 0,
@@ -338,15 +395,15 @@
    "camera": [
     {
      "frame": 0,
-     "x": 900.0,
-     "y": 492.0,
+     "x": 884,
+     "y": 488,
      "interpolation": "SMOOTH",
      "zoom": 2
     },
     {
-     "frame": 179,
-     "x": 912.0,
-     "y": 488.0,
+     "frame": 150,
+     "x": 908,
+     "y": 492,
      "interpolation": "HOLD",
      "zoom": 2
     }
@@ -366,19 +423,25 @@
      {
       "frame": 0,
       "kind": "CROUCH",
-      "holdFrames": 84
+      "holdFrames": 70
      },
      {
-      "frame": 96,
+      "frame": 92,
+      "kind": "GESTURE",
+      "gesture": "shadowbox",
+      "holdFrames": 96
+     },
+     {
+      "frame": 196,
       "kind": "FACE_RIGHT"
      },
      {
-      "frame": 108,
+      "frame": 206,
       "kind": "JUMP",
       "holdFrames": 16
      },
      {
-      "frame": 109,
+      "frame": 207,
       "kind": "MOVE_TO",
       "x": 1200,
       "y": 557,
@@ -390,6 +453,18 @@
     {
      "frame": 0,
      "kind": "CLEAR_OBJECTS"
+    }
+   ],
+   "transition": {
+    "kind": "WIPE_RIGHT",
+    "durationFrames": 20
+   },
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "soundId": 31
     }
    ]
   }
