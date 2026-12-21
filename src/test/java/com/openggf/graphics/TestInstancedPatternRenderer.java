@@ -2,6 +2,9 @@ package com.openggf.graphics;
 
 import com.openggf.Engine;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
+import com.openggf.level.PatternDesc;
 import com.openggf.platform.gl.GL;
 import com.openggf.platform.gl.GlDriver;
 import com.openggf.tools.PresentationOffscreenTestContext;
@@ -9,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.delegatesTo;
@@ -19,6 +24,8 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -44,9 +51,11 @@ class TestInstancedPatternRenderer {
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
             try {
+                GL.install(calls);
+                doReturn("Mobile GPU").when(calls).glGetString(GL.GL_RENDERER);
                 renderer.init("shaders/shader_instanced.vert", Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL,
                         "shaders/shader_water.glsl");
-                GL.install(calls);
+                clearInvocations(calls);
                 var tile = new PatternAtlas.Entry(0, 0, 0, 0, 0, 0, 0, 1, 1);
                 for (int x : new int[]{0, 8}) {
                     renderer.beginBatch();
@@ -71,6 +80,76 @@ class TestInstancedPatternRenderer {
                 GL.install(driver);
                 renderer.cleanup();
             }
+        }
+    }
+
+    @Test
+    void softwareBatchesKeepTheSamePixelsAcrossAnUploadBoundary() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(713, 224,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            var driver = GL.driver();
+            var calls = mock(GlDriver.class, delegatesTo(driver));
+            try {
+                GL.install(calls);
+                doReturn("Mobile GPU").when(calls).glGetString(GL.GL_RENDERER);
+                byte[] expected = drawLayer();
+                doReturn("Android Emulator OpenGL ES Translator (Google SwiftShader)")
+                        .when(calls).glGetString(GL.GL_RENDERER);
+                assertArrayEquals(expected, drawLayer());
+                verify(calls, times(driver.isEmbedded() ? 1 : 2))
+                        .glDrawArraysInstanced(GL.GL_TRIANGLE_STRIP, 0, 4, 514);
+                if (driver.isEmbedded()) {
+                    verify(calls).glDrawArrays(GL.GL_TRIANGLES, 0, 512 * 6);
+                    verify(calls).glDrawArrays(GL.GL_TRIANGLES, 0, 2 * 6);
+                }
+            } finally {
+                GL.install(driver);
+            }
+        }
+    }
+
+    private static byte[] drawLayer() throws Exception {
+        var graphics = new GraphicsManager();
+        try {
+            graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            graphics.setViewport(0, 0, 713, 224);
+            graphics.setProjectionWidth(400);
+            graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 400, 0, 224));
+            var palette = new Palette();
+            palette.setColor(1, new Palette.Color((byte) 32, (byte) 0, (byte) 0));
+            palette.setColor(2, new Palette.Color((byte) 64, (byte) 0, (byte) 0));
+            graphics.cachePaletteTexture(palette, 2);
+            var art = new Pattern();
+            for (int y = 0; y < 8; y++) {
+                for (int x = 0; x < 8; x++) art.setPixel(x, y, (byte) (x < 4 && y < 4 ? 2 : 1));
+            }
+            graphics.cachePatternTexture(art, 0);
+            GL.glViewport(0, 0, 713, 224);
+            GL.glClearColor(0, 0, 0, 1);
+            GL.glClear(GL.GL_COLOR_BUFFER_BIT);
+            graphics.executeCapturedCommands(() -> {
+                graphics.beginPatternBatch();
+                for (int i = 0; i < 512; i++) {
+                    var desc = new PatternDesc(0x4000 | (i & 3) << 11);
+                    graphics.renderPatternWithId(0, desc, (i % 32) * 8, (i / 32) * 8);
+                }
+                // Cover the last tile, then draw a short strip on top of the first.
+                graphics.renderPatternWithId(0, new PatternDesc(0x4000), 248, 120);
+                graphics.renderStripPatternWithId(0, new PatternDesc(0x4800), 0, 0, 3);
+                graphics.flushPatternBatch();
+            }, 0, 0, 400, 224);
+            var pixels = ByteBuffer.allocateDirect(713 * 224 * 4);
+            GL.glReadPixels(0, 0, 713, 224, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, pixels);
+            assertEquals(GL.GL_NO_ERROR, GL.glGetError());
+            assertEquals(32, pixels.get(223 * 713 * 4));
+            assertEquals(64, pixels.get((223 * 713 + 12) * 4));
+            assertEquals(64, pixels.get((103 * 713 + 445) * 4));
+            byte[] result = new byte[pixels.remaining()];
+            pixels.get(result);
+            return result;
+        } finally {
+            graphics.cleanup();
+            RenderContext.reset();
         }
     }
 

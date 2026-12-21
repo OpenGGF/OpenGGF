@@ -126,6 +126,25 @@ public class TestPatternAtlasDirtyUploads {
     }
 
     @Test
+    void aSolidFillRequiresTheSameUploadedIndexInEveryTexel() {
+        var atlas = newFixture(64, 2).atlas();
+        long fill = 0xeeeeeeeeeeeeeeeeL;
+        atlas.restoreFrozenPattern(0, false, fill, fill, fill, fill, null);
+        assertEquals(-1, atlas.solidColourIndex(0, 2), "second slot only has a headless sample");
+        atlas.beginBatch();
+        atlas.restoreFrozenPattern(1, false, fill, fill, fill, fill, null);
+        assertEquals(-1, atlas.solidColourIndex(0, 2), "pending upload");
+        atlas.endBatch();
+        assertEquals(14, atlas.solidColourIndex(0, 2));
+        atlas.restoreFrozenPattern(1, false, fill, fill, fill, fill ^ Long.MIN_VALUE, null);
+        assertEquals(-1, atlas.solidColourIndex(0, 2), "last texel differs");
+        assertTrue(atlas.aliasEntry(7, 0));
+        atlas.restoreFrozenPattern(7, false, 0, 0, 0, 0, null);
+        assertEquals(0, atlas.solidColourIndex(7, 1));
+        assertEquals(-1, atlas.solidColourIndex(0, 1), "alias replaced the physical slot");
+    }
+
+    @Test
     void nestedRangeUploadsRemainDeferredUntilTheOuterOwnerEnds() {
         Fixture f = newFixture(1024, 4);
         f.atlas().beginBatch();

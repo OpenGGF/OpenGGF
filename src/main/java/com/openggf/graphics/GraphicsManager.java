@@ -1050,6 +1050,21 @@ public class GraphicsManager {
 		return true;
 	}
 
+	boolean trySolidPiece(int first, int palette, int x, int y, int columns, int rows) {
+		if (!presentationMaskIsPerInstance() || verticalWrapAdjustEnabled || spriteSatCollectionActive
+				|| spritePresentationSubject.paletteReplay() != null || patternAtlas == null
+				|| patternAtlas.solidColourIndex(first, columns * rows) < 0
+				|| resolveEffectivePatternPaletteTextureId() == null) {
+			return false;
+		}
+		var entry = patternAtlas.getEntry(first);
+		var renderer = instancedPatternRenderer;
+		if (!renderer.admitPattern(entry)) return false;
+		// The mapping uses one palette. Flipping a constant index cannot change the result.
+		renderer.appendAdmittedPattern(entry, palette, false, false, false, x, y, columns * 8, rows * 8);
+		return true;
+	}
+
 	private boolean tryAddInstancedPattern(PatternAtlas.Entry entry, int paletteIndex, PatternDesc desc, int x, int y) {
 		InstancedPatternRenderer renderer = instancedPatternRenderer;
 		if (!renderer.admitPattern(entry)) return false;

@@ -3861,12 +3861,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void finishScenePass(boolean sceneSuppressed) {
-		if (!sceneSuppressed && getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphicsManager);
-		else graphicsManager.flush();
-		if (!sceneSuppressed) {
-			textInputOverlay.render(inputHandler, getProjectionMatrixBuffer(), (int) projectionWidth, (int) realHeight);
-			applyDisplayShaderPhase(ShaderPhase.SCENE);
+		if (sceneSuppressed) {
+			graphicsManager.flush();
+			return;
 		}
+		flushSceneCommands();
+		textInputOverlay.render(inputHandler, getProjectionMatrixBuffer(), (int) projectionWidth, (int) realHeight);
+		applyDisplayShaderPhase(ShaderPhase.SCENE);
+	}
+
+	private void flushSceneCommands() {
+		if (getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphicsManager);
+		else graphicsManager.flush();
 	}
 
 	static boolean runFrameWithModAbort(Runnable frame, Runnable returnToTitle) {
@@ -5044,7 +5050,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		TitleCardProvider titleCardProvider = gameLoop.getTitleCardProvider();
 		boolean titleCardDrawn = drawLevelWithTitleCard(titleCardProvider);
 
-		graphicsManager.flush();
+		flushSceneCommands();
 		graphicsManager.resetForFixedFunction();
 
 		if (titleCardProvider != null && !titleCardDrawn) {
@@ -5056,6 +5062,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	/**
 	 * Draws the gameplay level. A title card its game orders beneath the level HUD
 	 * is painted inside the level's HUD pass.
+	 * Both card orders can drain the level queue before the final scene pass,
+	 * so both must check whether the host owns the current target.
 	 *
 	 * @return whether the title card was painted
 	 */
@@ -5066,7 +5074,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		return com.openggf.level.LevelHudUnderlay.draw(levelManager,
 				() -> levelManager.drawWithSpritePriority(spriteManager), () -> {
-					graphicsManager.flush();
+					flushSceneCommands();
 					graphicsManager.resetForFixedFunction();
 					titleCard.draw();
 					graphicsManager.flushScreenSpace();
@@ -5106,7 +5114,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		var overlay = GameLoopPauseInput.overlay(GameMode.LEVEL);
 		if (overlay != null) {
-			graphicsManager.flush();
+			// This drains the level queue before finishScenePass. Use the same
+			// target checks here, including the fallback for foreign framebuffers.
+			flushSceneCommands();
 			overlay.drawOverlay();
 			graphicsManager.flushScreenSpace();
 		}
@@ -5115,7 +5125,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void drawActiveLevelTitleCardOverlay() {
 		TitleCardProvider titleCardProvider = gameLoop.getTitleCardProvider();
 		if (titleCardProvider != null && titleCardProvider.isOverlayActive()) {
-			graphicsManager.flush();
+			flushSceneCommands();
 			graphicsManager.resetForFixedFunction();
 			titleCardProvider.draw();
 			graphicsManager.flushScreenSpace();
