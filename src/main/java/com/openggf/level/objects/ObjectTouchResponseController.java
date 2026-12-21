@@ -30,6 +30,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.DamageCause;
 import com.openggf.game.ShieldType;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.Knuckles;
@@ -1240,7 +1241,7 @@ final class ObjectTouchResponseController {
     private void handleTouchResponse(PlayableEntity player, ObjectInstance instance,
             TouchResponseListener listener, TouchResponseResult result, TouchResponseProfile profile,
             int resolvedTouchY) {
-        if (player == null) {
+        if (player == null || HostedPlayerBoost.breakSpikes(player, instance)) {
             return;
         }
         if (listener != null) {
@@ -1316,7 +1317,7 @@ final class ObjectTouchResponseController {
                         boolean isNowDestroyed = instance instanceof AbstractObjectInstance postAoi
                                 && postAoi.isDestroyed();
                         if (isNowDestroyed) {
-                            applyEnemyBounce(player, resolvedTouchY);
+                            if (!HostedPlayerBoost.attacking(player)) applyEnemyBounce(player, resolvedTouchY);
                             if (homing != null) homing.afterAttack(player, instance, false);
                         }
                     }
@@ -1510,6 +1511,7 @@ final class ObjectTouchResponseController {
         if (player == null) {
             return false;
         }
+        if (result.category() == TouchCategory.ENEMY && HostedPlayerBoost.attacking(player)) return true;
         Boolean raw = com.openggf.sprites.playable.PlayableSpriteInternalAccess.nativeSecondaryInvincibility(player);
         if (raw != null) {
             // Touch_Enemy (s2.asm:85479-85486): global powered form and time are not this bit.

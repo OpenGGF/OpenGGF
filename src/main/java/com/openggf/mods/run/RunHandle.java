@@ -310,6 +310,16 @@ public interface RunHandle {
                         boolean airborne, boolean facingLeft, boolean reverseGravity,
                         boolean rolling, boolean inWater, boolean objectDriven, boolean powered) { }
 
+    /**
+     * Ask for a rolling boost during {@link RunHost#admitStep}. The request applies only
+     * to this step, if admitted with controls enabled. Repeat while the button is held.
+     * The player rolls along the surface or carries a rolling jump horizontally. Stock
+     * solid and attack rules still apply, except that contact can shatter spikes.
+     * Returns false when the player cannot boost (e.g. hurt or under scripted control).
+     * Requires a loaded act without live rewind.
+     */
+    default boolean boostPlayer() { return false; }
+
     /** Read the current motion at level ready or after a step. Requires a loaded act. */
     default PlayerMotion playerMotion() {
         throw new IllegalStateException("The run has no loaded act");

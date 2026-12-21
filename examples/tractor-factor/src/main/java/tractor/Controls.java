@@ -2,6 +2,7 @@ package tractor;
 
 import com.openggf.control.ButtonPrompts;
 import com.openggf.control.ButtonPrompts.Button;
+import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInputEvent;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneButtons;
@@ -18,10 +19,12 @@ import static com.openggf.mods.ui.SceneMenuChrome.hint;
 
 /** Keep all three jump buttons free while driving. Only menus use A/C to accept and B to back out. */
 final class Controls {
+    private final int[] boostKeys = {SceneKeys.X, SceneKeys.Z, SceneKeys.F, SceneKeys.G, SceneKeys.H};
     private boolean pad;
     String yes = "";
     private String no = "";
-    boolean accept, back, pause, held;
+    boolean accept, back, pause, held, boost;
+    String boostLabel = ButtonPrompts.keyName(SceneKeys.X).orElseThrow();
     int dx, dy;
 
     void read(SceneContext ctx) {
@@ -30,6 +33,14 @@ final class Controls {
             if (e.kind() == PhysicalInputEvent.Kind.BUTTON) pad = true;
             if (e.kind() == PhysicalInputEvent.Kind.KEY) pad = false;
         }
+        int key = boostKey(ctx);
+        boolean trigger = false;
+        for (var controller : ctx.physicalInput().gamepads()) {
+            if (controller.axis(PhysicalGamepad.AXIS_RIGHT_TRIGGER) > .5f) trigger = true;
+        }
+        if (trigger) pad = true;
+        boost = trigger || ctx.keyDown(key);
+        boostLabel = pad ? ctx.messages().text("key.trigger") : ButtonPrompts.keyName(key).orElseThrow();
         boolean enterBacks = bound(ctx, Button.B, SceneKeys.ENTER);
         boolean escapeConfirms = bound(ctx, Button.A, SceneKeys.ESCAPE)
                 || bound(ctx, Button.C, SceneKeys.ESCAPE) || bound(ctx, Button.START, SceneKeys.ESCAPE);
@@ -48,6 +59,15 @@ final class Controls {
                 : enterBacks ? ctx.buttonLabel(Button.A, false).orElse("") : ctx.messages().text("key.enter");
         no = pad ? ctx.buttonLabel(Button.B, true).orElse(Button.B.name())
                 : escapeConfirms ? ctx.buttonLabel(Button.B, false).orElse("") : ctx.messages().text("key.escape");
+    }
+
+    // Keep the player's jump, Start and rewind bindings. Six candidates leave at least one free.
+    private int boostKey(SceneContext ctx) {
+        for (int key : boostKeys) {
+            if (!bound(ctx, Button.A, key) && !bound(ctx, Button.B, key) && !bound(ctx, Button.C, key)
+                    && !bound(ctx, Button.START, key) && !bound(ctx, Button.REWIND, key)) return key;
+        }
+        return SceneKeys.J;
     }
 
     private static boolean bound(SceneContext ctx, Button b, int key) {

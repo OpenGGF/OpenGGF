@@ -149,6 +149,25 @@ tractor and its rider a shared body but puts only the tractor on the
 sign. The scene draws the visiting mechanic and upgrade meter over the
 level with `launchBehind`.
 
+### A rolling boost
+
+In a loaded act with live rewind disabled, call `handle.boostPlayer()`
+inside `RunHost.admitStep`. Repeat on each step that needs thrust.
+A true result queues the request for this step only. A held step,
+suppressed input or a retry cancels the request. The method returns
+false while the player is hurt or under scripted control. Calls outside
+admission or in a rewindable act throw `IllegalStateException`.
+
+On the ground the player rolls along the surface. A rolling jump keeps
+its vertical velocity. The normal attack handles enemies and breakable
+objects. A powered hit on a badnik skips the rebound. Only the powered
+step can break a spike rack on contact. A fast roll after release leaves
+the next rack intact.
+
+Keep fuel and effects in the host. Update them in `afterStep` so that
+a paused or skipped frame costs nothing. Tractor Factor uses the same
+pickup count for its tank and upgrades.
+
 ## The run policy
 
 `GameplayRunPolicy` is fixed when the run starts and survives retries:
@@ -194,7 +213,8 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 | Callback | When |
 |---|---|
 | `onLevelReady(RunLevelStart)` | after the level loads, on launch, every retry and every fast death restart; carries the spec, a determinism fingerprint (engine build + ROM), whether a debug aid was already on, the act's size and whether this load is a fast death restart |
-| `admitStep(RunInput)` | before every level step; return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
+| `admitStep(RunInput)` | before every level step, return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
+| `onSpikeBreak(int centreX, int centreY)` | immediately before `afterStep`, once per spike object broken by a boost. The coordinates are world pixels. |
 | `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, boss arena and defeat signals, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
 | `ghosts()` | each frame: up to eight `GhostPose`s the engine draws translucently with stock character art in the correct sprite layer. A stock `appearance` draws a desaturated ghost; any other look draws it in that player's palette. A `nameplate` floats above it in the player's name colour (`NameFont`) and fades with it |
 | `drawRunwayJoin(LevelOverlayCanvas, RunHandle.RunwayJoin)` | draw a marker on a visible runway seam beneath the HUD |

@@ -25,6 +25,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
@@ -1147,6 +1148,12 @@ public final class ObjectSolidContactController {
             }
             SolidContact ridingContact = processInlineRidingObject(
                     player, instance, provider, registers, ridingPieceIndex);
+            if (ridingContact != null && HostedPlayerBoost.breakSpikes(player, instance)) {
+                releaseRidingObject(player, instance);
+                player.setOnObject(false);
+                player.setAir(true);
+                return null;
+            }
             if (!(provider instanceof MultiPieceSolidProvider)) {
                 return ridingContact;
             }
@@ -2185,6 +2192,11 @@ public final class ObjectSolidContactController {
         int minRelY = ridingThisPiece ? -16 : 0;
 
         if (relY < minRelY || relY >= totalHeight) {
+            return null;
+        }
+        // Only a committed overlap can smash a row. Read-only probes must stay pure.
+        if (apply && HostedPlayerBoost.breakSpikes(player, instance)) {
+            releaseObjectPushLatch(player, instance);
             return null;
         }
 

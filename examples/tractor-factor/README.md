@@ -40,7 +40,7 @@ confirms. Escape or B goes back. In a level, drive, jump, roll and use
 the abilities of the original game. Build up speed before a loop. The
 tyres follow the surface, and the driver keeps Sonic's normal collision
 box. A full loop in either direction earns a **Crop Circle** bonus of one
-ring per tractor level. The corn drill looks dangerous. Jump on the badnik anyway.
+ring per tractor level.
 
 IceCap puts the tractor on the snowboard run. The Doomsday gives Sonic
 50 rings for the flight, which puts Tails on a very tight schedule. Super
@@ -52,6 +52,26 @@ Returning to a tour offers the last saved stop or a fresh start. Each
 combination of installed games and tour length keeps its own bookmark in
 the mod's storage. One act leaves those bookmarks alone. The game saves
 are untouched.
+
+## The big irresponsible button
+
+Hold **X** on the keyboard or **RT/R2** on a controller to fire the nitro.
+The key beside **NITRO** changes if X is already bound to jump, Start or
+rewind. The plough works straight out of the shed. No corn drill required.
+
+- Drive straight through badniks and walls you can break by rolling.
+  Boost in a rolling jump to punch through a badnik without bouncing.
+- **Only a firing jet breaks spikes.** Let go and the tractor keeps rolling,
+  but the next row has right of way. A shield or a very fast roll won't
+  smash it. A block under a spike still stops you.
+- A full tank gives 1½ seconds of thrust. Coasting fills it in 4½ seconds.
+  Each ring you pick up adds three frames of thrust. You keep the ring.
+  Bonus rings from the tractor don't count. When the gauge says **LIFT**,
+  release the button before firing again.
+
+Bosses, solid scenery and other traps keep their usual rules. Scripted
+rides take the keys back until you can steer again. Each attempt starts
+with a full tank.
 
 ## Tails' parts catalogue
 

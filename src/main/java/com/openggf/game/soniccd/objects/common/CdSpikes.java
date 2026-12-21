@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -23,7 +24,7 @@ import java.util.List;
  * ({@code tst.w oPlayerHurt}, Spikes/Main.asm:68-69) or a time warp (Spikes/Main.asm:59-60); there are no sideways spikes and
  * no subtype frames. The Y rewind before HurtPlayer is Sonic 1's (Spikes/Main.asm:70-75).
  */
-public final class CdSpikes extends CdObject implements ReevaluatingSolidObject,
+public final class CdSpikes extends CdObject implements BreakableSpikes, ReevaluatingSolidObject,
         TouchResponseProvider, ObjectVisualFacing.NonDirectional {
     private boolean resolvedTile;
 

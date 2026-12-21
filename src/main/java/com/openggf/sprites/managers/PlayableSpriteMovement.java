@@ -48,6 +48,7 @@ import com.openggf.game.internal.GlideLandingDustPolicy;
 import com.openggf.game.internal.WallGrabSuppression;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.SuperStateController;
@@ -4302,7 +4303,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// S1/S2 (s1:01 Sonic.asm:736-750, s2.asm:36826-36840): unconditional cap at max.
 		// S3K (sonic3k.asm:23123-23156): preserves speeds already above max (undo+check).
 		PlayerMovementRules movementRules = playerMovementRulesOrNull();
-		boolean preserveSuperspeed = movementRules != null && movementRules.air().airSuperspeedPreserved()
+		// Holding the same direction as a hosted boost must not undo its impulse.
+		// Release the button and the native cap applies again on that very step.
+		boolean preserveSuperspeed = (HostedPlayerBoost.attacking(sprite)
+				|| movementRules != null && movementRules.air().airSuperspeedPreserved())
 				&& (stageRoutines == null || !stageRoutines.alwaysCapsAirSpeed(sprite));
 		// Sonic CD's ObjSonic_MoveAir has no roll-jump test (scddisasm
 		// src/Level/_Objects/Sonic/Main.asm:1559-1603).

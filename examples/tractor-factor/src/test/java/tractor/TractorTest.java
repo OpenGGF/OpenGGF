@@ -28,6 +28,26 @@ class TractorTest {
         }
     }
 
+    @Test void theNitroJetAndBladeFollowTheTractorAndStayInItsPalette() {
+        var player = new GarageTest.Player();
+        garage.nitro.controls(false, false);
+        garage.nitro.controls(true, false);
+        garage.nitro.request(player, false);
+        garage.nitro.step(0);
+        int mid = tractor.picture().originX();
+        var right = tractor.drive(garage, GarageTest.motion(0, false), 4, 0, false).image();
+        assertEquals(Pixels.WHITE, right.pixel(mid - 33, mid + 7));
+        assertEquals(Pixels.CYAN, right.pixel(mid + 30, mid + 15));
+        var ceiling = tractor.drive(garage, GarageTest.motion(128, false), 4, 0, false).image();
+        assertEquals(Pixels.WHITE, ceiling.pixel(mid + 33, mid - 7));
+        assertEquals(Pixels.CYAN, ceiling.pixel(mid - 30, mid - 15));
+        assertTrue(Arrays.stream(ceiling.pixels()).filter(c -> c != 0).distinct().count() <= 15);
+        garage.nitro.step(0);
+        var coast = tractor.drive(garage, GarageTest.motion(0, false), 4, 0, false).image();
+        assertEquals(0, coast.pixel(mid - 33, mid + 7));
+        assertEquals(0, coast.pixel(mid + 30, mid + 15));
+    }
+
     @Test void theSameEmptyTractorGetsTheSignInEveryGame() {
         byte[] original = FinishSign.portrait("s1").face().pixels();
         assertEquals(48 * 32, original.length);

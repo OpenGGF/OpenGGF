@@ -10,11 +10,25 @@ final class BarnBand {
     private final short[][] music = new short[32][];
     private final short[] cursor, ratchet, level, star, rotor, thud, ricochet, honk;
     private final short[] ignition, circle, quack, cluck, moo, oink;
+    private final short[] turbo, chug, clang;
     private int clock;
 
     BarnBand(SceneAudio audio) {
         this.audio = audio;
         cursor = tone(4, 620, 1230, .14);
+        // A turbo whistle over two diesel strokes, then a loose handful of cutlery.
+        turbo = tone(18, 145, 1280, .17);
+        mix(turbo, tone(14, 84, 330, .17));
+        drum(turbo, 0, true, .19);
+        drum(turbo, 1, false, .18);
+        chug = tone(9, 112, 74, .09);
+        drum(chug, 0, true, .10);
+        drum(chug, 4, false, .07);
+        clang = tone(11, 164, 52, .22);
+        drum(clang, 0, false, .24);
+        pluck(clang, 0, 10, 91, .17);
+        pluck(clang, 2, 9, 97, .15);
+        pluck(clang, 4, 7, 86, .12);
         level = new short[RATE / 2];
         for (int i = 0; i < 4; i++) pluck(level, i * 5, 10, 72 + new int[]{0, 4, 7, 12}[i], .25);
         star = tone(9, 1450, 2040, .10);
@@ -76,6 +90,12 @@ final class BarnBand {
 
     void ignition() { play(ignition); }
     void circle() { play(circle); }
+    void shatter() { play(clang); }
+
+    void nitro(int firing) {
+        if (firing == 1) play(turbo);
+        else if (firing > 0 && firing % 9 == 0) play(chug);
+    }
 
     void visit(Garage job) {
         switch (job.time()) {

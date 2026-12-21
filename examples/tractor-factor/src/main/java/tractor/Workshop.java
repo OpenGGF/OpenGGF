@@ -87,8 +87,13 @@ final class Workshop {
             }
         }
         String tip = tractor == null ? "shed.media" : tour.saveFailed ? "shed.save_failed"
-                : saved ? "shed.bookmark" : tick / 240 % 2 == 0 ? "shed.first" : "shed.pause";
-        centre(c, messages.text(tip), 187, tractor == null || tour.saveFailed ? RED : CYAN);
+                : saved ? "shed.bookmark" : switch (tick / 240 % 3) {
+                    case 0 -> "shed.nitro";
+                    case 1 -> "shed.first";
+                    default -> "shed.pause";
+                };
+        centre(c, tip.equals("shed.nitro") ? nitroTip(keys) : messages.text(tip), 187,
+                tractor == null || tour.saveFailed ? RED : CYAN);
         SceneMenuChrome.footer(c, keys.hints(messages, true, "action.drive", "action.back"));
     }
 
@@ -109,6 +114,7 @@ final class Workshop {
 
     void drive(SceneCanvas c, Controls keys, Itinerary tour, TractorRun run, Crew crew, int row) {
         var g = run.garage;
+        run.scrap.draw(c, run.handle.viewport(), crew);
         run.drawVisit(c, crew);
         if (run.paused) {
             String[] actions = tour.stops() > 1 ? tourMenu : actMenu;
@@ -122,12 +128,13 @@ final class Workshop {
                 if (row == i) SceneMenuChrome.focus(c, x + 12, y - 2, 204, 16);
                 centre(c, messages.text(actions[i]), y, row == i ? GOLD : TEXT);
             }
+            centre(c, nitroTip(keys), 185, CYAN);
             SceneMenuChrome.footer(c, keys.hints(messages, false, "action.select", "action.resume"));
         } else if (g.choosing()) {
             choose(c, keys, g, run.tractor, run.screenY(c) >= c.height() / 2);
         } else {
             int x = c.width() - 91;
-            c.fill(x, 8, 83, 19, 0xd0040e31);
+            c.fill(x, 8, 83, 31, 0xd0040e31);
             CompactFont.draw(c, messages.text("hud.level", Map.of("level", g.level())), x + 4, 11, 1, GOLD);
             String goal = g.installed() >= g.parts.size() ? messages.text("hud.maximum")
                     : g.waiting() ? messages.text("hud.ready")
@@ -137,18 +144,39 @@ final class Workshop {
             c.fill(x + 4, 21, 75, 2, FOCUS_FILL);
             int progress = g.progress(75);
             if (progress > 0) c.fill(x + 4, 21, progress, 2, GOLD);
-            if (g.spares() != 0) CompactFont.outlined(c, messages.text("hud.spares", Map.of("count", g.spares())),
-                    x + 29, 30, 1, CYAN, INK);
+            tank(c, x + 4, keys, g.nitro);
+            int y = 41;
+            if (g.spares() != 0) {
+                ribbon(c, messages.text("hud.spares", Map.of("count", g.spares())), y, CYAN);
+                y += 15;
+            }
             if (g.visiting()) {
                 String item = g.time() < Garage.FIT ? "hud.call"
                         : g.time() < Garage.THUMBS ? "hud.upgrade" : "part." + g.part().key(g.cover());
-                ribbon(c, messages.text(item), 41, g.time() < Garage.FIT ? TEXT : GOLD);
+                ribbon(c, messages.text(item), y, g.time() < Garage.FIT ? TEXT : GOLD);
+                y += 15;
             }
             if (g.circleBonus() > 0) {
-                ribbon(c, messages.text("hud.circle", Map.of("bonus", g.circleBonus())),
-                        g.visiting() ? 56 : 41, CYAN);
+                ribbon(c, messages.text("hud.circle", Map.of("bonus", g.circleBonus())), y, CYAN);
             }
         }
+    }
+
+    private String nitroTip(Controls keys) {
+        return messages.text("shed.nitro", Map.of("key", keys.boostLabel));
+    }
+
+    private void tank(SceneCanvas c, int x, Controls keys, Nitro tank) {
+        int colour = tank.active() ? GOLD : tank.lift() ? RED : CYAN;
+        String label = messages.text(tank.lift() ? "hud.release" : "hud.nitro");
+        CompactFont.draw(c, label, x, 25, 1, colour);
+        int keyWidth = CompactFont.width(keys.boostLabel, 1);
+        c.fill(x + 71 - keyWidth, 24, keyWidth + 4, 9, colour);
+        CompactFont.draw(c, keys.boostLabel, x + 73 - keyWidth, 25, 1, INK);
+        c.fill(x, 34, 75, 2, FOCUS_FILL);
+        int fill = tank.fuel() * 75 / Nitro.CAPACITY;
+        if (fill > 0) c.fill(x, 34, fill, 2, colour);
+        for (int i = 1; i < 5; i++) c.fill(x + 15 * i - 1, 34, 1, 2, INK);
     }
 
     private static void ribbon(SceneCanvas c, String text, int y, int colour) {
@@ -201,6 +229,7 @@ final class Workshop {
         centre(c, messages.text("inspection.cleared", Map.of("field", tour.current().name(messages))), 155, GOLD);
         var g = run.garage;
         String verdict = g.visiting() ? "inspection.finish" : t < 0 ? "inspection.warning"
+                : run.scrap.count() != 0 ? "verdict.spikes"
                 : g.installed() == 0 ? "verdict.bare" : "verdict." + g.part().key(g.cover());
         centre(c, messages.text(verdict), 173, TEXT);
         if (t >= 0) {

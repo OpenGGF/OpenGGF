@@ -3683,6 +3683,10 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         boolean directedAttack;
 
+        /** Only during the admitted physics step of a hosted act without live rewind. */
+        @com.openggf.game.rewind.RewindTransient(reason = "Hosted rolling boost closes before the next frame")
+        HostedPlayerBoost hostedBoost;
+
         public boolean isObjectControlAllowsCpu() { return objectControlAllowsCpu; }
 
         @EngineOnly

@@ -69,6 +69,15 @@
   "@shed.save_failed": { "description": "Storing a tour bookmark failed." },
   "shed.bookmark": "Tour in progress. Drive to continue or start fresh.",
   "@shed.bookmark": { "description": "A saved tour exists for the current combination of games." },
+  "key.trigger": "RT/R2",
+  "@key.trigger": { "description": "Right trigger on Xbox and PlayStation controllers. Five compact letters." },
+  "shed.nitro": "Hold {key} for nitro. Plough through spikes.",
+  "@shed.nitro": {
+    "description": "Nitro tip in the shed and the pause menu.",
+    "placeholders": {
+      "key": { "type": "String" }
+    }
+  },
   "shed.first": "Five rings buy your first visit from Tails.",
   "@shed.first": { "description": "Tip about the first upgrade." },
   "shed.pause": "Press Start to pause, retry or leave the field.",
@@ -114,6 +123,10 @@
       "clears": { "type": "int" }
     }
   },
+  "hud.nitro": "NITRO",
+  "@hud.nitro": { "description": "Boost fuel gauge label, up to six compact letters." },
+  "hud.release": "LIFT",
+  "@hud.release": { "description": "Release the boost key or trigger before firing again. Up to six letters." },
   "hud.level": "LV{level}",
   "@hud.level": {
     "description": "Current tractor level, from 1 to 7. Fits 4 compact letters.",
@@ -283,6 +296,8 @@
   "zone.wacky_workbench": "Wacky Workbench",
   "zone.stardust_speedway": "Stardust Speedway",
   "zone.metallic_madness": "Metallic Madness",
+  "verdict.spikes": "Those were load-bearing spikes.",
+  "@verdict.spikes": { "description": "Knuckles fails the tractor for scrapping a spike trap." },
   "verdict.bare": "Doing 90 in a field of 5.",
   "@verdict.bare": { "description": "Knuckles' verdict when the tractor has no upgrades. A speeding ticket." },
   "part.corn_drill": "Corn drill",

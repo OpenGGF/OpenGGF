@@ -27,6 +27,10 @@ class BarnBandTest {
         assertEquals(32, output.count);
         band.ignition();
         band.circle();
+        int previous = output.count;
+        for (int t = 0; t <= 90; t++) band.nitro(t);
+        band.shatter();
+        assertEquals(previous + 12, output.count, "ignition, ten diesel beats and one crash");
         for (boolean cover : new boolean[]{true, false}) {
             var garage = new Garage(true, 0);
             var player = new GarageTest.Player();

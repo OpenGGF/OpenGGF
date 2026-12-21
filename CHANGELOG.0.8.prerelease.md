@@ -3124,6 +3124,9 @@ under the matching area heading; see the
 - **Tractor Factor** adds a farm vehicle to the stock acts. Collect rings to
   let Tails assemble one of 64 tractors before Knuckles conducts a safety
   inspection. Take the loops and go into orbit with Super Sonic.
+  Hold **X** or **RT/R2** for nitro. Plough through badniks and breakable
+  walls. Only a firing jet lets the tractor scrap a row of spikes.
+  Rings top up the tank. Knuckles would like a word.
   The tractor gets its own portrait on the finish sign. Sonic was only driving.
   The zone list combines installed games automatically, up to
   87 stops or 136 with every Sonic CD period. The [example](examples/tractor-factor/README.md)
@@ -3138,8 +3141,9 @@ under the matching area heading; see the
   terrain midway through Act 1.
   Act hosts can read player motion and replace the body sprite in the
   normal priority pass, including IceCap's snowboard descent. They can also
-  replace the winning face on native signposts. Scenes can mix short
-  generated sound effects.
+  replace the winning face on native signposts, request a rolling
+  boost for one step and react to broken spikes. Scenes can mix
+  short generated sound effects.
 
 - **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
   use the level-select font, the wordmark, song cards and callouts use title-card letters on

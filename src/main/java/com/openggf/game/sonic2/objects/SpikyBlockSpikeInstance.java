@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -34,7 +35,7 @@ import java.util.List;
  * </ul>
  */
 public class SpikyBlockSpikeInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.PoseOwned {
+        implements BreakableSpikes, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.PoseOwned {
     // Obj68_Spike_Directions selects complete Up/Right/Down/Left mapping poses from routine_secondary, with no separate horizontal flip owner.
 
     // From disassembly: Obj68_CollisionFlags (s2.asm line 53864-53868)

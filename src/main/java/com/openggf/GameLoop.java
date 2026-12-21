@@ -2303,18 +2303,17 @@ public class GameLoop {
     private LevelFrameResult executeLevelFrame() {
         spriteManager.publishHeldInputForLevelEvents(inputHandler);
         userRecordingControls.beforeLevelFrame(inputHandler);
-        if (hostedRuns.isActive()) {
-            hostedRuns.beforeStep(inputHandler);
+        try (var hostedStep = hostedRuns.beginLevelStep(inputHandler)) {
+            return LevelFrameStep.execute(
+                    LevelFrameContext.from(gameplayMode),
+                    activePlcLifecycleFrame, PlcLifecyclePhase.ORDINARY_LEVEL,
+                    levelManager, camera, () -> spriteManager.update(inputHandler),
+                    (name, step) -> {
+                        profiler.beginSection(name);
+                        step.run();
+                        profiler.endSection(name);
+                    });
         }
-        return LevelFrameStep.execute(
-                LevelFrameContext.from(gameplayMode),
-                activePlcLifecycleFrame, PlcLifecyclePhase.ORDINARY_LEVEL,
-                levelManager, camera, () -> spriteManager.update(inputHandler),
-                (name, step) -> {
-                    profiler.beginSection(name);
-                    step.run();
-                    profiler.endSection(name);
-                });
     }
 
     private boolean demoOwnsInput() {

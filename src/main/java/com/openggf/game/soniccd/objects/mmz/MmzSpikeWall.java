@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.mmz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -16,7 +17,7 @@ import java.util.List;
  * CheckObjectDespawn2 against its initial X.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzSpikeWall extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+public final class MmzSpikeWall extends MmzObject implements BreakableSpikes, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
     /** move.b #$B1,oVar33 (SpikeWallObject_0_Routine0, objects/r8/spike_wall.asm:17-26): the collision type that applies on layer 0. */
     private static final int HURT_TYPE = 0xB1;
     /** move.l #$5000,oVar2C (SpikeWallObject_0_Routine0, :17-26). */

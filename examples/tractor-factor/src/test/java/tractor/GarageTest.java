@@ -38,8 +38,10 @@ class GarageTest {
     }
 
     static final class Player implements RunHandle {
-        int rings;
+        int rings, requests;
+        boolean canBoost = true;
         ShieldType shield;
+        @Override public boolean boostPlayer() { requests++; return canBoost; }
         @Override public int playerRings() { return rings; }
         @Override public ShieldType playerShield() { return shield; }
         @Override public void setPlayerLoadout(int n, ShieldType s) { rings = n; shield = s; }
@@ -47,6 +49,81 @@ class GarageTest {
         @Override public void retry() { fail("unexpected restart"); }
         @Override public void spectate(boolean active, int dx, int dy) { fail("unexpected spectator"); }
         @Override public void leave() { fail("unexpected leave"); }
+    }
+
+    @Test void onlyPoweredStepsSpendFuelAndOnlyRealPickupsTopItUp() {
+        var player = new Player();
+        var g = new Garage(true, 0);
+        var tank = g.nitro;
+        var flat = motion(0, false);
+        tank.controls(false, false);
+        tank.controls(true, false);
+        for (int i = 0; i < 30; i++) {
+            tank.request(player, false);
+            g.step(player, i, flat);
+        }
+        assertEquals(180, tank.fuel());
+        player.rings = 5;
+        tank.request(player, false);
+        g.step(player, 30, flat);
+        assertEquals(222, tank.fuel());
+        assertTrue(tank.active());
+        tank.controls(false, false);
+        for (int i = 31; i < 71; i++) {
+            tank.request(player, false);
+            g.step(player, i, flat);
+            if (g.choosing()) {
+                if (g.cover()) g.toggle();
+                g.confirm();
+            }
+        }
+        assertEquals(10, player.rings, "the corn drill pays five bonus rings");
+        assertEquals(262, tank.fuel(), "only passive refill since the pickup");
+        assertEquals(5, g.collected());
+    }
+
+    @Test void releaseToRestartAfterMenusFocusLossOrAnEmptyTank() {
+        var player = new Player();
+        var tank = new Nitro();
+        for (boolean menu : new boolean[]{true, false}) {
+            tank.controls(false, false);
+            tank.controls(true, menu);
+            tank.request(player, !menu);
+            tank.controls(true, false);
+            tank.request(player, false);
+            tank.step(0);
+            assertFalse(tank.active());
+            assertTrue(tank.lift());
+            assertEquals(0, player.requests);
+        }
+        tank.controls(false, false);
+        tank.controls(true, false);
+        tank.request(player, false);
+        assertEquals(Nitro.CAPACITY, tank.fuel(), "admission is not an executed step");
+        player.canBoost = false;
+        tank.request(player, false);
+        tank.step(0);
+        assertFalse(tank.active());
+        player.canBoost = true;
+        for (int i = 0; i < 90; i++) {
+            tank.request(player, false);
+            tank.step(0);
+            assertTrue(tank.active());
+        }
+        assertEquals(0, tank.fuel());
+        assertTrue(tank.lift());
+        for (int i = 0; i < 270; i++) {
+            tank.controls(true, false);
+            tank.request(player, false);
+            tank.step(0);
+            assertFalse(tank.active());
+        }
+        assertEquals(Nitro.CAPACITY, tank.fuel());
+        tank.controls(false, false);
+        tank.controls(true, false);
+        tank.request(player, false);
+        tank.step(0);
+        assertEquals(1, tank.firing());
     }
 
     @Test void oneBigPickupStillGetsEveryVisitAndEveryCombination() {

@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -25,7 +26,7 @@ import java.util.List;
  * <p>The attachment ({@code spikes.attach}, :24-36) is written by no layout path; the spikes
  * follow it only when another object sets it, which no hosted object does.
  */
-public final class ObjQqzSpikes extends CdObject implements ReevaluatingSolidObject, TouchResponseProvider,
+public final class ObjQqzSpikes extends CdObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider,
         ObjectVisualFacing.NonDirectional {
     /** SpikesCheckMove: offset steps of 8 up to $20, 60-frame rests (objects/r5/spikes.asm:222-246). */
     private static final int STEP = 8, MAX_OFFSET = 0x20, REST = 60;

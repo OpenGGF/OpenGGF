@@ -150,7 +150,7 @@ final class TractorScene implements ModScene {
         } else if (keys.pause) {
             pause();
         }
-        run.controls(keys.held, wasInMenu);
+        run.controls(keys.held, keys.boost, wasInMenu);
     }
 
     private void pause() {

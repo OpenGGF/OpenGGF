@@ -66,6 +66,7 @@ final class Tractor {
         var rider = hurt ? startled : glance ? looking : driver;
         boolean dust = !m.airborne() && !m.objectDriven() && Math.abs(m.groundSpeed()) >= 0x300;
         chassis(garage.installed(), garage.guards(), tick, distance, rider.pose(m.powered()), dust, m.inWater());
+        if (garage.nitro.active() && !hurt) nitro(tick, garage.installed() > 0, m.inWater());
         p.turnInto(picture.image(), rotated, angle, m.facingLeft(), m.reverseGravity(), m.yRadius());
         return picture;
     }
@@ -142,6 +143,46 @@ final class Tractor {
             p.rect(7, -4, 9, 4, TYRE);
             p.line(-14, 10, -21, 14, INK);
         }
+    }
+
+    /** The jet bolts to the back axle. Flame, sparks and blade all bank with the tyres. */
+    private void nitro(int tick, boolean cutter, boolean water) {
+        int phase = tick / 2 & 3;
+        int length = 20 - (phase == 1 ? 4 : phase == 3 ? 2 : 0);
+        for (int i = 0; i < length; i++) {
+            int x = -27 - i;
+            // Two tongues of flame flicker around the white-hot core.
+            int width = Math.min(5, (length + 1 - i) / 3);
+            int y = 7 + (i > 11 ? (phase & 1) * 2 - 1 : 0);
+            p.rect(x, y - width - 1, 1, width * 2 + 3, INK);
+            p.rect(x, y - width, 1, width * 2 + 1, CYAN);
+            if (width > 1) p.rect(x, y - width + 1, 1, width * 2 - 1, water ? SILVER : ORANGE);
+            if (width > 2) p.rect(x, y - width + 2, 1, width * 2 - 3, water ? CYAN : GOLD);
+            if (i < length - 6) p.rect(x, 6, 1, 3, WHITE);
+        }
+        for (int i = 0; i < 2; i++) {
+            int x = -46 + ((tick * 2 + 5 * i) & 7);
+            int y = i == 0 ? 14 : 0;
+            p.rect(x, y, 6, 1, CYAN);
+            p.rect(x + 5, y, 3, 1, WHITE);
+            p.rect(x + 2, i == 0 ? 11 : 3, 7, 1, WHITE);
+        }
+        p.stamp(-28, 0,
+                ".#####...", "#wwlll#..", "#lsddl##.", "#csddls#.", "#csddds#.",
+                "#wsddds#.", "#wsddds#.", "#wsddds#.", "#wsddds#.", "#csddds#.",
+                "#csddls#.", "#lsddl##.", "#lllll#..", ".#####...");
+
+        // A spring-loaded snowplough slides out past whatever Tails has fitted.
+        int blade = cutter ? 35 : 22;
+        p.rect(18, 12, blade - 16, 4, INK);
+        p.rect(20, 13, blade - 18, 2, STEEL);
+        p.rect(21, 13, blade - 19, 1, SILVER);
+        p.stamp(blade, -1,
+                "....#####..", "...#wwlll#.", "..#lllccs#.", "..#yy#sc#..", ".#yy#dsl#..",
+                ".#y#ddsc#..", ".#ddyywc#..", "#ddyy#ws#..", "#dyy#dwc#..", "#yy#ddlc#..",
+                "#y#ddyss#..", "#dddyysl#..", ".#dyy#sl#..", ".#yy#dscl#.", "..##dsscl#.",
+                "...#slccww#", "...#wwllcc#", "....#sssss#", ".....#####.");
+        p.rect(blade + 6, 3 + (tick / 2 & 7), 2, 1, WHITE);
     }
 
     private void exhaust(int tick, boolean speeding, boolean water, boolean wrecked) {

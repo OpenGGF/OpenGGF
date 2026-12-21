@@ -21,6 +21,7 @@ final class Garage {
 
     static final int ARRIVE = 24, FIT = 37, THUMBS = 47, LEAVE = 86, GONE = 108;
     private static final int BONUS_TICKS = 72;
+    final Nitro nitro = new Nitro();
     private final boolean manual;
     private int lastRings, collected, installed, guards, spares;
     private int visit = -1;
@@ -65,6 +66,7 @@ final class Garage {
         int held = handle.playerRings();
         int before = collected;
         collected += Math.max(0, held - lastRings);
+        nitro.step(collected - before);
         int harvesters = installed - Integer.bitCount(guards);
         int bonus = (collected / 10 - before / 10) * harvesters;
         if (circleTicks > 0) circleTicks--;

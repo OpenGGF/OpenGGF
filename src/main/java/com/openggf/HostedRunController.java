@@ -33,6 +33,7 @@ import com.openggf.mods.run.RunStep;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.render.HostedPlayerBody;
 import com.openggf.sprites.render.HostedSignpost;
 import com.openggf.version.AppVersion;
@@ -344,7 +345,7 @@ final class HostedRunController {
         // bases; clear them before the new level's first render.
         ghostRenderer.clearSlots();
         // The load built fresh player renderers; point them at the look before the first draw.
-        handle.clearPictures();
+        handle.resetAct();
         refreshLocalLook();
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         stopSpectating();
@@ -478,7 +479,14 @@ final class HostedRunController {
             boolean act = handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT;
             var stop = act ? LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull()) : null;
             if (stop != null) stop.tick(frame.input().player1().heldMask());
-            boolean advance = host.admitStep(frame);
+            handle.boost.discardRequest();
+            handle.admitting = true;
+            boolean advance;
+            try {
+                advance = host.admitStep(frame);
+            } finally {
+                handle.admitting = false;
+            }
             if (!advance && act && stop == null) {
                 // The host can create a linked room and hold this very step.
                 // A single jump tap must also reach the newly placed runner.
@@ -488,6 +496,9 @@ final class HostedRunController {
             applySpectate();
             refreshLocalLook();
             holdPlayerInput(advance && host.holdsPlayerInput());
+            if (!advance || controlsHeld || inputHeld || retryRequested || leaveReason != null) {
+                handle.boost.discardRequest();
+            }
             admitted = advance;
         }
     }
@@ -558,6 +569,19 @@ final class HostedRunController {
         guarded(() -> host.afterStep(step));
     }
 
+    @FunctionalInterface
+    interface LevelStep extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Only an ordinary hosted level step can carry an impulse into collision processing. */
+    LevelStep beginLevelStep(InputHandler input) {
+        if (!isActive()) return null;
+        beforeStep(input);
+        handle.boost.beginStep(pendingHeldMask);
+        return handle.finishBoost;
+    }
+
     /** Captures player 1's admitted input for the step about to execute. */
     void beforeStep(InputHandler input) {
         if (handle != null) handle.beginMovementStep();
@@ -617,7 +641,13 @@ final class HostedRunController {
         // first chargeable gameplay frame follows it, even after a retry.
         if (step.bossArenaActive()) LevelFrameRuntimeAccess.arenaTriggered(level);
         debugAssistThisStep = false;
-        guarded(() -> host.afterStep(step));
+        guarded(() -> {
+            var boost = handle.boost;
+            for (var hit = boost.pollImpact(); hit != null; hit = boost.pollImpact()) {
+                host.onSpikeBreak(hit.x(), hit.y());
+            }
+            host.afterStep(step);
+        });
     }
 
     private com.openggf.game.arena.RaceClock actRaceClock(com.openggf.level.LevelManager level,
@@ -762,7 +792,7 @@ final class HostedRunController {
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
-        handle.clearPictures();
+        handle.resetAct();
         handle.closeMovementAudio();
         handle.active = false;
         var retiringLevel = GameServices.levelOrNull();
@@ -939,6 +969,10 @@ final class HostedRunController {
         private boolean levelReady;
         private HostedPlayerBody body;
         private final HostedSignpost signpost = new HostedSignpost();
+        private final HostedPlayerBoost boost = new HostedPlayerBoost();
+        // Capture this handle's boost once. Even a failed step must close the same contact window.
+        private final LevelStep finishBoost = boost::endStep;
+        private boolean admitting;
         private RemoteMovementAudio.Request movementRequest;
         private RemoteMovementAudio movementAudio;
 
@@ -1294,7 +1328,20 @@ final class HostedRunController {
             signpost.set(player.getSpriteRenderer(), face);
         }
 
-        private void clearPictures() {
+        @Override
+        public boolean boostPlayer() {
+            var player = loadoutPlayer();
+            if (spec.policy().liveRewind() || !admitting) {
+                throw new IllegalStateException("Boost only during step admission in an act without live rewind");
+            }
+            var level = GameServices.level();
+            return !controlsHeld && !retryRequested && leaveReason == null && !actCompleteSeen
+                    && !level.hasPendingInitialProcessSpritesPass()
+                    && com.openggf.game.internal.StagePaletteWait.pending(level) == null && boost.request(player);
+        }
+
+        private void resetAct() {
+            boost.clear();
             clearSprite();
             signpost.clear();
         }

@@ -12,6 +12,7 @@ import com.openggf.mods.scene.SceneCanvas;
 final class TractorRun implements RunHost {
     final Tractor tractor;
     final boolean manual;
+    final Scrap scrap = new Scrap();
     private final BarnBand band;
     RunHandle handle;
     Garage garage;
@@ -30,6 +31,7 @@ final class TractorRun implements RunHost {
 
     @Override public void onLevelReady(RunLevelStart start) {
         garage = new Garage(manual, handle.playerRings());
+        scrap.reset();
         player = null;
         odometer = 0;
         side = 1;
@@ -40,27 +42,36 @@ final class TractorRun implements RunHost {
         present(handle.playerMotion(), 0, false);
     }
 
-    void controls(boolean actionHeld, boolean wasInMenu) {
+    void controls(boolean actionHeld, boolean boosting, boolean wasInMenu) {
         boolean menu = paused || garage.choosing();
         // A held part-selection button must not turn into a jump when the world unfreezes.
         suppressJump = actionHeld && (wasInMenu || suppressJump);
+        garage.nitro.controls(boosting, menu || wasInMenu || suppressJump);
         handle.holdControls(menu);
         handle.setLevelCovered(menu);
     }
 
     @Override public boolean admitStep(RunInput input) {
-        return !paused && !garage.choosing();
+        if (paused || garage.choosing()) return false;
+        garage.nitro.request(handle, input.resumedAfterPause());
+        return true;
     }
 
     @Override public boolean holdsPlayerInput() { return suppressJump; }
 
+    @Override public void onSpikeBreak(int x, int y) {
+        if (scrap.hit(x, y)) band.shatter();
+    }
+
     @Override public void afterStep(RunStep step) {
+        scrap.step();
         player = step.player();
         var motion = handle.playerMotion();
         if (!step.playerDead()) {
             garage.step(handle, step.ordinal(), motion);
             if (step.ordinal() == 0) band.ignition();
             if (garage.madeCircle()) band.circle();
+            band.nitro(garage.nitro.firing());
             band.visit(garage);
             if (garage.time() == 0) {
                 var view = handle.viewport();

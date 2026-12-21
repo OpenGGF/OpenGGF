@@ -6,6 +6,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 
 /**
  * The re-evaluating {@code SolidObject} family: Sonic CD's {@code SolidObject},
@@ -96,6 +97,7 @@ final class ReevaluatingSolidRoutine {
         int d3 = (byte) obj.solidYRadius() + (byte) p.getYRadius() + rules.heightAllowance();
         int d2 = (short) (p.getCentreY() - instance.getY() + d3);
         if (d2 < 0 || d2 >= 2 * d3) return getOff(instance, p, rules);
+        if (HostedPlayerBoost.breakSpikes(p, instance)) return getOff(instance, p, rules);
 
         // Object Solid.asm:245-260: distances to the nearest edges.
         int d4 = d0;

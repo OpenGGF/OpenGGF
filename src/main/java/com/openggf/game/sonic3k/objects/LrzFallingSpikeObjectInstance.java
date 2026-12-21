@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -53,7 +54,7 @@ import java.util.List;
  * landing does not make the spike permanent.
  */
 public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, TouchResponseProvider, RewindRecreatable,
+        implements BreakableSpikes, SolidObjectProvider, TouchResponseProvider, RewindRecreatable,
         RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // Obj_LRZFallingSpike hangs and falls vertically, then becomes a block; it has no horizontal facing.
@@ -191,6 +192,12 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
     @Override
     public boolean publishesTouchResponseListEntryThisFrame() {
         return !landedRoutineRan;
+    }
+
+    @Override
+    public LrzFallingSpikeObjectInstance spikeBody() {
+        // After landing it is a foothold, including for a boosted player.
+        return phase == Phase.LANDED ? null : this;
     }
 
     @Override

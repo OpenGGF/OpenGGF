@@ -17,6 +17,7 @@ public final class ModApiVersion {
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
      * Hosted acts expose player motion, object control, powered forms and optional body and signpost art.
+     * RunHandle.boostPlayer requests a rolling attack. RunHost.onSpikeBreak reports spike impacts.
      * SceneAudio can mix generated cues.
      * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
