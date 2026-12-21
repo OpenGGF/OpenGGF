@@ -43,7 +43,6 @@ public final class NativeDataSelectLaunchFlow {
 
     public static void launch(DataSelectAction action, EngineContext services, GameLoop loop, Host host) {
         SessionSaveRequests.flushPendingSaves();
-        var prepared = host.prepareLaunch();
         GameModule module = SessionManager.requireCurrentGameModule();
         var hosted = module.getGameService(HostedDataSelect.class);
         Map<String, Object> payload = null;
@@ -55,6 +54,7 @@ public final class NativeDataSelectLaunchFlow {
         SaveSessionContext save = hosted == null ? saveContext(module, action, payload)
                 : SaveSessionContext.noSave(module.getGameCode(), action.team(), action.zone(), action.act());
         String game = SessionManager.getCurrentWorldSession().rootGameModule().getGameId().code();
+        var prepared = host.prepareLaunch();
         List<String> available = new ArrayList<>(stockCharacters(game));
         available.addAll(services.moduleResolutionService().availableMainCharacters(prepared, game));
         available.addAll(host.additionalMainCharacters());

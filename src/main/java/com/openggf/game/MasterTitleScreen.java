@@ -3235,12 +3235,14 @@ public class MasterTitleScreen {
             PngTextureLoader.deleteTexture(entry.getValue().textureId);
             return true;
         });
-        refreshShelf();
+        boolean shelfChanged = refreshShelf();
+        if (shelfChanged && renderer != null) refreshRomPreviews();
     }
 
-    private void refreshShelf() {
+    /** Returns whether the visible cards changed. Pinning leaves the loaded ROM and disc previews intact. */
+    private boolean refreshShelf() {
         List<MasterTitleEntry> next = withSuspendedFirst(library.shelf());
-        if (entries.equals(next)) return;
+        if (entries.equals(next)) return false;
         MasterTitleEntry selected = entries.isEmpty() ? null : entries.get(selectedIndex);
         String selectedId = selected == null ? null : selected.gameId();
         int previousIndex = selectedIndex;
@@ -3253,7 +3255,7 @@ public class MasterTitleScreen {
         }
         if (match >= 0) selectedIndex = match;
         previewAnimationFrame = 0;
-        if (renderer != null) refreshRomPreviews();
+        return true;
     }
 
     boolean setSelectedIndex(int newIndex) {
