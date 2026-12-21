@@ -57,8 +57,10 @@ This non-debuggable APK uses the same `com.openggf.android.dev` ID and debug
 signing key as the other local builds. It can replace a local build signed
 with that key while keeping your games, settings and saves.
 
-Open **Mods** on the game shelf, swipe up or down to browse, tap an example
-to switch it on and choose **Apply**. The app remembers your choices.
+Open **Mods → Discover** on the game shelf. Swipe left and right to change
+category or up and down to browse. Tap an example to read its description, then
+tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
+The app remembers your choices.
 For example, **Act Practice** appears under **Extras**. **Flappy Tails**
 launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
 time for each game. Mods still require their usual games and play settings.

@@ -557,8 +557,14 @@ public class MasterTitleScreen {
             if (pointer != null) romLocator.pointer(pointer.x(), pointer.y(), pointer.moved(),
                     pointer.click(), pointer.backClick(), pointer.wheel());
             romLocator.update(inputHandler);
-            if (romLocator.completed()) { refreshRomPreviews(); romLocator = null; }
-            else if (romLocator.cancelled()) romLocator = null;
+            if (romLocator.completed() || romLocator.cancelled()) {
+                if (romLocator.completed()) refreshRomPreviews();
+                romLocator = null;
+                if (modManagerScreen != null) {
+                    updateModCartridges();
+                    modManagerScreen.suppressInputUntilNeutral();
+                }
+            }
             return;
         }
         if (quitPrompt) { updateQuitPrompt(); return; }
@@ -596,6 +602,17 @@ public class MasterTitleScreen {
                         pointer.backClick(), pointer.wheel());
             }
             menu.update(inputHandler);
+            String requestedGame = menu.consumeLocateRomRequest();
+            if (requestedGame != null) {
+                for (MasterTitleEntry entry : entries) {
+                    if (entry instanceof MasterTitleEntry.Stock stock && stock.game().cartridge()
+                            && requestedGame.equals(stock.gameId()) && !isEntryAvailable(stock)) {
+                        openRomLocator(stock);
+                        break;
+                    }
+                }
+                return;
+            }
             if (menu.consumeActivationRequested()) {
                 modApplyPending = true;
                 return;
@@ -1501,7 +1518,7 @@ public class MasterTitleScreen {
      * Draws the title screen. Called once per frame from Engine.draw().
      */
     public void draw() {
-        if (modManagerScreen != null) {
+        if (modManagerScreen != null && romLocator == null) {
             drawNativePage(modManagerScreen::render);
             return;
         }
@@ -3135,6 +3152,7 @@ public class MasterTitleScreen {
             modManagerScreen = Objects.requireNonNull(
                     modManagerScreenFactory.create(font), "mod manager screen");
             modManagerScreen.setGameFilter(gameId);
+            updateModCartridges();
             modManagerScreen.suppressInputUntilNeutral();
         } else {
             modManagerOpenHandler.run();
@@ -3144,6 +3162,16 @@ public class MasterTitleScreen {
 
     boolean isModsFocusedForTest() {
         return navigation.zone() == TitleHubNavigation.Zone.TABS && navigation.tab() == TitleHubNavigation.Tab.MODS;
+    }
+
+    private void updateModCartridges() {
+        Map<String, Boolean> availability = new java.util.HashMap<>();
+        for (MasterTitleEntry entry : entries) {
+            if (entry instanceof MasterTitleEntry.Stock stock && stock.game().cartridge()) {
+                availability.put(stock.gameId(), isEntryAvailable(stock));
+            }
+        }
+        modManagerScreen.setCartridgeAvailability(Map.copyOf(availability));
     }
 
     boolean isModManagerOpenForTest() {
@@ -3280,6 +3308,8 @@ public class MasterTitleScreen {
 
     public interface ModManagerView {
         default void setGameFilter(String gameId) { }
+        default void setCartridgeAvailability(Map<String, Boolean> availability) { }
+        default String consumeLocateRomRequest() { return null; }
         void update(InputHandler input);
         void render();
         boolean consumeCloseRequested();

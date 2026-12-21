@@ -69,6 +69,21 @@ hangs and routes that become impossible are not certified compatible.
 
 ## Mods bundled with OpenGGF
 
+Open **Mods → Discover** to browse the examples included in your build. Use
+Left and Right to change category, then Up and Down to preview a mod. Select
+it to read the full description, credits and version. You can also tap the
+category arrows and a listing. **Back** returns to the same place in the list.
+
+**Locate ROM** opens the usual file picker when the title cannot find the
+mod's base cartridge. Some mods need more than one game, so check the
+description too. **Show in Mods** highlights the installed entry. Switch it
+on there and choose **Apply** to save your choices.
+
+Discover works offline. It reads the bundled catalogue without downloading,
+installing or running anything. It only appears when the current list contains
+a valid bundled mod. Local installs and damaged bundles stay in the manager,
+where **Details** explains any problems.
+
 Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
 **BUNDLED** badge. They are trusted by default, with no trust prompt, because
 the engine build itself pins their exact jar hashes; they are still validated like any

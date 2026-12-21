@@ -351,16 +351,18 @@ public final class ModSubsystem implements AutoCloseable {
         }
     }
 
-    public ModManagerScreenHost createManager(PixelFont font) {
+    public synchronized ModManagerScreenHost createManager(PixelFont font) {
         if (pendingEditor == null && !policy().mayScanAtBoot()) {
             throw new IllegalStateException("The disabled subsystem has no pending-state editor");
         }
         PendingModStateEditor managerEditor = pendingEditor != null ? pendingEditor
                 : PendingModStateEditor.readOnly(startupModState, processCatalog.scanned());
         ModManagerScreen.TextSink text = font == null ? null : ModManagerScreenHost.textSink(font);
+        BundledModSource bundled = bundledSource();
         return new ModManagerScreenHost(new ModManagerScreen(
                 processCatalog, managerEditor, runtimeFindings, text, patternWindowAllocator,
-                bundledSourcePaths()));
+                entry -> entry instanceof ModDescriptor descriptor ? bundled.owns(descriptor)
+                        : bundled.sourcePaths().contains(entry.sourcePath())));
     }
 
     /** Catalog source paths of mods bundled with this engine build, for presentation. */

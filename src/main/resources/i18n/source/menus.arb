@@ -2895,6 +2895,105 @@
   "@menu.mods.ui.saved_choose_apply_to_reload": {
     "description": "OpenGGF host UI: menu.mods.ui.saved_choose_apply_to_reload. Translate the complete message; preserve named arguments."
   },
+  "menu.mods.discover.title": "Discover",
+  "@menu.mods.discover.title": {
+    "description": "Action and page title for browsing the mods that ship with this build."
+  },
+  "menu.mods.discover.bundled": "Bundled with OpenGGF",
+  "@menu.mods.discover.bundled": {
+    "description": "Identifies the source of all the mods in this offline list."
+  },
+  "menu.mods.discover.all": "All categories",
+  "@menu.mods.discover.all": {
+    "description": "Show every bundled mod."
+  },
+  "menu.mods.discover.arcade": "Arcade",
+  "@menu.mods.discover.arcade": {
+    "description": "Short games, sports and arcade modes."
+  },
+  "menu.mods.discover.adventures": "Adventures",
+  "@menu.mods.discover.adventures": {
+    "description": "Longer exploration and role-playing games."
+  },
+  "menu.mods.discover.challenges": "Challenges",
+  "@menu.mods.discover.challenges": {
+    "description": "Timed runs, practice modes and boss challenges."
+  },
+  "menu.mods.discover.remixes": "Remixes",
+  "@menu.mods.discover.remixes": {
+    "description": "Changes to existing levels, rules and enemies."
+  },
+  "menu.mods.discover.characters": "Characters",
+  "@menu.mods.discover.characters": {
+    "description": "Adds playable characters."
+  },
+  "menu.mods.discover.demos": "Demos",
+  "@menu.mods.discover.demos": {
+    "description": "Short examples of how to build a scene."
+  },
+  "menu.mods.discover.other": "Other",
+  "@menu.mods.discover.other": {
+    "description": "Bundled mods with no assigned category."
+  },
+  "menu.mods.discover.category_caps": "CATEGORY",
+  "@menu.mods.discover.category_caps": {
+    "description": "Left and right switch category in the mod browser."
+  },
+  "menu.mods.discover.extras": "Once enabled, open Extras.",
+  "@menu.mods.discover.extras": {
+    "description": "How to find a mod that adds an entry under Extras on the game shelf."
+  },
+  "menu.mods.discover.players": "Once enabled, choose a player in Game Setup.",
+  "@menu.mods.discover.players": {
+    "description": "How to use a bundled character once the player has applied the mod."
+  },
+  "menu.mods.discover.start": "Once enabled, start {game} from the shelf.",
+  "@menu.mods.discover.start": {
+    "description": "How to start a bundled example for a named game. Keep the short game code.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.byline": "By {authors}  v{version}",
+  "@menu.mods.discover.byline": {
+    "description": "Mod credits and release version. Keep the authors and version as supplied.",
+    "placeholders": {
+      "authors": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.rom_missing": "{game} ROM missing",
+  "@menu.mods.discover.rom_missing": {
+    "description": "The title screen cannot find the base game cartridge for this mod.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.rom_found": "{game} ROM found",
+  "@menu.mods.discover.rom_found": {
+    "description": "The title screen has the base game cartridge. A mod may need more files.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.missing_caps": "NO ROM",
+  "@menu.mods.discover.missing_caps": {
+    "description": "Compact tag for a missing base game cartridge."
+  },
+  "menu.mods.discover.manage": "Show in Mods",
+  "@menu.mods.discover.manage": {
+    "description": "Leave the browser and select this mod in the installed list without enabling it."
+  },
   "menu.mods.ui.details": "Details",
   "@menu.mods.ui.details": {
     "description": "OpenGGF host UI: menu.mods.ui.details. Translate the complete message; preserve named arguments."

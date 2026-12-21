@@ -89,6 +89,10 @@ matching area heading; see the
     `MediaCodec` Vorbis decoders on Android.
 - The all-mods Java download includes [Post Two Ambush](examples/hardened-s3k/README.md).
   Enable it in the Mod Manager. The standard download still includes three mods.
+- [Mods → Discover](docs/modding/installing-mods.md#mods-bundled-with-openggf)
+  lets you browse bundled mods offline by category, read their descriptions
+  and locate a missing base ROM. **Show in Mods** selects the installed mod
+  without changing your settings.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.
