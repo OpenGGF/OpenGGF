@@ -3,26 +3,31 @@ tracks:
   - id: sunshine-s1
     smpsPackage: audio/smps/sunshine-s1/
     forRom: S1
+    titleFor: [mica, talon]
     gain: 1.0
     tempoEffects: false
   - id: sunshine-s2
     smpsPackage: audio/smps/sunshine-s2/
     forRom: S2
+    titleFor: [mica, talon]
     gain: 1.0
     tempoEffects: false
   - id: sunshine-s3
     smpsPackage: audio/smps/sunshine-s3/
     forRom: S3
+    titleFor: [mica, talon]
     gain: 1.0
     tempoEffects: false
   - id: sunshine-s3k
     smpsPackage: audio/smps/sunshine-s3k/
     forRom: S3K
+    titleFor: [mica, talon]
     gain: 1.0
     tempoEffects: false
   - id: run-into-the-sunshine
     smpsPackage: audio/smps/run-into-the-sunshine/
     forRom: S3K
+    soundTestFor: [mica, talon]
     gain: 1.0
     tempoEffects: false
 sfx: []

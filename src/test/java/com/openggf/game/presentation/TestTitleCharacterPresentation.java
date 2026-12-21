@@ -1,8 +1,6 @@
 package com.openggf.game.presentation;
 
 import com.openggf.game.*;
-import com.openggf.game.patch.LogicalRom;
-import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.sprites.playable.SecondaryAbility;
 import org.junit.jupiter.api.Test;
 import java.util.*;
@@ -10,19 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestTitleCharacterPresentation {
     private static final CharacterKey MICA = CharacterKey.mod("title-test", "mica");
-
-    @Test void titleAndSoundTestAreScopedToTheRegisteredOwnerAndCartridge() {
-        var bindings = Map.of(LogicalRom.S3K, new CharacterPresentation.TitleMusic("intro", "full"),
-                LogicalRom.S3, new CharacterPresentation.TitleMusic("solo"));
-        var bank = new CharacterPresentation.TitleMascot(Map.of(), Map.of(), new int[16], false, bindings);
-        var lead = new TitleCharacterPresentation(bank, false, MICA);
-        assertEquals(new TrackRef("title-test", "intro"), lead.music(LogicalRom.S3K, false));
-        assertEquals(new TrackRef("title-test", "full"), lead.music(LogicalRom.S3K, true));
-        assertEquals(new TrackRef("title-test", "solo"), lead.music(LogicalRom.S3, false));
-        assertNull(lead.music(LogicalRom.S3, true));
-        assertNull(lead.music(LogicalRom.SK, false));
-        assertThrows(IllegalArgumentException.class, () -> new CharacterPresentation.TitleMusic("other:theme"));
-    }
 
     @Test void slotExchangeIsExplicitAndLegacyBanksKeepNativeRoles() {
         var legacy = new CharacterPresentation.TitleMascot(Map.of(), Map.of(), new int[16]);

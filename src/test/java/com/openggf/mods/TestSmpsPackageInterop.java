@@ -7,6 +7,7 @@ import com.openggf.audio.NativeMusicOverridePort;
 import com.openggf.audio.NullAudioBackend;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.presentation.PresentationMode;
+import com.openggf.audio.rewind.AudioKeyframeStore;
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsLoader;
@@ -107,11 +108,13 @@ class TestSmpsPackageInterop {
                       - id: opening
                         smpsPackage: audio/smps/opening/
                         forRom: S2
+                        titleFor: [lead, buddy]
                         gain: 1.0
                         tempoEffects: false
                       - id: other
                         smpsPackage: audio/smps/other/
                         forRom: S1
+                        titleFor: [lead, buddy]
                         gain: 1.0
                         tempoEffects: false
                     """.getBytes(StandardCharsets.UTF_8));
@@ -153,10 +156,21 @@ class TestSmpsPackageInterop {
                     audio.setRom(new Rom());
                     audio.installStreamedMusicPort(port);
                     audio.beginCaptureMode(audio.outputSampleRate(), audio.presentationFrameRate());
-                    assertTitlePlayback(audio, 1, ref, SmpsSourceDescriptor.Kind.PACKAGE_MUSIC);
+                    assertEquals(ref, audio.characterSong("fixture:lead", false));
+                    assertEquals(ref, audio.characterSong("fixture:buddy", false));
+                    assertNull(audio.characterSong("other:lead", false));
+                    assertNull(audio.characterSong("fixture:lead", true));
+                    var history = new AudioKeyframeStore();
+                    history.capture(0, audio);
+                    assertTitlePlayback(audio, 1, audio.characterSong("fixture:lead", false),
+                            SmpsSourceDescriptor.Kind.PACKAGE_MUSIC);
                     assertTitlePlayback(audio, 5, null, SmpsSourceDescriptor.Kind.BASE_MUSIC);
                     assertTitlePlayback(audio, 9, new StreamedMusicPort.TrackRef("fixture", "other"),
                             SmpsSourceDescriptor.Kind.BASE_MUSIC);
+                    assertEquals(1, history.replayToLogicalState(audio, 4));
+                    assertCurrentTitle(audio, SmpsSourceDescriptor.Kind.PACKAGE_MUSIC);
+                    assertEquals(2, history.replayToLogicalState(audio, 8));
+                    assertCurrentTitle(audio, SmpsSourceDescriptor.Kind.BASE_MUSIC);
                 } finally {
                     audio.endCaptureMode();
                     audio.resetState();
@@ -176,6 +190,10 @@ class TestSmpsPackageInterop {
             audio.presentFrame(PresentationMode.FORWARD);
             audio.drainCaptureFrame(new short[4096]);
         }
+        assertCurrentTitle(audio, kind);
+    }
+
+    private static void assertCurrentTitle(AudioManager audio, SmpsSourceDescriptor.Kind kind) {
         var song = audio.captureLogicalSnapshot().presentation().smpsLogical().sequencers().getFirst().source();
         assertEquals(kind, song.kind());
         assertEquals(Sonic2Music.TITLE.id, song.id());

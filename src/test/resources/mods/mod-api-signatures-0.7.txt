@@ -174,7 +174,6 @@ CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$Sign visible @com.open
 CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$SignFrame visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$Style visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$TitleMascot visible @com.openggf.game.ModApi
-CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$TitleMusic visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$TitlePart visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.CharacterPresentation$TitlePlaneMask visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.CollisionModel visible @com.openggf.game.ModApi
@@ -1877,7 +1876,6 @@ CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$FadeOutMusic public  <init>(in
 CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlayMusic public  <init>(int,com.openggf.audio.rewind.AudioCommand$MusicRoute,boolean,java.lang.String)
 CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlayMusic public  <init>(int,com.openggf.audio.rewind.AudioCommand$MusicRoute,boolean,java.lang.String,com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy)
 CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlayMusic public  <init>(int,com.openggf.audio.rewind.AudioCommand$MusicRoute,boolean,java.lang.String,com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy,com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy)
-CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlayMusic public  <init>(int,com.openggf.audio.rewind.AudioCommand$MusicRoute,boolean,java.lang.String,com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy,com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy,com.openggf.audio.StreamedMusicPort$TrackRef)
 CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlayNamespacedMusic public  <init>(com.openggf.audio.StreamedMusicPort$TrackRef)
 CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlayNamespacedSfx public  <init>(com.openggf.audio.StreamedMusicPort$SfxRef)
 CONSTRUCTOR com.openggf.audio.rewind.AudioCommand$PlaySegaPcm public  <init>(int,byte[],int)
@@ -1974,9 +1972,6 @@ CONSTRUCTOR com.openggf.game.CharacterPresentation$Sign public  <init>(com.openg
 CONSTRUCTOR com.openggf.game.CharacterPresentation$SignFrame public  <init>(com.openggf.game.CharacterPresentation$Image,com.openggf.game.CharacterPresentation$Backing)
 CONSTRUCTOR com.openggf.game.CharacterPresentation$TitleMascot public  <init>(java.util.Map<com.openggf.game.CharacterPresentation$TitlePart,com.openggf.game.StageSpriteSet>,java.util.Map<java.lang.Integer,com.openggf.game.CharacterPresentation$TitlePlaneMask>,int[])
 CONSTRUCTOR com.openggf.game.CharacterPresentation$TitleMascot public  <init>(java.util.Map<com.openggf.game.CharacterPresentation$TitlePart,com.openggf.game.StageSpriteSet>,java.util.Map<java.lang.Integer,com.openggf.game.CharacterPresentation$TitlePlaneMask>,int[],boolean)
-CONSTRUCTOR com.openggf.game.CharacterPresentation$TitleMascot public  <init>(java.util.Map<com.openggf.game.CharacterPresentation$TitlePart,com.openggf.game.StageSpriteSet>,java.util.Map<java.lang.Integer,com.openggf.game.CharacterPresentation$TitlePlaneMask>,int[],boolean,java.util.Map<com.openggf.game.patch.LogicalRom,com.openggf.game.CharacterPresentation$TitleMusic>)
-CONSTRUCTOR com.openggf.game.CharacterPresentation$TitleMusic public  <init>(java.lang.String)
-CONSTRUCTOR com.openggf.game.CharacterPresentation$TitleMusic public  <init>(java.lang.String,java.lang.String)
 CONSTRUCTOR com.openggf.game.CharacterPresentation$TitlePlaneMask public  <init>(byte[])
 CONSTRUCTOR com.openggf.game.CharacterPresentation$TitlePlaneMask public  <init>(byte[],byte[])
 CONSTRUCTOR com.openggf.game.DebugOverlayProvider$ArtViewerTarget public  <init>(java.lang.String,java.lang.String,int,int)
@@ -5381,7 +5376,6 @@ METHOD com.openggf.audio.rewind.AudioCommand$MusicRoute public,static  com.openg
 METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  boolean override()
 METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy musicDuringOverridePolicy()
 METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy overrideRetriggerPolicy()
-METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  com.openggf.audio.StreamedMusicPort$TrackRef packageTrack()
 METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  com.openggf.audio.rewind.AudioCommand$MusicRoute route()
 METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  int musicId()
 METHOD com.openggf.audio.rewind.AudioCommand$PlayMusic public  java.lang.String donorGameId()
@@ -6575,16 +6569,10 @@ METHOD com.openggf.game.CharacterPresentation$Style public,static  com.openggf.g
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public  boolean swapS2Slots()
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public  int[] rgb()
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public  java.util.Map<com.openggf.game.CharacterPresentation$TitlePart,com.openggf.game.StageSpriteSet> parts()
-METHOD com.openggf.game.CharacterPresentation$TitleMascot public  java.util.Map<com.openggf.game.patch.LogicalRom,com.openggf.game.CharacterPresentation$TitleMusic> music()
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public  java.util.Map<java.lang.Integer,com.openggf.game.CharacterPresentation$TitlePlaneMask> planeMasks()
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public,final  int hashCode()
 METHOD com.openggf.game.CharacterPresentation$TitleMascot public,final  java.lang.String toString()
-METHOD com.openggf.game.CharacterPresentation$TitleMusic public  java.lang.String soundTestTrack()
-METHOD com.openggf.game.CharacterPresentation$TitleMusic public  java.lang.String track()
-METHOD com.openggf.game.CharacterPresentation$TitleMusic public,final  boolean equals(java.lang.Object)
-METHOD com.openggf.game.CharacterPresentation$TitleMusic public,final  int hashCode()
-METHOD com.openggf.game.CharacterPresentation$TitleMusic public,final  java.lang.String toString()
 METHOD com.openggf.game.CharacterPresentation$TitlePart public,static  com.openggf.game.CharacterPresentation$TitlePart valueOf(java.lang.String)
 METHOD com.openggf.game.CharacterPresentation$TitlePart public,static  com.openggf.game.CharacterPresentation$TitlePart[] values()
 METHOD com.openggf.game.CharacterPresentation$TitlePlaneMask public  byte[] clearedPixels()
@@ -16461,7 +16449,6 @@ NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresenta
 NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresentation$SignFrame
 NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresentation$Style
 NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresentation$TitleMascot
-NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresentation$TitleMusic
 NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresentation$TitlePart
 NESTED com.openggf.game.CharacterPresentation com.openggf.game.CharacterPresentation$TitlePlaneMask
 NESTED com.openggf.game.DataSelectProvider com.openggf.game.DataSelectProvider$State
@@ -17189,7 +17176,6 @@ RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayMusic musicDuringOver
 RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayMusic musicId int
 RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayMusic override boolean
 RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayMusic overrideRetriggerPolicy com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy
-RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayMusic packageTrack com.openggf.audio.StreamedMusicPort$TrackRef
 RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayMusic route com.openggf.audio.rewind.AudioCommand$MusicRoute
 RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayNamespacedMusic track com.openggf.audio.StreamedMusicPort$TrackRef
 RECORD-COMPONENT com.openggf.audio.rewind.AudioCommand$PlayNamespacedSfx sfx com.openggf.audio.StreamedMusicPort$SfxRef
@@ -17411,13 +17397,10 @@ RECORD-COMPONENT com.openggf.game.CharacterPresentation$Sign spin1 com.openggf.g
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$Sign spin3 com.openggf.game.CharacterPresentation$SignFrame
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$SignFrame backing com.openggf.game.CharacterPresentation$Backing
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$SignFrame face com.openggf.game.CharacterPresentation$Image
-RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMascot music java.util.Map<com.openggf.game.patch.LogicalRom,com.openggf.game.CharacterPresentation$TitleMusic>
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMascot parts java.util.Map<com.openggf.game.CharacterPresentation$TitlePart,com.openggf.game.StageSpriteSet>
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMascot planeMasks java.util.Map<java.lang.Integer,com.openggf.game.CharacterPresentation$TitlePlaneMask>
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMascot rgb int[]
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMascot swapS2Slots boolean
-RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMusic soundTestTrack java.lang.String
-RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitleMusic track java.lang.String
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitlePlaneMask clearedPixels byte[]
 RECORD-COMPONENT com.openggf.game.CharacterPresentation$TitlePlaneMask pixels byte[]
 RECORD-COMPONENT com.openggf.game.DebugOverlayProvider$ArtViewerTarget description java.lang.String
@@ -21088,7 +21071,6 @@ TYPE record public,static,final com.openggf.game.CharacterPresentation$ReelFace 
 TYPE record public,static,final com.openggf.game.CharacterPresentation$Sign SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.CharacterPresentation$SignFrame SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.CharacterPresentation$TitleMascot SUPER java.lang.Record
-TYPE record public,static,final com.openggf.game.CharacterPresentation$TitleMusic SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.CharacterPresentation$TitlePlaneMask SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.DebugOverlayProvider$ArtViewerTarget SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.DebugOverlayProvider$ObjectDebugLabel SUPER java.lang.Record
@@ -21564,7 +21546,6 @@ TYPE-ANNOTATION com.openggf.game.CharacterPresentation$Sign @com.openggf.game.Mo
 TYPE-ANNOTATION com.openggf.game.CharacterPresentation$SignFrame @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.CharacterPresentation$Style @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.CharacterPresentation$TitleMascot @com.openggf.game.ModApi
-TYPE-ANNOTATION com.openggf.game.CharacterPresentation$TitleMusic @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.CharacterPresentation$TitlePart @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.CharacterPresentation$TitlePlaneMask @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.CollisionModel @com.openggf.game.ModApi

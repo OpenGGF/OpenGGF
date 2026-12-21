@@ -9,8 +9,16 @@ public interface NativeMusicOverridePort extends StreamedMusicPort {
 
     Song nativeMusicOverride(int musicId);
 
+    /** Character is the persisted registry key of a visible mascot. */
+    TrackRef characterSong(String characterKey, boolean soundTest);
+
+    static TrackRef characterSong(StreamedMusicPort port, String characterKey, boolean soundTest) {
+        return port instanceof NativeMusicOverridePort nativePort
+                ? nativePort.characterSong(characterKey, soundTest) : null;
+    }
+
     /** Optional, owner-scoped package for a single music request. */
-    default Song nativeMusicTrack(TrackRef track) { return null; }
+    Song nativeMusicTrack(TrackRef track);
 
     /** Explicit soundtrack overrides take precedence over the character's default. */
     static Song find(StreamedMusicPort port, int musicId, TrackRef track) {

@@ -1,7 +1,6 @@
 package com.openggf.game.sonic2.titlescreen;
 
 import com.openggf.game.presentation.TitleCharacterPresentation;
-import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
@@ -794,7 +793,7 @@ public class TitleScreenManager implements TitleScreenProvider,
     private void playTitleMusic() {
         resolveTitleCharacters();
         // The two resting poses also cover the skip-intro path.
-        TitleCharacterPresentation.playMusic(Sonic2Music.TITLE.id, LogicalRom.S2, false,
+        TitleCharacterPresentation.playMusic(Sonic2Music.TITLE.id, false,
                 titleLead != null && titleLead.owns(TitlePart.BODY, 0x12) ? titleLead : null,
                 titleSidekick != null && titleSidekick.owns(TitlePart.BODY, 4) ? titleSidekick : null);
     }

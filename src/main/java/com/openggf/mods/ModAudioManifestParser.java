@@ -26,7 +26,8 @@ public final class ModAudioManifestParser {
     private static final Set<String> ROOT = Set.of("formatVersion", "tracks", "sfx");
     private static final Set<String> TRACK = Set.of("id", "assetPath", "loop", "loopStartFrame",
             "loopEndFrame", "gain", "tempoEffects");
-    private static final Set<String> PACKAGE_TRACK = Set.of("id", "smpsPackage", "forRom", "gain", "tempoEffects");
+    private static final Set<String> PACKAGE_TRACK = Set.of("id", "smpsPackage", "forRom",
+            "titleFor", "soundTestFor", "gain", "tempoEffects");
     private static final Set<String> SFX = Set.of("id", "assetPath", "gain", "dac");
     private static final Set<String> DAC = Set.of("sampleRate", "bits", "lowpassHz", "recoveryMix", "recoveryHighpassHz");
     private static final Pattern NUMERIC_TOKEN = Pattern.compile(
@@ -109,6 +110,8 @@ public final class ModAudioManifestParser {
                     out.append("    smpsPackage: ").append(ModAudioValidation.requirePackagePath(
                             track.smpsPackage(), limits.maxEntryNameBytes())).append('\n');
                     if (track.forRom() != null) out.append("    forRom: ").append(track.forRom()).append('\n');
+                    writeCharacters(out, "titleFor", track.titleFor());
+                    writeCharacters(out, "soundTestFor", track.soundTestFor());
                 } else {
                     ModAudioValidation.requireAudioPath(track.assetPath(), limits.maxEntryNameBytes());
                     out.append("    assetPath: ").append(track.assetPath()).append('\n')
@@ -151,6 +154,21 @@ public final class ModAudioManifestParser {
         return bytes;
     }
 
+    private static void writeCharacters(StringBuilder out, String field, List<String> names) {
+        if (names.isEmpty()) return;
+        out.append("    ").append(field).append(":\n");
+        for (String name : names) out.append("      - ").append(yamlId(name)).append('\n');
+    }
+
+    private static List<String> characters(JsonNode item, String field) throws ModManifestException {
+        if (!item.has(field)) return List.of();
+        JsonNode names = required(item, field);
+        if (!names.isArray() || names.isEmpty()) throw new ModManifestException(field + " must be a non-empty list");
+        List<String> result = new ArrayList<>();
+        for (JsonNode name : names) result.add(text(name, field));
+        return result;
+    }
+
     private List<ModAudioTrack> parseTracks(JsonNode node, int version) throws ModManifestException {
         if (!node.isArray() || node.size() > limits.maxCollectionEntries()) throw new ModManifestException("tracks must be a bounded sequence");
         List<ModAudioTrack> values = new ArrayList<>();
@@ -163,7 +181,8 @@ public final class ModAudioManifestParser {
                 values.add(new ModAudioTrack(new TrackKey(owner, text(required(item, "id"), "track id")),
                         null, false, 0, OptionalLong.empty(), finiteFloat(required(item, "gain"), "gain"),
                         bool(required(item, "tempoEffects"), "tempoEffects"), path,
-                        item.has("forRom") ? RomIdentity.valueOf(text(item.get("forRom"), "forRom")) : null));
+                        item.has("forRom") ? RomIdentity.valueOf(text(item.get("forRom"), "forRom")) : null,
+                        characters(item, "titleFor"), characters(item, "soundTestFor")));
                 continue;
             }
             only(item, TRACK, "track");

@@ -2,11 +2,9 @@ package micaandtalon;
 
 import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitleMascot;
-import com.openggf.game.CharacterPresentation.TitleMusic;
 import com.openggf.game.CharacterPresentation.TitlePart;
 import com.openggf.game.CharacterPresentation.TitlePlaneMask;
 import com.openggf.game.StageSpriteSet;
-import com.openggf.game.patch.LogicalRom;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.mods.assets.PresentationImages;
 
@@ -45,21 +43,9 @@ final class TitlePresentation {
                             parts,
                             host == Host.S3K ? masks(assets, root) : Map.of(),
                             hostRgb,
-                            false,
-                            music(host)));
+                            false));
         }
         return Map.copyOf(result);
-    }
-
-    private static Map<LogicalRom, TitleMusic> music(Host host) {
-        return switch (host) {
-            case S1 -> Map.of(LogicalRom.S1, new TitleMusic("sunshine-s1"));
-            case S2 -> Map.of(LogicalRom.S2, new TitleMusic("sunshine-s2"));
-            case S3K -> Map.of(
-                    LogicalRom.S3, new TitleMusic("sunshine-s3"),
-                    LogicalRom.S3K, new TitleMusic("sunshine-s3k", "run-into-the-sunshine"));
-            case SCD -> Map.of();
-        };
     }
 
     private static Map<Integer, TitlePlaneMask> masks(ModAssetRoot assets, String root)

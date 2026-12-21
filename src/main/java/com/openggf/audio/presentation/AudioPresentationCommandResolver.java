@@ -4,6 +4,7 @@ import com.openggf.audio.AudioDiagnosticObserverException;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.SmpsSfxPlaybackPolicy;
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.presentation.AudioPresentationCommand.AddSmpsSfx;
 import com.openggf.audio.presentation.AudioPresentationCommand.ChangeMusicTempo;
 import com.openggf.audio.presentation.AudioPresentationCommand.EndMusicOverride;
@@ -228,13 +229,17 @@ public final class AudioPresentationCommandResolver {
         }
 
         ResolutionResult resolve(AudioCommand command) {
+            return resolve(command, null);
+        }
+
+        ResolutionResult resolve(AudioCommand command, TrackRef packageTrack) {
             requireOpen();
             if (request != null) {
                 throw new IllegalStateException(
                         "a request batch resolves exactly one consequence");
             }
             request = Objects.requireNonNull(command, "command");
-            submit(command);
+            submit(command, packageTrack);
             List<AudioPresentationCommand> prepared =
                     privateCommands.snapshotCommands();
             List<AudioPresentationCommand> complete = completeCommands(
@@ -435,9 +440,13 @@ public final class AudioPresentationCommandResolver {
     }
 
     public void submit(AudioCommand command) {
+        submit(command, null);
+    }
+
+    public void submit(AudioCommand command, TrackRef packageTrack) {
         Objects.requireNonNull(command, "command");
         switch (command) {
-            case AudioCommand.PlayMusic music -> submitMusic(music);
+            case AudioCommand.PlayMusic music -> submitMusic(music, packageTrack);
             case AudioCommand.PlayNamespacedMusic namespaced ->
                     submitStreamedTrack(namespaced.track());
             case AudioCommand.PlayNamespacedSfx namespaced ->
@@ -539,7 +548,7 @@ public final class AudioPresentationCommandResolver {
      * pushing an override: it carries no stock music id to restore back to.
      */
     private void submitStreamedTrack(
-            com.openggf.audio.StreamedMusicPort.TrackRef track) {
+            TrackRef track) {
         AudioPresentationCommand.MusicVoiceEntry voice;
         try {
             voice = factory.streamedTrack(allocateVoiceId(), track);
@@ -567,7 +576,7 @@ public final class AudioPresentationCommandResolver {
         enqueue(AudioPresentationCommand.StartSampleSfx.fromVoice(voice));
     }
 
-    private void submitMusic(AudioCommand.PlayMusic command) {
+    private void submitMusic(AudioCommand.PlayMusic command, TrackRef packageTrack) {
         if (command.route() == AudioCommand.MusicRoute.SYSTEM_COMMAND) {
             warn("Rejected system music command " + command.musicId()
                     + ": presentation system-command semantics are unsupported");
@@ -584,7 +593,7 @@ public final class AudioPresentationCommandResolver {
                             selectedSource[0] = source;
                             yield resolveSmpsMusic(
                                     SmpsAssetKey.Route.BASE_MUSIC,
-                                    source, command.musicId(), command.packageTrack(),
+                                    source, command.musicId(), packageTrack,
                                     AudioSourceDescriptor.baseMusic(
                                             command.musicId()));
                         }
@@ -630,7 +639,7 @@ public final class AudioPresentationCommandResolver {
             SmpsAssetKey.Route route,
             SourceAccess source,
             int musicId,
-            com.openggf.audio.StreamedMusicPort.TrackRef packageTrack,
+            TrackRef packageTrack,
             AudioSourceDescriptor descriptor) throws IOException {
         SmpsAssetKey key = route == SmpsAssetKey.Route.BASE_MUSIC
                 ? factory.registerPackageMusic(source.gameId(), musicId, source.dependencyGeneration(),

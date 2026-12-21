@@ -1,7 +1,6 @@
 package com.openggf.game.sonic1.titlescreen;
 
 import com.openggf.game.presentation.TitleCharacterPresentation;
-import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
@@ -596,7 +595,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
         // QueueSound2(Title) precedes the first title object pass in GM_Title.
         resolveTitleCharacters();
-        TitleCharacterPresentation.playMusic(Sonic1Music.TITLE.id, LogicalRom.S1, false,
+        TitleCharacterPresentation.playMusic(Sonic1Music.TITLE.id, false,
                 titleLead != null && titleLead.owns(TitlePart.BODY, 6) ? titleLead : null);
 
         // GM_Title runs ExecuteObjects, DeformLayers and BuildSprites exactly once

@@ -1,16 +1,21 @@
 package com.openggf.mods;
 
 import com.openggf.data.RomIdentity;
+import com.openggf.game.ModKeySyntax;
+import com.openggf.io.ModInputLimits;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
 
 public record ModAudioTrack(TrackKey key, String assetPath, boolean loop,
                             long loopStartFrame, OptionalLong loopEndFrame, float gain,
-                            boolean tempoEffects, String smpsPackage, RomIdentity forRom) {
+                            boolean tempoEffects, String smpsPackage, RomIdentity forRom,
+                            List<String> titleFor, List<String> soundTestFor) {
     public ModAudioTrack(TrackKey key, String assetPath, boolean loop, long loopStartFrame,
                          OptionalLong loopEndFrame, float gain, boolean tempoEffects, String smpsPackage) {
-        this(key, assetPath, loop, loopStartFrame, loopEndFrame, gain, tempoEffects, smpsPackage, null);
+        this(key, assetPath, loop, loopStartFrame, loopEndFrame, gain, tempoEffects,
+                smpsPackage, null, List.of(), List.of());
     }
 
     public ModAudioTrack(TrackKey key, String assetPath, boolean loop, long loopStartFrame,
@@ -35,9 +40,23 @@ public record ModAudioTrack(TrackKey key, String assetPath, boolean loop,
         return "any".equals(baseGame) || driver.equals(baseGame) ? driver : null;
     }
 
+    private static List<String> characterNames(String owner, List<String> names) {
+        if (names.size() > ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES) {
+            throw new IllegalArgumentException("Too many character bindings");
+        }
+        var localNames = List.copyOf(names);
+        for (String name : localNames) ModKeySyntax.requireOwnedKey(owner, name);
+        return localNames;
+    }
+
     public ModAudioTrack {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(loopEndFrame, "loopEndFrame");
+        titleFor = characterNames(key.modId(), titleFor);
+        soundTestFor = characterNames(key.modId(), soundTestFor);
+        if (forRom == null && (!titleFor.isEmpty() || !soundTestFor.isEmpty())) {
+            throw new IllegalArgumentException("Character music requires forRom");
+        }
         if (forRom != null && (smpsPackage == null || forRom == RomIdentity.KIS2 || forRom == RomIdentity.KIS2_CHIP)) {
             throw new IllegalArgumentException("forRom requires an S1, S2, S3, SK or S3K SMPS package");
         }
@@ -45,7 +64,7 @@ public record ModAudioTrack(TrackKey key, String assetPath, boolean loop,
             ModAudioValidation.requireAudioPath(assetPath);
         } else {
             ModAudioValidation.requirePackagePath(smpsPackage,
-                    com.openggf.io.ModInputLimits.DEFAULT_MAX_ENTRY_NAME_BYTES);
+                    ModInputLimits.DEFAULT_MAX_ENTRY_NAME_BYTES);
             if (assetPath != null || loop || loopStartFrame != 0 || loopEndFrame.isPresent()) {
                 throw new IllegalArgumentException("SMPS packages cannot declare streamed fields");
             }

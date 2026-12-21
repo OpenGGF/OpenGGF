@@ -1,8 +1,6 @@
 package com.openggf.game.presentation;
 
-import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.configuration.SonicConfiguration;
-import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.*;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Palette;
@@ -62,27 +60,18 @@ public final class TitleCharacterPresentation {
         }
     }
 
-    /** Only the owner established by the registry lookup may supply a song. */
-    TrackRef music(LogicalRom cartridge, boolean soundTest) {
-        var binding = mascot.music().get(cartridge);
-        if (binding == null) return null;
-        String local = soundTest ? binding.soundTestTrack() : binding.track();
-        if (local == null) return null;
-        return new TrackRef(character.ownerModId().orElseThrow(), local);
-    }
-
-    /** Hosts pass the mascots that own their visible poses in display order. */
-    public static void playMusic(int musicId, LogicalRom cartridge, boolean soundTest,
-                                 TitleCharacterPresentation... visible) {
+    /** Hosts pass the mascots that own visible poses in display order. */
+    public static void playMusic(int musicId, boolean soundTest, TitleCharacterPresentation... visible) {
+        var audio = GameServices.audio();
         for (var mascot : visible) {
             if (mascot == null) continue;
-            var track = mascot.music(cartridge, soundTest);
+            var track = audio.characterSong(mascot.character.persisted(), soundTest);
             if (track != null) {
-                GameServices.audio().playMusic(musicId, track);
+                audio.playMusic(musicId, track);
                 return;
             }
         }
-        GameServices.audio().playMusic(musicId);
+        audio.playMusic(musicId);
     }
 
     /** Pair-only opt-in keeps partial and native fallback on their original paths. */

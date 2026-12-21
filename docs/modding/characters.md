@@ -982,19 +982,13 @@ native finger selectors 0/1 during a wag; it does not add another clock.
 The host still owns the title script, gameplay and timing.
 See the maintained example's `TitlePresentation.java` and `art/*/titles/` banks.
 
-The optional fifth argument to `TitleMascot` maps each `LogicalRom` to
-`TitleMusic`. Both names below are local SMPS package tracks in the character
-owner's [audio manifest](formats/audio-manifest.md#version-2-native-music).
+To give a mascot music, list its local character name under `titleFor` on
+an SMPS track in the character owner's [audio manifest](formats/audio-manifest.md#version-2-native-music).
+The track plays on the native title request, including a skipped intro.
+Use `soundTestFor` to play a different track at **25** in the locked-on
+Sonic 3 & Knuckles Level Select Sound Test.
 
-```java
-new TitleMascot(parts, masks, colours, false, Map.of(
-        LogicalRom.S3, new TitleMusic("sunshine-s3"),
-        LogicalRom.S3K, new TitleMusic("sunshine-s3k", "run-into-the-sunshine")));
-```
-
-The first track plays on the native title request, including a skipped intro.
-The optional second track plays at **25** in the locked-on Sonic 3 & Knuckles
-Level Select Sound Test. A title song needs its resting pose. Sonic 1 uses
+A title song needs its resting pose. Sonic 1 uses
 `BODY` 6, Sonic 2 checks the displayed leader's `BODY` 18 then the partner's
 `BODY` 4, and Sonic 3 and Sonic 3 & Knuckles need both halves and the mask
 for plane 13. A missing or disabled song leaves the native music in place.

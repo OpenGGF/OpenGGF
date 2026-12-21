@@ -64,11 +64,23 @@ tracks:
   - id: sunshine-s3k
     smpsPackage: audio/smps/sunshine-s3k/
     forRom: S3K
+    titleFor: [mica, talon]
+    gain: 1.0
+    tempoEffects: false
+  - id: run-into-the-sunshine
+    smpsPackage: audio/smps/run-into-the-sunshine/
+    forRom: S3K
+    soundTestFor: [mica, talon]
     gain: 1.0
     tempoEffects: false
 ```
 
-Select the track with [a title mascot](../characters.md#native-title-mascots).
+The optional `titleFor` and `soundTestFor` lists name characters in this
+mod. Both require `forRom`. A character can have one title track and one
+Sound Test track per cartridge. The host selects a [visible mascot](../characters.md#native-title-mascots)
+for the title screen. Sonic 3 & Knuckles also uses the leader's
+`soundTestFor` track when you play **25** in Level Select.
+
 Multi-game patches still cannot declare global `audioOverrides`.
 
 When `tempoEffects` is true, S1 and S2 use the package's
