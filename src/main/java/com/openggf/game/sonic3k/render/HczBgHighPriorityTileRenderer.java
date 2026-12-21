@@ -9,7 +9,6 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.render.SpecialRenderEffectContext;
-import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
@@ -145,7 +144,7 @@ final class HczBgHighPriorityTileRenderer {
                 hScroll, 0, 0, 0, 1, 1, 2, 3, 0, false, 0, viewport);
     }
 
-    static final class OverlayCommand implements GLCommandable {
+    static final class OverlayCommand implements GraphicsSceneInternalAccess.TerrainOverlay {
         private final int[] viewport = new int[4];
         private final int[] hScroll = new int[224];
         private short[] columns;
@@ -154,7 +153,7 @@ final class HczBgHighPriorityTileRenderer {
         private GraphicsManager sceneTarget;
         private int screenW, screenH, atlasWidth, atlasHeight, atlasId, paletteId, underwaterPaletteId;
         private float offsetY, waterlineY, planePeriodWrapTiles;
-        private boolean underwater, leased, wrapY, priorityMask;
+        private boolean underwater, leased, wrapY, priorityMask, drawnInTerrain;
 
         OverlayCommand withSceneTarget(GraphicsManager graphics) {
             sceneTarget = graphics;
@@ -184,6 +183,7 @@ final class HczBgHighPriorityTileRenderer {
             Arrays.fill(this.hScroll, copyLength, this.hScroll.length, 0);
             this.underwater = underwater; this.waterlineY = waterlineY; leased = true; wrapY = false; priorityMask = false;
             columns = null;
+            drawnInTerrain = false;
             return this;
         }
 
@@ -205,29 +205,50 @@ final class HczBgHighPriorityTileRenderer {
             return this;
         }
 
+        @Override public boolean canDrawInTerrain(GraphicsManager graphics, int width, int height) {
+            return leased && !drawnInTerrain && !priorityMask && sceneTarget == graphics
+                    && screenW == width && screenH == height
+                    && renderer == graphics.getTilemapGpuRenderer()
+                    && backgroundRenderer == graphics.getBackgroundRenderer();
+        }
+
+        @Override public void drawInTerrain() {
+            setLogicalViewport(screenW, screenH);
+            draw();
+            drawnInTerrain = true;
+        }
+
+        private void setLogicalViewport(int width, int height) {
+            viewport[0] = viewport[1] = 0;
+            viewport[2] = width;
+            viewport[3] = height;
+        }
+
         @Override public void execute(int cx, int cy, int cw, int ch) {
             try {
-                if (renderer == null || backgroundRenderer == null) return;
+                if (drawnInTerrain || renderer == null || backgroundRenderer == null) return;
                 // The nested mask always owns a logical-size FBO. Host ownership
                 // of the visible pass is established at flush, after submission.
                 if (priorityMask) {
-                    viewport[0] = viewport[1] = 0;
-                    viewport[2] = cw;
-                    viewport[3] = ch;
+                    setLogicalViewport(cw, ch);
                 } else if (sceneTarget != null) {
                     int[] host = GraphicsSceneInternalAccess.ownedSceneViewport(sceneTarget);
                     if (host != null) System.arraycopy(host, 0, viewport, 0, 4);
                     else glGetIntegerv(GL_VIEWPORT, viewport);
                 }
-                int scrollTexture = BackgroundRendererInternalAccess.uploadOverlayHScroll(backgroundRenderer, hScroll);
-                renderer.enablePerLineScroll(scrollTexture,
-                        hScroll.length, planePeriodWrapTiles, 0.0f, 0.0f);
-                renderer.enablePerColumnVScroll(columns);
-                renderer.render(TilemapGpuRenderer.Layer.BACKGROUND, screenW, screenH,
-                        viewport[0], viewport[1], viewport[2], viewport[3], 0.0f, offsetY,
-                        atlasWidth, atlasHeight, atlasId,
-                        paletteId, underwaterPaletteId, 1, wrapY, priorityMask, underwater, waterlineY);
+                draw();
             } finally { release(); }
+        }
+
+        private void draw() {
+            int scrollTexture = BackgroundRendererInternalAccess.uploadOverlayHScroll(backgroundRenderer, hScroll);
+            renderer.enablePerLineScroll(scrollTexture,
+                    hScroll.length, planePeriodWrapTiles, 0.0f, 0.0f);
+            renderer.enablePerColumnVScroll(columns);
+            renderer.render(TilemapGpuRenderer.Layer.BACKGROUND, screenW, screenH,
+                    viewport[0], viewport[1], viewport[2], viewport[3], 0.0f, offsetY,
+                    atlasWidth, atlasHeight, atlasId,
+                    paletteId, underwaterPaletteId, 1, wrapY, priorityMask, underwater, waterlineY);
         }
 
         @Override public void discard() { release(); }

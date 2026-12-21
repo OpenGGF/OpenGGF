@@ -7,6 +7,7 @@ import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
+import com.openggf.graphics.ShaderProgram;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.graphics.TilemapGpuRendererInternalAccess;
 import com.openggf.graphics.VScrollBuffer;
@@ -68,6 +69,9 @@ public class BackgroundRenderer {
     private int remapEnabledLocation, remapXLocation, remapYLocation, remapEndYLocation;
     private int priorityMetadataLocation, priorityMaskLocation;
     private ParallaxShaderProgram parallaxShader;
+    private ShaderProgram terrainShader;
+    private int terrainViewport;
+    private boolean logicalColour;
     private final QuadRenderer quadRenderer = new QuadRenderer();
     private final GraphicsManager graphicsManager;
 
@@ -160,6 +164,10 @@ public class BackgroundRenderer {
         remapEndYLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapEndY");
         priorityMetadataLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMetadata");
         priorityMaskLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMaskOutput");
+        if (isEmbedded()) {
+            terrainShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_present.frag");
+            terrainViewport = glGetUniformLocation(terrainShader.getProgramId(), "Viewport");
+        }
         quadRenderer.init();
 
         // Create FBO for background tile rendering.
@@ -428,8 +436,32 @@ public class BackgroundRenderer {
                         style, waterline));
     }
 
+    boolean canComposeTerrain(int width, int height) {
+        return initialized && terrainShader != null
+                && height == hScrollBuffer.lineCount() && pinnedDisplayWidth == 0
+                && width == GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+    }
+
+    /** The host target and viewport have already been restored by the scratch pass. */
+    void presentTerrain(int texture, int[] viewport) {
+        // The RGBA8 target already contains the complete colour. Copy it verbatim,
+        // even when the host entered the plane passes with alpha blending enabled.
+        terrainShader.use();
+        try {
+            if (savedTilePassBlending) glDisable(GL_BLEND);
+            glUniform4f(terrainViewport, viewport[0], viewport[1], viewport[2], viewport[3]);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            drawFullscreenQuad();
+        } finally {
+            glBindTexture(GL_TEXTURE_2D, 0);
+            terrainShader.stop();
+            if (savedTilePassBlending) glEnable(GL_BLEND);
+        }
+    }
+
     void renderWithPriorityMetadata(IntIndexedView hScroll, ShortIndexedView lineVScroll,
-            ShortIndexedView columnVScroll, int midpoint, int extraBuffer, int vScroll, boolean noHScroll) {
+            ShortIndexedView columnVScroll, int midpoint, int extraBuffer, int vScroll, boolean noHScroll, boolean logical) {
         if (!initialized) return;
         priorityHScrollLength = hScroll.size();
         if (priorityHScroll.length < priorityHScrollLength) priorityHScroll = new int[priorityHScrollLength];
@@ -451,10 +483,12 @@ public class BackgroundRenderer {
         priorityShimmerWaterline = shimmerWaterlineScreenY;
         priorityReplayReady = false;
         priorityMetadata = true;
+        logicalColour = logical;
         try {
             renderWithScrollWide(hScroll, lineVScroll, columnVScroll, midpoint, extraBuffer, vScroll, noHScroll);
             priorityReplayReady = true;
         } finally {
+            logicalColour = false;
             priorityMetadata = false;
         }
     }
@@ -561,10 +595,9 @@ public class BackgroundRenderer {
         float viewportY = gm.getViewportY();
         float realWidth = gm.getViewportWidth();
         float realHeight = gm.getViewportHeight();
-        if (priorityMask) {
-            // The mask framebuffer uses logical display pixels even when the
-            // output window is scaled/letterboxed. Its own viewport is the
-            // coordinate system consumed later by the sprite-priority shader.
+        if (priorityMask || logicalColour) {
+            // Colour and mask both use the logical target's viewport, even
+            // when the host window is scaled or letterboxed.
             if (GraphicsSceneInternalAccess.ownedSceneViewport(gm) != null) {
                 var tilePriority = gm.getTilePriorityFBO();
                 viewportX = 0;
@@ -741,6 +774,10 @@ public class BackgroundRenderer {
         }
         if (parallaxShader != null) {
             parallaxShader.cleanup();
+        }
+        if (terrainShader != null) {
+            terrainShader.cleanup();
+            terrainShader = null;
         }
         quadRenderer.cleanup();
         FboHelper.destroy(fboHandle);

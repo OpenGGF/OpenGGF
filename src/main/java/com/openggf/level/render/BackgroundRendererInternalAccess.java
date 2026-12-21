@@ -17,11 +17,19 @@ public final class BackgroundRendererInternalAccess {
         renderer.setColumns(columns);
     }
 
+    public static boolean canComposeTerrain(BackgroundRenderer renderer, int width, int height) {
+        return renderer.canComposeTerrain(width, height);
+    }
+
+    public static void presentTerrain(BackgroundRenderer renderer, int texture, int[] viewport) {
+        renderer.presentTerrain(texture, viewport);
+    }
+
     public static void renderWithPriorityMetadata(BackgroundRenderer renderer,
             IntIndexedView hScroll, ShortIndexedView lineVScroll, ShortIndexedView columnVScroll,
-            int midpoint, int extraBuffer, int vScroll, boolean noHScroll) {
+            int midpoint, int extraBuffer, int vScroll, boolean noHScroll, boolean logical) {
         renderer.renderWithPriorityMetadata(hScroll, lineVScroll, columnVScroll,
-                midpoint, extraBuffer, vScroll, noHScroll);
+                midpoint, extraBuffer, vScroll, noHScroll, logical);
     }
 
     public static int beginProjectedTilePass(BackgroundRenderer renderer, int width, int height) {

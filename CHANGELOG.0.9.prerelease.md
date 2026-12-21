@@ -14,6 +14,9 @@ matching area heading; see the
   ROM imports accept providers without file metadata, and ROM copies stay out of backups.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
+  On large Android displays, ordinary levels now draw the terrain at game
+  resolution before scaling it to the screen. Sprites and touch controls keep
+  their original placement and resolution.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one. The optional Player Bounds
