@@ -25,6 +25,11 @@ Choose MICA or TALON as your default leader with the mod enabled to hear
 Raiscan's *Run Into the Sunshine* on the title screen. In Sonic 2 the default
 sidekick can supply the song as well.
 
+We transcribed the tune into named clips in OpenSMPS-Deck, then arranged
+the hook four ways to fit the title animations. [How we made the music](../../docs/modding/guides/original-character/06-every-screen.md#how-we-made-the-music-in-opensmps-deck)
+walks through the instruments and lets you hear how a second synth gives
+the lead its echo.
+
 Look for `Hook B / Lead` in the full score. Sonic 1 and 2 start with
 a drum count, then the bass and chords come in together. On the second
 hit of a short snare fill, the lead slides from C to D♭ as it does at
@@ -52,25 +57,53 @@ From **00**, tap **A** twice, then **Right** five times for **25**. Press
 keyboard. The performance runs for about 2 minutes 47 seconds and ends on
 the final chord. An explicit music pack for this slot takes priority.
 
-Open `run-into-the-sunshine.smps.zip` in OpenSMPS-Deck with your Sonic 3 &
-Knuckles ROM. The creator kit includes it in this example's root. From a
-source checkout, run the following in `examples/mica-and-talon` to make the
-same package in `target/`.
+### Edit and export the music
+
+The [full score](tools/music/run-into-the-sunshine.smps.json) and four
+title scores in `tools/music/` use OpenSMPS-Deck’s Timeline Studio format.
+For playback, open `run-into-the-sunshine.smps.zip` in Deck with your
+Sonic 3 & Knuckles ROM. The creator kit includes this package in the
+example’s root. From a checkout, run this in `examples/mica-and-talon`
+to repack the full song from the existing export.
 
 ```sh
 python3 generate_resources.py --portable target
 ```
 
-The [editable score](tools/music/run-into-the-sunshine.smps.json) sits
-alongside the four short arrangements in `tools/music/`. The bank files
-use hex text with empty slots for the cartridge voices. The score carries
-the original percussion and PSG envelopes, plus references to the stock
-sounds. The score and arrangements share this example's [MIT licence](LICENSE).
+To compile an edit, work on a copy of the score. For example, save your
+copy of the full song as `sunshine-edit.smps.json` in this directory.
+Set `DECK_JAR` and `S3K_ROM` to the absolute paths of the
+[Deck headless JAR](https://github.com/raiscan/open-smps-deck/blob/master/headless/README.md)
+and your Sonic 3 & Knuckles ROM. Use a fresh output name.
 
-To update a song, keep the three files from one portable Deck export together.
-Save `source.smps.json` as `<id>.smps.json` and `manifest.json` as
-`<id>.manifest.json`. Encode the redacted `track.bin` as `<id>.bank.hex`.
-The generator checks each file against the manifest before packaging.
+```sh
+java -jar "$DECK_JAR" compile-package sunshine-edit.smps.json sunshine-edit.smps.zip \
+  --portable --driver s3k --rom "$S3K_ROM" --package-id run-into-the-sunshine \
+  --author Raiscan --license MIT
+java -jar "$DECK_JAR" validate-package sunshine-edit.smps.zip --rom "$S3K_ROM"
+```
+
+Check that both `structureValidated` and `playbackValidated` are true.
+Use the track ID from the [audio manifest](src/main/resources/audio/audio-manifest.yaml)
+for `<id>`. Update all three files in `tools/music/` together from the
+new portable package.
+
+| From the Deck package | In this example |
+| --- | --- |
+| `source.smps.json` | `<id>.smps.json`, byte for byte |
+| `manifest.json` | `<id>.manifest.json`, keeping the original `package.rights.composition` credit |
+| `track.bin` | `<id>.bank.hex`, as space-separated hex bytes, keeping the zeroes in the cartridge voice slots |
+
+For the Sonic 1 and 2 titles, use `--driver s1` or `--driver s2` with
+the matching ROM. Both Sonic 3 titles use `s3k`, but their instruments
+differ. A locked-on ROM gives Deck the Sonic 3 & Knuckles title voices.
+Check the Sonic 3 arrangement in OpenGGF with **Soundtrack** set to
+**Sonic 3** so it reads the attached cartridge’s voices.
+
+The [generator](generate_resources.py) checks the score and bank against
+the manifest, then builds `audio/smps/<id>/` for the mod. The full song
+includes its original percussion and PSG envelopes. The score and arrangements
+share this example’s [MIT licence](LICENSE).
 
 ## Directory map
 
