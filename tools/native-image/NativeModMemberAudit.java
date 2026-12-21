@@ -1,10 +1,13 @@
 package com.openggf.tools;
 
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Type;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,6 +27,34 @@ public final class NativeModMemberAudit {
         verify(Files.readAllLines(manifest));
     }
 
+    private static boolean platformName(String name) {
+        return name.startsWith("java.") || name.startsWith("javax.");
+    }
+
+    /** Only resolve platform owners from the generated contract, without running initializers. */
+    public static Set<Class<?>> platformEnums(Iterable<String> lines) throws ClassNotFoundException {
+        var enums = new LinkedHashSet<Class<?>>();
+        for (String line : lines) {
+            if (!line.startsWith("C\t")) continue;
+            String owner = line.substring(2);
+            if (!platformName(owner)) continue;
+            Class<?> type = Class.forName(owner, false, ClassLoader.getPlatformClassLoader());
+            if (type.isEnum()) enums.add(type);
+        }
+        return enums;
+    }
+
+    // The validator checks javac switch tables against platform-owned class bytes.
+    // Reflective member lookup can succeed even when these bytes are absent.
+    private static void verifyEnumResource(String owner) throws IOException {
+        String internalName = owner.replace('.', '/');
+        try (var input = ClassLoader.getPlatformClassLoader().getResourceAsStream(internalName + ".class")) {
+            if (input == null || !internalName.equals(new ClassReader(input).getClassName())) {
+                throw new IOException("Missing or mismatched platform enum resource: " + owner);
+            }
+        }
+    }
+
     public static void verify(Iterable<String> lines) throws Exception {
         Map<String, Set<String>> members = new HashMap<>();
         int failures = 0;
@@ -40,6 +71,7 @@ public final class NativeModMemberAudit {
                 Set<String> available = members.get(owner);
                 if (available == null) {
                     Class<?> type = Class.forName(owner, false, NativeModMemberAudit.class.getClassLoader());
+                    if (platformName(owner) && type.isEnum()) verifyEnumResource(owner);
                     available = new HashSet<>();
                     available.add("C\t" + owner);
                     for (var field : type.getDeclaredFields()) {

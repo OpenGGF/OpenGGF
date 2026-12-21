@@ -3072,7 +3072,9 @@ under the matching area heading; see the
   status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
   mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
-  `i18n/` catalog, with any catalog problem failing the build. Hello Scene, Time Attack, Boss Rush,
+  `i18n/` catalog, with any catalog problem failing the build. Native builds also keep the Java
+  enum definitions needed to validate Time Attack's text layout code at startup.
+  Hello Scene, Time Attack, Boss Rush,
   Sonic3K Chaos Mode, Mutator Lab, Slay the Robotnik, Typing of the Hedgehog (UI, menus, keyboard
   confirm screen, Tails' School lessons and speech bubbles, HUD and results; typed English words
   and phrases stay English), Starfall Frontier, Robotnik Tower Defence, Sonic Survivors, Flappy

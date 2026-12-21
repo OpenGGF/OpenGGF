@@ -41,9 +41,18 @@ closure. It retains concrete GameModule, mutator and world-policy implementation
 then follows erased Class-keyed service factories. Bundled mod bytecode adds
 static engine/JDK references. Referenced runtime dependency jars are preserved
 as whole jars, including methods not reachable from engine code (for example,
-Jackson calls made directly by Time Attack). Creator jars stay off the image classpath. The image retains original engine class resources
-for structural validation and JDK bootstrap, reflection, charset, stream and file
-helpers for external code. `-Dnative.mod.references=/absolute/mod-jar-directory`
+Jackson calls made directly by Time Attack). Creator jars stay off the image classpath.
+The image retains original engine class resources and JDK bootstrap, reflection,
+charset, stream and file helpers for external code.
+
+The validator checks compiler-generated switch tables against the original enum
+class files. For example, Time Attack switches on `Character.UnicodeScript` to
+lay out translated text. `NativeModFeature` includes each JDK enum in the generated
+contract as a class resource from its own module. The startup audit reads those
+resources through the same platform loader used by the validator. This catches
+missing class bytes even when reflection can still find every enum constant.
+
+`-Dnative.mod.references=/absolute/mod-jar-directory`
 adds reference inputs without putting those mod classes on the image classpath;
 friends packaging uses this same recipe for its examples.
 
