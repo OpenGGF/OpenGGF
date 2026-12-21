@@ -238,7 +238,7 @@ character directly, so a destination is an attempt, not a promise.
 | `HOVER` | `holdFrames` (1–3600) | Sonic 3 & Knuckles Tails only: keep flying in place. |
 | `GLIDE_TO` | like `MOVE_TO` | Sonic 3 & Knuckles Knuckles only: glide toward a point. |
 | `SPINDASH` | like `MOVE_TO`; `holdFrames` must be 24 | Charge and release a spin dash. Written by the route planner. |
-| `FACE_LEFT`, `FACE_RIGHT` | | Tap left or right once to turn. Written by the route planner; you may also write them. |
+| `FACE_LEFT`, `FACE_RIGHT` | | Turn left or right. A player still sliding the other way keeps pressing, which brakes it as the game does, and turns once the slide is spent. Written by the route planner; you may also write them. |
 | `GESTURE` | `gesture`, `holdFrames` (1–3600) | Show a named pose or animation from the character's own ROM animations for the hold, then return to normal Live control. The player gets no buttons during the hold. `catalog --character` lists the names. |
 
 Rules:
@@ -249,6 +249,10 @@ Rules:
   hold must end inside the shot and before a switch to Posed.
 - A jump, hover, crouch or look-up hold cannot cross into the next shot.
 - Every shot resets the cast to their frame-0 keys and forgets earlier actions.
+- Braking in the air turns the character, as holding a direction in the air
+  always does in the games. When an arrival or stop brakes in the air, the
+  character turns back to face the way it travelled as soon as it stands still,
+  unless a later action has chosen a direction.
 
 `WAIT` conditions: `ARRIVED`, `ON_OBJECT`, `GROUNDED`, `AIRBORNE`, `HURT`,
 `RECOVERED`, `RING_COLLECTED` and `TARGET_AVAILABLE`. A timed-out wait lets the

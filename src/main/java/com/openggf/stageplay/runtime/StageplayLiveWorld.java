@@ -375,7 +375,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
     /** Stops simulating this player: pending directions end and its native body is set aside. */
     private void hold(Performer p) {
         p.posed = true;
-        p.goal = null; p.wait = null; p.jumpEnd = 0; p.previousHeld = 0;
+        p.goal = null; p.wait = null; p.jumpEnd = 0; p.previousHeld = 0; p.restoreFacing = 0;
         if (p.gesture >= 0) { p.sprite.setForcedAnimationId(-1); p.gesture = -1; }
         p.status = PuppetStatus.POSED;
         p.sprite.setHidden(true);
@@ -497,6 +497,12 @@ public final class StageplayLiveWorld implements AutoCloseable {
                 p.status = PuppetStatus.WAITING;
             } else {
                 p.goal = command; p.goalStart = frame;
+                // A new direction (a move or an authored turn) is newer than any facing an airborne
+                // brake displaced; stops, holds and poses keep it.
+                switch (command.kind()) {
+                    case MOVE_TO, FLY_TO, GLIDE_TO, SPINDASH, FACE_LEFT, FACE_RIGHT -> p.restoreFacing = 0;
+                    default -> { }
+                }
                 p.routeApproach = command.x() < p.sprite.getCentreX() ? -1 : 1; p.routeReturning = false; p.best = Double.POSITIVE_INFINITY; p.lastProgress = frame;
                 p.status = PuppetStatus.IDLE;
                 if (command.kind() == PuppetCommandKind.RELEASE) p.jumpEnd = frame;
@@ -539,11 +545,44 @@ public final class StageplayLiveWorld implements AutoCloseable {
                 event(p, frame, "INTENT_TIMED_OUT", goal.kind().name()); p.goal = null; p.status = PuppetStatus.TIMED_OUT; held = 0; jump = false;
             }
         }
+        held = settleFacing(p, held, jump);
         perform(p, frame);
         if (jump) held |= AbstractPlayableSprite.INPUT_JUMP;
         int pressed = held & ~p.previousHeld; p.previousHeld = held;
         return PlayerInputState.of(held, pressed, jump ? InputActionMasks.ACTION_C : 0,
                 (pressed & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_C : 0, false, false);
+    }
+
+    /**
+     * Gives back the facing an airborne brake took. Ground braking against inertia keeps the facing
+     * (Sonic_TurnLeft, s2.asm:36905-36909), but in the air every held direction writes it
+     * (Sonic_ChgJumpDir, s2.asm:37158-37177), so an arrival or stop that brakes in the air lands the
+     * actor facing away from where it travelled, and it stood that way until a later command turned
+     * it. The brake itself is unchanged, so every trajectory and landing is the same; the facing it
+     * displaced is remembered and, once the actor stands still on the ground with no other direction
+     * held, it presses that way until it turns back (Sonic_MoveLeft writes the facing at zero inertia,
+     * s2.asm:36880-36885). Air presses, such as a glide's braking swing, keep it; a new
+     * directional command, walking on along the ground or being hurt cancels it, and a gesture defers it.
+     */
+    private int settleFacing(Performer p, int held, boolean jump) {
+        var sprite = p.sprite;
+        int direction = (held & AbstractPlayableSprite.INPUT_LEFT) != 0 ? -1
+                : (held & AbstractPlayableSprite.INPUT_RIGHT) != 0 ? 1 : 0;
+        int facing = sprite.getDirection() == Direction.LEFT ? -1 : 1;
+        if (sprite.isHurt()) p.restoreFacing = 0; // the knockback, not the brake, decides the facing now
+        if (direction != 0) {
+            boolean air = sprite.getAir();
+            int motion = air ? sprite.getXSpeed() : sprite.getGSpeed();
+            if (direction * motion < 0) {
+                if (air && direction != facing && p.restoreFacing == 0) p.restoreFacing = facing;
+            } else if (!air) p.restoreFacing = 0; // walking on: the actor has chosen its way again
+            return held;
+        }
+        if (p.restoreFacing == 0 || jump || sprite.getAir() || sprite.getGSpeed() != 0) return held;
+        int restore = p.restoreFacing;
+        // Pressed until it takes: a landing that locks control (Knuckles getting up from a glide) ignores it.
+        if (restore == facing) { p.restoreFacing = 0; return held; }
+        return held | (restore < 0 ? AbstractPlayableSprite.INPUT_LEFT : AbstractPlayableSprite.INPUT_RIGHT);
     }
 
     /**
@@ -903,7 +942,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
     private Saved capture() {
         return new Saved(owned.getRewindRegistry().capture(), director, cast.stream().map(p -> new Control(p.index, p.previousHeld,
                 p.jumpEnd, p.goalStart, p.routeApproach, p.routeReturning, p.deadline, p.waitRings, p.lastProgress, p.rings, p.ringDelta, p.best, p.hoverY,
-                p.goal, p.wait, p.command, p.status, p.arrived, p.targetStatus, p.hurt, p.onObject, p.abilityState, Set.copyOf(p.seenTargets), p.posed, p.gesture)).toList(), List.copyOf(events), objectCast == null ? null : objectCast.capture());
+                p.goal, p.wait, p.command, p.status, p.arrived, p.targetStatus, p.hurt, p.onObject, p.abilityState, Set.copyOf(p.seenTargets), p.posed, p.gesture, p.restoreFacing)).toList(), List.copyOf(events), objectCast == null ? null : objectCast.capture());
     }
     private void restore(Saved saved) {
         owned.getRewindRegistry().restore(saved.world()); director = saved.camera();
@@ -913,13 +952,13 @@ public final class StageplayLiveWorld implements AutoCloseable {
             var p = cast.get(i); var s = saved.cast().get(i);
             p.index=s.index(); p.previousHeld=s.previousHeld(); p.jumpEnd=s.jumpEnd(); p.goalStart=s.goalStart(); p.routeApproach=s.routeApproach(); p.routeReturning=s.routeReturning();
             p.deadline=s.deadline(); p.waitRings=s.waitRings(); p.lastProgress=s.lastProgress(); p.rings=s.rings(); p.ringDelta=s.ringDelta();
-            p.best=s.best(); p.hoverY=s.hoverY(); p.goal=s.goal(); p.wait=s.waiting(); p.command=s.command(); p.status=s.status(); p.arrived=s.arrived(); p.targetStatus=s.targetStatus(); p.hurt=s.hurt(); p.onObject=s.onObject(); p.abilityState=s.abilityState(); p.seenTargets.clear(); p.seenTargets.addAll(s.seenTargets()); p.posed=s.posed(); p.gesture=s.gesture();
+            p.best=s.best(); p.hoverY=s.hoverY(); p.goal=s.goal(); p.wait=s.waiting(); p.command=s.command(); p.status=s.status(); p.arrived=s.arrived(); p.targetStatus=s.targetStatus(); p.hurt=s.hurt(); p.onObject=s.onObject(); p.abilityState=s.abilityState(); p.seenTargets.clear(); p.seenTargets.addAll(s.seenTargets()); p.posed=s.posed(); p.gesture=s.gesture(); p.restoreFacing=s.restoreFacing();
         }
     }
     private record Saved(CompositeSnapshot world, CameraPose camera, List<Control> cast, List<LiveEvent> events, StageplayObjectCast.Snapshot objects) { }
     private record Control(int index, int previousHeld, int jumpEnd, int goalStart, int routeApproach, boolean routeReturning, int deadline, int waitRings,
                            int lastProgress, int rings, int ringDelta, double best, double hoverY, PuppetCommand goal,
-                           PuppetCommand waiting, PuppetCommand command, PuppetStatus status, boolean arrived, String targetStatus, boolean hurt, boolean onObject, int abilityState, Set<Integer> seenTargets, boolean posed, int gesture) { }
+                           PuppetCommand waiting, PuppetCommand command, PuppetStatus status, boolean arrived, String targetStatus, boolean hurt, boolean onObject, int abilityState, Set<Integer> seenTargets, boolean posed, int gesture, int restoreFacing) { }
     private static final class Performer {
         final Actor actor; final PuppetTrack track; final ActorKey anchor; AbstractPlayableSprite sprite;
         final Set<Integer> seenTargets = new HashSet<>();
@@ -927,6 +966,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
         double best = Double.POSITIVE_INFINITY, hoverY; boolean arrived, hurt, onObject, routeReturning, posed; int abilityState;
         PuppetCommand goal, wait, command; PuppetStatus status = PuppetStatus.IDLE; String targetStatus = "NONE";
         int gesture = -1; // the animation a GESTURE forces, until it is released
+        int restoreFacing; // -1/+1: the facing an airborne brake displaced, returned on settling; 0 none
         Performer(Actor actor, PuppetTrack track, ActorKey anchor) { this.actor=actor; this.track=track; this.anchor=anchor; }
     }
     /** Read-only diagnostics for native route qualification and focused authoring checks. */

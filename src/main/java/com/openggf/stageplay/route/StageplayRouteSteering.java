@@ -66,7 +66,12 @@ public final class StageplayRouteSteering {
             }
             case FACE_LEFT, FACE_RIGHT -> {
                 direction = command.kind() == PuppetCommandKind.FACE_LEFT ? -1 : 1;
-                finished = true;
+                // On the ground a press against the inertia only brakes (Sonic_TurnLeft,
+                // s2.asm:36905-36909); the facing is written once inertia no longer opposes it
+                // (Sonic_MoveLeft, s2.asm:36880-36885). Keep pressing until then, or a tap issued
+                // while the actor still slides leaves it facing the old way. In the air the
+                // press turns at once (Sonic_ChgJumpDir, s2.asm:37158-37177).
+                finished = actor.airborne() || actor.groundSpeed() * direction >= 0;
             }
             case HOVER, CROUCH, LOOK_UP, ROLL, WAIT -> direction = StageplayMovementIntent.direction(
                     Math.floor(actor.x()), actor.xSpeed(), actor.runAccel(), actor.runDecel(),
