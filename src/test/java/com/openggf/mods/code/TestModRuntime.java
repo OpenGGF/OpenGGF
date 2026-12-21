@@ -30,6 +30,7 @@ import java.util.jar.JarOutputStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +53,55 @@ class TestModRuntime {
             assertEquals("owner", runtime.owners().get(1));
             assertThrows(UnsupportedOperationException.class, () -> runtime.owners().add("later"));
             assertThrows(ClassNotFoundException.class, () -> runtime.loadOwned("missing", "example.shared.Same"));
+        }
+    }
+
+    @Test
+    void prelinkedStartupRegistersWithoutLoadingCreatorCodeInTheHost() throws Exception {
+        ModDescriptor descriptor = descriptor("isolated", List.of(), "example.owner.Entry");
+        var requested = new java.util.ArrayList<String>();
+        var archive = com.openggf.io.ModAssetRoot.jar(temp, descriptor.jarPath());
+        var classes = ModClasses.prelinked(getClass().getClassLoader(), archive, (owner, game, name) -> {
+            requested.add(owner + "/" + game + "/" + name);
+            return new PrelinkedSceneHost.Startup(400, () -> {
+                throw new AssertionError("Scene creation must wait for an actual visit");
+            });
+        });
+        try (var runtime = new ModRuntime(Map.of("isolated", classes), Map.of("isolated", archive),
+                Map.of("isolated", descriptor), Map.of())) {
+            assertThrows(ClassNotFoundException.class, () -> classes.entrypoint("isolated", "s1", "not.in.Archive"));
+            assertTrue(requested.isEmpty());
+            // The fixture's entrypoint isn't even on the app classpath.
+            assertThrows(ClassNotFoundException.class, () -> runtime.loadOwned("isolated", "example.owner.Entry"));
+            runtime.installFaultBoundary(new ModFaultBoundary(Map.of(), new com.openggf.mods.ModRuntimeFindingStore(),
+                    disabled -> new com.openggf.mods.ModStateSaveResult.Saved(), disabled -> {}));
+            runtime.newRegistrationPlan();
+            assertEquals(List.of("isolated/s1/example.owner.Entry"), requested);
+            assertEquals(Map.of(), runtime.registrationFailures());
+            var plan = runtime.registrationPlans().get("isolated");
+            assertTrue(plan.startupScene() != null);
+            assertEquals(400, com.openggf.configuration.WidescreenAspect.valueOf(plan.requiredDisplayAspect()).pixelWidth());
+        }
+    }
+
+    @Test
+    void rejectedPrelinkedPolicyPreservesTheCauseAndNeverRetriesTheOwner() throws Exception {
+        var descriptor = descriptor("isolated", List.of(), "example.owner.Entry");
+        var archive = com.openggf.io.ModAssetRoot.jar(temp, descriptor.jarPath());
+        var denial = new IllegalStateException("No approved scene");
+        var attempts = new java.util.ArrayList<String>();
+        var classes = ModClasses.prelinked(getClass().getClassLoader(), archive, (owner, game, name) -> {
+            attempts.add(name);
+            throw denial;
+        });
+        try (var runtime = new ModRuntime(Map.of("isolated", classes), Map.of("isolated", archive),
+                Map.of("isolated", descriptor), Map.of())) {
+            assertTrue(runtime.newRegistrationPlan().registrations().isEmpty());
+            assertSame(denial, runtime.registrationFailures().get("isolated"));
+            assertEquals(Set.of("isolated"), runtime.runtimeDisabledOwners());
+            assertTrue(runtime.newRegistrationPlan().registrations().isEmpty());
+            assertTrue(runtime.registrationPlans().isEmpty());
+            assertEquals(List.of("example.owner.Entry"), attempts);
         }
     }
 

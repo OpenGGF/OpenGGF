@@ -2,6 +2,7 @@ package com.openggf.android;
 
 import android.app.Application;
 import android.content.SharedPreferences;
+import com.openggf.mods.code.PrelinkedSceneHost;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
 
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-final class AndroidHost implements PlatformHost {
+final class AndroidHost implements PlatformHost, PrelinkedSceneHost {
     private final AndroidSession session;
     private final Application application;
     private final StorageLocations storage;
@@ -52,6 +53,15 @@ final class AndroidHost implements PlatformHost {
             if (saved.contains(control.name())) right.add(control);
         }
         return new TouchPreferences(size, opacity, right, vibration);
+    }
+
+    @Override public Startup isolatedStartup(String owner, String baseGame, String entrypoint) {
+        // Only the exampleMods manifest installs a prelinked scene policy. Missing it must
+        // never cause an isolated example to be constructed in the application process.
+        if (!(application instanceof PrelinkedSceneHost scenes)) {
+            throw new IllegalStateException("Missing prelinked scene policy");
+        }
+        return scenes.isolatedStartup(owner, baseGame, entrypoint);
     }
 
     @Override public StorageLocations storage() { return storage; }

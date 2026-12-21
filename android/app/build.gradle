@@ -17,11 +17,13 @@ android {
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
     buildFeatures.buildConfig = true
+    testBuildType "exampleMods"
 
     defaultConfig {
         applicationId 'com.openggf.android'
         minSdk 29
         targetSdk 37
+        testInstrumentationRunner 'com.openggf.android.scene.SceneIsolationCheck'
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
         versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()

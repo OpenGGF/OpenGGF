@@ -12,6 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [Android scene sessions](android/check_scene_sessions.py) replays the three startup scenes with cartridge art on the JVM. The [on-device checks](../android/README.md#check-scene-isolation) exercise worker failures and compare frame times with and without isolation.
 - [Three Openings](../examples/three-openings/README.md#reproducible-authoring-and-evidence) gives commands for [ChallengeProbe](../src/main/java/com/openggf/tools/challenge/ChallengeProbe.java) and [WorkerReplayDiagnostic](../src/main/java/com/openggf/tools/challenge/WorkerReplayDiagnostic.java). Compare solo and shared input, GPU frames, pre-focus audio and checkpoint replay across isolated game processes.
 - [Window capture](challenge/capture_host.py), [lifecycle checks](challenge/check_host_lifecycle.py) and [startup checks](challenge/check_window_startup.py) record the Three Openings host, its private audio output and worker recovery. Run them on an isolated display.
 

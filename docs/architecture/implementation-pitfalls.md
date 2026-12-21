@@ -512,6 +512,16 @@ fields bound to that host (rewind-transient on objects, such as Sonic 1's placed
 rings); never cache a verdict keyed on a reported caller.
 Origin: [October 7 mod framework readiness](plans/2026-10-07-mod-framework-product-readiness.md).
 
+**An Android scene can update several times between pictures.** Forward each
+admitted tick immediately, including its controller edges, pointer and menu
+repeat. Request a drawing list when the window actually draws. A draw can
+also follow another draw without an update. Let the scene claim the keyboard
+Start binding only when its code reads that key. Sampling every binding in
+the host through `SceneContext.keyDown` would claim Start for every scene.
+Treat a shared drawing buffer as writable even after the worker replies.
+Copy the bounded packet once, then validate and render from host-owned data.
+See [the Android scene checks](../../android/README.md#check-scene-isolation).
+
 **Returned concrete values can contain deferred creator callbacks.** An owned
 interface proxy does not automatically bind callbacks inside a returned record
 or concrete registry. The `InitStep`/`StaticFixup` records returned by

@@ -149,7 +149,14 @@ public final class ModClassLoaderFactory {
                 if (loadCode && prelinked) {
                     // The packager validated these exact bytes before linking the classes.
                     // The shared app loader never receives a URL or a writable code path.
-                    loaders.put(owner, ModClasses.prelinked(engineParent, snapshot));
+                    if (!(com.openggf.platform.PlatformRuntime.host() instanceof PrelinkedSceneHost host)) {
+                        rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                                "Prelinked mod execution policy unavailable"));
+                        closeRejected(snapshot);
+                        snapshots.remove(owner);
+                        continue;
+                    }
+                    loaders.put(owner, ModClasses.prelinked(engineParent, snapshot, host));
                 } else if (loadCode) {
                     DependencyResolution dependencyResolution = directDependencies(
                             descriptor, catalog, loaders, trusted);

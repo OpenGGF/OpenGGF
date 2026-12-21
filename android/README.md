@@ -75,6 +75,69 @@ own verified archive. Examples start switched off. Android runs only code
 linked into the APK at build time and skips external mod discovery and
 installation. The ordinary Android builds omit the example catalog.
 
+### Which examples run separately?
+
+**Hello Scene**, **Flappy Tails** and **Eggman's Sky** each get a fresh
+[isolated Android service](https://developer.android.com/guide/topics/manifest/service-element)
+every time you open them. You use the same Mods screen and the same saves.
+The other 19 examples run as trusted application code. Only install an
+example build from someone you trust. This build cannot import a Java mod.
+
+The app schedules each tick and supplies the game controls. The service
+runs the scene's game loop and sends a drawing list only when the app asks
+for a picture. The app checks the list, renders it and handles audio and
+save requests. The service receives the logical Sonic 3 & Knuckles cartridge
+in memory. Eggman's Sky can also use Sonic 1 and Sonic 2 when available.
+It receives no paths to your games or saves.
+
+If a worker stops responding, the app closes that visit and uses its usual
+mod failure handling. It never retries an isolated scene as local code.
+When adding a project, review its entrypoint and required capabilities in
+[`ExampleApplication`](app/src/exampleMods/java/com/openggf/android/scene/ExampleApplication.java)
+and [`BundledScene`](app/src/exampleMods/java/com/openggf/android/scene/BundledScene.java).
+An unknown Java entrypoint fails registration.
+
+The isolated path currently supports a single startup scene with an optional
+display width. It supplies scene buttons, keys and pointer input, cartridge
+art, audio requests and fixed text save slots. A mod that patches gameplay,
+registers objects or starts other runs needs more interfaces. Keep it out
+of the isolated list until those operations have their own checks.
+
+### Check scene isolation
+
+After building and installing the example APK above, build its matching
+test APK and run it on a test phone or emulator. This restarts the app.
+The check uses temporary saves and needs no imported games.
+
+```sh
+(cd android && ./gradlew :app:assembleExampleModsAndroidTest)
+adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exampleMods-androidTest.apk
+adb shell am instrument -w com.openggf.android.dev.test/com.openggf.android.scene.SceneIsolationCheck
+```
+
+Look for `SCENE_ISOLATION_OK`. The check opens the bundled catalog, tries
+invalid requests, runs all three scenes, disconnects a worker and opens a
+fresh visit. With the three verified cartridges available locally, also run
+`python3 tools/android/check_scene_sessions.py` on the development machine.
+It exercises the Android engine's ROM art, input and drawing packets on the
+JVM with skipped and repeated pictures. It never installs a ROM on a device.
+
+To compare the same scenes with and without isolation, run the optional
+timing check. Only the test APK can select the in-process control.
+
+```sh
+adb shell am instrument -w -e timing full com.openggf.android.dev.test/com.openggf.android.scene.SceneIsolationCheck
+```
+
+Use `quick` instead of `full` to check the setup. A full run takes about
+four minutes and alternates which version goes first. Look for `PAIRED_OK`
+and one JSON object per visit. The test compares checksums of each visit's
+drawing lists and sampled pixels. It times through off-screen GLES completion
+and excludes those checks, the display compositor, live audio and ROM decoding.
+Times are in nanoseconds. `first` includes scene startup, `update` is the
+median tick and `slow` counts measured frames longer than 1/60 second.
+See the [measurements and limitations](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
+
 ## Run in an emulator window
 
 Start an API 29 or later phone AVD in Android Studio's Device Manager. You can

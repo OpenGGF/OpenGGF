@@ -76,7 +76,9 @@ matching area heading; see the
 - The [Android example build](android/README.md#build-with-example-mods) includes
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
-  the bundled Vorbis voice clips.
+  the bundled Vorbis voice clips. Hello Scene, Flappy Tails and Eggman's Sky
+  each run in a fresh isolated Android process. The app keeps control of
+  input, drawing, audio and saves. The other 19 examples still run in the app.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8

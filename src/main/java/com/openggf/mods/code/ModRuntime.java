@@ -115,13 +115,8 @@ public final class ModRuntime implements AutoCloseable {
                             context.registerManifestArtOverride(key, new BakedSheetRef(path)));
                     ModCampaignRegistration.register(descriptor.manifest(), context);
                     if (descriptor.manifest().entrypoint() != null && loaders.containsKey(owner)) {
-                        Class<?> type = loadOwned(owner, descriptor.manifest().entrypoint());
-                        if (!GgfMod.class.isAssignableFrom(type)) {
-                            throw new ModRegistrationException(owner,
-                                    "Entrypoint does not implement GgfMod");
-                        }
-                        GgfMod entrypoint = (GgfMod) type.getDeclaredConstructor().newInstance();
-                        entrypoint.register(context);
+                        loaders.get(owner).entrypoint(owner, descriptor.manifest().baseGame(),
+                                descriptor.manifest().entrypoint()).register(context);
                     }
                     plan = context.freeze().prepareObjectArt(assets).prepareZones(assets);
                     ModTitleEntry entry = context.titleEntry();
