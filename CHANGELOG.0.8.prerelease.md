@@ -3198,9 +3198,13 @@ under the matching area heading; see the
   screen fades and victory tallies move snappily (press Accept to finish counting early) while
   keeping notices readable; cursor sounds respond across every battle, menu, shop and title
   navigation step; **High Tide** is balanced to sit cleanly under the tally and register
-  sound effects; and defeating foes and bosses keeps them drawn through the finishing lunge
+  sound effects; defeating foes and bosses keeps them drawn through the finishing lunge
   and damage popup until their explosion animation completes, landing victory ring and XP
-  rewards with the results tally rather than mid-attack.
+  rewards with the results tally rather than mid-attack; rival Knuckles and party heroes recoil
+  with their ROM hurt pose and knockback when hit; and destroying the Convergence Engine plays
+  a skippable multi-stage finale with rising-tempo Sonic 3 & Knuckles boss explosions, building
+  screen shake, a single white peak bloom, breaking machine parts sinking out of frame, and
+  Eggman ejecting and fleeing in the Egg Mobile before the DEFEATED tally opens.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer

@@ -24,6 +24,10 @@ public final class Audio {
     public static final int SFX_FIRE = 0x3E;
     public static final int SFX_BUBBLE = 0x3F;
     public static final int SFX_LIGHTNING = 0x41;
+    public static final int SFX_BLAST = 0x48;
+    public static final int SFX_MISSILE_EXPLODE = 0x4E;
+    public static final int SFX_COLLAPSE = 0x59;
+    public static final int SFX_BOSS_ZOOM = 0x60;
     public static final int SFX_JUMP = 0x62;
     public static final int SFX_STARPOST = 0x63;
     public static final int SFX_BOSS_HIT = 0x6E;
