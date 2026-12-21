@@ -80,7 +80,10 @@ public final class FrameCost {
             if (frame.frames != 800 || frame.pcm[0] != (short) i) throw new IOException("PCM mismatch");
             // The same two publication copies and texture upload as SessionClient and SessionPicture.
             System.arraycopy(frame.rgba, 0, front, 0, VIDEO_BYTES);
-            upload.clear().put(front).flip();
+            // Android's public NIO stubs return Buffer from clear(), flip() and rewind().
+            upload.clear();
+            upload.put(front);
+            upload.flip();
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, texture);
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, upload);
@@ -115,13 +118,16 @@ public final class FrameCost {
                     glFinish();
                     long elapsed = System.nanoTime() - start;
                     if (k >= 0) samples[path][k] = elapsed;
-                    glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, check[path].clear());
+                    check[path].clear();
+                    glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, check[path]);
                     if (glGetError() != GL_NO_ERROR) throw new AssertionError("GL error");
                 }
                 int red = (i * 3 % (HEIGHT - 42) * WIDTH + i % (WIDTH - 14)) * 4;
                 int blue = VIDEO_BYTES - 4;
+                check[0].rewind();
+                check[1].rewind();
                 if (check[0].get(red) != (byte) 255 || check[0].get(blue + 2) != (byte) 255
-                        || !check[0].rewind().equals(check[1].rewind())) {
+                        || !check[0].equals(check[1])) {
                     throw new AssertionError("Unexpected image on frame " + i);
                 }
                 if (k >= 0) samples[2][k] = samples[1][k] - samples[0][k];

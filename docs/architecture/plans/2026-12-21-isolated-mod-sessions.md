@@ -28,7 +28,7 @@ Credentials, user-selected files, display authorities and signing material stay 
 
 ## Local evidence on 21 December
 
-The worktree started at `7e359afc18` on `next` and included the prototype at `a95c8abda4`. The following checks cover the replacement worker. The [qualification guide](../../../tools/mod-isolation/README.md) gives the commands and scope.
+The worktree started at `7e359afc18` on `next` and included the prototype at `a95c8abda4`. The game checks used the replacement worker at `b4f7578a76`. The footer adjustment followed at `a133f8275a`. The [qualification guide](../../../tools/mod-isolation/README.md) gives the commands and scope.
 
 ### Linux
 
@@ -38,13 +38,85 @@ All 24 packages in the all-mods build started in separate workers and returned a
 
 | Package and grant | Received frames | First picture | Median interval | p95 interval | Median transfer tail | p95 tail |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Mica and Talon, S2 | 901 | 1,957 ms | 16.84 ms | 17.88 ms | 53 µs | 99 µs |
-| Boss Rush, S3&K | 181 | 1,877 ms | 16.84 ms | 17.86 ms | 54 µs | 89 µs |
-| Time Attack, S1 | 151 | 1,906 ms | 16.84 ms | 17.88 ms | 51 µs | 84 µs |
-| Hello Scene, S3&K | 301 | 2,060 ms | 16.86 ms | 17.95 ms | 67 µs | 188 µs |
+| Mica and Talon, S2 | 901 | 1,951 ms | 16.85 ms | 17.16 ms | 50 µs | 85 µs |
+| Boss Rush, S3&K | 181 | 1,955 ms | 16.88 ms | 17.92 ms | 86 µs | 192 µs |
+| Time Attack, S1 | 151 | 1,996 ms | 16.88 ms | 16.97 ms | 64 µs | 123 µs |
+| Hello Scene, S3&K | 301 | 2,087 ms | 16.86 ms | 17.93 ms | 58 µs | 95 µs |
 
 The probe observed changing frames and non-silent PCM on all four visits. It sent Start, held movement and requested rewind in the longest visit. The paced game and the polling interval affect these results. The transfer tail excludes GPU readback, the first chunk and display. Establishing the incremental cost of a full game needs a matched local control. These short runs establish transport and startup behaviour only.
 
 ### Android
 
-The Android packager converted all 24 desktop packages, retaining each original entry byte for byte. The example and release APKs passed build, lint and portability checks. The release APK had no isolated session service, dynamic DEX loader or internet permission. The example build keeps the worker, storage and signature provider. The instrumentation package alone contains the two imported-code fixtures and timing probe.
+The Android packager converted all 24 desktop packages, retaining each original entry byte for byte. The example and release APKs passed build, lint and portability checks. The release APK had no isolated session service, dynamic DEX loader or internet permission. The example build keeps the worker, storage and signature provider. The instrumentation package alone contains the two imported-code fixtures and the session timing probe.
+
+On Android 10 and 14, the same sideload APK passed `SessionIsolationCheck` with
+`checkAll`, `requireHybrid` and `timing`. The player refused all 22 included
+code packages. Each launched in a separate worker. The two systems both
+ran a data package from a document provider. Android 10 refused the two
+external DEX packages. Android 14 ran them. The checks also covered
+isolated UID separation, lack of player file access and internet permission,
+a stalled connection, service relaunch, catalogue signatures, a single-use
+trial and the save handshake.
+
+The tests used x86-64 emulators with KVM, SwiftShader, three virtual CPUs
+and 1,792 MiB of RAM each. They ran concurrently on a shared machine. The
+table uses a median across the per-visit measurements for the included
+set. Each visit captured 180 pictures at the game shelf and excluded the
+first 30 from interval timing. The two runs captured 8,640 pictures in all.
+They used no cartridges and did not exercise every route in these mods.
+
+| System and packages | Visits | First picture | Median interval | p95 interval |
+| --- | ---: | ---: | ---: | ---: |
+| Android 10 included | 22 | 1,585 ms | 16.47 ms | 18.64 ms |
+| Android 10 data | 1 | 1,856 ms | 16.30 ms | 18.40 ms |
+| Android 14 included | 22 | 1,345 ms | 16.30 ms | 18.56 ms |
+| Android 14 data | 1 | 1,715 ms | 17.13 ms | 18.39 ms |
+| Android 14 imported Boss Rush | 1 | 1,469 ms | 16.26 ms | 17.36 ms |
+| Android 14 imported Time Attack | 1 | 1,398 ms | 16.26 ms | 17.52 ms |
+
+The Android 14 touch check exercised a fresh launch without a cartridge,
+the Extras menu, Act Practice, background and resume, pause and save,
+the system document picker, installation, trying a data package once
+and uninstalling it. The first pass had stranded the game at the file
+setup screen and covered menu targets with controls. With `baf965e723`,
+the worker opens Extras directly for Act Practice. Only the pause control
+appears until entering the mod. The same check caught the edge of the A button
+crossing the Back hint at 960×640. Reserve the standard menu footer on
+displays where these controls sit inside the picture.
+
+### Incremental frame cost
+
+The [paired probe](../../../tools/mod-isolation/README.md#compare-frame-costs)
+measures how much time it takes to move a 320×224 picture through the
+isolated game pipeline. A trusted fixture renders the same moving rectangle
+directly and through the restricted worker, alternating which path goes
+first. It waits for GL completion on both paths and checks exact image
+equality outside the timed region. The worker path includes sending input,
+reading back pixels, sending video and 800 stereo audio frames, copying
+the published picture, uploading a texture and drawing it. The worker
+uses the normal isolated service on Android and the Linux supervisor on
+desktop. No mod, user save or cartridge enters this control.
+
+Each system ran three visits under an exclusive scheduler allocation.
+All 7,560 image pairs matched. Each visit discards 120 warm-up pairs
+and measures the next 720. The table gives the median of each of the
+three visit statistics. Each added time is calculated within a pair
+before taking percentiles.
+
+| System | Direct median | Worker median | Added median | Added p95 | Added p99 | Median share of 16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Linux, Mesa llvmpipe | 0.031 ms | 0.396 ms | 0.364 ms | 0.500 ms | 0.587 ms | 2.2% |
+| Android 10, SwiftShader | 0.052 ms | 1.075 ms | 1.015 ms | 1.322 ms | 1.457 ms | 6.1% |
+| Android 14, SwiftShader | 0.046 ms | 0.884 ms | 0.821 ms | 1.132 ms | 1.238 ms | 4.9% |
+
+The three added medians ranged from 0.364 to 0.366 ms on Linux,
+0.597 to 1.035 ms on Android 10 and 0.812 to 0.880 ms on Android 14.
+One Android 10 run was considerably faster than the other two. These
+small samples cannot establish an advantage for either Android version.
+
+These are frame pipeline costs. They exclude game simulation, mod CPU
+work, display scanout, sound playback and the cost of opening the
+worker. They cannot predict frame drops or input latency on a physical
+phone. The earlier [three-scene timings](../validation/performance/2026-12-21-android-isolated-scenes.md)
+used different workloads and Android versions, so they cannot establish
+which approach is faster.
