@@ -1512,8 +1512,13 @@ public final class StageplayWorkspace {
         menu.showForm((skin == null ? ((UiMessages.text("editor.stageplay_workspace.add_dialogue_decoration_hyd595"))) : String.valueOf((String.valueOf((UiMessages.text("editor.stageplay_workspace.decoration_ypis9l", Map.of("value0", String.valueOf(id)))))))),fields,UiMessages.text("editor.stageplay_workspace.apply_decoration_5zgk3m"),v -> edit(d -> {
             String profile=skin==null?v.get("id"):id;
             if (skin==null && d.dialogueSkins().stream().anyMatch(s -> s.id().equals(profile))) throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.that_decoration_name_already_exists_32xrvm"));
-            var values=new ArrayList<>(d.dialogueSkins()); values.removeIf(s -> s.id().equals(profile));
-            values.add(new DialogueSkin(profile,color(v,"text"),color(v,"name"),color(v,"panel"),color(v,"border"),integer(v,"padding"),v.get("asset"),integer(v,"slice"),bool(v,"pointer")));
+            var values = new ArrayList<>(d.dialogueSkins());
+            // The form edits the decoration. The screenplay supplies the font.
+            var edited = new DialogueSkin(profile, color(v, "text"), color(v, "name"), color(v, "panel"),
+                    color(v, "border"), integer(v, "padding"), v.get("asset"), integer(v, "slice"),
+                    bool(v, "pointer"), skin == null ? DialogueFont.SCENE.id() : skin.font());
+            if (skin == null) values.add(edited);
+            else values.replaceAll(existing -> existing.id().equals(profile) ? edited : existing);
             return d.withDialogueSkins(values);
         }));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.an_optional_png_stretches_its_centre_and_edges_while_ke_1h1sbjm"));

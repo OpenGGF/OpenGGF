@@ -3052,8 +3052,8 @@ under the matching area heading; see the
   chooses `s2-menu` or `s3k-menu`, the level-select capitals decoded from that game's ROM, so a
   mod's cutscenes can match its menus. Lowercase draws as capitals in 8-pixel cells on a 10-pixel
   row pitch, and punctuation the face lacks (`,` `!` `?` and the rest) draws from the scene font in
-  its own cell. Skins without a font keep the scene font, and their files are byte-for-byte
-  unchanged.
+  its own cell. Editing a decoration keeps the skin's font and its place in the list.
+  Skins without a font keep the scene font, and their files are byte-for-byte unchanged.
 
 - **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
   (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and

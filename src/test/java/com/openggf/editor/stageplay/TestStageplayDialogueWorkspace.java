@@ -131,6 +131,29 @@ class TestStageplayDialogueWorkspace {
         workspace.invoke(UNDO); assertEquals(before,workspace.controller().document());
     }
 
+    @Test void editingThePointerKeepsTheFontAndSkinOrderOnSaveAndUndo() throws IOException {
+        var other = new DialogueSkin("outro", -1, -1, -1, -1, 8, "", 0, true);
+        for (var face : DialogueFont.values()) {
+            var workspace = workspace();
+            var skin = new DialogueSkin("intro", -1, -1, 0xff101522, -1, 6, "", 0, true, face.id());
+            var before = workspace.controller().document().withDialogueSkins(List.of(skin, other));
+            workspace.controller().replace(before);
+            workspace.invoke(DIALOGUE_SKINS);
+            choose(workspace.menu(), 1);
+            choose(workspace.menu(), 0);
+            workspace.menu().setValue("pointer", "false");
+            workspace.menu().submit();
+            assertNull(workspace.menu().error());
+
+            Path file = root.resolve("intro-" + face.id() + ".stageplay");
+            workspace.saveTo(file);
+            var edited = new DialogueSkin("intro", -1, -1, 0xff101522, -1, 6, "", 0, false, face.id());
+            assertEquals(List.of(edited, other), StageplayStore.read(file).dialogueSkins());
+            workspace.invoke(UNDO);
+            assertEquals(before, workspace.controller().document());
+        }
+    }
+
     @Test void everyNamedPresetIsSelectableEditableUndoableAndDefaultResetUsesTheApprovedVoice() {
         var workspace=workspace();String actor=workspace.controller().selectedActorId();
         var before=workspace.controller().document();
