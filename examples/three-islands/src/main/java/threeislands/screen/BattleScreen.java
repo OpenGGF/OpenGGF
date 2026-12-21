@@ -96,6 +96,10 @@ public final class BattleScreen implements Screen {
     private int flash;
     private int finaleFlash;
     private int burstSeq;
+    private boolean aftershock;
+    private int aftershockTicks;
+    private int nextAftershockBurst;
+    private int aftershockBurstSeq;
     private String actionKey = "";
     private int tallyXp;
     private int tallyRings;
@@ -252,9 +256,23 @@ public final class BattleScreen implements Screen {
     }
 
     private int shakeX() {
+        if (aftershock && mode != Mode.DONE) {
+            int amp = (aftershockTicks % 18) < 6 ? 2 : 1;
+            return ((aftershockTicks / 3) % 2 == 0 ? 1 : -1) * amp;
+        }
         if (shake <= 0) return 0;
         int amp = Math.max(shakeAmp, Math.min(3, 1 + shake / 6));
         return (shake % 4 < 2 ? 1 : -1) * amp;
+    }
+
+    /** Current horizontal world-layer shake offset in pixels (HUD and tally stay still). */
+    int worldShakeX() {
+        return shakeX();
+    }
+
+    /** True while the post-finale Death Egg collapse rumble/explosions are running. */
+    boolean aftershockActive() {
+        return aftershock && mode != Mode.DONE;
     }
 
     private int shakeY() {
@@ -350,6 +368,9 @@ public final class BattleScreen implements Screen {
                 game.audio.sfx(Audio.SFX_EXPLODE);
             }
         }
+        if (aftershock && mode != Mode.DONE) {
+            stepAftershock(game);
+        }
         if (shake > 0) {
             shake--;
             if (shake == 0) shakeAmp = 0;
@@ -387,7 +408,10 @@ public final class BattleScreen implements Screen {
     /** Drives the Convergence Engine's rising-tempo explosion chain, shake, peak flash and breakup cues. */
     private void stepConvergenceFinale(Game game, Combatant foe, Look look) {
         int d = look.dying;
-        if (d >= FINALE_TICKS) return;
+        if (d >= FINALE_TICKS) {
+            if (!aftershock && mode != Mode.DONE) beginAftershock();
+            return;
+        }
         double cx = homeX(foe);
         double cy = floorY(foe);
         if (d < FINALE_SLOW_END) {
@@ -446,6 +470,50 @@ public final class BattleScreen implements Screen {
         bossBursts.add(new BossBurst(cx + o[0], feetY + o[1], 0));
     }
 
+    private void beginAftershock() {
+        aftershock = true;
+        aftershockTicks = 0;
+        aftershockBurstSeq = 0;
+        nextAftershockBurst = 8;
+        finaleFlash = 0;
+        flash = 0;
+    }
+
+    private void stopAftershock() {
+        aftershock = false;
+        aftershockTicks = 0;
+        shake = 0;
+        shakeAmp = 0;
+        bossBursts.clear();
+    }
+
+    /**
+     * Continues a low Death Egg collapse rumble and sporadic edge/background explosions through
+     * Victory and the DEFEATED tally until the screen hands off to the escape cutscene. No white
+     * flashes occur after the finale's peak bloom.
+     */
+    private void stepAftershock(Game game) {
+        aftershockTicks++;
+        if (aftershockTicks >= nextAftershockBurst) {
+            // Edges and far background of the 400x224 Death Egg arena, clear of the centre tally plate.
+            int[][] edgeSpots = {
+                {368, 72}, {30, 82}, {378, 146}, {46, 138},
+                {348, 44}, {22, 114}, {374, 184}, {62, 54},
+                {332, 112}, {356, 168}
+            };
+            int[] intervals = {26, 18, 34, 22, 28};
+            int seq = aftershockBurstSeq++;
+            int[] spotPos = edgeSpots[seq % edgeSpots.length];
+            bossBursts.add(new BossBurst(spotPos[0], spotPos[1], 0));
+            if (seq % 2 == 0) game.audio.sfx(Audio.SFX_EXPLODE);
+            nextAftershockBurst = aftershockTicks + intervals[seq % intervals.length];
+        }
+        if (aftershockTicks % 54 == 10) {
+            int cycle = aftershockTicks / 54;
+            game.audio.sfx(cycle % 2 == 0 ? Audio.SFX_RUMBLE : Audio.SFX_COLLAPSE);
+        }
+    }
+
     private void skipConvergenceFinale(Combatant foe) {
         Look look = foe == null ? null : looks.get(foe);
         if (look != null) {
@@ -458,6 +526,7 @@ public final class BattleScreen implements Screen {
         flash = 0;
         shake = 0;
         shakeAmp = 0;
+        beginAftershock();
     }
 
     private int duration(BattleEvent e) {
@@ -999,6 +1068,7 @@ public final class BattleScreen implements Screen {
         if (!tallied) return;
         if (resultsAge > TALLY_DELAY + 10 && (game.controls.accept() || game.controls.back())) {
             battle.claimVictoryRewards();
+            stopAftershock();
             mode = Mode.DONE;
             field.afterBattle(game, spot, true, this);
         }
@@ -1027,6 +1097,7 @@ public final class BattleScreen implements Screen {
         int h = c.height();
         if (arena != null) arena.draw(c, ticks, shakeX());
         else field.drawBattleground(game, c);
+        if (aftershock && mode != Mode.DONE) drawBossBursts(game, c);
         List<Combatant> order = new ArrayList<>();
         for (Combatant foe : battle.foes) if (looks.containsKey(foe)) order.add(foe);
         order.addAll(battle.party);
@@ -1423,14 +1494,7 @@ public final class BattleScreen implements Screen {
             height = game.enemies.draw(c, foe.kind, x, feet, ticks, style, pose);
         }
         if (convergence && look.dying >= 0) {
-            SceneSpriteSet bossBoom = game.art.sprites("s3k:boss_explosion");
-            if (bossBoom == null) bossBoom = game.art.sprites("s3k:explosion");
-            if (bossBoom != null && bossBoom.frameCount() > 0) {
-                for (BossBurst b : bossBursts) {
-                    int frame = Math.min(bossBoom.frameCount() - 1, b.age() / 3);
-                    c.draw(bossBoom.frame(frame), (float) (b.x() + shakeX()), (float) (b.y() + shakeY()), SceneDraw.plain());
-                }
-            }
+            drawBossBursts(game, c);
         } else if (look.dying >= 0 && look.dying < fade) {
             SceneSpriteSet boom = foe.kind.boss ? game.art.sprites("s3k:boss_explosion") : null;
             if (boom == null) boom = game.art.sprites("s3k:explosion");
@@ -1474,6 +1538,17 @@ public final class BattleScreen implements Screen {
             if (!foes.isEmpty() && foes.get(Math.min(foeIndex, foes.size() - 1)) == foe) {
                 game.ui.pointer(c, (int) x, feet - height - 12, ticks);
             }
+        }
+    }
+
+    private void drawBossBursts(Game game, SceneCanvas c) {
+        if (bossBursts.isEmpty()) return;
+        SceneSpriteSet bossBoom = game.art.sprites("s3k:boss_explosion");
+        if (bossBoom == null) bossBoom = game.art.sprites("s3k:explosion");
+        if (bossBoom == null || bossBoom.frameCount() == 0) return;
+        for (BossBurst b : bossBursts) {
+            int frame = Math.min(bossBoom.frameCount() - 1, b.age() / 3);
+            c.draw(bossBoom.frame(frame), (float) (b.x() + shakeX()), (float) (b.y() + shakeY()), SceneDraw.plain());
         }
     }
 

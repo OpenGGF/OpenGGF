@@ -349,6 +349,91 @@ class BattleStageTest {
         }
     }
 
+    @Test
+    void convergenceEngineAftershockRunsThroughTallyWithoutFlashesAndStopsAtHandoff() throws Exception {
+        try (RomScenes roms = new RomScenes()) {
+            int[] pressedButtons = {0};
+            java.util.List<Integer> sfxIds = new java.util.ArrayList<>();
+            threeislands.Game game = testGame(roms, pressedButtons, sfxIds);
+            game.progress.join(threeislands.core.HeroId.TAILS);
+            game.progress.join(threeislands.core.HeroId.KNUCKLES);
+            for (threeislands.core.Hero hero : game.progress.party()) hero.setLevel(30);
+            for (int i = 0; i < 7; i++) game.progress.addEmerald(i);
+            game.progress.addRings(450 - game.progress.rings());
+
+            BattleScreen battleScreen = startConvergenceBattle(game);
+            for (int t = 0; t < 200 && !battleScreen.name().equals("BATTLE_COMMAND"); t++) game.update();
+            battleScreen.battle.foes.get(0).hp = 50;
+            fireTrinityRush(game, battleScreen, pressedButtons);
+
+            // Step through LUNGE + HIT + entire finale until VICTORY/RESULTS begins.
+            for (int t = 0; t < 300 && !battleScreen.name().equals("BATTLE_RESULTS"); t++) game.update();
+            assertEquals("BATTLE_RESULTS", battleScreen.name());
+            assertTrue(battleScreen.aftershockActive(), "Death Egg aftershock must stay active into DEFEATED tally");
+
+            // Observe the full tally: continuous 1-2 px world shake, sporadic edge/background boss
+            // explosions, periodic rumble/collapse SFX, and ZERO white flashes.
+            java.util.List<Object[]> drawnSprites = new java.util.ArrayList<>();
+            java.util.List<int[]> whiteFills = new java.util.ArrayList<>();
+            SceneCanvas spy = drawSpy(drawnSprites, null, whiteFills);
+            sfxIds.clear();
+            int ticksWithShake = 0;
+            boolean sawAftershockBurst = false;
+            for (int t = 0; t < 160 && !battleScreen.probe().contains("ready"); t++) {
+                assertTrue(battleScreen.aftershockActive(), "aftershock continues through tally tick " + t);
+                int sx = Math.abs(battleScreen.worldShakeX());
+                assertTrue(sx >= 1 && sx <= 2, "world shake stays 1-2 px during tally, got " + sx);
+                ticksWithShake++;
+                if (battleScreen.activeBossBurstCount() > 0) sawAftershockBurst = true;
+                whiteFills.clear();
+                battleScreen.draw(game, spy);
+                assertTrue(whiteFills.isEmpty(), "no white flashes after peak bloom during tally");
+                game.update();
+            }
+            // Hold a few extra frames on the completed tally to guarantee periodic rumble/collapse fires.
+            for (int t = 0; t < 40; t++) {
+                assertTrue(battleScreen.aftershockActive());
+                int sx = Math.abs(battleScreen.worldShakeX());
+                assertTrue(sx >= 1 && sx <= 2);
+                if (battleScreen.activeBossBurstCount() > 0) sawAftershockBurst = true;
+                whiteFills.clear();
+                battleScreen.draw(game, spy);
+                assertTrue(whiteFills.isEmpty(), "no white flashes while waiting on tally");
+                game.update();
+            }
+            assertTrue(ticksWithShake >= 20);
+            assertTrue(sawAftershockBurst, "sporadic boss explosions must run in edges/background during tally");
+            boolean sawRumbleOrCollapse = sfxIds.contains(threeislands.audio.Audio.SFX_RUMBLE)
+                    || sfxIds.contains(threeislands.audio.Audio.SFX_COLLAPSE);
+            assertTrue(sawRumbleOrCollapse, "periodic rumble or collapse SFX must play during tally: " + sfxIds);
+
+            // Press Accept on the completed tally to hand off to the escape cutscene.
+            pressedButtons[0] = com.openggf.mods.scene.SceneButtons.A;
+            game.update();
+            pressedButtons[0] = 0;
+
+            assertEquals("BATTLE_DONE", battleScreen.name(), "battle hands off to escape cutscene");
+            assertFalse(battleScreen.aftershockActive(), "aftershock must stop at cutscene handoff");
+            assertEquals(0, battleScreen.worldShakeX(), "world shake must stop at cutscene handoff");
+            assertEquals(0, battleScreen.activeBossBurstCount(), "aftershock bursts must clear at handoff");
+
+            // Confirm an ordinary boss (e.g. Knuckles rival) never triggers the Death Egg aftershock.
+            threeislands.core.Zone aiz = threeislands.core.Zone.ANGEL_ISLAND;
+            com.openggf.mods.scene.SceneLevelKit aizKit = game.art.kit(aiz);
+            threeislands.field.Stage aizStage = new threeislands.field.Stage(aiz, aizKit,
+                    threeislands.field.Stage.route(aiz, aizKit), game.art.rom(aiz.game));
+            threeislands.field.Field aizField = new threeislands.field.Field(aiz, null);
+            BattleScreen knuxBattle = new BattleScreen(game, new FieldScreen(game, aizStage, aizField),
+                    aizField.boss(), java.util.List.of(EnemyKind.KNUCKLES_RIVAL));
+            game.swap(knuxBattle);
+            knuxBattle.forceVictory(game);
+            for (int t = 0; t < 120 && !knuxBattle.name().equals("BATTLE_RESULTS"); t++) game.update();
+            assertEquals("BATTLE_RESULTS", knuxBattle.name());
+            assertFalse(knuxBattle.aftershockActive(), "non-Convergence Engine battles must not trigger aftershock");
+            assertEquals(0, knuxBattle.worldShakeX());
+        }
+    }
+
     private static threeislands.Game testGame(RomScenes roms, int[] pressedButtons,
             java.util.List<Integer> sfxLog) throws Exception {
         com.openggf.mods.scene.SceneAudio audio = (com.openggf.mods.scene.SceneAudio) Proxy.newProxyInstance(

@@ -3204,7 +3204,9 @@ under the matching area heading; see the
   with their ROM hurt pose and knockback when hit; and destroying the Convergence Engine plays
   a skippable multi-stage finale with rising-tempo Sonic 3 & Knuckles boss explosions, building
   screen shake, a single white peak bloom, breaking machine parts sinking out of frame, and
-  Eggman ejecting and fleeing in the Egg Mobile before the DEFEATED tally opens.
+  Eggman ejecting and fleeing in the Egg Mobile before the DEFEATED tally opens, while a low
+  Death Egg rumble and sporadic background explosions continue behind the still tally plates
+  until the escape cutscene begins.
 
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
