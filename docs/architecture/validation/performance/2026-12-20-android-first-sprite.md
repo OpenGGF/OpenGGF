@@ -193,10 +193,14 @@ on stock, so these comparisons are within each renderer.
 
 The measurements above describe the original two-program change at
 `8fc68e3f6c`. On 21 December I also checked the separate immediate water
-program on an Android 12 API 31 x86-64 guest (system image revision 3),
+program on an Android 12 API 31 x86-64 guest (build `SE1A.220826.006.A1`),
 with two virtual CPUs, 2 GiB, SwiftShader and a 2280 × 1080 window. I used
 the same `next` base with the pacing and terrain changes at `b149ddb56f`
 and `8246cb1477`. Each performance job ran under `agent-run --exclusive`.
+
+For reproducibility, the SDK archive is `x86_64-31_r05.zip`, SHA-1
+`58bff3cb182c79bbfe3980fe77b87b51b9f7ad71`. The SDK index lists revision
+5. The installed `source.properties` inside that archive reports revision 3.
 
 The first of 48 surface tiles took 67.18 ms through completion on a
 direct Hydrocity start. The next launch reproduced 65.98 ms. With normal
