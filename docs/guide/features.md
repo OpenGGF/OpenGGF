@@ -284,8 +284,8 @@ Time Attack comes with every build, including the native packages. See
 
 ## Platforms and builds
 
-- **Operating systems.** Development builds run on Windows, macOS and Linux
-  with an OpenGL 3.3 core driver or later. The 0.7 release requires OpenGL 4.1.
+- **Operating systems.** Development builds need OpenGL 3.3 core or later on
+  Windows and Linux, and 4.1 core on macOS. The 0.7 release needs 4.1 everywhere.
 - **Native packages.** Packages for Windows x64, Linux x64 and Apple Silicon macOS
   need no Java install. The 0.7.20261105 release has Windows and Linux packages
   only; use the `.jar` build on macOS for that release. They load mods that contain code and include Time Attack.

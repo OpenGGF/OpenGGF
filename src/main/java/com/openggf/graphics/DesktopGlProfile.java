@@ -2,6 +2,7 @@ package com.openggf.graphics;
 
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.system.Platform;
 
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
@@ -11,6 +12,14 @@ public enum DesktopGlProfile {
     GL_41(4, 1),
     GL_40(4, 0),
     GL_33(3, 3);
+
+    // GLFW maps a 3.x request to Apple's 3.2 core profile. Keep the original 4.1
+    // window and shader versions together on macOS, including hidden capture windows.
+    public static final DesktopGlProfile MINIMUM = minimumFor(Platform.get());
+
+    static DesktopGlProfile minimumFor(Platform platform) {
+        return platform == Platform.MACOSX ? GL_41 : GL_33;
+    }
 
     private final int major;
     private final int minor;
@@ -32,16 +41,14 @@ public enum DesktopGlProfile {
      * unavailable contexts, retaining the caller's visibility, DPI and other window hints.
      */
     public static long createCoreWindow(int width, int height, String title) {
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+        if (MINIMUM == GL_41) return GL_41.createWindow(width, height, title);
+
         try (var probe = new ContextProbe()) {
             probe.previous = glfwSetErrorCallback(probe);
             try {
                 for (DesktopGlProfile profile : values()) {
-                    probe.canRetry = profile != GL_33;
-                    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, profile.major);
-                    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, profile.minor);
-                    long window = glfwCreateWindow(width, height, title, NULL, NULL);
+                    probe.canRetry = profile != MINIMUM;
+                    long window = profile.createWindow(width, height, title);
                     if (window != NULL || !probe.canRetry || !unavailable(glfwGetError(null))) {
                         return window;
                     }
@@ -51,6 +58,14 @@ public enum DesktopGlProfile {
                 glfwSetErrorCallback(probe.previous);
             }
         }
+    }
+
+    private long createWindow(int width, int height, String title) {
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, major);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, minor);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+        return glfwCreateWindow(width, height, title, NULL, NULL);
     }
 
     private static boolean unavailable(int error) {
@@ -72,6 +87,7 @@ public enum DesktopGlProfile {
 
     /** GLFW may grant a newer context than requested. Never retain a previous context's capabilities. */
     public static DesktopGlProfile current() {
+        if (MINIMUM == GL_41) return GL_41;
         var capabilities = GL.getCapabilities();
         if (capabilities.OpenGL41) return GL_41;
         if (capabilities.OpenGL40) return GL_40;

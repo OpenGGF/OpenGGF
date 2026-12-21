@@ -213,9 +213,10 @@ skips. Open the PR for review and check its CI results.
 
 ## Run the Engine
 
-Running the engine is optional for the docs example. It needs OpenGL 3.3 core or later and
-a supported ROM for the game you want to play. For offscreen Linux tests that
-actually render, see the [Mesa/EGL prerequisites](headless-testing.md#offscreen-rendering-prerequisites).
+Running the engine is optional for the docs example. It needs a supported ROM
+and OpenGL 3.3 core or later on Windows and Linux, or 4.1 core on macOS.
+For offscreen rendering on Linux, see the
+[Mesa/EGL prerequisites](headless-testing.md#offscreen-rendering-prerequisites).
 
 Build and run a distributable jar with the launcher for your platform:
 

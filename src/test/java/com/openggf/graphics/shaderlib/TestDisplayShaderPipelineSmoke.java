@@ -1,9 +1,11 @@
 package com.openggf.graphics.shaderlib;
 
+import com.openggf.graphics.DesktopGlProfile;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.lwjgl.system.Platform;
 
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -99,6 +101,9 @@ public class TestDisplayShaderPipelineSmoke {
     void displayShaderUsesTheCurrentContextUpTo410AndRejectsNewerPresetsWithoutReplacingIt() {
         try (GlContext ignored = GlContext.open()) {
             int version = Math.min(410, glGetInteger(GL_MAJOR_VERSION) * 100 + glGetInteger(GL_MINOR_VERSION) * 10);
+            if (Platform.get() == Platform.MACOSX) {
+                assertEquals(410, version, "macOS must use Apple's OpenGL 4.1 core profile");
+            }
             glDisable(GL_DITHER);
             DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
             try {
@@ -669,7 +674,7 @@ public class TestDisplayShaderPipelineSmoke {
 
     private static int createSentinelProgram() {
         int vertex = compileSentinelShader(GL_VERTEX_SHADER, """
-                #version 330 core
+                #version 410 core
                 void main() {
                     gl_Position = vec4(0.0);
                 }
@@ -679,7 +684,7 @@ public class TestDisplayShaderPipelineSmoke {
         boolean linked = false;
         try {
             fragment = compileSentinelShader(GL_FRAGMENT_SHADER, """
-                    #version 330 core
+                    #version 410 core
                     out vec4 FragColor;
                     void main() {
                         FragColor = vec4(1.0);
@@ -705,7 +710,7 @@ public class TestDisplayShaderPipelineSmoke {
         int shader = glCreateShader(type);
         boolean compiled = false;
         try {
-            glShaderSource(shader, source);
+            glShaderSource(shader, DesktopGlProfile.current().builtInSource(source));
             glCompileShader(shader);
             assertEquals(GL_TRUE, glGetShaderi(shader, GL_COMPILE_STATUS), glGetShaderInfoLog(shader));
             compiled = true;

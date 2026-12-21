@@ -90,8 +90,8 @@ final class SurfacelessEglContext implements AutoCloseable {
                     function("eglCreatePbufferSurface"));
             if (surfaceHandle == NULL) throw failure("eglCreatePbufferSurface");
             IntBuffer contextAttributes = coreProfile
-                    ? stack.ints(EGL_CONTEXT_MAJOR_VERSION, DesktopGlProfile.GL_33.major(),
-                            EGL_CONTEXT_MINOR_VERSION, DesktopGlProfile.GL_33.minor(),
+                    ? stack.ints(EGL_CONTEXT_MAJOR_VERSION, DesktopGlProfile.MINIMUM.major(),
+                            EGL_CONTEXT_MINOR_VERSION, DesktopGlProfile.MINIMUM.minor(),
                             EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE)
                     : stack.ints(EGL_CONTEXT_MAJOR_VERSION, 2, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE);
             contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(contextAttributes),

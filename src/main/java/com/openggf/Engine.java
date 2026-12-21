@@ -760,7 +760,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Create the window
 		window = DesktopGlProfile.createCoreWindow(windowWidth, windowHeight, buildWindowTitle());
 		if (window == NULL) {
-			throw new RuntimeException("Failed to create the game window. OpenGGF requires OpenGL 3.3 core or later.");
+			DesktopGlProfile minimum = DesktopGlProfile.MINIMUM;
+			throw new RuntimeException("Failed to create the game window. OpenGGF requires OpenGL "
+					+ minimum.major() + "." + minimum.minor() + " core or later.");
 		}
 
 		// Apply the application icon (ignored on platforms that manage icons themselves)

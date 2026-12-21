@@ -35,8 +35,9 @@ executables do not need a separate Java installation. Run `java -version` to
 check the runtime used for a JAR. On macOS, launch it with
 `java -XstartOnFirstThread -jar <your-jar-file>`.
 
-**OpenGL version too low.** Development builds need OpenGL 3.3 core or later.
-The 0.7 release requires OpenGL 4.1. Check the graphics driver in use, especially
+**OpenGL version too low.** Development builds need OpenGL 3.3 core or later
+on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
+all platforms. Check which graphics driver is active, especially
 on remote or virtual displays. On Windows, check that the GPU manufacturer's
 driver is active. On Linux, check your Mesa or proprietary driver installation.
 Turning off display shaders can help with slow rendering once the window opens,

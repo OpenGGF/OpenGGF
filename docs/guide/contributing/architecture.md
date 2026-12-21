@@ -475,10 +475,13 @@ and `TestObjectRemovalCallbackOwnership`.
 
 ## Rendering Pipeline
 
-The renderer uses OpenGL 3.3 core or later. `DesktopGlProfile` requests 4.1,
-then 4.0 and 3.3 if needed. Keep bundled shaders within GLSL 3.30. They retain
-their 4.10 source on newer contexts, and the loader changes only the version
-directive on older ones. The [offscreen checks](headless-testing.md#offscreen-rendering-prerequisites)
+`DesktopGlProfile` requests a forward-compatible OpenGL 4.1 core context.
+Windows and Linux can retry with 4.0 and 3.3. Keep macOS on 4.1 for game and
+capture windows. [GLFW's Cocoa backend](https://github.com/glfw/glfw/blob/3.4/src/nsgl_context.m)
+maps 3.x requests to Apple's 3.2 profile, below the renderer's minimum.
+Keep bundled shaders within the GLSL 3.30 feature set. They retain their 4.10
+source on newer contexts, and the loader changes only the version directive
+on older ones. The [offscreen checks](headless-testing.md#offscreen-rendering-prerequisites)
 exercise the lower versions. Contributors adding objects or zones rarely need
 to interact with the renderer directly.
 

@@ -14,8 +14,9 @@ flowchart LR
 
 ## What You Need
 
-- **A graphics driver that supports OpenGL 3.3 core or later.** The development
-  build tries 4.1, 4.0 and 3.3 in that order. The 0.7 release requires 4.1.
+- **A graphics driver that supports OpenGL core.** On Windows and Linux, the
+  development build tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
+  The 0.7 release requires 4.1 on all platforms.
   Support depends on both the GPU and its operating-system driver.
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
