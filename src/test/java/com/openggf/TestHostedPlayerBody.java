@@ -74,7 +74,7 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
     @Test @RequiresRom(SonicGame.SONIC_1)
     void hostedSignReplacesOnlyTheWinnersBoard() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             try {
                 start("s1", 0);
                 // Keep the real sign's camera lock at this viewport and let it run its own spin.
@@ -115,7 +115,7 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void doomsdayPublishesWholePosesWhileTheNextOneReusesTheirTiles() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             try {
                 start("s3k", 12);
                 advanceUntil(() -> handle.playerMotion().powered() && player().getRenderCentreX()
@@ -152,7 +152,7 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void iceCapCarriesTheBodyThroughTheSnowboardAndBackToThePlayer() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             try {
                 start("s3k", 5);
                 advanceUntil(() -> player().isHidden() && player().isObjectMappingFrameControl(),
@@ -181,7 +181,7 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
     @Test @RequiresRom(SonicGame.SONIC_1)
     void privateBodyTracksMotionAndKeepsTheGreenHillLoopInFront() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             try {
                 start("s1", 0);
                 var motion = handle.playerMotion();
