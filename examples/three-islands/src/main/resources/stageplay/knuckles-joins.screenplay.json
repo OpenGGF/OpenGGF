@@ -8,19 +8,22 @@
    "id": "sonic",
    "name": "Sonic",
    "gameId": "s3k",
-   "character": "sonic"
+   "character": "sonic",
+   "idle": false
   },
   {
    "id": "tails",
    "name": "Tails",
    "gameId": "s3k",
-   "character": "tails"
+   "character": "tails",
+   "idle": false
   },
   {
    "id": "knuckles",
    "name": "Knuckles",
    "gameId": "s3k",
-   "character": "knuckles"
+   "character": "knuckles",
+   "idle": false
   }
  ],
  "dialogueTypers": [
@@ -78,7 +81,7 @@
  "shots": [
   {
    "id": "join",
-   "durationFrames": 1154,
+   "durationFrames": 882,
    "set": {
     "gameId": "s3k",
     "zone": 0,
@@ -91,19 +94,6 @@
      "y": 960.0,
      "interpolation": "HOLD",
      "zoom": 2
-    },
-    {
-     "frame": 1040,
-     "x": 6377.0,
-     "y": 960.0,
-     "interpolation": "SMOOTH",
-     "zoom": 2
-    },
-    {
-     "frame": 1138,
-     "x": 6327.0,
-     "y": 878.0,
-     "interpolation": "HOLD"
     }
    ],
    "actors": {
@@ -140,6 +130,12 @@
       "holdFrames": 160
      },
      {
+      "frame": 170,
+      "kind": "GESTURE",
+      "gesture": "face-camera",
+      "holdFrames": 120
+     },
+     {
       "frame": 516,
       "kind": "MOVE_TO",
       "x": 6496,
@@ -153,8 +149,10 @@
       }
      },
      {
-      "frame": 998,
-      "kind": "FACE_RIGHT"
+      "frame": 600,
+      "kind": "GESTURE",
+      "gesture": "punch",
+      "holdFrames": 60
      }
     ],
     "tails": [
@@ -165,11 +163,6 @@
      {
       "frame": 174,
       "kind": "FACE_RIGHT"
-     },
-     {
-      "frame": 948,
-      "kind": "JUMP",
-      "holdFrames": 4
      }
     ],
     "sonic": [
@@ -236,10 +229,217 @@
      "typerId": "knuckles",
      "skinId": "knuckles",
      "height": 64
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "AIZ1"
+    }
+   ]
+  },
+  {
+   "id": "shrine",
+   "durationFrames": 150,
+   "set": {
+    "gameId": "s3k",
+    "zone": 22,
+    "act": 1
+   },
+   "transition": {
+    "kind": "FADE_WHITE",
+    "durationFrames": 30
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 5496,
+     "y": 700,
+     "interpolation": "SMOOTH"
     },
     {
-     "startFrame": 878,
-     "endFrame": 1082,
+     "frame": 149,
+     "x": 5596,
+     "y": 756,
+     "interpolation": "HOLD",
+     "zoom": 2
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "soundId": 43
+    },
+    {
+     "frame": 48,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 156
+    }
+   ],
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 33,
+      "objectId": 180,
+      "subtype": 5
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 34,
+      "objectId": 180,
+      "subtype": 3
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 35,
+      "objectId": 180,
+      "subtype": 1
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 38,
+      "objectId": 180,
+      "subtype": 0
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 40,
+      "objectId": 180,
+      "subtype": 2
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 41,
+      "objectId": 180,
+      "subtype": 4
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 42,
+      "objectId": 180,
+      "subtype": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "join_b",
+   "durationFrames": 292,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "transition": {
+    "kind": "FADE_WHITE",
+    "durationFrames": 30
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 178,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 276,
+     "x": 6327.0,
+     "y": 878.0,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6446,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6412,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 6499,
+      "y": 1050,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 136,
+      "kind": "FACE_RIGHT"
+     }
+    ],
+    "tails": [
+     {
+      "frame": 86,
+      "kind": "JUMP",
+      "holdFrames": 4
+     },
+     {
+      "frame": 140,
+      "kind": "GESTURE",
+      "gesture": "victory",
+      "holdFrames": 76
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 30,
+      "kind": "GESTURE",
+      "gesture": "thumbs-up",
+      "holdFrames": 80
+     }
+    ]
+   },
+   "dialogue": [
+    {
+     "startFrame": 16,
+     "endFrame": 220,
      "speakerActor": "sonic",
      "text": "We could use your help.",
      "x": 10,
@@ -254,7 +454,31 @@
      "frame": 0,
      "kind": "ROM_MUSIC",
      "gameId": "s3k",
-     "music": "AIZ1"
+     "soundId": 1
+    }
+   ],
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 12,
+      "objectId": 5,
+      "subtype": 33
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 13,
+      "objectId": 7,
+      "subtype": 3
+     }
     }
    ]
   }
