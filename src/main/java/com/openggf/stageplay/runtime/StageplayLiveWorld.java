@@ -41,6 +41,8 @@ public final class StageplayLiveWorld implements AutoCloseable {
     private final SceneRomLibrary library;
     private GameplayModeContext owned;
     private StageplayDocument document;
+    private com.openggf.stageplay.StageplayStaging staging = com.openggf.stageplay.StageplayStaging.EMPTY;
+    private StageplayAssets.Reader assetReader;
     private SetSource source;
     private int start = -1, cursor = -1;
     private List<Performer> cast = List.of();
@@ -82,6 +84,11 @@ public final class StageplayLiveWorld implements AutoCloseable {
         terrainResolver = Objects.requireNonNull(resolver);
     }
 
+    /** Scene-relative asset reads (prop pictures) through the host's bounded asset boundary. */
+    void setAssetReader(StageplayAssets.Reader reader) {
+        assetReader = Objects.requireNonNull(reader);
+    }
+
     StageplayDocument document() {
         if (document == null) throw new IllegalStateException("Resolve the native world first");
         return document;
@@ -91,14 +98,29 @@ public final class StageplayLiveWorld implements AutoCloseable {
         return resolve(document, authored, () -> {}, () -> {});
     }
 
+    public Frame resolve(com.openggf.stageplay.StageplayScene scene, Frame authored) {
+        return resolve(scene, authored, () -> {}, () -> {});
+    }
+
     Frame resolve(StageplayDocument document, Frame authored, Runnable check, Runnable beforeTick) {
+        // A document-only request for the scene already running keeps that scene's props.
+        return resolve(new com.openggf.stageplay.StageplayScene(document, document.equals(this.document) ? staging
+                : com.openggf.stageplay.StageplayStaging.EMPTY), authored, check, beforeTick);
+    }
+
+    Frame resolve(com.openggf.stageplay.StageplayScene scene, Frame authored, Runnable check, Runnable beforeTick) {
+        var document = scene.document();
         check.run();
         if (closed) throw new IllegalStateException("Live world is closed");
         int first = 0; SetSource set = document.set();
         for (var change : document.sceneChanges()) if (change.frame() <= authored.frame()) {
             first = change.frame(); set = change.set();
         }
-        if (this.document != document && !document.equals(this.document) || start != first) begin(document, set, first, check);
+        if (this.document != document && !document.equals(this.document) || !scene.staging().equals(staging)
+                || start != first) {
+            staging = scene.staging();
+            begin(document, set, first, check);
+        }
         if (authored.frame() == cursor) return last;
         boolean replay = authored.frame() < cursor || authored.frame() > cursor + 1;
         var checkpoint = checkpoints.floorEntry(authored.frame());
@@ -301,11 +323,42 @@ public final class StageplayLiveWorld implements AutoCloseable {
             cast = List.copyOf(performers); checkpoints.clear(); last = null;
             director = boundedCamera(StageplayTimeline.sample(document, first).baseCamera());
             validateTargets();
-            if (!document.objectActors().isEmpty() || !document.worldCommands().isEmpty())
-                objectCast = new StageplayObjectCast(owned, document, set, first, end, originalObjects, objectTemplates, objectInitialFlags);
+            if (!document.objectActors().isEmpty() || !document.worldCommands().isEmpty() || !staging.isEmpty())
+                objectCast = new StageplayObjectCast(owned, document, staging, propPictures(end), set, first, end,
+                        originalObjects, objectTemplates, objectInitialFlags);
             checkpoints.put(cursor, capture());
         } catch (IOException error) { closeOwned(); throw new UncheckedIOException("Cannot load live Stageplay world", error); }
         catch (RuntimeException | Error failure) { closeOwned(); throw failure; }
+    }
+
+    /** Decodes the pictures of props visible in this shot through the bounded asset reader. */
+    private Map<String, StageplayPropArt.Picture> propPictures(int end) throws IOException {
+        var pictures = new LinkedHashMap<String, StageplayPropArt.Picture>();
+        for (var prop : staging.props()) {
+            if (prop.keys().stream().noneMatch(k -> k.frame() < end && k.visible())) continue;
+            if (assetReader == null) throw new IOException("Prop pictures need the scene's asset folder: " + prop.picture());
+            byte[] encoded = assetReader.read(prop.picture());
+            if (encoded == null || encoded.length == 0 || encoded.length > StageplayAssets.MAX_ENCODED_BYTES)
+                throw new IOException("Invalid prop picture size: " + prop.picture());
+            pictures.put(prop.id(), StageplayPropArt.decode(prop, encoded));
+        }
+        return pictures;
+    }
+
+    /** Where each Live or Posed player is this frame, for holds. */
+    private StageplayObjectCast.HolderPose holderPose(String actorId, Frame authored) {
+        for (var p : cast) {
+            if (!p.actor.id().equals(actorId) || p.posed) continue;
+            var sprite = p.sprite;
+            return new StageplayObjectCast.HolderPose(sprite.getCentreX(), sprite.getCentreY(),
+                    sprite.getDirection() == Direction.LEFT ? Facing.LEFT : Facing.RIGHT,
+                    sprite.getPriorityBucket(), sprite.isHighPriority(), !sprite.isHidden());
+        }
+        // Posed players (with or without a puppet track) are drawn from their authored pose.
+        var pose = authored.actors().stream().filter(a -> a.actorId().equals(actorId)).findFirst().orElse(null);
+        if (pose == null) return null;
+        return new StageplayObjectCast.HolderPose(pose.x(), pose.y(), pose.flipX() ? Facing.LEFT : Facing.RIGHT,
+                com.openggf.graphics.RenderPriority.PLAYER_DEFAULT, false, pose.visible());
     }
 
     private static int nativePixel(double value, boolean horizontal) {
@@ -349,6 +402,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
                 }));
         if (objectCast != null) objectCast.afterTick();
         for (var p : cast) if (!p.posed) observe(p, frame);
+        if (objectCast != null) objectCast.stage(frame, id -> holderPose(id, authored));
         follow(authored);
     }
 
@@ -822,6 +876,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
                     sprite.getAnimationId(), sprite.getMappingFrame(), p.targetStatus));
         }
         var nativeObjects = owned.getLevelManager().getObjectManager().getActiveObjects().stream().filter(o -> o.getSpawn() != null)
+                .filter(o -> objectCast == null || !objectCast.hiddenWithHolder(o))
                 .map(o -> objectCast == null ? new LiveObject(o.getSpawn().layoutIndex(), o.getSpawn().objectId(), o.getSpawn().subtype(), o.getX(), o.getY(), o.getClass().getSimpleName())
                         : objectCast.observation(o)).toList();
         var allObjects = new ArrayList<>(nativeObjects);
@@ -899,6 +954,9 @@ public final class StageplayLiveWorld implements AutoCloseable {
     public void draw(Frame frame) { draw(frame,frame.camera()); }
     public List<StageplayObjectInspection> objectInspection() {
         return objectCast == null ? List.of() : objectCast.inspection();
+    }
+    StageplayObjectCast.PropPlacement propPlacement(String id) {
+        return objectCast == null ? null : objectCast.propPlacement(id);
     }
     public void draw(Frame frame, CameraPose view) {
         draw(frame, view, (x, y, width, height) -> { });

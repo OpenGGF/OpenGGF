@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayScene;
 import com.openggf.stageplay.StageplayStore;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -35,17 +36,19 @@ class TestStageplayScriptRoundTrip {
             files = paths.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".stageplay")
                     || p.toString().endsWith(".screenplay.json") || p.toString().endsWith(".script.json")).sorted().toList();
         }
-        assertEquals(10, files.stream().filter(p -> p.toString().endsWith(".stageplay")).count());
-        assertEquals(10, files.stream().filter(p -> p.toString().endsWith(".json")).count());
+        assertEquals(11, files.stream().filter(p -> p.toString().endsWith(".stageplay")).count());
+        assertEquals(11, files.stream().filter(p -> p.toString().endsWith(".json")).count());
         return files.stream().map(path -> DynamicTest.dynamicTest(EXAMPLES.relativize(path).toString(), () -> {
             byte[] bytes = Files.readAllBytes(path);
-            StageplayDocument document = path.toString().endsWith(".stageplay")
-                    ? StageplayStore.decode(bytes) : StageplayScriptCompiler.compile(bytes);
+            StageplayScene scene = path.toString().endsWith(".stageplay")
+                    ? StageplayStore.decodeScene(bytes) : StageplayScriptCompiler.compileScene(bytes);
+            StageplayDocument document = scene.document();
             assertFalse(new String(StageplayStore.encode(document), java.nio.charset.StandardCharsets.UTF_8)
                     .contains("\"font\""), "scenes that choose no dialogue font encode exactly as before");
             assertFalse(new String(StageplayScriptDecompiler.decompile(document), java.nio.charset.StandardCharsets.UTF_8)
                     .contains("\"font\""), "nor do they decompile with one");
             roundTrip(document);
+            roundTrip(scene);
         }));
     }
 
@@ -154,6 +157,15 @@ class TestStageplayScriptRoundTrip {
         assertArrayEquals(screenplay, second, "A second round must produce the same source bytes");
         assertEquals(document, StageplayScriptCompiler.compile(second));
         return screenplay;
+    }
+    /** Props and holds survive the screenplay round trip too; scenes without them are unaffected. */
+    private static void roundTrip(StageplayScene scene) throws Exception {
+        byte[] screenplay = StageplayScriptDecompiler.decompile(scene);
+        StageplayScene compiled = StageplayScriptCompiler.compileScene(screenplay);
+        assertEquals(scene, compiled);
+        assertArrayEquals(screenplay, StageplayScriptDecompiler.decompile(compiled));
+        if (scene.staging().isEmpty())
+            assertArrayEquals(StageplayScriptDecompiler.decompile(scene.document()), screenplay);
     }
     private static DynamicTest reject(String name, Consumer<ObjectNode> edit) {
         return DynamicTest.dynamicTest(name, () -> {

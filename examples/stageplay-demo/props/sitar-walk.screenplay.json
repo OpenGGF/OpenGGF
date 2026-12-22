@@ -1,0 +1,147 @@
+{
+  "version": 8,
+  "name": "Sitar walk",
+  "width": 320,
+  "height": 224,
+  "cast": [
+    {
+      "id": "sonic",
+      "name": "Sonic",
+      "gameId": "s1",
+      "character": "sonic"
+    }
+  ],
+  "props": [
+    {
+      "id": "sitar",
+      "name": "Sitar",
+      "picture": "sitar.png",
+      "frameWidth": 48,
+      "frameHeight": 32,
+      "originX": 24,
+      "originY": 9
+    }
+  ],
+  "shots": [
+    {
+      "id": "walk",
+      "durationFrames": 420,
+      "set": {
+        "gameId": "s1",
+        "zone": 0,
+        "act": 0
+      },
+      "camera": [
+        {
+          "frame": 0,
+          "x": 5240,
+          "y": 552
+        }
+      ],
+      "actors": {
+        "sonic": [
+          {
+            "frame": 0,
+            "x": 5300,
+            "y": 684,
+            "facing": "RIGHT"
+          }
+        ]
+      },
+      "actions": {
+        "sonic": [
+          {
+            "kind": "MOVE_TO",
+            "frame": 30,
+            "x": 5520,
+            "y": 666,
+            "urgency": 0.4
+          },
+          {
+            "kind": "MOVE_TO",
+            "frame": 230,
+            "x": 5280,
+            "y": 684,
+            "urgency": 1
+          },
+          {
+            "kind": "MOVE_TO",
+            "frame": 290,
+            "x": 5470,
+            "y": 684,
+            "urgency": 1
+          }
+        ]
+      },
+      "props": {
+        "sitar": [
+          {
+            "frame": 0
+          }
+        ]
+      },
+      "holds": [
+        {
+          "frame": 0,
+          "item": "sitar",
+          "holder": "sonic",
+          "offsetX": 7,
+          "offsetY": 4,
+          "layer": "FRONT"
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "durationFrames": 300,
+      "set": {
+        "gameId": "s1",
+        "zone": 0,
+        "act": 0
+      },
+      "camera": [
+        {
+          "frame": 0,
+          "x": 5520,
+          "y": 552
+        }
+      ],
+      "actors": {
+        "sonic": [
+          {
+            "frame": 0,
+            "x": 5604,
+            "y": 684,
+            "facing": "RIGHT"
+          }
+        ]
+      },
+      "actions": {
+        "sonic": [
+          {
+            "kind": "MOVE_TO",
+            "frame": 20,
+            "x": 5700,
+            "y": 674,
+            "urgency": 0.4
+          },
+          {
+            "kind": "MOVE_TO",
+            "frame": 150,
+            "x": 5604,
+            "y": 684,
+            "urgency": 0.4
+          }
+        ]
+      },
+      "props": {
+        "sitar": [
+          {
+            "frame": 0
+          }
+        ]
+      },
+      "holds": []
+    }
+  ]
+}

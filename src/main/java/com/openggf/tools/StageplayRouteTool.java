@@ -42,7 +42,8 @@ public final class StageplayRouteTool {
             Path destination=Path.of(required(flags,"out")).toAbsolutePath().normalize();
             if(java.nio.file.Files.exists(destination,java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw new IOException("Choose a new route output; existing files are never overwritten");
             Path scene = Path.of(required(flags,"scene")).toAbsolutePath().normalize();
-            var document = StageplayStore.read(scene);
+            var sourceScene = StageplayStore.readScene(scene);
+            var document = sourceScene.document();
             String actor = required(flags,"actor"); int frame = integer(flags,"frame",0);
             int end = document.sceneChanges().stream().filter(c -> c.frame()>frame).mapToInt(c -> c.frame()).min().orElse(document.durationFrames());
             StageplayRouteFootprint footprint = null;
@@ -83,14 +84,15 @@ public final class StageplayRouteTool {
                     result = StageplayRouteResult.failure(StageplayRouteResult.Status.STALE_INPUT,"Route inputs changed during planning; plan again",snapshot.fingerprint(),request,result.expandedNodes(),result.simulatedTicks());
                 else {
                     Path out = Path.of(required(flags,"out")).toAbsolutePath().normalize();
-                    boolean relative = !document.set().levelProject().isEmpty()
+                    boolean relative = !sourceScene.staging().props().isEmpty() || !document.set().levelProject().isEmpty()
                             || document.sceneChanges().stream().anyMatch(c -> !c.set().levelProject().isEmpty())
                             || document.audio().stream().anyMatch(c -> !c.asset().isEmpty())
                             || document.dialogueSkins().stream().anyMatch(c -> !c.decorationAsset().isEmpty())
                             || document.dialogue().stream().anyMatch(c -> !c.portraitAsset().isEmpty());
                     if (relative && !scene.getParent().toRealPath().equals(out.getParent().toRealPath()))
                         throw new IOException("Write routed scenes with relative assets beside the source scene");
-                    StageplayTool.publish(out,StageplayStore.encode(result.candidate()));
+                    // The route edits the document; the scene's props and holds are kept as they were.
+                    StageplayTool.publish(out,StageplayStore.encode(sourceScene.withDocument(result.candidate())));
                 }
             }
             var json = new ObjectMapper();

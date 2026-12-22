@@ -341,7 +341,7 @@ class TestStageplayTool {
                         .startsWith("{\"version\":" + StageplayDocument.VERSION + ",")) continue;
                 checked++;
                 assertArrayEquals(Files.readAllBytes(canonical),
-                        StageplayStore.encode(StageplayScriptCompiler.compile(Files.readAllBytes(source))), source.toString());
+                        StageplayStore.encode(StageplayScriptCompiler.compileScene(Files.readAllBytes(source))), source.toString());
             }
         }
         assertTrue(checked >= 5, "Three Islands' current scenes are checked: " + checked);

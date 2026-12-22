@@ -82,7 +82,8 @@ public final class StageplayCaptureTool {
     }
 
     public static Path run(Arguments arguments) throws IOException {
-        var document = StageplayStore.read(arguments.scene());
+        var scene = StageplayStore.readScene(arguments.scene());
+        var document = scene.document();
         Path output = arguments.output().toAbsolutePath().normalize();
         if (Files.exists(output)) throw new IOException("Export already exists: " + output);
         Files.createDirectories(output.getParent());
@@ -126,7 +127,7 @@ public final class StageplayCaptureTool {
                     resources.validate(document);
                     resources.setLiveWorld(StageplayLiveWorld.adoptOffline(
                             library, com.openggf.game.session.SessionManager.getCurrentGameplayMode()));
-                    resources.resolveFrame(document, StageplayTimeline.sample(document, 0));
+                    resources.resolveFrame(scene, StageplayTimeline.sample(document, 0));
                     cues.prepare(document);
                     var renderer = new StageplayRenderer(resources);
                     var encoder = new FfmpegEncoder(arguments.ffmpeg(), arguments.scale());
@@ -139,7 +140,7 @@ public final class StageplayCaptureTool {
                         renderFrames(document, staged, rate, encoder, frame -> {
                             boolean boundary = frame > 0 && document.sceneChanges().stream().anyMatch(c -> c.frame() == frame);
                             if (boundary) audio.endCaptureMode();
-                            var actual = resources.resolveFrame(document, StageplayTimeline.sample(document, frame));
+                            var actual = resources.resolveFrame(scene, StageplayTimeline.sample(document, frame));
                             if (boundary) {
                                 cues.refreshAfterNativeBoundary(frame);
                                 audio.beginCaptureMode(rate, StageplayDocument.FRAMES_PER_SECOND);

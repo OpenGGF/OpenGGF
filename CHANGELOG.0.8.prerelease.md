@@ -3043,6 +3043,28 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Stageplay props and holds.** A scene can now use pictures of your own, and anyone can carry
+  them. A prop is a PNG (at most 15 colours, cut into equal frames if it animates). It is drawn
+  the way the game draws sprites: native tiles, a display list, tile priority, and the level's
+  foreground passing in front. A hold makes a player or object carry a prop or an object role
+  from a given frame: the item follows the holder's position and facing, including a Live
+  player's own physics, and sits one display list in front of or behind them. A later hold hands
+  the item to someone else, and an empty holder drops it where it is. An item hides with a
+  holder that is hidden, not there yet, or removed by the world. The Master Emerald in Three
+  Islands' Death Egg escape is hand-keyed every two frames to follow Knuckles; one hold lands it
+  within a pixel of each of its 300-odd keys.
+  - Screenplays, scenes, the terminal tools, both editors' save, undo and preview, film export,
+    mod playback and the campaign export all carry props and their pictures.
+  - Scenes without props save byte for byte as before. A scene with props won't open in an
+    older engine.
+  - A prop or hold mistake in a screenplay names the shot, its frame and the item. `compile` and
+    `validate` check each prop picture beside the scene.
+  - The public `StageplayDocument` and the Mod API are unchanged. A mod plays props when it
+    registers the scene by its asset path, and a missing or unusable picture fails registration
+    naming the prop. Playing only a document read from a props scene logs a warning.
+  - See the [reference](docs/guide/creating/stageplay-reference.md#props-and-holds) and the
+    sitar demo in `examples/stageplay-demo/props/`.
+
 - **Stageplay actors settle facing the way they travelled.** In the air, any held direction
   turns a player, as in the games, so a Live arrival or stop that braked mid-jump or mid-glide
   landed the actor facing backwards. Ground braking keeps that facing, so the actor stood turned

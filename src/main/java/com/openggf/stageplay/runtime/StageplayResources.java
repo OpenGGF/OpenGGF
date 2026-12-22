@@ -101,10 +101,20 @@ public final class StageplayResources implements AutoCloseable {
 
     /** Resolves the native world; editor preview pixels and state come from an isolated worker. */
     public StageplayTimeline.Frame resolveFrame(StageplayDocument document, StageplayTimeline.Frame authoredFrame) {
+        return resolveFrame(com.openggf.stageplay.StageplayScene.of(document), authoredFrame);
+    }
+
+    /** Resolves a scene with its picture props and holds. */
+    public StageplayTimeline.Frame resolveFrame(com.openggf.stageplay.StageplayScene scene, StageplayTimeline.Frame authoredFrame) {
         requireOpen();
-        if (liveWorld != null) return liveWorld.resolve(document, authoredFrame);
+        if (liveWorld != null) return liveWorld.resolve(scene, authoredFrame);
         if (livePreview == null) livePreview = new StageplayOfflinePreview(StageplayPreviewAssets.source(projectRoot, assetReader));
-        return livePreview.resolve(document, authoredFrame);
+        return livePreview.resolve(scene, authoredFrame);
+    }
+
+    /** One scene-relative asset through this owner's bounded boundary: prepared bytes or the confined root. */
+    byte[] readAsset(String path) throws IOException {
+        return assetReader == null ? StageplayAssets.read(projectRoot, path) : assetReader.read(path);
     }
 
     /** The caller supplies an explicitly owned offline world; resources owns its lifetime. */
@@ -113,6 +123,7 @@ public final class StageplayResources implements AutoCloseable {
         if (liveWorld != null) liveWorld.close();
         liveWorld = Objects.requireNonNull(world);
         liveWorld.setTerrainResolver(this::terrain);
+        liveWorld.setAssetReader(this::readAsset);
     }
     public void drawLiveWorld(StageplayTimeline.Frame frame) {
         drawLiveWorld(frame, frame.camera());
