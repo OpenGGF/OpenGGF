@@ -377,7 +377,12 @@ player.setPartEcho(delay, 0.5, starActive ? 1.0 : 0.0);
 **One source is audible at a time.** While a `SceneMusicPlayer` exists (playing,
 paused or waiting in its lead-in), its PCM replaces the base game's sound driver
 output. Music and sound effects started with `ctx.audio()` keep running in the
-driver but cannot be heard, and pausing the player pauses all scene audio. When
+driver but cannot be heard, and pausing the player pauses all scene audio. The
+exception is your own declared clips: `playSfx(String)` mixes a clip over the
+song at the player's SFX volume without moving its clock. Up to eight clips
+play at once (`playSfx` returns `false` when all are busy or the player is
+paused). Clips freeze with the player and end when it stops, finishes or the
+scene closes. When
 the player stops, the driver is audible again from wherever it has reached.
 So stop or fade any `ctx.audio()` music before `start`; `stopMusic` stops sound
 effects too, so a short cue still ringing is cut. Drop menu cues while a player

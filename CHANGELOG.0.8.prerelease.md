@@ -3051,6 +3051,13 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Scene sound effects play over scene music.** A scene's own declared clips, played with
+  `playSfx(String)`, were silent while its `SceneMusicPlayer` was live, because the player's
+  PCM replaces the sound driver. They are now mixed over the song at the SFX volume, up to
+  eight at once, without changing the song or its clock. They freeze with pause, continue on
+  resume, and end cleanly when the song stops or finishes, on retry, or when the scene closes.
+  Each clip is decoded once. With no player live, `playSfx` behaves as before.
+
 - **Stageplay props and holds.** A scene can now use pictures of your own, and anyone can carry
   them. A prop is a PNG (at most 15 colours, cut into equal frames if it animates). It is drawn
   the way the game draws sprites: native tiles, a display list, tile priority, and the level's

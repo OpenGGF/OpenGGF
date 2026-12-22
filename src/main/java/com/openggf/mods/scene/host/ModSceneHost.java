@@ -663,8 +663,11 @@ public final class ModSceneHost {
                 public boolean playSfx(String localName) {
                     com.openggf.game.ModKeySyntax.requireOwnedKey(owner, localName);
                     var ref = new StreamedMusicPort.SfxRef(owner, localName);
-                    return currentVisit() && services != null && services.audio() != null
-                            && services.audio().playNamespacedSfx(ref);
+                    if (!currentVisit() || services == null || services.audio() == null) return false;
+                    // A live scene player replaces the driver's output, so its clips are mixed into it.
+                    var route = music == null ? ManagedSceneMusic.ClipRoute.NO_PLAYER : music.playClipOverMusic(ref);
+                    if (route != ManagedSceneMusic.ClipRoute.NO_PLAYER) return route == ManagedSceneMusic.ClipRoute.PLAYED;
+                    return services.audio().playNamespacedSfx(ref);
                 }
 
                 @Override

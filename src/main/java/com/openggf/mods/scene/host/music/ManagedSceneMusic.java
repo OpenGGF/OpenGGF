@@ -1,6 +1,7 @@
 package com.openggf.mods.scene.host.music;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.presentation.ScenePcmSource;
 import com.openggf.audio.session.OwnedSmpsAudioStream;
@@ -276,10 +277,45 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
         return player;
     }
 
+    /** How a creator clip was routed: no live player (use the driver), played over it, or declined. */
+    public enum ClipRoute { NO_PLAYER, PLAYED, DECLINED }
+
+    private record Clip(com.openggf.audio.presentation.DecodedPcm pcm, float gain) { }
+    private static final long MAX_CLIP_BYTES = 64L * 1024 * 1024;
+    private final Map<com.openggf.audio.StreamedMusicPort.SfxRef, Clip> clips = new HashMap<>();
+    private long clipBytes;
+
+    /**
+     * While this host's player is live, plays a declared creator clip over the song at the
+     * current SFX volume: the player's PCM replaces the driver's, where the clip would go
+     * unheard. The clip is decoded once on this (engine) thread and reused. With no live
+     * player (none, stopped or past its end) the caller keeps the driver route. A paused
+     * player, suppressed SFX admission, an unknown clip or eight busy voices decline it.
+     */
+    public ClipRoute playClipOverMusic(com.openggf.audio.StreamedMusicPort.SfxRef sfx) {
+        Objects.requireNonNull(sfx, "sfx");
+        Player live = player;
+        if (closed || live == null || live.stopped || live.produced >= live.leadIn + live.song.lengthSamples())
+            return ClipRoute.NO_PLAYER;
+        if (!commandsAdmitted.getAsBoolean() || live.paused || !AudioManagerInternalAccess.admitsSceneSfx(audio)) return ClipRoute.DECLINED;
+        Clip clip = clips.get(sfx);
+        if (clip == null) {
+            var source = AudioManagerInternalAccess.namespacedSfxPcm(audio, sfx).orElse(null);
+            if (source == null) return ClipRoute.DECLINED;
+            long bytes = (long) source.samples().length * Short.BYTES;
+            if (clipBytes + bytes > MAX_CLIP_BYTES) return ClipRoute.DECLINED;
+            clip = new Clip(new com.openggf.audio.presentation.DecodedPcm("scene-clip:" + sfx.owner() + ":" + sfx.name(),
+                    source.channels(), source.sampleRate(), source.samples()), source.gain());
+            clips.put(sfx, clip); clipBytes += bytes;
+        }
+        return live.clips.play(clip.pcm(), clip.gain() * AudioManagerInternalAccess.sceneSfxVolume(audio)) ? ClipRoute.PLAYED : ClipRoute.DECLINED;
+    }
+
     @Override public void close() {
         if (closed) return;
         try {
             cancelPending(); retireCached();
+            clips.clear(); clipBytes = 0;
         } finally {
             closed = true;
             if (worker != null) worker.shutdownNow();
@@ -443,6 +479,7 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
         private double whammy;
         private double partGain = 1;
         private final PartCueMixer cues;
+        private final SceneClipMixer clips;
         private final int[] frameBacking = new int[2];
         private final long[] framePart = new long[2];
         /** Created on the first echo request; published once, configured before publication. */
@@ -450,6 +487,7 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
         Player(Prepared song, short[] masked, int leadIn) {
             this.song = song; this.masked = masked; this.leadIn = leadIn;
             cues = new PartCueMixer(song.full, masked, song.sampleRate);
+            clips = new SceneClipMixer(song.sampleRate);
             observedNanos = nanoTime.getAsLong();
             recordClock(observedNanos, 0);
         }
@@ -499,7 +537,8 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
                 target[index * 2 + 1] = clamp(frameBacking[1] + framePart[1] + Math.round(wetRight));
             }
             cues.mix(target, frames);
-            // The finite tail owns the complete presentation, including accepted cues.
+            clips.mix(target, frames);
+            // The finite tail owns the complete presentation, including accepted cues and clips.
             int taper = Math.max(1, song.sampleRate / 200);
             for (int index = 0; index < frames; index++) {
                 long position = produced + index - leadIn;
@@ -511,7 +550,7 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
                 }
             }
             produced += frames;
-            if (produced >= leadIn + song.lengthSamples()) cues.close();
+            if (produced >= leadIn + song.lengthSamples()) { cues.close(); clips.close(); }
         }
         private static short clamp(long value) {
             return (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, value));
@@ -634,7 +673,7 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
         }
         private void stopPlayback() {
             if (stopped) return;
-            samplePosition(); stopped = true; cues.close(); masked = null; echo = null;
+            samplePosition(); stopped = true; cues.close(); clips.close(); masked = null; echo = null;
             if (player == this) { audio.resume(); audio.setScenePcmSource(null); player = null; }
         }
     }
