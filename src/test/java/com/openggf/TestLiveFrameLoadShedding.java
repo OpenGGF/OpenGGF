@@ -3,6 +3,9 @@ package com.openggf;
 import com.openggf.configuration.DisplayPacing;
 import com.openggf.level.PictureSelection;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,8 +14,8 @@ import java.util.function.IntUnaryOperator;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Same-load timelines for optional interpolation under host overload. Metrics come only from
- * owner callbacks on a fake monotonic clock, so the scenario runs unchanged against older runtimes.
+ * Live host deadlines on a monotonic test clock, including optional interpolation,
+ * automatic recovery and the controls that retain individual service pictures.
  */
 class TestLiveFrameLoadShedding {
     private static final long SECOND = 1_000_000_000L;
@@ -21,8 +24,10 @@ class TestLiveFrameLoadShedding {
 
     /** Region services, picture work and the costs the host spends on each, in fake host time. */
     private final class LoadedHost implements LiveFrameRuntime.Owner {
-        final int hz = 60;
+        int hz = 60;
         int cap = 144;
+        boolean automatic, interpolation = true;
+        DisplayPacing pacing = DisplayPacing.EXACT;
         /** Advertised output; a blocking swap returns on the first vblank of {@code vblankPeriod} after the draw. */
         DisplayOutput output = new DisplayOutput(1, 240);
         long vblankPhase, vblankPeriod;
@@ -30,7 +35,7 @@ class TestLiveFrameLoadShedding {
         /** Tick cost from the service index; interpolation history adds {@code historyCost} when active. */
         IntUnaryOperator tickMs = tick -> 0;
         long historyCost, drawCost;
-        boolean screenshot, capture, quarterSpeed;
+        boolean screenshot, capture, quarterSpeed, individual;
         int ticks;
         final List<Long> tickStarts = new ArrayList<>();
         final List<Boolean> retained = new ArrayList<>();
@@ -39,7 +44,7 @@ class TestLiveFrameLoadShedding {
 
         public LiveFrameRuntime.HostState hostState() {
             return new LiveFrameRuntime.HostState(hz, cap, focused, paused, "visit", capture, false,
-                    DisplayPacing.EXACT, output, true, true, screenshot, false);
+                    pacing, output, true, interpolation, screenshot, automatic);
         }
         public boolean tick(boolean active) {
             tickStarts.add(now);
@@ -48,6 +53,7 @@ class TestLiveFrameLoadShedding {
             now += tickMs.applyAsInt(ticks++) * MS + (active ? historyCost : 0);
             return true;
         }
+        public boolean requiresOwnPicture() { return individual; }
         public PictureSelection pacingPicture(double hostPhase) {
             return quarterSpeed ? PictureSelection.between((ticks % 4 + hostPhase) / 4) : null;
         }
@@ -107,6 +113,178 @@ class TestLiveFrameLoadShedding {
                 optional, delayed, maxDelay);
         System.out.println("load-shedding " + outcome + " " + runtime.statistics());
         return outcome;
+    }
+
+    private LoadedHost automaticHost(int hz) {
+        var host = new LoadedHost();
+        host.hz = host.cap = hz;
+        host.automatic = true;
+        host.pacing = DisplayPacing.AUTO;
+        host.interpolation = false;
+        host.output = DisplayOutput.UNKNOWN;
+        return host;
+    }
+
+    @ParameterizedTest @CsvSource({"60,23", "60,48", "50,23", "50,48"})
+    void automaticWindowKeepsRegionTimeWhenOnlyDrawingIsTooExpensive(int hz, int drawMs) {
+        var host = automaticHost(hz);
+        host.tickMs = tick -> 2;
+        host.drawCost = drawMs * MS;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        long start = now;
+        while (now - start < 10 * SECOND) {
+            now = Math.max(now, last.wakeAtNanos());
+            last = runtime.iterate();
+            assertTrue(last.services() <= LiveFrameRuntime.MAX_TICKS_PER_BATCH);
+            assertTrue(last.presented(), "every batch ends in a new picture");
+        }
+        var stats = runtime.statistics();
+        assertEquals(10 * hz, host.ticks, LiveFrameRuntime.MAX_TICKS_PER_BATCH);
+        assertEquals(0, stats.pendingTicks());
+        assertEquals(0, stats.discardedWallNanos());
+        assertTrue(stats.pictures() < stats.services());
+        assertEquals(hz, stats.pictureCap());
+    }
+
+    @Test void aFasterPanelCanShowEveryPalPictureEvenWhenAnUpdateCrossesTheNextDeadline() {
+        var host = automaticHost(50);
+        host.output = new DisplayOutput(1, 60);
+        host.cap = 60;
+        host.vblankPeriod = 16_666_667L;
+        // A swap occasionally starts us 10 ms late. The update and its
+        // picture still fit in one refresh and the panel can catch up.
+        host.tickMs = tick -> 10;
+        host.drawCost = 5 * MS;
+        var outcome = run(host, 5 * SECOND);
+        assertEquals(250, outcome.services(), 1);
+        assertEquals(0, outcome.unorderedServices());
+    }
+
+    @ParameterizedTest @CsvSource({"31333333,1", "31333334,2", "33333333,2"})
+    void onlyAnElapsedDeadlineCanJoinTheCurrentWindow(long swapReturn, int expected) {
+        var host = automaticHost(60);
+        host.tickMs = tick -> 2;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        now = swapReturn;
+        var frame = runtime.iterate();
+        assertEquals(expected, frame.services(), "the second service becomes due at 33,333,334 ns");
+        assertEquals(expected == 2 ? 50_000_000 : 33_333_334, frame.wakeAtNanos());
+        assertEquals(0, runtime.iterate().services(), "time spent in the first update counts once");
+    }
+
+    @Test void automaticRecoveryStopsWhenServiceWorkAlreadyFillsThePeriod() {
+        var host = automaticHost(60);
+        host.tickMs = tick -> 22;
+        host.drawCost = 20 * MS;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var first = runtime.iterate();
+        now = Math.max(now, first.wakeAtNanos());
+        for (int i = 0; i < 15; i++) {
+            var frame = runtime.iterate();
+            assertEquals(1, frame.services(), "poll again instead of compounding an update bottleneck");
+            assertTrue(frame.presented());
+            assertEquals(0, runtime.statistics().pendingTicks());
+        }
+        assertTrue(runtime.statistics().discardedWallNanos() > 0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"capture", "screenshot", "individual", "cap", "pacing", "pause"})
+    void anIndividualPictureRequestDuringRecoveryStopsAtThatService(String request) {
+        var host = automaticHost(60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        host.requests.clear();
+        host.tickMs = tick -> {
+            switch (request) {
+                case "capture" -> host.capture = true;
+                case "screenshot" -> host.screenshot = true;
+                case "individual" -> host.individual = true;
+                case "cap" -> host.automatic = false;
+                case "pacing" -> host.pacing = DisplayPacing.EXACT;
+                case "pause" -> host.paused = true;
+            }
+            return 0;
+        };
+        now += 50 * MS;
+        var frame = runtime.iterate();
+        assertEquals(1, frame.services());
+        assertTrue(frame.presented());
+        assertEquals(1, host.requests.size());
+        assertEquals(request.equals("capture"), host.requests.getFirst().capture());
+        assertEquals(0, runtime.statistics().pendingTicks());
+        assertEquals(0, runtime.statistics().recoveredServices());
+    }
+
+    @Test void anIndividualPictureCannotLeaveLockedRecoveryForTheNextForwardUpdate() {
+        var host = automaticHost(60);
+        host.output = new DisplayOutput(1, 60);
+        host.vblankPeriod = 16_666_667;
+        var runtime = start(host);
+        drive(runtime, host, 3 * SECOND);
+        assertEquals("LOCKED", runtime.statistics().cadence());
+        host.individual = true;
+        host.drawCost = 42 * MS;
+        assertEquals(1, runtime.iterate().services());
+        host.individual = false;
+        host.drawCost = 0;
+        assertEquals(1, runtime.iterate().services(), "a reverse picture owns its whole display interval");
+        assertEquals(0, runtime.statistics().recoveredServices());
+    }
+
+    @Test void recoveryClearsExcessDebtWithoutRepayingADebuggerPause() {
+        var host = automaticHost(60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        now += 100 * MS;
+        assertEquals(4, runtime.iterate().services());
+        assertEquals(3, runtime.statistics().recoveredServices());
+        assertEquals(33_333_333, runtime.statistics().discardedWallNanos());
+        assertEquals(0, runtime.iterate().services());
+        now += 5 * SECOND;
+        assertEquals(1, runtime.iterate().services());
+        assertEquals(0, runtime.statistics().pendingTicks());
+        assertEquals(0, runtime.iterate().services());
+        assertEquals(3, runtime.statistics().recoveredServices());
+    }
+
+    @Test void autoCapWithExactPacingKeepsStrictPictureDelivery() {
+        var host = automaticHost(60);
+        host.pacing = DisplayPacing.EXACT;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        now += 50 * MS;
+        var frame = runtime.iterate();
+        assertEquals(1, frame.services());
+        assertTrue(frame.presented());
+        assertEquals(33_333_333, runtime.statistics().discardedWallNanos());
+        assertEquals(0, runtime.statistics().recoveredServices());
+    }
+
+    @Test void recoveryDropsHostInterpolationButKeepsTheNativeGameSpeedRemainder() {
+        var host = automaticHost(60);
+        host.output = new DisplayOutput(1, 144);
+        host.cap = 144;
+        host.interpolation = true;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+
+        now += 50 * MS;
+        var recovered = runtime.iterate();
+        assertEquals(3, recovered.services());
+        assertEquals(List.of(false, false, false), host.retained);
+        assertEquals(PictureSelection.LATEST, host.requests.getLast().selection());
+        now = recovered.wakeAtNanos();
+        assertEquals(1, runtime.iterate().services());
+        assertTrue(host.retained.getLast(), "an isolated delay does not disable interpolation");
+
+        host.quarterSpeed = true;
+        now += 50 * MS;
+        assertEquals(3, runtime.iterate().services());
+        assertEquals(PictureSelection.between(0.75), host.requests.getLast().selection());
+        assertFalse(host.retained.getLast());
     }
 
     @Test void optionalRedrawsThatWouldDelayTheNextServiceAreSkipped() {

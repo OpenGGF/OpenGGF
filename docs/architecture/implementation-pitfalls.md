@@ -13,6 +13,22 @@ inventory includes reported recovery boundaries as well as unresolved fallback;
 review each owner rather than deleting catches indiscriminately. Remove retired
 rows; do not add new engine catch-and-fallback allowances.
 
+**Measure updates and picture gaps separately.** At 60 Hz, swap timestamps
+rounded to 33,333,333 ns can precede the second region deadline by one
+nanosecond. Submitting another blocking swap there costs a whole refresh.
+Check both sides of the deadline and a steady display before injecting a
+delay. The [live clock comparison](validation/performance/2026-12-20-android-frame-pacing.md)
+also checks that catch-up cannot manufacture a display lock on immediate
+swaps or compound a bottleneck in gameplay itself.
+
+**Check the complete Android window when batching clipped draws.** Joining
+strips across tile columns passed the Linux GLES comparison but changed
+the Sonic 2 emblem on Android at fractional scale. Keep the column edges
+and compare both sizes on the Android renderer. For image comparisons
+only, hold touch opacity constant. The idle fade uses wall time and even
+two stock runs can differ at the same game update. Keep normal fading
+and disable readback for timing. See the [window checks](validation/performance/2026-12-20-android-frame-pacing.md#sonic-2-logo).
+
 **A resumable load outlives its caller's stack frame.** A load returning at a
 prepared HOLD has not completed or failed. Keep saved respawn/ring banks,
 caller-owned presentation flags and continuation-carry state until that exact

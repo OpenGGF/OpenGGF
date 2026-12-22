@@ -101,13 +101,32 @@ cannot handle. Set it to `false` (the default).
 
 ## Game runs too fast or too slow
 
-**FPS setting.** `display.fps` limits window rendering. Lower or higher settings
-leave gameplay and audio at the region cadence; VSync may limit actual window FPS.
+If the game slows during busy scenes, try the defaults first.
 
-**Display pacing.** With `display.pacing: "AUTO"` (the default) on a 59.94 Hz display,
-the game follows the display and runs 0.1% slow so motion stays even. Set
-`display.pacing: "EXACT"` to keep nominal 60 Hz or 50 Hz speed; a picture may then
-repeat or be skipped every few seconds.
+```yaml
+display:
+  fps: "AUTO"
+  pacing: "AUTO"
+```
+
+After a slow draw the game can run up to four due updates before showing
+the latest picture. A 50 ms delay at 60 Hz can leave three updates due. You
+may see a jump in motion while gameplay and audio catch up. If the updates
+themselves take too long, play can still slow down.
+
+With a keyboard, press **P** to compare updates per second (`svc`) with
+pictures per second (`pic`). If `svc` stays near 60 for NTSC or 50 for PAL
+while `pic` falls, the clock is keeping up but motion can still look uneven.
+With debug tools enabled, **left Ctrl+P** copies the performance report.
+Its **Auto recovered services** count shows how many extra updates shared
+a picture since the live scheduler started.
+
+On a 59.94 Hz display, Auto can run 0.1% slow to keep motion even.
+`display.pacing: "EXACT"` targets the nominal rate on the system clock.
+At full rate, Exact or a numeric FPS limit gives each update its own
+picture. A slow draw then slows the game too. Lower limits such as 30 FPS
+allow multiple updates between pictures. Video capture still needs every
+update's picture and matching audio.
 
 **Region setting.** PAL mode (`audio.region: "PAL"`) runs at 50 Hz, which makes the game
 at a lower update rate than the default NTSC setting. Simulation and audio stay at 50 Hz
