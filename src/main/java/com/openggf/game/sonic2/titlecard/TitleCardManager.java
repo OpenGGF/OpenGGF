@@ -1088,8 +1088,10 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
                     -1, 0f, 0f, 0f, 0, 0, viewportWidth(), SCREEN_HEIGHT));
         }
         graphicsManager.beginPatternBatch();
-        for (int y=0;y<28;y++) for(int x=0;x<40;x++) {
-            int word=obj34.planeWord(0,x,y);
+        // A wider view repeats the plane's outer screen columns into its side margins.
+        int margin = (xOffset() + 7) / 8;
+        for (int y=0;y<28;y++) for(int x=-margin;x<40+margin;x++) {
+            int word=obj34.planeWord(0,Math.clamp(x,0,39),y);
             if(word==0) continue;
             int id=PATTERN_BASE+(word&0x7ff)-VRAM_BASE;
             graphicsManager.renderPatternWithId(id,
@@ -1103,10 +1105,19 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             if(i==Obj34.BACKGROUND || !part.alive() || !part.displayed()) continue;
             for(TitleCardMappings.SpritePiece piece:TitleCardMappings.getFrame(i==Obj34.NAME ? overlayNameFrame(part.frame()) : part.frame())) {
                 TitleCardSpriteRenderer.renderSpritePiece(graphicsManager,piece,
-                        part.x()-128+xOffset(),part.y()-128,VRAM_BASE,PATTERN_BASE,combinedPatterns.length);
+                        part.x()-128+xOffset()+edgeTravel(i,part),part.y()-128,VRAM_BASE,PATTERN_BASE,combinedPatterns.length);
             }
         }
         graphicsManager.flushPatternBatch();
+    }
+
+    /**
+     * Extra distance that starts a piece outside a wider view's edge and shrinks to zero at its
+     * native resting place. The red panel's edge piece stays with the plane columns it borders.
+     */
+    private int edgeTravel(int slot, Obj34.PartState part) {
+        if (slot == Obj34.LEFT || part.source() == part.target()) return 0;
+        return xOffset() * (part.x() - part.target()) / Math.abs(part.source() - part.target());
     }
 
     /**

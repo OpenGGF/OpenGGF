@@ -67,7 +67,7 @@ class TestTitleCardManagerRenderOrder {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {320, 424})
+    @ValueSource(ints = {320, 400, 424, 800})
     void sonic2DrawsThePublishedNativeSlotsInReverseSubmissionOrder(int width) throws Exception {
         graphics.setProjectionWidth(width);
         int offset = (width - 320) / 2;
@@ -83,6 +83,14 @@ class TestTitleCardManagerRenderOrder {
         // cell fill ($580+$58) precedes sprites, as in the native full-card image.
         assertEquals(PatternAtlasRange.TITLE_CARDS.base() + 0x58,
                 graphics.submissions.getFirst().patternId());
+        for (int y = 0; y < 224; y += 8) {
+            int row = y;
+            for (int x = 0; x < width; x++) {
+                int column = x;
+                assertTrue(graphics.submissions.stream().anyMatch(p -> p.y() == row && p.x() <= column && column < p.x() + 8),
+                        () -> "level shows through at " + column + "," + row);
+            }
+        }
         // Reverse native sprite submission: left stripes first, zone name last/front.
         var firstStripe = graphics.submissions.stream().filter(p ->
                 p.patternId() == PatternAtlasRange.TITLE_CARDS.base() + 0x54).findFirst().orElseThrow();

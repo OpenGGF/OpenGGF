@@ -82,6 +82,8 @@ under the matching area heading; see the
   PAL or NTSC timing alone.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one.
+- Sonic 2's title cards cover the whole picture on wide screens. The level used
+  to show through on both sides.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
   Knuckles, any combination you have installed, or **Custom**. The menu
   starts on the longest available run and shows its fight count. In
