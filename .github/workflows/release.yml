@@ -550,6 +550,7 @@ jobs:
           PY
 
       - name: Upload artifacts
+        id: native-upload
         uses: actions/upload-artifact@v7
         with:
           name: openggf-${{ matrix.platform }}
@@ -571,6 +572,8 @@ jobs:
             platform: macos
     runs-on: ${{ matrix.os }}
     continue-on-error: true
+    outputs:
+      artifact-id: ${{ steps.native-upload.outputs.artifact-id }}
     steps: *native_package_steps
 
   universal-jar:
@@ -745,8 +748,8 @@ jobs:
 
   release:
     needs: [policy, test, build, build-macos, universal-jar]
-    # Only the macOS leg can fail. An earlier artifact never excuses a failed job.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos.result == 'failure') && needs.universal-jar.result == 'success'
+    # GitHub can cancel the Mac job before assigning a runner. A workflow cancellation still stops publication.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos.result == 'failure' || needs.build-macos.result == 'cancelled') && needs.universal-jar.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -784,13 +787,15 @@ jobs:
           name: openggf-windows
           path: artifacts/openggf-windows
 
-      # The macOS leg cannot block publication (see the build matrix); attach it only if it built.
+      # An earlier attempt can leave a same-named artifact on this run.
       - name: Download macOS distribution
         id: macos
+        if: needs.build-macos.result == 'success' && needs.build-macos.outputs.artifact-id != ''
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: openggf-macos
+          artifact-ids: ${{ needs.build-macos.outputs.artifact-id }}
+          digest-mismatch: error
           path: artifacts/openggf-macos
 
       - name: Download Linux distribution
@@ -852,6 +857,7 @@ jobs:
   notify-website:
     # A separate job can be retried without trying to publish the same tag again.
     needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
