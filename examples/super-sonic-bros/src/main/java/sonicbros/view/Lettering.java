@@ -175,9 +175,14 @@ final class Lettering {
 
     // ------------------------------------------------------------------ display text
 
+    /** True when {@code argb} is white or near it (every channel at least $F0). */
+    static boolean white(int argb) {
+        return (argb & 0xF0F0F0) == 0xF0F0F0;
+    }
+
     /**
      * {@code text} in title-card letters at {@code scale}, numbers in HUD digits beside them. The
-     * stroke takes {@code face} and its shading blends toward {@code shade}. The letters' band
+     * stroke takes {@code face} and its shading blends toward {@code shade}, except that a white face keeps the cards' own shading. The letters' band
      * (index F, the card's dark strip under the lower 16 rows) is left transparent: drawn per
      * letter it reads as a broken block behind half of each glyph, as the 2026-12-19 Door 22
      * review found. A string with no letters is HUD digits alone.
@@ -191,8 +196,13 @@ final class Lettering {
 
         int[] cardColours = sonicLine.clone();
         cardColours[C_STROKE] = face;
-        cardColours[C_LIGHT] = BigFont.lerp(face, shade, 0.35);
-        cardColours[C_MID] = BigFont.lerp(face, shade, 0.7);
+        // A white face keeps the title cards' own edge shading (Pal_SonicTails $C/$D, a pale lilac): a
+        // coloured shade on those one-pixel edges fringes the thin white strokes with its hue (the winner's
+        // red read as pink around "SONIC WINS!"). Coloured faces shade toward their own darker tone.
+        if (!white(face)) {
+            cardColours[C_LIGHT] = BigFont.lerp(face, shade, 0.35);
+            cardColours[C_MID] = BigFont.lerp(face, shade, 0.7);
+        }
         int band = cardColours[C_BAND];
         cardColours[C_BAND] = 0;
         int[] digitColours = new int[16];

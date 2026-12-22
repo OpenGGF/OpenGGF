@@ -3582,7 +3582,11 @@ under the matching area heading; see the
 - **Super Sonic Bros.** now uses Sonic 3 & Knuckles' own lettering at its native size. Menus,
   names and tallies use the level-select font with proportional spacing; headings, the
   countdown words, GAME! and the winner line use the title-card letters; percents and results
-  numbers use the HUD's counter digits. Matches start their 3-2-1 countdown at once instead of
+  numbers use the HUD's counter digits. A results placing is a large number with its suffix
+  small on its foot ("1" then "ST"), and translated placings keep their prefix or suffix
+  beside the number, or are written whole when they have no number or no room. White headings
+  keep the title card's own lilac edge shading instead of an edge tinted with the heading's
+  colour, which read as a coloured fringe on SONIC WINS!, CHOOSE A STAGE and GAME!. Matches start their 3-2-1 countdown at once instead of
   holding a frozen "3" for two seconds per fighter, left over from the removed intro voices. The
   countdown sounds like Death Egg's tunnel launcher: its ready beep on 3, 2 and 1 and its launch
   sound on GO!, in place of the starpost and big ring sounds. The

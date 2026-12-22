@@ -140,7 +140,7 @@ public final class ResultsScreen implements Screen {
             c.fill(x0, y, 258, 30, 0xC0101828);
             c.fill(x0, y, 3, 30, col);
             String place = BrosMessages.placeLabel(m, f.placement);
-            g.font.drawDisplay(c, place, 2, x0 + 6, y + 7,
+            drawPlace(c, g.font, place, x0 + 6, y, x0 + 46,
                     f.placement == 1 ? 0xFFFFF080 : 0xFFE0E0E0,
                     f.placement == 1 ? 0xFFF09010 : 0xFF808090);
             c.draw(g.art.portrait(f.def.id, f.costume, 24), x0 + 48, y + 3);
@@ -161,6 +161,76 @@ public final class ResultsScreen implements Screen {
             String cont = BrosMessages.fitWidth(c, g.font, m.text("results.continue"), w - 16);
             g.textCentered(c, cont, w / 2, h - Math.max(13, g.font.lineHeight(c, cont) + 1), 0xFFFFFFFF);
         }
+    }
+
+    /** Row height of the results table. */
+    static final int ROW_H = 30;
+
+    /** A placing label split around its first run of ASCII digits: "1ST" is "", "1", "ST"; "第1" is "第", "1", "". */
+    record Place(String prefix, String number, String suffix) {
+        static Place of(String label) {
+            int a = 0;
+            while (a < label.length() && !digit(label.charAt(a))) a++;
+            if (a == label.length()) return new Place(label, "", "");
+            int b = a;
+            while (b < label.length() && digit(label.charAt(b))) b++;
+            return new Place(label.substring(0, a), label.substring(a, b), label.substring(b));
+        }
+
+        private static boolean digit(char ch) { return ch >= '0' && ch <= '9'; }
+    }
+
+    /**
+     * Draws a placing inside its {@value #ROW_H}-pixel row from {@code x}, ending by {@code maxRight}
+     * (the portrait's edge), the way a "1st" is written: the number in the large display digits, any prefix or suffix ("ST", "第", "位") in the small font beside it, sitting on
+     * the number's baseline. A label without an ASCII number (Arabic and Urdu ordinal words, Bengali
+     * digits) is drawn whole in the small font, centred in the row, as is a label whose words would
+     * reach {@code maxRight} beside the number.
+     */
+    static void drawPlace(SceneCanvas c, sonicbros.view.BigFont font, String label, int x, int y, int maxRight,
+            int face, int shade) {
+        Place p = Place.of(label);
+        if (p.number().isEmpty()) {
+            font.draw(c, label, x, y + (ROW_H - font.lineHeight(c, label)) / 2 + 1, face);
+            return;
+        }
+        SceneImage digits = font.text(p.number(), 2, face, shade);
+        int pre = p.prefix().isEmpty() ? 0 : font.width(c, p.prefix()) + 1;
+        int post = p.suffix().isEmpty() ? 0 : font.width(c, p.suffix()) + 1;
+        if (x + pre + digits.width() + post > maxRight) {
+            // This locale's words leave no room beside the number: write the label whole.
+            font.draw(c, label, x, y + (ROW_H - font.lineHeight(c, label)) / 2 + 1, face);
+            return;
+        }
+        // Fit and align on the glyph's solid rows, not the image's padding, outline shadow or the ROM
+        // cell's blank rows. The ROM's HUD digits are half the height of the 5x7 fallback's: double them
+        // when the row has room.
+        int[] rows = solidRows(digits);
+        int glyphH = rows[1] - rows[0];
+        int scale = glyphH * 2 + 2 <= ROW_H && x + pre + digits.width() * 2 + post <= maxRight ? 2 : 1;
+        int top = y + (ROW_H - glyphH * scale) / 2 - rows[0] * scale;
+        int smallY = top + rows[1] * scale - SMALL_H;
+        if (pre > 0) font.draw(c, p.prefix(), x, smallY, face);
+        c.draw(digits, x + pre, top, SceneDraw.plain().withScale(scale));
+        if (post > 0) font.draw(c, p.suffix(), x + pre + digits.width() * scale + 1, smallY, face);
+    }
+
+    /** Glyph height of the small font, for sitting it on the number's baseline. */
+    private static final int SMALL_H = 8;
+
+    /** First and one-past-last rows of {@code img} holding a fully opaque pixel. */
+    static int[] solidRows(SceneImage img) {
+        int first = -1, last = -1;
+        for (int y = 0; y < img.height(); y++) {
+            for (int x = 0; x < img.width(); x++) {
+                if ((img.pixel(x, y) >>> 24) == 0xFF) {
+                    if (first < 0) first = y;
+                    last = y;
+                    break;
+                }
+            }
+        }
+        return first < 0 ? new int[] {0, img.height()} : new int[] {first, last + 1};
     }
 
     /** A count in the HUD's counter digits, right-aligned to {@code right}. */
