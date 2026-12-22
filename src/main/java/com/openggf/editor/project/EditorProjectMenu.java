@@ -518,14 +518,28 @@ public final class EditorProjectMenu {
     private final class RowLayout {
         final List<Row> rows = formRows();
         final int count = submit == null ? actions.size() : rows.size() + 1;
-        final int buttonHeight = Math.max(BUTTON_HEIGHT, rowPitch());
-        final int spacing = spacing();
+        final int buttonHeight;
+        final int spacing;
         final List<VisibleRow> visible = new java.util.ArrayList<>();
 
         RowLayout() {
+            // Compact the fields first. Shrink Apply only if the button itself would overflow.
+            int available = rowsBottom() - rowsTop();
+            int fullButton = Math.max(BUTTON_HEIGHT, rowPitch());
+            if (submit == null) {
+                buttonHeight = fullButton;
+                spacing = ROW_GAP;
+            } else {
+                int room = available - BUTTON_GAP;
+                for (int i = 0; i < rows.size(); i++)
+                    room -= gapBefore(i, rows) + fieldHeight(rows.get(i));
+                buttonHeight = room >= fullButton ? fullButton : rowPitch();
+                spacing = room >= fullButton + rows.size() * ROW_GAP ? ROW_GAP : 0;
+            }
+
             // Fill backwards to the earliest row that keeps the selection on screen.
             int first = selected;
-            int remaining = rowsBottom() - rowsTop() - height(first) - gapBefore(first, rows);
+            int remaining = available - height(first) - gapBefore(first, rows);
             while (first > 0) {
                 remaining -= height(first - 1) + gapBefore(first - 1, rows);
                 if (remaining < 0) break;
@@ -541,22 +555,13 @@ public final class EditorProjectMenu {
             }
         }
 
-        // Keep dense forms on one page if they fit at the compact pitch.
-        private int spacing() {
-            if (submit == null) return ROW_GAP;
-            int total = BUTTON_GAP + buttonHeight;
-            for (int i = 0; i < rows.size(); i++)
-                total += gapBefore(i, rows) + fieldHeight(rows.get(i)) + ROW_GAP;
-            return total <= rowsBottom() - rowsTop() ? ROW_GAP : 0;
-        }
-
         private int fieldHeight(Row row) {
             return row.field() != null && multiline.contains(row.field().key()) ? 2 * rowPitch() : rowPitch();
         }
 
         int height(int index) {
             if (submit != null) {
-                if (index == rows.size()) return spacing == 0 ? rowPitch() : buttonHeight;
+                if (index == rows.size()) return buttonHeight;
                 return fieldHeight(rows.get(index)) + spacing;
             }
             if (index == primaryAction) return buttonHeight;

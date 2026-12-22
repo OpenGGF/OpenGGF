@@ -45,8 +45,16 @@ class TestEditorProjectMenu {
         assertEquals(initialRows.get("Who"),font.y.get("Who"),"Selecting Apply must not scroll the default form");
         assertTrue(font.text.containsAll(List.of("MOVE", "ENTER", "APPLY", "ESC", "CLOSE", "F1", "HELP")),
                 "Keep all four primary key-cap hints when scrolling to Apply");
-        assertTrue(font.y.get("Find route")-font.y.get("+ Advanced")>=19,
-                "Keep at least twenty displayed pixels clear above the primary button");
+        int gap = font.y.get("Find route") - font.y.get("+ Advanced");
+        assertTrue(gap >= 24, "Keep the label centred in a full-height button even with compact fields");
+
+        // With a status line, only a compact button fits below the same fields.
+        menu.setStatusLine("Ready", EditorProjectMenu.Tone.INFO);
+        font.y.clear();
+        menu.render(font, 320);
+        assertEquals(initialRows.get("Who"), font.y.get("Who"), "Keep the whole form on screen");
+        assertEquals(gap - 4, font.y.get("Find route") - font.y.get("+ Advanced"),
+                "Centre the label in the shorter button when the status line needs the space");
     }
 
     @Test
