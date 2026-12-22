@@ -174,7 +174,16 @@ message. The job now checks the software renderer by itself and can
 repeat the disposable fixture with limited diagnostic output. The
 player continues to discard worker logs.
 
-On macOS 15 at the same revision, the standard Java launcher aborted
+The [Windows diagnostic at `c88edd79f8`](https://github.com/OpenGGF/OpenGGF/actions/runs/50935089784/job/157236897912)
+passed all 31 containment checks and the standalone Mesa readback.
+The game failed in `WindowsLinkSupport.getRealPath` while reopening
+the staged archive. Avoid granting the worker access to parents of its
+AppContainer directory. Receive each length-delimited package directly
+into its own temporary snapshot. Check the stream hash before opening
+the ZIP and the saved bytes before reading the manifest. Keep the
+entry checks, bytecode validation and cleanup.
+
+On macOS 15 at `ffe3960eb2`, the standard Java launcher aborted
 before the fixture replied. The log recorded denied directory reads but
 did not identify the cause of the abort. Keep the home directory and
 window services inaccessible. Start the bundled VM through the
@@ -183,3 +192,12 @@ after applying the sandbox. The call into HotSpot and the binary fixture
 protocol worked on Linux. Cross-compilation for both Mac architectures
 checks the C code only. macOS enforcement and hardened signing need
 separate evidence.
+
+At `c88edd79f8` the macOS host refused direct invocation, then aborted in
+the restricted launch before the first message from the VM loading thread.
+Changing the Java launcher alone did not fix startup. The helper deliberately
+tries to open the user's home to prove denial. The other denial, on `/`,
+matches the [root read experiment](https://pkg.go.dev/cloudeng.io/macos/machutils/seatbelt/sbpl).
+Allow reading the root directory itself. This exposes top-level names.
+Keep reads of `/Users` and `/Volumes` denied and require both checks in
+the [platform report](../../../tools/mod-isolation/platforms.md#hosted-platform-checks).

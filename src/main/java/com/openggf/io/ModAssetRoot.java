@@ -279,9 +279,7 @@ final class JarModAssetRoot extends AbstractModAssetRoot implements PackedModAss
 
     private JarModAssetRoot(Path declaredRoot, Path jar, ModInputLimits limits,
                             Long expectedSourceBytes, SnapshotHook hook) throws IOException {
-        super(limits);
         Path source = containedRealPath(declaredRoot, jar);
-        this.sourceDescription = source.toString();
         if (expectedSourceBytes != null && expectedSourceBytes < 0) {
             throw new IllegalArgumentException("expectedSourceBytes must not be negative");
         }
@@ -293,11 +291,17 @@ final class JarModAssetRoot extends AbstractModAssetRoot implements PackedModAss
             throw new IOException("Invalid, symlinked, resized, or oversized mod jar: " + source);
         }
         long snapshotCap = expectedSourceBytes == null ? limits.maxJarBytes() : expectedSourceBytes;
-        ModAssetSnapshot created = ModAssetSnapshot.file(source, snapshotCap, hook);
+        this(source.toString(), limits, expectedSourceBytes, ModAssetSnapshot.file(source, snapshotCap, hook));
+    }
+
+    JarModAssetRoot(String description, ModInputLimits limits, Long expectedSourceBytes, ModAssetSnapshot created)
+            throws IOException {
+        super(limits);
+        this.sourceDescription = description;
         ZipFile opened = null;
         try {
             if (expectedSourceBytes != null && Files.size(created.content()) != expectedSourceBytes) {
-                throw new IOException("Mod jar snapshot size differs from reserved source size: " + source);
+                throw new IOException("Mod jar snapshot size differs from reserved source size: " + description);
             }
             opened = new ZipFile(created.content().toFile());
             this.entryNames = validateCentralDirectory(opened);

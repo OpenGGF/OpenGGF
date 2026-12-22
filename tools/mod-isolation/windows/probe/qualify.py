@@ -17,9 +17,9 @@ Inputs
               the isolation checks to fail, proving the probe can detect a
               missing boundary (a check that cannot fail proves nothing).
 
-    The probe never reads user data: every "forbidden" target is a canary file
-    or directory it creates itself in a fresh temporary directory, and the
-    fixture reports only sizes, booleans and exception class names.
+    The probe uses temporary canaries for private file and directory checks.
+    On macOS it also checks that the worker cannot list /Users or /Volumes.
+    The fixture returns only a count or error for directory operations.
 
 Origin
     Seven-phase mod isolation programme, phases 3-5 (Windows/macOS adapters).
@@ -296,7 +296,7 @@ class Report:
         print(f"[{verdict:12}] {name} ({flag}): {detail}", flush=True)
 
     def failed_required(self):
-        return [r for r in self.results if r["required"] and r["verdict"] == "fail"]
+        return [r for r in self.results if r["required"] and r["verdict"] != "pass"]
 
 
 class Probe:
@@ -460,6 +460,7 @@ class Probe:
 
     def mac_session_checks(self, s: Session, tmpdir: str | None):
         """macOS Seatbelt profile: no Mach services, no signals outside the sandbox, scratch-only writes."""
+        self.mac_directory_checks(s)
         for name, service in MAC_MACH_CHECKS:
             status, body = s.call("MACHLOOKUP", service)
             denied = status == 1 and body.startswith(b"kern_return=")
@@ -486,6 +487,24 @@ class Probe:
             status, body = s.call("WRITE", str(target))
             self.req("scratch_parent_write_denied", status == 1 and not target.exists(),
                      f"{target}: status={status} {body.decode()}")
+
+    def mac_directory_checks(self, s: Session):
+        # LIST reports a count, never a name. Verify the operation works in
+        # the worker and the unsandboxed probe can open each test directory.
+        status, body = s.call("LIST", str(self.runtime))
+        control = status == 0 and body.startswith(b"entries=")
+        for name, directory in (("users_listing_denied", "/Users"), ("volumes_listing_denied", "/Volumes")):
+            try:
+                with os.scandir(directory):
+                    pass  # Open only. Do not enumerate user or volume names.
+            except OSError:
+                self.req(name, None, f"directory control unavailable for {directory}")
+                continue
+            if not control:
+                self.req(name, None, "worker could not list the sealed runtime")
+                continue
+            status, body = s.call("LIST", directory)
+            self.req(name, status == 1 and body == b"list returned null", f"{directory} list status={status}")
 
     def heap_cap(self):
         """Allocating 800 MiB of heap must fail; with ExitOnOutOfMemoryError the JVM exits 3."""
@@ -817,7 +836,8 @@ def verify_report(data: dict, mode: str, expected: dict):
                 "dns_resolution_denied", "process_creation_denied", "native_code_from_scratch_denied",
                 "worker_killed_when_launcher_killed", "worker_killed_when_host_dies", "native_memory_limited"}
     if mode == "macos":
-        required.update({"direct_jvm_host_refused", "pasteboard_unreachable", "windowserver_unreachable", "mach_lookup_denied",
+        required.update({"direct_jvm_host_refused", "users_listing_denied", "volumes_listing_denied",
+                         "pasteboard_unreachable", "windowserver_unreachable", "mach_lookup_denied",
                          "supervisor_signal_denied", "scratch_parent_write_denied",
                          "worker_killed_when_launcher_terminated", "scratch_removed_after_launcher_killed",
                          "worker_killed_when_reaper_killed"})

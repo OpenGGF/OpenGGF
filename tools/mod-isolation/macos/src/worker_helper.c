@@ -211,6 +211,10 @@ static int build_profile(struct sb *s, const char *runtime, const char *java, co
     s->len = 0;
     s->overflow = 0;
     sb_add(s, "(version 1)\n(deny default)\n");
+    /* The macOS process loader reads the root directory before main. Metadata
+     * alone produces SIGABRT on macOS 15. Match this single directory entry
+     * literally. A subpath rule here would expose the entire filesystem. */
+    sb_add(s, "(allow file-read-data (literal \"/\"))\n");
     sb_add(s,
            "(allow file-read-metadata (literal \"/\")\n"
            "  (literal \"/System\") (literal \"/System/Volumes\") (literal \"/System/Volumes/Preboot\")\n"
@@ -302,6 +306,13 @@ static int verify_isolation(const char *home, const char *root, const char *scra
             note("mach service %s is reachable", FORBIDDEN_MACH_SERVICES[i]);
             return 0;
         }
+    }
+    /* Check the exact scope of the process loader's root read before exec. */
+    if (try_open("/", O_RDONLY | O_DIRECTORY) != 1 ||
+        sandbox_check(getpid(), "file-read-data", OPENGGF_SANDBOX_FILTER_PATH, "/Users") <= 0 ||
+        sandbox_check(getpid(), "file-read-data", OPENGGF_SANDBOX_FILTER_PATH, "/Volumes") <= 0) {
+        note("unexpected root directory access under the sandbox");
+        return 0;
     }
     /* User files, including through the Data-volume firmlink path. */
     const char *probes[] = { "", "/Documents", "/Library/Keychains", "/.ssh" };

@@ -5,7 +5,7 @@ import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
 import com.openggf.data.RomImageCatalogue;
-import com.openggf.io.ModAssetRoot;
+import com.openggf.io.ModAssetSnapshot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.SnapshotModAssetRoot;
 import com.openggf.mods.DefaultModRepositoryScanner;
@@ -17,9 +17,7 @@ import com.openggf.platform.HexBytes;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -80,21 +78,7 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
         ModInputLimits limits = ModInputLimits.production();
         SnapshotModAssetRoot snapshot;
         if (files) {
-            Files.createDirectories(label.getParent());
-            try (var out = Files.newOutputStream(label, StandardOpenOption.CREATE_NEW)) {
-                byte[] buffer = new byte[65536];
-                for (int left = size; left > 0;) {
-                    int n = Math.min(left, buffer.length);
-                    input.readFully(buffer, 0, n);
-                    out.write(buffer, 0, n);
-                    left -= n;
-                }
-            }
-            try {
-                snapshot = ModAssetRoot.jar(label.getParent(), label, limits, size);
-            } finally {
-                Files.deleteIfExists(label);
-            }
+            snapshot = ModAssetSnapshot.receiveJar(input, size, pin, limits);
         } else {
             byte[] archive = new byte[size];
             input.readFully(archive);

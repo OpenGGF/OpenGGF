@@ -69,6 +69,24 @@ class TestSessionBoundaries {
         return WorkerPayload.read(data, root.resolve("worker/mods"), files);
     }
 
+    @Test void fileBackedWorkerNeverOpensTheDescriptorLabel() throws Exception {
+        var plan = plan(root);
+        byte[] message = start(plan);
+        // A real directory scan or staging copy here must fail. The worker only
+        // receives bytes and the loader must see an independently owned file.
+        Path blocked = Files.writeString(root.resolve("worker"), "untouched");
+        Path copy;
+        try (var payload = read(message, true)) {
+            var descriptor = payload.mods().getFirst();
+            assertEquals(blocked.resolve("mods/0.jar"), descriptor.jarPath());
+            copy = descriptor.retainedSource().immutableContentPath();
+            assertArrayEquals(Files.readAllBytes(root.resolve("plain.jar")), Files.readAllBytes(copy));
+            assertEquals("untouched", Files.readString(blocked));
+        }
+        assertFalse(Files.exists(copy));
+        assertEquals("untouched", Files.readString(blocked));
+    }
+
     @Test void workerOwnsParsingAndVerifiesTheSamePinsWithMemoryAndPrivateFiles() throws Exception {
         var plan = plan(root);
         byte[] bytes = start(plan);

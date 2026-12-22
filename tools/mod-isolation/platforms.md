@@ -187,6 +187,18 @@ failure; never fall back to an unisolated launch.
 Requirements: 64-bit Windows 10 1709 or later (child-process policy and
 LPAC), and a local NTFS runtime directory.
 
+### Receiving a package on Windows
+
+The AppContainer can open files inside its private scratch while the
+ancestors under the user's profile remain inaccessible.
+[OpenJDK 25 on Windows](https://github.com/openjdk/jdk25u/blob/master/src/java.base/windows/classes/sun/nio/fs/WindowsLinkSupport.java#L170-L269)
+resolves a real path by looking up the individual path components.
+The worker receives a length and bytes. It writes them directly to an
+exclusively created [snapshot](../../src/main/java/com/openggf/io/ModAssetSnapshot.java)
+in scratch and uses the ordinary packed JAR validator. The descriptor path
+is just a label. Opening an existing file from a directory still requires
+the original real-path containment checks.
+
 ## macOS design
 
 ```
@@ -252,6 +264,7 @@ The profile starts with `(deny default)` and allows only:
 | --- | --- |
 | `file-read*` | The sealed runtime; the session scratch; `/System/Library`, `/System/Cryptexes`, the Preboot cryptexes, `/usr/lib`, `/usr/share`, `/private/var/db/timezone`, Rosetta's `oah` directory; `/dev/null`, `/dev/zero`, `/dev/random`, `/dev/urandom`, `/dev/autofs_nowait` |
 | `file-read-metadata` | `/` and named ancestors of the runtime, scratch and OS paths so path resolution can inspect individual directories |
+| `file-read-data` | The literal directory `/`. Startup can read top-level names. Each child still requires its own rule |
 | `file-map-executable` | Only the runtime and the OS library paths above |
 | `dynamic-code-generation` | Anonymous executable memory for HotSpot. Assume worker code can execute arbitrary machine instructions inside the sandbox |
 | `file-write-create`, `-data`, `-unlink`, `-times`, `-mode` | The session scratch only. `file-write-flags`, ACL, xattr, owner and hard-link operations stay denied, so the worker cannot make its files undeletable |
@@ -318,6 +331,8 @@ helper refuses.
        after (so a missing GUI session cannot fake the result). The
        pasteboard, WindowServer, LaunchServices, Apple events, `tccd` and
        `cfprefsd` services are unreachable;
+     - the helper can open `/` but the policy denies directory reads on
+       `/Users` and `/Volumes`;
      - `sandbox_check` denies `file-read-data` on `~`, `~/Documents`,
        `~/Library/Keychains` and `~/.ssh`, directly and through
        `/System/Volumes/Data`, and opening `~` fails with `EPERM`;
@@ -435,6 +450,7 @@ Status key:
 | Sandbox applied | Seatbelt profile through `sandbox_init`; the helper must start unsandboxed and verifies the result functionally; the launcher checks `sandbox_check(pid)` before and after exec | **Precedent** (Chromium, Firefox, `sandbox-exec`): `sandbox_init` is deprecated and SBPL is undocumented. A profile compile error, for example an operation name a future macOS drops, fails closed (exit 71). CI `worker_starts` |
 | Profile survives exec into `openggf-jvm` | Seatbelt inheritance | **Precedent**. The supervisor checks `sandbox_check(pid)` after exec, including a denied `file-read-data` on `~`. CI exercises file and network access from Java |
 | Direct JNI host invocation outside Seatbelt | The host checks for an active sandbox before loading HotSpot | CI requires `direct_jvm_host_refused` with an empty runtime and no stdout or stderr. The supervisor separately verifies the required policy |
+| Root directory read stays local to `/` | A literal Seatbelt match | CI requires `users_listing_denied` and `volumes_listing_denied`. The probe must be able to open both directories and Java must be able to list the sealed runtime |
 | Cannot preflight the effective policy | — | Doc (Apple DTS, forum 858464: "Not really", no supported way). This is why every property is also tested functionally, from the inside before exec and by the probe |
 | No pasteboard, WindowServer or other GUI service | No `mach-lookup` rule; no `iokit-open` | Helper: positive control (`notification_center` reachable before, not after) plus pasteboard, WindowServer, LaunchServices, Apple events, `tccd` and `cfprefsd` lookups must fail. CI `mach_lookup_denied`, `pasteboard_unreachable`, `windowserver_unreachable` (each compared with the probe's own lookup as control) |
 | No network, including DNS | No `network*` and no `mach-lookup` (mDNSResponder) | Helper loopback `EPERM` check; CI `loopback_tcp_denied`, `loopback_udp_denied`, `inbound_listen_unreachable`, `dns_resolution_denied`, `external_tcp_denied` |
@@ -525,9 +541,13 @@ stderr. CI publishes no binaries. A distribution needs a separately
 maintained renderer.
 
 At `ffe3960eb2`, the macOS 15 runner reached the signed helper but the
-standard Java launcher aborted before its first reply. The headless entry
-point keeps the same sandbox restrictions. An ad hoc build remains
-experimental even if all fixture checks pass.
+standard Java launcher aborted before its first reply. At `c88edd79f8` the
+headless entry point also stopped before loading HotSpot. The kernel logged
+a denied data read on `/`. This matches an
+[independent macOS startup experiment](https://pkg.go.dev/cloudeng.io/macos/machutils/seatbelt/sbpl)
+where granting only metadata on the root directory produced exit 134.
+The profile permits a literal read of `/` and tests the scope before and
+after exec. An ad hoc build remains experimental even if all fixture checks pass.
 
 ## Qualification probe
 
