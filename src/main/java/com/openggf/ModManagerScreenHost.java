@@ -2,14 +2,17 @@ package com.openggf;
 
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.control.TouchMenuPointer;
 import com.openggf.graphics.PixelFont;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.MenuChrome;
-import com.openggf.game.MenuStyle;
-import java.util.List;
 import com.openggf.game.MenuFeedback;
+import com.openggf.game.MenuStyle;
+import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.mods.ui.ModManagerScreen;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
@@ -42,7 +45,15 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     @Override public void render() { screen.render(); }
+    @Override public void close() { screen.close(); }
+    @Override public Image screenshot() { return screen.screenshot(); }
+    @Override public String reloadSelection() { return screen.reloadSelection(); }
+    @Override public void focusInstalled(String id) { screen.focusInstalled(id); }
     @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }
+    @Override public void setCartridgeAvailability(Map<String, Boolean> availability) {
+        screen.setCartridgeAvailability(availability);
+    }
+    @Override public String consumeLocateRomRequest() { return screen.consumeLocateRomRequest(); }
     /** The neutral screen this host adapts; for same-package composition tests. */
     ModManagerScreen screen() { return screen; }
     @Override public boolean consumeCloseRequested() { return screen.consumeCloseRequested(); }
@@ -69,6 +80,9 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         String confirmLabel = MenuInput.confirmLabel(input);
         String backLabel = MenuInput.backLabel(input);
         String directionLabel = MenuInput.directionLabel(input);
+        String horizontalKey = MenuChrome.horizontalKey(input);
+        String verticalKey = MenuChrome.verticalKey(input);
+        int swipe = TouchMenuPointer.horizontalSwipe(input);
         boolean controllerInput = MenuInput.controller(input);
 
         return new ModManagerScreen.MenuInput() {
@@ -85,6 +99,9 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             @Override public String confirmLabel() { return confirmLabel; }
             @Override public String backLabel() { return backLabel; }
             @Override public String directionLabel() { return directionLabel; }
+            @Override public String horizontalKey() { return horizontalKey; }
+            @Override public String verticalKey() { return verticalKey; }
+            @Override public int horizontalSwipe() { return swipe; }
             @Override public boolean controller() { return controllerInput; }
             @Override public int pointerX() { return pointer.x(); }
             @Override public int pointerY() { return pointer.y(); }
@@ -118,6 +135,9 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             }
             @Override public void end() { font.endMegaBatch(); }
             @Override public void page(String title, String subtitle) { MenuChrome.page(font, W, title, null, subtitle); }
+            @Override public void icon(MenuChrome.Icon icon, int x, int y, int scale, ModManagerScreen.Tone tone) {
+                MenuChrome.icon(font, icon, x, y, color(tone), 1f, scale);
+            }
             @Override public void panel(int x, int y, int width, int height) {
                 MenuChrome.fill(font, x, y, width, height, MenuChrome.NAVY, .96f);
                 MenuChrome.outline(font, x, y, width, height, MenuChrome.EDGE, 1f, 1);
@@ -143,6 +163,9 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
                 MenuChrome.toggle(font, x, y, on, enabled);
             }
             @Override public int gameBadge(int x, int y, String gameId) { return MenuChrome.gameBadge(font, x, y, gameId); }
+            @Override public int gameBadge(int x, int y, String gameId, int minWidth) {
+                return MenuChrome.gameBadge(font, x, y, gameId, minWidth);
+            }
             @Override public int tag(int x, int y, String text, ModManagerScreen.Tone tone) {
                 return MenuChrome.tag(font, x, y, text, color(tone));
             }
