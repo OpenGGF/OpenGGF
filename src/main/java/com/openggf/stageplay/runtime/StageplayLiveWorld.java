@@ -348,19 +348,17 @@ public final class StageplayLiveWorld implements AutoCloseable {
     /** Where each Live or Posed player is this frame, for holds. */
     private StageplayObjectCast.HolderPose holderPose(String actorId, Frame authored) {
         for (var p : cast) {
-            if (!p.actor.id().equals(actorId)) continue;
-            if (p.posed) {
-                var pose = authored.actors().stream().filter(a -> a.actorId().equals(actorId)).findFirst().orElse(null);
-                if (pose == null) return null;
-                return new StageplayObjectCast.HolderPose(pose.x(), pose.y(), pose.flipX() ? Facing.LEFT : Facing.RIGHT,
-                        com.openggf.graphics.RenderPriority.PLAYER_DEFAULT, false, pose.visible());
-            }
+            if (!p.actor.id().equals(actorId) || p.posed) continue;
             var sprite = p.sprite;
             return new StageplayObjectCast.HolderPose(sprite.getCentreX(), sprite.getCentreY(),
                     sprite.getDirection() == Direction.LEFT ? Facing.LEFT : Facing.RIGHT,
                     sprite.getPriorityBucket(), sprite.isHighPriority(), !sprite.isHidden());
         }
-        return null;
+        // Posed players (with or without a puppet track) are drawn from their authored pose.
+        var pose = authored.actors().stream().filter(a -> a.actorId().equals(actorId)).findFirst().orElse(null);
+        if (pose == null) return null;
+        return new StageplayObjectCast.HolderPose(pose.x(), pose.y(), pose.flipX() ? Facing.LEFT : Facing.RIGHT,
+                com.openggf.graphics.RenderPriority.PLAYER_DEFAULT, false, pose.visible());
     }
 
     private static int nativePixel(double value, boolean horizontal) {
@@ -955,6 +953,9 @@ public final class StageplayLiveWorld implements AutoCloseable {
     public void draw(Frame frame) { draw(frame,frame.camera()); }
     public List<StageplayObjectInspection> objectInspection() {
         return objectCast == null ? List.of() : objectCast.inspection();
+    }
+    StageplayObjectCast.PropPlacement propPlacement(String id) {
+        return objectCast == null ? null : objectCast.propPlacement(id);
     }
     public void draw(Frame frame, CameraPose view) {
         draw(frame, view, (x, y, width, height) -> { });

@@ -154,17 +154,28 @@ public final class StageplayStore {
      * Documents decoded from a scene that carried props or holds, so a host that later plays only the
      * document can say what it left behind. Weak: forgetting a document never changes behaviour.
      */
-    private static final java.util.Map<StageplayDocument, Boolean> DOCUMENTS_WITHOUT_STAGING =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.List<java.lang.ref.WeakReference<StageplayDocument>> DOCUMENTS_WITHOUT_STAGING =
+            new java.util.ArrayList<>();
 
     private static StageplayDocument remember(StageplayScene scene) {
-        if (!scene.staging().isEmpty()) DOCUMENTS_WITHOUT_STAGING.put(scene.document(), Boolean.TRUE);
+        if (scene.staging().isEmpty()) return scene.document();
+        synchronized (DOCUMENTS_WITHOUT_STAGING) {
+            DOCUMENTS_WITHOUT_STAGING.removeIf(reference -> reference.get() == null);
+            DOCUMENTS_WITHOUT_STAGING.add(new java.lang.ref.WeakReference<>(scene.document()));
+        }
         return scene.document();
     }
 
-    /** True when {@code document} was read by a document-only call from a scene that has props or holds. */
+    /**
+     * True when this very document instance was read by a document-only call from a scene that has
+     * props or holds. Identity, not equality: an equal document built or read another way is free to save.
+     */
     public static boolean leftStagingBehind(StageplayDocument document) {
-        return document != null && DOCUMENTS_WITHOUT_STAGING.containsKey(document);
+        if (document == null) return false;
+        synchronized (DOCUMENTS_WITHOUT_STAGING) {
+            for (var reference : DOCUMENTS_WITHOUT_STAGING) if (reference.get() == document) return true;
+        }
+        return false;
     }
 
     /**

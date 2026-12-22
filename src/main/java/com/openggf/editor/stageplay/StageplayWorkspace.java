@@ -43,6 +43,8 @@ public final class StageplayWorkspace {
         default Path initialAssetRoot() { return Path.of("projects").toAbsolutePath().normalize(); }
         default void finishPendingEdits() { }
         default void refreshResources() { }
+        /** The edited scene's props and holds, sent before each preview, playback or ground query. */
+        default void useStaging(com.openggf.stageplay.StageplayStaging staging) { }
         default void validate(StageplayDocument document, Path assetRoot) throws IOException { }
         default void play(StageplayDocument document, Path assetRoot, int frame) throws IOException { }
         default void present(StageplayDocument document, int frame) { }
@@ -375,7 +377,7 @@ public final class StageplayWorkspace {
                             input.isKeyDown(GLFW_KEY_S), input.isKeyDown(GLFW_KEY_W));
             } else if (startedThisTick) startedThisTick = false;
             else if (controller.playing()) {
-                if (controller.advance()) host.present(controller.document(), controller.frame());
+                if (controller.advance()) { host.useStaging(controller.staging()); host.present(controller.document(), controller.frame()); }
             } else if (previewSoundActive) stop();
             else if (cameraMode && cameraInputEnabled && !input.isKeyDown(GLFW_KEY_LEFT_CONTROL) && !input.isKeyDown(GLFW_KEY_RIGHT_CONTROL)
                     && !input.isKeyDown(GLFW_KEY_LEFT_SUPER) && !input.isKeyDown(GLFW_KEY_RIGHT_SUPER)) {
@@ -409,7 +411,7 @@ public final class StageplayWorkspace {
         io(() -> {
             host.validate(controller.document(), assetRoot);
             controller.play();
-            try { host.play(controller.document(), assetRoot, controller.frame()); }
+            try { host.useStaging(controller.staging()); host.play(controller.document(), assetRoot, controller.frame()); }
             catch (IOException | RuntimeException failure) { controller.pause(); host.stop(); throw failure; }
             startedThisTick = true;
             previewSoundActive = true;
@@ -468,7 +470,7 @@ public final class StageplayWorkspace {
             var cursorView=picker.camera();
             var view=new StageplayTimeline.CameraPose(cursorView.x(),cursorView.y(),cursorView.zoom());
             var draft=new StageplayTimeline.Frame(frame.frame(),frame.actors(),view,frame.captions(),frame.set(),frame.transition(),view,frame.dialogue(),frame.puppets(),frame.world());
-            try { var resolved=host.resolvePreview(document,assetRoot,draft);picker.resolvedCamera(new StageplayPositionPicker.View(resolved.camera().x(),resolved.camera().y(),resolved.camera().zoom()));return resolved; }
+            try { host.useStaging(controller.staging()); var resolved=host.resolvePreview(document,assetRoot,draft);picker.resolvedCamera(new StageplayPositionPicker.View(resolved.camera().x(),resolved.camera().y(),resolved.camera().zoom()));return resolved; }
             catch(IOException failure){report(failure);return frame;}
         }
         if (cameraDraft == null || controller.playing()) return frame;
@@ -478,19 +480,21 @@ public final class StageplayWorkspace {
         var shaken = new StageplayTimeline.CameraPose(cameraDraft.x()+authored.camera().x()-authored.baseCamera().x(),
                 cameraDraft.y()+authored.camera().y()-authored.baseCamera().y(),cameraDraft.zoom());
         var draft = new StageplayTimeline.Frame(frame.frame(),frame.actors(),shaken,frame.captions(),frame.set(),frame.transition(),cameraDraft,frame.dialogue(),frame.puppets(),frame.world());
-        try { return Objects.requireNonNull(host.resolvePreview(document, assetRoot, draft), "preview draft"); }
+        try { host.useStaging(controller.staging()); return Objects.requireNonNull(host.resolvePreview(document, assetRoot, draft), "preview draft"); }
         catch (IOException | RuntimeException failure) {
             previewFailure(failure); cameraDraft = null;
             return frame;
         }
     }
 
-    private void invalidatePreview() { previewSource=null; resolvedPreview=null; previewError=null; previewAt=-1; }
+    private com.openggf.stageplay.StageplayStaging previewStaging;
+    private void invalidatePreview() { previewSource=null; previewStaging=null; resolvedPreview=null; previewError=null; previewAt=-1; }
 
     private StageplayTimeline.Frame resolvePreview(StageplayDocument document,int frame) {
-        if (resolvedPreview != null && frame==previewAt && assetRoot.equals(previewRoot) && document.equals(previewSource)) return resolvedPreview;
-        previewSource=document; previewRoot=assetRoot; previewAt=frame; previewError=null;
-        try { resolvedPreview=Objects.requireNonNull(host.resolvePreview(document,assetRoot,frame),"preview frame"); }
+        if (resolvedPreview != null && frame==previewAt && assetRoot.equals(previewRoot) && document.equals(previewSource)
+                && controller.staging().equals(previewStaging)) return resolvedPreview;
+        previewSource=document; previewStaging=controller.staging(); previewRoot=assetRoot; previewAt=frame; previewError=null;
+        try { host.useStaging(controller.staging()); resolvedPreview=Objects.requireNonNull(host.resolvePreview(document,assetRoot,frame),"preview frame"); }
         catch (IOException | RuntimeException failure) {
             previewFailure(failure);
             // Keep authoring available without claiming the unresolved placement is a simulated result.
@@ -727,7 +731,7 @@ public final class StageplayWorkspace {
 
     public void open(Path source) throws IOException {
         Path absolute = source.toAbsolutePath().normalize();
-        StageplayDocument candidate = StageplayStore.read(absolute);
+        var candidate = StageplayStore.readScene(absolute);
         // Parse first. Missing ROMs still permit repairing the document in either editor.
         cancelRoute(); appliedOverlay=null; stop(); controller.replace(candidate); path = absolute; assetRoot = absolute.getParent();
         cameraDraft = null; cameraMode = false;
@@ -748,9 +752,9 @@ public final class StageplayWorkspace {
         if (!Files.isRegularFile(absolute, java.nio.file.LinkOption.NOFOLLOW_LINKS)
                 || Files.size(absolute) > StageplayScriptCompiler.MAX_BYTES)
             throw new IOException(UiMessages.text("editor.stageplay_workspace.screenplay_input_must_be_a_regular_file_no_larger_than_1rttyb9"));
-        StageplayDocument candidate;
+        com.openggf.stageplay.StageplayScene candidate;
         try (var input = Files.newInputStream(absolute, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-            candidate = StageplayScriptCompiler.compile(input.readNBytes(StageplayScriptCompiler.MAX_BYTES + 1));
+            candidate = StageplayScriptCompiler.compileScene(input.readNBytes(StageplayScriptCompiler.MAX_BYTES + 1));
         }
         host.finishPendingEdits();
         stop(); // A pending take becomes an ordinary protected edit before asking to replace it.
@@ -775,8 +779,10 @@ public final class StageplayWorkspace {
     public void exportScreenplay(Path destination) throws IOException {
         Path target = destination.toAbsolutePath().normalize();
         if (target.getParent() == null) throw new IOException(UiMessages.text("editor.stageplay_workspace.screenplay_destination_directory_is_missing_yhhnp1"));
+        requireStagingBeside(target.getParent());
         StageplayDocument candidate = rebase(recordingDocument(), assetRoot, target.getParent());
-        byte[] bytes = StageplayScriptDecompiler.decompile(candidate);
+        byte[] bytes = StageplayScriptDecompiler.decompile(new com.openggf.stageplay.StageplayScene(candidate,
+                controller.staging().reconciledWith(candidate)));
         Files.createDirectories(target.getParent());
         Path staged = Files.createTempFile(target.getParent(), ".stageplay-screenplay-", ".tmp");
         try {
@@ -808,14 +814,22 @@ public final class StageplayWorkspace {
     public void saveTo(Path destination) throws IOException {
         stop();
         Path target = destination.toAbsolutePath().normalize();
-        if (!assetRoot.equals(target.getParent()) && controller.anyRevision(StageplayWorkspace::hasRelativeAssets))
+        if (!assetRoot.equals(target.getParent()) && (controller.anyRevision(StageplayWorkspace::hasRelativeAssets)
+                || controller.anySceneRevision(scene -> !scene.staging().picturePaths().isEmpty())))
             throw new IOException(UiMessages.text("editor.stageplay_workspace.this_scene_s_undo_history_uses_relative_assets_save_bes_jqbu6q"));
         StageplayDocument candidate = rebase(controller.document(), assetRoot, target.getParent());
         Files.createDirectories(target.getParent());
-        StageplayStore.write(target, candidate);
+        StageplayStore.write(target, new com.openggf.stageplay.StageplayScene(candidate,
+                controller.staging().reconciledWith(candidate)));
         // Rebasing is a document edit, preserving existing undo history and meaningful dirty state.
         controller.edit(ignored -> candidate); controller.markSaved();
         path = target; assetRoot = target.getParent(); status = UiMessages.text("editor.stageplay_workspace.saved_1lyob3w", Map.of("value0", String.valueOf(target)));
+    }
+
+    /** Prop pictures are always relative to the scene, so they cannot move with a rebased copy. */
+    private void requireStagingBeside(Path newRoot) throws IOException {
+        if (!assetRoot.equals(newRoot) && !controller.staging().picturePaths().isEmpty())
+            throw new IOException(UiMessages.text("editor.stageplay_workspace.save_beside_the_existing_scene_assets_to_move_the_proje_1lt44zq"));
     }
 
     private static StageplayDocument rebase(StageplayDocument doc, Path oldRoot, Path newRoot) throws IOException {
@@ -1978,7 +1992,7 @@ public final class StageplayWorkspace {
     private void exportForm() {
         save(() -> menu.showForm(UiMessages.text("editor.stageplay_workspace.export_stageplay_film_16sk7mm"),List.of(file("out",UiMessages.text("editor.stageplay_workspace.new_mkv_file_zhuldw"),assetRoot.resolve(slug(controller.document().name())+".mkv").toString())),UiMessages.text("editor.stageplay_workspace.export_yk542c"),v->io(()->{
             host.validate(controller.document(),assetRoot);
-            host.export(controller.document(),path,Path.of(v.get("out")).toAbsolutePath().normalize());
+            host.useStaging(controller.staging()); host.export(controller.document(),path,Path.of(v.get("out")).toAbsolutePath().normalize());
             status=UiMessages.text("editor.stageplay_workspace.film_export_started_in_a_separate_process_see_the_expor_t4an3i");
         })));
     }

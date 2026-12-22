@@ -309,8 +309,22 @@ final class StageplayObjectCast implements AutoCloseable {
     }
 
     List<LiveObject> visualObservations() {
-        return roles.stream().filter(role -> role.synthetic && role.root != null && role.visible && !role.removed)
-                .map(StageplayObjectCast::observation).toList();
+        var observed = new ArrayList<LiveObject>(roles.stream()
+                .filter(role -> role.synthetic && role.root != null && role.visible && !role.removed)
+                .map(StageplayObjectCast::observation).toList());
+        // Props are reported like directed roles, so simulate and inspection show where they were placed.
+        for (var prop : props) if (prop.root != null && prop.shown) observed.add(new LiveObject(-1, 0, 0,
+                (int) Math.round(prop.x), (int) Math.round(prop.y), "Stageplay:" + prop.prop.id() + ":PROP", prop.prop.id()));
+        return observed;
+    }
+
+    /** Placement of a prop this frame, for tests and tools: position, facing, display list and tile priority. */
+    record PropPlacement(double x, double y, Facing facing, boolean visible, int bucket, boolean high) { }
+
+    PropPlacement propPlacement(String id) {
+        for (var prop : props) if (prop.prop.id().equals(id) && prop.root != null)
+            return new PropPlacement(prop.x, prop.y, prop.facing, prop.shown, prop.variant.bucket(), prop.variant.high());
+        return null;
     }
 
     boolean allowsPlacement(ObjectSpawn spawn) { return direction.allowsPlacement(spawn); }
@@ -339,7 +353,7 @@ final class StageplayObjectCast implements AutoCloseable {
                         : objects.objectQuery().identityOf(role.root).orElse(null), role.keyIndex, role.commandIndex,
                         role.phaseStart, role.removalFrame, role.visible, role.instantiated, role.removed, role.stopped, role.mode, role.x, role.y, role.goal, role.template)).toList(),
                 props.stream().map(prop -> new PropSnapshot(prop.prop.id(), prop.root != null, prop.keyIndex, prop.phaseStart,
-                        prop.x, prop.y, prop.facing, prop.variant)).toList(),
+                        prop.x, prop.y, prop.facing, prop.variant, prop.shown)).toList(),
                 carried.entrySet().stream().map(e -> new CarriedSnapshot(e.getKey(), e.getValue().holdFrame,
                         e.getValue().held, e.getValue().dropped, e.getValue().x, e.getValue().y, e.getValue().facing)).toList());
     }
@@ -365,6 +379,7 @@ final class StageplayObjectCast implements AutoCloseable {
             prop.root = state.installed() ? direction.findVisual(prop.visualId()).orElseThrow() : null;
             prop.keyIndex = state.keyIndex(); prop.phaseStart = state.phaseStart();
             prop.x = state.x(); prop.y = state.y(); prop.facing = state.facing(); prop.variant = state.variant();
+            prop.shown = state.shown();
         }
         for (var state : saved.carried()) {
             var value = carried.get(state.item());
@@ -375,7 +390,7 @@ final class StageplayObjectCast implements AutoCloseable {
 
     record Snapshot(int commandIndex, List<RoleSnapshot> roles, List<PropSnapshot> props, List<CarriedSnapshot> carried) { }
     private record PropSnapshot(String id, boolean installed, int keyIndex, int phaseStart, double x, double y,
-                                Facing facing, Variant variant) { }
+                                Facing facing, Variant variant, boolean shown) { }
     private record CarriedSnapshot(String item, int holdFrame, boolean held, boolean dropped, double x, double y,
                                    Facing facing) { }
     private record RoleSnapshot(String id, boolean synthetic, ObjectRefId root, int keyIndex, int commandIndex,
@@ -450,6 +465,7 @@ final class StageplayObjectCast implements AutoCloseable {
         final com.openggf.stageplay.StageplayStaging.Prop prop; final StageplayPropArt.Picture picture;
         final Map<Variant, VisualTemplate> templates = new HashMap<>();
         ObjectInstance root; int keyIndex, phaseStart; double x, y; Facing facing = Facing.RIGHT; Variant variant;
+        boolean shown;
         PropRole(com.openggf.stageplay.StageplayStaging.Prop prop, StageplayPropArt.Picture picture, int start) {
             this.prop = prop; this.picture = picture;
             while (keyIndex + 1 < prop.keys().size() && prop.keys().get(keyIndex + 1).frame() <= start) keyIndex++;
@@ -474,7 +490,8 @@ final class StageplayObjectCast implements AutoCloseable {
         for (var hold : staging.holds()) {
             if (hold.frame() > frame) break;
             var state = carried.get(hold.item());
-            if (state.holdFrame == hold.frame()) continue;
+            // Holds are in frame order; only one newly reached since the last frame changes the state.
+            if (hold.frame() <= state.holdFrame) continue;
             state.holdFrame = hold.frame();
             // A drop keeps the last carried position; nothing earlier in this shot means nothing to keep.
             state.dropped = hold.holder().isEmpty() && state.held;
@@ -536,7 +553,7 @@ final class StageplayObjectCast implements AutoCloseable {
                 }
             }
         }
-        role.x = x; role.y = y; role.facing = facing;
+        role.x = x; role.y = y; role.facing = facing; role.shown = visible;
         var directed = new Direction(x, y, nativeFacing(facing), visible, 0, key.pose(), Map.of(),
                 Math.max(0, frame - role.phaseStart));
         if (!visible && role.root == null) return;

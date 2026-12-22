@@ -251,6 +251,32 @@ public record StageplayStaging(List<Prop> props, List<Hold> holds) {
         if (!condition) throw new IllegalArgumentException(message);
     }
 
+    /**
+     * The staging after a document edit: holds naming a cast member or object role the document no
+     * longer has, and prop keys or holds past its end, are dropped. Everything else is kept unchanged.
+     */
+    public StageplayStaging reconciledWith(StageplayDocument document) {
+        Set<String> players = new HashSet<>(), objects = new HashSet<>();
+        document.actors().forEach(actor -> players.add(actor.id()));
+        document.objectActors().forEach(actor -> objects.add(actor.id()));
+        int end = document.durationFrames();
+        var keptProps = new ArrayList<Prop>();
+        Set<String> propIds = new HashSet<>();
+        for (var prop : props) {
+            propIds.add(prop.id());
+            var keys = prop.keys().stream().filter(key -> key.frame() < end).toList();
+            keptProps.add(keys.size() == prop.keys().size() ? prop : prop.withKeys(keys));
+        }
+        var keptHolds = new ArrayList<Hold>();
+        for (var hold : holds) {
+            boolean item = propIds.contains(hold.item()) || objects.contains(hold.item());
+            boolean holder = hold.holder().isEmpty() || players.contains(hold.holder()) || objects.contains(hold.holder());
+            if (hold.frame() < end && item && holder) keptHolds.add(hold);
+        }
+        if (keptProps.equals(props) && keptHolds.equals(holds)) return this;
+        return new StageplayStaging(keptProps, keptHolds);
+    }
+
     /** Helper for callers that rebuild holds after renaming or removing a cast member. */
     public StageplayStaging withoutReferencesTo(String id) {
         var keptProps = new ArrayList<Prop>();

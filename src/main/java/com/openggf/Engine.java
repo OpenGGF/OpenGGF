@@ -509,6 +509,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public com.openggf.stageplay.StageplayGround.Report ground(com.openggf.stageplay.StageplayDocument document, Path root, int frame, com.openggf.stageplay.StageplayGround.Batch batch) throws IOException { return stageplaySession.ground(document,root,frame,batch); }
 			public java.util.List<com.openggf.stageplay.runtime.StageplayObjectInspection> objectInspection() { return stageplaySession.objectInspection(); }
 			public void refreshResources() { stageplaySession.release(); }
+			public void useStaging(com.openggf.stageplay.StageplayStaging staging) { stageplaySession.useStaging(staging); }
 			public void play(com.openggf.stageplay.StageplayDocument document, Path root, int frame) throws IOException { stageplaySession.play(document, root, frame); }
 			public void present(com.openggf.stageplay.StageplayDocument document, int frame) { stageplaySession.present(document, frame); }
 			public void stop() { stageplaySession.stop(); }
