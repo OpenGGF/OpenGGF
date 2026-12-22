@@ -3085,6 +3085,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **The level editor keeps your terrain edits when you save again.** After reopening
+  a stage, pressing `Ctrl+S` could erase changes you had saved earlier. The editor
+  now keeps those changes until you restore the original blocks, chunks or map cells.
+
 - **Scene sound effects play over scene music.** A scene's own declared clips, played with
   `playSfx(String)`, were silent while its `SceneMusicPlayer` was live, because the player's
   PCM replaces the sound driver. They are now mixed over the song at the SFX volume, up to
