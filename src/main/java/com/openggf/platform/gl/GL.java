@@ -205,6 +205,7 @@ public final class GL {
     public static final int GL_UNPACK_SKIP_PIXELS = 0xCF4;
     public static final int GL_UNPACK_SKIP_ROWS = 0xCF3;
     public static final int GL_UNSIGNED_BYTE = 0x1401;
+    public static final int GL_RENDERER = 0x1F01;
     public static final int GL_VERSION = 0x1F02;
     public static final int GL_VERTEX_ARRAY_BINDING = 0x85B5;
     public static final int GL_VERTEX_SHADER = 0x8B31;

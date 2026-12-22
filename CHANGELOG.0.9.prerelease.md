@@ -79,6 +79,8 @@ matching area heading; see the
   - Index dormant sprite poses and formation parts by priority, share Sonic 1
     ring draw handles, and remove per-object callback and primitive-boxing
     allocations on ring and touch-response hot paths.
+  - Reduce slowdown while the Angel Island title card slides over the level
+    on Android. The HUD still draws above the card.
   - Batch Sonic 3 & Knuckles PLC, KosM, AniPLC, title-card and terrain-swap
     atlas uploads per VBlank, reuse unchanged rewind tile snapshots, remove
     redundant per-frame GL queries and GLES `glFinish()` stalls, and skip

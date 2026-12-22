@@ -1876,8 +1876,8 @@ public final class LevelRenderer {
         var runway = cinematicDraw || lm.graphicsManager.isHeadlessMode() ? null : lm.runway.background();
         ScenePresentationPass.Scope sceneScope = sceneFrame.active() && !lm.graphicsManager.isHeadlessMode()
                 ? scenePresentationPass.open(lm.graphicsManager, sceneFrame, scenery, lm.cachedScreenWidth, lm.cachedScreenHeight) : null;
-        GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer,
-                sceneScope != null || cinematicDraw || cinematicFullScroll != null);
+        boolean foreignTarget = sceneScope != null || cinematicDraw || cinematicFullScroll != null;
+        GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer, foreignTarget);
         int viewportX = viewportBuffer[0], viewportY = viewportBuffer[1];
         if (sceneScope != null) {
             lm.graphicsManager.registerCommand(sceneScope.beginCommand());
@@ -1906,6 +1906,10 @@ public final class LevelRenderer {
             Runnable underlay = hudUnderlay;
             hudUnderlay = null;
             underlay.run();
+            // The level and screen-space flushes consumed the queued viewport.
+            // The HUD is still part of this level. Its flush rechecks both framebuffer bindings.
+            cacheViewportForFrame();
+            GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer, foreignTarget);
         }
         profiler.beginSection("render.hud");
         var join = lm.runway.approach == null ? null : lm.runway.approach.drawnJoin();

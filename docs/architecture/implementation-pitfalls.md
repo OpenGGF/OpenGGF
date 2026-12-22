@@ -2029,6 +2029,15 @@ deletion or freeze its last position to avoid the dangling reference: both
 change native allocation/position behavior.
 
 
+Android title cards (2026-12-21). A screen-space draw under the HUD drains
+the level queue. Its flush consumes the recorded viewport. The HUD that
+follows needs a fresh viewport and the same framebuffer checks as the level.
+Keep the card at camera zero and preserve private draw and read targets.
+Compare completed swaps over [matching gameplay updates](validation/performance/2026-12-21-android-title-card.md).
+A whole intro average can hide a two-second drop. Stop a separate run with
+the card still visible to keep those pictures in the display history.
+
+
 DDZ widescreen capture (2026-09-23): normalized float transport is not the
 VDP scroll contract. Decode HScroll back to an integer before modulo; a tiny
 wrap-boundary residue can select unrendered column512 of an800px allocation.
