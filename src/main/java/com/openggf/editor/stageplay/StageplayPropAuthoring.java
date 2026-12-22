@@ -46,35 +46,35 @@ final class StageplayPropAuthoring {
     void show() {
         var staging = controller.staging();
         var actions = new ArrayList<EditorProjectMenu.Action>();
-        actions.add(StageplayMenuPresentation.action(text("editor.stageplay_props.add_picture_prop"),
-                text("editor.stageplay_props.add_picture_prop"), true, () -> propForm(null)));
+        actions.add(StageplayMenuPresentation.action(UiMessages.text("editor.stageplay_props.add_picture_prop"),
+                UiMessages.text("editor.stageplay_props.add_picture_prop"), true, () -> propForm(null)));
         for (var prop : staging.props()) actions.add(new EditorProjectMenu.Action(prop.name(),
                 UiMessages.text("editor.stageplay_props.prop_note", Map.of("picture", prop.picture(),
                         "holder", holderAt(prop.id(), controller.frame()))), () -> propMenu(prop)));
-        if (!staging.holds().isEmpty()) actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.holds"),
+        if (!staging.holds().isEmpty()) actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_props.holds"),
                 UiMessages.text("editor.stageplay_props.holds_note", Map.of("count", String.valueOf(staging.holds().size()))), this::holdsMenu));
-        menu.showActions(text("editor.stageplay_props.title"), actions);
-        hint(staging.props().isEmpty() ? text("editor.stageplay_props.empty")
-                : text("editor.stageplay_props.subtitle"));
+        menu.showActions(UiMessages.text("editor.stageplay_props.title"), actions);
+        hint(staging.props().isEmpty() ? UiMessages.text("editor.stageplay_props.empty")
+                : UiMessages.text("editor.stageplay_props.subtitle"));
     }
 
     private void propMenu(Prop prop) {
         int frame = controller.frame();
         var actions = new ArrayList<EditorProjectMenu.Action>();
-        actions.add(StageplayMenuPresentation.action(text("editor.stageplay_props.hold"), text("editor.stageplay_props.hold"),
+        actions.add(StageplayMenuPresentation.action(UiMessages.text("editor.stageplay_props.hold"), UiMessages.text("editor.stageplay_props.hold"),
                 true, () -> holdForm(prop.id())));
         // Only a carried prop can be let go; a drop on a free or dropped prop would do nothing.
         var current = controller.staging().holdAt(prop.id(), frame);
         if (current != null && !current.holder().isEmpty())
-            actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.drop"),
+            actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_props.drop"),
                     UiMessages.text("editor.stageplay_props.drop_note", Map.of("frame", String.valueOf(frame))), () -> drop(prop.id(), frame)));
-        actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.edit"), () -> propForm(prop)));
-        actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.remove"),
-                text("editor.stageplay_props.remove_note"), () -> {
+        actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_props.edit"), () -> propForm(prop)));
+        actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_props.remove"),
+                UiMessages.text("editor.stageplay_props.remove_note"), () -> {
             apply(scene -> scene.withStaging(scene.staging().withoutReferencesTo(prop.id())));
             show();
         }));
-        actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.back"), this::show));
+        actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_props.back"), this::show));
         menu.showActions(prop.name(), actions);
         hint(UiMessages.text("editor.stageplay_props.prop_subtitle", Map.of("frame", String.valueOf(frame),
                 "holder", holderAt(prop.id(), frame))));
@@ -86,16 +86,16 @@ final class StageplayPropAuthoring {
         var camera = StageplayTimeline.sample(document, 0).camera();
         double x = old == null ? Math.round(camera.x() + document.width() / 2.0) : old.keys().getFirst().x();
         double y = old == null ? Math.round(camera.y() + document.height() / 2.0) : old.keys().getFirst().y();
-        menu.showForm(old == null ? text("editor.stageplay_props.add_picture_prop") : old.name(), List.of(
-                field("name", "editor.stageplay_props.name", old == null ? "Prop" : old.name()),
-                new EditorProjectMenu.Field("picture", text("editor.stageplay_props.picture"),
+        menu.showForm(old == null ? UiMessages.text("editor.stageplay_props.add_picture_prop") : old.name(), List.of(
+                field("name", UiMessages.text("editor.stageplay_props.name"), old == null ? "Prop" : old.name()),
+                new EditorProjectMenu.Field("picture", UiMessages.text("editor.stageplay_props.picture"),
                         old == null ? "" : old.picture(), MenuTextEditor.Mode.PATH),
-                field("frameWidth", "editor.stageplay_props.frame_width", old == null ? "" : Integer.toString(old.frameWidth())),
-                field("frameHeight", "editor.stageplay_props.frame_height", old == null ? "" : Integer.toString(old.frameHeight())),
-                field("originX", "editor.stageplay_props.origin_x", old == null ? "" : Integer.toString(old.originX())),
-                field("originY", "editor.stageplay_props.origin_y", old == null ? "" : Integer.toString(old.originY())),
-                number("x", "editor.stageplay_props.x", x), number("y", "editor.stageplay_props.y", y)),
-                old == null ? text("editor.stageplay_props.add") : text("editor.stageplay_props.apply"), values -> {
+                field("frameWidth", UiMessages.text("editor.stageplay_props.frame_width"), old == null ? "" : Integer.toString(old.frameWidth())),
+                field("frameHeight", UiMessages.text("editor.stageplay_props.frame_height"), old == null ? "" : Integer.toString(old.frameHeight())),
+                field("originX", UiMessages.text("editor.stageplay_props.origin_x"), old == null ? "" : Integer.toString(old.originX())),
+                field("originY", UiMessages.text("editor.stageplay_props.origin_y"), old == null ? "" : Integer.toString(old.originY())),
+                number("x", UiMessages.text("editor.stageplay_props.x"), x), number("y", UiMessages.text("editor.stageplay_props.y"), y)),
+                old == null ? UiMessages.text("editor.stageplay_props.add") : UiMessages.text("editor.stageplay_props.apply"), values -> {
             String picture = relativePicture(values.get("picture"));
             var first = old == null ? new PropKey(0, 0, 0, Facing.RIGHT, true, -1, Interpolation.HOLD) : old.keys().getFirst();
             var keys = new ArrayList<>(old == null ? List.of() : old.keys());
@@ -133,28 +133,28 @@ final class StageplayPropAuthoring {
         for (var actor : document.objectActors()) if (!actor.id().equals(item)) {
             holders.add(actor.id()); labels.put(actor.id(), actor.name());
         }
-        if (holders.isEmpty()) throw new IllegalArgumentException(text("editor.stageplay_props.no_holders"));
+        if (holders.isEmpty()) throw new IllegalArgumentException(UiMessages.text("editor.stageplay_props.no_holders"));
         var current = controller.staging().holdAt(item, frame);
         String selected = controller.selectedActorId();
         String holder = current != null && !current.holder().isEmpty() ? current.holder()
                 : holders.contains(selected) ? selected : holders.getFirst();
         var layers = List.of(HoldLayer.FRONT.name(), HoldLayer.BEHIND.name());
         menu.showForm(UiMessages.text("editor.stageplay_props.hold_title", Map.of("frame", String.valueOf(frame))), List.of(
-                new EditorProjectMenu.Field("holder", text("editor.stageplay_props.holder"), holder, holders),
-                number("offsetX", "editor.stageplay_props.offset_x", current == null ? 0 : current.offsetX()),
-                number("offsetY", "editor.stageplay_props.offset_y", current == null ? 0 : current.offsetY()),
-                new EditorProjectMenu.Field("layer", text("editor.stageplay_props.layer"),
+                new EditorProjectMenu.Field("holder", UiMessages.text("editor.stageplay_props.holder"), holder, holders),
+                number("offsetX", UiMessages.text("editor.stageplay_props.offset_x"), current == null ? 0 : current.offsetX()),
+                number("offsetY", UiMessages.text("editor.stageplay_props.offset_y"), current == null ? 0 : current.offsetY()),
+                new EditorProjectMenu.Field("layer", UiMessages.text("editor.stageplay_props.layer"),
                         current == null ? HoldLayer.FRONT.name() : current.layer().name(), layers)),
-                text("editor.stageplay_props.apply_hold"), values -> {
+                UiMessages.text("editor.stageplay_props.apply_hold"), values -> {
             var hold = new Hold(nextId("hold"), frame, item, values.get("holder"), decimal(values, "offsetX"),
                     decimal(values, "offsetY"), HoldLayer.valueOf(values.get("layer")));
             apply(scene -> scene.withStaging(withHold(scene.staging(), hold)));
             show();
         });
-        menu.configureField("holder", text("editor.stageplay_props.holder"), holders, labels);
-        menu.configureField("layer", text("editor.stageplay_props.layer"), layers, Map.of(
-                HoldLayer.FRONT.name(), text("editor.stageplay_props.layer_front"),
-                HoldLayer.BEHIND.name(), text("editor.stageplay_props.layer_behind")));
+        menu.configureField("holder", UiMessages.text("editor.stageplay_props.holder"), holders, labels);
+        menu.configureField("layer", UiMessages.text("editor.stageplay_props.layer"), layers, Map.of(
+                HoldLayer.FRONT.name(), UiMessages.text("editor.stageplay_props.layer_front"),
+                HoldLayer.BEHIND.name(), UiMessages.text("editor.stageplay_props.layer_behind")));
     }
 
     private void drop(String item, int frame) {
@@ -171,15 +171,15 @@ final class StageplayPropAuthoring {
                     : UiMessages.text("editor.stageplay_props.hold_row",
                             Map.of("frame", frame, "item", name(hold.item()), "holder", name(hold.holder())));
             actions.add(new EditorProjectMenu.Action(row,
-                    text("editor.stageplay_props.remove_hold_note"), () -> {
+                    UiMessages.text("editor.stageplay_props.remove_hold_note"), () -> {
                 apply(scene -> scene.withStaging(scene.staging().withHolds(scene.staging().holds().stream()
                         .filter(h -> !h.id().equals(hold.id())).toList())));
                 holdsMenu();
             }));
         }
-        actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.back"), this::show));
-        menu.showActions(text("editor.stageplay_props.holds"), actions);
-        hint(text("editor.stageplay_props.holds_help"));
+        actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_props.back"), this::show));
+        menu.showActions(UiMessages.text("editor.stageplay_props.holds"), actions);
+        hint(UiMessages.text("editor.stageplay_props.holds_help"));
     }
 
     /** Every apply is checked against the whole scene, so a bad hold reports in the form instead of at playback. */
@@ -202,8 +202,8 @@ final class StageplayPropAuthoring {
 
     private String holderAt(String item, int frame) {
         var hold = controller.staging().holdAt(item, frame);
-        return hold == null ? text("editor.stageplay_props.free")
-                : hold.holder().isEmpty() ? text("editor.stageplay_props.dropped") : name(hold.holder());
+        return hold == null ? UiMessages.text("editor.stageplay_props.free")
+                : hold.holder().isEmpty() ? UiMessages.text("editor.stageplay_props.dropped") : name(hold.holder());
     }
 
     private String name(String id) {
@@ -220,7 +220,7 @@ final class StageplayPropAuthoring {
         Path path = Path.of(value.strip());
         if (path.isAbsolute()) {
             path = path.normalize();
-            if (!path.startsWith(root)) throw new IllegalArgumentException(text("editor.stageplay_props.picture_outside"));
+            if (!path.startsWith(root)) throw new IllegalArgumentException(UiMessages.text("editor.stageplay_props.picture_outside"));
             path = root.relativize(path);
         }
         return path.toString().replace('\\', '/');
@@ -256,7 +256,6 @@ final class StageplayPropAuthoring {
         return StageplayWorkspace.nextId(prefix, controller.document(), controller.staging());
     }
 
-    private static String text(String key) { return UiMessages.text(key); }
 
     /** The page's hint line, after the shared presentation has set its default. */
     private void hint(String value) {
@@ -264,7 +263,7 @@ final class StageplayPropAuthoring {
     }
 
     private static EditorProjectMenu.Field field(String key, String label, String value) {
-        return new EditorProjectMenu.Field(key, text(label), value, MenuTextEditor.Mode.TEXT);
+        return new EditorProjectMenu.Field(key, label, value, MenuTextEditor.Mode.TEXT);
     }
 
     private static EditorProjectMenu.Field number(String key, String label, Number value) {
@@ -273,13 +272,19 @@ final class StageplayPropAuthoring {
     }
 
     /** Errors name the field as the form shows it, not its internal key. */
-    private static final Map<String, String> FIELD_LABELS = Map.of(
-            "frameWidth", "editor.stageplay_props.frame_width", "frameHeight", "editor.stageplay_props.frame_height",
-            "originX", "editor.stageplay_props.origin_x", "originY", "editor.stageplay_props.origin_y",
-            "x", "editor.stageplay_props.x", "y", "editor.stageplay_props.y",
-            "offsetX", "editor.stageplay_props.offset_x", "offsetY", "editor.stageplay_props.offset_y");
-
-    private static String label(String key) { return text(FIELD_LABELS.get(key)); }
+    private static String label(String key) {
+        return switch (key) {
+            case "frameWidth" -> UiMessages.text("editor.stageplay_props.frame_width");
+            case "frameHeight" -> UiMessages.text("editor.stageplay_props.frame_height");
+            case "originX" -> UiMessages.text("editor.stageplay_props.origin_x");
+            case "originY" -> UiMessages.text("editor.stageplay_props.origin_y");
+            case "x" -> UiMessages.text("editor.stageplay_props.x");
+            case "y" -> UiMessages.text("editor.stageplay_props.y");
+            case "offsetX" -> UiMessages.text("editor.stageplay_props.offset_x");
+            case "offsetY" -> UiMessages.text("editor.stageplay_props.offset_y");
+            default -> key;
+        };
+    }
 
     private static int integer(Map<String, String> values, String key) {
         try { return Integer.parseInt(values.get(key).strip()); }
