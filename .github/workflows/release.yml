@@ -13,10 +13,6 @@ on:
         description: 'Also run ROM-backed validation on a configured fixture runner'
         type: boolean
         default: false
-      macos_retention_trial:
-        description: 'Try individual engine registrations on a free Mac without publishing'
-        type: boolean
-        default: false
 
 jobs:
   # Validates from the head of the last master push whose policy job succeeded,
@@ -272,7 +268,6 @@ jobs:
 
   build:
     needs: test
-    if: github.event_name != 'workflow_dispatch' || !inputs.macos_retention_trial
     strategy:
       fail-fast: false
       matrix:
@@ -314,15 +309,8 @@ jobs:
       - name: Build native image
         shell: bash
         # A stalled macOS builder held publication for three hours per attempt.
-        timeout-minutes: ${{ matrix.platform == 'macos' && (github.event_name == 'workflow_dispatch' && inputs.macos_retention_trial && 105 || 45) || 120 }}
-        env:
-          RETENTION_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.macos_retention_trial && matrix.platform == 'macos' }}
-        run: |
-          if [[ "$RETENTION_TRIAL" == "true" ]]; then
-            python -u tools/native-image/probes/retention.py
-          else
-            python tools/native-image/build.py --stage compile
-          fi
+        timeout-minutes: ${{ matrix.platform == 'macos' && 45 || 120 }}
+        run: python tools/native-image/build.py --stage compile
 
       - name: Audit retention and load bundled code through normal native boot
         shell: bash
@@ -563,7 +551,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: openggf-${{ matrix.platform }}${{ github.event_name == 'workflow_dispatch' && inputs.macos_retention_trial && '-retention-trial' || '' }}
+          name: openggf-${{ matrix.platform }}
           if-no-files-found: error
           path: |
             target/OpenGGF-windows.zip
@@ -586,7 +574,6 @@ jobs:
 
   universal-jar:
     needs: test
-    if: github.event_name != 'workflow_dispatch' || !inputs.macos_retention_trial
     runs-on: ubuntu-latest
     strategy:
       matrix:
