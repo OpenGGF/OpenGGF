@@ -85,8 +85,8 @@
           "frame": 0,
           "item": "sitar",
           "holder": "sonic",
-          "offsetX": -2,
-          "offsetY": 2,
+          "offsetX": 7,
+          "offsetY": 4,
           "layer": "FRONT"
         }
       ]
