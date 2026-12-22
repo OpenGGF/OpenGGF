@@ -17,7 +17,7 @@ final class PerformerRig {
         contactY = geometry.contactY(); armCount = geometry.armCount(); foot = geometry.foot();
         int armLayer = switch (performer) {
             case "egg-robo" -> 1;
-            case "robotnik" -> game.equals("s3k") ? 1 : game.equals("s2") ? 2 : 0;
+            case "robotnik" -> game.equals("s2") ? 2 : 0;
             default -> 0;
         };
         armLayer = Math.min(armLayer, sources.size() - 1);
@@ -75,11 +75,10 @@ final class PerformerRig {
                         box(1, 19, -6, 18, 8, 30));
                 case "s2" -> new Geometry(-4, 1, true,
                         box(-2, -6, -9, -9, 4, -1), box(1, 19, -3, 18, 9, 29));
-                // S3K's eggmobile occupant has no exposed standing arms in frame 0.
-                // Frame 2 supplies native raised sleeves, pivoted at their shoulders.
-                default -> new Geometry(0, 2, false,
-                        new Mask(-9, -8, -18, -16, -14, -16, -7, -9, -6, -6, -12, -6),
-                        new Mask(9, -8, 7, -9, 14, -16, 18, -16, 12, -6, 6, -6));
+                // S3K's seated Eggmobile pilot has no arms; the flared shapes either side of his
+                // face are his moustache, so nothing is cut. PerformerArt adds native gloves and
+                // sets the prop's top at the bottom of his chest, just above the hull's rim.
+                default -> new Geometry(-18, 0, false);
             };
             default -> throw new IllegalArgumentException("Unknown performer " + performer);
         };

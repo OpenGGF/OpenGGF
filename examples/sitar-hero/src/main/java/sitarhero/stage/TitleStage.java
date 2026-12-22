@@ -162,7 +162,7 @@ public final class TitleStage {
             light(c, x + 80, x - beam / 2, stage.floorRow(x, sway));
         }
         for (Member member : band) {
-            int x = member.anchor() - shift, floor = stage.floorRow(x, sway);
+            int x = member.art().fitLeftOf(member.anchor() - shift, c.width(), member.role()), floor = stage.floorRow(x, sway);
             if (member.role() == Role.BONGOS) {
                 riser(c, x, floor);
                 floor -= RISER;

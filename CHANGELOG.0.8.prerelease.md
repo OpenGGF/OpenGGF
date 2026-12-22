@@ -3268,8 +3268,12 @@ under the matching area heading; see the
   background, instead of on Chemical Plant. The song list opens on the running game's songs.
   A missed note greys its lane's target and calls MISS just above the targets, HUD labels
   carry a black rim so they read over bright skies, the results grade sits on a title-card
-  badge so S never reads as 5, the synth is a proper octave of white and black keys, and the
-  drum kit's kick pedal rests on the stage floor. After a versus duel the results picture the
+  badge so S never reads as 5, the synth is a proper octave of white and black keys, seen from
+  the audience's side of the keyboard, and the drum kit's kick pedal rests on the stage floor.
+  Robotnik in his Sonic 3 & Knuckles Eggmobile sits inside the glass dome as he does in the
+  game, with the rim across his chest; his native gloves rest on and play each instrument at
+  the rim, the synth is braced to the ship, and his moustache no longer swings as if it were
+  his arms. After a versus duel the results picture the
   winner, so PLAYER 2 WINS shows Player 2's performer, and both players' scores and stars are
   listed. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
   Star Power now fills the arena: while it runs, your own part gains a big-venue echo, with
