@@ -13,17 +13,19 @@ public final class PerformerChecks {
         nativePixelsPartitionExactly(); compositeMasksLeaveBackingLayersIntact(); pivotsAndRotationKeepNativePalette();
         hitsHaveFiniteEnvelopes(); drumsAndChordsRemainIndependent(); pauseAndClockResetCancelHits();
         drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel(); kickPedalRestsOnTheFloorRow();
-        synthKeysReadAsAnOctave(); shipSynthIsMountedAndStandingSynthHasLegs();
-        System.out.println("11 external performer checks passed");
+        synthKeysReadAsAnOctave(); shipSynthIsMountedAndStandingSynthHasLegs(); robotnikSitsInsideTheDome();
+        System.out.println("12 external performer checks passed");
     }
 
     private static void compositeMasksLeaveBackingLayersIntact() {
         int[] glass = new int[40 * 32]; Arrays.fill(glass, 0xFF88CCEE);
-        int[] sleeve = new int[40 * 16];
-        for (int y = 3; y < 5; y++) for (int x = 5; x < 7; x++) sleeve[y * 40 + x] = 0xFFAA2211;
+        // S2 Robotnik's glove is cut from its second bank, which overlaps the first.
+        int[] glove = new int[40 * 16];
+        for (int y = 11; y < 13; y++) for (int x = 17; x < 19; x++) glove[y * 40 + x] = 0xFFAA2211;
         var sources = List.of(new PerformerCutout.Positioned(new SceneSprite(new SceneImage(40, 32, glass), 20, 16), 0, 0),
-                new PerformerCutout.Positioned(new SceneSprite(new SceneImage(40, 16, sleeve), 20, 8), 0, -8));
-        var rig = PerformerRig.of(sources, "robotnik", "s3k");
+                new PerformerCutout.Positioned(new SceneSprite(new SceneImage(40, 16, glove), 20, 8), 0, -8));
+        var rig = PerformerRig.of(sources, "robotnik", "s2");
+        yes(rig.pixels.limbs().getFirst().nativePart.image().width() == 2, "the glove is cut out");
         for (int pixel : rig.pixels.body().image().pixels()) eq(0xFF88CCEE, pixel);
         for (var limb : rig.pixels.limbs()) for (int pixel : limb.nativePart.image().pixels())
             yes(pixel == 0 || pixel == 0xFFAA2211, "glass cannot be transplanted into an arm");
@@ -205,8 +207,8 @@ public final class PerformerChecks {
     }
 
     /**
-     * Robotnik's S3K synth hangs from his hovering Eggmobile on two inward struts ending on the
-     * hull, which bob with the ship; a performer standing on the floor keeps the two floor legs.
+     * Robotnik's S3K synth sits on the rim of his hovering Eggmobile, braced by two short inward
+     * struts ending on the hull, which bob with the ship; a performer standing on the floor keeps the two floor legs.
      */
     private static void shipSynthIsMountedAndStandingSynthHasLegs() {
         // A hull narrower than the synth case: 40 wide, rows -20..75 from the native origin.
@@ -254,6 +256,66 @@ public final class PerformerChecks {
         struts.clear(); joints.clear(); legs.clear();
         new PerformerArt(blockRom(), "sonic").draw(canvas, 100, 100, 0, Role.SYNTH, false);
         eq(2, legs.size()); eq(0, joints.size()); eq(0, struts.size());
+    }
+
+    /**
+     * Child1_MakeRoboHead seats S3K Robotnik at (0,-$1C) from his ship and the ship draws in front:
+     * the hull covers him where they overlap. He has no cut-out arms (the flared shapes are his
+     * moustache); two native gloves rest on the prop, and his drums have no floor pedal.
+     */
+    private static void robotnikSitsInsideTheDome() {
+        int seat = 0xFF00AA00, hullColour = 0xFF202020;
+        // The ship: opaque from 22 rows above its origin down; the dome above is clear glass.
+        int[] hull = new int[40 * 60];
+        for (int y = 18; y < 60; y++) for (int x = 0; x < 40; x++) hull[y * 40 + x] = hullColour;
+        int[] pilot = new int[8 * 16]; Arrays.fill(pilot, seat);
+        var frames = new SceneSpriteSet() {
+            public int frameCount() { return 8; }
+            public SceneSprite frame(int frame) {
+                return frame == 5 ? new SceneSprite(new SceneImage(40, 60, hull), 20, 40)
+                        : new SceneSprite(new SceneImage(8, 16, pilot), 4, 8);
+            }
+            public int[] animationFrames(int id) { return new int[] {0}; }
+            public int animationDelay(int id) { return 8; }
+        };
+        var rom = (SceneRomArt) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "gameId" -> "s3k";
+                    case "sprites" -> frames;
+                    case "palette" -> new int[(int) values[1]];
+                    default -> null;
+                });
+        var robotnik = new PerformerArt(rom, "robotnik");
+        List<SceneSprite> draws = new ArrayList<>();
+        List<Integer> fillColours = new ArrayList<>(), order = new ArrayList<>(); // order: 0 = draw, else fill colour
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (method.getName().equals("draw")) { draws.add((SceneSprite) values[0]); order.add(0); }
+                    if (method.getName().equals("fill")) { fillColours.add((int) values[4]); order.add((int) values[4]); }
+                    return null;
+                });
+        robotnik.draw(canvas, 100, 100, 60, Role.SYNTH, false);
+        var body = draws.getFirst();
+        int seatRow = PerformerArt.SHIP_Y + PerformerArt.SEAT_DY; // the pilot frame's origin row
+        eq(-0x1C, PerformerArt.SEAT_DY);
+        eq(seat, pixel(body, 0, seatRow - 8)); eq(0, pixel(body, 0, seatRow - 9)); // his top row
+        eq(seat, pixel(body, 0, seatRow + 3)); // inside the dome, above the rim
+        eq(hullColour, pixel(body, 0, PerformerArt.SHIP_Y - 22)); // the rim covers his chest
+        eq(hullColour, pixel(body, 0, seatRow + 7)); // and his lowest row
+        eq(3, draws.size()); // body and two gloves; no moustache is cut out and swung
+        yes(order.indexOf(0xFFFFF4DB) < order.lastIndexOf(0), "gloves rest on the keys, drawn after them");
+        draws.clear(); fillColours.clear();
+        robotnik.draw(canvas, 100, 100, 60, Role.BONGOS, false);
+        yes(!fillColours.contains(0xFF555575), "a hovering ship has no kick pedal");
+        fillColours.clear();
+        new PerformerArt(blockRom(), "sonic").draw(canvas, 100, 100, 60, Role.BONGOS, false);
+        yes(fillColours.contains(0xFF555575), "a standing drummer keeps the kick pedal");
+    }
+
+    private static int pixel(SceneSprite sprite, int x, int y) {
+        int px = x + sprite.originX(), py = y + sprite.originY();
+        SceneImage image = sprite.image();
+        return px < 0 || py < 0 || px >= image.width() || py >= image.height() ? 0 : image.pixel(px, py);
     }
 
     private static SceneRomArt blockRom() {
