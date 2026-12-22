@@ -53,13 +53,13 @@
   "hud.strokes_unit": "{count, plural, one {УДАР} few {УДАРА} many {УДАРОВ} other {УДАРА}}",
   "hud.penalty_short": "+{count} ШТР",
   "hud.penalty_done": "+{count} ШТР ФИН",
-  "hud.penalty_dnf": "+{count} ШТР DNF",
+  "hud.penalty_dnf": "+{count} СДАЛСЯ",
   "hud.score_label": "И{player} {total}",
   "hud.score_label.pen": "И{player} {total} (+{penalties} ШТР)",
   "hud.score_label.done": "И{player} {total} ГОТОВО",
   "hud.score_label.pen_done": "И{player} {total} (+{penalties} ШТР) ГОТОВО",
-  "hud.score_label.dnf": "И{player} {total} DNF",
-  "hud.score_label.pen_dnf": "И{player} {total} (+{penalties} ШТР) DNF",
+  "hud.score_label.dnf": "И{player} {total} СДАЛСЯ",
+  "hud.score_label.pen_dnf": "И{player} {total} (+{penalties} ШТР) СДАЛСЯ",
   "stage.aim": "ПРИЦЕЛ",
   "stage.spin": "КРУТКА",
   "stage.power": "СИЛА",
@@ -515,8 +515,8 @@
   },
   "@hud.penalty_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f0e925c36156eee01e16f7d38207c8288d48e395d269760f8f751e03f4cbee5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -550,15 +550,15 @@
   },
   "@hud.score_label.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b9dfafd41580a439e24472e554fce1ac1ed6ebd1e5ff94787e8cd7b59246a37c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.score_label.pen_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d28eea14a38808144f1b44cdb821c5c1954a8d8b054953c501a223ec752a7aba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

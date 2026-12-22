@@ -35,6 +35,10 @@ public final class GolfCards {
             if (requested) return m.text("card.handoff.requested");
             return m.text("card.handoff.press_ready", Map.of("button", button.isEmpty() ? "A" : button));
         }
+        /** Where the button stands in {@link #prompt(ModMessages)}, whose words may hold the same letter earlier. */
+        int buttonAt(ModMessages messages) {
+            return messages.text("card.handoff.press_ready", Map.of("button", "\0")).indexOf('\0');
+        }
     }
 
     // ---- hole title sweep ---------------------------------------------------------------
@@ -124,7 +128,7 @@ public final class GolfCards {
             return;
         }
         String key = h.button();
-        int idx = GolfText.needsShaping(full) ? -1 : full.indexOf(key);
+        int idx = GolfText.needsShaping(full) ? -1 : h.buttonAt(m);
         if (idx >= 0) {
             String before = full.substring(0, idx);
             String after = full.substring(idx + key.length());

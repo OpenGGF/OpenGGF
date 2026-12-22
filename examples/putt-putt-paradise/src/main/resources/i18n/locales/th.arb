@@ -53,7 +53,7 @@
   "hud.strokes_unit": "{count, plural, other {สโตรก}}",
   "hud.penalty_short": "+{count}ปรับ",
   "hud.penalty_done": "+{count}ปรับ จบ",
-  "hud.penalty_dnf": "+{count}ปรับ แพ้",
+  "hud.penalty_dnf": "+{count} ยอมแพ้",
   "hud.score_label": "P{player} {total}",
   "hud.score_label.pen": "P{player} {total} (+{penalties}ปรับ)",
   "hud.score_label.done": "P{player} {total} จบหลุม",
@@ -515,8 +515,8 @@
   },
   "@hud.penalty_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f0e925c36156eee01e16f7d38207c8288d48e395d269760f8f751e03f4cbee5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

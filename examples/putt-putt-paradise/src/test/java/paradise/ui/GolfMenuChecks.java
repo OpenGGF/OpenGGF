@@ -335,6 +335,11 @@ public final class GolfMenuChecks {
         same("card.handoff.press_ready", card.prompt(), "incoming player's own key");
         same("card.handoff.waiting", new GolfCards.Handoff(1, "TAILS", false, "SPACE", false, false, 1).prompt(), "spectator prompt");
         same("card.handoff.press_ready", new GolfCards.Handoff(0, "SONIC", true, "", false, false, 1).prompt(), "unbound fallback names the logical button");
+        same("PRESS ".length(), new GolfCards.Handoff(1, "TAILS", true, "E", false, false, 1).buttonAt(new com.openggf.mods.ModMessages() {
+            @Override public String text(String id) { return id; }
+            @Override public String text(String id, java.util.Map<String, ?> arguments) { return "PRESS " + arguments.get("button") + " WHEN READY"; }
+            @Override public String languageTag() { return "en"; }
+        }), "the keycap marks the button, not an earlier letter like it");
         same("hint.rewind_control", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
                 false, false, new paradise.model.GolfShot(1, 0, 500, 0), false), true, false, null, false, true, "R").hint(), "derived rewind label");
         same("hint.rewind_menu", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,

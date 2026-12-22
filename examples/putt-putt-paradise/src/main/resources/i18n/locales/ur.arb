@@ -49,17 +49,17 @@
   "hud.player_chip": "P{player} {name}",
   "hud.player_short": "P{player}",
   "hud.status.done": "مکمل",
-  "hud.status.dnf": "دستبردار",
+  "hud.status.dnf": "ہار مانی",
   "hud.strokes_unit": "{count, plural, one {شاٹ} other {شاٹس}}",
   "hud.penalty_short": "+{count} جرمانہ",
   "hud.penalty_done": "+{count} مکمل",
-  "hud.penalty_dnf": "+{count} ریٹائر",
+  "hud.penalty_dnf": "+{count} ہار مانی",
   "hud.score_label": "P{player} {total}",
   "hud.score_label.pen": "P{player} {total} (+{penalties} جرمانہ)",
   "hud.score_label.done": "P{player} {total} مکمل",
   "hud.score_label.pen_done": "P{player} {total} (+{penalties} جرمانہ) مکمل",
-  "hud.score_label.dnf": "P{player} {total} دستبردار",
-  "hud.score_label.pen_dnf": "P{player} {total} (+{penalties} جرمانہ) دستبردار",
+  "hud.score_label.dnf": "P{player} {total} ہار مانی",
+  "hud.score_label.pen_dnf": "P{player} {total} (+{penalties} جرمانہ) ہار مانی",
   "stage.aim": "نشانہ",
   "stage.spin": "ہٹ پوائنٹ",
   "stage.power": "طاقت طے کریں",
@@ -142,12 +142,12 @@
   "results.col.strokes": "شاٹس",
   "results.col.pen": "جرمانہ",
   "results.col.total": "کل",
-  "results.verdict.conceded": "دستبردار",
+  "results.verdict.conceded": "ہار مانی",
   "results.verdict.solo": "{strokes, plural, one {# شاٹ – شاندار کھیل!} other {# شاٹس – شاندار کھیل!}}",
   "results.verdict.draw": "برابر!",
   "results.verdict.winner": "P{player} {name} جیت گیا!",
   "results.prompt.menu": "مینو کے لیے START دبائیں",
-  "results.message.dnf": "دستبردار – مینو کے لیے START",
+  "results.message.dnf": "ہار مانی – مینو کے لیے START",
   "results.message.room_ended": "روم ختم – مینو کے لیے START",
   "online.lan.header": "LAN ہوسٹ – پورٹ {port}",
   "online.lan.invite": "دعوت نامہ {code}",
@@ -167,7 +167,7 @@
   "online.status.reconnect_expired": "دوبارہ جڑنے کی مدت ختم",
   "online.status.guest_left": "مہمان چلا گیا",
   "online.status.host_left": "ہوسٹ چلا گیا",
-  "online.status.conceded": "دستبردار",
+  "online.status.conceded": "ہار مانی",
   "online.status.room_held": "روم رکا ہوا ہے",
   "online.status.not_ready": "تیار نہیں",
   "online.status.host_closed": "ہوسٹ نے کنکشن بند کر دیا – ورژن ملا کر دیکھیں",
@@ -487,8 +487,8 @@
   },
   "@hud.status.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc6ec23ab4ca9aa1fbd791fbf58ad6196fc6dadff8dde283156b8c5383a639e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -550,15 +550,15 @@
   },
   "@hud.score_label.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b9dfafd41580a439e24472e554fce1ac1ed6ebd1e5ff94787e8cd7b59246a37c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.score_label.pen_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d28eea14a38808144f1b44cdb821c5c1954a8d8b054953c501a223ec752a7aba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1138,8 +1138,8 @@
   },
   "@results.verdict.conceded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e00c58eb2dfbf2ddc6b82e166292bf6f674aa7f194d82407bad95e0a3cbb529",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1313,8 +1313,8 @@
   },
   "@online.status.conceded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "497497c67d76cac8f4b536d92f9fad4188a2c7e28ece7bfcfa5e92fc72d8d1fe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
