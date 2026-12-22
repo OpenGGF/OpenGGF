@@ -13,8 +13,8 @@ public final class PerformerChecks {
         nativePixelsPartitionExactly(); compositeMasksLeaveBackingLayersIntact(); pivotsAndRotationKeepNativePalette();
         hitsHaveFiniteEnvelopes(); drumsAndChordsRemainIndependent(); pauseAndClockResetCancelHits();
         drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel(); kickPedalRestsOnTheFloorRow();
-        synthKeysReadAsAnOctave();
-        System.out.println("10 external performer checks passed");
+        synthKeysReadAsAnOctave(); shipSynthIsMountedAndStandingSynthHasLegs();
+        System.out.println("11 external performer checks passed");
     }
 
     private static void compositeMasksLeaveBackingLayersIntact() {
@@ -202,6 +202,58 @@ public final class PerformerChecks {
             yes(b[3] < left[3] && b[1] > left[1], "white keys show above the black keys");
         }
         for (int i = 1; i < white.size(); i++) yes(white.get(i)[0] > white.get(i - 1)[0] + white.get(i - 1)[2] - 1, "white keys are parted");
+    }
+
+    /**
+     * Robotnik's synth hangs from his Eggmobile on two inward struts ending on the hull, which
+     * bob with the ship; a performer standing on the floor keeps the two floor legs.
+     */
+    private static void shipSynthIsMountedAndStandingSynthHasLegs() {
+        // A hull narrower than the synth case: 40 wide, rows -20..75 from the native origin.
+        int[] hull = new int[40 * 96]; Arrays.fill(hull, 0xFF202020);
+        var ship = new SceneSpriteSet() {
+            public int frameCount() { return 8; }
+            public SceneSprite frame(int frame) { return new SceneSprite(new SceneImage(40, 96, hull), 20, 20); }
+            public int[] animationFrames(int id) { return new int[] {0}; }
+            public int animationDelay(int id) { return 8; }
+        };
+        var shipRom = (SceneRomArt) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "gameId" -> "s3k";
+                    case "sprites" -> ship;
+                    case "palette" -> new int[(int) values[1]];
+                    default -> null;
+                });
+        var robotnik = new PerformerArt(shipRom, "robotnik");
+        yes(robotnik.inShip() && !new PerformerArt(blockRom(), "sonic").inShip(), "only the Eggmobile carries its synth");
+        List<int[]> struts = new ArrayList<>(), joints = new ArrayList<>(), legs = new ArrayList<>();
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (!method.getName().equals("fill")) return null;
+                    int[] r = {(int) values[0], (int) values[1], (int) values[2], (int) values[3]};
+                    int colour = (int) values[4];
+                    if (colour == PerformerArt.MOUNT_GREY && r[3] == 15) legs.add(r);
+                    else if (colour == PerformerArt.MOUNT_GREY) struts.add(r);
+                    if (colour == PerformerArt.JOINT_GREY) joints.add(r);
+                    return null;
+                });
+        robotnik.draw(canvas, 100, 100, 60, Role.SYNTH, false);
+        eq(0, legs.size()); eq(4, joints.size()); eq(2 * PerformerArt.STRUT_ROWS, struts.size());
+        // Each strut runs inward as it falls: the left one rightwards, the right one leftwards.
+        int[] leftTop = struts.get(0), leftFoot = struts.get(PerformerArt.STRUT_ROWS - 1);
+        int[] rightTop = struts.get(PerformerArt.STRUT_ROWS), rightFoot = struts.getLast();
+        yes(leftFoot[0] > leftTop[0] && leftFoot[1] > leftTop[1], "left strut angles inward");
+        yes(rightFoot[0] < rightTop[0] && rightFoot[1] > rightTop[1], "right strut angles inward");
+        // The feet's joints sit on the hull's edge, one row under each strut's last row.
+        eq(leftFoot[1] + 1, joints.get(1)[1]); eq(rightFoot[1] + 1, joints.get(3)[1]);
+        // The mount moves with the ship's bob.
+        int rested = struts.getFirst()[1];
+        struts.clear(); joints.clear();
+        robotnik.draw(canvas, 100, 100, 0, Role.SYNTH, false);
+        eq(rested - 1, struts.getFirst()[1]);
+        struts.clear(); joints.clear(); legs.clear();
+        new PerformerArt(blockRom(), "sonic").draw(canvas, 100, 100, 0, Role.SYNTH, false);
+        eq(2, legs.size()); eq(0, joints.size()); eq(0, struts.size());
     }
 
     private static SceneRomArt blockRom() {

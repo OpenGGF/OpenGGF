@@ -161,7 +161,7 @@ public final class PerformerArt {
         int contactY = y + bob + rig.contactY;
         // The kick pedal rests on the performer's own floor row, under its feet.
         int pedalY = y + bob + footOffset() - 3;
-        instrument(c, x, contactY - 3, pedalY, role);
+        instrument(c, x, contactY - 3, pedalY, role, rig.pixels.body(), y + bob);
         if (role == Role.SYNTH) for (int lane = 0; lane < 5; lane++) {
             if (motion.age(role, 1 << lane, ticks) < 4) c.fill(x - 21 + lane * 10, contactY + 4, 5, 3, 0xFF9DE6FF);
         }
@@ -199,6 +199,42 @@ public final class PerformerArt {
         }
     }
 
+    /** The synth's leg grey, and the darker grey of the mount's joints. */
+    static final int MOUNT_GREY = 0xFF8DA0BC, JOINT_GREY = 0xFF55657F;
+    /** Rows from the case's underside down to where each strut meets the hull. */
+    static final int STRUT_ROWS = 6;
+
+    /** Robotnik plays from his Eggmobile in every game, so his synth is fixed to the ship. */
+    boolean inShip() { return performer.equals("robotnik"); }
+
+    /**
+     * Two short struts from the case's underside at {@code top}, angled inward from its corners
+     * to the hull's edge {@link #STRUT_ROWS} rows below, read from the native ship's own pixels so
+     * the S1, S2 and S3K hulls each place their own feet. A joint marks both ends. The struts hang
+     * from the case, so they bob with the ship. False, drawing nothing, when there is no hull there.
+     */
+    private static boolean mount(SceneCanvas c, int x, int top, SceneSprite body, int bodyY) {
+        int foot = top + STRUT_ROWS, left = -1, right = -1;
+        for (int col = x - 40; col < x && left < 0; col++) if (hull(body, x, bodyY, col, foot)) left = col;
+        for (int col = x + 40; col > x && right < 0; col--) if (hull(body, x, bodyY, col, foot)) right = col - 1;
+        if (left < 0 || right < 0) return false;
+        int[][] struts = {{x - 28, left}, {x + 26, right}};
+        for (int[] strut : struts) {
+            for (int row = 0; row < STRUT_ROWS; row++)
+                c.fill(strut[0] + (strut[1] - strut[0]) * row / STRUT_ROWS, top + row, 2, 1, MOUNT_GREY);
+            c.fill(strut[0] - 1, top - 1, 4, 1, JOINT_GREY);
+            c.fill(strut[1] - 1, foot, 4, 1, JOINT_GREY);
+        }
+        return true;
+    }
+
+    /** Whether the drawn body covers canvas pixel (col, row) with the body's origin at (x, bodyY). */
+    private static boolean hull(SceneSprite body, int x, int bodyY, int col, int row) {
+        int px = col - x + body.originX(), py = row - bodyY + body.originY();
+        SceneImage image = body.image();
+        return px >= 0 && py >= 0 && px < image.width() && py < image.height() && image.pixel(px, py) >>> 24 != 0;
+    }
+
     private static void ring(SceneCanvas c, int x, int y, int age, int color) {
         if (age >= PerformerMotion.RING_TICKS) return;
         int radius = 3 + age / 3;
@@ -208,7 +244,7 @@ public final class PerformerArt {
         c.fill(x - radius + 1, y - 5, 2, 1, argb); c.fill(x + radius - 2, y - 5, 2, 1, argb);
     }
 
-    private void instrument(SceneCanvas c, int x, int y, int pedalY, Role role) {
+    private void instrument(SceneCanvas c, int x, int y, int pedalY, Role role, SceneSprite body, int bodyY) {
         switch (role) {
             case BONGOS -> {
                 // Behind the drums: it shows only where the floor is below their shells.
@@ -227,7 +263,10 @@ public final class PerformerArt {
                 // and low C is on our right, putting them over partings 2, 3, 4, 6 and 7.
                 for (int i = 0; i < 8; i++) c.fill(x - 28 + i * 7, y + 6, 6, 10, 0xFFFFF4DB);
                 for (int gap = 2; gap < 8; gap++) if (gap != 5) c.fill(x - 28 + gap * 7 - 2, y + 10, 3, 6, 0xFF141C32);
-                c.fill(x - 25, y + 18, 3, 15, 0xFF8DA0BC); c.fill(x + 22, y + 18, 3, 15, 0xFF8DA0BC);
+                // In the Eggmobile the synth rides the ship on a mount; standing players keep floor legs.
+                if (!inShip() || !mount(c, x, y + 18, body, bodyY)) {
+                    c.fill(x - 25, y + 18, 3, 15, MOUNT_GREY); c.fill(x + 22, y + 18, 3, 15, MOUNT_GREY);
+                }
             }
             case HARP -> {
                 c.fill(x + 28, y - 20, 5, 46, 0xFFE6A329); c.fill(x + 2, y + 23, 31, 5, 0xFFE6A329);
