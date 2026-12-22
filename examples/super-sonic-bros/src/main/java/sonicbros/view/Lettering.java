@@ -182,10 +182,11 @@ final class Lettering {
 
     /**
      * {@code text} in title-card letters at {@code scale}, numbers in HUD digits beside them. The
-     * stroke takes {@code face} and its shading blends toward {@code shade}, except that a white face keeps the cards' own shading. The letters' band
-     * (index F, the card's dark strip under the lower 16 rows) is left transparent: drawn per
-     * letter it reads as a broken block behind half of each glyph, as the 2026-12-19 Door 22
-     * review found. A string with no letters is HUD digits alone.
+     * stroke takes {@code face} and its shading blends toward {@code shade}, except that a white
+     * face keeps the cards' own shading. The letters' band (index F, the card's dark strip under
+     * the lower 16 rows) is left transparent: drawn per letter it reads as a broken block behind
+     * half of each glyph, as the 2026-12-19 Door 22 review found. A string with no letters is HUD
+     * digits alone.
      */
     SceneImage display(String text, int scale, int face, int shade) {
         String t = text.toUpperCase(Locale.ROOT);
@@ -196,9 +197,10 @@ final class Lettering {
 
         int[] cardColours = sonicLine.clone();
         cardColours[C_STROKE] = face;
-        // A white face keeps the title cards' own edge shading (Pal_SonicTails $C/$D, a pale lilac): a
-        // coloured shade on those one-pixel edges fringes the thin white strokes with its hue (the winner's
-        // red read as pink around "SONIC WINS!"). Coloured faces shade toward their own darker tone.
+        // A white face keeps the title cards' own edge shading (Pal_SonicTails $C/$D, a pale
+        // lilac): a coloured shade on those one-pixel edges fringes the thin white strokes with its
+        // hue (the winner's red read as pink around "SONIC WINS!"). Coloured faces shade toward
+        // their own darker tone.
         if (!white(face)) {
             cardColours[C_LIGHT] = BigFont.lerp(face, shade, 0.35);
             cardColours[C_MID] = BigFont.lerp(face, shade, 0.7);

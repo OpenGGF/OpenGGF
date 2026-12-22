@@ -121,6 +121,31 @@ public final class BigFont {
         return c.textWidth(text);
     }
 
+    /**
+     * One past the lowest solid row of display text drawn at y = 0: where the letters end, below
+     * which a layout may start. ROM card letters leave blank rows at the foot of their cell.
+     */
+    public int displayBottom(SceneCanvas c, String text, int scale, int top, int bottom) {
+        if (text == null || text.isEmpty()) return 0;
+        if (coversDisplay(text)) return solidRows(text(text, scale, top, bottom))[1];
+        return c.textHeight(text);
+    }
+
+    /** First and one-past-last rows of {@code img} holding a fully opaque pixel. */
+    public static int[] solidRows(SceneImage img) {
+        int first = -1, last = -1;
+        for (int y = 0; y < img.height(); y++) {
+            for (int x = 0; x < img.width(); x++) {
+                if ((img.pixel(x, y) >>> 24) == 0xFF) {
+                    if (first < 0) first = y;
+                    last = y;
+                    break;
+                }
+            }
+        }
+        return first < 0 ? new int[] {0, img.height()} : new int[] {first, last + 1};
+    }
+
     /** Height of display text as actually drawn on {@code c}. */
     public int displayHeight(SceneCanvas c, String text, int scale, int top, int bottom) {
         if (text == null || text.isEmpty()) return 0;

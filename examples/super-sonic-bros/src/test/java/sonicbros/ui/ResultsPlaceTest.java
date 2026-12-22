@@ -17,7 +17,7 @@ import sonicbros.view.BigFont;
  * 30-pixel row and clear of the portrait, for every placing form the shipped catalogues use.
  */
 class ResultsPlaceTest {
-    /** One drawn box: x, y, right, and the top and bottom of its solid rows; {@code big} marks the number. */
+    /** One drawn box: x, its solid rows' top, right and bottom; {@code big} marks the number. */
     private record Box(int x, int y, int right, int bottom, boolean big) { }
 
     private static List<Box> draw(String label) {
@@ -30,10 +30,12 @@ class ResultsPlaceTest {
                             int x = Math.round((float) args[1]);
                             int y = Math.round((float) args[2]);
                             // The small font is a tinted mask; the number is drawn in its own colours.
-                            boolean tinted = args.length > 3 && ((SceneDraw) args[3]).tint() != SceneDraw.plain().tint();
-                            int[] rows = ResultsScreen.solidRows(img);
-                            boxes.add(new Box(x, y + Math.round(rows[0] * scale), x + Math.round(img.width() * scale),
-                                    y + Math.round(rows[1] * scale), !tinted));
+                            boolean tinted = args.length > 3
+                                    && ((SceneDraw) args[3]).tint() != SceneDraw.plain().tint();
+                            int[] rows = BigFont.solidRows(img);
+                            boxes.add(new Box(x, y + Math.round(rows[0] * scale),
+                                    x + Math.round(img.width() * scale), y + Math.round(rows[1] * scale),
+                                    !tinted));
                         }
                         yield null;
                     }
@@ -79,7 +81,8 @@ class ResultsPlaceTest {
             assertTrue(!boxes.isEmpty(), form + " draws");
             for (Box b : boxes) {
                 assertTrue(b.x() >= X - 1 && b.right() <= MAX_RIGHT + 1, form + " stays in x: " + b);
-                assertTrue(b.y() >= Y && b.bottom() <= Y + ResultsScreen.ROW_H, form + " stays in its row: " + b);
+                assertTrue(b.y() >= Y && b.bottom() <= Y + ResultsScreen.ROW_H,
+                        form + " stays in its row: " + b);
             }
         }
     }
@@ -95,10 +98,12 @@ class ResultsPlaceTest {
             int numberH = number.bottom() - number.y();
             int suffixH = suffix.bottom() - suffix.y();
             // Twice the suffix's glyph, less the one-pixel outline both share.
-            assertTrue(numberH >= 2 * suffixH - 2, form + " number " + numberH + " px against suffix " + suffixH);
+            assertTrue(numberH >= 2 * suffixH - 2,
+                    form + " number " + numberH + " px against suffix " + suffixH);
             assertTrue(suffix.x() >= number.right() - 2, form + " suffix follows the number");
             assertTrue(Math.abs(suffix.bottom() - number.bottom()) <= 1,
-                    form + " suffix foot " + suffix.bottom() + " sits on the number's foot " + number.bottom());
+                    form + " suffix foot " + suffix.bottom() + " sits on the number's foot "
+                            + number.bottom());
         }
     }
 }

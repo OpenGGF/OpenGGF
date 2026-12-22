@@ -3586,7 +3586,9 @@ under the matching area heading; see the
   small on its foot ("1" then "ST"), and translated placings keep their prefix or suffix
   beside the number, or are written whole when they have no number or no room. White headings
   keep the title card's own lilac edge shading instead of an edge tinted with the heading's
-  colour, which read as a coloured fringe on SONIC WINS!, CHOOSE A STAGE and GAME!. Matches start their 3-2-1 countdown at once instead of
+  colour, which read as a coloured fringe on SONIC WINS!, CHOOSE A STAGE and GAME!. The stage
+  grid starts under the measured foot of the CHOOSE A STAGE letters instead of covering their
+  lower rows, and CHOOSE YOUR FIGHTER keeps a small gap above the roster. Matches start their 3-2-1 countdown at once instead of
   holding a frozen "3" for two seconds per fighter, left over from the removed intro voices. The
   countdown sounds like Death Egg's tunnel launcher: its ready beep on 3, 2 and 1 and its launch
   sound on GO!, in place of the starpost and big ring sounds. The

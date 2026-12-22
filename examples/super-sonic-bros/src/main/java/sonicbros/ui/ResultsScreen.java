@@ -166,7 +166,10 @@ public final class ResultsScreen implements Screen {
     /** Row height of the results table. */
     static final int ROW_H = 30;
 
-    /** A placing label split around its first run of ASCII digits: "1ST" is "", "1", "ST"; "第1" is "第", "1", "". */
+    /**
+     * A placing label split around its first run of ASCII digits: "1ST" is "", "1", "ST"; "第1" is
+     * "第", "1", "".
+     */
     record Place(String prefix, String number, String suffix) {
         static Place of(String label) {
             int a = 0;
@@ -182,13 +185,14 @@ public final class ResultsScreen implements Screen {
 
     /**
      * Draws a placing inside its {@value #ROW_H}-pixel row from {@code x}, ending by {@code maxRight}
-     * (the portrait's edge), the way a "1st" is written: the number in the large display digits, any prefix or suffix ("ST", "第", "位") in the small font beside it, sitting on
-     * the number's baseline. A label without an ASCII number (Arabic and Urdu ordinal words, Bengali
-     * digits) is drawn whole in the small font, centred in the row, as is a label whose words would
-     * reach {@code maxRight} beside the number.
+     * (the portrait's edge), the way a "1st" is written: the number in the large display digits, any
+     * prefix or suffix ("ST", "第", "位") in the small font beside it, sitting on the number's
+     * baseline. A label without an ASCII number (Arabic and Urdu ordinal words, Bengali digits) is
+     * drawn whole in the small font, centred in the row, as is a label whose words would reach
+     * {@code maxRight} beside the number.
      */
-    static void drawPlace(SceneCanvas c, sonicbros.view.BigFont font, String label, int x, int y, int maxRight,
-            int face, int shade) {
+    static void drawPlace(SceneCanvas c, sonicbros.view.BigFont font, String label, int x, int y,
+            int maxRight, int face, int shade) {
         Place p = Place.of(label);
         if (p.number().isEmpty()) {
             font.draw(c, label, x, y + (ROW_H - font.lineHeight(c, label)) / 2 + 1, face);
@@ -205,7 +209,7 @@ public final class ResultsScreen implements Screen {
         // Fit and align on the glyph's solid rows, not the image's padding, outline shadow or the ROM
         // cell's blank rows. The ROM's HUD digits are half the height of the 5x7 fallback's: double them
         // when the row has room.
-        int[] rows = solidRows(digits);
+        int[] rows = sonicbros.view.BigFont.solidRows(digits);
         int glyphH = rows[1] - rows[0];
         int scale = glyphH * 2 + 2 <= ROW_H && x + pre + digits.width() * 2 + post <= maxRight ? 2 : 1;
         int top = y + (ROW_H - glyphH * scale) / 2 - rows[0] * scale;
@@ -218,20 +222,6 @@ public final class ResultsScreen implements Screen {
     /** Glyph height of the small font, for sitting it on the number's baseline. */
     private static final int SMALL_H = 8;
 
-    /** First and one-past-last rows of {@code img} holding a fully opaque pixel. */
-    static int[] solidRows(SceneImage img) {
-        int first = -1, last = -1;
-        for (int y = 0; y < img.height(); y++) {
-            for (int x = 0; x < img.width(); x++) {
-                if ((img.pixel(x, y) >>> 24) == 0xFF) {
-                    if (first < 0) first = y;
-                    last = y;
-                    break;
-                }
-            }
-        }
-        return first < 0 ? new int[] {0, img.height()} : new int[] {first, last + 1};
-    }
 
     /** A count in the HUD's counter digits, right-aligned to {@code right}. */
     private void tally(SceneCanvas c, int value, int right, int y) {
