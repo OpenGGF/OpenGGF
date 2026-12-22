@@ -484,7 +484,7 @@ public final class LaunchConfigPanel {
     private void drawRow(Item item, boolean focused, int w) {
         int y = rowY(item);
         if (focused) MenuChrome.focus(font, 8, y - 1, w - 16, rowPitch() - 1, focusTicks);
-        if (touchLayout) y += (rowPitch() - 13) / 2;
+        if (touchLayout) y += (rowPitch() - Math.max(13, MenuChrome.compactLineHeight() + 4)) / 2;
         // Taller scripts rise above their nominal cell, so their text starts lower inside the row's frame.
         y += MenuChrome.compactMetrics().above();
         if (item == Item.MODS) {

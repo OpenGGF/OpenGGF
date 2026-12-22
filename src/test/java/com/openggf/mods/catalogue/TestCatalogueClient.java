@@ -637,6 +637,20 @@ class TestCatalogueClient {
         }
     }
 
+    @Test void packsMayCarryTranslationsButNotBrokenOrStrayText() throws Exception {
+        Path locales = Files.createDirectories(resources.resolve("i18n/locales"));
+        Path german = locales.resolve("de.arb");
+        Files.writeString(german, "{\"@@locale\":\"de\",\"mod.name\":\"Neue Melodie\"}");
+        assertEquals("theme", pack(2).id());
+        Files.writeString(german, "{not json");
+        assertThrows(IOException.class, () -> pack(3));
+        Files.delete(german);
+        Path stray = Files.writeString(resources.resolve("i18n/notes.txt"), "Extra file");
+        assertThrows(IOException.class, () -> pack(4));
+        Files.delete(stray);
+        assertEquals("theme", pack(5).id());
+    }
+
     @Test void onlyFixedHashedPathsAreEligibleForHttps() {
         for (String url : List.of("http://example.com", "https://user:pass@example.com", "file:///tmp",
                 "https://example.com?redirect=bad", "https://example.com/#other"))
