@@ -89,10 +89,11 @@ public final class ChaosControllerChecks {
     private static GameplayObservation observe(long presentation,long ticks,GameplayObservation.Phase phase) {
         return observe(presentation,ticks,phase,0,LogicalInputSnapshot.neutral());
     }
-    private static ChaosController controller(ChaosCatalog catalogue,String effect) {
-        var preferences=new ChaosPreferences(new Memory(),catalogue);
+    private static ChaosController controller(ChaosCatalog catalogue,String effect) {return controller(catalogue,effect,null);}
+    private static ChaosController controller(ChaosCatalog catalogue,String effect,com.openggf.mods.ModMessages messages) {
+        var preferences=new ChaosPreferences(new Memory(),catalogue,messages);
         check(preferences.save(new ChaosSettings(5,4,2,Set.of(effect),true,17)),"Cannot publish fixture settings");
-        return new ChaosController(catalogue,preferences);
+        return new ChaosController(catalogue,preferences,messages);
     }
     public static void factoriesAdmitEveryEffectAndPreserveFixedCapabilities() {
         var catalogue=new ChaosCatalog();var port=new Port(catalogue);
@@ -272,6 +273,20 @@ public final class ChaosControllerChecks {
         controller.onBoundary(observe(612,612,GameplayObservation.Phase.TRANSITION),port);
         check(controller.capture().terminalSeen().isEmpty() && controller.capture().quietUntil()==0,"Boundary retained terminal outcome history");
     }
+    /** Draws every menu page and sidegame in the player's language: nothing may leave the viewport. */
+    static void menusAndSidegames(com.openggf.mods.ModMessages messages) {
+        var catalogue=new ChaosCatalog();var menu=controller(catalogue,"bobble-head",messages).menu();var input=new InputHandler();
+        menu.sound(id->{});menu.openTitle();
+        for(int row=0;row<5;row++) {drawn(menu);press(menu,input,2,0);}
+        press(menu,input,2,0);press(menu,input,2,0);press(menu,input,0,1);
+        for(int control=0;control<8;control++) {drawn(menu);press(menu,input,2,0);}
+        press(menu,input,8,0);press(menu,input,2,0);press(menu,input,8,0);
+        for(int panel=0;panel<3;panel++) {for(int row=0;row<5;row++) {drawn(menu);press(menu,input,2,0);}press(menu,input,8,0);}
+        var art=new ChaosArt(fixtureArt());
+        for(var kind:ChaosSidegame.Kind.values())for(int width:new int[]{320,400})
+            new ChaosSidegame(kind,3).draw(new Canvas(width,224),(width-196)/2,32,art,messages);
+    }
+    private static void drawn(ChaosMenu menu) {for(int width:new int[]{320,400})menu.draw(new Canvas(width,224));}
     /** CPU canvas that rejects any rectangle outside the logical viewport. */
     private static final class Canvas implements com.openggf.mods.ui.PixelCanvas {
         final int width,height;int draws;final int[] pixels;
@@ -447,13 +462,14 @@ public final class ChaosControllerChecks {
      * lives counter keep their 320-pixel layout, centred in wider views. Each card is compared with the same overlay
      * without an announcement, so only pixels the card changes are judged.
      */
-    public static void activationCardLeavesPlayerAndNativeHudVisible() {
-        var catalogue=new ChaosCatalog();var controller=controller(catalogue,"bobble-head");var port=new Port(catalogue);
+    public static void activationCardLeavesPlayerAndNativeHudVisible() {activationCard(null,new int[]{320,352,400,528,800},new int[]{0,4,10,40,75,126,149});}
+    static void activationCard(com.openggf.mods.ModMessages messages,int[] widths,int[] ages) {
+        var catalogue=new ChaosCatalog();var controller=controller(catalogue,"bobble-head",messages);var port=new Port(catalogue);
         for(int n=1;n<=600;n++)controller.onPresentation(observe(n,n,GameplayObservation.Phase.ACTIVE),port);
         var base=controller.capture();
         check(base.announced().equals("bobble-head") && base.announcedAt()==600,"Fixture did not reach its first activation");
         var view=observe(600,600,GameplayObservation.Phase.ACTIVE);var failures=new ArrayList<String>();
-        for(int width:new int[]{320,352,400,528,800}) {
+        for(int width:widths) {
             int centre=width/2,hud=(width-320)/2;
             java.util.function.BiFunction<Integer,Integer,String> covered=(x,y)->
                     x>=centre-48 && x<centre+48 && y>=69 && y<121?"player":
@@ -466,7 +482,7 @@ public final class ChaosControllerChecks {
             }
             for(var effect:catalogue.effects()) {
                 if(effect.sidegame())continue; // Sidegames open their own board instead of a card.
-                for(int since:new int[]{0,4,10,40,75,126,149}) {
+                for(int since:ages) {
                     controller.restore(announcing(base,effect.id(),600-since));
                     var card=new Canvas(width,224);controller.drawOverlay(card,view);
                     int changed=0,gold=0;String hit=null;
@@ -477,8 +493,8 @@ public final class ChaosControllerChecks {
                     }
                     if(hit!=null)failures.add(width+" "+effect.id()+" +"+since+": card covers the "+hit);
                     if(changed==0)failures.add(width+" "+effect.id()+" +"+since+": no card");
-                    // Fully faded in, the gold frame and effect name must actually show.
-                    if(since==40 && gold<300)failures.add(width+" "+effect.id()+": only "+gold+" gold card pixels");
+                    // Fully faded in, the gold frame and effect name must actually show; some languages have small names.
+                    if(since==40 && gold<(messages==null?300:200))failures.add(width+" "+effect.id()+": only "+gold+" gold card pixels");
                 }
             }
         }
@@ -488,13 +504,14 @@ public final class ChaosControllerChecks {
      * Five stacked effects at a one-second interval: the Chaos panel packs its rows so it stays clear of the player and
      * the native HUD at 320 and 400 pixels, and every family and nonvisual rule still holds through the controller.
      */
-    public static void fiveActiveEffectsKeepTheChaosPanelClear() {
-        var catalogue=new ChaosCatalog();var preferences=new ChaosPreferences(new Memory(),catalogue);
+    public static void fiveActiveEffectsKeepTheChaosPanelClear() {fiveActiveEffects(null);}
+    static void fiveActiveEffects(com.openggf.mods.ModMessages messages) {
+        var catalogue=new ChaosCatalog();var preferences=new ChaosPreferences(new Memory(),catalogue,messages);
         var defaults=ChaosSettings.defaults(catalogue);
         // Seed 3 produces chat alongside five leases at presentation 600.
         var settings=new ChaosSettings(1,defaults.durationQuarters(),5,defaults.selected(),true,3);
         check(preferences.save(settings),"Cannot publish fixture settings");
-        var controller=new ChaosController(catalogue,preferences);var port=new Port(catalogue);
+        var controller=new ChaosController(catalogue,preferences,messages);var port=new Port(catalogue);
         int peak=0;boolean sawChat=false;
         for(int n=1;n<=900;n++) {
             controller.onPresentation(observe(n,n,GameplayObservation.Phase.ACTIVE),port);

@@ -54,6 +54,8 @@
   "result.abort.checkpoint": "Il checkpoint previsto non è disponibile",
   "result.abort.unavailable": "Scontro non disponibile",
   "result.abort.closed": "Scontro terminato",
+  "result.abort.spores": "Troppe spore; riprova lo scontro",
+  "result.abort.start": "L'imboscata non è partita correttamente; riprova",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -393,6 +395,20 @@
   "@result.abort.closed": {
     "x-openggf": {
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

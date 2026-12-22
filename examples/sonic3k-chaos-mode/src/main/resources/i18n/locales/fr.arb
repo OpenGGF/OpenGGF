@@ -138,8 +138,17 @@
   "sidegame.score.snake": "ANNEAUX {score}",
   "sidegame.score.stack": "LIGNES {score}",
   "sidegame.score.rhythm": "TEMPS {score}",
-  "sidegame.score.defence": "STOPPÉS {score}  RESSORTS {springs}",
+  "sidegame.score.defence": "STOPPÉS {score}",
   "sidegame.quit_hint": "START OU ESC : QUITTER (SANS PÉNALITÉ)",
+  "sidegame.result.cancelled": "Annulé. Pas de récompense cette fois.",
+  "sidegame.result.no_score": "Aucun point cette fois. Retour au chaos !",
+  "sidegame.result.pong_won": "Trois renvois ! Cinq anneaux arrivent.",
+  "sidegame.result.pong": "{score, plural, one {# renvoi} other {# renvois}}, donc pas d'anneaux.",
+  "sidegame.result.snake": "{score, plural, one {# anneau mangé} other {# anneaux mangés}}.",
+  "sidegame.result.stack": "{score, plural, one {# ligne effacée} other {# lignes effacées}}.",
+  "sidegame.result.rhythm": "{score, plural, one {# temps réussi} other {# temps réussis}}.",
+  "sidegame.result.defence": "{score, plural, one {# badnik stoppé} other {# badniks stoppés}}.",
+  "sidegame.result.breather": "{result} {seconds} secondes de répit sans chaos.",
   "effect.bobble-head.name": "Grosse tête",
   "effect.bobble-head.description": "Mode grosse tête ! Sonic ou toute l'équipe reçoit une tête à 150-200%. Purement visuel.",
   "effect.pulse-head.name": "Têtes palpitantes",
@@ -1565,14 +1574,77 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
       "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
       "reviewed": false
     }
   },
   "@sidegame.quit_hint": {
     "x-openggf": {
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

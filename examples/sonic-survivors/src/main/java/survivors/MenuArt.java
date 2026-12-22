@@ -36,6 +36,20 @@ final class MenuArt {
         return lettering(s, com.openggf.mods.ui.NativeLettering.Face.HUD_LABELS);
     }
 
+    // The letters of the player's language, decided once per language.
+    private String lettersTag;
+    private Text.Letters letters = Text.Letters.ROM;
+
+    Text.Letters letters(com.openggf.mods.ModMessages messages) {
+        String tag = messages == null ? "en" : messages.languageTag();
+        if (!tag.equals(lettersTag)) {
+            lettersTag = tag;
+            letters = "en".equals(java.util.Locale.forLanguageTag(tag).getLanguage()) ? Text.Letters.ROM
+                    : Text.needsShaping(messages.text("camp.start")) ? Text.Letters.SHAPED : Text.Letters.NAME;
+        }
+        return letters;
+    }
+
     private static int[][] ringShapes() {
         int[][] shapes = new int[3][];
         for (int tier = 1; tier <= 3; tier++) {

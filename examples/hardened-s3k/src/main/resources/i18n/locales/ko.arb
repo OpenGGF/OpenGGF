@@ -54,6 +54,8 @@
   "result.abort.checkpoint": "지정된 체크포인트를 사용할 수 없습니다",
   "result.abort.unavailable": "전투를 사용할 수 없습니다",
   "result.abort.closed": "전투가 종료되었습니다",
+  "result.abort.spores": "포자가 너무 많습니다. 전투를 다시 시도하세요",
+  "result.abort.start": "매복을 안전하게 시작하지 못했습니다. 다시 시도하세요",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -394,6 +396,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

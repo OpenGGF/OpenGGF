@@ -224,5 +224,13 @@
   "result.abort.closed": "Encounter closed",
   "@result.abort.closed": {
     "description": "Abort message when the encounter session is closed."
+  },
+  "result.abort.spores": "Too many spores; retry the encounter",
+  "@result.abort.spores": {
+    "description": "Abort message when earlier spores left no room for the next volley."
+  },
+  "result.abort.start": "The ambush could not start safely; retry",
+  "@result.abort.start": {
+    "description": "Abort message when a volley could not be fired."
   }
 }

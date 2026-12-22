@@ -208,7 +208,7 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
         int height = Canvas.fitsCompact(label) ? 16 : 20;
         canvas.rect(left, 6, boxWidth, height, Canvas.INK, .86f);
         canvas.border(left, 6, boxWidth, height, 0x4E7A66);
-        canvas.label(label, left + 6, Canvas.fitsCompact(label) ? 9 : 7, Canvas.SAGE);
+        canvas.label(label, left + 6, Canvas.fitsCompact(label) || Canvas.tall(label) ? 9 : 7, Canvas.SAGE);
         int pipStart = left + boxWidth - pipsWidth;
         for (int volley = 0; volley < EncounterPlan.VOLLEY_COUNT; volley++) {
             int x = pipStart + volley * 12;
@@ -251,7 +251,7 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
         int barW = w > 236 ? 304 : 244;
         canvas.rect(barX, y, barW, h, Canvas.INK, .86f);
         canvas.rect(barX, y, barW, 1, 0x4E7A66);
-        canvas.label(line, barX + Math.max(4, (barW - w) / 2), compact ? 202 : 196, colour);
+        canvas.label(line, barX + Math.max(4, (barW - w) / 2), compact ? 202 : Canvas.tall(line) ? 198 : 196, colour);
     }
     private void drawExitMarker(Camera camera) {
         boolean open = encounter.volleys() >= EncounterPlan.VOLLEY_COUNT && encounter.checkpointTouched()

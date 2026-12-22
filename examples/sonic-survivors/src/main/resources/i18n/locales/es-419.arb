@@ -5,6 +5,14 @@
   "@@parents": [
     "es"
   ],
+  "boss.dive": "Picada",
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "event.3": "Premio mayor",
   "@event.3": {
     "x-openggf": {

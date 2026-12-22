@@ -109,14 +109,6 @@
       "reviewed": false
     }
   },
-  "sidegame.score.defence": "FRENADOS {score}  RESORTES {springs}",
-  "@sidegame.score.defence": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
-      "reviewed": false
-    }
-  },
   "effect.spring-legs.name": "Piernas de resorte",
   "@effect.spring-legs.name": {
     "x-openggf": {
@@ -189,11 +181,11 @@
       "reviewed": false
     }
   },
-  "effect.badnik-defence.description": "Lanza resortes por los carriles antes de que lleguen los badniks para ganar un respiro.",
+  "effect.badnik-defence.description": "Lanza resortes por los carriles antes de que lleguen los badniks. Así ganas un respiro.",
   "@effect.badnik-defence.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "709fb175dfa2dac649cb7a60084f6639ebe6b8eac4697b81dcdcb1c5a6b0a7a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

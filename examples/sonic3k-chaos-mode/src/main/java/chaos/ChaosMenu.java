@@ -149,9 +149,14 @@ public final class ChaosMenu implements LevelInputOverlay {
                 ? t("menu.list.no_matches","No matches")
                 : selected?t("menu.list.nothing_selected","Nothing selected"):t("menu.list.all_selected","All selected");
     }
-    private int visibleRows() {return Math.max(3,(cardTop()-2-listTop()-16)/ROW_HEIGHT);}
-    private int listTop() {return 73;}
-    private int cardTop() {return height-11-44;}
+    /** Whether the menu's rows hold taller letters than usual, see {@link ChaosUi#tall}. */
+    private boolean tall() {return ChaosUi.tall(msg());}
+    private int rowHeight() {return tall()?ChaosUi.TALL_LINE:ROW_HEIGHT;}
+    /** Rows a list's heading takes above its entries. */
+    private int listHeading() {return tall()?17:13;}
+    private int visibleRows() {return Math.max(3,(cardTop()-2-listTop()-listHeading()-3)/rowHeight());}
+    private int listTop() {return tall()?88:73;}
+    private int cardTop() {return tall()?height-18-50:height-11-44;}
     private int listLeft(boolean selected) {return selected?width/2+2:4;}
     private int listWidth() {return width/2-6;}
     /** First visible row that keeps focus onscreen; pure, so drawing never changes menu state. */
@@ -253,13 +258,13 @@ public final class ChaosMenu implements LevelInputOverlay {
     }
     private void pointerConfigure(MenuInput.Pointer pointer) {
         if(!pointer.leftPressed())return;
-        for(int control=0;control<CONTROLS;control++) if(pointer.over(controlX(control)-3,controlY(control)-2,controlWidth(control)+6,11)) {
+        for(int control=0;control<CONTROLS;control++) if(pointer.over(controlX(control)-3,controlY(control)-(tall()?4:2),controlWidth(control)+6,rowHeight())) {
             panel=0;row=control;if(control>=SEARCH && control!=FILTER)activateControl(control);return;
         }
         for(int p=1;p<=2;p++) {
             boolean selected=p==2;List<ChaosCatalog.Effect> entries=list(selected);int focus=selected?selectedRow:availableRow;
             int start=first(selected,Math.min(focus,Math.max(0,entries.size()-1)),entries.size()),left=listLeft(selected);
-            for(int i=start;i<Math.min(entries.size(),start+visibleRows());i++) if(pointer.over(left,listTop()+13+(i-start)*ROW_HEIGHT,listWidth(),ROW_HEIGHT)) {
+            for(int i=start;i<Math.min(entries.size(),start+visibleRows());i++) if(pointer.over(left,listTop()+listHeading()+(i-start)*rowHeight(),listWidth(),rowHeight())) {
                 panel=p;if(selected)selectedRow=i;else availableRow=i;move(entries.get(i),!selected);return;
             }
         }
@@ -285,7 +290,7 @@ public final class ChaosMenu implements LevelInputOverlay {
     // --- Drawing: reads menu/draft/schedule state only. ---
     private int homeWidth() {return Math.min(width-48,232);}
     private int homeLeft() {return (width-homeWidth())/2;}
-    private int homeTop() {return title?56:66;}
+    private int homeTop() {return title?tall()?60:56:tall()?74:66;}
     private String quarters() {
         int q=draft.durationQuarters();String whole=Integer.toString(q/4);
         return (q%4==0?whole:whole+"."+switch(q%4){case 1->"25";case 2->"5";default->"75";})+"X";
@@ -294,26 +299,24 @@ public final class ChaosMenu implements LevelInputOverlay {
         width=canvas.width();height=canvas.height();if(!open)return;
         canvas.fill(0,0,width,height,0xC8040914);
         UiPrimitives.gradient(canvas,0,0,width,configure?20:38,0xF0183A78,0xF0081A3C);
-        canvas.fill(0,configure?20:38,width,1,ChaosUi.GOLD);
         if(configure) drawConfigure(canvas); else drawHome(canvas);
+        canvas.fill(0,configure?20:38,width,1,ChaosUi.GOLD);
         // Configuration feedback replaces the hint line briefly; home messages stay above the hints.
         String activeMessage=currentMessage();
         boolean recent=!activeMessage.isEmpty() && age-messageAt<150;
         String footerText=hint();
-        int footerH=ChaosUi.compactSafe(footerText)?7:Math.min(14,ChaosUi.height(footerText,1));
-        int footerY=height-footerH-2;
         if(configure) {
             String line=recent?activeMessage:footerText;
-            int lh=ChaosUi.compactSafe(line)?7:Math.min(14,ChaosUi.height(line,1));
-            ChaosUi.centred(canvas,ChaosUi.fit(canvas,line,width-8,1),width/2,height-lh-2,1,recent?ChaosUi.WARN:ChaosUi.DIM);
+            ChaosUi.centred(canvas,ChaosUi.fit(canvas,line,width-8,1),width/2,footerY(line),1,recent?ChaosUi.WARN:ChaosUi.DIM);
         } else {
-            if(!activeMessage.isEmpty()) {
-                int msgH=ChaosUi.compactSafe(activeMessage)?7:Math.min(14,ChaosUi.height(activeMessage,1));
-                ChaosUi.centred(canvas,ChaosUi.fit(canvas,activeMessage,width-16,1),width/2,footerY-msgH-2,1,ChaosUi.WARN);
-            }
+            int footerY=footerY(footerText);
+            if(!activeMessage.isEmpty())ChaosUi.centred(canvas,ChaosUi.fit(canvas,activeMessage,width-8,1),width/2,
+                    footerY-(tall()?ChaosUi.TALL_LINE:ChaosUi.compactSafe(activeMessage)?9:11),1,ChaosUi.WARN);
             ChaosUi.centred(canvas,ChaosUi.fit(canvas,footerText,width-8,1),width/2,footerY,1,ChaosUi.DIM);
         }
     }
+    /** Lowest row where {@code line} and the parts below its capitals stay on the screen. */
+    private int footerY(String line) {return height-(ChaosUi.compactSafe(line)?9:ChaosUi.tall(line)?14:11);}
     private String hint() {
         if(waiting) return t("menu.hint.wait","Please wait...");
         // Short enough for a 320-pixel viewport; labels follow the active keyboard or controller.
@@ -329,7 +332,8 @@ public final class ChaosMenu implements LevelInputOverlay {
     }
     private void drawHome(PixelCanvas canvas) {
         String titleText=t("menu.title","CHAOS MODE");
-        ChaosUi.centred(canvas,titleText,width/2,ChaosUi.compactSafe(titleText)?8:10,3,ChaosUi.GOLD);
+        boolean tall=tall();
+        ChaosUi.centred(canvas,titleText,width/2,tall?16:9,ChaosUi.width(canvas,titleText,3)<=width-16?3:2,ChaosUi.GOLD);
         var schedule=controller.schedule();
         String status;
         if(title) status=t("menu.status.title",Map.of("count",catalogue.effects().size()),
@@ -337,10 +341,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         else if(!schedule.settings().enabled()) status=t("menu.status.paused_off","Paused  -  Chaos is off");
         else status=t("menu.status.paused_next",Map.of("time",ChaosUi.seconds(schedule.countdown())),
                 "Paused  -  next effect in "+ChaosUi.seconds(schedule.countdown()));
-        boolean statusCanvas=!ChaosUi.compactSafe(status);
-        int statusY=statusCanvas?39:43;
-        ChaosUi.centred(canvas,ChaosUi.fit(canvas,status,width-16,1),width/2,statusY,1,ChaosUi.CYAN);
-        int statusBottom=statusY+(statusCanvas?Math.min(18,ChaosUi.height(status,1)):7)+5;
+        ChaosUi.centred(canvas,ChaosUi.fit(canvas,status,width-8,1),width/2,43,1,ChaosUi.CYAN);
         if(!title && schedule.settings().enabled() && !schedule.active().isEmpty()) {
             var list=new StringBuilder();
             for(var value:schedule.active()) {
@@ -349,52 +350,49 @@ public final class ChaosMenu implements LevelInputOverlay {
                 if(value.expires()>0)list.append(' ').append(ChaosUi.seconds(Math.max(0,value.expires()-schedule.clock())));
             }
             String nowLine=t("menu.status.now",Map.of("effects",list.toString()),"Now: "+list);
-            int nowY=Math.max(53,statusBottom);
-            ChaosUi.centred(canvas,ChaosUi.fit(canvas,nowLine,width-16,1),width/2,nowY,1,ChaosUi.TEXT);
-            statusBottom=nowY+(ChaosUi.compactSafe(nowLine)?7:Math.min(16,ChaosUi.height(nowLine,1)))+4;
+            ChaosUi.centred(canvas,ChaosUi.fit(canvas,nowLine,width-16,1),width/2,tall?58:53,1,ChaosUi.TEXT);
         }
-        var rows=homeRows();int top=Math.max(homeTop(),statusBottom);
+        var rows=homeRows();int top=homeTop();
         boolean rowsCanvas=!ChaosUi.allCompactSafe(rows);
         int w=homeWidth();
         if(rowsCanvas) {
             int maxRowW=0;
-            for(String r:rows)maxRowW=Math.max(maxRowW,canvas.textWidth(r));
+            for(String r:rows)maxRowW=Math.max(maxRowW,ChaosUi.lineWidth(canvas,r));
             w=Math.min(width-16,Math.max(w,maxRowW+26));
         }
         int left=(width-w)/2;
-        int rowStep=rowsCanvas?Math.min(16,Math.max(HOME_ROW,15)):HOME_ROW;
-        ChaosUi.panel(canvas,left-4,top-4,w+8,rows.size()*rowStep+6,ChaosUi.NAVY,ChaosUi.EDGE);
+        ChaosUi.panel(canvas,left-4,top-4,w+8,rows.size()*HOME_ROW+6,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int i=0;i<rows.size();i++) {
-            int y=top+i*rowStep;boolean focus=i==row;
+            int y=top+i*HOME_ROW;boolean focus=i==row;
             if(focus) {
-                UiPrimitives.gradient(canvas,left,y,w,rowStep-2,0xF03C6CDA,0xF01A3890);
-                UiPrimitives.frame(canvas,left,y,w,rowStep-2,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
+                UiPrimitives.gradient(canvas,left,y,w,HOME_ROW-2,0xF03C6CDA,0xF01A3890);
+                UiPrimitives.frame(canvas,left,y,w,HOME_ROW-2,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
                 ChaosUi.text(canvas,">",left+6,y+3,1,ChaosUi.GOLD);
             }
             String fittedRow=ChaosUi.fitLine(canvas,rows.get(i),w-22,1,rowsCanvas);
-            int rh=rowsCanvas?Math.min(rowStep-2,ChaosUi.height(fittedRow,1)):7;
-            int ty=rowsCanvas?y+Math.max(0,(rowStep-2-rh)/2):y+3;
-            ChaosUi.textLine(canvas,fittedRow,left+18,ty,1,focus?ChaosUi.WHITE:ChaosUi.DIM,rowsCanvas);
+            ChaosUi.textLine(canvas,fittedRow,left+18,y+3,1,focus?ChaosUi.WHITE:ChaosUi.DIM,rowsCanvas);
         }
-        int helpTop=top+rows.size()*rowStep+6;
+        int helpTop=top+rows.size()*HOME_ROW+(tall?9:6);
         String helpText=homeHelp(row);
         boolean helpCanvas=!ChaosUi.compactSafe(helpText);
-        int helpPitch=helpCanvas?Math.min(13,ChaosUi.height(helpText,1)):10;
-        int maxHelpLines=helpTop+3*helpPitch+22<height-14?3:2;
+        int helpPitch=tall?ChaosUi.TALL_LINE:helpCanvas?11:10;
+        // The pause page has room for one tall line above a message.
+        int maxHelpLines=helpTop+3*helpPitch+22<height-14?3:tall && !title && !currentMessage().isEmpty()?1:2;
         var help=ChaosUi.wrap(canvas,helpText,width-24,maxHelpLines,ChaosUi.lang(msg()));
         for(int i=0;i<help.size();i++)ChaosUi.centredLine(canvas,help.get(i),width/2,helpTop+i*helpPitch,1,ChaosUi.TEXT,helpCanvas);
         String summary=t("menu.summary",Map.of("interval",draft.intervalSeconds(),"duration",quarters(),
                 "max",draft.maxActive(),"count",draft.selected().size()),
                 "Every "+draft.intervalSeconds()+"s / "+quarters()+" duration / "+draft.maxActive()+" at once / "+draft.selected().size()+(draft.selected().size()==1?" effect":" effects"));
-        int summaryY=helpTop+Math.max(22,help.size()*helpPitch+3);
-        if(summaryY<height-20)ChaosUi.centred(canvas,ChaosUi.fit(canvas,summary,width-16,1),width/2,summaryY,1,ChaosUi.GOLD);
+        int summaryY=helpTop+(tall?help.size()*helpPitch:Math.max(22,help.size()*helpPitch+3));
+        // In tall letters a message takes the summary's place on the pause page.
+        if(summaryY<height-(!tall?20:currentMessage().isEmpty()?28:43))ChaosUi.centred(canvas,ChaosUi.fit(canvas,summary,width-16,1),width/2,summaryY,1,ChaosUi.GOLD);
     }
     private int controlX(int control) {
         int column=width/2+6;
         return switch(control) {case INTERVAL,MAX_ACTIVE,SEARCH,ADD->12;case REMOVE->12+ChaosUi.width(controlLabel(ADD),1)+12;default->column;};
     }
     /** Four rows: interval/duration, max active, search/filter, then add/remove/done. */
-    private int controlY(int control) {return 26+switch(control) {case INTERVAL,DURATION->0;case MAX_ACTIVE->11;case SEARCH,FILTER->22;default->33;};}
+    private int controlY(int control) {return (tall()?28:26)+rowHeight()*switch(control) {case INTERVAL,DURATION->0;case MAX_ACTIVE->1;case SEARCH,FILTER->2;default->3;};}
     private int controlWidth(int control) {return ChaosUi.width(controlLabel(control),1);}
     private String controlLabel(int control) {
         boolean focus=panel==0 && row==control;
@@ -433,10 +431,14 @@ public final class ChaosMenu implements LevelInputOverlay {
         };
     }
     private void drawConfigure(PixelCanvas canvas) {
-        ChaosUi.text(canvas,t("menu.configure.title","CONFIGURE CHAOS"),8,3,2,ChaosUi.GOLD);
-        ChaosUi.right(canvas,t("menu.configure.count_on",Map.of("selected",draft.selected().size(),"total",catalogue.effects().size()),
-                draft.selected().size()+"/"+catalogue.effects().size()+" ON"),width-6,7,1,ChaosUi.WHITE);
-        ChaosUi.panel(canvas,4,22,width-8,47,ChaosUi.NAVY,ChaosUi.EDGE);
+        boolean tall=tall();int rowH=rowHeight();
+        String titleText=t("menu.configure.title","CONFIGURE CHAOS");
+        String count=t("menu.configure.count_on",Map.of("selected",draft.selected().size(),"total",catalogue.effects().size()),
+                draft.selected().size()+"/"+catalogue.effects().size()+" ON");
+        boolean large=ChaosUi.width(canvas,titleText,2)<=width-24-ChaosUi.width(canvas,count,1);
+        ChaosUi.text(canvas,titleText,8,!large || tall?7:ChaosUi.compactSafe(titleText)?3:ChaosUi.square(titleText)?4:6,large?2:1,ChaosUi.GOLD);
+        ChaosUi.right(canvas,count,width-6,7,1,ChaosUi.WHITE);
+        ChaosUi.panel(canvas,4,22,width-8,tall?64:47,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int control=0;control<CONTROLS;control++) {
             boolean focus=panel==0 && row==control;int x=controlX(control),y=controlY(control);
             String label=controlLabel(control);
@@ -444,19 +446,21 @@ public final class ChaosMenu implements LevelInputOverlay {
             String fitted=ChaosUi.fit(canvas,label,maxW,1);
             if(focus) {
                 int w=ChaosUi.width(canvas,fitted,1)+6;
-                UiPrimitives.gradient(canvas,x-3,y-2,Math.min(w,width-Math.max(0,x-3)-4),11,0xF03C6CDA,0xF01A3890);
-                UiPrimitives.frame(canvas,x-3,y-2,Math.min(w,width-Math.max(0,x-3)-4),11,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
+                UiPrimitives.gradient(canvas,x-3,tall?y-4:y-2,Math.min(w,width-Math.max(0,x-3)-4),rowH,0xF03C6CDA,0xF01A3890);
+                UiPrimitives.frame(canvas,x-3,tall?y-4:y-2,Math.min(w,width-Math.max(0,x-3)-4),rowH,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
             }
             ChaosUi.text(canvas,fitted,x,y,1,focus?ChaosUi.WHITE:control==SEARCH && searchEditing?ChaosUi.GOLD:ChaosUi.TEXT);
         }
         drawList(canvas,false);drawList(canvas,true);
-        int top=cardTop();ChaosUi.panel(canvas,4,top,width-8,44,ChaosUi.NAVY_DEEP,ChaosUi.alpha(ChaosUi.GOLD,200));
+        // Heading, then two lines; tall letters leave no row between them for the kind and the severity.
+        int top=cardTop(),nameY=top+(tall?6:5),bodyY=top+(tall?21:25),bodyPitch=tall?ChaosUi.TALL_LINE:10;
+        ChaosUi.panel(canvas,4,top,width-8,tall?50:44,ChaosUi.NAVY_DEEP,ChaosUi.alpha(ChaosUi.GOLD,200));
         if(panel==0) {
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,controlLabel(row).replace("< ","").replace(" >",""),width-20,1),10,top+5,1,ChaosUi.GOLD);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,controlLabel(row).replace("< ","").replace(" >",""),width-20,1),10,nameY,1,ChaosUi.GOLD);
             String helpCopy=controlHelp(row);
             boolean useCanvas=!ChaosUi.compactSafe(helpCopy);
             var lines=ChaosUi.wrap(canvas,helpCopy,width-20,2,ChaosUi.lang(msg()));
-            for(int i=0;i<lines.size();i++)ChaosUi.textLine(canvas,lines.get(i),10,top+17+i*10,1,ChaosUi.TEXT,useCanvas);
+            for(int i=0;i<lines.size();i++)ChaosUi.textLine(canvas,lines.get(i),10,(tall?bodyY:top+17)+i*bodyPitch,1,ChaosUi.TEXT,useCanvas);
             return;
         }
         boolean selectedPane=panel==2;
@@ -468,49 +472,49 @@ public final class ChaosMenu implements LevelInputOverlay {
                     :t("menu.empty_detail.nothing_selected","Nothing selected.");
             else note=filtered()?t("menu.empty_detail.all_selected_view","All selected in this view.")
                     :t("menu.empty_detail.all_selected","All selected.");
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,note,width-20,1),10,top+5,1,ChaosUi.DIM);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,note,width-20,1),10,nameY,1,ChaosUi.DIM);
             return;
         }
         var effect=entries.get(Math.min(focus,entries.size()-1));
         String duration=effect.instant()?t("menu.detail.instant","INSTANT"):ChaosUi.seconds(effect.duration(draft.durationQuarters()));
-        ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(msg()),width-80,1),10,top+5,1,ChaosUi.GOLD);
-        ChaosUi.right(canvas,duration,width-10,top+5,1,ChaosUi.WHITE);
-        int x=10;
         String catLabel=ChaosCatalog.categoryLabel(effect.category(),msg());
-        String sevLabel=ChaosCatalog.severityLabel(effect.severity(),msg());
-        ChaosUi.text(canvas,catLabel,x,top+15,1,ChaosUi.category(effect.category()));
-        x+=ChaosUi.width(canvas,catLabel+" ",1);
-        ChaosUi.text(canvas,"/ "+sevLabel,x,top+15,1,ChaosUi.severity(effect.severity()));
+        String sevLabel="/ "+ChaosCatalog.severityLabel(effect.severity(),msg());
+        int sevX=ChaosUi.width(canvas,catLabel+" ",1),x=tall?width-20-ChaosUi.width(canvas,duration,1)-sevX-ChaosUi.width(canvas,sevLabel,1):10;
+        ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(msg()),tall?x-18:width-80,1),10,nameY,1,ChaosUi.GOLD);
+        ChaosUi.right(canvas,duration,width-10,nameY,1,ChaosUi.WHITE);
+        ChaosUi.text(canvas,catLabel,x,tall?nameY:top+15,1,ChaosUi.category(effect.category()));
+        ChaosUi.text(canvas,sevLabel,x+sevX,tall?nameY:top+15,1,ChaosUi.severity(effect.severity()));
         String qualification=controller.qualification(effect);
         String descCopy=effect.description(msg());
         boolean descCanvas=!ChaosUi.compactSafe(descCopy);
         var lines=ChaosUi.wrap(canvas,descCopy,width-20,qualification.isEmpty()?2:1,ChaosUi.lang(msg()));
-        for(int i=0;i<lines.size();i++)ChaosUi.textLine(canvas,lines.get(i),10,top+25+i*10,1,ChaosUi.TEXT,descCanvas);
+        for(int i=0;i<lines.size();i++)ChaosUi.textLine(canvas,lines.get(i),10,bodyY+i*bodyPitch,1,ChaosUi.TEXT,descCanvas);
         if(!qualification.isEmpty())ChaosUi.text(canvas,ChaosUi.fit(canvas,
-                t("menu.detail.unavailable_here",Map.of("reason",qualification),"Unavailable here: "+qualification),width-20,1),10,top+35,1,ChaosUi.WARN);
+                t("menu.detail.unavailable_here",Map.of("reason",qualification),"Unavailable here: "+qualification),width-20,1),10,bodyY+bodyPitch,1,ChaosUi.WARN);
     }
     private void drawList(PixelCanvas canvas,boolean selected) {
         int left=listLeft(selected),w=listWidth(),top=listTop(),visible=visibleRows();var entries=list(selected);
         boolean active=panel==(selected?2:1);int focus=selected?selectedRow:availableRow;
         int start=first(selected,Math.min(focus,Math.max(0,entries.size()-1)),entries.size());
-        ChaosUi.panel(canvas,left,top,w,13+visible*ROW_HEIGHT+3,ChaosUi.NAVY,active?ChaosUi.GOLD:ChaosUi.EDGE);
-        ChaosUi.text(canvas,selected?t("menu.list.selected","SELECTED"):t("menu.list.available","AVAILABLE"),left+5,top+3,1,active?ChaosUi.GOLD:ChaosUi.CYAN);
+        boolean tall=tall();int rowH=rowHeight(),heading=listHeading(),headingY=top+(tall?5:3);
+        ChaosUi.panel(canvas,left,top,w,heading+visible*rowH+3,ChaosUi.NAVY,active?ChaosUi.GOLD:ChaosUi.EDGE);
+        ChaosUi.text(canvas,selected?t("menu.list.selected","SELECTED"):t("menu.list.available","AVAILABLE"),left+5,headingY,1,active?ChaosUi.GOLD:ChaosUi.CYAN);
         String counter=entries.isEmpty()?"0":(Math.min(focus,entries.size()-1)+1)+"/"+entries.size();
-        ChaosUi.right(canvas,counter,left+w-6,top+3,1,ChaosUi.DIM);
-        if(entries.isEmpty()) ChaosUi.text(canvas,ChaosUi.fit(canvas,emptyLabel(selected),w-14,1),left+8,top+16,1,ChaosUi.DIM);
+        ChaosUi.right(canvas,counter,left+w-6,headingY,1,ChaosUi.DIM);
+        if(entries.isEmpty()) ChaosUi.text(canvas,ChaosUi.fit(canvas,emptyLabel(selected),w-14,1),left+8,top+heading+3,1,ChaosUi.DIM);
         for(int i=start;i<Math.min(entries.size(),start+visible);i++) {
-            int y=top+13+(i-start)*ROW_HEIGHT;boolean current=i==Math.min(focus,entries.size()-1);
+            int y=top+heading+(i-start)*rowH;boolean current=i==Math.min(focus,entries.size()-1);
             var effect=entries.get(i);
-            if(current && active) UiPrimitives.gradient(canvas,left+2,y,w-7,ROW_HEIGHT,0xF03C6CDA,0xF01A3890);
-            else if(current) UiPrimitives.frame(canvas,left+2,y,w-7,ROW_HEIGHT,0x804F7FC8);
-            canvas.fill(left+5,y+3,3,5,ChaosUi.severity(effect.severity()));
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(msg()),w-21,1),left+11,y+2,1,
+            if(current && active) UiPrimitives.gradient(canvas,left+2,y,w-7,rowH,0xF03C6CDA,0xF01A3890);
+            else if(current) UiPrimitives.frame(canvas,left+2,y,w-7,rowH,0x804F7FC8);
+            canvas.fill(left+5,y+(tall?5:3),3,5,ChaosUi.severity(effect.severity()));
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(msg()),w-21,1),left+11,y+(tall?4:2),1,
                     current && active?ChaosUi.WHITE:controller.qualification(effect).isEmpty()?ChaosUi.TEXT:ChaosUi.DIM);
         }
         if(entries.size()>visible) {
-            int track=visible*ROW_HEIGHT,thumb=Math.max(6,track*visible/entries.size());
-            int y=top+13+(track-thumb)*start/Math.max(1,entries.size()-visible);
-            canvas.fill(left+w-4,top+13,2,track,0x40FFFFFF);canvas.fill(left+w-4,y,2,thumb,0xC0FFFFFF);
+            int track=visible*rowH,thumb=Math.max(6,track*visible/entries.size());
+            int y=top+heading+(track-thumb)*start/Math.max(1,entries.size()-visible);
+            canvas.fill(left+w-4,top+heading,2,track,0x40FFFFFF);canvas.fill(left+w-4,y,2,thumb,0xC0FFFFFF);
         }
     }
 }

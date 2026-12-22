@@ -4,6 +4,7 @@ import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.mods.ModMessages;
+import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -106,18 +107,16 @@ final class SurvivorsTitle implements TitleScreenProvider {
         String label = messages != null
                 ? messages.text("title.start_zone", Map.of("zone", Stages.name(stage)))
                 : "START: " + Stages.name(stage);
+        // The label's capitals start at y in every language; accents, tails and shaped letters reach beyond them.
         int y = 180;
-        boolean nativeLabel = ownFont(label);
         int labelW = measure(canvas, label);
-        int labelH = nativeLabel ? 7
-                : (canvas instanceof com.openggf.mods.scene.SceneCanvas sc ? Math.max(10, sc.textHeight(label)) : 14);
-        int boxH = nativeLabel ? 15 : labelH + 4;
-        int boxTop = y - 4;
+        boolean shaped = Text.needsShaping(label);
+        int boxTop = y - (shaped ? 8 : 4), boxH = ownFont(label) ? 15 : shaped ? 21 : 16;
         rect(canvas, (width - labelW) / 2 - 18, boxTop, labelW + 36, boxH, 0x0A1440, alpha * 0.85f);
-        drawText(canvas, label, (width - labelW) / 2, nativeLabel ? y : boxTop + (boxH - labelH) / 2, 0xFFD030, alpha);
+        drawText(canvas, label, (width - labelW) / 2, y, 0xFFD030, alpha);
         if (unlocked() > 0) {
             int bob = kick / 2;
-            int arrowY = boxTop + (boxH - 7) / 2;
+            int arrowY = y;
             text(canvas, "<", (width - labelW) / 2 - 12 - bob, arrowY, 1, 0xFFFFFF, alpha);
             text(canvas, ">", (width + labelW) / 2 + 7 + bob, arrowY, 1, 0xFFFFFF, alpha);
         }
@@ -138,7 +137,7 @@ final class SurvivorsTitle implements TitleScreenProvider {
                 info = info.replace("   ", " ").replace("  ", " ");
                 infoW = measure(canvas, info);
             }
-            int infoY = boxTop + boxH + 2;
+            int infoY = boxTop + boxH + (ownFont(info) ? 2 : shaped ? 8 : 4);
             drawText(canvas, info, Math.max(4, (width - infoW) / 2), infoY, 0xA0C8FF, alpha);
         }
     }
@@ -153,12 +152,14 @@ final class SurvivorsTitle implements TitleScreenProvider {
     }
 
     private int measure(PixelCanvas canvas, String s) {
-        return ownFont(s) ? Draw.width(s, 1) : canvas.textWidth(s);
+        return ownFont(s) ? Draw.width(s, 1) : Text.needsShaping(s) ? canvas.textWidth(s) : NameFont.width(Text.visible(s));
     }
 
+    /** One line of text whose capitals start at {@code y}. */
     private void drawText(PixelCanvas canvas, String s, int x, int y, int rgb, float alpha) {
         if (ownFont(s)) font.draw(canvas, s, x, y, 1, argb(rgb, alpha));
-        else canvas.text(s, x, y, argb(rgb, alpha));
+        else if (Text.needsShaping(s)) canvas.text(s, x, y - Text.SHAPED_TOP, argb(rgb, alpha));
+        else Text.name(canvas, Text.visible(s), x, y, 1, argb(rgb, alpha));
     }
 
     private void text(PixelCanvas canvas, String text, int x, int y, int scale, int rgb, float alpha) {

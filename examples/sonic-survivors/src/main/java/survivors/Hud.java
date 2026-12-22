@@ -153,8 +153,9 @@ final class Hud {
     //
     // Sonic 2's own presentation language: the stock HUD's yellow labels and counter digits at
     // the stock HUD position, title-card letters on title-card bands for headings and callouts,
-    // and the level-select font (white, the selected row yellow) on flat dark menu fills. Every
-    // glyph and colour comes from the ROM and the level's live palette (see Text).
+    // and the level-select font (white, the selected row yellow) on flat dark menu fills. Those
+    // glyphs and every colour come from the ROM and the level's live palette. Other languages
+    // need other letters (see Text), so pages space their rows by Text.Letters.
     // =========================================================================================
 
     static void draw(ObjectServices s, Stage stage) {
@@ -205,14 +206,21 @@ final class Hud {
      * and the title-card letters centred on it. Returns the y below the band.
      */
     private static int heading(ObjectServices s, String title, int x, int y, int w, float alpha, boolean warning) {
-        Text.fill(s, x, y, w, 22, Text.alpha(warning ? red(s) : blue(s), alpha));
-        Text.fill(s, x, y, 6, 22, Text.alpha(warning ? Text.hudYellow(s) : red(s), alpha));
-        Text.fill(s, x, y + 22, w, 2, Text.alpha(Text.hudYellow(s), alpha));
-        Text.card(s, title, x + (w - Text.cardWidth(s, title)) / 2 + 3, y + 3, alpha);
-        return y + 24;
+        int band = Text.bandHeight(s);
+        Text.fill(s, x, y, w, band, Text.alpha(warning ? red(s) : blue(s), alpha));
+        Text.fill(s, x, y, 6, band, Text.alpha(warning ? Text.hudYellow(s) : red(s), alpha));
+        Text.fill(s, x, y + band, w, 2, Text.alpha(Text.hudYellow(s), alpha));
+        Text.card(s, title, x + 10, y, w - 14, alpha);
+        return y + band + 2;
     }
 
-    private static String msg(ObjectServices s, String key) {
+    /** The dark strip behind one line of menu text whose capitals start at {@code y}. */
+    private static void strip(ObjectServices s, int x, int y, int w, float alpha) {
+        Text.Letters letters = Text.letters(s);
+        panel(s, x, y - letters.above - 1, w, letters.rows + 1, alpha);
+    }
+
+    static String msg(ObjectServices s, String key) {
         ModMessages m = s.gameService(ModMessages.class);
         return m != null ? m.text(key) : key;
     }
@@ -268,14 +276,15 @@ final class Hud {
             case Stages.ARZ -> msg(s, "boss.arz");
             case Stages.WFZ -> msg(s, "boss.wfz");
             case Stages.OOZ -> msg(s, "boss.ooz");
-            default -> Stages.bossName(stage);
+            case Stages.DEZ -> msg(s, "boss.silver_sonic");
+            default -> msg(s, "boss.eggman");
         };
     }
 
     private static String bannerHeadline(ObjectServices s, Stage stage) {
         if (stage.banner == null || stage.banner.isEmpty()) return "";
         if ("banner.wave".equals(stage.banner)) return msg(s, "banner.wave", Map.of("number", stage.bannerArg));
-        if ("banner.eggman".equals(stage.banner)) return "EGGMAN";
+        if ("banner.eggman".equals(stage.banner)) return msg(s, "boss.eggman");
         return msg(s, stage.banner);
     }
 
@@ -285,27 +294,44 @@ final class Hud {
         if ("banner.shop_bought".equals(stage.bannerDetail)) {
             return msg(s, "banner.shop_bought", Map.of("item", shopName(s, stage.bannerArg), "level", stage.bannerDetailArg));
         }
+        if ("chest.rings_count".equals(stage.bannerDetail)) {
+            return msg(s, "chest.rings_count", Map.of("count", stage.bannerDetailArg));
+        }
         return msg(s, stage.bannerDetail);
     }
 
-    /** A menu row: label left, detail right; the selected row turns yellow on a blue bar. */
-    private static void row(ObjectServices s, int left, int right, int y, String label, String detail,
-                            boolean selected, int labelRole, int detailRole) {
-        if (selected) Text.fill(s, left - 4, y - 2, right - left + 8, 12, Text.alpha(blue(s), 0.9f));
-        int avail = right - left;
-        int detailW = detail.isEmpty() ? 0 : Math.min(avail / 2, Text.menuWidth(s, detail));
-        String fitDetail = detail.isEmpty() ? "" : Text.menuFit(s, detail, detailW);
-        int labelMax = detail.isEmpty() ? avail : Math.max(40, avail - Text.menuWidth(s, fitDetail) - 8);
-        Text.menu(s, Text.menuFit(s, label, labelMax), left, y, selected ? Text.YELLOW : labelRole, 1f);
-        if (!fitDetail.isEmpty()) Text.menuRight(s, fitDetail, right, y, selected ? Text.WHITE : detailRole, 1f);
+    /**
+     * The blue bar of the selected row, whose capitals start at {@code y}. Pages draw it before
+     * their rows, so it never covers the letters of the row above or below.
+     */
+    private static void bar(ObjectServices s, int left, int right, int y) {
+        Text.Letters letters = Text.letters(s);
+        Text.fill(s, left - 4, y - letters.above, right - left + 8, letters.rows, Text.alpha(blue(s), 0.9f));
     }
 
+    /** A menu row: label left, detail right; the selected row turns yellow on its {@link #bar}. */
+    private static void row(ObjectServices s, int left, int right, int y, String label, String detail,
+                            boolean selected, int labelRole, int detailRole) {
+        int room = right - left;
+        // The detail yields to the label, down to half the row.
+        String fitDetail = Text.menuFit(s, detail, Math.max(room / 2, room - Text.menuWidth(s, label) - 8));
+        int labelRoom = fitDetail.isEmpty() ? room : room - Text.menuWidth(s, fitDetail) - 8;
+        Text.menu(s, Text.menuFit(s, label, labelRoom), left, y, selected ? Text.YELLOW : labelRole, 1f);
+        Text.menuRight(s, fitDetail, right, y, selected ? Text.WHITE : detailRole, 1f);
+    }
+
+    /** The controls, on a strip of their own. */
     private static void footer(ObjectServices s, String hint, int y) {
-        int maxW = s.camera().getWidth() - 16;
-        String fit = Text.menuFit(s, hint, maxW - 16);
+        int width = s.camera().getWidth();
+        String fit = Text.menuFit(s, hint, width - 32);
         int w = Text.menuWidth(s, fit) + 16;
-        panel(s, (s.camera().getWidth() - w) / 2, y - 3, w, 13, 1f);
+        strip(s, (width - w) / 2, y, w, 1f);
         Text.menuCentred(s, fit, y, Text.GREY, 1f);
+    }
+
+    /** The lowest line on the screen that still shows whole, down to the deepest tails. */
+    private static int lastLine(ObjectServices s) {
+        return switch (Text.letters(s)) { case ROM -> 214; case NAME -> 213; case SHAPED -> 211; };
     }
 
     // ---- Status HUD ----
@@ -332,14 +358,15 @@ final class Hud {
         Text.hudLabel(s, "RINGS", x, ringsY, danger && flash);
         Text.hudNumber(s, Integer.toString(rings), x + 80, ringsY, 1f);
         // Level and experience; Fever charge under it.
-        int y = ringsY + 19;
+        Text.Letters letters = Text.letters(s);
+        int y = ringsY + (letters == Text.Letters.SHAPED ? 24 : 19);
         String lvText = msg(s, "hud.lv", Map.of("level", run.level + 1));
         String feverText = msg(s, "hud.fever");
         int meterX = x + Math.max(48, Math.max(Text.menuWidth(s, lvText), Text.menuWidth(s, feverText)) + 6);
         Text.menu(s, lvText, x, y, Text.YELLOW, 1f);
         meter(s, meterX, y + 2, 40, run.xp / (double) RunState.xpToNext(run.level), Text.colour(s, 5));
         if (!run.rule(Rules.NO_FEVER)) {
-            y += Text.isMenuNative(lvText) ? 10 : 12;
+            y += switch (letters) { case ROM -> 10; case NAME -> 13; case SHAPED -> 16; };
             boolean active = stage.feverFrames > 0;
             double charge = active ? stage.feverFrames / (double) Stage.FEVER_DURATION
                     : stage.feverCooldown > 0 ? 1 - stage.feverCooldown / (double) Stage.FEVER_RECOVERY
@@ -356,17 +383,18 @@ final class Hud {
             // The champion's health, top centre.
             Boss champion = stage.boss();
             double fraction = champion == null ? 0 : champion.hp() / (double) Math.max(1, champion.maxHp());
-            String name = stage.finale ? "EGGMAN" : bossName(s, stage.arena().stage());
+            String name = stage.finale ? msg(s, "boss.eggman") : bossName(s, stage.arena().stage());
             Text.menuCentred(s, name, 8, Text.WHITE, 1f);
-            meter(s, width / 2 - 64, 19, 128, fraction, red(s));
+            meter(s, width / 2 - 64, letters == Text.Letters.SHAPED ? 22 : 19, 128, fraction, red(s));
         } else if (stage.endless()) {
             Text.menuCentred(s, modeName(s, RunState.ENDLESS), 8, Text.GREY, 1f);
         }
         // Kills, top right; the bounce combo under it while a chain is live.
         Text.menuRight(s, msg(s, "hud.ko", Map.of("count", run.kills)), right, 8, Text.YELLOW, 1f);
         if (run.combo >= 2) {
-            Text.hudNumber(s, Integer.toString(run.combo), right, 20, 1f);
-            Text.menuRight(s, msg(s, "hud.combo") + " ", right - 8 * Integer.toString(run.combo).length(), 26, Text.YELLOW, 1f);
+            int comboY = letters == Text.Letters.SHAPED ? 23 : 20;
+            Text.hudNumber(s, Integer.toString(run.combo), right, comboY, 1f);
+            Text.menuRight(s, msg(s, "hud.combo"), right - 8 * Integer.toString(run.combo).length() - 8, comboY + 6, Text.YELLOW, 1f);
         }
         // A maxed weapon with its partner buff waits for a chest: one steady line, bottom right.
         if (run.readyEvolutions() > 0) Text.menuRight(s, msg(s, "hud.evolution_ready"), right, 208, Text.YELLOW, 1f);
@@ -398,27 +426,38 @@ final class Hud {
         if (left <= 0) return;
         String headline = bannerHeadline(s, stage);
         String detail = bannerDetail(s, stage);
+        String fitDetail = Text.menuFit(s, detail, width - 24);
         if (headline.isEmpty()) {
-            String fitDetail = Text.menuFit(s, detail, width - 24);
-            int w = Text.menuWidth(s, fitDetail) + 16;
-            int bw = Math.round(w * open);
-            panel(s, (width - bw) / 2, CALLOUT_Y + 4, bw, 14, 1f);
-            if (open >= 1f) Text.menuCentred(s, fitDetail, CALLOUT_Y + 7, warning ? Text.RED : Text.WHITE, 1f);
+            int y = noteY(s, stage);
+            // Taller letters need the line of the ring bank or of a shop row, so the note takes all of it.
+            int bw = Math.round((Text.letters(s) == Text.Letters.ROM ? Text.menuWidth(s, fitDetail) + 16 : 360) * open);
+            strip(s, (width - bw) / 2, y, bw, 1f);
+            if (open >= 1f) Text.menuCentred(s, fitDetail, y, warning ? Text.RED : Text.WHITE, 1f);
             return;
         }
-        String fitDetail = detail.isEmpty() ? "" : Text.menuFit(s, detail, width - 24);
-        int w = Math.min(width - 12, Math.max(Text.cardWidth(s, headline), Text.menuWidth(s, fitDetail)) + 28);
+        int room = width - 40, band = Text.bandHeight(s);
+        int w = Math.min(width - 12, Math.max(Text.cardWidth(s, headline, room), Text.menuWidth(s, fitDetail)) + 28);
         int bw = Math.round(w * open), x = (width - bw) / 2;
-        Text.fill(s, x, CALLOUT_Y, bw, 22, warning ? red(s) : blue(s));
-        Text.fill(s, x, CALLOUT_Y, Math.min(bw, 6), 22, warning ? Text.hudYellow(s) : red(s));
-        Text.fill(s, x, CALLOUT_Y + 22, bw, 2, Text.hudYellow(s));
+        Text.fill(s, x, CALLOUT_Y, bw, band, warning ? red(s) : blue(s));
+        Text.fill(s, x, CALLOUT_Y, Math.min(bw, 6), band, warning ? Text.hudYellow(s) : red(s));
+        Text.fill(s, x, CALLOUT_Y + band, bw, 2, Text.hudYellow(s));
         if (open < 1f) return;
-        Text.cardCentred(s, headline, CALLOUT_Y + 3, 1f);
+        Text.card(s, headline, (width - room) / 2, CALLOUT_Y, room, 1f);
         if (!fitDetail.isEmpty()) {
-            int dw = Text.menuWidth(s, fitDetail) + 12;
-            panel(s, (width - dw) / 2, CALLOUT_Y + 24, dw, 13, 1f);
-            Text.menuCentred(s, fitDetail, CALLOUT_Y + 26, Text.WHITE, 1f);
+            Text.Letters letters = Text.letters(s);
+            int dw = Text.menuWidth(s, fitDetail) + 12, top = CALLOUT_Y + band + 2;
+            panel(s, (width - dw) / 2, top, dw, letters.rows + 1, 1f);
+            Text.menuCentred(s, fitDetail, top + letters.above, Text.WHITE, 1f);
         }
+    }
+
+    /** A note's line in camp: in taller letters the ring bank's, or in the packed shop a row's. */
+    private static int noteY(ObjectServices s, Stage stage) {
+        return switch (Text.letters(s)) {
+            case ROM -> CALLOUT_Y + 7;
+            case NAME -> 44;
+            case SHAPED -> stage.campPage == Stage.PAGE_SHOP ? 49 : 42;
+        };
     }
 
     static String abbreviation(int id) {
@@ -460,37 +499,39 @@ final class Hud {
         String goal = arena.stage() == Stages.DEZ ? msg(s, "intro.defeat_silver_sonic")
                 : stage.endless() ? msg(s, "intro.survive")
                 : msg(s, "intro.survive_time", Map.of("time", clock(stage.survivalSeconds() * 60)));
-        int w = Math.min(width - 12, Text.cardWidth(s, goal) + 40);
-        heading(s, goal, (width - w) / 2, 84, w, alpha, false);
+        int w = Math.min(width - 12, Text.cardWidth(s, goal, width - 52) + 40);
+        int y = heading(s, goal, (width - w) / 2, 84, w, alpha, false) + 3 + Text.letters(s).above;
         String hint = Text.menuFit(s, msg(s, stage.endless() ? "intro.hint_endless" : "intro.hint_bounce"), width - 24);
         int hw = Text.menuWidth(s, hint) + 16;
-        panel(s, (width - hw) / 2, 110, hw, 13, alpha);
-        Text.menuCentred(s, hint, 113, Text.WHITE, alpha);
+        strip(s, (width - hw) / 2, y, hw, alpha);
+        Text.menuCentred(s, hint, y, Text.WHITE, alpha);
     }
 
     // ---- Level up ----
     private static void drawLevelUp(ObjectServices s, Stage stage, RunState run) {
         int width = s.camera().getWidth();
-        String headingText = msg(s, "levelup.title");
-        boolean nativeFont = Text.isCardNative(headingText) && Text.isMenuNative(msg(s, "levelup.footer"));
-        int cardH = nativeFont ? 22 : 25, cardGap = nativeFont ? 6 : 4;
-        int rows = stage.levelUpRows();
-        boolean reroll = rows > stage.cardCount;
-        int panelW = nativeFont ? 320 : 380;
-        int panelH = 30 + stage.cardCount * (cardH + cardGap) + (reroll ? 16 : 0) + 14;
+        Text.Letters letters = Text.letters(s);
+        boolean rom = letters == Text.Letters.ROM;
+        // A card is an upgrade's name with what it does on the line below.
+        int below = switch (letters) { case ROM -> 10; case NAME -> 13; case SHAPED -> 17; };
+        int pitch = switch (letters) { case ROM -> 28; case NAME -> 30; case SHAPED -> 35; };
+        int above = rom ? 4 : letters.above, cardH = letters.rows + below;
+        boolean reroll = stage.levelUpRows() > stage.cardCount;
+        int first = Text.bandHeight(s) + switch (letters) { case ROM -> 8; case NAME -> 10; case SHAPED -> 9; };
+        int panelW = 320, panelH = first + stage.cardCount * pitch + (reroll ? 16 : 0) + letters.rows - letters.above + 4;
         int left = (width - panelW) / 2, top = Math.max(2, (206 - panelH) / 2);
         panel(s, left, top, panelW, panelH, 1f);
-        heading(s, headingText, left, top, panelW, 1f, false);
+        heading(s, msg(s, "levelup.title"), left, top, panelW, 1f, false);
         if (run.pendingLevels > 1) {
             Text.menuRight(s, msg(s, "levelup.more", Map.of("count", run.pendingLevels - 1)), left + panelW - 6, top + 7, Text.YELLOW, 1f);
         }
         int textL = left + 12, textR = left + panelW - 12;
         int innerW = textR - textL;
         for (int i = 0; i < stage.cardCount; i++) {
-            int y = top + 30 + i * (cardH + cardGap);
+            int y = top + first + i * pitch;
             boolean selected = stage.menuIndex == i;
             int card = stage.cards[i];
-            if (selected) Text.fill(s, left + 4, y - 4, panelW - 8, cardH, Text.alpha(blue(s), 0.9f));
+            if (selected) Text.fill(s, left + 4, y - above, panelW - 8, cardH, Text.alpha(blue(s), 0.9f));
             int nameRole = selected ? Text.YELLOW : Text.WHITE;
             String name, level = "", effect;
             boolean isNew = false;
@@ -511,12 +552,12 @@ final class Hud {
             int levelW = level.isEmpty() ? 0 : Text.menuWidth(s, level);
             Text.menu(s, Text.menuFit(s, name, Math.max(60, innerW - levelW - 8)), textL, y, nameRole, 1f);
             if (!level.isEmpty()) Text.menuRight(s, level, textR, y, isNew ? Text.YELLOW : Text.WHITE, 1f);
-            Text.menu(s, Text.menuFit(s, effect, innerW), textL, y + (nativeFont ? 10 : 12), selected ? Text.WHITE : Text.GREY, 1f);
+            Text.menu(s, Text.menuFit(s, effect, innerW), textL, y + below, selected ? Text.WHITE : Text.GREY, 1f);
         }
-        int y = top + 30 + stage.cardCount * (cardH + cardGap);
+        int y = top + first + stage.cardCount * pitch;
         if (reroll) {
             boolean selected = stage.menuIndex == stage.cardCount;
-            if (selected) Text.fill(s, left + 4, y - 3, panelW - 8, 12, Text.alpha(blue(s), 0.9f));
+            if (selected) bar(s, left + 8, left + panelW - 8, y - 1);
             Text.menuCentred(s, msg(s, "levelup.reroll", Map.of("count", run.rerolls)), y - 1, selected ? Text.YELLOW : Text.GREY, 1f);
             y += 16;
         }
@@ -534,7 +575,7 @@ final class Hud {
             }
         }
         Text.menuCentred(s, Text.menuFit(s, info, innerW), y, infoRole, 1f);
-        footer(s, msg(s, "levelup.footer"), 214);
+        footer(s, msg(s, "levelup.footer"), lastLine(s));
     }
 
     // ---- Treasure chest ----
@@ -605,34 +646,40 @@ final class Hud {
             Text.fill(s, 0, 0, width, 224, Text.alpha(Text.colour(s, 6), 1f - (t - Stage.CHEST_BURST) / 8f));
         }
         if (!open) return;
-        String chestHeading = msg(s, evolution ? "chest.evolution" : "chest.treasure");
-        boolean nativeFont = Text.isCardNative(chestHeading) && Text.isMenuNative(msg(s, "chest.continue"));
-        int panelW = nativeFont ? CHEST_PANEL_W : 368, left = (width - panelW) / 2;
-        heading(s, chestHeading, left, 8, panelW, 1f, false);
+        Text.Letters letters = Text.letters(s);
+        int rowH = switch (letters) { case ROM -> 11; case NAME -> 13; case SHAPED -> 17; };
         // Prizes, each spinning through the catalogue before it lands. An evolution's name fills its
         // row, so its effect takes a second line rather than overprinting the name.
-        int top = rest + 12, rowH = nativeFont ? 11 : 13;
+        int top = rest + 12, footerY = lastLine(s) - 2, lines = (footerY - letters.above - 7 - top) / rowH;
+        // More prizes than the panel has lines for stand in two columns.
+        int layout = CHEST_LIST;
+        while (layout < CHEST_PAIRS && chestCells(stage, stage.chestCount, layout) > 2 * lines) layout++;
+        boolean columns = layout != CHEST_LIST;
+        int panelW = columns ? 384 : CHEST_PANEL_W, left = (width - panelW) / 2;
+        heading(s, msg(s, evolution ? "chest.evolution" : "chest.treasure"), left, 8, panelW, 1f, false);
         int shown = 0;
         for (int i = 0; i < stage.chestCount; i++) if (t >= Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP) shown = i + 1;
-        int panelH = 6;
-        for (int i = 0; i < shown; i++) panelH += stage.chestItems[i] >= 100 ? 2 * rowH : rowH;
-        if (shown > 0) panel(s, left, top, panelW, panelH, 1f);
-        int rowY = top + 4;
-        int innerW = panelW - 20;
+        if (shown > 0) panel(s, left, top, panelW, 6 + (chestCells(stage, shown, layout) + 1) / 2 * rowH, 1f);
+        int innerW = panelW - 20, cellW = columns ? (innerW - 12) / 2 : innerW;
         for (int i = 0; i < shown; i++) {
             int start = Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP;
-            int item = stage.chestItems[i];
+            int item = stage.chestItems[i], cell = chestCells(stage, i + 1, layout) - chestCells(item >= 100, layout);
+            int x0 = left + 10 + cell % 2 * (cellW + 12), rowY = top + 2 + letters.above + cell / 2 * rowH;
             if (t < start + Stage.CHEST_SPIN) {
                 int name = Math.floorMod(t * 7 + i * 13, Upgrades.COUNT);
-                Text.menu(s, Text.menuFit(s, upgradeName(s, name), innerW), left + 10, rowY, Text.GREY, 1f);
-                rowY += item >= 100 ? 2 * rowH : rowH;
+                Text.menu(s, Text.menuFit(s, upgradeName(s, name), cellW), x0, rowY, Text.GREY, 1f);
                 continue;
             }
             if (item >= 100) {
-                int evo = item - 100;
-                Text.menu(s, Text.menuFit(s, evoName(s, evo), innerW), left + 10, rowY, Text.YELLOW, 1f);
-                Text.menu(s, Text.menuFit(s, evoEffect(s, evo), innerW - 8), left + 18, rowY + rowH, Text.WHITE, 1f);
-                rowY += 2 * rowH;
+                String name = evoName(s, item - 100), effect = evoEffect(s, item - 100);
+                switch (layout) {
+                    case CHEST_LIST -> {
+                        Text.menu(s, Text.menuFit(s, name, innerW), x0, rowY, Text.YELLOW, 1f);
+                        Text.menu(s, Text.menuFit(s, effect, innerW - 8), x0 + 8, rowY + rowH, Text.WHITE, 1f);
+                    }
+                    case CHEST_COLUMNS -> row(s, x0, x0 + innerW, rowY, name, effect, false, Text.YELLOW, Text.WHITE);
+                    default -> Text.menu(s, Text.menuFit(s, name, cellW), x0, rowY, Text.YELLOW, 1f);
+                }
                 continue;
             }
             String name, detail;
@@ -645,13 +692,32 @@ final class Hud {
                 name = msg(s, "chest.ring_hoard");
                 detail = msg(s, "chest.rings_count", Map.of("count", stage.chestRings / Math.max(1, ringPrizes(stage))));
             }
-            int detailW = Math.min(innerW / 2, Text.menuWidth(s, detail));
-            String fitDetail = Text.menuFit(s, detail, detailW);
-            Text.menu(s, Text.menuFit(s, name, Math.max(60, innerW - Text.menuWidth(s, fitDetail) - 8)), left + 10, rowY, Text.WHITE, 1f);
-            Text.menuRight(s, fitDetail, left + panelW - 10, rowY, Text.GREY, 1f);
-            rowY += rowH;
+            // Half the width has no room for what kind of upgrade it is.
+            row(s, x0, x0 + cellW, rowY, name, columns && item >= 0 ? "" : detail, false, Text.WHITE, Text.GREY);
         }
-        if (t >= stage.chestRevealEnd()) footer(s, msg(s, "chest.continue"), 212);
+        if (t >= stage.chestRevealEnd()) footer(s, msg(s, "chest.continue"), footerY);
+    }
+
+    /** Prizes one below the other; in two columns with an evolution across both; in two columns, evolutions by name only. */
+    private static final int CHEST_LIST = 0, CHEST_COLUMNS = 1, CHEST_PAIRS = 2;
+
+    /** The half-lines a prize takes. */
+    private static int chestCells(boolean evolution, int layout) {
+        return switch (layout) {
+            case CHEST_LIST -> evolution ? 4 : 2;
+            case CHEST_COLUMNS -> evolution ? 2 : 1;
+            default -> 1;
+        };
+    }
+
+    /** The half-lines the first {@code prizes} prizes take; a prize of more than one starts a line. */
+    private static int chestCells(Stage stage, int prizes, int layout) {
+        int cells = 0;
+        for (int i = 0; i < prizes; i++) {
+            int own = chestCells(stage.chestItems[i] >= 100, layout);
+            cells += own + (own > 1 ? cells % 2 : 0);
+        }
+        return cells;
     }
 
     /** The chest prize panel's width; prize rows keep 10 pixels of margin each side. */
@@ -697,10 +763,10 @@ final class Hud {
         if (stage.campPage == Stage.PAGE_SHOP) { drawShop(s, stage); return; }
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        boolean nativeFont = Text.isMenuNative(msg(s, "camp.start"));
-        int panelW = nativeFont ? 320 : 376, left = (width - panelW) / 2, top = 8;
-        panel(s, left, top, panelW, 208, 1f);
-        int y = heading(s, "SONIC SURVIVORS", left, top, panelW, 1f, false) + 6;
+        boolean shaped = Text.letters(s) == Text.Letters.SHAPED;
+        int panelW = 360, left = (width - panelW) / 2, top = 8;
+        panel(s, left, top, panelW, shaped ? 210 : 208, 1f);
+        int y = heading(s, "SONIC SURVIVORS", left, top, panelW, 1f, false) + (Text.letters(s) == Text.Letters.ROM ? 6 : 4);
         int textL = left + 14, textR = left + panelW - 14;
         // The ring bank, in the HUD's own lettering.
         Text.hudLabel(s, "RINGS", textL, y, false);
@@ -708,6 +774,7 @@ final class Hud {
         Text.menuRight(s, Text.menuFit(s, msg(s, "camp.zone_header", Map.of("zone", Stages.name(stage.arena().stage()))), panelW - 130),
                 textR, y + 4, Text.GREY, 1f);
         y += 22;
+        bar(s, textL, textR, y + 16 * stage.menuIndex);
         boolean tails = s.camera().getFocusedSprite() instanceof AbstractPlayableSprite player
                 && player.characterKey().equals(CharacterKey.TAILS);
         for (int r = 0; r < Stage.CAMP_ROWS; r++) {
@@ -762,84 +829,91 @@ final class Hud {
                 line = msg(s, "emerald.line", Map.of("name", emeraldName(s, i), "effect", emeraldEffect(s, i)));
                 break;
             }
-            Text.menuCentred(s, Text.menuFit(s, line, panelW - 20), y + 16, Text.WHITE, 1f);
+            Text.menuCentred(s, Text.menuFit(s, line, panelW - 16), y + (shaped ? 18 : 16), Text.WHITE, 1f);
         }
         String stats = msg(s, "camp.stats", Map.of("runs", profile.runs, "wins", profile.wins, "combo", profile.bestCombo));
-        Text.menuCentred(s, Text.menuFit(s, stats, panelW - 20), top + 184, Text.GREY, 1f);
-        footer(s, msg(s, "camp.footer"), top + 196);
+        int statsY = top + switch (Text.letters(s)) { case ROM -> 184; case NAME -> 182; case SHAPED -> 180; };
+        Text.menuCentred(s, Text.menuFit(s, stats, panelW - 16), statsY, Text.GREY, 1f);
+        footer(s, msg(s, "camp.footer"), top + (shaped ? 199 : 197));
     }
 
     private static void drawShop(ObjectServices s, Stage stage) {
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        String shopTitle = msg(s, "shop.title");
-        boolean nativeFont = Text.isCardNative(shopTitle) && Text.isMenuNative(msg(s, "shop.kept"));
-        int panelW = nativeFont ? 360 : 388, left = (width - panelW) / 2, top = nativeFont ? 8 : 4;
-        panel(s, left, top, panelW, nativeFont ? 208 : 216, 1f);
-        int y = heading(s, shopTitle, left, top, panelW, 1f, false) + (nativeFont ? 6 : 4);
+        Text.Letters letters = Text.letters(s);
+        // Shaped script needs every row below the heading for the shop, so the ring bank stands on the band.
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int panelW = 360, left = (width - panelW) / 2, top = switch (letters) { case ROM -> 8; case NAME -> 4; case SHAPED -> 2; };
+        panel(s, left, top, panelW, letters == Text.Letters.ROM ? 208 : shaped ? 220 : 218, 1f);
+        int y = heading(s, msg(s, "shop.title"), left, top, panelW, 1f, false);
+        int gap = letters == Text.Letters.ROM ? 6 : 4, bankY = shaped ? top + 3 : y + gap;
         int textL = left + 10, textR = left + panelW - 10;
-        Text.hudLabel(s, "RINGS", textL, y, false);
-        Text.hudNumber(s, Integer.toString(profile.bank), textL + 40 + 8 * Math.max(3, Integer.toString(profile.bank).length()), y, 1f);
-        Text.menuRight(s, Text.menuFit(s, msg(s, "shop.kept"), panelW - 130), textR, y + 4, Text.GREY, 1f);
-        y += nativeFont ? 22 : 20;
-        int rowStep = nativeFont ? 14 : 13;
-        int nameColW = nativeFont ? 128 : 122;
+        Text.hudLabel(s, "RINGS", textL + (shaped ? 4 : 0), bankY, false);
+        Text.hudNumber(s, Integer.toString(profile.bank),
+                textL + (shaped ? 44 : 40) + 8 * Math.max(3, Integer.toString(profile.bank).length()), bankY, 1f);
+        Text.menuRight(s, Text.menuFit(s, msg(s, "shop.kept"), panelW - 130), textR, bankY + 4, Text.GREY, 1f);
+        y += shaped ? 7 : gap + 22;
+        int rowStep = switch (letters) { case ROM -> 13; case NAME -> 14; case SHAPED -> 16; };
+        int nameColW = letters == Text.Letters.ROM ? 128 : 112;
         int lvlColX = textL + nameColW + 4;
         int effColX = lvlColX + 56;
-        int effColW = Math.max(60, textR - effColX - 42);
+        bar(s, textL, textR, y + rowStep * stage.menuIndex);
         for (int r = 0; r <= Profile.SHOP_COUNT; r++) {
             boolean selected = stage.menuIndex == r;
             if (r == Profile.SHOP_COUNT) {
-                row(s, textL, textR, y + 2, msg(s, "common.back_to_camp"), "", selected, Text.WHITE, Text.GREY);
+                row(s, textL, textR, y, msg(s, "common.back_to_camp"), "", selected, Text.WHITE, Text.GREY);
                 break;
             }
             int level = profile.shop[r], max = Profile.shopMax(r);
-            if (selected) Text.fill(s, textL - 4, y - 2, textR - textL + 8, 12, Text.alpha(blue(s), 0.9f));
             Text.menu(s, Text.menuFit(s, shopName(s, r), nameColW), textL, y, selected ? Text.YELLOW : Text.WHITE, 1f);
             String lvlStr = max >= 10
                     ? msg(s, "hud.lv", Map.of("level", level))
                     : msg(s, "shop.level_of", Map.of("level", level, "max", max));
             Text.menu(s, Text.menuFit(s, lvlStr, 52), lvlColX, y, level >= max ? Text.YELLOW : Text.WHITE, 1f);
-            Text.menu(s, Text.menuFit(s, shopEffect(s, r), effColW), effColX, y, Text.GREY, 1f);
             String cost = level >= max ? msg(s, "shop.max") : Integer.toString(Profile.shopCost(r, level));
+            Text.menu(s, Text.menuFit(s, shopEffect(s, r), textR - effColX - Text.menuWidth(s, cost) - 4), effColX, y, Text.GREY, 1f);
             Text.menuRight(s, cost, textR, y, level >= max ? Text.YELLOW : profile.canBuy(r) ? Text.WHITE : Text.RED, 1f);
             y += rowStep;
         }
-        footer(s, msg(s, "shop.footer"), top + (nativeFont ? 196 : 204));
+        footer(s, msg(s, "shop.footer"), letters == Text.Letters.ROM ? 204 : lastLine(s));
     }
 
     private static void drawRules(ObjectServices s, Stage stage) {
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        String rulesTitle = msg(s, "rules.title");
-        boolean nativeFont = Text.isCardNative(rulesTitle) && Text.isMenuNative(ruleEffect(s, 0));
-        int panelW = nativeFont ? 340 : 386, left = (width - panelW) / 2, top = nativeFont ? 16 : 6;
-        int panelH = nativeFont ? 192 : 212;
-        panel(s, left, top, panelW, panelH, 1f);
-        int y = heading(s, rulesTitle, left, top, panelW, 1f, true) + (nativeFont ? 6 : 4);
+        Text.Letters letters = Text.letters(s);
+        // A rule is its name with its effect on the line below. In shaped script those would not all
+        // fit the screen, so the bottom of the page explains the selected rule.
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int panelW = 340, left = (width - panelW) / 2, top = switch (letters) { case ROM -> 16; case NAME -> 4; case SHAPED -> 10; };
+        panel(s, left, top, panelW, switch (letters) { case ROM -> 192; case NAME -> 214; case SHAPED -> 200; }, 1f);
+        int y = heading(s, msg(s, "rules.title"), left, top, panelW, 1f, true) + letters.above + (shaped ? 2 : 4);
         int bonus = Rules.totalBonus(profile.selectedRules());
         String sub = bonus == 0
                 ? msg(s, "rules.subtitle_none")
                 : msg(s, "rules.subtitle_bonus", Map.of("bonus", bonus));
         Text.menuCentred(s, Text.menuFit(s, sub, panelW - 16), y, bonus == 0 ? Text.GREY : Text.YELLOW, 1f);
-        y += nativeFont ? 16 : 15;
+        y += shaped ? 19 : 16;
         int textL = left + 12, textR = left + panelW - 12;
         int innerW = textR - textL;
-        int rowStep = nativeFont ? 20 : 23;
-        for (int r = 0; r <= Rules.COUNT; r++) {
-            boolean selected = stage.menuIndex == r;
-            if (r == Rules.COUNT) {
-                row(s, textL, textR, y + 3, msg(s, "common.back_to_camp"), "", selected, Text.WHITE, Text.GREY);
-                break;
-            }
-            boolean on = (profile.rules & 1 << r) != 0;
-            if (selected) Text.fill(s, textL - 4, y - 2, textR - textL + 8, rowStep, Text.alpha(blue(s), 0.9f));
+        int below = letters == Text.Letters.ROM ? 9 : 12;
+        int rowStep = switch (letters) { case ROM -> 20; case NAME -> 25; case SHAPED -> 17; };
+        int chosen = y + rowStep * stage.menuIndex;
+        if (stage.menuIndex == Rules.COUNT) bar(s, textL, textR, chosen + 3);
+        else if (shaped) bar(s, textL, textR, chosen);
+        else Text.fill(s, textL - 4, chosen - letters.above, textR - textL + 8, rowStep, Text.alpha(blue(s), 0.9f));
+        for (int r = 0; r < Rules.COUNT; r++) {
+            boolean selected = stage.menuIndex == r, on = (profile.rules & 1 << r) != 0;
             String stateStr = msg(s, on ? "rules.on" : "rules.off", Map.of("bonus", Rules.bonus(r)));
             int stateW = Text.menuWidth(s, stateStr);
             Text.menu(s, Text.menuFit(s, ruleName(s, r), Math.max(60, innerW - stateW - 8)), textL, y, on ? Text.RED : selected ? Text.YELLOW : Text.WHITE, 1f);
             Text.menuRight(s, stateStr, textR, y, on ? Text.RED : Text.GREY, 1f);
-            Text.menu(s, Text.menuFit(s, ruleEffect(s, r), innerW - 8), textL + 8, y + (nativeFont ? 9 : 11), Text.GREY, 1f);
+            if (!shaped) Text.menu(s, Text.menuFit(s, ruleEffect(s, r), innerW - 8), textL + 8, y + below, Text.GREY, 1f);
             y += rowStep;
+        }
+        row(s, textL, textR, y + 3, msg(s, "common.back_to_camp"), "", stage.menuIndex == Rules.COUNT, Text.WHITE, Text.GREY);
+        if (shaped && stage.menuIndex < Rules.COUNT) {
+            Text.menuCentred(s, Text.menuFit(s, ruleEffect(s, stage.menuIndex), innerW), y + 25, Text.WHITE, 1f);
         }
     }
 
@@ -852,23 +926,43 @@ final class Hud {
         };
     }
 
+    /** Pages a tab of the records takes. Outside English half the evolutions fill one, in shaped script half the upgrades too. */
+    private static int recordParts(ObjectServices s, int tab) {
+        Text.Letters letters = Text.letters(s);
+        return tab == 2 && letters != Text.Letters.ROM || tab == 1 && letters == Text.Letters.SHAPED ? 2 : 1;
+    }
+
+    /** Pages in the records. */
+    static int recordPages(ObjectServices s) {
+        int pages = 0;
+        for (int tab = 0; tab < Stage.RECORD_TABS; tab++) pages += recordParts(s, tab);
+        return pages;
+    }
+
     private static void drawRecords(ObjectServices s, Stage stage) {
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
+        int open = 0, part = stage.recordsPage % recordPages(s);
+        while (part >= recordParts(s, open)) part -= recordParts(s, open++);
+        Text.Letters letters = Text.letters(s);
+        boolean rom = letters == Text.Letters.ROM, shaped = letters == Text.Letters.SHAPED;
         int panelW = 384, left = (width - panelW) / 2, top = 4;
         panel(s, left, top, panelW, 216, 1f);
-        int y = heading(s, tabName(s, stage.recordsTab), left, top, panelW, 1f, false) + 4;
-        // The four pages as a level-select style strip: the open page yellow.
-        int x = left + 12;
+        int y = heading(s, tabName(s, open), left, top, panelW, 1f, false) + letters.above + 2;
+        if (recordParts(s, open) > 1) {
+            Text.menuRight(s, (part + 1) + "/" + recordParts(s, open), left + panelW - 10, top + 8, Text.WHITE, 1f);
+        }
+        // The four tabs as a level-select style strip: the open one yellow.
+        int textL = left + (rom ? 12 : 9), textR = left + panelW - 12;
+        int x = textL;
         int tabGap = 12;
         for (int tab = 0; tab < Stage.RECORD_TABS; tab++) {
             String name = tabName(s, tab);
-            Text.menu(s, name, x, y, stage.recordsTab == tab ? Text.YELLOW : Text.GREY, 1f);
+            Text.menu(s, name, x, y, open == tab ? Text.YELLOW : Text.GREY, 1f);
             x += Text.menuWidth(s, name) + tabGap;
         }
-        y += 14;
-        int textL = left + 12;
-        switch (stage.recordsTab) {
+        y += rom ? 14 : letters.rows + 1;
+        switch (open) {
             case 0 -> {
                 String[][] lines = {
                         {msg(s, "records.runs"), Integer.toString(profile.runs)},
@@ -882,32 +976,45 @@ final class Hud {
                         {msg(s, "records.banked_total"), Integer.toString(profile.bankedTotal)},
                         {msg(s, "records.emeralds"), msg(s, "records.emeralds_val", Map.of("count", profile.emeraldCount(), "total", Profile.EMERALDS))},
                 };
-                for (String[] line : lines) {
-                    Text.menu(s, Text.menuFit(s, line[0], 192), textL, y, Text.YELLOW, 1f);
-                    Text.menu(s, line[1], textL + 200, y, Text.WHITE, 1f);
-                    y += 10;
+                if (rom) {
+                    for (String[] line : lines) {
+                        Text.menu(s, line[0], textL, y, Text.YELLOW, 1f);
+                        Text.menu(s, line[1], textL + 200, y, Text.WHITE, 1f);
+                        y += 10;
+                    }
+                } else {
+                    // Taller lines stand in two columns of five; the first is as wide as it needs to be.
+                    int split = 0;
+                    for (int i = 0; i < 5; i++) split = Math.max(split, Text.menuWidth(s, lines[i][0]) + 8 + Text.menuWidth(s, lines[i][1]));
+                    for (int i = 0; i < lines.length; i++) {
+                        int from = i < 5 ? textL : textL + split + 16, to = i < 5 ? textL + split : textR;
+                        row(s, from, to, y + i % 5 * letters.rows, lines[i][0], lines[i][1], false, Text.YELLOW, Text.WHITE);
+                    }
+                    y += 5 * letters.rows;
                 }
                 y += 4;
                 Text.menu(s, Text.menuFit(s, msg(s, "records.longest_unlimited"), 360), textL, y, Text.YELLOW, 1f);
-                y += 11;
+                y += rom ? 11 : letters.rows;
+                int step = rom ? 10 : 13;
                 for (int stageIndex = 0; stageIndex < Stages.DEZ; stageIndex++) {
                     int seconds = profile.bestUnlimited[stageIndex];
                     String time = seconds <= 0 ? "" : clock(seconds * 60);
                     int column = stageIndex % 3, row = stageIndex / 3;
                     String name = Stages.name(stageIndex);
-                    Text.menu(s, name.length() > 9 ? name.substring(0, 9) : name, textL + column * 124, y + row * 10,
-                            seconds > 0 ? Text.WHITE : Text.GREY, 1f);
-                    if (seconds > 0) Text.menuRight(s, time, textL + column * 124 + 116, y + row * 10, Text.WHITE, 1f);
+                    if (rom) name = name.length() > 9 ? name.substring(0, 9) : name;
+                    Text.menu(s, name, textL + column * 124, y + row * step, seconds > 0 ? Text.WHITE : Text.GREY, 1f);
+                    if (seconds > 0) Text.menuRight(s, time, textL + column * 124 + 116, y + row * step, Text.WHITE, 1f);
                 }
             }
             case 1 -> {
                 int pool = profile.upgradePool();
-                for (int id = 0; id < Upgrades.COUNT; id++) {
+                int each = Upgrades.COUNT / recordParts(s, 1), step = switch (letters) { case ROM -> 12; case NAME -> 13; case SHAPED -> 22; };
+                for (int id = part * each; id < (part + 1) * each; id++) {
                     boolean unlocked = Upgrades.core(id) || (pool & 1 << id) != 0;
-                    int column = id % 2, row = id / 2;
-                    int cx = textL + column * 184, cy = y + row * 12;
+                    int column = id % 2, row = id % each / 2;
+                    int cx = textL + column * 184, cy = y + (shaped ? 4 : 0) + row * step;
                     String req = unlocked ? "" : upgradeUnlockShort(s, id);
-                    int reqW = req.isEmpty() ? 0 : Math.min(84, Text.menuWidth(s, req));
+                    int reqW = req.isEmpty() ? 0 : Math.min(100, Text.menuWidth(s, req));
                     String fitReq = req.isEmpty() ? "" : Text.menuFit(s, req, reqW);
                     Text.menu(s, Text.menuFit(s, upgradeName(s, id), unlocked ? 174 : Math.max(60, 172 - Text.menuWidth(s, fitReq))),
                             cx, cy, unlocked ? Text.WHITE : Text.GREY, 1f);
@@ -915,29 +1022,37 @@ final class Hud {
                 }
             }
             case 2 -> {
-                for (int evo = 0; evo < Upgrades.EVOLUTIONS; evo++) {
+                // Three lines each: the name, then the weapon and the partner it grows from.
+                int each = Upgrades.EVOLUTIONS / recordParts(s, 2);
+                int line = switch (letters) { case ROM -> 9; case NAME -> 14; case SHAPED -> 16; };
+                int step = switch (letters) { case ROM -> 27; case NAME -> 50; case SHAPED -> 51; };
+                for (int evo = part * each; evo < (part + 1) * each; evo++) {
                     boolean seen = (profile.evolutionsSeen & 1 << evo) != 0;
-                    int column = evo % 2, row = evo / 2;
-                    int cx = textL + column * 184, cy = y + row * 28;
+                    int column = evo % 2, row = evo % each / 2;
+                    int cx = textL + column * 184, cy = y + row * step;
                     Text.menu(s, seen ? Text.menuFit(s, evoName(s, evo), 174) : "*****", cx, cy, seen ? Text.YELLOW : Text.GREY, 1f);
-                    Text.menu(s, Text.menuFit(s, msg(s, "records.evo_max", Map.of("weapon", upgradeName(s, Upgrades.evoBase(evo)))), 168),
-                            cx + 8, cy + 9, Text.WHITE, 1f);
-                    Text.menu(s, Text.menuFit(s, msg(s, "records.evo_and", Map.of("partner", upgradeName(s, Upgrades.evoPartner(evo)))), 168),
-                            cx + 8, cy + 18, Text.GREY, 1f);
+                    Text.menu(s, Text.menuFit(s, msg(s, "records.evo_max", Map.of("weapon", upgradeName(s, Upgrades.evoBase(evo)))), 166),
+                            cx + 8, cy + line, Text.WHITE, 1f);
+                    Text.menu(s, Text.menuFit(s, msg(s, "records.evo_and", Map.of("partner", upgradeName(s, Upgrades.evoPartner(evo)))), 166),
+                            cx + 8, cy + 2 * line, Text.GREY, 1f);
                 }
             }
             default -> {
                 for (int id = 0; id < Species.COUNT; id++) {
                     int kills = profile.speciesKills[id];
                     int column = id % 3, row = id / 3;
-                    int cx = textL + column * 124, cy = y + row * 12;
-                    Text.menu(s, kills > 0 ? s.gameService(Definitions.class).species(id).name() : "*****", cx, cy,
-                            kills > 0 ? Text.WHITE : Text.GREY, 1f);
-                    if (kills > 0) Text.menuRight(s, Integer.toString(kills), cx + 116, cy, Text.YELLOW, 1f);
+                    int cx = textL + column * 124, cy = y + row * 13;
+                    if (kills == 0) {
+                        Text.menu(s, "*****", cx, cy, Text.GREY, 1f);
+                        continue;
+                    }
+                    String count = Integer.toString(kills), name = s.gameService(Definitions.class).species(id).name();
+                    Text.menu(s, Text.menuFit(s, name, 112 - Text.menuWidth(s, count)), cx, cy, Text.WHITE, 1f);
+                    Text.menuRight(s, count, cx + 116, cy, Text.YELLOW, 1f);
                 }
             }
         }
-        footer(s, msg(s, "records.footer"), top + 204);
+        footer(s, msg(s, "records.footer"), shaped ? lastLine(s) : 211);
     }
 
     /** The Chaos Emerald count, in the menu font. */
@@ -951,32 +1066,34 @@ final class Hud {
         int width = s.camera().getWidth();
         var arena = stage.arena();
         int next = arena.stage() + 1;
-        String clearHead = msg(s, "clear.title", Map.of("zone", Stages.name(arena.stage())));
-        boolean nativeFont = Text.isCardNative(clearHead) && Text.isMenuNative(msg(s, "clear.next_zone"));
-        int panelW = nativeFont ? 320 : 376, left = (width - panelW) / 2, top = nativeFont ? 20 : 12;
-        int rowStep = nativeFont ? 12 : 14;
-        int panelH = 112 + stage.clearChoices * rowStep;
+        Text.Letters letters = Text.letters(s);
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int notes = (stage.emeraldNew ? 1 : 0) + (stage.newUnlocks != 0 ? 1 : 0);
+        int rowStep = letters.rows, noteStep = letters == Text.Letters.ROM ? 10 : letters.rows, tally = shaped ? 17 : 16;
+        int panelW = 376, panelH = Text.bandHeight(s) + 26 + 3 * tally + notes * noteStep + (1 + stage.clearChoices) * rowStep;
+        int left = (width - panelW) / 2, top = Math.min(20, (224 - panelH) / 2);
         panel(s, left, top, panelW, panelH, 1f);
-        int y = heading(s, clearHead, left, top, panelW, 1f, false) + 8;
-        int textL = left + 24, textR = left + panelW - 24;
+        int y = heading(s, msg(s, "clear.title", Map.of("zone", Stages.name(arena.stage()))), left, top, panelW, 1f, false) + 8;
+        int textL = width / 2 - 136, textR = width / 2 + 136;
         // Results rows: yellow names, HUD counter digits, as Sonic 2 tallies its bonuses.
         result(s, msg(s, "results.badniks"), stage.stageKills, textL, textR, y);
-        result(s, msg(s, "results.best_combo"), run.bestCombo, textL, textR, y + 16);
-        result(s, msg(s, "results.level"), run.level + 1, textL, textR, y + 32);
-        y += 52;
+        result(s, msg(s, "results.best_combo"), run.bestCombo, textL, textR, y + tally);
+        result(s, msg(s, "results.level"), run.level + 1, textL, textR, y + 2 * tally);
+        y += 3 * tally + 2 + letters.above;
         if (stage.emeraldNew) {
-            Text.menuCentred(s, Text.menuFit(s, msg(s, "clear.emerald_reward", Map.of("effect", emeraldEffect(s, arena.stage()))), panelW - 20),
+            Text.menuCentred(s, Text.menuFit(s, msg(s, "clear.emerald_reward", Map.of("effect", emeraldEffect(s, arena.stage()))), panelW - 16),
                     y, Text.YELLOW, 1f);
-            y += nativeFont ? 10 : 12;
+            y += noteStep;
         }
         if (stage.newUnlocks != 0) {
-            Text.menuCentred(s, Text.menuFit(s, msg(s, "clear.unlocked", Map.of("items", unlockList(s, stage.newUnlocks))), panelW - 20),
+            Text.menuCentred(s, Text.menuFit(s, msg(s, "clear.unlocked", Map.of("items", unlockList(s, stage.newUnlocks))), panelW - 16),
                     y, Text.YELLOW, 1f);
-            y += nativeFont ? 10 : 12;
+            y += noteStep;
         }
         y += 2;
         Text.menu(s, msg(s, "clear.next_zone"), left + 12, y, Text.GREY, 1f);
-        y += nativeFont ? 12 : 13;
+        y += rowStep;
+        bar(s, left + 12, left + panelW - 12, y + rowStep * stage.menuIndex);
         for (int i = 0; i < stage.clearChoices; i++) {
             boolean selected = stage.menuIndex == i;
             String label = i == stage.clearChoices - 1 ? msg(s, "clear.retire")
@@ -1025,34 +1142,37 @@ final class Hud {
         var run = s.gameService(RunState.class);
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        String head = msg(s, won ? "gameover.victory" : "gameover.defeat");
-        boolean nativeFont = Text.isCardNative(head) && Text.isMenuNative(msg(s, "gameover.try_again"));
-        int panelW = nativeFont ? 300 : 356, left = (width - panelW) / 2, top = 26;
+        Text.Letters letters = Text.letters(s);
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int panelW = 344, left = (width - panelW) / 2, top = switch (letters) { case ROM -> 26; case NAME -> 22; case SHAPED -> 8; };
+        int panelH = shaped ? 162 : 164, line = shaped ? 17 : 16;
         float alpha = Math.min(1f, stage.phaseFrames / 30f);
-        panel(s, left, top, panelW, 164, alpha);
-        int y = heading(s, head, left, top, panelW, alpha, !won) + 8;
+        panel(s, left, top, panelW, panelH, alpha);
+        int y = heading(s, msg(s, won ? "gameover.victory" : "gameover.defeat"), left, top, panelW, alpha, !won) + 8;
         if (alpha < 1f) return;
-        int textL = left + 24, textR = left + panelW - 24;
+        int textL = width / 2 - 126, textR = width / 2 + 126;
         result(s, msg(s, "results.zones_cleared"), run.stagesCleared, textL, textR, y);
-        result(s, msg(s, "results.badniks"), run.kills, textL, textR, y + 16);
-        result(s, msg(s, "results.best_combo"), run.bestCombo, textL, textR, y + 32);
-        Text.menu(s, msg(s, "results.time"), textL, y + 52, Text.YELLOW, 1f);
-        Text.hudNumber(s, clock(run.frames), textR, y + 48, 1f);
-        y += 70;
+        result(s, msg(s, "results.badniks"), run.kills, textL, textR, y + line);
+        result(s, msg(s, "results.best_combo"), run.bestCombo, textL, textR, y + 2 * line);
+        Text.menu(s, msg(s, "results.time"), textL, y + 3 * line + 4, Text.YELLOW, 1f);
+        Text.hudNumber(s, clock(run.frames), textR, y + 3 * line, 1f);
+        y += 4 * line + 6;
         // The ring bank: what this run added, in the HUD's own RINGS lettering.
         Text.hudLabel(s, "RINGS", textL, y, false);
         Text.hudNumber(s, Integer.toString(stage.bankedThisRun), textR, y, 1f);
-        Text.menuRight(s, msg(s, "gameover.bank_total", Map.of("total", profile.bank)), textR, y + 20, Text.WHITE, 1f);
+        y += shaped ? 24 : 20;
+        Text.menuRight(s, msg(s, "gameover.bank_total", Map.of("total", profile.bank)), textR, y, Text.WHITE, 1f);
+        y += letters.rows;
         String note = stage.newUnlocks != 0 ? msg(s, "gameover.new_unlocks", Map.of("items", unlockList(s, stage.newUnlocks)))
                 : run.rules != 0 ? msg(s, "gameover.rules_bonus", Map.of("bonus", Rules.totalBonus(run.rules))) : "";
-        if (!note.isEmpty()) Text.menu(s, Text.menuFit(s, note, panelW - 48), textL, y + 32, stage.newUnlocks != 0 ? Text.YELLOW : Text.RED, 1f);
+        Text.menuCentred(s, Text.menuFit(s, note, panelW - 24), y, stage.newUnlocks != 0 ? Text.YELLOW : Text.RED, 1f);
         if (stage.phaseFrames < 60) return;
         String[] options = {msg(s, "gameover.try_again"), msg(s, "gameover.title")};
-        int optY = top + 164 + 6;
+        int optY = top + panelH + 4 + letters.above;
         int maxOptW = Math.max(Text.menuWidth(s, options[0]), Text.menuWidth(s, options[1]));
         int optW = Math.min(width - 20, Math.max(120, maxOptW + 24)), optL = (width - optW) / 2;
-        int optStep = nativeFont ? 12 : 14;
-        panel(s, optL, optY - 4, optW, optStep * 2 + 6, 1f);
+        int optStep = letters.rows;
+        panel(s, optL, optY - letters.above - 2, optW, optStep * 2 + 6, 1f);
         for (int i = 0; i < options.length; i++) {
             boolean selected = stage.menuIndex == i;
             Text.menuCentred(s, options[i], optY + i * optStep, selected ? Text.YELLOW : Text.WHITE, 1f);

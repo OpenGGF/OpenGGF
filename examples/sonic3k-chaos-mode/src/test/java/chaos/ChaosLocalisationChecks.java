@@ -2,6 +2,7 @@ package chaos;
 
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.mutators.MutatorOption;
 import com.openggf.mods.mutators.OwnedMutator;
 import com.openggf.mods.testing.ModTestKit;
@@ -22,6 +23,29 @@ public final class ChaosLocalisationChecks {
 
     private static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
+    }
+
+    /** Menus, sidegames and their results in all languages; the overlay's cards in one language of each kind of letters. */
+    private static void everyLanguageFits(ModMessages messages) {
+        for (String tag : ALL_LOCALES) {
+            UiMessages.selectLanguage(tag);
+            try {
+                ChaosControllerChecks.menusAndSidegames(messages);
+                for (String receipt : List.of("cancelled", "no_score", "pong_won", "pong 1 2", "snake 3 6", "stack 12 24",
+                        "rhythm 22 30", "defence 5 10")) {
+                    String text = ChaosSidegame.resultText(messages, ChaosSidegame.RESULT + receipt);
+                    check(!text.contains(ChaosSidegame.RESULT) && !text.contains("{"), "Unworded result: " + text);
+                    check(!text.equals(ChaosSidegame.resultText(null, ChaosSidegame.RESULT + receipt)), "English result: " + text);
+                    check(ChaosUi.wrap(null, text, 288, 3, tag).size() <= 2, "Result needs three lines: " + text);
+                }
+                if (List.of("de", "ru", "ja", "ar", "hi", "th").contains(tag)) {
+                    ChaosControllerChecks.fiveActiveEffects(messages);
+                    ChaosControllerChecks.activationCard(messages, new int[] {320, 400}, new int[] {40});
+                }
+            } catch (AssertionError failure) {
+                throw new AssertionError(tag + ": " + failure.getMessage(), failure);
+            }
+        }
     }
 
     public static void packagedCatalogTranslatesAll27MutatorFamiliesLive() throws Exception {
@@ -81,6 +105,7 @@ public final class ChaosLocalisationChecks {
 
                 UiMessages.selectLanguage("es-419");
                 check("Modo Caos de Sonic3K".equals(descriptor.displayName()), descriptor.displayName());
+                everyLanguageFits(descriptor.messages());
                 check(kit.findings().isEmpty(), "Runtime findings: " + kit.findings());
                 check(kit.disabledOwners().isEmpty(), "Disabled owners: " + kit.disabledOwners());
             } finally {

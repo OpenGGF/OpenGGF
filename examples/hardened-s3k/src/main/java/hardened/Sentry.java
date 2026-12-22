@@ -139,7 +139,7 @@ public final class Sentry extends AbstractObjectInstance
         long live = manager.getActiveObjects().stream()
                 .filter(o -> o instanceof Spore && !o.isDestroyed()).count();
         if (live + 2 > EncounterPlan.PROJECTILE_CAP) {
-            encounter().abort("Too many spores; retry the encounter");
+            encounter().abort("result.abort.spores");
             return false;
         }
         var first = spawnChild(() -> Spore.aimed(getX(), getY() - 12, aimX, aimY - 10));
@@ -147,7 +147,7 @@ public final class Sentry extends AbstractObjectInstance
                 : spawnChild(() -> Spore.aimed(getX(), getY() - 12, aimX, aimY + 10));
         if (!allocated(second)) {
             if (first != null) ObjectLifetimeOps.expireDynamic(first);
-            encounter().abort("The ambush could not start safely; retry");
+            encounter().abort("result.abort.start");
             return false;
         }
         volleys++;

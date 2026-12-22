@@ -3,6 +3,7 @@ package infinite;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.BitmapFont;
 import com.openggf.mods.ui.LevelOverlayCanvas;
+import com.openggf.mods.ui.TextLayout;
 import com.openggf.level.objects.ObjectServices;
 import java.util.Locale;
 import java.util.Map;
@@ -10,7 +11,7 @@ import java.util.Map;
 /** Tiny code-drawn HUD glyphs; no external art or GPU-owned state to restore. */
 public final class CourseHud {
     CourseHud() { }
-    private static final String ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-:>!";
+    private static final String ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-:>!,;";
     private static final String GLYPHS =
             "111101101101111"
             + "010110010010111"
@@ -52,7 +53,9 @@ public final class CourseHud {
             + "000000111000000"
             + "000010000010000"
             + "100010001010100"
-            + "010010010000010";
+            + "010010010000010"
+            + "000000000010100"
+            + "000010000010100";
     private final BitmapFont font = BitmapFont.binary(ALPHABET, GLYPHS, 3, 5, 4);
     public static String speedText(CourseController course) {
         return String.format(Locale.ROOT, "SPEED %.2fX", course.speedMultiplier());
@@ -78,8 +81,6 @@ public final class CourseHud {
     }
     public void draw(ObjectServices services, CourseController course) {
         ModMessages messages = services.gameService(ModMessages.class);
-        float board = course.openingBoardAlpha();
-        if (board > 0) drawBoard(services, course, board, messages);
         String topLine = msg(messages, "hud.top", Map.of("score", course.topScore()), topText(course));
         String scoreLine = msg(messages, "hud.score", Map.of("score", services.gameState().getScore()),
                 "SCORE " + services.gameState().getScore());
@@ -92,11 +93,12 @@ public final class CourseHud {
                 "RINGS " + services.levelGamestate().getRings());
         String lives = msg(messages, "hud.lives", Map.of("lives", course.displayLives()),
                 "LIVES " + course.displayLives());
-        int step = fitsFont(topLine) && fitsFont(scoreLine) ? 16 : 18;
+        int livesX = 16 + measure(services, rings, 2) + 12, ringsY = 56;
+        float board = course.openingBoardAlpha();
+        if (board > 0) drawBoard(services, course, board, messages, livesX + measure(services, lives, 2));
         text(services, topLine, 16, 8, true);
-        text(services, scoreLine, 16, 8 + step, true);
-        text(services, speedLine, 16, 8 + step * 2, true);
-        int ringsY = 8 + step * 3;
+        text(services, scoreLine, 16, 24, true);
+        text(services, speedLine, 16, 40, true);
         if (ringsFlashing(course)) {
             // In danger the ring count flashes red, as the stock counter does at zero.
             if (fitsFont(rings)) {
@@ -106,7 +108,7 @@ public final class CourseHud {
         } else {
             text(services, rings, 16, ringsY, true);
         }
-        text(services, lives, 16 + measure(services, rings, 2) + 12, ringsY, true);
+        text(services, lives, livesX, ringsY, true);
         if (!course.gameOver() && course.resumePhase() == CourseController.RESUME_NONE
                 && course.speedMultiplier() < 32 && course.secondsRemaining() <= 5) {
             String warning = msg(messages, "hud.speed_up_in", Map.of("seconds", course.secondsRemaining()),
@@ -147,7 +149,7 @@ public final class CourseHud {
                 : "";
         if (!rank.isEmpty()) {
             int scale = rankNum == 1 ? 3 : 2;
-            glyphs(services, rank, Math.max(4, (services.camera().getWidth() - measure(services, rank, scale)) / 2), 64, scale,
+            glyphs(services, rank, Math.max(4, (services.camera().getWidth() - measure(services, rank, scale)) / 2), 70, scale,
                     1f, 0.82f, 0.19f, 1f);
         }
         centred(services, course.canContinue()
@@ -191,9 +193,15 @@ public final class CourseHud {
     private static boolean fitsFont(String text) {
         for (int i = 0; i < text.length(); i++) {
             char c = Character.toUpperCase(text.charAt(i));
-            if (c != ' ' && ALPHABET.indexOf(c) < 0) return false;
+            // Some languages group a number's digits with a no-break space.
+            if (!Character.isSpaceChar(c) && ALPHABET.indexOf(c) < 0) return false;
         }
         return true;
+    }
+    /** Arabic, Devanagari, Bengali and Thai: the host draws their joined or stacked letters in a taller line. */
+    static boolean tall(String text) {
+        return text.chars().anyMatch(c -> c >= 0x0600 && c <= 0x06FF || c >= 0x0900 && c <= 0x09FF
+                || c >= 0x0E00 && c <= 0x0E7F);
     }
 
     private int measure(ObjectServices services, String text, int scale) {
@@ -223,11 +231,12 @@ public final class CourseHud {
         text(services, text, x, y, shadow, 2);
     }
     /** The zone's top 10, top right, over a translucent panel that fades as the run gets going. */
-    private void drawBoard(ObjectServices services, CourseController course, float alpha, ModMessages messages) {
+    private void drawBoard(ObjectServices services, CourseController course, float alpha, ModMessages messages, int countsEnd) {
         var top = services.gameService(Leaderboard.class).top(course.zone());
         String heading = msg(messages, "board.top_ten_scores", "TOP 10 SCORES");
         int width = Math.max(168, measure(services, heading, 2) + 16);
-        int left = services.camera().getWidth() - width - 8, y = 56;
+        // On a narrow screen it starts below the ring and life counts.
+        int left = services.camera().getWidth() - width - 8, y = countsEnd < left ? 56 : 72;
         int headerH = fitsFont(heading) ? 22 : 26;
         int height = headerH + 4 + Leaderboard.SIZE * 12;
         canvas(services).fill(left, y, width, height, colour(0.04f, 0.06f, 0.2f, 0.7f * alpha));
@@ -235,7 +244,9 @@ public final class CourseHud {
         String noticeId = services.gameService(Leaderboard.class).persistenceNotice();
         if (noticeId != null) {
             String notice = noticeId.startsWith("save.") ? msg(messages, noticeId, noticeId) : noticeId;
-            text(services, notice, 8, services.camera().getHeight() - (fitsFont(notice) ? 12 : 20), true, 1);
+            var rows = TextLayout.wrap(notice, services.camera().getWidth() - 16, row -> measure(services, row, 1));
+            int foot = services.camera().getHeight() - (fitsFont(notice) ? 12 : 20);
+            for (int i = 0; i < rows.size(); i++) text(services, rows.get(i), 8, foot - (rows.size() - 1 - i) * 11, true, 1);
         }
         for (int i = 0; i < Leaderboard.SIZE; i++) {
             String line = boardLine(i + 1, i < top.size() ? top.get(i) : null);
@@ -257,7 +268,8 @@ public final class CourseHud {
         if (fitsFont(text)) {
             font.draw(overlay, text.toUpperCase(Locale.ROOT), x, y, scale, argb);
         } else {
-            overlay.text(text, x, y, argb);
+            // A tall line starts higher, so it stands on about the same row as the others.
+            overlay.text(text, x, tall(text) ? y - 4 : y, argb);
         }
     }
 

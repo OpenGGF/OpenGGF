@@ -769,14 +769,11 @@
       }
     }
   },
-  "sidegame.score.defence": "STOPPED {score}  SPRINGS {springs}",
+  "sidegame.score.defence": "STOPPED {score}",
   "@sidegame.score.defence": {
     "description": "Score readout for Badnik Defence.",
     "placeholders": {
       "score": {
-        "type": "int"
-      },
-      "springs": {
         "type": "int"
       }
     }
@@ -784,6 +781,75 @@
   "sidegame.quit_hint": "START OR ESC: QUIT (NO PENALTY)",
   "@sidegame.quit_hint": {
     "description": "Bottom quit hint on all Chaos sidegames."
+  },
+  "sidegame.result.cancelled": "Cancelled. No reward this time.",
+  "@sidegame.result.cancelled": {
+    "description": "Receipt text after the player quits a sidegame."
+  },
+  "sidegame.result.no_score": "No score this time. Back to the chaos!",
+  "@sidegame.result.no_score": {
+    "description": "Receipt text after a sidegame that ended without a point."
+  },
+  "sidegame.result.pong_won": "Three returns! Five rings are on their way.",
+  "@sidegame.result.pong_won": {
+    "description": "Receipt text after winning Ring Pong; the rings are paid out next."
+  },
+  "sidegame.result.pong": "{score, plural, one {# return} other {# returns}}, so no rings.",
+  "@sidegame.result.pong": {
+    "description": "Receipt text after losing Ring Pong with one or two returns; three were needed.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.result.snake": "{score, plural, one {# ring eaten} other {# rings eaten}}.",
+  "@sidegame.result.snake": {
+    "description": "Receipt text with the score of Ring Snake.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.result.stack": "{score, plural, one {# line cleared} other {# lines cleared}}.",
+  "@sidegame.result.stack": {
+    "description": "Receipt text with the score of Monitor Stack.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.result.rhythm": "{score, plural, one {# beat hit} other {# beats hit}}.",
+  "@sidegame.result.rhythm": {
+    "description": "Receipt text with the score of Shield Beat.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.result.defence": "{score, plural, one {# badnik stopped} other {# badniks stopped}}.",
+  "@sidegame.result.defence": {
+    "description": "Receipt text with the score of Badnik Defence.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "sidegame.result.breather": "{result} {seconds} second Chaos breather.",
+  "@sidegame.result.breather": {
+    "description": "Receipt text of a sidegame: the score sentence (one of sidegame.result.pong to defence), then how long no new Chaos effect starts. Seconds are always even, from 2 to 30.",
+    "placeholders": {
+      "result": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "effect.bobble-head.name": "Bobble Head",
   "@effect.bobble-head.name": {

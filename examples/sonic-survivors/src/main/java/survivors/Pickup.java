@@ -214,7 +214,7 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
                 playRingSound(run, rings);
                 player.addRings(rings);
                 if (run != null) { run.ringsCollected += rings; run.gainXp((int) Math.round(rings * run.xpScale())); }
-                if (stage != null) stage.banner("SUPER RING", rings + " RINGS", 75, Draw.GOLD);
+                if (stage != null) stage.banner(monitorName(value), "chest.rings_count", 0, rings, 75, Draw.GOLD);
                 return;
             }
             case MON_SHOES -> player.giveSpeedShoes();
@@ -234,14 +234,15 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
         return run == null ? 10 : Math.max(10, 2 * run.toll(0));
     }
 
+    /** The message naming what a monitor held. */
     static String monitorName(int frame) {
         return switch (frame) {
-            case MON_RINGS -> "SUPER RING";
-            case MON_SHOES -> "SPEED SHOES";
-            case MON_SHIELD -> "SHIELD";
-            case MON_STARS -> "INVINCIBLE";
-            case MON_EGGMAN -> "EGGMAN BOMB!";
-            default -> "RING MAGNET";
+            case MON_RINGS -> "monitor.super_ring";
+            case MON_SHOES -> "monitor.speed_shoes";
+            case MON_SHIELD -> "monitor.shield";
+            case MON_STARS -> "monitor.invincible";
+            case MON_EGGMAN -> "monitor.eggman_bomb";
+            default -> "monitor.ring_magnet";
         };
     }
 

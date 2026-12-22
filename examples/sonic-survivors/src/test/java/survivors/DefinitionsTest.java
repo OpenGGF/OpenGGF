@@ -131,6 +131,15 @@ class DefinitionsTest {
         assertEquals(List.of(), bad, "catalogue strings outside Sonic 2's menu font");
     }
 
+    @Test void onlyScriptsThatJoinOrStackTheirLettersNeedShapedText() {
+        for (String text : List.of("Größe Żółw", "Уровень 4 → 5", "生存", "レベルアップ", "서바이벌")) {
+            assertFalse(Text.needsShaping(text), text);
+        }
+        for (String text : List.of("درع", "ڈھال", "ढाल", "ঢাল", "โล่")) assertTrue(Text.needsShaping(text), text);
+        assertEquals("Lager EMERALD HILL", Text.visible("Lager \u2068EMERALD HILL\u2069"),
+                "NameFont would draw the direction marks around a name as boxes");
+    }
+
     @Test void chestPrizeRowsFitTheirPanel() {
         int inner = Hud.CHEST_PANEL_W - 20, gap = 16;
         var bad = new java.util.ArrayList<String>();

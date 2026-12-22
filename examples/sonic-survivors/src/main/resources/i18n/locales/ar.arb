@@ -18,6 +18,9 @@
   "boss.arz": "ملكة Whisp",
   "boss.wfz": "بطل Balkiry",
   "boss.ooz": "حارس النفط",
+  "boss.silver_sonic": "Silver Sonic",
+  "boss.eggman": "إغمان",
+  "boss.dive": "انقضاض",
   "event.0": "مطر جوز الهند",
   "event.1": "انهمار كيميائي",
   "event.2": "عاصفة Whisp",
@@ -78,6 +81,12 @@
   "chest.ring_hoard": "كنز حلقات",
   "chest.rings_count": "{count} حلقة",
   "chest.continue": "Start: متابعة",
+  "monitor.super_ring": "حلقة خارقة",
+  "monitor.speed_shoes": "أحذية السرعة",
+  "monitor.shield": "درع",
+  "monitor.invincible": "لا يُقهر",
+  "monitor.eggman_bomb": "قنبلة إغمان",
+  "monitor.ring_magnet": "مغناطيس الحلقات",
   "camp.zone_header": "المعسكر  {zone}",
   "camp.start": "بدء الجولة",
   "camp.tails_perk": "تحليق  مغناطيس واسع",
@@ -376,6 +385,27 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "529def6f3605d6a6841034adf3a757574863699d20a1542c3ffdc0a7fbec81b5",
+      "reviewed": false
+    }
+  },
+  "@boss.silver_sonic": {
+    "x-openggf": {
+      "sourceHash": "7181072c0a07f3b22bc34f20cc64d41cdd7ce4f9e5e38b5a1196852b24970fbb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.eggman": {
+    "x-openggf": {
+      "sourceHash": "504bb455c1172c3f9d9228c26f56f7b66cd5f4d6d0b34e52622a80ec2d444cbc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -796,6 +826,48 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "3691319b52fa2238607c53e8f87ec93e92d9bec3f17b9abfb2ebc52e6b197bc0",
+      "reviewed": false
+    }
+  },
+  "@monitor.super_ring": {
+    "x-openggf": {
+      "sourceHash": "b3591381103749cacdbaa04b81f36a9b1470a28a72682fbc4f05a6cdc0452e79",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.speed_shoes": {
+    "x-openggf": {
+      "sourceHash": "7ebda75b5d5782e138766cd295fd9b5d2d5f8caef2102567c62a6e99325e29f2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.shield": {
+    "x-openggf": {
+      "sourceHash": "7b88cce79ad7e890df088f31ebc548e7569678929e17e562559e60c1404f6394",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.invincible": {
+    "x-openggf": {
+      "sourceHash": "9e690975f56ab4dda2e39e7cd75e99e7c97113ea6cd22f6382bca59f9958cfde",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.eggman_bomb": {
+    "x-openggf": {
+      "sourceHash": "783a7ace955aafed28f6efbe1fc143ed6f808a536a73e40f08ec1395cf4968ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.ring_magnet": {
+    "x-openggf": {
+      "sourceHash": "96ae256a8ec55beafb6cf13c2933fdc56cfe339e033a434610e80cd9101654cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

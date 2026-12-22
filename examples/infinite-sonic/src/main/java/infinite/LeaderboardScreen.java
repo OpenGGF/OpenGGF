@@ -165,7 +165,7 @@ final class LeaderboardScreen {
         } else {
             LevelOverlayCanvas overlay = new LevelOverlayCanvas(graphics, viewport, 224);
             int argb = Math.round(Math.clamp(alpha, 0f, 1f) * 255) << 24 | (rgb & 0xFFFFFF);
-            overlay.text(label, Math.max(4, cx - overlay.textWidth(label) / 2), y, argb);
+            overlay.text(label, Math.max(4, cx - overlay.textWidth(label) / 2), CourseHud.tall(label) ? y - 4 : y, argb);
         }
     }
 

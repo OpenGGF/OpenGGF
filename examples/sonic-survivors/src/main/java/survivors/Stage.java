@@ -67,7 +67,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     // Camp sub-pages: Eggman's Rules and the records.
     static final int PAGE_CAMP = 0, PAGE_RULES = 1, PAGE_RECORDS = 2, PAGE_SHOP = 3;
     static final int RECORD_TABS = 4;
-    int campPage, recordsTab;
+    int campPage, recordsPage;
     boolean leftHeld, rightHeld;
     // An opened chest: what it gave. Item codes: upgrade id, 100 + evolution, -1 rings.
     final int[] chestItems = new int[CHEST_ITEMS];
@@ -1493,7 +1493,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     private void recordsMenu(AbstractPlayableSprite player) {
         int move = menuMove(player) + menuSideways(player);
         if (move != 0) {
-            recordsTab = Math.floorMod(recordsTab + move, RECORD_TABS);
+            recordsPage = Math.floorMod(recordsPage + move, Hud.recordPages(services()));
             services().playSfx(0xCD);
         }
         if (menuConfirm(player)) closeCampPage(CAMP_RECORDS);
