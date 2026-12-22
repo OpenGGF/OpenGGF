@@ -6,6 +6,8 @@ import com.openggf.control.PlayerInputState;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.util.Collections;
@@ -32,12 +34,16 @@ class TestLegalDisclaimerWidescreenLayout {
         // The page header (and its scope tag at the window's right edge) spans the window; the body
         // stays inside the centred native 320 page.
         int tagX = 400 - 8 - (MenuChrome.compactWidth("FAN PROJECT") + 10) + 5;
+        int continueX = 400 - 8 - MenuChrome.compactWidth("CONTINUE");
+        int enterX = continueX - 4 - MenuChrome.keyCapWidth("Enter") + 3;
         assertEquals(List.of(new Text("LEGAL NOTICE", 9, 9), new Text("FAN PROJECT", tagX, 10),
-                new Text("BODY", 40 + 22, 41)), font.texts);
+                new Text("BODY", 40 + 22, 41), new Text("ENTER", enterX, MenuChrome.FOOTER_Y + 6),
+                new Text("CONTINUE", continueX, MenuChrome.FOOTER_Y + 6)), font.texts);
     }
 
-    @Test
-    void waitingOnTheFirstPageShowsItsNumberThenContinueOnTheLastPage() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {0, LegalDisclaimerState.READING_FRAMES})
+    void nextWorksBeforeAndAfterTheWaitAndOnlyTheLastPageShowsContinue(int readingFrames) throws Exception {
         LegalDisclaimerScreen screen = new LegalDisclaimerScreen(new com.openggf.graphics.FadeManager());
         RecordingFont font = new RecordingFont();
         setField(screen, "renderer", new RecordingRenderer());
@@ -48,7 +54,7 @@ class TestLegalDisclaimerWidescreenLayout {
         ((LegalDisclaimerState) state.get(screen)).onFadeInComplete();
 
         InputHandler input = new InputHandler();
-        for (int i = 0; i < LegalDisclaimerState.READING_FRAMES; i++) {
+        for (int i = 0; i < readingFrames; i++) {
             screen.update(input);
         }
         screen.drawForTesting();
