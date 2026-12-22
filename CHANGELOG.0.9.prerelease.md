@@ -25,6 +25,7 @@ matching area heading; see the
   Angel Island also avoids allocating a background framebuffer as wide as the level.
   Levels with an input overlay now use the same checks for the window framebuffer
   as other levels. This reduces graphics state queries in Sonic 3 & Knuckles.
+  Ordinary levels keep the cheaper drawing path after Sonic 2's two-player demo.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one. The optional Player Bounds
   outline follows the displayed pose.
