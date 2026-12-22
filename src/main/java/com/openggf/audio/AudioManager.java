@@ -1843,6 +1843,24 @@ public class AudioManager implements MusicRestoreSink {
         return true;
     }
 
+    /** Whether a scene may admit a creator clip now (not during rewind replay or a held restore). */
+    boolean admitsSceneSfx() {
+        return !(suppressingRewindReplay() || heldReverseRestore.blocksSfxAdmission());
+    }
+
+    /** The decoded PCM of a declared creator clip, for hosts that mix it themselves. */
+    java.util.Optional<StreamedMusicPort.SfxPcm> namespacedSfxPcm(StreamedMusicPort.SfxRef sfx) {
+        java.util.Objects.requireNonNull(sfx, "sfx");
+        return streamedMusicPort.sfxPcm(sfx);
+    }
+
+    /** The player's SFX volume as a gain, for clips mixed after the main mix. */
+    float sceneSfxVolume() {
+        var config = configuredServicesOrNull();
+        int percent = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
+        return (float) volumeGain(percent) / AudioPresentationMixer.UNITY_GAIN;
+    }
+
     public boolean playMusic(GameMusic music) {
         Integer musicId = resolveMusic(sourcePublication.base().profile(), music);
         if (musicId == null) {
