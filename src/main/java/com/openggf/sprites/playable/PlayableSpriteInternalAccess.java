@@ -10,6 +10,15 @@ public final class PlayableSpriteInternalAccess {
         controller.updateAtLevelEpoch(levelEpoch);
     }
 
+    /** Arms or clears the transient controller-directed attack row (see CourseControl#directAttack). */
+    public static void setDirectedAttack(AbstractPlayableSprite player, boolean armed) {
+        player.directedAttack = armed;
+    }
+
+    public static boolean isDirectedAttack(AbstractPlayableSprite player) {
+        return player.directedAttack;
+    }
+
     /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
     public static void lockControllerCopy(AbstractPlayableSprite player) {
         player.writeControlLocked(true, true);

@@ -14,6 +14,8 @@ public final class PlayableSheetAnimationBinding {
 
     /** Outside every stock host animation byte; private to installed creator sheets. */
     public static final int HOMING_DIVE_ID = 0x100;
+    /** Authored return flight on hosts whose normal flight fallback is a different pose. */
+    public static final int FLY_IN_ID = 0x110;
 
     static final class CanonicalProfile implements SpriteAnimationProfile {
         final Map<CanonicalAnimation, Integer> strides;
@@ -98,6 +100,12 @@ public final class PlayableSheetAnimationBinding {
         SpriteAnimationSet scripts = new SpriteAnimationSet();
         for (var canonical : CanonicalAnimation.values()) {
             int id = host.resolveNativeId(canonical);
+            // Keep the actual flight cycle separate from the host's fallback (e.g. Spring).
+            // Bind it here so native-frame aliases relocate its mappings with the other scripts.
+            if (id < 0 && canonical == CanonicalAnimation.TAILS_FLY
+                    && art.animationSet().getScript(canonical.ordinal()) != null) {
+                id = FLY_IN_ID;
+            }
             if (id < 0) continue;
             var selected = resolve(canonical, art.animationSet(), host);
             var script = art.animationSet().getScript(selected.ordinal());

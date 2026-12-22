@@ -37,8 +37,10 @@ public final class CdDonorNames {
     private CdDonorNames() { }
 
     public static ObjectSpriteSheet results(ObjectSpriteSheet sheet) throws IOException {
-        if (CrossGameFeatureProvider.isActive()) return donorResults(sheet);
         var definition = StageCharacterPresentation.activeDefinition();
+        // Borrowing Data Select also loads stage art for the previews. Only a stock
+        // character has a name in the donor font. Creator keys include the owner ID.
+        if (definition == null && CrossGameFeatureProvider.isActive()) return donorResults(sheet);
         var presentation = StageCharacterPresentation.presentation(definition, GameId.SCD);
         if (presentation == null || presentation.displayName() == null) return sheet;
         var name = CharacterNameComposer.composeToWidth(presentation.displayName(), font(sheet),

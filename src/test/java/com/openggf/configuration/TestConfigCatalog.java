@@ -144,6 +144,7 @@ class TestConfigCatalog {
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_ASPECT, "global");
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER, "sonic");
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
+        assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
     }
 
     @Test
@@ -201,6 +202,7 @@ class TestConfigCatalog {
                 "ULTRA_21_9", "SUPER_32_9");
         Set<String> crossGameValues = Set.of("off", "s1", "s2", "s3k", "scd");
 
+        assertLaunchEnum("soundtrack", Set.of("s3k", "s3"), SonicConfiguration.LAUNCH_S3K_SOUNDTRACK);
         assertLaunchEnum("aspect", aspectValues,
                 SonicConfiguration.LAUNCH_S1_ASPECT,
                 SonicConfiguration.LAUNCH_S2_ASPECT,
@@ -263,7 +265,8 @@ class TestConfigCatalog {
                 SonicConfiguration.LAUNCH_S3K_DEBUG_TOOLS,
                 SonicConfiguration.LAUNCH_S3K_ASPECT,
                 SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER,
-                SonicConfiguration.LAUNCH_S3K_SIDEKICK
+                SonicConfiguration.LAUNCH_S3K_SIDEKICK,
+                SonicConfiguration.LAUNCH_S3K_SOUNDTRACK
         };
     }
 }

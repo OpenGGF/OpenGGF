@@ -33,7 +33,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.*;
@@ -89,7 +89,7 @@ class TestS3kPatternAtlasBatches {
         stepModuleQueue(context);
         assertTrue(kosm.isIdle(), "The module is queued for VBlank, not yet visible");
 
-        try (var surface = PresentationOffscreenTestContext.openConfigured(320, 224, CORE_41)) {
+        try (var surface = PresentationOffscreenTestContext.openConfigured(320, 224, ENGINE_CORE)) {
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
             doReturn(unpackOffsets).when(calls).supportsPixelUnpackOffsets();

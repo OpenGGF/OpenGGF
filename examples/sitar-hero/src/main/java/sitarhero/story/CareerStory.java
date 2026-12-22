@@ -1,9 +1,11 @@
 package sitarhero.story;
 
+import com.openggf.mods.ModMessages;
 import sitarhero.model.Roster;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static sitarhero.model.Roster.*;
 
@@ -13,7 +15,7 @@ public final class CareerStory {
 
     public record Line(Roster speaker, String text, boolean action) {
         public Line {
-            display(text, 150);
+            display(text, 300);
             if (speaker == null && !action) throw new IllegalArgumentException("A stage direction must be an action");
         }
     }
@@ -21,7 +23,7 @@ public final class CareerStory {
     public record Scene(String id, String title, List<Line> lines) {
         public Scene {
             display(id, 80);
-            display(title, 50);
+            display(title, 120);
             lines = List.copyOf(lines);
         }
     }
@@ -40,6 +42,27 @@ public final class CareerStory {
         };
     }
 
+    /** Translates a scene's title and lines through the mod's message catalog. */
+    public static Scene scene(String sceneId, Roster performer, List<String> installedGames, ModMessages messages) {
+        Scene base = scene(sceneId, performer, installedGames);
+        if (messages == null) return base;
+        String prefix = "story.scene." + sceneId.replace('-', '_');
+        boolean hasPerformerLine = performer != null && performer.available(installedGames);
+        var translated = new ArrayList<Line>(base.lines().size());
+        int authoredIndex = 0;
+        for (int i = 0; i < base.lines().size(); i++) {
+            Line orig = base.lines().get(i);
+            String key;
+            if (hasPerformerLine && i == base.lines().size() - 2) {
+                key = prefix + ".p." + performer.name().toLowerCase(Locale.ROOT);
+            } else {
+                key = prefix + ".l." + authoredIndex++;
+            }
+            translated.add(new Line(orig.speaker(), messages.text(key), orig.action()));
+        }
+        return new Scene(base.id(), messages.text(prefix + ".title"), translated);
+    }
+
     public static String retryQuip(Roster performer) {
         return switch (performer) {
             case SONIC -> "One more? I heard a good groove in there.";
@@ -50,6 +73,11 @@ public final class CareerStory {
             case MECHA_SONIC -> "Playback reviewed. A claw taps the opening count.";
             case EGG_ROBO -> "The sticks are retrieved. The stool is adjusted.";
         };
+    }
+
+    public static String retryQuip(Roster performer, ModMessages messages) {
+        return messages == null ? retryQuip(performer)
+                : messages.text("story.quip.retry." + performer.name().toLowerCase(Locale.ROOT));
     }
 
     public static String successQuip(Roster performer) {
@@ -64,9 +92,14 @@ public final class CareerStory {
         };
     }
 
+    public static String successQuip(Roster performer, ModMessages messages) {
+        return messages == null ? successQuip(performer)
+                : messages.text("story.quip.success." + performer.name().toLowerCase(Locale.ROOT));
+    }
+
     private static void display(String text, int bound) {
         if (text == null || text.isBlank() || text.length() > bound
-                || text.chars().anyMatch(c -> c < 32 || c > 126))
+                || text.chars().anyMatch(c -> c < 32 || c == 127))
             throw new IllegalArgumentException("Unsupported story text");
     }
 

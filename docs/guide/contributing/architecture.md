@@ -475,8 +475,30 @@ and `TestObjectRemovalCallbackOwnership`.
 
 ## Rendering Pipeline
 
-The rendering pipeline is GPU-based (OpenGL 4.1 core profile). Contributors adding
-objects or zones rarely need to interact with it directly.
+`DesktopGlProfile` sets the request order for GLFW windows and offscreen EGL
+core contexts. Start with 4.1. Windows and Linux can retry with 4.0 and 3.3.
+Requesting the minimum first can hide support for newer presets because
+[EGL can grant exactly the version requested](https://registry.khronos.org/EGL/specs/eglspec.1.5.pdf#page=60).
+Only an `EGL_BAD_MATCH` from context creation triggers a lower request.
+Offscreen tests stay on EGL even if every request fails.
+Keep macOS on forward-compatible 4.1 for game and capture windows.
+[GLFW's Cocoa backend](https://github.com/glfw/glfw/blob/3.4/src/nsgl_context.m)
+maps 3.x requests to Apple's 3.2 profile, below the renderer's minimum.
+
+All three versions use the same renderer. [OpenGL 3.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf#page=381)
+is the first core version with per-instance attribute divisors, sampler objects
+and explicit GLSL attribute locations. On 3.2 these need extensions or separate
+implementations. Falling back to non-instanced batching alone would still
+leave shader linking and sampler state unresolved.
+
+Keep version selection at context creation and shader compilation. Bundled
+shaders use the GLSL 3.30 feature set. On older drivers the loader changes
+only the leading 4.10 directive. Both stages of a RetroArch pass target the
+current context, up to GLSL 4.10. Draw order, palette ownership and shader
+state restoration are the same on every profile. For example, read
+`GL_SAMPLER_BINDING` on the active texture unit. The indexed query needs
+[direct state access](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_direct_state_access.txt).
+See the [offscreen checks](headless-testing.md#offscreen-rendering-prerequisites).
 
 **What you need to know:**
 

@@ -49,6 +49,7 @@ public final class ConfigCatalog {
         // ---- DERIVED (never on disk) ----
         put(SCREEN_WIDTH_PIXELS, derived(INT, "Derived screen width in pixels (from display.aspect)"));
         put(SCREEN_HEIGHT_PIXELS, derived(INT, "Derived screen height in pixels (always 224)"));
+        put(S3K_USE_SONIC_3_MUSIC, derived(BOOL, "Sonic 3 music selected for the running Sonic 3&K game"));
 
         // ───────────────── NORMAL SECTIONS ─────────────────
 
@@ -65,6 +66,8 @@ public final class ConfigCatalog {
         put(DISPLAY_HUD_TIME_HUNDREDTHS, of("display", "hudTimeHundredths", BOOL,
                 "Show hundredths of a second in the HUD's TIME (0:00.00), as Sonic CD does; "
                 + "the original three games show whole seconds"));
+        put(DISPLAY_JAPANESE_GRAPHICS, of("display", "japaneseGraphics", BOOL,
+                "Use Japanese names and trademark variants in Sonic 2 and Sonic 3 & Knuckles"));
         put(DISPLAY_SPRITE_SCANLINE_LIMIT, of("display", "spriteScanlineLimit", BOOL,
                 "Enforce native sprite-table capacity and per-scanline count and pixel-width limits; "
                 + "disabling retains explicit sprite masks"));
@@ -344,6 +347,8 @@ public final class ConfigCatalog {
                 "Default Sonic 3&K launch profile: main character"));
         put(LAUNCH_S3K_SIDEKICK, of("launch.s3k", "sidekick", STRING,
                 "Default Sonic 3&K launch profile: sidekicks in follow order"));
+        put(LAUNCH_S3K_SOUNDTRACK, ofEnum("launch.s3k", "soundtrack",
+                "Music for Sonic 3&K (s3k or s3)", Set.of("s3k", "s3")));
 
         // discord
         put(DISCORD_RICH_PRESENCE_ENABLED, of("discord", "enabled", BOOL,
@@ -351,7 +356,7 @@ public final class ConfigCatalog {
         put(DISCORD_RICH_PRESENCE_SHOW_TIMER, of("discord", "showTimer", BOOL,
                 "Show the level timer in Rich Presence"));
         put(DISCORD_RICH_PRESENCE_SHOW_ZONE, of("discord", "showZone", BOOL,
-                "Show the zone and act in Rich Presence"));
+                "Show zone, act and stage details in Rich Presence"));
 
         // capture (trace video capture)
         put(CAPTURE_OUTPUT_DIR, of("capture", "outputDir", STRING,

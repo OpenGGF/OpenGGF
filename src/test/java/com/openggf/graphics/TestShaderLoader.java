@@ -1,9 +1,12 @@
 package com.openggf.graphics;
 
+import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlDriver;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +19,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class TestShaderLoader {
+
+    @Test
+    void desktopHeaderFollowsTheGrantedContext() {
+        GlDriver previous = GL.driver();
+        try {
+            for (int version : new int[]{330, 400, 410}) {
+                GL.install((GlDriver) Proxy.newProxyInstance(GlDriver.class.getClassLoader(),
+                        new Class<?>[]{GlDriver.class}, (proxy, method, args) -> switch (method.getName()) {
+                            case "isEmbedded" -> false;
+                            case "desktopGlslVersion" -> version;
+                            default -> throw new AssertionError(method);
+                        }));
+                assertEquals("#version " + version + " core\n", ShaderLoader.versionHeader());
+            }
+        } finally {
+            GL.install(previous);
+        }
+    }
 
     @Test
     public void loadShaderSourceFindsBasicVertexShader() throws IOException {

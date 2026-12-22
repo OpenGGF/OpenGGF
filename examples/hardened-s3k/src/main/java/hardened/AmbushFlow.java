@@ -11,6 +11,8 @@ import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.mode.GameplayFrameDisposition;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.Level;
+import com.openggf.mods.ModMessages;
+import java.util.Map;
 
 /** Session-owned presentation holds around ordinary native gameplay and checkpoint reloads. */
 public final class AmbushFlow implements GameplayFrameController, RewindSnapshottable<AmbushFlow.Snapshot> {
@@ -28,6 +30,7 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
     private static final float RESULT_DIM = .56f;
     private final EncounterState encounter;
     private final Canvas canvas;
+    private final ModMessages messages;
     private Level installedLevel;
     private Screen screen = Screen.ENTRY;
     private int presentationTicks;
@@ -36,7 +39,13 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
     private boolean freshRetry;
     private InputHandler liveInput;
 
-    AmbushFlow(EncounterState encounter, Canvas canvas) { this.encounter = encounter; this.canvas = canvas; }
+    AmbushFlow(EncounterState encounter, Canvas canvas, ModMessages messages) {
+        this.encounter = encounter;
+        this.canvas = canvas;
+        this.messages = messages;
+    }
+    private String t(String id) { return messages != null ? messages.text(id) : id; }
+    private String t(String id, Map<String, ?> args) { return messages != null ? messages.text(id, args) : id; }
     public Screen screen() { return screen; }
     void attachInput(InputHandler input) { liveInput = input; canvas.refreshPrompts(input); }
     boolean ownsMenuInput(InputHandler input) { return screen != Screen.PLAY || input.logical().menuStart(); }
@@ -61,7 +70,7 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
                     && spawn.x() == EncounterPlan.POST_X && spawn.y() == EncounterPlan.POST_Y);
             if (nativePost) change(Screen.ENTRY);
             else {
-                encounter.abort("The surveyed checkpoint is unavailable");
+                encounter.abort("result.abort.checkpoint");
                 change(Screen.FAILED);
             }
         }
@@ -180,7 +189,7 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
                 if (presentationTicks < 10) canvas.rect(0, 0, Canvas.WIDTH, Canvas.HEIGHT, 0xC0201A,
                         .32f * (10 - presentationTicks) / 10f);
                 drawStatus();
-                drawCoach("CAUGHT!", Canvas.ALERT);
+                drawCoach(t("hud.caught"), Canvas.ALERT);
             }
             // Continue from the result panel's dim backdrop to black, with no brightness pop.
             case RETRY, EXIT -> canvas.rect(0, 0, Canvas.WIDTH, Canvas.HEIGHT, 0x000000,
@@ -191,11 +200,18 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
 
     /** Top-right volley pips, clear of the native SCORE/TIME/RINGS digits. */
     private void drawStatus() {
-        canvas.rect(214, 6, 98, 16, Canvas.INK, .86f);
-        canvas.border(214, 6, 98, 16, 0x4E7A66);
-        canvas.label("VOLLEYS", 220, 9, Canvas.SAGE);
+        String label = t("hud.volleys");
+        int labelWidth = canvas.width(label, 1);
+        int pipsWidth = EncounterPlan.VOLLEY_COUNT * 12 + 4;
+        int boxWidth = Math.max(98, labelWidth + pipsWidth + 16);
+        int left = Canvas.WIDTH - 8 - boxWidth;
+        int height = Canvas.fitsCompact(label) ? 16 : 20;
+        canvas.rect(left, 6, boxWidth, height, Canvas.INK, .86f);
+        canvas.border(left, 6, boxWidth, height, 0x4E7A66);
+        canvas.label(label, left + 6, Canvas.fitsCompact(label) || Canvas.tall(label) ? 9 : 7, Canvas.SAGE);
+        int pipStart = left + boxWidth - pipsWidth;
         for (int volley = 0; volley < EncounterPlan.VOLLEY_COUNT; volley++) {
-            int x = 287 + volley * 12;
+            int x = pipStart + volley * 12;
             boolean spent = encounter.volleys() > volley;
             canvas.rect(x - 1, 9, 10, 10, 0x061012);
             canvas.rect(x, 10, 8, 8, spent ? Canvas.AMBER : 0x2C4A40);
@@ -206,16 +222,16 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
     private String coachLine() {
         var state = encounter;
         boolean post = state.checkpointTouched();
-        return switch (state.phase()) {
-            case WAITING -> post ? "WALK IN. WATCH THE TELL" : "TOUCH THE STARPOST";
-            case TELL -> "WAIT FOR THE LOCK...";
-            case LOCKED -> "LOCKED! MOVE NOW!";
-            case VOLLEY_ONE -> "DODGE! ONE MORE VOLLEY";
-            case VOLLEY_TWO -> "LAST VOLLEY! KEEP CLEAR";
-            case RECOVERY -> "HOLD ON. EXIT OPENING";
+        return t(switch (state.phase()) {
+            case WAITING -> post ? "coach.walk_in" : "coach.touch_starpost";
+            case TELL -> "coach.wait_lock";
+            case LOCKED -> "coach.locked_move";
+            case VOLLEY_ONE -> "coach.volley_one";
+            case VOLLEY_TWO -> "coach.volley_two";
+            case RECOVERY -> "coach.recovery";
             // Clear also requires the physical post (EncounterState.afterGameplayTick).
-            case RESTING -> post ? "GO! REACH THE EXIT >" : "TOUCH THE POST, THEN EXIT";
-        };
+            case RESTING -> post ? "coach.go_exit" : "coach.touch_post_exit";
+        });
     }
     private int coachColour() {
         return switch (encounter.phase()) {
@@ -227,9 +243,15 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
     }
     /** Bottom bar that starts right of the native lives icon (x 16..60). */
     private void drawCoach(String line, int colour) {
-        canvas.rect(68, 198, 244, 17, Canvas.INK, .86f);
-        canvas.rect(68, 198, 244, 1, 0x4E7A66);
-        canvas.label(line, 68 + (244 - canvas.width(line, 1)) / 2, 202, colour);
+        boolean compact = Canvas.fitsCompact(line);
+        int y = compact ? 198 : 194;
+        int h = compact ? 17 : 22;
+        int w = canvas.width(line, 1);
+        int barX = w > 236 ? 8 : 68;
+        int barW = w > 236 ? 304 : 244;
+        canvas.rect(barX, y, barW, h, Canvas.INK, .86f);
+        canvas.rect(barX, y, barW, 1, 0x4E7A66);
+        canvas.label(line, barX + Math.max(4, (barW - w) / 2), compact ? 202 : Canvas.tall(line) ? 198 : 196, colour);
     }
     private void drawExitMarker(Camera camera) {
         boolean open = encounter.volleys() >= EncounterPlan.VOLLEY_COUNT && encounter.checkpointTouched()
@@ -245,16 +267,16 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
         canvas.rect(x - 12 + nudge, y, 20, 3, colour);
         canvas.rect(x + 4 + nudge, y - 3, 3, 9, colour);
         canvas.rect(x + 7 + nudge, y - 1, 2, 5, colour);
-        String word = open ? "EXIT" : "WAIT";
-        canvas.label(word, x - canvas.width(word, 1) / 2, y - 14, colour);
+        String word = t(open ? "marker.exit" : "marker.wait");
+        canvas.label(word, x - canvas.width(word, 1) / 2, Canvas.fitsCompact(word) ? y - 14 : y - 18, colour);
     }
 
     private void drawEntryCard(int drop) {
         if (drop >= 80) return;
-        canvas.panel(146 + drop, 66);
-        canvas.center("POST TWO AMBUSH", 154 + drop, Canvas.GOLD, 2);
-        canvas.center("TOUCH THE POST. WATCH THE TELL.", 180 + drop, Canvas.MINT);
-        canvas.center("DODGE 2 VOLLEYS, THEN EXIT.", 194 + drop, Canvas.MINT);
+        canvas.panel(142 + drop, 70);
+        canvas.headline(t("title.heading"), 150 + drop, Canvas.GOLD);
+        canvas.center(t("entry.line1"), 176 + drop, Canvas.MINT);
+        canvas.center(t("entry.line2"), 192 + drop, Canvas.MINT);
     }
 
     private void drawResult(LevelManager level) {
@@ -262,41 +284,44 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
         int rise = Math.max(0, SLIDE_TICKS - presentationTicks) * 2;
         canvas.rect(0, 0, Canvas.WIDTH, Canvas.HEIGHT, 0x071319, RESULT_DIM);
         int top = 46 + rise;
-        canvas.panel(top, 138);
+        canvas.panel(top, 140);
         boolean aborted = state.aborted();
         boolean post = hasPhysicalPost(level);
-        String title = screen == Screen.CLEAR ? "AMBUSH CLEARED" : aborted ? "UNAVAILABLE"
-                : screen == Screen.FAILED ? "CAUGHT!" : "PAUSED";
+        String title = t(screen == Screen.CLEAR ? "result.clear.title" : aborted ? "result.unavailable.title"
+                : screen == Screen.FAILED ? "hud.caught" : "result.paused.title");
         int titleColour = screen == Screen.CLEAR ? Canvas.CLEAR : screen == Screen.FAILED && !aborted
                 ? Canvas.ALERT : Canvas.GOLD;
         canvas.headline(title, top + 9, titleColour);
         if (screen == Screen.CLEAR) {
-            canvas.center("BOTH VOLLEYS DODGED", top + 36, Canvas.MINT);
+            canvas.center(t("result.clear.subtitle"), top + 34, Canvas.MINT);
             // Admitted gameplay ticks since movement was released; the native HUD
             // TIME also counts the entry hold, so this is labelled as seconds.
             int centis = state.ticks() * 100 / 60;
             var player = level.getObjectManager().getObjectServices().playerQuery().mainPlayerOrNull();
             int rings = player == null ? 0 : player.getRingCount();
-            canvas.center(String.format(java.util.Locale.ROOT, "%d.%02d SEC   RINGS %d",
-                    centis / 100, centis % 100, rings), top + 50, Canvas.SAGE);
+            String seconds = String.format(java.util.Locale.ROOT, "%d.%02d", centis / 100, centis % 100);
+            canvas.center(t("result.clear.stats", Map.of("seconds", seconds, "rings", rings)), top + 50, Canvas.SAGE);
         } else if (aborted) {
-            canvas.centerWrapped(state.failureReason(), top + 36, Canvas.MINT, 2);
+            String reason = state.failureReason();
+            String display = reason.startsWith("result.abort.") ? t(reason) : reason;
+            canvas.centerWrapped(display, top + 34, Canvas.MINT, 2);
         } else if (screen == Screen.FAILED) {
-            canvas.center("MOVE THE MOMENT IT LOCKS", top + 36, Canvas.MINT);
-            canvas.center(post ? "THE STARPOST KEEPS YOUR PLACE" : "NO STARPOST YET: FRESH START",
+            canvas.center(t("result.failed.tip"), top + 34, Canvas.MINT);
+            canvas.center(t(post ? "result.failed.with_post" : "result.failed.no_post"),
                     top + 50, Canvas.SAGE);
         } else {
-            canvas.center("THE AMBUSH WAITS FOR YOU", top + 36, Canvas.MINT);
-            canvas.center(post ? "RETRY RETURNS TO THE STARPOST" : "RETRY STARTS FRESH",
+            canvas.center(t("result.paused.subtitle"), top + 34, Canvas.MINT);
+            canvas.center(t(post ? "result.paused.with_post" : "result.paused.no_post"),
                     top + 50, Canvas.SAGE);
         }
         int count = screen == Screen.PAUSED ? 3 : 2;
         for (int row = 0; row < count; row++) {
-            String text = screen == Screen.PAUSED && row == 0 ? "RESUME" : row == count - 1 ? "RETURN TO TITLE"
-                    : post ? "RETRY FROM STARPOST" : "START FRESH";
+            String text = t(screen == Screen.PAUSED && row == 0 ? "result.option.resume"
+                    : row == count - 1 ? "result.option.return_title"
+                    : post ? "result.option.retry_post" : "result.option.start_fresh");
             canvas.option(text, top + 72 + row * 17, row == selected, presentationTicks);
         }
-        canvas.center(canvas.directionPrompt() + " CHOOSE   " + canvas.confirmPrompt() + " SELECT",
+        canvas.center(t("menu.controls", Map.of("direction", canvas.directionPrompt(), "confirm", canvas.confirmPrompt())),
                 top + 124, Canvas.SAGE);
     }
     @Override public String key() { return "hardened-s3k:flow"; }
@@ -306,5 +331,5 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
         titleRequest = saved.titleRequest(); freshRetry = saved.freshRetry();
     }
     @Override public void resetForMissingSnapshot() { newLaunch(); }
-    @Override public void close() { encounter.abort("Encounter closed"); }
+    @Override public void close() { encounter.abort("result.abort.closed"); }
 }

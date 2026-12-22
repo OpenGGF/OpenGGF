@@ -1,0 +1,32 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "menu.no_games": "Agrega Sonic 1, Sonic 2 o Sonic 3 & Knuckles desde la pantalla de título para jugar Asalto de jefes.",
+  "picker.empty_route": "Agrega jefes a la izquierda para crear una ruta.",
+  "hint.add": "Agregar",
+  "@menu.no_games": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c18b715a308df76d2b8d1eb3ff6dd026508ac5cfff051de211d74bfc67a19ad6",
+      "reviewed": false
+    }
+  },
+  "@picker.empty_route": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4678c8d5a32c13b0aa2a3f3563ae90d10ce797736018a1a3179c511c1eb3012a",
+      "reviewed": false
+    }
+  },
+  "@hint.add": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9bcbe24924c2a6fb432f50d63cebdafd5871dff891480ff56dfaa055c8f7a698",
+      "reviewed": false
+    }
+  }
+}

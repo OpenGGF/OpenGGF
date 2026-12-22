@@ -4,6 +4,9 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.control.TouchMenuPointer;
 import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.text.HostText;
+import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.TextFace;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuFeedback;
@@ -195,12 +198,15 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
                     case TITLE -> MenuChrome.compact(font, value, x, y, MenuChrome.GOLD);
                     case SECTION -> MenuChrome.section(font, value, x, y, 296);
                     case FIELD -> {
-                        int split = value.indexOf(": ");
-                        if (split < 0) MenuChrome.compact(font, value, x, y, MenuChrome.TEXT);
+                        int start = ModManagerScreen.fieldValue(value);
+                        if (start == 0) MenuChrome.compact(font, value, x, y, MenuChrome.TEXT);
                         else {
-                            String label = value.substring(0, split + 2);
-                            MenuChrome.compact(font, label, x, y, MenuChrome.DIM);
-                            MenuChrome.compact(font, value.substring(split + 2), x + MenuChrome.compactWidth(label), y, MenuChrome.TEXT);
+                            String label = value.substring(0, start);
+                            String content = value.substring(start);
+                            // Arabic and Urdu read label first from the right, so their value stands to its left.
+                            boolean fromRight = HostText.shared().shape(label, TextFace.COMPACT, HostTextContext.current()).rightToLeft();
+                            MenuChrome.compact(font, label, fromRight ? x + MenuChrome.compactWidth(content) : x, y, MenuChrome.DIM);
+                            MenuChrome.compact(font, content, fromRight ? x : x + MenuChrome.compactWidth(label), y, MenuChrome.TEXT);
                         }
                     }
                     case FINDING -> {
@@ -214,11 +220,12 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
                 }
             }
             @Override public void readingField(String value, int x, int y, int column, ModManagerScreen.Tone tone) {
-                int split = value.indexOf(": ");
+                int start = ModManagerScreen.fieldValue(value);
+                String label = value.substring(0, start).stripTrailing();
                 // The aligned column already separates label from value, so the drawn label drops the
                 // colon, as Settings details and the playback failure page do; the line keeps it.
-                MenuChrome.compact(font, value.substring(0, split), x, y, MenuChrome.DIM);
-                MenuChrome.compact(font, value.substring(split + 2), x + column, y, MenuChrome.TEXT);
+                MenuChrome.compact(font, label.substring(0, label.length() - 1), x, y, MenuChrome.DIM);
+                MenuChrome.compact(font, value.substring(start), x + column, y, MenuChrome.TEXT);
             }
             @Override public void scrollbar(int x, int top, int height, int first, int visible, int total) {
                 MenuChrome.scrollbar(font, x, top, height, first, visible, total);

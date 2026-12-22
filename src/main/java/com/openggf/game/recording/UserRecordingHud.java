@@ -4,6 +4,7 @@ import com.openggf.game.presentation.TransportHud;
 import com.openggf.configuration.GlfwKeyNameResolver;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PixelFontTextRenderer;
+import com.openggf.i18n.UiMessages;
 
 public final class UserRecordingHud {
     public static final String HOLD_PROMPT_TEXT = "Hold Shift+Record for 1 Sec to Begin Recording";
@@ -52,10 +53,10 @@ public final class UserRecordingHud {
             String verification = verificationLabel(secondary);
             if (verification.startsWith("DESYNC F:")) {
                 return new TransportHud.Message(TransportHud.Status.PLAY_WARNING, "DESYNC",
-                        verification.substring("DESYNC ".length()), "Tab: Details", -1);
+                        verification.substring("DESYNC ".length()), detailsHint(), -1);
             }
             return new TransportHud.Message(state.amberWarning() ? TransportHud.Status.PLAY_WARNING : TransportHud.Status.PLAY,
-                    fast ? "FF" : "PLAY", frames, verification.isEmpty() ? "Tab: Details" : verification + "  Tab: Details", -1);
+                    fast ? "FF" : "PLAY", frames, verification.isEmpty() ? detailsHint() : verification + "  " + detailsHint(), -1);
         }
         String title = switch (primary) {
             case "REC ERROR" -> "ERR";
@@ -65,6 +66,11 @@ public final class UserRecordingHud {
         return new TransportHud.Message(state.redWarning() ? TransportHud.Status.ERROR
                 : state.amberWarning() ? TransportHud.Status.WARNING : TransportHud.Status.STOP,
                 title, frameLabel(state.frame()), secondary, -1);
+    }
+
+    /** Transport-plate hint naming the Tab key that opens the replay details. */
+    public static String detailsHint() {
+        return UiMessages.text("menu.transport.tab_details");
     }
 
     private static String keyLabel(int key) {

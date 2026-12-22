@@ -1,0 +1,1646 @@
+{
+  "@@locale": "en",
+  "mod.name": "Super Sonic Bros.",
+  "@mod.name": {
+    "description": "Mod display name shown in the Mod Manager. Keep brand title."
+  },
+  "mod.description": "A platform fighter for one to four players. Sonic, Tails, Knuckles, Robotnik, Mecha Sonic, Egg Robo and Rhinobot battle on ten islands cut from Sonic 3 & Knuckles zones. Damage builds from 0% and the more you have, the further you fly. Stock, time and stamina modes, CPU opponents at nine levels, teams and monitors.",
+  "@mod.description": {
+    "description": "Mod description shown in the Mod Manager."
+  },
+  "common.on": "ON",
+  "@common.on": {
+    "description": "Toggle state: enabled."
+  },
+  "common.off": "OFF",
+  "@common.off": {
+    "description": "Toggle state: disabled."
+  },
+  "common.yes": "YES",
+  "@common.yes": {
+    "description": "Affirmative choice."
+  },
+  "common.no": "NO",
+  "@common.no": {
+    "description": "Negative choice."
+  },
+  "common.back": "BACK",
+  "@common.back": {
+    "description": "Menu button to return to the previous screen."
+  },
+  "common.random": "RANDOM",
+  "@common.random": {
+    "description": "Random fighter or stage option."
+  },
+  "common.cpu": "CPU",
+  "@common.cpu": {
+    "description": "Computer-controlled player label."
+  },
+  "common.player": "P{number}",
+  "@common.player": {
+    "description": "Short human player slot tag (e.g. P1).",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "title.press_start": "PRESS START",
+  "@title.press_start": {
+    "description": "Prompt blinking on the title screen."
+  },
+  "title.tagline": "A FAN-MADE FIGHTER. EVERY SPRITE AND SONG FROM YOUR ROM",
+  "@title.tagline": {
+    "description": "Footer line on the title screen."
+  },
+  "menu.versus": "VERSUS",
+  "@menu.versus": {
+    "description": "Main menu button for local versus battle."
+  },
+  "menu.classic": "CLASSIC",
+  "@menu.classic": {
+    "description": "Main menu button for single-player Classic ladder."
+  },
+  "menu.rules": "RULES",
+  "@menu.rules": {
+    "description": "Main menu button for match rules and voice settings."
+  },
+  "menu.move_list": "MOVE LIST",
+  "@menu.move_list": {
+    "description": "Main menu button for the fighter move list and training demo."
+  },
+  "menu.records": "RECORDS",
+  "@menu.records": {
+    "description": "Main menu button for lifetime play records."
+  },
+  "menu.how_to_play": "HOW TO PLAY",
+  "@menu.how_to_play": {
+    "description": "Main menu button for instructions and controls."
+  },
+  "menu.exit": "EXIT",
+  "@menu.exit": {
+    "description": "Main menu button to return to the OpenGGF title."
+  },
+  "menu.footer": "UP/DOWN CHOOSE   Z/A CONFIRM   X/B BACK",
+  "@menu.footer": {
+    "description": "Control hint at the bottom of the main menu."
+  },
+  "select.heading": "CHOOSE YOUR FIGHTER",
+  "@select.heading": {
+    "description": "Heading on the character select screen."
+  },
+  "select.ready": "READY TO FIGHT!  PRESS START",
+  "@select.ready": {
+    "description": "Banner shown when enough fighters are chosen to start."
+  },
+  "select.footer": "JOIN: ATTACK ON ANY CONTROLLER   TAB KEY: ADD CPU",
+  "@select.footer": {
+    "description": "Control hint at the bottom of character select."
+  },
+  "select.panel.empty": "N/A",
+  "@select.panel.empty": {
+    "description": "Tab label on an empty player slot."
+  },
+  "select.panel.join": "PRESS ATTACK TO JOIN",
+  "@select.panel.join": {
+    "description": "Prompt inside an empty slot for a human player to join."
+  },
+  "select.panel.add_cpu": "ATTACK HERE FOR A CPU",
+  "@select.panel.add_cpu": {
+    "description": "Prompt inside an empty slot to add a CPU fighter."
+  },
+  "select.panel.choose": "CHOOSE!",
+  "@select.panel.choose": {
+    "description": "Prompt inside an active slot before a fighter is picked."
+  },
+  "select.panel.costume": "< {name} >",
+  "@select.panel.costume": {
+    "description": "Costume selector row on a player panel.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "select.panel.cpu_level": "< LV {level} >",
+  "@select.panel.cpu_level": {
+    "description": "CPU level selector row (1-9) on a CPU panel.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "stage.heading": "CHOOSE A STAGE",
+  "@stage.heading": {
+    "description": "Heading on the stage select screen."
+  },
+  "stage.random_subtitle": "LET FATE DECIDE",
+  "@stage.random_subtitle": {
+    "description": "Subtitle when the Random stage cell is highlighted."
+  },
+  "stage.footer": "{zone} ZONE - {subtitle}",
+  "@stage.footer": {
+    "description": "Footer showing the selected zone proper name and stage subtitle.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "stage.subtitle.aiz": "JUNGLE LEDGE",
+  "@stage.subtitle.aiz": {
+    "description": "Stage subtitle for Angel Island."
+  },
+  "stage.subtitle.hcz": "RUIN TERRACE",
+  "@stage.subtitle.hcz": {
+    "description": "Stage subtitle for Hydrocity."
+  },
+  "stage.subtitle.mgz": "HILLTOP SHRINE",
+  "@stage.subtitle.mgz": {
+    "description": "Stage subtitle for Marble Garden."
+  },
+  "stage.subtitle.cnz": "BUMPER DECK",
+  "@stage.subtitle.cnz": {
+    "description": "Stage subtitle for Carnival Night."
+  },
+  "stage.subtitle.icz": "CRYSTAL SHELF",
+  "@stage.subtitle.icz": {
+    "description": "Stage subtitle for IceCap."
+  },
+  "stage.subtitle.lbz": "GANTRY WALK",
+  "@stage.subtitle.lbz": {
+    "description": "Stage subtitle for Launch Base."
+  },
+  "stage.subtitle.mhz": "TOADSTOOL GLADE",
+  "@stage.subtitle.mhz": {
+    "description": "Stage subtitle for Mushroom Hill."
+  },
+  "stage.subtitle.soz": "PYRAMID STEPS",
+  "@stage.subtitle.soz": {
+    "description": "Stage subtitle for Sandopolis."
+  },
+  "stage.subtitle.ssz": "TEMPLE IN THE CLOUDS",
+  "@stage.subtitle.ssz": {
+    "description": "Stage subtitle for Sky Sanctuary."
+  },
+  "stage.subtitle.dez": "FINAL PLATFORM",
+  "@stage.subtitle.dez": {
+    "description": "Stage subtitle for Death Egg."
+  },
+  "rules.heading": "RULES",
+  "@rules.heading": {
+    "description": "Heading on the Rules screen."
+  },
+  "rules.footer": "LEFT/RIGHT CHANGE   X/B SAVE AND RETURN",
+  "@rules.footer": {
+    "description": "Control hint at the bottom of the Rules screen."
+  },
+  "rules.row.mode": "MODE",
+  "@rules.row.mode": {
+    "description": "Rule row: match mode."
+  },
+  "rules.row.stocks": "STOCKS",
+  "@rules.row.stocks": {
+    "description": "Rule row: number of lives in Stock mode."
+  },
+  "rules.row.time_limit": "TIME LIMIT",
+  "@rules.row.time_limit": {
+    "description": "Rule row: match length in Time mode."
+  },
+  "rules.row.stamina": "STAMINA",
+  "@rules.row.stamina": {
+    "description": "Rule row: starting hit points in Stamina mode."
+  },
+  "rules.row.monitors": "MONITORS",
+  "@rules.row.monitors": {
+    "description": "Rule row: item monitor drop frequency."
+  },
+  "rules.row.team_battle": "TEAM BATTLE",
+  "@rules.row.team_battle": {
+    "description": "Rule row: toggle team battle."
+  },
+  "rules.row.friendly_fire": "FRIENDLY FIRE",
+  "@rules.row.friendly_fire": {
+    "description": "Rule row: toggle teammate damage."
+  },
+  "rules.row.up_to_jump": "UP TO JUMP",
+  "@rules.row.up_to_jump": {
+    "description": "Rule row: toggle pressing up to jump."
+  },
+  "rules.row.damage_ratio": "DAMAGE RATIO",
+  "@rules.row.damage_ratio": {
+    "description": "Rule row: global damage multiplier."
+  },
+  "rules.row.stage_hazards": "STAGE HAZARDS",
+  "@rules.row.stage_hazards": {
+    "description": "Rule row: Toggle stage hazards (bumpers, bouncing platforms, rising water)."
+  },
+  "rules.row.fighter_voices": "FIGHTER VOICES",
+  "@rules.row.fighter_voices": {
+    "description": "Rule row: toggle AI example fighter win lines."
+  },
+  "rules.row.announcer_voice": "ANNOUNCER VOICE",
+  "@rules.row.announcer_voice": {
+    "description": "Rule row: toggle AI example announcer voice."
+  },
+  "rules.mode.stock": "STOCK",
+  "@rules.mode.stock": {
+    "description": "Match mode name: Stock (lives)."
+  },
+  "rules.mode.time": "TIME",
+  "@rules.mode.time": {
+    "description": "Match mode name: Time (timed match)."
+  },
+  "rules.mode.stamina": "STAMINA",
+  "@rules.mode.stamina": {
+    "description": "Match mode name: Stamina (HP)."
+  },
+  "rules.freq.low": "LOW",
+  "@rules.freq.low": {
+    "description": "Monitor drop frequency: low."
+  },
+  "rules.freq.medium": "MEDIUM",
+  "@rules.freq.medium": {
+    "description": "Monitor drop frequency: medium."
+  },
+  "rules.freq.high": "HIGH",
+  "@rules.freq.high": {
+    "description": "Monitor drop frequency: high."
+  },
+  "rules.value.minutes": "{count, plural, one {# MIN} other {# MIN}}",
+  "@rules.value.minutes": {
+    "description": "Time limit value in minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.value.stamina_hp": "{hp} HP",
+  "@rules.value.stamina_hp": {
+    "description": "Stamina hit points value.",
+    "placeholders": {
+      "hp": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.value.damage_ratio": "{ratio}X",
+  "@rules.value.damage_ratio": {
+    "description": "Damage multiplier formatted value (e.g. 1.0X).",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "rules.value.selected": "< {value} >",
+  "@rules.value.selected": {
+    "description": "Highlighted rule value with left/right arrows.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rules.summary.stock": "{count, plural, one {# STOCK} other {# STOCKS}}",
+  "@rules.summary.stock": {
+    "description": "Short rule summary for Stock mode.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.summary.time": "{count} MIN TIME",
+  "@rules.summary.time": {
+    "description": "Short rule summary for Time mode.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.summary.stamina": "{hp} HP STAMINA",
+  "@rules.summary.stamina": {
+    "description": "Short rule summary for Stamina mode.",
+    "placeholders": {
+      "hp": {
+        "type": "int"
+      }
+    }
+  },
+  "rules.summary.teams": "{base}  TEAMS",
+  "@rules.summary.teams": {
+    "description": "Rule summary when teams are enabled.",
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "rules.summary.no_items": "{base}  NO ITEMS",
+  "@rules.summary.no_items": {
+    "description": "Rule summary when monitors are off.",
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "rules.summary.teams_no_items": "{base}  TEAMS  NO ITEMS",
+  "@rules.summary.teams_no_items": {
+    "description": "Rule summary when teams are on and monitors are off.",
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "rules.help.mode.stock": "LAST FIGHTER WITH LIVES LEFT WINS",
+  "@rules.help.mode.stock": {
+    "description": "Help line for Stock mode."
+  },
+  "rules.help.mode.time": "MOST KOS WHEN TIME RUNS OUT WINS (FALLS COST A POINT)",
+  "@rules.help.mode.time": {
+    "description": "Help line for Time mode."
+  },
+  "rules.help.mode.stamina": "HIT POINTS INSTEAD OF DAMAGE: REACH ZERO AND YOU'RE OUT",
+  "@rules.help.mode.stamina": {
+    "description": "Help line for Stamina mode."
+  },
+  "rules.help.monitors": "HOW OFTEN MONITORS FALL ONTO THE STAGE",
+  "@rules.help.monitors": {
+    "description": "Help line for monitor frequency."
+  },
+  "rules.help.team_battle": "RED VS BLUE VS GREEN: SET TEAMS ON THE FIGHTER SCREEN",
+  "@rules.help.team_battle": {
+    "description": "Help line for Team Battle."
+  },
+  "rules.help.friendly_fire": "WHETHER TEAMMATES CAN HIT EACH OTHER",
+  "@rules.help.friendly_fire": {
+    "description": "Help line for Friendly Fire."
+  },
+  "rules.help.up_to_jump": "PRESSING UP ALSO JUMPS (CPUS NEVER USE IT)",
+  "@rules.help.up_to_jump": {
+    "description": "Help line for Up to Jump."
+  },
+  "rules.help.damage_ratio": "MULTIPLIES ALL DAMAGE",
+  "@rules.help.damage_ratio": {
+    "description": "Help line for Damage Ratio."
+  },
+  "rules.help.stage_hazards": "BUMPERS, BOUNCING PLATFORMS AND RISING WATER",
+  "@rules.help.stage_hazards": {
+    "description": "Help line for the Stage Hazards rule toggle."
+  },
+  "rules.help.fighter_voices": "AI EXAMPLE VOICES: FIGHTERS SAY A WIN LINE",
+  "@rules.help.fighter_voices": {
+    "description": "Help line for Fighter Voices."
+  },
+  "rules.help.announcer_voice": "AI EXAMPLE VOICE: THE ANNOUNCER CALLS EACH MATCH",
+  "@rules.help.announcer_voice": {
+    "description": "Help line for Announcer Voice."
+  },
+  "item.super_ring.name": "SUPER RING",
+  "@item.super_ring.name": {
+    "description": "Monitor item name."
+  },
+  "item.fire_shield.name": "FLAME SHIELD",
+  "@item.fire_shield.name": {
+    "description": "Monitor item name."
+  },
+  "item.bubble_shield.name": "BUBBLE SHIELD",
+  "@item.bubble_shield.name": {
+    "description": "Monitor item name."
+  },
+  "item.lightning_shield.name": "THUNDER SHIELD",
+  "@item.lightning_shield.name": {
+    "description": "Monitor item name."
+  },
+  "item.invincibility.name": "INVINCIBILITY",
+  "@item.invincibility.name": {
+    "description": "Monitor item name."
+  },
+  "item.speed_shoes.name": "SPEED SHOES",
+  "@item.speed_shoes.name": {
+    "description": "Monitor item name."
+  },
+  "item.eggman.name": "EGGMAN",
+  "@item.eggman.name": {
+    "description": "Monitor item name (explosive trap)."
+  },
+  "item.super_emerald.name": "SUPER EMERALD",
+  "@item.super_emerald.name": {
+    "description": "Monitor item name."
+  },
+  "item.super_ring.help": "HEALS 15%",
+  "@item.super_ring.help": {
+    "description": "Help line for Super Ring monitor."
+  },
+  "item.fire_shield.help": "BLOCKS ONE HIT, +15% ATTACK POWER",
+  "@item.fire_shield.help": {
+    "description": "Help line for Flame Shield monitor."
+  },
+  "item.bubble_shield.help": "BLOCKS ONE HIT, HARDER TO LAUNCH",
+  "@item.bubble_shield.help": {
+    "description": "Help line for Bubble Shield monitor."
+  },
+  "item.lightning_shield.help": "BLOCKS ONE HIT, AN EXTRA JUMP",
+  "@item.lightning_shield.help": {
+    "description": "Help line for Thunder Shield monitor."
+  },
+  "item.invincibility.help": "EIGHT SECONDS UNTOUCHABLE",
+  "@item.invincibility.help": {
+    "description": "Help line for Invincibility monitor."
+  },
+  "item.speed_shoes.help": "TEN SECONDS OF EXTRA SPEED",
+  "@item.speed_shoes.help": {
+    "description": "Help line for Speed Shoes monitor."
+  },
+  "item.eggman.help": "A TRAP: IT EXPLODES!",
+  "@item.eggman.help": {
+    "description": "Help line for Eggman monitor."
+  },
+  "item.super_emerald.help": "TWELVE SECONDS OF SUPER FORM",
+  "@item.super_emerald.help": {
+    "description": "Help line for Super Emerald monitor."
+  },
+  "costume.classic": "CLASSIC",
+  "@costume.classic": {
+    "description": "Default colour variant name."
+  },
+  "costume.emerald": "EMERALD",
+  "@costume.emerald": {
+    "description": "Sonic alternate colour name."
+  },
+  "costume.shadow": "SHADOW",
+  "@costume.shadow": {
+    "description": "Sonic dark colour variant name."
+  },
+  "costume.golden": "GOLDEN",
+  "@costume.golden": {
+    "description": "Sonic gold colour variant name."
+  },
+  "costume.silver": "SILVER",
+  "@costume.silver": {
+    "description": "Tails silver colour variant name."
+  },
+  "costume.sky": "SKY",
+  "@costume.sky": {
+    "description": "Tails sky-blue colour variant name."
+  },
+  "costume.rose": "ROSE",
+  "@costume.rose": {
+    "description": "Tails rose colour variant name."
+  },
+  "costume.2p_green": "2P GREEN",
+  "@costume.2p_green": {
+    "description": "Knuckles 2-player green colour variant name."
+  },
+  "costume.amethyst": "AMETHYST",
+  "@costume.amethyst": {
+    "description": "Knuckles purple colour variant name."
+  },
+  "costume.midnight": "MIDNIGHT",
+  "@costume.midnight": {
+    "description": "Knuckles dark colour variant name."
+  },
+  "costume.verdant": "VERDANT",
+  "@costume.verdant": {
+    "description": "Green alternate colour name."
+  },
+  "costume.cobalt": "COBALT",
+  "@costume.cobalt": {
+    "description": "Blue alternate colour name."
+  },
+  "costume.obsidian": "OBSIDIAN",
+  "@costume.obsidian": {
+    "description": "Dark alternate colour name."
+  },
+  "device.keys_arrows": "KEYS (ARROWS)",
+  "@device.keys_arrows": {
+    "description": "Input device label for arrow-key keyboard player."
+  },
+  "device.keys_wasd": "KEYS (WASD)",
+  "@device.keys_wasd": {
+    "description": "Input device label for WASD keyboard player."
+  },
+  "device.pad": "PAD {number}",
+  "@device.pad": {
+    "description": "Input device label for logical controller.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "device.gamepad": "GAMEPAD {number}",
+  "@device.gamepad": {
+    "description": "Input device label for numbered physical gamepad.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "device.gamepad_generic": "GAMEPAD",
+  "@device.gamepad_generic": {
+    "description": "Input device label for unnumbered gamepad."
+  },
+  "classic.heading": "CLASSIC",
+  "@classic.heading": {
+    "description": "Heading on the Classic mode setup screen."
+  },
+  "classic.subtitle": "SIX ROUNDS ACROSS THE ISLANDS. HOW FAR CAN YOU GO?",
+  "@classic.subtitle": {
+    "description": "Tagline on the Classic mode setup screen."
+  },
+  "classic.diff.easy": "EASY",
+  "@classic.diff.easy": {
+    "description": "Classic mode difficulty 1."
+  },
+  "classic.diff.normal": "NORMAL",
+  "@classic.diff.normal": {
+    "description": "Classic mode difficulty 2."
+  },
+  "classic.diff.hard": "HARD",
+  "@classic.diff.hard": {
+    "description": "Classic mode difficulty 3."
+  },
+  "classic.diff.very_hard": "VERY HARD",
+  "@classic.diff.very_hard": {
+    "description": "Classic mode difficulty 4."
+  },
+  "classic.diff.intense": "INTENSE",
+  "@classic.diff.intense": {
+    "description": "Classic mode difficulty 5."
+  },
+  "classic.diff.selector": "< {difficulty} >",
+  "@classic.diff.selector": {
+    "description": "Difficulty selector pill on Classic setup.",
+    "placeholders": {
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "classic.cleared_summary": "CLEARED ON {difficulty}   HIGH SCORE {score}",
+  "@classic.cleared_summary": {
+    "description": "Record line on Classic setup when fighter has cleared Classic.",
+    "placeholders": {
+      "difficulty": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.not_cleared_summary": "NOT YET CLEARED   HIGH SCORE {score}",
+  "@classic.not_cleared_summary": {
+    "description": "Record line on Classic setup when fighter has not cleared Classic.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.setup_footer": "LEFT/RIGHT CHOOSE   UP/DOWN ROW   ATTACK START",
+  "@classic.setup_footer": {
+    "description": "Control hint on Classic setup."
+  },
+  "classic.round_num": "ROUND {round}",
+  "@classic.round_num": {
+    "description": "Round number banner on Classic intro.",
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.round_banner": "ROUND {round}  {title}",
+  "@classic.round_banner": {
+    "description": "Top banner shown during Classic battle countdown.",
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "classic.round_title.versus": "VERSUS",
+  "@classic.round_title.versus": {
+    "description": "Classic round subtitle for a 1-on-1 match."
+  },
+  "classic.round_title.tag_team": "TAG TEAM",
+  "@classic.round_title.tag_team": {
+    "description": "Classic round 3 subtitle."
+  },
+  "classic.round_title.handicap": "HANDICAP: TWO AT ONCE",
+  "@classic.round_title.handicap": {
+    "description": "Classic round 4 subtitle."
+  },
+  "classic.round_title.steel_rival": "STEEL RIVAL",
+  "@classic.round_title.steel_rival": {
+    "description": "Classic round 5 subtitle."
+  },
+  "classic.round_title.final": "FINAL ROUND: THE DEATH EGG",
+  "@classic.round_title.final": {
+    "description": "Classic round 6 subtitle."
+  },
+  "classic.vs": "VS",
+  "@classic.vs": {
+    "description": "Versus separator between teams on Classic intro."
+  },
+  "classic.stage_zone": "{zone} ZONE",
+  "@classic.stage_zone": {
+    "description": "Stage zone label on Classic intro.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "classic.score": "SCORE {score}",
+  "@classic.score": {
+    "description": "Score line on Classic intro and game over.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.score_continues": "SCORE {score}   CONTINUES {continues}",
+  "@classic.score_continues": {
+    "description": "Score and continues count on Classic intro.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "continues": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.continue_heading": "CONTINUE?",
+  "@classic.continue_heading": {
+    "description": "Heading on Classic continue screen."
+  },
+  "classic.continue_cost": "CONTINUING COSTS {points} POINTS",
+  "@classic.continue_cost": {
+    "description": "Penalty note on Classic continue screen.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.congratulations": "CONGRATULATIONS!",
+  "@classic.congratulations": {
+    "description": "Heading on Classic clear screen."
+  },
+  "classic.clear_summary": "{fighter} CLEARED CLASSIC ON {difficulty}",
+  "@classic.clear_summary": {
+    "description": "Clear summary line on Classic ending.",
+    "placeholders": {
+      "fighter": {
+        "type": "String"
+      },
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "classic.clear_score_continues": "SCORE {score}   ({continues, plural, one {# CONTINUE} other {# CONTINUES}})",
+  "@classic.clear_score_continues": {
+    "description": "Score with continues on Classic ending.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "continues": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.clear_score_no_continues": "SCORE {score}   NO CONTINUES!",
+  "@classic.clear_score_no_continues": {
+    "description": "Score without continues on Classic ending.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "classic.thanks": "THANKS FOR PLAYING",
+  "@classic.thanks": {
+    "description": "Footer line on Classic clear screen."
+  },
+  "classic.game_over": "GAME OVER",
+  "@classic.game_over": {
+    "description": "Heading on Classic game over screen."
+  },
+  "pause.heading": "PAUSE",
+  "@pause.heading": {
+    "description": "Heading on the battle pause overlay."
+  },
+  "pause.continue": "CONTINUE",
+  "@pause.continue": {
+    "description": "Pause menu option to resume the match."
+  },
+  "pause.quit_match": "QUIT MATCH",
+  "@pause.quit_match": {
+    "description": "Pause menu option to leave the match."
+  },
+  "pause.by": "PAUSED BY {device}",
+  "@pause.by": {
+    "description": "Line showing which controller paused the match.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.sudden_death": "SUDDEN DEATH",
+  "@hud.sudden_death": {
+    "description": "Banner shown during Sudden Death tie-breaker."
+  },
+  "hud.out": "OUT",
+  "@hud.out": {
+    "description": "Status shown on HUD panel when fighter is eliminated."
+  },
+  "hud.stamina_hp": "{hp}HP",
+  "@hud.stamina_hp": {
+    "description": "Remaining stamina HP shown on HUD panel.",
+    "placeholders": {
+      "hp": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.combo": "{count, plural, one {# HIT} other {# HITS}}",
+  "@hud.combo": {
+    "description": "Combo counter shown above HUD panel during hitstun.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.go": "GO!",
+  "@hud.go": {
+    "description": "Battle countdown end call."
+  },
+  "hud.game": "GAME!",
+  "@hud.game": {
+    "description": "Battle finish call."
+  },
+  "results.no_contest": "NO CONTEST",
+  "@results.no_contest": {
+    "description": "Results heading when nobody won."
+  },
+  "results.draw": "DRAW!",
+  "@results.draw": {
+    "description": "Results heading on a multi-way tie."
+  },
+  "results.fighter_wins": "{fighter} WINS!",
+  "@results.fighter_wins": {
+    "description": "Results heading naming the winning fighter.",
+    "placeholders": {
+      "fighter": {
+        "type": "String"
+      }
+    }
+  },
+  "results.team_wins": "{team, select, red {RED TEAM WINS!} blue {BLUE TEAM WINS!} green {GREEN TEAM WINS!} other {TEAM WINS!}}",
+  "@results.team_wins": {
+    "description": "Results heading naming the winning team.",
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "results.col.ko": "KO",
+  "@results.col.ko": {
+    "description": "Results table column header: knockouts."
+  },
+  "results.col.fall": "FALL",
+  "@results.col.fall": {
+    "description": "Results table column header: falls."
+  },
+  "results.col.sd": "SD",
+  "@results.col.sd": {
+    "description": "Results table column header: self-destructs."
+  },
+  "results.col.dmg": "DMG",
+  "@results.col.dmg": {
+    "description": "Results table column header: damage dealt."
+  },
+  "results.place.1": "1ST",
+  "@results.place.1": {
+    "description": "First place rank label."
+  },
+  "results.place.2": "2ND",
+  "@results.place.2": {
+    "description": "Second place rank label."
+  },
+  "results.place.3": "3RD",
+  "@results.place.3": {
+    "description": "Third place rank label."
+  },
+  "results.place.other": "{place}TH",
+  "@results.place.other": {
+    "description": "Fourth or lower place rank label.",
+    "placeholders": {
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "results.continue": "PRESS ATTACK TO CONTINUE",
+  "@results.continue": {
+    "description": "Prompt at the bottom of the results screen."
+  },
+  "moves.dummy": "DUMMY",
+  "@moves.dummy": {
+    "description": "Overhead tag for the training dummy in the Move List."
+  },
+  "moves.input.jab": "ATTACK",
+  "@moves.input.jab": {
+    "description": "Move List input caption for neutral attack."
+  },
+  "moves.input.ftilt": "HOLD SIDE + ATTACK",
+  "@moves.input.ftilt": {
+    "description": "Move List input caption for forward tilt."
+  },
+  "moves.input.utilt": "HOLD UP + ATTACK",
+  "@moves.input.utilt": {
+    "description": "Move List input caption for up tilt."
+  },
+  "moves.input.dtilt": "HOLD DOWN + ATTACK",
+  "@moves.input.dtilt": {
+    "description": "Move List input caption for down tilt."
+  },
+  "moves.input.dash": "ATTACK WHILE RUNNING",
+  "@moves.input.dash": {
+    "description": "Move List input caption for dash attack."
+  },
+  "moves.input.fsmash": "TAP SIDE + ATTACK",
+  "@moves.input.fsmash": {
+    "description": "Move List input caption for forward smash."
+  },
+  "moves.input.usmash": "TAP UP + ATTACK",
+  "@moves.input.usmash": {
+    "description": "Move List input caption for up smash."
+  },
+  "moves.input.dsmash": "TAP DOWN + ATTACK",
+  "@moves.input.dsmash": {
+    "description": "Move List input caption for down smash."
+  },
+  "moves.input.nair": "AIR: ATTACK",
+  "@moves.input.nair": {
+    "description": "Move List input caption for neutral aerial."
+  },
+  "moves.input.fair": "AIR: FORWARD + ATTACK",
+  "@moves.input.fair": {
+    "description": "Move List input caption for forward aerial."
+  },
+  "moves.input.bair": "AIR: BACK + ATTACK",
+  "@moves.input.bair": {
+    "description": "Move List input caption for back aerial."
+  },
+  "moves.input.uair": "AIR: UP + ATTACK",
+  "@moves.input.uair": {
+    "description": "Move List input caption for up aerial."
+  },
+  "moves.input.dair": "AIR: DOWN + ATTACK",
+  "@moves.input.dair": {
+    "description": "Move List input caption for down aerial."
+  },
+  "moves.input.nspec": "SPECIAL",
+  "@moves.input.nspec": {
+    "description": "Move List input caption for neutral special."
+  },
+  "moves.input.sspec": "SIDE + SPECIAL",
+  "@moves.input.sspec": {
+    "description": "Move List input caption for side special."
+  },
+  "moves.input.uspec": "UP + SPECIAL",
+  "@moves.input.uspec": {
+    "description": "Move List input caption for up special."
+  },
+  "moves.input.dspec": "DOWN + SPECIAL",
+  "@moves.input.dspec": {
+    "description": "Move List input caption for down special."
+  },
+  "moves.input.grab": "SHIELD + ATTACK, THEN A DIRECTION",
+  "@moves.input.grab": {
+    "description": "Move List input caption for grab and throw."
+  },
+  "moves.stats.damage": "{damage}%   STARTUP {startup}F   LENGTH {length}F",
+  "@moves.stats.damage": {
+    "description": "Move List frame data line with damage.",
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      },
+      "startup": {
+        "type": "int"
+      },
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "moves.stats.no_damage": "-   STARTUP {startup}F   LENGTH {length}F",
+  "@moves.stats.no_damage": {
+    "description": "Move List frame data line without direct damage.",
+    "placeholders": {
+      "startup": {
+        "type": "int"
+      },
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "moves.stats.throws": "THROWS: {forward}% / {back}% / {up}% / {down}%",
+  "@moves.stats.throws": {
+    "description": "Move List throw damage line.",
+    "placeholders": {
+      "forward": {
+        "type": "int"
+      },
+      "back": {
+        "type": "int"
+      },
+      "up": {
+        "type": "int"
+      },
+      "down": {
+        "type": "int"
+      }
+    }
+  },
+  "records.heading": "RECORDS",
+  "@records.heading": {
+    "description": "Heading on the Records screen."
+  },
+  "records.summary": "MATCHES {matches}   YOUR WINS {wins}   BEST KOS {kos}   BEST DAMAGE {damage}",
+  "@records.summary": {
+    "description": "Summary stats line on Records screen.",
+    "placeholders": {
+      "matches": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      },
+      "kos": {
+        "type": "int"
+      },
+      "damage": {
+        "type": "int"
+      }
+    }
+  },
+  "records.col.fighter": "FIGHTER",
+  "@records.col.fighter": {
+    "description": "Records table column header."
+  },
+  "records.col.played": "PLAYED",
+  "@records.col.played": {
+    "description": "Records table column header."
+  },
+  "records.col.wins": "WINS",
+  "@records.col.wins": {
+    "description": "Records table column header."
+  },
+  "records.col.kos": "KOS",
+  "@records.col.kos": {
+    "description": "Records table column header."
+  },
+  "records.col.falls": "FALLS",
+  "@records.col.falls": {
+    "description": "Records table column header."
+  },
+  "howto.heading": "HOW TO PLAY {page}/{total}",
+  "@howto.heading": {
+    "description": "Heading on How to Play screen.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "howto.footer": "LEFT/RIGHT PAGE   ATTACK BACK",
+  "@howto.footer": {
+    "description": "Footer control hint on How to Play screen."
+  },
+  "howto.goal.heading": "THE GOAL",
+  "@howto.goal.heading": {
+    "description": "How to Play page 1 section heading."
+  },
+  "howto.goal.body": "EVERYONE STARTS AT 0%. HITS ADD DAMAGE, AND THE HIGHER IT GOES THE FURTHER YOU FLY. KNOCK RIVALS PAST THE EDGES OF THE SCREEN (THE BLAST LINES) TO SCORE A KO.",
+  "@howto.goal.body": {
+    "description": "How to Play page 1 goal explanation."
+  },
+  "howto.modes.heading": "MODES",
+  "@howto.modes.heading": {
+    "description": "How to Play page 1 section heading."
+  },
+  "howto.modes.stock": "STOCK: LAST ONE WITH LIVES LEFT WINS.",
+  "@howto.modes.stock": {
+    "description": "How to Play Stock mode line."
+  },
+  "howto.modes.time": "TIME: MOST KOS WINS. EACH FALL COSTS A POINT.",
+  "@howto.modes.time": {
+    "description": "How to Play Time mode line."
+  },
+  "howto.modes.stamina": "STAMINA: HIT POINTS INSTEAD OF DAMAGE.",
+  "@howto.modes.stamina": {
+    "description": "How to Play Stamina mode line."
+  },
+  "howto.recovery.heading": "RECOVERY",
+  "@howto.recovery.heading": {
+    "description": "How to Play page 1 section heading."
+  },
+  "howto.recovery.body": "JUMP AGAIN IN THE AIR, THEN UP + SPECIAL TO GET BACK. GRAB THE LEDGE, THEN CLIMB, JUMP, ROLL OR ATTACK.",
+  "@howto.recovery.body": {
+    "description": "How to Play page 1 recovery explanation."
+  },
+  "howto.keyboard.heading": "KEYBOARD",
+  "@howto.keyboard.heading": {
+    "description": "How to Play page 2 keyboard heading."
+  },
+  "howto.keyboard.arrows": "ARROWS: MOVE | Z: ATTACK | X: SPECIAL | C/SPACE: JUMP | V: SHIELD | ENTER: PAUSE",
+  "@howto.keyboard.arrows": {
+    "description": "How to Play keyboard layout 1. Keep key caps intact."
+  },
+  "howto.keyboard.wasd": "WASD: MOVE | F: ATTACK | G: SPECIAL | H: JUMP | R: SHIELD | Q: PAUSE",
+  "@howto.keyboard.wasd": {
+    "description": "How to Play keyboard layout 2. Keep key caps intact."
+  },
+  "howto.gamepads.heading": "GAMEPADS",
+  "@howto.gamepads.heading": {
+    "description": "How to Play page 2 gamepads heading."
+  },
+  "howto.gamepads.body": "X/SQUARE: ATTACK | B/CIRCLE: SPECIAL | A/CROSS: JUMP | SHOULDERS/TRIGGERS: SHIELD | START: PAUSE",
+  "@howto.gamepads.body": {
+    "description": "How to Play gamepad controls. Keep button names intact."
+  },
+  "howto.technique.heading": "TECHNIQUE",
+  "@howto.technique.heading": {
+    "description": "How to Play page 2 technique heading."
+  },
+  "howto.technique.body": "TAP A DIRECTION WITH ATTACK FOR A SMASH (HOLD TO CHARGE). SHIELD + ATTACK GRABS. SHIELD + DIRECTION ROLLS OR DODGES.",
+  "@howto.technique.body": {
+    "description": "How to Play page 2 technique explanation."
+  },
+  "howto.monitors.heading": "MONITORS",
+  "@howto.monitors.heading": {
+    "description": "How to Play page 3 monitors heading."
+  },
+  "howto.monitors.body": "BREAK A MONITOR WITH ANY ATTACK TO TAKE WHAT'S INSIDE: SUPER RING HEALS, SHIELDS BLOCK A HIT, SHOES ADD SPEED, STARS MAKE YOU INVINCIBLE, THE 'S' TURNS YOU SUPER, AND EGGMAN'S MONITOR EXPLODES. CAREFUL!",
+  "@howto.monitors.body": {
+    "description": "How to Play page 3 monitors explanation."
+  },
+  "howto.defence.heading": "DEFENCE",
+  "@howto.defence.heading": {
+    "description": "How to Play page 3 defence heading."
+  },
+  "howto.defence.body": "SHIELDS SHRINK AS THEY TAKE HITS. LET ONE BREAK AND YOU'RE DIZZY. PRESS SHIELD AS YOU HIT THE GROUND TO TECH, AND HOLD AWAY FROM DANGER WHEN LAUNCHED.",
+  "@howto.defence.body": {
+    "description": "How to Play page 3 defence explanation."
+  },
+  "fighter.sonic.blurb": "FAST, LIGHT AND SLIPPERY. SPIN DASH IN, HOMING ATTACK AFTER, INSTA-SHIELD REFLECTS SHOTS.",
+  "@fighter.sonic.blurb": {
+    "description": "Sonic description in Move List."
+  },
+  "fighter.tails.blurb": "FEATHERWEIGHT FLYER: THREE JUMPS, A LONG FLIGHT RECOVERY AND DUMMY RING BOMBS.",
+  "@fighter.tails.blurb": {
+    "description": "Tails description in Move List."
+  },
+  "fighter.knuckles.blurb": "HEAVY HITTER. GLIDES TO RECOVER, CHARGES MAXIMUM HEAT THROUGH ATTACKS.",
+  "@fighter.knuckles.blurb": {
+    "description": "Knuckles description in Move List."
+  },
+  "fighter.robotnik.blurb": "THE HEAVIEST FIGHTER. FLOATS IN THE EGG MOBILE WITH BOMBS, MISSILES AND A WRECKING BALL.",
+  "@fighter.robotnik.blurb": {
+    "description": "Robotnik description in Move List."
+  },
+  "fighter.mecha.blurb": "SONIC'S STEEL RIVAL: HEAVIER, HARDER HITTING, WITH A LASER AND A REFLECTOR FIELD.",
+  "@fighter.mecha.blurb": {
+    "description": "Mecha Sonic description in Move List."
+  },
+  "fighter.eggrobo.blurb": "ROBOTNIK'S ROBOT TROOPER: BLASTER AT RANGE, ROCKET PUNCH, AND AN ARMOURED OVERLOAD.",
+  "@fighter.eggrobo.blurb": {
+    "description": "Egg Robo description in Move List."
+  },
+  "fighter.rhinobot.blurb": "ANGEL ISLAND'S CHARGING BADNIK: THE FASTEST RUNNER, LOW TO THE GROUND, ALL HORN.",
+  "@fighter.rhinobot.blurb": {
+    "description": "Rhinobot description in Move List."
+  },
+  "move.common.grab": "GRAB",
+  "@move.common.grab": {
+    "description": "Common grab move name in Move List."
+  },
+  "move.sonic.jab": "QUICK JAB",
+  "@move.sonic.jab": {
+    "description": "Move name in Move List (sonic.jab)."
+  },
+  "move.sonic.ftilt": "SIDE KICK",
+  "@move.sonic.ftilt": {
+    "description": "Move name in Move List (sonic.ftilt)."
+  },
+  "move.sonic.utilt": "SPIN KICK",
+  "@move.sonic.utilt": {
+    "description": "Move name in Move List (sonic.utilt)."
+  },
+  "move.sonic.dtilt": "SPIN SWEEP",
+  "@move.sonic.dtilt": {
+    "description": "Move name in Move List (sonic.dtilt)."
+  },
+  "move.sonic.dash": "ROLLING TACKLE",
+  "@move.sonic.dash": {
+    "description": "Move name in Move List (sonic.dash)."
+  },
+  "move.sonic.fsmash": "WIND-UP PUNCH",
+  "@move.sonic.fsmash": {
+    "description": "Move name in Move List (sonic.fsmash)."
+  },
+  "move.sonic.usmash": "UPDRAFT SPIN",
+  "@move.sonic.usmash": {
+    "description": "Move name in Move List (sonic.usmash)."
+  },
+  "move.sonic.dsmash": "BREAKDANCE",
+  "@move.sonic.dsmash": {
+    "description": "Move name in Move List (sonic.dsmash)."
+  },
+  "move.sonic.nair": "SPIN ATTACK",
+  "@move.sonic.nair": {
+    "description": "Move name in Move List (sonic.nair)."
+  },
+  "move.sonic.fair": "SOMERSAULT KICK",
+  "@move.sonic.fair": {
+    "description": "Move name in Move List (sonic.fair)."
+  },
+  "move.sonic.bair": "BACK KICK",
+  "@move.sonic.bair": {
+    "description": "Move name in Move List (sonic.bair)."
+  },
+  "move.sonic.uair": "RISING TWIRL",
+  "@move.sonic.uair": {
+    "description": "Move name in Move List (sonic.uair)."
+  },
+  "move.sonic.dair": "STOMP",
+  "@move.sonic.dair": {
+    "description": "Move name in Move List (sonic.dair)."
+  },
+  "move.sonic.homing": "HOMING ATTACK",
+  "@move.sonic.homing": {
+    "description": "Move name in Move List (sonic.homing)."
+  },
+  "move.sonic.spindash": "SPIN DASH",
+  "@move.sonic.spindash": {
+    "description": "Move name in Move List (sonic.spindash)."
+  },
+  "move.sonic.spring": "SPRING JUMP",
+  "@move.sonic.spring": {
+    "description": "Move name in Move List (sonic.spring)."
+  },
+  "move.sonic.insta": "INSTA-SHIELD",
+  "@move.sonic.insta": {
+    "description": "Move name in Move List (sonic.insta)."
+  },
+  "move.tails.jab": "TAIL SWIPE",
+  "@move.tails.jab": {
+    "description": "Move name in Move List (tails.jab)."
+  },
+  "move.tails.ftilt": "TAIL LASH",
+  "@move.tails.ftilt": {
+    "description": "Move name in Move List (tails.ftilt)."
+  },
+  "move.tails.utilt": "ROTOR TAIL",
+  "@move.tails.utilt": {
+    "description": "Move name in Move List (tails.utilt)."
+  },
+  "move.tails.dtilt": "LOW SWEEP",
+  "@move.tails.dtilt": {
+    "description": "Move name in Move List (tails.dtilt)."
+  },
+  "move.tails.dash": "TAIL SPIN DASH",
+  "@move.tails.dash": {
+    "description": "Move name in Move List (tails.dash)."
+  },
+  "move.tails.fsmash": "TWIN TAIL STRIKE",
+  "@move.tails.fsmash": {
+    "description": "Move name in Move List (tails.fsmash)."
+  },
+  "move.tails.usmash": "PROPELLER UPPERCUT",
+  "@move.tails.usmash": {
+    "description": "Move name in Move List (tails.usmash)."
+  },
+  "move.tails.dsmash": "WHIRLWIND",
+  "@move.tails.dsmash": {
+    "description": "Move name in Move List (tails.dsmash)."
+  },
+  "move.tails.nair": "SPIN BALL",
+  "@move.tails.nair": {
+    "description": "Move name in Move List (tails.nair)."
+  },
+  "move.tails.fair": "TAIL FAN",
+  "@move.tails.fair": {
+    "description": "Move name in Move List (tails.fair)."
+  },
+  "move.tails.bair": "BACK LASH",
+  "@move.tails.bair": {
+    "description": "Move name in Move List (tails.bair)."
+  },
+  "move.tails.uair": "ROTOR",
+  "@move.tails.uair": {
+    "description": "Move name in Move List (tails.uair)."
+  },
+  "move.tails.dair": "DRILL TAIL",
+  "@move.tails.dair": {
+    "description": "Move name in Move List (tails.dair)."
+  },
+  "move.tails.ringbomb": "DUMMY RING BOMB",
+  "@move.tails.ringbomb": {
+    "description": "Move name in Move List (tails.ringbomb)."
+  },
+  "move.tails.propdash": "PROPELLER DASH",
+  "@move.tails.propdash": {
+    "description": "Move name in Move List (tails.propdash)."
+  },
+  "move.tails.flight": "FLIGHT",
+  "@move.tails.flight": {
+    "description": "Move name in Move List (tails.flight)."
+  },
+  "move.tails.tailspin": "TAIL TORNADO",
+  "@move.tails.tailspin": {
+    "description": "Move name in Move List (tails.tailspin)."
+  },
+  "move.knuckles.jab": "ONE-TWO",
+  "@move.knuckles.jab": {
+    "description": "Move name in Move List (knuckles.jab)."
+  },
+  "move.knuckles.ftilt": "HOOK",
+  "@move.knuckles.ftilt": {
+    "description": "Move name in Move List (knuckles.ftilt)."
+  },
+  "move.knuckles.utilt": "UPPERCUT",
+  "@move.knuckles.utilt": {
+    "description": "Move name in Move List (knuckles.utilt)."
+  },
+  "move.knuckles.dtilt": "LOW JAB",
+  "@move.knuckles.dtilt": {
+    "description": "Move name in Move List (knuckles.dtilt)."
+  },
+  "move.knuckles.dash": "BELLY SLIDE",
+  "@move.knuckles.dash": {
+    "description": "Move name in Move List (knuckles.dash)."
+  },
+  "move.knuckles.fsmash": "HAMMER PUNCH",
+  "@move.knuckles.fsmash": {
+    "description": "Move name in Move List (knuckles.fsmash)."
+  },
+  "move.knuckles.usmash": "RISING FIST",
+  "@move.knuckles.usmash": {
+    "description": "Move name in Move List (knuckles.usmash)."
+  },
+  "move.knuckles.dsmash": "GROUND SMASH",
+  "@move.knuckles.dsmash": {
+    "description": "Move name in Move List (knuckles.dsmash)."
+  },
+  "move.knuckles.nair": "SPIN FIST",
+  "@move.knuckles.nair": {
+    "description": "Move name in Move List (knuckles.nair)."
+  },
+  "move.knuckles.fair": "HAMMER DOWN",
+  "@move.knuckles.fair": {
+    "description": "Move name in Move List (knuckles.fair)."
+  },
+  "move.knuckles.bair": "BACK FIST",
+  "@move.knuckles.bair": {
+    "description": "Move name in Move List (knuckles.bair)."
+  },
+  "move.knuckles.uair": "SKY UPPERCUT",
+  "@move.knuckles.uair": {
+    "description": "Move name in Move List (knuckles.uair)."
+  },
+  "move.knuckles.dair": "DRILL DIVE",
+  "@move.knuckles.dair": {
+    "description": "Move name in Move List (knuckles.dair)."
+  },
+  "move.knuckles.maxheat": "MAXIMUM HEAT",
+  "@move.knuckles.maxheat": {
+    "description": "Move name in Move List (knuckles.maxheat)."
+  },
+  "move.knuckles.glide": "GLIDE",
+  "@move.knuckles.glide": {
+    "description": "Move name in Move List (knuckles.glide)."
+  },
+  "move.knuckles.spiral": "SPIRAL UPPER",
+  "@move.knuckles.spiral": {
+    "description": "Move name in Move List (knuckles.spiral)."
+  },
+  "move.knuckles.quake": "EARTHQUAKE",
+  "@move.knuckles.quake": {
+    "description": "Move name in Move List (knuckles.quake)."
+  },
+  "move.robotnik.jab": "POD BUMP",
+  "@move.robotnik.jab": {
+    "description": "Move name in Move List (robotnik.jab)."
+  },
+  "move.robotnik.ftilt": "PISTON PUNCH",
+  "@move.robotnik.ftilt": {
+    "description": "Move name in Move List (robotnik.ftilt)."
+  },
+  "move.robotnik.utilt": "EXHAUST FLARE",
+  "@move.robotnik.utilt": {
+    "description": "Move name in Move List (robotnik.utilt)."
+  },
+  "move.robotnik.dtilt": "UNDERSIDE GRINDER",
+  "@move.robotnik.dtilt": {
+    "description": "Move name in Move List (robotnik.dtilt)."
+  },
+  "move.robotnik.dash": "EGG RAM",
+  "@move.robotnik.dash": {
+    "description": "Move name in Move List (robotnik.dash)."
+  },
+  "move.robotnik.fsmash": "WRECKING BALL",
+  "@move.robotnik.fsmash": {
+    "description": "Move name in Move List (robotnik.fsmash)."
+  },
+  "move.robotnik.usmash": "WRECKING ARC",
+  "@move.robotnik.usmash": {
+    "description": "Move name in Move List (robotnik.usmash)."
+  },
+  "move.robotnik.dsmash": "EGG SLAM",
+  "@move.robotnik.dsmash": {
+    "description": "Move name in Move List (robotnik.dsmash)."
+  },
+  "move.robotnik.nair": "POD SPIN",
+  "@move.robotnik.nair": {
+    "description": "Move name in Move List (robotnik.nair)."
+  },
+  "move.robotnik.fair": "BALL SWING",
+  "@move.robotnik.fair": {
+    "description": "Move name in Move List (robotnik.fair)."
+  },
+  "move.robotnik.bair": "AFTERBURNER",
+  "@move.robotnik.bair": {
+    "description": "Move name in Move List (robotnik.bair)."
+  },
+  "move.robotnik.uair": "DOME FLARE",
+  "@move.robotnik.uair": {
+    "description": "Move name in Move List (robotnik.uair)."
+  },
+  "move.robotnik.dair": "BOMB DROP",
+  "@move.robotnik.dair": {
+    "description": "Move name in Move List (robotnik.dair)."
+  },
+  "move.robotnik.bomb": "EGG BOMB",
+  "@move.robotnik.bomb": {
+    "description": "Move name in Move List (robotnik.bomb)."
+  },
+  "move.robotnik.missile": "EGG MISSILE",
+  "@move.robotnik.missile": {
+    "description": "Move name in Move List (robotnik.missile)."
+  },
+  "move.robotnik.thrusters": "OVERDRIVE THRUSTERS",
+  "@move.robotnik.thrusters": {
+    "description": "Move name in Move List (robotnik.thrusters)."
+  },
+  "move.robotnik.mine": "SPIKE MINE",
+  "@move.robotnik.mine": {
+    "description": "Move name in Move List (robotnik.mine)."
+  },
+  "move.robotnik.grab": "CLAW GRAB",
+  "@move.robotnik.grab": {
+    "description": "Move name in Move List (robotnik.grab)."
+  },
+  "move.mecha.jab": "CLAW JAB",
+  "@move.mecha.jab": {
+    "description": "Move name in Move List (mecha.jab)."
+  },
+  "move.mecha.ftilt": "STEEL SLASH",
+  "@move.mecha.ftilt": {
+    "description": "Move name in Move List (mecha.ftilt)."
+  },
+  "move.mecha.utilt": "SPIKE CROWN",
+  "@move.mecha.utilt": {
+    "description": "Move name in Move List (mecha.utilt)."
+  },
+  "move.mecha.dtilt": "SWEEP CLAW",
+  "@move.mecha.dtilt": {
+    "description": "Move name in Move List (mecha.dtilt)."
+  },
+  "move.mecha.dash": "BOOST TACKLE",
+  "@move.mecha.dash": {
+    "description": "Move name in Move List (mecha.dash)."
+  },
+  "move.mecha.fsmash": "OVERCLOCKED SLASH",
+  "@move.mecha.fsmash": {
+    "description": "Move name in Move List (mecha.fsmash)."
+  },
+  "move.mecha.usmash": "SPIKE GEYSER",
+  "@move.mecha.usmash": {
+    "description": "Move name in Move List (mecha.usmash)."
+  },
+  "move.mecha.dsmash": "SPIKE RING",
+  "@move.mecha.dsmash": {
+    "description": "Move name in Move List (mecha.dsmash)."
+  },
+  "move.mecha.nair": "SPIKE BALL",
+  "@move.mecha.nair": {
+    "description": "Move name in Move List (mecha.nair)."
+  },
+  "move.mecha.fair": "DIVING CLAW",
+  "@move.mecha.fair": {
+    "description": "Move name in Move List (mecha.fair)."
+  },
+  "move.mecha.bair": "JET KICK",
+  "@move.mecha.bair": {
+    "description": "Move name in Move List (mecha.bair)."
+  },
+  "move.mecha.uair": "SPIKE FLIP",
+  "@move.mecha.uair": {
+    "description": "Move name in Move List (mecha.uair)."
+  },
+  "move.mecha.dair": "METEOR DROP",
+  "@move.mecha.dair": {
+    "description": "Move name in Move List (mecha.dair)."
+  },
+  "move.mecha.laser": "CHEST LASER",
+  "@move.mecha.laser": {
+    "description": "Move name in Move List (mecha.laser)."
+  },
+  "move.mecha.blitz": "MECHA BLITZ",
+  "@move.mecha.blitz": {
+    "description": "Move name in Move List (mecha.blitz)."
+  },
+  "move.mecha.jet": "JET BURST",
+  "@move.mecha.jet": {
+    "description": "Move name in Move List (mecha.jet)."
+  },
+  "move.mecha.counter": "REFLECTOR FIELD",
+  "@move.mecha.counter": {
+    "description": "Move name in Move List (mecha.counter)."
+  },
+  "move.mecha.grab": "CLAMP",
+  "@move.mecha.grab": {
+    "description": "Move name in Move List (mecha.grab)."
+  },
+  "move.robo.jab": "GUN BUTT",
+  "@move.robo.jab": {
+    "description": "Move name in Move List (robo.jab)."
+  },
+  "move.robo.ftilt": "ROBO KICK",
+  "@move.robo.ftilt": {
+    "description": "Move name in Move List (robo.ftilt)."
+  },
+  "move.robo.utilt": "ANTENNA ZAP",
+  "@move.robo.utilt": {
+    "description": "Move name in Move List (robo.utilt)."
+  },
+  "move.robo.dtilt": "LEG SWEEP",
+  "@move.robo.dtilt": {
+    "description": "Move name in Move List (robo.dtilt)."
+  },
+  "move.robo.dash": "JET CHARGE",
+  "@move.robo.dash": {
+    "description": "Move name in Move List (robo.dash)."
+  },
+  "move.robo.fsmash": "POINT-BLANK BLAST",
+  "@move.robo.fsmash": {
+    "description": "Move name in Move List (robo.fsmash)."
+  },
+  "move.robo.usmash": "JET UPWARD",
+  "@move.robo.usmash": {
+    "description": "Move name in Move List (robo.usmash)."
+  },
+  "move.robo.dsmash": "GROUND POUND",
+  "@move.robo.dsmash": {
+    "description": "Move name in Move List (robo.dsmash)."
+  },
+  "move.robo.nair": "SPIN BOT",
+  "@move.robo.nair": {
+    "description": "Move name in Move List (robo.nair)."
+  },
+  "move.robo.fair": "AIR BLAST",
+  "@move.robo.fair": {
+    "description": "Move name in Move List (robo.fair)."
+  },
+  "move.robo.bair": "ROCKET BACK",
+  "@move.robo.bair": {
+    "description": "Move name in Move List (robo.bair)."
+  },
+  "move.robo.uair": "SKY ZAP",
+  "@move.robo.uair": {
+    "description": "Move name in Move List (robo.uair)."
+  },
+  "move.robo.dair": "STOMP DROP",
+  "@move.robo.dair": {
+    "description": "Move name in Move List (robo.dair)."
+  },
+  "move.robo.blaster": "LASER BLASTER",
+  "@move.robo.blaster": {
+    "description": "Move name in Move List (robo.blaster)."
+  },
+  "move.robo.rocket": "ROCKET PUNCH",
+  "@move.robo.rocket": {
+    "description": "Move name in Move List (robo.rocket)."
+  },
+  "move.robo.jetpack": "JETPACK",
+  "@move.robo.jetpack": {
+    "description": "Move name in Move List (robo.jetpack)."
+  },
+  "move.robo.overload": "OVERLOAD",
+  "@move.robo.overload": {
+    "description": "Move name in Move List (robo.overload)."
+  },
+  "move.rhino.jab": "HORN POKE",
+  "@move.rhino.jab": {
+    "description": "Move name in Move List (rhino.jab)."
+  },
+  "move.rhino.ftilt": "HORN THRUST",
+  "@move.rhino.ftilt": {
+    "description": "Move name in Move List (rhino.ftilt)."
+  },
+  "move.rhino.utilt": "HORN TOSS",
+  "@move.rhino.utilt": {
+    "description": "Move name in Move List (rhino.utilt)."
+  },
+  "move.rhino.dtilt": "TAIL SWIPE",
+  "@move.rhino.dtilt": {
+    "description": "Move name in Move List (rhino.dtilt)."
+  },
+  "move.rhino.dash": "STAMPEDE",
+  "@move.rhino.dash": {
+    "description": "Move name in Move List (rhino.dash)."
+  },
+  "move.rhino.fsmash": "RHINO RUSH",
+  "@move.rhino.fsmash": {
+    "description": "Move name in Move List (rhino.fsmash)."
+  },
+  "move.rhino.usmash": "HORN LAUNCHER",
+  "@move.rhino.usmash": {
+    "description": "Move name in Move List (rhino.usmash)."
+  },
+  "move.rhino.dsmash": "SPIN OUT",
+  "@move.rhino.dsmash": {
+    "description": "Move name in Move List (rhino.dsmash)."
+  },
+  "move.rhino.nair": "BARREL ROLL",
+  "@move.rhino.nair": {
+    "description": "Move name in Move List (rhino.nair)."
+  },
+  "move.rhino.fair": "FLYING HORN",
+  "@move.rhino.fair": {
+    "description": "Move name in Move List (rhino.fair)."
+  },
+  "move.rhino.bair": "MULE KICK",
+  "@move.rhino.bair": {
+    "description": "Move name in Move List (rhino.bair)."
+  },
+  "move.rhino.uair": "HORN FLIP",
+  "@move.rhino.uair": {
+    "description": "Move name in Move List (rhino.uair)."
+  },
+  "move.rhino.dair": "BELLY FLOP",
+  "@move.rhino.dair": {
+    "description": "Move name in Move List (rhino.dair)."
+  },
+  "move.rhino.charge": "HORN CHARGE",
+  "@move.rhino.charge": {
+    "description": "Move name in Move List (rhino.charge)."
+  },
+  "move.rhino.zigzag": "ZIG-ZAG DASH",
+  "@move.rhino.zigzag": {
+    "description": "Move name in Move List (rhino.zigzag)."
+  },
+  "move.rhino.leap": "SPRING HORN",
+  "@move.rhino.leap": {
+    "description": "Move name in Move List (rhino.leap)."
+  },
+  "move.rhino.dig": "DUST KICK",
+  "@move.rhino.dig": {
+    "description": "Move name in Move List (rhino.dig)."
+  },
+  "move.rhino.grab": "HORN HOOK",
+  "@move.rhino.grab": {
+    "description": "Move name in Move List (rhino.grab)."
+  }
+}

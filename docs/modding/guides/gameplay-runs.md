@@ -8,9 +8,11 @@ If you use a candidate kit, rebuild when you change commits. Signatures can chan
 
 CD runs admit native Sonic alone. Zone indices are 0–6; act indices include time
 period (0–3 for act 1, 4–7 for act 2, 8–9 for act 3). The launcher opens the
-verified USA disc through the hosted-media pipeline. Hosted arenas are a separate
-capability and CD does not provide one. Stageplay/route tapes and editor/import
-work remain outside this runtime lane.
+verified USA disc and keeps backup RAM local to the session. When an act
+returns to its host, the selected period stays fixed and time posts are
+inactive. The special-stage ring follows `specialStageEntry`. CD does not
+provide hosted arenas. Stageplay, route tapes and editor imports remain
+outside this launch path.
 
 ## Register a title entry
 
@@ -31,8 +33,10 @@ public final class DrillsMod implements GgfMod {
   require a single base game.
 - The entry never replaces a game's title screen. The master title shows **EXTRAS** and a
   chooser for registered entries, including when only one mod contributes an entry.
-- The scene opens without a loaded game, so ROM art (`SceneContext.art().rom()`) is not
-  available to title-entry scenes; draw with `SceneCanvas` text and shapes or PNGs from your mod.
+- The scene opens without a loaded game, so `ctx.art().rom()` is null.
+  Use `ctx.art().availableGames()` and `ctx.art().rom(gameId)` to draw from a
+  supplied cartridge or disc. The host opens each source on demand and
+  owns it until the scene closes. Handle a missing reader with a null check.
 - `exitToMasterTitle()` (and `exitToGameTitle()`) return to the master title.
 - While a scene takes keyboard text (a name, an address, chat), return `true` from
   `ModScene.capturesTextInput()`: the engine then holds back its global keyboard shortcuts
@@ -45,9 +49,11 @@ RunSpec spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.isolatedAct())
 RunHandle handle = ctx.gameplay().launch(spec, myHost);
 ```
 
-- `ctx.gameplay().availableGames()` lists the games whose ROMs are configured, and
-  `ctx.gameplay().determinismFingerprint(gameId)` gives the fingerprint a run of that game will
-  report, before any run starts (empty without the ROM) — use it to match rooms or recordings.
+- `ctx.gameplay().availableGames()` lists available stock games including
+  `scd` when the disc is present. A hosted CD act returns after its native
+  tally. Use `ctx.gameplay().determinismFingerprint(gameId)` to match rooms
+  or recordings for cartridges. Treat an absent cartridge fingerprint
+  as unavailable.
 - The character must be a stock character of that game.
 - The scene is suspended while the run plays (no `update`/`draw`) and is resumed through
   `ModScene.resumed(ctx, reason)` when it ends: `ACT_COMPLETED`, `LEFT`, `ABORTED` (the player
@@ -111,6 +117,59 @@ to its left and the incoming HUD appears from that column onward.
 The two HUDs keep their respective palettes. Screen coordinates
 already include the widescreen inset and shake.
 
+### A player picture that follows the terrain
+
+In a loaded act, read `handle.playerMotion()` from `onLevelReady` or
+`afterStep`. One clockwise turn is 256 angle units. Ground, X and Y
+speeds are signed 8.8 values. Use the Y radius in pixels to align the
+tyres or feet when the player rolls. Facing, air, water and reverse
+gravity are separate flags. `powered()` covers Super and Hyper forms.
+When `objectDriven()` is true, a stage object controls movement. The
+angle may describe a spin in place even with `airborne()` false.
+
+In an act with live rewind disabled, submit an already oriented
+`SceneSprite` with `handle.setPlayerSprite(sprite)`. Rewind history does
+not include the scene's private palette or animation state.
+The engine snapshots the image, so you can reuse a streaming image on
+the next step. Keep the origin inside the picture, both dimensions at
+most 96 pixels, and the palette to 15 opaque colours plus transparency.
+Partly transparent pixels are rejected. The normal player draw supplies
+the centre, visibility and priority, including foreground cover in a loop.
+Collision and movement keep using the native player. Passing null, loading
+another act, retrying or finishing the run restores the original art.
+
+In a loaded act without live rewind, call `handle.setSignpostFace(face)`
+to replace the winning portrait on a native signpost. Supply a
+`CharacterPresentation.SignFrame` with a tile-aligned image up to 48 pixels
+wide and exactly 32 pixels tall. Include the rim and use the player palette
+for the face. The sign keeps its pole, other poses and spin timing.
+Passing null restores the character's portrait independently of the body.
+Set it again in `onLevelReady` after a retry or level change.
+
+[Tractor Factor](../../../examples/tractor-factor/README.md) gives the
+tractor and its rider a shared body but puts only the tractor on the
+sign. The scene draws the visiting mechanic and upgrade meter over the
+level with `launchBehind`.
+
+### A rolling boost
+
+In a loaded act with live rewind disabled, call `handle.boostPlayer()`
+inside `RunHost.admitStep`. Repeat on each step that needs thrust.
+A true result queues the request for this step only. A held step,
+suppressed input or a retry cancels the request. The method returns
+false while the player is hurt, charging a move or under scripted control.
+Calls outside admission or in a rewindable act throw `IllegalStateException`.
+
+On the ground the player rolls along the surface. A rolling jump keeps
+its vertical velocity. The normal attack handles enemies and breakable
+objects. A powered hit on a badnik skips the rebound. Only the powered
+step can break a spike rack on contact. A fast roll after release leaves
+the next rack intact.
+
+Keep fuel and effects in the host. Update them in `afterStep` so that
+a paused or skipped frame costs nothing. Tractor Factor uses the same
+pickup count for its tank and upgrades.
+
 ## The run policy
 
 `GameplayRunPolicy` is fixed when the run starts and survives retries:
@@ -156,7 +215,8 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 | Callback | When |
 |---|---|
 | `onLevelReady(RunLevelStart)` | after the level loads, on launch, every retry and every fast death restart; carries the spec, a determinism fingerprint (engine build + ROM), whether a debug aid was already on, the act's size and whether this load is a fast death restart |
-| `admitStep(RunInput)` | before every level step; return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
+| `admitStep(RunInput)` | before every level step, return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
+| `onSpikeBreak(int centreX, int centreY)` | immediately before `afterStep`, once per spike object broken by a boost. The coordinates are world pixels. |
 | `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, boss arena and defeat signals, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
 | `ghosts()` | each frame: up to eight `GhostPose`s the engine draws translucently with stock character art in the correct sprite layer. A stock `appearance` draws a desaturated ghost; any other look draws it in that player's palette. A `nameplate` floats above it in the player's name colour (`NameFont`) and fades with it |
 | `drawRunwayJoin(LevelOverlayCanvas, RunHandle.RunwayJoin)` | draw a marker on a visible runway seam beneath the HUD |
@@ -559,7 +619,11 @@ overload retains its existing preview and dissolve.
 
 ## Determinism and fairness
 
-Because runs admit no mod content and record their policy, two players with the same engine
-build and ROM produce the same simulation from the same inputs; `RunLevelStart.determinismFingerprint()`
-names that pair. Record the admitted `RunStep.heldMask()` per step and any loadouts your host
-applies to replay or verify a run.
+`RunLevelStart.determinismFingerprint()` combines the engine build and the checksum
+of the cartridge attached to the run. Computing it never opens the default
+cartridge. Without a cartridge the checksum is zero, so a Sonic CD fingerprint
+alone cannot identify the disc.
+
+Hosted runs use stock gameplay and record their policy. To replay or verify a
+run, keep the same game data, build and policy. Record the admitted
+`RunStep.heldMask()` per step and any loadouts your host applies.

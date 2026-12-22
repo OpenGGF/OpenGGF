@@ -87,7 +87,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void offThreadPreparedPaletteOperationsDeferUntilRenderThreadInstall() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);
@@ -260,7 +260,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void publishAdoptsThePrivateRosterAndBothFadeGenerations() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);
@@ -324,7 +324,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void liveCommitWritesFollowPaletteAdoptionAndWin() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);
@@ -371,7 +371,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void deferredAppearanceAndScopedBankReleasesReplayOnDiscardWithoutLeakingBanks() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);
@@ -542,7 +542,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void localPlayerLookDoesNotLatchFailureWhenRefreshedDuringPreparation() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);
@@ -600,7 +600,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void deferredLatchedUnderwaterPaletteFlushesWithoutClassCastException() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);
@@ -778,7 +778,7 @@ class TestPreparedLevelPaletteDeferral {
     @Test
     void preparedInstallUploadsSnapshotButRetainsLiveOwnerForPostInstallFades() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
-                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             RenderContext.reset();
             var graphics = new GraphicsManager();
             graphics.setHeadlessMode(false);

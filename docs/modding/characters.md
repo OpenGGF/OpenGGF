@@ -337,7 +337,7 @@ is derived each frame; existing world strike and script rewind state suffice.
 | Signs | `Art.signpostFace`, `endSignFace`, semantic `sign` poses/backings | S1/S2/S3K |
 | Stage players | `stages`: `S2_HALF_PIPE`, `S3K_BLUE_SPHERE`, `S3K_SLOT_MACHINE` | S1 instead reuses the playable roll sheet |
 | Continue | `Art.screenFrames`: `continue/player`, `continue/icon`, `continue/floor`, `continue/team-idle` | Host-specific native frame IDs |
-| Portrait | `Art.screenFrames`: `portrait`, frame 5 | S3K data select, including donated menus |
+| Portrait | `Art.screenFrames` uses `portrait` frame 5 for one character and `portrait/<leader>+<partner>` frame 4 for an optional pair | S3K data select, including donated menus |
 | Snowboard | `Art.screenFrames`: `snowboard`, frames 0–12 | S3K ICZ rider |
 | Endings | `endings`: `EndingSpriteSet.Surface` | S1/S2/S3K; selectors listed below |
 
@@ -432,11 +432,14 @@ before acceptance, `continue/player` for its native walk/run mappings and
 for data-select counters. These actors resolve from the Tails-role solo main or
 the selected follower independently from the Sonic actor. Existing four/five-argument
 `Art` constructors remain supported.
-The S3K `portrait` bank (frame 5) supplies the data-select bust, composed with
-stock team portraits using its authored hotspot. Its palette is isolated in a
-renderer-owned graphics bank; no native menu line is replaced. Custom portrait
-art faces right canonically; the right team member is mirrored inward, while
-solo and left portraits retain their authored orientation.
+S3K Data Select centres a solo `portrait` frame 5 at the card anchor. To draw a
+pair in a shared pose, give each character a layer in frame 4 of the same bank.
+Its name uses the two persisted character keys in play order, for example
+`portrait/mica-and-talon:mica+mica-and-talon:talon`. Both hotspots land on the
+same anchor. The leader draws in front and each layer keeps its own palette
+and orientation. If either layer is missing, the menu composes individual
+portraits as usual, mirroring the right character. Native menu palettes stay
+intact.
 Data-select saved-slot life counters also use `hudLifeIcon` with the character's
 palette; miniature continue counters reuse S3K `continue/icon` frame 0 when its
 visible pixels fit the 16×24 menu figure cell. Native crosses/digits and every
@@ -800,6 +803,9 @@ A definition with `behavesLike = TAILS_ALONE` receives native Tails gameplay
 branches (including touch attacks, object geometry and rolling rules), without
 receiving the native appendage renderer or Super Flickies. Use
 `SidekickRespawnStrategy::tails` for native fly-in/CPU recovery when following.
+Supply a looping `TAILS_FLY` animation for the return to the leader. On hosts
+without a native flight slot, such as Sonic 1, the scripted return uses that
+cycle and leaves the host's spring animation alone.
 Declare `SecondaryAbility.FLY` for the shared flight model. S3K enables it
 natively; `MovementAbility.CROSS_GAME_FLIGHT` explicitly enables the same model
 in S1/S2 as a mod-defined extension. `SUPER_FLIGHT_LIFT` doubles the native
@@ -809,9 +815,10 @@ extension changes stock Tails.
 The full `CharacterDefinition` constructor accepts an optional `defaultSidekick`
 key. It must share the leader's owner and cannot accompany `SONIC_ALONE`.
 Selecting that leader in the launch panel selects its available default
-sidekick; users may still choose none for solo play. Old constructors retain
-solo defaults. Registered mod characters are selectable as sidekicks as well
-as leaders. A host that lacks sidekicks still needs explicit module support.
+sidekick. Cartridge Data Select offers the pair and each registered character
+solo, after built-in and configured teams. Old constructors retain solo
+defaults. Registered mod characters are selectable as sidekicks as well as
+leaders. A host that lacks sidekicks still needs explicit module support.
 The MICA patch supplies that support in S1.
 
 The TALON example uses its own sheet, palette and Solar tables. Holding down
@@ -972,8 +979,21 @@ used elsewhere in the logo remain intact. Without an authored resting patch, emp
 A bank that splits the resting hand out of its plane can supply `FINGER` 4.
 The host composes that patch during the native empty/wait selector and uses the
 native finger selectors 0/1 during a wag; it does not add another clock.
-This is presentation only: it supplies no title script, music, gameplay or timing.
+The host still owns the title script, gameplay and timing.
 See the maintained example's `TitlePresentation.java` and `art/*/titles/` banks.
+
+To give a mascot music, list its local character name under `titleFor` on
+an SMPS track in the character owner's [audio manifest](formats/audio-manifest.md#version-2-native-music).
+The track plays on the native title request, including a skipped intro.
+Use `soundTestFor` to play a different track at **25** in the locked-on
+Sonic 3 & Knuckles Level Select Sound Test.
+
+A title song needs its resting pose. Sonic 1 uses
+`BODY` 6, Sonic 2 checks the displayed leader's `BODY` 18 then the partner's
+`BODY` 4, and Sonic 3 and Sonic 3 & Knuckles need both halves and the mask
+for plane 13. A missing or disabled song leaves the native music in place.
+Explicit soundtrack overrides take priority. Other requests for the same
+music ID are unaffected.
 
 ### S2 final-plane cockpit
 

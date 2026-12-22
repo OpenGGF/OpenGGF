@@ -1,8 +1,13 @@
 package com.openggf.game;
 
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +40,41 @@ class TestHubMusicController {
         controller.update("s2", false);
         assertEquals(List.of("open s2", "volume 20 false", "frame", "volume 35 true", "frame",
                 "close s2", "open s1", "volume 35 false", "frame", "close s1"), calls);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void previewUsesSavedMusicIndependentlyOfTheRunningGame(@TempDir Path directory) throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var rom = GameServices.rom().getRom();
+        var stock = GameModuleRegistry.createStockMenuAudio(GameId.S3K, config);
+        var reference = stock.profile().createSmpsLoader(rom);
+        config.setConfigValue(LAUNCH_S3K_SOUNDTRACK, "s3");
+        var preview = GameModuleRegistry.createStockMenuAudio(GameId.S3K, config);
+        int offset = preview.profile().createSmpsLoader(rom).findMusicOffset(preview.titleMusicId());
+        assertEquals(reference.findMusicOffset(Sonic3kMusic.TITLE_S3.id), offset);
+        assertNotEquals(reference.findMusicOffset(stock.titleMusicId()), offset);
+        assertFalse(config.getBoolean(S3K_USE_SONIC_3_MUSIC));
+    }
+
+    @Test
+    void changingTheSoundtrackReopensOnlyTheSonic3kPreview(@TempDir Path directory) {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
+        List<String> opens = new ArrayList<>();
+        try (var controller = new HubMusicController(config, (game, ignored) -> {
+            opens.add(game);
+            throw new java.io.IOException("No device");
+        }, Runnable::run)) {
+            controller.update("s2", false);
+            config.setConfigValue(LAUNCH_S3K_SOUNDTRACK, "s3");
+            controller.update("s2", false);
+            controller.update("s3k", false);
+            config.setConfigValue(LAUNCH_S3K_SOUNDTRACK, "s3k");
+            controller.update("s3k", false);
+            controller.update("s3k", false);
+        }
+        assertEquals(List.of("s2", "s3k", "s3k"), opens);
     }
 
     @Test

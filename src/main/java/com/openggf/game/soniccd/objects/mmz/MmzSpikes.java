@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdSpring;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
@@ -30,7 +31,7 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpikes extends MmzObject
-        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+        implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional,
         com.openggf.level.objects.RewindRecreatable {
     private enum Kind { BLOCK, SPIKES, LAYER_PLATFORM }
 
@@ -84,6 +85,11 @@ public final class MmzSpikes extends MmzObject
     private int stageVariant() {
         var level = cdLevel();
         return level == null ? 1 : level.payload().stage().actNumber();
+    }
+
+    /** The same code also owns the supporting block and layer platforms. */
+    @Override public MmzSpikes spikeBody() {
+        return kind == Kind.SPIKES && activeLayer ? this : null;
     }
 
     private int subtype() {

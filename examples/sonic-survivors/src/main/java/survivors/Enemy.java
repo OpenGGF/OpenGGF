@@ -228,7 +228,7 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
             }
             services().playSfx(0xC1);
             hp = 0;
-            destroyBadnik(services().camera().getFocusedSprite());
+            destroyWithoutScore();
         }
     }
 
@@ -371,7 +371,6 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
         flash = HIT_FLASH;
         Stage stage = Stage.find(services());
         if (stage != null) {
-            stage.popup(currentX, currentY - 12, dealt);
             stage.statDamage += dealt;
         }
         if (hp > 0) {
@@ -383,8 +382,18 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
             return false;
         }
         if (stage != null) stage.onEnemyDefeated(this, currentX, currentY);
-        destroyBadnik(player);
+        destroyWithoutScore();
         return true;
+    }
+
+    /**
+     * Destroys with no attacker, so Sonic 2's badnik chain awards no score (AddPoints2,
+     * s2.asm:87835-87842). Hundreds of chained kills would otherwise cross the 50,000-point
+     * extra-life step every few seconds, and the 1-up jingle shuts out every sound effect while
+     * it plays (zPlaySound_CheckRing, s2.sounddriver.asm:2116-2120). Survivors keeps no score or lives.
+     */
+    private void destroyWithoutScore() {
+        destroyBadnik(null);
     }
 
     @Override public int getPriorityBucket() { return RenderPriority.bucket(4); }
@@ -402,13 +411,12 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
         } else {
             renderer.drawFrameIndex(animFrame, currentX, currentY, flip, false);
         }
-        if (elite() || hp < maxHp && maxHp >= 6) {
-            int w = elite() ? 40 : 20;
-            int top = currentY + (int) (renderer.getFrameBoundsForIndex(animFrame).minY() * (elite() ? 1.5f : 1f)) - 6;
-            if (elite()) Draw.labelWorld(services(), "ELITE", currentX - 14, top - 9, Draw.GOLD);
-            Draw.rectWorld(services(), currentX - w / 2 - 1, top - 1, w + 2, 4, Draw.NAVY, 0.9f);
-            Draw.rectWorld(services(), currentX - w / 2, top, w * Math.max(0, hp) / maxHp, 2,
-                    elite() ? Draw.GOLD : Draw.RED, 1f);
+        // Only an elite carries a health bar (its size already marks it); ordinary badniks stay clean.
+        if (elite() && !Stage.menuShowing(services())) {
+            int w = 32;
+            int top = currentY + (int) (renderer.getFrameBoundsForIndex(animFrame).minY() * 1.5f) - 6;
+            Draw.rectWorld(services(), currentX - w / 2 - 1, top - 1, w + 2, 4, Draw.BLACK, 0.9f);
+            Draw.rectWorld(services(), currentX - w / 2, top, w * Math.max(0, hp) / maxHp, 2, Draw.GOLD, 1f);
         }
     }
 }

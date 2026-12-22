@@ -3,6 +3,8 @@ package slaytherobotnik.scene;
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.List;
 import slaytherobotnik.core.EventOption;
+import slaytherobotnik.core.Msg;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.run.EventRoom;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
@@ -14,22 +16,40 @@ final class EventView implements RunScreen.RoomView {
     private final EventRoom room;
     private final Hotspots spots = new Hotspots();
     private int bannerTicks;
-    /** The event's picture, made on first use. */
     private EventPicture picture;
-    /** True once the picture has been shown the detail the event is waiting on. */
     private boolean showing;
+    private Msg lastBanner;
 
     EventView(EventRoom room) {
         this.room = room;
     }
 
-    private void layout(Shell shell) {
+    private int optionRowH(Shell shell, SceneCanvas c) {
+        boolean hostText = false;
+        for (EventOption o : room.options()) {
+            if (!shell.font.ownFont(shell.tr(o.label())) || !shell.font.ownFont(shell.tr(o.detail()))) {
+                hostText = true;
+                break;
+            }
+        }
+        return hostText ? 18 : 15;
+    }
+
+    private int optionsTop(Shell shell, SceneCanvas c, int rowH) {
+        int count = room.options().size();
+        int step = rowH + 2;
+        int needed = count * step;
+        return Math.min(150, shell.height() - 4 - needed);
+    }
+
+    private void layout(Shell shell, SceneCanvas c) {
         spots.clear();
-        int y = 150;
+        int rowH = optionRowH(shell, c);
+        int y = optionsTop(shell, c, rowH);
         for (int i = 0; i < room.options().size(); i++) {
             EventOption o = room.options().get(i);
-            spots.add("o" + i, 150, y, shell.width() - 160, 15, o.enabled());
-            y += 17;
+            spots.add("o" + i, 146, y, shell.width() - 152, rowH, o.enabled());
+            y += rowH + 2;
         }
     }
 
@@ -45,7 +65,7 @@ final class EventView implements RunScreen.RoomView {
         if (playIllustration(shell)) {
             return;
         }
-        layout(shell);
+        layout(shell, null);
         String picked = spots.update(shell.in);
         if (picked != null) {
             shell.sfx(Sounds.SFX_STARPOST);
@@ -60,11 +80,6 @@ final class EventView implements RunScreen.RoomView {
         return picture;
     }
 
-    /**
-     * Plays what the event asked its picture to show ({@code EventRoom.illustrate}) and carries
-     * the event on once the picture is done; returns true while the event waits (no input
-     * meanwhile). A picture that animates nothing finishes at once.
-     */
     private boolean playIllustration(Shell shell) {
         EventPicture p = picture(shell);
         if (room.awaitingIllustration() && !showing) {
@@ -79,44 +94,50 @@ final class EventView implements RunScreen.RoomView {
         return room.awaitingIllustration();
     }
 
-    private String lastBanner;
-
     @Override
     public void draw(Shell shell, RunScreen screen, SceneCanvas c) {
         int w = shell.width();
         LevelStages.draw(shell, c, 160);
         c.fill(0, 0, w, shell.height(), 0x70000010);
         SmallFont f = shell.font;
-        String title = room.def().title().toUpperCase();
-        f.drawOutlined(c, title, 150, 36, Colors.GOLD, 2);
+        String title = shell.tr(TextKeys.eventTitle(room.def().id()));
+        int titleX = 146 + (w - 152) / 2;
+        if (TitleWords.width(shell, c, title) <= w - 152) {
+            TitleWords.heading(shell, c, title, titleX, 32);
+        } else {
+            String shownTitle = f.ellipsis(c, title, w - 156);
+            f.drawOutlined(c, shownTitle, 150, 36, Colors.GOLD, 1);
+        }
         // Illustration panel.
         Gfx.panel(c, 10, 34, 130, 150);
         c.clip(12, 36, EventPicture.WIDTH, EventPicture.HEIGHT);
         picture(shell).draw(shell, c, 12, 36, EventPicture.WIDTH, EventPicture.HEIGHT);
         c.unclip();
-        Gfx.panel(c, 146, 52, w - 152, 94);
-        List<String> lines = f.wrap(room.text(), w - 166);
-        int y = 58;
-        for (String line : lines) {
-            f.drawMarkup(c, line, 152, y, Colors.TEXT);
-            y += SmallFont.LINE;
-        }
-        layout(shell);
+
+        int rowH = optionRowH(shell, c);
+        int optTop = optionsTop(shell, c, rowH);
+        int textPanelTop = 56;
+        int textPanelH = Math.max(48, Math.min(90, optTop - textPanelTop - 4));
+        Gfx.panel(c, 146, textPanelTop, w - 152, textPanelH);
+        List<String> lines = f.wrap(c, shell.tr(room.text()), w - 164);
+        c.clip(149, textPanelTop + 3, w - 158, textPanelH - 6);
+        f.drawParagraph(c, lines, 152, textPanelTop + 5, Colors.TEXT);
+        c.unclip();
+
+        layout(shell, c);
         for (int i = 0; i < room.options().size(); i++) {
             EventOption o = room.options().get(i);
             Hotspots.Spot s = spots.spot("o" + i);
-            Gfx.button(c, f, "", s.x(), s.y(), s.w(), s.h(), spots.isFocused(s.id()), o.enabled(), shell.ticks);
-            f.drawShadowed(c, o.label().toUpperCase(), s.x() + 5, s.y() + 5, o.enabled() ? Colors.GOLD : Colors.TEXT_DIM);
-            f.drawMarkup(c, o.detail(), s.x() + 9 + f.width(o.label()), s.y() + 5,
-                    o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
+            TitleWords.option(shell, c, shell.tr(o.label()), shell.tr(o.detail()), s.x(), s.y(), s.w(), s.h(),
+                    spots.isFocused(s.id()), o.enabled(), false);
         }
         if (room.banner() != null) {
             lastBanner = room.banner();
             room.clearBanner();
         }
         if (bannerTicks > 0 && lastBanner != null) {
-            String b = lastBanner.toUpperCase();
-            f.drawOutlined(c, b, (w - f.width(b)) / 2, 138, Colors.GOLD, 1);
+            String b = shell.tr(lastBanner);
+            f.drawOutlined(c, b, (w - f.width(c, b)) / 2, textPanelTop + textPanelH - f.height(c, b) - 2, Colors.GOLD, 1);
         }
     }
 }

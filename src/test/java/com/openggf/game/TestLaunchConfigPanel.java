@@ -287,12 +287,13 @@ class TestLaunchConfigPanel {
         LaunchConfigPanel panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));
 
         List<LaunchConfigPanel.RowView> rows = panel.rowViews();
-        assertIterableEquals(List.of("Borrow from", "Character", "Sidekick", "Aspect ratio", "Rewind", "Debug tools"),
+        assertIterableEquals(List.of("Borrow from", "Character", "Sidekick", "Aspect ratio", "Rewind", "Debug tools", "Soundtrack"),
                 rows.stream().map(LaunchConfigPanel.RowView::label).toList());
         assertEquals("Off", rows.get(0).value());
         assertEquals("Use global (16:9)", rows.get(3).value());
         assertEquals("Use global (On)", rows.get(4).value(), "Default shows the all-games value it follows");
         assertEquals("Use global (Off)", rows.get(5).value());
+        assertEquals("Sonic 3&K", rows.getLast().value());
 
         LaunchConfigPanel pinned = panel(config,
                 new LaunchProfile(LaunchToggle.OFF, "s2", LaunchToggle.ON, "ULTRA_21_9", "sonic", "tails"),
@@ -303,6 +304,45 @@ class TestLaunchConfigPanel {
         assertTrue(pinnedRows.get(3).experimental());
         assertEquals("Off", pinnedRows.get(4).value());
         assertEquals("On", pinnedRows.get(5).value());
+    }
+
+    @Test
+    void soundtrackIsASonic3kOnlyRowAndResetsIndependently() {
+        var config = configuredWasd();
+        var store = new LaunchProfileStore(config);
+        for (var game : MasterTitleScreen.GameEntry.values()) {
+            var panel = new LaunchConfigPanel(game, store.load(game), store, config, null, null);
+            assertEquals(game == SONIC_3K, panel.focusableItemsForTest().contains(LaunchConfigPanel.Item.SOUNDTRACK));
+        }
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(SONIC_3K, store.load(SONIC_3K), store, config, font, null);
+        panel.focus(LaunchProfile.Row.SOUNDTRACK);
+        pressFrame(panel, input, GLFW_KEY_A);
+        assertEquals(1, panel.unsavedCount());
+        assertEquals(List.of("Soundtrack", "Sonic 3&K -> Sonic 3"), panel.changeSummaryLines());
+        assertEquals("Sonic 3", panel.rowViews().getLast().value());
+        assertFalse(store.load(SONIC_3K).sonic3Music(), "The choice is a draft until saved");
+        panel.render(320);
+        assertEquals(84f, font.y("OPTIONS"));
+        assertEquals(136f, font.y("Soundtrack"));
+        assertEquals(148, panel.rowY(LaunchConfigPanel.Item.MODS));
+        int bottom = 0;
+        for (var item : panel.focusableItemsForTest()) {
+            if (item == LaunchConfigPanel.Item.SAVE) continue;
+            int[] box = panel.hitBox(item);
+            assertTrue(box[1] >= bottom, item.label());
+            bottom = box[1] + box[3];
+        }
+        assertTrue(bottom <= 163, "The last row must clear the description");
+        panel.focus(REWIND);
+        pressFrame(panel, input, GLFW_KEY_D);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertTrue(panel.currentProfileForTest().sonic3Music());
+        panel.focus(LaunchProfile.Row.SOUNDTRACK);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertEquals(0, panel.unsavedCount());
+        assertEquals(LaunchProfile.stockFor(SONIC_3K), panel.currentProfileForTest());
     }
 
     @Test

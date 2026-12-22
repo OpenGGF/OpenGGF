@@ -19,6 +19,11 @@ final class Prizes {
 
     /** Gives {@code count} of an item (skipped when the item's system is not installed). */
     static void give(Game game, Festivals festivals, String id, int count, List<String> notices) {
+        give(game, festivals, id, count, notices, null);
+    }
+
+    static void give(Game game, Festivals festivals, String id, int count, List<String> notices,
+            com.openggf.mods.ModMessages m) {
         if (!game.catalog.hasItem(id) || count <= 0) {
             return;
         }
@@ -28,11 +33,14 @@ final class Prizes {
             game.flags.add(song);
         }
         int left = game.inventory.add(item, count);
+        String name = starpost.core.Msg.itemName(m, item);
         if (left > 0) {
             festivals.owe(id, left);
-            notices.add(item.name() + " WAITS AT THE BOARD");
+            notices.add(starpost.core.Msg.text(m, "fest.prize.waits", java.util.Map.of("item", name),
+                    item.name() + " WAITS AT THE BOARD"));
         } else {
-            notices.add("GOT " + (count > 1 ? count + " " : "") + item.name() + "!");
+            notices.add(starpost.core.Msg.text(m, "artisan.got", java.util.Map.of("count", count, "item", name),
+                    "GOT " + (count > 1 ? count + " " : "") + item.name() + "!"));
         }
     }
 

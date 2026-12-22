@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
@@ -17,8 +18,8 @@ import java.util.List;
  * with the collision type the part's frame selects. It is deleted when the part is gone and has no despawn check.
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-final class MmzSpikeCrusherTip extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
-        SpawnRewindRecreatable {
+final class MmzSpikeCrusherTip extends MmzObject
+        implements BreakableSpikes, TouchResponseProvider, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** byte_20D114 (objects/r8/trap_2.asm:457-463): collision type by the part's frame; frames 0 and 3 do not hurt. */
     private static final int[] COLLISION = {0x00, 0x9C, 0x9C, 0x00, 0x9B, 0x9D};
 

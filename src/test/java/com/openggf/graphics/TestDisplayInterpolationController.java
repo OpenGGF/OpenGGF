@@ -26,7 +26,7 @@ class TestDisplayInterpolationController {
         controller.update(input);
         assertTrue(config.getBoolean(DISPLAY_INTERPOLATION));
         assertTrue(SonicConfigurationService.createStandalone(directory).getBoolean(DISPLAY_INTERPOLATION));
-        assertEquals("Interpolation: On", controller.notificationText());
+        assertEquals(new DisplayHotkeyNotice.Interpolation(true), controller.notice());
         input.update();
         controller.update(input);
         assertTrue(config.getBoolean(DISPLAY_INTERPOLATION), "held keys must not retrigger");
@@ -36,10 +36,10 @@ class TestDisplayInterpolationController {
         controller.update(input);
         assertFalse(config.getBoolean(DISPLAY_INTERPOLATION));
         assertFalse(SonicConfigurationService.createStandalone(directory).getBoolean(DISPLAY_INTERPOLATION));
-        assertEquals("Interpolation: Off", controller.notificationText());
+        assertEquals(new DisplayHotkeyNotice.Interpolation(false), controller.notice());
         input.update();
         for (int i = 0; i < DisplayColorProfileController.NOTIFICATION_FRAMES; i++) controller.update(input);
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -55,7 +55,7 @@ class TestDisplayInterpolationController {
         input.handleKeyEvent(GLFW_KEY_F8, GLFW_PRESS);
         controller.update(input);
         assertFalse(config.getBoolean(DISPLAY_INTERPOLATION));
-        assertEquals("Interpolation: Off", controller.notificationText());
+        assertEquals(new DisplayHotkeyNotice.Interpolation(false), controller.notice());
     }
 
     @Test
@@ -68,7 +68,7 @@ class TestDisplayInterpolationController {
         controller.update(input);
         controller.update(null);
         assertFalse(config.getBoolean(DISPLAY_INTERPOLATION));
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -83,7 +83,7 @@ class TestDisplayInterpolationController {
         TitleInputOwnership.routeDisplay(GameMode.LEVEL, null, false, true, () -> true, displayKeys, () -> { });
         TitleInputOwnership.routeDisplay(GameMode.LEVEL, null, false, false, () -> true, displayKeys, () -> { });
         assertFalse(config.getBoolean(DISPLAY_INTERPOLATION));
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
         TitleInputOwnership.routeDisplay(GameMode.LEVEL, null, false, false, () -> false, displayKeys, () -> { });
         assertTrue(config.getBoolean(DISPLAY_INTERPOLATION));
     }

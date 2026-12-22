@@ -18,6 +18,7 @@ import com.openggf.mods.ModCatalogValidator;
 import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
+import com.openggf.mods.ModMessageCatalog;
 import com.openggf.mods.ModType;
 import com.openggf.mods.catalogue.ModCatalogue.Kind;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
@@ -68,7 +69,8 @@ public final class CataloguePack {
             Kind kind = inventory(assets, manifest, allowed);
             Set<String> entries = Set.copyOf(assets.validatedEntryNames());
             for (String entry : entries) {
-                if (!allowed.contains(entry)) throw new IOException("Unexpected catalogue package entry " + entry);
+                // Validation below reads translations and rejects a pack with any finding.
+                if (!allowed.contains(entry) && !ModMessageCatalog.isDocument(entry)) throw new IOException("Unexpected catalogue package entry " + entry);
             }
 
             if (!ModApiVersion.supports(manifest.engineApiRange())

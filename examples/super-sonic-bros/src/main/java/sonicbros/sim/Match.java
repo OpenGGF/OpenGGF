@@ -13,7 +13,15 @@ public final class Match {
     /** Who fights: a roster entry, costume, team, and CPU level (0 for a human). */
     public record Entrant(FighterDef def, int costume, int team, int cpuLevel) { }
 
-    public static final int COUNTDOWN = 170;
+    /**
+     * Ticks from a match's start (or sudden death's restart) to GO's end: a 60-tick lead-in, then
+     * the 50-tick steps at 160, 110, 60 and 10. The lead-in is the announcer's room to name the
+     * stage, or say "Sudden death!", before "Three!" on the first step; it is the same with the
+     * voices on or off.
+     */
+    public static final int COUNTDOWN = 220;
+    /** The countdown's first step, "3". */
+    public static final int FIRST_STEP = 160;
     public static final int GAME_END = 150;
 
     public final Rules rules;
@@ -39,7 +47,7 @@ public final class Match {
 
     public Match(Rules rules, Arena arena, List<Entrant> entrants, long seed) {
         this.rules = rules.copy();
-        this.arena = arena;
+        this.arena = arena.fresh(rules.stageHazards);
         this.rng = new Rng(seed);
         for (int i = 0; i < entrants.size(); i++) {
             Entrant e = entrants.get(i);
@@ -69,8 +77,12 @@ public final class Match {
         }
         if (countdown > 0) {
             countdown--;
-            if (countdown == 160 || countdown == 110 || countdown == 60) sound(Sfx.STARPOST);
-            if (countdown == 10) sound(Sfx.BIG_RING);
+            // The countdown sounds like Death Egg's tunnel launcher: Obj_DEZTunnelLauncher_Main
+            // (sonic3k.asm:94270-94291) ticks sfx_LaunchReady ($A7) on each 60-frame countdown step
+            // and plays sfx_LaunchGo ($AD) on the last; sub_48370 (sonic3k.asm:94357-94393) plays the
+            // first tick as it grabs the player. The mod keeps its own 50-tick steps.
+            if (countdown == FIRST_STEP || countdown == 110 || countdown == 60) sound(Sfx.LAUNCH_READY);
+            if (countdown == 10) sound(Sfx.LAUNCH_GO);
             return;
         }
         frame++;
@@ -78,17 +90,78 @@ public final class Match {
             framesLeft--;
             if (framesLeft == 0) timeUp();
         }
+        stepStage();
         for (int i = 0; i < fighters.size(); i++) {
             Fighter f = fighters.get(i);
             Pad pad = cpus.get(i) != null ? cpus.get(i).think() : pads[i];
             f.step(pad == null ? Pad.none() : pad);
             f.tickVisual();
         }
+        stepBumpers();
         stepProjectiles();
         stepItems();
         resolveHits();
         checkBlastLines();
         checkEnd();
+    }
+
+    // ------------------------------------------------------------------ stage
+
+    /** Bumpers' light: frames left on each bumper's lit frame (Ani_Bumper). */
+    public final int[] bumperLit = new int[8];
+
+    /**
+     * The platforms' own state for this frame, from who stood on them last frame: a bouncing
+     * platform sinks under its rider and wobbles after a throw, and a dipping one sinks four
+     * pixels and rises again. The water sounds its warning.
+     */
+    private void stepStage() {
+        for (int i = 0; i < arena.platforms.size(); i++) {
+            Arena.Platform p = arena.platforms.get(i);
+            int riders = 0;
+            int pressed = -1;
+            for (Fighter f : fighters) {
+                if (f.ground != i + 1) continue;
+                riders++;
+                pressed = Math.max(pressed, f.bounceTimer);
+            }
+            p.pressed = pressed;
+            if (p.thrown >= 0) p.thrown++;
+            double sag = 0;
+            Arena.Bounce b = p.bounce();
+            if (b != null && pressed >= 0) sag = b.sag()[Math.min(pressed, b.sag().length - 1)];
+            else if (b != null && p.thrown >= 0 && p.thrown < b.recoil().length) sag = b.recoil()[p.thrown];
+            if (p.dips()) {
+                p.dip = Math.max(0, Math.min(0x40, p.dip + (riders > 0 ? 4 : -4)));
+                sag += Math.floor(Motion.Circle.sin(p.dip) * 256 / 64);
+            }
+            p.sag = sag;
+        }
+        if (arena.water != null && arena.water.warns(frame)) sound(Sfx.GEYSER);
+        for (int i = 0; i < bumperLit.length; i++) if (bumperLit[i] > 0) bumperLit[i]--;
+    }
+
+    /**
+     * Bumpers throw anyone whose body touches their 16-pixel box straight away from their centre,
+     * as sub_32F56 (sonic3k.asm) does: GetArcTan from the bumper to the player, plus the frame
+     * counter's low two bits, then $700 along it.
+     */
+    private void stepBumpers() {
+        for (int b = 0; b < arena.bumpers.size(); b++) {
+            Arena.Bumper bump = arena.bumpers.get(b);
+            double bx = bump.x(frame);
+            double by = bump.y(frame);
+            for (Fighter f : fighters) {
+                if (!f.onStage() || f.bumperCooldown > 0 || f.state == Fighter.State.HELD) continue;
+                if (Math.abs(f.x - bx) >= 8 + f.halfWidth() || Math.abs(f.centerY() - by) >= 8 + f.height() / 2) continue;
+                int angle = Math.floorMod((int) Math.round(Math.atan2(f.centerY() - by, f.x - bx) * 128 / Math.PI) + (int) (frame & 3), 256);
+                double speed = 0x700 / 256.0;
+                f.bumped(speed * Motion.Circle.cos(angle), speed * Motion.Circle.sin(angle));
+                if (b < bumperLit.length) bumperLit[b] = 12;
+                sound(Sfx.BUMPER);
+                event(Event.BUMP, bx, by, b, 0, f.port);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ helpers for fighters
@@ -553,7 +626,7 @@ public final class Match {
         framesLeft = -1;
         projectiles.clear();
         items.clear();
-        countdown = 120;
+        countdown = COUNTDOWN;
         rules.mode = Rules.Mode.STOCK;
         for (Fighter f : fighters) {
             if (leaders.contains(f)) {

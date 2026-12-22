@@ -908,32 +908,24 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
-    void donatedRenderer_placesS1EmeraldsInReferenceAlignedHexagon() {
-        RecordingGraphics graphics = new RecordingGraphics();
-        S3kDataSelectRenderer renderer = new S3kDataSelectRenderer();
+    void donatedRenderer_keepsEachS1EmeraldAtItsHexagonPositionWhenOthersAreMissing() {
         EmeraldOrbitAssets assets = new EmeraldOrbitAssets(HostEmeraldLayoutProfile.s1SixRing());
+        List<Integer> full = List.of(0x13, 0x11, 0x12, 0x10, 0x15, 0x14);
+        for (var collected : List.of(full, List.of(0x13, 0x12, 0x15), List.of(0x11, 0x10, 0x14))) {
+            RecordingGraphics graphics = new RecordingGraphics();
+            var slots = assets.getSaveScreenLayoutObjects();
+            var occupied = slotState(0, S3kSaveScreenObjectState.SlotVisualKind.OCCUPIED, 4, -1,
+                    collected.toArray(Integer[]::new));
+            new S3kDataSelectRenderer().draw(graphics, assets,
+                    new S3kSaveScreenObjectState(slots, new S3kSaveScreenSelectorState(ignored -> {}),
+                            visualState(slots, 4, 0xF, 0xD, 8, occupied)));
 
-        renderer.draw(graphics,
-                assets,
-                new S3kSaveScreenObjectState(
-                        assets.getSaveScreenLayoutObjects(),
-                        new S3kSaveScreenSelectorState(ignored -> {}),
-                        visualState(assets.getSaveScreenLayoutObjects(), 4, 0xF, 0xD, 8,
-                                slotState(0, S3kSaveScreenObjectState.SlotVisualKind.OCCUPIED, 4, -1,
-                                        0x13, 0x11, 0x12, 0x10, 0x15, 0x14),
-                                slotState(1, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(2, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(3, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(4, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(5, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(6, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(7, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1))));
-
-        for (HostEmeraldLayoutProfile.Point offset : assets.referenceAlignedS1HexagonPositions()) {
-            assertTrue(graphics.containsRenderPosition(
-                            assets.slotWorldX + offset.x() - 128,
-                            assets.slotWorldY + offset.y() - 128),
-                    "expected emerald render at reference-aligned S1 orbit position");
+            for (int i = 0; i < full.size(); i++) {
+                var offset = assets.referenceAlignedS1HexagonPositions().get(i);
+                assertEquals(collected.contains(full.get(i)), graphics.containsRenderPosition(
+                                assets.slotWorldX + offset.x() - 128, assets.slotWorldY + offset.y() - 128),
+                        "Sonic 1 emerald " + i + " with collected frames " + collected);
+            }
         }
     }
 

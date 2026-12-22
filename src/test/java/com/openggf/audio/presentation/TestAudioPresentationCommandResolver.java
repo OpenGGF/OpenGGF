@@ -1,6 +1,7 @@
 package com.openggf.audio.presentation;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.NativeMusicOverridePort;
 import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.presentation.AudioPresentationCommand.AddSmpsSfx;
 import com.openggf.audio.presentation.AudioPresentationCommand.MusicVoiceEntry;
@@ -60,6 +61,8 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestAudioPresentationCommandResolver {
     private static final DacData EMPTY_DAC =
@@ -311,6 +314,21 @@ class TestAudioPresentationCommandResolver {
         Field ordinal = reservation.getClass().getDeclaredField("ordinal");
         ordinal.setAccessible(true);
         return ordinal.getLong(reservation);
+    }
+
+    @Test
+    void expiredMusicSessionIsNotTreatedAsAnUnavailableSong() {
+        Fixture fixture = fixture();
+        var port = mock(NativeMusicOverridePort.class);
+        var expired = new IllegalStateException("closed music session");
+        when(port.nativeMusicOverride(0x81)).thenThrow(expired);
+        fixture.factory.installStreamedMusicPort(port);
+
+        assertSame(expired, assertThrows(IllegalStateException.class,
+                () -> fixture.resolver.submit(new AudioCommand.PlayMusic(
+                        0x81, AudioCommand.MusicRoute.BASE_SMPS, false, null))));
+        assertEquals(0, fixture.queue.size());
+        assertTrue(fixture.warnings.isEmpty());
     }
 
     @Test

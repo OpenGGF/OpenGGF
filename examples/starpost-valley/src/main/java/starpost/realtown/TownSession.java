@@ -20,6 +20,7 @@ import starpost.valley.Pickups;
 /** Live scene/act session; the adapter restores in place so suspended screens retain identity. */
 public final class TownSession implements RewindSnapshottable<TownSession.Snapshot> {
     private Game game;
+    private transient com.openggf.mods.ModMessages messages;
     private TownLayout layout;
     private transient TownWalkRoute walkRoute;
     private TownPresentation presentation;
@@ -75,6 +76,8 @@ public final class TownSession implements RewindSnapshottable<TownSession.Snapsh
     }
     public boolean ownsController(int id) { return controller == id; }
     public Game game() { return game; }
+    public void messages(com.openggf.mods.ModMessages messages) { this.messages = messages; }
+    public com.openggf.mods.ModMessages messages() { return messages; }
     public People people() { return game.section(People.class); }
     public Pickups pickups() { return game.section(Pickups.class); }
     public TownWalkRoute walkRoute() { return walkRoute; }
@@ -118,12 +121,12 @@ public final class TownSession implements RewindSnapshottable<TownSession.Snapsh
         if (modal()) return;
         speaker = id; yes = true;
         Line errand = people().errand(id, game);
-        if (errand != null) { speech = Speech.of(people(), game, id, errand); return; }
+        if (errand != null) { speech = Speech.of(people(), game, messages, id, errand); return; }
         gift = game.inventory.selectedId();
         asking = gift != null && people().canGift(id, game.item(gift), game) == People.GiftStatus.GIVEN;
         if (!asking) say(people().talk(id, game).line());
     }
-    private void say(Line line) { speech = Speech.of(people(), game, speaker, line); }
+    private void say(Line line) { speech = Speech.of(people(), game, messages, speaker, line); }
 
     /** Town clock and mod state advance only on executed world updates, not the ROM interrupt count. */
     public void tick(int x, int y, boolean grounded) {
@@ -178,7 +181,10 @@ public final class TownSession implements RewindSnapshottable<TownSession.Snapsh
     }
 
     public void collected(String item) {
-        notice = item == null ? "" : "FOUND " + game.item(item).name(); noticeTicks = 120;
+        notice = item == null ? "" : starpost.core.Msg.text(messages, "town.found",
+                Map.of("item", starpost.core.Msg.itemName(messages, game.item(item))),
+                "FOUND " + game.item(item).name());
+        noticeTicks = 120;
     }
 
     public record Slot(String id, int count) {}

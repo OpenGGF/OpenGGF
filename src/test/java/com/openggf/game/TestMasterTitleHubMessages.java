@@ -350,7 +350,7 @@ class TestMasterTitleHubMessages {
             screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
             screen.setViewportWidth(320);
             draw(screen);
-            assertTrue(font.has("モッド"), "MODS tab uses localized Japanese label");
+            assertTrue(font.has("Mod"), "MODS tab uses localized Japanese label");
             assertFalse(font.has("MODS"), "MODS tab must not stay English in Japanese");
             assertTrue(font.has("ソニック・ザ・ヘッジホッグ 2"), "card headline uses localized Sonic 2 title");
             assertTrue(font.has("ソニック と テイルス"), "team chip uses localized Japanese character names");
@@ -359,6 +359,56 @@ class TestMasterTitleHubMessages {
             assertTrue(font.has("ソニック 2 を開始"), "Start hint uses localized Sonic 2 short name");
             assertEquals("ソニック3 & ナックルズ",
                     MasterTitleScreen.GameEntry.SONIC_3K.localizedDisplayName());
+        } finally {
+            com.openggf.i18n.UiMessages.selectLanguage(previous);
+        }
+    }
+
+    @Test void everyLanguageShowsWholeTabWordsAndClearRowsAtNativeWidth() throws Exception {
+        String previous = com.openggf.i18n.UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : com.openggf.i18n.UiMessages.languages()) {
+                com.openggf.i18n.UiMessages.selectLanguage(language.tag());
+                String tag = language.tag();
+                var screen = screen(false);
+                screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
+                screen.setTitleEntries(List.of("Extra mode"), (games, index) -> { });
+                new LaunchProfileStore(configOf(screen)).save(MasterTitleScreen.GameEntry.SONIC_2, new com.openggf.game.launch.LaunchProfile(
+                        com.openggf.game.launch.LaunchToggle.OFF, "global", com.openggf.game.launch.LaunchToggle.DEFAULT, "WIDE_16_10", "sonic", "tails"));
+                screen.setViewportWidth(320);
+                press(screen, GLFW_KEY_DOWN);
+                draw(screen);
+                for (String id : List.of("mods", "settings", "extras", "more", "quit")) {
+                    String word = com.openggf.i18n.UiMessages.text("hub.tab." + id);
+                    assertTrue(font.has(word), tag + " tab " + word);
+                }
+                // Chips, page dots, buttons and the lines under them each keep their own rows.
+                var layout = screen.hubLayout();
+                var chip = layout.chips().getFirst();
+                var button = layout.actions().getFirst();
+                int above = MenuChrome.compactMetrics().above();
+                assertTrue(chip.y() + chip.h() <= layout.dots().y() + 1, tag + " chips over the dots");
+                assertTrue(layout.dots().y() + layout.dots().h() <= button.y() - 2, tag + " dots over the focused button");
+                String legend = com.openggf.i18n.UiMessages.text("hub.set_game_only", Map.of("game", MasterTitleScreen.GameEntry.SONIC_2.localizedMenuLabel()));
+                var seen = new java.util.HashSet<String>();
+                for (int turn = 0; turn < 2; turn++) {
+                    // Each row under the buttons, top to bottom, with the texts drawn on it.
+                    var rows = new java.util.TreeMap<Float, String>();
+                    for (var text : font.texts) if (text.y() >= button.y() + button.h() && text.y() + 8 <= MenuChrome.FOOTER_Y)
+                        rows.merge(text.y(), text.text(), String::concat);
+                    float bottom = button.y() + button.h() + 2;
+                    for (float y : rows.keySet()) {
+                        assertTrue(y - above >= bottom - 1, tag + " " + rows + " under " + bottom);
+                        bottom = y - above + MenuChrome.compactLineHeight();
+                    }
+                    assertTrue(!rows.isEmpty() && bottom <= MenuChrome.FOOTER_Y + 1, tag + " " + rows);
+                    seen.addAll(rows.values());
+                    for (int i = 0; i < 180; i++) screen.update(new InputHandler());
+                    draw(screen);
+                }
+                assertTrue(seen.contains(legend), tag + " legend in " + seen);
+                assertEquals(2, seen.size(), tag + " help and legend: " + seen);
+            }
         } finally {
             com.openggf.i18n.UiMessages.selectLanguage(previous);
         }

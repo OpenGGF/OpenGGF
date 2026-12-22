@@ -20,6 +20,7 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSessionPolicyState;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 import com.openggf.game.sonic2.competition.lifecycle.Sonic2CompetitionCheckpoints;
 import com.openggf.level.Level;
@@ -434,7 +435,7 @@ public final class Sonic2NativeCompetitionHost implements Sonic2CompetitionHost,
         operations.add(Sonic2PlcService.clearOperation());
         if (profile.art().primaryPlc() != 0) operations.add(Sonic2PlcService.appendOperation(profile.art().primaryPlc()));
         operations.add(Sonic2PlcService.appendOperation(1));
-        operations.add(Sonic2PlcService.appendOperation(overseas ? 8 : 6));
+        operations.add(Sonic2PlcService.appendOperation(Sonic2TailsName.forOverseas(overseas).twoPlayerLifePlc));
         plc.transact(operations.toArray(Sonic2PlcService.Operation[]::new));
         // LoadTitleCard precedes the first visible title wait; initial PLCs
         // drain on those waits instead of advancing an omitted load clock.

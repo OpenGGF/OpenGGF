@@ -12,10 +12,13 @@ import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.game.soniccd.special.CdSpecialStageAssets;
 import com.openggf.game.soniccd.title.CdTitleScreen;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 /** The borrowed presentation describes CD's single native campaign checkpoint. */
@@ -23,10 +26,12 @@ final class CdDataSelect implements DataSelectHostProfile, HostedDataSelect {
     static final int CONTINUE_ACT = 0;
     private final CdSceneCoordinator scenes;
     private final CdTitleScreen title;
+    private final Supplier<CdDiscDataSource> disc;
 
-    CdDataSelect(CdSceneCoordinator scenes, CdTitleScreen title) {
+    CdDataSelect(CdSceneCoordinator scenes, CdTitleScreen title, Supplier<CdDiscDataSource> disc) {
         this.scenes = scenes;
         this.title = title;
+        this.disc = disc;
     }
 
     @Override public String gameCode() { return "scd"; }
@@ -85,7 +90,13 @@ final class CdDataSelect implements DataSelectHostProfile, HostedDataSelect {
     @Override
     public List<Integer> collectibleIndices(Map<String, Object> payload) {
         int stones = payload.get("timeStones") instanceof Integer mask ? mask : 0;
-        return IntStream.range(0, 7).filter(bit -> (stones & (1 << bit)) != 0).boxed().toList();
+        return IntStream.range(0, CdSpecialStageAssets.TIME_STONE_COUNT)
+                .filter(bit -> (stones & (1 << bit)) != 0).boxed().toList();
+    }
+
+    @Override
+    public CollectibleArt collectibleArt(int iconSize) throws IOException {
+        return CdSpecialStageAssets.load(disc.get()).timeStoneIcons(iconSize);
     }
 
     @Override

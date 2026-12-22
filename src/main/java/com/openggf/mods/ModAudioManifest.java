@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.data.RomIdentity;
 import com.openggf.io.ModInputLimits;
 
 import java.util.HashSet;
@@ -17,10 +18,22 @@ public record ModAudioManifest(int formatVersion, List<ModAudioTrack> tracks,
                 || sfx.size() > ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES) {
             throw new IllegalArgumentException("Audio manifest exceeds collection limit");
         }
+        record CharacterSlot(RomIdentity cartridge, String name, boolean soundTest) {}
+        Set<CharacterSlot> slots = new HashSet<>();
         Set<TrackKey> trackKeys = new HashSet<>();
         for (ModAudioTrack track : tracks) {
             if (formatVersion == 1 && track.isSmpsPackage()) throw new IllegalArgumentException("SMPS packages require formatVersion 2");
             if (!trackKeys.add(track.key())) throw new IllegalArgumentException("Duplicate track id: " + track.key());
+            for (String name : track.titleFor()) {
+                if (!slots.add(new CharacterSlot(track.forRom(), name, false))) {
+                    throw new IllegalArgumentException("Duplicate title music for " + name + " on " + track.forRom());
+                }
+            }
+            for (String name : track.soundTestFor()) {
+                if (!slots.add(new CharacterSlot(track.forRom(), name, true))) {
+                    throw new IllegalArgumentException("Duplicate Sound Test music for " + name + " on " + track.forRom());
+                }
+            }
         }
         Set<SfxKey> sfxKeys = new HashSet<>();
         for (ModAudioSfx value : sfx) {

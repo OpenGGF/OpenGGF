@@ -18,12 +18,14 @@ import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.release.CdRetailRelease;
 import com.openggf.game.soniccd.release.CdRetailReleases;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.i18n.UiMessages;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -133,17 +135,27 @@ public final class CdHostedMedia implements HostedGameMedia {
 
     /** Verify an already-open replay source, using decoded release identity. */
     public static void requireUsa(GameDataSource source) throws IOException {
-        requireUsa(source, "Replay media");
+        requireUsa(source, null);
     }
 
-    private static void requireUsa(GameDataSource source, String description) throws IOException {
+    /**
+     * Refuses anything but the unmodified USA disc. The message is a complete catalog sentence: the
+     * file name (null for replay media) and the matched release code are exact arguments.
+     */
+    private static void requireUsa(GameDataSource source, String fileName) throws IOException {
         var release = source instanceof CdDiscDataSource disc
                 ? CdRetailReleases.find(disc.assets().identity()) : Optional.<CdRetailRelease>empty();
         if (release.isEmpty() || release.get() != CdRetailReleases.USA) {
-            throw new IOException(description + " is not an unmodified Sonic CD (USA) disc: "
-                    + release.map(r -> "it matches the " + r.variant() + " release").orElse(
-                    "its tracks differ from the USA release (a damaged, replaced or re-encoded track)")
-                    + ". OpenGGF plays the USA release (Redump 29188).");
+            String message = release.isPresent()
+                    ? fileName == null
+                            ? UiMessages.text("menu.soniccd.disc.replay_other_release",
+                                    Map.of("release", release.get().variant().name()))
+                            : UiMessages.text("menu.soniccd.disc.verify_other_release",
+                                    Map.of("file", fileName, "release", release.get().variant().name()))
+                    : fileName == null
+                            ? UiMessages.text("menu.soniccd.disc.replay_modified")
+                            : UiMessages.text("menu.soniccd.disc.verify_modified", Map.of("file", fileName));
+            throw new IOException(message);
         }
     }
 

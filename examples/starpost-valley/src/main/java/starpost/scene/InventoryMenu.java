@@ -66,7 +66,7 @@ public final class InventoryMenu implements Screen {
             Item item = game.item(inv.id(cursor));
             if (item.edible()) {
                 if (game.momentum >= game.maxMomentum) {
-                    shell.toast("MOMENTUM IS ALREADY FULL");
+                    shell.toast(shell.t("inv.momentum_full"));
                     shell.sfx(Sfx.ERROR);
                 } else {
                     game.restore(item.momentum());
@@ -75,7 +75,9 @@ public final class InventoryMenu implements Screen {
                     }
                     inv.useOne(cursor);
                     shell.sfx(Sfx.RING);
-                    shell.toast("ATE " + item.name() + " +" + item.momentum());
+                    shell.toast(shell.t("inv.ate", java.util.Map.of(
+                            "item", starpost.core.Msg.itemName(shell.messages(), item),
+                            "amount", item.momentum())));
                 }
             } else {
                 held = cursor;
@@ -92,20 +94,49 @@ public final class InventoryMenu implements Screen {
         Game game = shell.game;
         Inventory inv = game.inventory;
         int rows = (inv.size() + COLUMNS - 1) / COLUMNS;
-        int slot = 20, w = 340, h = 38 + rows * slot + 74;
-        int x = (canvas.width() - w) / 2, y = Math.max(6, (canvas.height() - h) / 2 - 8);
+        int slot = 20, w = 340;
+        var m = shell.messages();
+        String statsLeft = shell.t("inv.rings_momentum", java.util.Map.of(
+                "rings", game.rings, "momentum", game.momentum, "max", game.maxMomentum));
+        String statsRight = shell.t("inv.valley_animals", java.util.Map.of("count", game.population));
+        boolean statsAscii = Text.isAscii(statsLeft) && Text.isAscii(statsRight);
+        // In the engine's wider lettering the stats, an item's note and the key hints may need a second row each.
+        int line = Text.tall(canvas, statsLeft) ? 14 : 12;
+        boolean statsSplit = !statsAscii && canvas.textWidth(Text.hosted(statsLeft))
+                + canvas.textWidth(Text.hosted(statsRight)) > w - 30;
+        boolean noteSplit = false;
+        for (int i = 0; i < inv.size() && !noteSplit; i++) {
+            noteSplit = inv.id(i) != null && note(shell, canvas, game.item(inv.id(i)), w - 20).size() > 1;
+        }
+        // The farmer's sneakers (starpost.core.Sneakers): what the spin dash tills.
+        int tier = starpost.core.Sneakers.tier(game);
+        String sneakersLine = shell.t(starpost.core.Sneakers.runsOnWater(tier) ? "inv.sneakers_dash_water"
+                : "inv.sneakers_dash", java.util.Map.of("name", starpost.core.Msg.sneakerName(m, tier),
+                "count", starpost.core.Sneakers.rows(tier).length));
+        String footerLine = shell.t("inv.footer");
+        boolean bottomAscii = Text.isAscii(sneakersLine) && Text.isAscii(footerLine);
+        java.util.List<String> hints = bottomAscii ? java.util.List.of(footerLine)
+                : Text.hints(canvas, footerLine, w - 20);
+        int statsRow = statsSplit ? line : 0, noteRow = noteSplit ? line : 0, hintRow = hints.size() > 1 ? line : 0;
+        int h = 38 + rows * slot + 74 + statsRow + noteRow + hintRow;
+        int x = (canvas.width() - w) / 2, y = Math.max(4, (canvas.height() - h) / 2 - 8);
         int gx = x + (w - COLUMNS * slot) / 2;
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, game.farmName + " FARM", x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, Calendar.seasonName(game.calendar.season()) + " " + game.calendar.day() + "  YEAR "
-                + game.calendar.year(), x + w - 10, y + 8, Text.WHITE);
-        com.openggf.mods.ui.CompactFont.shadowed(canvas, "RINGS " + game.rings + "   MOMENTUM " + game.momentum + "/"
-                + game.maxMomentum, x + 10, y + 22, 1, 0xFFFFFFFF, 0xFF000000);
-        com.openggf.mods.ui.CompactFont.shadowed(canvas, "VALLEY: " + game.population + " ANIMALS",
-                x + w - 10 - com.openggf.mods.ui.CompactFont.width("VALLEY: " + game.population + " ANIMALS", 1), y + 22, 1,
-                0xFF92FF49, 0xFF000000);
+        Text.heading(canvas, shell.t("inv.farm_title", java.util.Map.of("farm", game.farmName)),
+                shell.t("inv.date_year", java.util.Map.of(
+                        "season", starpost.core.Msg.season(m, game.calendar.season()),
+                        "day", game.calendar.day(),
+                        "year", game.calendar.year())), x + 10, y + 8, w - 20, Text.YELLOW, Text.WHITE);
+        if (statsAscii) {
+            Text.compactShadow(canvas, statsLeft, x + 10, y + 22, 1, 0xFFFFFFFF, 0xFF000000);
+            Text.compactShadow(canvas, statsRight, x + w - 10 - Text.compactWidth(canvas, statsRight, 1), y + 22, 1,
+                    0xFF92FF49, 0xFF000000);
+        } else {
+            Text.shadow(canvas, Text.hosted(statsLeft), x + 10, y + 20, Text.WHITE);
+            Text.right(canvas, Text.hosted(statsRight), x + w - 10, y + 20 + statsRow, Text.GREEN);
+        }
         for (int i = 0; i < inv.size(); i++) {
-            int sx = gx + (i % COLUMNS) * slot, sy = y + 34 + (i / COLUMNS) * slot;
+            int sx = gx + (i % COLUMNS) * slot, sy = y + 34 + statsRow + (i / COLUMNS) * slot;
             boolean sel = i == cursor;
             canvas.fill(sx, sy, 18, 18, sel ? 0xFFFFDB00 : i == held ? 0xFF92FF49 : 0xFF203060);
             canvas.fill(sx + 1, sy + 1, 16, 16, 0xFF101838);
@@ -117,31 +148,55 @@ public final class InventoryMenu implements Screen {
                 }
             }
         }
-        int ty = y + 38 + rows * slot;
+        int ty = y + 38 + statsRow + rows * slot;
         if (inv.id(cursor) != null) {
             Item item = game.item(inv.id(cursor));
-            Text.shadow(canvas, item.name(), x + 10, ty, Text.YELLOW);
-            Text.note(canvas, item.text(), x + 10, ty + 12, w - 20, Text.GREY);
+            Text.shadow(canvas, starpost.core.Msg.itemName(m, item), x + 10, ty, Text.YELLOW);
+            java.util.List<String> note = note(shell, canvas, item, w - 20);
+            if (note.size() == 1) {
+                Text.note(canvas, note.get(0), x + 10, ty + 12, w - 20, Text.GREY);
+            } else {
+                Text.shadow(canvas, note.get(0), x + 10, ty + 12, Text.GREY);
+                Text.shadow(canvas, Text.fit(canvas, note.get(1), w - 20), x + 10, ty + 12 + line, Text.GREY);
+            }
         }
+        ty += noteRow;
         starpost.core.Skills skills = game.section(starpost.core.Skills.class);
         if (skills != null) {
             int sy = ty + 28;
+            String[] badges = new String[starpost.core.Skills.COUNT];
+            boolean allAscii = true;
+            for (int s = 0; s < starpost.core.Skills.COUNT; s++) {
+                badges[s] = starpost.core.Msg.skillShort(m, s) + " " + skills.level(s);
+                if (!Text.isAscii(badges[s])) allAscii = false;
+            }
             for (int s = 0; s < starpost.core.Skills.COUNT; s++) {
                 int sx = x + 10 + s * 64;
-                String[] shortNames = {"FARM", "RANGE", "FISH", "SCRAP", "BOP"};
-                com.openggf.mods.ui.CompactFont.shadowed(canvas, shortNames[s] + " " + skills.level(s), sx, sy,
-                        1, 0xFFFFDB00, 0xFF000000);
+                if (allAscii) {
+                    Text.compactShadow(canvas, badges[s], sx, sy, 1, 0xFFFFDB00, 0xFF000000);
+                } else {
+                    Text.shadow(canvas, Text.fit(canvas, Text.hosted(badges[s]), 63), sx, sy - 2, Text.YELLOW);
+                }
                 canvas.fill(sx, sy + 9, 58, 3, 0xFF203060);
                 canvas.fill(sx, sy + 9, Math.round(58 * skills.progress(s)), 3, 0xFF24B6FF);
             }
         }
-        // The farmer's sneakers (starpost.core.Sneakers): what the spin dash tills.
-        int tier = starpost.core.Sneakers.tier(game);
-        int dashRows = starpost.core.Sneakers.rows(tier).length;
-        com.openggf.mods.ui.CompactFont.shadowed(canvas, starpost.core.Sneakers.name(tier) + ": THE DASH TILLS " + dashRows
-                + (dashRows == 1 ? " ROW" : " ROWS") + (starpost.core.Sneakers.runsOnWater(tier) ? " AND RUNS ON WATER" : ""),
-                x + 10, ty + 46, 1, 0xFF92DBFF, 0xFF000000);
-        com.openggf.mods.ui.CompactFont.shadowed(canvas, "UP/E: NEIGHBOURS    O: OPTIONS    BACK: CLOSE", x + 10, y + h - 12,
-                1, 0xFF92DBFF, 0xFF000000);
+        if (bottomAscii) {
+            Text.compactFit(canvas, sneakersLine, x + 10, ty + 46, w - 20, 1, 0xFF92DBFF, 0xFF000000);
+            Text.compactFit(canvas, footerLine, x + 10, y + h - 12, w - 20, 1, 0xFF92DBFF, 0xFF000000);
+        } else {
+            Text.shadow(canvas, Text.fit(canvas, Text.hosted(sneakersLine), w - 20), x + 10, ty + 43, Text.BLUE);
+            for (int i = 0; i < hints.size(); i++) {
+                Text.shadow(canvas, Text.fit(canvas, Text.hosted(hints.get(i)), w - 20), x + 10,
+                        y + h - 14 - (hints.size() - 1 - i) * line, Text.BLUE);
+            }
+        }
+    }
+
+    /** An item's description: one line when it is ASCII (the compact font fits it) or short, else wrapped. */
+    private static java.util.List<String> note(Shell shell, SceneCanvas canvas, Item item, int width) {
+        String text = starpost.core.Msg.itemText(shell.messages(), item);
+        return Text.isAscii(text) || canvas.textWidth(text) <= width ? java.util.List.of(text)
+                : Text.wrap(canvas, text, width, shell.langTag());
     }
 }

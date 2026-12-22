@@ -95,6 +95,27 @@ public interface SceneContext {
      */
     default String typedText() { return ""; }
 
+    /**
+     * True when this host can read the player's operating-system keyboard layout, so
+     * {@link #keyCharacter} reports real characters. False in headless and test contexts, on hosts
+     * without layout-aware key names, and while the platform names no keys: then let the player
+     * choose a layout. A switch to another layout (Win+Space, Alt+Shift) shows up within about
+     * half a second while the scene keeps asking, and at once when the window regains focus.
+     */
+    default boolean keyboardLayoutAvailable() { return false; }
+
+    /**
+     * The character {@code key} (a {@link SceneKeys} code: a physical key named by its US
+     * position) types without Shift in the player's current keyboard layout, as a Unicode code
+     * point: {@code 'q'} for {@code SceneKeys.A} on AZERTY, {@code 'ф'} on Russian. 0 when the
+     * key types no single character (a non-printable key, a dead key the platform does not name)
+     * or {@link #keyboardLayoutAvailable()} is false. Use it to draw an on-screen keyboard or to
+     * pick practice keys that match the player's own keyboard, and tell a non-Latin layout apart
+     * with {@link Character.UnicodeScript}; read what the player types with {@link #typedText()},
+     * never from this. Within one tick every call sees the same layout. Cheap; never allocates.
+     */
+    default int keyCharacter(int key) { return 0; }
+
     /** Bounded write-only clipboard access. Contexts without a platform owner report unavailable. */
     default SceneClipboard clipboard() { return SceneClipboard.unavailable(); }
 
@@ -134,10 +155,34 @@ public interface SceneContext {
     /** Small text files kept for this mod across sessions (saves, settings, high scores). */
     SceneStorage storage();
 
+    /**
+     * This mod's translatable text from its {@code i18n/} catalog, in the player's language and
+     * following language changes while the scene is open. The same catalog as
+     * {@code ModContext.messages()}; contexts without one return message IDs.
+     */
+    default com.openggf.mods.ModMessages messages() { return com.openggf.mods.ModMessageCatalog.none(ownerModId()); }
+
     /** Suspends this visit and launches an owned, registered mod act at the next frame boundary.
      * The same scene and context receive {@link ModScene#resume} when it exits. */
     default void startAct(ActLaunch launch) {
         throw new UnsupportedOperationException("Scene acts unavailable");
+    }
+
+    /**
+     * Plays an owned {@link com.openggf.stageplay.StageplayCutscene} full-screen once the current
+     * callback returns. While it plays this scene receives no {@code update} or {@code draw}; when it
+     * ends the same scene and context receive {@link ModScene#stageplayEnded} exactly once, with
+     * input reset and the driver music that was playing restored. With {@code skippable}, player 1's
+     * Start skips it. A cutscene needing a ROM this scene cannot read ends at once as
+     * {@link com.openggf.stageplay.StageplayCutscene.Outcome#FAILED}, so the story can continue.
+     *
+     * @throws IllegalArgumentException if another mod loaded {@code cutscene}
+     * @throws IllegalStateException if the visit is not active, an act or cutscene is already pending,
+     *                               or a run launched with {@link SceneGameplay#launchBehind} is still
+     *                               playing behind this scene (wait for {@link ModScene#resumed})
+     */
+    default void playStageplay(com.openggf.stageplay.StageplayCutscene cutscene, boolean skippable) {
+        throw new UnsupportedOperationException("Stageplay cutscenes unavailable");
     }
 
     /**

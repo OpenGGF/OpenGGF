@@ -16,8 +16,7 @@ import sonicbros.sim.Pad;
 import sonicbros.sim.Rules;
 
 /**
- * Select-screen portrait and island-carving checks; invoked by TestSuperSonicBrosScene with the
- * real packaged mod and the S3K ROM.
+ * Select-screen portrait and island-carving checks; invoked by {@link StageArtTest} with the S3K ROM.
  */
 public final class StageArtChecks {
     private StageArtChecks() { }
@@ -34,6 +33,162 @@ public final class StageArtChecks {
         standingArtIsShownWholeOrNotAtAll(rom, "ICECAP");
         standingArtIsShownWholeOrNotAtAll(rom, "MUSHROOM HILL");
         icecapPlatformsBobClearOfThePillars(rom);
+        sandopolisSandIsTheTop(rom);
+        groundEndsCleanlyOnEveryStage(rom);
+        hydrocityFloodsInItsWaterPalette(rom);
+        skySanctuarySkyIsUntouched(rom);
+    }
+
+    /**
+     * Below Hydrocity's water line the island, its platforms and the background are drawn again
+     * in Pal_HCZ1_Water: most of their pixels must change colour, or the rising water is invisible.
+     */
+    private static void hydrocityFloodsInItsWaterPalette(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("HYDROCITY")) stage = s;
+        require(stage != null, "the HYDROCITY stage");
+        StageBuilder.Built built = StageBuilder.build(rom, stage);
+        require(built.flood() != null, "Hydrocity has a flood");
+        require(changed(built.island(), built.flood().island()) > 0.5, "the flooded island changes colour ("
+                + changed(built.island(), built.flood().island()) + ")");
+        require(changed(built.backdrop().image(), built.flood().backdrop().image()) > 0.5,
+                "the flooded background changes colour (" + changed(built.backdrop().image(), built.flood().backdrop().image()) + ")");
+        // Sprites below the line take the water palette too: Sonic's blue turns.
+        int blue = 0x2449DB;
+        require(built.flood().recolour().colour(blue) != blue, "a fighter's blue changes under water");
+        // Obj_HCZWaveSplash's surface frames 1-3 draw something.
+        for (int f = 1; f <= 3; f++) {
+            SceneImage img = built.flood().surface().frame(f).image();
+            require(img.width() >= 32 && changed(img, new SceneImage(img.width(), img.height(), new int[img.width() * img.height()])) > 0,
+                    "water surface frame " + f + " draws (" + img.width() + "x" + img.height() + ")");
+        }
+    }
+
+    /**
+     * Sky Sanctuary's sky is drawn as the act has it: no wash over the backdrop, and loading the
+     * bouncy clouds' art leaves the backdrop's colours alone. A 0x38001040 wash added for the
+     * clouds had turned the whole sky grey-blue.
+     */
+    private static void skySanctuarySkyIsUntouched(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("SKY SANCTUARY")) stage = s;
+        require(stage != null, "the SKY SANCTUARY stage");
+        require(stage.tint() == 0, "Sky Sanctuary draws its sky without a wash");
+        StageBuilder.Built built = StageBuilder.build(rom, stage);
+        SceneImage plain = rom.levelKit(stage.zone(), stage.act()).backdrop().image();
+        require(changed(plain, built.backdrop().image()) == 0, "the clouds leave the Sky Sanctuary backdrop's colours alone");
+    }
+
+    /** The share of {@code a}'s opaque pixels that {@code b} draws in another colour. */
+    private static double changed(SceneImage a, SceneImage b) {
+        int opaque = 0;
+        int diff = 0;
+        for (int y = 0; y < a.height(); y++) {
+            for (int x = 0; x < a.width(); x++) {
+                int p = a.pixel(x, y);
+                if ((p >>> 24) == 0) continue;
+                opaque++;
+                if ((p & 0xFFFFFF) != (b.pixel(x, y) & 0xFFFFFF)) diff++;
+            }
+        }
+        return opaque == 0 ? 0 : diff / (double) opaque;
+    }
+
+    /** Every piece a stage draws (island first, then platforms), with its act column. */
+    private record Drawn(String what, int levelX, SceneImage image) { }
+
+    private static List<Drawn> pieces(Stages.Stage stage, StageBuilder.Built built) {
+        List<Drawn> out = new java.util.ArrayList<>();
+        out.add(new Drawn(stage.name() + " island", stage.x(), built.island()));
+        for (int i = 0; i < built.platforms().size(); i++) {
+            StageBuilder.PlatformArt p = built.platforms().get(i);
+            // Zone objects (Marble Garden's rotating platform, Launch Base's shuttle ...) are sprites, not carved.
+            if (p.sprites() == null) out.add(new Drawn(stage.name() + " platform " + i, p.levelX(), p.image()));
+        }
+        return out;
+    }
+
+    /**
+     * Sandopolis's floor has a striped dune wall behind it in the act, opaque all the way up. The
+     * white sand is the top of every Sandopolis piece: nothing is drawn above the floor line. The
+     * carver used to keep a nine-row strip of the wall there with its top six rows faded, so each
+     * piece wore a band of half-transparent orange stripes.
+     */
+    private static void sandopolisSandIsTheTop(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("SANDOPOLIS")) stage = s;
+        require(stage != null, "the SANDOPOLIS stage");
+        StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+        int above = 0;
+        for (Drawn d : pieces(stage, StageBuilder.build(rom, stage))) {
+            int[] surface = carver.carve(d.levelX(), stage.floorY(), d.image().width(), 12, 1, 1, 0).surface();
+            for (int i = 0; i < d.image().width(); i++) {
+                for (int r = 0; r < surface[i]; r++) if ((d.image().pixel(i, r) >>> 24) != 0) above++;
+            }
+        }
+        require(above == 0, "Sandopolis draws " + above + " pixels of its dune wall above the sand");
+    }
+
+    /**
+     * On every stage, the art each island and platform draws above its floor line is clean: fully
+     * opaque or not drawn (no half-faded strip of a wall or rail), every drawn pixel joined to the
+     * ground through other drawn pixels (8-connected down to the floor row: no loose speck or
+     * orphan cluster), and each platform's floor level within {@link StageCarver#LEVEL_FLOOR} rows,
+     * since its collision is a flat line (Angel Island's platforms were cut from a hillside sloping
+     * 16 rows, so fighters sank into one end).
+     */
+    private static void groundEndsCleanlyOnEveryStage(SceneRomArt rom) {
+        StringBuilder faults = new StringBuilder();
+        for (Stages.Stage stage : new Stages().all()) {
+            StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+            List<Drawn> drawn = pieces(stage, StageBuilder.build(rom, stage));
+            for (int k = 0; k < drawn.size(); k++) {
+                Drawn d = drawn.get(k);
+                SceneImage im = d.image();
+                int w = im.width();
+                int[] surface = carver.carve(d.levelX(), stage.floorY(), w, 12, 1, 1, 0).surface();
+                int faded = 0;
+                boolean[] grounded = new boolean[w * im.height()];
+                java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+                for (int i = 0; i < w; i++) {
+                    for (int r = surface[i]; r < im.height(); r++) {
+                        if ((im.pixel(i, r) >>> 24) == 0) continue;
+                        grounded[r * w + i] = true;
+                        queue.add(new int[] {i, r});
+                    }
+                }
+                while (!queue.isEmpty()) {
+                    int[] at = queue.poll();
+                    for (int di = -1; di <= 1; di++) {
+                        for (int dr = -1; dr <= 1; dr++) {
+                            int ni = at[0] + di;
+                            int nr = at[1] + dr;
+                            if (ni < 0 || nr < 0 || ni >= w || nr >= im.height() || grounded[nr * w + ni]) continue;
+                            if ((im.pixel(ni, nr) >>> 24) == 0) continue;
+                            grounded[nr * w + ni] = true;
+                            queue.add(new int[] {ni, nr});
+                        }
+                    }
+                }
+                int loose = 0;
+                for (int i = 0; i < w; i++) {
+                    for (int r = 0; r < surface[i]; r++) {
+                        int a = im.pixel(i, r) >>> 24;
+                        if (a != 0 && a != 255) faded++;
+                        if (a != 0 && !grounded[r * w + i]) loose++;
+                    }
+                }
+                if (faded > 0) faults.append(d.what()).append(": ").append(faded).append(" half-faded pixels above the floor\n");
+                if (loose > 0) faults.append(d.what()).append(": ").append(loose).append(" loose pixels above the floor\n");
+                if (k > 0) {
+                    int rise = StageCarver.rise(surface);
+                    if (rise > StageCarver.LEVEL_FLOOR) {
+                        faults.append(d.what()).append(": floor rises ").append(rise).append(" rows across a flat platform\n");
+                    }
+                }
+            }
+        }
+        require(faults.isEmpty(), "stage pieces end untidily above their floor:\n" + faults);
     }
 
     /** The menus' Robotnik is the head in the Egg Mobile, not frame 0's head alone. */
@@ -203,7 +358,9 @@ public final class StageArtChecks {
         double highest = 0;
         for (int i = 0; i < 2; i++) {
             Arena.Platform p = arena.platforms.get(i);
-            require(p.period() > 0 && p.ay() > 0 && p.ax() == 0, "IceCap ledge " + i + " bobs vertically");
+            require(p.motion() instanceof sonicbros.sim.Motion.Sine bob && bob.period() > 0 && bob.ay() > 0 && bob.ax() == 0,
+                    "IceCap ledge " + i + " bobs vertically");
+            int period = ((sonicbros.sim.Motion.Sine) p.motion()).period();
             StageBuilder.PlatformArt pa = built.platforms().get(i);
             require(pa.image().width() == (int) Math.round(p.x1() - p.x0()), "ledge " + i + " art spans its collision");
             // Neither IceCap ledge may carry stray cut crystal pixels above its snow fringe.
@@ -221,7 +378,7 @@ public final class StageArtChecks {
             require(stray == 0, "IceCap ledge " + i + " has stray cut pixels above its snow fringe (" + stray
                     + " at levelX=" + pa.levelX() + ")");
             int touching = 0;
-            for (long f = 0; f < p.period(); f++) {
+            for (long f = 0; f < period; f++) {
                 highest = Math.min(highest, p.top(f));
                 int ax = (int) Math.floor(p.left(f) + pa.offsetX());
                 int ay = (int) Math.floor(p.top(f) + pa.offsetY());
@@ -276,7 +433,7 @@ public final class StageArtChecks {
             f.state = Fighter.State.AIR;
             for (int t = 0; t < 60 && f.ground != i + 1; t++) m.step(idle);
             require(f.ground == i + 1, "a fighter dropped onto IceCap ledge " + i + " lands on it");
-            for (int t = 0; t < 2 * p.period(); t++) {
+            for (int t = 0; t < 2 * ((sonicbros.sim.Motion.Sine) p.motion()).period(); t++) {
                 m.step(idle);
                 require(f.ground == i + 1 && f.y == p.top(m.frame) && f.x == cx,
                         "the fighter rides IceCap ledge " + i + " at frame " + m.frame + ": y " + f.y + " top "

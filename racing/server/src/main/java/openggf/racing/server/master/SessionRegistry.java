@@ -6,6 +6,8 @@ import com.openggf.net.protocol.RoomAccessPolicy;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +58,10 @@ public final class SessionRegistry {
     private final Map<String, RoomEntry> pending = new LinkedHashMap<>();
     private final Set<String> activeDirect = new HashSet<>();
     private long counter;
+    // Official rooms by configured position: they list first, in configuration order.
+    private final Map<String, Integer> officialRank = new HashMap<>();
+    /** The host address official rooms carry: the master itself, not a player's address. */
+    static final String OFFICIAL_HOST = "master";
 
     public SessionRegistry(LongSupplier clock, MasterConfig config) {
         this(clock, config, 10_000);
@@ -140,6 +146,41 @@ public final class SessionRegistry {
                 instanceId, accessEpoch, 0);
         pending.put(entry.roomId(), entry);
         return entry;
+    }
+
+    /**
+     * Reserves an official room: a relay room the master runs itself, under the master's own
+     * fingerprint and a configured ID, with no registration lease. Per-identity and per-address
+     * caps govern players' rooms and do not apply; the directory's capacity still does.
+     */
+    public RoomEntry reserveOfficial(String roomId, int rank, ControlMessage.RoomDescriptor descriptor,
+                                     String masterFingerprint, String determinismFingerprint,
+                                     List<String> voteTrackKeys, String instanceId)
+            throws RoomCreateException {
+        if (!openggf.timeattack.mp.OfficialRooms.isOfficial(roomId)) {
+            throw new RoomCreateException("invalid official room id");
+        }
+        if (rooms.containsKey(roomId) || pending.containsKey(roomId)) {
+            throw new RoomCreateException("official room already open");
+        }
+        if (descriptor == null || com.openggf.net.protocol.ChatMode.parse(descriptor.chatMode()) == null) {
+            throw new RoomCreateException("invalid room chat mode");
+        }
+        if (rooms.size() + pending.size() >= capacity) {
+            throw new RoomCreateException("room directory full");
+        }
+        RoomEntry entry = new RoomEntry(roomId, withChatMode(descriptor,
+                config.relayChatMode(descriptor.chatMode())), "RELAY", masterFingerprint, OFFICIAL_HOST,
+                0, determinismFingerprint, 0, clock.getAsLong(), voteTrackKeys, null, null,
+                instanceId, 0, 0);
+        officialRank.put(roomId, rank);
+        pending.put(roomId, entry);
+        return entry;
+    }
+
+    /** Whether {@code entry} is an official room the master runs. */
+    public boolean isOfficial(RoomEntry entry) {
+        return entry != null && officialRank.containsKey(entry.roomId());
     }
 
     public boolean publish(RoomEntry entry) {
@@ -261,6 +302,7 @@ public final class SessionRegistry {
         rooms.remove(roomId);
         pending.remove(roomId);
         activeDirect.remove(roomId);
+        officialRank.remove(roomId);
     }
 
     public List<RoomEntry> removeByHostFingerprint(String hostFingerprint) {
@@ -302,7 +344,10 @@ public final class SessionRegistry {
                 result.add(room);
             }
         }
+        // Players' rooms newest first, after the official rooms in their configured order.
         Collections.reverse(result);
+        result.sort(Comparator.comparingInt(room -> officialRank.getOrDefault(room.roomId(),
+                Integer.MAX_VALUE)));
         return List.copyOf(result);
     }
 

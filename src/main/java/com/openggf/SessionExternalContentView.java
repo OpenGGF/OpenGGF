@@ -92,6 +92,10 @@ public final class SessionExternalContentView implements AutoCloseable {
         private final AtomicBoolean closed = new AtomicBoolean();
         private CloseOncePort(StreamedMusicPort delegate) { this.delegate = delegate; }
         @Override public Song nativeMusicOverride(int id) { return NativeMusicOverridePort.find(delegate, id); }
+        @Override public Song nativeMusicTrack(TrackRef track) { return NativeMusicOverridePort.find(delegate, track); }
+        @Override public TrackRef characterSong(String characterKey, CharacterCue cue) {
+            return NativeMusicOverridePort.characterSong(delegate, characterKey, cue);
+        }
         @Override public int outputRate() { return delegate.outputRate(); }
         @Override public boolean hasStockOverride(int id) { return delegate.hasStockOverride(id); }
         @Override public boolean isCurrentStockOverride(int id) { return delegate.isCurrentStockOverride(id); }

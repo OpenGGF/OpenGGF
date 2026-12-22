@@ -1,5 +1,6 @@
 package openggf.timeattack.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.CompactFont;
@@ -10,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -40,18 +42,40 @@ public final class TextEntry {
 
     private static final int TEXT = 0xFFFFFFFF;
 
-    private final String title;
+    private String title;
     private final Kind kind;
     private final int maxLength;
     private final String allowedExtraChars;
     private final StringBuilder text = new StringBuilder();
     private int codePoints;
+    private ModMessages messages;
     private String prompt = "";
-    private String error = "";
+    private LocalizedText.Message error = LocalizedText.Message.empty();
     private boolean masked;
     private boolean rejectedPasswordInput;
-    private final FullTextReader reader = new FullTextReader();
+    private FullTextReader reader = new FullTextReader();
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
+
+    /** Supplies the mod catalog for prompts, errors, hints and details labels. */
+    public TextEntry withMessages(ModMessages messages) {
+        this.messages = messages;
+        this.reader = new FullTextReader(messages);
+        return this;
+    }
+
+    /** Updates the displayed title, e.g. when the player switches interface language live. */
+    public TextEntry withTitle(String title) {
+        this.title = Objects.requireNonNull(title, "title");
+        return this;
+    }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
+
+    private String lang() { return messages == null ? "en" : messages.languageTag(); }
 
     /** An {@link Kind#ASCII} field: letters, digits and {@code allowedExtraChars}, at most {@code maxLength}. */
     public TextEntry(String title, String initial, int maxLength, String allowedExtraChars) {
@@ -96,7 +120,7 @@ public final class TextEntry {
         for (int i = 0; i < text.length(); i++) text.setCharAt(i, '\0');
         text.setLength(0);
         codePoints = 0;
-        error = "";
+        error = LocalizedText.Message.empty();
         rejectedPasswordInput = false;
     }
 
@@ -121,7 +145,8 @@ public final class TextEntry {
             if (rejectedPasswordInput) return false;
             if (!allowed(codePoint) || codePoints >= maxLength) {
                 rejectedPasswordInput = true;
-                error = "Password input refused. Backspace clears it.";
+                error = LocalizedText.Message.of("text_entry.error.password_refused",
+                        "Password input refused. Backspace clears it.");
                 return false;
             }
         }
@@ -209,7 +234,7 @@ public final class TextEntry {
 
     /** The validation message shown after a refused Enter, or empty. */
     public String error() {
-        return error;
+        return error.resolve(messages);
     }
 
     /** One tick of input. */
@@ -223,7 +248,7 @@ public final class TextEntry {
         if (input.keyPressed(SceneKeys.ENTER) || input.keyPressed(SceneKeys.KP_ENTER)) {
             if (rejectedPasswordInput) return Result.NONE;
             if (kind == Kind.NAME && !DisplayNames.isCanonical(acceptedName())) {
-                error = "Type at least one visible character";
+                error = LocalizedText.Message.of("text_entry.error.name_empty", "Type at least one visible character");
                 return Result.NONE;
             }
             return Result.ACCEPTED;
@@ -231,12 +256,12 @@ public final class TextEntry {
         if (input.keyPressed(SceneKeys.BACKSPACE)) {
             if (rejectedPasswordInput) clear();
             else backspace();
-            error = "";
+            error = LocalizedText.Message.empty();
         }
         String typed = input.typedText();
         if (!typed.isEmpty()) {
             typed.codePoints().forEach(this::feedCodePoint);
-            if (!rejectedPasswordInput) error = "";
+            if (!rejectedPasswordInput) error = LocalizedText.Message.empty();
         }
         return Result.NONE;
     }
@@ -251,18 +276,20 @@ public final class TextEntry {
         MenuPage.page(canvas, title, null, null);
         int y = MenuPage.HEADER_H + 5;
         if (!prompt.isEmpty()) y = MenuPage.paragraph(canvas, prompt, MenuPage.MARGIN + 1, y, width - 18, 2,
-                MenuPage.MUTED) + 4;
+                MenuPage.MUTED, lang()) + 4;
         else y += 4;
         int boxWidth = width - 2 * MenuPage.MARGIN;
         int inner = boxWidth - 12;
-        int bottom = error.isEmpty() ? 182 : 164;
+        String errorText = error();
+        int bottom = errorText.isEmpty() ? 182 : 164;
+        String nothingYet = t("text_entry.nothing_yet", "Nothing entered yet");
         int boxHeight;
         if (masked) {
-            boxHeight = 21;
+            boxHeight = Math.max(21, LocalizedText.bodyHeight(nothingYet) + 8);
             box(canvas, y, boxHeight);
             if (text.isEmpty()) {
                 caret(canvas, MenuPage.MARGIN + 6, y + 5);
-                NameFont.draw(canvas, "Nothing entered yet", MenuPage.MARGIN + 10, y + 4, MenuPage.FAINT);
+                LocalizedText.drawBodyInRow(canvas, nothingYet, MenuPage.MARGIN + 10, y, boxHeight, MenuPage.FAINT);
             } else {
                 // A fixed row of dots: the length is never shown.
                 for (int i = 0; i < 8; i++) canvas.fill(MenuPage.MARGIN + 8 + i * 8, y + 9, 4, 4, TEXT);
@@ -274,7 +301,7 @@ public final class TextEntry {
             box(canvas, y, boxHeight);
             NameText.draw(canvas, text(), MenuPage.MARGIN + 6, y + 4, 2, TEXT);
             caret(canvas, MenuPage.MARGIN + 6 + NameFont.width(text()) * 2 + 1, y + 8, 18);
-            if (text.isEmpty()) NameFont.draw(canvas, "Nothing entered yet", MenuPage.MARGIN + 10, y + 11, MenuPage.FAINT);
+            if (text.isEmpty()) LocalizedText.drawBodyInRow(canvas, nothingYet, MenuPage.MARGIN + 10, y, boxHeight, MenuPage.FAINT);
         } else {
             // Words wrap at spaces and addresses after a separator, as the details page reads them.
             List<String> lines = FullTextReader.wrap(text(), inner - 3);
@@ -288,24 +315,26 @@ public final class TextEntry {
                 lineY += NameFont.LINE_HEIGHT;
             }
             caret(canvas, MenuPage.MARGIN + 6 + NameFont.width(shown.getLast()) + 1, lineY - NameFont.LINE_HEIGHT + 2);
-            if (text.isEmpty()) NameFont.draw(canvas, "Nothing entered yet", MenuPage.MARGIN + 10, y + 4, MenuPage.FAINT);
+            if (text.isEmpty()) LocalizedText.drawBodyInRow(canvas, nothingYet, MenuPage.MARGIN + 10, y, boxHeight, MenuPage.FAINT);
         }
         int below = y + boxHeight + 3;
-        String count = masked ? "HIDDEN" : codePoints + "/" + maxLength;
-        int countWidth = CompactFont.width(count, 1);
-        CompactFont.draw(canvas, count, width - MenuPage.MARGIN - countWidth, below + 2, 1, MenuPage.DIM);
+        String count = masked ? t("text_entry.hidden", "HIDDEN") : codePoints + "/" + maxLength;
+        int countWidth = LocalizedText.compactWidth(canvas, count);
+        LocalizedText.drawCompact(canvas, count, width - MenuPage.MARGIN - countWidth, below + 2, MenuPage.DIM);
         // Notes under the field, in reading order: what it takes (whole, wrapped), then a refusal.
-        int noteY = below + 11;
+        int noteY = below + 2 + LocalizedText.compactRows(count, false)[1] + 2;
         String allowed = allowedExtraChars.isEmpty() ? "" : allowedText();
         if (!allowed.isEmpty()) {
             noteY = MenuPage.paragraph(canvas, allowed, MenuPage.MARGIN + 1, below - 1,
-                    width - 2 * MenuPage.MARGIN - countWidth - 10, 3, MenuPage.DIM) + 2;
+                    width - 2 * MenuPage.MARGIN - countWidth - 10, 3, MenuPage.DIM, lang()) + 2;
         }
-        if (!error.isEmpty()) {
-            MenuPage.notice(canvas, MenuPage.Tone.ERROR, error, MenuPage.MARGIN + 1, noteY, width - 18);
+        if (!errorText.isEmpty()) {
+            MenuPage.notice(canvas, MenuPage.Tone.ERROR, errorText, MenuPage.MARGIN + 1, noteY, width - 18, lang());
         }
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(MenuPage.hint("BKSP", "Delete"),
-                MenuPage.hint("ENTER", "Done"), MenuPage.hint("ESC", "Cancel")));
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, List.of(
+                MenuPage.hint("BKSP", t("common.delete", "Delete")),
+                MenuPage.hint("ENTER", t("common.done", "Done")),
+                MenuPage.hint("ESC", t("common.cancel", "Cancel"))), messages);
     }
 
     private static void box(SceneCanvas canvas, int y, int height) {
@@ -358,17 +387,22 @@ public final class TextEntry {
     /** The field's complete text; a masked field's value never reaches the page. */
     private FullTextReader.Text detailsText() {
         return FullTextReader.Text.of(title).line(prompt)
-                .field("Text", masked ? (text.isEmpty() ? "Nothing entered yet" : "Hidden") : text())
-                .field("Length", masked ? "" : codePoints + " of " + maxLength)
-                .field("Allowed", allowedText())
-                .field("Problem", error);
+                .field(t("text_entry.details.text", "Text"), masked
+                        ? (text.isEmpty() ? t("text_entry.nothing_yet", "Nothing entered yet")
+                                : t("text_entry.hidden_value", "Hidden")) : text())
+                .field(t("text_entry.details.length", "Length"), masked ? ""
+                        : t("common.count_of", Map.of("count", codePoints, "total", maxLength),
+                                codePoints + " of " + maxLength))
+                .field(t("text_entry.details.allowed", "Allowed"), allowedText())
+                .field(t("text_entry.details.problem", "Problem"), error());
     }
 
     /** What an ASCII field takes, in words; empty for fields that take any visible text. */
     private String allowedText() {
         if (kind != Kind.ASCII || masked) return "";
-        if (allowedExtraChars.isEmpty()) return "Letters and digits";
-        return "Letters, digits and " + String.join(" ", allowedExtraChars.split(""));
+        if (allowedExtraChars.isEmpty()) return t("text_entry.allowed.alnum", "Letters and digits");
+        String chars = String.join(" ", allowedExtraChars.split(""));
+        return t("text_entry.allowed.alnum_extra", Map.of("chars", chars), "Letters, digits and " + chars);
     }
 
     List<String> detailsVisibleLines() { return reader.visibleLines(); }

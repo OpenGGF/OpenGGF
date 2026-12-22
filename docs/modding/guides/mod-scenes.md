@@ -196,6 +196,19 @@ up, and the claim lapses on its own one tick after you stop renewing it. Escape,
 function keys, modifiers and gamepads stay with the host; your own `keyDown`,
 `keyPressed` and `physicalInput()` still see the claimed keys.
 
+To draw an on-screen keyboard or choose practice keys that match the player's own
+keyboard, ask what each key types. `ctx.keyCharacter(SceneKeys.A)` is the Unicode code
+point the A-position key types without Shift in the player's current operating-system
+layout: `'a'` on QWERTY, `'q'` on AZERTY, `'ф'` on Russian. It is 0 for a key that types
+no single character and whenever `ctx.keyboardLayoutAvailable()` is false: headless and
+test contexts, hosts that cannot read the layout, and platforms that name no keys. Plan
+for that case with a layout the player picks. Tell a non-Latin layout apart with
+`Character.UnicodeScript.of(ctx.keyCharacter(SceneKeys.A))`. The host rereads the layout
+at most every half second while you keep asking, and at once when the window regains
+focus, so a layout switch shows up quickly; every call in one tick sees the same layout.
+This is guidance only: keep scoring `typedText()`. Typing of the Hedgehog's
+`core/KeyLayout` builds Tails' keyboard and its row drills this way.
+
 For a scene with focused text fields, override `capturesTextInput()` to return
 true while a field is active. The host establishes that scene's capture before
 global shortcuts or keyboard mappings run, including on the first typed frame;
@@ -341,10 +354,35 @@ instrument presets, cooldowns, source selection and co-op mixing; none of those
 rhythm-game decisions belong to the engine. Legacy hosts may decline cues while
 still supporting the original part-muting contract.
 
+`player.setPartEcho(delaySamples, feedback, send)` gives the selected part a
+big-venue echo: a stereo feedback delay whose repeats alternate sides and grow
+darker and quieter, while the backing stays dry. The delay is 1 sample to one
+second, feedback 0–0.75 and send 0–1. Choose the delay from your song's tempo.
+The host swells the send in over about a third of a second and releases it in
+under a tenth, so neither edge clicks. Send 0 stops feeding the echo and lets
+the repeats already ringing fade out. The echo hears the audible part: a whammied
+note repeats with its bend, and a muted part feeds nothing. A new delay applies
+once the echo is silent. Pause freezes the repeats, stop discards them, and the
+song clock, cues and `finished()` are unaffected. A player implementation that
+does not support the echo inherits a default that ignores the call, but an
+older engine without the method throws `NoSuchMethodError`, so a mod that calls
+it needs an engine that has it.
+
+```java
+// Star Power: dotted-eighth repeats at full send; release lets them ring out.
+int delay = (int) Math.min(prepared.sampleRate(), chart.samplesPerBeat() * 3 / 4);
+player.setPartEcho(delay, 0.5, starActive ? 1.0 : 0.0);
+```
+
 **One source is audible at a time.** While a `SceneMusicPlayer` exists (playing,
 paused or waiting in its lead-in), its PCM replaces the base game's sound driver
 output. Music and sound effects started with `ctx.audio()` keep running in the
-driver but cannot be heard, and pausing the player pauses all scene audio. When
+driver but cannot be heard, and pausing the player pauses all scene audio. The
+exception is your own declared clips: `playSfx(String)` mixes a clip over the
+song at the player's SFX volume without moving its clock. Up to eight clips
+play at once (`playSfx` returns `false` when all are busy or the player is
+paused). Clips freeze with the player and end when it stops, finishes or the
+scene closes. When
 the player stops, the driver is audible again from wherever it has reached.
 So stop or fade any `ctx.audio()` music before `start`; `stopMusic` stops sound
 effects too, so a short cue still ringing is cut. Drop menu cues while a player
@@ -566,11 +604,11 @@ ROM art, palettes, layouts and collision without publishing graphics or changing
 the running level; they do not run level animation/events/parallax. Unsupported
 requests return null or no stages, so query support before composing a scene.
 
-`ctx.art().availableGames()` lists configured, available stock ROMs.
-`ctx.art().rom("s1")`, `rom("s2")` and `rom("s3k")` open art from those supplied
-games independently of the song or active module. `rom()` retains its original
-active-game meaning. Additional ROM handles belong to the scene and close with
-it; the active session's borrowed ROM remains open. Missing games return null.
+`ctx.art().availableGames()` lists available stock sources. Ask for art by
+game ID with `ctx.art().rom(gameId)`. A master-title entry can open `s1`,
+`s2`, `s3k` and `scd` from the supplied games even though its active-game
+`rom()` is null. Additional readers close with the scene. The active
+session's borrowed ROM remains open. Missing games return null.
 
 ### Level kits: build terrain of your own
 
@@ -612,6 +650,16 @@ ggfmod sprites s3k.gen s3k knuckles.png char=knuckles   # a playable character, 
 ```
 
 ## 5. Audio and storage
+
+For short sounds you synthesise in code, call
+`ctx.audio().playGeneratedSfx(sampleRate, mono)` on the engine thread.
+Pass a non-empty `short[]` of signed mono samples at 8,000–48,000 Hz,
+up to half a second per cue. The scene copies the samples and mixes them
+over the current music at the configured sound-effect volume.
+A missing audio service, inactive scene or full
+voice pool can return false. Suspension, gameplay handoffs and closing
+the scene retire its cues. For recorded sounds use the scene owner's
+audio manifest and `playSfx(localName)`.
 
 `ctx.audio()` plays the base game's music and sound effects by driver ID (`playMusic`,
 `playSfx`, `fadeOutMusic`, `stopMusic`). "Base game" means the running game: in a
@@ -721,6 +769,48 @@ The class's Javadoc lists every option and script step. To get the classpath fil
 | A ROM sprite has the wrong colours or is scrambled | The palette line, palette address, compression or DPLC layout does not match the object. Check the request with `ggfmod sprites`, which draws every frame with your settings. |
 | Animations stand still in captures, or run fast | State changes in `draw`. The engine may skip or repeat `draw`; advance timers in `update` only. |
 | `zoneBackdrop`, `levelStages` or `titleCard` return null | The game has no such picture for that act yet. Ask `hasZonePictures` and `hasTitleCard` first and draw something of your own otherwise. |
+
+## Playing a Stageplay cutscene
+
+A scene can hand the screen to a [Stageplay](../../guide/creating/stageplay.md) scene and take it back. Compile the
+screenplay (`StageplayTool compile --script stageplay/intro.screenplay.json --out
+stageplay/intro.stageplay`), ship the `.stageplay` with the decor, portraits and voices it
+names (paths relative to its folder), and load it while registering:
+
+```java
+StageplayCutscene intro = StageplayCutscene.load(context, "stageplay/intro.stageplay");
+context.registerStartupScene(() -> new StoryScene(intro));
+```
+
+From any scene callback, `ctx.playStageplay(intro, true)` starts it after the callback returns.
+The scene gets no `update` or `draw` while it plays; afterwards the same scene and context
+receive `stageplayEnded(ctx, result)` once. `result.outcome()` is `COMPLETED`, `SKIPPED` (player
+1 pressed Start, allowed when `skippable`) or `FAILED` (the player has not supplied a ROM the
+cutscene's set, cast or music needs; read `result.failure()`), so always continue the story from it. Input is reset at both ends and
+the driver music that was playing is restored; restart `ctx.music()` players there. Another
+mod's cutscene is rejected, as is a cutscene while a `launchBehind` run still plays behind the
+scene, and actors are detached performers: bind the native player in a
+level with `StageplayPlayback` instead.
+
+### Updating a Java dialogue skin pattern
+
+If `javac` reports `incorrect number of nested patterns` when you rebuild a
+mod, check for a nine-component `StageplayDocument.DialogueSkin` pattern.
+The tenth component is now `font`. Previously compiled patterns still run,
+and the nine-argument constructor still selects the scene font. Your
+screenplays and compiled scenes need no edits.
+
+To support both versions, use a type pattern and accessors. This case in a
+`switch` over an `Object` reads the pointer flag and ID.
+
+```java
+case DialogueSkin skin -> skin.pointer() ? skin.id() : "";
+```
+
+If you keep a record pattern in a `case` or `instanceof`, add `, _` after
+the pointer in the pattern to ignore the font, or `, var font` to read it.
+When copying a skin with the new kit, pass `skin.font()` as the last
+constructor argument to keep its lettering.
 
 ## Visiting a real act from a scene
 

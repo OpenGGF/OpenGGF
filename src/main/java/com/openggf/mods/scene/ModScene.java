@@ -43,6 +43,13 @@ public interface ModScene {
     default void resume(SceneContext context, ActResult result) {}
 
     /**
+     * A cutscene started with {@link SceneContext#playStageplay} has ended and the scene is shown
+     * again; called once per request, on the same scene and context. Restart any
+     * {@link SceneContext#music()} players here; driver music playing at the start is restored.
+     */
+    default void stageplayEnded(SceneContext ctx, com.openggf.stageplay.StageplayCutscene.Result result) {}
+
+    /**
      * True while the scene takes keyboard text (a name, an address, chat). The engine then holds
      * back its global keyboard shortcuts (display profile, shaders, capture) so typing cannot
      * trigger them. Polled once per frame; keep it cheap.

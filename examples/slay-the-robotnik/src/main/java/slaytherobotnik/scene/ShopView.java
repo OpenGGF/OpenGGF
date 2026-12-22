@@ -4,6 +4,7 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.Relic;
 import slaytherobotnik.run.ShopRoom;
 import slaytherobotnik.ui.Colors;
@@ -13,22 +14,18 @@ import slaytherobotnik.ui.SmallFont;
 
 /** The Egg Robo's shop. "Don't tell Robotnik, ya hear?!" */
 final class ShopView implements RunScreen.RoomView {
-    private final String[] greetings = {
-            "Psst! Over here! Don't tell Robotnik, ya hear?!",
-            "Rings for gear, gear for rings. Fair's fair!",
-            "Robotnik doesn't pay overtime. You do!",
-    };
-    private final String[] thanks = {
-            "Pleasure doin' business!", "Don't tell Robotnik, ya hear?!", "Ka-ching! Rings, rings, rings!",
-    };
-    private final String[] broke = {
-            "No rings, no deal, hedgehog.", "That's more rings than you got!",
-    };
+    private final String[] greetings = {"shop.greeting.0", "shop.greeting.1", "shop.greeting.2"};
+    private final String[] thanks = {"shop.thanks.0", "shop.thanks.1", "shop.thanks.2"};
+    private final String[] broke = {"shop.broke.0", "shop.broke.1"};
+    private final String[] beltFull = {"shop.belt_full"};
 
     private final ShopRoom room;
     private final Hotspots spots = new Hotspots();
-    private String line;
+    private String lineKey;
     private int lineIndex;
+    /** When the shopkeeper last spoke, and how long a line in the host's larger letters stays up. */
+    private long saidAt;
+    private static final int TALL_LINE_FRAMES = 270;
 
     ShopView(ShopRoom room) {
         this.room = room;
@@ -36,7 +33,8 @@ final class ShopView implements RunScreen.RoomView {
 
     private void say(Shell shell, String[] pool) {
         lineIndex = (lineIndex + 1 + (int) (shell.ticks % 3)) % pool.length;
-        line = pool[lineIndex];
+        lineKey = pool[lineIndex];
+        saidAt = shell.ticks;
     }
 
     /**
@@ -54,28 +52,28 @@ final class ShopView implements RunScreen.RoomView {
             boolean sold = room.sold(i);
             if (item.card() != null && item.kind().equals(ShopRoom.CARD)) {
                 if (!sold) {
-                    spots.add("i" + i, 104 + heroCards * 50, 36, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
+                    spots.add("i" + i, 104 + heroCards * 50, 48, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
                 }
                 heroCards++;
             } else if (item.card() != null) {
                 if (!sold) {
-                    spots.add("i" + i, 104 + lowerCards * 50, 114, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
+                    spots.add("i" + i, 104 + lowerCards * 50, 126, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
                 }
                 lowerCards++;
             } else {
                 if (!sold) {
-                    spots.add("i" + i, 212 + others * 30, 124, 26, 26);
+                    spots.add("i" + i, 212 + others * 30, 136, 26, 26);
                 }
                 others++;
             }
         }
-        spots.add("remove", 104, 192, 120, 16, !room.removalUsed() && shell.run.state().rings() >= room.removalPrice());
-        spots.add("leave", shell.width() - 90, 196, 80, 16);
+        spots.add("remove", 104, 200, 178, 18, !room.removalUsed() && shell.run.state().rings() >= room.removalPrice());
+        spots.add("leave", shell.width() - 98, 200, 90, 18);
     }
 
     @Override
     public void update(Shell shell, RunScreen screen) {
-        if (line == null) {
+        if (lineKey == null) {
             say(shell, greetings);
         }
         layout(shell);
@@ -122,8 +120,7 @@ final class ShopView implements RunScreen.RoomView {
                     }
                 } else {
                     shell.sfx(Sounds.SFX_ERROR);
-                    say(shell, shell.run.state().rings() < room.items().get(i).price() ? broke
-                            : new String[] {"Your item belt's full, pal."});
+                    say(shell, shell.run.state().rings() < room.items().get(i).price() ? broke : beltFull);
                 }
             }
         }
@@ -143,25 +140,21 @@ final class ShopView implements RunScreen.RoomView {
             }
         }
         // The shopkeeper, or the focused card at full size in his place.
-        Gfx.panel(c, 4, 32, 94, 160, 0xE0100820, 0xFF904890);
+        Gfx.panel(c, 4, 38, 94, 160, Colors.PANEL, Colors.PANEL_EDGE);
         if (hovered != null && hovered.card() != null) {
-            screen.cards.drawBig(c, hovered.card(), null, null, 7, 34, false);
-            shell.cardTips(hovered.card(), 4, 34, 94);
+            screen.cards.drawBig(c, hovered.card(), null, null, 7, 41, false);
+            shell.cardTips(hovered.card(), 7, 41, CardRenderer.BIG_W);
         } else {
-            drawEggRobo(shell, c, 51, 96);
-            f.drawCentered(c, "EGG ROBO", 51, 136, Colors.TEXT_BAD);
-            f.drawCentered(c, "(OFF DUTY)", 51, 144, Colors.TEXT_DIM);
+            drawEggRobo(shell, c, 51, 98);
+            String keeper = shell.tr("shop.keeper");
+            TitleWords.label(shell, c, keeper, 51 - TitleWords.labelWidth(shell, c, keeper) / 2, 136,
+                    slaytherobotnik.ui.Lettering.Tone.RED, Colors.TEXT_BAD);
+            f.drawCentered(c, shell.tr("shop.off_duty"), 51, 136 + Math.max(12, f.height(c, keeper) - 3), Colors.TEXT_DIM);
         }
-        if (line != null) {
-            Gfx.panel(c, 4, 160, 94, 32, 0xF0FFFFFF, Colors.BLACK);
-            int ly = 164;
-            for (String l : f.wrap(line, 86)) {
-                f.draw(c, l, 8, ly, 0xFF101010);
-                ly += SmallFont.LINE;
-            }
-        }
-        f.drawShadowed(c, "CARDS", 104, 27, Colors.GOLD);
-        f.drawShadowed(c, "RELICS & MONITORS", 212, 114, Colors.GOLD);
+        drawSpeech(shell, c);
+        TitleWords.label(shell, c, shell.tr("shop.cards"), 104, 37, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
+        TitleWords.label(shell, c, shell.tr("shop.items"), 212, 122, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
+        shell.keepClear(104, 36, 60, 10, 10);
         layout(shell);
         List<ShopRoom.Item> items = room.items();
         ShopRoom.Item focusItem = null;
@@ -189,7 +182,7 @@ final class ShopView implements RunScreen.RoomView {
             f.drawShadowed(c, price, s.x() + 11, py + 1, affordable ? (item.onSale() ? Colors.TEXT_GOOD : Colors.RING)
                     : Colors.TEXT_BAD);
             if (item.onSale()) {
-                f.drawOutlined(c, "SALE", s.x() + 4, s.y() - 6, Colors.TEXT_GOOD, 1);
+                f.drawOutlined(c, shell.tr("shop.sale"), s.x() + 4, s.y() - 6, Colors.TEXT_GOOD, 1);
             }
             if (focus) {
                 Gfx.focusFrame(c, s.x(), s.y() - (item.card() != null ? 3 : 0), s.w(), s.h(), shell.ticks);
@@ -198,24 +191,56 @@ final class ShopView implements RunScreen.RoomView {
             }
         }
         Hotspots.Spot remove = spots.spot("remove");
-        Gfx.button(c, f, room.removalUsed() ? "REMOVAL SOLD OUT" : "REMOVE A CARD: " + room.removalPrice(), remove.x(),
-                remove.y(), remove.w(), remove.h(), spots.isFocused("remove"), remove.enabled(), shell.ticks);
+        shell.keepClear(remove.x(), remove.y(), remove.w(), remove.h(), 10);
+        String removeLabel = room.removalUsed() ? shell.tr("shop.removal_sold_out")
+                : shell.tr("shop.remove_card", Map.of("price", room.removalPrice()));
+        Gfx.button(c, f, removeLabel, remove.x(), remove.y(), remove.w(), remove.h(), spots.isFocused("remove"),
+                remove.enabled(), shell.ticks);
         Hotspots.Spot leave = spots.spot("leave");
-        Gfx.button(c, f, "LEAVE", leave.x(), leave.y(), leave.w(), leave.h(), spots.isFocused("leave"), true,
-                shell.ticks);
+        Gfx.button(c, f, shell.tr("ui.leave"), leave.x(), leave.y(), leave.w(), leave.h(), spots.isFocused("leave"),
+                true, shell.ticks);
         if (focusItem != null) {
             if (focusItem.card() != null) {
                 // Shown full size in the left column instead.
             } else if (focusItem.relicId() != null) {
                 Relic r = shell.catalog.newRelic(focusItem.relicId());
-                screen.tooltip(r.name().toUpperCase(), r.description(), Math.min(focusSpot.x(), w - 150),
+                screen.tooltip(shell.tr(r.nameMsg()), shell.tr(r.descriptionMsg()), Math.min(focusSpot.x(), w - 176),
                         focusSpot.y() + 40);
             } else {
                 var p = focusItem.potion();
-                screen.tooltip(p.name().toUpperCase(), p.describe(shell.run.state().potionPotency(p)),
-                        Math.min(focusSpot.x(), w - 150), focusSpot.y() + 40);
+                screen.tooltip(shell.tr(p.nameMsg()), shell.tr(p.describeMsg(shell.run.state().potionPotency(p))),
+                        Math.min(focusSpot.x(), w - 176), focusSpot.y() + 40);
             }
         }
+    }
+
+    /**
+     * What the shopkeeper says, at the foot of his column. In the small font it fits under a focused
+     * card. The host's letters need far more room, so there the whole line shows over the column for
+     * a while and then clears it, leaving the card's text to read.
+     */
+    private void drawSpeech(Shell shell, SceneCanvas c) {
+        if (lineKey == null) {
+            return;
+        }
+        SmallFont f = shell.font;
+        String speech = shell.tr(lineKey);
+        boolean own = f.ownFont(speech);
+        if (!own && shell.ticks - saidAt >= TALL_LINE_FRAMES) {
+            return;
+        }
+        List<String> lines = f.wrap(c, speech, own ? 86 : 88, !own);
+        int bubbleH = own ? 32 : Math.min(160, f.linesHeight(c, lines, true) + 8);
+        int bubbleY = 198 - bubbleH;
+        Gfx.panel(c, 4, bubbleY, 94, bubbleH, own ? 0xF0FFFFFF : 0xF0101830, own ? Colors.BLACK : Colors.PANEL_EDGE);
+        c.clip(6, bubbleY + 2, 90, bubbleH - 4);
+        int ly = bubbleY + 4;
+        for (String l : lines) {
+            int lx = own ? 8 : SmallFont.containsRtl(l) ? 95 - f.width(c, l, 1, true) : 7;
+            f.draw(c, l, lx, ly, own ? 0xFF101010 : Colors.TEXT, 1, !own);
+            ly += f.lineHeight(c, l, !own);
+        }
+        c.unclip();
     }
 
     /** The Egg Robo as ChildObjDat_919D0 builds it: gun arm and legs behind the hovering body. */

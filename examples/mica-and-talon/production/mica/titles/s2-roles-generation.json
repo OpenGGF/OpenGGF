@@ -83,5 +83,22 @@
   "sqrt_mean_opaque_area_ratio": 1.0143370941254992,
   "scratch": "$HOME/scratch/agent-tmp/title-s2-roles/",
   "presentation": "swapS2Slots=false; native own roles, origins, rise and HAND clocks. Option retained in API; no engine/API changes.",
-  "limits": "Pair title visual acceptance; alternate-role banks inherited. S1/S3K unchanged."
+  "limits": "Pair title visual acceptance; alternate-role banks inherited. S1/S3K unchanged.",
+  "rise_cleanup": {
+    "date": "2026-12-21",
+    "method": "Native 4-bit palette corrections to ee5e8ac56c. Original reduction measurements above precede the edits.",
+    "body_5": "Extended the 80×72 image by one tile row. The shaded belly and scales continue behind the gloves and below the ribbon edge at the top of the rise. Rows 0–67, the hotspot and HAND 9 are unchanged.",
+    "body_7": "Moved the near iris and highlight towards the ear in the original indexed drawing. The gaze reference guided placement only. The silhouette is unchanged.",
+    "reference_tool": "Built-in GPT Image, using MICA BODY 7, 18 and 6 in that order",
+    "reference_prompt": "Use case: precise-object-edit. Create one tiny transparent pixel-art reference pose of the same original MICA the pangolin. Image 1 is the exact 80 x 80 pixel drawing to keep. Change only the position of the brown iris with its white catchlight in the big near eye. Her gaze currently darts toward her nose (screen left). Move it roughly 4 native pixels toward her ear on screen right inside the same white shape so she is looking confidently OUT at us, matching the direct gaze in images 2 and 3, immediately after and before this gesture. Preserve the proportions, outlines, scales, palette, lash, entire pose, open mouth and hand from image 1 exactly. Crisp original chunky 4-bit pixel clusters. Transparent background. A single still pose, no scene, text, plate or additional shapes.",
+    "reference_sha256": "a70d6bd9a2cdacc0e75058acaa0ec75358cc97a110dbbf63006f67ca66412a84",
+    "final_opaque_pixels": {
+      "5": 4016,
+      "7": 4150
+    },
+    "final_png_sha256": {
+      "5": "8d756dbb1bfe33c40e257b9b2b1743c412d2ecc0a4149aba46b9f06afd7014c3",
+      "7": "e9809670946a33317e1228f710967181ba197e47d07f1f377eba3ff0a9d09cb0"
+    }
+  }
 }

@@ -144,6 +144,10 @@ public final class Festivals implements SaveSection, People.Gathering, People.Er
 
     /** Hands over what is owed as far as the monitors have room; returns the names handed over. */
     public List<String> collect(Game game) {
+        return collect(game, null);
+    }
+
+    public List<String> collect(Game game, com.openggf.mods.ModMessages m) {
         List<String> out = new ArrayList<>();
         for (String id : new ArrayList<>(owed.keySet())) {
             if (!game.catalog.hasItem(id)) {
@@ -153,7 +157,7 @@ public final class Festivals implements SaveSection, People.Gathering, People.Er
             int count = owed.get(id);
             int left = game.inventory.add(game.item(id), count);
             if (left < count) {
-                out.add(game.item(id).name());
+                out.add(starpost.core.Msg.itemName(m, game.item(id)));
             }
             if (left == 0) {
                 owed.remove(id);
@@ -169,14 +173,20 @@ public final class Festivals implements SaveSection, People.Gathering, People.Er
      * place given, or a festival without winners), or "-" when not joined.
      */
     public String resultLine(String festival, int year) {
+        return resultLine(festival, year, null);
+    }
+
+    public String resultLine(String festival, int year, com.openggf.mods.ModMessages m) {
         int place = place(festival, year);
         if (place < 0) {
             return "-";
         }
         if (place == 0 || !hasTrophy(festival)) {
-            return "JOINED";
+            return starpost.core.Msg.text(m, "board.result.joined", "JOINED");
         }
-        return place == 1 ? "WON" : ordinal(place);
+        return place == 1
+                ? starpost.core.Msg.text(m, "board.result.won", "WON")
+                : starpost.core.Msg.text(m, "fest.ordinal." + place, ordinal(place));
     }
 
     /**
@@ -185,19 +195,28 @@ public final class Festivals implements SaveSection, People.Gathering, People.Er
      * to, and the Ice Cap Festival's run and catch apart.
      */
     public String bestLine(String festival) {
+        return bestLine(festival, null);
+    }
+
+    public String bestLine(String festival, com.openggf.mods.ModMessages m) {
         int score = best(festival), time = bestTime(festival);
         return switch (festival) {
-            case FestivalBook.RING_HUNT -> score > 0 ? score + " RINGS" : "";
-            case FestivalBook.PARADE, FestivalBook.FAIR -> score > 0 ? score + " POINTS" : "";
-            case FestivalBook.RACE -> time > 0 ? seconds(time) + " SECONDS" : "";
-            case FestivalBook.FLICKIES -> score > 0 ? score + (score == 1 ? " FLOCK WAVED BACK" : " FLOCKS WAVED BACK")
-                    : "";
-            case FestivalBook.SCRAP_BRAIN -> time > 0 ? "OUT IN " + watch(time)
-                    : score > 0 ? score + " RINGS" : "";
+            case FestivalBook.RING_HUNT -> score > 0
+                    ? starpost.core.Msg.text(m, "ui.rings_count", Map.of("count", score), score + " RINGS") : "";
+            case FestivalBook.PARADE, FestivalBook.FAIR -> score > 0
+                    ? starpost.core.Msg.text(m, "fest.points_count", Map.of("count", score), score + " POINTS") : "";
+            case FestivalBook.RACE -> time > 0
+                    ? starpost.core.Msg.text(m, "fest.best.seconds", Map.of("time", seconds(time)), seconds(time) + " SECONDS") : "";
+            case FestivalBook.FLICKIES -> score > 0
+                    ? starpost.core.Msg.text(m, "fest.best.flocks", Map.of("count", score),
+                            score + (score == 1 ? " FLOCK WAVED BACK" : " FLOCKS WAVED BACK")) : "";
+            case FestivalBook.SCRAP_BRAIN -> time > 0
+                    ? starpost.core.Msg.text(m, "fest.best.out_in", Map.of("time", watch(time)), "OUT IN " + watch(time))
+                    : score > 0 ? starpost.core.Msg.text(m, "ui.rings_count", Map.of("count", score), score + " RINGS") : "";
             case FestivalBook.ICE_CAP -> {
                 int fishing = best(Snowboard.FISHING_BEST);
-                String run = score > 0 ? "RUN " + score : "";
-                String fish = fishing > 0 ? "CATCH " + fishing : "";
+                String run = score > 0 ? starpost.core.Msg.text(m, "fest.best.run", Map.of("score", score), "RUN " + score) : "";
+                String fish = fishing > 0 ? starpost.core.Msg.text(m, "fest.best.catch", Map.of("score", fishing), "CATCH " + fishing) : "";
                 yield run.isEmpty() || fish.isEmpty() ? run + fish : run + ", " + fish;
             }
             default -> "";
@@ -315,12 +334,23 @@ public final class Festivals implements SaveSection, People.Gathering, People.Er
      * centres it on a 400-pixel screen): where it is held is on the board and at the door.
      */
     public String morningNote(Game game) {
+        return morningNote(game, null);
+    }
+
+    public String morningNote(Game game, com.openggf.mods.ModMessages m) {
         Festival f = today(game);
         if (f != null) {
-            return f.name + " TODAY AT " + Festival.clock(f.open);
+            String fName = starpost.core.Msg.text(m, "fest." + f.id + ".name", f.name);
+            return starpost.core.Msg.text(m, "fest.morning.today",
+                    Map.of("festival", fName, "time", Festival.clock(f.open)),
+                    f.name + " TODAY AT " + Festival.clock(f.open));
         }
         Festival eve = book.tomorrow(game.calendar);
-        return eve == null ? null : "TOMORROW: THE " + eve.name;
+        if (eve == null) {
+            return null;
+        }
+        String fName = starpost.core.Msg.text(m, "fest." + eve.id + ".name", eve.name);
+        return starpost.core.Msg.text(m, "fest.morning.tomorrow", Map.of("festival", fName), "TOMORROW: THE " + eve.name);
     }
 
     // ------------------------------------------------------------------ the Star Light Feast's secret friend
@@ -392,12 +422,16 @@ public final class Festivals implements SaveSection, People.Gathering, People.Er
 
     /** The board's morning (idempotent per day): returns notices. */
     public List<String> morning(Game game) {
+        return morning(game, null);
+    }
+
+    public List<String> morning(Game game, com.openggf.mods.ModMessages m) {
         int today = game.calendar.dayNumber();
         if (boardDay == today) {
             return new ArrayList<>();
         }
         boardDay = today;
-        return board.morning(game, game.section(People.class));
+        return board.morning(game, game.section(People.class), m);
     }
 
     /** Delivering a board request by talking to whoever asked. */

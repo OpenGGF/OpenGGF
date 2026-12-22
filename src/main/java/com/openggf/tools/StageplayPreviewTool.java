@@ -36,8 +36,9 @@ public final class StageplayPreviewTool {
             var sourceDescriptor = descriptor ? input.readLine(StageplayRomTransport.MAX_DESCRIPTOR_CHARS) : null;
             String encoded = input.readLine(StageplayStore.MAX_BYTES * 2);
             if (encoded == null || encoded.length() > StageplayStore.MAX_BYTES * 2) throw new IllegalArgumentException("Missing/big preview document");
-            var document = StageplayStore.decode(Base64.getDecoder().decode(encoded));
-            var assets = descriptor ? StageplayPreviewAssets.decode(input.readLine(StageplayPreviewAssets.MAX_DESCRIPTOR_CHARS),document)
+            var scene = StageplayStore.decodeScene(Base64.getDecoder().decode(encoded));
+            var document = scene.document();
+            var assets = descriptor ? StageplayPreviewAssets.decode(input.readLine(StageplayPreviewAssets.MAX_DESCRIPTOR_CHARS),scene)
                     : StageplayPreviewAssets.source(null,null);
             var config = GameServices.configuration();
             config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, true);
@@ -81,7 +82,7 @@ public final class StageplayPreviewTool {
                                 output.flush(); continue;
                             }
                             var authored=StageplayTimeline.sample(document,frame);
-                            var sample=resources.resolveFrame(document,authored);
+                            var sample=resources.resolveFrame(scene,authored);
                             var current=com.openggf.game.session.SessionManager.getCurrentGameplayMode();
                             if (current!=audioWorld) {
                                 audio.endCaptureMode(); audio.beginCaptureMode(rate,60); audioWorld=current; audioFrame=-1;

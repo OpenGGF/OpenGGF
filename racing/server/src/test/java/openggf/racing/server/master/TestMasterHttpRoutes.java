@@ -26,6 +26,7 @@ import java.util.HexFormat;
 import java.util.Random;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,6 +40,7 @@ class TestMasterHttpRoutes {
     private VerifierRegistry verifiers;
     private VerificationJobQueue jobs;
     private EmbeddedChannel channel;
+    private final Set<String> unenrolled = new java.util.HashSet<>();
     private long now = 100;
 
     @BeforeEach
@@ -56,7 +58,8 @@ class TestMasterHttpRoutes {
         TrustLadder ladder = new TrustLadder(store,
                 new NewIdentityCache(100, 10_000, () -> now),
                 config.thresholds(), () -> now);
-        verifiers = new VerifierRegistry(() -> now, 1000);
+        verifiers = new VerifierRegistry(() -> now, 1000,
+                workerId -> !unenrolled.contains(workerId));
         jobs = new VerificationJobQueue(() -> now, 1000);
         channel = new EmbeddedChannel(new MasterHttpRoutes(config,
                 "session"::equals, new RecordingBlobStore(dir.resolve("recordings")),
@@ -106,6 +109,10 @@ class TestMasterHttpRoutes {
         Files.write(dir.resolve("recordings").resolve(hash), new byte[] {9, 9, 9});
         PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("corrupt-worker"));
         WorkerAuth worker = register(identity, Set.of("0.6:cafe"));
+        FullHttpResponse leased = send(HttpMethod.GET, "/verifier/jobs", new byte[0],
+                "Bearer " + worker.token(), worker.id());
+        assertEquals(HttpResponseStatus.OK, leased.status());
+        leased.release();
         FullHttpResponse response = send(HttpMethod.GET, "/recordings/" + hash,
                 new byte[0], "Bearer " + worker.token(), worker.id());
         assertEquals(HttpResponseStatus.SERVICE_UNAVAILABLE, response.status());
@@ -286,6 +293,110 @@ class TestMasterHttpRoutes {
     }
 
     @Test
+    void workersReadOnlyTheRecordingOfTheirOwnCurrentLease() throws Exception {
+        byte[] body = {1, 2, 3};
+        String hash = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(body));
+        String jobId = jobs.submit(job("0.6:cafe", hash), 1000);
+        assertEquals(HttpResponseStatus.NO_CONTENT,
+                send(HttpMethod.PUT, "/recordings/" + hash, body,
+                        "Bearer session", null).status());
+        PlayerIdentity holderIdentity = PlayerIdentity.loadOrCreate(dir.resolve("holder"));
+        WorkerAuth holder = register(holderIdentity, Set.of("0.6:cafe"));
+        WorkerAuth other = register(PlayerIdentity.loadOrCreate(dir.resolve("other")),
+                Set.of("0.6:cafe"));
+
+        assertEquals(HttpResponseStatus.FORBIDDEN, read(holder, hash).status(),
+                "a queued recording is not readable before its lease");
+        FullHttpResponse leased = send(HttpMethod.GET, "/verifier/jobs", new byte[0],
+                "Bearer " + holder.token(), holder.id());
+        assertEquals(HttpResponseStatus.OK, leased.status());
+        leased.release();
+        assertEquals(HttpResponseStatus.FORBIDDEN, read(other, hash).status(),
+                "another authenticated worker cannot read a leased recording");
+        FullHttpResponse own = read(holder, hash);
+        assertEquals(HttpResponseStatus.OK, own.status());
+        assertArrayEquals(body, bytes(own));
+        own.release();
+
+        byte[] signature = holderIdentity.sign(VerdictCodec.canonicalBytes(
+                jobId, "r#1#2", hash, VerdictCodec.RESULT_PASS));
+        assertEquals(HttpResponseStatus.NO_CONTENT,
+                postVerdict(holder, jobId, hash, VerdictCodec.RESULT_PASS, signature).status());
+        assertEquals(HttpResponseStatus.FORBIDDEN, read(holder, hash).status(),
+                "a retained recording is unreadable once the job is decided");
+    }
+
+    @Test
+    void anExpiredLeaseEndsRecordingAccessBeforeTheRequeueSweep() throws Exception {
+        byte[] body = {4, 5};
+        String hash = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(body));
+        jobs.submit(job("0.6:cafe", hash), 5000);
+        assertEquals(HttpResponseStatus.NO_CONTENT,
+                send(HttpMethod.PUT, "/recordings/" + hash, body,
+                        "Bearer session", null).status());
+        WorkerAuth worker = register(PlayerIdentity.loadOrCreate(dir.resolve("slow")),
+                Set.of("0.6:cafe"));
+        FullHttpResponse leased = send(HttpMethod.GET, "/verifier/jobs", new byte[0],
+                "Bearer " + worker.token(), worker.id());
+        assertEquals(HttpResponseStatus.OK, leased.status());
+        leased.release();
+        now += 999;
+        FullHttpResponse inLease = read(worker, hash);
+        assertEquals(HttpResponseStatus.OK, inLease.status());
+        inLease.release();
+        now += 1;
+        assertEquals(HttpResponseStatus.FORBIDDEN, read(worker, hash).status());
+    }
+
+    @Test
+    void registrationNeedsAFreshProofFromTheEnrolledKey() throws Exception {
+        PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("prover"));
+        PlayerIdentity impostor = PlayerIdentity.loadOrCreate(dir.resolve("impostor"));
+        Set<String> builds = Set.of("0.6:cafe");
+        byte[] key = identity.publicKeyEncoded();
+
+        assertEquals(HttpResponseStatus.UNAUTHORIZED, registerRaw(key, builds, null, null)
+                .status(), "the public key alone does not register");
+        byte[] forged = impostor.sign(VerifierRegistrationProof.canonicalBytes(key, builds, now));
+        assertEquals(HttpResponseStatus.UNAUTHORIZED,
+                registerRaw(key, builds, now, forged).status(),
+                "a proof signed by another key is refused");
+        long stale = now - VerifierRegistrationProof.MAX_SKEW_MILLIS - 1;
+        assertEquals(HttpResponseStatus.UNAUTHORIZED, registerRaw(key, builds, stale,
+                identity.sign(VerifierRegistrationProof.canonicalBytes(key, builds, stale)))
+                .status(), "an old proof is refused");
+        byte[] fewerBuilds = identity.sign(VerifierRegistrationProof.canonicalBytes(
+                key, Set.of(), now));
+        assertEquals(HttpResponseStatus.UNAUTHORIZED,
+                registerRaw(key, builds, now, fewerBuilds).status(),
+                "advertised builds are covered by the proof");
+
+        unenrolled.add(identity.fingerprint());
+        assertEquals(HttpResponseStatus.FORBIDDEN, registerRaw(key, builds, now,
+                identity.sign(VerifierRegistrationProof.canonicalBytes(key, builds, now)))
+                .status(), "a valid proof from an unenrolled key is refused");
+        assertTrue(verifiers.registered(identity.fingerprint()).isEmpty());
+    }
+
+    @Test
+    void revokedEnrollmentStopsAnAlreadyRegisteredWorker() throws Exception {
+        PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("revoked"));
+        WorkerAuth worker = register(identity, Set.of("0.6:cafe"));
+        FullHttpResponse alive = send(HttpMethod.POST, "/verifier/heartbeat", new byte[0],
+                "Bearer " + worker.token(), worker.id());
+        assertEquals(HttpResponseStatus.NO_CONTENT, alive.status());
+        alive.release();
+        unenrolled.add(identity.fingerprint());
+        FullHttpResponse stopped = send(HttpMethod.POST, "/verifier/heartbeat", new byte[0],
+                "Bearer " + worker.token(), worker.id());
+        assertEquals(HttpResponseStatus.UNAUTHORIZED, stopped.status());
+        stopped.release();
+        assertTrue(verifiers.registered(identity.fingerprint()).isEmpty());
+    }
+
+    @Test
     void randomHttpRoutePermutationsStayBoundedAndKeepChannelAlive() {
         Random random = new Random(0x51A7_E5L);
         HttpMethod[] methods = {
@@ -321,17 +432,30 @@ class TestMasterHttpRoutes {
 
     private WorkerAuth register(PlayerIdentity identity, Set<String> fingerprints)
             throws Exception {
-        byte[] body = JSON.writeValueAsBytes(java.util.Map.of(
-                "pubKeyBase64", Base64.getEncoder().encodeToString(
-                        identity.publicKeyEncoded()),
-                "fingerprints", fingerprints));
-        FullHttpResponse response = send(HttpMethod.POST, "/verifier/register", body,
-                "Bearer register-me", null);
+        FullHttpResponse response = registerRaw(identity.publicKeyEncoded(), fingerprints, now,
+                identity.sign(VerifierRegistrationProof.canonicalBytes(
+                        identity.publicKeyEncoded(), fingerprints, now)));
         assertEquals(HttpResponseStatus.OK, response.status());
         JsonNode json = JSON.readTree(bytes(response));
         response.release();
         return new WorkerAuth(json.get("workerId").asText(),
                 json.get("workerToken").asText());
+    }
+
+    private FullHttpResponse registerRaw(byte[] publicKey, Set<String> fingerprints,
+                                         Long issuedAtMillis, byte[] proof) throws Exception {
+        java.util.Map<String, Object> request = new java.util.LinkedHashMap<>();
+        request.put("pubKeyBase64", Base64.getEncoder().encodeToString(publicKey));
+        request.put("fingerprints", fingerprints);
+        if (issuedAtMillis != null) request.put("issuedAtMillis", issuedAtMillis);
+        if (proof != null) request.put("proofBase64", Base64.getEncoder().encodeToString(proof));
+        return send(HttpMethod.POST, "/verifier/register", JSON.writeValueAsBytes(request),
+                "Bearer register-me", null);
+    }
+
+    private FullHttpResponse read(WorkerAuth worker, String hash) {
+        return send(HttpMethod.GET, "/recordings/" + hash, new byte[0],
+                "Bearer " + worker.token(), worker.id());
     }
 
     private FullHttpResponse postVerdict(WorkerAuth worker, String jobId,

@@ -4,9 +4,9 @@ package com.openggf.audio.output;
  * Owner-thread, allocation-free FIFO for final stereo speaker PCM.
  *
  * <p>The queue holds exactly two seconds. When an offer would overflow it,
- * the oldest PCM is discarded until at least one second is free. This queue
- * owns speaker latency only; presentation history and recording taps live
- * upstream and are never affected by its overflow policy.</p>
+ * the oldest PCM is discarded until at least one second is free. During
+ * playback the sink can also skip stale audio after a stall. Both operations
+ * affect only speaker PCM, leaving history and recording taps upstream.</p>
  */
 public final class SpeakerPacketFifo {
     private static final int CHANNELS = 2;
@@ -40,21 +40,37 @@ public final class SpeakerPacketFifo {
             readFrame = 0;
             queuedFrames = 0;
         } else if (capacityFrames - queuedFrames < stereoFrames) {
-            int discard = Math.min(queuedFrames, oneSecondFrames);
-            readFrame = (readFrame + discard) % capacityFrames;
-            queuedFrames -= discard;
-            droppedFrames += discard;
-        }
-        while (capacityFrames - queuedFrames < stereoFrames) {
-            int discard = Math.min(queuedFrames,
-                    stereoFrames - (capacityFrames - queuedFrames));
-            readFrame = (readFrame + discard) % capacityFrames;
-            queuedFrames -= discard;
-            droppedFrames += discard;
+            int needed = stereoFrames - (capacityFrames - queuedFrames);
+            discardOldest(Math.min(queuedFrames, Math.max(oneSecondFrames, needed)));
         }
         int writeFrame = (readFrame + queuedFrames) % capacityFrames;
         copyIntoRing(source, sourceFrame, writeFrame, stereoFrames);
         queuedFrames += stereoFrames;
+    }
+
+    /** Join the old head to the retained tail over 2 ms to avoid a hard sample step. */
+    void skipWithCrossfade(int frames, boolean playing) {
+        if (frames < 0 || frames > queuedFrames) {
+            throw new IllegalArgumentException("invalid speaker skip");
+        }
+        int oldHead = readFrame;
+        discardOldest(frames);
+        int blend = Math.min(oneSecondFrames / 500, Math.min(frames, queuedFrames));
+        for (int i = 0; i < blend; i++) {
+            int from = (oldHead + i) % capacityFrames * CHANNELS;
+            int to = (readFrame + i) % capacityFrames * CHANNELS;
+            for (int channel = 0; channel < CHANNELS; channel++) {
+                int before = playing ? samples[from + channel] : 0;
+                int after = samples[to + channel];
+                samples[to + channel] = (short) (before + (after - before) * i / blend);
+            }
+        }
+    }
+
+    private void discardOldest(int frames) {
+        readFrame = (readFrame + frames) % capacityFrames;
+        queuedFrames -= frames;
+        droppedFrames += frames;
     }
 
     public int drain(short[] target, int maxStereoFrames) {

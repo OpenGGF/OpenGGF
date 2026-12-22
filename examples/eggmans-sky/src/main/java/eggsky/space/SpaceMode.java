@@ -10,6 +10,7 @@ import eggsky.core.VoiceLine;
 import eggsky.Mode;
 import eggsky.art.Art;
 import eggsky.art.FaunaDef;
+import eggsky.art.Tornado;
 import eggsky.core.Colour;
 import eggsky.core.Controls;
 import eggsky.core.Rng;
@@ -25,6 +26,7 @@ import eggsky.world.StarSystem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Flying the Egg Mobile through a star system in a first-person cockpit: steer between
@@ -57,6 +59,22 @@ public final class SpaceMode implements Mode {
     private double pitchRate;
     private int boostHeld;
     private boolean pulsing;
+    /** The pulse drive ran dry under a held boost; it stays off until boost is released. */
+    private boolean pulseSpent;
+
+    /**
+     * Whether a held boost engages the pulse drive. Once the drive empties it waits for boost to be released:
+     * re-engaging whenever the recharging gauge crept past empty made it stutter on and off every half second,
+     * replaying its ignition sound each time.
+     */
+    boolean pulseWanted(int boostHeld, float pulse) {
+        if (boostHeld == 0) {
+            pulseSpent = false;
+        } else if (pulse <= 1) {
+            pulseSpent = true;
+        }
+        return boostHeld > PULSE_HOLD && pulse > 1 && !pulseSpent;
+    }
     private int textureQueue;
     private int textureDelay = 2;
     private Rng rng;
@@ -145,17 +163,19 @@ public final class SpaceMode implements Mode {
                 double tl = Math.max(1e-6, Math.hypot(tx, tz));
                 tx /= tl;
                 tz /= tl;
-                double fx = tx * 0.75 - ux * 0.6;
-                double fy = -uy * 0.6;
-                double fz = tz * 0.75 - uz * 0.6;
+                // Tipped far enough that the planet fills the lower third while the ship climbs away.
+                double fx = tx * 0.75 - ux * 0.9;
+                double fy = -uy * 0.9;
+                double fz = tz * 0.75 - uz * 0.9;
                 double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
                 cam.yaw = Math.atan2(fx / fl, fz / fl);
                 cam.pitch = Math.asin(fy / fl);
                 speed = CRUISE;
                 arrivalTicks = 90;
-                g.toast(VoiceLine.ORBIT, "LEFT " + (from.spec == null ? "ORBIT" : g.displayName(from.spec).toUpperCase()), 0xFF80C0FF);
+                g.toast(VoiceLine.ORBIT, from.spec == null ? g.t("space.left_orbit")
+                        : g.t("space.left_planet", Map.of("planet", g.displayName(from.spec))), 0xFF80C0FF);
                 if (p.tutorial == 5) {
-                    g.toast("FLY TO THE EGG STATION TO DOCK", 0xFFFFE060);
+                    g.toast(g.t("space.tutorial_dock"), 0xFFFFE060);
                 }
             }
             case ARRIVE_UNDOCK -> {
@@ -288,6 +308,7 @@ public final class SpaceMode implements Mode {
         this.game = g;
         Controls in = g.in;
         Player p = g.player;
+        updateBooms();
         // Textures: one planet at a time, a few frames apart, so the frame rate never stalls long.
         if (textureDelay-- <= 0 && textureQueue < bodies.size()) {
             Body b = nearestUntextured();
@@ -342,11 +363,11 @@ public final class SpaceMode implements Mode {
         } else {
             boostHeld = 0;
         }
-        boolean wantPulse = boostHeld > PULSE_HOLD && p.pulse > 1;
+        boolean wantPulse = pulseWanted(boostHeld, p.pulse);
         if (wantPulse && (nearDist < 900 || hostiles)) {
             if (boostHeld == PULSE_HOLD + 1) {
                 g.toast(hostiles ? VoiceLine.PULSE_BLOCKED_HOSTILES : VoiceLine.PULSE_BLOCKED_PROXIMITY,
-                        hostiles ? "PULSE JAMMED: HOSTILES NEAR" : "TOO CLOSE TO PULSE", 0xFFFF8060);
+                        g.t(hostiles ? "space.pulse_jammed" : "space.pulse_too_close"), 0xFFFF8060);
                 g.sound.sfx(Sound.ERROR, 30);
             }
             wantPulse = false;
@@ -381,7 +402,8 @@ public final class SpaceMode implements Mode {
             if (b.station) {
                 if (d < b.radius * 1.7) {
                     dockPrompt = 2;
-                    if (d < b.radius * 1.35) {
+                    // A staged cinematic flyby never docks on its own.
+                    if (d < b.radius * 1.35 && !g.cinema) {
                         startTransition(g, 2, -1);
                     }
                 }
@@ -462,6 +484,10 @@ public final class SpaceMode implements Mode {
         transitionKind = kind;
         transitionTarget = target;
         g.sound.sfx(kind == 1 ? Sound.FIRE_SHIELD : Sound.DOOR_OPEN, 10);
+        if (kind != 1) {
+            // Announced as the bay door opens, not once already inside (it used to come just before "docked").
+            g.voice.say(VoiceLine.DOCKING);
+        }
     }
 
     private void updateTransition(Game g) {
@@ -656,7 +682,7 @@ public final class SpaceMode implements Mode {
                 p.cargo.set(i, p.cargo.itemAt(i), p.cargo.countAt(i) / 2);
             }
             p.statDeaths++;
-            g.banner(VoiceLine.MOBILE_DESTROYED, "EGG MOBILE DESTROYED", "Towed to the station. Half your cargo was lost.", 0xFFFF6060);
+            g.banner(VoiceLine.MOBILE_DESTROYED, g.t("space.destroyed.title"), g.t("space.destroyed.sub"), 0xFFFF6060);
             g.sound.sfx(Sound.EXPLODE);
             enemies.clear();
             g.dock();
@@ -670,7 +696,7 @@ public final class SpaceMode implements Mode {
             tornadoChase--;
             if (tornadoChase == 0) {
                 spawnEnemy(g, true);
-                g.banner(VoiceLine.TORNADO, "THE TORNADO!", "Sonic and Tails are on your tail", 0xFF4080FF);
+                g.banner(VoiceLine.TORNADO, g.t("space.tornado.title"), g.t("space.tornado.sub"), 0xFF4080FF);
                 g.sound.music(Sound.M_BOSS);
                 combatMusic = true;
             }
@@ -686,7 +712,8 @@ public final class SpaceMode implements Mode {
                 for (int i = 0; i < n; i++) {
                     spawnEnemy(g, false);
                 }
-                g.banner(VoiceLine.PIRATES, "PIRATES INBOUND!", n + " badnik raiders", 0xFFFF5050);
+                g.banner(VoiceLine.PIRATES, g.t("space.pirates.title"),
+                        g.t("space.pirates.sub", Map.of("count", n)), 0xFFFF5050);
                 g.sound.sfx(Sound.SIREN, 60);
                 g.sound.music(Sound.M_DDZ);
                 combatMusic = true;
@@ -694,13 +721,104 @@ public final class SpaceMode implements Mode {
         }
     }
 
-    /** Debug: a pirate squad (or the Tornado) right now. */
-    public void debugPirates(Game g, boolean tornado) {
+    /** Explosions in space: position, age (negative: delayed), size. */
+    private final List<double[]> booms = new ArrayList<>();
+
+    private void updateBooms() {
+        for (double[] b : booms) {
+            b[3]++;
+        }
+        booms.removeIf(b -> b[3] > 25);
+    }
+
+    private void drawBooms(Game g, SceneCanvas c) {
+        for (double[] b : booms) {
+            if (b[3] < 0) {
+                continue;
+            }
+            double[] p = cam.project(b[0], b[1], b[2]);
+            if (p == null) {
+                continue;
+            }
+            SceneSprite f = g.art.frame("boss_explosion", Math.min(4, (int) (b[3] / 5)));
+            double scale = Math.max(0.3, Math.min(4, b[4] * 600 / p[2]));
+            if (f != null) {
+                c.draw(f, (float) p[0], (float) p[1], SceneDraw.plain().withScale((float) scale));
+            }
+        }
+    }
+
+    @Override
+    public boolean debug(Game g, String[] p) {
+        if (p[0].equals("wing")) {
+            // A pirate wing streaming past ahead in formation, then joining the fight.
+            int n = p.length > 1 ? Integer.parseInt(p[1]) : 5;
+            // Optional hull override so a staged fight can lose ships on camera.
+            int hull = p.length > 2 ? Integer.parseInt(p[2]) : 0;
+            for (int i = 0; i < n; i++) {
+                Ship3D e = new Ship3D();
+                double d = 2200 + i * 260;
+                double side = -1400 + i * 180;
+                double lift = 150 - i * 70;
+                e.x = cam.x + cam.forward[0] * d + cam.right[0] * side + cam.up[0] * lift;
+                e.y = cam.y + cam.forward[1] * d + cam.right[1] * side + cam.up[1] * lift;
+                e.z = cam.z + cam.forward[2] * d + cam.right[2] * side + cam.up[2] * lift;
+                e.vx = cam.right[0] * 60;
+                e.vy = cam.right[1] * 60;
+                e.vz = cam.right[2] * 60;
+                e.phase = i * 0.9;
+                e.maxHp = hull > 0 ? hull : 40 + system.conflict * 15;
+                e.hp = e.maxHp;
+                e.sprite = i % 3;
+                e.orbitDir = i % 2 == 0 ? 1 : -1;
+                e.cooldown = 160 + i * 20;
+                enemies.add(e);
+            }
+            combatMusic = true;
+            g.sound.music(Sound.M_DDZ);
+            return true;
+        }
+        if (p[0].equals("face")) {
+            // Turn toward a body: planet index, or "station".
+            Body b = p.length > 1 && p[1].equals("station") ? station
+                    : bodies.get(Math.max(0, Math.min(bodies.size() - 1, p.length > 1 ? Integer.parseInt(p[1]) : 0)));
+            double dx = b.x - cam.x;
+            double dy = b.y - cam.y;
+            double dz = b.z - cam.z;
+            cam.yaw = Math.atan2(dx, dz);
+            cam.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+            cam.update();
+            return true;
+        }
+        if (p[0].equals("dive")) {
+            int target = p.length > 1 ? Integer.parseInt(p[1]) : 0;
+            startTransition(g, 1, Math.max(0, Math.min(planets() - 1, target)));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Debug: a pirate squad (or the Tornado) right now; with {@code alert}, announced as a natural
+     * encounter is (banner, siren and system voice).
+     */
+    public void debugPirates(Game g, boolean tornado, boolean alert) {
         if (tornado) {
             spawnEnemy(g, true);
+            if (alert) {
+                g.banner(VoiceLine.TORNADO, g.t("space.tornado.title"), g.t("space.tornado.sub"), 0xFF4080FF);
+                g.sound.music(Sound.M_BOSS);
+                combatMusic = true;
+                return;
+            }
         } else {
             for (int i = 0; i < 3; i++) {
                 spawnEnemy(g, false);
+            }
+            if (alert) {
+                g.banner(VoiceLine.PIRATES, g.t("space.pirates.title"),
+                        g.t("space.pirates.sub", Map.of("count", 3)), 0xFFFF5050);
+                g.sound.sfx(Sound.SIREN, 60);
             }
         }
         combatMusic = true;
@@ -788,6 +906,10 @@ public final class SpaceMode implements Mode {
     private void destroyEnemy(Game g, Ship3D e) {
         e.alive = false;
         g.sound.sfx(Sound.MISSILE_EXPLODE);
+        // The ROM's boss explosion, blooming where the ship was, plus a couple of trailing pops.
+        booms.add(new double[] {e.x, e.y, e.z, 0, e.tornado ? 1.6 : 1.2});
+        booms.add(new double[] {e.x + rng.range(-60f, 60f), e.y + rng.range(-40f, 40f), e.z, -8, 0.8});
+        booms.add(new double[] {e.x + rng.range(-60f, 60f), e.y + rng.range(-40f, 40f), e.z, -16, 0.7});
         for (int i = 0; i < 30; i++) {
             sparks.add(new double[] {e.x, e.y, e.z, rng.range(-14f, 14f), rng.range(-14f, 14f), rng.range(-14f, 14f),
                     rng.range(20, 50), i % 2 == 0 ? 0xFFFFA020 : 0xFFFFFF80});
@@ -797,7 +919,8 @@ public final class SpaceMode implements Mode {
             p.statSonicRepelled++;
             loot.add(new double[] {e.x, e.y, e.z, -1, 800, 0});
             loot.add(new double[] {e.x + 40, e.y, e.z, -2, 60, 0});
-            g.banner(VoiceLine.TORNADO_DOWNED, "TORNADO DOWNED!", "Sonic and Tails bail out. +800 rings", 0xFF80FF80);
+            g.banner(VoiceLine.TORNADO_DOWNED, g.t("space.tornado_downed.title"),
+                    g.t("space.tornado_downed.sub", Map.of("rings", 800)), 0xFF80FF80);
         } else {
             p.statPirates++;
             loot.add(new double[] {e.x, e.y, e.z, Catalog.BADNIK_SCRAP, 10 + rng.nextInt(15), 0});
@@ -828,19 +951,19 @@ public final class SpaceMode implements Mode {
                 if (item == -1) {
                     p.rings += count;
                     p.statRingsEarned += count;
-                    g.toast(VoiceLine.RINGS_RECEIVED, "+" + count + " RINGS", Ui.GOLD);
+                    g.toast(VoiceLine.RINGS_RECEIVED, g.t("space.loot_rings", Map.of("rings", count)), Ui.GOLD);
                     g.sound.sfx(Sound.RING, 3);
                 } else if (item == -2) {
                     p.shards += count;
-                    g.toast(VoiceLine.SHARDS_RECEIVED, "+" + count + " CHAOS SHARDS", 0xFF80FFE0);
+                    g.toast(VoiceLine.SHARDS_RECEIVED, g.t("space.loot_shards", Map.of("shards", count)), 0xFF80FFE0);
                     g.sound.sfx(Sound.BLUE_SPHERE, 3);
                 } else {
                     int left = p.cargo.add(item, count);
                     if (left < count) {
-                        g.toasts.pickup(item, count - left, g.catalog.name(item), g.catalog.item(item).colour());
+                        g.toasts.pickup(item, count - left, g.catalog.name(g.messages(), item), g.catalog.item(item).colour());
                         g.sound.sfx(Sound.PLINK, 3);
                     } else {
-                        g.toast(VoiceLine.CARGO_FULL, "CARGO FULL", 0xFFFF5050);
+                        g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
                     }
                 }
                 l[5] = -1;
@@ -862,8 +985,11 @@ public final class SpaceMode implements Mode {
         if (transition > 0 && transitionKind == 1) {
             drawReentry(g, c);
         }
-        drawMarkers(g, c);
-        drawCockpit(g, c);
+        drawBooms(g, c);
+        if (!g.cinema) {
+            drawMarkers(g, c);
+            drawCockpit(g, c);
+        }
         if (hitFlash > 0) {
             c.fill(0, 0, g.width, g.height, Colour.alpha(0xFFFF4020, hitFlash * 10));
         }
@@ -918,19 +1044,14 @@ public final class SpaceMode implements Mode {
             }
             double scale = (e.tornado ? 220 : 160) / p[2] * cam.focal / 48.0;
             scale = Math.max(0.1, Math.min(2.6, scale));
-            SceneDraw style = SceneDraw.plain().withScale((float) scale).withFlipX(e.vx * cam.right[0] + e.vz * cam.right[2] > 0);
+            boolean movingRight = e.vx * cam.right[0] + e.vz * cam.right[2] > 0;
+            // Badnik art faces left, so it mirrors to fly right; the Tornado's art faces right.
+            SceneDraw style = SceneDraw.plain().withScale((float) scale).withFlipX(e.tornado != movingRight);
             if (e.hit > 0 && (g.ticks / 2) % 2 == 0) {
                 style = style.withTint(0xFFFF9090);
             }
             if (e.tornado) {
-                SceneSprite body = art.frame("tornado", 0);
-                SceneSprite prop = art.frame("tornado", 1 + (int) ((g.ticks / 2) % 4));
-                if (body != null) {
-                    c.draw(body, (float) p[0], (float) p[1], style);
-                }
-                if (prop != null) {
-                    c.draw(prop, (float) p[0], (float) p[1], style);
-                }
+                Tornado.draw(art, c, (float) p[0], (float) p[1], style, g.ticks);
             } else {
                 SceneSprite sprite = pirateSprite(g, e);
                 if (sprite != null) {
@@ -949,6 +1070,12 @@ public final class SpaceMode implements Mode {
             }
             int s = (int) Math.max(1, Math.min(5, 400 / p[2]));
             int col = b[7] > 0 ? 0xFFFF4040 : 0xFF40FFFF;
+            // A bolt reads as a streak back along its flight, glow first, then a white core.
+            double[] tail = cam.project(b[0] - b[3] * 1.6, b[1] - b[4] * 1.6, b[2] - b[5] * 1.6);
+            if (tail != null) {
+                streak(c, tail[0], tail[1], p[0], p[1], Math.max(1, s - 1), Colour.alpha(col, 150));
+                streak(c, tail[0], tail[1], p[0], p[1], 0, col);
+            }
             c.fill((int) p[0] - s, (int) p[1] - s, s * 2, s * 2, Colour.alpha(col, 120));
             c.fill((int) p[0] - s / 2, (int) p[1] - s / 2, Math.max(1, s), Math.max(1, s), 0xFFFFFFFF);
         }
@@ -959,6 +1086,16 @@ public final class SpaceMode implements Mode {
             }
             int size = (int) Math.max(1, Math.min(4, 300 / p[2]));
             c.fill((int) p[0], (int) p[1], size, size, Colour.fade((int) s[7], (float) Math.min(1, s[6] / 15)));
+        }
+    }
+
+    private static void streak(SceneCanvas c, double x0, double y0, double x1, double y1, int r, int col) {
+        int steps = (int) Math.min(48, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+        for (int k = 0; k <= steps; k++) {
+            double t = steps == 0 ? 1 : k / (double) steps;
+            int x = (int) (x0 + (x1 - x0) * t);
+            int y = (int) (y0 + (y1 - y0) * t);
+            c.fill(x - r, y - r, r * 2 + 1, r * 2 + 1, col);
         }
     }
 
@@ -1039,9 +1176,10 @@ public final class SpaceMode implements Mode {
         Font f = g.font;
         for (Body b : bodies) {
             double d = b.distance(cam.x, cam.y, cam.z) - b.radius;
-            String name = b.station ? "EGG STATION" : b.spec == null ? "ROCK" : g.displayName(b.spec).toUpperCase();
+            String name = b.station ? g.t("space.marker.station")
+                    : b.spec == null ? g.t("space.marker.rock") : g.displayName(b.spec);
             int col = b.station ? 0xFFFFD040 : 0xFF80E0FF;
-            String dist = d > 1000 ? String.format("%.1fK", d / 1000) : Integer.toString((int) d);
+            String dist = d > 1000 ? String.format(java.util.Locale.ROOT, "%.1fK", d / 1000) : Integer.toString((int) d);
             double[] p = cam.project(b.x, b.y, b.z);
             if (p != null && p[0] > 10 && p[0] < g.width - 10 && p[1] > 10 && p[1] < g.height - 50) {
                 double sr = b.radius / p[2] * cam.focal;
@@ -1058,14 +1196,16 @@ public final class SpaceMode implements Mode {
                     c.fill(x + r - 2, y + r, 3, 1, col);
                     c.fill(x + r, y + r - 2, 1, 3, col);
                     f.centre(c, name, x, y + r + 3, col);
-                    f.centre(c, dist, x, y + r + 12, 0xFFA0B0D0);
+                    f.centre(c, dist, x, y + r + 3 + f.lineHeight(name), 0xFFA0B0D0);
                     if (scanTicks > 0 && b.spec != null) {
-                        f.centre(c, b.spec.summary().toUpperCase(), x, y - r - 20, 0xFFFFFFFF);
-                        f.centre(c, b.spec.sentinelName().toUpperCase() + " / " + b.spec.stormName().toUpperCase(), x,
-                                y - r - 11, 0xFFFFC080);
+                        String sum = b.spec.summary(g.messages());
+                        String det = b.spec.sentinelName(g.messages()) + " / " + b.spec.stormName(g.messages());
+                        int slh = Math.max(9, Math.max(f.lineHeight(sum), f.lineHeight(det)));
+                        f.centre(c, sum, x, y - r - slh * 2 - 2, 0xFFFFFFFF);
+                        f.centre(c, det, x, y - r - slh - 2, 0xFFFFC080);
                     }
                 } else if (scanTicks > 0 && b.spec != null) {
-                    f.centre(c, name + " - " + b.spec.summary().toUpperCase(), g.width / 2, 40, col);
+                    f.centre(c, name + " - " + b.spec.summary(g.messages()), g.width / 2, 40, col);
                 }
             } else {
                 // Off-screen: an arrow at the edge.
@@ -1085,7 +1225,7 @@ public final class SpaceMode implements Mode {
                 c.fill(ex - 2, ey - 2, 5, 5, col);
                 c.fill(ex - 1, ey - 1, 3, 3, 0xFFFFFFFF);
                 String label = name.length() > 12 ? name.substring(0, 12) : name;
-                int lx = Math.max(Font.width(label) / 2 + 2, Math.min(g.width - Font.width(label) / 2 - 2, ex));
+                int lx = Math.max(g.font.width(label) / 2 + 2, Math.min(g.width - g.font.width(label) / 2 - 2, ex));
                 f.centre(c, label, lx, ey + 5, col);
                 f.centre(c, dist, lx, ey + 13, 0xFFA0B0D0);
             }
@@ -1141,7 +1281,7 @@ public final class SpaceMode implements Mode {
             c.fill(cx + 12, cy + 8, 1, 5, lc);
         }
         if (dockPrompt > 0) {
-            f.centre(c, "DOCKING...", cx, cy + 20, 0xFFFFD040);
+            f.centre(c, g.t("space.docking"), cx, cy + 20, 0xFFFFD040);
         }
     }
 
@@ -1171,12 +1311,18 @@ public final class SpaceMode implements Mode {
             c.fill(x, h - 3, 4, 3, 0xFFE0C020);
             c.fill(x + 4, h - 3, 4, 3, 0xFF181818);
         }
-        f.draw(c, "SHIELD", 8, top + 6, 0xFF80E8FF);
-        Ui.bar(c, 46, top + 7, 90, 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
-        f.draw(c, "HULL", 8, top + 16, 0xFFFF9070);
-        Ui.bar(c, 46, top + 17, 90, 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
-        f.draw(c, "PULSE", 8, top + 26, 0xFFC0A0FF);
-        Ui.bar(c, 46, top + 27, 90, 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
+        String lblShld = g.t("hud.vital.shld");
+        String lblHull = g.t("hud.vital.hull");
+        String lblPulse = g.t("hud.vital.pulse");
+        int bx = Math.min(82, 12 + Math.max(f.width(lblShld), Math.max(f.width(lblHull), f.width(lblPulse))));
+        // The tallest scripts reach below a third row of this strip, so all their rows sit a little higher.
+        int lift = f.lineHeight(lblPulse) > 20 ? 2 : 0;
+        f.drawLevel(c, lblShld, 8, top + 6 - lift, 0xFF80E8FF);
+        Ui.bar(c, bx, top + 7, Math.max(36, 136 - bx), 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
+        f.drawLevel(c, lblHull, 8, top + 16 - lift, 0xFFFF9070);
+        Ui.bar(c, bx, top + 17, Math.max(36, 136 - bx), 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
+        f.drawLevel(c, lblPulse, 8, top + 26 - lift, 0xFFC0A0FF);
+        Ui.bar(c, bx, top + 27, Math.max(36, 136 - bx), 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
         // Eggman on the comm screen.
         int sx = w / 2 - 22;
         c.fill(sx - 2, top + 3, 48, 33, 0xFF0C1018);
@@ -1196,15 +1342,24 @@ public final class SpaceMode implements Mode {
         c.unclip();
         drawRadar(g, c, 142, top + 4);
         // Speed, rings and the star system.
-        String spd = pulsing ? "PULSE" : Integer.toString((int) (speed * 12)) + " U/S";
-        f.draw(c, spd, w / 2 + 30, top + 6, pulsing ? 0xFFFFFFFF : 0xFF90F0A0);
+        String spd = pulsing ? g.t("space.speed_pulse") : g.t("space.speed_units", Map.of("speed", (int) (speed * 12)));
+        String shards = g.t("space.shards_short", Map.of("shards", Ui.num(p.shards)));
+        String name = system.displayName(g.messages());
+        String star = system.className(g.messages());
+        String core = g.t("space.core_distance", Map.of("distance", Ui.num((long) system.distanceToCore())));
+        f.drawLevel(c, spd, w / 2 + 30, top + 6 - lift, pulsing ? 0xFFFFFFFF : 0xFF90F0A0);
         f.draw(c, Ui.num(p.rings), w / 2 + 30, top + 16, Ui.GOLD);
-        f.draw(c, Ui.num(p.shards) + " CS", w / 2 + 30, top + 26, 0xFF80FFE0);
-        f.right(c, system.name.toUpperCase(), w - 8, top + 6, 0xFFFFFFFF);
-        f.right(c, system.className().toUpperCase(), w - 8, top + 16, system.colour());
-        f.right(c, "CORE " + Ui.num((long) system.distanceToCore()) + " LY", w - 8, top + 26, 0xFFC0C8E0);
+        f.drawLevel(c, shards, w / 2 + 30, top + 26 - lift, 0xFF80FFE0);
+        f.rightLevel(c, name, w - 8, top + 6 - lift, 0xFFFFFFFF);
+        f.rightLevel(c, star, w - 8, top + 16 - lift, system.colour());
+        f.rightLevel(c, core, w - 8, top + 26 - lift, 0xFFC0C8E0);
         if (g.player.tutorial <= 6 && arrivalTicks <= 0 && g.ticks % 600 < 300) {
-            f.centre(c, "ARROWS STEER  SPACE FIRE  HOLD C BOOST/PULSE  X SCAN  ENTER MENU", w / 2, top - 10, 0xC0FFFFFF);
+            List<String> clines = Ui.hintRows(f, g.t("space.controls"), w - 12);
+            int clh = f.lineHeight(clines);
+            int baseY = top - 4 - clines.size() * clh;
+            for (int i = 0; i < clines.size(); i++) {
+                f.centre(c, clines.get(i), w / 2, baseY + i * clh, 0xC0FFFFFF);
+            }
         }
     }
 

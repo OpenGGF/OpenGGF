@@ -69,13 +69,19 @@ public final class Board {
      * and new ones go up. Returns notices for the screen.
      */
     public List<String> morning(Game game, People people) {
+        return morning(game, people, null);
+    }
+
+    public List<String> morning(Game game, People people, com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         int today = game.calendar.dayNumber();
         posted.removeIf(r -> r.due < today);
         for (Request r : new ArrayList<>(active)) {
             if (r.due < today) {
                 active.remove(r);
-                notices.add("REQUEST RAN OUT: " + describe(r, game).toUpperCase());
+                String desc = describe(r, game, m);
+                notices.add(starpost.core.Msg.text(m, "board.notice.expired", Map.of("request", desc),
+                        "REQUEST RAN OUT: " + describe(r, game).toUpperCase()));
             }
         }
         if (people == null) {
@@ -103,8 +109,9 @@ public final class Board {
             }
         }
         if (posted.size() > before) {
-            notices.add(posted.size() - before == 1 ? "A NEW REQUEST ON THE SIGNPOST BOARD"
-                    : "NEW REQUESTS ON THE SIGNPOST BOARD");
+            int added = posted.size() - before;
+            notices.add(starpost.core.Msg.text(m, "board.notice.new", Map.of("count", added),
+                    added == 1 ? "A NEW REQUEST ON THE SIGNPOST BOARD" : "NEW REQUESTS ON THE SIGNPOST BOARD"));
         }
         return notices;
     }
@@ -198,7 +205,14 @@ public final class Board {
 
     /** What the note says Robotnik wants: always a hundred times too many. */
     public static String specialHeadline(Request r, Game game) {
-        return r.count * 25 + " " + plural(game.item(r.item).name()) + ". NO QUESTIONS.";
+        return specialHeadline(r, game, null);
+    }
+
+    public static String specialHeadline(Request r, Game game, com.openggf.mods.ModMessages m) {
+        int shown = r.count * 25;
+        String fallback = shown + " " + plural(game.item(r.item).name()) + ". NO QUESTIONS.";
+        return starpost.core.Msg.text(m, "board.special_headline",
+                Map.of("count", shown, "item", starpost.core.Msg.itemName(m, game.item(r.item))), fallback);
     }
 
     /** Something this villager would want and the farmer could get now, or null. */
@@ -281,6 +295,10 @@ public final class Board {
 
     /** Finished popping jobs: paid and taken down. Returns notices. */
     public List<String> checkPops(Game game, People people) {
+        return checkPops(game, people, null);
+    }
+
+    public List<String> checkPops(Game game, People people, com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         for (Request r : new ArrayList<>(active)) {
             if (r.type == Request.POP && progress(r, game) >= r.count) {
@@ -290,7 +308,8 @@ public final class Board {
                 if (people != null && people.cast.get(r.villager) != null) {
                     people.add(r.villager, r.friendship);
                 }
-                notices.add("REQUEST DONE: +" + r.rings + " RINGS");
+                notices.add(starpost.core.Msg.text(m, "board.notice.done", Map.of("rings", r.rings),
+                        "REQUEST DONE: +" + r.rings + " RINGS"));
             }
         }
         return notices;
@@ -316,7 +335,10 @@ public final class Board {
             if (people != null) {
                 people.add(v.id, r.friendship);
             }
-            return new Line(thanks(r, game, v));
+            int variant = mix(r.id, v.id.length()) % 4;
+            return new Line(thanks(r, game, v))
+                    .messageKey("board.thanks." + variant)
+                    .messageArgs(Map.of("count", r.count, "item_id", r.item, "rings", r.rings));
         }
         return null;
     }
@@ -336,7 +358,9 @@ public final class Board {
             }
         }
         return new Line("EXCELLENT. THE EGG TRUCK WILL COLLECT THEM. " + r.rings
-                + " RINGS, AND THE BALANCE IN ROBO COLA. DO NOT TELL THE RABBIT.");
+                + " RINGS, AND THE BALANCE IN ROBO COLA. DO NOT TELL THE RABBIT.")
+                .messageKey("board.special_thanks")
+                .messageArgs(Map.of("rings", r.rings));
     }
 
     private static String thanks(Request r, Game game, VillagerDef v) {
@@ -353,14 +377,20 @@ public final class Board {
 
     /** "5 RING RADISHES FOR DANDEL" style summary (without the villager). */
     public static String describe(Request r, Game game) {
+        return describe(r, game, null);
+    }
+
+    public static String describe(Request r, Game game, com.openggf.mods.ModMessages m) {
         if (r.type == Request.POP) {
-            return "POP " + r.count + " BADNIKS";
+            return starpost.core.Msg.text(m, "board.req.pop", Map.of("count", r.count), "POP " + r.count + " BADNIKS");
         }
         if (!game.catalog.hasItem(r.item)) {
             return "?";
         }
         String name = game.item(r.item).name();
-        return "BRING " + r.count + " " + (r.count == 1 ? name : plural(name));
+        String fallback = "BRING " + r.count + " " + (r.count == 1 ? name : plural(name));
+        return starpost.core.Msg.text(m, "board.req.bring",
+                Map.of("count", r.count, "item", starpost.core.Msg.itemName(m, game.item(r.item))), fallback);
     }
 
     static String plural(String name) {

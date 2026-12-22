@@ -109,6 +109,21 @@ class PortableDistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing compiled build identity"):
             self.package()
 
+    def test_test_frameworks_never_enter_the_server_runtime(self):
+        self.package()
+        packaged = sorted(p.name for p in (self.dist / "lib" / "deps").glob("*.jar"))
+        for package in ("org/junit/jupiter/api/Test", "org/mockito/Mockito",
+                        "com/tngtech/archunit/core/importer/ClassFileImporter", "net/bytebuddy/ByteBuddy"):
+            with self.subTest(package=package):
+                framework = self.checkout / "maven cache" / "framework" / "framework-1.0.jar"
+                framework.parent.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(framework, "w") as jar:
+                    jar.writestr(package + ".class", b"test framework")
+                with self.assertRaisesRegex(ValueError, "Test framework in the server runtime"):
+                    build.write_distribution(self.engine, self.server, [*self.dependencies, framework], self.dist)
+                # The refused build leaves the previous distribution intact.
+                self.assertEqual(packaged, sorted(p.name for p in (self.dist / "lib" / "deps").glob("*.jar")))
+
     def test_compiled_tree_cannot_pull_files_through_symlinks(self):
         (self.engine / "private.key").symlink_to(self.checkout / "server.key")
         with self.assertRaisesRegex(ValueError, "must not contain symlinks"):

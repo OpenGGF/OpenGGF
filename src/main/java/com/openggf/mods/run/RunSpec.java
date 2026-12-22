@@ -11,7 +11,7 @@ import java.util.Objects;
  * {@code policy}. The engine resolves the ROM, game module and display; the run never saves and
  * contains no mod gameplay content, so its simulation is the shipped game's.
  *
- * @param gameId    {@code s1}, {@code s2} or {@code s3k}
+ * @param gameId    {@code s1}, {@code s2}, {@code s3k} or {@code scd}
  * @param zone      engine zone index of the starting act
  * @param act       act index within the zone
  * @param character stock main character ({@code sonic}, {@code tails}, {@code knuckles})

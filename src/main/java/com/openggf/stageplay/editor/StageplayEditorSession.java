@@ -1,5 +1,6 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.audio.AudioManager;
 import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
@@ -30,6 +31,19 @@ public final class StageplayEditorSession implements AutoCloseable {
     private Rom currentRom;
     private SceneRomLibrary library;
     private StageplayResources resources;
+    private com.openggf.stageplay.StageplayStaging staging = com.openggf.stageplay.StageplayStaging.EMPTY;
+
+    /** Props and holds of the scene being edited; every preview resolves the document with them. */
+    public void useStaging(com.openggf.stageplay.StageplayStaging value) { staging = Objects.requireNonNull(value); }
+
+    private com.openggf.stageplay.StageplayScene scene(StageplayDocument document) {
+        try {
+            return new com.openggf.stageplay.StageplayScene(document, staging.reconciledWith(document));
+        } catch (IllegalArgumentException invalid) {
+            // A transient draft (a take in progress) may not yet satisfy a hold; preview it without props.
+            return com.openggf.stageplay.StageplayScene.of(document);
+        }
+    }
     private StageplayRenderer renderer;
     private StageplayAudio audio;
     private Path assetRoot;
@@ -74,7 +88,7 @@ public final class StageplayEditorSession implements AutoCloseable {
     private void presentNativeSound(StageplayDocument document, int frame) {
         if (resources == null) return;
         var authored = StageplayTimeline.sample(document, frame);
-        resources.resolveFrame(document, authored);
+        resources.resolveFrame(scene(document), authored);
         audio.playNativeFrame(frame, resources.previewSound(frame));
     }
 
@@ -86,7 +100,7 @@ public final class StageplayEditorSession implements AutoCloseable {
     /** Resolve paused director framing through the isolated worker without advancing native state. */
     public StageplayTimeline.Frame resolvePreview(StageplayDocument document, Path root, StageplayTimeline.Frame frame) throws IOException {
         ensure(root);
-        return resources.resolveFrame(document, frame);
+        return resources.resolveFrame(scene(document), frame);
     }
 
     /** Uses the same isolated preview worker and prepared scene moment as frame resolution. */
@@ -111,13 +125,13 @@ public final class StageplayEditorSession implements AutoCloseable {
         if (surface == null) surface = new SceneSurface();
         try {
             ensure(root);
-            var resolved = resources.resolveFrame(document, frame);
+            var resolved = resources.resolveFrame(scene(document), frame);
             surface.record(document.width(),document.height(), canvas -> renderer.draw(document,resolved,canvas));
         } catch (IOException | RuntimeException failure) {
             stop(); onFailure.accept(failure);
             surface.record(document.width(),document.height(),canvas -> {
-                canvas.clear(0x101820); canvas.text("Stageplay preview unavailable",10,16,0xFFFFFFFF);
-                canvas.text("Check the set / ROM and actor properties.",10,36,0xFFFFCC88);
+                canvas.clear(0x101820); canvas.text(UiMessages.text("editor.stageplay_preview.unavailable"),10,16,0xFFFFFFFF);
+                canvas.text(UiMessages.text("editor.stageplay_preview.unavailable_hint"),10,36,0xFFFFCC88);
             });
         }
         int[] viewport = new int[4]; glGetIntegerv(GL_VIEWPORT,viewport);
@@ -135,7 +149,7 @@ public final class StageplayEditorSession implements AutoCloseable {
     }
 
     public void export(StageplayDocument document, Path source, Path output) throws IOException {
-        export.start(document,source,output,roms);
+        export.start(scene(document),source,output,roms);
     }
     public String pollExport() { return export.poll(); }
 

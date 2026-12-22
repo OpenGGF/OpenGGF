@@ -135,8 +135,9 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             for (ActorKey key : actor.keys()) {
                 // Posed intervals of a Live player take any hand-keyed position, pose and easing.
                 if (puppet.modeAt(key.frame()) == PlayerMode.POSED) continue;
-                require(key.interpolation() == Interpolation.HOLD && key.animation() == 0 && key.pose() == -1
-                                && key.scale() == 1,
+                // Live keys keep native animation, or carry an idle-hold/gesture marker (StageplayGestures).
+                require(key.interpolation() == Interpolation.HOLD && key.scale() == 1
+                                && StageplayGestures.liveMarker(actor.gameId(), actor.character(), key.animation(), key.pose()),
                         "Live player keys are held, unit-scale and use native animation: " + actor.id());
                 // A shot entry or a hand-back from Posed is where native physics starts again.
                 if (boundaries.contains(key.frame()) || puppet.handsBackAt(key.frame())) anchor = key;
@@ -147,6 +148,10 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             for (PuppetCommand command : puppet.commands()) {
                 require(puppet.modeAt(command.frame()) == PlayerMode.LIVE,
                         "Live actions cannot fall in a Posed interval: " + command.id());
+                ActorKey held = actor.keys().getFirst();
+                for (ActorKey key : actor.keys()) if (key.frame() <= command.frame()) held = key;
+                require(StageplayGestures.marked(actor.gameId(), actor.character(), held.animation(), held.pose()).isEmpty(),
+                        "Live actions cannot start during a gesture: " + command.id());
                 if (command.kind() == PuppetCommandKind.FLY_TO || command.kind() == PuppetCommandKind.HOVER)
                     require(actor.gameId().equals("s3k") && actor.character().equals("tails"), "Native flight requires S3K Tails");
                 if (command.kind() == PuppetCommandKind.GLIDE_TO)
@@ -893,12 +898,57 @@ public record StageplayDocument(int version, String name, int durationFrames, in
     /** Portable panel appearance; decoration PNGs are optional creator assets, never ROM fallbacks. */
     @ModApi
     public record DialogueSkin(String id, int textArgb, int nameArgb, int panelArgb, int borderArgb,
-            int padding, String decorationAsset, int decorationBorder, boolean pointer) {
+            int padding, String decorationAsset, int decorationBorder, boolean pointer, String font) {
         public DialogueSkin {
             id = identifier(id);
             range(padding, 4, 32, "dialogue padding");
             decorationAsset = pngPath(decorationAsset, "decorationAsset");
             range(decorationBorder, 0, 64, "decorationBorder");
+            font = DialogueFont.of(font).id();
+        }
+
+        /** A skin in the shared scene font. */
+        public DialogueSkin(String id, int textArgb, int nameArgb, int panelArgb, int borderArgb,
+                int padding, String decorationAsset, int decorationBorder, boolean pointer) {
+            this(id, textArgb, nameArgb, panelArgb, borderArgb, padding, decorationAsset, decorationBorder, pointer, "");
+        }
+
+        /** The lettering this skin draws its name and text with. */
+        public DialogueFont dialogueFont() { return DialogueFont.of(font); }
+    }
+
+    /**
+     * Lettering a dialogue skin can choose, owned by the engine. {@link #SCENE} is the shared scene
+     * font and the default (an empty {@code font}). The menu faces are each game's own 8x8 level-select
+     * lettering, read from the player's ROM: capitals, digits and {@code * : .} in 8-pixel cells on a
+     * 10-pixel line pitch, lowercase folded to capitals, any other character drawn in the scene font.
+     */
+    @ModApi
+    public enum DialogueFont {
+        SCENE("", "", 12),
+        S2_MENU("s2-menu", "s2", 10),
+        S3K_MENU("s3k-menu", "s3k", 10);
+
+        private final String id;
+        private final String gameId;
+        private final int lineHeight;
+
+        DialogueFont(String id, String gameId, int lineHeight) {
+            this.id = id; this.gameId = gameId; this.lineHeight = lineHeight;
+        }
+
+        /** The value a skin's {@code font} stores; empty for the scene font. */
+        public String id() { return id; }
+        /** The game whose ROM supplies the lettering, or empty for the scene font. */
+        public String gameId() { return gameId; }
+        /** Pixels between dialogue rows. */
+        public int lineHeight() { return lineHeight; }
+
+        /** The font a skin's {@code font} value names; null or empty is the scene font. */
+        public static DialogueFont of(String id) {
+            if (id == null || id.isEmpty()) return SCENE;
+            for (DialogueFont font : values()) if (font.id.equals(id)) return font;
+            throw new IllegalArgumentException("Unknown dialogue font: " + id);
         }
     }
 

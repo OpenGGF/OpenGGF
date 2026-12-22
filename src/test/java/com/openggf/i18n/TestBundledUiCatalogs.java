@@ -33,6 +33,106 @@ class TestBundledUiCatalogs {
         }
     }
 
+    /**
+     * A mod's own i18n/ tree ahead of the engine on a creator test, IDE or split
+     * classes/resources classpath must not shadow the host catalog, and no layout here
+     * relies on a .class resource (DEX and native-image hosts have none).
+     */
+    @Test
+    void modCatalogEarlierOnTheClasspathDoesNotShadowTheHostCatalog(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)
+            throws Exception {
+        java.nio.file.Path mod = temp.resolve("mod");
+        java.nio.file.Path locale = java.nio.file.Files.createDirectories(mod.resolve("i18n/locales")).resolve("ar.arb");
+        java.nio.file.Files.writeString(locale, "{\"@@locale\": \"ar\", \"mod.name\": \"x\"}");
+        java.nio.file.Files.createDirectories(mod.resolve("i18n/source"));
+        java.nio.file.Files.writeString(mod.resolve("i18n/source/mod.arb"), "{\"@@locale\": \"en\", \"mod.name\": \"Mod\"}");
+        java.nio.file.Files.writeString(mod.resolve("i18n/catalogs.list"), "source/mod.arb\nlocales/ar.arb\n");
+        var host = CatalogRepository.bundled();
+        String expected = host.view("ar", 0).text("language.picker.title");
+
+        String marker = getClass().getClassLoader().getResource("i18n/" + CatalogRepository.HOST_MARKER).toString();
+        java.nio.file.Path hostTree = java.nio.file.Path.of(java.net.URI.create(marker)).getParent();
+        java.nio.file.Path hostIndexed = temp.resolve("host-indexed");
+        try (var files = java.nio.file.Files.walk(hostTree)) {
+            for (var file : files.filter(java.nio.file.Files::isRegularFile).toList()) {
+                var target = hostIndexed.resolve("i18n").resolve(hostTree.relativize(file).toString());
+                java.nio.file.Files.createDirectories(target.getParent());
+                java.nio.file.Files.copy(file, target);
+            }
+        }
+        // Packaged or Maven resource layout: the host i18n/ tree holds the marker and the generated index.
+        assertHostCatalog(new java.net.URL[]{mod.toUri().toURL(), hostIndexed.toUri().toURL()}, locale, host, expected);
+
+        // Split classes/resources output with no generated index, mod resources first.
+        java.nio.file.Path classes = java.nio.file.Files.createDirectories(temp.resolve("classes/com/openggf")).getParent().getParent();
+        java.nio.file.Path resources = temp.resolve("resources");
+        try (var files = java.nio.file.Files.walk(hostTree)) {
+            for (var file : files.filter(java.nio.file.Files::isRegularFile).toList()) {
+                if (file.getFileName().toString().equals("catalogs.list")) continue;
+                var target = resources.resolve("i18n").resolve(hostTree.relativize(file).toString());
+                java.nio.file.Files.createDirectories(target.getParent());
+                java.nio.file.Files.copy(file, target);
+            }
+        }
+        assertHostCatalog(new java.net.URL[]{classes.toUri().toURL(), mod.toUri().toURL(), resources.toUri().toURL()},
+                locale, host, expected);
+
+        // Indexed mod JAR before an indexed host JAR, neither holding a .class resource.
+        assertHostCatalog(new java.net.URL[]{jar(mod, temp.resolve("mod.jar")), jar(hostIndexed, temp.resolve("host.jar"))},
+                null, host, expected);
+
+        // Without the host's marker nothing is mistaken for the host catalog.
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[]{classes.toUri().toURL(), mod.toUri().toURL()}, null)) {
+            assertThrows(java.io.UncheckedIOException.class, () -> CatalogRepository.bundled(loader));
+        }
+    }
+
+    private static java.net.URL jar(java.nio.file.Path tree, java.nio.file.Path out) throws Exception {
+        try (var zip = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(out));
+             var files = java.nio.file.Files.walk(tree)) {
+            for (var file : files.filter(java.nio.file.Files::isRegularFile).sorted().toList()) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(tree.relativize(file).toString().replace('\\', '/')));
+                java.nio.file.Files.copy(file, zip);
+                zip.closeEntry();
+            }
+        }
+        return out.toUri().toURL();
+    }
+
+    private static void assertHostCatalog(java.net.URL[] path, java.nio.file.Path modLocale, CatalogRepository host,
+                                          String expected) throws Exception {
+        try (var loader = new java.net.URLClassLoader(path, null)) {
+            assertTrue(loader.getResource("i18n/locales/ar.arb").toString().contains(
+                    modLocale == null ? "mod.jar!" : modLocale.toUri().toURL().toString()), "the mod file comes first");
+            assertNull(loader.getResource("com/openggf/i18n/CatalogRepository.class"), "no class resources");
+            var repository = CatalogRepository.bundled(loader);
+            assertFalse(repository.ids().contains("mod.name"));
+            assertEquals(host.ids(), repository.ids());
+            assertEquals(expected, repository.view("ar", 0).text("language.picker.title"));
+        }
+    }
+
+    @Test
+    void pluralBranchesThatServeSeveralNumbersPrintTheNumber() throws Exception {
+        String hidden = "{count, plural, one {un anneau} other {# anneaux}}";
+        assertEquals(java.util.List.of("\"one\" of count serves [0, 1] but prints no number"),
+                PluralNumbers.hidden("fr", hidden));
+        assertEquals(java.util.List.of(), PluralNumbers.hidden("de", hidden), "German one is only 1");
+        for (String shown : java.util.List.of("{count, plural, one {# anneau} other {# anneaux}}",
+                "{count, plural, =1 {un anneau} one {# anneau} other {# anneaux}}",
+                "{count, plural, =0 {aucun anneau} one {un anneau} other {# anneaux}}",
+                "{count, plural, one {l\u2019anneau} other {les anneaux}}"))
+            assertEquals(java.util.List.of(), PluralNumbers.hidden("fr", shown), shown);
+        assertEquals(1, PluralNumbers.hidden("fr",
+                "{a, plural, one {vide {b, plural, one {#} other {#}}} other {#}}").size(),
+                "A nested plural prints its own number, not the outer one");
+
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        for (var module : TestUiCatalogUsageGuard.catalogModules())
+            problems.addAll(PluralNumbers.hidden(module.resolve("src/main/resources/i18n")));
+        assertTrue(problems.isEmpty(), () -> String.join("\n", problems));
+    }
+
     @Test
     void everyResolvedMessageFormatsAndShapesWithoutMissingGlyphs() {
         var repository = CatalogRepository.bundled();

@@ -1,0 +1,2864 @@
+{
+  "@@locale": "ur",
+  "@@name": "اردو",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Typing of the Hedgehog",
+  "mod.description": "The Typing of the Dead کو خراجِ تحسین۔ سونک اپنی پیٹھ پر کی بورڈ باندھے آپ کے پاس موجود ہر Sonic 1، Sonic 2 اور Sonic 3 & Knuckles ROM کے اصل ایکٹس میں دوڑتا ہے؛ بیڈنکس الفاظ اٹھائے آتے ہیں اور انہیں ٹائپ کرنے سے ان پر اسپن اٹیک ہوتا ہے۔ کہانی، آرکیڈ، باس رش، لامحدود اور ٹیلز کا ٹائپنگ اسکول شامل ہیں۔",
+  "mod.title_entry": "Typing of the Hedgehog",
+  "difficulty.easy": "آسان",
+  "difficulty.normal": "عام",
+  "difficulty.hard": "مشکل",
+  "difficulty.expert": "ماہر",
+  "voice.megadrive": "میگا ڈرائیو",
+  "voice.clean": "صاف",
+  "voice.off": "بند",
+  "mode.story": "کہانی",
+  "mode.arcade": "آرکیڈ",
+  "mode.boss_rush": "باس رش",
+  "mode.endless": "لامحدود",
+  "common.on": "آن",
+  "common.off": "بند",
+  "common.none": "کوئی نہیں",
+  "common.back": "واپس",
+  "common.wpm": "{wpm} ا/م",
+  "common.act_game": "ایکٹ {act}  {game}",
+  "common.act_game_switch": "ایکٹ {act}  {game}  (گیم بدلے گا)",
+  "common.act_diff_game": "ایکٹ {act}   {difficulty}   {game}",
+  "common.zone_fallback": "زون {zone}",
+  "card.demo": "ڈیمو",
+  "card.now_entering": "داخل ہو رہے ہیں",
+  "toast.save_failed": "پروفائل محفوظ نہ ہو سکا",
+  "toast.need_rom": "پہلے {game} کی ROM فراہم کریں",
+  "toast.unsupported_mode": "اس اسٹیج میں {mode} دستیاب نہیں",
+  "toast.switch_team_failed": "درست ٹیم کے ساتھ {game} پر منتقل نہ ہو سکا",
+  "toast.switch_game_failed": "{game} پر منتقل نہ ہو سکا",
+  "toast.act_cannot_start": "یہ ایکٹ یہاں شروع نہیں ہو سکتا",
+  "toast.perfect_tier": "کامل x{combo}  +{bonus}",
+  "keyboard.option": "کی بورڈ",
+  "keyboard.option_help": "ٹیلز کے کی بورڈ کی ترتیب۔ آٹو میں آپ کے کمپیوٹر کی ترتیب استعمال ہوتی ہے، اگر وہ پڑھی جا سکے۔",
+  "keyboard.auto": "آٹو: {layout}",
+  "keyboard.layout.detected": "آپ کی ترتیب",
+  "keyboard.layout.us": "امریکی QWERTY",
+  "keyboard.layout.uk": "برطانوی QWERTY",
+  "keyboard.layout.azerty": "فرانسیسی AZERTY",
+  "keyboard.layout.qwertz": "جرمن QWERTZ",
+  "keyboard.layout.es": "ہسپانوی",
+  "keyboard.layout.it": "اطالوی",
+  "keyboard.layout.pt": "پرتگالی",
+  "keyboard.layout.abnt2": "برازیلی ABNT2",
+  "keyboard.layout.jis": "جاپانی JIS",
+  "keyboard.layout.dvorak": "ڈوریک",
+  "keyboard.layout.colemak": "کولمیک",
+  "keyboard.confirm.title": "آپ کا کی بورڈ",
+  "keyboard.confirm.body": "ٹیلز نے آپ کی زبان سے کی بورڈ کا اندازہ لگایا ہے۔ کیا آپ اسی کی بورڈ پر ٹائپ کرتے ہیں؟",
+  "keyboard.confirm.later": "آپ اسے بعد میں اختیارات میں بدل سکتے ہیں۔",
+  "keyboard.confirm.hint": "بائیں/دائیں سے بدلیں، Enter سے تصدیق",
+  "keyboard.foreign_script": "آپ کا کی بورڈ {script} ٹائپ کر رہا ہے: کھیلنے کے لیے لاطینی لے آؤٹ پر منتقل ہوں",
+  "keyboard.script.han": "چینی حروف",
+  "keyboard.script.kana": "جاپانی کانا",
+  "keyboard.script.hangul": "کوریائی ہنگول",
+  "keyboard.script.cyrillic": "سیریلک",
+  "keyboard.script.arabic": "عربی",
+  "keyboard.script.devanagari": "دیوناگری",
+  "keyboard.script.bengali": "بنگالی",
+  "keyboard.script.thai": "تھائی",
+  "keyboard.script.greek": "یونانی",
+  "keyboard.script.hebrew": "عبرانی",
+  "keyboard.script.armenian": "آرمینیائی",
+  "keyboard.script.georgian": "جارجیائی",
+  "keyboard.script.gurmukhi": "گرمکھی",
+  "keyboard.script.gujarati": "گجراتی",
+  "keyboard.script.tamil": "تامل",
+  "keyboard.script.telugu": "تیلگو",
+  "keyboard.script.kannada": "کنڑ",
+  "keyboard.script.malayalam": "ملیالم",
+  "keyboard.script.myanmar": "برمی",
+  "keyboard.script.khmer": "خمیر",
+  "keyboard.script.lao": "لاؤ",
+  "keyboard.script.tibetan": "تبتی",
+  "keyboard.script.ethiopic": "ایتھوپیائی",
+  "title.prompt": "START ٹائپ کریں یا Enter دبائیں",
+  "title.tagline": "OpenGGF کا نمونہ mod",
+  "menu.title": "مرکزی مینو",
+  "menu.header.stats": "ایمرلڈز {emeralds}   اوسط {wpm} ا/م",
+  "menu.item.story": "کہانی",
+  "menu.item.arcade": "آرکیڈ",
+  "menu.item.boss_rush": "باس رش",
+  "menu.item.endless": "لامحدود",
+  "menu.item.school": "ٹائپنگ اسکول",
+  "menu.item.records": "ریکارڈز",
+  "menu.item.options": "اختیارات",
+  "menu.item.quit": "باہر نکلیں",
+  "menu.desc.story": "آپ کے ہر سونک گیم کا ہر زون۔ ٹائپ کر کے بیڈنکس گرائیں!",
+  "menu.desc.arcade": "ٹاپ 10 اسکور کے لیے مکمل شدہ ایکٹ دوبارہ کھیلیں۔",
+  "menu.desc.boss_rush": "روبوٹنک کی مشینیں لگاتار۔ ہر جیت پر ایک ستارہ ملتا ہے۔",
+  "menu.desc.endless": "ایک پڑاؤ، لہر در لہر، جب تک رِنگز ختم نہ ہوں۔",
+  "menu.desc.school": "ٹیلز ٹائپنگ سکھاتا ہے: اسباق، مشقیں اور حتمی امتحان۔",
+  "menu.desc.records": "بہترین اسکور، گریڈز اور کی بورڈ ہیٹ میپ۔",
+  "menu.desc.options": "دشواری، لغات، آواز اور مددگار سہولتیں۔",
+  "menu.desc.quit": "OpenGGF کی ٹائٹل اسکرین پر واپس جائیں۔",
+  "menu.desc.locked": "اس موڈ کو کھولنے کے لیے کہانی کا ایک ایکٹ مکمل کریں۔",
+  "menu.refuse.locked": "پہلے کہانی کا ایک ایکٹ مکمل کریں",
+  "menu.footer": "دکھایا گیا انگریزی لفظ ٹائپ کریں یا تیر استعمال کریں",
+  "story.title": "کہانی",
+  "story.empty": "اس گیم کے لیے کوئی کہانی نہیں",
+  "story.more_roms": "زیادہ ROM، زیادہ ابواب",
+  "story.status.cleared_emerald": "مکمل - ایمرلڈ جیتا",
+  "story.status.cleared": "مکمل",
+  "story.status.open": "کھیلنے کے لیے GO ٹائپ کریں",
+  "story.status.locked": "بند: پہلے پچھلے پڑاؤ مکمل کریں",
+  "story.status.construction": "زیرِ تعمیر",
+  "story.best_run": "بہترین {score}  درجہ {grade}  {wpm} ا/م",
+  "story.construction_detail": "اس ایکٹ کا راستہ ابھی تیار ہو رہا ہے",
+  "story.refuse.construction": "{zone} ابھی زیرِ تعمیر ہے",
+  "story.refuse.locked": "{zone} سے پہلے کے پڑاؤ مکمل کریں",
+  "story.footer": "زون ٹائپ کریں پھر GO   اوپر/نیچے: گیم",
+  "actlist.title.arcade": "آرکیڈ",
+  "actlist.title.endless": "لامحدود",
+  "actlist.title.boss_rush": "باس رش",
+  "actlist.title.acts": "ایکٹس",
+  "actlist.header.difficulty": "دشواری  < {difficulty} >",
+  "actlist.empty.title": "یہاں کھیلنے کے لیے کہانی کے ایکٹ مکمل کریں",
+  "actlist.empty.back": "واپس جانے کے لیے Enter دبائیں",
+  "actlist.subtitle.arcade": "مکمل ایکٹ چنیں اور اپنا ریکارڈ توڑیں۔",
+  "actlist.subtitle.endless": "ایک پڑاؤ۔ بے شمار لہریں۔",
+  "actlist.subtitle.boss_rush": "روبوٹنک کی مشینیں، ایک کے بعد ایک۔",
+  "actlist.game_rush": "{game} رش",
+  "actlist.boss_count": "{count, plural, one {# باس لگاتار} other {# باس لگاتار}}",
+  "actlist.star_level": "ستارہ لیول {stars}",
+  "actlist.top_ten": "ٹاپ 10  {difficulty}",
+  "actlist.boss_stars_desc": "{zone} کے باس پر ہر جیت ایک ستارہ بڑھاتی ہے۔ زیادہ ستاروں پر مشکل جملے اور تیز مقابلے ہوں گے۔",
+  "actlist.footer.boss_rush": "باس یا گیم ٹائپ کریں پھر GO",
+  "actlist.footer.act": "ایکٹ ٹائپ کریں پھر GO",
+  "options.title": "اختیارات",
+  "options.header.saved": "خودکار محفوظ",
+  "options.row.difficulty": "دشواری",
+  "options.row.lore": "سونک کے الفاظ",
+  "options.row.tricky": "پیچیدہ الفاظ",
+  "options.row.user_words": "آپ کی فہرست",
+  "options.row.capitals": "بڑے حروف",
+  "options.row.punctuation": "رموزِ اوقاف",
+  "options.row.no_fail": "بغیر ہار",
+  "options.row.slow_motion": "سلو موشن",
+  "options.row.voice": "آواز",
+  "options.value.on_count": "آن ({count})",
+  "options.value.off_count": "بند ({count})",
+  "options.desc.difficulty": "آسان: سست بیڈنکس، چھوٹے الفاظ۔ ماہر: تیز، لمبے الفاظ اور جملے۔",
+  "options.desc.lore": "آپ کے گیمز کے نام شامل کریں: زون، بیڈنکس، باس اور آئٹمز۔",
+  "options.desc.tricky": "دوہرے حروف اور دور دور کی کنجیوں والے لمبے، مشکل الفاظ شامل کریں۔",
+  "options.desc.user_words": "آپ کی اپنی فہرست، فی سطر ایک لفظ، {path} میں۔",
+  "options.desc.capitals": "بڑے حروف Shift دبا کر ٹائپ کرنے ہوں گے۔",
+  "options.desc.punctuation": "کوما، نقطے اور دیگر علامات بھی ٹائپ کرنی ہوں گی۔",
+  "options.desc.no_fail": "رِنگز ختم ہونے سے ایکٹ کبھی ختم نہیں ہوتا۔",
+  "options.desc.slow_motion": "بیڈنکس 60% رفتار سے آتے ہیں۔",
+  "options.desc.voice": "اناؤنسر، روبوٹنک اور ٹیلز: میگا ڈرائیو چپ، صاف یا خاموش۔",
+  "options.desc.back": "مرکزی مینو پر واپس جائیں۔",
+  "options.refuse.user_words": "{path} میں الفاظ شامل کریں",
+  "options.footer": "تبدیل کرنے کے لیے دکھایا گیا انگریزی لفظ ٹائپ کریں",
+  "records.title": "ریکارڈز",
+  "records.tab.acts": "ایکٹس",
+  "records.tab.school": "اسکول",
+  "records.tab.keys": "کنجیاں",
+  "records.col.zone": "زون",
+  "records.col.best": "بہترین",
+  "records.col.rank": "درجہ",
+  "records.col.speed": "رفتار",
+  "records.col.boss": "باس",
+  "records.school.exam_open": "حتمی امتحان کھلا ہے",
+  "records.school.drills_need_c": "{count, plural, one {# مشق میں ابھی C درکار ہے} other {# مشقوں میں ابھی C درکار ہے}}",
+  "records.keys.lifetime_speed": "مجموعی رفتار",
+  "records.keys.accuracy": "درستگی",
+  "records.keys.words_typed": "ٹائپ شدہ الفاظ",
+  "records.keys.acts_cleared": "مکمل ایکٹس",
+  "records.keys.practise": "مشق کریں: {keys}   (اسکول: کمزور کنجیاں)",
+  "records.keys.legend": "غلطیاں  ...  صاف",
+  "records.keys.best_perfect": "بہترین کامل  {count}",
+  "records.footer.page": "بائیں/دائیں: صفحہ",
+  "records.footer.acts": "بائیں/دائیں: صفحہ   اوپر/نیچے: گیم",
+  "results.head.endless": "پار کی گئی لہریں",
+  "results.head.boss_win": "باس شکست کھا گیا!",
+  "results.head.boss_lose": "باس بھاگ نکلا",
+  "results.head.clear": "سونک نے ایکٹ پار کر لیا",
+  "results.head.game_over": "کھیل ختم",
+  "results.label.score": "اسکور",
+  "results.label.speed": "رفتار",
+  "results.label.accuracy": "درستگی",
+  "results.label.best_chain": "بہترین سلسلہ",
+  "results.label.best_perfect": "بہترین کامل",
+  "results.label.badniks": "بیڈنکس",
+  "results.badniks_rescued": "{kills}  +{rescues} بچائے",
+  "results.rank": "درجہ",
+  "results.badge.new_record": "نیا ریکارڈ!",
+  "results.badge.top_ten": "ٹاپ 10: #{place}",
+  "results.badge.emerald": "کیوس ایمرلڈ!",
+  "results.badge.next_open": "اگلا پڑاؤ کھل گیا",
+  "results.badge.star_level": "ستارہ لیول {stars}",
+  "results.badge.rush_progress": "رش: {won} ہارے، {remaining} باقی",
+  "results.badge.rush_complete": "رش مکمل! {score}",
+  "results.badge.rush_complete_place": "رش مکمل! {score}  #{place}",
+  "results.badge.rush_over": "رش ختم  {score}",
+  "results.badge.rush_over_place": "رش ختم  {score}  #{place}",
+  "results.hint.next_boss": "Enter: اگلا باس",
+  "results.hint.story_clear": "Enter: نقشہ   NEXT: اگلا   AGAIN: دوبارہ",
+  "results.hint.continue": "Enter: جاری رکھیں   AGAIN: دوبارہ",
+  "results.refuse.no_next": "اس کے بعد کوئی کھلا پڑاؤ نہیں",
+  "school.title": "ٹیلز کا ٹائپنگ اسکول",
+  "school.title.short": "ٹائپنگ اسکول",
+  "school.header.exam_open": "امتحان کھلا",
+  "school.header.drills_to_pass": "{count, plural, one {# مشق باقی} other {# مشقیں باقی}}",
+  "school.your_keys": "آپ کی کنجیاں",
+  "school.lessons": "اسباق",
+  "school.drills": "مشقیں",
+  "school.not_tried": "نیا",
+  "school.best_grade": "بہترین {grade}",
+  "school.footer": "دکھایا گیا انگریزی لفظ ٹائپ کریں یا تیر استعمال کریں",
+  "school.refuse.exam_locked": "پہلے ہر مشق میں C حاصل کریں",
+  "school.refuse.no_words": "اس مشق کے لیے الفاظ نہیں",
+  "school.drill.home_row": "بنیادی قطار",
+  "school.drill.top_row": "اوپری قطار",
+  "school.drill.bottom_row": "نچلی قطار",
+  "school.drill.numbers": "اعداد",
+  "school.drill.capitals": "بڑے حروف",
+  "school.drill.punctuation": "رموز اوقاف",
+  "school.drill.ring_rush": "رِنگ رش",
+  "school.drill.sudden_death": "فوری شکست",
+  "school.drill.reflex": "پھرتی",
+  "school.drill.long_words": "لمبے الفاظ",
+  "school.drill.phrases": "جملے",
+  "school.drill.boss_training": "باس مشق",
+  "school.drill.weak_keys": "کمزور کنجیاں",
+  "school.drill.final_exam": "حتمی امتحان",
+  "school.desc.home_row": "صرف {keys} سے بنے الفاظ۔",
+  "school.desc.top_row": "اوپر {keys} تک پہنچیں۔",
+  "school.desc.bottom_row": "نیچے {keys} تک پہنچیں۔",
+  "school.desc.numbers": "سب سے اوپری قطار کے اعداد۔",
+  "school.desc.capitals": "Shift دبا کر نام ٹائپ کریں: بڑے چھوٹے حروف اہم ہیں۔",
+  "school.desc.punctuation": "کوما، نقطے اور تمام علامات شمار ہوں گی۔",
+  "school.desc.ring_rush": "ساٹھ سیکنڈ۔ جتنے ممکن ہوں الفاظ ٹائپ کریں۔",
+  "school.desc.sudden_death": "پہلی غلطی تک لگاتار ٹائپ کریں۔",
+  "school.desc.reflex": "اکیلے حروف چمکیں گے، غائب ہونے سے پہلے دبائیں۔",
+  "school.desc.long_words": "یکساں رفتار سے مشکل لمبے الفاظ۔",
+  "school.desc.phrases": "پورے جملے، اسپیس سمیت۔",
+  "school.desc.boss_training": "بے عیب جملے، جوابات اور روبوٹنک کا کوئز۔",
+  "school.desc.weak_keys": "ان کنجیوں کے الفاظ جن پر آپ زیادہ غلطی کرتے ہیں۔",
+  "school.desc.final_exam": "سب کچھ ایک ساتھ۔ ہر مشق میں C ضروری ہے۔",
+  "school.play.time": "وقت {time}",
+  "school.play.hud.base": "{wpm} ا/م  درست {acc}%  سلسلہ {chain}",
+  "school.play.hud.score": "{wpm} ا/م  درست {acc}%  سلسلہ {chain}  اسکور {score}",
+  "school.play.hud.perf": "{wpm} ا/م  درست {acc}%  سلسلہ {chain}  کامل {perf}",
+  "school.play.hud.full": "{wpm} ا/م  درست {acc}%  سلسلہ {chain}  کامل {perf}  اسکور {score}",
+  "school.play.ready": "تیار؟",
+  "school.play.go": "شروع!",
+  "school.play.wait": "انتظار کریں...",
+  "school.play.quiz_title": "روبوٹنک کا کوئز",
+  "school.play.practice": "بغیر غلطی کے ٹائپ کریں",
+  "school.play.talk_back": "روبوٹنک کہتا ہے... جواب ٹائپ کرو!",
+  "school.result.header": "نتائج",
+  "school.result.label.speed": "رفتار",
+  "school.result.label.reaction": "ردِعمل",
+  "school.result.value.ms": "{ms} ملی س",
+  "school.result.label.accuracy": "درستگی",
+  "school.result.label.words": "الفاظ",
+  "school.result.label.letters_hit": "درست حروف",
+  "school.result.label.rounds_won": "جیتے راؤنڈ",
+  "school.result.label.best_chain": "بہترین سلسلہ",
+  "school.result.label.best_perfect": "بہترین کامل",
+  "school.result.label.score": "اسکور",
+  "school.result.failed": "ایک غلطی اور آؤٹ!",
+  "school.result.grade": "گریڈ",
+  "school.result.new_best": "نیا بہترین گریڈ!",
+  "school.result.graduated": "کامیاب! ٹائپنگ ماسٹر",
+  "school.result.exam_open": "حتمی امتحان کھل گیا ہے!",
+  "school.result.missed": "غلطیاں: {keys}",
+  "school.result.missed_none": "کوئی نہیں!",
+  "school.result.space_key": "اسپیس",
+  "school.result.hint": "Enter: کلاس میں واپسی   AGAIN: دوبارہ کوشش",
+  "tails.welcome.0": "سلام سونک! میرے ٹائپنگ اسکول میں خوش آمدید!",
+  "tails.welcome.1": "کلاس کے لیے تیار ہو؟ کوئی سبق یا مشق چنو!",
+  "tails.welcome.2": "انگلیاں بنیادی قطار پر رکھو اور چلو!",
+  "tails.exam.locked": "حتمی امتحان کھولنے کے لیے ہر مشق میں C یا بہتر لو!",
+  "tails.exam.open": "تم حتمی امتحان کے لیے تیار ہو۔ نیک تمنائیں!",
+  "tails.home_row": "اپنی انگلیاں {homeLeft} اور {homeRight} پر رکھو۔ {bumpLeft} اور {bumpRight} کے ابھار محسوس کرو!",
+  "tails.top_row": "بنیادی قطار سے اوپر جاؤ اور فوراً واپس آؤ!",
+  "tails.bottom_row": "{bottom} کے لیے انگلیاں نیچے موڑو۔",
+  "tails.numbers": "اعداد سب سے اوپر والی قطار میں ہیں۔ ہاتھ پھیلاؤ!",
+  "tails.capitals": "بڑے حروف کے لیے دوسرے ہاتھ سے Shift دباؤ!",
+  "tails.punctuation": "کوما، اپاسٹروفی اور چیخ پکار! اس بار سب ٹائپ کرنا ہے۔",
+  "tails.ring_rush": "ساٹھ سیکنڈ۔ جتنے الفاظ ہو سکیں ٹائپ کرو!",
+  "tails.sudden_death": "ایک غلطی اور کھیل ختم۔ دھیان سے، سونک!",
+  "tails.reflex": "حروف چمکیں گے۔ تیزی سے دباؤ!",
+  "tails.long_words": "بڑے الفاظ! یکساں رفتار برقرار رکھو۔",
+  "tails.phrases": "پورے جملے۔ اسپیس مت بھولنا!",
+  "tails.boss_training": "روبوٹنک کی تیاری: بے عیب جملے، جوابات اور اس کا احمقانہ کوئز!",
+  "tails.weak_keys": "میں نے تمہاری ٹائپنگ دیکھی۔ کمزور کنجیوں کی مشق کرتے ہیں!",
+  "tails.final_exam": "وقت آ گیا! جو کچھ سیکھا، سب ایک ساتھ۔",
+  "tails.grade.a.0": "شاندار! تم اتنی ہی تیزی سے ٹائپ کرتے ہو جتنا دوڑتے ہو!",
+  "tails.grade.a.1": "واہ سونک! اول نمبر!",
+  "tails.grade.b.0": "زبردست کام! تقریباً مکمل!",
+  "tails.grade.b.1": "بہت خوب! ایسے ہی جاری رکھو!",
+  "tails.grade.c.0": "برا نہیں! تھوڑی اور مشق سے اڑنے لگو گے!",
+  "tails.grade.c.1": "کامیاب ہو گئے۔ شاباش!",
+  "tails.grade.d.0": "ہمم، مشق جاری رکھو۔ ضرور آ جائے گا!",
+  "tails.grade.d.1": "تھوڑا آہستہ کرو اور درستگی پر دھیان دو۔",
+  "tails.grade.e.0": "ہمت مت ہارو سونک! دوبارہ کوشش کرو۔",
+  "tails.grade.e.1": "پہلی بار تو مجھ سے بھی ٹورنیڈو ٹکرا گیا تھا!",
+  "tails.quit": "جلد واپس آنا!",
+  "tails.cheer.0": "عمدہ سلسلہ!",
+  "tails.cheer.1": "کمال کر رہے ہو!",
+  "tails.cheer.2": "لاجواب!",
+  "tails.cheer.3": "رفتار برقرار رکھو!",
+  "tails.oops.0": "اوہ! ذرا سنبھل کر۔",
+  "tails.oops.1": "اگلے حرف پر نظر رکھو!",
+  "tails.oops.2": "کوئی بات نہیں، آگے بڑھو!",
+  "tails.round.won.0": "پکڑ لیا!",
+  "tails.round.won.1": "روبوٹنک کو یہ پسند نہیں آئے گا!",
+  "tails.round.won.2": "کامل!",
+  "tails.round.lost.0": "وہ بچ نکلا! اگلا!",
+  "tails.round.lost.1": "بہت سست! جاری رکھو!",
+  "hud.score": "اسکور",
+  "hud.rings": "رِنگز",
+  "hud.wpm": "ا/م",
+  "hud.chain": "سلسلہ {chain}  x{mult}",
+  "hud.perfect": "کامل {combo}",
+  "hud.perfect_callout": "کامل x{combo}",
+  "hud.perfect_bonus": "بونس {bonus}",
+  "hud.lives": "سونک x{lives}",
+  "hud.demo": "ڈیمو - کوئی بھی کنجی دبائیں",
+  "hud.get_ready": "تیار ہو جائیں",
+  "hud.start": "شروع!",
+  "hud.banner.warning": "خبردار!",
+  "hud.banner.fight": "مقابلہ {number}",
+  "hud.banner.wave": "لہر {number}",
+  "hud.banner.wave_clear": "لہر ختم!",
+  "hud.banner.go": "آگے بڑھو!",
+  "hud.banner.try_again": "دوبارہ کوشش!",
+  "hud.banner.rail_fault": "راستے کی خرابی",
+  "hud.banner.section_fault": "حصے کی خرابی",
+  "hud.banner.shield": "ڈھال!",
+  "hud.banner.slow_motion": "سلو موشن!",
+  "hud.banner.invincible": "ناقابلِ تسخیر!",
+  "hud.banner.super_ring": "سپر رِنگ!",
+  "hud.banner.extra_life": "اضافی جان!",
+  "hud.banner.shield_lost": "ڈھال ٹوٹ گئی",
+  "hud.banner.ouch": "آہ!",
+  "hud.banner.too_slow": "بہت سست!",
+  "hud.banner.game_over": "کھیل ختم",
+  "hud.banner.trap": "یہ جال ہے!",
+  "hud.banner.boss_defeated": "باس ہار گیا!",
+  "boss.fz.hit_pillar": "روبوٹنک کے ستون پر وار کرو",
+  "hud.tally.title": "سونک نے ایکٹ پار کر لیا",
+  "hud.tally.speed_bonus": "رفتار بونس",
+  "hud.tally.accuracy_bonus": "درستگی بونس",
+  "hud.tally.ring_bonus": "رِنگ بونس",
+  "hud.tally.rescue_bonus": "بچاؤ بونس",
+  "hud.tally.perfect_bonus": "کامل بونس",
+  "hud.tally.best_perfect": "بہترین کامل",
+  "hud.tally.rank": "درجہ {grade}",
+  "hud.pause.title": "توقف",
+  "hud.pause.resume": "جاری رکھیں",
+  "hud.pause.retry": "دوبارہ",
+  "hud.pause.quit": "باہر نکلیں",
+  "hud.pause.hint": "دکھایا گیا انگریزی لفظ ٹائپ کریں پھر Enter",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4056c81fd53001eef16e275ee8d969fb16a1d3e4259e48427ea150f2a39f6833",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "e6dc15578cee712844cd528736d809a080f354aea3be0505747c4cf4817d9934",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@mod.title_entry": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "004e3ede0b7d6be22c8842f764ec7c448f961e70c280c8cf0b77bc7a226df13e",
+      "reviewed": false
+    }
+  },
+  "@difficulty.easy": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2036d59170e89f4a3bd48e4f03e278464cfafa9796cfc7adc2515eb7f6484dea",
+      "reviewed": false
+    }
+  },
+  "@difficulty.normal": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a96c298a59d5a1d8d21b856ba3f43737be241c9ab1853d490b06907a52714a21",
+      "reviewed": false
+    }
+  },
+  "@difficulty.hard": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2c2334146d976e590044639a516526a988211ee9c4bf32fe49a5c98e520316aa",
+      "reviewed": false
+    }
+  },
+  "@difficulty.expert": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "04a18278100d563489cb02de3fe81100d763987e38824554e93ea11187f67150",
+      "reviewed": false
+    }
+  },
+  "@voice.megadrive": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "083623a3543795cee04c4c98177c967dfc715b3fe48a26ab57fba2cc820e1583",
+      "reviewed": false
+    }
+  },
+  "@voice.clean": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8328564718548bc98485aeae553799a62fe163b2de35a9c995627fbc054e3515",
+      "reviewed": false
+    }
+  },
+  "@voice.off": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4113a54f9ea4f7bb63bc30cb49ae37150c90e0d20679ba01f5e14a5a1bea00da",
+      "reviewed": false
+    }
+  },
+  "@mode.story": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d191fb8774036e506ccb58fb6808bf21c1984b09dfa06210e7dc4311cf2f68cf",
+      "reviewed": false
+    }
+  },
+  "@mode.arcade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c81aa1e8933afa829df96a4eb1c38372882d17a41cf47b095d5ae4893ea78c56",
+      "reviewed": false
+    }
+  },
+  "@mode.boss_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c44f9a04853dd2caf93d65e430d49bd4a28bb91a67a723d1ad97e9757659e022",
+      "reviewed": false
+    }
+  },
+  "@mode.endless": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fd544c637b0f0f732423cdaaee3b05eb247e3b3cc95deb4c1326048954b3bcef",
+      "reviewed": false
+    }
+  },
+  "@common.on": {
+    "x-openggf": {
+      "sourceHash": "06f466f4b33164f4102fdb0880359111dcba8d05f84665be15a7a156c078ec07",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@common.off": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ed79f3a5d71e639b7cab61a7a94d3705f384f6de76935cea5bd5391788b3e91d",
+      "reviewed": false
+    }
+  },
+  "@common.none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f8ad35011243c201f7a33c1c9d8b85786fd13353c6138e5a02606ad5b39bb94c",
+      "reviewed": false
+    }
+  },
+  "@common.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a8451cb4b4839eb27f4c4374ba70e2da5d62342d758f10e1c2d5c42b8c2bd371",
+      "reviewed": false
+    }
+  },
+  "@common.wpm": {
+    "x-openggf": {
+      "sourceHash": "281ff4d484f4b472fc53cc020bbe864a6454bc4dcf5a9e89125311c08e1681a2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@common.act_game": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "259fddfc5319b09002faede1614117e16b1a13ebfea2f80c52af48ca6a788076",
+      "reviewed": false
+    }
+  },
+  "@common.act_game_switch": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c41e5db9d4481cef3c63ea2af896bb0839ce206116642507dda22ed6659e56c6",
+      "reviewed": false
+    }
+  },
+  "@common.act_diff_game": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4e5fadf9d218f22e7c7479940d84c2789336d6e494035b516bcd32875d0f8938",
+      "reviewed": false
+    }
+  },
+  "@common.zone_fallback": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2f163db573971bf372f785996d6d0c88021c4cb4dd1c0e0035947c6470ab14da",
+      "reviewed": false
+    }
+  },
+  "@card.demo": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "007fb3993d87066147fc746dcda826b94cfce91a1f1a02896e7cb57cae5ae842",
+      "reviewed": false
+    }
+  },
+  "@card.now_entering": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e68e3a33fb62b2d96a13d7e90a73a4f8253f182cea9e262a9fabaadc352a440c",
+      "reviewed": false
+    }
+  },
+  "@toast.save_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f0a83590f1697d16b3d6c9ce1576beef570bcd6b2601b7b2756cb6dd66e30e91",
+      "reviewed": false
+    }
+  },
+  "@toast.need_rom": {
+    "x-openggf": {
+      "sourceHash": "a8055db7925224008b11d3605b1651b7fb1c222ec049c36132b0c42194792d3e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@toast.unsupported_mode": {
+    "x-openggf": {
+      "sourceHash": "f1ad91ec0eb0eff865023a5c84a835bbe341bc756892febdc4574bbc294d5f25",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@toast.switch_team_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6e309c2658d72f35a96fe6e9311e7af606016aaf7e82afcd881d8dac5d21ad89",
+      "reviewed": false
+    }
+  },
+  "@toast.switch_game_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bdbbbea3b5685f0eeee21380210b7d18bec77723315aa783d842aac4bc7e4689",
+      "reviewed": false
+    }
+  },
+  "@toast.act_cannot_start": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "90ee14d0d43797a9e108813fbc398ef9ca66424af7723ebc7558d062be1591b8",
+      "reviewed": false
+    }
+  },
+  "@toast.perfect_tier": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9389a4514255234fc167a787b31a19e2d80eef61c573662e135660f81be46107",
+      "reviewed": false
+    }
+  },
+  "@keyboard.option": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "43e595c8f2476a7a58ece50671031776d00de7434a605cf7c3c800af6226bdea",
+      "reviewed": false
+    }
+  },
+  "@keyboard.option_help": {
+    "x-openggf": {
+      "sourceHash": "a3fda9a0ee550ce492dcab149213ad1a5984b89decd03653c7065ed679b18e52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@keyboard.auto": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6a449715460ee9e1008809225411d500580bf46996c76490e1aa21bc39d2a160",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.detected": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a39e94718b46f2986b700e006c32ec06f6a418ca575cb4f27e2a058185407be1",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.us": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "189b51eb4962e2c069957e9161a0ad5cbbe0b77207f3a500b626fd1dc237862e",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.uk": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eb2c5d53f37168eaff4b260373a3abfd44293d5ec1c13c0d2ae681a240478daa",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.azerty": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0141be094f68292a1708b98dfd9cd9bfbeb0738ecd702ee9accd517f28da6818",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.qwertz": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "00ef81392ccd799a8b3c29f891364a9aab1edc1312450ae9014009a0c902551b",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.es": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "058fbf5e0e0895f406a098ebec6a6835572a30a9cfdf37629ab2374aea6493c7",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.it": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ab0f572c4d902796308be4018bb49bf7485c7591c81bd4e4c8a8861764303d3a",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.pt": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a13c907f4cf185555bb031357a1c9cb7e49b9bd0871c1a84d876f83335da92b5",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.abnt2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "18bbe32d2d33d6a1ea0b2b29c11a6e8754fc8df44e4b8cfd113c67a4f34fde0d",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.jis": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ad1784bab109940118c1082ae99ed3e600e4307d6f05d9132e9cb7352f875544",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.dvorak": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0eea047242106efa51d2b6f8c7208f67f42f12950a538d3c9a26e3246addd4fc",
+      "reviewed": false
+    }
+  },
+  "@keyboard.layout.colemak": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5dc0755009a2141f0e7667108ea3dc48e8da1b2648c867d043f580377cd973b1",
+      "reviewed": false
+    }
+  },
+  "@keyboard.confirm.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eadbf6951f3554f555ca5de1b98dca462d7e7b955260a48930a1ab987a16bccf",
+      "reviewed": false
+    }
+  },
+  "@keyboard.confirm.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "294760b43471232aafad8f7c0ec26a9fcb626739b85ae02868917f6d63493953",
+      "reviewed": false
+    }
+  },
+  "@keyboard.confirm.later": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "45acc7f2e63e8189fc4cee94f62629089725075bae4ebba73cb58c23aabddd19",
+      "reviewed": false
+    }
+  },
+  "@keyboard.confirm.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "69b4096b6619b172ac8601517c5acabf4c22b7078ded79a63fda65e330751442",
+      "reviewed": false
+    }
+  },
+  "@keyboard.foreign_script": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "64f4158541f45fd518100f41170215fb88c43e2f2a1d15b9e9125e8b8e66cb11",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.han": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e7724e86caff79eafd9fd82622cbfcca7df2b049a8e987e78897ebc3eadf77d6",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.kana": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fcb148b722db8ec3c475f3fc95f7a2835b843c3be09bd8710138bcecc3e478f2",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.hangul": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4a8787fb4018b7539e0619ffe13feccbd1b67ba37f3faea0b393e57971918b6b",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.cyrillic": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f113678c4903f0ce4166f1be8aad73735db4593886106dd1b89bfe0c15c687c7",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.arabic": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "832ad3668e28bcde7a491c191b211dbaf921c6777c5b454e9c052c1c3583cfe4",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.devanagari": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "77e5fc9208a37ef071f4962c8d99fb508ee11645489667014cd8f60f699da70f",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.bengali": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8e2c3f9d255dd87ceec46de70eaf98093ad72af21d42a250cc9049bb14cb4ddf",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.thai": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "167b5e0d1c24b7ceb01f7557babdae633a12b6c68dd73cac6f341d0c83668ab6",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.greek": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2da05f0179afe3f1090672db2a303221a798d494319c11ea9819b2cfb94078b0",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.hebrew": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "924ebbf11469df3ba6cc349ace2a52894632b2ca7e2fdcb3e6dc9202fe47db4b",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.armenian": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5f4a94554aeee71bc7c32962a76cdf4d8d8d07aa0b15409b79695e6c51dc7712",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.georgian": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5101067c392074166ccf7fb3d885f5c84f176ed5cb1dbb6117005bdf63052a2a",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.gurmukhi": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c7ac0bd4157b77f6ab43ec4a9f27d35a9acc4de29aa2a045ecf81276c02b6aaa",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.gujarati": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8f2370ba8d02f2eaa918d4697f95123d9da8426a4aab457c3cc1c4e9b4db983c",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.tamil": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9155df2ce11d9f453bc9287c274c90bdea44a8e133197ec13ef2cd896b6d1025",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.telugu": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c202175abe72ba923c1d14cec85aadd1414ffaf125f885a2e197985c7d43d8f2",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.kannada": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f6086a7fe29f8039b3f3fec15dcab0195be784072aba722b4f8d9eb604f6a90d",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.malayalam": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "af9289eba94d3dead565011b0ce06886ab35996604fdb4d2fc028b627e356b3c",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.myanmar": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "61305122cffcf578eb25360fa224f8f9d5ce5b1c2f8247acbd5dd70191dba024",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.khmer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7ace1c956638d9573e4f846b6fd57a96f96156b73197443385bfdfe1e095c364",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.lao": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4283de41ad30d8e5c6e7649c3aef14c739fad30463aac25b4093f9da429e99a2",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.tibetan": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7a8451e356fb25a8313a4e27f755db9a986a7242d9a440311a59ec951abc881d",
+      "reviewed": false
+    }
+  },
+  "@keyboard.script.ethiopic": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6a96564f9ffd783a2788c64cec2455524a2d6eaaff4a0e7a013544f4f9d98633",
+      "reviewed": false
+    }
+  },
+  "@title.prompt": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d5029d54ce56a89e4c5498d443eeb8b396813b166d4bcbbe9309d8e0f1ba6c18",
+      "reviewed": false
+    }
+  },
+  "@title.tagline": {
+    "x-openggf": {
+      "sourceHash": "0a109f66be96bf1c723fa1060b17118cf59ab517fb75b6b0b10b76189298e4e8",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7f8c379fd0fe29563903ab1a0ab7c27b757dbc688b99a79eaefac8d431f8f78d",
+      "reviewed": false
+    }
+  },
+  "@menu.header.stats": {
+    "x-openggf": {
+      "sourceHash": "733c5f7f49e9aa467163ffdb6efd4311e7d5f5bc880b72be6d128bcc0d79df3f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.item.story": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "72a347dcf5fe83e016c105d6bc2be323dfe0461778b813e0177d3b9e961aede5",
+      "reviewed": false
+    }
+  },
+  "@menu.item.arcade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ef8904887048f01026d0dbe9508df1f01bc3e626ce8376f048d8a35e58a81cf7",
+      "reviewed": false
+    }
+  },
+  "@menu.item.boss_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "672f0410347d7caf95e5b7c44c4aabe3d13bd8de77cde52b091b443253169ab5",
+      "reviewed": false
+    }
+  },
+  "@menu.item.endless": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "736a2b31d21c20b7348997fa6b229ee8dd2b67cf9ce6c9ffa7c36d58cb9aa895",
+      "reviewed": false
+    }
+  },
+  "@menu.item.school": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "75d106351f5cf24ba57589ca39ed65c4028d10d4c7bfc2798888d2a41a22acf7",
+      "reviewed": false
+    }
+  },
+  "@menu.item.records": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "503a63df6bb134c629f32e0bbe247cf47045a338ac5e0faf18a51d9e294a0e8b",
+      "reviewed": false
+    }
+  },
+  "@menu.item.options": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fa75e3f264fda4587131c6b5b95fd54cb7ac39b206b3094b8820bc9ad5a3c353",
+      "reviewed": false
+    }
+  },
+  "@menu.item.quit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "34264b83ab91ff16749de84ae7d7a5fd09368b40a9c19ee32fecbe75f56a2a07",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.story": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "73ebf45bd38fb5218a003ec50b20cc17c5d83313ce87ab2225ee59b41a9fd7bb",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.arcade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "75136c8dcf52e6cb824aacf22b94569cac5d16fbfb975f8459116a774b5bd96a",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.boss_rush": {
+    "x-openggf": {
+      "sourceHash": "d4a00ded1540691d7ed8feaccb16421917db547e90c7139f68c8e77377553afe",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.endless": {
+    "x-openggf": {
+      "sourceHash": "58f0dbd22ebc626417e73355b4f4cb525d7b2af77fc202a9dfec497fed086c9a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.school": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "727bdfa3e414d8fb34069820838ea510f8945381a3f4c3126446411301b97657",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.records": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "69244d6c81771035aa3cf62d0764fa48fc9c8d7333e51c3051e37ea634d90647",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.options": {
+    "x-openggf": {
+      "sourceHash": "598b9e04156472079c8db1e3ca9d1fcaf66f4e4a0595a148218c09d88922fc91",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.quit": {
+    "x-openggf": {
+      "sourceHash": "01f5c30217562243e4360469e76363de5ebaa0435bbc8b28f8ac3aa2af9d0b85",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.desc.locked": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd11974943fc3a5b1ea510031017f3a75ea0bf574540a72b142147cd1831ae82",
+      "reviewed": false
+    }
+  },
+  "@menu.refuse.locked": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e26fa9543069ad14c1bf95bd23b204de295d7a61046e38c0270922525aeddbd9",
+      "reviewed": false
+    }
+  },
+  "@menu.footer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5bf1bc7214e90099fe7650e71b5125638058d4f2334d2c46a5c1fb92010ddbc7",
+      "reviewed": false
+    }
+  },
+  "@story.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9117ea5e70e2b555c375674a6f3de1be6aa9cc66b2778ac6263bd1c447b81ba7",
+      "reviewed": false
+    }
+  },
+  "@story.empty": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "abb268bb818df32b36430083422f30d3cb5a919013e22253776792593677ebeb",
+      "reviewed": false
+    }
+  },
+  "@story.more_roms": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "28eca224c1a40145db02003cc479baaa4a6132fada0651d54a9c2eb1cb4160b9",
+      "reviewed": false
+    }
+  },
+  "@story.status.cleared_emerald": {
+    "x-openggf": {
+      "sourceHash": "8bec1b699308924ed84f3da6f4134e23a3c40229dad57cc8e88b7cd59fcedc34",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@story.status.cleared": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "40573e6c69ea10df23f086ff290fa46e50799bd85548313ca94cb2db854169d7",
+      "reviewed": false
+    }
+  },
+  "@story.status.open": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e02f6e8cc12a88c24a4b860520a52033e6fb005bc7861c77e5c1922bcefa2817",
+      "reviewed": false
+    }
+  },
+  "@story.status.locked": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8bbedb0897866f0c88f44a1d6d6f0ebc53f88a702a405772e7acbc2023960ffc",
+      "reviewed": false
+    }
+  },
+  "@story.status.construction": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb37e1d28dc1a60b7496ccde10c5a6c679168b375b1d6f00758e0d723e29b3be",
+      "reviewed": false
+    }
+  },
+  "@story.best_run": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "03d963b02f475beb24cb53649018aae35c8105bb5b4d928eb86e43dd6510b6e4",
+      "reviewed": false
+    }
+  },
+  "@story.construction_detail": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e29f26900446203e24836c971a2a7c9cef0441c8830154a06ee55b3c69ccd4b4",
+      "reviewed": false
+    }
+  },
+  "@story.refuse.construction": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "77f308d2b2998c5cd552a767d3f7534e04167768e27bf75caa588e26b75b8f5d",
+      "reviewed": false
+    }
+  },
+  "@story.refuse.locked": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4d7fde4447909501f92b215a27b8923cf897229048d976f37a70715ef2f006e3",
+      "reviewed": false
+    }
+  },
+  "@story.footer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e11cfa172d1abfff58010ae5161984b0bc3622156bfa0ad2fb36a84e47f14e59",
+      "reviewed": false
+    }
+  },
+  "@actlist.title.arcade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e9f1707420d43363386d7c29588dc74737f056502f3a90fb3d8dec3a4e041732",
+      "reviewed": false
+    }
+  },
+  "@actlist.title.endless": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae39e90a16c509a94ceabeafed78df92fb7fc1b2b419da7f721cc39682611672",
+      "reviewed": false
+    }
+  },
+  "@actlist.title.boss_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "87d3765149144eeb1ad8d838ca3a1cb61c1bfae5570228ccfe993d5fbcf3bae6",
+      "reviewed": false
+    }
+  },
+  "@actlist.title.acts": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "218c33b4b28b4f08c7a5af3ef89fe9dc4dcbd78e272d346c93809c5b3872b1f8",
+      "reviewed": false
+    }
+  },
+  "@actlist.header.difficulty": {
+    "x-openggf": {
+      "sourceHash": "89d94f49eee4f8d42350f9e8d6228874f2cfee7bbcf16e82f4c701db92d16da3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@actlist.empty.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8f839715a80f2108cb7c127d303473700bda3ae59b68411fa55c085136a555c1",
+      "reviewed": false
+    }
+  },
+  "@actlist.empty.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25ce911de27f2452266f90f7e8f682bb515bfd31cbb4d3de70391555d9970cbc",
+      "reviewed": false
+    }
+  },
+  "@actlist.subtitle.arcade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b4b2e9b2d6d0a460139aa8cdc3dde34d3e362a267fed4c2ae3fac378dce7a743",
+      "reviewed": false
+    }
+  },
+  "@actlist.subtitle.endless": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "09d32f1f94c16b9d22b73a67f58451ad600eece48933b35362252222ea8bf7ac",
+      "reviewed": false
+    }
+  },
+  "@actlist.subtitle.boss_rush": {
+    "x-openggf": {
+      "sourceHash": "00ab43111d182b65926807756a79af77cbc34d468d34b4664030fb29a4037f05",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@actlist.game_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2686294d9715f9f22f33514cd51e205fdc423a8b221e2ee3ba132eb34adc037f",
+      "reviewed": false
+    }
+  },
+  "@actlist.boss_count": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0bac2cdf7a2bce2ff3c2da6d36a1b5615947e96ad188f36b95028bfb14a92f69",
+      "reviewed": false
+    }
+  },
+  "@actlist.star_level": {
+    "x-openggf": {
+      "sourceHash": "c08f434398d824519a21a733d9a448537fe1abca16e05ecef926bc11acfbfbaf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@actlist.top_ten": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d3ce17f7c5a4f1edb64b7066a0460d5c3832520e6884b50946dad5a35a5e5ac4",
+      "reviewed": false
+    }
+  },
+  "@actlist.boss_stars_desc": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b8598335aba4e04af495850612b148f9050c980438ca062de72ce762f9cac0da",
+      "reviewed": false
+    }
+  },
+  "@actlist.footer.boss_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f9706a32b39a6abc5573bfe8770b79e434457dcd24b2f512041d7f12ae290459",
+      "reviewed": false
+    }
+  },
+  "@actlist.footer.act": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5c6037d329e7bebf14a65abc737247ec02215e6d541c22c47f973cf6cb0f4de2",
+      "reviewed": false
+    }
+  },
+  "@options.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "373fa8e91820c1f1dbb6cfbe712e44f6fada802f48f936a84cfbe78bce5f530c",
+      "reviewed": false
+    }
+  },
+  "@options.header.saved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "394d3c9a235ab595504f73861eaebc6ba5d0ecf4de84b4c71baa54c69c06894b",
+      "reviewed": false
+    }
+  },
+  "@options.row.difficulty": {
+    "x-openggf": {
+      "sourceHash": "04256a5e847bcae46829040d7c3bdfd8826f342efe25ec8eb526cecd8882af9f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.row.lore": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9f0300cbf3c1798133cdd9645a18dae46c3ae43da65db3db65c2dd6c5e97d156",
+      "reviewed": false
+    }
+  },
+  "@options.row.tricky": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "497c13e6e6ff612494d644a80f5ea32960dff1c291057ec3ffd75309d4d6f34e",
+      "reviewed": false
+    }
+  },
+  "@options.row.user_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "00115d02699e3b4ed9fdb1d8f3f920c0d0e967310bc74cd17770ad1cdd72f2d8",
+      "reviewed": false
+    }
+  },
+  "@options.row.capitals": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5de5a9ebee111582c07990c3a3a63daf71d2ec98bc01fda3a6d102d6e6bd7bd3",
+      "reviewed": false
+    }
+  },
+  "@options.row.punctuation": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d5c8fc849bd0aab164620d8672fe4a4900a1659cd636628b7083a7c4e9e1e683",
+      "reviewed": false
+    }
+  },
+  "@options.row.no_fail": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b25fd30e3076884570a4a2b848f6353484c12cf0129e6d0ed8a94c5e1aa5c508",
+      "reviewed": false
+    }
+  },
+  "@options.row.slow_motion": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "065ba3341f4befb8236bceca3a2a38d08bd875281f1fcd24787676d6b7736fc0",
+      "reviewed": false
+    }
+  },
+  "@options.row.voice": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0aecd0f97f439f58e9ba13fda5c26f58a0814d3d42c1ae2f95b572b0e528282d",
+      "reviewed": false
+    }
+  },
+  "@options.value.on_count": {
+    "x-openggf": {
+      "sourceHash": "2da7e9b25bb77803ae914f4c4d8da317e7e88b04e6ca72aca311929249e28e94",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.value.off_count": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "63a298c308ccb6682583e021c3d02c30cd31c661b4fdefe5d3e8592763662b47",
+      "reviewed": false
+    }
+  },
+  "@options.desc.difficulty": {
+    "x-openggf": {
+      "sourceHash": "7f901f267b33ff216d6b546edb089cde269c2a6ea27a94c7ffb25df2b6ecb524",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.desc.lore": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8dda8d131a60f2ad8795e89c164d1100a31a781f6415d09762b7dbc3e52527a9",
+      "reviewed": false
+    }
+  },
+  "@options.desc.tricky": {
+    "x-openggf": {
+      "sourceHash": "080a10df22b9ca7b716d56a72b4dc25fba287bb45395b51a79bb9cf034bbfe45",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.desc.user_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "00e097fde3ec1431ee7b4f2e951d2acec2a7c39c72694cc392e3fd2e57221258",
+      "reviewed": false
+    }
+  },
+  "@options.desc.capitals": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1d6d9df6e78ae6f1fea9ab586c030464e994a2958e1c72cefc1c9808c333fef4",
+      "reviewed": false
+    }
+  },
+  "@options.desc.punctuation": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "83e330f3c00a2f9304a90d8d26e87db3c236009a6a64296758c71483377e6d84",
+      "reviewed": false
+    }
+  },
+  "@options.desc.no_fail": {
+    "x-openggf": {
+      "sourceHash": "ead467601cf69db2b87f8471a11554ae5c187452866cfc1e3fb99737c40b435e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.desc.slow_motion": {
+    "x-openggf": {
+      "sourceHash": "3e21859a814b63496a4f0293551645e797f78b598e80c2d7d2493b308542dd3d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.desc.voice": {
+    "x-openggf": {
+      "sourceHash": "fddc3dba9f1b0ab61047f221809ae1830d3b68d79f5c79b567cefccc29e047e7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@options.desc.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8bc76d13c194247d9d8616311d854cf38a93b746e6bef8619e81aff8e9c30115",
+      "reviewed": false
+    }
+  },
+  "@options.refuse.user_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4fbc31e9921b4de8119f5d146dde6f5a9a3daeedfe4de8a6b789e907f3da9c83",
+      "reviewed": false
+    }
+  },
+  "@options.footer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a7ba1affbd5d4521876ffcbf54e220bdc08823dab3c6ce3d7ba07d213c1fbc3b",
+      "reviewed": false
+    }
+  },
+  "@records.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b708d82500ed782e1735003e6ec0f081052e1061aa9439f27296308246d3659d",
+      "reviewed": false
+    }
+  },
+  "@records.tab.acts": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dd0d1498cda1e16e86544d6316360295e47a6102799badb9ffaa348013383e91",
+      "reviewed": false
+    }
+  },
+  "@records.tab.school": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9a8b20603df54ecf6a5986990eea18426c5c5a4b76e7a7a9077bdd5eafe911d8",
+      "reviewed": false
+    }
+  },
+  "@records.tab.keys": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b535013ab3e2dfb3ce2ba4fb1526f4d41f36376d1846fa1a745a91bf984f0c7b",
+      "reviewed": false
+    }
+  },
+  "@records.col.zone": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e0bcaf6300cf43779c901229f6be591d04d783bc34c92e779c70759f7931055",
+      "reviewed": false
+    }
+  },
+  "@records.col.best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8049f965d73a2b2b5cf6c68d8ab46602a75d4b2973391482feda93ec5d287812",
+      "reviewed": false
+    }
+  },
+  "@records.col.rank": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "74ea86a7d97edd7a492c08deaf1576f86199c3ea67cdc9ec28d8dc4964071a5b",
+      "reviewed": false
+    }
+  },
+  "@records.col.speed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "477f742821f29678e00cb7a73cb5ab0627a600c5b2d8080b0cec2c0aed649fd7",
+      "reviewed": false
+    }
+  },
+  "@records.col.boss": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9fd35d7112c39946706b703f1cd0b3324a6f15e07ec76abdb3dd2d90ac4d2b22",
+      "reviewed": false
+    }
+  },
+  "@records.school.exam_open": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "03fdbc7509fe7a4524af680906158f419d421712558ef8f998306f2e1728953c",
+      "reviewed": false
+    }
+  },
+  "@records.school.drills_need_c": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "af6ffa89bbf703a6093a1b64169cf973c290b15e874e9683ee33224c7ee19432",
+      "reviewed": false
+    }
+  },
+  "@records.keys.lifetime_speed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "20e91c5316d1953c52a7580a015f9be2e217a35a509050b3de0785722f88f9c8",
+      "reviewed": false
+    }
+  },
+  "@records.keys.accuracy": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fbd43f8adae963c1ff07a6ae2447d14ba49216cd55f85f25d1c34b9bd7de7559",
+      "reviewed": false
+    }
+  },
+  "@records.keys.words_typed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2c2d49c519b2a3472c062a1f3d56568f07b577d2b1161b1eebd257f1fd739027",
+      "reviewed": false
+    }
+  },
+  "@records.keys.acts_cleared": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "72397d79b8d0c00c522f85a9ebc8f6b7cbd17f20708e3227d3ac2e5837fcd0f5",
+      "reviewed": false
+    }
+  },
+  "@records.keys.practise": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "80ce59ca2e7613d0f16cb47bcc93c11110553a68975c39cb18dd95c00a4cfa1a",
+      "reviewed": false
+    }
+  },
+  "@records.keys.legend": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "06e62fc7e28807869e42bf9afbe63a51af88fa9d7f8bb0b6c647dbaec064dc22",
+      "reviewed": false
+    }
+  },
+  "@records.keys.best_perfect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9647f6d33bb37a17f07b937a6254774f742a79a3c95308dc9f052938fa4f2738",
+      "reviewed": false
+    }
+  },
+  "@records.footer.page": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "40cfa0e35ae4f6c552d90c207c0f3e3364addbd087e04a99ebcf92169b6732da",
+      "reviewed": false
+    }
+  },
+  "@records.footer.acts": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "745c8a908f06362c9ea521ad40a71bf860dc3ad5548dd27a0c0ebfc49a256bf6",
+      "reviewed": false
+    }
+  },
+  "@results.head.endless": {
+    "x-openggf": {
+      "sourceHash": "f86b65449bb394a985ce3be702804d3ac17a3f34dbb988f2c9d36106e4c96b87",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@results.head.boss_win": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9a1bbb549f8fc291455553f95dfcc627365514aad169920d81e3f9daa7cb74db",
+      "reviewed": false
+    }
+  },
+  "@results.head.boss_lose": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb97f2a6d3f98e28e4b2f4293d488b3c04f5bddd3ed859080cc886606aef6656",
+      "reviewed": false
+    }
+  },
+  "@results.head.clear": {
+    "x-openggf": {
+      "sourceHash": "9864f3ffb9716b9b720849a2277e45ea41c8208b6ca33732082ab5cf9c6968c2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@results.head.game_over": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "39a4542db6a4300a64fbe71ba9ca0f48c6cb4f9b983da76456914fa65a0ca5ef",
+      "reviewed": false
+    }
+  },
+  "@results.label.score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "71e7bba3d792f4468595319864ca1f22a372ec426e43eb84860710679cd0718a",
+      "reviewed": false
+    }
+  },
+  "@results.label.speed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ca7f10ba905a5f1952d97419ae3e183590ae4902391d24c9239580926d8b8557",
+      "reviewed": false
+    }
+  },
+  "@results.label.accuracy": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "73a3d6db6043f604205746f242dc5f46b31e6dbace9314ebd43d6bad0bd315d0",
+      "reviewed": false
+    }
+  },
+  "@results.label.best_chain": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cfd888e7a950ae51f490b4995dfcede5ed80691f75fbc2bf21954dd77e9c685b",
+      "reviewed": false
+    }
+  },
+  "@results.label.best_perfect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b30eb5c7112a68735114e3790a9b3eb0cfc9e9a54a5f563b2956c68d40e57295",
+      "reviewed": false
+    }
+  },
+  "@results.label.badniks": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1b01ed47e024fef051cb7d965f4129a4514d32d63c0612408daf63b00422fe02",
+      "reviewed": false
+    }
+  },
+  "@results.badniks_rescued": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1c1a4b31fb177e68648daaf09d3f0edf7d072c3ab2f6674325d1aec7adb4f050",
+      "reviewed": false
+    }
+  },
+  "@results.rank": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1c8f3595980c01ed3a9fb9aa2ad4d8325048edf81f23c34f183635c9ce419961",
+      "reviewed": false
+    }
+  },
+  "@results.badge.new_record": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "50f3f86a5d65b63fe182a044d76da78f974d167a223e192e04779700052923f9",
+      "reviewed": false
+    }
+  },
+  "@results.badge.top_ten": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7d4ad14c87aeddb664943ccf88d4ba1eb97bec623947e53ad2963c3a53ef2b01",
+      "reviewed": false
+    }
+  },
+  "@results.badge.emerald": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f240af7764eef2f7699012f7ef110721f27bb6ce3a533fe9fd15a77087a9034c",
+      "reviewed": false
+    }
+  },
+  "@results.badge.next_open": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "768d5c4491f27daf70de934c86209a21c89bf7a088325d5a0b10d8e8133a9456",
+      "reviewed": false
+    }
+  },
+  "@results.badge.star_level": {
+    "x-openggf": {
+      "sourceHash": "143099f80c605bee222de9c77184afd6c38f0a68623f95a878eab530abece527",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@results.badge.rush_progress": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a863043fab29fd1063b319be1dc05d6c991962c227fae54509f1a34e6cca96f",
+      "reviewed": false
+    }
+  },
+  "@results.badge.rush_complete": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d5dd8b4bc76f1d6eef986570d9f711d826c85cdfb5e9aedcfe6bcdd731ec0128",
+      "reviewed": false
+    }
+  },
+  "@results.badge.rush_complete_place": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "42c96442510ac230109865a081e9af24f0bddf3e8b63787663b064233fad77bc",
+      "reviewed": false
+    }
+  },
+  "@results.badge.rush_over": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e95990294ecb1656f47936a053321b19952ec15851362ba76308d2dd0818bf16",
+      "reviewed": false
+    }
+  },
+  "@results.badge.rush_over_place": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2ca8a14f3dbc9b3b48f031861da2a676a921687c394c7bd6e2eedd963f62723f",
+      "reviewed": false
+    }
+  },
+  "@results.hint.next_boss": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cd001329e6fee85f73a2751b50020a4b994958a5cb327323559c21254bbed81a",
+      "reviewed": false
+    }
+  },
+  "@results.hint.story_clear": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3c2507a540807f78a7b7fcf8bce82d3cee334b7ac68b16c298716e05cbe5935e",
+      "reviewed": false
+    }
+  },
+  "@results.hint.continue": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "df07e85de99caf5117e5f817c22472ff16a8bea320c80b968b35ee1b603338ed",
+      "reviewed": false
+    }
+  },
+  "@results.refuse.no_next": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "99b4698006aaaf5f2edba06e94de3b7046328c93558c18292c79124c06a4426e",
+      "reviewed": false
+    }
+  },
+  "@school.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7c95ec932c9e9d3d223feb91e704fac3e720a590b2095a49f4cdab074912924d",
+      "reviewed": false
+    }
+  },
+  "@school.title.short": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5e2be553ee45d93dcfbb5bedca904d1806f1625eecae74e19436911d23ae2154",
+      "reviewed": false
+    }
+  },
+  "@school.header.exam_open": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e50c36638bcad985cd326c6566a66ca2b29cfc5a93f74f1c2bc1f2e4b5c4a446",
+      "reviewed": false
+    }
+  },
+  "@school.header.drills_to_pass": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e89b991f19814bc031ca6cdd535d9f5b577d110fd6747dc2e47179aff9271936",
+      "reviewed": false
+    }
+  },
+  "@school.your_keys": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5f290ca6774e99b6a3010a90fd7928cf08a6226b484c8f2c5ea9d3f493fb7d50",
+      "reviewed": false
+    }
+  },
+  "@school.lessons": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3f0197e7286483136d0820bb636d0014d05c560780186a994026d10d90ea9d1d",
+      "reviewed": false
+    }
+  },
+  "@school.drills": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2edc33af73034ecaadfccfc3426dc22386a8cb3a728fb592470a2ad1a027833f",
+      "reviewed": false
+    }
+  },
+  "@school.not_tried": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b72957353822c491f9ab16fc5ecaa74ee54a1957ea1b3fcb9d232e2f8b52a4d7",
+      "reviewed": false
+    }
+  },
+  "@school.best_grade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5444ee9e742f0836047fb9f8e69104828981cbfc869dbd3b0ebf075d377e7105",
+      "reviewed": false
+    }
+  },
+  "@school.footer": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ec484fa429e3c016640788e0c1115e3dd77cebf83dd02960ef3cdd94d8ed0d3a",
+      "reviewed": false
+    }
+  },
+  "@school.refuse.exam_locked": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0227a435dfce23a495d6c6c4c4415d99fac1ca7feb6df5386cce9ad4ec7ea815",
+      "reviewed": false
+    }
+  },
+  "@school.refuse.no_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f191f5cb0a3f1998f78b2e2068b3ccb1895c81b1ed81f9abf761cf40f807666c",
+      "reviewed": false
+    }
+  },
+  "@school.drill.home_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "923368d4a4264e09322be913e9d39300f81178d1260718b0c5fcae570c1eeda7",
+      "reviewed": false
+    }
+  },
+  "@school.drill.top_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6674244ae48f97be86fc856b28d80de030e651b6a2ddcc14fd7d9635691b3e79",
+      "reviewed": false
+    }
+  },
+  "@school.drill.bottom_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2a76d460982800f7e9fa672faae7721f9641016ea14fb07300032b64d48829aa",
+      "reviewed": false
+    }
+  },
+  "@school.drill.numbers": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "865e474950394ae90de7387e93d7ab0aa3fc7e6b8425363b38455802591acf53",
+      "reviewed": false
+    }
+  },
+  "@school.drill.capitals": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1fe6fae7a090f6c6440fab59dd1e17efe64ea0f3df47f6e4f27a6e8cda1e9a3b",
+      "reviewed": false
+    }
+  },
+  "@school.drill.punctuation": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "61cf0f29ce55927d2f1ba4d981082cdb3f003a3e482c17da1af89f09a71f2427",
+      "reviewed": false
+    }
+  },
+  "@school.drill.ring_rush": {
+    "x-openggf": {
+      "sourceHash": "72242b4955d30ef18e75df5e802ce33d2fdc5bc5dc5d88db814d3ca85f1744af",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@school.drill.sudden_death": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0c4a5d2e6f3be645b295fcbeffa9119a44c255f2d93105f3c08845320884d34b",
+      "reviewed": false
+    }
+  },
+  "@school.drill.reflex": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7e195c5d24c2220af64befa7cc5fc00563d33c0823c43c4459b20a11346cb2ef",
+      "reviewed": false
+    }
+  },
+  "@school.drill.long_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "be7a77d882e682e27ec6f22a49701bc5262b497b2285a4a42c8a86d5713c0d24",
+      "reviewed": false
+    }
+  },
+  "@school.drill.phrases": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "624d3ccc5b4d247733525bea47f0dc166bc20d5611c84359e38b1346817e8d60",
+      "reviewed": false
+    }
+  },
+  "@school.drill.boss_training": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f428d29d038f7196fc7eeebe805e829fcf1d9eaf85fce0830b15ff4f20fd75d9",
+      "reviewed": false
+    }
+  },
+  "@school.drill.weak_keys": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05e7d3a6d79d21da973e9943516feab4ac882aa5a34d7c454bbdda0dd9660752",
+      "reviewed": false
+    }
+  },
+  "@school.drill.final_exam": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fc11b70fa46a0d4df7f008e7d1ce03647c3659b3b6a6d0a5d0bed54ec651b736",
+      "reviewed": false
+    }
+  },
+  "@school.desc.home_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a57fe9094ac98faf5e6e74e222e9e8f6e7cb65d8aa0cb95273ca36972c3c0670",
+      "reviewed": false
+    }
+  },
+  "@school.desc.top_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3698cdb8fb51f738a69917c79306d8557b76e26816750ce7e050730fd4fa21cb",
+      "reviewed": false
+    }
+  },
+  "@school.desc.bottom_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "282341efe829213937ddafcdd17133c0295adde5e2443d0164d00d6ae5e9364d",
+      "reviewed": false
+    }
+  },
+  "@school.desc.numbers": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4e8eed462b9b3e197e74447a876d7ec44ea2b6e2154cf49061ee0a1492e78ac4",
+      "reviewed": false
+    }
+  },
+  "@school.desc.capitals": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c83f8cf8fe4d5ddff662fe28bef69bde9588de80d5abf3315d98af3fa92a8ee8",
+      "reviewed": false
+    }
+  },
+  "@school.desc.punctuation": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2c0e95ebad53d08f5d19232c984dcba2cd06492837e31ea7691919f371cc0a95",
+      "reviewed": false
+    }
+  },
+  "@school.desc.ring_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c8e810a8448af6e288d1ea207622e9dbeeb1e03dac72878143adba43e558bf7f",
+      "reviewed": false
+    }
+  },
+  "@school.desc.sudden_death": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "07441d0d4d071bed8655691e57507360d17ec8db595e311d0b3934c59b8931f8",
+      "reviewed": false
+    }
+  },
+  "@school.desc.reflex": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5cb597818cecbbcaa58d56f270b00808941131ef59c8b412920509ef93bca299",
+      "reviewed": false
+    }
+  },
+  "@school.desc.long_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bd9e3c81e969a4c9b97c4186421c4ef728aecd059653a6e22633aa1c951f41c7",
+      "reviewed": false
+    }
+  },
+  "@school.desc.phrases": {
+    "x-openggf": {
+      "sourceHash": "6a0469b07f15b0caf3fa6e4519342dd805f1223610493b1d1091f94b225eb8a2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@school.desc.boss_training": {
+    "x-openggf": {
+      "sourceHash": "85def99ba8141cbb2a7e9f3ddeeab80ace1be3ce0fa99f535d97ed1d16f48f9a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@school.desc.weak_keys": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c572a2691148d726b1ae4aa13e2f62a5cbf1792064ec9f5eafad143cd8f5c962",
+      "reviewed": false
+    }
+  },
+  "@school.desc.final_exam": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "401ca5e1e1985543a81ddf93131a1c65e91723d7a41f6896cdfacd908db9b9c1",
+      "reviewed": false
+    }
+  },
+  "@school.play.time": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "9392fb78f9f8fa5a91a5e96329a6beeebc46934af0e6a39330721de571b1b22e",
+      "reviewed": false
+    }
+  },
+  "@school.play.hud.base": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d54193ad48105dee45f0d9ef557843efb3d08026a5ff20a0a644f7254702b58d",
+      "reviewed": false
+    }
+  },
+  "@school.play.hud.score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4589129633a4be498c15c2b55b1fd341eaa0de7c52243e7ae5e2697752d20fcf",
+      "reviewed": false
+    }
+  },
+  "@school.play.hud.perf": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ff636f6a155a179e9f8ee7612a1117bfd7a59353061c32230aa005720ed2f3e2",
+      "reviewed": false
+    }
+  },
+  "@school.play.hud.full": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a409cfbb4eb86fda60386452fd21f3220ffcf6eb121e877113d01237f91cb0a",
+      "reviewed": false
+    }
+  },
+  "@school.play.ready": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "59326132eb5df1a0d0abc1af370d935dbfd2e0823c2451ed257f004f1d690000",
+      "reviewed": false
+    }
+  },
+  "@school.play.go": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f7f81de74e2f851d1261900f4ab82f06b30e9f9410349ea2b436674a2772ffce",
+      "reviewed": false
+    }
+  },
+  "@school.play.wait": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a4429687a628b262a7eff4d038fde2230820a3d1b10e9dfffe0e5db09ecedc68",
+      "reviewed": false
+    }
+  },
+  "@school.play.quiz_title": {
+    "x-openggf": {
+      "sourceHash": "084bec4f40de70c2775b3c917b8a263392935e4d48636f4653a413e2762a188c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@school.play.practice": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c0496f3f2f9346007bd1cf32dd255d5eaf157f802b3ee342951eb300e36e7258",
+      "reviewed": false
+    }
+  },
+  "@school.play.talk_back": {
+    "x-openggf": {
+      "sourceHash": "b8d6bad8e41f3f7e8e09f85c37e3efbe03aeb737cc87814073460e13d84dba98",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@school.result.header": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "22d18baaaec470f37921e8a514d445a1a4b154cdefa123481e7b7ad357a42ea0",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.speed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "51c5a8fd679f871299c053ecd063fb49e0955d8b8de5c69db6cf7ff7fbce002d",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.reaction": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4799c34a97e31d9ca5407f47c508f8762e80a42c6f188b60589e2fe3b90ef991",
+      "reviewed": false
+    }
+  },
+  "@school.result.value.ms": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2690a35fb503366cfd34e2deed3abd793fb599e01661631c482e2ba35b4076e8",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.accuracy": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d1da0bd18500b5233e1ed5f22c21f4a56ff9ea219306b907750f3b62ccb670ce",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "88c3171c989f6075fe78ef3d417b0932d8f7f1fda530e3b01fd9f0adf71a8adb",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.letters_hit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fa5f40a7b58f5d1eeb101ad25375f1fff94131ecafc329a1b620f0a6e3716e65",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.rounds_won": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6947ac26f1b304dc9def66f3ef1329bc4e56ec3aa378b86001761e71fff77d54",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.best_chain": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "124603393afb974195505ad54b93fd975a9121f4f2356bc8178619c23e471e8c",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.best_perfect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2161d0b4f8e423ca19e9d0f4fb341636bbecaafa0546242563406d54ab62bb34",
+      "reviewed": false
+    }
+  },
+  "@school.result.label.score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0ab189cb6b55fc9b34fa39adc0516e1db5c00cb3734e6909a26bd702d05306a7",
+      "reviewed": false
+    }
+  },
+  "@school.result.failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8f4cfd90821793fd7cbccdff5d25b29a1ed55fbd53028964e106e9db6c2c94fb",
+      "reviewed": false
+    }
+  },
+  "@school.result.grade": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "542ed50944231e87cdb53d3baee2220f1cfc8b8236573efac930e85f2024b704",
+      "reviewed": false
+    }
+  },
+  "@school.result.new_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6425b7e48e503e73497d340ee7ebb3535ee5e6174b64415e5bf4c1d28ccddec5",
+      "reviewed": false
+    }
+  },
+  "@school.result.graduated": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cef15287fc82af2f7d2716265e457bc9096c6be3571450bd0e5d647ad2c115d5",
+      "reviewed": false
+    }
+  },
+  "@school.result.exam_open": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a9c4b76488bb1a2abee2634c569f1822eecf7187a5278e482efc52d69463466a",
+      "reviewed": false
+    }
+  },
+  "@school.result.missed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "08151075295996c549b78eb3950992732c38317c90c8bd7456ee10dbadede6a2",
+      "reviewed": false
+    }
+  },
+  "@school.result.missed_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ab0063f6f56ffc7d0e7d07634a7436a1c38e4c6e780ca491a918e394727cccde",
+      "reviewed": false
+    }
+  },
+  "@school.result.space_key": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0dfa0639ea862c0f4c79316c7424042feeebf3d7b85e1f69eaa3226e3f0df9ed",
+      "reviewed": false
+    }
+  },
+  "@school.result.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "73edf4cb50a32cc2e980f97c755b3b53c4939142183310b01f58780ee741a6fe",
+      "reviewed": false
+    }
+  },
+  "@tails.welcome.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "606dc5814ed3cc6e6cadba1372b44b7620c5d25e204b272bc7bba7225db81720",
+      "reviewed": false
+    }
+  },
+  "@tails.welcome.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "18fa6004107af59e09c59a32068a941991c4d076c1b7e881009b716ed6be13cc",
+      "reviewed": false
+    }
+  },
+  "@tails.welcome.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e42b71e4077a1ec05001a2f27930eadd97b542dfbe17443c0c524d79841d69e1",
+      "reviewed": false
+    }
+  },
+  "@tails.exam.locked": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5da509c49f37562905e4b7f66f59e8ed584c8a59a368a2e546212b9a1a374c29",
+      "reviewed": false
+    }
+  },
+  "@tails.exam.open": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "92e3b69e5dc98436dbb7746fe23232eac497656ed42557c9a81d86a0d8da1cdf",
+      "reviewed": false
+    }
+  },
+  "@tails.home_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f03ff5c08dbe3f16edb19e16dd4091005038bece42a30bc8ec2cf5bb3f5c93f5",
+      "reviewed": false
+    }
+  },
+  "@tails.top_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "43975d389d867740d34602c7957f2248ff72357b83413492831c1dad26abd17e",
+      "reviewed": false
+    }
+  },
+  "@tails.bottom_row": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1003b99ec0f6ed1d03009fc3801062b27c1e78efee94c6abfac1abfc374e57a7",
+      "reviewed": false
+    }
+  },
+  "@tails.numbers": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae760ca340ec0d8821d06d8b863b4482a812880e9006d1e5fb04e2c63c6df697",
+      "reviewed": false
+    }
+  },
+  "@tails.capitals": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "892788f42edbd7e826a7a43d184818a9629c9449eeb1e8e7b01596833b2251cf",
+      "reviewed": false
+    }
+  },
+  "@tails.punctuation": {
+    "x-openggf": {
+      "sourceHash": "cfc907a9a855be4e3900d215fa89db55c66502c10d3c25d784de302bedfcfbb3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@tails.ring_rush": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "96dfa5267580e565b42add7195e8f124dfda894796ee73f755b5dd21d3dfb57b",
+      "reviewed": false
+    }
+  },
+  "@tails.sudden_death": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0adc9d9c3176a6752d081f24e9382538a6f839ee043638977b4660cf0bf0d295",
+      "reviewed": false
+    }
+  },
+  "@tails.reflex": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "438ed97701f855473f95bf45b61d5f9be1c7616b36513b3972fefe7de76e519f",
+      "reviewed": false
+    }
+  },
+  "@tails.long_words": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "0f0d26930c6e47a8c6ab1b45d44e180e5af145a5f8c84922a042111f5ca47b5a",
+      "reviewed": false
+    }
+  },
+  "@tails.phrases": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "244a0d7aec3445ef69f3002df6f55e3b2a0ddb583e70294c9e18a807b0a3ab26",
+      "reviewed": false
+    }
+  },
+  "@tails.boss_training": {
+    "x-openggf": {
+      "sourceHash": "66dd77656808f1f4ef3f55de5837fae3dbda2d996804f73fcf73fa1efc540d77",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@tails.weak_keys": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "853751d5e304fffa4b100cb2cb4a2c3229bf9df1883344e975df2da8cac5c69b",
+      "reviewed": false
+    }
+  },
+  "@tails.final_exam": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5822a255bc4087f9da9305a602aaeedfa5659b92f106ff06e1a4081dae53e7bd",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.a.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e871ca82ad3bcdd1327a65013f62440affc061f03a9949dd3b5e7c9a01e25e6f",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.a.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5cda82a647eeb958addd371b7c85c9c152374834eb86f1157286c0a6abbb360a",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.b.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "529d75c78ba62e9d487e2231193ebc47c2bf1eee449f0e10ed18cf465c51045b",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.b.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "186d04a98f48c363af3a03005a6e648e92e5fd1f1db328b43e6c57c41b503940",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.c.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "27ae13f0749359f2f5bbca5acbbdfb3533b37dd642dd18ccae17842e6a2a035e",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.c.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5013491fe60c467914b1051002666bd23253036bdbcfda2f7c62fc8abafe9f06",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.d.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d581dd7e97c92755c00bf8c8e54d7ec0316d98ec242563799de31efe20298b97",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.d.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "14ac8b76e92cf3c6f8fecbeeabc6f26328bcfb23debb38ade0e16224adadc3e8",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.e.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "50fdbbf013e66a04bc4801b3a17f71ee78b1034360d2b18f320dd44b81ff4b16",
+      "reviewed": false
+    }
+  },
+  "@tails.grade.e.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33725fc36e52f45c8d5f42cb19e90f85cd6724972136784b3896fe064ad90b60",
+      "reviewed": false
+    }
+  },
+  "@tails.quit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d559c681e4c45b7d6600daa97554eed900e1ef8e011b31c00c3ca61c24595e28",
+      "reviewed": false
+    }
+  },
+  "@tails.cheer.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "968590c107c396b9da01f4ab5b3c4178ac1da7df4a9a559379a3a334c40e8d61",
+      "reviewed": false
+    }
+  },
+  "@tails.cheer.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f340f1d14648a73b3ba2ad63a1e4fac11417dcc1c560ffa0c92a4cb11db95360",
+      "reviewed": false
+    }
+  },
+  "@tails.cheer.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5dfec056739a2252f1cc8d94b58d5b2998312b0c6a8855602a22ddd5ce9c31ee",
+      "reviewed": false
+    }
+  },
+  "@tails.cheer.3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae7273db1150955e154bcc3936130167f487d3ce45b3b9bc37315be1acff9511",
+      "reviewed": false
+    }
+  },
+  "@tails.oops.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "695b62bd95ce8a80df480f623d91684f54fc8ede2869ef77233a880d25c900ab",
+      "reviewed": false
+    }
+  },
+  "@tails.oops.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ebc6426b3a2328faad85b6dc06335b60b55f2f67e2a7f3801591a65c808c1f42",
+      "reviewed": false
+    }
+  },
+  "@tails.oops.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e0a104ca121b056e11aad320b8bfe1c7bad147a168445530b8eece0f5dbacaf",
+      "reviewed": false
+    }
+  },
+  "@tails.round.won.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "006a7b7d28f71e0f94073920fc1a5f460bede946514fb81c93adfb0b57622a5e",
+      "reviewed": false
+    }
+  },
+  "@tails.round.won.1": {
+    "x-openggf": {
+      "sourceHash": "ea769f6cd6ae9760db45909057064c566998d351fed9ec02f3ecb48104033039",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@tails.round.won.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f47d4a8f5fbc3c198834b91ec1e7fd2c0ff1656ca145bf0e75949bd2728fa8cb",
+      "reviewed": false
+    }
+  },
+  "@tails.round.lost.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ce1cef0963785cba157914393b59e6df4bc6092c0280622a7beb6d79d8802821",
+      "reviewed": false
+    }
+  },
+  "@tails.round.lost.1": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4526aacd0c1082683b2b27d4d96e34470af1530d0f96e502361bb90fc6a7d1f4",
+      "reviewed": false
+    }
+  },
+  "@hud.score": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "044a0ce99b99a8e7fad85ef5473fd09da5848c76e4a5291857035eab9fd9a079",
+      "reviewed": false
+    }
+  },
+  "@hud.rings": {
+    "x-openggf": {
+      "sourceHash": "506278f3e3b30af12d1e6cab4fdcbbe3c9b3ff557606d2dee9489d113b48d883",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.wpm": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2a2f8c530d12c8143f65490b9786cff70e7871a9e24ae240d753d9a8ad650d63",
+      "reviewed": false
+    }
+  },
+  "@hud.chain": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ec7e144e39d9dff81edff1581f501f3b0543028e18d499a0ba824fa9766cfe77",
+      "reviewed": false
+    }
+  },
+  "@hud.perfect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7eee02e78cb9bd75e3a1d0bf6e1e1230a4735156e4480b7010fa96b1356d6b0e",
+      "reviewed": false
+    }
+  },
+  "@hud.perfect_callout": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a23fcea9e2b6f70d3d95bc9958bcae733cdeccc239ccf1253e4ef19551d296a7",
+      "reviewed": false
+    }
+  },
+  "@hud.perfect_bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3d2e9d3fea25e29f81a81e4bdb565d3393f5bc38bad8162708f02225077f7c7a",
+      "reviewed": false
+    }
+  },
+  "@hud.lives": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6550845db0d58a5eb19c5a8669a480bf7fb09fe31be9b5620ee8c752d2b21662",
+      "reviewed": false
+    }
+  },
+  "@hud.demo": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8d7f156af39f7c208e19c21eaaea937ba1f0166de985eb345426283c874d15b6",
+      "reviewed": false
+    }
+  },
+  "@hud.get_ready": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c3b4e4ea1631a70f0a3b1fbe3852b81150939f199724be7b8cc048e020836dfb",
+      "reviewed": false
+    }
+  },
+  "@hud.start": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "04640c59bc078aa84b2c1386838cb0cb9c11833c066f2d1933f49df5a6ad1162",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.warning": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5c46f7c20cb065ed9389bbb51766c1ce1d8b63abac8ebc64fb3be744e6937d16",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.fight": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7dd447d7513bf32d68af94968a001ba7ee208fd8e9263f23690830b9df1434bc",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.wave": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3d4e797fbc9f5ba8244edf8e54f9bfa105c5b8acbe6334164da5089aa2aae3e8",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.wave_clear": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a1d72a919de405e3f1f42c4c355cb9b0baa23643568070aea8667bc55935adb5",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.go": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "60a57ecfee2654a4a83919cb1cef2fcd8c8d1d5faab990b1ced65b170f8935fb",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.try_again": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c2744c93b7b65fa35e58b5f20e3a6a1858f19c7433d3622f54e91f9bb23459fc",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.rail_fault": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3ffa81ebc85502b6aea43d7680571c9d3cc01f453c52749c605606bae6dc6c3e",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.section_fault": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ba4acea5b7c76eeb0be09ae7ca68a0597956d005bc7dd2ea5bc1512a25d1b4fc",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.shield": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3ac3f4d2fa6916f4ea3885c94348fc584af0f052cee80e927d83d6d2ec4391a2",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.slow_motion": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb60bc7d6d8dda0cc33df1c521f8480341001f51ef982df7326a3f439e6c00a4",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.invincible": {
+    "x-openggf": {
+      "sourceHash": "892527c93dd6038c0e8dcaf6ef87bab0e7814296cc53a148ad56b260285a62a3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.super_ring": {
+    "x-openggf": {
+      "sourceHash": "3b84cbe88c25805d29f04f4796fd590582f3a4a9f42278eec6c37b6ff4893b11",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.extra_life": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "643237f7d8145a8fa2bae9e7a175949717267cdfe528f13b40432b20be042a38",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.shield_lost": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "30b132ec6d0b2fcf381c40aaeddc533ca757a548dc9e51479e092e190c38e3a8",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.ouch": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1d0284166c92026b4f6fbcbaa05c81a7e6ad498b6735e4b86ef26c1045140605",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.too_slow": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "58a994834faaec386cb4448679f7131cacfcb2d7ed79aadacda3fec98294eff0",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.game_over": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6311ae4ad06a6ec38e85bfab23c4d39de2988588a6cf79784b2d52e64f812693",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.trap": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "55a2567663fee28823f80793dfa968357989b6778a04f9b26394dbd43818d7eb",
+      "reviewed": false
+    }
+  },
+  "@hud.banner.boss_defeated": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05786dacf5f67fb6fbb4f9a68f179d5c4eec7a99d5084a394eb7a686be4565db",
+      "reviewed": false
+    }
+  },
+  "@boss.fz.hit_pillar": {
+    "x-openggf": {
+      "sourceHash": "46957da56c45d38f5d2b90c6e3ecc9baa602ad11eff72816947182266a3fe13f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.title": {
+    "x-openggf": {
+      "sourceHash": "830f3270941920cbe167de2c06fbf0f0a16b9cf0a28d1e91010265158756bb58",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.speed_bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a26e2160c36e48dfcb1ad6c125c66330afaa50a65d28649195b3927dde315014",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.accuracy_bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d196915799035e906ff4754e23c8da27ec0408d3ce78fc33afb6aabfd1010c46",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.ring_bonus": {
+    "x-openggf": {
+      "sourceHash": "561fa74d32b9e9847f3a9304b21c71fbbd2a20c1891e093aa2e599159e5489b2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.rescue_bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d6852185c972d282a39a453095530f445768174922049e05f6a0fe7d1bf6ab90",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.perfect_bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "add3c5797855f81bf096e30ed64c8852d2ebe988b2d5cecbaa2f391f5f7be96f",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.best_perfect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "988abd83a5780bac08f3e458b4de006c5b90b8bb17ed47e5e1901ed085c16abb",
+      "reviewed": false
+    }
+  },
+  "@hud.tally.rank": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4c86ab54f8f884d1f98a49b620613b6d60e507bca55af5c6a86d87a6bb871403",
+      "reviewed": false
+    }
+  },
+  "@hud.pause.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2d5cce1a3cda11615f72d75b3aaa63f1fcb5f3e693436d0cb0f344e250d3cc3d",
+      "reviewed": false
+    }
+  },
+  "@hud.pause.resume": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eb5c1cdaa38750e4c567de9fe03affcc736b5cd0e47a04014fd271b9a5e51c86",
+      "reviewed": false
+    }
+  },
+  "@hud.pause.retry": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b78604c71073fe9c9b6ef9bcfa29b3597e09eeef5ddee38990554d37efc39f73",
+      "reviewed": false
+    }
+  },
+  "@hud.pause.quit": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "167919d8743253389831e8eb4b52ffd19bbe76189f17c42159c6d5014acdb26e",
+      "reviewed": false
+    }
+  },
+  "@hud.pause.hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "37006acdd5351a72a7ca88c136e9267cf4d4ae8cc3ac737b7ccebe38be9de40d",
+      "reviewed": false
+    }
+  }
+}

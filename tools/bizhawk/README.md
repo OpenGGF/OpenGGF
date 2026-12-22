@@ -326,6 +326,57 @@ children and release it before queued tests. Engine captures continue through
 GameplayCaptureTool. The Lua exporter host above remains available for its
 explicit isolated diagnostic workflow.
 
+### Inspecting S3K object slots
+
+[The slot reader](S3kSlotWindow.cs) came from the December 2026 beta
+audit. It answers two questions that a player's position cannot.
+Which objects occupied a particular slot before an allocation, and
+which objects could be touched on that update? One example is the
+Super Tails bird that hits the guard in Death Egg. The bird is in
+a reserved slot outside the ordinary object pool.
+
+Use the checkout's pinned TraceChaser, BizHawk 2.11 and a matching
+S3K cartridge and movie. Start with the [route build](#fixed-controller-movement-from-a-declared-start)
+through the assignment to `bin`. Keep the same scratch directory and
+run the following in that shell under the shared runner. With Mono
+the example needs about one core and 416 MiB. The launch starts from
+power-on and runs through the last selected input.
+
+```bash
+mono /usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe /nologo /deterministic+ \
+    /langversion:7.3 /reference:System.IO.Compression.dll /out:"$out/Slots.exe" \
+    /reference:"$bin/BizHawk.Headless.Gpgx.exe" \
+    /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Cores.dll" \
+    /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Common.dll" \
+    /reference:"$BIZHAWK_HOME/dll/Newtonsoft.Json.dll" \
+    /reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll \
+    "$root/tools/bizhawk/S3kSlotWindow.cs"
+export MONO_PATH="$bin:$BIZHAWK_HOME/dll"
+campaign="$root/src/test/resources/traces/s3k/runs/s3k-tails-full-chain-all-emeralds"
+mono "$out/Slots.exe" "$ROM" "$campaign/s3k-full-chain-tails-all-emeralds.bk2" \
+    "$out/tails.csv.gz" 469821:469880:4:29 472038:472600:4:105
+gzip -t "$out/tails.csv.gz"
+```
+
+Each range is `first-input:last-input:first-slot:last-slot`, inclusive.
+Use decimal, zero-based input indices in increasing, disjoint ranges.
+Count every recorded input, including lag. For example, input 472566
+is row 4407 counting from 468159 in the second Sky Sanctuary segment.
+The reader checks the game, cartridge digest, emulator version and
+core, uses the movie's sync settings and rejects active second-controller
+input.
+Give it a new absolute output path.
+
+Each compressed CSV row follows the corresponding input. The level
+and interrupt counters, camera copies and bird cursor are decimal.
+The seed is hexadecimal. The response list holds hexadecimal object
+addresses in game order. Each nonempty slot is a decimal index and
+74 bytes of hexadecimal object data separated by a colon. An absent
+slot *within the requested range* had a zero code pointer. Other slots
+are unknown. Compare the frame counters, seed and a known position
+with the existing recording before interpreting a difference. Keep
+these files local. The reader has no connection to gameplay restore.
+
 ### Fixed controller movement from a declared start
 
 [`S3kRouteProbe.cs`](S3kRouteProbe.cs) compares a controller route to

@@ -25,6 +25,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
@@ -709,6 +710,13 @@ public final class ObjectSolidContactController {
         if (!player.isObjectControlled()) {
             return false;
         }
+        // A controller-directed attack row (CourseControl#directAttack) meets solid bodies as a
+        // free player would, so a boss struck through its solid contact (S1 Final Zone's
+        // BossFinal_Eggman_Crush) resolves the attack itself.
+        if (player instanceof AbstractPlayableSprite directed
+                && com.openggf.sprites.playable.PlayableSpriteInternalAccess.isDirectedAttack(directed)) {
+            return false;
+        }
         if (candidate instanceof SolidObjectProvider provider
                 && InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidRoutineProfile()).allowsObjectControlledSolidContacts()) {
             // ROM SolidObject_ChkBounds uses a signed obj_control test before
@@ -1140,6 +1148,12 @@ public final class ObjectSolidContactController {
             }
             SolidContact ridingContact = processInlineRidingObject(
                     player, instance, provider, registers, ridingPieceIndex);
+            if (ridingContact != null && HostedPlayerBoost.breakSpikes(player, instance)) {
+                releaseRidingObject(player, instance);
+                player.setOnObject(false);
+                player.setAir(true);
+                return null;
+            }
             if (!(provider instanceof MultiPieceSolidProvider)) {
                 return ridingContact;
             }
@@ -2180,6 +2194,11 @@ public final class ObjectSolidContactController {
         if (relY < minRelY || relY >= totalHeight) {
             return null;
         }
+        // Only a committed overlap can smash a row. Read-only probes must stay pure.
+        if (apply && HostedPlayerBoost.breakSpikes(player, instance)) {
+            releaseObjectPushLatch(player, instance);
+            return null;
+        }
 
         SolidContact contact;
         if (monitorSolidity) {
@@ -2426,6 +2445,8 @@ public final class ObjectSolidContactController {
         if (!(player instanceof AbstractPlayableSprite sprite)
                 || !sprite.isObjectControlled()
                 || sprite.isObjectControlAllowsCpu()
+                // A directed-attack row meets new contacts as a free player (see blocksSolidContacts).
+                || com.openggf.sprites.playable.PlayableSpriteInternalAccess.isDirectedAttack(sprite)
                 || !(instance instanceof SolidObjectProvider provider)) {
             return false;
         }

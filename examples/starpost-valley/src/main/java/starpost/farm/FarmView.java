@@ -299,7 +299,8 @@ public final class FarmView {
             int bonus = Farmers.lapBonus(game.farmer, now - lastLapAt >= 60);
             lastLapAt = now;
             game.restoreBySpeed(bonus);
-            shell.toast(game.stamina ? "NICE LAP!" : "LAP! +" + bonus + " MOMENTUM");
+            shell.toast(game.stamina ? shell.t("farm.lap_stamina")
+                    : shell.t("farm.lap_momentum", java.util.Map.of("bonus", bonus)));
             shell.sfx(Sfx.RING);
         }
     }
@@ -326,9 +327,9 @@ public final class FarmView {
             if (held != null && held.id().equals("water_shield")) {
                 game.waterCharges = game.waterCapacity;
                 shell.sfx(Sfx.BUBBLE_SHIELD);
-                shell.toast("WATERING CAN FULL: " + game.waterCapacity);
+                shell.toast(shell.t("farm.can_full", java.util.Map.of("count", game.waterCapacity)));
             } else if (!pondAction.getAsBoolean()) {
-                shell.toast("THE FARM POND. HOLD THE WATERING CAN OR A ROD.");
+                shell.toast(shell.t("farm.pond_hint"));
             }
             return Request.NONE;
         }
@@ -338,7 +339,7 @@ public final class FarmView {
         }
         Plot plot = game.farm.plot(rc[0], rc[1]);
         if (plot == null) {
-            shell.toast("THIS LAND IS STILL OVERGROWN");
+            shell.toast(shell.t("farm.overgrown"));
             shell.sfx(Sfx.ERROR);
             return Request.NONE;
         }
@@ -358,7 +359,7 @@ public final class FarmView {
         if (!plot.tilled || plot.cover != Plot.GRASS || plot.object != null) {
             shell.sfx(Sfx.ERROR);
         } else if (game.waterCharges <= 0) {
-            shell.toast("THE WATERING CAN IS EMPTY. REFILL AT WATER.");
+            shell.toast(shell.t("farm.can_empty"));
             shell.sfx(Sfx.ERROR);
         } else if (!plot.watered && spend(game, 1)) {
             plot.watered = true;
@@ -396,7 +397,7 @@ public final class FarmView {
                 }
             }
             if (chest != null && !empty(chest) || locked) {
-                shell.toast(why != null ? why : "EMPTY IT FIRST");
+                shell.toast(why != null ? why : shell.t("farm.empty_first"));
                 shell.sfx(Sfx.ERROR);
             } else if (game.inventory.add(game.item(plot.object), 1) == 0) {
                 game.farm.chests.remove(row + "." + column);
@@ -416,7 +417,7 @@ public final class FarmView {
             shell.sfx(Sfx.DOOR_OPEN);
             return Request.CHEST;
         }
-        shell.toast(game.item(plot.object).text());
+        shell.toast(starpost.core.Msg.itemText(shell.messages(), game.item(plot.object)));
         return Request.NONE;
     }
 
@@ -437,12 +438,13 @@ public final class FarmView {
             int count = crop.yield();
             if (game.has("supergrower") && game.rng.nextInt(10) == 0) {
                 count *= 2;
-                shell.toast("A DOUBLE HARVEST!");
+                shell.toast(shell.t("farm.double_harvest"));
             }
             game.xp(starpost.core.Skills.FARMING, 1 + produce.price() / 10);
             int leftover = game.inventory.add(produce, count);
             if (leftover > 0) {
-                shell.toast("NO ROOM FOR " + produce.name());
+                shell.toast(shell.t("farm.no_room_for", java.util.Map.of(
+                        "item", starpost.core.Msg.itemName(shell.messages(), produce))));
             }
             shell.pickup(produce, count - leftover);
             shell.sfx(Sfx.GRAB);
@@ -461,7 +463,7 @@ public final class FarmView {
         }
         if (held != null && held.kind() == Kind.PLACEABLE) {
             if (plot.crop != null) {
-                shell.toast("SOMETHING IS GROWING THERE");
+                shell.toast(shell.t("farm.growing_there"));
                 shell.sfx(Sfx.ERROR);
             } else {
                 plot.object = held.id();
@@ -474,11 +476,12 @@ public final class FarmView {
         if (held != null && held.kind() == Kind.SEED) {
             CropDef crop = game.catalog.cropFromSeed(held.id());
             if (!plot.tilled || plot.crop != null) {
-                shell.toast(plot.tilled ? "SOMETHING IS ALREADY GROWING" : "TILL THE SOIL FIRST");
+                shell.toast(shell.t(plot.tilled ? "farm.already_growing" : "farm.till_first"));
                 shell.sfx(Sfx.ERROR);
             } else if (!crop.grows(game.calendar.season())
                     && !(game.flags.contains("capsule_garden") && row < 2 && column < 12)) {
-                shell.toast(held.name() + " WON'T GROW THIS SEASON");
+                shell.toast(shell.t("farm.wrong_season", java.util.Map.of(
+                        "item", starpost.core.Msg.itemName(shell.messages(), held))));
                 shell.sfx(Sfx.ERROR);
             } else {
                 plot.crop = crop.id();
@@ -507,10 +510,11 @@ public final class FarmView {
         if (found.startsWith("rings:")) {
             int n = Integer.parseInt(found.substring(6));
             game.rings += n;
-            shell.toast("BURIED RINGS! +" + n);
+            shell.toast(shell.t("farm.buried_rings", java.util.Map.of("count", n)));
             shell.sfx(Sfx.RING);
         } else if (game.inventory.add(game.item(found), 1) == 0) {
-            shell.toast("DUG UP: " + game.item(found).name());
+            shell.toast(shell.t("farm.dug_up", java.util.Map.of(
+                    "item", starpost.core.Msg.itemName(shell.messages(), game.item(found)))));
             shell.pickup(game.item(found), 1);
             shell.sfx(Sfx.GRAB);
         }
@@ -531,8 +535,7 @@ public final class FarmView {
             }
             case Plot.ROCK, Plot.STUMP -> {
                 if (!fire && !punch) {
-                    shell.toast(plot.cover == Plot.ROCK ? "A FIRE SHIELD WOULD BREAK THIS ROCK"
-                            : "A FIRE SHIELD WOULD CLEAR THIS STUMP");
+                    shell.toast(shell.t(plot.cover == Plot.ROCK ? "farm.need_fire_rock" : "farm.need_fire_stump"));
                     shell.sfx(Sfx.ERROR);
                 } else if (spend(game, 4)) {
                     boolean rock = plot.cover == Plot.ROCK;
@@ -558,7 +561,7 @@ public final class FarmView {
         if (game.spend(cost)) {
             return true;
         }
-        shell.toast("OUT OF MOMENTUM - TAKE A LAP!");
+        shell.toast(shell.t("farm.out_of_momentum"));
         shell.sfx(Sfx.ERROR);
         return false;
     }
@@ -609,7 +612,7 @@ public final class FarmView {
             runner.depthSpeed = 0;
             slowOnWater = 0;
             shell.sfx(Sfx.SPLASH);
-            shell.toast(Sneakers.runsOnWater(tier) ? "TOO SLOW! KEEP RUNNING ON WATER" : "SPLASH! BACK ON THE BANK");
+            shell.toast(shell.t(Sneakers.runsOnWater(tier) ? "farm.too_slow_water" : "farm.splash_bank"));
         } else {
             onWater = true;
         }

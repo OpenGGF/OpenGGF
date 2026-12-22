@@ -40,7 +40,7 @@ public final class Sonic2CompetitionVisit implements NativeMenuScreen, NativeTou
         try {
             halfpipe = Sonic2CompetitiveSpecialStageAdapter.create(session, context.engine().roms().getRom(),
                     context.engine().graphics(), SpecialStageViewport.nativeViewport(), context.engine().audio(),
-                    () -> (int) EngineTiming.vIntRunCounter(context.engine()).value());
+                    () -> (int) EngineTiming.vIntRunCounter(context.engine()).value(), overseas);
             var qualifiedViews = new Sonic2NativeCompetitionHost.Views() {
                 public boolean qualifiesZone(int zone) { return qualified.test(zone); }
                 public void prepare(com.openggf.game.session.GameplayModeContext mode, Sonic2CompetitionSession state,
@@ -72,6 +72,7 @@ public final class Sonic2CompetitionVisit implements NativeMenuScreen, NativeTou
     public Sonic2NativeControlState controls() { return controls; }
     @Override public GameMode mode() { return screen.mode(); }
     @Override public Tap tapChoice(int x, int y) { return screen.tapChoice(x, y); }
+    @Override public StageDisplay stageDisplay() { return screen.stageDisplay(); }
     @Override public void initialize() {
         if (closed) throw new IllegalStateException("Competition visit closed");
         // TitleScreen's Camera_RAM clear is the actual menu-entry event. A new

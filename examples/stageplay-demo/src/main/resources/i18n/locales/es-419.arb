@@ -1,0 +1,16 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "mod.description": "Una escena de quince segundos creada como datos reutilizables de Stageplay. El primer acto se pausa para la presentación y luego continúa.",
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "reviewed": false
+    }
+  }
+}

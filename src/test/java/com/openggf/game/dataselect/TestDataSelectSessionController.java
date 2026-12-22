@@ -1,12 +1,22 @@
 package com.openggf.game.dataselect;
 
+import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.PlayableCharacterRegistry;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.save.SaveSlotState;
 import com.openggf.game.save.SaveSlotSummary;
 import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.sprites.playable.SecondaryAbility;
+import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -84,6 +94,51 @@ class TestDataSelectSessionController {
                 new SelectedTeam("sonic", List.of("knuckles"))
         ), controller.availableTeams());
         assertEquals("sonic,knuckles", hostProfile.lastExtraTeamsRaw);
+    }
+
+    @Test
+    void nativeMenuOffersRegisteredPairsAndSolosOnceOnNoSaveAndEmptySlots() {
+        var runner = CharacterKey.mod("duo", "runner");
+        var bird = CharacterKey.mod("duo", "bird");
+        var module = new Sonic3kGameModule() {
+            @Override public PlayableCharacterRegistry getPlayableCharacterRegistry() {
+                var stock = super.getPlayableCharacterRegistry();
+                var sonic = stock.find(CharacterKey.SONIC).orElseThrow();
+                var tails = stock.find(CharacterKey.TAILS).orElseThrow();
+                return stock.register(runner, new CharacterDefinition(runner, "Runner", sonic.spriteFactory(),
+                                null, PlayerCharacter.SONIC_AND_TAILS, SecondaryAbility.NONE, false,
+                                sonic.artSupplier(), null, Set.of(), null, null, null, bird))
+                        .register(bird, new CharacterDefinition(bird, "Bird", tails.spriteFactory(),
+                                tails.respawnStrategyFactory(), PlayerCharacter.TAILS_ALONE, SecondaryAbility.FLY,
+                                false, tails.artSupplier()));
+            }
+        };
+        var controller = new DataSelectSessionController(module.getDataSelectHostProfile());
+        var pair = new SelectedTeam("duo:runner", List.of("duo:bird"));
+        var runnerSolo = new SelectedTeam("duo:runner", List.of());
+        var birdSolo = new SelectedTeam("duo:bird", List.of());
+        var stock = controller.hostProfile().builtInTeams();
+        try {
+            TestEnvironment.configureGameModuleFixture(module);
+            NativeDataSelectLaunchFlow.loadAvailableTeams(controller, null);
+            controller.loadSlotSummaries(List.of());
+            var expected = new ArrayList<>(stock);
+            expected.addAll(List.of(pair, runnerSolo, birdSolo));
+            assertEquals(expected, controller.availableTeams());
+            controller.cycleTeam(stock.size());
+            assertEquals(pair, controller.confirmSelection().team());
+            controller.moveSelection(1);
+            controller.cycleTeam(-1);
+            assertEquals(birdSolo, controller.confirmSelection().team());
+
+            NativeDataSelectLaunchFlow.loadAvailableTeams(controller, "duo:bird;sonic,knuckles");
+            assertEquals(List.of(birdSolo, new SelectedTeam("sonic", List.of("knuckles")), pair, runnerSolo),
+                    controller.availableTeams().subList(stock.size(), controller.availableTeams().size()));
+        } finally {
+            SessionManager.clear();
+        }
+        NativeDataSelectLaunchFlow.loadAvailableTeams(controller, null);
+        assertEquals(stock, controller.availableTeams());
     }
 
     @Test

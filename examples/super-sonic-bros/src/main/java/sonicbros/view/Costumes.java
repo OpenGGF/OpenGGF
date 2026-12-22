@@ -65,9 +65,11 @@ public final class Costumes {
         };
     }
 
-    /** Player colours: P1 red, P2 blue, P3 yellow, P4 green; CPUs grey. */
+    /**
+     * Slot colours: P1 red, P2 blue, P3 yellow, P4 green. A CPU keeps its slot's colour (the
+     * CPU label says who drives it), so four CPU fighters still read apart on stage.
+     */
     public static int playerColor(int port, boolean cpu) {
-        if (cpu) return 0xFF9098A8;
         return switch (port) {
             case 0 -> 0xFFF03838;
             case 1 -> 0xFF3880F8;

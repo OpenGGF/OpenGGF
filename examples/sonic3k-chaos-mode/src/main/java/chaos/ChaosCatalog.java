@@ -1,6 +1,7 @@
 package chaos;
 
 import java.util.*;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.state.SnapshotRandom;
 
 /** Explicit 105-effect catalogue from the 2026-10-13 Chaos design and ranked shortlist.
@@ -14,9 +15,25 @@ public final class ChaosCatalog {
                          boolean selectedByDefault, String description) {
         public boolean instant() { return basePresentations == 0; }
         public boolean sidegame() {return family.equals("pong") || family.equals("sidegame");}
+        public String name(ModMessages messages) {return ChaosUi.msg(messages,"effect."+id+".name",name);}
+        public String description(ModMessages messages) {return ChaosUi.msg(messages,"effect."+id+".description",description);}
         public int duration(int quarterMultiplier) {
             return instant() ? 0 : Math.min(maximumPresentations, Math.max(1, basePresentations * quarterMultiplier / 4));
         }
+    }
+    public static String categoryLabel(Category category,ModMessages messages) {
+        return switch(category) {
+            case VISUAL -> ChaosUi.msg(messages,"category.visual","VISUAL");
+            case PHYSICS -> ChaosUi.msg(messages,"category.physics","PHYSICS");
+            case DISPLACEMENT -> ChaosUi.msg(messages,"category.displacement","DISPLACEMENT");
+        };
+    }
+    public static String severityLabel(Severity severity,ModMessages messages) {
+        return switch(severity) {
+            case ORDINARY -> ChaosUi.msg(messages,"severity.ordinary","ORDINARY");
+            case DISRUPTIVE -> ChaosUi.msg(messages,"severity.disruptive","DISRUPTIVE");
+            case MAJOR -> ChaosUi.msg(messages,"severity.major","MAJOR");
+        };
     }
     private final List<Effect> effects = new ArrayList<>();
     public ChaosCatalog() {

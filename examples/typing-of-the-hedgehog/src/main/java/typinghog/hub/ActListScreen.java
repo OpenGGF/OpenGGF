@@ -43,13 +43,13 @@ final class ActListScreen implements Screen {
 
     @Override public String name() { return mode.name(); }
 
-    private String title() {
-        return switch (mode) {
-            case ARCADE -> "ARCADE";
-            case ENDLESS -> "ENDLESS";
-            case BOSS_RUSH -> "BOSS RUSH";
-            default -> "ACTS";
-        };
+    private String title(HubScene hub) {
+        return hub.msg(switch (mode) {
+            case ARCADE -> "actlist.title.arcade";
+            case ENDLESS -> "actlist.title.endless";
+            case BOSS_RUSH -> "actlist.title.boss_rush";
+            default -> "actlist.title.acts";
+        });
     }
 
     @Override public void open(HubScene hub) {
@@ -188,16 +188,26 @@ final class ActListScreen implements Screen {
         } else {
             hub.backdrop(c, 0.6f);
         }
-        hub.header(c, title(), "DIFFICULTY  < " + hub.profile.difficulty().name() + " >");
+        String diffName = typinghog.ModText.difficulty(hub.messages(), hub.profile.difficulty());
+        hub.header(c, title(hub), hub.msg("actlist.header.difficulty", java.util.Map.of("difficulty", diffName)));
         if (rows.isEmpty()) {
-            Gfx.panel(c, 40, 80, w - 80, 50);
-            hub.font.centred(c, "CLEAR STORY ACTS TO PLAY THEM HERE", w / 2, 96, Gfx.TEXT, 1);
-            hub.font.centred(c, "PRESS ENTER TO GO BACK", w / 2, 110, Gfx.DIM, 1);
+            String emptyTitle = hub.msg("actlist.empty.title");
+            String emptyBack = hub.msg("actlist.empty.back");
+            boolean forceFallback = !hub.font.coversAll(emptyTitle, emptyBack);
+            HubFont.Block titleBlock = hub.font.layout(c, emptyTitle, w - 96, 1, hub.languageTag(), forceFallback, 11);
+            HubFont.Block backBlock = hub.font.layout(c, emptyBack, w - 96, 1, hub.languageTag(), forceFallback, 11);
+            int ph = Math.max(50, titleBlock.height() + backBlock.height() + 24);
+            Gfx.panel(c, 40, 80, w - 80, ph);
+            hub.font.drawBlockCentred(c, titleBlock, w / 2, 90, Gfx.TEXT, 1);
+            hub.font.drawBlockCentred(c, backBlock, w / 2, 90 + titleBlock.height() + 6, Gfx.DIM, 1);
             return;
         }
         int shake = t - shakeTick < 10 ? (int) Math.round(Math.sin((t - shakeTick) * 2.2) * 3) : 0;
         int listW = listWidth(w);
-        hub.font.shadow(c, subtitle(), 10, 31, Gfx.GOLD, 1);
+        String sub = subtitle(hub);
+        boolean subOwn = hub.font.covers(sub);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, sub, w - 20, 1, subOwn, hub.languageTag()),
+                10, subOwn ? 31 : 25, Gfx.GOLD, 1, subOwn);
         Gfx.panel(c, 6 + shake, LIST_TOP - 4, listW + 6, VISIBLE * ROW_H + 8);
         for (int i = scroll; i < Math.min(rows.size(), scroll + VISIBLE); i++) {
             Row row = rows.get(i);
@@ -205,13 +215,24 @@ final class ActListScreen implements Screen {
             boolean on = i == cursor;
             if (on) Gfx.highlight(c, 9 + shake, y - 1, listW, ROW_H, t);
             if (row.header()) {
-                hub.font.shadow(c, HubScene.gameName(row.game()) + " RUSH", 14 + shake, y + 2, Gfx.GOLD, 1);
+                String kw = HubScene.gameName(row.game()) + " RUSH";
+                hub.font.shadow(c, kw, 14 + shake, y + 2, Gfx.GOLD, 1);
+                String rushLabel = hub.msg("actlist.game_rush", java.util.Map.of("game", HubScene.gameName(row.game())));
+                if (!"en".equalsIgnoreCase(hub.languageTag()) && !rushLabel.equalsIgnoreCase(kw)) {
+                    int kwW = hub.font.width(kw, 1);
+                    boolean rOwn = hub.font.covers(rushLabel);
+                    int rW = hub.font.measure(c, rushLabel, 1, rOwn);
+                    if (kwW + 8 + rW <= listW - 10) {
+                        int ry = rOwn ? y + 2 : y - 1 + (ROW_H - hub.font.height(c, rushLabel, 1, false)) / 2;
+                        hub.font.drawText(c, rushLabel, 14 + kwW + 8 + shake, ry, 0xFFD8E6FF, 1, rOwn);
+                    }
+                }
                 continue;
             }
             StoryBook.Stop stop = row.stop();
             hub.font.shadow(c, HubScene.gameShort(stop.game()), 14 + shake, y + 2, Gfx.DIM, 1);
             int room = (listW - (mode == LaunchIntent.Mode.BOSS_RUSH ? 38 : 0) - 34) / HubFont.ADVANCE;
-            String label = fit(stop.title().toUpperCase(), room - 2) + " " + (stop.act() + 1);
+            String label = fit(stop.title().toUpperCase(java.util.Locale.ROOT), room - 2) + " " + (stop.act() + 1);
             hub.font.shadow(c, label, 40 + shake, y + 2, on ? Gfx.WHITE : Gfx.TEXT, 1);
             if (on && words.matched(i) > 0 && words.spelling(i).equalsIgnoreCase(stop.title())) {
                 hub.font.draw(c, label.substring(0, Math.min(label.length(), words.matched(i))), 40 + shake, y + 2,
@@ -223,7 +244,8 @@ final class ActListScreen implements Screen {
         if (scroll > 0) hub.font.centred(c, "^", 6 + listW / 2, LIST_TOP - 10, Gfx.GOLD, 1);
         if (scroll + VISIBLE < rows.size()) hub.font.centred(c, "v", 6 + listW / 2, LIST_TOP + VISIBLE * ROW_H + 4, Gfx.GOLD, 1);
         table(hub, c, w, t);
-        hub.footer(c, words.buffer(), mode == LaunchIntent.Mode.BOSS_RUSH ? "TYPE A BOSS OR A GAME, THEN GO" : "TYPE AN ACT, THEN GO");
+        hub.footer(c, words.buffer(), hub.msg(mode == LaunchIntent.Mode.BOSS_RUSH
+                ? "actlist.footer.boss_rush" : "actlist.footer.act"));
     }
 
     /** {@code text} cut to {@code chars} characters, ending in a stop when cut. */
@@ -234,12 +256,12 @@ final class ActListScreen implements Screen {
     /** The list's width: 186 on a 400-pixel screen, under half of narrower ones. */
     private static int listWidth(int width) { return Math.min(186, width * 15 / 32); }
 
-    private String subtitle() {
-        return switch (mode) {
-            case ARCADE -> "PICK A CLEARED ACT. BEAT YOUR BEST.";
-            case ENDLESS -> "ONE STAND. ENDLESS WAVES.";
-            default -> "ROBOTNIK'S MACHINES, BACK TO BACK.";
-        };
+    private String subtitle(HubScene hub) {
+        return hub.msg(switch (mode) {
+            case ARCADE -> "actlist.subtitle.arcade";
+            case ENDLESS -> "actlist.subtitle.endless";
+            default -> "actlist.subtitle.boss_rush";
+        });
     }
 
     private void stars(HubScene hub, SceneCanvas c, int x, int y, int count) {
@@ -264,39 +286,48 @@ final class ActListScreen implements Screen {
             table = Profile.rushTable(row.game(), hub.profile.difficulty());
             int count = 0;
             for (Row r : rows) if (!r.header() && r.game().equals(row.game())) count++;
-            heading = count + " BOSS" + (count == 1 ? "" : "ES") + " BACK TO BACK";
+            heading = hub.msg("actlist.boss_count", java.util.Map.of("count", count));
         } else {
             StoryBook.Stop stop = row.stop();
             table = mode == LaunchIntent.Mode.ENDLESS
                     ? Profile.endlessTable(stop.game(), stop.zone(), stop.act(), hub.profile.difficulty())
                     : mode == LaunchIntent.Mode.BOSS_RUSH ? null
                     : Profile.actTable(stop.game(), stop.zone(), stop.act(), hub.profile.difficulty());
-            heading = mode == LaunchIntent.Mode.BOSS_RUSH ? "STAR LEVEL " + hub.profile.stars(stop.game(), stop.zone(), stop.act())
-                    : "TOP 10  " + hub.profile.difficulty().name();
+            heading = mode == LaunchIntent.Mode.BOSS_RUSH
+                    ? hub.msg("actlist.star_level", java.util.Map.of("stars", hub.profile.stars(stop.game(), stop.zone(), stop.act())))
+                    : hub.msg("actlist.top_ten", java.util.Map.of("difficulty", typinghog.ModText.difficulty(hub.messages(), hub.profile.difficulty())));
         }
-        hub.font.shadow(c, heading, x + 8, y + 6, Gfx.GOLD, 1);
+        boolean headOwn = hub.font.covers(heading);
+        String fitHead = hub.font.fitSingleLine(c, heading, pw - 16, 1, headOwn, hub.languageTag());
+        hub.font.drawText(c, fitHead, x + 8, headOwn ? y + 6 : y + 3, Gfx.GOLD, 1, headOwn);
+        int headBottom = y + (headOwn ? 18 : Math.max(20, hub.font.height(c, fitHead, 1, false) + 4));
         if (table == null) {
             StoryBook.Stop stop = row.stop();
             int stars = hub.profile.stars(stop.game(), stop.zone(), stop.act());
-            stars(hub, c, x + 8, y + 22, stars);
-            int ty = y + 40;
-            for (String line : hub.font.wrap("Each win against " + stop.title() + "'s boss adds a star. Higher stars mean "
-                    + "harder phrases and faster fights.", pw - 16, 1)) {
-                hub.font.shadow(c, line, x + 8, ty, Gfx.TEXT, 1);
-                ty += 11;
-            }
+            stars(hub, c, x + 8, Math.max(y + 22, headBottom + 2), stars);
+            int ty = Math.max(y + 40, headBottom + 18);
+            HubFont.Block descBlock = hub.font.layout(c, hub.msg("actlist.boss_stars_desc",
+                    java.util.Map.of("zone", stop.title())), pw - 16, 1, hub.languageTag());
+            hub.font.drawBlock(c, descBlock, x + 8, ty, pw - 16, Gfx.TEXT, 1, typinghog.ModText.isRtl(hub.languageTag()));
             return;
         }
         List<Profile.Entry> list = hub.profile.records(table);
+        int rowTop = Math.max(y + 20, headBottom + 2);
+        String sampleWpm = hub.msg("common.wpm", java.util.Map.of("wpm", 99));
+        boolean wpmOwn = hub.font.covers(sampleWpm);
+        int rowPitch = wpmOwn ? 11 : Math.min(13, Math.max(11, (y + VISIBLE * ROW_H + 34 - rowTop) / Profile.RECORD_SLOTS));
         for (int i = 0; i < Profile.RECORD_SLOTS; i++) {
-            int ry = y + 20 + i * 11;
+            int ry = rowTop + i * rowPitch;
+            if (ry + 9 > y + VISIBLE * ROW_H + 34) break;
             if (i < list.size()) {
                 Profile.Entry e = list.get(i);
                 int colour = i == 0 ? Gfx.GOLD : Gfx.TEXT;
                 hub.font.shadow(c, (i + 1) + ".", x + 8, ry, Gfx.DIM, 1);
                 hub.font.shadow(c, Long.toString(e.score()), x + 24, ry, colour, 1);
                 hub.font.shadow(c, e.grade(), x + 24 + Math.max(44, (pw - 24) / 3), ry, typinghog.hub.model.Grades.colour(e.grade()), 1);
-                hub.font.right(c, Math.round(e.wpm()) + " WPM", x + pw - 8, ry, Gfx.DIM, 1);
+                String wpmStr = hub.msg("common.wpm", java.util.Map.of("wpm", Math.round(e.wpm())));
+                int wy = wpmOwn ? ry : ry - Math.max(0, (hub.font.height(c, wpmStr, 1, false) - 10) / 2);
+                hub.font.drawRight(c, wpmStr, x + pw - 8, wy, Gfx.DIM, 1, wpmOwn);
             } else {
                 hub.font.shadow(c, (i + 1) + ".", x + 8, ry, 0x60808898, 1);
                 hub.font.shadow(c, "-----", x + 24, ry, 0x60808898, 1);

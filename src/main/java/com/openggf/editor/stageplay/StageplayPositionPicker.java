@@ -1,5 +1,6 @@
 package com.openggf.editor.stageplay;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.control.PhysicalGamepad;
@@ -18,7 +19,8 @@ public final class StageplayPositionPicker {
         void text(String text,float x,float y,int rgb);
         float textWidth(String text);
     }
-    public static final String HINT="Arrows Move  Shift Fine  S Snap  Enter Pick  Esc Cancel";
+    /** Key-cap help line; key names stay as printed on the keyboard. */
+    public static String hint(){return UiMessages.text("editor.stageplay_position_picker.hint");}
     private final int width,height;
     private final BiFunction<Integer,Integer,List<Floor>> ground;
     private double x,y;
@@ -79,8 +81,10 @@ public final class StageplayPositionPicker {
         try {
             floor=ground.apply(queriedX,queriedY).stream().filter(p->p.surfaceY()>=y)
                     .min(java.util.Comparator.comparingInt(Floor::surfaceY)).orElse(null);
-            detail=floor==null?"No usable floor under this point.":"Terrain floor; verify the placement in playback.";
-        }catch(RuntimeException failure){detail="Floor preview unavailable: "+failure.getMessage();}
+            detail=floor==null?UiMessages.text("editor.stageplay_position_picker.no_floor_detail")
+                    :UiMessages.text("editor.stageplay_position_picker.terrain_floor");
+        }catch(RuntimeException failure){detail=UiMessages.text("editor.stageplay_position_picker.floor_unavailable",
+                java.util.Map.of("error",String.valueOf(failure.getMessage())));}
     }
     public void paint(Painter p,float left,float top,float w,float h,View view){
         float sx=left+(float)((x-view.x())*view.zoom()*w/width),sy=top+(float)((y-view.y())*view.zoom()*h/height);
@@ -96,8 +100,10 @@ public final class StageplayPositionPicker {
         p.line(sx,sy-10,sx,sy-3,gold,2);p.line(sx,sy+3,sx,sy+10,gold,2);
         p.rect(sx-1,sy-1,2,2,gold);
         String tag=com.openggf.editor.project.EditorProjectMenu.coordinate(Double.toString(x))+", "+com.openggf.editor.project.EditorProjectMenu.coordinate(Double.toString(y));
-        if(ground!=null&&(!snap||floor==null))tag+=snap?"  No floor":"  Snap off";
-        if(snap&&floor!=null)tag+="  Snap "+com.openggf.editor.project.EditorProjectMenu.coordinate(Double.toString(floor.y()));
+        // Coordinates stay canonical; the snap state is one complete message beside them.
+        if(ground!=null&&(!snap||floor==null))tag+="  "+UiMessages.text(snap?"editor.stageplay_position_picker.no_floor":"editor.stageplay_position_picker.snap_off");
+        if(snap&&floor!=null)tag+="  "+UiMessages.text("editor.stageplay_position_picker.snap_at",
+                java.util.Map.of("y",com.openggf.editor.project.EditorProjectMenu.coordinate(Double.toString(floor.y()))));
         float tw=p.textWidth(tag),tx=Math.clamp(sx+12,left+4,Math.max(left+4,left+w-tw-10)),ty=Math.clamp(sy-18,top+4,top+h-18);
         p.rect(tx-4,ty-3,tw+8,16,ink);p.text(tag,tx,ty,gold);
     }

@@ -17,7 +17,7 @@ import java.util.Objects;
 public record LaunchIntent(Mode mode, String game, int zone, int act, Difficulty difficulty,
                            boolean capitals, boolean punctuation, String dictionaries, long seed,
                            int bossStars, boolean noFail, boolean slowMotion, Voice voice, boolean demo,
-                           int demoRows) {
+                           int demoRows, int perfectCombo) {
     /** Rows an attract demo plays before handing back to the title (two minutes). */
     public static final int DEFAULT_DEMO_ROWS = 7200;
     public static final String FILE = "intent.txt";
@@ -53,6 +53,15 @@ public record LaunchIntent(Mode mode, String game, int zone, int act, Difficulty
         Objects.requireNonNull(difficulty, "difficulty");
         Objects.requireNonNull(dictionaries, "dictionaries");
         Objects.requireNonNull(voice, "voice");
+        perfectCombo = Math.max(0, perfectCombo);
+    }
+
+    /** Intent without a carried session perfect combo. */
+    public LaunchIntent(Mode mode, String game, int zone, int act, Difficulty difficulty, boolean capitals,
+                        boolean punctuation, String dictionaries, long seed, int bossStars, boolean noFail,
+                        boolean slowMotion, Voice voice, boolean demo, int demoRows) {
+        this(mode, game, zone, act, difficulty, capitals, punctuation, dictionaries, seed, bossStars, noFail,
+                slowMotion, voice, demo, demoRows, 0);
     }
 
     /** A demo (or played) intent with the attract demo's two-minute limit. */
@@ -60,7 +69,7 @@ public record LaunchIntent(Mode mode, String game, int zone, int act, Difficulty
                         boolean punctuation, String dictionaries, long seed, int bossStars, boolean noFail,
                         boolean slowMotion, Voice voice, boolean demo) {
         this(mode, game, zone, act, difficulty, capitals, punctuation, dictionaries, seed, bossStars, noFail,
-                slowMotion, voice, demo, DEFAULT_DEMO_ROWS);
+                slowMotion, voice, demo, DEFAULT_DEMO_ROWS, 0);
     }
 
     /** A played (not demo) intent. */
@@ -96,6 +105,7 @@ public record LaunchIntent(Mode mode, String game, int zone, int act, Difficulty
         values.put("voice", voice.name());
         if (demo) values.put("demo", "true");
         if (demoRows != DEFAULT_DEMO_ROWS) values.put("demoRows", Integer.toString(demoRows));
+        if (perfectCombo > 0) values.put("perfectCombo", Integer.toString(perfectCombo));
         var out = new StringBuilder();
         values.forEach((k, v) -> out.append(k).append('=').append(v).append('\n'));
         return out.toString();
@@ -121,6 +131,7 @@ public record LaunchIntent(Mode mode, String game, int zone, int act, Difficulty
                 Boolean.parseBoolean(values.getOrDefault("slowMotion", "false")),
                 Voice.parse(values.get("voice")),
                 Boolean.parseBoolean(values.getOrDefault("demo", "false")),
-                Integer.parseInt(values.getOrDefault("demoRows", Integer.toString(DEFAULT_DEMO_ROWS))));
+                Integer.parseInt(values.getOrDefault("demoRows", Integer.toString(DEFAULT_DEMO_ROWS))),
+                Math.max(0, Integer.parseInt(values.getOrDefault("perfectCombo", "0"))));
     }
 }

@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.specialstage;
 
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
@@ -95,7 +96,7 @@ public class Sonic2SpecialStageRenderer {
                 bombPatternBase, starsPatternBase, explosionPatternBase, emeraldPatternBase,
                 shadowFlatPatternBase, shadowDiagPatternBase, shadowSidePatternBase);
         int origin = specialStageViewport.innerH32OriginX();
-        var assembly = new Sonic2SpecialStageSpriteAssembly(dataLoader, art, origin);
+        var assembly = new Sonic2SpecialStageSpriteAssembly(dataLoader, art, origin, tailsName);
         assembly.setCharacterArt(characterStageArt, characterStagePalette);
         assembly.setTailsArt(tailsStageArt, tailsStagePalette);
         assembly.setOrientationSources(characterStageSet, tailsStageSet);
@@ -237,8 +238,15 @@ public class Sonic2SpecialStageRenderer {
         new SpritePiece( 0x28, 0, 4, 4, 0x00, true,  false), // right checkered, h-flipped
     };
 
+    private final Sonic2TailsName tailsName;
+
     public Sonic2SpecialStageRenderer(GraphicsManager graphicsManager) {
+        this(graphicsManager, Sonic2TailsName.TAILS);
+    }
+
+    Sonic2SpecialStageRenderer(GraphicsManager graphicsManager, Sonic2TailsName tailsName) {
         this.graphicsManager = graphicsManager;
+        this.tailsName = tailsName;
     }
 
     public void setSpecialStageViewport(SpecialStageViewport viewport) {
@@ -1646,8 +1654,10 @@ public class Sonic2SpecialStageRenderer {
     }
 
     private void renderTailsHudFrame(int objectX) {
-        renderLabel(tailsTextPatternBase, objectX + 0x38, 0x10, 0, 4, 1, 2);
-        renderLabel(tailsTextPatternBase, objectX + 0x58, 0x10, 4, 1, 1, 2);
+        // Map_obj5E frames 1 and 2 share geometry. Only TAILS has a dedicated bank.
+        int nameBase = tailsName == Sonic2TailsName.MILES ? hudPatternBase + 5 : tailsTextPatternBase;
+        renderLabel(nameBase, objectX + 0x38, 0x10, 0, 4, 1, 2);
+        renderLabel(nameBase, objectX + 0x58, 0x10, 4, 1, 1, 2);
         renderHudLabel(objectX + 0x30, 0x18, HUD_TILE_RING, 4, 2, 2);
         renderHudLabel(objectX + 0x50, 0x18, HUD_TILE_S, 1, 2, 2);
     }

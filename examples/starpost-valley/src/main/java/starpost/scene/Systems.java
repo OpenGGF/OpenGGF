@@ -69,6 +69,6 @@ public final class Systems {
     /** A line for the morning card from the systems (today's festival), or null. */
     static String morningNote(Shell shell) {
         starpost.festivals.Festivals festivals = shell.game.section(starpost.festivals.Festivals.class);
-        return festivals == null ? null : festivals.morningNote(shell.game);
+        return festivals == null ? null : festivals.morningNote(shell.game, shell.messages());
     }
 }

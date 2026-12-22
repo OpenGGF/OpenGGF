@@ -35,10 +35,24 @@ executables do not need a separate Java installation. Run `java -version` to
 check the runtime used for a JAR. On macOS, launch it with
 `java -XstartOnFirstThread -jar <your-jar-file>`.
 
-**OpenGL version too low.** The engine requires an OpenGL 4.1 core context.
-Support depends on the GPU and operating-system driver, including remote or
-virtual display drivers. Check that your driver provides that context. On Linux, ensure you have the correct Mesa or
-proprietary driver installed.
+**OpenGL version too low.** Development builds need OpenGL 3.3 core or later
+on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
+all platforms. Check which driver is active, especially on remote or virtual
+displays. On Windows, check for the GPU manufacturer's driver. On Linux,
+check your Mesa or proprietary driver installation.
+
+Once a development build opens a window, the startup log lists the OpenGL
+version, renderer and shader target. On a 4.0 driver, look for
+`shader target #version 400 core`. Turning off display shaders can help with
+slow rendering, but the game still needs a working OpenGL context to start.
+
+**Update Intel GPU driver.** On Windows 10, some Intel HD Graphics 2500
+and 4000 drivers can make OpenGL games run slowly. If you see this
+message, check the startup log for your driver version. Install driver
+`10.18.10.5059` or later from your PC manufacturer or Intel.
+[Intel's OpenGL fix](https://www.intel.com/content/www/us/en/support/articles/000033969/graphics.html)
+first shipped in package `15.33.47.5059`. The message clears after eight
+seconds. You can keep playing with your current settings.
 
 ## The crash page appears
 
@@ -134,13 +148,14 @@ even if `display.fps` is different. Region support is not a claim of complete
 PAL hardware parity.
 
 **System performance.** If simulation alone cannot sustain the region rate, the game will run
-slowly. Check that your GPU driver supports OpenGL 4.1 and that no other application is
-consuming GPU resources.
+slowly. Try a smaller window and set the display shader to **Off**. Check whether
+other applications are using the GPU.
 
 ## Garbled graphics or wrong colors
 
-**GPU driver issues.** Update your graphics driver to the latest version. The engine uses
-OpenGL 4.1 core profile features that may not work correctly with outdated drivers.
+**GPU driver issues.** Check for a driver update and try the game with the
+display shader set to **Off**. If the problem appears only with one preset,
+check its [shader requirements](../../../CONFIGURATION.md#display-shader-library).
 
 **Window sizing.** If `display.windowAutosize` is disabled and `debug.window.width` /
 `debug.window.height` are set to unusual values, the output may look incorrect. Re-enable

@@ -64,14 +64,14 @@ final class EventActors {
             return;
         }
         int fade = Colors.alpha(colour, Math.min(1f, (life - age) / 10f));
-        int tw = shell.font.width(text) * 2;
-        int cw = caption == null ? 0 : shell.font.width(caption);
+        int tw = shell.font.width(c, text, 2);
+        int cw = caption == null ? 0 : shell.font.width(c, caption);
         int half = Math.max(tw, cw) / 2 + 2;
         int cx = Math.max(left + half, Math.min(left + EventPicture.WIDTH - half, x));
         int ty = Math.round(y - age * 0.35f);
         shell.font.drawOutlined(c, text, cx - tw / 2, ty, fade, 2);
         if (caption != null) {
-            shell.font.drawOutlined(c, caption, cx - cw / 2, ty + 12, fade, 1);
+            shell.font.drawOutlined(c, caption, cx - cw / 2, ty + shell.font.height(c, text, 2) + 2, fade, 1);
         }
     }
 

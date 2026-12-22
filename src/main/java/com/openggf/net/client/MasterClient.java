@@ -1307,7 +1307,9 @@ public final class MasterClient implements AutoCloseable {
         cancelPow();
         for (CompletableFuture<?> future : pending) future.completeExceptionally(failure);
         RelayRaceConnection relay = attached.get();
-        if (relay != null) relay.signalDisconnected(failure.getMessage());
+        // A relay room reads the room's own reason, as a direct room's connection does; the
+        // reconnect advice is for the master's pending requests.
+        if (relay != null) relay.signalDisconnected(reason);
         else signalDisconnected(failure.getMessage());
         return true;
     }

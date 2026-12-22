@@ -33,21 +33,34 @@ the same fighter appear more than once.
 
 Ten stages, each a floating island carved from a real act: the floor line comes from the act's
 collision, a little of the art standing on it is kept (grass, crystals, flowers) and the earth
-beneath tapers into a shaded underside. The zone's own parallax background and music play
+beneath tapers into a shaded underside. A wall or backdrop behind the floor (Sandopolis's
+dunes, Angel Island's jungle) is left out above the floor, so the ground is each piece's top,
+and platforms are cut from level ground to match their flat collision. The zone's own parallax background and music play
 behind it.
 
 | Stage | Layout |
 | --- | --- |
-| Angel Island — Jungle Ledge | Three platforms (Battlefield) |
-| Hydrocity — Ruin Terrace | Twin platforms |
-| Marble Garden — Hilltop Shrine | Low triple |
-| Carnival Night — Bumper Deck | Two lifts moving up and down |
-| IceCap — Crystal Shelf | Twin platforms |
-| Launch Base — Gantry Walk | One shuttle platform sliding side to side |
-| Mushroom Hill — Toadstool Glade | Three platforms |
+| Angel Island — Jungle Ledge | Floating platforms swing side to side; the top one dips under a rider |
+| Hydrocity — Ruin Terrace | Twin platforms; the water rises after a geyser warning, then drains |
+| Marble Garden — Hilltop Shrine | Two ledges and a platform swinging round a chained pivot |
+| Carnival Night — Bumper Deck | Two lifts and two bumpers |
+| IceCap — Crystal Shelf | Twin ledges bobbing up and down |
+| Launch Base — Gantry Walk | One shuttle platform sliding across the stage |
+| Mushroom Hill — Toadstool Glade | Two mushroom caps that throw fighters up, and a top platform |
 | Sandopolis — Pyramid Steps | Low triple |
-| Sky Sanctuary — Temple in the Clouds | Twin platforms |
-| Death Egg — Final Platform | No platforms |
+| Sky Sanctuary — Temple in the Clouds | Two bouncy clouds |
+| Death Egg — Final Platform | Two floating pods rising and falling |
+
+Every moving part is the zone's own object, drawn from its ROM art and moved the way the game
+moves it (`StageLayouts` cites each routine): Angel Island's floating platforms and Launch
+Base's and Death Egg's platforms follow the game's shared oscillators (`OscillateNumDo`),
+Marble Garden's swinging platform turns one angle step a frame, Carnival Night's bumpers throw
+at `$700` away from their centre, Mushroom Hill's caps squash for five frames then throw at
+`$680` (more after a fast fall), and Sky Sanctuary's clouds hold a rider for seven frames on
+the ROM's sink table. Hydrocity's water draws `Obj_HCZWaveSplash`'s surface, swaps everything
+below the line (stage, background and sprites) to the act's underwater palette, and uses the
+ROM's underwater speeds, gravity and jump. **Stage hazards** on the Rules page (on by default)
+turns off the bumpers, bouncing platforms and water; the moving platforms stay.
 
 ## Classic
 
@@ -66,7 +79,7 @@ beaten for that fighter and the high score, and plays the ending theme.
 
 The Rules page also sets monitor frequency (off, low, medium, high) and which monitors can
 drop, team battle (red, blue, green) with optional friendly fire, up-to-jump, and a damage
-ratio. Rules are saved. Two rows switch the AI-generated example voices: **Fighter voices**
+ratio, and **Stage hazards** (bumpers, bouncing platforms and rising water). Rules are saved. Two rows switch the AI-generated example voices: **Fighter voices**
 (off by default) lets the fighters say their win lines, and **Announcer voice** (on by default)
 silences the announcer when off. Screens and the countdown keep their timing either way.
 
@@ -155,7 +168,10 @@ speech length comes from the clip's `SPEECH_SAMPLES` Vorbis comment (written by 
 the whole length from its Ogg pages; `ui/VoiceClips` reads both when the mod registers, and a clip
 without the tag speaks for its whole length. A player's newer pick replaces their lines that have not
 started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
-lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
+lines the old screen queued before it asked to leave. The countdown opens with a one-second
+lead-in, the announcer's room to name the stage or call sudden death; a line still waiting when
+the battle starts that could not finish before "Three!" is dropped, so the countdown's lines land
+on its beats. A line the host does not start (no audio, or
 the clip is unavailable) holds nothing. Fighter lines (`voice-*`) are dropped unless Fighter
 voices is on (`ui/Settings`, off by default), and announcer lines (`ann-*`) are dropped when
 Announcer voice is off (on by default). A dropped line never enters the channel, so nothing waits
@@ -187,6 +203,22 @@ animation on the results screen instead.
 picks, wins, KOs, falls and damage dealt; `rules.txt` keeps the last rules; `settings.txt` keeps
 the Fighter voices and Announcer voice settings.
 
+## Translate it
+
+Player-facing menus, rules, move names, HUD callouts and help text live in
+`src/main/resources/i18n/source/super-sonic-bros.arb` (English) and
+`src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
+`SceneContext.messages()`. `BigFont` and `Lettering` fall back to `SceneCanvas.text` whenever a
+translated string uses characters outside Sonic 3 & Knuckles' ROM lettering. Recorded English
+announcer and fighter voice clips stay as audio assets. Check or stamp edits with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/super-sonic-bros/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/super-sonic-bros/src/main/resources/i18n check --runtime
+```
+
+See [the translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Build and run
 
 ```bash
@@ -200,7 +232,10 @@ while it runs. Native builds cannot load code mods.
 
 Debug commands for tests and the capture tool (`BrosScene.debugJump`): `title`, `menu`,
 `rules`, `records`, `howto`, `select`, `stage`, `classic`, `moves:<fighter>[:<move>]`, and
-`battle:<stage>:<fighter>[/c<level>],...[:stock3|time2|stamina150|items0..3|teams]`, for example
+`battle:<stage>:<fighter>[/c<level>],...[:stock3|time2|stamina150|items0..3|teams|super|seed<n>|log]`.
+`seed<n>` fixes the match's random seed, so a capture reproduces exactly; `log` writes KOs,
+monitor breaks and a damage line every second to the mod's storage as `matchlog.txt`, which
+is how capture moments are found. For example
 
 ```bash
 java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED \
@@ -222,14 +257,22 @@ java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED \
 - `view` — `StageCarver`/`StageBuilder` cut islands from `SceneLevelKit` blocks, `Art` and
   `FighterArt` decode and assemble the ROM sprites (with `Costumes` recolouring), `MatchView`
   draws the camera, effects and HUD, `BigFont` the lettering and `Gfx` the code-drawn props.
+  `Lettering` loads the ROM's level-select, title-card and HUD-digit faces through
+  `NativeLettering` and draws them at their native size.
 - `input/Controls` turns two keyboard layouts and every gamepad into separate controllers.
 - `ui` — the screens: title, main menu, Classic, rules, character select, stage select, battle
   (with pause), results, move list, records and how to play.
 
-`TestSuperSonicBrosScene` (engine test tree, needs the S3K ROM) drives the menus and character
-select by keyboard, builds and fights on every stage, plays a four-CPU battle to the results and
-opens the move list for every fighter, and loses a Classic round through to the continue
-screen and game over.
+The mod's own tests (`src/test`) cover the simulation, the voice channel and the countdown's
+voice timing without a ROM. `sim/StageGimmickTest` checks each stage mechanic: riders carried
+by swinging and circling platforms without slipping, the oscillators against the engine's
+`OscillationManager`, the floating platform's dip, the mushroom cap's and cloud's timing and
+throw, the bumpers' throw, water speeds and its rise and drain, the hazards rule, and level-9
+CPUs on every layout (they must meet the gimmick and not self-destruct). `view/StageArtTest` runs the ROM-backed checks when given
+`-Ds3k.rom.path=<absolute path>` (skipped without it): island carving on every stage (no wall
+texture or half-faded strip above a floor, no loose pixels, level platforms, standing art whole
+or not at all), IceCap's bobbing ledges, the Egg Mobile portrait and pose facing. The engine's
+scene test that drove the menus by keyboard was removed in the 2026-10 test-suite cut.
 
 ### Animation facing
 
@@ -242,5 +285,5 @@ orientation because the simulation has already accepted the new facing direction
 
 A multipart pose mirrors both its pixels and child offsets using the final draw flip. Small
 flames are authored horizontally, so x-flip can aim fire/exhaust in either direction.
-`TestSuperSonicBrosScene#romPoseFacingAndMultipartOrigins` checks both facings with real ROM
+`view/StageArtTest#poseFacingAndMultipartOrigins` checks both facings with real ROM
 art, including Super Sonic hangs, rear attacks, skid/lying poses and Egg Robo spin offsets.

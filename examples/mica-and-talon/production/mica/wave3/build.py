@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[4]
 ART=HERE.parent
-COLORS=json.loads((ART/'palette.yaml').read_text())['colors']
+COLORS=json.loads((ROOT/'examples/mica-and-talon/art/mica/sheet/palette.yaml').read_text())['colors']
 def num(v):
  v=v.strip();return -num(v[1:]) if v.startswith('-') else int(v.replace('$','0x'),0) if '$' in v else int(v)
 def indexed(size,colors=COLORS):

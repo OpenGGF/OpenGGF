@@ -1,5 +1,7 @@
 package openggf.bossrush;
 
+import com.openggf.mods.ModMessages;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -95,19 +97,25 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     enum PitStops {
-        EVERY_BOSS("Every boss", "1", 1),
-        EVERY_2ND("Every 2nd boss", "2", 2),
-        EVERY_3RD("Every 3rd boss", "3", 3),
-        OFF("Off", "0", 0);
+        EVERY_BOSS("Every boss", "settings.pit_stops.every_boss", "1", 1),
+        EVERY_2ND("Every 2nd boss", "settings.pit_stops.every_2nd", "2", 2),
+        EVERY_3RD("Every 3rd boss", "settings.pit_stops.every_3rd", "3", 3),
+        OFF("Off", "settings.pit_stops.off", "0", 0);
 
         final String label;
+        final String labelKey;
         final String code;
         final int interval;
 
-        PitStops(String label, String code, int interval) {
+        PitStops(String label, String labelKey, String code, int interval) {
             this.label = label;
+            this.labelKey = labelKey;
             this.code = code;
             this.interval = interval;
+        }
+
+        String label(ModMessages messages) {
+            return BossRushText.msg(messages, labelKey, label);
         }
 
         boolean dueAfter(int encounterIndex, int routeSize) {
@@ -120,39 +128,61 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     enum Carry {
-        ALL("All", "a", true, true), RINGS("Rings", "r", true, false),
-        SHIELD("Shield", "s", false, true), NONE("None", "n", false, false);
+        ALL("All", "settings.carry.all", "a", true, true),
+        RINGS("Rings", "settings.carry.rings", "r", true, false),
+        SHIELD("Shield", "settings.carry.shield", "s", false, true),
+        NONE("None", "settings.carry.none", "n", false, false);
 
         final String label;
+        final String labelKey;
         final String code;
         final boolean rings;
         final boolean shield;
 
-        Carry(String label, String code, boolean rings, boolean shield) {
+        Carry(String label, String labelKey, String code, boolean rings, boolean shield) {
             this.label = label;
+            this.labelKey = labelKey;
             this.code = code;
             this.rings = rings;
             this.shield = shield;
         }
+
+        String label(ModMessages messages) {
+            return BossRushText.msg(messages, labelKey, label);
+        }
     }
 
     enum RestStopSupplies {
-        RESTOCK("Restock"), SHARED_STOCK("Shared stock");
+        RESTOCK("Restock", "settings.supplies.restock"),
+        SHARED_STOCK("Shared stock", "settings.supplies.shared_stock");
 
         final String label;
+        final String labelKey;
 
-        RestStopSupplies(String label) {
+        RestStopSupplies(String label, String labelKey) {
             this.label = label;
+            this.labelKey = labelKey;
+        }
+
+        String label(ModMessages messages) {
+            return BossRushText.msg(messages, labelKey, label);
         }
     }
 
     enum LifeLoss {
-        RETRY_BOSS("Retry boss"), RESTART_RUN("Restart run");
+        RETRY_BOSS("Retry boss", "settings.life_loss.retry_boss"),
+        RESTART_RUN("Restart run", "settings.life_loss.restart_run");
 
         final String label;
+        final String labelKey;
 
-        LifeLoss(String label) {
+        LifeLoss(String label, String labelKey) {
             this.label = label;
+            this.labelKey = labelKey;
+        }
+
+        String label(ModMessages messages) {
+            return BossRushText.msg(messages, labelKey, label);
         }
     }
 

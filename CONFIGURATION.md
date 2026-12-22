@@ -150,6 +150,7 @@ ui:
 | `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
+| `DISPLAY_JAPANESE_GRAPHICS` | `display.japaneseGraphics` | bool | `false` | **Settings → Display → Picture → Japanese graphics** selects the Japanese artwork in Sonic 2 and Sonic 3 & Knuckles on the next launch. The games show Miles where the international graphics say Tails and omit the corresponding trademark symbols. Menu language and PAL/NTSC timing are independent. |
 
 ### Object slots
 
@@ -194,7 +195,13 @@ archive's top-level folder, stores update metadata in
 when the install/update finishes. That folder is owned by the installer; put personal
 shaders in a sibling folder such as `shaders/Custom/`.
 
-Compatibility is intentionally bounded. Fragment-only shaders can sample the current
+On macOS, OpenGGF uses OpenGL 4.1 core and GLSL 4.10. Windows and Linux also
+use GLSL 4.10 on OpenGL 4.1 and newer, with GLSL 4.00 on OpenGL 4.0 and
+GLSL 3.30 on OpenGL 3.3. A preset that explicitly requires a newer
+version than the active target is rejected. The previous selection stays active.
+If a saved preset fails during startup, the game starts with display shaders off.
+
+Fragment-only shaders can sample the current
 scene through declared samplers named `s_p`, `SceneTexture`, or `Texture`. RetroArch and
 BizHawk-style uniforms are populated by location when declared: `IN.video_size`,
 `IN.texture_size`, `IN.output_size`, `InputSize`, `TextureSize`, `OutputSize`,
@@ -430,12 +437,20 @@ starts it, the wheel changes game and the right button goes back.
 ### Game Setup
 
 Game Setup edits one game's launch profile. Its header reads **THIS GAME ONLY**.
-Rows are grouped as **Players** (Borrow from, then Character and Sidekick, which it
-decides), **Screen** (Aspect ratio), and **Extras** (Rewind, Debug tools, Mods). Up/Down moves between
-rows; Left/Right or `Enter` changes the value; `Backspace` (controller north
+**Players** starts with **Borrow from**, which sets the choices for **Character**
+and **Sidekick**. **Screen** holds Aspect ratio and **Extras** holds Rewind,
+Debug tools and Mods. Sonic 3 & Knuckles groups these under **Options** to
+make room for **Soundtrack**. Up/Down moves between rows. Left/Right or
+`Enter` changes the value. `Backspace` (controller north
 button) returns the focused row to its default. The description box explains the
 focused row and, for switches, shows both the all-games value and this game's
 value.
+
+**Soundtrack** defaults to **Sonic 3&K**. Choose **Sonic 3** and save to use
+the original songs from the Sonic 3 half of the same ROM, including the title,
+Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
+stay the same. The hub's optional title music follows the saved choice. A
+suspended game keeps its current soundtrack until you start a new game.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
@@ -575,7 +590,10 @@ profile overrides and skip profile application.
 previous launch. Game Setup labels this key **Borrow from**. When `crossGameSource`
 is `"s3k"` in a cartridge launch, Game Setup shows the team as chosen on the save screen instead of the
 `mainCharacter` and `sidekick` rows, because the donated S3K Data Select screen owns
-team selection. When character rows are shown, their options follow the active donor:
+team selection. Cartridge Data Select automatically offers enabled mod characters
+and their available default pairs after the built-in and configured teams.
+You only need `characters.dataSelectExtraCombos` for other combinations or to
+put a mod team earlier in the list. When character rows are shown, their options follow the active donor:
 Sonic is always available, Tails requires Sonic 2 or Sonic 3&K data, and Knuckles
 requires Sonic 3&K data; hand-edited saved values outside that donor set are clamped
 before launch. `aspect: "global"` inherits the normal `display.aspect` setting; pinned
@@ -620,6 +638,7 @@ Stock defaults:
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
+| `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
 
 Allowed launch profile enums:
 
@@ -947,8 +966,14 @@ and, for a host, the room.
 Choose **Off (LAN only)** for the master server to stop automatic registration.
 A public DIRECT room can appear in the browser when registration succeeds.
 Room members see one another's names and finish times, including in
-private rooms. **UNVERIFIED TIMES** refers to the accuracy of the results.
-A relay server can request a recording of your inputs for a spot check.
+private rooms. **Times shared in this room · Unverified** (**SHARED TIMES ·
+UNVERIFIED** in the browser) means the times stay in the room and nobody has
+verified them.
+In an official room, the master can ask for a recording of your inputs for a spot
+check. Rooms that players create are never spot-checked. A failed check rejects that
+time and goes to a moderator; it is not a ban. A second failed check within 30 days
+puts the account on hold until a moderator reviews both. While on hold you can still
+browse rooms, but you cannot create, join or ready in one.
 
 Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
 Private rooms are unlisted and require the creation password on every new
@@ -1022,16 +1047,19 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `port` | `27900` | Public TLS WebSocket and HTTPS listener for the browser, relay rooms, recordings and verifier API. |
 | `chatModeLimit` | `QUICK_CHAT` | Maximum communication in master-hosted relay rooms. `FULL_CHAT` permits typed and quick messages, `QUICK_CHAT` permits quick only, and `"OFF"` disables both. Quote `"OFF"` in YAML. Initial and later owner choices may restrict further. Direct player hosts retain their own policy. |
 | `tlsCertPath` / `tlsKeyPath` | required | PEM certificate chain and private key paths. Remote deployments require normal TLS validation. |
+| `plaintextForTest` | `false` | Loopback tests only: skip TLS on the public listener. Never set it on a reachable master. |
 | `dbPath` | `master-identities.db` | Identity database path; a relative path is beneath the master's `--data` directory. |
 | `adminPort` | `27901` | HTTP administration/readiness listener, bound to loopback. Do not publish it from a container. |
 | `adminToken` | required | Literal admin bearer token. Prefer `adminTokenFile` for deployment. |
 | `adminTokenFile` | unset | Read the admin token from a UTF-8 file instead of `adminToken`. Relative file paths resolve against the YAML directory. |
-| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. Plan for the [first host](docs/architecture/audits/2026-12-16-multiplayer-security-08.md#why-an-empty-server-stays-empty) on a fresh installation. |
+| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. On a fresh installation, [admit the first host](racing/deploy/README.md#admit-the-first-host) instead of lowering them. A relay round earns at most one clean round every five minutes. In an official room it counts only when at least two admitted players finished that round; in a player's room a solo finish counts. |
 | `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
-| `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. |
+| `verifierRegistrationToken` | disabled | Turns worker registration on. A worker needs this shared token **and** an operator enrollment of its own key (see below); the token alone admits nobody. Keep it secret and rotate it if disclosed. Leave both forms unset for the casual relay [launch mode](racing/deploy/README.md#launch-mode); registration then answers 404. |
 | `verifierRegistrationTokenFile` | unset | File-backed alternative to `verifierRegistrationToken`, resolved like `adminTokenFile`. |
+| `officialRooms` | none | Official rooms: public relay Time Attack rooms the master opens at start-up and runs with no player host. Each entry has `id`, `name`, `game`, `tracks`, `determinismFingerprint`, and optional `maxPlayers` (16), `windowMinutes` (5) and `nextTrack` (`ROTATION` or `VOTE`). Unknown fields, invalid tracks and a fingerprint not shaped like `racing-server fingerprint` output (`0.8.0:afc7`) stop the master. See [official rooms](racing/deploy/README.md#official-rooms). |
+| `officialRoomsFile` | unset | The same list in its own YAML file, resolved like `adminTokenFile`. Configure `officialRooms` or `officialRoomsFile`, not both. |
 | `maxRecordingBytes` | `65536` | Maximum accepted input-only attempt recording size. |
 | `maxRecordingStorageBytes` | `536870912` | Maximum total bytes retained in the content-addressed recording store; new uploads receive HTTP 507 when full. |
 | `recordingUploadMinIntervalMillis` | `1000` | Minimum interval between accepted recording uploads from the same player identity. |
@@ -1039,8 +1067,10 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `verifiedUploadDeadlineSeconds` | `15` | Verified-room upload deadline. |
 | `recordingRetentionDays` | `3` | Recording blob retention before scheduled deletion. |
 | `verdictGraceMillis` | `10000` | Extra verified-room result hold after the upload window. |
-| `spotCheckTopTimes` | `1` | How many top casual relay claims to consider when a matching verifier is available. Non-positive values restore the default. A spot check can trigger an input upload and a sanction. Shared standings stay unverified. |
-| `cheatBanDays` | `0` | Ban after one accepted signed failure, including a casual spot check. A non-positive value means permanent. Missing uploads and infrastructure voids carry no ban. |
+| `spotCheckTopTimes` | `1` | How many top claims of each official-room round to consider when a matching verifier is available. Rooms that players create are never spot-checked. Non-positive values restore the default. A spot check can trigger an input upload and a moderation item. Shared standings stay unverified. |
+| `softBanFailedChecks` | `2` | Undecided failed checks within `softBanWindowDays` that put an identity on hold (a soft ban). One failed check only opens a moderation item, so `1` stops the master; non-positive values restore the default. |
+| `softBanWindowDays` | `30` | How far back failed checks count toward `softBanFailedChecks`. Non-positive values restore the default. The hold itself has no expiry. |
+| `cheatBanDays` | `0` | Length of the ban a moderator's `confirm` decision applies. A non-positive value means permanent. A failed check never bans by itself. Missing uploads and infrastructure voids carry no ban. |
 | `verifierStaleSeconds` | `120` | Worker heartbeat/registration age after which it is unavailable; minimum 120 seconds leaves the 30-second worker heartbeat time to recover from one timed-out request. |
 | `verifierLeaseSeconds` | `300` | Job lease duration before requeue. |
 | `publicBaseUrl` | `""` | Absolute public HTTPS base for recording requests; blank sends a relative path that clients resolve against their master URL. |
@@ -1054,6 +1084,41 @@ startup; recreate services after rotating files.
 The authenticated `GET /admin/health` endpoint returns 204 when the master's
 listeners are running. `racing-server healthcheck --config master.yaml` checks it
 with bounded HTTP timeouts, without exposing the token in its arguments.
+Operator host admissions use `POST /admin/host-admission/grant` (`fingerprint`,
+`approvedBy`, `identityCheck`, `reason`), `POST /admin/host-admission/withdraw`
+(`fingerprint`, `withdrawnBy`, `reason`) and `GET /admin/host-admission/list`.
+`racing-server host-admission --config master.yaml grant|withdraw|list ...` calls
+them the same way; see [admit the first host](racing/deploy/README.md#admit-the-first-host).
+Grants and withdrawals are kept in the identity database and `admin-audit.jsonl`.
+Verifier enrollments use `POST /admin/verifier-enrollment/enroll` (`fingerprint`,
+`enrolledBy`, `operatedBy`, `reason`), `POST /admin/verifier-enrollment/revoke`
+(`fingerprint`, `revokedBy`, `reason`) and `GET /admin/verifier-enrollment/list`,
+or `racing-server verifier-enrollment --config master.yaml enroll|revoke|list ...`.
+Only an enrolled worker key registers, and the worker signs its registration with
+that key; its clock must be within five minutes of the master's. Revoking a key
+stops its token at once and returns its leased jobs to the queue. The list shows
+whether each enrolled worker is registered now and which builds it advertises.
+Enrollments and revocations are kept in the identity database and `admin-audit.jsonl`.
+A worker reads a stored recording only while it holds the lease on that recording's job.
+
+A failed verification check rejects the time and opens a moderation item with the
+identity, room, track, job, recording hash, worker key and time. It does not ban
+and keeps the identity's clean rounds. When an identity has `softBanFailedChecks`
+undecided items opened within `softBanWindowDays`, it is soft-banned: it is removed
+from its rooms, cannot create, join or ready in any room (the refusal reads
+"account on hold while a moderator reviews failed verification checks"), and can
+still connect and browse. Its clean rounds are held and it earns none. The soft ban
+has no expiry and is not the `SANCTIONED` tier; it ends when no item is left open.
+Moderators use `GET /admin/moderation/list` (optional `fingerprint` and `worker`
+query filters), `POST /admin/moderation/decide` (`item`, `outcome` `clear` or
+`confirm`, `by`, `reason`) and `POST /admin/moderation/lift-ban` (`fingerprint`,
+`by`, `reason`), or `racing-server moderation --config master.yaml list|decide|lift-ban ...`.
+`clear` dismisses an item; clearing the last open one lifts the soft ban and
+restores the held clean rounds. `confirm` bans the identity for `cheatBanDays`.
+`lift-ban` lifts an identity's active bans, including bans from before moderation,
+and recomputes its tier; clean rounds held by a ban return, but bans from before
+moderation discarded theirs. Decisions are stamped, never deleted, and every one is
+written to `admin-audit.jsonl`.
 
 The verifier CLI takes `--master https://host:27900`, repeated `--rom /path/game.gen`,
 `--data /path/worker-identity`, and either `--registration-token-file /path/token`
@@ -1063,6 +1128,9 @@ transport failures. `--shutdown-grace-seconds` (default 30, range 1–300) stops
 polls on shutdown and bounds the wait for an active cycle to finish; allow a longer
 container stop timeout. `--once` performs one registration/poll cycle and reports
 failure instead of retrying indefinitely. Heartbeats do not renew job leases.
+`racing-server verifier --data /path/worker-identity --print-identity` creates the
+worker key if needed and prints the fingerprint the master's operator enrolls; it
+contacts nothing.
 See [Docker deployment](racing/deploy/README.md) for the same configuration with
 standalone images or Compose, including TLS, mounts, restart limits and backups.
 
@@ -1114,8 +1182,8 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 | `TRACE_SHOW_GAME_HUD` | `debug.traceRender.showGameHud` | bool | `true` | Render the game HUD (rings/score/time) during trace replay/capture. |
 | `TRACE_SHOW_DEBUG_HUD` | `debug.traceRender.showDebugHud` | bool | `false` | Render the debug HUD during trace replay/capture; individual panels follow the existing `DebugOverlayToggle` states. |
 | `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, headless tools and launches from linked Git worktrees automatically suppress presence. |
-| `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Include the current level timer in Discord Rich Presence gameplay status when presence is enabled. |
-| `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Include the current zone and act in Discord Rich Presence gameplay status when presence is enabled. |
+| `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Show the level timer in Discord. Special stages, their results and bonus stages omit the level timer. |
+| `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Show the zone and act, special stage number or bonus stage name in Discord. The special stage number stays visible through results. Turn this off to hide stage details while keeping the game and character or team visible. |
 
 Live rewind stores gameplay checkpoints every 10 ticks and audio checkpoints every
 60 ticks. A cold backward step therefore replays at most nine gameplay ticks.

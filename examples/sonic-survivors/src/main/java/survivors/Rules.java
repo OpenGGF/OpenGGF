@@ -23,10 +23,10 @@ final class Rules {
 
     static String effect(int rule) {
         return switch (rule) {
-            case HEAVY_TOLL -> "HITS COST 50% MORE RINGS";
+            case HEAVY_TOLL -> "HITS COST HALF AGAIN AS MANY RINGS";
             case NO_FEVER -> "BOUNCES NEVER CHARGE FEVER";
             case ELITE_HORDE -> "ELITES ARRIVE TWICE AS OFTEN";
-            case TOUGH_HIDES -> "BADNIKS AND BOSSES +50% HP";
+            case TOUGH_HIDES -> "TOUGHER BADNIKS AND BOSSES";
             case NO_MAGNET -> "RING PULL ONLY FROM MONITORS";
             default -> "LOST RINGS NEVER SCATTER";
         };

@@ -391,15 +391,16 @@ public class DisplayShaderPipeline {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
 
+        int glslVersion = desktopGlslVersion();
         GlslShape shape = pass.shape() == null ? GlslShape.FRAGMENT_ONLY : pass.shape();
         boolean enableParameterUniforms = !pass.parameterValues().isEmpty();
         String vertexSource = shape == GlslShape.FRAGMENT_ONLY
                 ? null
                 : RetroArchGlslCompat.stageSource(firstPresent(pass.vertexSource(), pass.fragmentSource()),
-                        "VERTEX", enableParameterUniforms);
+                        "VERTEX", enableParameterUniforms, glslVersion);
         String fragmentSource = engineEffect
                 ? ShaderLoader.versionHeader() + pass.fragmentSource()
-                : RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT", enableParameterUniforms);
+                : RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT", enableParameterUniforms, glslVersion);
         int programId = compileProgram(vertexSource, fragmentSource, shape);
         try {
             UniformLocations locations = new UniformLocations(programId);

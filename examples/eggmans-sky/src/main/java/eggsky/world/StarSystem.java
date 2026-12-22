@@ -1,5 +1,6 @@
 package eggsky.world;
 
+import com.openggf.mods.ModMessages;
 import eggsky.core.Rng;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,7 +98,29 @@ public final class StarSystem {
         };
     }
 
+    public String displayName(ModMessages m) {
+        if (starClass == CORE && m != null) {
+            return m.text("system.core_name");
+        }
+        return name;
+    }
+
     public String className() {
+        return className(null);
+    }
+
+    public String className(ModMessages m) {
+        String key = switch (starClass) {
+            case RED -> "system.class.red";
+            case GREEN -> "system.class.green";
+            case BLUE -> "system.class.blue";
+            case BLACK_HOLE -> "system.class.black_hole";
+            case CORE -> "system.class.core";
+            default -> "system.class.yellow";
+        };
+        if (m != null) {
+            return m.text(key);
+        }
         return switch (starClass) {
             case RED -> "Red dwarf";
             case GREEN -> "Green star";
@@ -109,7 +132,15 @@ public final class StarSystem {
     }
 
     public String wealthName() {
-        return switch (wealth) {
+        return wealthName(null);
+    }
+
+    public String wealthName(ModMessages m) {
+        int clamped = Math.max(0, Math.min(2, wealth));
+        if (m != null) {
+            return m.text("system.wealth." + clamped);
+        }
+        return switch (clamped) {
             case 0 -> "Struggling";
             case 1 -> "Developing";
             default -> "Wealthy";
@@ -117,7 +148,15 @@ public final class StarSystem {
     }
 
     public String conflictName() {
-        return switch (conflict) {
+        return conflictName(null);
+    }
+
+    public String conflictName(ModMessages m) {
+        int clamped = Math.max(0, Math.min(2, conflict));
+        if (m != null) {
+            return m.text("system.conflict." + clamped);
+        }
+        return switch (clamped) {
             case 0 -> "Peaceful";
             case 1 -> "Pirates sighted";
             default -> "Pirate stronghold";

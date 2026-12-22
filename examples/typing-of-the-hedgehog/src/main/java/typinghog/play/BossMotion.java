@@ -45,25 +45,74 @@ final class BossMotion {
         camW = camera.getWidth();
     }
 
-    void anchor(Course course, int side) {
+    /** Stock S1 Final Zone camera X (DLE_FZ_Arena, _inc/DynamicLevelEvents.asm:789-796). */
+    static final int STOCK_FZ_CAM_X = 0x2450;
+
+    void anchor(Course course, int side, BossRig rig) {
         syncCamera(course);
+        anchor(camX, camY, camW, course.anchorX(), course.anchorY(), side, rig);
+    }
+
+    void anchor(int camX, int camY, int camW, int anchorX, int anchorY, int side, BossRig rig) {
+        this.camX = camX;
+        this.camY = camY;
+        this.camW = camW;
         this.side = side;
-        homeX = camX + (side > 0 ? camW * 3 / 4 : camW / 4);
+        if (kind == Kind.FINAL_ZONE) {
+            homeX = camX + camW / 2;
+        } else {
+            // Keep each rig's rear extent clear of the viewport wall and give a balanced gap from Sonic
+            // at both 320px and 400px widths. Extents follow the ROM mappings:
+            //   DEATH_EGG: ObjC7_MapUnc_3E5F8 (s2.asm:84612), body -$2C..+$44 and jet +$38 (68px rear)
+            //   EMERALD_HILL: Obj56_MapUnc_2FA58 (s2.asm:64203) rear +$30 (48px), loc_2F098 (s2.asm:63444-63496) drill -$36 (-70px tip)
+            int backMargin = switch (kind) {
+                case DEATH_EGG -> 84;
+                case EMERALD_HILL, SHIP -> 68;
+                default -> 64;
+            };
+            int frontMargin = kind == Kind.EMERALD_HILL ? 84 : kind == Kind.DEATH_EGG ? 60 : 64;
+            int idealGap = switch (kind) {
+                case DEATH_EGG -> Math.min(camW * 2 / 5, 168);
+                case EMERALD_HILL -> Math.min(camW / 2, 196);
+                case GREEN_HILL -> Math.min(camW * 3 / 8, 136);
+                default -> Math.min(camW * 3 / 8, 148);
+            };
+            int minX = camX + (side > 0 ? frontMargin : backMargin);
+            int maxX = camX + camW - (side > 0 ? backMargin : frontMargin);
+            int wanted = anchorX + side * idealGap;
+            homeX = minX <= maxX ? Math.max(minX, Math.min(maxX, wanted)) : camX + camW / 2;
+        }
+        int rigHeight = rig != null ? rig.height() : 72;
+        boolean grounded = rig != null && rig.grounded();
         homeY = switch (kind) {
-            // GBall_AnchorPos=32 and GBall_PosData ball radius=$60: bottom of swing at Sonic.
-            case GREEN_HILL -> Math.max(camY + 64, course.anchorY() - 128);
-            // ObjC7_ChildDeltas: head -$34, feet +$3C. Keep the head below the HUD.
-            case DEATH_EGG -> Math.max(camY + 120, course.anchorY() - 73);
-            case EMERALD_HILL -> course.anchorY() - 17;
+            // BGHZ_ShipStart (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:90-98) hovers at
+            // boss_ghz_y+$38; GBall_AnchorPos=32 and GBall_PosData radius=$60 put the ball near Sonic.
+            case GREEN_HILL -> Math.max(camY + 52, Math.min(camY + 80, anchorY - 128));
+            // ObjC7_ChildDeltas (s2.asm:84212-84220): head -$34, lower leg +$3C; ObjC7_MapUnc_3E5F8
+            // (s2.asm:84612) foot sole extends +$20 below leg (+92 total vs Sonic's +19 -> anchorY-73).
+            case DEATH_EGG -> Math.max(camY + 64, anchorY - 73);
+            // Obj56_MapUnc_2FA58 (s2.asm:64203): wheels +20 with 16px half-height (+36 vs Sonic +19).
+            case EMERALD_HILL -> anchorY - 17;
             case FINAL_ZONE -> camY + 112;
-            case SHIP -> Math.max(camY + 72, course.anchorY() - 72);
+            case SHIP -> grounded
+                    ? Math.max(camY + 56, anchorY - rigHeight)
+                    : Math.max(camY + 52, Math.min(camY + 148, anchorY - rigHeight));
         };
         x = homeX;
         y = homeY;
     }
 
+    boolean inStockFzArena() { return kind == Kind.FINAL_ZONE && Math.abs(camX - STOCK_FZ_CAM_X) <= 128; }
+
     void begin(Course course) {
         syncCamera(course);
+        begin(camX, camY, camW, course.anchorX(), course.anchorY(), course.random());
+    }
+
+    void begin(int camX, int camY, int camW, int anchorX, int anchorY, java.util.SplittableRandom random) {
+        this.camX = camX;
+        this.camY = camY;
+        this.camW = camW;
         tick = 0;
         impact = false;
         bombLandRow = 0;
@@ -73,8 +122,8 @@ final class BossMotion {
         attack = switch (kind) {
             case GREEN_HILL, SHIP -> Attack.BALL;
             case FINAL_ZONE -> (cycle & 1) == 0 ? Attack.CYLINDERS : Attack.PLASMA;
-            // loc_3D640/byte_3D680 increments first, then selects 0,2,4,2 (walk, jump,
-            // punch, jump). loc_3D7F0 creates bombs after a landing when facing the player.
+            // loc_3D640/byte_3D680 (s2.asm:82804-82828) increments first, then selects 0,2,4,2
+            // (walk, jump, punch, jump). loc_3D7F0 creates bombs after a landing when facing the player.
             case DEATH_EGG -> switch (cycle % 6) {
                 case 0 -> Attack.WALK;
                 case 1, 4 -> Attack.SENSOR_SLAM;
@@ -85,16 +134,16 @@ final class BossMotion {
         };
         if (attack == Attack.CYLINDERS) {
             // BossFinal_CylinderPairs: 0,1; 1,2; 2,3; 3,0; either member can hold Eggman.
-            int first = course.random().nextInt(4);
-            boolean swap = course.random().nextBoolean();
+            int first = random.nextInt(4);
+            boolean swap = random.nextBoolean();
             occupied = swap ? (first + 1) % 4 : first;
             partner = swap ? first : (first + 1) % 4;
         }
-        if (attack == Attack.BALL) {
-            // BGHZ_ChgDir: $100 (1px/frame), with the $80-frame crossing from ShipMove.
+        if (attack == Attack.BALL && kind == Kind.GREEN_HILL) {
+            // BGHZ_ChgDir: $100 (1px/frame), with the $40-row crossing from BGHZ_ShipMove.
             x = Math.max(camX + 64,
                     Math.min(camX + camW - 64,
-                            course.anchorX() + ((cycle & 1) == 0 ? side * 64 : 0)));
+                            anchorX + ((cycle & 1) == 0 ? side * 64 : 0)));
             // Keep GBall_Move's accumulator between attacks: alternate half-swings form
             // the native 256-row period. Only the typing hold pauses it.
         } else {
@@ -103,31 +152,50 @@ final class BossMotion {
         walkX = x << 8;
         walkY = homeY << 8;
         y = homeY;
-        sensorX = course.anchorX();
-        sensorY = course.anchorY();
+        sensorX = anchorX;
+        sensorY = anchorY;
         punchX = x - 12 * side;
         punchY = y + 8;
-        // loc_2F484 reverses the drill car at arena bounds. The controlled stage's
-        // turn is relative to Sonic, instead of the stock world addresses.
-        // Typing-stage spacing: the car turns before its body reaches the stand. The
-        // loc_2F098 drill remains 54px ahead; its hazard reaches across the remaining gap.
-        chargeEndX = course.anchorX() + side * 80;
+        // loc_2F484 (s2.asm:63732-63745) reverses the drill car at arena bounds. On the typing stage
+        // the car charges across the open runway and stops with clean daylight ahead of its -$36
+        // loc_2F098 (s2.asm:63444-63496) drill tip (70px total front extent) so OPEN/talk-back never
+        // crowds Sonic's face at either 320px or 400px width.
+        int gap = Math.abs(homeX - anchorX);
+        int stop = Math.min(116, Math.max(88, gap - 48));
+        chargeEndX = anchorX + side * stop;
     }
 
     /** Advance just the ROM motion, after the player has had time to type. */
     boolean advance(Course course) {
         syncCamera(course);
+        return advance(camX, camY, camW, course.anchorX(), course.anchorY());
+    }
+
+    boolean advance(int camX, int camY, int camW, int anchorX, int anchorY) {
+        this.camX = camX;
+        this.camY = camY;
+        this.camW = camW;
         tick++;
         switch (attack) {
             case BALL -> {
-                // BGHZ_ShipMove/ChgDir: wait $40 rows, then a $40-row crossing at $100.
-                // Alternate the 64px passes so the craft stays over the standing arena.
-                if (tick > 64) x += (cycle % 2 == 0 ? -side : side);
-                // BGHZ_ShipUpdate: CalcSine >> 6, counter +=2 (4px bob, 128-row period).
-                y = homeY + (int) Math.round(Math.sin(tick * Math.PI / 64) * 4);
-                swing();
-                if (Math.abs(ballX() - course.anchorX()) < 28
-                        && Math.abs(ballY() - course.anchorY()) < 40) impact = true;
+                if (kind == Kind.GREEN_HILL) {
+                    // BGHZ_ShipMove/ChgDir: wait $40 rows, then a $40-row crossing at $100.
+                    // Alternate the 64px passes so the craft stays over the standing arena.
+                    if (tick > 64) x += (cycle % 2 == 0 ? -side : side);
+                    // BGHZ_ShipUpdate: CalcSine >> 6, counter +=2 (4px bob, 128-row period).
+                    y = homeY + (int) Math.round(Math.sin(tick * Math.PI / 64) * 4);
+                    swing();
+                    if (Math.abs(ballX() - anchorX) < 28
+                            && Math.abs(ballY() - anchorY) < 40) impact = true;
+                } else {
+                    // Non-specialized zone bosses/minibosses (SHIP): hold their side and lunge
+                    // toward Sonic without overlapping his stand spot.
+                    int lunge = Math.max(0, Math.min(48, Math.abs(homeX - anchorX) - 72));
+                    int dx = tick <= 64 ? 0 : tick <= 96 ? (tick - 64) * lunge / 32 : (128 - tick) * lunge / 32;
+                    x = homeX - side * dx;
+                    y = homeY + (int) Math.round(Math.sin(tick * Math.PI / 64) * 4);
+                    if (tick == 96) impact = true;
+                }
                 return tick >= 128;
             }
             case CYLINDERS -> {
@@ -141,7 +209,7 @@ final class BossMotion {
             case PLASMA -> {
                 // BossPlasma_Drop/Move: $140 vertical speed (1.25px/frame).
                 flightY += 0x140;
-                if (plasmaY() >= course.anchorY()) { impact = true; return true; }
+                if (plasmaY() >= anchorY) { impact = true; return true; }
             }
             case WALK -> {
                 // One stride from off_3E40C -> byte_3E450/468/480/494.
@@ -165,7 +233,7 @@ final class BossMotion {
                     punchY = homeY + 8 + (flightY >> 8);
                 } else if (tick <= 48) {
                     punchX -= 8 * side;
-                    if (!impact && (punchX - course.anchorX()) * side <= 0) impact = true;
+                    if (!impact && (punchX - anchorX) * side <= 0) impact = true;
                 } else {
                     punchX += 8 * side;
                     punchY += Integer.signum(homeY + 8 - punchY);
@@ -196,9 +264,9 @@ final class BossMotion {
                 if (bombLandRow > 0 && tick - bombLandRow >= 64) { impact = true; return true; }
             }
             case DRILL -> {
-                // Obj56_VehicleMain_Sub2_2 / Sub4: x_vel=-$200, reversing at arena edge.
+                // Obj56_VehicleMain_Sub2_2 / Sub4 (s2.asm:63591-63603): x_vel=-$200, reversing at arena edge.
                 x -= side * 2;
-                if (!impact && (x - 54 * side - course.anchorX()) * side <= 28) impact = true;
+                if (!impact && (x - chargeEndX) * side <= 12) impact = true;
                 return (x - chargeEndX) * side <= 0;
             }
         }
@@ -218,7 +286,9 @@ final class BossMotion {
     int chargeRows() { return Math.max(1, (Math.abs(homeX - chargeEndX) + 1) / 2); }
 
     int plasmaX(int copy) {
-        int start = camX + camW * (copy + 1) / 5;
+        int start = inStockFzArena()
+                ? STOCK_FZ_CAM_X + 0x128 - copy * 0x4F
+                : camX + camW * (copy + 1) / 5;
         // BossPlasma_Drop sets obVelX to the pixel difference (an 8.8 velocity), not *$100.
         return start + (sensorX - start) * tick / 256;
     }
@@ -236,9 +306,17 @@ final class BossMotion {
     int ballX() { return x + (int) Math.round(Math.cos(ballRadians()) * 96) * side; }
     int ballY() { return y + 32 + (int) Math.round(Math.sin(ballRadians()) * 96); }
     int plasmaY() { return camY + 72 + (flightY >> 8); }
+    int launcherX() { return inStockFzArena() ? STOCK_FZ_CAM_X + 0x138 : camX + camW / 2; }
+    int launcherY() { return inStockFzArena() ? camY + 0x2C : camY + 40; }
+    int panelX() { return inStockFzArena() ? Math.min(camX + camW - 24, STOCK_FZ_CAM_X + 0x160) : camX + camW - 32; }
+    int panelY() { return camY + 128; }
     int pillarX(int i) {
-        // EggmanCylinder_PosData floor at $80/$100, ceiling at $40/$C0;
-        // extend horizontal spacing with viewport width, preserving that stagger/order.
+        // EggmanCylinder_PosData (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:754-758):
+        // floor at boss_fz_x+$80/$100, ceiling at boss_fz_x+$40/$C0. Use exact ROM bay coordinates in
+        // the stock FZ chamber; scale by viewport width elsewhere (e.g. Boss Rush).
+        if (inStockFzArena()) {
+            return STOCK_FZ_CAM_X + switch (i) { case 0 -> 0x80; case 1 -> 0x100; case 2 -> 0x40; default -> 0xC0; };
+        }
         int lane = switch (i) { case 0 -> 2; case 1 -> 4; case 2 -> 1; default -> 3; };
         return camX + camW * lane / 5;
     }

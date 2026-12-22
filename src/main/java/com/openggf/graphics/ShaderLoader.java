@@ -39,7 +39,7 @@ public class ShaderLoader {
     public static String versionHeader() {
         return isEmbedded()
                 ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
-                : "#version 410 core\n";
+                : "#version " + desktopGlslVersion() + " core\n";
     }
 
     static String loadShaderSource(String filePath) throws IOException {

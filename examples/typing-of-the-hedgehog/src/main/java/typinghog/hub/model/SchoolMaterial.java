@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import typinghog.core.KeyLayout;
 import typinghog.core.Lexicon;
 
 /**
@@ -18,11 +19,14 @@ import typinghog.core.Lexicon;
  * <p>{@code school.txt} holds {@code [section]} headers followed by one entry per line;
  * {@code #} starts a comment. Sections: {@code home}, {@code top}, {@code bottom},
  * {@code numbers}, {@code capitals}, {@code punctuation}, and Tails' lines {@code tails.*}.
+ *
+ * <p>The row lessons follow the player's {@link KeyLayout}: AZERTY's home row is
+ * {@code qsdfghjklm}, Dvorak's {@code aoeuidhtns}. Authored lines lead only when every letter
+ * is on the rows learned so far; dictionary words fill the rest, and rows too short of vowels to
+ * spell enough words (AZERTY's home row has none) are topped up with key groups such as
+ * {@code "qsd lkj"}, as typing tutors drill them.</p>
  */
 public final class SchoolMaterial {
-    static final String HOME = "asdfghjkl";
-    static final String TOP = "qwertyuiop";
-    static final String BOTTOM = "zxcvbnm";
 
     private final Lexicon lexicon;
     private final Map<String, List<String>> sections;
@@ -61,14 +65,58 @@ public final class SchoolMaterial {
     }
 
     /**
-     * The prompts for a drill. Ring Rush gets enough for a minute at any speed; Reflex gets
-     * single letters; Boss Training alternates phrase, talk-back and quiz rounds.
+     * One of Tails' lines for {@code key} with the layout's keys filled in: {@code {homeLeft}},
+     * {@code {homeRight}}, {@code {bumpLeft}}, {@code {bumpRight}} and {@code {bottom}}.
      */
+    public String tails(String key, int n, KeyLayout layout) {
+        String line = tails(key, n);
+        if (line.indexOf('{') < 0) return line;
+        Map<String, String> args = tailsArgs(layout);
+        return line.replace("{homeLeft}", args.get("homeLeft"))
+                .replace("{homeRight}", args.get("homeRight"))
+                .replace("{bumpLeft}", args.get("bumpLeft"))
+                .replace("{bumpRight}", args.get("bumpRight"))
+                .replace("{bottom}", args.get("bottom"));
+    }
+
+    /** Layout-derived key arguments for Tails' home-row and bottom-row hints. */
+    public static Map<String, String> tailsArgs(KeyLayout layout) {
+        return Map.of(
+                "homeLeft", letters(layout, 2, 0, 4),
+                "homeRight", letters(layout, 2, 6, 10),
+                "bumpLeft", layout.label(2, 3),
+                "bumpRight", layout.label(2, 6),
+                "bottom", letters(layout, 3, 0, 10));
+    }
+
+    /** The letter caps in columns {@code from..to-1} of a row, spaced. */
+    private static String letters(KeyLayout layout, int row, int from, int to) {
+        StringBuilder out = new StringBuilder();
+        for (int col = from; col < Math.min(to, KeyLayout.columns(row)); col++) {
+            String label = layout.label(row, col);
+            if (label.isEmpty() || !Character.isLetter(label.codePointAt(0))) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(label);
+        }
+        return out.toString();
+    }
+
+    /** The prompts for a drill on US QWERTY. */
     public List<DrillSession.Item> items(Drill drill, SplittableRandom random, KeyTally hits, KeyTally misses) {
+        return items(drill, random, hits, misses, KeyLayout.us());
+    }
+
+    /**
+     * The prompts for a drill on {@code layout}. Ring Rush gets enough for a minute at any speed;
+     * Reflex gets single letters; Boss Training alternates phrase, talk-back and quiz rounds.
+     */
+    public List<DrillSession.Item> items(Drill drill, SplittableRandom random, KeyTally hits, KeyTally misses,
+                                         KeyLayout layout) {
+        String home = layout.homeRow(), top = layout.topRow(), bottom = layout.bottomRow();
         return switch (drill) {
-            case HOME_ROW -> words(rowWords(HOME, "", 0, random), lines("home"), drill.count, random);
-            case TOP_ROW -> words(rowWords(HOME + TOP, TOP, 2, random), lines("top"), drill.count, random);
-            case BOTTOM_ROW -> words(rowWords(HOME + BOTTOM, BOTTOM, 1, random), lines("bottom"), drill.count, random);
+            case HOME_ROW -> rowLesson(home, home, 0, "home", drill.count, random);
+            case TOP_ROW -> rowLesson(home + top, top, 2, "top", drill.count, random);
+            case BOTTOM_ROW -> rowLesson(home + bottom, bottom, 1, "bottom", drill.count, random);
             case NUMBERS -> numbers(drill.count, random);
             case CAPITALS -> capitals(drill.count, random);
             case PUNCTUATION -> punctuation(drill.count, random);
@@ -84,6 +132,53 @@ public final class SchoolMaterial {
     }
 
     // ---- lessons ----------------------------------------------------------------------------
+
+    /**
+     * A row lesson: authored lines that fit {@code letters} lead, words made of {@code letters}
+     * using at least {@code minFromNew} of the row's {@code fresh} letters follow, and key groups
+     * from {@code fresh} fill whatever the dictionary cannot.
+     */
+    private List<DrillSession.Item> rowLesson(String letters, String fresh, int minFromNew, String section, int count,
+                                              SplittableRandom random) {
+        List<String> authored = new ArrayList<>();
+        for (String line : lines(section)) if (fits(line, letters) && usesAny(line, fresh)) authored.add(line);
+        List<String> found = rowWords(letters, fresh, minFromNew, random);
+        int needed = count - Math.min(authored.size(), count / 3) - found.size();
+        List<String> pool = new ArrayList<>(found);
+        for (int i = 0; i < needed; i++) pool.add(keyGroups(fresh, random));
+        return words(pool, authored, count, random);
+    }
+
+    /** True when every letter of {@code line} is one of {@code letters} (spaces allowed). */
+    static boolean fits(String line, String letters) {
+        for (char c : line.toCharArray()) if (c != ' ' && letters.indexOf(c) < 0) return false;
+        return !line.isBlank();
+    }
+
+    private static boolean usesAny(String line, String letters) {
+        for (char c : line.toCharArray()) if (letters.indexOf(c) >= 0) return true;
+        return false;
+    }
+
+    /** Two groups of two to four of {@code keys}, as {@code "fjd ksl"}; no letter three times running. */
+    static String keyGroups(String keys, SplittableRandom random) {
+        if (keys.isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        for (int group = 0; group < 2; group++) {
+            if (group > 0) out.append(' ');
+            int length = 2 + random.nextInt(3);
+            for (int i = 0; i < length; i++) {
+                char c;
+                int tries = 0;
+                do {
+                    c = keys.charAt(random.nextInt(keys.length()));
+                } while (++tries < 8 && out.length() >= 2 && out.charAt(out.length() - 1) == c
+                        && out.charAt(out.length() - 2) == c);
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
 
     /** Words made of {@code letters} that use at least {@code minFromNew} letters of {@code fresh}. */
     private List<String> rowWords(String letters, String fresh, int minFromNew, SplittableRandom random) {

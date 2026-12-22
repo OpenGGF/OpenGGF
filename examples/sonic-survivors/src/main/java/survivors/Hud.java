@@ -2,8 +2,10 @@ package survivors;
 
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.game.CharacterKey;
+import com.openggf.mods.ModMessages;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Everything the {@link Stage} draws: world-space weapon visuals (orbit rings, projectiles,
@@ -60,21 +62,29 @@ final class Hud {
             if (kind == 0) continue;
             int age = stage.eAge[i];
             switch (kind) {
-                case Stage.E_NUMBER -> Draw.smallWorld(s, Integer.toString(stage.eA[i]),
-                        stage.eX[i] - (Integer.toString(stage.eA[i]).length() * 4 - 1) * stage.eC[i] / 2,
-                        stage.eY[i] - age / 2, stage.eC[i], stage.eB[i], Math.min(1f, (40 - age) / 12f));
+                case Stage.E_NUMBER -> { } // Damage numbers retired: health bars and the boss gauge carry damage.
                 case Stage.E_SHOCK, Stage.E_POUND -> {
+                    // The blast's coloured ring and its white inner edge.
                     int radius = stage.eA[i] * Math.min(age + 2, 10) / 10;
                     float alpha = Math.max(0f, 1f - age / 16f);
                     Draw.circleWorld(s, stage.eX[i], stage.eY[i], radius, 3, stage.eB[i], alpha);
                     Draw.circleWorld(s, stage.eX[i], stage.eY[i], Math.max(1, radius - 6), 1, Draw.WHITE, alpha * 0.7f);
                 }
                 case Stage.E_BOLT -> {
+                    // A coloured bolt with a white core on a second path.
                     float alpha = Math.max(0f, 1f - age / 10f);
                     Draw.boltWorld(s, stage.eX[i], stage.eY[i], stage.eA[i], stage.eC[i], stage.eD[i] + age / 3,
                             stage.eB[i], alpha);
                     Draw.boltWorld(s, stage.eX[i], stage.eY[i], stage.eA[i], stage.eC[i], stage.eD[i] + 7,
                             Draw.WHITE, alpha * 0.6f);
+                }
+                case Stage.E_LATTICE -> {
+                    // Thunder Lattice: a doubled bolt in its colour with a bright core, held longer.
+                    float alpha = Math.max(0f, 1f - age / 14f);
+                    int x0 = stage.eX[i], y0 = stage.eY[i], x1 = stage.eA[i], y1 = stage.eC[i], seed = stage.eD[i] + age / 2;
+                    Draw.boltWorld(s, x0, y0, x1, y1, seed, stage.eB[i], alpha);
+                    Draw.boltWorld(s, x0 + 1, y0 + 1, x1 + 1, y1 + 1, seed, stage.eB[i], alpha);
+                    Draw.boltWorld(s, x0, y0 - 1, x1, y1 - 1, seed + 5, Draw.WHITE, alpha * 0.8f);
                 }
                 case Stage.E_WARN -> {
                     // A falling hazard's landing spot: a blinking chevron that tightens as it nears.
@@ -140,25 +150,29 @@ final class Hud {
 
     // =========================================================================================
     // Screen space
+    //
+    // Sonic 2's own presentation language: the stock HUD's yellow labels and counter digits at
+    // the stock HUD position, title-card letters on title-card bands for headings and callouts,
+    // and the level-select font (white, the selected row yellow) on flat dark menu fills. Those
+    // glyphs and every colour come from the ROM and the level's live palette. Other languages
+    // need other letters (see Text), so pages space their rows by Text.Letters.
     // =========================================================================================
 
     static void draw(ObjectServices s, Stage stage) {
         var run = s.gameService(RunState.class);
         if (run == null) return;
         int width = s.camera().getWidth();
-        if (stage.hitFlash > 0) Draw.rect(s, 0, 0, width, 224, Draw.RED, stage.hitFlash / 40f);
+        if (stage.hitFlash > 0) Draw.rect(s, 0, 0, width, 224, Draw.RED, stage.hitFlash / 90f);
         switch (stage.phase) {
-            case Stage.CAMP -> { drawCamp(s, stage); return; }
+            case Stage.CAMP -> { drawCamp(s, stage); drawCallout(s, stage); return; }
             case Stage.DEAD -> { drawGameOver(s, stage, false); return; }
             case Stage.VICTORY -> { drawGameOver(s, stage, true); return; }
             default -> { }
         }
-        drawStatus(s, stage, run);
+        boolean menu = stage.overlay != Stage.OVERLAY_NONE || stage.phase == Stage.CLEAR;
+        if (!menu) drawStatus(s, stage, run);
         if (stage.phase == Stage.INTRO && stage.overlay == Stage.OVERLAY_NONE) drawIntro(s, stage);
-        if (stage.bannerFrames > 0 && !stage.banner.isEmpty()) {
-            float alpha = Math.min(1f, stage.bannerFrames / 15f);
-            Draw.centred(s, stage.banner, 64, 2, stage.bannerColour, alpha);
-        }
+        else if (!menu) drawCallout(s, stage);
         if (stage.overlay == Stage.OVERLAY_LEVEL_UP) drawLevelUp(s, stage, run);
         if (stage.overlay == Stage.OVERLAY_CHEST) drawChest(s, stage, run);
         if (stage.phase == Stage.CLEAR) drawClear(s, stage, run);
@@ -175,97 +189,275 @@ final class Hud {
      */
     static final int RIGHT_MARGIN = 26;
 
+    // ---- Shared Sonic 2 menu furniture ----
+
+    /** Sonic's palette blue (title-card band), red (title-card strip) and black. */
+    private static int blue(ObjectServices s) { return Text.colour(s, 2); }
+    private static int red(ObjectServices s) { return Text.colour(s, 12); }
+    private static int black(ObjectServices s) { return Text.colour(s, 1) | 0xFF000000; }
+
+    /** A flat dark fill behind menu text, like the 2P results and level select backdrops. */
+    private static void panel(ObjectServices s, int x, int y, int w, int h, float alpha) {
+        Text.fill(s, x, y, w, h, Text.alpha(black(s), 0.88f * alpha));
+    }
+
+    /**
+     * A title-card heading: the card's blue band with its red edge strip and a yellow rule,
+     * and the title-card letters centred on it. Returns the y below the band.
+     */
+    private static int heading(ObjectServices s, String title, int x, int y, int w, float alpha, boolean warning) {
+        int band = Text.bandHeight(s);
+        Text.fill(s, x, y, w, band, Text.alpha(warning ? red(s) : blue(s), alpha));
+        Text.fill(s, x, y, 6, band, Text.alpha(warning ? Text.hudYellow(s) : red(s), alpha));
+        Text.fill(s, x, y + band, w, 2, Text.alpha(Text.hudYellow(s), alpha));
+        Text.card(s, title, x + 10, y, w - 14, alpha);
+        return y + band + 2;
+    }
+
+    /** The dark strip behind one line of menu text whose capitals start at {@code y}. */
+    private static void strip(ObjectServices s, int x, int y, int w, float alpha) {
+        Text.Letters letters = Text.letters(s);
+        panel(s, x, y - letters.above - 1, w, letters.rows + 1, alpha);
+    }
+
+    static String msg(ObjectServices s, String key) {
+        ModMessages m = s.gameService(ModMessages.class);
+        return m != null ? m.text(key) : key;
+    }
+
+    private static String msg(ObjectServices s, String key, Map<String, Object> args) {
+        ModMessages m = s.gameService(ModMessages.class);
+        return m != null ? m.text(key, args) : key;
+    }
+
+    private static String secs(int frames) {
+        int tenths = Math.round(frames / 6f);
+        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : tenths / 10 + "." + tenths % 10;
+    }
+
+    private static String upgradeName(ObjectServices s, int id) { return msg(s, "upgrade." + id + ".name"); }
+    private static String upgradeKind(ObjectServices s, int id) { return msg(s, "kind." + Upgrades.kind(id)); }
+    private static String upgradeUnlockShort(ObjectServices s, int id) {
+        return Upgrades.core(id) ? "" : msg(s, "unlock." + id + ".short");
+    }
+
+    private static String upgradeEffect(ObjectServices s, int id, int l) {
+        return switch (id) {
+            case Upgrades.SHOCKWAVE -> msg(s, "upgrade.0.effect", Map.of("damage", Upgrades.shockDamage(l)));
+            case Upgrades.SPARKS -> msg(s, "upgrade.1.effect", Map.of("count", Upgrades.sparkCount(l), "damage", Upgrades.sparkDamage(l)));
+            case Upgrades.CHAIN_ZAP -> msg(s, "upgrade.2.effect", Map.of("count", Upgrades.zapTargets(l), "damage", Upgrades.zapDamage(l)));
+            case Upgrades.HOMING_RINGS -> msg(s, "upgrade.3.effect", Map.of("count", Upgrades.homingCount(l), "damage", Upgrades.homingDamage(l)));
+            case Upgrades.ORBIT_RINGS -> msg(s, "upgrade.4.effect", Map.of("count", Upgrades.orbitCount(l), "damage", Upgrades.orbitDamage(l)));
+            case Upgrades.SONIC_BOOM -> msg(s, "upgrade.5.effect", Map.of("seconds", secs(Upgrades.boomCooldown(l))));
+            case Upgrades.FLICKIES -> msg(s, "upgrade.6.effect", Map.of("count", Upgrades.flickyCount(l), "seconds", secs(Upgrades.flickyCooldown(l))));
+            case Upgrades.AIR_JUMP -> msg(s, "upgrade.8.effect", Map.of("times", l));
+            case Upgrades.GROUND_POUND -> msg(s, "upgrade.9.effect", Map.of("damage", Upgrades.poundDamage(l)));
+            case Upgrades.BARRIER -> msg(s, "upgrade.17.effect", Map.of("seconds", secs(Upgrades.barrierCooldown(l))));
+            case Upgrades.TWIN_LANCE -> msg(s, "upgrade.18.effect", Map.of("damage", 4 + 2 * l));
+            case Upgrades.METEOR -> msg(s, "upgrade.19.effect", Map.of("count", 2 + l, "damage", 3 + l));
+            case Upgrades.PULSE -> msg(s, "upgrade.20.effect", Map.of("damage", 2 + l));
+            default -> msg(s, "upgrade." + id + ".effect");
+        };
+    }
+
+    private static String evoName(ObjectServices s, int evo) { return msg(s, "evo." + evo + ".name"); }
+    private static String evoEffect(ObjectServices s, int evo) { return msg(s, "evo." + evo + ".effect"); }
+    private static String shopName(ObjectServices s, int item) { return msg(s, "shop." + item + ".name"); }
+    private static String shopEffect(ObjectServices s, int item) { return msg(s, "shop." + item + ".effect"); }
+    private static String emeraldName(ObjectServices s, int idx) { return msg(s, "emerald." + idx + ".name"); }
+    private static String emeraldEffect(ObjectServices s, int idx) { return msg(s, "emerald." + idx + ".effect"); }
+    private static String ruleName(ObjectServices s, int rule) { return msg(s, "rule." + rule + ".name"); }
+    private static String ruleEffect(ObjectServices s, int rule) { return msg(s, "rule." + rule + ".effect"); }
+    private static String modeName(ObjectServices s, int mode) { return msg(s, "mode." + mode); }
+    private static String tabName(ObjectServices s, int tab) { return msg(s, "tab." + tab); }
+
+    private static String bossName(ObjectServices s, int stage) {
+        return switch (stage) {
+            case Stages.ARZ -> msg(s, "boss.arz");
+            case Stages.WFZ -> msg(s, "boss.wfz");
+            case Stages.OOZ -> msg(s, "boss.ooz");
+            case Stages.DEZ -> msg(s, "boss.silver_sonic");
+            default -> msg(s, "boss.eggman");
+        };
+    }
+
+    private static String bannerHeadline(ObjectServices s, Stage stage) {
+        if (stage.banner == null || stage.banner.isEmpty()) return "";
+        if ("banner.wave".equals(stage.banner)) return msg(s, "banner.wave", Map.of("number", stage.bannerArg));
+        if ("banner.eggman".equals(stage.banner)) return msg(s, "boss.eggman");
+        return msg(s, stage.banner);
+    }
+
+    private static String bannerDetail(ObjectServices s, Stage stage) {
+        if (stage.bannerDetail == null || stage.bannerDetail.isEmpty()) return "";
+        if ("boss.stage".equals(stage.bannerDetail)) return bossName(s, stage.bannerDetailArg);
+        if ("banner.shop_bought".equals(stage.bannerDetail)) {
+            return msg(s, "banner.shop_bought", Map.of("item", shopName(s, stage.bannerArg), "level", stage.bannerDetailArg));
+        }
+        if ("chest.rings_count".equals(stage.bannerDetail)) {
+            return msg(s, "chest.rings_count", Map.of("count", stage.bannerDetailArg));
+        }
+        return msg(s, stage.bannerDetail);
+    }
+
+    /**
+     * The blue bar of the selected row, whose capitals start at {@code y}. Pages draw it before
+     * their rows, so it never covers the letters of the row above or below.
+     */
+    private static void bar(ObjectServices s, int left, int right, int y) {
+        Text.Letters letters = Text.letters(s);
+        Text.fill(s, left - 4, y - letters.above, right - left + 8, letters.rows, Text.alpha(blue(s), 0.9f));
+    }
+
+    /** A menu row: label left, detail right; the selected row turns yellow on its {@link #bar}. */
+    private static void row(ObjectServices s, int left, int right, int y, String label, String detail,
+                            boolean selected, int labelRole, int detailRole) {
+        int room = right - left;
+        // The detail yields to the label, down to half the row.
+        String fitDetail = Text.menuFit(s, detail, Math.max(room / 2, room - Text.menuWidth(s, label) - 8));
+        int labelRoom = fitDetail.isEmpty() ? room : room - Text.menuWidth(s, fitDetail) - 8;
+        Text.menu(s, Text.menuFit(s, label, labelRoom), left, y, selected ? Text.YELLOW : labelRole, 1f);
+        Text.menuRight(s, fitDetail, right, y, selected ? Text.WHITE : detailRole, 1f);
+    }
+
+    /** The controls, on a strip of their own. */
+    private static void footer(ObjectServices s, String hint, int y) {
+        int width = s.camera().getWidth();
+        String fit = Text.menuFit(s, hint, width - 32);
+        int w = Text.menuWidth(s, fit) + 16;
+        strip(s, (width - w) / 2, y, w, 1f);
+        Text.menuCentred(s, fit, y, Text.GREY, 1f);
+    }
+
+    /** The lowest line on the screen that still shows whole, down to the deepest tails. */
+    private static int lastLine(ObjectServices s) {
+        return switch (Text.letters(s)) { case ROM -> 214; case NAME -> 213; case SHAPED -> 211; };
+    }
+
+    // ---- Status HUD ----
+
     private static void drawStatus(ObjectServices s, Stage stage, RunState run) {
-        int width = s.camera().getWidth() - RIGHT_MARGIN + 8;
+        int width = s.camera().getWidth();
+        int x = Text.hudX(s);
         var player = s.camera().getFocusedSprite();
         int rings = player == null ? 0 : player.getRingCount();
-        // Quiet backing keeps small readouts legible through bright terrain and dense hordes.
-        Draw.rect(s, 4, 3, 110, run.revives > 0 ? 66 : 56, 0x080E30, 0.72f);
-        if (stage.phase == Stage.FIGHT) {
-            Draw.rect(s, s.camera().getWidth() / 2 - 54, 32, 108, 19, 0x080E30, 0.72f);
-        }
-        // Rings (health) and level.
-        boolean danger = rings <= run.toll(rings) && (stage.frameTick / 8) % 2 == 0;
-        Draw.shadow(s, "RINGS", 8, 8, 1, Draw.YELLOW, 1f);
-        Draw.shadow(s, Integer.toString(rings), 44, 6, 2, danger ? Draw.RED : Draw.WHITE, 1f);
-        Draw.shadow(s, "LV " + (run.level + 1), 8, 24, 1, Draw.CYAN, 1f);
-        Draw.bar(s, 40, 25, 70, 4, run.xp / (double) RunState.xpToNext(run.level), Draw.CYAN, 1f);
-        int y = 34;
-        if (run.revives > 0) { Draw.shadow(s, "REVIVE x" + run.revives, 8, y, 1, Draw.GREEN, 1f); y += 10; }
-        boolean fatal = rings <= run.toll(rings) && player != null && !player.hasShield() && run.revives == 0;
-        if (fatal) Draw.shadow(s, "NEXT HIT FATAL", 8, y, 1, (stage.frameTick / 8) % 2 == 0 ? Draw.RED : Draw.ORANGE, 1f);
-        else Draw.shadow(s, "HIT -" + run.toll(rings), 8, y, 1, danger ? Draw.RED : Draw.WHITE, 1f);
-        if (run.rule(Rules.NO_FEVER)) {
-            Draw.shadow(s, "FEVER OFF", 8, y + 10, 1, Draw.GREY, 1f);
-        } else {
-            int needed = run.feverCharge();
-            String fever = stage.feverFrames > 0 ? "FEVER " + clock(stage.feverFrames)
-                    : stage.feverCooldown > 0 ? "RECHARGE " + clock(stage.feverCooldown)
-                    : "FEVER " + stage.feverCharge + "/" + needed;
-            Draw.shadow(s, fever, 8, y + 10, 1, stage.feverFrames > 0 ? Draw.PINK : Draw.CYAN, 1f);
-            double charge = stage.feverFrames > 0 ? stage.feverFrames / (double) Stage.FEVER_DURATION
-                    : stage.feverCooldown > 0 ? 1 - stage.feverCooldown / (double) Stage.FEVER_RECOVERY
-                    : stage.feverCharge / (double) needed;
-            Draw.bar(s, 8, y + 19, 80, 3, charge, stage.feverFrames > 0 ? Draw.PINK : Draw.CYAN, 1f);
-        }
-        if (stage.phase == Stage.FIGHT) {
-            boolean event = stage.eventFrames > 0;
-            String beat = event ? Stages.eventName(stage.arena().stage()) : "W" + stage.encounterNumber() + " " + stage.encounterName();
-            Draw.centred(s, beat, 36, 1, event ? Draw.RED
-                    : stage.encounterBeat() >= 18 && stage.encounterBeat() < 25 ? Draw.ORANGE : Draw.CYAN, 1f);
-            Draw.bar(s, s.camera().getWidth() / 2 - 40, 46, 80, 3, event ? stage.eventFrames / (double) Stage.EVENT_FRAMES
-                    : (stage.fightFrames % Stage.ENCOUNTER_FRAMES) / (double) Stage.ENCOUNTER_FRAMES,
-                    event ? Draw.RED : Draw.GOLD, 1f);
-        }
-        Draw.rect(s, 4, 197, 182, 11, 0x080E30, 0.90f);
-        Draw.shadow(s, "WEAPONS " + run.occupiedSlots(true) + "/3  BUFFS " + run.occupiedSlots(false) + "/3",
-                8, 200, 1, Draw.WHITE, 1f);
-        if (run.readyEvolutions() > 0 && (stage.frameTick / 20) % 3 != 0) {
-            Draw.rect(s, 190, 197, 98, 11, 0x080E30, 0.90f);
-            Draw.shadow(s, "EVOLUTION READY", 194, 200, 1, Draw.PINK, 1f);
-        }
-        // Owned upgrades, compact.
-        int x = 8;
-        y = 210;
-        for (int id = 0; id < Upgrades.COUNT; id++) {
-            int level = run.level(id);
-            if (level <= 0) continue;
-            String tag = abbreviation(id) + (run.evolvedWeapon(id) ? "*" : Integer.toString(level));
-            Draw.shadow(s, tag, x, y, 1, Upgrades.kindColour(id), 1f);
-            x += Draw.width(tag, 1) + 6;
-            if (x > width - 60) { x = 8; y -= 10; }
-        }
-        // Clock or boss bar, top centre.
-        if (stage.phase == Stage.BOSS || stage.phase == Stage.CLEAR_WAIT) {
-            Boss boss = stage.boss();
-            Draw.centred(s, stage.finale ? "EGGMAN" : Stages.bossName(stage.arena().stage()), 6, 1, Draw.RED, 1f);
-            double fraction = boss == null ? 0 : boss.hp() / (double) Math.max(1, boss.maxHp());
-            Draw.bar(s, s.camera().getWidth() / 2 - 64, 16, 128, 6, fraction, Draw.RED, 1f);
-        } else {
+        boolean flash = (stage.frameTick / 8) % 2 == 0;
+        boolean boss = stage.phase == Stage.BOSS || stage.phase == Stage.CLEAR_WAIT;
+        // TIME, as the stock HUD draws it: the survival clock counts down (unlimited counts up).
+        if (!boss) {
             String time = stage.endless() ? clock(stage.fightFrames / 60 * 60)
                     : clock(stage.phase == Stage.INTRO ? stage.survivalSeconds() * 60 : stage.stageFrames);
-            if (stage.endless()) Draw.centred(s, "UNLIMITED", 25, 1, Draw.CYAN, 1f);
             boolean hurry = stage.phase == Stage.FIGHT && !stage.endless() && stage.stageFrames < 10 * 60;
-            Draw.centred(s, time, 6, 2, hurry && (stage.frameTick / 10) % 2 == 0 ? Draw.RED : Draw.WHITE, 1f);
+            Text.hudLabel(s, "TIME", x, 8, hurry && flash);
+            Text.hudNumber(s, time, x + 72, 8, 1f);
         }
-        // Zone and kills, top right.
-        var arena = stage.arena();
-        String zone = Stages.name(arena.stage()) + (Stages.acts(arena.stage()) > 1 ? " " + (arena.act() + 1) : "");
-        Draw.shadow(s, zone, width - 8 - Draw.width(zone, 1), 8, 1, Draw.GOLD, 1f);
-        String kills = "KO " + run.kills;
-        Draw.shadow(s, kills, width - 8 - Draw.width(kills, 1), 18, 1, Draw.WHITE, 1f);
-        if (run.rules != 0) {
-            String rules = "RULES +" + Rules.totalBonus(run.rules) + "%";
-            Draw.shadow(s, rules, width - 8 - Draw.width(rules, 1), 196, 1, Draw.RED, 1f);
+        // RINGS: health and experience. The label flashes red, as at zero rings in Sonic 2,
+        // whenever the next hit would take every ring held.
+        int ringsY = boss ? 8 : 24;
+        boolean danger = rings <= run.toll(rings);
+        Text.hudLabel(s, "RINGS", x, ringsY, danger && flash);
+        Text.hudNumber(s, Integer.toString(rings), x + 80, ringsY, 1f);
+        // Level and experience; Fever charge under it.
+        Text.Letters letters = Text.letters(s);
+        int y = ringsY + (letters == Text.Letters.SHAPED ? 24 : 19);
+        String lvText = msg(s, "hud.lv", Map.of("level", run.level + 1));
+        String feverText = msg(s, "hud.fever");
+        int meterX = x + Math.max(48, Math.max(Text.menuWidth(s, lvText), Text.menuWidth(s, feverText)) + 6);
+        Text.menu(s, lvText, x, y, Text.YELLOW, 1f);
+        meter(s, meterX, y + 2, 40, run.xp / (double) RunState.xpToNext(run.level), Text.colour(s, 5));
+        if (!run.rule(Rules.NO_FEVER)) {
+            y += switch (letters) { case ROM -> 10; case NAME -> 13; case SHAPED -> 16; };
+            boolean active = stage.feverFrames > 0;
+            double charge = active ? stage.feverFrames / (double) Stage.FEVER_DURATION
+                    : stage.feverCooldown > 0 ? 1 - stage.feverCooldown / (double) Stage.FEVER_RECOVERY
+                    : stage.feverCharge / (double) run.feverCharge();
+            Text.menu(s, feverText, x, y, active ? (flash ? Text.WHITE : Text.YELLOW) : stage.feverCooldown > 0 ? Text.GREY : Text.WHITE, 1f);
+            meter(s, meterX, y + 2, 40, charge, active ? Text.hudYellow(s) : stage.feverCooldown > 0 ? Text.colour(s, 8) : Text.colour(s, 5));
         }
-        // Combo.
+        // Revives sit where Sonic 2 keeps the lives counter.
+        if (run.revives > 0) {
+            Text.menu(s, msg(s, "hud.revive", Map.of("count", run.revives)), x, 208, Text.YELLOW, 1f);
+        }
+        int right = width - RIGHT_MARGIN;
+        if (boss) {
+            // The champion's health, top centre.
+            Boss champion = stage.boss();
+            double fraction = champion == null ? 0 : champion.hp() / (double) Math.max(1, champion.maxHp());
+            String name = stage.finale ? msg(s, "boss.eggman") : bossName(s, stage.arena().stage());
+            Text.menuCentred(s, name, 8, Text.WHITE, 1f);
+            meter(s, width / 2 - 64, letters == Text.Letters.SHAPED ? 22 : 19, 128, fraction, red(s));
+        } else if (stage.endless()) {
+            Text.menuCentred(s, modeName(s, RunState.ENDLESS), 8, Text.GREY, 1f);
+        }
+        // Kills, top right; the bounce combo under it while a chain is live.
+        Text.menuRight(s, msg(s, "hud.ko", Map.of("count", run.kills)), right, 8, Text.YELLOW, 1f);
         if (run.combo >= 2) {
-            String combo = run.combo + " COMBO";
-            String mult = String.format(Locale.ROOT, "x%.2f", run.comboMultiplier());
-            int colour = run.combo >= 10 ? Draw.PINK : run.combo >= 5 ? Draw.GOLD : Draw.CYAN;
-            Draw.shadow(s, combo, width - 8 - Draw.width(combo, 2), 34, 2, colour, 1f);
-            Draw.shadow(s, mult, width - 8 - Draw.width(mult, 1), 52, 1, Draw.WHITE, 1f);
+            int comboY = letters == Text.Letters.SHAPED ? 23 : 20;
+            Text.hudNumber(s, Integer.toString(run.combo), right, comboY, 1f);
+            Text.menuRight(s, msg(s, "hud.combo"), right - 8 * Integer.toString(run.combo).length() - 8, comboY + 6, Text.YELLOW, 1f);
         }
+        // A maxed weapon with its partner buff waits for a chest: one steady line, bottom right.
+        if (run.readyEvolutions() > 0) Text.menuRight(s, msg(s, "hud.evolution_ready"), right, 208, Text.YELLOW, 1f);
+    }
+
+    /** A thin gauge: black frame, dark track, coloured fill. */
+    private static void meter(ObjectServices s, int x, int y, int w, double fraction, int argb) {
+        Text.fill(s, x - 1, y - 1, w + 2, 6, black(s));
+        Text.fill(s, x, y, w, 4, Text.alpha(Text.colour(s, 9), 1f));
+        Text.fill(s, x, y, (int) Math.round(w * Math.clamp(fraction, 0, 1)), 4, argb | 0xFF000000);
+    }
+
+    // ---- Callouts: one fixed slot, short-lived ----
+
+    static final int CALLOUT_Y = 44;
+
+    /**
+     * The one callout slot: a title-card band that wipes in under the HUD line, holds briefly and
+     * wipes out. A warning uses the card's red; everything else its blue. A callout with no
+     * headline is a single line of menu text on a dark strip.
+     */
+    private static void drawCallout(ObjectServices s, Stage stage) {
+        if (stage.bannerFrames <= 0 || stage.banner.isEmpty() && stage.bannerDetail.isEmpty()) return;
+        int width = s.camera().getWidth();
+        int shown = stage.bannerTotal - stage.bannerFrames, left = stage.bannerFrames;
+        // Wipes in over six frames like a title-card band, then cuts away.
+        float open = Math.min(1f, (shown + 1) / 6f);
+        boolean warning = stage.bannerColour == Draw.RED || stage.bannerColour == Draw.ORANGE;
+        if (left <= 0) return;
+        String headline = bannerHeadline(s, stage);
+        String detail = bannerDetail(s, stage);
+        String fitDetail = Text.menuFit(s, detail, width - 24);
+        if (headline.isEmpty()) {
+            int y = noteY(s, stage);
+            // Taller letters need the line of the ring bank or of a shop row, so the note takes all of it.
+            int bw = Math.round((Text.letters(s) == Text.Letters.ROM ? Text.menuWidth(s, fitDetail) + 16 : 360) * open);
+            strip(s, (width - bw) / 2, y, bw, 1f);
+            if (open >= 1f) Text.menuCentred(s, fitDetail, y, warning ? Text.RED : Text.WHITE, 1f);
+            return;
+        }
+        int room = width - 40, band = Text.bandHeight(s);
+        int w = Math.min(width - 12, Math.max(Text.cardWidth(s, headline, room), Text.menuWidth(s, fitDetail)) + 28);
+        int bw = Math.round(w * open), x = (width - bw) / 2;
+        Text.fill(s, x, CALLOUT_Y, bw, band, warning ? red(s) : blue(s));
+        Text.fill(s, x, CALLOUT_Y, Math.min(bw, 6), band, warning ? Text.hudYellow(s) : red(s));
+        Text.fill(s, x, CALLOUT_Y + band, bw, 2, Text.hudYellow(s));
+        if (open < 1f) return;
+        Text.card(s, headline, (width - room) / 2, CALLOUT_Y, room, 1f);
+        if (!fitDetail.isEmpty()) {
+            Text.Letters letters = Text.letters(s);
+            int dw = Text.menuWidth(s, fitDetail) + 12, top = CALLOUT_Y + band + 2;
+            panel(s, (width - dw) / 2, top, dw, letters.rows + 1, 1f);
+            Text.menuCentred(s, fitDetail, top + letters.above, Text.WHITE, 1f);
+        }
+    }
+
+    /** A note's line in camp: in taller letters the ring bank's, or in the packed shop a row's. */
+    private static int noteY(ObjectServices s, Stage stage) {
+        return switch (Text.letters(s)) {
+            case ROM -> CALLOUT_Y + 7;
+            case NAME -> 44;
+            case SHAPED -> stage.campPage == Stage.PAGE_SHOP ? 49 : 42;
+        };
     }
 
     static String abbreviation(int id) {
@@ -297,67 +489,93 @@ final class Hud {
         };
     }
 
+    /** The arena's goal, on a title-card band after the stock title card has gone. */
     private static void drawIntro(ObjectServices s, Stage stage) {
         int frames = stage.phaseFrames;
         float alpha = Math.min(1f, Math.min(frames / 10f, (Stage.INTRO_FRAMES - frames) / 15f));
+        if (alpha <= 0f) return;
         var arena = stage.arena();
-        Draw.centred(s, Stages.name(arena.stage()), 92, 2, Draw.GOLD, alpha);
-        String goal = arena.stage() == Stages.DEZ ? "DEFEAT SILVER SONIC!"
-                : stage.endless() ? "UNLIMITED SURVIVAL!" : "SURVIVE " + clock(stage.survivalSeconds() * 60) + "!";
-        Draw.centred(s, goal, 114, 2, Draw.WHITE, alpha);
-        Draw.centred(s, stage.endless() ? "ESC / BACK: BANK RINGS AND LEAVE"
-                : "BOUNCE ON BADNIKS TO KEEP YOUR COMBO GOING", 140, 1, Draw.CYAN, alpha);
+        int width = s.camera().getWidth();
+        String goal = arena.stage() == Stages.DEZ ? msg(s, "intro.defeat_silver_sonic")
+                : stage.endless() ? msg(s, "intro.survive")
+                : msg(s, "intro.survive_time", Map.of("time", clock(stage.survivalSeconds() * 60)));
+        int w = Math.min(width - 12, Text.cardWidth(s, goal, width - 52) + 40);
+        int y = heading(s, goal, (width - w) / 2, 84, w, alpha, false) + 3 + Text.letters(s).above;
+        String hint = Text.menuFit(s, msg(s, stage.endless() ? "intro.hint_endless" : "intro.hint_bounce"), width - 24);
+        int hw = Text.menuWidth(s, hint) + 16;
+        strip(s, (width - hw) / 2, y, hw, alpha);
+        Text.menuCentred(s, hint, y, Text.WHITE, alpha);
     }
 
     // ---- Level up ----
     private static void drawLevelUp(ObjectServices s, Stage stage, RunState run) {
         int width = s.camera().getWidth();
-        int cardH = 34;
-        int rows = stage.levelUpRows();
-        int panelW = 300, panelH = 30 + stage.cardCount * (cardH + 4) + (rows > stage.cardCount ? 16 : 0);
-        int left = (width - panelW) / 2, top = Math.max(4, (224 - panelH) / 2);
-        Draw.panel(s, left, top, panelW, panelH, 0.95f);
-        Draw.centred(s, "LEVEL UP!", top + 6, 2, Draw.GOLD, 1f);
+        Text.Letters letters = Text.letters(s);
+        boolean rom = letters == Text.Letters.ROM;
+        // A card is an upgrade's name with what it does on the line below.
+        int below = switch (letters) { case ROM -> 10; case NAME -> 13; case SHAPED -> 17; };
+        int pitch = switch (letters) { case ROM -> 28; case NAME -> 30; case SHAPED -> 35; };
+        int above = rom ? 4 : letters.above, cardH = letters.rows + below;
+        boolean reroll = stage.levelUpRows() > stage.cardCount;
+        int first = Text.bandHeight(s) + switch (letters) { case ROM -> 8; case NAME -> 10; case SHAPED -> 9; };
+        int panelW = 320, panelH = first + stage.cardCount * pitch + (reroll ? 16 : 0) + letters.rows - letters.above + 4;
+        int left = (width - panelW) / 2, top = Math.max(2, (206 - panelH) / 2);
+        panel(s, left, top, panelW, panelH, 1f);
+        heading(s, msg(s, "levelup.title"), left, top, panelW, 1f, false);
         if (run.pendingLevels > 1) {
-            String more = "+" + (run.pendingLevels - 1) + " MORE";
-            Draw.shadow(s, more, left + panelW - 6 - Draw.width(more, 1), top + 8, 1, Draw.GREEN, 1f);
+            Text.menuRight(s, msg(s, "levelup.more", Map.of("count", run.pendingLevels - 1)), left + panelW - 6, top + 7, Text.YELLOW, 1f);
         }
+        int textL = left + 12, textR = left + panelW - 12;
+        int innerW = textR - textL;
         for (int i = 0; i < stage.cardCount; i++) {
-            int y = top + 26 + i * (cardH + 4);
+            int y = top + first + i * pitch;
             boolean selected = stage.menuIndex == i;
             int card = stage.cards[i];
-            Draw.rect(s, left + 6, y, panelW - 12, cardH, selected ? 0x2A3C90 : 0x141E58, 1f);
-            if (selected) Draw.outline(s, left + 6, y, panelW - 12, cardH, (stage.frameTick / 6) % 2 == 0 ? Draw.GOLD : Draw.WHITE, 1f);
+            if (selected) Text.fill(s, left + 4, y - above, panelW - 8, cardH, Text.alpha(blue(s), 0.9f));
+            int nameRole = selected ? Text.YELLOW : Text.WHITE;
+            String name, level = "", effect;
+            boolean isNew = false;
             if (card == Stage.CARD_OVERDRIVE) {
-                Draw.shadow(s, "OVERDRIVE", left + 14, y + 5, 1, Draw.RED, 1f);
-                Draw.shadow(s, "BUILD MAXED: ALL DAMAGE +3% (" + run.overdrive + " TAKEN)", left + 14, y + 17, 1, Draw.WHITE, 1f);
-                continue;
+                name = msg(s, "card.overdrive.name");
+                level = run.overdrive > 0 ? msg(s, "card.overdrive.taken", Map.of("count", run.overdrive)) : "";
+                effect = msg(s, "card.overdrive.effect");
+            } else if (card < 0) {
+                name = msg(s, "card.ring_bonus.name");
+                effect = msg(s, "card.ring_bonus.effect", Map.of("count", stage.maxedRingBonus()));
+            } else {
+                int next = run.level(card) + 1;
+                name = upgradeName(s, card);
+                isNew = next == 1;
+                level = isNew ? msg(s, "card.new") : msg(s, "card.level_up", Map.of("from", next - 1, "to", next));
+                effect = upgradeEffect(s, card, next);
             }
-            if (card < 0) {
-                Draw.shadow(s, "RING BONUS", left + 14, y + 5, 1, Draw.GOLD, 1f);
-                Draw.shadow(s, "BUILD MAXED: +" + stage.maxedRingBonus() + " RINGS", left + 14, y + 17, 1, Draw.WHITE, 1f);
-                continue;
-            }
-            int next = run.level(card) + 1;
-            Draw.shadow(s, Upgrades.name(card), left + 14, y + 4, 1, Upgrades.kindColour(card), 1f);
-            MenuArt.CardText text = s.gameService(MenuArt.class).cards[card][next];
-            String level = text.level();
-            Draw.shadow(s, level, left + panelW - 14 - Draw.width(level, 1), y + 4, 1, next == 1 ? Draw.GREEN : Draw.WHITE, 1f);
-            String kind = (Upgrades.weapon(card) ? "WEAPON " : "BUFF ") + (run.has(card) ? "+" : "NEW");
-            Draw.text(s, kind, left + 22 + Draw.width(Upgrades.name(card), 1), y + 4, 1, Draw.GREY, 1f);
-            Draw.shadow(s, text.first(), left + 14, y + 14, 1, Draw.WHITE, 1f);
-            Draw.shadow(s, text.second(), left + 14, y + 23, 1, Draw.WHITE, 1f);
-            String hint = s.gameService(MenuArt.class).evolutionHints[card];
-            // Only name a pairing the player can actually complete this run.
-            if (hint != null && run.inPool(Upgrades.evoCounterpart(card))) Draw.shadow(s, hint, left + panelW - 14 - Draw.width(hint, 1), y + 23, 1, Draw.PINK, 1f);
+            int levelW = level.isEmpty() ? 0 : Text.menuWidth(s, level);
+            Text.menu(s, Text.menuFit(s, name, Math.max(60, innerW - levelW - 8)), textL, y, nameRole, 1f);
+            if (!level.isEmpty()) Text.menuRight(s, level, textR, y, isNew ? Text.YELLOW : Text.WHITE, 1f);
+            Text.menu(s, Text.menuFit(s, effect, innerW), textL, y + below, selected ? Text.WHITE : Text.GREY, 1f);
         }
-        Draw.centred(s, "UP/DOWN CHOOSE   ENTER / START CONFIRM", 214, 1, Draw.CYAN, 1f);
-        if (rows > stage.cardCount) {
-            int y = top + 26 + stage.cardCount * (cardH + 4);
+        int y = top + first + stage.cardCount * pitch;
+        if (reroll) {
             boolean selected = stage.menuIndex == stage.cardCount;
-            String reroll = (selected ? "> " : "") + "REROLL (" + run.rerolls + " LEFT)";
-            Draw.centred(s, reroll, y + 2, 1, selected ? Draw.GOLD : Draw.GREY, 1f);
+            if (selected) bar(s, left + 8, left + panelW - 8, y - 1);
+            Text.menuCentred(s, msg(s, "levelup.reroll", Map.of("count", run.rerolls)), y - 1, selected ? Text.YELLOW : Text.GREY, 1f);
+            y += 16;
         }
+        // One quiet line: the chosen card's evolution partner when the run can still pair it, else the build slots.
+        String info = msg(s, "levelup.slots", Map.of(
+                "weapons", run.occupiedSlots(true), "maxWeapons", Upgrades.SLOT_LIMIT,
+                "buffs", run.occupiedSlots(false), "maxBuffs", Upgrades.SLOT_LIMIT));
+        int infoRole = Text.GREY;
+        if (stage.menuIndex < stage.cardCount && stage.cards[stage.menuIndex] >= 0) {
+            int card = stage.cards[stage.menuIndex];
+            int counterpart = Upgrades.evoCounterpart(card);
+            if (counterpart >= 0 && run.inPool(counterpart)) {
+                info = msg(s, "levelup.evolves_with", Map.of("partner", upgradeName(s, counterpart)));
+                infoRole = Text.YELLOW;
+            }
+        }
+        Text.menuCentred(s, Text.menuFit(s, info, innerW), y, infoRole, 1f);
+        footer(s, msg(s, "levelup.footer"), lastLine(s));
     }
 
     // ---- Treasure chest ----
@@ -386,32 +604,17 @@ final class Hud {
     }
 
     /**
-     * The chest opening: the screen dims and a big chest drops in, shakes harder and harder, then
-     * bursts open in a white flash with turning light rays and a fountain of rings while each
-     * prize spins through the catalogue before landing. Everything derives from the chest's frame
-     * count, so it pauses, skips and rewinds with no extra state.
+     * The chest opening: the screen dims, a question-mark monitor (ROM art) drops in, and on the
+     * burst a fountain of ROM rings spills out while each prize spins through the catalogue
+     * before landing. Everything derives from the chest's frame count, so it pauses, skips and
+     * rewinds with no extra state.
      */
     private static void drawChest(ObjectServices s, Stage stage, RunState run) {
         int width = s.camera().getWidth();
         int t = stage.chestFrames();
         boolean evolution = stage.chestEvolution();
         int cx = width / 2, rest = 98;
-        Draw.rect(s, 0, 0, width, 224, Draw.BLACK, Math.min(0.78f, t / 18f * 0.78f));
-        int glow = evolution ? rainbow(t) : stage.chestCount >= 5 ? Draw.PINK : stage.chestCount >= 3 ? Draw.GOLD : Draw.CYAN;
         boolean open = t >= Stage.CHEST_BURST;
-        // Light rays behind the chest, turning once it opens.
-        if (open) {
-            float fade = Math.min(1f, (t - Stage.CHEST_BURST) / 10f);
-            for (int ray = 0; ray < 12; ray++) {
-                double a = ray * Math.PI / 6 + t * 0.02;
-                for (int seg = 1; seg <= 16; seg++) {
-                    int r = 14 + seg * 9, size = 2 + seg / 4;
-                    int x = cx + (int) (Math.cos(a) * r), y = rest - 22 + (int) (Math.sin(a) * r);
-                    Draw.rect(s, x - size / 2, y - size / 2, size, size, ray % 2 == 0 ? glow : Draw.WHITE,
-                            fade * 0.6f * (1 - seg / 17f));
-                }
-            }
-        }
         // The chest: drop with a bounce, then a growing shake until the lid bursts.
         int y = rest, x = cx;
         if (t < Stage.CHEST_DROP) {
@@ -424,16 +627,13 @@ final class Hud {
             x += (int) (Math.sin(t * 2.3) * amount);
             y -= (int) Math.abs(Math.cos(t * 1.7) * amount * 0.5);
         }
-        float pulse = 0.35f + 0.3f * (float) Math.sin(t * 0.25) + (open ? 0.2f : (t - Stage.CHEST_DROP) / 150f);
-        Draw.circleWorld(s, s.camera().getX() + x, s.camera().getY() + y - 22, 30 + (t % 20) / 4, 3, glow, Math.max(0f, pulse));
-        drawBigChest(s, x, y, open, glow, t);
+        drawBigChest(s, x, y, open, t, chestIcon(stage));
         // A fountain of rings (the ROM ring art) out of the open lid.
         var rings = s.ringManager();
         if (open && rings != null) {
-            for (int k = 0; k < 48; k++) {
-                int dt = t - Stage.CHEST_BURST - (k % 12) * 3;
+            for (int k = 0; k < 32; k++) {
+                int dt = t - Stage.CHEST_BURST - (k % 8) * 3;
                 if (dt < 0) continue;
-                // Spill out over both sides of the lid and rain down across the screen.
                 double side = k % 2 == 0 ? 1 : -1;
                 double vx = side * (0.8 + hash(k, 1) * 3.6), vy = -(2.6 + hash(k, 2) * 2.8);
                 int rx = cx + (int) (vx * dt), ry = rest - 38 + (int) (vy * dt + 0.09 * dt * dt);
@@ -441,91 +641,113 @@ final class Hud {
                 rings.drawRingAt(s.camera().getX() + rx, s.camera().getY() + ry, t * 2 + k);
             }
         }
-        // White flash at the burst.
-        if (open && t < Stage.CHEST_BURST + 14) {
-            Draw.rect(s, 0, 0, width, 224, Draw.WHITE, 1f - (t - Stage.CHEST_BURST) / 14f);
+        // A brief white flash at the burst.
+        if (open && t < Stage.CHEST_BURST + 8) {
+            Text.fill(s, 0, 0, width, 224, Text.alpha(Text.colour(s, 6), 1f - (t - Stage.CHEST_BURST) / 8f));
         }
-        if (!open) {
-            Draw.centred(s, "...", rest + 14, 2, Draw.WHITE, (t / 8) % 2 == 0 ? 1f : 0.4f);
-            return;
-        }
-        // Title, popping in.
-        int titleScale = t < Stage.CHEST_BURST + 6 ? 4 : 3;
-        Draw.centred(s, evolution ? "EVOLUTION!" : "TREASURE!", 10, titleScale, evolution ? rainbow(t) : Draw.GOLD, 1f);
-        // Prizes, each spinning through the catalogue before it lands.
-        int panelW = 330, left = (width - panelW) / 2, top = rest + 12, rowH = 11;
+        if (!open) return;
+        Text.Letters letters = Text.letters(s);
+        int rowH = switch (letters) { case ROM -> 11; case NAME -> 13; case SHAPED -> 17; };
+        // Prizes, each spinning through the catalogue before it lands. An evolution's name fills its
+        // row, so its effect takes a second line rather than overprinting the name.
+        int top = rest + 12, footerY = lastLine(s) - 2, lines = (footerY - letters.above - 7 - top) / rowH;
+        // More prizes than the panel has lines for stand in two columns.
+        int layout = CHEST_LIST;
+        while (layout < CHEST_PAIRS && chestCells(stage, stage.chestCount, layout) > 2 * lines) layout++;
+        boolean columns = layout != CHEST_LIST;
+        int panelW = columns ? 384 : CHEST_PANEL_W, left = (width - panelW) / 2;
+        heading(s, msg(s, evolution ? "chest.evolution" : "chest.treasure"), left, 8, panelW, 1f, false);
         int shown = 0;
         for (int i = 0; i < stage.chestCount; i++) if (t >= Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP) shown = i + 1;
-        if (shown > 0) Draw.panel(s, left, top, panelW, 6 + shown * rowH, 0.92f);
+        if (shown > 0) panel(s, left, top, panelW, 6 + (chestCells(stage, shown, layout) + 1) / 2 * rowH, 1f);
+        int innerW = panelW - 20, cellW = columns ? (innerW - 12) / 2 : innerW;
         for (int i = 0; i < shown; i++) {
-            int start = Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP, rowY = top + 4 + i * rowH;
-            int item = stage.chestItems[i];
+            int start = Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP;
+            int item = stage.chestItems[i], cell = chestCells(stage, i + 1, layout) - chestCells(item >= 100, layout);
+            int x0 = left + 10 + cell % 2 * (cellW + 12), rowY = top + 2 + letters.above + cell / 2 * rowH;
             if (t < start + Stage.CHEST_SPIN) {
-                // The slot spin: names flicker past as the prize rises out of the chest.
                 int name = Math.floorMod(t * 7 + i * 13, Upgrades.COUNT);
-                Draw.shadow(s, Upgrades.name(name), left + 10, rowY, 1, (t & 2) == 0 ? Draw.WHITE : Draw.GREY, 1f);
+                Text.menu(s, Text.menuFit(s, upgradeName(s, name), cellW), x0, rowY, Text.GREY, 1f);
                 continue;
             }
-            boolean landed = t < start + Stage.CHEST_SPIN + 6;
-            if (landed) Draw.rect(s, left + 2, rowY - 2, panelW - 4, rowH, Draw.WHITE, 0.25f);
-            String name, detail;
-            int colour;
             if (item >= 100) {
-                int evo = item - 100;
-                name = Upgrades.evoName(evo);
-                detail = Upgrades.evoEffect(evo);
-                colour = rainbow(t + i * 3);
-            } else if (item >= 0) {
-                name = Upgrades.name(item) + " LV " + stage.chestLevels[i];
-                detail = stage.chestLevels[i] == 1 ? "NEW " + Upgrades.kindName(item) : Upgrades.kindName(item);
-                colour = Upgrades.kindColour(item);
-            } else {
-                name = "RING HOARD";
-                detail = "+" + stage.chestRings / Math.max(1, ringPrizes(stage)) + " RINGS";
-                colour = Draw.GOLD;
+                String name = evoName(s, item - 100), effect = evoEffect(s, item - 100);
+                switch (layout) {
+                    case CHEST_LIST -> {
+                        Text.menu(s, Text.menuFit(s, name, innerW), x0, rowY, Text.YELLOW, 1f);
+                        Text.menu(s, Text.menuFit(s, effect, innerW - 8), x0 + 8, rowY + rowH, Text.WHITE, 1f);
+                    }
+                    case CHEST_COLUMNS -> row(s, x0, x0 + innerW, rowY, name, effect, false, Text.YELLOW, Text.WHITE);
+                    default -> Text.menu(s, Text.menuFit(s, name, cellW), x0, rowY, Text.YELLOW, 1f);
+                }
+                continue;
             }
-            Draw.shadow(s, name, left + 10, rowY, 1, colour, 1f);
-            Draw.shadow(s, detail, left + panelW - 10 - Draw.width(detail, 1), rowY, 1, Draw.GREY, 1f);
+            String name, detail;
+            if (item >= 0) {
+                name = msg(s, "chest.item_level", Map.of("name", upgradeName(s, item), "level", stage.chestLevels[i]));
+                detail = stage.chestLevels[i] == 1
+                        ? msg(s, "chest.new_kind", Map.of("kind", upgradeKind(s, item)))
+                        : upgradeKind(s, item);
+            } else {
+                name = msg(s, "chest.ring_hoard");
+                detail = msg(s, "chest.rings_count", Map.of("count", stage.chestRings / Math.max(1, ringPrizes(stage))));
+            }
+            // Half the width has no room for what kind of upgrade it is.
+            row(s, x0, x0 + cellW, rowY, name, columns && item >= 0 ? "" : detail, false, Text.WHITE, Text.GREY);
         }
-        if (t >= stage.chestRevealEnd()) {
-            Draw.centred(s, "ENTER / START CONTINUE", 212, 1, (t / 15) % 2 == 0 ? Draw.CYAN : Draw.WHITE, 1f);
-        } else {
-            Draw.centred(s, "ENTER TO SKIP", 212, 1, Draw.GREY, 1f);
-        }
+        if (t >= stage.chestRevealEnd()) footer(s, msg(s, "chest.continue"), footerY);
     }
 
-    /** The chest at 3x, its lid flung up once open, gold trim and a lock plate. */
-    private static void drawBigChest(ObjectServices s, int cx, int bottom, boolean open, int glow, int t) {
-        int w = 60, h = 34, left = cx - w / 2, top = bottom - h;
-        Draw.rect(s, left - 2, top - 2, w + 4, h + 4, Draw.NAVY, 1f);
-        Draw.rect(s, left, top, w, h, 0x8A4A1C, 1f);
-        Draw.rect(s, left, top, w, 5, 0xB0642A, 1f);
-        Draw.rect(s, left, top + h / 2 - 2, w, 4, Draw.GOLD, 1f);
-        Draw.rect(s, left + 6, top, 4, h, Draw.GOLD, 1f);
-        Draw.rect(s, left + w - 10, top, 4, h, Draw.GOLD, 1f);
-        if (open) {
-            // A pillar of light out of the open chest, and the lid flung back on its hinge.
-            int since = t - Stage.CHEST_BURST;
-            int pillar = Math.min(90, since * 9);
-            for (int band = 0; band < 3; band++) {
-                int bw = w - 12 - band * 14;
-                Draw.rect(s, cx - bw / 2, top - pillar, bw, pillar, band == 2 ? Draw.WHITE : glow, 0.18f + band * 0.12f);
-            }
-            Draw.rect(s, left + 3, top - 4, w - 6, 6, glow, 0.9f);
-            Draw.rect(s, left + 3, top - 2, w - 6, 2, Draw.WHITE, 1f);
-            // Seen from the front, a lid thrown back is a short slab standing behind the hinge.
-            int lidH = 6 + Math.min(10, Math.max(0, 10 - since));
-            Draw.rect(s, left - 4, top - 4 - lidH - 2, w + 8, lidH + 2, Draw.NAVY, 1f);
-            Draw.rect(s, left - 2, top - 4 - lidH, w + 4, lidH - 2, 0x6A3410, 1f);
-            Draw.rect(s, left - 2, top - 6, w + 4, 2, Draw.GOLD, 1f);
-        } else {
-            int lidY = top - 12;
-            Draw.rect(s, left - 4, lidY - 2, w + 8, 16, Draw.NAVY, 1f);
-            Draw.rect(s, left - 2, lidY, w + 4, 12, 0xB0642A, 1f);
-            Draw.rect(s, left - 2, lidY + 9, w + 4, 3, Draw.GOLD, 1f);
-            Draw.rect(s, cx - 6, lidY + 6, 12, 12, Draw.GOLD, 1f);
-            Draw.rect(s, cx - 2, lidY + 10, 4, 5, Draw.NAVY, 1f);
+    /** Prizes one below the other; in two columns with an evolution across both; in two columns, evolutions by name only. */
+    private static final int CHEST_LIST = 0, CHEST_COLUMNS = 1, CHEST_PAIRS = 2;
+
+    /** The half-lines a prize takes. */
+    private static int chestCells(boolean evolution, int layout) {
+        return switch (layout) {
+            case CHEST_LIST -> evolution ? 4 : 2;
+            case CHEST_COLUMNS -> evolution ? 2 : 1;
+            default -> 1;
+        };
+    }
+
+    /** The half-lines the first {@code prizes} prizes take; a prize of more than one starts a line. */
+    private static int chestCells(Stage stage, int prizes, int layout) {
+        int cells = 0;
+        for (int i = 0; i < prizes; i++) {
+            int own = chestCells(stage.chestItems[i] >= 100, layout);
+            cells += own + (own > 1 ? cells % 2 : 0);
         }
+        return cells;
+    }
+
+    /** The chest prize panel's width; prize rows keep 10 pixels of margin each side. */
+    static final int CHEST_PANEL_W = 300;
+
+    /**
+     * The chest: a Sonic 2 item monitor from the ROM, held at double size. Closed, it flickers
+     * between the static and question-mark screens; open, it shows the icon of its best prize, the
+     * way Obj2E lifts the contents out of a broken monitor. At double size the broken case alone
+     * (frame $B) reads as debris, so the prize's own monitor frame stands in for it.
+     */
+    private static void drawBigChest(ObjectServices s, int cx, int bottom, boolean open, int t, int icon) {
+        var render = s.renderManager();
+        var monitor = render == null ? null : render.getRenderer(com.openggf.level.objects.ObjectArtKeys.MONITOR);
+        if (monitor == null || !monitor.isReady()) return;
+        // Map_obj26 (mappings/sprite/obj26.asm): frame 1 the static screen, 10 the question mark.
+        int frame = open ? icon : (t / 4) % 8 == 0 ? 1 : 10;
+        int lift = open ? Math.min(12, (t - Stage.CHEST_BURST) / 2) : 0;
+        monitor.drawFrameIndexScaled(frame, s.camera().getX() + cx, s.camera().getY() + bottom - 16 - Math.max(0, lift),
+                false, false, 2f);
+    }
+
+    /** The monitor icon for a chest's best prize: invincibility for an evolution, shoes for an upgrade. */
+    static int chestIcon(Stage stage) {
+        int icon = Pickup.MON_RINGS;
+        for (int i = 0; i < stage.chestCount; i++) {
+            if (stage.chestItems[i] >= 100) return Pickup.MON_STARS;
+            if (stage.chestItems[i] >= 0) icon = Pickup.MON_SHOES;
+        }
+        return icon;
     }
 
     private static int ringPrizes(Stage stage) {
@@ -541,131 +763,157 @@ final class Hud {
         if (stage.campPage == Stage.PAGE_SHOP) { drawShop(s, stage); return; }
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        int panelW = 340, left = (width - panelW) / 2, top = 6;
-        Draw.panel(s, left, top, panelW, 212, 0.93f);
-        Draw.centred(s, "SONIC SURVIVORS", top + 6, 3, Draw.GOLD, 1f);
-        Draw.centred(s, "CAMP - " + Stages.name(stage.arena().stage()), top + 30, 1, Draw.CYAN, 1f);
-        Draw.shadow(s, "RING BANK " + profile.bank, left + 10, top + 44, 1, Draw.YELLOW, 1f);
-        drawEmeralds(s, profile, left + panelW - 10 - 7 * 12, top + 42);
+        boolean shaped = Text.letters(s) == Text.Letters.SHAPED;
+        int panelW = 360, left = (width - panelW) / 2, top = 8;
+        panel(s, left, top, panelW, shaped ? 210 : 208, 1f);
+        int y = heading(s, "SONIC SURVIVORS", left, top, panelW, 1f, false) + (Text.letters(s) == Text.Letters.ROM ? 6 : 4);
+        int textL = left + 14, textR = left + panelW - 14;
+        // The ring bank, in the HUD's own lettering.
+        Text.hudLabel(s, "RINGS", textL, y, false);
+        Text.hudNumber(s, Integer.toString(profile.bank), textL + 40 + 8 * Math.max(3, Integer.toString(profile.bank).length()), y, 1f);
+        Text.menuRight(s, Text.menuFit(s, msg(s, "camp.zone_header", Map.of("zone", Stages.name(stage.arena().stage()))), panelW - 130),
+                textR, y + 4, Text.GREY, 1f);
+        y += 22;
+        bar(s, textL, textR, y + 16 * stage.menuIndex);
         boolean tails = s.camera().getFocusedSprite() instanceof AbstractPlayableSprite player
                 && player.characterKey().equals(CharacterKey.TAILS);
-        int y = top + 62;
-        for (int row = 0; row < Stage.CAMP_ROWS; row++) {
-            boolean selected = stage.menuIndex == row;
-            int colour = selected ? Draw.GOLD : Draw.WHITE;
-            if (selected) Draw.rect(s, left + 6, y - 3, panelW - 12, 14, 0x2A3C90, 1f);
-            String cursor = selected ? "> " : "  ";
+        for (int r = 0; r < Stage.CAMP_ROWS; r++) {
+            boolean selected = stage.menuIndex == r;
             String label, detail = "";
-            int detailColour = Draw.GREY;
-            switch (row) {
+            int labelRole = Text.WHITE, detailRole = Text.GREY;
+            switch (r) {
                 case Stage.CAMP_START -> {
-                    label = "START RUN";
-                    colour = Draw.GREEN;
-                    detail = tails ? "TAILS: HOVER, WIDER MAGNET" : "SONIC: FEVER IN 10, +30% COMBO";
-                    detailColour = Draw.CYAN;
+                    label = msg(s, "camp.start");
+                    detail = msg(s, tails ? "camp.tails_perk" : "camp.sonic_perk");
                 }
                 case Stage.CAMP_SHOP -> {
-                    label = "RING SHOP";
+                    label = msg(s, "camp.shop");
                     int affordable = 0;
                     for (int item = 0; item < Profile.SHOP_COUNT; item++) if (profile.canBuy(item)) affordable++;
-                    detail = affordable > 0 ? affordable + " AFFORDABLE" : "SAVE UP RINGS";
-                    detailColour = affordable > 0 ? Draw.YELLOW : Draw.GREY;
+                    detail = affordable > 0
+                            ? msg(s, "camp.shop_affordable", Map.of("count", affordable))
+                            : msg(s, "camp.shop_save_up");
                 }
                 case Stage.CAMP_MODE -> {
-                    label = "MODE: " + (stage.arena().stage() == Stages.DEZ ? "BOSS FINALE" : RunState.modeName(profile.selectedMode()));
-                    detail = profile.extendedModesUnlocked() ? "ENTER TO CHANGE" : "CLEAR A BOSS TO UNLOCK";
+                    String modeLabel = stage.arena().stage() == Stages.DEZ
+                            ? msg(s, "mode.boss_finale") : modeName(s, profile.selectedMode());
+                    label = msg(s, "camp.mode", Map.of("mode", modeLabel));
+                    detail = profile.extendedModesUnlocked() ? "" : msg(s, "camp.locked");
                 }
                 case Stage.CAMP_RULES -> {
                     int rules = profile.selectedRules();
-                    label = "EGGMAN'S RULES";
-                    detail = !profile.extendedModesUnlocked() ? "CLEAR A BOSS TO UNLOCK"
-                            : rules == 0 ? "NONE" : Integer.bitCount(rules) + " ON, +" + Rules.totalBonus(rules) + "% RINGS";
-                    detailColour = rules != 0 ? Draw.RED : Draw.GREY;
+                    label = msg(s, "camp.rules");
+                    detail = !profile.extendedModesUnlocked() ? msg(s, "camp.locked")
+                            : rules == 0 ? msg(s, "camp.rules_none")
+                            : msg(s, "camp.rules_active", Map.of("count", Integer.bitCount(rules), "bonus", Rules.totalBonus(rules)));
+                    if (rules != 0) detailRole = Text.RED;
                 }
                 case Stage.CAMP_RECORDS -> {
-                    label = "RECORDS AND COLLECTION";
-                    detail = profile.unlockedUpgrades() + "/" + Upgrades.COUNT + " UPGRADES";
+                    label = msg(s, "camp.records");
+                    detail = msg(s, "camp.upgrades_unlocked", Map.of("count", profile.unlockedUpgrades(), "total", Upgrades.COUNT));
                 }
-                default -> label = "BACK TO TITLE";
+                default -> label = msg(s, "camp.back_title");
             }
-            Draw.shadow(s, cursor + label, left + 10, y, 1, selected && row != Stage.CAMP_START ? Draw.GOLD : colour, 1f);
-            Draw.shadow(s, detail, left + panelW - 10 - Draw.width(detail, 1), y, 1, detailColour, 1f);
+            row(s, textL, textR, y, label, detail, selected, labelRole, detailRole);
             y += 16;
         }
-        Draw.shadow(s, "RUNS " + profile.runs + "  WINS " + profile.wins + "  BEST ZONES " + profile.bestStages
-                + "  BEST COMBO " + profile.bestCombo, left + 10, top + 166, 1, Draw.GREY, 1f);
+        drawEmeralds(s, profile, y + 2);
         // Owned emerald powers, one at a time.
         int owned = profile.emeraldCount();
         if (owned > 0) {
-            // With all seven, an eighth entry names the set bonus.
             int entries = owned + (profile.allEmeralds() ? 1 : 0);
             int pick = (stage.frameTick / 150) % entries;
-            String line = "ALL SEVEN: +25% DAMAGE";
+            String line = msg(s, "emerald.all_seven");
             for (int i = 0; i < Profile.EMERALDS && pick < owned; i++) {
                 if (!profile.hasEmerald(i) || pick-- > 0) continue;
-                line = Profile.emeraldName(i) + " EMERALD: " + Profile.emeraldEffect(i);
+                line = msg(s, "emerald.line", Map.of("name", emeraldName(s, i), "effect", emeraldEffect(s, i)));
                 break;
             }
-            Draw.centred(s, line, top + 182, 1, line.startsWith("ALL") ? Draw.GOLD : Draw.GREEN, 1f);
+            Text.menuCentred(s, Text.menuFit(s, line, panelW - 16), y + (shaped ? 18 : 16), Text.WHITE, 1f);
         }
-        Draw.centred(s, "UP/DOWN CHOOSE   ENTER SELECT", top + 199, 1, Draw.CYAN, 1f);
+        String stats = msg(s, "camp.stats", Map.of("runs", profile.runs, "wins", profile.wins, "combo", profile.bestCombo));
+        int statsY = top + switch (Text.letters(s)) { case ROM -> 184; case NAME -> 182; case SHAPED -> 180; };
+        Text.menuCentred(s, Text.menuFit(s, stats, panelW - 16), statsY, Text.GREY, 1f);
+        footer(s, msg(s, "camp.footer"), top + (shaped ? 199 : 197));
     }
 
     private static void drawShop(ObjectServices s, Stage stage) {
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        int panelW = 370, left = (width - panelW) / 2, top = 6;
-        Draw.panel(s, left, top, panelW, 212, 0.95f);
-        Draw.centred(s, "RING SHOP", top + 6, 2, Draw.GOLD, 1f);
-        String bank = "RING BANK " + profile.bank;
-        Draw.shadow(s, bank, left + 10, top + 26, 1, Draw.YELLOW, 1f);
-        Draw.shadow(s, "EVERY RUN, FOREVER", left + panelW - 10 - Draw.width("EVERY RUN, FOREVER", 1), top + 26, 1, Draw.GREY, 1f);
-        int y = top + 42;
-        for (int row = 0; row <= Profile.SHOP_COUNT; row++) {
-            boolean selected = stage.menuIndex == row;
-            if (selected) Draw.rect(s, left + 6, y - 2, panelW - 12, 12, 0x2A3C90, 1f);
-            String cursor = selected ? "> " : "  ";
-            if (row == Profile.SHOP_COUNT) {
-                Draw.shadow(s, cursor + "BACK TO CAMP", left + 10, y + 2, 1, selected ? Draw.GOLD : Draw.WHITE, 1f);
+        Text.Letters letters = Text.letters(s);
+        // Shaped script needs every row below the heading for the shop, so the ring bank stands on the band.
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int panelW = 360, left = (width - panelW) / 2, top = switch (letters) { case ROM -> 8; case NAME -> 4; case SHAPED -> 2; };
+        panel(s, left, top, panelW, letters == Text.Letters.ROM ? 208 : shaped ? 220 : 218, 1f);
+        int y = heading(s, msg(s, "shop.title"), left, top, panelW, 1f, false);
+        int gap = letters == Text.Letters.ROM ? 6 : 4, bankY = shaped ? top + 3 : y + gap;
+        int textL = left + 10, textR = left + panelW - 10;
+        Text.hudLabel(s, "RINGS", textL + (shaped ? 4 : 0), bankY, false);
+        Text.hudNumber(s, Integer.toString(profile.bank),
+                textL + (shaped ? 44 : 40) + 8 * Math.max(3, Integer.toString(profile.bank).length()), bankY, 1f);
+        Text.menuRight(s, Text.menuFit(s, msg(s, "shop.kept"), panelW - 130), textR, bankY + 4, Text.GREY, 1f);
+        y += shaped ? 7 : gap + 22;
+        int rowStep = switch (letters) { case ROM -> 13; case NAME -> 14; case SHAPED -> 16; };
+        int nameColW = letters == Text.Letters.ROM ? 128 : 112;
+        int lvlColX = textL + nameColW + 4;
+        int effColX = lvlColX + 56;
+        bar(s, textL, textR, y + rowStep * stage.menuIndex);
+        for (int r = 0; r <= Profile.SHOP_COUNT; r++) {
+            boolean selected = stage.menuIndex == r;
+            if (r == Profile.SHOP_COUNT) {
+                row(s, textL, textR, y, msg(s, "common.back_to_camp"), "", selected, Text.WHITE, Text.GREY);
                 break;
             }
-            int level = profile.shop[row], max = Profile.shopMax(row);
-            Draw.shadow(s, cursor + Profile.shopName(row), left + 10, y, 1, selected ? Draw.GOLD : Draw.WHITE, 1f);
-            String rank = max >= 10 ? "LV " + level : level + "/" + max;
-            Draw.shadow(s, rank, left + 132, y, 1, level >= max ? Draw.GREEN : Draw.CYAN, 1f);
-            Draw.shadow(s, Profile.shopEffect(row), left + 180, y, 1, Draw.GREY, 1f);
-            String cost = level >= max ? "MAX" : Integer.toString(Profile.shopCost(row, level));
-            Draw.shadow(s, cost, left + panelW - 10 - Draw.width(cost, 1), y, 1,
-                    level >= max ? Draw.GREEN : profile.canBuy(row) ? Draw.YELLOW : Draw.RED, 1f);
-            y += 14;
+            int level = profile.shop[r], max = Profile.shopMax(r);
+            Text.menu(s, Text.menuFit(s, shopName(s, r), nameColW), textL, y, selected ? Text.YELLOW : Text.WHITE, 1f);
+            String lvlStr = max >= 10
+                    ? msg(s, "hud.lv", Map.of("level", level))
+                    : msg(s, "shop.level_of", Map.of("level", level, "max", max));
+            Text.menu(s, Text.menuFit(s, lvlStr, 52), lvlColX, y, level >= max ? Text.YELLOW : Text.WHITE, 1f);
+            String cost = level >= max ? msg(s, "shop.max") : Integer.toString(Profile.shopCost(r, level));
+            Text.menu(s, Text.menuFit(s, shopEffect(s, r), textR - effColX - Text.menuWidth(s, cost) - 4), effColX, y, Text.GREY, 1f);
+            Text.menuRight(s, cost, textR, y, level >= max ? Text.YELLOW : profile.canBuy(r) ? Text.WHITE : Text.RED, 1f);
+            y += rowStep;
         }
-        Draw.centred(s, "ENTER BUYS A LEVEL - PRICES RISE EACH TIME", top + 199, 1, Draw.CYAN, 1f);
+        footer(s, msg(s, "shop.footer"), letters == Text.Letters.ROM ? 204 : lastLine(s));
     }
 
     private static void drawRules(ObjectServices s, Stage stage) {
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        int panelW = 340, left = (width - panelW) / 2, top = 20;
-        Draw.panel(s, left, top, panelW, 184, 0.95f);
-        Draw.centred(s, "EGGMAN'S RULES", top + 6, 2, Draw.RED, 1f);
+        Text.Letters letters = Text.letters(s);
+        // A rule is its name with its effect on the line below. In shaped script those would not all
+        // fit the screen, so the bottom of the page explains the selected rule.
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int panelW = 340, left = (width - panelW) / 2, top = switch (letters) { case ROM -> 16; case NAME -> 4; case SHAPED -> 10; };
+        panel(s, left, top, panelW, switch (letters) { case ROM -> 192; case NAME -> 214; case SHAPED -> 200; }, 1f);
+        int y = heading(s, msg(s, "rules.title"), left, top, panelW, 1f, true) + letters.above + (shaped ? 2 : 4);
         int bonus = Rules.totalBonus(profile.selectedRules());
-        Draw.centred(s, bonus == 0 ? "HARDER RUNS BANK MORE RINGS" : "HARDER RUNS BANK MORE RINGS: NOW +" + bonus + "%",
-                top + 26, 1, bonus == 0 ? Draw.GREY : Draw.YELLOW, 1f);
-        int y = top + 42;
-        for (int row = 0; row <= Rules.COUNT; row++) {
-            boolean selected = stage.menuIndex == row;
-            if (selected) Draw.rect(s, left + 6, y - 2, panelW - 12, 19, 0x2A3C90, 1f);
-            String cursor = selected ? "> " : "  ";
-            if (row == Rules.COUNT) {
-                Draw.shadow(s, cursor + "BACK TO CAMP", left + 10, y + 4, 1, selected ? Draw.GOLD : Draw.WHITE, 1f);
-                break;
-            }
-            boolean on = (profile.rules & 1 << row) != 0;
-            Draw.shadow(s, cursor + Rules.name(row), left + 10, y, 1, on ? Draw.RED : selected ? Draw.GOLD : Draw.WHITE, 1f);
-            String state = on ? "ON  +" + Rules.bonus(row) + "%" : "OFF +" + Rules.bonus(row) + "%";
-            Draw.shadow(s, state, left + panelW - 10 - Draw.width(state, 1), y, 1, on ? Draw.RED : Draw.GREY, 1f);
-            Draw.shadow(s, Rules.effect(row), left + 22, y + 9, 1, Draw.GREY, 1f);
-            y += 20;
+        String sub = bonus == 0
+                ? msg(s, "rules.subtitle_none")
+                : msg(s, "rules.subtitle_bonus", Map.of("bonus", bonus));
+        Text.menuCentred(s, Text.menuFit(s, sub, panelW - 16), y, bonus == 0 ? Text.GREY : Text.YELLOW, 1f);
+        y += shaped ? 19 : 16;
+        int textL = left + 12, textR = left + panelW - 12;
+        int innerW = textR - textL;
+        int below = letters == Text.Letters.ROM ? 9 : 12;
+        int rowStep = switch (letters) { case ROM -> 20; case NAME -> 25; case SHAPED -> 17; };
+        int chosen = y + rowStep * stage.menuIndex;
+        if (stage.menuIndex == Rules.COUNT) bar(s, textL, textR, chosen + 3);
+        else if (shaped) bar(s, textL, textR, chosen);
+        else Text.fill(s, textL - 4, chosen - letters.above, textR - textL + 8, rowStep, Text.alpha(blue(s), 0.9f));
+        for (int r = 0; r < Rules.COUNT; r++) {
+            boolean selected = stage.menuIndex == r, on = (profile.rules & 1 << r) != 0;
+            String stateStr = msg(s, on ? "rules.on" : "rules.off", Map.of("bonus", Rules.bonus(r)));
+            int stateW = Text.menuWidth(s, stateStr);
+            Text.menu(s, Text.menuFit(s, ruleName(s, r), Math.max(60, innerW - stateW - 8)), textL, y, on ? Text.RED : selected ? Text.YELLOW : Text.WHITE, 1f);
+            Text.menuRight(s, stateStr, textR, y, on ? Text.RED : Text.GREY, 1f);
+            if (!shaped) Text.menu(s, Text.menuFit(s, ruleEffect(s, r), innerW - 8), textL + 8, y + below, Text.GREY, 1f);
+            y += rowStep;
+        }
+        row(s, textL, textR, y + 3, msg(s, "common.back_to_camp"), "", stage.menuIndex == Rules.COUNT, Text.WHITE, Text.GREY);
+        if (shaped && stage.menuIndex < Rules.COUNT) {
+            Text.menuCentred(s, Text.menuFit(s, ruleEffect(s, stage.menuIndex), innerW), y + 25, Text.WHITE, 1f);
         }
     }
 
@@ -678,120 +926,187 @@ final class Hud {
         };
     }
 
+    /** Pages a tab of the records takes. Outside English half the evolutions fill one, in shaped script half the upgrades too. */
+    private static int recordParts(ObjectServices s, int tab) {
+        Text.Letters letters = Text.letters(s);
+        return tab == 2 && letters != Text.Letters.ROM || tab == 1 && letters == Text.Letters.SHAPED ? 2 : 1;
+    }
+
+    /** Pages in the records. */
+    static int recordPages(ObjectServices s) {
+        int pages = 0;
+        for (int tab = 0; tab < Stage.RECORD_TABS; tab++) pages += recordParts(s, tab);
+        return pages;
+    }
+
     private static void drawRecords(ObjectServices s, Stage stage) {
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        int panelW = 380, left = (width - panelW) / 2, top = 4;
-        Draw.panel(s, left, top, panelW, 216, 0.95f);
-        int x = left + 10;
-        for (int tab = 0; tab < Stage.RECORD_TABS; tab++) {
-            String name = tabName(tab);
-            boolean on = stage.recordsTab == tab;
-            if (on) Draw.rect(s, x - 3, top + 4, Draw.width(name, 1) + 6, 11, 0x2A3C90, 1f);
-            Draw.shadow(s, name, x, top + 6, 1, on ? Draw.GOLD : Draw.GREY, 1f);
-            x += Draw.width(name, 1) + 14;
+        int open = 0, part = stage.recordsPage % recordPages(s);
+        while (part >= recordParts(s, open)) part -= recordParts(s, open++);
+        Text.Letters letters = Text.letters(s);
+        boolean rom = letters == Text.Letters.ROM, shaped = letters == Text.Letters.SHAPED;
+        int panelW = 384, left = (width - panelW) / 2, top = 4;
+        panel(s, left, top, panelW, 216, 1f);
+        int y = heading(s, tabName(s, open), left, top, panelW, 1f, false) + letters.above + 2;
+        if (recordParts(s, open) > 1) {
+            Text.menuRight(s, (part + 1) + "/" + recordParts(s, open), left + panelW - 10, top + 8, Text.WHITE, 1f);
         }
-        int y = top + 22;
-        switch (stage.recordsTab) {
+        // The four tabs as a level-select style strip: the open one yellow.
+        int textL = left + (rom ? 12 : 9), textR = left + panelW - 12;
+        int x = textL;
+        int tabGap = 12;
+        for (int tab = 0; tab < Stage.RECORD_TABS; tab++) {
+            String name = tabName(s, tab);
+            Text.menu(s, name, x, y, open == tab ? Text.YELLOW : Text.GREY, 1f);
+            x += Text.menuWidth(s, name) + tabGap;
+        }
+        y += rom ? 14 : letters.rows + 1;
+        switch (open) {
             case 0 -> {
-                String[] lines = {
-                        "RUNS " + profile.runs + "   WINS " + profile.wins,
-                        "BEST ZONES CLEARED " + profile.bestStages,
-                        "BEST COMBO " + profile.bestCombo + "   BEST LEVEL " + profile.bestLevel,
-                        "BEST RUN KOS " + profile.bestKills + "   TOTAL KOS " + profile.totalKills,
-                        "ELITES DEFEATED " + profile.totalElites,
-                        "RINGS BANKED IN TOTAL " + profile.bankedTotal,
-                        "CHAOS EMERALDS " + profile.emeraldCount() + "/7",
+                String[][] lines = {
+                        {msg(s, "records.runs"), Integer.toString(profile.runs)},
+                        {msg(s, "records.wins"), Integer.toString(profile.wins)},
+                        {msg(s, "records.best_zones"), Integer.toString(profile.bestStages)},
+                        {msg(s, "records.best_combo"), Integer.toString(profile.bestCombo)},
+                        {msg(s, "records.best_level"), Integer.toString(profile.bestLevel)},
+                        {msg(s, "records.best_kills"), Integer.toString(profile.bestKills)},
+                        {msg(s, "records.total_kills"), Integer.toString(profile.totalKills)},
+                        {msg(s, "records.elites"), Integer.toString(profile.totalElites)},
+                        {msg(s, "records.banked_total"), Integer.toString(profile.bankedTotal)},
+                        {msg(s, "records.emeralds"), msg(s, "records.emeralds_val", Map.of("count", profile.emeraldCount(), "total", Profile.EMERALDS))},
                 };
-                for (String line : lines) { Draw.shadow(s, line, left + 12, y, 1, Draw.WHITE, 1f); y += 11; }
+                if (rom) {
+                    for (String[] line : lines) {
+                        Text.menu(s, line[0], textL, y, Text.YELLOW, 1f);
+                        Text.menu(s, line[1], textL + 200, y, Text.WHITE, 1f);
+                        y += 10;
+                    }
+                } else {
+                    // Taller lines stand in two columns of five; the first is as wide as it needs to be.
+                    int split = 0;
+                    for (int i = 0; i < 5; i++) split = Math.max(split, Text.menuWidth(s, lines[i][0]) + 8 + Text.menuWidth(s, lines[i][1]));
+                    for (int i = 0; i < lines.length; i++) {
+                        int from = i < 5 ? textL : textL + split + 16, to = i < 5 ? textL + split : textR;
+                        row(s, from, to, y + i % 5 * letters.rows, lines[i][0], lines[i][1], false, Text.YELLOW, Text.WHITE);
+                    }
+                    y += 5 * letters.rows;
+                }
                 y += 4;
-                Draw.shadow(s, "LONGEST UNLIMITED SURVIVAL", left + 12, y, 1, Draw.CYAN, 1f);
-                y += 11;
+                Text.menu(s, Text.menuFit(s, msg(s, "records.longest_unlimited"), 360), textL, y, Text.YELLOW, 1f);
+                y += rom ? 11 : letters.rows;
+                int step = rom ? 10 : 13;
                 for (int stageIndex = 0; stageIndex < Stages.DEZ; stageIndex++) {
                     int seconds = profile.bestUnlimited[stageIndex];
-                    String time = seconds <= 0 ? "--" : clock(seconds * 60);
+                    String time = seconds <= 0 ? "" : clock(seconds * 60);
                     int column = stageIndex % 3, row = stageIndex / 3;
-                    Draw.shadow(s, Stages.name(stageIndex) + " " + time, left + 12 + column * 122, y + row * 11, 1,
-                            seconds > 0 ? Draw.WHITE : Draw.GREY, 1f);
+                    String name = Stages.name(stageIndex);
+                    if (rom) name = name.length() > 9 ? name.substring(0, 9) : name;
+                    Text.menu(s, name, textL + column * 124, y + row * step, seconds > 0 ? Text.WHITE : Text.GREY, 1f);
+                    if (seconds > 0) Text.menuRight(s, time, textL + column * 124 + 116, y + row * step, Text.WHITE, 1f);
                 }
             }
             case 1 -> {
                 int pool = profile.upgradePool();
-                for (int id = 0; id < Upgrades.COUNT; id++) {
+                int each = Upgrades.COUNT / recordParts(s, 1), step = switch (letters) { case ROM -> 12; case NAME -> 13; case SHAPED -> 22; };
+                for (int id = part * each; id < (part + 1) * each; id++) {
                     boolean unlocked = Upgrades.core(id) || (pool & 1 << id) != 0;
-                    int column = id % 2, row = id / 2;
-                    int cx = left + 12 + column * 184, cy = y + row * 14;
-                    Draw.shadow(s, Upgrades.name(id), cx, cy, 1, unlocked ? Upgrades.kindColour(id) : 0x606880, 1f);
-                    if (!unlocked) {
-                        String need = Upgrades.unlockShort(id);
-                        Draw.shadow(s, need, cx + 176 - Draw.width(need, 1), cy, 1, Draw.GREY, 1f);
-                    }
+                    int column = id % 2, row = id % each / 2;
+                    int cx = textL + column * 184, cy = y + (shaped ? 4 : 0) + row * step;
+                    String req = unlocked ? "" : upgradeUnlockShort(s, id);
+                    int reqW = req.isEmpty() ? 0 : Math.min(100, Text.menuWidth(s, req));
+                    String fitReq = req.isEmpty() ? "" : Text.menuFit(s, req, reqW);
+                    Text.menu(s, Text.menuFit(s, upgradeName(s, id), unlocked ? 174 : Math.max(60, 172 - Text.menuWidth(s, fitReq))),
+                            cx, cy, unlocked ? Text.WHITE : Text.GREY, 1f);
+                    if (!fitReq.isEmpty()) Text.menuRight(s, fitReq, cx + 176, cy, Text.GREY, 1f);
                 }
             }
             case 2 -> {
-                for (int evo = 0; evo < Upgrades.EVOLUTIONS; evo++) {
+                // Three lines each: the name, then the weapon and the partner it grows from.
+                int each = Upgrades.EVOLUTIONS / recordParts(s, 2);
+                int line = switch (letters) { case ROM -> 9; case NAME -> 14; case SHAPED -> 16; };
+                int step = switch (letters) { case ROM -> 27; case NAME -> 50; case SHAPED -> 51; };
+                for (int evo = part * each; evo < (part + 1) * each; evo++) {
                     boolean seen = (profile.evolutionsSeen & 1 << evo) != 0;
-                    int column = evo % 2, row = evo / 2;
-                    int cx = left + 12 + column * 184, cy = y + row * 30;
-                    Draw.shadow(s, seen ? Upgrades.evoName(evo) : "???", cx, cy, 1, seen ? Draw.PINK : Draw.GREY, 1f);
-                    Draw.text(s, "MAX " + Upgrades.name(Upgrades.evoBase(evo)), cx + 6, cy + 9, 1, Draw.WHITE, 1f);
-                    Draw.text(s, "+ " + Upgrades.name(Upgrades.evoPartner(evo)), cx + 6, cy + 18, 1, Draw.GREY, 1f);
+                    int column = evo % 2, row = evo % each / 2;
+                    int cx = textL + column * 184, cy = y + row * step;
+                    Text.menu(s, seen ? Text.menuFit(s, evoName(s, evo), 174) : "*****", cx, cy, seen ? Text.YELLOW : Text.GREY, 1f);
+                    Text.menu(s, Text.menuFit(s, msg(s, "records.evo_max", Map.of("weapon", upgradeName(s, Upgrades.evoBase(evo)))), 166),
+                            cx + 8, cy + line, Text.WHITE, 1f);
+                    Text.menu(s, Text.menuFit(s, msg(s, "records.evo_and", Map.of("partner", upgradeName(s, Upgrades.evoPartner(evo)))), 166),
+                            cx + 8, cy + 2 * line, Text.GREY, 1f);
                 }
             }
             default -> {
                 for (int id = 0; id < Species.COUNT; id++) {
                     int kills = profile.speciesKills[id];
                     int column = id % 3, row = id / 3;
-                    String line = kills > 0 ? s.gameService(Definitions.class).species(id).name() + " " + kills : "???";
-                    Draw.shadow(s, line, left + 12 + column * 122, y + row * 13, 1, kills > 0 ? Draw.WHITE : Draw.GREY, 1f);
+                    int cx = textL + column * 124, cy = y + row * 13;
+                    if (kills == 0) {
+                        Text.menu(s, "*****", cx, cy, Text.GREY, 1f);
+                        continue;
+                    }
+                    String count = Integer.toString(kills), name = s.gameService(Definitions.class).species(id).name();
+                    Text.menu(s, Text.menuFit(s, name, 112 - Text.menuWidth(s, count)), cx, cy, Text.WHITE, 1f);
+                    Text.menuRight(s, count, cx + 116, cy, Text.YELLOW, 1f);
                 }
             }
         }
-        Draw.centred(s, "LEFT/RIGHT TURN THE PAGE   ENTER BACK TO CAMP", top + 205, 1, Draw.CYAN, 1f);
+        footer(s, msg(s, "records.footer"), shaped ? lastLine(s) : 211);
     }
 
-    private static void drawEmeralds(ObjectServices s, Profile profile, int x, int y) {
-        int[] colours = {0x40E040, 0xE0E040, 0x4080FF, 0xFF60A0, 0xE04040, 0xE0E0E0, 0x40E0E0};
-        for (int i = 0; i < Profile.EMERALDS; i++) {
-            boolean owned = profile.hasEmerald(i);
-            int cx = x + i * 12 + 5;
-            for (int dy = 0; dy < 9; dy++) {
-                int half = dy < 3 ? 2 + dy : 6 - (dy - 3);
-                if (half < 0) continue;
-                Draw.rect(s, cx - half, y + dy, half * 2 + 1, 1, owned ? colours[i] : 0x303850, 1f);
-            }
-        }
+    /** The Chaos Emerald count, in the menu font. */
+    private static void drawEmeralds(ObjectServices s, Profile profile, int y) {
+        Text.menuCentred(s, msg(s, "camp.emeralds", Map.of("count", profile.emeraldCount(), "total", Profile.EMERALDS)), y,
+                profile.allEmeralds() ? Text.YELLOW : Text.WHITE, 1f);
     }
 
-    // ---- Zone clear ----
+    // ---- Zone clear: Sonic 2's results screen ----
     private static void drawClear(ObjectServices s, Stage stage, RunState run) {
         int width = s.camera().getWidth();
         var arena = stage.arena();
         int next = arena.stage() + 1;
-        int panelW = 320, left = (width - panelW) / 2, top = 24;
-        int panelH = 92 + stage.clearChoices * 12;
-        Draw.panel(s, left, top, panelW, panelH, 0.93f);
-        Draw.centred(s, Stages.name(arena.stage()) + " CLEAR!", top + 6, 2, Draw.GOLD, 1f);
-        Draw.shadow(s, "BADNIKS " + stage.stageKills + "   BEST COMBO " + run.bestCombo + "   LV " + (run.level + 1),
-                left + 10, top + 26, 1, Draw.WHITE, 1f);
+        Text.Letters letters = Text.letters(s);
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int notes = (stage.emeraldNew ? 1 : 0) + (stage.newUnlocks != 0 ? 1 : 0);
+        int rowStep = letters.rows, noteStep = letters == Text.Letters.ROM ? 10 : letters.rows, tally = shaped ? 17 : 16;
+        int panelW = 376, panelH = Text.bandHeight(s) + 26 + 3 * tally + notes * noteStep + (1 + stage.clearChoices) * rowStep;
+        int left = (width - panelW) / 2, top = Math.min(20, (224 - panelH) / 2);
+        panel(s, left, top, panelW, panelH, 1f);
+        int y = heading(s, msg(s, "clear.title", Map.of("zone", Stages.name(arena.stage()))), left, top, panelW, 1f, false) + 8;
+        int textL = width / 2 - 136, textR = width / 2 + 136;
+        // Results rows: yellow names, HUD counter digits, as Sonic 2 tallies its bonuses.
+        result(s, msg(s, "results.badniks"), stage.stageKills, textL, textR, y);
+        result(s, msg(s, "results.best_combo"), run.bestCombo, textL, textR, y + tally);
+        result(s, msg(s, "results.level"), run.level + 1, textL, textR, y + 2 * tally);
+        y += 3 * tally + 2 + letters.above;
         if (stage.emeraldNew) {
-            Draw.shadow(s, "CHAOS EMERALD! " + Profile.emeraldEffect(arena.stage()), left + 10, top + 38, 1,
-                    Draw.GREEN, 1f);
+            Text.menuCentred(s, Text.menuFit(s, msg(s, "clear.emerald_reward", Map.of("effect", emeraldEffect(s, arena.stage()))), panelW - 16),
+                    y, Text.YELLOW, 1f);
+            y += noteStep;
         }
         if (stage.newUnlocks != 0) {
-            Draw.shadow(s, "UNLOCKED: " + unlockList(stage.newUnlocks), left + 10, top + 44, 1, Draw.PINK, 1f);
+            Text.menuCentred(s, Text.menuFit(s, msg(s, "clear.unlocked", Map.of("items", unlockList(s, stage.newUnlocks))), panelW - 16),
+                    y, Text.YELLOW, 1f);
+            y += noteStep;
         }
-        Draw.shadow(s, "CHOOSE THE NEXT ZONE:", left + 10, top + 54, 1, Draw.CYAN, 1f);
-        int y = top + 68;
+        y += 2;
+        Text.menu(s, msg(s, "clear.next_zone"), left + 12, y, Text.GREY, 1f);
+        y += rowStep;
+        bar(s, left + 12, left + panelW - 12, y + rowStep * stage.menuIndex);
         for (int i = 0; i < stage.clearChoices; i++) {
             boolean selected = stage.menuIndex == i;
-            String label = i == stage.clearChoices - 1 ? "RETIRE AND BANK YOUR RINGS"
-                    : Stages.name(next) + (Stages.acts(next) > 1 ? " ACT " + (i + 1) : "") + " - "
-                    + Stages.actFlavour(i);
-            if (selected) Draw.rect(s, left + 6, y - 2, panelW - 12, 11, 0x2A3C90, 1f);
-            Draw.shadow(s, (selected ? "> " : "  ") + label, left + 10, y, 1, selected ? Draw.GOLD : Draw.WHITE, 1f);
-            y += 12;
+            String label = i == stage.clearChoices - 1 ? msg(s, "clear.retire")
+                    : Stages.name(next) + (Stages.acts(next) > 1 ? " " + (i + 1) : "");
+            String detail = i == stage.clearChoices - 1 ? "" : msg(s, "act.flavour." + i);
+            row(s, left + 12, left + panelW - 12, y, label, detail, selected, Text.WHITE, Text.GREY);
+            y += rowStep;
         }
+    }
+
+    private static void result(ObjectServices s, String label, int value, int left, int right, int y) {
+        Text.menu(s, label, left, y + 4, Text.YELLOW, 1f);
+        Text.hudNumber(s, Integer.toString(value), right, y, 1f);
     }
 
     /** Upgrade names for an unlock mask, abbreviated past two. */
@@ -808,40 +1123,59 @@ final class Hud {
         return out.toString();
     }
 
+    private static String unlockList(ObjectServices s, int mask) {
+        String first = null, second = null;
+        int total = Integer.bitCount(mask);
+        for (int id = 0; id < Upgrades.COUNT; id++) {
+            if ((mask & 1 << id) == 0) continue;
+            if (first == null) first = upgradeName(s, id);
+            else if (second == null) { second = upgradeName(s, id); break; }
+        }
+        if (first == null) return "";
+        if (total == 1) return first;
+        if (total == 2) return msg(s, "unlock.list_two", Map.of("first", first, "second", second));
+        return msg(s, "unlock.list_more", Map.of("first", first, "second", second, "more", total - 2));
+    }
+
     // ---- Game over / victory ----
     private static void drawGameOver(ObjectServices s, Stage stage, boolean won) {
         var run = s.gameService(RunState.class);
         var profile = s.gameService(Profile.class);
         int width = s.camera().getWidth();
-        int panelW = 300, left = (width - panelW) / 2, top = 30;
+        Text.Letters letters = Text.letters(s);
+        boolean shaped = letters == Text.Letters.SHAPED;
+        int panelW = 344, left = (width - panelW) / 2, top = switch (letters) { case ROM -> 26; case NAME -> 22; case SHAPED -> 8; };
+        int panelH = shaped ? 162 : 164, line = shaped ? 17 : 16;
         float alpha = Math.min(1f, stage.phaseFrames / 30f);
-        Draw.panel(s, left, top, panelW, 156, 0.93f * alpha);
-        Draw.centred(s, won ? "YOU BEAT EGGMAN!" : "GAME OVER", top + 8, 3, won ? Draw.GOLD : Draw.RED, alpha);
-        int y = top + 40;
-        String[] lines = {
-                "ZONES CLEARED  " + run.stagesCleared,
-                "BADNIKS        " + run.kills,
-                "BEST COMBO     " + run.bestCombo,
-                "LEVEL          " + (run.level + 1),
-                "TIME           " + clock(run.frames),
-        };
-        for (String line : lines) {
-            Draw.shadow(s, line, left + 40, y, 1, Draw.WHITE, alpha);
-            y += 11;
-        }
-        String bonus = run.rules != 0 ? " (RULES +" + Rules.totalBonus(run.rules) + "%)" : "";
-        Draw.shadow(s, "RINGS BANKED +" + stage.bankedThisRun + bonus + "   BANK " + profile.bank, left + 40, y + 4, 1,
-                Draw.YELLOW, alpha);
-        if (stage.newUnlocks != 0) {
-            Draw.centred(s, "NEW UPGRADES: " + unlockList(stage.newUnlocks), y + 16, 1, Draw.PINK, alpha);
-        }
+        panel(s, left, top, panelW, panelH, alpha);
+        int y = heading(s, msg(s, won ? "gameover.victory" : "gameover.defeat"), left, top, panelW, alpha, !won) + 8;
+        if (alpha < 1f) return;
+        int textL = width / 2 - 126, textR = width / 2 + 126;
+        result(s, msg(s, "results.zones_cleared"), run.stagesCleared, textL, textR, y);
+        result(s, msg(s, "results.badniks"), run.kills, textL, textR, y + line);
+        result(s, msg(s, "results.best_combo"), run.bestCombo, textL, textR, y + 2 * line);
+        Text.menu(s, msg(s, "results.time"), textL, y + 3 * line + 4, Text.YELLOW, 1f);
+        Text.hudNumber(s, clock(run.frames), textR, y + 3 * line, 1f);
+        y += 4 * line + 6;
+        // The ring bank: what this run added, in the HUD's own RINGS lettering.
+        Text.hudLabel(s, "RINGS", textL, y, false);
+        Text.hudNumber(s, Integer.toString(stage.bankedThisRun), textR, y, 1f);
+        y += shaped ? 24 : 20;
+        Text.menuRight(s, msg(s, "gameover.bank_total", Map.of("total", profile.bank)), textR, y, Text.WHITE, 1f);
+        y += letters.rows;
+        String note = stage.newUnlocks != 0 ? msg(s, "gameover.new_unlocks", Map.of("items", unlockList(s, stage.newUnlocks)))
+                : run.rules != 0 ? msg(s, "gameover.rules_bonus", Map.of("bonus", Rules.totalBonus(run.rules))) : "";
+        Text.menuCentred(s, Text.menuFit(s, note, panelW - 24), y, stage.newUnlocks != 0 ? Text.YELLOW : Text.RED, 1f);
         if (stage.phaseFrames < 60) return;
-        y = top + 128;
-        String[] options = {"TRY AGAIN", "TITLE"};
+        String[] options = {msg(s, "gameover.try_again"), msg(s, "gameover.title")};
+        int optY = top + panelH + 4 + letters.above;
+        int maxOptW = Math.max(Text.menuWidth(s, options[0]), Text.menuWidth(s, options[1]));
+        int optW = Math.min(width - 20, Math.max(120, maxOptW + 24)), optL = (width - optW) / 2;
+        int optStep = letters.rows;
+        panel(s, optL, optY - letters.above - 2, optW, optStep * 2 + 6, 1f);
         for (int i = 0; i < options.length; i++) {
             boolean selected = stage.menuIndex == i;
-            Draw.shadow(s, (selected ? "> " : "  ") + options[i], left + 110, y + i * 12, 1,
-                    selected ? Draw.GOLD : Draw.WHITE, 1f);
+            Text.menuCentred(s, options[i], optY + i * optStep, selected ? Text.YELLOW : Text.WHITE, 1f);
         }
     }
 }

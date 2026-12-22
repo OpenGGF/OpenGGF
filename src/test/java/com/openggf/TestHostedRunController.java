@@ -14,17 +14,26 @@ import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
 import com.openggf.control.PlayerInputState;
+import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.GameModule;
+import com.openggf.game.RomDataSource;
 import com.openggf.game.ghost.GhostRenderRegistry;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSession;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunInput;
+import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunSpec;
 import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.version.AppVersion;
 import org.junit.jupiter.api.Test;
 
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -40,6 +49,8 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_A;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 
 class TestHostedRunController {
     private static final RunSpec SPEC = new RunSpec("s3k", 0, 0, "sonic", GameplayRunPolicy.isolatedAct());
@@ -95,6 +106,38 @@ class TestHostedRunController {
             controller.end(RunEndReason.LEFT);
         } finally {
             audio.destroy();
+        }
+    }
+
+    @Test
+    void levelReadyFingerprintsOnlyTheCartridgePinnedToTheRun() {
+        var fingerprints = new ArrayList<String>();
+        controller.begin(SPEC, new RunHost() {
+            @Override public void onLevelReady(RunLevelStart start) {
+                fingerprints.add(start.determinismFingerprint());
+            }
+        });
+        var module = mock(GameModule.class);
+        var bootstrap = new WorldSession(module);
+        try (var sessions = mockStatic(SessionManager.class);
+             var services = mockStatic(GameServices.class)) {
+            sessions.when(SessionManager::getCurrentWorldSession).thenReturn(bootstrap);
+            controller.onLevelReady(false);
+            services.verify(GameServices::configuration, never());
+            assertEquals(List.of(AppVersion.get() + ":0"), fingerprints);
+
+            // One word after the cartridge header gives the run a non-zero checksum.
+            byte[] bytes = new byte[0x202];
+            bytes[0x200] = 0x12;
+            bytes[0x201] = 0x34;
+            try (var rom = Rom.fromReader(RomByteReader.fromBytes(bytes), "run")) {
+                var pinned = new WorldSession(module, module, new RomDataSource(rom, "run"), null);
+                sessions.when(SessionManager::getCurrentWorldSession).thenReturn(pinned);
+                controller.onLevelReady(false);
+                assertEquals(List.of(AppVersion.get() + ":0", AppVersion.get() + ":1234"), fingerprints);
+            }
+            assertThrows(UncheckedIOException.class, () -> controller.onLevelReady(false, true));
+            assertEquals(2, fingerprints.size(), "a broken cartridge must not announce another start");
         }
     }
 

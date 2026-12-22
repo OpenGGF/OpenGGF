@@ -1,0 +1,14 @@
+formatVersion: 1
+id: tractor-factor
+name: Tractor Factor
+version: 0.1.0
+authors:
+  - OpenGGF contributors
+description: Take a tractor through every loop you can find. Tails fits increasingly agricultural upgrades. Knuckles inspects the vehicle.
+engineApiRange: ">=0.7.0 <0.8.0"
+type: patch
+baseGame: any
+entrypoint: tractor.TractorFactorMod
+dependencies: []
+audioOverrides: {}
+artOverrides: {}

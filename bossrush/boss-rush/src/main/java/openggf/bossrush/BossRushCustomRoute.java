@@ -1,5 +1,6 @@
 package openggf.bossrush;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneStorage;
 import openggf.bossrush.BossRushSettings.Character;
 
@@ -33,6 +34,10 @@ final class BossRushCustomRoute {
                 List<BossRushEncounter> encounters, boolean finaleOnly) {
         int fights() {
             return encounters.size();
+        }
+
+        String detail(ModMessages messages) {
+            return messages == null ? detail : unitDetail(encounters, finaleOnly, messages);
         }
     }
 
@@ -96,6 +101,10 @@ final class BossRushCustomRoute {
     }
 
     private static String unitDetail(List<BossRushEncounter> group, boolean finaleOnly) {
+        return unitDetail(group, finaleOnly, null);
+    }
+
+    private static String unitDetail(List<BossRushEncounter> group, boolean finaleOnly, ModMessages messages) {
         String game = switch (group.getFirst().gameId()) {
             case "s1" -> "Sonic 1";
             case "s2" -> "Sonic 2";
@@ -103,15 +112,38 @@ final class BossRushCustomRoute {
             default -> group.getFirst().gameId();
         };
         String names = group.stream().map(BossRushEncounter::name).collect(Collectors.joining(" \u2192 "));
-        var sb = new StringBuilder(game).append(": ").append(names);
+        if (messages == null) {
+            var sb = new StringBuilder(game).append(": ").append(names);
+            if (group.size() > 1) {
+                sb.append(" (").append(group.size()).append(" fights)");
+            }
+            if (finaleOnly) {
+                int minRings = group.getFirst().minimumRings();
+                sb.append(minRings > 0 ? " - final (" + minRings + "+ rings)" : " - final");
+            }
+            return sb.toString();
+        }
+        int minRings = finaleOnly ? group.getFirst().minimumRings() : 0;
+        if (group.size() > 1 && finaleOnly && minRings > 0) {
+            return messages.text("picker.unit.multi_final_rings",
+                    Map.of("game", game, "names", names, "count", group.size(), "rings", minRings));
+        }
+        if (group.size() > 1 && finaleOnly) {
+            return messages.text("picker.unit.multi_final",
+                    Map.of("game", game, "names", names, "count", group.size()));
+        }
         if (group.size() > 1) {
-            sb.append(" (").append(group.size()).append(" fights)");
+            return messages.text("picker.unit.multi",
+                    Map.of("game", game, "names", names, "count", group.size()));
+        }
+        if (finaleOnly && minRings > 0) {
+            return messages.text("picker.unit.final_rings",
+                    Map.of("game", game, "names", names, "rings", minRings));
         }
         if (finaleOnly) {
-            int minRings = group.getFirst().minimumRings();
-            sb.append(minRings > 0 ? " - final (" + minRings + "+ rings)" : " - final");
+            return messages.text("picker.unit.final", Map.of("game", game, "names", names));
         }
-        return sb.toString();
+        return messages.text("picker.unit.single", Map.of("game", game, "names", names));
     }
 
     static String gameBadge(String gameId) {

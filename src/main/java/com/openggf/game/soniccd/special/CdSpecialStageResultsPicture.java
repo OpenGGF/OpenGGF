@@ -24,8 +24,6 @@ final class CdSpecialStageResultsPicture {
     private static final int VSCROLL_A = 0x10;
     /** Header tilemaps by {@link CdSpecialStageResults.Header} ordinal ({@code DrawResultsBase}, Main.asm:495-503). */
     private static final int[] HEADER_MAPS = {0x3D, 0x3E, 0x3F};
-    /** Time Stone tilemaps $29-$2F, one per {@code timeStones} bit (Main.asm:505-548). */
-    private static final int FIRST_STONE_MAP = 0x29;
     /** {@code .DrawSmallText}: {@code move.l #$33323130,d5} and {@code #$363534} (Main.asm:550-554). */
     private static final int[] SMALL_TEXT_MAPS = {0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36};
     /**
@@ -77,7 +75,9 @@ final class CdSpecialStageResultsPicture {
     /** {@code DrawResultsBase} (scddisasm/src/Special Stage/Main.asm:495-555). */
     private void drawResultsBase(CdSpecialStageResults.Header header, int timeStones) throws IOException {
         drawTilemap(HEADER_MAPS[header.ordinal()]);
-        for (int bit = 0; bit < 7; bit++) if ((timeStones & (1 << bit)) != 0) drawTilemap(FIRST_STONE_MAP + bit);
+        for (int bit = 0; bit < CdSpecialStageAssets.TIME_STONE_COUNT; bit++) {
+            if ((timeStones & (1 << bit)) != 0) drawTilemap(CdSpecialStageAssets.FIRST_STONE_MAP + bit);
+        }
         for (int id : SMALL_TEXT_MAPS) drawTilemap(id);
     }
 

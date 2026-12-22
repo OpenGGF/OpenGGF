@@ -16,11 +16,11 @@ final class FarmerSelect implements Screen {
         return i == 0 ? "sonic" : i == 1 ? "tails" : "knuckles";
     }
 
-    private static String perk(int i) {
+    private static String perk(Shell shell, int i) {
         return switch (i) {
-            case 0 -> "FASTEST. SPIN DASH TILLS A WHOLE ROW.";
-            case 1 -> "FLIES. HIS TAILS WATER TWO PLOTS.";
-            default -> "GLIDES, CLIMBS AND DIGS UP FINDS.";
+            case 0 -> shell.t("farmer.perk.sonic");
+            case 1 -> shell.t("farmer.perk.tails");
+            default -> shell.t("farmer.perk.knuckles");
         };
     }
 
@@ -51,19 +51,23 @@ final class FarmerSelect implements Screen {
     @Override
     public void draw(Shell shell, SceneCanvas canvas) {
         int w = canvas.width();
-        Text.panel(canvas, 30, 40, w - 60, 140);
-        Text.centred(canvas, "WHO WILL FARM THE VALLEY?", 50, Text.YELLOW);
+        Text.panel(canvas, 20, 36, w - 40, 152);
+        Text.centred(canvas, shell.t("farmer.choose_title"), 46, Text.YELLOW);
         for (int i = 0; i < 3; i++) {
             int cx = w / 2 + (i - 1) * 100;
             SceneSprite pose = wait.pose(shell.art.farmer(code(i)));
             SceneDraw style = i == cursor ? SceneDraw.plain() : SceneDraw.plain().withTint(0xFF808080);
-            float originY = 120 - (pose.height() - pose.originY());
+            float originY = 116 - (pose.height() - pose.originY());
             if (i == 1) Anim.drawTails(canvas, shell.art.tailsTails, wait.id(), shell.ticks, cx, originY, style);
             canvas.draw(pose, cx, originY, style);
-            String name = code(i).toUpperCase();
-            Text.shadow(canvas, name, cx - canvas.textWidth(name) / 2, 128, i == cursor ? Text.YELLOW : Text.GREY);
+            String name = starpost.core.Msg.farmerName(shell.messages(), code(i));
+            Text.shadow(canvas, name, cx - canvas.textWidth(name) / 2, 124, i == cursor ? Text.YELLOW : Text.GREY);
         }
-        Text.centred(canvas, perk(cursor), 150, Text.WHITE);
-        Text.centred(canvas, "LEFT/RIGHT CHOOSE   CONFIRM START", 164, Text.GREY);
+        java.util.List<String> perkLines = Text.wrap(canvas, perk(shell, cursor), w - 60, shell.langTag());
+        int pitch = Math.min(13, Text.lineHeight(canvas, perkLines));
+        for (int i = 0; i < Math.min(2, perkLines.size()); i++) {
+            Text.centred(canvas, perkLines.get(i), 144 + i * pitch, Text.WHITE);
+        }
+        Text.centred(canvas, shell.t("farmer.controls"), 172, Text.GREY);
     }
 }

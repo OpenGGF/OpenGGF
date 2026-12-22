@@ -6,7 +6,7 @@ and the folders it reads.*
 
 | You build | You learn | Checkpoint |
 | --- | --- | --- |
-| MICA on the HUD, lives, signposts, results, titles, special stages, continue and data select | `CharacterPresentation`, frame tables, title mascots, oriented stage drawings, and the native rendering rules | the finished example |
+| MICA on the HUD, lives, signposts, results, titles, special stages, continue and data select | `CharacterPresentation`, frame tables, title mascots, title music in OpenSMPS-Deck, oriented stage drawings and the native rendering rules | the finished example |
 
 Gameplay is one surface of many. A first playable still shows Sonic's face on the
 lives counter and the signpost, and Sonic on the title screen. Each of those is a slot
@@ -121,6 +121,92 @@ and inside the ring's aperture the removed pixels are filled with black rather t
 showing the sky. The reference's
 [native title mascots](../../characters.md#native-title-mascots) section is the full
 contract.
+
+#### How we made the music in OpenSMPS-Deck
+
+We wanted MICA and TALON to have their own tune and still sound like
+each game. We started with the Suno chiptune remix of Raiscan’s
+*Run Into the Sunshine*. The clearest synth melody was on the track
+labelled *Vocals*. We listened to it on its own, then checked the timing
+and pitch bends against the synth track and the full mix. For the last
+refrain we went back to the sung original and gave the vocal line to a synth.
+
+We transcribed the notes and pitch changes phrase by phrase. A script
+turned them into named clips in the [Timeline Studio score](../../../../examples/mica-and-talon/tools/music/run-into-the-sunshine.smps.json).
+We used [OpenSMPS-Deck](https://github.com/raiscan/open-smps-deck) to
+compile the score into SMPS sequences, listen to individual parts and
+compare the whole arrangement with the recording. OpenGGF plays the
+sequences through its Mega Drive sound chip emulators.
+
+**Listen to the hook.** Find `Hook B / Lead` at about **0:29** in the
+full score. We had five FM synth channels, three PSG channels for tones
+and noise, and one DAC channel for samples.
+
+| Deck lanes | What to listen for |
+| --- | --- |
+| FM1 and FM2 | The bright Sky Sanctuary lead over the Azure Lake bass |
+| FM3 and FM4 | The keyboard chords, split left and right |
+| FM5 | A reply in the gaps or a quieter copy of the lead |
+| PSG1, PSG2 and PSG3 | A pulse, a chime and the hi-hats |
+| DAC | The drum hits. A kick and snare that land together share one sample. |
+
+Listen for the slide from C to D♭ at **0:34**. In `Hook B / Lead` it
+starts at tick 336. We split the slide into short notes and used
+`DETUNE` to adjust the pitch at each step. `HOLD` joins the notes so
+you hear the synth strike just once. That slide became the opening
+of the melody in Sonic 1 and 2.
+
+<details>
+<summary>Hear the lead with and without its echo in Deck</summary>
+
+In the next phrase, `Stabs / Lead`, FM1 holds a high A♭ at **0:45**.
+We put the same note on FM5 at a lower volume, 12 ticks later. At 60
+ticks per second that’s a fifth of a second.
+
+From the checkout or creator kit root, set `DECK_JAR` to the
+[Deck headless JAR](https://github.com/raiscan/open-smps-deck/blob/master/headless/README.md)
+and `S3K_ROM` to your Sonic 3 & Knuckles ROM. Choose fresh output names.
+
+```sh
+score=examples/mica-and-talon/tools/music/run-into-the-sunshine.smps.json
+java -jar "$DECK_JAR" render-project "$score" lead.wav \
+  --rom "$S3K_ROM" --start 44 --end 46 --solo FM1
+java -jar "$DECK_JAR" render-project "$score" lead-and-echo.wav \
+  --rom "$S3K_ROM" --start 44 --end 46 --solo FM1,FM5
+```
+
+Play `lead.wav` first. One second in, the high note holds steady. In
+`lead-and-echo.wav` you can hear a quieter second attack over that note.
+
+</details>
+
+**Fit the tune to the mascot.** Compare the ends of the two hooks in the
+full song. At **0:39** the lead slides down from a high A♭. At **1:49**
+it holds that note. We used the held ending for all four titles and
+worked backwards so the note could ring out before the demo. Each
+arrangement uses its game’s title instruments.
+
+| Title | How the melody comes in |
+| --- | --- |
+| [Sonic 1](../../../../examples/mica-and-talon/tools/music/sunshine-s1.smps.json) and [Sonic 2](../../../../examples/mica-and-talon/tools/music/sunshine-s2.smps.json) | Take the second half of the hook. Let the bass and chords establish the beat, then start the slide on the second snare hit of the fill. |
+| [Sonic 3](../../../../examples/mica-and-talon/tools/music/sunshine-s3.smps.json) | Play the drum roll as the mascot rolls in. Start one beat before `Hook B / Lead`, on the last E♭ of `Hook A / Lead`. |
+| [Sonic 3 & Knuckles](../../../../examples/mica-and-talon/tools/music/sunshine-s3k.smps.json) | Let the synth rise over the choir and hold that same E♭ at a steady volume through the drum hit. That’s the first note. Bring the usual lead in on the second. |
+
+**Put the scores in the mod.** Export a **Portable SMPS package** from
+Deck with the editable source included. The full song carries its original
+percussion and PSG envelopes. The player’s ROM supplies the stock sounds.
+The [example’s export instructions](../../../../examples/mica-and-talon/README.md#edit-and-export-the-music)
+explain how to keep the score, compiled bank and manifest together.
+
+In [the mod’s audio manifest](../../../../examples/mica-and-talon/src/main/resources/audio/audio-manifest.yaml),
+`titleFor: [mica, talon]` selects the short versions. Sonic 3 and Sonic 3 &
+Knuckles share a driver. On a locked-on cartridge, `forRom: S3` tells
+OpenGGF to use the attached Sonic 3 cartridge’s instruments for the drum
+roll version. `forRom: S3K` selects the version with the rising synth.
+
+Try both **Soundtrack** choices in **Game Setup**. Save and relaunch
+after each change. With either character leading, **Sound Test 25** in
+Level Select plays the full song through [`soundTestFor`](../../formats/audio-manifest.md#version-2-native-music).
 
 ### 6. Special stages
 

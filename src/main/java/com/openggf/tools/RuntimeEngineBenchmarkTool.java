@@ -13,6 +13,7 @@ import com.openggf.game.rewind.RewindController;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.platform.PlatformRuntime;
 import com.openggf.trace.TraceCharacterState;
 import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
@@ -161,7 +162,7 @@ public final class RuntimeEngineBenchmarkTool extends Engine {
             }
             presentationUpdates++;
             if (cursor >= plan.rows().size()) {
-                glfwSetWindowShouldClose((Long) field(this, "window"), true);
+                PlatformRuntime.window().requestExit();
             } else if (presentationUpdates > plan.rows().size() + 3000) {
                 throw new IllegalStateException("Playback stopped advancing at " + cursor);
             }
@@ -286,8 +287,10 @@ public final class RuntimeEngineBenchmarkTool extends Engine {
     }
 
     public static void main(String[] args) {
+        PlatformRuntime.install(PlatformRuntime.desktopHost());
         try { run(args); }
         catch (Exception e) { throw new IllegalStateException("Runtime benchmark failed", e); }
+        finally { PlatformRuntime.clear(); }
     }
 
     private static void run(String[] args) throws Exception {
@@ -426,22 +429,18 @@ public final class RuntimeEngineBenchmarkTool extends Engine {
         private LoadProbe(EngineContext context) { super(context); }
 
         @Override public void update() {
-            try {
-                if (gameplayPresented) {
-                    result.put("freshLoadToFirstGameplayPresentationWallNs", System.nanoTime() - loadWall);
-                    result.put("freshLoadToFirstGameplayPresentationProcessCpuNs", OS.getProcessCpuTime() - loadCpu);
-                    completed = true;
-                    glfwSetWindowShouldClose((Long) field(this, "window"), true);
-                    return;
-                }
-                int before = GameServices.level().getFrameCounter();
-                super.update();
-                gameplayPresented = getCurrentGameMode() == GameMode.LEVEL
-                        && GameServices.level().getFrameCounter() != before;
-                if (++updates > 3000) throw new IllegalStateException("LIVE level load never became playable");
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
+            if (gameplayPresented) {
+                result.put("freshLoadToFirstGameplayPresentationWallNs", System.nanoTime() - loadWall);
+                result.put("freshLoadToFirstGameplayPresentationProcessCpuNs", OS.getProcessCpuTime() - loadCpu);
+                completed = true;
+                PlatformRuntime.window().requestExit();
+                return;
             }
+            int before = GameServices.level().getFrameCounter();
+            super.update();
+            gameplayPresented = getCurrentGameMode() == GameMode.LEVEL
+                    && GameServices.level().getFrameCounter() != before;
+            if (++updates > 3000) throw new IllegalStateException("LIVE level load never became playable");
         }
     }
 }

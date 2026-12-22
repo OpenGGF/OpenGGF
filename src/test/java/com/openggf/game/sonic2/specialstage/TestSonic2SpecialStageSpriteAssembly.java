@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.specialstage;
 
 import com.openggf.data.Rom;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.SpriteSatEntry;
 import com.openggf.graphics.SpriteSatMaskPostProcessor;
 import com.openggf.level.Pattern;
@@ -121,6 +122,12 @@ class TestSonic2SpecialStageSpriteAssembly {
                 .filter(g -> g.owner().slot() == 4).map(g -> g.fragments().getFirst().firstPatternIndex()).toList());
         assertEquals(ART.tailsText(), groups.get(4).fragments().getFirst().firstPatternIndex(),
                 "native HUD frame2's $5AA offset addresses TAILS art at $7A4");
+        var japanese = new Sonic2SpecialStageSpriteAssembly(loader, ART, 0, Sonic2TailsName.MILES)
+                .assemble(List.of(total, fixed, hud), TEAM, outputs, 0, 0);
+        assertEquals(ART.hud() + 5, japanese.get(4).fragments().getFirst().firstPatternIndex());
+        assertEquals(ART.hud() + 9, japanese.get(5).fragments().getFirst().firstPatternIndex());
+        assertEquals(groups.subList(6, groups.size()), japanese.subList(6, japanese.size()),
+                "the RINGS suffix, total and both digit counters keep their art and positions");
         assertEquals(4, groups.get(8).geometry().getFirst().piece().widthTiles());
         assertEquals(4, groups.get(8).geometry().getFirst().piece().heightTiles());
         assertTrue(assembly(0).assemble(List.of(fixed), TEAM,
@@ -260,21 +267,22 @@ class TestSonic2SpecialStageSpriteAssembly {
                     }
                 }
             }
-            // The supported World/English HUD path emits frames0,2,3 by team,
-            // rather than honoring the state's mappingFrame. Raw frame1/MILES
-            // has no assembly path here and is explicitly outside this claim.
+            // The team and regional name select the frames independently of the owner.
             var hud = state(2, Kind.HUD, 0, 0, 0, -1, ArtRole.HUD);
-            var groups = assembly(32).assemble(List.of(hud), team, List.of(), 0, 0);
-            int group = 0;
-            for (int frame : team.sonicActive() && team.tailsActive() ? new int[]{0, 2, 3}
-                    : team.sonicActive() ? new int[]{0} : new int[]{2}) {
-                var hudFamily = Sonic2SpecialStageRomMappings.Family.HUD;
-                int count = loader.getNativeSpriteFrame(hudFamily, frame).pieces().size();
-                inventory.inspect("HUD/team=" + context, ArtRole.HUD, hudFamily, frame,
-                        groups.subList(group, group + count));
-                group += count;
+            for (var name : Sonic2TailsName.values()) {
+                var groups = new Sonic2SpecialStageSpriteAssembly(loader, ART, 32, name)
+                        .assemble(List.of(hud), team, List.of(), 0, 0);
+                int group = 0;
+                for (int frame : team.sonicActive() && team.tailsActive() ? new int[]{0, name.nameFrame, 3}
+                        : team.sonicActive() ? new int[]{0} : new int[]{name.nameFrame}) {
+                    var hudFamily = Sonic2SpecialStageRomMappings.Family.HUD;
+                    int count = loader.getNativeSpriteFrame(hudFamily, frame).pieces().size();
+                    inventory.inspect("HUD/" + name + "/team=" + context, ArtRole.HUD, hudFamily, frame,
+                            groups.subList(group, group + count));
+                    group += count;
+                }
+                assertEquals(groups.size(), group);
             }
-            assertEquals(groups.size(), group);
             // Follow the captured counter-output branch as well as direct digits.
             for (var kind : List.of(Kind.PLAYER_COUNTER, Kind.TOTAL_COUNTER, Kind.RINGS_TO_GO_NUMBER)) {
                 for (int digit = 0; digit < 10; digit++) {
@@ -393,7 +401,7 @@ class TestSonic2SpecialStageSpriteAssembly {
     }
 
     private static Sonic2SpecialStageSpriteAssembly assembly(int origin) {
-        return new Sonic2SpecialStageSpriteAssembly(loader, ART, origin);
+        return new Sonic2SpecialStageSpriteAssembly(loader, ART, origin, Sonic2TailsName.TAILS);
     }
 
     private static RenderState state(int slot, Kind kind, int priority, int x, int y, int frame, ArtRole role) {

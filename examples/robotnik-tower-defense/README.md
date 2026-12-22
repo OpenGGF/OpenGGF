@@ -124,3 +124,11 @@ python3 examples/build_example.py robotnik-tower-defense --engine /absolute/engi
 ```
 
 Use `--s1`, `--s2`, or `--s3k` for the games this example consumes. Explicit paths create isolated development configuration and saves; no ROM is copied or linked. The creator kit exports this example with a portable POM and `tools/build_project.py`; it needs no engine source checkout. Only production sources/resources enter the validated mod jar. Read [recipient installation](../../docs/modding/installing-mods.md) before sharing.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/robotnik-tower-defense.arb` with
+translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Strings
+outside `src/main/resources/art/font.txt` fall back to `SceneCanvas.text` with line wrapping via
+`BreakIterator`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

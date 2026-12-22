@@ -13,6 +13,34 @@
   },
   "rules": [
     {
+      "match": "com.openggf.TestHostedPlayerBoost#palmtreePanic",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestHostedPlayerBoost.java:165",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Exercises a spike row on the USA disc after the title card releases control."
+    },
+    {
+      "match": "com.openggf.TestHostedPlayerBoost#cdBoostLeavesPeelOutAndSpinDashCharging",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestHostedPlayerBoost.java:176",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Drives both timed charge moves in Palmtree Panic on the USA disc."
+    },
+    {
+      "match": "com.openggf.TestHostedPlayerBoost#isolatedCdActKeepsItsPeriodAndLeavesTheCampaignAlone",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestHostedPlayerBoost.java:204",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Checks fixed-period play and session backup RAM on the USA disc."
+    },
+    {
+      "match": "com.openggf.TestTractorFactorExample#discAloneReturnsFromTheNativeTallyToTheNextPresent",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestTractorFactorExample.java:28",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Drives the packaged title entry through a native act using CdTestMedia.usaCue."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#canonicalStage(CdStagePayload)[1]",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
@@ -176,7 +204,7 @@
     {
       "match": "com.openggf.graphics.shaderlib.TestDisplayShaderPackDiagnostics#writeCompatibilityReportForLocalShaderPack",
       "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/graphics/shaderlib/TestDisplayShaderPackDiagnostics.java:26",
+      "evidence": "src/test/java/com/openggf/graphics/shaderlib/TestDisplayShaderPackDiagnostics.java:27",
       "allowed_when_absent": null,
       "note": "ENABLED_PROPERTY"
     },
@@ -351,7 +379,7 @@
     {
       "match": "com.openggf.graphics.TestSlotWindowGpuPassNative#pixelsAndDrawStateSurviveResizeCleanupAndContextRecreation(boolean)",
       "category": "opt-in-gate",
-      "evidence": "src/test/java/com/openggf/graphics/TestSlotWindowGpuPassNative.java:30",
+      "evidence": "src/test/java/com/openggf/graphics/TestSlotWindowGpuPassNative.java:29",
       "allowed_when_absent": null,
       "note": "Explicit opt-in selector openggf.slotNative; @EnabledIfSystemProperty(named = \"openggf.slotNative\", matches = \"true\")"
     },

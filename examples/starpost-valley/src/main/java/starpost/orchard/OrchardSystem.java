@@ -69,23 +69,23 @@ public final class OrchardSystem {
             }
             Game game = shell.game;
             Orchard.Tree tree = orchard.tree(game, row, column);
-            String name = TreeArt.name(id);
+            String name = shell.t("orchard.tree." + id);
             if (!tree.grown()) {
                 int left = Orchard.days(id) - tree.age;
-                shell.toast(name + ": " + left + (left == 1 ? " DAY" : " DAYS") + " TO GROW");
+                shell.toast(shell.t("orchard.days_to_grow", Map.of("tree", name, "days", left)));
                 shell.sfx(Sfx.ERROR);
                 return true;
             }
             Orchard.Pick pick = orchard.pick(game, row, column);
             if (pick == null) {
-                shell.toast(tree.fruit > 0 ? "NO ROOM IN YOUR MONITORS" : idleText(id));
+                shell.toast(tree.fruit > 0 ? shell.t("shop.no_room") : idleText(shell, id));
                 shell.sfx(Sfx.ERROR);
             } else if (pick.rings()) {
                 float x = FarmView.FIELD_X + column * 16 + 8;
                 float feet = FarmView.ROW_Y + row * FarmView.ROW_STEP - 2;
                 bursts.add(new RingBurst(pick.count(), x, feet, CANOPY, FarmView.FIELD_TOP + 4, FarmView.FIELD_TOP + 4 + 68));
                 shell.sfx(Sfx.RING_LOSS);
-                shell.toast(pick.count() + " RINGS! CATCH THEM!");
+                shell.toast(shell.t("orchard.rings_catch", Map.of("count", pick.count())));
                 game.xp(starpost.core.Skills.FARMING, 2);
             } else {
                 shell.sfx(Sfx.GRAB);
@@ -106,7 +106,7 @@ public final class OrchardSystem {
 
         @Override
         public String lockedText(int row, int column, String id) {
-            return Orchard.isTree(id) ? "ITS ROOTS ARE TOO DEEP TO MOVE" : null;
+            return Orchard.isTree(id) ? shell.t("orchard.roots_deep") : null;
         }
 
         @Override
@@ -123,11 +123,11 @@ public final class OrchardSystem {
         }
     }
 
-    private static String idleText(String kind) {
+    private static String idleText(Shell shell, String kind) {
         return switch (kind) {
-            case Orchard.PALM -> "NO COCONUTS YET: SUMMER AND FALL";
-            case Orchard.RING_FRUIT -> "NO RINGS TODAY: SPRING TO FALL";
-            default -> "NO CHERRIES: FREE MORE ANIMALS!";
+            case Orchard.PALM -> shell.t("orchard.idle.palm");
+            case Orchard.RING_FRUIT -> shell.t("orchard.idle.ring_fruit");
+            default -> shell.t("orchard.idle.chaos_cherry");
         };
     }
 
@@ -224,7 +224,9 @@ public final class OrchardSystem {
         Map<String, Integer> inputs = new LinkedHashMap<>();
         inputs.put(Sneakers.material(next), Sneakers.materialCount(next));
         Item item = game.item(Sneakers.item(next));
-        out.add(new WorkshopOffer(item.name(), item.id(), Sneakers.price(next), inputs, () -> Sneakers.grant(game, next), item.text()));
+        var m = shell.messages();
+        out.add(new WorkshopOffer(starpost.core.Msg.itemName(m, item), item.id(), Sneakers.price(next), inputs,
+                () -> Sneakers.grant(game, next), starpost.core.Msg.itemText(m, item)));
         return out;
     }
 

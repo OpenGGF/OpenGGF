@@ -60,7 +60,7 @@ class TestEnglishHubOptionalDependencies {
         AudioManager.getInstance().setBackend(new NullAudioBackend());
         UiMessages.selectLanguage("en");
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var hub = new MasterTitleScreen(config);
             try {
                 hub.initialize();

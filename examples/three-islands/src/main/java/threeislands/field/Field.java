@@ -1,11 +1,14 @@
 package threeislands.field;
 
+import com.openggf.mods.ModMessages;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import threeislands.core.EnemyKind;
 import threeislands.core.Gear;
 import threeislands.core.Item;
 import threeislands.core.Progress;
+import threeislands.core.TextRef;
 import threeislands.core.Zone;
 
 /** An explorable two-dimensional area. Terrain, interaction and encounter distance share coordinates. */
@@ -49,6 +52,57 @@ public final class Field {
             return homeX + (kind == Kind.ENCOUNTER && !blocking ? Math.sin(ticks / 70.0 + homeX) * 12 : 0);
         }
         public boolean hostile() { return kind == Kind.ENCOUNTER || kind == Kind.MIDBOSS || kind == Kind.BOSS || kind == Kind.GUARDIAN || kind == Kind.ECHO; }
+    }
+
+    /** Localized display label for {@code spot}. */
+    public String spotLabel(Spot spot, ModMessages messages) {
+        if (messages == null) return spot.label;
+        if (spot.kind == Kind.DUNGEON) return Dungeon.of(zone).label(messages);
+        if (spot.kind == Kind.RELIC && dungeon != null) return dungeon.goal(messages);
+        if (spot.kind == Kind.ANIMAL) return messages.text("spot.lost_animal", Map.of("animal", animalName(zone)));
+        if (spot.kind == Kind.MECHANISM && spot.id.contains("-switch-")) {
+            int idx = Integer.parseInt(spot.id.substring(spot.id.lastIndexOf('-') + 1));
+            return puzzle.label(idx, messages);
+        }
+        String key = switch (spot.label) {
+            case "Refuge Starpost" -> "spot.refuge_starpost";
+            case "Outer sentries" -> "spot.outer_sentries";
+            case "Vault sentries" -> "spot.vault_sentries";
+            case "Chamber patrol" -> "spot.chamber_patrol";
+            case "Wing patrol" -> "spot.wing_patrol";
+            case "Sealed supplies" -> "spot.sealed_supplies";
+            case "Treasure monitor" -> "spot.treasure_monitor";
+            case "Trail maintenance notice" -> "spot.trail_notice";
+            case "Weathered instructions" -> "spot.weathered_instructions";
+            case "Trail camp" -> "spot.trail_camp";
+            case "Stranded traveller" -> "spot.stranded_traveller";
+            case "Pocky's travelling stall" -> "spot.pocky_stall";
+            case "Anchor relay" -> "spot.anchor_relay";
+            case "Sanctuary" -> "spot.sanctuary";
+            case "Shrine Starpost" -> "spot.shrine_starpost";
+            case "Skywalk Starpost" -> "spot.skywalk_starpost";
+            case "Badnik patrol" -> "spot.badnik_patrol";
+            case "Badnik in the way" -> "spot.badnik_blocker";
+            case "Expedition supplies" -> "spot.expedition_supplies";
+            case "Medicine cache" -> "spot.medicine_cache";
+            case "Supply cache" -> "spot.supply_cache";
+            case "Hidden cache" -> "spot.hidden_cache";
+            case "Overgrown monitor" -> "spot.overgrown_monitor";
+            case "Anchor guardian" -> "spot.anchor_guardian";
+            case "Rift anchor" -> "spot.rift_anchor";
+            case "Rift echo" -> "spot.rift_echo";
+            case "Weathered inscription" -> "spot.weathered_inscription";
+            case "Sunrise bell" -> "spot.bell_dawn";
+            case "High sun bell" -> "spot.bell_noon";
+            case "Sunset bell" -> "spot.bell_dusk";
+            case "Water-stained notebook" -> "spot.orchard_note";
+            case "Root-bound wheel" -> "spot.sluice_west";
+            case "Salt-crusted wheel" -> "spot.sluice_east";
+            case "Tin beneath the roots" -> "spot.orchard_letter";
+            case "Split reflection" -> "spot.horizon";
+            default -> null;
+        };
+        return key == null ? spot.label : messages.text(key);
     }
 
     public final Zone zone;
@@ -385,36 +439,55 @@ public final class Field {
 
     /** A failed phrase starts afresh; solved mechanisms and each wheel survive saves. */
     public String mechanism(Progress progress, Spot spot) {
+        return mechanism(progress, spot, null);
+    }
+
+    public String mechanism(Progress progress, Spot spot, ModMessages messages) {
         if (spot.kind != Kind.MECHANISM) return "";
         if (spot.id.contains("-switch-")) {
-            if (puzzleOpen()) return "The mechanism is secure. The way stays open.";
+            if (puzzleOpen()) return TextRef.of("puzzle.done", "The mechanism is secure. The way stays open.").format(messages);
             int index = Integer.parseInt(spot.id.substring(spot.id.lastIndexOf('-') + 1));
-            if (puzzle.rule == MechanismPuzzle.Rule.RESTORE && spot.done) return "This mechanism is already restored.";
-            String response = puzzle.attempt(index);
-            if (puzzle.rule == MechanismPuzzle.Rule.RESTORE) complete(progress, spot);
-            else if (puzzle.solved()) for (Spot control : spots) if (control.id.contains("-switch-")) complete(progress, control);
-            return response + (puzzleOpen() ? " The crossing is now open." : "");
+            if (puzzle.rule == MechanismPuzzle.Rule.RESTORE && spot.done) {
+                return TextRef.of("puzzle.already_restored", "This mechanism is already restored.").format(messages);
+            }
+            TextRef response = puzzle.attemptRef(index, messages);
+            if (puzzle.rule == MechanismPuzzle.Rule.RESTORE) {
+                complete(progress, spot);
+                return TextRef.of("puzzle.restore.step", Map.of("open", puzzleOpen() ? "yes" : "no"),
+                        "The mechanism locks into place. A distant counterweight shifts."
+                                + (puzzleOpen() ? " The crossing is now open." : "")).format(messages);
+            }
+            if (puzzle.solved()) for (Spot control : spots) if (control.id.contains("-switch-")) complete(progress, control);
+            return response.format(messages);
         }
         if (!expanded()) return "";
         if (spot.id.startsWith("sluice-")) {
-            if (spot.done) return "The wheel rests against its stop. The inlet is closed.";
+            if (spot.done) return TextRef.of("puzzle.sluice.done", "The wheel rests against its stop. The inlet is closed.").format(messages);
             complete(progress, spot);
-            return orchardOpen() ? "Both inlets are closed. The water drains away, exposing the orchard's old crossing."
-                    : "The wheel turns. One inlet stops flowing, but water is still coming in from the other side.";
+            return orchardOpen()
+                    ? TextRef.of("puzzle.sluice.both", "Both inlets are closed. The water drains away, exposing the orchard's old crossing.").format(messages)
+                    : TextRef.of("puzzle.sluice.one", "The wheel turns. One inlet stops flowing, but water is still coming in from the other side.").format(messages);
         }
-        if (bellsOpen()) return "The bells ring. The storage compartment is already open.";
+        if (bellsOpen()) return TextRef.of("puzzle.bells.done", "The bells ring. The storage compartment is already open.").format(messages);
         String[] phrase = {"bell-dusk", "bell-dawn", "bell-noon"};
         if (!spot.id.equals(phrase[bellPhrase])) {
             bellPhrase = spot.id.equals(phrase[0]) ? 1 : 0;
-            return bellPhrase == 1 ? "The low bell rings. A catch moves inside the stone housing." : "The bell rings, but the catch drops back into place.";
+            return bellPhrase == 1
+                    ? TextRef.of("puzzle.bells.first", "The low bell rings. A catch moves inside the stone housing.").format(messages)
+                    : TextRef.of("puzzle.bells.reset", "The bell rings, but the catch drops back into place.").format(messages);
         }
         bellPhrase++;
-        if (bellPhrase < phrase.length) return bellPhrase == 1 ? "The low bell rings. A catch moves inside the stone housing." : "A second bell rings. Another catch moves inside the housing.";
+        if (bellPhrase < phrase.length) {
+            return bellPhrase == 1
+                    ? TextRef.of("puzzle.bells.first", "The low bell rings. A catch moves inside the stone housing.").format(messages)
+                    : TextRef.of("puzzle.bells.second", "A second bell rings. Another catch moves inside the housing.").format(messages);
+        }
         bellPhrase = 0;
         for (Spot bell : spots) if (bell.id.startsWith("bell-")) complete(progress, bell);
         progress.markSeen("ghz-garden-song");
         progress.addItem(Item.LIGHTNING_SHIELD, 1);
-        return "The final catch releases. The compartment holds a Lightning Shield and a faded photograph of the garden crew.";
+        return TextRef.of("puzzle.bells.solved",
+                "The final catch releases. The compartment holds a Lightning Shield and a faded photograph of the garden crew.").format(messages);
     }
 
     /** Water and raised banks are shared with the renderer, including the revealed causeway. */

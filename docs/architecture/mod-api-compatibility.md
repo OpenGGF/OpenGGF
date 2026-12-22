@@ -1,9 +1,10 @@
 # Mod API compatibility surface
 
 OpenGGF Mod API 0.7 (`0.7.0`) is the unpublished, mutable compiled-mod candidate
-carried by `develop` and `next` after the 0.6 release rollover. No Mod API baseline
-has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
-annotation marks its roots.
+on both development branches. The branches can expose different signatures
+under that version. Build a mod with the SDK from the same commit as its
+engine. The runtime-visible, type-only `com.openggf.game.ModApi` annotation
+marks the API roots.
 
 `com.openggf.mods.ui.MenuSounds` lets creator title providers and level input overlays
 play menu sounds where no gameplay observation callback exists. `playNative(int)` plays
@@ -23,6 +24,25 @@ screen edges, `DEFAULT` keeps it in the centred native frame), matching what
 `LevelOverlayCanvas.hudOriginX()` gives level overlays. The descriptor and
 `ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes the
 four members.
+
+`NativeLettering` (with its `Face` enum) draws the host's ROM menu, title-card and HUD
+lettering on a `PixelCanvas` during a level. A module supplies faces through the internal
+`NativeLetteringSource` game service; Sonic 2 and Sonic 3 & Knuckles do, and `load` returns
+null elsewhere. It extends the unpublished candidate `0.7.0`, and the signature pin includes the
+class, the enum and their members. `load(SceneRomArt, Face)` gives mod scenes the same faces
+through the scene host's ROM art (internal `NativeLetteringHost`); it returns null for ROM art
+the host did not build from a game module.
+
+`PixelCanvas` gains default `text` and `textWidth`, so canvases that creators receive only
+as `PixelCanvas` (`LevelOverlayCanvas`, `GameplayObserver.drawOverlay`,
+`TitleScreenProvider.drawOverlay`) draw text in every script the host interface supports;
+`SceneCanvas` keeps both abstract. `SceneCanvas` gains default `textHeight`, the line pitch of
+a string, because Arabic, Urdu, Devanagari, Bengali and Thai need 20-22 pixels where menu-font
+text needs 10. Strings covered by the outlined menu atlas keep its cells; other strings are
+shaped by host text in the active interface language and drawn as one cached image (scene
+canvases) or its pixel runs (fill-only canvases), through the engine-internal `SceneText`.
+Mod bitmap fonts decide fallback from their own glyph sets; no coverage query is added. The
+three members extend the unpublished candidate `0.7.0`, and the signature pin includes them.
 
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
@@ -84,6 +104,11 @@ earlier constructors remain and supply `null`, which restores no roles. `InputHa
 `heroesSwitchPress(int, int)`, the edge-triggered switch press from keys or triggers. Existing ordinals are
 preserved; the mutable `0.7` signature pin and the `ModApiVersion` description include the
 additions, and the descriptor remains unpublished candidate `0.7.0`.
+
+The engine saves `display.japaneseGraphics` and shows it in Display settings.
+Appending `SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` preserves existing
+ordinals. Java enum iteration can expose this value, but `@EngineOnly` excludes
+the field from the Mod API signature and supported mod references.
 
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,
@@ -282,13 +307,12 @@ checking. Master and published policies cannot have aliases, and a candidate API
 cannot lead either the primary or any aliased engine line. Feature-branch pushes
 validate the descriptor without a destination; pull requests check their base.
 
-Currently `targetBranch=develop` and `candidateBranchAliases=next` let both branches
-carry `0.7.prerelease` with the unpublished `0.7.0` API candidate. `nextLine=0.8`
-reserves the later independent line; it does not change the shared POM version.
-To split `next` onto 0.8 again, clear aliases in both descriptors, set its primary
-target to `next`, and update its POM, bundle version and runnable examples together.
-Before master promotion, clear aliases and select `targetBranch=master` with the
-matching release/API policy. No baseline is published by branch synchronization.
+For the December 25 release, `develop` builds `0.8.prerelease` and `next`
+builds `0.9.prerelease`, including the Android work. Each branch sets its
+own `targetBranch` and omits `candidateBranchAliases`. At promotion follow
+the [0.8.0 publication runbook](../project/v0.8-mod-api-publication-runbook.md)
+to publish the reviewed signatures on `master` and carry that baseline onto
+both development branches.
 
 Creator manifests should declare the maintained candidate range:
 
@@ -1106,6 +1130,37 @@ all active disjoint plans atomically. Added native-ring identities are engine-al
 above the original decoded identity range, never supplied by creators. The descriptor and runtime version remain
 candidate `0.7.0`; the mutable `0.7` pin is regenerated without published baselines.
 
+### Controlled course boss reads and directed attacks
+
+`CourseControl.bosses()` lists the row's live hit-counting bosses by slot as
+`BossState` values: centre position, remaining hits, whether the boss is beaten,
+whether its native defeat presentation is still playing, and `attackReady`.
+`attackReady` is true only while the boss's own state accepts a player attack.
+For touch-hit bosses that means a live attackable collision category, which their
+routines clear through post-hit invulnerability, entry, defeat and escape. Bosses
+struck through solid contact report their own hit window instead, such as Final
+Zone's cylinder phase with `BossFinal_HitFlash` clear. `attackCycle` identifies the
+attack the boss's own routine is running and changes when the next one begins. By
+default it packs `routine` and `routineSecondary`. Emerald Hill's drill car adds its
+facing, which `loc_2F484` flips at each turn. The Death Egg Robot reports its body
+routine and attack index, which `loc_3D640` advances once per attack. A controller can
+use it to allow one reaction per attack without a timer of its own.
+`CourseControl.touchBoxes()` lists the row's live touch boxes that the native
+touch pass would test against the main player. Each `TouchBox` is a slot, a
+semantic `TouchRole` (`BOSS`, `BADNIK` or `HAZARD`), a centre and half-sizes.
+Special boxes are left out. Both are read-only views of the frame and expose
+no object instances.
+
+`CourseControl.directAttack()` arms one controlled row. The held main player
+then meets the native touch response and new solid contacts as an attacking free
+player would. Harmful contact cannot hurt him on that row, and the arm clears when
+the frame closes. A controller can therefore place its held player against a boss,
+and the boss's own hit routine decides the outcome (flash, sound, cooldown, count
+and defeat). Bosses whose hit is a solid side contact, such as Sonic 1 Final Zone's
+`BossFinal_Eggman_Crush`, take it through their solid routine. The change is
+additive to the mutable `0.7` pin. The descriptor and `ModApiVersion.CURRENT`
+remain candidate `0.7.0`, and no published baseline changes.
+
 ### Controlled course retries and entry art
 
 `CourseControl.restartFromCheckpoint()` runs the native checkpoint reload in
@@ -1222,6 +1277,18 @@ retains unpublished candidate `0.7.0` and its existing schema/publication state.
 See the [creator recipe](../modding/guides/mod-scenes.md) and
 [fumble implementation plan](plans/2026-10-08-sitar-hero-fumble-feedback.md).
 
+### Part echo (post-freeze exception)
+
+Sitar Hero's Star Power adds the default `setPartEcho(int,double,double)` method,
+the one post-freeze exception approved on 22 December 2026. The production host
+runs a bounded ping-pong feedback delay over the selected part's audible residual
+(after part muting and whammy), with band-limited repeats, a smoothed send, a
+one-second line allocated once per player on first use and nothing allocated per
+audio callback. The backing, cues and song clock are untouched; the finite tail
+fades the repeats. A player implementation that does not override it ignores the call. The candidate pin gains
+exactly one additive entry, with no removals. A mod built against it needs an
+engine with the method: on an older engine the call fails with `NoSuchMethodError`.
+
 ## Scene music from any supplied ROM candidate
 
 Starpost Valley adds the default `SceneAudio.playMusic(String,int)`. The running game's
@@ -1251,6 +1318,23 @@ no additional API surface is needed. The descriptor accepts strict `key=value` l
 so candidate notes belong here, rather than in descriptor comments. See the
 [creator recipe](../modding/guides/creator-helpers.md#rom-art-without-repeated-decoding) and the
 [design note](designs/2026-10-09-starpost-valley.md#20-rom-art-polish-lane).
+
+## Mod text catalog candidate
+
+`ModMessages` (`com.openggf.mods`) is the owner-bound reader for a mod's own ARB
+catalog at `i18n/source/*.arb` and `i18n/locales/<tag>.arb`, reached only through
+`ModContext.messages()` and the default `SceneContext.messages()`. It adds four
+abstract members (`text(id)`, `text(id, arguments)`, `languageTag()`)
+and two accessors to the unpublished `0.7` pin. The implementation,
+`ModMessageCatalog`, is engine-only: validation reads the catalog from the mod's
+bounded snapshot (64 documents, 1 MiB each, 8 MiB together, the collection-entry
+limit for messages), records problems as WARNING findings and degrades a broken
+locale or source to English. The host reads reserved `mod.*` and `mutator.*` IDs
+for its own mod text, so mutator descriptors and the manifest gain no fields.
+`languageTag()` is the player's language as a BCP 47 string (`java.util.Locale` is not
+on the platform allowlist); it doubles as the cache key for laid-out text, so there is no
+separate revision counter. Catalog content, language lists and message IDs are resources
+and internal code, outside the signature pin. See the [creator workflow](../guide/contributing/translations.md#translate-a-mod).
 
 ## Scene SFX candidate
 
@@ -1441,6 +1525,59 @@ other hosts and sheets without it keep `RUN`. Existing enum positions are
 unchanged. The mutable `0.7` pin gains only those two fields; the candidate
 remains `0.7.0`, and descriptor topology/status and published baselines are
 unchanged.
+
+### Scene Stageplay cutscenes (2026-12-20)
+
+A full-screen mod scene can play a Stageplay scene and get control back on the same scene
+instance. `StageplayCutscene.load(ModContext, String)` reads a compiled `.stageplay` and the
+files it names through the owner's bounded `ModAssetRoot` and typed `LoadOp`s during
+registration, recording the owner from the context (never from creator input).
+`SceneContext.playStageplay(StageplayCutscene, boolean skippable)` starts it after the current
+callback; the scene host plays it full-screen through the scene's ROM library, and the same
+scene and context receive `ModScene.stageplayEnded(SceneContext, StageplayCutscene.Result)` once,
+inside the owner's fault boundary. `Result` carries the asset, an `Outcome`
+(`COMPLETED`, `SKIPPED` by player 1 Start, `FAILED` when the scene cannot read a ROM the
+cutscene needs), the frames shown and a failure message; other stage failures are engine faults
+and propagate. Input is reset at both ends and driver music is restored.
+Actors are detached; native player binding stays with `StageplayPlayback`. The mutable `0.7`
+pin gains the `StageplayCutscene` type with its nested `Outcome` and `Result`, one
+`SceneContext` default and one `ModScene` default; the candidate remains `0.7.0`, and
+descriptor topology/status and published baselines are unchanged.
+
+### Scene keyboard layout (2026-12-20)
+
+Two default `SceneContext` methods extend the candidate. `keyboardLayoutAvailable()`
+reports whether the host can read the player's operating-system keyboard layout, and
+`keyCharacter(int key)` returns the code point an existing `SceneKeys` key (a US
+position) types without Shift in that layout, or 0. There are no new types, key
+constants, layout tables, script or language values in the SDK: mods derive a script
+with `Character.UnicodeScript` and keep their own layout lists. The desktop host
+installs the engine-internal `SceneKeyNames` port backed by GLFW's
+`glfwGetKeyName(key, 0)` on the main thread; headless runs, tests and hosts without
+layout-aware key names keep `SceneKeyNames.unavailable()`, so both methods report
+nothing. The host snapshot rereads at most every 30 ticks while a scene asks and on
+focus gain. The mutable `0.7` pin gains only those two method lines; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are unchanged.
+
+### Stageplay dialogue skin fonts (2026-12-20)
+
+`StageplayDocument.DialogueSkin` gains an optional `font` record component and the
+engine-owned `StageplayDocument.DialogueFont` enum: `SCENE` (`""`, the default scene
+font), `S2_MENU` (`"s2-menu"`) and `S3K_MENU` (`"s3k-menu"`), the 8x8 level-select
+lettering decoded from that game's ROM. The nine-argument skin constructor remains
+and chooses `SCENE`; unknown ids are rejected. Canonical documents and screenplays
+write `font` only when it names a ROM face, so scenes that choose none keep their
+exact bytes and the Stageplay version stays 10. Menu fonts lay out in fixed 8 px
+cells on a 10 px row pitch under a 12 px name row, fold lowercase to capitals, and
+draw any grapheme the face lacks in its own scene-font cell. `StageplayDialogue`
+adds `menuGlyph`, `advance` and `textWidth` for that layout. The mutable `0.7` pin
+gains only these additions; the candidate remains `0.7.0`, and descriptor
+topology/status and published baselines are unchanged.
+
+A Java record pattern must match all ten components. The constructor overload
+does not preserve nine-component source patterns. See the
+[dialogue skin migration](../modding/guides/mod-scenes.md#updating-a-java-dialogue-skin-pattern)
+before rebuilding a mod that destructures a skin.
 
 ### Stageplay unified worlds (2026-10-22)
 

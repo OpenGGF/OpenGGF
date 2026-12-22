@@ -8,12 +8,19 @@ import com.openggf.game.GameServices;
 import com.openggf.game.internal.DataSelectPreviewSource;
 import com.openggf.game.internal.HostedDataSelect;
 import com.openggf.game.save.SavePaths;
+import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.backupram.CdSaveRecord;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
+import com.openggf.game.soniccd.objects.common.CdHud;
+import com.openggf.game.soniccd.objects.common.CdTimeIcon;
+import com.openggf.game.soniccd.objects.common.CdTitleCard;
 import com.openggf.game.soniccd.program.CdProgramRequest;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.Palette;
+import com.openggf.level.PaletteDisplayColor;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.Assumptions;
@@ -71,6 +78,12 @@ class TestCdDonatedDataSelect {
                 }
                 assertEquals(previews.size(), previews.values().stream()
                         .map(preview -> Arrays.hashCode(preview.pixels())).distinct().count());
+                // Warmup leaves its last preview loaded. CD draws its title and HUD as level objects.
+                var previewObjects = GameServices.level().getObjectManager().getActiveObjects();
+                assertFalse(previewObjects.stream().anyMatch(CdTitleCard.class::isInstance),
+                        "the incoming title card must stay out of the preview");
+                assertFalse(previewObjects.stream().anyMatch(o -> o instanceof CdHud || o instanceof CdTimeIcon));
+                assertFalse(flow.level().flags().ctrlLocked);
                 flow.selectTitleOption(0);
                 flow.until(() -> flow.loop.getCurrentGameMode() == GameMode.DATA_SELECT, 600, 0);
                 var menu = flow.module.getGameService(HostedDataSelect.class);
@@ -79,14 +92,37 @@ class TestCdDonatedDataSelect {
                 assertEquals(3, payload.get("goodFutures"));
 
                 flow.idle(180);
-                flow.module.getDataSelectProvider().draw();
+                // A character patch asks for the presentation, while the title enters via the provider.
+                var presentation = flow.module.getDataSelectPresentationProvider();
+                assertSame(flow.module.getDataSelectProvider(), presentation);
+                assertEquals(List.of(new SelectedTeam("knuckles", List.of())),
+                        presentation.controller().availableTeams());
+                presentation.draw();
                 flow.step(CdFlowHarness.RIGHT, 0, false);
                 flow.idle(60);
-                flow.module.getDataSelectProvider().draw();
+                presentation.draw();
+                GameServices.graphics().flushScreenSpace();
+                // The checkpoint has stones 1, 3 and 5. Sample the coloured facet of each
+                // position after the stage preview has also used the menu's palette lines.
+                var card = ScreenshotCapture.captureFramebuffer(320, 224);
+                var stones = menu.collectibleArt(6);
+                assertEquals(7, stones.icons().size());
+                for (int bit = 0; bit < 7; bit++) {
+                    var stone = stones.icons().get(bit);
+                    int index = stone.paletteLine() * Palette.PALETTE_SIZE + stone.tile().getPixel(2, 3);
+                    var colour = new Palette.Color();
+                    colour.fromSegaFormat(stones.palettes(), index * Palette.BYTES_PER_COLOR);
+                    int expected = PaletteDisplayColor.packed(colour, GameServices.graphics());
+                    int actual = card.argb(123 + 7 * bit, 92) & 0xFFFFFF;
+                    assertEquals((0x15 & (1 << bit)) != 0, actual == expected, "Time Stone " + (bit + 1));
+                }
                 flow.step(0, CdFlowHarness.A, false);
                 flow.until(() -> flow.loop.getCurrentGameMode() == GameMode.LEVEL, 600, 0);
 
                 assertEquals(CdStagePayload.R41A, flow.level().payload());
+                assertTrue(GameServices.level().getObjectManager().getActiveObjects().stream()
+                        .anyMatch(CdTitleCard.class::isInstance), "entering the real stage still presents its title");
+                assertTrue(flow.level().flags().ctrlLocked);
                 assertEquals(CdProgramRequest.Route.CAMPAIGN, flow.scenes.flow().route());
                 assertEquals(0x15, flow.scenes.timeStones());
                 assertEquals("knuckles", flow.player().getCode());

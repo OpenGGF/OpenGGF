@@ -5,6 +5,19 @@ The fan clears the active ability and its raw mapping control before
 publishing the floating pose. The playback checks the resulting position,
 animation and frame together.
 
+## Broken bars in native widescreen
+
+Start Sonic and Tails at `$589`, `$5A0` in Act 1 with an 800-pixel
+`NATIVE` view. Grab the bar at `$570`, press jump to break it and
+let the current carry Sonic right. On `e7cf395d30` the intact bar
+reappeared at the left edge after its last piece left the picture.
+The bar must stay gone until the loader creates another one.
+
+[`TestDormantObjectLastState`](../../../../src/test/java/com/openggf/level/objects/TestDormantObjectLastState.java)
+checks both margins, a fresh load and rewind for the bar and an Angel
+Island platform. The positioned run checks the first bar. It leaves
+the other teams and a full widescreen route open.
+
 ## Water current and falling bars (2026-12-16)
 
 This is a separate Knuckles control. Start the original

@@ -79,14 +79,18 @@ public final class Ship {
             // Spring toward the cushion height, damped.
             float err = groundDistance - CUSHION;
             vy -= gravity;
-            vy += err * 0.012f;
-            vy *= 0.9f;
+            // Holding UP climbs off the cushion: the spring only resists pressing down into it.
+            if (!(allowFlight && in.up) || err < 0) {
+                vy += err * 0.012f;
+                vy *= 0.9f;
+            }
             p.jet = Math.min(p.maxJet(), p.jet + 0.9f);
         }
         if (allowFlight && in.up) {
             if (p.jet > 0.5f || onCushion) {
                 vy -= 0.34f * speedBoost;
-                if (!onCushion || groundDistance > CUSHION + 6) {
+                // A staged cinematic climb never runs the jets dry.
+                if (!g.cinema && (!onCushion || groundDistance > CUSHION + 6)) {
                     p.jet = Math.max(0, p.jet - 0.32f);
                 }
             }

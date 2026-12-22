@@ -95,6 +95,22 @@ class TestStageplayWorkspace {
         try (var files = java.nio.file.Files.list(directory)) { assertEquals(3, files.count(), "No staging files remain"); }
     }
 
+    @Test void savingOverAnotherSceneAsksFirstAndReplacesItOnlyWhenConfirmed() throws Exception {
+        var workspace = workspace(); workspace.activate(); addActor(workspace);
+        var scene = workspace.controller().document();
+        Path taken = directory.resolve("taken.stageplay");
+        java.nio.file.Files.writeString(taken, "another scene");
+        workspace.invoke(SAVE); workspace.menu().setValue("path", taken.toString()); workspace.menu().submit();
+        assertNull(workspace.menu().error());
+        assertEquals("Replace existing scene?", workspace.menu().title());
+        choose(workspace, 1); // Cancel.
+        assertEquals("another scene", java.nio.file.Files.readString(taken));
+        assertTrue(workspace.controller().dirty()); assertNull(workspace.path());
+        workspace.invoke(SAVE); workspace.menu().setValue("path", taken.toString()); workspace.menu().submit();
+        choose(workspace, 0); // Replace taken.stageplay.
+        assertEquals(scene, StageplayStore.read(taken)); assertFalse(workspace.controller().dirty());
+    }
+
     @Test void failedOrCancelledImportDoesNotStopPlaybackOrTouchHostLeaseAndHistory() throws Exception {
         var stopped = new java.util.concurrent.atomic.AtomicInteger();
         var finished = new java.util.concurrent.atomic.AtomicInteger();

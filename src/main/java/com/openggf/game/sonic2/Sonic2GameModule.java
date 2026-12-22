@@ -437,6 +437,9 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.NativeLetteringSource.class) {
+            return type.cast(Sonic2NativeLettering.INSTANCE);
+        }
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // PauseGame (s2.asm:1571-1617) uses Slow_motion_flag and Start from either pad.
             return type.cast(campaignPauseControls);
@@ -940,7 +943,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private static final class Sonic2CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic2CharacterFont.title(rom); }
-        @Override public int lifeArtAddress(String character) { return "tails".equals(character) ? com.openggf.game.sonic2.constants.Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR : com.openggf.game.sonic2.constants.Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR; }
+        @Override public int lifeArtAddress(String character) {
+            return "tails".equals(character) ? Sonic2TailsName.from(GameServices.configuration()).lifeArt
+                    : Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR;
+        }
 
         @Override
         public DonorCapabilities getDonorCapabilities() {

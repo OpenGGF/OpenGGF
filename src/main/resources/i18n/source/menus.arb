@@ -747,19 +747,6 @@
       }
     }
   },
-  "menu.setup.aspect.prompt": "Choose a default for your {size} screen.",
-  "@menu.setup.aspect.prompt": {
-    "description": "Android setup asks for the default aspect ratio. {size} is the game surface in pixels, such as 2400 × 1080.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.setup.aspect.best_fit_caps": "BEST FIT",
-  "@menu.setup.aspect.best_fit_caps": {
-    "description": "Short uppercase tag beside the aspect ratio that leaves the least unused screen space."
-  },
   "menu.setup.style.multiplayer": "Just here for multiplayer",
   "@menu.setup.style.multiplayer": {
     "description": "First-run setup guide: Play style row for players who only want multiplayer; it is a shortcut, not a settings preset."
@@ -1727,7 +1714,7 @@
   },
   "legal.body": "OpenGGF is an independent, open-source reimplementation of the original Sonic the Hedgehog games for the Sega Mega Drive / Genesis. It is developed and verified against community-maintained disassemblies.\n\nNo copyrighted Sega assets are distributed with this engine. ROM data, sprites, music, and all other game assets must be supplied by the user from a legally obtained copy.\n\nThis project is not affiliated with or endorsed by Sega. Sonic the Hedgehog and all related characters, names, and trademarks are the property of Sega Corporation, to which no claim is made.",
   "@legal.body": {
-    "description": "Complete startup disclaimer. Preserve the legal meaning and all paragraphs; the screen paginates automatically. Product names remain proper names.",
+    "description": "Complete startup disclaimer. Preserve the legal meaning and all three paragraphs; the screen paginates automatically. Product names (OpenGGF, Sega, Sega Corporation, Sonic the Hedgehog, Sega Mega Drive / Genesis, ROM) stay exactly as written. The console belongs to the original games, not to OpenGGF. \"Reimplementation\" means the program was written anew; it is not a remake, port or emulator. \"Endorsed\" means approved, not supported. \"To which no claim is made\" refers to the characters, names and trademarks, not to Sega Corporation. In right-to-left languages, start each paragraph with a word in that script.",
     "x-openggf": {
       "critical": true
     }
@@ -2002,6 +1989,10 @@
   "launch.ui.screen_caps": "SCREEN",
   "@launch.ui.screen_caps": {
     "description": "OpenGGF host UI: launch.ui.screen_caps. Translate the complete message; preserve named arguments."
+  },
+  "launch.ui.options_caps": "OPTIONS",
+  "@launch.ui.options_caps": {
+    "description": "Group heading for display, gameplay and music settings in Game Setup."
   },
   "launch.ui.extras_caps": "EXTRAS",
   "@launch.ui.extras_caps": {
@@ -2348,18 +2339,6 @@
   "import.ui.drop_one_file_or_level_folder_onto_the_window": "Drop one file or level folder onto the window",
   "@import.ui.drop_one_file_or_level_folder_onto_the_window": {
     "description": "OpenGGF host UI: import.ui.drop_one_file_or_level_folder_onto_the_window. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.drop_a_level_project": "Drop a level, project,",
-  "@import.ui.drop_a_level_project": {
-    "description": "OpenGGF host UI: import.ui.drop_a_level_project. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.mod_or_mutator": "mod or mutator",
-  "@import.ui.mod_or_mutator": {
-    "description": "OpenGGF host UI: import.ui.mod_or_mutator. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.or_choose_a_file_below": "or choose a file below",
-  "@import.ui.or_choose_a_file_below": {
-    "description": "OpenGGF host UI: import.ui.or_choose_a_file_below. Translate the complete message; preserve named arguments."
   },
   "import.ui.browse_files": "Browse files",
   "@import.ui.browse_files": {
@@ -2895,433 +2874,6 @@
   "@menu.mods.ui.saved_choose_apply_to_reload": {
     "description": "OpenGGF host UI: menu.mods.ui.saved_choose_apply_to_reload. Translate the complete message; preserve named arguments."
   },
-  "menu.mods.catalogue.all": "All packs",
-  "@menu.mods.catalogue.all": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.featured": "Featured",
-  "@menu.mods.catalogue.featured": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.recent": "Recently added",
-  "@menu.mods.catalogue.recent": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.compatible": "Compatible",
-  "@menu.mods.catalogue.compatible": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.music": "Music",
-  "@menu.mods.catalogue.music": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.reskins": "Reskins",
-  "@menu.mods.catalogue.reskins": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.campaigns": "Campaigns",
-  "@menu.mods.catalogue.campaigns": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.installed": "Installed",
-  "@menu.mods.catalogue.installed": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.updates": "Updates",
-  "@menu.mods.catalogue.updates": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.storage": "Storage",
-  "@menu.mods.catalogue.storage": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.install": "Install",
-  "@menu.mods.catalogue.install": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.update": "Update",
-  "@menu.mods.catalogue.update": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.remove": "Remove",
-  "@menu.mods.catalogue.remove": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.rollback": "Roll back",
-  "@menu.mods.catalogue.rollback": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.preview": "Screenshots",
-  "@menu.mods.catalogue.preview": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.cap": "Preview limit",
-  "@menu.mods.catalogue.cap": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.clear": "Clear previews",
-  "@menu.mods.catalogue.clear": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.refresh": "Refresh",
-  "@menu.mods.catalogue.refresh": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.cancel": "Cancel",
-  "@menu.mods.catalogue.cancel": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.retry": "Could not complete the request. Refresh Discover and try again.",
-  "@menu.mods.catalogue.retry": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.total": "Packs and rollback copies use {size}",
-  "@menu.mods.catalogue.total": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.noCache": "Off",
-  "@menu.mods.catalogue.noCache": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.used": "Previews use {size}  /  Limit {limit}",
-  "@menu.mods.catalogue.used": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      },
-      "limit": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.cacheNote": "Oldest previews clear first. Saves are kept.",
-  "@menu.mods.catalogue.cacheNote": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.local": "Browse the mods included with this build of OpenGGF.",
-  "@menu.mods.catalogue.local": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.noFeed": "Catalogue unavailable. Check the connection and try again.",
-  "@menu.mods.catalogue.noFeed": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.empty": "No packs have been published yet.",
-  "@menu.mods.catalogue.empty": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.noResults": "No packs match this filter.",
-  "@menu.mods.catalogue.noResults": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.megabytes": "{amount} MiB",
-  "@menu.mods.catalogue.megabytes": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
-    "placeholders": {
-      "amount": {
-        "type": "int"
-      }
-    }
-  },
-  "menu.mods.catalogue.size": "{amount} KiB",
-  "@menu.mods.catalogue.size": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
-    "placeholders": {
-      "amount": {
-        "type": "int"
-      }
-    }
-  },
-  "menu.mods.catalogue.release": "v{version}  /  {size}",
-  "@menu.mods.catalogue.release": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      },
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.credit": "By {authors}",
-  "@menu.mods.catalogue.credit": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
-    "placeholders": {
-      "authors": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.required": "{game}  /  Mod API {range}",
-  "@menu.mods.catalogue.required": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      },
-      "range": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.current": "Installed version {version}",
-  "@menu.mods.catalogue.current": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.withdrawnNote": "The installed version has been withdrawn and cannot be loaded.",
-  "@menu.mods.catalogue.withdrawnNote": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.blocked": "A bundled or manual mod already uses this ID.",
-  "@menu.mods.catalogue.blocked": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.restricted": "The installed engine does not support this Mod API.",
-  "@menu.mods.catalogue.restricted": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.needs": "Requires {game}",
-  "@menu.mods.catalogue.needs": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.old": "This catalogue has expired. Refresh it to install or roll back.",
-  "@menu.mods.catalogue.old": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.offlineNote": "Showing saved listings. Reconnect to install or update a pack.",
-  "@menu.mods.catalogue.offlineNote": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.date": "Added {date}  /  {licence}",
-  "@menu.mods.catalogue.date": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "licence": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.packageId": "Mod ID  {id}",
-  "@menu.mods.catalogue.packageId": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.clean": "Clear downloaded screenshots? Your packs and saves will be kept.",
-  "@menu.mods.catalogue.clean": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.disabled": "Install with this pack switched off? Enable it in Mods once the list reloads.",
-  "@menu.mods.catalogue.disabled": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.replace": "Update and switch this pack off? You can roll back to the previous copy unless it was withdrawn.",
-  "@menu.mods.catalogue.replace": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.undo": "Restore version {version} from this device? This switches the pack off and removes the newer copy.",
-  "@menu.mods.catalogue.undo": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.catalogue.delete": "Remove this pack and its rollback copy from this device? Your saves will be kept.",
-  "@menu.mods.catalogue.delete": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.loading": "Checking catalogue...",
-  "@menu.mods.catalogue.loading": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.imageBusy": "Loading screenshot...",
-  "@menu.mods.catalogue.imageBusy": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.busy": "Checking package...",
-  "@menu.mods.catalogue.busy": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.applying": "Updating stored files...",
-  "@menu.mods.catalogue.applying": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.images": "Screenshot {number} of {count}",
-  "@menu.mods.catalogue.images": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "menu.mods.catalogue.unavailable": "Request failed",
-  "@menu.mods.catalogue.unavailable": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.expired": "Expired",
-  "@menu.mods.catalogue.expired": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.offline": "Offline",
-  "@menu.mods.catalogue.offline": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.conflict": "ID in use",
-  "@menu.mods.catalogue.conflict": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.withdrawn": "Withdrawn",
-  "@menu.mods.catalogue.withdrawn": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.api": "API mismatch",
-  "@menu.mods.catalogue.api": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.missing": "Game needed",
-  "@menu.mods.catalogue.missing": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.available": "Update available",
-  "@menu.mods.catalogue.available": {
-    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
-  },
-  "menu.mods.catalogue.dirty": "Apply or discard changes before opening Discover.",
-  "@menu.mods.catalogue.dirty": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.catalogue.start": "No mods here yet. Open Discover to browse.",
-  "@menu.mods.catalogue.start": {
-    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
-  },
-  "menu.mods.discover.title": "Discover",
-  "@menu.mods.discover.title": {
-    "description": "Action and page title for browsing the mods that ship with this build."
-  },
-  "menu.mods.discover.bundled": "Bundled with OpenGGF",
-  "@menu.mods.discover.bundled": {
-    "description": "Identifies the source of all the mods in this offline list."
-  },
-  "menu.mods.discover.all": "All categories",
-  "@menu.mods.discover.all": {
-    "description": "Show every bundled mod."
-  },
-  "menu.mods.discover.arcade": "Arcade",
-  "@menu.mods.discover.arcade": {
-    "description": "Short games, sports and arcade modes."
-  },
-  "menu.mods.discover.adventures": "Adventures",
-  "@menu.mods.discover.adventures": {
-    "description": "Longer exploration and role-playing games."
-  },
-  "menu.mods.discover.challenges": "Challenges",
-  "@menu.mods.discover.challenges": {
-    "description": "Timed runs, practice modes and boss challenges."
-  },
-  "menu.mods.discover.remixes": "Remixes",
-  "@menu.mods.discover.remixes": {
-    "description": "Changes to existing levels, rules and enemies."
-  },
-  "menu.mods.discover.characters": "Characters",
-  "@menu.mods.discover.characters": {
-    "description": "Adds playable characters."
-  },
-  "menu.mods.discover.demos": "Demos",
-  "@menu.mods.discover.demos": {
-    "description": "Short examples of how to build a scene."
-  },
-  "menu.mods.discover.other": "Other",
-  "@menu.mods.discover.other": {
-    "description": "Bundled mods with no assigned category."
-  },
-  "menu.mods.discover.category_caps": "CATEGORY",
-  "@menu.mods.discover.category_caps": {
-    "description": "Left and right switch category in the mod browser."
-  },
-  "menu.mods.discover.extras": "Once enabled, open Extras.",
-  "@menu.mods.discover.extras": {
-    "description": "How to find a mod that adds an entry under Extras on the game shelf."
-  },
-  "menu.mods.discover.players": "Once enabled, choose a player in Game Setup.",
-  "@menu.mods.discover.players": {
-    "description": "How to use a bundled character once the player has applied the mod."
-  },
-  "menu.mods.discover.start": "Once enabled, start {game} from the shelf.",
-  "@menu.mods.discover.start": {
-    "description": "How to start a bundled example for a named game. Keep the short game code.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.discover.byline": "By {authors}  v{version}",
-  "@menu.mods.discover.byline": {
-    "description": "Mod credits and release version. Keep the authors and version as supplied.",
-    "placeholders": {
-      "authors": {
-        "type": "String"
-      },
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.discover.rom_missing": "{game} ROM missing",
-  "@menu.mods.discover.rom_missing": {
-    "description": "The title screen cannot find the base game cartridge for this mod.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.discover.rom_found": "{game} ROM found",
-  "@menu.mods.discover.rom_found": {
-    "description": "The title screen has the base game cartridge. A mod may need more files.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
-  "menu.mods.discover.missing_caps": "NO ROM",
-  "@menu.mods.discover.missing_caps": {
-    "description": "Compact tag for a missing base game cartridge."
-  },
-  "menu.mods.discover.manage": "Show in Mods",
-  "@menu.mods.discover.manage": {
-    "description": "Leave the browser and select this mod in the installed list without enabling it."
-  },
   "menu.mods.ui.details": "Details",
   "@menu.mods.ui.details": {
     "description": "OpenGGF host UI: menu.mods.ui.details. Translate the complete message; preserve named arguments."
@@ -3579,6 +3131,14 @@
         "type": "String"
       }
     }
+  },
+  "hub.chip.sonic_3_music": "S3 MUSIC",
+  "@hub.chip.sonic_3_music": {
+    "description": "Short label when Sonic 3 music is selected for Sonic 3 & Knuckles."
+  },
+  "hub.chip.sonic_3_music_summary": "Sonic 3 music",
+  "@hub.chip.sonic_3_music_summary": {
+    "description": "Soundtrack choice in the list of Game Setup changes on the hub."
   },
   "hub.chip.debug": "DEBUG {state, select, on {ON} other {OFF}}",
   "@hub.chip.debug": {
@@ -4910,7 +4470,7 @@
   },
   "menu.mods.merge.trust_and_enable": "Trust and enable",
   "@menu.mods.merge.trust_and_enable": {
-    "description": "Host UI menu presentation; preserve the complete message and named arguments.",
+    "description": "Confirm button on the mod trust page (148 px wide). Trusting lets the mod's code run with full permissions. menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods quotes this label exactly, and the page title (menu.mods.merge.trust_and_enable_caps) should use the same verbs.",
     "x-openggf": {
       "critical": true
     }
@@ -4965,9 +4525,9 @@
       "critical": true
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Confirm trusts this jar and enables these mods.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Choosing \"Trust and enable\" marks this JAR as trusted and enables these mods.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
-    "description": "Host UI menu presentation; preserve the complete message and named arguments.",
+    "description": "Mod trust confirmation page, below the warning that the mod runs code with full permissions. \"Trust and enable\" is the confirm button's label (menu.mods.merge.trust_and_enable); quote it exactly as that message is translated, with the language's usual quotation marks.",
     "x-openggf": {
       "critical": true
     }
@@ -5202,6 +4762,46 @@
     "description": "Host UI menu presentation; preserve the complete message and named arguments.",
     "placeholders": {
       "status": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.off": "Switched off",
+  "@menu.mods.reason.off": {
+    "description": "Mod details, after \"Status:\": the player has not switched this mod on."
+  },
+  "menu.mods.reason.needs_trust": "Contains code: switch it on, then confirm {action}",
+  "@menu.mods.reason.needs_trust": {
+    "description": "Mod details, after \"Status:\": this mod contains program code, so the player must switch it on and then confirm. {action} is the label of the button \"Trust and enable\" in the same language.",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_missing": "Needs {id}, which is not installed",
+  "@menu.mods.reason.dependency_missing": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_off": "Needs {id}, which is switched off",
+  "@menu.mods.reason.dependency_off": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_blocked": "Needs {id}, which is not loaded",
+  "@menu.mods.reason.dependency_blocked": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs, which has a problem of its own.",
+    "placeholders": {
+      "id": {
         "type": "String"
       }
     }
@@ -5504,6 +5104,1034 @@
   "import.ui.native_project_disc_required": "Requires the matching disc to open in the editor",
   "@import.ui.native_project_disc_required": {
     "description": "Content import notice for a source-backed editor export"
+  },
+  "menu.escape_toast.hold": "Hold to return to games",
+  "@menu.escape_toast.hold": {
+    "description": "Gameplay toast shown while the player holds Escape (or the controller back button). Keeping it held leaves the game for the OpenGGF game hub. Keep it short: it shares a one-row plate with a key cap."
+  },
+  "menu.escape_toast.leaving": "Returning to games",
+  "@menu.escape_toast.leaving": {
+    "description": "Gameplay toast shown after the Escape hold completes, while OpenGGF fades back to the game hub. Keep it short: one-row plate."
+  },
+  "menu.shader_picker.title_caps": "DISPLAY SHADER",
+  "@menu.shader_picker.title_caps": {
+    "description": "Title of the in-game display shader picker, which applies a post-processing preset (CRT, scanlines, etc.) to the game picture."
+  },
+  "menu.shader_picker.library_tag": "LIBRARY",
+  "@menu.shader_picker.library_tag": {
+    "description": "Small capital tag beside the shader picker title: the list shows the installed shader preset library."
+  },
+  "menu.shader_picker.filter_label": "Filter:",
+  "@menu.shader_picker.filter_label": {
+    "description": "Label before the text the player types to filter shader presets by name."
+  },
+  "menu.shader_picker.filter_placeholder": "Type to filter",
+  "@menu.shader_picker.filter_placeholder": {
+    "description": "Placeholder in the empty shader filter field."
+  },
+  "menu.shader_picker.empty_library": "No shader presets installed",
+  "@menu.shader_picker.empty_library": {
+    "description": "Shown when the shader library folder has no presets."
+  },
+  "menu.shader_picker.empty_library_hint": "Download the libretro pack below.",
+  "@menu.shader_picker.empty_library_hint": {
+    "description": "Hint under the empty shader library: the F5 action below downloads the libretro GLSL shader pack. libretro is a project name."
+  },
+  "menu.shader_picker.no_matches": "No matching presets or folders",
+  "@menu.shader_picker.no_matches": {
+    "description": "Shown when the typed filter matches no shader preset or folder."
+  },
+  "menu.shader_picker.no_matches_hint": "Try a different filter.",
+  "@menu.shader_picker.no_matches_hint": {
+    "description": "Hint under the empty filtered shader list."
+  },
+  "menu.shader_picker.download_caps": "DOWNLOAD",
+  "@menu.shader_picker.download_caps": {
+    "description": "Shader picker action beside the F5 key cap: download or update the libretro shader pack."
+  },
+  "menu.shader_picker.filter_caps": "FILTER",
+  "@menu.shader_picker.filter_caps": {
+    "description": "Shader picker action beside the A-Z key cap: typing letters filters the list."
+  },
+  "menu.shader_picker.details_caps": "DETAILS",
+  "@menu.shader_picker.details_caps": {
+    "description": "Shader picker action beside the F1/R3 key cap: open the complete text reader."
+  },
+  "menu.shader_picker.up_caps": "UP",
+  "@menu.shader_picker.up_caps": {
+    "description": "Shader picker action and row tag: go up to the parent folder."
+  },
+  "menu.shader_picker.delete_caps": "DELETE",
+  "@menu.shader_picker.delete_caps": {
+    "description": "Shader picker action beside the Backspace key cap: delete the last typed filter character."
+  },
+  "menu.shader_picker.move_caps": "MOVE",
+  "@menu.shader_picker.move_caps": {
+    "description": "Shader picker footer action beside the up/down arrows: move the selection."
+  },
+  "menu.shader_picker.close_caps": "CLOSE",
+  "@menu.shader_picker.close_caps": {
+    "description": "Shader picker footer action beside the Esc key cap: close the picker."
+  },
+  "menu.shader_picker.active_tag": "ACTIVE",
+  "@menu.shader_picker.active_tag": {
+    "description": "Row tag on the shader preset that is currently applied."
+  },
+  "menu.shader_picker.open_caps": "OPEN",
+  "@menu.shader_picker.open_caps": {
+    "description": "Shader picker action and row tag for a folder: open it."
+  },
+  "menu.shader_picker.select_caps": "SELECT",
+  "@menu.shader_picker.select_caps": {
+    "description": "Shader picker confirm action when nothing is focused."
+  },
+  "menu.shader_picker.apply_caps": "APPLY",
+  "@menu.shader_picker.apply_caps": {
+    "description": "Shader picker confirm action on a preset: apply it to the game picture now."
+  },
+  "menu.shader_picker.parent_folder": "Parent folder",
+  "@menu.shader_picker.parent_folder": {
+    "description": "Row label for the entry that goes up one folder in the shader library."
+  },
+  "menu.shader_picker.folder": "Folder",
+  "@menu.shader_picker.folder": {
+    "description": "Detail line for a focused folder row in the shader library."
+  },
+  "menu.shader_picker.original_image": "Original game image",
+  "@menu.shader_picker.original_image": {
+    "description": "Detail line for the system row that turns display shaders off and shows the unprocessed game picture."
+  },
+  "menu.shader_pack.already_downloading": "Libretro GLSL: already downloading",
+  "@menu.shader_pack.already_downloading": {
+    "description": "Shader picker status: the libretro GLSL shader pack download is already running. Libretro GLSL is a product name."
+  },
+  "menu.shader_pack.invalid_root": "Libretro GLSL failed: invalid shader root",
+  "@menu.shader_pack.invalid_root": {
+    "description": "Shader picker status: the configured shader library folder is not a valid path, so the pack cannot be installed."
+  },
+  "menu.shader_pack.checking": "Libretro GLSL: checking",
+  "@menu.shader_pack.checking": {
+    "description": "Shader picker status: checking whether a newer libretro GLSL shader pack is available."
+  },
+  "menu.shader_pack.installed": "Libretro GLSL: installed",
+  "@menu.shader_pack.installed": {
+    "description": "Shader picker status: the libretro GLSL shader pack was downloaded and installed."
+  },
+  "menu.shader_pack.up_to_date": "Libretro GLSL: up to date",
+  "@menu.shader_pack.up_to_date": {
+    "description": "Shader picker status: the installed libretro GLSL shader pack is already the newest."
+  },
+  "menu.shader_pack.failed": "Libretro GLSL failed: {reason}",
+  "@menu.shader_pack.failed": {
+    "description": "Shader picker status when the shader pack download failed. reason is an exact failure code and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "NETWORK"
+      }
+    }
+  },
+  "menu.shader_pack.downloading_percent": "Libretro GLSL: downloading {percent}%",
+  "@menu.shader_pack.downloading_percent": {
+    "description": "Shader picker status while the shader pack downloads. percent is 0-100; keep the percent sign where your language places it.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "menu.shader_pack.downloading": "Libretro GLSL: downloading",
+  "@menu.shader_pack.downloading": {
+    "description": "Shader picker status while the shader pack downloads with an unknown size."
+  },
+  "menu.shader_pack.extracting": "Libretro GLSL: extracting {count}",
+  "@menu.shader_pack.extracting": {
+    "description": "Shader picker status while the shader pack archive is unpacked. count is the number of files extracted so far.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+  "menu.shader_pack.complete": "Libretro GLSL: complete",
+  "@menu.shader_pack.complete": {
+    "description": "Shader picker status when the shader pack operation finished."
+  },
+  "menu.shader_pack.complete_detail": "Libretro GLSL: {detail}",
+  "@menu.shader_pack.complete_detail": {
+    "description": "Shader picker status when the shader pack operation finished; detail is an exact folder path or state token and stays untranslated.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "shaders/libretro-glsl"
+      }
+    }
+  },
+  "import.blocked.project_dialog": "Finish the current project dialog before importing content.",
+  "@import.blocked.project_dialog": {
+    "description": "Notice when a dropped or requested content import cannot open because an editor project dialog is open."
+  },
+  "import.blocked.shader_picker": "Close the display shader picker before importing content.",
+  "@import.blocked.shader_picker": {
+    "description": "Notice when content import cannot open because the display shader picker is open."
+  },
+  "import.blocked.transition": "Wait for the screen transition before importing content.",
+  "@import.blocked.transition": {
+    "description": "Notice when content import cannot open during a screen fade."
+  },
+  "import.blocked.other_screen": "Return to the master title or editor and close other dialogs to import content.",
+  "@import.blocked.other_screen": {
+    "description": "Notice when content import is requested from a screen that cannot accept it. The master title is OpenGGF's game hub screen."
+  },
+  "menu.setup_scan.limit_unreadable_none": "Stopped early, skipped unreadable files; scan their folder",
+  "@menu.setup_scan.limit_unreadable_none": {
+    "description": "Setup guide notice after a ROM search found no games, hit its file limit and skipped unreadable files: the player should search the specific folder that holds the games."
+  },
+  "menu.setup_scan.limit_unreadable_some": "Stopped early, skipped unreadable files; scan the rest",
+  "@menu.setup_scan.limit_unreadable_some": {
+    "description": "Setup guide notice after a ROM search found some games, hit its file limit and skipped unreadable files: search again for the remaining games."
+  },
+  "menu.setup_scan.limit_none": "Stopped early; scan the folder that holds them",
+  "@menu.setup_scan.limit_none": {
+    "description": "Setup guide notice after a ROM search hit its file limit before finding any game: search the folder that holds the game files."
+  },
+  "menu.setup_scan.limit_some": "Stopped early; scan the folder with the rest",
+  "@menu.setup_scan.limit_some": {
+    "description": "Setup guide notice after a ROM search hit its file limit having found some games: search the folder with the remaining game files."
+  },
+  "menu.setup_scan.unreadable_none": "Some files could not be read; check access to them",
+  "@menu.setup_scan.unreadable_none": {
+    "description": "Setup guide notice after a ROM search found no games and could not read some files (permissions)."
+  },
+  "menu.setup_scan.unreadable_some": "Skipped files that could not be read; check access to them",
+  "@menu.setup_scan.unreadable_some": {
+    "description": "Setup guide notice after a ROM search found some games but skipped files it could not read (permissions)."
+  },
+  "import.ui.drop_here": "Drop a level, project, mod or mutator here",
+  "@import.ui.drop_here": {
+    "description": "Content import drop target prompt, wrapped over two short rows. The player drags files from the desktop onto the window. A mutator is an optional gameplay-changing rule set."
+  },
+  "import.ui.project_detail": "A complete project, editable as saved",
+  "@import.ui.project_detail": {
+    "description": "Content import preview line for an editor project file: it opens exactly as it was saved."
+  },
+  "import.ui.level_size": "{width} x {height} blocks",
+  "@import.ui.level_size": {
+    "description": "Content import preview line giving a level's size in level blocks (terrain tiles). Numbers stay as given.",
+    "placeholders": {
+      "width": {
+        "type": "int",
+        "example": "64"
+      },
+      "height": {
+        "type": "int",
+        "example": "16"
+      }
+    }
+  },
+  "import.ui.level_detail": "Becomes a new editable project in the editor",
+  "@import.ui.level_detail": {
+    "description": "Content import preview line for a standalone level file: importing creates a new editor project from it."
+  },
+  "import.ui.mod_next_step": "{code, select, yes {Afterwards, turn it on and trust its code in Mods} other {Afterwards, turn it on in Mods}}",
+  "@import.ui.mod_next_step": {
+    "description": "Content import preview line for a mod: the install button installs it disabled; this says what to do next on the Mods screen. code is yes when the mod contains executable code the player must trust.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "yes"
+      }
+    }
+  },
+  "import.ui.invalid_path": "Cannot import this path: {reason}",
+  "@import.ui.invalid_path": {
+    "description": "Notice when a dropped file path is invalid. reason is the exact system diagnostic and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Illegal char <:> at index 2"
+      }
+    }
+  },
+  "menu.display_toast.intel_driver": "Update Intel GPU driver to {version}+",
+  "@menu.display_toast.intel_driver": {
+    "description": "One-line startup warning for a slow Intel graphics driver on Windows 10. Keep within 312 pixels in the compact menu font, including the version. The plus sign means this version or newer.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "10.18.10.5059"
+      }
+    }
+  },
+  "menu.display_toast.interpolation_on": "Interpolation: On",
+  "@menu.display_toast.interpolation_on": {
+    "description": "Gameplay toast after the interpolation shortcut switches frame interpolation (smoothing between game frames on high-refresh displays) on. Keep it short: one line over gameplay."
+  },
+  "menu.display_toast.interpolation_off": "Interpolation: Off",
+  "@menu.display_toast.interpolation_off": {
+    "description": "Gameplay toast after the interpolation shortcut switches frame interpolation off. Keep it short: one line over gameplay."
+  },
+  "menu.display_toast.colour_raw_rgb": "Colour: Raw RGB",
+  "@menu.display_toast.colour_raw_rgb": {
+    "description": "Gameplay toast after the colour profile shortcut selects the Raw RGB profile (the console's palette values shown directly). Use the same profile name as settings.value.RAW_RGB. One line over gameplay."
+  },
+  "menu.display_toast.colour_md_analog": "Colour: Mega Drive analogue",
+  "@menu.display_toast.colour_md_analog": {
+    "description": "Gameplay toast after the colour profile shortcut selects the profile that imitates the Mega Drive's analogue video output. Use the same profile name as settings.value.MD_ANALOG. One line over gameplay."
+  },
+  "menu.display_toast.colour_ntsc_soft": "Colour: Soft NTSC",
+  "@menu.display_toast.colour_ntsc_soft": {
+    "description": "Gameplay toast after the colour profile shortcut selects the soft NTSC television profile. Use the same profile name as settings.value.NTSC_SOFT. One line over gameplay."
+  },
+  "menu.display_toast.shader": "Shader: {name}",
+  "@menu.display_toast.shader": {
+    "description": "Gameplay toast after the next/previous shader shortcut selects a display shader preset (CRT, scanlines and so on). name is the preset's file name and stays untranslated.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "crt-easymode"
+      }
+    }
+  },
+  "menu.display_toast.shader_failed": "Shader failed: {name}",
+  "@menu.display_toast.shader_failed": {
+    "description": "Gameplay toast when the shader preset chosen with the shortcut could not be compiled or loaded; the shortcut skips it from then on. name is the preset's file name and stays untranslated.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "crt-easymode"
+      }
+    }
+  },
+  "menu.display_toast.shader_off": "Shader: Off",
+  "@menu.display_toast.shader_off": {
+    "description": "Gameplay toast after the shader shortcut returns to no display shader (the plain picture)."
+  },
+  "menu.display_toast.shader_off_failed": "Shader failed: Off",
+  "@menu.display_toast.shader_off_failed": {
+    "description": "Gameplay toast in the rare case that returning to no display shader fails. Keep the wording parallel to menu.display_toast.shader_failed."
+  },
+  "menu.soniccd.disc.config_not_a_file": "roms.soniccd names {path}, which is not a file. Set it to the Sonic CD (USA) disc's .cue sheet or .chd, or leave it blank to search the ROM folder.",
+  "@menu.soniccd.disc.config_not_a_file": {
+    "description": "Sonic CD setup/launch error: the roms.soniccd setting in config.yaml points at something that is not a file. roms.soniccd is a configuration key and .cue/.chd are file extensions: keep them unchanged. path is the exact path and stays untranslated.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "roms/Sonic CD (USA).cue"
+      }
+    }
+  },
+  "menu.soniccd.disc.rom_folder_missing": "The ROM folder {folder} does not exist. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "@menu.soniccd.disc.rom_folder_missing": {
+    "description": "Sonic CD setup/launch error: the configured ROM folder is missing. The disc image is a .cue sheet with its 35 track files, or a CHD (compressed disc image) made from them. roms.directory and config.yaml are a configuration key and file name: keep them unchanged. folder is the exact path.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "roms"
+      }
+    }
+  },
+  "menu.soniccd.disc.not_found": "No Sonic CD disc image was found in {where}. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "@menu.soniccd.disc.not_found": {
+    "description": "Sonic CD setup/launch error: no disc image was found. where is the exact folder path, or a configuration key such as roms.soniccd, and stays untranslated. Keep roms.directory and config.yaml unchanged.",
+    "placeholders": {
+      "where": {
+        "type": "String",
+        "example": "roms"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_missing_tracks": "{file}: a Sonic CD disc with {found} of its {total} tracks.",
+  "@menu.soniccd.disc.image_missing_tracks": {
+    "description": "Sonic CD disc check, one sentence about one image: it is Sonic CD but tracks are missing from its .cue sheet. file is the exact file name; found and total are track counts (total is 35).",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (USA).cue"
+      },
+      "found": {
+        "type": "String",
+        "example": "12"
+      },
+      "total": {
+        "type": "String",
+        "example": "35"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_unreadable": "{file}: the disc image could not be read ({reason}).",
+  "@menu.soniccd.disc.image_unreadable": {
+    "description": "Sonic CD disc check, one sentence about one image that could not be opened or decoded. file is the exact file name; reason is the exact read error and stays untranslated.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (USA).cue"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Track 02 file missing"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_release": "{file} is the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release.",
+  "@menu.soniccd.disc.image_release": {
+    "description": "Sonic CD disc check, one sentence about one image: it is Sonic CD, but a regional release OpenGGF does not play. file is the exact file name; release is a stable region code: translate each branch as the name of that release.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (Europe).cue"
+      },
+      "release": {
+        "type": "String",
+        "example": "EUROPE"
+      }
+    }
+  },
+  "menu.soniccd.disc.usa_only": "OpenGGF plays the USA release of Sonic CD.",
+  "@menu.soniccd.disc.usa_only": {
+    "description": "Closing sentence after the Sonic CD disc findings: only the USA release is supported."
+  },
+  "menu.soniccd.disc.verify_other_release": "{file} is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.verify_other_release": {
+    "description": "Sonic CD launch error after verifying the whole disc: its content matches another regional release. file is the exact file name; release is a stable region code (translate each branch); Redump 29188 is a database reference and stays unchanged.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD.chd"
+      },
+      "release": {
+        "type": "String",
+        "example": "JAPAN"
+      }
+    }
+  },
+  "menu.soniccd.disc.verify_modified": "{file} is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.verify_modified": {
+    "description": "Sonic CD launch error after verifying the whole disc: some track content differs from the USA release. file is the exact file name; Redump 29188 is a database reference and stays unchanged.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD.chd"
+      }
+    }
+  },
+  "menu.soniccd.disc.replay_other_release": "The replay media is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.replay_other_release": {
+    "description": "Sonic CD trace replay error: the disc opened for a recorded replay matches another regional release. release is a stable region code (translate each branch); Redump 29188 stays unchanged.",
+    "placeholders": {
+      "release": {
+        "type": "String",
+        "example": "JAPAN"
+      }
+    }
+  },
+  "menu.soniccd.disc.replay_modified": "The replay media is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.replay_modified": {
+    "description": "Sonic CD trace replay error: the disc opened for a recorded replay has track content that differs from the USA release. Redump 29188 stays unchanged."
+  },
+  "menu.presence.in_menus": "OpenGGF - In Menus",
+  "@menu.presence.in_menus": {
+    "description": "Discord Rich Presence line shown to the player's friends while the player is in OpenGGF's menus. OpenGGF is the product name; keep the separator style of menu.presence.details."
+  },
+  "menu.presence.details": "OpenGGF - {place}",
+  "@menu.presence.details": {
+    "description": "Discord Rich Presence headline shown to the player's friends. place is a game's name (a proper name, unchanged) or the name of the menu the player is on (menu.presence.menu).",
+    "placeholders": {
+      "place": {
+        "type": "String",
+        "example": "Sonic 3 & Knuckles"
+      }
+    }
+  },
+  "menu.presence.menu": "{menu, select, master_title {Master Title} title_screen {Title Screen} level_select {Level Select} data_select {Data Select} blue_spheres {Blue Spheres} mod_scene {Playing a Mod} legal_disclaimer {Legal Disclaimer} editor {Level Editor} credits {Credits} try_again {Try Again} ending {Ending} other {In Menus}}",
+  "@menu.presence.menu": {
+    "description": "Discord Rich Presence: the screen the player is on, shown to friends. menu is a stable screen code; translate each branch. Master Title is OpenGGF's game hub; Data Select is the save-file screen; Blue Spheres is the Sonic 3 & Knuckles Blue Spheres mini-game menu (a proper name); Try Again is the Sonic 1 ending screen of that name.",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "level_select"
+      }
+    }
+  },
+  "menu.presence.gameplay": "Gameplay",
+  "@menu.presence.gameplay": {
+    "description": "Discord Rich Presence: shown in place of the game's name when the running game has no display name."
+  },
+  "menu.presence.zone_act": "{zone} Act {act}",
+  "@menu.presence.zone_act": {
+    "description": "Discord Rich Presence state: the zone and act being played. zone is the game's own zone name and stays as the game writes it; act is the act number.",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Angel Island Zone"
+      },
+      "act": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "menu.presence.zone_act_team": "{zone} Act {act} as {team}",
+  "@menu.presence.zone_act_team": {
+    "description": "Discord Rich Presence state: the zone and act being played, and the characters playing. zone is the game's own zone name; act is the act number; team is the characters' names (proper names, such as Sonic & Tails).",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Angel Island Zone"
+      },
+      "act": {
+        "type": "int",
+        "example": "1"
+      },
+      "team": {
+        "type": "String",
+        "example": "Sonic & Tails"
+      }
+    }
+  },
+  "menu.presence.zone_team": "{zone} as {team}",
+  "@menu.presence.zone_team": {
+    "description": "Discord Rich Presence state: the zone being played (no act number), and the characters playing. zone is the game's own zone name; team is the characters' names.",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Special Stage"
+      },
+      "team": {
+        "type": "String",
+        "example": "Sonic"
+      }
+    }
+  },
+  "menu.presence.stage.special": "{results, select, yes {{emerald, select, super {Special Stage {number} (Super Emerald) Results} other {Special Stage {number} Results}}} other {{emerald, select, super {Special Stage {number} (Super Emerald)} other {Special Stage {number}}}}}",
+  "@menu.presence.stage.special": {
+    "description": "Discord Rich Presence: the special stage being played, shown to friends. number is the stage number; results is yes on its results screen; emerald is super when the stage awards a Super Emerald (Sonic 3 & Knuckles), else chaos. Translate each branch.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "3"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      },
+      "emerald": {
+        "type": "String",
+        "example": "chaos"
+      }
+    }
+  },
+  "menu.presence.stage.special_unnumbered": "{results, select, yes {{emerald, select, super {Special Stage (Super Emerald) Results} other {Special Stage Results}}} other {{emerald, select, super {Special Stage (Super Emerald)} other {Special Stage}}}}",
+  "@menu.presence.stage.special_unnumbered": {
+    "description": "Discord Rich Presence: a special stage whose number is not known yet. results is yes on its results screen; emerald is super for a Super Emerald stage, else chaos. Translate each branch.",
+    "placeholders": {
+      "results": {
+        "type": "String",
+        "example": "no"
+      },
+      "emerald": {
+        "type": "String",
+        "example": "chaos"
+      }
+    }
+  },
+  "menu.presence.stage.competition_special": "{results, select, yes {2P Special Stage {number} Results} other {2P Special Stage {number}}}",
+  "@menu.presence.stage.competition_special": {
+    "description": "Discord Rich Presence: one special stage of Sonic 2's two-player competition. 2P means two players. number is the stage number; results is yes on that stage's results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.competition_total": "2P Special Stage Results",
+  "@menu.presence.stage.competition_total": {
+    "description": "Discord Rich Presence: the overall results of Sonic 2's two-player special stages. 2P means two players."
+  },
+  "menu.presence.stage.blue_spheres_level": "{results, select, yes {Blue Spheres Level {number} Results} other {Blue Spheres Level {number}}}",
+  "@menu.presence.stage.blue_spheres_level": {
+    "description": "Discord Rich Presence: a level of the Blue Spheres mini-game (Blue Spheres is a proper name). number is the level number; results is yes on its results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "12"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.blue_spheres_code": "{results, select, yes {Blue Spheres Stage {number} Results} other {Blue Spheres Stage {number}}}",
+  "@menu.presence.stage.blue_spheres_code": {
+    "description": "Discord Rich Presence: a single Blue Spheres stage entered by its code. number is the exact nine-digit stage code and stays unchanged; results is yes on its results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "000016643"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.bonus": "{bonus, select, gumball {Bonus Stage (Gumball Machine)} glowing_sphere {Bonus Stage (Glowing Spheres)} slot_machine {Bonus Stage (Slot Machine)} other {Bonus Stage}}",
+  "@menu.presence.stage.bonus": {
+    "description": "Discord Rich Presence: the Sonic 3 & Knuckles bonus stage being played. bonus is a stable code for the machine; translate each branch.",
+    "placeholders": {
+      "bonus": {
+        "type": "String",
+        "example": "gumball"
+      }
+    }
+  },
+  "menu.setup.aspect.prompt": "Choose a default for your {size} screen.",
+  "@menu.setup.aspect.prompt": {
+    "description": "Android setup asks for the default aspect ratio. {size} is the game surface in pixels, such as 2400 × 1080.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.aspect.best_fit_caps": "BEST FIT",
+  "@menu.setup.aspect.best_fit_caps": {
+    "description": "Short uppercase tag beside the aspect ratio that leaves the least unused screen space."
+  },
+  "menu.mods.catalogue.all": "All packs",
+  "@menu.mods.catalogue.all": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.featured": "Featured",
+  "@menu.mods.catalogue.featured": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.recent": "Recently added",
+  "@menu.mods.catalogue.recent": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.compatible": "Compatible",
+  "@menu.mods.catalogue.compatible": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.music": "Music",
+  "@menu.mods.catalogue.music": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.reskins": "Reskins",
+  "@menu.mods.catalogue.reskins": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.campaigns": "Campaigns",
+  "@menu.mods.catalogue.campaigns": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.installed": "Installed",
+  "@menu.mods.catalogue.installed": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.updates": "Updates",
+  "@menu.mods.catalogue.updates": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.storage": "Storage",
+  "@menu.mods.catalogue.storage": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.install": "Install",
+  "@menu.mods.catalogue.install": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.update": "Update",
+  "@menu.mods.catalogue.update": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.remove": "Remove",
+  "@menu.mods.catalogue.remove": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.rollback": "Roll back",
+  "@menu.mods.catalogue.rollback": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.preview": "Screenshots",
+  "@menu.mods.catalogue.preview": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.cap": "Preview limit",
+  "@menu.mods.catalogue.cap": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.clear": "Clear previews",
+  "@menu.mods.catalogue.clear": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.refresh": "Refresh",
+  "@menu.mods.catalogue.refresh": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.cancel": "Cancel",
+  "@menu.mods.catalogue.cancel": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.retry": "Could not complete the request. Refresh Discover and try again.",
+  "@menu.mods.catalogue.retry": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.total": "Packs and rollback copies use {size}",
+  "@menu.mods.catalogue.total": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.noCache": "Off",
+  "@menu.mods.catalogue.noCache": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.used": "Previews use {size}  /  Limit {limit}",
+  "@menu.mods.catalogue.used": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.cacheNote": "Oldest previews clear first. Saves are kept.",
+  "@menu.mods.catalogue.cacheNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.local": "Browse the mods included with this build of OpenGGF.",
+  "@menu.mods.catalogue.local": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.noFeed": "Catalogue unavailable. Check the connection and try again.",
+  "@menu.mods.catalogue.noFeed": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.empty": "No packs have been published yet.",
+  "@menu.mods.catalogue.empty": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.noResults": "No packs match this filter.",
+  "@menu.mods.catalogue.noResults": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.megabytes": "{amount} MiB",
+  "@menu.mods.catalogue.megabytes": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.size": "{amount} KiB",
+  "@menu.mods.catalogue.size": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.release": "v{version}  /  {size}",
+  "@menu.mods.catalogue.release": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.credit": "By {authors}",
+  "@menu.mods.catalogue.credit": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "authors": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.required": "{game}  /  Mod API {range}",
+  "@menu.mods.catalogue.required": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.current": "Installed version {version}",
+  "@menu.mods.catalogue.current": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.withdrawnNote": "The installed version has been withdrawn and cannot be loaded.",
+  "@menu.mods.catalogue.withdrawnNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.blocked": "A bundled or manual mod already uses this ID.",
+  "@menu.mods.catalogue.blocked": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.restricted": "The installed engine does not support this Mod API.",
+  "@menu.mods.catalogue.restricted": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.needs": "Requires {game}",
+  "@menu.mods.catalogue.needs": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.old": "This catalogue has expired. Refresh it to install or roll back.",
+  "@menu.mods.catalogue.old": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.offlineNote": "Showing saved listings. Reconnect to install or update a pack.",
+  "@menu.mods.catalogue.offlineNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.date": "Added {date}  /  {licence}",
+  "@menu.mods.catalogue.date": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "licence": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.packageId": "Mod ID  {id}",
+  "@menu.mods.catalogue.packageId": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.clean": "Clear downloaded screenshots? Your packs and saves will be kept.",
+  "@menu.mods.catalogue.clean": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.disabled": "Install with this pack switched off? Enable it in Mods once the list reloads.",
+  "@menu.mods.catalogue.disabled": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.replace": "Update and switch this pack off? You can roll back to the previous copy unless it was withdrawn.",
+  "@menu.mods.catalogue.replace": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.undo": "Restore version {version} from this device? This switches the pack off and removes the newer copy.",
+  "@menu.mods.catalogue.undo": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.delete": "Remove this pack and its rollback copy from this device? Your saves will be kept.",
+  "@menu.mods.catalogue.delete": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.loading": "Checking catalogue...",
+  "@menu.mods.catalogue.loading": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.imageBusy": "Loading screenshot...",
+  "@menu.mods.catalogue.imageBusy": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.busy": "Checking package...",
+  "@menu.mods.catalogue.busy": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.applying": "Updating stored files...",
+  "@menu.mods.catalogue.applying": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.images": "Screenshot {number} of {count}",
+  "@menu.mods.catalogue.images": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.unavailable": "Request failed",
+  "@menu.mods.catalogue.unavailable": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.expired": "Expired",
+  "@menu.mods.catalogue.expired": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.offline": "Offline",
+  "@menu.mods.catalogue.offline": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.conflict": "ID in use",
+  "@menu.mods.catalogue.conflict": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.withdrawn": "Withdrawn",
+  "@menu.mods.catalogue.withdrawn": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.api": "API mismatch",
+  "@menu.mods.catalogue.api": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.missing": "Game needed",
+  "@menu.mods.catalogue.missing": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.available": "Update available",
+  "@menu.mods.catalogue.available": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.dirty": "Apply or discard changes before opening Discover.",
+  "@menu.mods.catalogue.dirty": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.start": "No mods here yet. Open Discover to browse.",
+  "@menu.mods.catalogue.start": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.discover.title": "Discover",
+  "@menu.mods.discover.title": {
+    "description": "Action and page title for browsing the mods that ship with this build."
+  },
+  "menu.mods.discover.bundled": "Bundled with OpenGGF",
+  "@menu.mods.discover.bundled": {
+    "description": "Identifies the source of all the mods in this offline list."
+  },
+  "menu.mods.discover.all": "All categories",
+  "@menu.mods.discover.all": {
+    "description": "Show every bundled mod."
+  },
+  "menu.mods.discover.arcade": "Arcade",
+  "@menu.mods.discover.arcade": {
+    "description": "Short games, sports and arcade modes."
+  },
+  "menu.mods.discover.adventures": "Adventures",
+  "@menu.mods.discover.adventures": {
+    "description": "Longer exploration and role-playing games."
+  },
+  "menu.mods.discover.challenges": "Challenges",
+  "@menu.mods.discover.challenges": {
+    "description": "Timed runs, practice modes and boss challenges."
+  },
+  "menu.mods.discover.remixes": "Remixes",
+  "@menu.mods.discover.remixes": {
+    "description": "Changes to existing levels, rules and enemies."
+  },
+  "menu.mods.discover.characters": "Characters",
+  "@menu.mods.discover.characters": {
+    "description": "Adds playable characters."
+  },
+  "menu.mods.discover.demos": "Demos",
+  "@menu.mods.discover.demos": {
+    "description": "Short examples of how to build a scene."
+  },
+  "menu.mods.discover.other": "Other",
+  "@menu.mods.discover.other": {
+    "description": "Bundled mods with no assigned category."
+  },
+  "menu.mods.discover.category_caps": "CATEGORY",
+  "@menu.mods.discover.category_caps": {
+    "description": "Left and right switch category in the mod browser."
+  },
+  "menu.mods.discover.extras": "Once enabled, open Extras.",
+  "@menu.mods.discover.extras": {
+    "description": "How to find a mod that adds an entry under Extras on the game shelf."
+  },
+  "menu.mods.discover.players": "Once enabled, choose a player in Game Setup.",
+  "@menu.mods.discover.players": {
+    "description": "How to use a bundled character once the player has applied the mod."
+  },
+  "menu.mods.discover.start": "Once enabled, start {game} from the shelf.",
+  "@menu.mods.discover.start": {
+    "description": "How to start a bundled example for a named game. Keep the short game code.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.byline": "By {authors}  v{version}",
+  "@menu.mods.discover.byline": {
+    "description": "Mod credits and release version. Keep the authors and version as supplied.",
+    "placeholders": {
+      "authors": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.rom_missing": "{game} ROM missing",
+  "@menu.mods.discover.rom_missing": {
+    "description": "The title screen cannot find the base game cartridge for this mod.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.rom_found": "{game} ROM found",
+  "@menu.mods.discover.rom_found": {
+    "description": "The title screen has the base game cartridge. A mod may need more files.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.missing_caps": "NO ROM",
+  "@menu.mods.discover.missing_caps": {
+    "description": "Compact tag for a missing base game cartridge."
+  },
+  "menu.mods.discover.manage": "Show in Mods",
+  "@menu.mods.discover.manage": {
+    "description": "Leave the browser and select this mod in the installed list without enabling it."
   },
   "touch.ok": "OK",
   "touch.skip": "Skip",

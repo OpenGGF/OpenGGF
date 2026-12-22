@@ -52,55 +52,59 @@ final class BarnMenu implements Screen {
         }
         if (waiting > 0) {
             String what = first;
-            out.add(new Row(what, null, "COLLECT " + waiting, "", () -> {
+            out.add(new Row(what, null, shell.t("barn.collect", Map.of("count", waiting)), "", () -> {
                 int n = barn.collect(game, home);
-                shell.toast(n > 0 ? "COLLECTED " + n : "NO ROOM");
+                shell.toast(n > 0 ? shell.t("barn.collected", Map.of("count", n)) : shell.t("barn.no_room"));
                 shell.sfx(n > 0 ? Sfx.GRAB : Sfx.ERROR);
-            }, "TAKE WHAT THEY GAVE.", null));
+            }, shell.t("barn.collect.note"), null));
         }
-        out.add(new Row("fibre", null, "FILL HOPPER", barn.feed(home) + "/" + Barn.MAX_FEED, () -> {
+        out.add(new Row("fibre", null, shell.t("barn.fill_hopper"), barn.feed(home) + "/" + Barn.MAX_FEED, () -> {
             int added = barn.fill(game, home);
-            shell.toast(added > 0 ? "HOPPER +" + added : "NO FEED IN YOUR MONITORS");
+            shell.toast(added > 0 ? shell.t("barn.hopper_added", Map.of("count", added)) : shell.t("barn.no_feed"));
             shell.sfx(added > 0 ? Sfx.SWITCH : Sfx.ERROR);
-        }, home == Animals.COOP ? "A FIBRE FEEDS ONE BIRD A DAY; A SUNFLOWER, THREE. DRY DAYS THEY GRAZE."
-                : "A FIBRE FEEDS ONE ANIMAL A DAY. ON DRY DAYS THEY GRAZE THE GRASS.", null));
+        }, shell.t(home == Animals.COOP ? "barn.hopper.coop_note" : "barn.hopper.pen_note"), null));
         for (String kind : Animals.kinds()) {
             int kindHome = Animals.home(kind);
             if (kindHome != home && !(home == Animals.PEN && kindHome == Animals.POND)) {
                 continue;
             }
             int price = Animals.price(kind);
-            String product = Animals.product(kind);
-            out.add(new Row(null, kind, "BUY A " + Animals.name(kind), price + " RINGS", () -> {
-                String why = barn.buy(game, kind);
+            String species = shell.t("barn.species." + kind);
+            out.add(new Row(null, kind, shell.t("barn.buy", Map.of("species", species)),
+                    shell.t("ui.rings_count", Map.of("count", price)), () -> {
+                String why = barn.buy(game, kind, shell.messages());
                 if (why == null) {
                     Animal joined = barn.animals.get(barn.animals.size() - 1);
                     sys.arrive(joined);
-                    shell.toast(joined.name + " THE " + Animals.name(kind) + " MOVED IN!");
+                    shell.toast(shell.t("barn.moved_in", Map.of("name", joined.name, "species", species)));
                     shell.sfx(Sfx.REGISTER);
                 } else {
                     shell.toast(why);
                     shell.sfx(Sfx.ERROR);
                 }
-            }, describe(kind, product, game), null));
+            }, describe(shell, kind, game), null));
         }
         for (Animal a : barn.animals) {
             int kindHome = Animals.home(a.kind);
             if (kindHome == home || home == Animals.PEN && kindHome == Animals.POND) {
-                out.add(new Row(null, a.kind, a.name, "", null, Animals.name(a.kind) + ", " + a.age + " DAYS. "
-                        + (a.fed ? "FED TODAY." : "HUNGRY!") + (a.petted ? " PETTED." : " WANTS A PET."), a));
+                String species = shell.t("barn.species." + a.kind);
+                String statusKey = a.fed
+                        ? (a.petted ? "barn.animal_note.fed_petted" : "barn.animal_note.fed_wants")
+                        : (a.petted ? "barn.animal_note.hungry_petted" : "barn.animal_note.hungry_wants");
+                out.add(new Row(null, a.kind, a.name, "", null,
+                        shell.t(statusKey, Map.of("species", species, "days", a.age)), a));
             }
         }
         return out;
     }
 
-    private static String describe(String kind, String product, Game game) {
+    private static String describe(Shell shell, String kind, Game game) {
         return switch (kind) {
-            case "cucky" -> "AN EGG A DAY ONCE GROWN.";
-            case "pecky" -> "ICE EGGS EVERY OTHER DAY, IN WINTER ONLY.";
-            case "pocky" -> "FLUFF EVERY " + Animals.every(kind, game) + " DAYS.";
-            case "picky" -> "DIGS TRUFFLES FROM OPEN GRASS ON DRY DAYS.";
-            default -> "LIVES IN THE POND. CATCHES YOU A FISH A DAY.";
+            case "cucky" -> shell.t("barn.desc.cucky");
+            case "pecky" -> shell.t("barn.desc.pecky");
+            case "pocky" -> shell.t("barn.desc.pocky", Map.of("days", Animals.every(kind, game)));
+            case "picky" -> shell.t("barn.desc.picky");
+            default -> shell.t("barn.desc.rocky");
         };
     }
 
@@ -132,13 +136,14 @@ final class BarnMenu implements Screen {
     public void draw(Shell shell, SceneCanvas canvas) {
         Barn barn = sys.barn;
         List<Row> rows = rows(shell);
-        int w = 330, h = 34 + ROWS * ROW_H + 26, x = (canvas.width() - w) / 2, y = 14;
+        int w = 340, h = 34 + ROWS * ROW_H + 26, x = (canvas.width() - w) / 2, y = 14;
         Text.panel(canvas, x, y, w, h);
         boolean big = barn.level(home) == 2;
-        String title = (home == Animals.COOP ? big ? "BIG COOP" : "CUCKY COOP" : big ? "BIG PEN" : "POCKY PEN") + "  "
-                + barn.count(home) + "/" + barn.capacity(home);
-        Text.shadow(canvas, title, x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, shell.game.rings + " RINGS", x + w - 10, y + 8, Text.WHITE);
+        String bName = shell.t(home == Animals.COOP ? (big ? "barn.building.big_coop" : "barn.building.coop")
+                : (big ? "barn.building.big_pen" : "barn.building.pen"));
+        String title = bName + "  " + barn.count(home) + "/" + barn.capacity(home);
+        Text.heading(canvas, title, shell.t("ui.rings_count", Map.of("count", shell.game.rings)), x + 10, y + 8, w - 20,
+                Text.YELLOW, Text.WHITE);
         for (int i = top; i < Math.min(rows.size(), top + ROWS); i++) {
             Row row = rows.get(i);
             int ry = y + 26 + (i - top) * ROW_H;
@@ -155,7 +160,7 @@ final class BarnMenu implements Screen {
                 shell.art.icons.draw(canvas, shell.game.item(row.icon()), x + 10, ry + 2, SceneDraw.plain());
             }
             int colour = row.action() == null ? Text.WHITE : i == cursor ? Text.YELLOW : Text.WHITE;
-            Text.shadow(canvas, row.label(), x + 34, ry + 6, colour);
+            Text.shadow(canvas, Text.lettered(row.label(), shell.langTag()), x + 34, ry + 6, colour);
             if (row.who() != null) {
                 drawHearts(canvas, row.who(), x + w - 12, ry + 7);
             } else {
@@ -163,7 +168,8 @@ final class BarnMenu implements Screen {
             }
         }
         if (!rows.isEmpty()) {
-            Text.note(canvas, rows.get(Math.min(cursor, rows.size() - 1)).note(), x + 10, y + h - 22, w - 20, Text.GREY);
+            Text.notes(canvas, rows.get(Math.min(cursor, rows.size() - 1)).note(), x + 10, y + h - 20, w - 20, Text.GREY,
+                    shell.langTag());
         }
     }
 

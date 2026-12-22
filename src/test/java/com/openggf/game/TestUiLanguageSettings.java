@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 import static com.openggf.configuration.SonicConfiguration.UI_LANGUAGE;
+import static com.openggf.configuration.SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
@@ -121,6 +122,30 @@ class TestUiLanguageSettings {
     }
 
     @Test
+    void displayMenuSavesJapaneseGraphicsIndependentlyOfLanguageAndTiming() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var timing = config.getString(SonicConfiguration.REGION);
+        assertFalse(config.getBoolean(DISPLAY_JAPANESE_GRAPHICS));
+        assertEquals(SettingTiming.NEXT_GAME, SettingTiming.of(DISPLAY_JAPANESE_GRAPHICS));
+        assertEquals("PICTURE", EngineSettingLabels.group(DISPLAY_JAPANESE_GRAPHICS));
+        var screen = new EngineSettingsScreen(config, null);
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        int row = EngineSettingsScreen.rowOrder(EngineSettingsDraft.Category.DISPLAY)
+                .indexOf(DISPLAY_JAPANESE_GRAPHICS);
+        assertTrue(row >= 0);
+        for (int i = 0; i < row; i++) press(screen, input, GLFW_KEY_DOWN);
+        press(screen, input, GLFW_KEY_RIGHT);
+        assertFalse(config.getBoolean(DISPLAY_JAPANESE_GRAPHICS));
+        press(screen, input, GLFW_KEY_ESCAPE);
+        press(screen, input, GLFW_KEY_ENTER);
+        assertTrue(screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertTrue(saved.getBoolean(DISPLAY_JAPANESE_GRAPHICS));
+        assertEquals("auto", saved.getString(UI_LANGUAGE));
+        assertEquals(timing, saved.getString(SonicConfiguration.REGION));
+    }
+
+    @Test
     void theSettingsPickerEditsTheDraftAndTheVisibleSaveSwitchesLanguage() {
         UiMessages.selectLanguage("en");
         var config = SonicConfigurationService.createStandalone(directory);
@@ -140,6 +165,8 @@ class TestUiLanguageSettings {
         press(screen, input, GLFW_KEY_ENTER);
         assertEquals("ja", config.getString(UI_LANGUAGE));
         assertEquals("ja", UiMessages.locale().toLanguageTag());
+        assertFalse(config.getBoolean(DISPLAY_JAPANESE_GRAPHICS));
+        assertEquals("日本版のグラフィック", EngineSettingLabels.label(DISPLAY_JAPANESE_GRAPHICS));
         assertTrue(screen.consumeApplied());
     }
 

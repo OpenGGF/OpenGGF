@@ -110,6 +110,11 @@ public final class Race {
      * Momentum for good) and the trophy; every place pays a purse. Returns notices.
      */
     public static List<String> reward(Game game, Festivals festivals, int place, int ticks) {
+        return reward(game, festivals, place, ticks, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, int place, int ticks,
+            com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         festivals.record(FestivalBook.RACE, game.calendar.year(), place, Math.max(0, 5 - place));
         if (place == 1) {
@@ -118,8 +123,10 @@ public final class Race {
                 game.maxMomentum += Prizes.SPEED_SHOES;
                 game.momentum = game.maxMomentum;
                 game.flags.add("speed_shoes");
-                notices.add("SPEED SHOES! +" + Prizes.SPEED_SHOES + " MOMENTUM FOR GOOD");
-                notices.add("A STAR POST FOR THE TROPHY STAND");
+                notices.add(starpost.core.Msg.text(m, "fest.race.speed_shoes",
+                        java.util.Map.of("amount", Prizes.SPEED_SHOES),
+                        "SPEED SHOES! +" + Prizes.SPEED_SHOES + " MOMENTUM FOR GOOD"));
+                notices.add(starpost.core.Msg.text(m, "fest.race.trophy", "A STAR POST FOR THE TROPHY STAND"));
             }
         }
         int purse = switch (place) {
@@ -129,7 +136,7 @@ public final class Race {
             default -> LAST_PURSE;
         };
         game.rings += purse;
-        notices.add(0, "+" + purse + " RINGS");
+        notices.add(0, starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", purse), "+" + purse + " RINGS"));
         Prizes.everyone(game, 20);
         return notices;
     }

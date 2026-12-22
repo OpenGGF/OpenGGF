@@ -27,8 +27,9 @@ python3 examples/build_example.py eggmans-sky --run    # ...then launch the engi
 ```
 
 To install it, copy the jar into `mods/` and enable and trust it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). *Play Sonic 3 &
-Knuckles* on its title returns to the stock game; holding Escape returns to the master title.
+**Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). Back (B, X,
+Backspace or a right click) on its title returns to the stock game; holding Escape returns to the
+master title.
 
 ## Controls
 
@@ -54,7 +55,12 @@ Knuckles* on its title returns to the stock game; holding Escape returns to the 
    remixed from one stock act, in its own Mega Drive palette, with a climate (temperate, lush,
    scorched, frozen, toxic, irradiated, exotic, barren, dead), storms, a day–night cycle,
    parallax sky, procedural flora and minerals, badnik and animal fauna, rings, monitors,
-   Egg Capsules, Starposts, echidna ruins, Giant Rings and badnik wrecks.
+   Egg Capsules, Starposts, echidna ruins, Giant Rings and badnik wrecks. Hydrocity and
+   Labyrinth worlds are oceans: the water stands well over the seabed, slows the Egg Mobile and
+   tints everything below the surface, with bubbles, caustics and a splash as you break it.
+   Desert worlds hide a colossus, a giant Sandworm that very rarely bursts out of the sand when
+   you fly low. Landing starts high in the dark with a re-entry glow, and launching climbs
+   through the sky as it darkens to space.
 3. **Survival.** Life support always drains; hazardous climates drain hazard protection
    (faster in storms — caves shelter you). Recharge from Oxygen and Sodium or crafted gels and
    batteries. The hull takes the rest; if it fails, the Egg Mobile is rebuilt at your last
@@ -104,7 +110,9 @@ Knuckles* on its title returns to the stock game; holding Escape returns to the 
   descriptions or resource yields; undiscovered entries stay anonymous. **B / X** returns
   to the planet list, then the menu. Existing saves use their recorded visits and discoveries.
 - **Notifications:** resource pickups accumulate by material. Critical red warnings have
-  their own panel and temporarily defer discovery banners.
+  their own panel and temporarily defer discovery banners. Each screen gives notifications
+  their own space: beside the vitals panel on a planet (held while the visor card or a dialog
+  is up), the hint line in menus, and the hangar floor at a station.
 
 Pins and cargo reserves survive saves; menu position is remembered only within the session.
 
@@ -160,7 +168,9 @@ An unavailable audio host leaves the announcement queued until playback is accep
 or the request expires; rejected playback does not start its cooldown. Low hull,
 shield and pulse warnings count as announced only after playback is accepted, so
 queue pressure or muting pending speech cannot permanently silence an ongoing warning.
-Choose **SYSTEM → VOICE: ON/OFF** to mute announcements separately from ROM music/effects.
+The voice is on by default. Choose **SYSTEM → AI VOICE: ON/OFF** to mute announcements separately
+from ROM music/effects. Clips play at 0.35 gain (set by the generator in the audio manifest), at or
+below the music and effects; they are ordinary sound-effect voices and never duck the music.
 This setting persists in `settings.txt`; an already playing short clip finishes when muted.
 
 The text/direction catalogue is [voice-bank.json](voice-bank.json). The jar ships mono 48 kHz
@@ -206,17 +216,27 @@ masters stay in the cache; they are excluded from the jar.
   four neighbours. `world/Terrain` reads collision from the kit's block masks, wraps around the
   planet and supports carving (the terrain shaper).
 - `world/Biomes` lists the 55 acts used, each with a climate, weather, music and flora style.
-  Sandopolis, Mushroom Hill, IceCap 2, Chemical Plant, Oil Ocean and Metropolis draw a
-  procedural climate sky because their detached background art is incomplete; Hydrocity 2 is
-  left out for the same reason in its foreground.
+  Mushroom Hill, IceCap 2, Chemical Plant, Oil Ocean, Metropolis and Sandopolis 2 draw a
+  procedural, ordered-dithered climate sky because their detached background art is incomplete;
+  Sandopolis 1 keeps its own sunset and dunes with the event-uploaded pyramid band cut out.
+  Hydrocity 2 is left out for the same reason in its foreground. Sea worlds draw an open sky
+  above the water and the act's own background (Hydrocity's and Labyrinth's underwater scenery)
+  below it.
 - `art/FaunaCatalog` lists 83 creature bodies (badniks and animals from all three games) by ROM
   label, using each animal species’ own ROM mapping table; `art/PixelArt` grows outlined, lit, Genesis-quantised flora, crystals and boulders.
   Flora includes ferns, succulent rosettes, reeds, fan leaves, bell flowers and shelf fungi,
   with six seeded specimens per species and climate-specific shape pools. These are visual
   variations of the existing resources; material types, yields and discovery IDs are unchanged.
-- Backgrounds retain their source artwork's parallax boundaries. Single-layer ROM planes and
-  generated skies scroll as intact pictures, and background motion stays continuous when the
-  camera crosses the planet's looping seam.
+- Backgrounds retain their source artwork's parallax boundaries. A single-layer ROM plane is
+  split only at rows of one flat colour, and each run of scenery scrolls faster the lower it
+  sits; empty sky rows above a zone's scenery become a graded sky. Background motion stays
+  continuous when the camera crosses the planet's looping seam.
+- Text uses the host game's own lettering through `NativeLettering`: the Sonic 3 & Knuckles
+  title-card face for the wordmark, banners and station header, and the level-select face for
+  the HUD, menus and labels, in the Sonic and Tails palette. Characters a face lacks fall back to
+  the mod's small font.
+- Landing picks, of sixty spots, level top floor near the planet's usual ground with open sky
+  above it (opaque or dithered foreground art counts against a spot).
 - `space/SpaceRenderer` ray traces the sky, sun, planets, rings and the station into one
   half-resolution streaming image each frame and keeps a depth buffer so sprites hide behind
   planets; `space/PlanetTexture` builds each planet's orbital map from shrunken layout blocks.
@@ -229,10 +249,30 @@ planet remixed from every supplied biome, and a save round trip.
 
 Debug commands (for capture tools and tests, through `DebuggableScene`): `new[:seed]`,
 `planet:i[:seed]`, `biome:game:zone:act[:seed]`, `space[:i]`, `station`, `galaxy`, `rich`,
-`wanted:n`, `storm`, `night`, `pirates[:tornado]` and `title`.
+`give:item[:n]` (one cargo item by its name in snake case, e.g. `give:warp_cell:1`; rings and shards unchanged),
+`wanted:n`, `storm` (`storm:warn` runs the natural approach: warning, then the announced storm),
+`night`, `pirates[:tornado][:alert]` (`alert` announces it like a natural encounter) and `title`.
+
+Staging commands for footage (positions are pixels from the centre of the view):
+`cine[:on|off]` hides the HUD, prompts, toasts and the system voice, and makes staged hazards
+harmless. On a planet: `cam:follow|hold`, `cam:ship:dx:dy`, `cam:sea:dx:dy` (water surface
+`dy` pixels below the top of the view), `cam:pan:dx:dy:ticks`, `ship:dx:dy`,
+`ship:flat[:dy[:sea]]` (park over the levellest open ground, or a shallow seabed),
+`spawn:fauna:count:scale:dx:dy[:vx]` (a herd, flock or school), `worm[:dx[:dir]]` and
+`farworm[:sx[:dir[:scale[:row]]]]` (a distant worm burrowing along background row `row`). In
+space: `wing[:n[:hull]]` (a pirate wing in formation), `face:i|station` and `dive:i`.
 
 ## Art failure classification
 
 Generic provider state/closed-handle faults propagate to the scene owner. Documented
 ROM decoder failures with a direct I/O cause remain bounded, retryable `UNAVAILABLE`
 status; invalid decode arguments and missing optional ROM retain their own categories.
+
+## Localisation
+
+Player-visible text is loaded through `ModMessages` from
+`src/main/resources/i18n/source/eggmans-sky.arb` and `locales/<tag>.arb` across all 19 OpenGGF
+locales. When the active locale contains glyphs outside the Sonic 3 & Knuckles `NativeLettering`
+faces, `eggsky/ui/Font` falls back to `SceneCanvas.text` / `textWidth` / `textHeight` and wraps
+text with `BreakIterator`. The `"EGGMAN'S SKY"` title wordmark, procedurally generated planet and
+species names, and the prerecorded Alice voice announcements remain unlocalised.

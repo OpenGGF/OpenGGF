@@ -30,6 +30,7 @@ class TestControlledNativePlayerInput {
     private boolean nativeInput;
     private boolean advance = true;
     private java.util.function.Consumer<CourseControl> inspectCourse = course -> {};
+    private java.util.function.Consumer<CourseControl> directCourse = course -> {};
 
     @AfterEach void cleanup() {
         if (bootstrap != null) bootstrap.dispose();
@@ -42,7 +43,10 @@ class TestControlledNativePlayerInput {
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
         config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
         var controller = new GameplayFrameController() {
-            @Override public boolean beforeTick(CourseControl course, LogicalInputSnapshot snapshot) { return advance; }
+            @Override public boolean beforeTick(CourseControl course, LogicalInputSnapshot snapshot) {
+                directCourse.accept(course);
+                return advance;
+            }
             @Override public void afterTick(CourseControl course, boolean advanced) { inspectCourse.accept(course); }
             @Override public GameplayFrameDisposition beforeFrame(CourseControl course, LogicalInputSnapshot input) {
                 if (!beforeTick(course, input)) return GameplayFrameDisposition.HOLD;
@@ -158,5 +162,57 @@ class TestControlledNativePlayerInput {
                         entry.getKey(), entry.getValue(), actual.get(entry.getKey())), "cycle " + cycle + " " + entry.getKey());
             }
         }
+    }
+
+    /**
+     * A held player overlapping a live badnik is touch-suppressed; one directed-attack row lets the
+     * native touch pass resolve his attack (the badnik's own kill), without harmful contact hurting him.
+     */
+    @Test void directedAttackRowLetsAHeldPlayerAttackThroughTheNativeTouchPass() throws Exception {
+        nativeInput = true;
+        var fixture = launch();
+        var sonic = fixture.sprite();
+        var seen = new java.util.concurrent.atomic.AtomicReference<java.util.List<CourseControl.TouchBox>>(java.util.List.of());
+        inspectCourse = course -> seen.set(course.touchBoxes());
+        CourseControl.TouchBox target = null;
+        for (int frame = 0; frame < 1800 && target == null; frame++) {
+            ControlledFrameRuntime.step(fixture.gameplayMode(), input, right(true));
+            for (var box : seen.get()) {
+                if (box.role() == CourseControl.TouchRole.BADNIK && box.x() > sonic.getCentreX()
+                        && box.x() - sonic.getCentreX() < 160) target = box;
+            }
+        }
+        assertNotNull(target, "a live Emerald Hill badnik comes within reach");
+        final int slot = target.slot();
+        nativeInput = false;
+        sonic.setObjectControlled(true);
+        sonic.setGSpeed((short) 0);
+        sonic.setXSpeed((short) 0);
+        sonic.setYSpeed((short) 0);
+        var armed = new java.util.concurrent.atomic.AtomicBoolean();
+        directCourse = course -> {
+            for (var box : seen.get()) {
+                if (box.slot() != slot) continue;
+                sonic.setRolling(true);
+                sonic.setAir(true);
+                com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(sonic, box.x());
+                com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(sonic, box.y());
+            }
+            if (armed.get()) course.directAttack();
+        };
+        java.util.function.BooleanSupplier targetLive = () -> seen.get().stream().anyMatch(b -> b.slot() == slot);
+        for (int frame = 0; frame < 8; frame++) {
+            ControlledFrameRuntime.step(fixture.gameplayMode(), input, LogicalInputSnapshot.neutral());
+            assertTrue(targetLive.getAsBoolean(), "held player's overlap is touch-suppressed, row " + frame);
+            assertFalse(sonic.isHurt());
+        }
+        armed.set(true);
+        ControlledFrameRuntime.step(fixture.gameplayMode(), input, LogicalInputSnapshot.neutral());
+        armed.set(false);
+        assertFalse(targetLive.getAsBoolean(), "directed row resolves the native attack on the badnik");
+        assertFalse(sonic.isHurt(), "directed row is not hurt by harmful contact");
+        assertFalse(sonic.getDead());
+        assertFalse(com.openggf.sprites.playable.PlayableSpriteInternalAccess.isDirectedAttack(sonic),
+                "the arm clears when the controlled frame closes");
     }
 }

@@ -142,35 +142,36 @@ public final class VillagerDef {
 
     /** A daily line. */
     public Line line(String text) {
-        Line line = new Line(text);
+        Line line = new Line(text).messageKey("people." + id + ".line." + lines.size());
         lines.add(line);
         return line;
     }
 
     /** How they react to a gift of a taste. */
     public Line gift(Taste taste, String text) {
-        Line line = new Line(text);
-        giftLines.computeIfAbsent(taste, t -> new ArrayList<>()).add(line);
+        List<Line> bucket = giftLines.computeIfAbsent(taste, t -> new ArrayList<>());
+        Line line = new Line(text).messageKey("people." + id + ".gift." + taste.name().toLowerCase(java.util.Locale.ROOT) + "." + bucket.size());
+        bucket.add(line);
         return line;
     }
 
     /** How they react to any gift on their birthday (loved or not, it's the thought). */
     public Line birthdayGift(String text) {
-        Line line = new Line(text);
+        Line line = new Line(text).messageKey("people." + id + ".bday_gift." + birthdayGiftLines.size());
         birthdayGiftLines.add(line);
         return line;
     }
 
     /** What they say when you talk to them again the same day. */
     public Line again(String text) {
-        Line line = new Line(text);
+        Line line = new Line(text).messageKey("people." + id + ".again." + againLines.size());
         againLines.add(line);
         return line;
     }
 
     /** A thank-you note they mail the morning after a gift they loved. */
     public Line thanks(String text) {
-        Line line = new Line(text);
+        Line line = new Line(text).messageKey("people." + id + ".thanks." + thanksLines.size());
         thanksLines.add(line);
         return line;
     }

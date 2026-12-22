@@ -40,12 +40,13 @@ import java.util.function.Supplier;
  * {@link SceneRomArt} for the running stock game: reads the user's ROM, decompresses art,
  * loads mappings in the game's own format and rasterises frames on demand. Engine-internal.
  */
-final class RomSceneArt implements SceneRomArt {
+final class RomSceneArt implements SceneRomArt, com.openggf.game.internal.NativeLetteringHost {
     private final Rom rom;
     private final GameId game;
     private final Supplier<PlayerSpriteArtProvider> players;
     private final Supplier<SpriteArtSet> tailsTails;
     private final ZonePictureSource zones;
+    private final com.openggf.game.internal.NativeLetteringSource lettering;
     private RomByteReader reader;
     private final Map<String, SceneSpriteSet> characterCache = new HashMap<>();
     private final Map<String, SpriteArtSet> playerArtCache = new HashMap<>();
@@ -68,11 +69,27 @@ final class RomSceneArt implements SceneRomArt {
 
     RomSceneArt(Rom rom, GameId game, Supplier<PlayerSpriteArtProvider> players, Supplier<SpriteArtSet> tailsTails,
             ZonePictureSource zones) {
+        this(rom, game, players, tailsTails, zones, null);
+    }
+
+    RomSceneArt(Rom rom, GameId game, Supplier<PlayerSpriteArtProvider> players, Supplier<SpriteArtSet> tailsTails,
+            ZonePictureSource zones, com.openggf.game.internal.NativeLetteringSource lettering) {
         this.rom = rom;
         this.game = game;
         this.players = players;
         this.tailsTails = tailsTails;
         this.zones = zones;
+        this.lettering = lettering;
+    }
+
+    @Override
+    public com.openggf.game.internal.NativeLetteringSource letteringSource() {
+        return lettering;
+    }
+
+    @Override
+    public Rom letteringRom() {
+        return rom;
     }
 
     private RomByteReader reader() {

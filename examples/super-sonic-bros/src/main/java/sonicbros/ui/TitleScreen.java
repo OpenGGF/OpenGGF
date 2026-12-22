@@ -2,6 +2,7 @@ package sonicbros.ui;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneImage;
 import sonicbros.sim.Pad;
 import sonicbros.view.StageBuilder;
 
@@ -55,15 +56,38 @@ public final class TitleScreen implements Screen {
         } else {
             g.menuBackground(c, 0);
         }
-        // Logo: drops in, then settles with a shine.
-        int drop = Math.max(0, 40 - t);
-        int y = 22 - drop * drop / 20;
-        g.bigCentered(c, "SUPER SONIC", 4, w / 2, y, 0xFFFFF060, 0xFFF06010);
-        g.bigCentered(c, "BROS.", 6, w / 2, y + 40, 0xFF80D0FF, 0xFF2050F0);
+        // Logo in the title card's own letters at their native size, sliding in from the right
+        // 16 pixels a frame as an act card's words do.
+        SceneImage top = g.font.text("SUPER SONIC", 1, 0xFFFFFFFF, 0xFFB4B4D8);
+        SceneImage bros = g.font.text("BROS", 1, 0xFFFFE040, 0xFFF08010);
+        int gap = 10;
+        int lx = (w - top.width() - gap - bros.width()) / 2;
+        // A dark drop shadow keeps the white letters readable as the clouds drift behind them.
+        float topX = Math.max(lx, w + 40 - t * 16);
+        float brosX = Math.max(lx + top.width() + gap, w + 120 - t * 16);
+        SceneDraw shadow = SceneDraw.plain().withTint(0xC0101040);
+        c.draw(top, topX + 2, 42, shadow);
+        c.draw(bros, brosX + 2, 42, shadow);
+        c.draw(top, topX, 40);
+        c.draw(bros, brosX, 40);
+        var m = g.messages();
+        String tagText = m.text("title.tagline");
+        boolean tagHost = !g.font.coversSmall(tagText);
+        var tagLines = BrosMessages.wrapLines(c, g.font, tagText, w - 24, m.languageTag(), tagHost);
+        int tagTotalH = 0;
+        for (String line : tagLines) tagTotalH += Math.max(10, BrosMessages.heightBlock(c, g.font, line, tagHost));
+        int tagY = h - tagTotalH - 2;
         if (t > 40 && (t / 30) % 2 == 0) {
-            g.bigCentered(c, "PRESS START", 2, w / 2, h - 30, 0xFFFFFFFF, 0xFFA0C0FF);
+            String press = m.text("title.press_start");
+            int pressH = g.font.lineHeight(c, press);
+            g.textCentered(c, press, w / 2, Math.min(h - 36, tagY - pressH - 4), 0xFFFFFFFF);
         }
-        g.textCentered(c, "A FAN-MADE FIGHTER  -  ALL ART AND MUSIC FROM YOUR SONIC 3 & KNUCKLES ROM", w / 2, h - 11, 0x80FFFFFF);
+        int curY = tagY;
+        for (String line : tagLines) {
+            // Opaque pale blue-grey: at half alpha the outlined letters washed out over the island.
+            BrosMessages.drawBlockCentered(c, g.font, line, w / 2, curY, 0xFFC8D0E8, tagHost);
+            curY += Math.max(10, BrosMessages.heightBlock(c, g.font, line, tagHost));
+        }
     }
 
     @Override public String name() { return "title"; }

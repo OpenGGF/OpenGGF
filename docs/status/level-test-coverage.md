@@ -1,5 +1,14 @@
 # Level test coverage backlog
 
+The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
+follows a hosted player picture from Sonic to the board and back.
+
+The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
+covers changing player pictures, powered colours and scripted spins.
+
+A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
+must return a hosted run to the Angel Island Act 1 entrance.
+
 The [December five-game replay sweep](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 counts each installed recording once. The [disc matrix](../architecture/validation/levels/scd-stages.md)
 includes the two standalone stage recordings and the run checks.
@@ -31,7 +40,22 @@ to the individual route checks.
 
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
-change. It compares the tiles and the rendered scene on repeated runs.
+change. It checks the spike and spring art against the ROM and compares
+the tiles and rendered scene on repeated runs. The [Blue Spheres return
+check](../architecture/validation/levels/s3k-aiz1-sonic.md#ring-visibility-after-blue-spheres)
+also checks that the first ring on the slope draws and can be collected
+in native widescreen.
+
+The [Angel Island ledges](../architecture/validation/levels/s3k-aiz1-sonic.md#collapsing-platform-replay-check)
+and [Hydrocity bars](../architecture/validation/levels/s3k-hcz1-sonic.md#broken-bars-in-native-widescreen)
+share a check that broken objects stay out of both margins until a new
+instance loads, including after rewind.
+
+At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
+the first camera move checks both HUD anchors in interpolated and exact
+16:9 pictures. It leaves later camera locks and rewind open.
+The [miniboss fire curtain check](../architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
+follows Knuckles through the Act 2 reload with and without a prepared level.
 
 In Sonic 1, `TestFixedSlotShieldReplacementRestore` collects two shields
 during the object loop. Each restore mode must return one live shield in
@@ -517,6 +541,10 @@ New Game run to Palmtree Panic's Good Future boss with both generators
 destroyed. Load Game retains the zone credit after the boss-clear
 callback. The full input route and boss fight remain open.
 
+[Fixed-period hosted acts](../architecture/validation/levels/scd-stages.md#fixed-period-hosted-acts)
+cover the time post, giant ring, charged moves and campaign save isolation
+in Palmtree Panic 1 Present. The mod's controller route reaches the next act.
+
 [Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
 check which object carries Sonic on bridges, platforms and seesaws.
 The same group checks release from the freezer and moving hazards.
@@ -737,6 +765,10 @@ adds a cold-ROM two-human spiral-jump prefix and independent-rider unit coverage
 Both integer trajectories match native through row 3202; physical lag, a new
 planner-qualified route, act-2 inlet, pictures, viewport breadth and inherited
 rewind/route obligations remain open. No additional act is certified.
+
+The [Sonic 2 split-screen entry check](../architecture/plans/2026-11-07-s2-competition-parity.md#split-screen-entry-from-the-title)
+follows both players into Mystic Cave, Emerald Hill and Casino Night from
+the title at 320 pixels. The full routes and native picture gaps remain open.
 
 S2 Competition (2026-11-08): the [Competition parity plan](../architecture/plans/2026-11-07-s2-competition-parity.md#route-and-act-obligations)
 records the [CNZ object-display regression](../architecture/plans/2026-11-07-s2-competition-parity.md#cnz-object-display-follow-up-2026-11-09) and the EHZ/MCZ/CNZ and special-stage route obligations as an LTS-08

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
@@ -76,6 +77,7 @@ class TestS3kSpecialStageResultsReveal {
 
     @AfterEach
     void tearDown() {
+        GameServices.configuration().clearSessionOverride(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS);
         SessionManager.clear();
         GameModuleRegistry.reset();
     }
@@ -442,17 +444,19 @@ class TestS3kSpecialStageResultsReveal {
         assertEquals(HIDDEN_PALACE_FRAMES, screen.revealFramesForTest());
     }
 
-    @Test
-    void tailsAloneGetsNoRevealOnTheSonic3SideButDoesOnTheSkSide() {
+    @ParameterizedTest
+    @CsvSource({"false, 0x15, 4", "true, 0x14, 0"})
+    void tailsAloneGetsNoRevealOnTheSonic3SideButDoesOnTheSkSide(boolean japanese, int frame, int offset) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, japanese);
         collectAllChaosEmeralds();
 
         assertEquals(List.of(),
                 advanceToReveal(screen(false, false, PlayerCharacter.TAILS_ALONE))
                         .revealFramesForTest());
-        // Frame $13 + 2 is the "TAILS" name variant (ROM sub_2EC80).
-        assertEquals(List.of(0x15, 0x2E, 0x2F),
-                advanceToReveal(screen(false, true, PlayerCharacter.TAILS_ALONE))
-                        .revealFramesForTest());
+        var results = screen(false, true, PlayerCharacter.TAILS_ALONE);
+        // sub_2EC80 sets the adjacent labels equal distances apart in opposite directions.
+        assertEquals(0x3E4 - 0x394 - 2 * offset, results.phase1XForTest(15) - results.phase1XForTest(14));
+        assertEquals(List.of(frame, 0x2E, 0x2F), advanceToReveal(results).revealFramesForTest());
     }
 
     @Test

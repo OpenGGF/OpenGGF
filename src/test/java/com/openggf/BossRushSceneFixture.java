@@ -210,6 +210,11 @@ abstract class BossRushSceneFixture {
         SessionManager.clear();
         var config = SonicConfigurationService.createStandalone(temp);
         for (var code : games) {
+            if (code.equals("scd")) {
+                var disc = com.openggf.game.soniccd.CdTestMedia.usaCue();
+                config.setConfigValue(SonicConfiguration.SONIC_CD_DISC, disc.toString());
+                continue;
+            }
             var rom = switch (code) {
                 case "s1" -> RomTestUtils.ensureSonic1RomAvailable();
                 case "s2" -> RomTestUtils.ensureSonic2RomAvailable();

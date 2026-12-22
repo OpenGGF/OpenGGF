@@ -22,6 +22,9 @@ import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.graphics.SolidColorTexture;
+import com.openggf.graphics.text.HostText;
+import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.TextFace;
 import com.openggf.ExternalFrameOrInputOwnership;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.playback.PlaybackBrowser;
@@ -758,7 +761,7 @@ public class MasterTitleScreen {
     /** Playback from Recordings starts a session, so a paused game is ended first. */
     private void openRecordings() {
         if (askToEndSuspended(UiMessages.text("hub.ui.opening_playback_ends_it"), this::openRecordings)) return;
-        if (!tryOpenUserRecordingMenuForSelectedGame()) showActionError("Playback");
+        if (!tryOpenUserRecordingMenuForSelectedGame()) showActionError(UiMessages.text("hub.ui.recordings"));
     }
 
     private void runHubTab(TitleHubNavigation.Tab tab) {
@@ -877,10 +880,9 @@ public class MasterTitleScreen {
     private void openTitleEntry(int index) {
         if (askToEndSuspended(UiMessages.text("hub.ui.opening_extras_ends_it"), () -> openTitleEntry(index))) return;
         List<String> games = entries.stream()
-                .filter(MasterTitleEntry.Stock.class::isInstance)
-                .map(MasterTitleEntry.Stock.class::cast)
+                .filter(entry -> entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)
                 .filter(this::isEntryAvailable)
-                .map(stock -> stock.game().gameId)
+                .map(MasterTitleEntry::gameId)
                 .toList();
         playConfirmSound();
         titleEntryOpener.accept(games, index);
@@ -1157,8 +1159,11 @@ public class MasterTitleScreen {
         return requested;
     }
 
-    private void showActionError(String action) {
-        errorPageTitle = action.equals(UiMessages.text("hub.ui.start_game")) ? UiMessages.text("hub.ui.unable_to_start_caps") : UiMessages.text("hub.ui.unable_to_open");
+    private void showActionError(String action) { showActionError(action, false); }
+
+    /** {@code action} is the action's display label; {@code starting} says whether it starts a game. */
+    private void showActionError(String action, boolean starting) {
+        errorPageTitle = starting ? UiMessages.text("hub.ui.unable_to_start_caps") : UiMessages.text("hub.ui.unable_to_open");
         if (selectedEntry() == null) { showUnavailableAction(UiMessages.text("hub.ui.no_games_are_available_check_mods_and_settings")); return; }
         if (selectedEntry() instanceof MasterTitleEntry.Suspended paused) {
             showUnavailableAction(UiMessages.text("hub.action_other_card", java.util.Map.of("action", action, "game", localizedMenuLabel(paused))));
@@ -1375,7 +1380,7 @@ public class MasterTitleScreen {
 
     private void startSelectedEntry() {
         MasterTitleEntry entry = selectedEntry();
-        if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game")); return; }
+        if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game"), true); return; }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;
@@ -1744,6 +1749,20 @@ public class MasterTitleScreen {
     private static final int NAME_Y = 119, CHIP_Y = 131, DOTS_Y = 146, ACTION_Y = 156, SUMMARY_Y = 182, LEGEND_Y = 194;
     /** Page dots: 4-pixel dots, the selected one 8 wide, each ringed so it reads over sky and cloud. */
     private static final int DOT = 4, SELECTED_DOT = 8, DOT_GAP = 4;
+    private static final int ACTION_H = 20;
+    /** How long a tall script's help line shows before the legend takes its row. */
+    private static final int HELP_TURN_TICKS = 180;
+
+    // Tall scripts need deeper chips and help lines, so the rows between the name and the footer
+    // close up around the buttons; with the native face these are the constants above.
+    private static int chipTop() { return CHIP_Y - Math.clamp(MenuChrome.chipHeight() - 16, 0, 3); }
+
+    private static int dotsTop() { return Math.clamp(chipTop() + MenuChrome.chipHeight() + 1, DOTS_Y, DOTS_Y + 2); }
+
+    private static int actionTop() {
+        int clearOfHelp = SUMMARY_Y - MenuChrome.compactMetrics().above() - 2 - ACTION_H;
+        return Math.max(dotsTop() + DOT + 3, Math.min(ACTION_Y, clearOfHelp));
+    }
 
     /** Hit-test rectangle in menu pixels (top-left origin). */
     record Rect(int x, int y, int w, int h) {
@@ -1868,22 +1887,34 @@ public class MasterTitleScreen {
         return action == TitleHubNavigation.Action.START || action == TitleHubNavigation.Action.RESUME;
     }
 
+    /** The least room a hub tab keeps beside its word. */
+    private static final int TAB_PADDING = 6;
+
     HubLayout hubLayout() {
         int w = viewportWidth;
         List<Rect> tabs = new ArrayList<>();
         int x = w - 8;
         TitleHubNavigation.Tab[] visibleTabs = navigation.tabs();
         int[] tabX = new int[visibleTabs.length];
-        int[] tabWidths = new int[visibleTabs.length];
-        int available = w - 88 - (visibleTabs.length - 1) * 4; // reserve the native branding area
-        int totalTabs = java.util.Arrays.stream(visibleTabs).mapToInt(tab -> MenuChrome.compactWidth(tabLabel(tab)) + 10).sum();
+        int[] tabWidths = java.util.Arrays.stream(visibleTabs).mapToInt(tab -> MenuChrome.compactWidth(tabLabel(tab)) + 10).toArray();
+        int tabGap = 4;
+        int excess = java.util.Arrays.stream(tabWidths).sum() + (tabWidths.length - 1) * tabGap - (w - 88); // reserve the native branding area
+        if (excess > 0) {
+            // Long translated words: the frames close up and the logo gives way a little first.
+            tabGap = 2;
+            for (int i = 0; i < tabWidths.length; i++) tabWidths[i] -= 10 - TAB_PADDING;
+            excess -= (10 - TAB_PADDING) * tabWidths.length + 2 * (tabWidths.length - 1) + 16;
+        }
+        for (; excess > 0; excess--) {
+            // Only the longest word then shows in parts.
+            int widest = 0;
+            for (int i = 1; i < tabWidths.length; i++) if (tabWidths[i] > tabWidths[widest]) widest = i;
+            tabWidths[widest]--;
+        }
         for (int i = visibleTabs.length - 1; i >= 0; i--) {
-            int natural = MenuChrome.compactWidth(tabLabel(visibleTabs[i])) + 10;
-            int tw = totalTabs <= available ? natural : Math.min(natural, Math.max(20, available / visibleTabs.length));
-            tabWidths[i] = tw;
-            x -= tw;
+            x -= tabWidths[i];
             tabX[i] = x;
-            x -= 4;
+            x -= tabGap;
         }
         for (int i = 0; i < visibleTabs.length; i++) {
             tabs.add(new Rect(tabX[i], 5, tabWidths[i], Math.max(14, MenuChrome.compactLineHeight() + 6)));
@@ -1915,7 +1946,7 @@ public class MasterTitleScreen {
         int cx = (w - Math.max(0, total - 4)) / 2;
         for (HubSetupChips.Chip chip : chipModels) {
             int cwid = MenuChrome.chipWidth(chip.label());
-            chips.add(new Rect(cx, CHIP_Y, cwid, MenuChrome.CHIP_H));
+            chips.add(new Rect(cx, chipTop(), cwid, MenuChrome.chipHeight()));
             cx += cwid + 4;
         }
 
@@ -1925,12 +1956,12 @@ public class MasterTitleScreen {
         for (TitleHubNavigation.Action action : actionModels) atotal += actionWidth(action) + 4;
         int ax = (w - (atotal - 4)) / 2;
         for (TitleHubNavigation.Action action : actionModels) {
-            actions.add(new Rect(ax, ACTION_Y, actionWidth(action), Math.max(20, (compactActions() ? MenuChrome.compactLineHeight() : MenuChrome.labelLineHeight()) + 8)));
+            actions.add(new Rect(ax, actionTop(), actionWidth(action), ACTION_H));
             ax += actionWidth(action) + 4;
         }
         // The dots' rings, or the "1 / 13" counter's line when there are more games than dots.
         int dotsWidth = n > 12 ? MenuChrome.compactWidth(pageCount(n)) : dotsWidth(n);
-        Rect dots = new Rect((w - dotsWidth) / 2 - 1, DOTS_Y - 1, dotsWidth + 2, DOT + 2);
+        Rect dots = new Rect((w - dotsWidth) / 2 - 1, dotsTop() - 1, dotsWidth + 2, DOT + 2);
         return new HubLayout(List.copyOf(tabs), List.copyOf(cards), List.copyOf(chips), List.copyOf(actions), dots);
     }
 
@@ -2013,9 +2044,11 @@ public class MasterTitleScreen {
             boolean focused = navigation.zone() == TitleHubNavigation.Zone.TABS && navigation.tabIndex() == i;
             if (focused) MenuChrome.focus(font, r.x(), r.y(), r.w(), r.h(), frameCounter);
             else MenuChrome.panel(font, r.x(), r.y(), r.w(), r.h());
-            String label = hubControlText(tabLabel(tabs[i]), r.w() - 10, focused, false);
+            String word = tabLabel(tabs[i]);
+            String label = hubControlText(word, r.w() - TAB_PADDING, focused, false);
             boolean mods = tabs[i] == TitleHubNavigation.Tab.MODS && enabledModsByGame.values().stream().anyMatch(names -> !names.isEmpty());
-            MenuChrome.compact(font, label, r.x() + 5, r.y() + 3 + MenuChrome.compactMetrics().above(), focused ? MenuChrome.WHITE
+            int inset = Math.max(TAB_PADDING, r.w() - MenuChrome.compactWidth(word)) / 2;
+            MenuChrome.compact(font, label, r.x() + inset, r.y() + 3 + MenuChrome.compactMetrics().above(), focused ? MenuChrome.WHITE
                     : mods ? MenuChrome.CYAN : MenuChrome.TEXT);
         }
         font.endMegaBatch();
@@ -2193,12 +2226,12 @@ public class MasterTitleScreen {
             int dx = layout.dots().x() + 1;
             for (int i = 0; i < n; i++) {
                 int dw = i == selectedIndex ? SELECTED_DOT : DOT;
-                pageDot(dx, DOTS_Y, dw, i == selectedIndex);
+                pageDot(dx, layout.dots().y() + 1, dw, i == selectedIndex);
                 dx += dw + DOT_GAP;
             }
         } else if (n > 12) {
             String pos = pageCount(n);
-            MenuChrome.compact(font, pos, layout.dots().x() + 1, DOTS_Y - 1, MenuChrome.MUTED);
+            MenuChrome.compact(font, pos, layout.dots().x() + 1, layout.dots().y(), MenuChrome.MUTED);
         }
 
         List<TitleHubNavigation.Action> actions = hubActions();
@@ -2207,6 +2240,7 @@ public class MasterTitleScreen {
             Rect r = layout.actions().get(i);
             TitleHubNavigation.Action action = actions.get(i);
             boolean focused = navigation.zone() == TitleHubNavigation.Zone.ACTIONS && navigation.actionIndex() == i;
+            int compactY = r.y() + (r.h() - MenuChrome.compactLineHeight()) / 2 + MenuChrome.compactMetrics().above();
             if (primary(action)) {
                 if (focused) MenuChrome.focus(font, r.x(), r.y(), r.w(), r.h(), frameCounter);
                 float[] gold = MenuChrome.GOLD;
@@ -2215,41 +2249,49 @@ public class MasterTitleScreen {
                 MenuChrome.fill(font, r.x() + (focused ? 2 : 0), r.y() + r.h() - (focused ? 3 : 1),
                         r.w() - (focused ? 4 : 0), 1, new float[] {.6f, .42f, .05f});
                 if (available) drawShimmer(r);
-                if (compactActions()) MenuChrome.compact(font, hubControlText(actionLabel(action), r.w() - 12, focused, false), r.x() + 6, r.y() + 6 + MenuChrome.compactMetrics().above(), MenuChrome.GOLD_INK);
+                if (compactActions()) MenuChrome.compact(font, hubControlText(actionLabel(action), r.w() - 12, focused, false), r.x() + 6, compactY, MenuChrome.GOLD_INK);
                 else {
-                    MenuChrome.icon(font, available ? MenuChrome.Icon.PLAY : MenuChrome.Icon.FOLDER, r.x() + 8, r.y() + 6,
+                    MenuChrome.icon(font, available ? MenuChrome.Icon.PLAY : MenuChrome.Icon.FOLDER, r.x() + 8, r.y() + (r.h() - 8) / 2,
                             MenuChrome.GOLD_INK);
-                    MenuChrome.label(font, hubControlText(actionLabel(action), r.w() - 16 - PRIMARY_ICON_ROOM, focused, true), r.x() + 8 + PRIMARY_ICON_ROOM, r.y() + 5, MenuChrome.GOLD_INK);
+                    MenuChrome.label(font, hubControlText(actionLabel(action), r.w() - 16 - PRIMARY_ICON_ROOM, focused, true), r.x() + 8 + PRIMARY_ICON_ROOM,
+                            r.y() + (r.h() - MenuChrome.labelLineHeight()) / 2 + MenuChrome.labelMetrics().above(), MenuChrome.GOLD_INK);
                 }
             } else {
                 if (focused) MenuChrome.focus(font, r.x(), r.y(), r.w(), r.h(), frameCounter);
                 else MenuChrome.panel(font, r.x(), r.y(), r.w(), r.h());
                 MenuChrome.compact(font, hubControlText(actionLabel(action), r.w() - 12, focused, false),
-                        r.x() + 6, r.y() + 6 + MenuChrome.compactMetrics().above(),
+                        r.x() + 6, compactY,
                         available ? (focused ? MenuChrome.WHITE : MenuChrome.TEXT) : MenuChrome.DIM);
             }
         }
 
+        List<HelpRow> help = new ArrayList<>();
         List<List<HubSetupChips.Segment>> status = HubSetupChips.lines(hubStatus(), w - 16);
         if (status.isEmpty()) {
             String summary = hubSummary(entry, chips);
-            MenuChrome.compact(font, hubPageCompact(summary, w - 16),
-                    (w - Math.min(w - 16, MenuChrome.compactWidth(summary))) / 2, SUMMARY_Y, MenuChrome.MUTED);
-        } else {
-            for (int line = 0; line < status.size(); line++) drawStatusLine(status.get(line), w, SUMMARY_Y + line * 10);
-            anyAmber &= status.size() == 1; // a second status line takes the legend's row; markers remain
+            help.add(new HelpRow(SUMMARY_Y, y -> MenuChrome.compact(font, hubPageCompact(summary, w - 16),
+                    (w - Math.min(w - 16, MenuChrome.compactWidth(summary))) / 2, y, MenuChrome.MUTED)));
+        }
+        for (List<HubSetupChips.Segment> line : status) {
+            help.add(new HelpRow(SUMMARY_Y + help.size() * 10, y -> drawStatusLine(line, w, y)));
         }
         String pausedLegend = pausedLegend(entry);
         if (pausedLegend != null) {
             String legend = hubPageCompact(pausedLegend, w - 16);
-            MenuChrome.compact(font, legend, (w - MenuChrome.compactWidth(legend)) / 2, LEGEND_Y, MenuChrome.DIM);
+            help.add(new HelpRow(LEGEND_Y, y -> MenuChrome.compact(font, legend, (w - MenuChrome.compactWidth(legend)) / 2, y, MenuChrome.DIM)));
         }
-        if (anyAmber && entry != null) {
+        if (anyAmber && entry != null && status.size() < 2) { // a second status line takes the legend's row; markers remain
             String legend = hubPageCompact(UiMessages.text("hub.set_game_only", java.util.Map.of("game", localizedMenuLabel(entry))), w - 24);
-            int lx = (w - MenuChrome.compactWidth(legend) - 8) / 2;
-            MenuChrome.changedMarker(font, lx, LEGEND_Y + 2);
-            MenuChrome.compact(font, legend, lx + 8, LEGEND_Y, MenuChrome.AMBER);
+            int legendWidth = MenuChrome.compactWidth(legend);
+            int lx = (w - legendWidth - 8) / 2;
+            boolean fromRight = readsFromRight(legend);
+            help.add(new HelpRow(LEGEND_Y, y -> {
+                MenuChrome.changedMarker(font, fromRight ? lx + legendWidth + 3 : lx, y + 2);
+                MenuChrome.compact(font, legend, fromRight ? lx : lx + 8, y, MenuChrome.AMBER);
+            }));
         }
+        if (MenuChrome.compactLineHeight() <= LEGEND_Y - SUMMARY_Y + 1) for (HelpRow row : help) row.draw().accept(row.y());
+        else help.get(frameCounter / HELP_TURN_TICKS % help.size()).draw().accept(SUMMARY_Y); // tall scripts fit one row: take turns
         String pending = restartPending() ? EngineSettingsScreen.restartStatus() : null;
         boolean touch = TouchMenuFooter.labelsOnly();
         var hints = touch ? List.of(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")))
@@ -2267,6 +2309,9 @@ public class MasterTitleScreen {
         }
         font.endMegaBatch();
     }
+
+    /** One line under the buttons: its row with the native face, and how it draws at any y. */
+    private record HelpRow(int y, java.util.function.IntConsumer draw) { }
 
     /** A soft light sweep across Start every few seconds. */
     private void drawShimmer(Rect r) {
@@ -2300,14 +2345,22 @@ public class MasterTitleScreen {
     /** One centred status line; runs set for this game only are amber after the legend's marker. */
     private void drawStatusLine(List<HubSetupChips.Segment> line, int w, int y) {
         int x = (w - HubSetupChips.statusWidth(line)) / 2;
-        for (HubSetupChips.Segment segment : line) {
+        boolean fromRight = readsFromRight(HubSetupChips.plain(line));
+        for (HubSetupChips.Segment segment : fromRight ? line.reversed() : line) {
+            int width = MenuChrome.compactWidth(segment.text());
             if (segment.thisGameOnly()) {
-                MenuChrome.changedMarker(font, x, y + 2);
-                x += HubSetupChips.MARKER_ROOM;
+                MenuChrome.changedMarker(font, fromRight ? x + width + 2 : x, y + 2);
+                width += HubSetupChips.MARKER_ROOM;
             }
-            MenuChrome.compact(font, segment.text(), x, y, segment.thisGameOnly() ? MenuChrome.AMBER : MenuChrome.MUTED);
-            x += MenuChrome.compactWidth(segment.text());
+            MenuChrome.compact(font, segment.text(), segment.thisGameOnly() && !fromRight ? x + HubSetupChips.MARKER_ROOM : x, y,
+                    segment.thisGameOnly() ? MenuChrome.AMBER : MenuChrome.MUTED);
+            x += width;
         }
+    }
+
+    /** Arabic and Urdu lines: their first run and its marker stand on the right. */
+    private static boolean readsFromRight(String line) {
+        return HostText.shared().shape(line, TextFace.COMPACT, HostTextContext.current()).rightToLeft();
     }
 
     /** Settings says some changes reach the paused game; the legend under it names which. */

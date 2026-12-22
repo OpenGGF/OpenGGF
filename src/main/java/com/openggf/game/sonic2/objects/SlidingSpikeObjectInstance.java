@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -21,7 +22,7 @@ import java.util.List;
  * SlidingSpike (Obj43) - Oil Ocean paired sliding spike obstacle.
  */
 public class SlidingSpikeObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj43 slides matching upright spike obstacles; paired travel is not horizontal body facing.
 
     private static final int COLLISION_FLAGS = 0xA5;

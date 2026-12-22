@@ -61,13 +61,14 @@ public final class ModCatalogValidator {
         for (int index = 0; index < entries.size(); index++) {
             if (!(entries.get(index) instanceof ModDescriptor descriptor)) continue;
             List<ModFinding> findings = new ArrayList<>(descriptor.findings());
+            ModMessageCatalog[] messages = {null};
             ModFinding pathFailure = preflight.pathFailures().get(descriptor.jarPath());
             ModAudioManifest audio = pathFailure == null
                     ? validateDescriptor(descriptor, findings,
-                    preflight.expectedSizes().get(descriptor.jarPath())) : null;
+                    preflight.expectedSizes().get(descriptor.jarPath()), messages) : null;
             if (pathFailure != null) findings.add(pathFailure);
             parsed.set(index, audio);
-            entries.set(index, copy(descriptor, findings));
+            entries.set(index, copy(descriptor, findings, messages[0]));
         }
         addOverrideCollisions(entries);
         List<ModAudioTrack> tracks = new ArrayList<>();
@@ -89,9 +90,10 @@ public final class ModCatalogValidator {
         Objects.requireNonNull(descriptor, "descriptor");
         Objects.requireNonNull(assets, "assets");
         List<ModFinding> findings = new ArrayList<>(descriptor.findings());
+        ModMessageCatalog[] messages = {null};
         ModAudioManifest audio;
         try {
-            audio = validateDescriptorContents(descriptor, findings, assets);
+            audio = validateDescriptorContents(descriptor, findings, assets, messages);
         } catch (ModManifestException error) {
             findings.add(error("AUDIO_MANIFEST_INVALID", safeMessage(error), AUDIO_MANIFEST_PATH));
             audio = null;
@@ -100,7 +102,7 @@ public final class ModCatalogValidator {
                     descriptor.jarPath().getFileName().toString()));
             audio = null;
         }
-        ModDescriptor validated = copy(descriptor, findings);
+        ModDescriptor validated = copy(descriptor, findings, messages[0]);
         List<ModAudioTrack> tracks = !validated.hasErrors() && audio != null ? audio.tracks() : List.of();
         List<ModAudioSfx> sfx = !validated.hasErrors() && audio != null ? audio.sfx() : List.of();
         ValidationResult eligible = new ValidationResult(List.of(validated), tracks.isEmpty()
@@ -123,10 +125,10 @@ public final class ModCatalogValidator {
     }
 
     private ModAudioManifest validateDescriptor(ModDescriptor descriptor, List<ModFinding> findings,
-                                                long expectedBytes) {
+                                                long expectedBytes, ModMessageCatalog[] messages) {
         if (descriptor.retainedSource() != null) {
             try {
-                return validateDescriptorContents(descriptor, findings, descriptor.retainedSource());
+                return validateDescriptorContents(descriptor, findings, descriptor.retainedSource(), messages);
             } catch (ModManifestException error) {
                 findings.add(error("AUDIO_MANIFEST_INVALID", safeMessage(error), AUDIO_MANIFEST_PATH));
             } catch (IOException | SecurityException error) {
@@ -136,7 +138,7 @@ public final class ModCatalogValidator {
         }
         try (PackedModAssetRoot assets = ModAssetRoot.jar(
                 root, descriptor.jarPath(), limits, expectedBytes)) {
-            return validateDescriptorContents(descriptor, findings, assets);
+            return validateDescriptorContents(descriptor, findings, assets, messages);
         } catch (ModManifestException error) {
             findings.add(error("AUDIO_MANIFEST_INVALID", safeMessage(error), AUDIO_MANIFEST_PATH));
             return null;
@@ -148,7 +150,8 @@ public final class ModCatalogValidator {
 
     private ModAudioManifest validateDescriptorContents(ModDescriptor descriptor,
                                                          List<ModFinding> findings,
-                                                         SnapshotModAssetRoot assets)
+                                                         SnapshotModAssetRoot assets,
+                                                         ModMessageCatalog[] messages)
             throws IOException, ModManifestException {
         if (!assets.immutableSha256().equals(descriptor.sha256())) {
             findings.add(error("MOD_JAR_CHANGED", "Packed mod digest changed after discovery", null));
@@ -162,6 +165,9 @@ public final class ModCatalogValidator {
                                         + "; override may never be requested. Use ggfmod art-keys --game " + artGame + ".",
                                 "META-INF/openggf-mod.yaml")));
         List<String> names = assets.validatedEntryNames();
+        // The mod's own text catalog: problems are warnings and fall back to English.
+        messages[0] = ModMessageCatalog.load(descriptor.manifest().id(), assets, names, limits);
+        findings.addAll(messages[0].findings());
         if (!names.contains(AUDIO_MANIFEST_PATH)) {
             if (!descriptor.manifest().audioOverrides().isEmpty()) {
                 findings.add(error("AUDIO_MANIFEST_MISSING",
@@ -180,7 +186,7 @@ public final class ModCatalogValidator {
                     String baseGame = descriptor.manifest().type() == ModType.PATCH
                             ? descriptor.manifest().baseGame() : null;
                     new SmpsPackageReader(assets, inventory, track.smpsPackage(), limits, null, warnings::add)
-                            .read(baseGame);
+                            .read(track.packageDriver(baseGame));
                 } catch (IOException failure) {
                     findings.add(new ModFinding(ModFindingSeverity.WARNING, "SMPS_PACKAGE_DISABLED",
                             track.key() + ": " + safeMessage(failure), track.smpsPackage()));
@@ -302,8 +308,14 @@ public final class ModCatalogValidator {
     }
 
     private static ModDescriptor copy(ModDescriptor descriptor, List<ModFinding> findings) {
+        return descriptor.withFindings(findings);
+    }
+
+    private static ModDescriptor copy(ModDescriptor descriptor, List<ModFinding> findings,
+                                      ModMessageCatalog messages) {
         return new ModDescriptor(descriptor.jarPath(), descriptor.manifest(), descriptor.sha256(),
-                descriptor.containsCode(), findings, descriptor.retainedSource());
+                descriptor.containsCode(), findings, descriptor.retainedSource(),
+                messages == null ? descriptor.messages() : messages);
     }
     private static ModFinding error(String code,String message,String path){return new ModFinding(ModFindingSeverity.ERROR,code,message,path);}
     private static String safeMessage(Throwable error){String message=error.getMessage();return message==null||message.isBlank()?error.getClass().getSimpleName():message;}

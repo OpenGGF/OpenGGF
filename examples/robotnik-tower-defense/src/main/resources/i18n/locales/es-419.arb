@@ -1,0 +1,40 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "title.start": "COMENZAR EL ASEDIO",
+  "title.controls": "MOUSE O CONTROL / FLECHAS + ENTER",
+  "help.rule.6": "MOUSE: ELIGE UNA TARJETA Y HAZ CLIC EN UN SITIO VACÍO.",
+  "help.rule.8": "CONTROL: FLECHAS MUEVEN. A/C CONFIRMA. B CANCELA / PAUSA.",
+  "@title.start": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f16a00781e1f88c73b371e0ef99f9a6c54a17dba85b5e9927037c2c6ac7e5413",
+      "reviewed": false
+    }
+  },
+  "@title.controls": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "641e9416064fce5a0699265eed45ad231ff4c4ddcb6079a0dcc22c362bcc54ab",
+      "reviewed": false
+    }
+  },
+  "@help.rule.6": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5d656f64c7d83ffc7bbb5735e9f1059c7269b5e8a45496619a453c61ff6672d0",
+      "reviewed": false
+    }
+  },
+  "@help.rule.8": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ae112d1e1abdd4fd229068f5fd161f11d3cc9ae5aa957ceb6cb902a2de3ee6e0",
+      "reviewed": false
+    }
+  }
+}

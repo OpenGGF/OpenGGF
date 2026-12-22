@@ -20,15 +20,21 @@ import com.openggf.audio.LiveCaptureAudioHandle;
 import com.sun.management.ThreadMXBean;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -55,15 +61,54 @@ class TestOpenAlPcmSink {
             assertEquals(remaining, sink.queuedStereoFrames());
             sink.onReverseBoundary();
             assertEquals(0, sink.queuedStereoFrames());
-            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            assertThrows(IllegalArgumentException.class,
                     () -> sink.acceptStereoPcm(new short[3]));
-            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            assertThrows(IllegalArgumentException.class,
                     () -> sink.acceptStereoPcm(new short[96_002]));
         } finally { sink.close(); }
     }
 
     @Test
-    void warmedAudibleCursorQueriesReusePrimitiveLedgerWithoutAllocation() {
+    void warmedAudibleCursorQueriesReusePrimitiveLedgerWithoutAllocation(@TempDir Path tempDir) throws Exception {
+        allocationCounter(); // Keep the capability assumptions in the JUnit process.
+        // Temurin 25 can charge 896 bytes between consecutive counter reads when
+        // HotSpot compiles the counter itself, even with no cursor calls. Run the
+        // same workload interpreted so the zero-byte assertion needs no allowance.
+        Path output = tempDir.resolve("cursor-allocation.log");
+        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        String classPath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+        Process probe = new ProcessBuilder(java, "-Xint", "--enable-native-access=ALL-UNNAMED",
+                "-Djava.io.tmpdir=" + tempDir, "-cp", classPath, TestOpenAlPcmSink.class.getName())
+                .redirectErrorStream(true)
+                .redirectOutput(output.toFile())
+                .start();
+        try {
+            assertTrue(probe.waitFor(30, TimeUnit.SECONDS), "Cursor allocation probe timed out");
+            assertEquals(0, probe.exitValue(), Files.readString(output));
+        } finally {
+            if (probe.isAlive()) probe.destroyForcibly();
+        }
+    }
+
+    private static ThreadMXBean allocationCounter() {
+        var rawBean = ManagementFactory.getThreadMXBean();
+        Assumptions.assumeTrue(rawBean instanceof ThreadMXBean, "JVM cannot report per-thread allocation");
+        ThreadMXBean bean = (ThreadMXBean) rawBean;
+        Assumptions.assumeTrue(bean.isThreadAllocatedMemorySupported(), "JVM cannot report per-thread allocation");
+        if (!bean.isThreadAllocatedMemoryEnabled()) {
+            try {
+                bean.setThreadAllocatedMemoryEnabled(true);
+            } catch (SecurityException | UnsupportedOperationException ignored) {
+                // Skip only the metric when the JVM disallows enabling it.
+            }
+        }
+        Assumptions.assumeTrue(bean.isThreadAllocatedMemoryEnabled(), "JVM cannot enable thread allocation");
+        Assumptions.assumeTrue(bean.getThreadAllocatedBytes(Thread.currentThread().threadId()) >= 0,
+                "JVM cannot read thread allocation");
+        return bean;
+    }
+
+    public static void main(String[] args) {
         FakeDevice device = new FakeDevice(48_000);
         OpenAlPcmSink sink = sink(device);
         AudioPresentationProducer producer = producer(sink, 48_000, 60);
@@ -74,20 +119,8 @@ class TestOpenAlPcmSink {
             device.consumed = 3_072;
             long expected = device.consumed + sink.droppedStereoFrames();
             for (int chunk = 0; chunk < 100; chunk++) assertEquals(expected * 100, queryCursor(sink, 100));
-            var rawBean = ManagementFactory.getThreadMXBean();
-            Assumptions.assumeTrue(rawBean instanceof ThreadMXBean, "JVM cannot report per-thread allocation");
-            ThreadMXBean bean = (ThreadMXBean) rawBean;
-            Assumptions.assumeTrue(bean.isThreadAllocatedMemorySupported(), "JVM cannot report per-thread allocation");
-            if (!bean.isThreadAllocatedMemoryEnabled()) {
-                try {
-                    bean.setThreadAllocatedMemoryEnabled(true);
-                } catch (SecurityException | UnsupportedOperationException ignored) {
-                    // Skip only the metric when the JVM disallows enabling it.
-                }
-            }
-            Assumptions.assumeTrue(bean.isThreadAllocatedMemoryEnabled(), "JVM cannot enable thread allocation");
+            ThreadMXBean bean = allocationCounter();
             long threadId = Thread.currentThread().threadId();
-            Assumptions.assumeTrue(bean.getThreadAllocatedBytes(threadId) >= 0, "JVM cannot read thread allocation");
             // Measure only cursor queries, without the shared benchmark probe's
             // polymorphic Runnable call site or its unrelated heap/GC reads.
             // Warm this exact measured loop shape before enforcing the zero budget.
@@ -303,6 +336,7 @@ class TestOpenAlPcmSink {
                     assertEquals(nominal.transactionFingerprint().history(), producer.transactionFingerprint().history());
                 }
                 assertTrue(regulated.playbackRate() > 1, "the speaker servo must actually trim during this witness");
+                assertTrue(regulated.droppedStereoFrames() > 0, "speaker recovery must leave the recording intact");
                 assertEquals(1.0, control.playbackRate());
                 producer.beginReverse(1);
                 nominal.beginReverse(1);
@@ -319,6 +353,44 @@ class TestOpenAlPcmSink {
         assertEquals(regulatedDevice.enqueuedFrames, controlDevice.enqueuedFrames);
         for (int packet = 0; packet < regulatedDevice.enqueuedSamples.size(); packet++) {
             assertArrayEquals(controlDevice.enqueuedSamples.get(packet), regulatedDevice.enqueuedSamples.get(packet));
+        }
+    }
+
+    @Test
+    void catchUpKeepsQueuedAudioAndSplicesTheNewestTailAtTheAudibleBoundary() {
+        FakeDevice device = new FakeDevice(48_000);
+        try (OpenAlPcmSink sink = sink(device)) {
+            short[] ramp = stereoRamp(10_240);
+            sink.acceptStereoPcm(java.util.Arrays.copyOf(ramp, 4_096 * 2));
+            sink.updateDevice();
+            device.consumed = 3_072;
+            device.queuedBuffers = 0;
+            sink.acceptStereoPcm(java.util.Arrays.copyOfRange(ramp, 4_096 * 2, 7_168 * 2));
+            sink.updateDevice();
+            sink.acceptStereoPcm(java.util.Arrays.copyOfRange(ramp, 7_168 * 2, ramp.length));
+            sink.updateDevice();
+            assertEquals(4_096, sink.backlogStereoFrames());
+            assertEquals(3_072, sink.droppedStereoFrames());
+            assertEquals(6, device.enqueuedFrames.size(), "leave all three restarted buffers alone");
+            device.consumed = 4_096;
+            device.queuedBuffers = 2;
+            sink.updateDevice();
+            short[] splice = device.enqueuedSamples.getLast();
+            assertEquals(ramp[6_144 * 2], splice[0], "start without a step after the last queued sample");
+            assertArrayEquals(java.util.Arrays.copyOfRange(ramp, (9_216 + 128) * 2, ramp.length),
+                    java.util.Arrays.copyOfRange(splice, 128 * 2, splice.length),
+                    "after the short blend the newest stereo samples must be intact");
+            device.consumed = 6_143;
+            assertEquals(6_143, sink.consumedStereoFrames());
+            device.consumed++;
+            assertEquals(9_216, sink.consumedStereoFrames(), "count the skipped interval exactly once");
+            assertEquals(9_216, sink.consumedStereoFrames());
+
+            sink.onReverseBoundary();
+            sink.acceptStereoPcm(new short[6_144 * 2]);
+            sink.updateDevice();
+            assertEquals(3_072, sink.droppedStereoFrames(), "a new transport starts outside stall recovery");
+            assertEquals(0, sink.consumedStereoFrames());
         }
     }
 
@@ -496,6 +568,20 @@ class TestOpenAlPcmSink {
         assertEquals(1, failures.get());
         assertEquals(1, device.closeCount);
         assertEquals(0, sink.queuedStereoFrames());
+    }
+
+    @Test
+    void rateControlProgrammingFaultDoesNotRetireTheDevice() {
+        FakeDevice device = new FakeDevice(48_000);
+        device.supportsRate = true;
+        var fault = new IllegalArgumentException("bad clock input");
+        List<Throwable> failures = new ArrayList<>();
+        try (var sink = new OpenAlPcmSink(device, failures::add,
+                () -> { throw fault; }, ignored -> { })) {
+            assertSame(fault, assertThrows(IllegalArgumentException.class, sink::updateDevice));
+            assertTrue(failures.isEmpty());
+            assertEquals(0, device.closeCount);
+        }
     }
 
     @Test

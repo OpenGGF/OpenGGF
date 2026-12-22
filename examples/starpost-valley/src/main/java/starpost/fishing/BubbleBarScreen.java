@@ -118,7 +118,9 @@ public final class BubbleBarScreen implements Screen {
         int pw = COLUMN_W + 46, ph = h + 46;
         int px = canvas.width() - pw - 22, py = 30;
         Text.panel(canvas, px, py, pw, ph);
-        String title = def.badnik() == null ? "FISH ON!" : def.id().equals(Fishing.RED_CHOPPER) ? "RED CHOPPER!" : "BADNIK!";
+        String titleKey = def.badnik() == null ? "fish.bar.fish_on"
+                : def.id().equals(Fishing.RED_CHOPPER) ? "fish.bar.red_chopper" : "fish.bar.badnik";
+        String title = shell.t(titleKey);
         int tw = canvas.textWidth(title);
         Text.shadow(canvas, title, px + (pw - tw) / 2, py + 5, def.isBadnik() ? Text.RED : Text.YELLOW);
         int cx = px + 10, top = py + 18;
@@ -135,7 +137,8 @@ public final class BubbleBarScreen implements Screen {
             }
         }
         drawMeter(canvas, cx + COLUMN_W + 8, top, h);
-        String hint = result == BubbleBar.CAUGHT ? "LANDED!" : result == BubbleBar.ESCAPED ? "IT GOT AWAY" : "HOLD: RISE";
+        String hint = shell.t(result == BubbleBar.CAUGHT ? "fish.bar.landed"
+                : result == BubbleBar.ESCAPED ? "fish.bar.escaped" : "fish.bar.hold");
         int hw = canvas.textWidth(hint);
         Text.shadow(canvas, hint, px + (pw - hw) / 2, py + ph - 13,
                 result == BubbleBar.ESCAPED ? Text.RED : result == BubbleBar.CAUGHT ? Text.GREEN : Text.GREY);

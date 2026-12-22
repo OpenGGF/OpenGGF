@@ -13,8 +13,16 @@ import java.util.Map;
 public record ActResult(LaunchIntent.Mode mode, String game, int zone, int act, boolean cleared, long score,
                         double wpm, double accuracy, int bestChain, int kills, int hitsTaken, int rescues,
                         int rings, String grade, long tallyTotal, boolean emerald, String keyHits,
-                        String keyMisses) {
+                        String keyMisses, int perfectCombo, int bestPerfectCombo) {
     public static final String FILE = "result.txt";
+
+    public ActResult(LaunchIntent.Mode mode, String game, int zone, int act, boolean cleared, long score,
+                     double wpm, double accuracy, int bestChain, int kills, int hitsTaken, int rescues,
+                     int rings, String grade, long tallyTotal, boolean emerald, String keyHits,
+                     String keyMisses) {
+        this(mode, game, zone, act, cleared, score, wpm, accuracy, bestChain, kills, hitsTaken, rescues,
+                rings, grade, tallyTotal, emerald, keyHits, keyMisses, 0, 0);
+    }
 
     public String encode() {
         var values = new LinkedHashMap<String, String>();
@@ -36,6 +44,8 @@ public record ActResult(LaunchIntent.Mode mode, String game, int zone, int act, 
         values.put("emerald", Boolean.toString(emerald));
         values.put("keyHits", keyHits);
         values.put("keyMisses", keyMisses);
+        if (perfectCombo > 0) values.put("perfectCombo", Integer.toString(perfectCombo));
+        if (bestPerfectCombo > 0) values.put("bestPerfectCombo", Integer.toString(bestPerfectCombo));
         var out = new StringBuilder();
         values.forEach((k, v) -> out.append(k).append('=').append(v).append('\n'));
         return out.toString();
@@ -55,6 +65,8 @@ public record ActResult(LaunchIntent.Mode mode, String game, int zone, int act, 
                 Integer.parseInt(v.getOrDefault("hitsTaken", "0")), Integer.parseInt(v.getOrDefault("rescues", "0")),
                 Integer.parseInt(v.getOrDefault("rings", "0")), v.getOrDefault("grade", "E"),
                 Long.parseLong(v.getOrDefault("tallyTotal", "0")), Boolean.parseBoolean(v.getOrDefault("emerald", "false")),
-                v.getOrDefault("keyHits", ""), v.getOrDefault("keyMisses", ""));
+                v.getOrDefault("keyHits", ""), v.getOrDefault("keyMisses", ""),
+                Math.max(0, Integer.parseInt(v.getOrDefault("perfectCombo", "0"))),
+                Math.max(0, Integer.parseInt(v.getOrDefault("bestPerfectCombo", "0"))));
     }
 }

@@ -19,7 +19,7 @@ import com.openggf.game.PlayableEntity;
  * </ul>
  */
 public abstract class AbstractSpikeObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener {
+        implements BreakableSpikes, SolidObjectProvider, SolidObjectListener {
 
     protected static final int[] WIDTH_PIXELS = {
             0x10, 0x20, 0x30, 0x40,

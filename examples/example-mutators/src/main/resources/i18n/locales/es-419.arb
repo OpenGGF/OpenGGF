@@ -1,0 +1,56 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "mutator.no-powerups.speed_shoes.label": "Tenis de velocidad",
+  "mutator.no-powerups.goggles.label": "Lentes",
+  "mutator.homing-attack.description": "Presiona salto en el aire para lanzarte al jefe, badnik o rompible cercano. Sin objetivo: impulso aéreo.",
+  "mutator.beta-flight.description": "Knuckles vuela como el objeto sin usar del cartucho Sonic 3 CES de dic. 1993: presiona salto para aletear sin límite. Girar solo cambia su dirección.",
+  "mutator.start-rings.rings.help": "Anillos agregados al inicio de cada acto y vida.",
+  "mutator.hungry-for-rings.threshold.help": "Tener esta cantidad de anillos o menos inicia la cuenta regresiva roja.",
+  "@mutator.no-powerups.speed_shoes.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "90ed77623645430fef88d05b8cb375a8b5a257563582a6d83898f992581e86fc",
+      "reviewed": false
+    }
+  },
+  "@mutator.no-powerups.goggles.label": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "13ed2615f8a8f0740f19b9585351f4c76e75c83b9b60a91d2ffff336aed17dbb",
+      "reviewed": false
+    }
+  },
+  "@mutator.homing-attack.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "93ef5b509b3f94d9f00cdfb8c3f66c2289be65ec5b96bd865f6ee301aa214636",
+      "reviewed": false
+    }
+  },
+  "@mutator.beta-flight.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6e3ba7743e8f108062d1c0aa9c947e80faa011c25274a147c01d3b8872167f70",
+      "reviewed": false
+    }
+  },
+  "@mutator.start-rings.rings.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "36130680b6d4dc04b7f0f4609b27e9051a7ad8ca9aaeea9dd4773fa27f3e8e57",
+      "reviewed": false
+    }
+  },
+  "@mutator.hungry-for-rings.threshold.help": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6be9f737bd705a34e8d27e673103df0548478395fb6ac9eaa53e0d8ad45f02fe",
+      "reviewed": false
+    }
+  }
+}

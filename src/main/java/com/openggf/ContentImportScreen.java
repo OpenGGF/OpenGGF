@@ -341,8 +341,10 @@ public final class ContentImportScreen implements AutoCloseable {
             MenuChrome.fill(font, width - 13, y, 1, Math.min(5, 148 - y), MenuChrome.EDGE);
         }
         if (!busy()) {
-            centered(font, UiMessages.text("import.ui.drop_a_level_project"), 63, MenuChrome.WHITE);
-            centered(font, "mod or mutator here", 75, MenuChrome.WHITE);
+            // One complete sentence, wrapped by measured width over the two prompt rows.
+            List<String> prompt = MenuStyle.wrap(UiMessages.text("import.ui.drop_here"), width - 40, MenuStyle.COMPACT);
+            centered(font, prompt.isEmpty() ? "" : prompt.getFirst(), 63, MenuChrome.WHITE);
+            if (prompt.size() > 1) centered(font, com.openggf.graphics.text.HostText.joinWrapped(prompt.subList(1, prompt.size())), 75, MenuChrome.WHITE);
             int center = width / 2;
             MenuChrome.fill(font, center - 2, 95, 4, 15, MenuChrome.CYAN);
             MenuChrome.fill(font, center - 5, 105, 10, 3, MenuChrome.CYAN);

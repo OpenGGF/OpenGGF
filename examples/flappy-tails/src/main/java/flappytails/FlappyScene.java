@@ -1,5 +1,6 @@
 package flappytails;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.DebuggableScene;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.RomSpriteRequest;
@@ -14,6 +15,8 @@ import com.openggf.mods.scene.SceneSpriteSet;
 import com.openggf.mods.scene.art.PaletteAssembly;
 import com.openggf.mods.scene.art.SceneArtCache;
 import com.openggf.mods.scene.art.StockSceneArt;
+import com.openggf.mods.ui.TextLayout;
+import java.util.Map;
 
 /**
  * Flappy Tails: the whole game as one mod scene. It owns four screens (the title with its menu,
@@ -109,7 +112,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
             }
         }
         records = Records.load(ctx.storage());
-        saveNotice = records.saveEligible() ? "" : "EXISTING RECORDS PRESERVED";
+        saveNotice = records.saveEligible() ? "" : "save.preserved";
         openTitle(ctx);
     }
 
@@ -274,7 +277,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                     effects.shake(10, 2);
                     effects.flash(0xFF8040, 8);
                 }
-                case HIT -> effects.popup("OUCH!", event.x(), event.y() - 24, Hud.ORANGE);
+                case HIT -> effects.popup("popup.ouch", event.x(), event.y() - 24, Hud.ORANGE);
                 case CRASH -> {
                     effects.shake(24, 5);
                     effects.flash(0xFFFFFF, 14);
@@ -283,14 +286,14 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                 }
                 case FLAP, SUPER_END -> { }
                 case CLOSE_CALL -> {
-                    effects.popup(event.value() <= 0 ? "BY A WHISKER!" : "CLOSE!", event.x() + 24, event.y() - 20, Hud.CYAN);
+                    effects.popup(event.value() <= 0 ? "popup.whisker" : "popup.close", event.x() + 24, event.y() - 20, Hud.CYAN);
                     effects.sparkle(ring, event.x() + 8, event.y() - 10, 0);
                 }
                 case SUPER -> {
                     medalAt = -1000;                   // the banner announces this lap, not the toast
                     effects.flash(0xFFE060, 30);
                     effects.shake(16, 3);
-                    banner = "SUPER TAILS";
+                    banner = "banner.super_tails";
                     bannerAt = screenTick;
                 }
                 case SMASH -> {
@@ -313,8 +316,8 @@ public final class FlappyScene implements ModScene, DebuggableScene {
     }
 
     private void saveRecords(SceneContext ctx) {
-        if (!records.saveEligible()) saveNotice = "EXISTING RECORDS PRESERVED / THIS VISIT ONLY";
-        else saveNotice = records.save(ctx.storage()) ? "" : "RECORDS NOT SAVED - RETRYING";
+        if (!records.saveEligible()) saveNotice = "save.preserved_visit";
+        else saveNotice = records.save(ctx.storage()) ? "" : "save.retrying";
     }
 
     // ---- results ----
@@ -375,18 +378,27 @@ public final class FlappyScene implements ModScene, DebuggableScene {
 
     @Override
     public void draw(SceneContext ctx, SceneCanvas canvas) {
+        ModMessages text = ctx.messages();
         switch (screen) {
-            case TITLE -> drawTitle(ctx, canvas);
-            case PLAY -> drawPlay(ctx, canvas);
-            case RESULTS -> drawResults(ctx, canvas);
-            case RECORDS -> drawRecords(ctx, canvas);
+            case TITLE -> drawTitle(ctx, canvas, text);
+            case PLAY -> drawPlay(ctx, canvas, text);
+            case RESULTS -> drawResults(ctx, canvas, text);
+            case RECORDS -> drawRecords(ctx, canvas, text);
         }
         effects.drawFlash(canvas);
-        if (!saveNotice.isEmpty()) Hud.centred(canvas, saveNotice, 195, 1, Hud.WHITE);
+        if (!saveNotice.isEmpty()) Hud.centred(canvas, t(text, saveNotice), 195, 1, Hud.WHITE);
+    }
+
+    private static String t(ModMessages text, String id) {
+        return text != null ? text.text(id) : id;
+    }
+
+    private static String t(ModMessages text, String id, Map<String, ?> args) {
+        return text != null ? text.text(id, args) : id;
     }
 
     /** The course, Tails and everything in the air: shared by the flight, the title and the results. */
-    private void drawWorld(SceneCanvas canvas, Run r, int width) {
+    private void drawWorld(SceneCanvas canvas, Run r, int width, ModMessages text) {
         int sx = effects.shakeX();
         int sy = effects.shakeY();
         ZoneArt shown = zones[r.tourIndex()];
@@ -420,7 +432,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                     r.phase() == Run.Phase.CRASHED && r.phaseTicks() < 12, r.superAge());
             if (r.isSuper()) drawFlickies(canvas, Run.TAILS_X + sx, r.tailsY() + sy, r.superAge());
         }
-        effects.draw(canvas);
+        effects.draw(canvas, text);
     }
 
     private void drawGate(SceneCanvas canvas, Course.Gate gate, int x, int sy) {
@@ -528,10 +540,10 @@ public final class FlappyScene implements ModScene, DebuggableScene {
 
     // ---- flight screen ----
 
-    private void drawPlay(SceneContext ctx, SceneCanvas canvas) {
+    private void drawPlay(SceneContext ctx, SceneCanvas canvas, ModMessages text) {
         int width = ctx.width();
-        drawWorld(canvas, run, width);
-        drawHud(canvas, run, width, false);
+        drawWorld(canvas, run, width, text);
+        drawHud(canvas, run, width, false, text);
         Zone zone = run.zoneShown();
         long cardTicks = screenTick - cardStart;
         if (cardTicks < TitleCard.duration(width)) {
@@ -539,26 +551,26 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                     zone.zone() != 10);
         }
         if (run.phase() == Run.Phase.READY) {
-            drawReady(canvas, width);
+            drawReady(canvas, width, text);
         }
         if (screenTick - medalAt < 120) {
-            drawMedalToast(canvas, width, screenTick - medalAt);
+            drawMedalToast(canvas, width, screenTick - medalAt, text);
         }
         long sinceBanner = screenTick - bannerAt;
         if (sinceBanner < 110 && !banner.isEmpty()) {
             // Slides in from the right, holds, then leaves left, clear of the zone's title card.
             float x = sinceBanner < 16 ? width / 2f + (16 - sinceBanner) * 24 : sinceBanner > 94
                     ? width / 2f - (sinceBanner - 94) * 32 : width / 2f;
-            cardWord(canvas, banner, x, 30, 1.5f, 99);
+            cardWord(canvas, t(text, banner), x, 30, 1.5f, 99);
         }
         if (paused) {
             canvas.fill(0, 0, width, canvas.height(), 0x90000010);
-            cardWord(canvas, "PAUSE", width / 2f, 80, 1.5f, 99);
-            Hud.centred(canvas, "START: CARRY ON    B: BACK TO THE TITLE", 140, 1, Hud.WHITE);
+            cardWord(canvas, t(text, "pause.heading"), width / 2f, 80, 1.5f, 99);
+            Hud.centred(canvas, t(text, "pause.controls"), 140, 1, Hud.WHITE);
         }
     }
 
-    private void drawHud(SceneCanvas canvas, Run r, int width, boolean demoMode) {
+    private void drawHud(SceneCanvas canvas, Run r, int width, boolean demoMode, ModMessages text) {
         long sincePulse = screenTick - scorePulseAt;
         float pulse = demoMode || sincePulse > 8 ? 0 : (8 - sincePulse) / 8f * 0.5f;
         if (r.phase() != Run.Phase.READY || demoMode) {
@@ -572,27 +584,36 @@ public final class FlappyScene implements ModScene, DebuggableScene {
             int filled = barWidth * energy / Flight.FULL_TIMER;
             int color = energy > Flight.FULL_TIMER / 2 ? 0xFF50E070 : energy > Flight.FULL_TIMER / 5 ? 0xFFF0D040 : 0xFFF04030;
             if (energy == 0 && (r.ticks() / 6) % 2 == 0) color = 0xFF802020;
-            Hud.outlined(canvas, "FLIGHT", 10, 30, 1, 0xFFFFFFFF);
-            canvas.fill(48, 30, barWidth + 2, 7, 0xC0000010);
-            canvas.fill(49, 31, filled, 5, color);
+            String flightLabel = t(text, "hud.flight");
+            Hud.outlined(canvas, flightLabel, 10, 30, 1, 0xFFFFFFFF);
+            int barX = Math.max(48, 14 + Hud.width(canvas, flightLabel, 1));
+            canvas.fill(barX, 30, barWidth + 2, 7, 0xC0000010);
+            canvas.fill(barX + 1, 31, filled, 5, color);
         }
-        String best = "BEST " + records.best(r.mode);
-        Hud.outlined(canvas, best, width - 10 - Hud.width(best, 1), 10, 1, 0xFFFFFFFF);
-        Hud.outlined(canvas, r.mode.label, width - 10 - Hud.width(r.mode.label, 1), 20, 1, 0xC0FFFFFF);
+        String best = t(text, "hud.best", Map.of("score", records.best(r.mode)));
+        String modeLabel = t(text, r.mode.labelId);
+        int yRight = 10;
+        Hud.outlined(canvas, best, width - 10 - Hud.width(canvas, best, 1), yRight, 1, 0xFFFFFFFF);
+        yRight += Hud.lineHeight(canvas, best, 1);
+        Hud.outlined(canvas, modeLabel, width - 10 - Hud.width(canvas, modeLabel, 1), yRight, 1, 0xC0FFFFFF);
         if (r.lap() > 0) {
-            String lap = "LAP " + (r.lap() + 1);
-            Hud.outlined(canvas, lap, width - 10 - Hud.width(lap, 1), 30, 1, 0xFF000000 | Hud.GOLD);
+            yRight += Hud.lineHeight(canvas, modeLabel, 1);
+            String lap = t(text, "hud.lap", Map.of("lap", r.lap() + 1));
+            Hud.outlined(canvas, lap, width - 10 - Hud.width(canvas, lap, 1), yRight, 1, 0xFF000000 | Hud.GOLD);
         }
-        if (r.practice) Hud.outlined(canvas, "PRACTICE", 10, 212, 1, 0xC0FFFFFF);
+        if (r.practice) {
+            String practice = t(text, "hud.practice");
+            Hud.outlined(canvas, practice, 10, Math.min(212, canvas.height() - Hud.lineHeight(canvas, practice, 1) - 2), 1, 0xC0FFFFFF);
+        }
     }
 
-    private void drawReady(SceneCanvas canvas, int width) {
+    private void drawReady(SceneCanvas canvas, int width, ModMessages text) {
         long t = run.ticks();
         if (t > TitleCard.arrival() + 20) {
-            cardWord(canvas, "GET READY", width / 2f, 132, 1f, (int) ((t - TitleCard.arrival() - 20) / 3));
+            cardWord(canvas, t(text, "ready.heading"), width / 2f, 132, 1f, (int) ((t - TitleCard.arrival() - 20) / 3));
         }
         if ((t / 20) % 2 == 0 && t > 40) {
-            Hud.centred(canvas, "A, B, C, SPACE OR CLICK TO FLAP", 168, 1, Hud.WHITE);
+            Hud.centred(canvas, t(text, "ready.controls"), 168, 1, Hud.WHITE);
         }
         // A finger tapping, drawn: the universal "press here".
         int bob = (t / 15) % 2 == 0 ? 0 : 3;
@@ -601,14 +622,19 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         canvas.fill(Run.TAILS_X - 2, Run.START_Y + 22 + bob, 4, 4, 0xFFFFE0C0);
     }
 
-    private void drawMedalToast(SceneCanvas canvas, int width, long age) {
+    private void drawMedalToast(SceneCanvas canvas, int width, long age, ModMessages text) {
         float slide = age < 10 ? (10 - age) * 6 : age > 100 ? (age - 100) * 6 : 0;
         int y = 46 - Math.round(slide);
-        String text = medalTier >= 5 ? "SUPER RING!" : Hud.medalName(medalTier) + " RING!";
-        Hud.panel(canvas, width / 2 - 70, y, 140, 30, 0.85f);
-        hud.medal(canvas, medalTier, width / 2f - 50, y + 15, ticks, 0.5f);
-        Hud.outlined(canvas, text, width / 2 - 34, y + 8, 1, 0xFF000000 | Hud.medalColor(medalTier, ticks));
-        Hud.outlined(canvas, (medalTier * Zone.GATES) + " GATES", width / 2 - 34, y + 18, 1, 0xFFFFFFFF);
+        String heading = t(text, Hud.medalRingId(medalTier));
+        String gates = t(text, "toast.gates", Map.of("count", medalTier * Zone.GATES));
+        int lineH = Hud.lineHeight(canvas, heading, 1);
+        int boxW = Math.max(140, Math.max(Hud.width(canvas, heading, 1), Hud.width(canvas, gates, 1)) + 48);
+        int boxH = Math.max(30, lineH + Hud.lineHeight(canvas, gates, 1) + 12);
+        int left = (width - boxW) / 2;
+        Hud.panel(canvas, left, y, boxW, boxH, 0.85f);
+        hud.medal(canvas, medalTier, left + 20, y + boxH / 2f, ticks, 0.5f);
+        Hud.outlined(canvas, heading, left + 36, y + 6, 1, 0xFF000000 | Hud.medalColor(medalTier, ticks));
+        Hud.outlined(canvas, gates, left + 36, y + 6 + lineH, 1, 0xFFFFFFFF);
     }
 
     /** A word in title-card lettering centred on {@code centreX}, or the menu font if a letter is missing. */
@@ -617,67 +643,89 @@ public final class FlappyScene implements ModScene, DebuggableScene {
             font.draw(canvas, word, centreX - font.width(word) * scale / 2, y, scale, reveal, SceneDraw.plain());
         } else {
             int s = Math.max(1, Math.round(scale * 2));
-            Hud.outlined(canvas, word, Math.round(centreX - Hud.width(word, s) / 2f), Math.round(y), s, 0xFFFFFFFF);
+            Hud.outlined(canvas, word, Math.round(centreX - Hud.width(canvas, word, s) / 2f), Math.round(y), s, 0xFFFFFFFF);
         }
     }
 
     // ---- title screen ----
 
-    private void drawTitle(SceneContext ctx, SceneCanvas canvas) {
+    private void drawTitle(SceneContext ctx, SceneCanvas canvas, ModMessages text) {
         int width = ctx.width();
-        drawWorld(canvas, demo, width);
+        drawWorld(canvas, demo, width, text);
         canvas.fill(0, 0, width, canvas.height(), 0x30000020);
-        drawLogo(canvas, width, screenTick);
+        String[] labels = new String[ITEMS];
+        int maxW = 0;
+        int textH = 10;
+        for (int i = 0; i < ITEMS; i++) {
+            labels[i] = menuLabel(i, text);
+            maxW = Math.max(maxW, Hud.width(canvas, labels[i], 1));
+            textH = Math.max(textH, Hud.lineHeight(canvas, labels[i], 1));
+        }
+        int edge = Hud.lineEdge(textH);
+        int rowStep = Math.max(14, Math.min(16, textH + 1));
+        int panelH = ITEMS * rowStep + 10;
+        int panelTop = Math.min(MENU_TOP - 6, 188 - panelH);
+        menuTop = panelTop + 6;
+        menuStep = rowStep;
+        drawLogo(canvas, width, screenTick, text, panelTop);
         if (eggman != null) drawEggman(canvas, width);
         if (screenTick < 30) return;
         float fade = Math.min(1f, (screenTick - 30) / 20f);
-        int top = MENU_TOP;
         int centre = menuCentre(width);
-        Hud.panel(canvas, centre - 110, top - 6, 220, ITEMS * 14 + 10, 0.8f * fade);
+        int panelW = Math.min(width - 16, Math.max(220, maxW + 52));
+        int panelLeft = Math.max(8, Math.min(width - 8 - panelW, centre - panelW / 2));
+        int panelCentre = panelLeft + panelW / 2;
+        Hud.panel(canvas, panelLeft, panelTop, panelW, panelH, 0.8f * fade);
         for (int i = 0; i < ITEMS; i++) {
-            String label = menuLabel(i);
-            int y = top + i * 14;
+            String label = labels[i];
+            int y = menuTop + i * rowStep - edge;
             boolean on = i == cursor;
             int color = on ? ((ticks / 8) % 2 == 0 ? Hud.GOLD : 0xFFF4A0) : Hud.WHITE;
             int argb = Math.round(fade * 255) << 24 | color;
-            int x = centre - Hud.width(label, 1) / 2;
+            int x = panelCentre - Hud.width(canvas, label, 1) / 2;
             Hud.outlined(canvas, label, x, y, 1, argb);
             if (on && tails != null) {
                 SceneSprite cursorTails = tails.frame(TailsArt.ANIM_FLY, ticks);
                 canvas.draw(cursorTails, x - 18, y + 3, SceneDraw.plain().withScale(0.5f));
             }
         }
-        String hint = cursor == ITEM_PLAY ? mode.blurb
-                : cursor == ITEM_PRACTICE ? "PRACTICE FROM ANY ZONE YOU HAVE REACHED. NO RECORDS"
-                : cursor == ITEM_RECORDS ? "BESTS, MEDALS AND TOTALS" : "BACK TO SONIC 3 & KNUCKLES";
-        Hud.outlined(canvas, hint, centre - Hud.width(hint, 1) / 2, top + ITEMS * 14 + 10, 1,
+        String hint = t(text, cursor == ITEM_PLAY ? mode.blurbId
+                : cursor == ITEM_PRACTICE ? "menu.hint.practice"
+                : cursor == ITEM_RECORDS ? "menu.hint.records" : "menu.hint.exit");
+        int hintY = Math.min(196, panelTop + panelH + 4 - 2 * edge);
+        Hud.outlined(canvas, hint, Math.max(4, (width - Hud.width(canvas, hint, 1)) / 2), hintY, 1,
                 Math.round(fade * 255) << 24 | Hud.GREY);
-        String bests = "BEST  CLASSIC " + records.best(Mode.CLASSIC) + "   SONIC RULES " + records.best(Mode.SONIC);
-        Hud.outlined(canvas, bests, centre - Hud.width(bests, 1) / 2, 212, 1, Math.round(fade * 255) << 24 | Hud.WHITE);
+        String bests = t(text, "title.bests", Map.of(
+                "classic", records.best(Mode.CLASSIC),
+                "sonic", records.best(Mode.SONIC)));
+        int bestsY = Math.min(212, canvas.height() - Hud.lineHeight(canvas, bests, 1) - 1 + edge);
+        Hud.outlined(canvas, bests, Math.max(4, (width - Hud.width(canvas, bests, 1)) / 2), bestsY, 1,
+                Math.round(fade * 255) << 24 | Hud.WHITE);
     }
 
-    private String menuLabel(int item) {
+    private String menuLabel(int item, ModMessages text) {
         return switch (item) {
-            case ITEM_PLAY -> "PLAY   < " + mode.label + " >";
-            case ITEM_PRACTICE -> "PRACTICE   < " + tourDefinition.zones().get(practiceZone).name()
-                    + (practiceZone == 1 ? " 2" : "") + " >";
-            case ITEM_RECORDS -> "RECORDS";
-            default -> "EXIT";
+            case ITEM_PLAY -> t(text, "menu.play", Map.of("mode", t(text, mode.labelId)));
+            case ITEM_PRACTICE -> t(text, "menu.practice", Map.of("zone",
+                    tourDefinition.zones().get(practiceZone).name() + (practiceZone == 1 ? " 2" : "")));
+            case ITEM_RECORDS -> t(text, "menu.records");
+            default -> t(text, "menu.exit");
         };
     }
 
     /** The menu sits right of Tails' flight line and left-of-centre text would hide him. */
     private static final int MENU_TOP = 124;
+    /** The menu's rows as last drawn, for the mouse: taller scripts move them. */
+    private int menuTop = MENU_TOP, menuStep = 14;
 
     private static int menuCentre(int width) {
         return width / 2 + 34;
     }
 
     private int menuItemAt(int mx, int my, int width) {
-        int top = MENU_TOP;
         int centre = menuCentre(width);
         if (mx < centre - 110 || mx > centre + 110) return -1;
-        int item = Math.floorDiv(my - top + 3, 14);
+        int item = Math.floorDiv(my - menuTop + 3, menuStep);
         return item >= 0 && item < ITEMS ? item : -1;
     }
 
@@ -686,7 +734,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
      * left, the name (spelled from the cards' letters) and the card's "ZONE" slide in from the
      * right at the card's 16 pixels a frame.
      */
-    private void drawLogo(SceneCanvas canvas, int width, long t) {
+    private void drawLogo(SceneCanvas canvas, int width, long t, ModMessages text, int menuPanelTop) {
         float bob = (float) Math.sin(ticks / 30.0) * 2;
         String title = "FLAPPY TAILS";
         float scale = 2f;
@@ -710,8 +758,10 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         }
         if (t > 24) {
             float alpha = Math.min(1f, (t - 24) / 20f);
-            String tag = "THE ROM'S OWN FLIGHT. ONE BUTTON. NO MERCY.";
-            Hud.outlined(canvas, tag, width - 18 - Hud.width(tag, 1), 98, 1,
+            String tag = t(text, "title.tagline");
+            int tagH = Hud.lineHeight(canvas, tag, 1);
+            int tagY = Math.min(98, menuPanelTop - tagH + Hud.lineEdge(tagH));
+            Hud.outlined(canvas, tag, Math.max(8, width - 18 - Hud.width(canvas, tag, 1)), tagY, 1,
                     Math.round(alpha * 255) << 24 | Hud.GOLD);
         }
     }
@@ -730,77 +780,112 @@ public final class FlappyScene implements ModScene, DebuggableScene {
 
     // ---- results ----
 
-    private void drawResults(SceneContext ctx, SceneCanvas canvas) {
+    private void drawResults(SceneContext ctx, SceneCanvas canvas, ModMessages text) {
         int width = ctx.width();
         long t = screenTick;
-        drawWorld(canvas, run, width);
+        drawWorld(canvas, run, width, text);
         canvas.fill(0, 0, width, canvas.height(), Math.min(150, (int) t * 4) << 24 | 0x000010);
         // GAME from the left, OVER from the right, meeting in the middle, as the S3K game over does.
         float meet = Math.min(1f, t / 24f);
-        if (font.canSpell("GAME OVER")) {
-            float gameW = font.width("GAME") * 1.5f;
+        String gameOver = t(text, "results.game_over");
+        String[] split = gameOver.split(" ", 2);
+        if (split.length == 2 && font.canSpell(split[0]) && font.canSpell(split[1])) {
+            float gameW = font.width(split[0]) * 1.5f;
             float leftX = -gameW + (width / 2f - 6 - gameW + gameW) * meet;
             float rightX = width + (width / 2f + 6 - width) * meet;
-            font.draw(canvas, "GAME", leftX, 22, 1.5f, 99, SceneDraw.plain());
-            font.draw(canvas, "OVER", rightX, 22, 1.5f, 99, SceneDraw.plain());
+            font.draw(canvas, split[0], leftX, 22, 1.5f, 99, SceneDraw.plain());
+            font.draw(canvas, split[1], rightX, 22, 1.5f, 99, SceneDraw.plain());
         } else {
-            cardWord(canvas, "GAME OVER", width / 2f, 22, 1.5f, 99);
+            cardWord(canvas, gameOver, width / 2f, 22, 1.5f, 99);
         }
         if (t < 40) return;
         float rise = Math.max(0, 30 - (t - 40)) * 4;
-        int px = width / 2 - 120;
-        int py = 70 + Math.round(rise);
-        Hud.panel(canvas, px, py, 240, 112, 0.9f);
-        Hud.outlined(canvas, "SCORE", px + 96, py + 10, 1, 0xFF000000 | Hud.GOLD);
-        hud.score(canvas, shownScore, px + 170, py + 6, 2);
-        Hud.outlined(canvas, "BEST", px + 96, py + 46, 1, 0xFF000000 | Hud.GOLD);
-        String best = run.practice ? "-" : Integer.toString(records.best(run.mode));
-        Hud.outlined(canvas, best, px + 170 - Hud.width(best, 2) / 2, py + 42, 2, 0xFFFFFFFF);
-        Hud.outlined(canvas, "RINGS " + run.ringsTaken(), px + 96, py + 70, 1, 0xFFFFFFFF);
         Zone reached = tourDefinition.zones().get(Zone.tourIndex(Math.max(0, run.firstGate + run.score())));
-        Hud.outlined(canvas, "FELL IN " + reached.name() + (reached.act() == 1 ? " 2" : ""), px + 96, py + 82, 1, 0xFFC0C8E0);
-        Hud.outlined(canvas, "HIT " + run.crashCause(), px + 96, py + 94, 1, 0xFFC0C8E0);
+        String ringsLine = t(text, "results.rings", Map.of("count", run.ringsTaken()));
+        String fellLine = t(text, "results.fell_in", Map.of("zone", reached.name() + (reached.act() == 1 ? " 2" : "")));
+        String hitLine = t(text, "results.hit." + (run.crashCause().isEmpty() ? "ground" : run.crashCause()));
+        int rightW = Math.max(Hud.width(canvas, ringsLine, 1),
+                Math.max(Hud.width(canvas, fellLine, 1), Hud.width(canvas, hitLine, 1)));
+        int tier = shownScore >= run.score() && t >= tallyEnd() + 10 ? resultMedal : 0;
+        String medalLabel = run.practice ? t(text, "hud.practice") : t(text, Hud.medalNameId(tier));
+        // The figures stand clear of the widest medal name under the medal.
+        int medalW = Hud.width(canvas, run.practice ? medalLabel : t(text, Hud.medalNameId(0)), 1);
+        medalW = Math.max(medalW, Hud.width(canvas, medalLabel, 1));
+        int column = Math.max(96, 8 + Math.max(4 + medalW, 44 + medalW / 2));
+        int panelW = Math.min(width - 12, Math.max(240, column + 12 + rightW));
+        int px = (width - panelW) / 2;
+        int py = 62 + Math.round(rise);
+        int lineStep = Math.max(12, Math.min(16, Hud.lineHeight(canvas, fellLine, 1)));
+        int panelH = Math.max(114, 70 + lineStep * 3 + 6);
+        Hud.panel(canvas, px, py, panelW, panelH, 0.9f);
+        Hud.outlined(canvas, t(text, "results.score"), px + column, py + 10, 1, 0xFF000000 | Hud.GOLD);
+        hud.score(canvas, shownScore, px + panelW - 56, py + 6, 2);
+        Hud.outlined(canvas, t(text, "results.best"), px + column, py + 44, 1, 0xFF000000 | Hud.GOLD);
+        String best = run.practice ? "-" : Integer.toString(records.best(run.mode));
+        Hud.outlined(canvas, best, px + panelW - 56 - Hud.width(canvas, best, 2) / 2, py + 40, 2, 0xFFFFFFFF);
+        Hud.outlined(canvas, ringsLine, px + column, py + 68, 1, 0xFFFFFFFF);
+        Hud.outlined(canvas, fellLine, px + column, py + 68 + lineStep, 1, 0xFFC0C8E0);
+        Hud.outlined(canvas, hitLine, px + column, py + 68 + lineStep * 2, 1, 0xFFC0C8E0);
         // The medal, stamped once the tally is done.
-        Hud.outlined(canvas, "MEDAL", px + 14, py + 10, 1, 0xFF000000 | Hud.GOLD);
+        Hud.outlined(canvas, t(text, "results.medal"), px + 14, py + 10, 1, 0xFF000000 | Hud.GOLD);
         boolean stamped = shownScore >= run.score() && t >= tallyEnd() + 10;
-        int tier = stamped ? resultMedal : 0;
         float stamp = stamped ? Math.max(1f, 2.2f - (t - tallyEnd() - 10) * 0.12f) : 1f;
         hud.medal(canvas, tier, px + 44, py + 52, ticks, stamp);
-        Hud.outlined(canvas, run.practice ? "PRACTICE" : Hud.medalName(tier), px + 44 - Hud.width(run.practice ? "PRACTICE" : Hud.medalName(tier), 1) / 2,
+        Hud.outlined(canvas, medalLabel, Math.max(px + 4, px + 44 - Hud.width(canvas, medalLabel, 1) / 2),
                 py + 86, 1, 0xFF000000 | Hud.medalColor(tier, ticks));
         if (newBest && stamped && (ticks / 10) % 2 == 0) {
-            Hud.centred(canvas, "NEW BEST!", py + 120, 2, Hud.GOLD);
+            Hud.centred(canvas, t(text, "results.new_best"), Math.min(188, py + panelH + 6), 2, Hud.GOLD);
         }
         if (t > 60) {
-            Hud.centred(canvas, "A: FLY AGAIN     B: TITLE", 208, 1, Hud.WHITE);
+            Hud.footer(canvas, t(text, "results.controls"));
         }
     }
 
     // ---- records ----
 
-    private void drawRecords(SceneContext ctx, SceneCanvas canvas) {
+    private void drawRecords(SceneContext ctx, SceneCanvas canvas, ModMessages text) {
         int width = ctx.width();
-        drawWorld(canvas, demo, width);
+        drawWorld(canvas, demo, width, text);
         canvas.fill(0, 0, width, canvas.height(), 0x90000010);
-        cardWord(canvas, "RECORDS", width / 2f, 14, 1.25f, 99);
-        int px = width / 2 - 150;
-        int py = 56;
-        Hud.panel(canvas, px, py, 300, 130, 0.9f);
-        int row = py + 12;
+        cardWord(canvas, t(text, "records.heading"), width / 2f, 14, 1.25f, 99);
+        int panelW = Math.min(width - 12, 308);
+        int px = (width - panelW) / 2;
+        int py = 52;
+        Hud.panel(canvas, px, py, panelW, 144, 0.9f);
+        int row = py + 10;
         for (Mode m : Mode.values()) {
             int best = records.best(m);
             int tier = Hud.medal(best);
-            hud.medal(canvas, tier, px + 26, row + 10, ticks, 0.5f);
-            Hud.outlined(canvas, m.label, px + 48, row + 2, 1, 0xFF000000 | Hud.GOLD);
-            Hud.outlined(canvas, "BEST " + best + "   " + Hud.medalName(tier), px + 48, row + 14, 1, 0xFFFFFFFF);
-            row += 34;
+            hud.medal(canvas, tier, px + 24, row + 12, ticks, 0.5f);
+            String modeLabel = t(text, m.labelId);
+            String bestLine = t(text, "records.best_medal", Map.of("score", best, "medal", t(text, Hud.medalNameId(tier))));
+            int labelH = Hud.lineHeight(canvas, modeLabel, 1), bestH = Hud.lineHeight(canvas, bestLine, 1);
+            Hud.outlined(canvas, modeLabel, px + 44, row, 1, 0xFF000000 | Hud.GOLD);
+            if (Math.max(labelH, bestH) > 18) {
+                // The tallest scripts keep a mode on one row, so the notes below stay on the panel.
+                Hud.outlined(canvas, bestLine, px + panelW - 14 - Hud.width(canvas, bestLine, 1), row, 1, 0xFFFFFFFF);
+                row += Math.max(24, Math.max(labelH, bestH) + 2);
+            } else {
+                Hud.outlined(canvas, bestLine, px + 44, row + Math.max(12, labelH), 1, 0xFFFFFFFF);
+                row += Math.max(32, labelH + bestH + 8);
+            }
         }
         Zone furthest = tourDefinition.zones().get(records.furthestZone());
-        Hud.outlined(canvas, "FURTHEST  " + furthest.name() + (furthest.act() == 1 ? " 2" : ""), px + 20, row + 2, 1, 0xFFFFFFFF);
-        Hud.outlined(canvas, "FLIGHTS " + records.flights() + "   GATES " + records.gates() + "   RINGS " + records.rings(),
-                px + 20, row + 16, 1, 0xFFFFFFFF);
-        Hud.outlined(canvas, "MEDALS: A RING FOR EVERY TEN GATES, UP TO SUPER AT FIFTY", px + 20, row + 34, 1, 0xFFA8B0C8);
-        Hud.centred(canvas, "B: BACK", 208, 1, Hud.WHITE);
+        String furthestLine = t(text, "records.furthest", Map.of("zone", furthest.name() + (furthest.act() == 1 ? " 2" : "")));
+        String totalsLine = t(text, "records.totals", Map.of(
+                "flights", records.flights(), "gates", records.gates(), "rings", records.rings()));
+        String medalsNote = t(text, "records.medals_note");
+        Hud.outlined(canvas, furthestLine, px + 14, row + 2, 1, 0xFFFFFFFF);
+        int furthestH = Hud.lineHeight(canvas, furthestLine, 1), totalsH = Hud.lineHeight(canvas, totalsLine, 1);
+        row += Math.max(14, furthestH + 2 - 2 * Hud.lineEdge(furthestH));
+        Hud.outlined(canvas, totalsLine, px + 14, row, 1, 0xFFFFFFFF);
+        row += Math.max(16, totalsH + 4 - 2 * Hud.lineEdge(totalsH));
+        for (String line : TextLayout.wrap(medalsNote, panelW - 28, words -> Hud.width(canvas, words, 1))) {
+            Hud.outlined(canvas, line, px + 14, row, 1, 0xFFA8B0C8);
+            int lineH = Hud.lineHeight(canvas, line, 1);
+            row += lineH - 2 * Hud.lineEdge(lineH);
+        }
+        Hud.footer(canvas, t(text, "records.back"));
     }
 
     // =====================================================================================

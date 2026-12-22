@@ -331,9 +331,10 @@ presentation policy. See [communication](../../../racing/README.md#communication
 ## Input verification
 
 Verified RELAY rooms request verification for accepted improvements. Unverified
-master RELAY rooms can select top-time spot checks when a matching verifier is
-available (default top claim, rate-limited per identity). The result can
-affect sanctions. The room's standings remain unverified. Manual LAN also
+master-owned official rooms can select top-time spot checks when a matching
+verifier is available (default top claim, rate-limited per identity); rooms
+that players create are never spot-checked. A failure goes to moderation. The
+room's standings remain unverified. Manual LAN also
 shares unverified standings and runs without an operator verifier.
 
 ### Verification exchange
@@ -380,7 +381,7 @@ flowchart TD
 | Outcome | Current consequence |
 | --- | --- |
 | `PASS` | Keep the fastest verified fallback. Change `PENDING` (`..`) to `VERIFIED` (`*`) if that candidate is displayed; a faster pending candidate can remain shown. PASS itself does not increment trust. |
-| `FAIL_DIVERGENT`, `FAIL_TRACK_MISMATCH`, `FAIL_TIME_MISMATCH`, `FAIL_GHOST_HASH` | One accepted signed failure bans that identity on the master, resets clean-round progress and revokes sanctioned master connections. `cheatBanDays: 0` means permanent. A host sanction can remove its owned rooms. |
+| `FAIL_DIVERGENT`, `FAIL_TRACK_MISMATCH`, `FAIL_TIME_MISMATCH`, `FAIL_GHOST_HASH` | Rejects the time and opens a moderation item (identity, room, track, job, recording hash, worker, time); no ban, and clean rounds stay. `softBanFailedChecks` (2) undecided items within `softBanWindowDays` (30) soft-ban the identity: it is removed from rooms, cannot create, join or ready, can still browse, and its clean rounds are held until a moderator decides every item. `racing-server moderation` clears an item, confirms it (a ban for `cheatBanDays`, 0 meaning permanent, through the sanction path) or lifts a ban. |
 | `VOID_NO_UPLOAD` | Persist a void without sanction. |
 | `VOID_VERIFIER_UNAVAILABLE` | Persist a void without sanction, including a worker's reported infrastructure failure, queue/stall expiry or expiration of an uploaded unresolved claim. |
 | Thrown survivable cycle fault | No verdict; loop retries with 2-to-30-second exponential backoff. Worker-scoped `StackOverflowError` and `LinkageError` follow this path. Fatal JVM errors such as `OutOfMemoryError` end the process. |
@@ -392,9 +393,9 @@ voids. An unfinished replay with no infrastructure failure counts as divergence.
 Rejecting a candidate restores another pending candidate or an earlier verified
 best; without either, its row disappears. Superseded claims retain their own
 pending candidates and job routes. Old/foreign/voided lease verdicts are refused
-rather than changing a newer claim. A spot-check verdict is persisted and can
-sanction, but does not create or rewrite player-visible standings for the
-unverified room.
+rather than changing a newer claim. A spot-check verdict is persisted and a
+failure opens a moderation item, but it does not create or rewrite
+player-visible standings for the unverified room.
 
 ### Timing boundaries and defaults
 

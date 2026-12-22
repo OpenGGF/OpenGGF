@@ -5,9 +5,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,6 +29,31 @@ class TestModApiPinPolicy {
     @Test
     void actualPinFilesExactlyMatchDescriptorAndCandidateSurface() throws IOException {
         assertPins(ModApiReleasePolicy.read(POLICY), PIN_DIRECTORY, ModApiSignatureSurface.snapshotLines());
+    }
+
+    @Test
+    void decemberReleaseKeepsTheReviewedSignatures() throws IOException, NoSuchAlgorithmException {
+        // The surface and its candidate pin can normally change together. Freeze that pair
+        // through promotion, then check only the published baseline as later candidates evolve.
+        // Includes the one approved post-freeze exception (SceneMusicPlayer.setPartEcho, Dec 22).
+        var policy = ModApiReleasePolicy.read(POLICY);
+        var release = SemanticVersion.parse("0.8.0");
+        var line = ModApiReleasePolicy.ReleaseLine.of(release);
+        String pin;
+        if (policy.masterLine().equals(line) || policy.publishedBaselines().contains(release)) {
+            assertTrue(policy.publishedBaselines().contains(release), "The 0.8 rollover requires the 0.8.0 baseline");
+            pin = ModApiReleasePolicy.publishedPin(release);
+        } else if (policy.acceptsDestination("develop") && policy.developLine().equals(line)) {
+            pin = ModApiReleasePolicy.candidatePin(policy.currentApi());
+        } else {
+            return; // The independent next candidate has no published 0.8.0 pin yet.
+        }
+
+        String signatures = Files.readString(PIN_DIRECTORY.resolve(pin)).replace("\r\n", "\n");
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures.getBytes(StandardCharsets.UTF_8));
+        assertEquals("5452f40c7c1df2f3b10588c108fac71bb6a027b3056d21fa4a7f6c4888edfd9c",
+                HexFormat.of().formatHex(digest),
+                pin + " differs from the Dec 21 API freeze. See docs/project/v0.8-mod-api-publication-runbook.md");
     }
 
     private static void assertPins(ModApiReleasePolicy policy, Path directory, Set<String> currentSurface)

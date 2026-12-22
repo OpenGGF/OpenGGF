@@ -1,6 +1,7 @@
 package openggf.bossrush;
 
 import com.openggf.game.ShieldType;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
@@ -23,6 +24,7 @@ final class BossRushRun implements RunHost {
     private final List<Split> splits = new ArrayList<>();
     private final Map<BossRushEncounter, Integer> clearedBestSplits = new HashMap<>();
     private final BossRushRecords.Bests previousBests;
+    private final ModMessages messages;
     private Entry entry;
     // Successive bosses in one native act keep the first retry point and loadout.
     private Entry linkedOrigin;
@@ -41,8 +43,14 @@ final class BossRushRun implements RunHost {
     private int departureX;
 
     BossRushRun(BossRushSettings settings, List<BossRushEncounter> route, BossRushRecords.Bests previousBests) {
+        this(settings, route, previousBests, null);
+    }
+
+    BossRushRun(BossRushSettings settings, List<BossRushEncounter> route, BossRushRecords.Bests previousBests,
+                ModMessages messages) {
         this.settings = settings;
         this.previousBests = previousBests;
+        this.messages = messages;
         this.route = List.copyOf(route);
         int last = route.size() - 1;
         while (last > 0 && route.get(last).linked()) last--;
@@ -322,7 +330,7 @@ final class BossRushRun implements RunHost {
         if (handle == null) return;
         var room = restStop != null && !restStop.continued() ? handle.runwayStop() : null;
         if (room != null) {
-            BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits.getLast(), room);
+            BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits.getLast(), room, messages);
         }
     }
 

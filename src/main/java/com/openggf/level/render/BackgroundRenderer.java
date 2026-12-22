@@ -68,7 +68,7 @@ public class BackgroundRenderer {
     private com.openggf.game.internal.BackgroundColumnRemap.Columns uploadedColumns;
     private com.openggf.game.internal.BackgroundColumnRemap.Columns preparedColumns;
     private int remapEnabledLocation, remapXLocation, remapYLocation, remapEndYLocation;
-    private int priorityMetadataLocation, priorityMaskLocation;
+    private int priorityMetadataLocation, priorityMaskLocation, allocationHeightLocation;
     private ParallaxShaderProgram parallaxShader;
     private ShaderProgram terrainShader;
     private int terrainViewport, terrainPacked;
@@ -173,6 +173,7 @@ public class BackgroundRenderer {
         remapEndYLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapEndY");
         priorityMetadataLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMetadata");
         priorityMaskLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMaskOutput");
+        allocationHeightLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "FBOAllocationHeight");
         if (isEmbedded()) {
             terrainShader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_present.frag");
             terrainViewport = glGetUniformLocation(terrainShader.getProgramId(), "Viewport");
@@ -676,6 +677,8 @@ public class BackgroundRenderer {
                 : (float) GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
         parallaxShader.setBGTextureDimensions(renderWidth, renderHeight);
         parallaxShader.setFBOAllocationWidth(fboAllocWidth);
+        // The allocation only grows: a split-screen visit or a taller plane can leave it taller than this raster.
+        com.openggf.platform.gl.GL.glUniform1f(allocationHeightLocation, fboAllocHeight);
 
         // Pass scroll midpoint and extra buffer to shader
         parallaxShader.setScrollMidpoint(scrollMidpoint);

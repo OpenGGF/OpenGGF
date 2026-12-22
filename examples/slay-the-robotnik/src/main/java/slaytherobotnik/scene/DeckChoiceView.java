@@ -4,6 +4,7 @@ import com.openggf.mods.scene.SceneCanvas;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.run.DeckChoice;
@@ -47,11 +48,11 @@ final class DeckChoiceView {
             grid.layout(spots, shell);
         }
         if (choice.max() > 1) {
-            spots.add("confirm", shell.width() - 100, shell.height() - 22, 86, 15,
+            spots.add("confirm", shell.width() - 124, shell.height() - 22, 110, 17,
                     selected.size() >= Math.min(choice.min(), options.size()));
         }
         if (choice.cancellable()) {
-            spots.add("cancel", 14, shell.height() - 22, 70, 15);
+            spots.add("cancel", 14, shell.height() - 22, 86, 17);
         }
     }
 
@@ -85,7 +86,7 @@ final class DeckChoiceView {
                 finish(shell);
             } else if (!selected.remove(card) && selected.size() < choice.max()) {
                 selected.add(card);
-                shell.sfx(Sounds.SFX_CURSOR);
+                shell.sfx(Sounds.SFX_CARD_BLIP);
             }
         }
     }
@@ -107,8 +108,8 @@ final class DeckChoiceView {
     void draw(Shell shell, RunScreen screen, SceneCanvas c) {
         c.fill(0, 0, shell.width(), shell.height(), 0xD0000010);
         var f = shell.font;
-        String prompt = choice.prompt().toUpperCase();
-        f.drawOutlined(c, prompt, (shell.width() - f.width(prompt)) / 2, 34, Colors.GOLD, 1);
+        String prompt = shell.tr(choice.prompt());
+        f.drawOutlined(c, prompt, (shell.width() - f.width(c, prompt)) / 2, 28, Colors.GOLD, 1);
         layout(shell);
         if (bigRow) {
             for (int i = 0; i < options.size(); i++) {
@@ -142,13 +143,14 @@ final class DeckChoiceView {
         }
         Hotspots.Spot confirm = spots.spot("confirm");
         if (confirm != null) {
-            Gfx.button(c, f, "CONFIRM " + selected.size() + "/" + choice.max(), confirm.x(), confirm.y(), confirm.w(),
-                    confirm.h(), spots.isFocused("confirm"), confirm.enabled(), shell.ticks);
+            Gfx.button(c, f, shell.tr("choice.confirm_count", Map.of("selected", selected.size(), "max", choice.max())),
+                    confirm.x(), confirm.y(), confirm.w(), confirm.h(), spots.isFocused("confirm"), confirm.enabled(),
+                    shell.ticks);
         }
         Hotspots.Spot cancel = spots.spot("cancel");
         if (cancel != null) {
-            Gfx.button(c, f, "SKIP", cancel.x(), cancel.y(), cancel.w(), cancel.h(), spots.isFocused("cancel"), true,
-                    shell.ticks);
+            Gfx.button(c, f, shell.tr("ui.skip"), cancel.x(), cancel.y(), cancel.w(), cancel.h(),
+                    spots.isFocused("cancel"), true, shell.ticks);
         }
     }
 }

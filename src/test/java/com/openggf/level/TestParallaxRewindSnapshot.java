@@ -1,6 +1,8 @@
 package com.openggf.level;
 
 import com.openggf.game.rewind.snapshot.ParallaxSnapshot;
+import com.openggf.game.sonic1.scroll.SwScrlEnd;
+import com.openggf.game.sonic1.scroll.SwScrlGhz;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,6 +31,37 @@ class TestParallaxRewindSnapshot {
         @Override public void rebuildOutput(int[] output, int x, int y, int frame, int act) {
             rebuilds++;
             java.util.Arrays.fill(output, ticks);
+        }
+    }
+
+    @Test
+    void greenHillAndEndingRebuildWithoutAdvancingTheCloudsOrRetainedColumns() {
+        for (var handler : new SwScrlGhz[]{new SwScrlGhz(), new SwScrlEnd()}) {
+            var pm = new ParallaxManager();
+            pm.installContributedHandler(37, handler);
+            var camera = new com.openggf.camera.Camera();
+            pm.initZone(37, 0, 400, 80);
+            // A shot can reposition the camera between zone initialization and its first scroll tick.
+            camera.setX((short) 448);
+            camera.setY((short) 112);
+            var entry = pm.capture();
+            pm.update(37, 0, camera, 11);
+            var first = pm.getHScroll().clone();
+            var moved = pm.capture();
+            pm.update(37, 0, camera, 12);
+            assertNotEquals(first[0], pm.getHScroll()[0], "The upper clouds drift at a fixed camera");
+
+            pm.restore(moved);
+            pm.rebuildDerivedOutput(37, 0, camera, 11, null);
+            assertArrayEquals(first, pm.getHScroll());
+            assertEquals(moved, pm.capture(), "Rebuilding a published frame must preserve the complete scroll state");
+
+            pm.restore(entry);
+            pm.rebuildDerivedOutput(37, 0, camera, 10, null);
+            assertEquals(entry, pm.capture(), "Rebuilding the entry must leave the first camera delta and cloud tick pending");
+            pm.update(37, 0, camera, 11);
+            assertArrayEquals(first, pm.getHScroll());
+            assertEquals(moved, pm.capture());
         }
     }
 

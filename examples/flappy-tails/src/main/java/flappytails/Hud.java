@@ -48,19 +48,49 @@ final class Hud {
 
     // ---- text ----
 
-    static int width(String text, int scale) {
-        return CompactFont.width(text, scale);
+    private static final String COMPACT_EXTRA = " .:-_/+><=!?%[]()*, '&;@$#";
+
+    static boolean fitsCompact(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            boolean asciiAlnum = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+            if (!asciiAlnum && COMPACT_EXTRA.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
+
+    static int width(SceneCanvas canvas, String text, int scale) {
+        return fitsCompact(text) ? CompactFont.width(text, scale) : canvas.textWidth(text);
+    }
+
+    static int lineHeight(SceneCanvas canvas, String text, int scale) {
+        return fitsCompact(text) ? 7 * scale + 3 : Math.max(10, canvas.textHeight(text));
+    }
+
+    /** Empty pixels above and below the letters in a line this tall: taller scripts may share them. */
+    static int lineEdge(int lineHeight) {
+        return Math.max(0, (lineHeight - 10) / 4);
     }
 
     /** Text with a one-pixel dark outline, fading with its colour's alpha. */
     static void outlined(SceneCanvas canvas, String text, int x, int y, int scale, int argb) {
         int alpha = argb >>> 24;
         if (alpha == 0) return;
-        CompactFont.outlined(canvas, text, x, y, scale, argb, alpha << 24 | INK);
+        if (fitsCompact(text)) {
+            CompactFont.outlined(canvas, text, x, y, scale, argb, alpha << 24 | INK);
+        } else {
+            canvas.text(text, x, y, argb);
+        }
     }
 
     static void centred(SceneCanvas canvas, String text, int y, int scale, int rgb) {
-        outlined(canvas, text, (canvas.width() - width(text, scale)) / 2, y, scale, 0xFF000000 | rgb);
+        outlined(canvas, text, Math.max(4, (canvas.width() - width(canvas, text, scale)) / 2), y, scale, 0xFF000000 | rgb);
+    }
+
+    /** The key hints along the bottom of a page. */
+    static void footer(SceneCanvas canvas, String text) {
+        int height = lineHeight(canvas, text, 1);
+        centred(canvas, text, Math.min(208, canvas.height() - height + lineEdge(height)), 1, WHITE);
     }
 
     /** A translucent navy panel with a light rim, the frame for menus and results. */
@@ -80,7 +110,7 @@ final class Hud {
         String text = Integer.toString(Math.max(0, value));
         if (digits == null) {
             int s = Math.max(1, Math.round(scale * 2));
-            outlined(canvas, text, Math.round(centreX - width(text, s) / 2f), Math.round(y), s, 0xFFFFFFFF);
+            outlined(canvas, text, Math.round(centreX - width(canvas, text, s) / 2f), Math.round(y), s, 0xFFFFFFFF);
             return;
         }
         float w = text.length() * 8 * scale;
@@ -107,14 +137,24 @@ final class Hud {
         return Math.min(5, score / MEDAL_EVERY);
     }
 
-    static String medalName(int tier) {
+    static String medalNameId(int tier) {
         return switch (tier) {
-            case 1 -> "BRONZE";
-            case 2 -> "SILVER";
-            case 3 -> "GOLD";
-            case 4 -> "PLATINUM";
-            case 5 -> "SUPER";
-            default -> "NO MEDAL";
+            case 1 -> "medal.bronze";
+            case 2 -> "medal.silver";
+            case 3 -> "medal.gold";
+            case 4 -> "medal.platinum";
+            case 5 -> "medal.super";
+            default -> "medal.none";
+        };
+    }
+
+    static String medalRingId(int tier) {
+        return switch (tier) {
+            case 1 -> "toast.ring.bronze";
+            case 2 -> "toast.ring.silver";
+            case 3 -> "toast.ring.gold";
+            case 4 -> "toast.ring.platinum";
+            default -> "toast.ring.super";
         };
     }
 

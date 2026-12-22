@@ -27,6 +27,8 @@ final class TitleScreen implements Screen {
     private final TitleShow show = new TitleShow();
     private boolean hasSave;
     private long opened = -1;
+    /** Height of the small print at the bottom, as last drawn. */
+    private int footH = SmallFont.HEIGHT;
 
     @Override
     public void enter(Shell shell) {
@@ -35,24 +37,34 @@ final class TitleScreen implements Screen {
         hasSave = shell.hasSavedRun();
         items.clear();
         if (hasSave) {
-            items.add(new String[] {"continue", "CONTINUE RUN"});
+            items.add(new String[] {"continue", "title.continue"});
         }
-        items.add(new String[] {"new", "NEW RUN"});
-        items.add(new String[] {"compendium", "COMPENDIUM"});
-        items.add(new String[] {"stats", "RECORDS"});
-        items.add(new String[] {"settings", "SETTINGS"});
-        items.add(new String[] {"s3k", "PLAY SONIC 3 & KNUCKLES"});
-        items.add(new String[] {"quit", "MASTER TITLE"});
+        items.add(new String[] {"new", "title.new_run"});
+        items.add(new String[] {"compendium", "title.compendium"});
+        items.add(new String[] {"stats", "title.records"});
+        items.add(new String[] {"settings", "title.settings"});
+        items.add(new String[] {"s3k", "title.play_s3k"});
+        items.add(new String[] {"quit", "title.master_title"});
     }
 
     private void layout(Shell shell) {
         spots.clear();
-        int w = 150;
+        int w = 176;
         int x = COLUMN_X + (COLUMN_W - w) / 2;
-        int y = 82 - (items.size() - 6) * 7;
+        boolean tall = false;
         for (String[] item : items) {
-            spots.add(item[0], x, y, w, 13);
-            y += 14;
+            if (!shell.font.ownFont(shell.tr(item[1]))) {
+                tall = true;
+                break;
+            }
+        }
+        int rowH = tall ? 16 : 13;
+        int step = tall ? 17 : 14;
+        int totalH = items.size() * step;
+        int y = Math.min(82 - (items.size() - 6) * 7, shell.height() - Math.max(18, footH + 4) - totalH);
+        for (String[] item : items) {
+            spots.add(item[0], x, y, w, rowH);
+            y += step;
         }
     }
 
@@ -91,7 +103,10 @@ final class TitleScreen implements Screen {
         int h = shell.height();
         long t = shell.ticks;
         long age = opened < 0 ? Long.MAX_VALUE / 2 : t - opened;
-        show.draw(shell, c, age);
+        List<String> foot = smallPrint(shell, c);
+        footH = shell.font.linesHeight(c, foot.subList(0, foot.size() - 1))
+                + shell.font.height(c, foot.getLast()) + 2;
+        show.draw(shell, c, age, footH);
         // Shade the column so the menu reads over the level, then fade it out towards the chase
         // in 6-pixel bands that start where the solid shade ends.
         int fadeX = COLUMN_X + COLUMN_W - 40;
@@ -118,11 +133,24 @@ final class TitleScreen implements Screen {
                 continue;
             }
             int slide = Math.round((1f - Ease.outCubic(in)) * -(s.x() + s.w()));
-            Gfx.button(c, shell.font, items.get(i)[1], s.x() + slide, s.y(), s.w(), s.h(), spots.isFocused(s.id()),
-                    true, t);
+            Gfx.button(c, shell.font, shell.tr(items.get(i)[1]), s.x() + slide, s.y(), s.w(), s.h(),
+                    spots.isFocused(s.id()), true, t);
         }
-        String foot = "FAN-MADE - USES YOUR SONIC 3 & KNUCKLES ROM - V0.1";
-        shell.font.drawShadowed(c, foot, (w - shell.font.width(foot)) / 2, h - 8, Colors.TEXT_DIM);
+        int fy = h - footH;
+        for (String line : foot) {
+            shell.font.drawShadowed(c, line, (w - shell.font.width(c, line)) / 2, fy, Colors.TEXT_DIM);
+            fy += shell.font.lineHeight(c, line);
+        }
+    }
+
+    /** The small print at the bottom: one line, or two split at its first dash when it is wider than the screen. */
+    private static List<String> smallPrint(Shell shell, SceneCanvas c) {
+        String text = shell.tr("title.footer");
+        int dash = text.indexOf(" - ");
+        if (dash < 0 || shell.font.width(c, text) <= shell.width() - 8) {
+            return List.of(text);
+        }
+        return List.of(text.substring(0, dash), text.substring(dash + 3));
     }
 
     /** The logo centred on {@code cx}: "SLAY THE" over a big two-tone "ROBOTNIK" at {@code scale}. */

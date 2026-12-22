@@ -11,9 +11,11 @@ import slaytherobotnik.core.EncounterDef;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Move;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
 import slaytherobotnik.core.Rng;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * Act 3: Launch Base Zone, where the Death Egg waits on the pad. The badniks play Slay the
@@ -198,8 +200,9 @@ public final class LaunchBase {
         private final Move special;
 
         public Ribot(Rng hp, boolean leader) {
-            super("lbz:ribot", leader ? "Ribot (Red)" : "Ribot (Blue)", hp.range(62, 66));
+            super(leader ? "lbz:ribot_red" : "lbz:ribot_blue", leader ? "Ribot (Red)" : "Ribot (Blue)", hp.range(62, 66));
             this.leader = leader;
+            setArt("lbz:ribot");
             special = leader ? Move.of("boost", "Power Link", IntentKind.BUFF)
                     : Move.of("jam", "Jamming Signal", IntentKind.DEBUFF);
         }
@@ -284,6 +287,7 @@ public final class LaunchBase {
             if (countdown > 1) {
                 countdown--;
                 setMove(ai.chance(0.5) ? Move.multiAttack("count", "Count Down (" + countdown + ")", 13, 1)
+                                .withMsg(Msg.of("move.lbz.ribot_commander.count", "count", countdown))
                         : Move.of("glare", "Target Lock", IntentKind.DEBUFF));
             } else {
                 setMove(Move.attack("smash", "Hydraulic Smash", smash));
@@ -484,7 +488,7 @@ public final class LaunchBase {
                     if (amount() >= 12) {
                         setAmount(0);
                         combat.events().add(new CombatEvent.Cue(owner(), "grab"));
-                        combat.events().add(new CombatEvent.Message("Big Arm grabs you!"));
+                        combat.events().add(new CombatEvent.Message(Msg.of("combat.msg.big_arm_grab")));
                         combat.applyPower(owner(), owner(), Powers.strength(2));
                         combat.endTurnAfterCard();
                     }
@@ -494,6 +498,11 @@ public final class LaunchBase {
                 public String description() {
                     return "Every 12 cards you play, it grabs you: your turn ends and it gains 2 Strength. ("
                             + amount() + "/12)";
+                }
+
+                @Override
+                public Msg descriptionMsg() {
+                    return Msg.of(TextKeys.powerDesc(id()), "count", amount());
                 }
             };
         }
@@ -574,6 +583,11 @@ public final class LaunchBase {
                 public String description() {
                     return "Whenever you play a Power, gains " + amount() + " Strength.";
                 }
+
+                @Override
+                public Msg descriptionMsg() {
+                    return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+                }
             };
         }
     }
@@ -608,6 +622,11 @@ public final class LaunchBase {
             @Override
             public String description() {
                 return "Its attacks deal 10% more damage for each card you played this turn (" + amount() + ").";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "count", amount());
             }
         };
     }

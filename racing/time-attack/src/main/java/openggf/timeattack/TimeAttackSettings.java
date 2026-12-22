@@ -71,6 +71,7 @@ public final class TimeAttackSettings {
     private boolean pendingPublication;
     private int retryTicks;
     private String publicationNotice = "";
+    private String publicationNoticeId = "";
 
     /** Reads the stored settings, or the defaults when none are stored or the store is null. */
     public static TimeAttackSettings load(ModStorage storage) {
@@ -94,10 +95,12 @@ public final class TimeAttackSettings {
             publicationConfirmed = true;
             pendingPublication = false;
             publicationNotice = "Saved";
+            publicationNoticeId = "settings.pub.saved";
         } else {
             pendingPublication = !publicationConfirmed || !candidate.equals(publishedEncoding);
             retryTicks = RETRY_TICKS;
             publicationNotice = pendingPublication ? "Changes active - save pending" : "Save not confirmed";
+            publicationNoticeId = pendingPublication ? "settings.pub.pending" : "settings.pub.unconfirmed";
         }
         return saved;
     }
@@ -117,6 +120,7 @@ public final class TimeAttackSettings {
         if (pendingPublication && publicationConfirmed && encode().equals(publishedEncoding)) {
             pendingPublication = false;
             publicationNotice = "";
+            publicationNoticeId = "";
         }
         return pendingPublication;
     }
@@ -124,6 +128,17 @@ public final class TimeAttackSettings {
     public String publicationNotice() {
         pendingPublication();
         return publicationNotice;
+    }
+
+    public String publicationNoticeId() {
+        pendingPublication();
+        return publicationNoticeId;
+    }
+
+    public String publicationNotice(com.openggf.mods.ModMessages messages) {
+        String id = publicationNoticeId();
+        if (id.isEmpty()) return "";
+        return messages == null ? publicationNotice : messages.text(id);
     }
 
     /** Parses {@link #encode()} output; malformed lines and values keep their defaults. */

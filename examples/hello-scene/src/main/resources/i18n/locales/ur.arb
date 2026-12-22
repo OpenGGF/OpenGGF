@@ -1,0 +1,72 @@
+{
+  "@@locale": "ur",
+  "@@name": "اردو",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "ہیلو سین",
+  "mod.description": "سب سے چھوٹا کارآمد mod سین۔ سونک اینجل آئی لینڈ کے پس منظر پر دوڑتا اور چھلانگ لگاتا ہوا رِنگز جمع کرتا ہے، اور تصویریں اور آوازیں آپ کے Sonic 3 & Knuckles ROM سے آتی ہیں۔ اپنا mod سین بنانے کے لیے ایک نقطۂ آغاز۔",
+  "hud.rings": "رنگز {count}",
+  "hud.best": "بہترین {score}",
+  "help.controls": "تیر یا کلک: دوڑیں   A: چھلانگ",
+  "help.exit": "START: اصل ٹائٹل اسکرین",
+  "save.preserved": "پچھلا بہترین اسکور محفوظ رکھا گیا",
+  "save.retrying": "بہترین اسکور محفوظ نہیں ہوا - دوبارہ کوشش جاری",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "b2fd5de93d0cc632e50015bf203920f2d6187ebe66968087668c36cebd571aa2",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "7e3fefa85ddae6a8b3ed24b8c5fdca24ffd744b25f636c9c8cc25ee4a4776e57",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@hud.rings": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "a9ef8d1ac2f3fb043b587a5e380ecb6c588dce452e7d4610fe3631f600a78e14",
+      "reviewed": false
+    }
+  },
+  "@hud.best": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "87131df7461a7ef33aeb7c1914fd2090c212b05ca64742d672f1f63bdfdee650",
+      "reviewed": false
+    }
+  },
+  "@help.controls": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "112f281935159b26a21ee05ca57cdaa09bdd65d11374d08a43aa363cb815e022",
+      "reviewed": false
+    }
+  },
+  "@help.exit": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "fde736131144a10a4b909e6097cdcaa6e49c5fc2ea4c36bd6aee41d7f4c13c22",
+      "reviewed": false
+    }
+  },
+  "@save.preserved": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "d81cd10972bac71087e9043fc70073c2ecb3fa7b52fb5e09fc97c0a51994031b",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "ff51923b9336a21f7afc1949687deabdbfa4dda6ba4dde423d1a0e70c2997f47",
+      "reviewed": false
+    }
+  }
+}

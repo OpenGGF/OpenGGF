@@ -44,12 +44,12 @@ public final class Encounter {
     private final List<Pickup> pickups = new ArrayList<>();
     private int nextPickup;
     private final Effects effects = new Effects();
-    private final Boss bossFight;
+    private final BossFight bossFight;
     private int row;
     private int nextArrival;
     private int lastKillRow = -9999;
 
-    private Encounter(boolean boss, Boss bossFight) {
+    private Encounter(boolean boss, BossFight bossFight) {
         this.boss = boss;
         this.bossFight = bossFight;
     }
@@ -124,19 +124,22 @@ public final class Encounter {
                     species.archetype() == Species.Archetype.DIVER));
             at += gap + random.nextInt(gap);
         }
-        course.hud().banner("WAVE " + (wave + 1), 0xFFFFD000);
+        course.hud().banner(course.msg("hud.banner.wave", java.util.Map.of("number", wave + 1)), 0xFFFFD000);
     }
 
     int wave() { return wave; }
 
     static Encounter boss(Course course) {
-        return new Encounter(true, Boss.forAct(course));
+        return new Encounter(true, course.genuineBoss() ? new GenuineBoss(course) : Boss.forAct(course));
     }
 
     boolean isBoss() { return boss; }
 
     /** The target a demo typist should prefer (the boss quiz's right answer), or -1. */
     int preferredTarget() { return bossFight == null ? -1 : bossFight.correctTarget(); }
+
+    /** The boss's open dodge word, or -1. */
+    int dodgeTarget() { return bossFight == null ? -1 : bossFight.dodgeTarget(); }
 
     boolean finished() {
         if (boss) return bossFight != null && bossFight.defeated() && effects.idle();
@@ -156,7 +159,7 @@ public final class Encounter {
 
     List<Enemy> enemies() { return enemies; }
     Effects effects() { return effects; }
-    Boss bossFight() { return bossFight; }
+    BossFight bossFight() { return bossFight; }
 
     /** True when {@code target} belongs to something inside the camera view (or to the boss). */
     boolean onScreen(Course course, int target) {
@@ -326,7 +329,7 @@ public final class Encounter {
             switch (pickup.kind) {
                 case DECOY -> course.homing().strike(() -> x, () -> y, () -> {
                     course.stagehand().remove(pickup.visual);
-                    course.hud().banner("IT'S A TRAP!", 0xFFFF4040);
+                    course.hud().banner(course.msg("hud.banner.trap"), 0xFFFF4040);
                     course.say(typinghog.audio.VoiceLine.ROBOTNIK_TRAP_TYPED);
                     course.hitSonic();
                 });
@@ -420,6 +423,7 @@ public final class Encounter {
             case COMPLETE -> {
                 card.keystroke();
                 course.keyStats().hit(codePoint);
+                if (event.perfect()) course.recordPerfectWord();
                 if (bossFight != null && bossFight.owns(event.target())) {
                     bossFight.onComplete(course, this, event.target());
                     return;
@@ -492,6 +496,7 @@ public final class Encounter {
     /** The plate style a part's target should draw with. */
     typinghog.art.Plates.Style styleFor(Course course, Enemy enemy, Enemy.Part part) {
         if (course.field().locked() == part.targetId) return typinghog.art.Plates.Style.LOCKED;
+        if (course.field().parked() == part.targetId) return typinghog.art.Plates.Style.PARKED;
         return enemy.elite ? typinghog.art.Plates.Style.ELITE : typinghog.art.Plates.Style.NORMAL;
     }
 

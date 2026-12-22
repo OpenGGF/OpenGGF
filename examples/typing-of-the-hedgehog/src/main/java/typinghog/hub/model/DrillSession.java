@@ -60,21 +60,21 @@ public final class DrillSession {
     public enum Phase { READY, PLAYING, FINISHED }
 
     /** What one keystroke or tick did, for sounds and effects. */
-    public enum Signal { KEY, ERROR, COMPLETE, ROUND_WON, ROUND_LOST, MISSED, RESTART, FINISHED }
+    public enum Signal { KEY, ERROR, COMPLETE, PERFECT_TIER, ROUND_WON, ROUND_LOST, MISSED, RESTART, FINISHED }
 
     public record Event(Signal signal, int codePoint) { }
 
     /** A finished drill. */
     public record Result(Drill drill, String grade, double wpm, double accuracy, int completed, int total,
                          int successes, double reactionMs, boolean failed, long score, long chars, long errors,
-                         double activeMinutes, int bestChain) {
+                         double activeMinutes, int bestChain, int perfectCombo, int bestPerfectCombo) {
         public double netWpm() { return wpm * accuracy; }
     }
 
     private final Drill drill;
     private final List<Item> items;
     private final SplittableRandom random;
-    private final Scorecard card = new Scorecard();
+    private final Scorecard card;
     private final KeyTally hits = new KeyTally();
     private final KeyTally misses = new KeyTally();
     private Phase phase = Phase.READY;
@@ -94,10 +94,15 @@ public final class DrillSession {
     private Result result;
 
     public DrillSession(Drill drill, List<Item> items, long seed) {
+        this(drill, items, seed, 0);
+    }
+
+    public DrillSession(Drill drill, List<Item> items, long seed, int initialPerfectCombo) {
         if (items.isEmpty()) throw new IllegalArgumentException(drill + " has nothing to type");
         this.drill = drill;
         this.items = List.copyOf(items);
         this.random = new SplittableRandom(seed);
+        this.card = new Scorecard(initialPerfectCombo);
     }
 
     public Drill drill() { return drill; }
@@ -237,7 +242,9 @@ public final class DrillSession {
 
     /** Backspace: lets go of the prompt being typed and starts it over. */
     public void backspace() {
-        if (field != null && phase == Phase.PLAYING) field.release();
+        if (field != null && phase == Phase.PLAYING && field.release().kind() == TypingField.Kind.RELEASE) {
+            card.breakPerfect();
+        }
     }
 
     /** Stops early (the player left); the drill is not graded. */
@@ -260,6 +267,9 @@ public final class DrillSession {
             case COMPLETE -> {
                 card.keystroke();
                 hits.add((char) Character.toLowerCase(cp), 1);
+                if (e.perfect() && card.perfectWord() > 0) {
+                    events.add(new Event(Signal.PERFECT_TIER, card.perfectCombo()));
+                }
                 complete(item, e.target(), events);
             }
             case ERROR -> {
@@ -358,10 +368,11 @@ public final class DrillSession {
         int total = drill.seconds > 0 ? completed : items.size();
         double minutes = card.activeRows() / 3600.0;
         Result r = new Result(drill, "E", card.wpm(), card.accuracy(), completed, total, successes, reaction, failed,
-                card.score(), card.correct(), card.errors(), minutes, card.bestChain());
+                card.score(), card.correct(), card.errors(), minutes, card.bestChain(),
+                card.perfectCombo(), card.bestPerfectCombo());
         result = new Result(r.drill(), School.grade(r), r.wpm(), r.accuracy(), r.completed(), r.total(),
                 r.successes(), r.reactionMs(), r.failed(), r.score(), r.chars(), r.errors(), r.activeMinutes(),
-                r.bestChain());
+                r.bestChain(), r.perfectCombo(), r.bestPerfectCombo());
         events.add(new Event(Signal.FINISHED, -1));
     }
 }

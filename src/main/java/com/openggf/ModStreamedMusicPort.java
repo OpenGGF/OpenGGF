@@ -49,6 +49,25 @@ public final class ModStreamedMusicPort implements NativeMusicOverridePort {
     }
 
     @Override
+    public TrackRef characterSong(String characterKey, CharacterCue cue) {
+        requireOpen();
+        var slot = switch (cue) {
+            case TITLE -> PreparedModMusic.CharacterSlot.TITLE;
+            case ALTERNATE_TITLE -> PreparedModMusic.CharacterSlot.ALTERNATE_TITLE;
+            case SOUND_TEST -> PreparedModMusic.CharacterSlot.SOUND_TEST;
+        };
+        TrackKey key = music.characterSong(characterKey, slot);
+        return key == null ? null : new TrackRef(key.modId(), key.localName());
+    }
+
+    @Override
+    public Song nativeMusicTrack(TrackRef track) {
+        requireOpen();
+        var song = music.resolveSmpsTrack(toTrackKey(track));
+        return song == null ? null : new Song(track, song.data(), song.dac());
+    }
+
+    @Override
     public boolean hasStockOverride(int musicId) {
         requireOpen();
         return resolver.resolveStockOverride(gameCode, musicId).isPresent();

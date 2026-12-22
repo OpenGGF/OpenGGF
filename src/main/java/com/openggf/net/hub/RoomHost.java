@@ -123,6 +123,9 @@ public final class RoomHost {
     private final RoomHostHooks hooks;
     private final ControlJsonCodec codec;
     private final Map<HubConnection, Member> members = new LinkedHashMap<>();
+    // A master-run relay room's reason a member may not take part now, or null; read on the
+    // owning room thread. Direct rooms keep the default, which refuses nobody.
+    private java.util.function.Function<String, String> participationRefusal = fingerprint -> null;
     private ListenerAdmission listenerAdmission = ListenerAdmission.MANUAL;
     private BrokerAdmission brokerAdmission;
     private String listedRoomId;
@@ -1219,7 +1222,36 @@ public final class RoomHost {
         }
     }
 
+    /** Installs the master's participation refusal; see {@link RoomRoundAccess}. */
+    void setParticipationRefusal(java.util.function.Function<String, String> refusal) {
+        participationRefusal = refusal == null ? fingerprint -> null : refusal;
+    }
+
+    /**
+     * Sends each connection of {@code fingerprint}, admitted or still joining, a kick with
+     * {@code reason} and drops it. Returns how many were removed.
+     */
+    int removeIdentity(String fingerprint, String reason) {
+        int removed = 0;
+        for (Member member : List.copyOf(members.values())) {
+            if (fingerprint.equals(member.fingerprint)
+                    || fingerprint.equals(member.expectedFingerprint)) {
+                send(member, new ControlMessage.Kick(reason));
+                drop(member, reason);
+                removed++;
+            }
+        }
+        return removed;
+    }
+
     private void handleSetReady(Member member, ControlMessage.SetReady ready, long now) {
+        String refusal = ready.ready() ? participationRefusal.apply(member.fingerprint) : null;
+        if (refusal != null) {
+            // A member the master no longer lets race cannot ready; it leaves with the reason.
+            send(member, new ControlMessage.Kick(refusal));
+            drop(member, refusal);
+            return;
+        }
         if (!betweenRounds() || ready.ready() == member.ready
                 || (member.lastReadyMillis != Long.MIN_VALUE
                     && now - member.lastReadyMillis < Protocol.READY_MIN_INTERVAL_MILLIS)) {

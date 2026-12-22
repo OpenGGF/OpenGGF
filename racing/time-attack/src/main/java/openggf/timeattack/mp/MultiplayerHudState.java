@@ -12,6 +12,7 @@ import java.util.Map;
  * {@code 0xAARRGGBB} name colour of a player with a chosen look; stock players are absent.
  * {@code hurtFlash} maps a slot to the frames its progress marker keeps flashing after a hit
  * (present while the player is hurt and briefly after); {@code tick} paces that flash.
+ * {@code closeReason} is the reason the room's connection closed with, or null.
  */
 public record MultiplayerHudState(
         boolean active,
@@ -35,7 +36,24 @@ public record MultiplayerHudState(
         int localSlot,
         int tick,
         Map<Integer, Integer> hurtFlash,
-        CompetitionHudState competition) {
+        CompetitionHudState competition,
+        String closeReason) {
+
+    /** A snapshot whose room did not close with a reason ({@link RoomCloseNotice}). */
+    public MultiplayerHudState(boolean active, String phase, long remainingWindowMillis,
+            long remainingCountdownMillis, List<ControlMessage.StandingsRow> standings,
+            List<String> chatLines, boolean connectionLost, String kickReason,
+            int totalPlayers, List<RemoteGhostRegistry.FarPlayer> farPlayers,
+            String characterPolicy, List<String> voteOptions,
+            List<ControlMessage.VoteCount> voteCounts, long voteRemainingMillis,
+            String voteResultTrackKey, List<ControlMessage.StandingsRow> podiumRows,
+            int localRank, Map<Integer, Integer> nameColours, int localSlot, int tick,
+            Map<Integer, Integer> hurtFlash, CompetitionHudState competition) {
+        this(active, phase, remainingWindowMillis, remainingCountdownMillis, standings, chatLines,
+                connectionLost, kickReason, totalPlayers, farPlayers, characterPolicy, voteOptions,
+                voteCounts, voteRemainingMillis, voteResultTrackKey, podiumRows, localRank,
+                nameColours, localSlot, tick, hurtFlash, competition, null);
+    }
 
     /** Existing callers retain the Time Attack display defaults. */
     public MultiplayerHudState(boolean active, String phase, long remainingWindowMillis,

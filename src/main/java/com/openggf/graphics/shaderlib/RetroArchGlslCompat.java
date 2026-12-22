@@ -7,7 +7,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class RetroArchGlslCompat {
-    private static final int ENGINE_GLSL_VERSION = 410;
     private static final Pattern VERSION_LINE = Pattern.compile("(?m)^\\s*#\\s*version\\s+(\\d+)\\b[^\\r\\n]*(?:\\R|$)");
     private static final Pattern TEXTURE2D_CALL = Pattern.compile("\\btexture2D\\s*\\(");
     private static final Pattern ATTRIBUTE_TOKEN = Pattern.compile("\\battribute\\b");
@@ -25,15 +24,20 @@ public final class RetroArchGlslCompat {
 
     public static String stageSource(String source, String stage, boolean enableParameterUniforms)
             throws DisplayShaderLoadException {
+        return stageSource(source, stage, enableParameterUniforms, 410);
+    }
+
+    static String stageSource(String source, String stage, boolean enableParameterUniforms, int glslVersion)
+            throws DisplayShaderLoadException {
         if (source == null) {
             throw new DisplayShaderLoadException("Shader source is required");
         }
 
         String normalizedStage = normalizeStage(stage);
-        String body = stripVersionLines(source);
+        String body = stripVersionLines(source, glslVersion);
         StringBuilder staged = new StringBuilder(source.length() + 128);
 
-        staged.append("#version 410 core\n");
+        staged.append("#version ").append(glslVersion).append(" core\n");
         appendDefineIfMissing(staged, body, normalizedStage);
         appendDefineIfMissing(staged, body, "COMPAT_" + normalizedStage);
         if (enableParameterUniforms) {
@@ -64,13 +68,13 @@ public final class RetroArchGlslCompat {
         return normalized;
     }
 
-    private static String stripVersionLines(String source) throws DisplayShaderLoadException {
+    private static String stripVersionLines(String source, int maxVersion) throws DisplayShaderLoadException {
         Matcher matcher = VERSION_LINE.matcher(source);
         while (matcher.find()) {
             int version = parseVersion(matcher.group(1));
-            if (version > ENGINE_GLSL_VERSION) {
+            if (version > maxVersion) {
                 throw new UnsupportedShaderException("GLSL version " + version
-                        + " is newer than engine context version " + ENGINE_GLSL_VERSION);
+                        + " is newer than engine context version " + maxVersion);
             }
         }
         return matcher.replaceAll("");

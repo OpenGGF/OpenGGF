@@ -1,5 +1,6 @@
 package hello;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.art.*;
 import com.openggf.mods.scene.SceneBackdrop;
@@ -10,6 +11,7 @@ import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.scene.SceneSpriteSet;
+import java.util.Map;
 
 /**
  * A whole mod scene in one class: Sonic runs and jumps over Angel Island's parallax background,
@@ -19,7 +21,8 @@ import com.openggf.mods.scene.SceneSpriteSet;
  *       art and mapping addresses), saved data, and music;</li>
  *   <li>{@link #update}: the controller ({@code buttonDown}/{@code buttonPressed}), the mouse,
  *       sound effects, saving, and leaving for the stock game;</li>
- *   <li>{@link #draw}: the background, sprites (flipped, animated), plain fills and text.</li>
+ *   <li>{@link #draw}: the background, sprites (flipped, animated), plain fills and text in the
+ *       player's language, from the mod's {@code i18n/} catalog through {@code ctx.messages()}.</li>
  * </ul>
  * The engine calls {@code update} then {@code draw} once a frame, 60 times a second. Keep all
  * state in fields and change it only in {@code update}: {@code draw} may be skipped or repeated.
@@ -60,7 +63,7 @@ public final class HelloScene implements ModScene {
     private int rings;
     private int best;
     private boolean bestDirty, saveEligible = true;
-    private String saveNotice = "";
+    private String saveNotice = ""; // a message ID from i18n/source/hello-scene.arb, or empty
     private int ticks;
 
     @Override
@@ -187,11 +190,19 @@ public final class HelloScene implements ModScene {
         }
         drawSonic(canvas);
 
-        canvas.text("RINGS " + rings, 8, 8, 0xFFFFDA24);
-        canvas.text("BEST " + best, width - 8 - canvas.textWidth("BEST " + best), 8, 0xFFFFFFFF);
-        if (!saveNotice.isEmpty()) centred(canvas, saveNotice, width, ctx.height() - 44);
-        centred(canvas, "ARROWS OR CLICK: RUN   A: JUMP", width, ctx.height() - 30);
-        centred(canvas, "START: THE STOCK TITLE SCREEN", width, ctx.height() - 16);
+        // Every word on screen comes from the mod's catalog, in the player's language. Look the text
+        // up as it is drawn, so a language change in Settings shows on the next frame.
+        ModMessages text = ctx.messages();
+        String bestText = text.text("hud.best", Map.of("score", best));
+        canvas.text(text.text("hud.rings", Map.of("count", rings)), 8, 8, 0xFFFFDA24);
+        canvas.text(bestText, width - 8 - canvas.textWidth(bestText), 8, 0xFFFFFFFF);
+        // Some scripts are taller than Latin, so measure a line instead of assuming its height.
+        String exit = text.text("help.exit");
+        int line = Math.max(14, canvas.textHeight(exit));
+        int y = ctx.height() - 2 - line;
+        centred(canvas, exit, width, y);
+        centred(canvas, text.text("help.controls"), width, y - line);
+        if (!saveNotice.isEmpty()) centred(canvas, text.text(saveNotice), width, y - 2 * line);
     }
 
     private static void centred(SceneCanvas canvas, String text, int width, int y) {
@@ -251,7 +262,7 @@ public final class HelloScene implements ModScene {
             saveEligible = !present || parsed >= 0;
             best = Math.max(0, parsed);
         } catch (RuntimeException unreadable) { best = 0; saveEligible = false; }
-        saveNotice = saveEligible ? "" : "EXISTING BEST PRESERVED";
+        saveNotice = saveEligible ? "" : "save.preserved";
     }
 
     private void saveBest(SceneContext ctx) {
@@ -260,7 +271,7 @@ public final class HelloScene implements ModScene {
         try { written = ctx.storage().write(SAVE_FILE, Integer.toString(best)); }
         catch (RuntimeException unavailable) { written = false; }
         bestDirty = !written;
-        saveNotice = written ? "" : "BEST NOT SAVED - RETRYING";
+        saveNotice = written ? "" : "save.retrying";
     }
 
     private static int parse(String text) {

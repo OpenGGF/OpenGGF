@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.WorldSessionPolicyAccess;
+import com.openggf.level.objects.StageplayActivationPolicy;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -75,6 +77,11 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     }
 
     private static final Logger LOG = Logger.getLogger(CutsceneKnucklesHpzInstance.class.getName());
+    // loc_64472 (sonic3k.asm:131973-131984). A new Live Stageplay cast at the
+    // reappearance point selects the theft. Layout placements still start the duel.
+    private static final int THEFT_X = 0x1620;
+    private static final int THEFT_Y = 0x3AC;
+
     /** {@code word_63CEC}: camera Y range, X range, then the lock words for {@code sub_85D6A}. */
     private static final int CAMERA_MIN_Y = 0x180;
     private static final int CAMERA_MAX_Y = 0x480;
@@ -242,6 +249,17 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
 
     /** {@code loc_63D1A}. */
     private void updateInit() {
+        if (spawn.layoutIndex() < 0 && spawn.x() == THEFT_X && spawn.y() == THEFT_Y
+                && WorldSessionPolicyAccess.getService(services().worldSession(), StageplayActivationPolicy.class) != null) {
+            HpzZoneRuntimeState hpz = hpz(services());
+            if (hpz != null) {
+                initialized = true;
+                // The duel already installed this palette at loc_63DBC (sonic3k.asm:131367-131373).
+                loadCutscenePalette();
+                loc64472(hpz, true);
+                return;
+            }
+        }
         if (player1(services()) instanceof Knuckles) {
             // cmpi.b #2,(Player_1+character_id).w / beq.w CutsceneKnux_Delete
             ObjectLifetimeOps.deleteNoRespawn(this);
@@ -785,7 +803,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         }
         moveSprite2();
         if (((NativeViewportFraming.nativeX(services().camera()) + 0x180) & 0xFFFF) < x) {
-            loc64472(hpz);
+            loc64472(hpz, false);
         }
     }
 
@@ -806,28 +824,37 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     }
 
     /** {@code loc_64472}: Knuckles reappears beside the Master Emerald. */
-    private void loc64472(HpzZoneRuntimeState hpz) {
+    private void loc64472(HpzZoneRuntimeState hpz, boolean directedCamera) {
         routine = 0x24;
         mappingSet = SET_GRAB;
         anim.mappingFrame = 0xA;
         setAnimation(ANI_6687B);
         highPriority = true;
-        x = 0x1620;
-        y = 0x3AC;
+        x = THEFT_X;
+        y = THEFT_Y;
         hpz.clearKnucklesCutsceneFlags();
         hpz.screenShake().writeFlag(0);
-        spawnDynamicObjectLowestFreeSlot(new HpzEmeraldTheftPlayerControlObjectInstance());
+        if (directedCamera) {
+            // The shot opens on the altar. Report the completed pan as loc_64D1A
+            // (sonic3k.asm:132666-132673) does, without locking the hidden focus
+            // player or changing the director's camera bounds.
+            hpz.setKnucklesCutsceneFlag(FLAG_CAMERA_READY);
+        } else {
+            spawnDynamicObjectLowestFreeSlot(new HpzEmeraldTheftPlayerControlObjectInstance());
+        }
         spawnDynamicObjectLowestFreeSlot(new HpzRobotnikShipObjectInstance(
                 new ObjectSpawn(HpzRobotnikShipObjectInstance.START_X,
                         HpzRobotnikShipObjectInstance.START_Y, 0, 0, 0, false, 0)));
-        spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
-                S3kCameraGradualObjectInstance.INC_END_X));
-        spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
-                S3kCameraGradualObjectInstance.DEC_START_Y));
-        // move.w (Camera_stored_max_Y_pos).w,(Camera_target_max_Y_pos).w
-        services().camera().setMaxYTarget((short) hpz.cameraStoredMaxY());
-        spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
-                S3kCameraGradualObjectInstance.INC_END_Y));
+        if (!directedCamera) {
+            spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
+                    S3kCameraGradualObjectInstance.INC_END_X));
+            spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
+                    S3kCameraGradualObjectInstance.DEC_START_Y));
+            // move.w (Camera_stored_max_Y_pos).w,(Camera_target_max_Y_pos).w
+            services().camera().setMaxYTarget((short) hpz.cameraStoredMaxY());
+            spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
+                    S3kCameraGradualObjectInstance.INC_END_Y));
+        }
         // loc_644FC starts the crane module, then overwrites the teleporter
         // with the ship (sonic3k.asm:132011-132020, sonic3k.constants.asm:1373,1426).
         queuePatternModule(services(), Sonic3kConstants.ART_KOSM_KNUX_FINAL_BOSS_CRANE_ADDR, 0x4A7);

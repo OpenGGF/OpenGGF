@@ -1,5 +1,6 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.NameFont;
@@ -11,6 +12,7 @@ import com.openggf.net.protocol.ChatMode;
 import com.openggf.net.protocol.TrackKey;
 import openggf.timeattack.CompetitionHudState;
 import openggf.timeattack.ProfileView;
+import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.FullTextReader;
@@ -20,8 +22,10 @@ import openggf.timeattack.ui.ViewInput;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -49,6 +53,7 @@ public final class RaceLobbyView {
     private final Runnable leaveHandler;
     private final Consumer<MenuCue> cues;
     private final Supplier<ProfileView> profiles;
+    private final ModMessages messages;
     private ProfileView profile;
     private Focus focus;
     private int playerPage;
@@ -64,7 +69,7 @@ public final class RaceLobbyView {
     private int detailsVisible = 1;
     /** Hints name controller buttons after a pad press. */
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
-    private String notice;
+    private LocalizedText.Message notice = LocalizedText.Message.empty();
     private Consumer<ReadyRules> readyRuleChosen = rule -> { };
     private Consumer<ChatMode> chatModeChosen = mode -> { };
     private boolean levelBehind;
@@ -74,8 +79,12 @@ public final class RaceLobbyView {
     private int resultsScroll;
     private int resultsVisible = 1;
     private int resultsTotal;
-    /** Players on one page of the roster card, from the last drawn screen height. */
-    private int playersPerPage = RaceLobbyScreen.playersPerPage(224, true);
+    /** An official room's clock (the master starts its rounds); null in a player's room. */
+    private LongSupplier officialClock;
+    /** When this client first saw a player ready between rounds, for the auto-start estimate. */
+    private long officialReadySince = -1;
+    /** Players on one page of the roster card, as last drawn; drawing also keeps the page within the roster. */
+    private int playersPerPage = 1;
 
     /**
      * @param shareCode legacy invite argument; sharing uses {@link #setInviteAction(Runnable)}
@@ -93,14 +102,39 @@ public final class RaceLobbyView {
     public RaceLobbyView(MultiplayerRaceCoordinator coordinator, boolean host,
                          ControlMessage.RoundConfig configuredRound, String shareCode,
                          Runnable leaveHandler, Consumer<MenuCue> cues, Supplier<ProfileView> profiles) {
+        this(coordinator, host, configuredRound, shareCode, leaveHandler, cues, profiles, null);
+    }
+
+    public RaceLobbyView(MultiplayerRaceCoordinator coordinator, boolean host,
+                         ControlMessage.RoundConfig configuredRound, String shareCode,
+                         Runnable leaveHandler, Consumer<MenuCue> cues, Supplier<ProfileView> profiles,
+                         ModMessages messages) {
         this.profiles = profiles;
         this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
         this.host = host;
         this.configuredRound = Objects.requireNonNull(configuredRound, "configuredRound");
         this.leaveHandler = Objects.requireNonNull(leaveHandler, "leaveHandler");
         this.cues = Objects.requireNonNull(cues, "cues");
+        this.messages = messages;
         this.focus = Focus.READY;
         this.competition = () -> coordinator.hudState().competition();
+    }
+
+    private String t(String id, String fallback) { return messages == null ? fallback : messages.text(id); }
+
+    private String t(String id, Map<String, ?> args, String fallback) {
+        return messages == null ? fallback : messages.text(id, args);
+    }
+
+    private String lang() { return messages == null ? "en" : messages.languageTag(); }
+
+    private String chatModeText(ChatMode mode) {
+        if (messages == null) return MenuPage.sentence(mode.label());
+        return switch (mode) {
+            case FULL_CHAT -> messages.text("chat_mode.full_chat");
+            case QUICK_CHAT -> messages.text("chat_mode.quick_chat");
+            case OFF -> messages.text("chat_mode.off");
+        };
     }
 
     /** Where the view reads the Competition round's state (by default the coordinator's HUD state). */
@@ -120,6 +154,15 @@ public final class RaceLobbyView {
     /** Saves the owner's requested mode; the display always uses the authoritative reply. */
     public void setChatModeListener(Consumer<ChatMode> listener) {
         chatModeChosen = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
+     * Marks the room as official: the master starts its rounds (see {@link OfficialRooms}), so the
+     * lobby shows when the next one starts instead of a host, and {@code clockMillis} times the
+     * estimate from when this client saw the first player ready.
+     */
+    public void setOfficialRoom(LongSupplier clockMillis) {
+        officialClock = Objects.requireNonNull(clockMillis, "clockMillis");
     }
 
     /** The view is drawn over the lobby level: its hint says how to play once ready. */
@@ -160,6 +203,7 @@ public final class RaceLobbyView {
     public void update(ViewInput input) {
         keys = MenuPage.Keys.of(input, keys);
         reconcileChatMode();
+        observeOfficialReadiness();
         if (quickChat.isOpen()) {
             quickChat.update(input, phrase -> {
                 coordinator.sendQuickChat(phrase);
@@ -228,7 +272,7 @@ public final class RaceLobbyView {
         }
         voteKeys(input);
         if (input.up() || input.down() || input.accept()) {
-            notice = null;
+            notice = LocalizedText.Message.empty();
         }
         Focus beforeFocus = focus;
         int beforePlayers = playerPage;
@@ -249,7 +293,8 @@ public final class RaceLobbyView {
         if (input.accept()) {
             switch (focus) {
                 case CHAT -> {
-                    editor = TextEntry.text("ROOM CHAT", "", Protocol.MAX_CHAT_CHARS);
+                    editor = TextEntry.text(t("lobby.chat_editor.title", "ROOM CHAT"), "", Protocol.MAX_CHAT_CHARS)
+                            .withMessages(messages);
                     cues.accept(MenuCue.CONFIRM);
                 }
                 case QUICK_CHAT -> {
@@ -263,7 +308,8 @@ public final class RaceLobbyView {
                         profile = profiles.get();
                         cues.accept(MenuCue.CONFIRM);
                     } else {
-                        notice = "Profile changes wait for the lobby";
+                        notice = LocalizedText.Message.of("lobby.notice.profile_wait",
+                                "Profile changes wait for the lobby");
                         cues.accept(MenuCue.ERROR);
                     }
                 }
@@ -277,7 +323,8 @@ public final class RaceLobbyView {
                         coordinator.sendRoundConfigure(committed == null ? configuredRound : committed);
                         cues.accept(MenuCue.CONFIRM);
                     } else {
-                        if (canStart()) notice = "Waiting for every player to be ready";
+                        if (canStart()) notice = LocalizedText.Message.of("lobby.notice.waiting_ready",
+                                "Waiting for every player to be ready");
                         cues.accept(MenuCue.ERROR);
                     }
                 }
@@ -346,6 +393,40 @@ public final class RaceLobbyView {
                 || phase == ClientRaceSession.Phase.VOTE;
     }
 
+    /** Mirrors the master's auto-start clock: it runs from the first ready between rounds. */
+    private void observeOfficialReadiness() {
+        if (officialClock == null) return;
+        ClientRaceSession race = coordinator.session();
+        boolean anyoneReady = betweenRounds() && race.players().stream().anyMatch(player -> race.isReady(player.slot()));
+        if (!anyoneReady) officialReadySince = -1;
+        else if (officialReadySince < 0) officialReadySince = officialClock.getAsLong();
+    }
+
+    /**
+     * When an official room's next round starts, as this client can tell: the master starts it once
+     * everyone present is ready, or {@link OfficialRooms#AUTO_START_WAIT_MILLIS} after the first ready.
+     */
+    private RaceLobbyScreen.Note officialStart(ClientRaceSession race) {
+        if (race.phase() == ClientRaceSession.Phase.ROUND_END)
+            return new RaceLobbyScreen.Note(t("lobby.official.after_results", "Next round after the results"),
+                    HudTextLayout.MUTED, true);
+        if (race.phase() == ClientRaceSession.Phase.VOTE)
+            return new RaceLobbyScreen.Note(t("lobby.official.after_vote", "Next round after the vote"),
+                    HudTextLayout.MUTED, true);
+        boolean anyoneReady = race.players().stream().anyMatch(player -> race.isReady(player.slot()));
+        if (!anyoneReady) return new RaceLobbyScreen.Note(t("lobby.official.ready_up", "Ready up to start"),
+                HudTextLayout.MUTED, true);
+        if (everyoneReadyEnough()) return new RaceLobbyScreen.Note(t("lobby.official.starting_now", "Starting now"),
+                RaceLobbyScreen.READY, true);
+        long now = officialClock.getAsLong();
+        long since = officialReadySince < 0 ? now : officialReadySince;
+        long left = Math.max(0, since + OfficialRooms.AUTO_START_WAIT_MILLIS - now);
+        int secs = (int) ((left + 999) / 1000);
+        return new RaceLobbyScreen.Note(left == 0 ? t("lobby.official.starting_now", "Starting now")
+                : t("lobby.official.starts_in", Map.of("seconds", secs), "Starts in " + secs + " s"),
+                HudTextLayout.GOLD, true);
+    }
+
     /** The room's rule does not wait, or every present player is ready. */
     private boolean everyoneReadyEnough() {
         return !coordinator.session().readyRequired() || coordinator.session().playersNotReady().isEmpty();
@@ -373,7 +454,8 @@ public final class RaceLobbyView {
     /** Tells the room the saved name and look; the host answers with PlayerUpsert and PlayerLook. */
     private void announceProfile(ProfileView saved) {
         if (coordinator.session().phase() != ClientRaceSession.Phase.LOBBY) {
-            notice = "Saved; the room sees it next time you join";
+            notice = LocalizedText.Message.of("lobby.notice.profile_next_join",
+                    "Saved; the room sees it next time you join");
             return;
         }
         String name = saved.name();
@@ -394,7 +476,13 @@ public final class RaceLobbyView {
 
     /** A one-line message from the session (a round that could not start), shown until the next action. */
     public void showStatus(String message) {
-        notice = message == null || message.isBlank() ? null : message;
+        notice = message == null || message.isBlank() ? LocalizedText.Message.empty()
+                : LocalizedText.Message.literal(message);
+    }
+
+    /** Deferred status line so it follows live language switches. */
+    public void showStatus(LocalizedText.Message message) {
+        notice = message == null ? LocalizedText.Message.empty() : message;
     }
 
     /** True while the chat editor takes keyboard text. */
@@ -431,7 +519,7 @@ public final class RaceLobbyView {
             ControlMessage.RoundConfig current = coordinator.session().roundConfig();
             if (current == null) current = configuredRound;
             quickChat.draw(canvas, TimeAttackQuickChat.zoneName(current.gameId(),
-                    current.zone(), current.act()), keys.back());
+                    current.zone(), current.act(), messages), keys.back(), messages);
             return;
         }
         if (profile != null) {
@@ -457,96 +545,116 @@ public final class RaceLobbyView {
         ControlMessage.RoomDescriptor room = race.room();
         List<ControlMessage.PlayerInfo> players = race.players();
         List<RaceLobbyScreen.Player> rows = new ArrayList<>();
+        String hostBadge = t("badge.host", "HOST");
+        String newBadge = t("badge.new_player", "NEW");
         for (int i = 0; i < players.size(); i++) {
             ControlMessage.PlayerInfo player = players.get(i);
             String character = player.character() == null ? "?"
                     : player.character().toUpperCase(java.util.Locale.ROOT);
+            boolean isHostBadge = i == 0 && officialClock == null;
+            String badge = isHostBadge ? hostBadge : player.newPlayer() ? newBadge : "";
             rows.add(new RaceLobbyScreen.Player(player.displayName(), nameColour(player.slot()),
                     race.isReady(player.slot()), player.slot() == race.localSlot(),
-                    i == 0 ? "HOST" : player.newPlayer() ? "NEW" : "", character));
+                    badge, character, isHostBadge));
         }
-        boolean secondaryCard = true;
-        playersPerPage = RaceLobbyScreen.playersPerPage(height, secondaryCard);
+        RaceLobbyScreen.Secondary secondary = secondary();
+        playersPerPage = RaceLobbyScreen.playersPerPage(width, height, secondary, messages);
         playerPage = Math.min(playerPage, Math.max(0, (players.size() - 1) / playersPerPage));
 
-        // Status reads as sentences in the row face. Who is ready is already on the PLAYERS card's
-        // ready boxes, so the line says only how many are still to come (naming one player, who
-        // may be on another page of the card).
         List<RaceLobbyScreen.Note> status = new ArrayList<>();
-        // A host's menu already shows the mode on its Room chat row (as Settings names it); members see it here.
         if (!choices().contains(Focus.CHAT_MODE)) {
-            status.add(new RaceLobbyScreen.Note("Room chat: " + MenuPage.sentence(race.chatMode().label()),
+            String chatMode = chatModeText(race.chatMode());
+            status.add(new RaceLobbyScreen.Note(
+                    t("lobby.status.room_chat", Map.of("mode", chatMode), "Room chat: " + chatMode),
                     HudTextLayout.ACCENT, true));
         }
         CompetitionHudState round = competition.get();
         if (round.lateJoin()) {
-            status.add(new RaceLobbyScreen.Note("You joined after the start: you race the next round",
+            status.add(new RaceLobbyScreen.Note(
+                    t("lobby.status.late_join", "You joined after the start: you race the next round"),
                     HudTextLayout.GOLD, true));
         }
         status.add(readiness(race));
-        if (notice != null) status.add(new RaceLobbyScreen.Note(notice, HudTextLayout.GOLD, true));
+        if (officialClock != null && betweenRounds()) status.add(officialStart(race));
+        String noticeText = notice.resolve(messages);
+        if (!noticeText.isEmpty()) status.add(new RaceLobbyScreen.Note(noticeText, HudTextLayout.GOLD, true));
 
         boolean ready = race.isLocalReady();
         List<RaceLobbyScreen.Action> actions = new ArrayList<>();
         for (Focus item : choices()) {
             switch (item) {
-                case READY -> actions.add(action(item, ready ? "Cancel ready" : "Ready up", betweenRounds()));
+                case READY -> actions.add(action(item, ready ? t("lobby.action.cancel_ready", "Cancel ready")
+                        : t("lobby.action.ready_up", "Ready up"), betweenRounds()));
                 case START -> {
                     boolean startable = canStart() && everyoneReadyEnough();
-                    actions.add(action(item, startable ? "Start round" : canStart() ? "Start round (waiting)"
-                            : "Waiting for the round", startable));
+                    actions.add(action(item, startable ? t("lobby.action.start_round", "Start round")
+                            : canStart() ? t("lobby.action.start_round_waiting", "Start round (waiting)")
+                            : t("lobby.action.waiting_for_round", "Waiting for the round"), startable));
                 }
-                case RULE -> actions.add(action(item, "Ready rule < " + MenuPage.sentence(ruleLabel(race.readyRule())) + " >",
-                        betweenRounds()));
-                case CHAT -> actions.add(action(item, "Chat", true));
-                case QUICK_CHAT -> actions.add(action(item, "Quick chat", true));
-                case CHAT_MODE -> actions.add(action(item, "Room chat < " + MenuPage.sentence(race.chatMode().label()) + " >",
-                        betweenRounds()));
-                case PROFILE -> actions.add(action(item, "Name and look", canEditProfile()));
-                case INVITE -> actions.add(action(item, "Room invite", true));
+                case RULE -> {
+                    String ruleText = ruleSentence(race.readyRule());
+                    actions.add(action(item, t("lobby.action.ready_rule", Map.of("rule", ruleText),
+                            "Ready rule < " + ruleText + " >"), betweenRounds()));
+                }
+                case CHAT -> actions.add(action(item, t("lobby.action.chat", "Chat"), true));
+                case QUICK_CHAT -> actions.add(action(item, t("lobby.action.quick_chat", "Quick chat"), true));
+                case CHAT_MODE -> {
+                    String modeText = chatModeText(race.chatMode());
+                    actions.add(action(item, t("lobby.action.room_chat", Map.of("mode", modeText),
+                            "Room chat < " + modeText + " >"), betweenRounds()));
+                }
+                case PROFILE -> actions.add(action(item, t("lobby.action.profile", "Name and look"), canEditProfile()));
+                case INVITE -> actions.add(action(item, t("lobby.action.invite", "Room invite"), true));
                 case RESULTS -> actions.add(action(item, race.phase() == ClientRaceSession.Phase.ROUND_END
-                        ? "Results" : "Finish order", true));
-                case LEAVE -> actions.add(action(item, "Leave room", true));
+                        ? t("lobby.action.results", "Results") : t("lobby.action.finish_order", "Finish order"), true));
+                case LEAVE -> actions.add(action(item, t("lobby.action.leave", "Leave room"), true));
                 case PLAYERS, HISTORY -> { }
             }
         }
         long readyCount = players.stream().filter(player -> race.isReady(player.slot())).count();
 
-        // Once ready over the lobby level, Start (Enter on a keyboard) plays instead of selecting, so
-        // a keyboard selects rows with its bound A (or C) key, named from the live bindings.
         List<MenuPage.Hint> hints = new ArrayList<>();
-        // Votes are the keyboard's digit keys; a controller has no vote input, so it is not offered one.
-        if (race.phase() == ClientRaceSession.Phase.VOTE && !keys.pad()) hints.add(MenuPage.hint("1-3", "Vote"));
-        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"));
+        if (race.phase() == ClientRaceSession.Phase.VOTE && !keys.pad()) {
+            hints.add(MenuPage.hint("1-3", t("lobby.hint.vote", "Vote")));
+        }
+        hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
         boolean plays = levelBehind && ready;
-        hints.add(MenuPage.hint(plays ? keys.select() : keys.confirm(), "Select"));
-        if (plays) hints.add(MenuPage.hint(keys.start(), "Play"));
-        hints.add(MenuPage.hint(keys.details(), "Details"));
-        hints.add(MenuPage.hint(keys.back(), "Leave"));
+        hints.add(MenuPage.hint(plays ? keys.select() : keys.confirm(), t("lobby.hint.select", "Select")));
+        if (plays) hints.add(MenuPage.hint(keys.start(), t("lobby.hint.play", "Play")));
+        hints.add(MenuPage.hint(keys.details(), t("common.details", "Details")));
+        hints.add(MenuPage.hint(keys.back(), t("lobby.hint.leave", "Leave")));
+        String ruleCaps = ruleLabel(race.readyRule());
         RaceLobbyScreen.Model model = new RaceLobbyScreen.Model(
-                room == null ? "Connecting..." : room.name(), nextTrack(room), phaseLabel(),
+                room == null ? t("lobby.connecting", "Connecting...") : room.name(), nextTrack(room), phaseLabel(),
                 phaseColour(), room != null && room.verified(), rows, room == null ? 0 : room.maxPlayers(),
-                playerPage, focus == Focus.PLAYERS, secondary(), "READY " + ruleLabel(race.readyRule()),
+                playerPage, focus == Focus.PLAYERS, secondary,
+                t("lobby.card.ready_rule", Map.of("rule", ruleCaps), "READY " + ruleCaps),
                 readyCount + "/" + players.size(), status, actions, hints, timesLabel(room, round),
                 massStarting(round) && round.massStartPhase() == CompetitionHudState.MassStartPhase.LOADING
-                        ? "LOADING" : "");
-        return RaceLobbyScreen.layout(model, width, height);
+                        ? t("hud.mp.loading", "LOADING") : "");
+        return RaceLobbyScreen.layout(model, width, height, messages);
     }
 
     /** One sentence for who the round is waiting on; the ready boxes say which players. */
-    private static RaceLobbyScreen.Note readiness(ClientRaceSession race) {
+    private RaceLobbyScreen.Note readiness(ClientRaceSession race) {
         List<ControlMessage.PlayerInfo> waiting = race.playersNotReady();
         if (waiting.isEmpty() && !race.players().isEmpty())
-            return new RaceLobbyScreen.Note("Everyone is ready", RaceLobbyScreen.READY, true);
-        if (!race.readyRequired()) return new RaceLobbyScreen.Note("Ready is optional", HudTextLayout.MUTED, true);
-        if (waiting.isEmpty()) return new RaceLobbyScreen.Note("Waiting for players", HudTextLayout.MUTED, true);
+            return new RaceLobbyScreen.Note(t("lobby.ready.everyone", "Everyone is ready"), RaceLobbyScreen.READY, true);
+        if (!race.readyRequired())
+            return new RaceLobbyScreen.Note(t("lobby.ready.optional", "Ready is optional"), HudTextLayout.MUTED, true);
+        if (waiting.isEmpty())
+            return new RaceLobbyScreen.Note(t("lobby.ready.waiting_players", "Waiting for players"), HudTextLayout.MUTED, true);
         if (waiting.stream().anyMatch(player -> player.slot() == race.localSlot())) {
-            return new RaceLobbyScreen.Note(waiting.size() == 1 ? "Waiting for you"
-                    : "Waiting: you + " + (waiting.size() - 1),
+            int others = waiting.size() - 1;
+            return new RaceLobbyScreen.Note(waiting.size() == 1 ? t("lobby.ready.waiting_you", "Waiting for you")
+                    : t("lobby.ready.waiting_you_and_others", Map.of("count", others), "Waiting: you + " + others),
                     HudTextLayout.GOLD, true);
         }
-        return new RaceLobbyScreen.Note(waiting.size() == 1 ? "Waiting for " + waiting.getFirst().displayName()
-                : "Waiting for " + waiting.size() + " players", HudTextLayout.GOLD, true);
+        return new RaceLobbyScreen.Note(waiting.size() == 1
+                ? t("lobby.ready.waiting_one", Map.of("player", waiting.getFirst().displayName()),
+                        "Waiting for " + waiting.getFirst().displayName())
+                : t("lobby.ready.waiting_many", Map.of("count", waiting.size()),
+                        "Waiting for " + waiting.size() + " players"), HudTextLayout.GOLD, true);
     }
 
     private RaceLobbyScreen.Action action(Focus item, String label, boolean enabled) {
@@ -568,20 +676,20 @@ public final class RaceLobbyView {
                         .mapToInt(ControlMessage.VoteCount::votes).findFirst().orElse(0);
                 rows.add(new RaceLobbyScreen.Choice(index + 1, MultiplayerHudRenderer.trackLabel(key), votes, total));
             }
-            return new RaceLobbyScreen.Secondary("NEXT TRACK", Math.max(0, race.voteRemainingMillis() / 1000) + "S",
-                    rows, focused, -1);
+            return new RaceLobbyScreen.Secondary(t("lobby.card.next_track", "NEXT TRACK"),
+                    Math.max(0, race.voteRemainingMillis() / 1000) + "S", rows, focused, -1);
         }
         CompetitionHudState round = competition.get();
         if (round.isCompetition() && !round.placements().isEmpty()) {
-            // While the round runs this is the live finish order; at its end, the placements.
             List<RaceLobbyScreen.Row> rows = new ArrayList<>();
             for (CompetitionHudState.PlacementRow row : MultiplayerHudRenderer.displayOrder(round.placements())) {
                 if (rows.size() == 3) break;
                 rows.add(new RaceLobbyScreen.Note(placementLine(round, row), HudTextLayout.WHITE, true));
             }
             boolean ended = race.phase() == ClientRaceSession.Phase.ROUND_END;
-            return new RaceLobbyScreen.Secondary(ended ? "RESULTS" : "FINISH ORDER",
-                    round.unverified() ? "UNVERIFIED" : "", rows, focused, -1,
+            return new RaceLobbyScreen.Secondary(
+                    ended ? t("lobby.card.results", "RESULTS") : t("lobby.card.finish_order", "FINISH ORDER"),
+                    round.unverified() ? t("badge.unverified", "UNVERIFIED") : "", rows, focused, -1,
                     round.unverified() ? HudTextLayout.AMBER : HudTextLayout.MUTED);
         }
         if (race.phase() == ClientRaceSession.Phase.ROUND_END && !race.podiumTop(3).isEmpty()) {
@@ -592,23 +700,25 @@ public final class RaceLobbyView {
                 rows.add(new RaceLobbyScreen.Note(HudTextLayout.standingsLine(row, policy),
                         HudTextLayout.WHITE, true));
             }
-            return new RaceLobbyScreen.Secondary("RESULTS", "", rows, focused, -1);
+            return new RaceLobbyScreen.Secondary(t("lobby.card.results", "RESULTS"), "", rows, focused, -1);
         }
         List<String> history = visibleChatLines();
         chatPage = Math.min(chatPage, Math.max(0, history.size() - 1));
         List<RaceLobbyScreen.Row> rows = new ArrayList<>();
         for (String line : history) rows.add(chatRow(line));
         if (rows.isEmpty()) {
-            // An empty history reads as a quiet sentence in the row face, like the chat it stands for.
-            rows.add(new RaceLobbyScreen.Note(race.chatDisabled() ? "Chat hidden in Settings > Gameplay"
-                    : race.chatMode() == ChatMode.OFF ? "Room chat is off"
-                    : "No messages yet",
+            rows.add(new RaceLobbyScreen.Note(race.chatDisabled()
+                    ? t("lobby.chat.hidden", "Chat hidden in Settings > Gameplay")
+                    : race.chatMode() == ChatMode.OFF ? t("lobby.chat.off", "Room chat is off")
+                    : t("lobby.chat.empty", "No messages yet"),
                     RaceLobbyScreen.DISABLED, true));
         }
-        // The card's own key: the pad's confirm button, or Tab on a keyboard (Enter may belong to Play).
-        String right = focused ? keys.pad() ? (keys.confirm() + ": OPEN").toUpperCase(java.util.Locale.ROOT)
-                : "TAB: DETAILS" : chatPage > 0 ? "OLDER" : "";
-        return new RaceLobbyScreen.Secondary("CHAT", right, rows,
+        String right = focused
+                ? (keys.pad() ? t("lobby.card.chat_open", Map.of("key", keys.confirm().toUpperCase(java.util.Locale.ROOT)),
+                        (keys.confirm() + ": OPEN").toUpperCase(java.util.Locale.ROOT))
+                        : t("lobby.card.chat_tab_details", "TAB: DETAILS"))
+                : chatPage > 0 ? t("lobby.card.chat_older", "OLDER") : "";
+        return new RaceLobbyScreen.Secondary(t("lobby.card.chat", "CHAT"), right, rows,
                 focused, history.isEmpty() ? -1 : chatPage);
     }
 
@@ -641,10 +751,10 @@ public final class RaceLobbyView {
     }
 
     /** {@code 1 Tails 0'21"50}: rank (or a dash when unfinished), name with any swap mark, and the time. */
-    private static String placementLine(CompetitionHudState round, CompetitionHudState.PlacementRow row) {
+    private String placementLine(CompetitionHudState round, CompetitionHudState.PlacementRow row) {
         String rank = row.outcome() == CompetitionHudState.Outcome.FINISHED ? Integer.toString(row.rank()) : "-";
         return rank + " " + row.name() + (row.taintedSwap() ? " *" : "") + "  "
-                + MultiplayerHudRenderer.placementTime(round, row);
+                + MultiplayerHudRenderer.placementTime(round, row, messages);
     }
 
     /** A Competition mass start that has not released yet. */
@@ -653,23 +763,28 @@ public final class RaceLobbyView {
                 && coordinator.session().phase() != ClientRaceSession.Phase.ROUND_END;
     }
 
-    /**
-     * The header's times label: a Competition room without verification publishes its times, labelled
-     * UNVERIFIED (design D17); the mode tag precedes it. Time Attack rooms keep the default wording.
-     */
-    private static String timesLabel(ControlMessage.RoomDescriptor room, CompetitionHudState round) {
+    private String timesLabel(ControlMessage.RoomDescriptor room, CompetitionHudState round) {
         boolean competitionRoom = round.isCompetition() || room != null && "COMPETITION".equals(room.mode());
         if (!competitionRoom) return "";
-        return "COMPETITION  " + (room != null && room.verified() ? "VERIFIED" : "UNVERIFIED");
+        return room != null && room.verified()
+                ? t("lobby.header.comp_verified", "COMPETITION  VERIFIED")
+                : t("lobby.header.comp_unverified", "COMPETITION  UNVERIFIED");
     }
 
     private String nextTrack(ControlMessage.RoomDescriptor room) {
-        if (coordinator.session().phase() == ClientRaceSession.Phase.VOTE) return "NEXT  TRACK BY VOTE";
+        if (coordinator.session().phase() == ClientRaceSession.Phase.VOTE) {
+            return t("lobby.header.next_vote", "NEXT  TRACK BY VOTE");
+        }
         String key = nextTrackKey(room, coordinator.session().lastVoteResultTrackKey());
         if (key == null) return "";
         String game = key.substring(0, Math.max(0, key.indexOf(':'))).toUpperCase(java.util.Locale.ROOT);
-        return "NEXT  " + game + "  " + MultiplayerHudRenderer.trackLabel(key)
-                + (arenaKey(key) ? "  " + roomLaps() + " LAPS" : "");
+        String track = MultiplayerHudRenderer.trackLabel(key);
+        if (arenaKey(key)) {
+            int laps = roomLaps();
+            return t("lobby.header.next_arena", Map.of("game", game, "track", track, "laps", laps),
+                    "NEXT  " + game + "  " + track + "  " + laps + " LAPS");
+        }
+        return t("lobby.header.next_track", Map.of("game", game, "track", track), "NEXT  " + game + "  " + track);
     }
 
     private static boolean arenaKey(String key) {
@@ -687,14 +802,16 @@ public final class RaceLobbyView {
     private String phaseLabel() {
         ClientRaceSession race = coordinator.session();
         CompetitionHudState round = competition.get();
-        if (round.lateJoin() && race.phase() != ClientRaceSession.Phase.ROUND_END) return "NEXT ROUND";
-        if (massStarting(round)) return MultiplayerHudRenderer.startLabel(round);
+        if (round.lateJoin() && race.phase() != ClientRaceSession.Phase.ROUND_END) {
+            return t("lobby.phase.next_round", "NEXT ROUND");
+        }
+        if (massStarting(round)) return MultiplayerHudRenderer.startLabel(round, messages);
         return switch (race.phase()) {
-            case LOBBY -> "LOBBY";
-            case VOTE -> "VOTE";
-            case ROUND_END -> "ROUND OVER";
-            case COUNTDOWN -> "STARTING";
-            case RUNNING -> "ROUND RUNNING";
+            case LOBBY -> t("lobby.phase.lobby", "LOBBY");
+            case VOTE -> t("lobby.phase.vote", "VOTE");
+            case ROUND_END -> t("lobby.phase.round_over", "ROUND OVER");
+            case COUNTDOWN -> t("lobby.phase.starting", "STARTING");
+            case RUNNING -> t("lobby.phase.running", "ROUND RUNNING");
         };
     }
 
@@ -703,13 +820,23 @@ public final class RaceLobbyView {
                 ? HudTextLayout.ACCENT : HudTextLayout.GOLD;
     }
 
-    private static String ruleLabel(String rule) {
+    private String ruleLabel(String rule) {
         ReadyRules parsed = ReadyRules.parse(rule);
         if (parsed == null) return "?";
         return switch (parsed) {
-            case REQUIRED -> "REQUIRED";
-            case AUTO -> "AUTO";
-            case DEFAULT_BY_SIZE -> "BY SIZE";
+            case REQUIRED -> t("ready_rule.caps.required", "REQUIRED");
+            case AUTO -> t("ready_rule.caps.auto", "AUTO");
+            case DEFAULT_BY_SIZE -> t("ready_rule.caps.by_size", "BY SIZE");
+        };
+    }
+
+    private String ruleSentence(String rule) {
+        ReadyRules parsed = ReadyRules.parse(rule);
+        if (parsed == null) return "?";
+        return switch (parsed) {
+            case REQUIRED -> t("ready_rule.required", "Required");
+            case AUTO -> t("ready_rule.auto", "Auto");
+            case DEFAULT_BY_SIZE -> t("ready_rule.by_size", "By size");
         };
     }
 
@@ -718,24 +845,28 @@ public final class RaceLobbyView {
         return coordinator.session().appearance(slot).nameArgb();
     }
 
-    private void chatLine(SceneCanvas canvas, String line, int x, int y, int maxWidth) {
-        String shown = NameFont.fit(line, maxWidth);
-        int colon = line.indexOf(": ");
-        int colour = VALUE;
+    /** A message's first line in Room details, with the sender in their colour when exactly one player has the name. */
+    private void chatLine(SceneCanvas canvas, DetailLine line, int x, int y, int linePitch) {
+        String text = line.text();
+        int colon = text.indexOf(": ");
         if (colon > 0) {
-            String sender = line.substring(0, colon);
+            String sender = text.substring(0, colon);
             List<ControlMessage.PlayerInfo> matches = coordinator.session().players().stream()
                     .filter(player -> sender.equals(player.displayName())).toList();
-            if (matches.size() == 1) colour = nameColour(matches.getFirst().slot());
+            LocalizedText.drawBodyInRow(canvas, sender, x, y, linePitch,
+                    matches.size() == 1 ? nameColour(matches.getFirst().slot()) : VALUE);
+            x += LocalizedText.bodyWidth(canvas, sender);
+            LocalizedText.drawBodyInRow(canvas, ":", x, y, linePitch, VALUE);
+            x += NameFont.width(": ");
+            text = text.substring(colon + 2);
         }
-        if (colon <= 0 || colour == VALUE) {
-            NameFont.draw(canvas, shown, x, y, VALUE);
-            return;
-        }
-        int split = Math.min(colon, shown.length());
-        String name = shown.substring(0, split);
-        NameFont.draw(canvas, name, x, y, colour);
-        NameFont.draw(canvas, shown.substring(split), x + NameFont.width(name), y, VALUE);
+        drawDetail(canvas, text, line.shaped(), x, y, linePitch, VALUE);
+    }
+
+    /** Draws one line of a wrapped text that is {@code shaped} as a whole. */
+    private static void drawDetail(SceneCanvas canvas, String text, boolean shaped, int x, int y, int linePitch, int argb) {
+        int height = shaped ? LocalizedText.SHAPED_LINE : NameFont.LINE_HEIGHT;
+        LocalizedText.drawBody(canvas, text, x, y + LocalizedText.rowInset(linePitch, height), argb, shaped);
     }
 
     private List<String> visibleChatLines() {
@@ -748,9 +879,23 @@ public final class RaceLobbyView {
      * (their name in their colour, with the identity tag on its first line), a chat message's first
      * line (sender coloured) or one of its continuations, or a quiet notice. Every value, name and
      * message is whole, wrapped at spaces; code points the fonts cannot draw read as {@code [U+XXXX]}.
+     * {@code shaped} tells whether the whole text needs a shaped face, which all its lines then use.
      */
-    record DetailLine(Kind kind, String text, int colour, String tag) {
-        enum Kind { SECTION, FACT, PLAYER, NAME_CONTINUATION, CHAT, CHAT_CONTINUATION, NOTICE }
+    record DetailLine(Kind kind, String text, int colour, String tag, boolean ready, boolean shaped) {
+        enum Kind { SECTION, FACT, PLAYER, NAME_CONTINUATION, CHAT, CHAT_CONTINUATION, NOTICE, NOTICE_CONTINUATION }
+
+        DetailLine(Kind kind, String text, int colour, String tag) {
+            this(kind, text, colour, tag, false, LocalizedText.needsShaping(text));
+        }
+
+        /** Whether the line only carries on the one above it. */
+        boolean continuation() {
+            return switch (kind) {
+                case NAME_CONTINUATION, CHAT_CONTINUATION, NOTICE_CONTINUATION -> true;
+                case FACT -> tag.isEmpty();
+                case SECTION, PLAYER, CHAT, NOTICE -> false;
+            };
+        }
 
         /** The line as drawn: a fact's label, then its text (the tag drawn at the right is left out). */
         String plain() { return kind == Kind.FACT ? tag + text : text; }
@@ -758,57 +903,82 @@ public final class RaceLobbyView {
 
     /** A continuation starts this far in, so it reads as part of the line above. */
     private static final int DETAIL_INDENT = 6;
+    /** A notice's text starts this far in, after its icon. */
+    private static final int NOTICE_INDENT = 10;
 
     /** The room facts' labels, which set their value column. */
-    private static List<String> factLabels() {
-        return List.of("Room", "Next", "Phase", "Ready rule", "Room chat", "Times", "Ready", "Notice");
+    private List<String> factLabels() {
+        return List.of(
+                t("lobby.details.field.room", "Room"),
+                t("lobby.details.field.next", "Next"),
+                t("lobby.details.field.phase", "Phase"),
+                t("lobby.details.field.start", "Start"),
+                t("lobby.details.field.ready_rule", "Ready rule"),
+                t("lobby.details.field.room_chat", "Room chat"),
+                t("lobby.details.field.results", "Results"),
+                t("lobby.details.field.ready", "Ready"),
+                t("lobby.details.field.notice", "Notice"));
     }
 
     List<DetailLine> detailLines(int width) {
         int room = width - 2 * (MenuPage.MARGIN + 6) - 6;
         ClientRaceSession race = coordinator.session();
         List<DetailLine> lines = new ArrayList<>();
-        // The main page's header and status, whole: what its cards can only preview.
-        lines.add(new DetailLine(DetailLine.Kind.SECTION, "Room", 0, ""));
+        lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_room", "Room"), 0, ""));
         int factRoom = room - MenuPage.labelColumn(factLabels());
-        fact(lines, "Room", race.room() == null ? "Connecting..." : race.room().name(), factRoom);
-        fact(lines, "Next", nextTrackWords(race.room()), factRoom);
-        fact(lines, "Phase", MenuPage.sentence(phaseLabel()), factRoom);
-        fact(lines, "Ready rule", MenuPage.sentence(ruleLabel(race.readyRule())), factRoom);
-        fact(lines, "Room chat", MenuPage.sentence(race.chatMode().label()), factRoom);
-        if (race.room() != null) {
-            fact(lines, "Times", (race.room().verified() ? "Verified. " : "Unverified. ")
-                    + RoomAccessView.SHARING, factRoom);
+        fact(lines, t("lobby.details.field.room", "Room"),
+                race.room() == null ? t("lobby.connecting", "Connecting...") : race.room().name(), factRoom);
+        fact(lines, t("lobby.details.field.next", "Next"), nextTrackWords(race.room()), factRoom);
+        String phaseText = LocalizedText.compactCovers(phaseLabel()) ? MenuPage.sentence(phaseLabel()) : phaseLabel();
+        fact(lines, t("lobby.details.field.phase", "Phase"), phaseText, factRoom);
+        if (officialClock != null) {
+            int autoSecs = (int) (OfficialRooms.AUTO_START_WAIT_MILLIS / 1000);
+            fact(lines, t("lobby.details.field.start", "Start"),
+                    t("lobby.details.official_start", Map.of("seconds", autoSecs),
+                            "Official room: the server starts each round once everyone is ready, or "
+                                    + autoSecs + " s after the first player readies"), factRoom);
         }
-        fact(lines, "Ready", readiness(race).text(), factRoom);
-        if (notice != null) fact(lines, "Notice", notice, factRoom);
-        lines.add(new DetailLine(DetailLine.Kind.SECTION, "Players", 0, ""));
-        // Each player's identity tag, which tells two players with the same name apart.
+        fact(lines, t("lobby.details.field.ready_rule", "Ready rule"), ruleSentence(race.readyRule()), factRoom);
+        fact(lines, t("lobby.details.field.room_chat", "Room chat"), chatModeText(race.chatMode()), factRoom);
+        if (race.room() != null) {
+            fact(lines, t("lobby.details.field.results", "Results"),
+                    RoomAccessView.timesSharedFull(race.room().verified(), messages), factRoom);
+        }
+        fact(lines, t("lobby.details.field.ready", "Ready"), readiness(race).text(), factRoom);
+        String noticeText = notice.resolve(messages);
+        if (!noticeText.isEmpty()) fact(lines, t("lobby.details.field.notice", "Notice"), noticeText, factRoom);
+        lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_players", "Players"), 0, ""));
+        String newTag = t("badge.new_player", "NEW");
+        String readyTag = t("badge.ready", "READY");
         for (ControlMessage.PlayerInfo player : race.players()) {
             String fingerprint = player.fingerprint() == null ? "????"
                     : player.fingerprint().substring(0, Math.min(4, player.fingerprint().length()));
             String character = player.character() == null ? "?" : player.character().toUpperCase(java.util.Locale.ROOT);
-            String tag = "#" + fingerprint + (player.newPlayer() ? " NEW" : "") + " " + character
-                    + (race.isReady(player.slot()) ? " READY" : "");
-            int tagWidth = com.openggf.mods.ui.CompactFont.width(tag, 1);
-            List<String> name = MenuPage.wrap(FullTextReader.readable(player.displayName()), room - 8 - tagWidth);
+            boolean isReady = race.isReady(player.slot());
+            String quietTag = "#" + fingerprint + (player.newPlayer() ? " " + newTag : "") + " " + character;
+            boolean names = LocalizedText.anyNames(newTag, readyTag);
+            int tagWidth = LocalizedText.compactWidth(null, quietTag, names)
+                    + (isReady ? 7 + LocalizedText.compactWidth(null, readyTag, names) : 0);
+            String shownName = FullTextReader.readable(player.displayName());
+            List<String> name = MenuPage.wrap(shownName, Math.max(24, room - 8 - tagWidth));
             for (int i = 0; i < name.size(); i++) lines.add(new DetailLine(i == 0 ? DetailLine.Kind.PLAYER
-                    : DetailLine.Kind.NAME_CONTINUATION, name.get(i), nameColour(player.slot()), i == 0 ? tag : ""));
+                    : DetailLine.Kind.NAME_CONTINUATION, name.get(i), nameColour(player.slot()),
+                    i == 0 ? quietTag : "", i == 0 && isReady, LocalizedText.needsShaping(shownName)));
         }
-        lines.add(new DetailLine(DetailLine.Kind.SECTION, "Chat", 0, ""));
+        lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_chat", "Chat"), 0, ""));
         List<String> history = visibleChatLines();
         if (history.isEmpty()) {
-            lines.add(new DetailLine(DetailLine.Kind.NOTICE, race.chatDisabled()
-                    ? "Chat hidden in Settings > Gameplay"
-                    : race.chatMode() == ChatMode.OFF ? "Room chat is off" : "No messages yet", 0, ""));
+            wrapped(lines, DetailLine.Kind.NOTICE, DetailLine.Kind.NOTICE_CONTINUATION, race.chatDisabled()
+                    ? t("lobby.chat.hidden", "Chat hidden in Settings > Gameplay")
+                    : race.chatMode() == ChatMode.OFF ? t("lobby.chat.off", "Room chat is off")
+                    : t("lobby.chat.empty", "No messages yet"), room - NOTICE_INDENT, 0, "");
         }
         for (String message : history) {
-            List<String> wrapped = MenuPage.wrap(FullTextReader.readable(message), room - DETAIL_INDENT);
-            for (int i = 0; i < wrapped.size(); i++) lines.add(new DetailLine(i == 0 ? DetailLine.Kind.CHAT
-                    : DetailLine.Kind.CHAT_CONTINUATION, wrapped.get(i), VALUE, ""));
+            wrapped(lines, DetailLine.Kind.CHAT, DetailLine.Kind.CHAT_CONTINUATION, FullTextReader.readable(message),
+                    room - DETAIL_INDENT, VALUE, "");
         }
         if (race.phase() == ClientRaceSession.Phase.VOTE && !race.voteOptions().isEmpty()) {
-            lines.add(new DetailLine(DetailLine.Kind.SECTION, "Vote", 0, ""));
+            lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_vote", "Vote"), 0, ""));
             List<String> options = race.voteOptions();
             for (int i = 0; i < options.size(); i++) {
                 fact(lines, Integer.toString(i + 1), MultiplayerHudRenderer.trackLabel(options.get(i)), factRoom);
@@ -816,7 +986,7 @@ public final class RaceLobbyView {
         }
         List<ControlMessage.StandingsRow> standings = race.podiumTop(race.players().size());
         if (!standings.isEmpty()) {
-            lines.add(new DetailLine(DetailLine.Kind.SECTION, "Results", 0, ""));
+            lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_results", "Results"), 0, ""));
             ControlMessage.RoundConfig config = race.roundConfig();
             for (ControlMessage.StandingsRow row : standings) {
                 for (String line : MenuPage.wrap(FullTextReader.readable(HudTextLayout.standingsLine(row,
@@ -829,22 +999,36 @@ public final class RaceLobbyView {
     }
 
     /** A labelled room fact, its value wrapped under itself after the label column. */
-    private static void fact(List<DetailLine> lines, String label, String value, int width) {
+    private void fact(List<DetailLine> lines, String label, String value, int width) {
         if (value == null || value.isBlank()) return;
-        List<String> wrapped = MenuPage.wrap(FullTextReader.readable(value), width);
+        wrapped(lines, DetailLine.Kind.FACT, DetailLine.Kind.FACT, FullTextReader.readable(value, lang()), width, 0, label);
+    }
+
+    /** Adds {@code text} wrapped to {@code width}: its first line with {@code tag}, the others as {@code continuation}. */
+    private void wrapped(List<DetailLine> lines, DetailLine.Kind first, DetailLine.Kind continuation, String text,
+                         int width, int colour, String tag) {
+        boolean shaped = LocalizedText.needsShaping(text);
+        List<String> wrapped = MenuPage.wrap(null, text, width, lang());
         for (int i = 0; i < wrapped.size(); i++) {
-            lines.add(new DetailLine(DetailLine.Kind.FACT, wrapped.get(i), 0, i == 0 ? label : ""));
+            lines.add(new DetailLine(i == 0 ? first : continuation, wrapped.get(i), colour, i == 0 ? tag : "", false, shaped));
         }
     }
 
     /** What happens next, in words ("Sonic 1, Green Hill 1"). */
     private String nextTrackWords(ControlMessage.RoomDescriptor room) {
-        if (coordinator.session().phase() == ClientRaceSession.Phase.VOTE) return "Track by vote";
+        if (coordinator.session().phase() == ClientRaceSession.Phase.VOTE) {
+            return t("lobby.details.track_by_vote", "Track by vote");
+        }
         String key = nextTrackKey(room, coordinator.session().lastVoteResultTrackKey());
         if (key == null) return "";
-        String game = key.substring(0, Math.max(0, key.indexOf(':')));
-        return MenuPage.gameName(game) + ", " + MenuPage.words(MultiplayerHudRenderer.trackLabel(key))
-                + (arenaKey(key) ? ", " + roomLaps() + " laps" : "");
+        String game = MenuPage.gameName(key.substring(0, Math.max(0, key.indexOf(':'))));
+        String track = MenuPage.words(MultiplayerHudRenderer.trackLabel(key));
+        if (arenaKey(key)) {
+            int laps = roomLaps();
+            return t("lobby.details.next_arena", Map.of("game", game, "track", track, "laps", laps),
+                    game + ", " + track + ", " + laps + " laps");
+        }
+        return t("lobby.details.next_act", Map.of("game", game, "track", track), game + ", " + track);
     }
 
     /** The lines Room details shows now, after its scroll position settles (tests). */
@@ -855,15 +1039,17 @@ public final class RaceLobbyView {
     }
 
     private int detailsFirst(List<DetailLine> lines) {
-        detailsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - (MenuPage.BODY_TOP + 1)) / NameFont.LINE_HEIGHT);
+        return detailsFirst(lines, MenuPage.BODY_TOP + 1, NameFont.LINE_HEIGHT);
+    }
+
+    private int detailsFirst(List<DetailLine> lines, int top, int linePitch) {
+        detailsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - top) / linePitch);
         detailsTotal = lines.size();
         int last = Math.max(0, lines.size() - detailsVisible);
         if (detailsScroll == Integer.MAX_VALUE) {
             // Open at the newest messages, starting on a message's first line rather than mid-message.
             int first = last;
-            while (first < lines.size() - 1 && (lines.get(first).kind() == DetailLine.Kind.CHAT_CONTINUATION
-                    || lines.get(first).kind() == DetailLine.Kind.NAME_CONTINUATION
-                    || lines.get(first).kind() == DetailLine.Kind.FACT && lines.get(first).tag().isEmpty())) first++;
+            while (first < lines.size() - 1 && lines.get(first).continuation()) first++;
             detailsScroll = first;
         }
         return Math.clamp(detailsScroll, 0, Math.max(last, Math.min(detailsScroll, lines.size() - 1)));
@@ -871,46 +1057,61 @@ public final class RaceLobbyView {
 
     private void drawDetails(SceneCanvas canvas) {
         int width = canvas.width();
-        MenuPage.page(canvas, "ROOM DETAILS", coordinator.session().chatMode().label(), "The room, its players and chat");
+        String subtitle = t("lobby.details.subtitle", "The room, its players and chat");
+        MenuPage.page(canvas, t("lobby.details.title", "ROOM DETAILS"),
+                chatModeText(coordinator.session().chatMode()), subtitle);
         int x = MenuPage.MARGIN + 6;
-        int y = MenuPage.BODY_TOP + 1;
-        int factX = x + MenuPage.labelColumn(factLabels());
+        int top = MenuPage.bodyTop(subtitle) + 1;
+        int y = top;
+        int factX = x + MenuPage.labelColumn(canvas, factLabels());
         List<DetailLine> lines = detailLines(width);
-        int first = detailsFirst(lines);
+        int linePitch = MenuPage.rowHeight(factLabels().toArray(String[]::new));
+        for (DetailLine line : lines) if (line.shaped()) linePitch = LocalizedText.SHAPED_LINE;
+        detailsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - top) / linePitch);
+        int first = detailsFirst(lines, top, linePitch);
         int shown = Math.min(lines.size() - first, detailsVisible);
         List<DetailLine> page = lines.subList(first, first + shown);
         detailsShown = page.stream().map(DetailLine::plain).toList();
+        String readyTag = t("badge.ready", "READY");
+        boolean names = LocalizedText.anyNames(readyTag, t("badge.new_player", "NEW"));
+        // Compact text sits beside a name-font line on the same row.
+        int compactInset = LocalizedText.rowInset(linePitch, NameFont.LINE_HEIGHT);
         for (DetailLine line : page) {
             switch (line.kind()) {
-                case SECTION -> MenuPage.section(canvas, line.text(), x, y + 3, width - 2 * x - 6);
+                case SECTION -> MenuPage.section(canvas, line.text(), x, y + compactInset + 3, width - 2 * x - 6);
                 case FACT -> {
-                    if (!line.tag().isEmpty()) NameFont.draw(canvas, line.tag(), x, y, MenuPage.MUTED);
-                    NameFont.draw(canvas, line.text(), factX, y, VALUE);
+                    LocalizedText.drawBodyInRow(canvas, line.tag(), x, y, linePitch, MenuPage.MUTED);
+                    drawDetail(canvas, line.text(), line.shaped(), factX, y, linePitch, VALUE);
                 }
                 case PLAYER -> {
-                    // The identity tag and character in the quiet colour; READY in the ready boxes' green.
-                    boolean ready = line.tag().endsWith(" READY");
-                    String quiet = ready ? line.tag().substring(0, line.tag().length() - " READY".length()) : line.tag();
-                    int tagX = width - x - 6 - com.openggf.mods.ui.CompactFont.width(line.tag(), 1);
-                    NameFont.draw(canvas, line.text(), x, y, line.colour());
-                    com.openggf.mods.ui.CompactFont.draw(canvas, quiet, tagX, y + 4, 1, MenuPage.DIM);
-                    if (ready) com.openggf.mods.ui.CompactFont.draw(canvas, "READY",
-                            tagX + com.openggf.mods.ui.CompactFont.width(quiet, 1) + 7, y + 4, 1, RaceLobbyScreen.READY);
+                    String quiet = line.tag();
+                    int quietW = LocalizedText.compactWidth(canvas, quiet, names);
+                    int totalTagW = quietW + (line.ready() ? 7 + LocalizedText.compactWidth(canvas, readyTag, names) : 0);
+                    int tagX = width - x - 6 - totalTagW;
+                    drawDetail(canvas, line.text(), line.shaped(), x, y, linePitch, line.colour());
+                    LocalizedText.drawCompact(canvas, quiet, tagX, y + compactInset + 4, MenuPage.DIM, names);
+                    if (line.ready()) LocalizedText.drawCompact(canvas, readyTag, tagX + quietW + 7, y + compactInset + 4,
+                            RaceLobbyScreen.READY, names);
                 }
-                case NAME_CONTINUATION -> NameFont.draw(canvas, line.text(), x + DETAIL_INDENT, y, line.colour());
-                case CHAT -> chatLine(canvas, line.text(), x, y, width - 2 * x - 6);
-                case CHAT_CONTINUATION -> NameFont.draw(canvas, line.text(), x + DETAIL_INDENT, y, VALUE);
-                case NOTICE -> MenuPage.notice(canvas, MenuPage.Tone.INFO, line.text(), x, y, width - 2 * x - 6);
+                case NAME_CONTINUATION -> drawDetail(canvas, line.text(), line.shaped(), x + DETAIL_INDENT, y, linePitch,
+                        line.colour());
+                case CHAT -> chatLine(canvas, line, x, y, linePitch);
+                case CHAT_CONTINUATION -> drawDetail(canvas, line.text(), line.shaped(), x + DETAIL_INDENT, y, linePitch, VALUE);
+                case NOTICE, NOTICE_CONTINUATION -> {
+                    if (line.kind() == DetailLine.Kind.NOTICE) MenuPage.icon(canvas, MenuPage.Tone.INFO, x, y + compactInset + 3);
+                    drawDetail(canvas, line.text(), line.shaped(), x + NOTICE_INDENT, y, linePitch, MenuPage.MUTED);
+                }
             }
-            y += NameFont.LINE_HEIGHT;
+            y += linePitch;
         }
-        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 2, MenuPage.BODY_TOP + 1, detailsVisible * NameFont.LINE_HEIGHT,
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 2, top, detailsVisible * linePitch,
                 first, detailsVisible, lines.size());
         List<MenuPage.Hint> hints = new ArrayList<>();
-        if (lines.size() > detailsVisible) hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Scroll"));
-        hints.add(MenuPage.hint(keys.back(), "Back"));
+        if (lines.size() > detailsVisible) hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.scroll", "Scroll")));
+        hints.add(MenuPage.hint(keys.back(), t("common.back", "Back")));
         String position = lines.size() > detailsVisible
-                ? (first + 1) + "-" + (first + shown) + " of " + lines.size() : "";
+                ? t("common.range_of", Map.of("start", first + 1, "end", first + shown, "total", lines.size()),
+                        (first + 1) + "-" + (first + shown) + " of " + lines.size()) : "";
         MenuPage.footer(canvas, position, MenuPage.DIM, hints);
     }
 
@@ -957,20 +1158,26 @@ public final class RaceLobbyView {
         CompetitionHudState round = competition.get();
         boolean arena = round.isArena();
         boolean ended = coordinator.session().phase() == ClientRaceSession.Phase.ROUND_END;
-        String title = resultsPage == ResultsPage.DETAILS ? arena ? "LAP SPLITS" : "RESULT NOTES"
-                : ended ? "RESULTS" : "FINISH ORDER";
+        String title = resultsPage == ResultsPage.DETAILS
+                ? (arena ? t("results.title.lap_splits", "LAP SPLITS") : t("results.title.notes", "RESULT NOTES"))
+                : (ended ? t("results.title.results", "RESULTS") : t("results.title.finish_order", "FINISH ORDER"));
         String subtitle = roundTrackWords(round);
-        if (round.unverified()) MenuPage.page(canvas, title, "UNVERIFIED", MenuPage.AMBER, subtitle);
-        else MenuPage.page(canvas, title, ended ? null : "LIVE", subtitle);
+        if (round.unverified()) MenuPage.page(canvas, title, t("badge.unverified", "UNVERIFIED"), MenuPage.AMBER, subtitle);
+        else MenuPage.page(canvas, title, ended ? null : t("badge.live", "LIVE"), subtitle);
+        int bodyTop = MenuPage.bodyTop(subtitle) + 1;
         List<CompetitionHudState.PlacementRow> rows = MultiplayerHudRenderer.displayOrder(round.placements());
-        if (resultsPage == ResultsPage.TABLE) drawTable(canvas, round, rows);
-        else drawSplits(canvas, round, rows);
+        if (resultsPage == ResultsPage.TABLE) drawTable(canvas, round, rows, bodyTop);
+        else drawSplits(canvas, round, rows, bodyTop);
         List<MenuPage.Hint> hints = new ArrayList<>();
-        if (resultsTotal > resultsVisible) hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Scroll"));
-        hints.add(MenuPage.hint(keys.confirm(), resultsPage == ResultsPage.TABLE ? arena ? "Splits" : "Notes" : "Table"));
-        hints.add(MenuPage.hint(keys.back(), "Back"));
-        String position = resultsTotal > resultsVisible ? (resultsScroll + 1) + "-"
-                + Math.min(resultsTotal, resultsScroll + resultsVisible) + " of " + resultsTotal : "";
+        if (resultsTotal > resultsVisible) hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.scroll", "Scroll")));
+        hints.add(MenuPage.hint(keys.confirm(), resultsPage == ResultsPage.TABLE
+                ? (arena ? t("results.hint.splits", "Splits") : t("results.hint.notes", "Notes"))
+                : t("results.hint.table", "Table")));
+        hints.add(MenuPage.hint(keys.back(), t("common.back", "Back")));
+        int endRow = Math.min(resultsTotal, resultsScroll + resultsVisible);
+        String position = resultsTotal > resultsVisible
+                ? t("common.range_of", Map.of("start", resultsScroll + 1, "end", endRow, "total", resultsTotal),
+                        (resultsScroll + 1) + "-" + endRow + " of " + resultsTotal) : "";
         MenuPage.footer(canvas, position, MenuPage.DIM, hints);
     }
 
@@ -980,86 +1187,118 @@ public final class RaceLobbyView {
         if (config == null) config = configuredRound;
         String key = trackKey(config.gameId(), config.trackKind(), config.zone(), config.act());
         String words = MenuPage.words(MultiplayerHudRenderer.trackLabel(key));
-        return round.isArena() && round.lapCount() > 0 ? words + ", " + round.lapCount() + " laps" : words;
+        if (round.isArena() && round.lapCount() > 0) {
+            return t("results.subtitle.arena", Map.of("track", words, "laps", round.lapCount()),
+                    words + ", " + round.lapCount() + " laps");
+        }
+        return words;
     }
 
-    /**
-     * Rank, name (with a dim {@code *} on a swap-tainted run), the character's initial, total, best
-     * lap on arenas, and the state: the verify state for a finisher, else DNF or DNS. Unfinished rows
-     * come last.
-     */
-    private void drawTable(SceneCanvas canvas, CompetitionHudState round, List<CompetitionHudState.PlacementRow> rows) {
+    private void drawTable(SceneCanvas canvas, CompetitionHudState round, List<CompetitionHudState.PlacementRow> rows, int tableTop) {
         int width = canvas.width();
         int x = MenuPage.MARGIN + 6;
         int right = width - MenuPage.MARGIN - 6;
-        int stateX = right - stateColumn();
-        int bestX = round.isArena() ? stateX - COLUMN_GAP - timeColumn() : stateX;
-        int totalX = bestX - COLUMN_GAP - timeColumn();
+        String colName = t("results.col.name", "NAME");
+        String colTotal = t("results.col.total", "TOTAL");
+        String colBest = t("results.col.best", "BEST");
+        String colState = t("results.col.state", "STATE");
+        String badgeVerified = t("badge.verified", "VERIFIED");
+        String badgePending = t("badge.pending", "PENDING");
+        String badgeUnverified = t("badge.unverified", "UNVERIFIED");
+        String badgeDnf = t("badge.dnf", "DNF");
+        String badgeDns = t("badge.dns", "DNS");
+        String[] states = {badgeVerified, badgePending, badgeUnverified, badgeDnf, badgeDns};
+        String[] headers = round.isArena() ? new String[] {colName, colTotal, colBest, colState}
+                : new String[] {colName, colTotal, colState};
+        boolean stateNames = LocalizedText.anyNames(states);
+        boolean headerNames = LocalizedText.anyNames(headers);
+        int stateW = Math.max(stateColumn(), LocalizedText.compactWidth(canvas, colState, headerNames));
+        for (String state : states) stateW = Math.max(stateW, LocalizedText.compactWidth(canvas, state, stateNames));
+        int stateX = right - stateW;
+        int bestX = !round.isArena() ? stateX : stateX - COLUMN_GAP
+                - Math.max(timeColumn(), LocalizedText.compactWidth(canvas, colBest, headerNames));
+        int totalX = bestX - COLUMN_GAP - Math.max(timeColumn(), LocalizedText.compactWidth(canvas, colTotal, headerNames));
         int characterX = totalX - COLUMN_GAP - 5;
         int nameX = x + com.openggf.mods.ui.CompactFont.width("00", 1) + 4;
-        int y = MenuPage.BODY_TOP + 1;
-        com.openggf.mods.ui.CompactFont.draw(canvas, "#", x, y + 1, 1, MenuPage.DIM);
-        com.openggf.mods.ui.CompactFont.draw(canvas, "NAME", nameX, y + 1, 1, MenuPage.DIM);
-        com.openggf.mods.ui.CompactFont.draw(canvas, "TOTAL", totalX, y + 1, 1, MenuPage.DIM);
-        if (round.isArena()) com.openggf.mods.ui.CompactFont.draw(canvas, "BEST", bestX, y + 1, 1, MenuPage.DIM);
-        com.openggf.mods.ui.CompactFont.draw(canvas, "STATE", stateX, y + 1, 1, MenuPage.DIM);
-        canvas.fill(x, y + HEADER_ROW - 2, right - x, 1, 0xFF24418A);
-        y += HEADER_ROW;
-        resultsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - y) / NameFont.LINE_HEIGHT);
+        // The headings, then a rule under the lowest letter of any of them.
+        int above = 0;
+        int below = 0;
+        for (String header : headers) {
+            int[] covered = LocalizedText.compactRows(header, headerNames);
+            above = Math.max(above, covered[0]);
+            below = Math.max(below, covered[1]);
+        }
+        int headerY = tableTop + Math.max(1, above - 2);
+        LocalizedText.drawCompact(canvas, "#", x, headerY, MenuPage.DIM);
+        LocalizedText.drawCompact(canvas, LocalizedText.fitCompact(canvas, colName, characterX - 6 - nameX, lang(), headerNames),
+                nameX, headerY, MenuPage.DIM, headerNames);
+        LocalizedText.drawCompact(canvas, colTotal, totalX, headerY, MenuPage.DIM, headerNames);
+        if (round.isArena()) LocalizedText.drawCompact(canvas, colBest, bestX, headerY, MenuPage.DIM, headerNames);
+        LocalizedText.drawCompact(canvas, colState, stateX, headerY, MenuPage.DIM, headerNames);
+        canvas.fill(x, headerY + below + 1, right - x, 1, 0xFF24418A);
+        int y = headerY + below + 3;
+        int rowPitch = MenuPage.rowHeight(states);
+        resultsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - y) / rowPitch);
         resultsTotal = rows.size();
         resultsScroll = Math.clamp(resultsScroll, 0, Math.max(0, resultsTotal - resultsVisible));
         List<String> shown = new ArrayList<>();
         int localSlot = coordinator.session().localSlot();
+        int rowsTop = y;
         for (int i = resultsScroll; i < Math.min(rows.size(), resultsScroll + resultsVisible); i++) {
             CompetitionHudState.PlacementRow row = rows.get(i);
             boolean finished = row.outcome() == CompetitionHudState.Outcome.FINISHED;
             if (row.slot() >= 0 && row.slot() == localSlot) {
-                canvas.fill(MenuPage.MARGIN + 2, y, width - 2 * MenuPage.MARGIN - 4, NameFont.LINE_HEIGHT, 0x26FFFFFF);
+                canvas.fill(MenuPage.MARGIN + 2, y, width - 2 * MenuPage.MARGIN - 4, rowPitch, 0x26FFFFFF);
             }
             String rank = finished ? Integer.toString(row.rank()) : "-";
             String character = row.character().isEmpty() ? "?" : row.character().substring(0, 1)
                     .toUpperCase(java.util.Locale.ROOT);
-            String total = finished ? MultiplayerHudRenderer.placementTime(round, row) : "--";
+            String total = finished ? MultiplayerHudRenderer.placementTime(round, row, messages) : "--";
             String best = row.bestLapFrames() > 0 ? LapTimeFormat.lap(row.bestLapFrames()) : "--";
             String state = finished ? switch (row.verifyState()) {
-                case VERIFIED -> "VERIFIED";
-                case PENDING -> "PENDING";
-                case UNVERIFIED -> "UNVERIFIED";
-            } : row.outcome().name();
+                case VERIFIED -> badgeVerified;
+                case PENDING -> badgePending;
+                case UNVERIFIED -> badgeUnverified;
+            } : (row.outcome() == CompetitionHudState.Outcome.DNF ? badgeDnf : badgeDns);
             int stateColour = !finished ? row.outcome() == CompetitionHudState.Outcome.DNF ? MenuPage.RED : MenuPage.DIM
                     : switch (row.verifyState()) {
                         case VERIFIED -> MenuPage.GREEN;
                         case PENDING -> MenuPage.DIM;
                         case UNVERIFIED -> MenuPage.AMBER;
                     };
-            int compactY = y + NameFont.BASELINE - 7 - 1;
+            int compactY = y + resultCapitals(rowPitch);
             com.openggf.mods.ui.CompactFont.draw(canvas, rank, x, compactY, 1, finished ? MenuPage.TEXT : MenuPage.DIM);
             int markWidth = row.taintedSwap() ? com.openggf.mods.ui.CompactFont.width("*", 1) + 3 : 0;
-            String name = NameFont.fit(FullTextReader.readable(row.name()), characterX - 6 - nameX - markWidth);
-            NameFont.draw(canvas, name, nameX, y - 1, row.slot() >= 0 ? nameColour(row.slot()) : VALUE);
-            if (row.taintedSwap()) com.openggf.mods.ui.CompactFont.draw(canvas, "*", nameX + NameFont.width(name) + 3,
+            String name = LocalizedText.fitBody(canvas, FullTextReader.readable(row.name()),
+                    Math.max(12, characterX - 6 - nameX - markWidth), lang());
+            LocalizedText.drawCompact(canvas, name, nameX, compactY, row.slot() >= 0 ? nameColour(row.slot()) : VALUE, true);
+            if (row.taintedSwap()) com.openggf.mods.ui.CompactFont.draw(canvas, "*",
+                    nameX + LocalizedText.bodyWidth(canvas, name) + 3,
                     compactY, 1, MenuPage.DIM);
             com.openggf.mods.ui.CompactFont.draw(canvas, character, characterX, compactY, 1, MenuPage.MUTED);
             HudTextLayout.compact(canvas, total, totalX, compactY, finished ? MenuPage.TEXT : MenuPage.DIM);
             if (round.isArena()) HudTextLayout.compact(canvas, best, bestX, compactY, MenuPage.MUTED);
-            com.openggf.mods.ui.CompactFont.draw(canvas, state, stateX, compactY, 1, stateColour);
+            LocalizedText.drawCompact(canvas, state, stateX, compactY, stateColour, stateNames);
             shown.add(String.join(" | ", rank, row.name() + (row.taintedSwap() ? " *" : ""), character, total,
                     round.isArena() ? best : "", state));
-            y += NameFont.LINE_HEIGHT;
+            y += rowPitch;
         }
-        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 2, MenuPage.BODY_TOP + 1 + HEADER_ROW,
-                resultsVisible * NameFont.LINE_HEIGHT, resultsScroll, resultsVisible, resultsTotal);
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 2, rowsTop,
+                resultsVisible * rowPitch, resultsScroll, resultsVisible, resultsTotal);
         resultsShown = List.copyOf(shown);
     }
 
-    /** One line of the splits page: a racer's heading, their laps, or a quiet note. */
-    private record SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps) { }
+    /** Rows from the top of a results row to its capitals. */
+    private static int resultCapitals(int rowPitch) { return rowPitch > NameFont.LINE_HEIGHT ? 4 : 2; }
 
-    /**
-     * Every row in placement order: its rank, name, character and total, then (arenas) all five lap
-     * times with the best in gold, then why it did not finish and whether a teleport swap touched it.
-     */
-    private void drawSplits(SceneCanvas canvas, CompetitionHudState round, List<CompetitionHudState.PlacementRow> rows) {
+    /** A racer's line, their laps, or a note under them ({@code shaped} as in {@link DetailLine}). */
+    private record SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps, boolean shaped) {
+        SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps) {
+            this(row, text, laps, LocalizedText.needsShaping(text));
+        }
+    }
+
+    private void drawSplits(SceneCanvas canvas, CompetitionHudState round, List<CompetitionHudState.PlacementRow> rows, int splitsTop) {
         int width = canvas.width();
         int x = MenuPage.MARGIN + 6;
         int right = width - MenuPage.MARGIN - 6;
@@ -1068,45 +1307,54 @@ public final class RaceLobbyView {
         for (CompetitionHudState.PlacementRow row : rows) {
             lines.add(new SplitLine(row, "", false));
             if (round.isArena() && !row.lapFrames().isEmpty()) lines.add(new SplitLine(row, "", true));
-            if (!row.reason().isBlank()) lines.add(new SplitLine(null, row.outcome().name() + ": " + row.reason(), false));
+            if (!row.reason().isBlank()) {
+                String outcomeLabel = row.outcome() == CompetitionHudState.Outcome.DNF ? t("badge.dnf", "DNF")
+                        : row.outcome() == CompetitionHudState.Outcome.DNS ? t("badge.dns", "DNS")
+                        : row.outcome().name();
+                lines.add(new SplitLine(null, outcomeLabel + ": " + row.reason(), false));
+            }
             if (row.taintedSwap()) {
-                lines.add(new SplitLine(null, "* A teleport swap moved this run", false));
+                lines.add(new SplitLine(null, t("results.note.swap_moved", "* A teleport swap moved this run"), false));
                 tainted = true;
             }
         }
-        if (tainted) lines.add(new SplitLine(null, "* The swap exchanged this racer's position with a rival's, "
-                + "so the time is not the racer's alone", false));
-        // Long notes wrap into extra lines, whole.
+        if (tainted) lines.add(new SplitLine(null, t("results.note.swap_footnote",
+                "* The swap exchanged this racer's position with a rival's, so the time is not the racer's alone"), false));
         List<SplitLine> wrapped = new ArrayList<>();
         for (SplitLine line : lines) {
             if (line.row() != null) wrapped.add(line);
-            else for (String part : MenuPage.wrap(line.text(), right - x - 6)) wrapped.add(new SplitLine(null, part, false));
+            else for (String part : MenuPage.wrap(canvas, line.text(), right - x - 6, lang())) {
+                wrapped.add(new SplitLine(null, part, false, line.shaped()));
+            }
         }
-        int y = MenuPage.BODY_TOP + 1;
-        resultsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - y) / NameFont.LINE_HEIGHT);
+        int y = splitsTop;
+        int splitPitch = NameFont.LINE_HEIGHT;
+        for (SplitLine line : wrapped) if (line.shaped()) splitPitch = LocalizedText.SHAPED_LINE;
+        resultsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - y) / splitPitch);
         resultsTotal = wrapped.size();
         resultsScroll = Math.clamp(resultsScroll, 0, Math.max(0, resultsTotal - resultsVisible));
         List<String> shown = new ArrayList<>();
         for (int i = resultsScroll; i < Math.min(wrapped.size(), resultsScroll + resultsVisible); i++) {
             SplitLine line = wrapped.get(i);
-            int compactY = y + NameFont.BASELINE - 7 - 1;
+            int compactY = y + resultCapitals(splitPitch);
             if (line.row() == null) {
-                NameFont.draw(canvas, line.text(), x + DETAIL_INDENT, y - 1, MenuPage.DIM);
+                drawDetail(canvas, line.text(), line.shaped(), x + DETAIL_INDENT, y - 1, splitPitch, MenuPage.DIM);
                 shown.add(line.text());
             } else if (!line.laps()) {
                 CompetitionHudState.PlacementRow row = line.row();
                 boolean finished = row.outcome() == CompetitionHudState.Outcome.FINISHED;
                 String rank = finished ? Integer.toString(row.rank()) : "-";
-                String total = MultiplayerHudRenderer.placementTime(round, row);
+                String total = MultiplayerHudRenderer.placementTime(round, row, messages);
                 String character = MenuPage.sentence(row.character());
-                int totalX = right - com.openggf.mods.ui.CompactFont.width(total, 1);
+                int totalX = right - HudTextLayout.compactWidth(total, false);
                 int characterWidth = NameFont.width(character);
                 com.openggf.mods.ui.CompactFont.draw(canvas, rank, x, compactY, 1, MenuPage.TEXT);
                 int nameX = x + com.openggf.mods.ui.CompactFont.width("00", 1) + 4;
-                String name = NameFont.fit(FullTextReader.readable(row.name()) + (row.taintedSwap() ? " *" : ""),
-                        totalX - 8 - characterWidth - 6 - nameX);
-                NameFont.draw(canvas, name, nameX, y - 1, row.slot() >= 0 ? nameColour(row.slot()) : VALUE);
-                NameFont.draw(canvas, character, nameX + NameFont.width(name) + 6, y - 1, MenuPage.MUTED);
+                String name = LocalizedText.fitBody(canvas, FullTextReader.readable(row.name())
+                        + (row.taintedSwap() ? " *" : ""), totalX - 8 - characterWidth - 6 - nameX, lang());
+                LocalizedText.drawCompact(canvas, name, nameX, compactY, row.slot() >= 0 ? nameColour(row.slot()) : VALUE, true);
+                LocalizedText.drawCompact(canvas, character, nameX + LocalizedText.bodyWidth(canvas, name) + 6, compactY,
+                        MenuPage.MUTED, true);
                 HudTextLayout.compact(canvas, total, totalX, compactY, finished ? MenuPage.TEXT : MenuPage.DIM);
                 shown.add(rank + " | " + row.name() + " | " + character + " | " + total);
             } else {
@@ -1122,10 +1370,10 @@ public final class RaceLobbyView {
                 }
                 shown.add("  " + String.join(" ", laps));
             }
-            y += NameFont.LINE_HEIGHT;
+            y += splitPitch;
         }
-        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 2, MenuPage.BODY_TOP + 1,
-                resultsVisible * NameFont.LINE_HEIGHT, resultsScroll, resultsVisible, resultsTotal);
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 2, splitsTop,
+                resultsVisible * splitPitch, resultsScroll, resultsVisible, resultsTotal);
         resultsShown = List.copyOf(shown);
     }
 

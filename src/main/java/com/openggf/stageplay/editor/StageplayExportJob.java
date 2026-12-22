@@ -1,7 +1,9 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.platform.EngineThreads;
 
+import java.util.Map;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
 import com.openggf.stageplay.StageplayDocument;
@@ -31,6 +33,12 @@ final class StageplayExportJob implements AutoCloseable {
     StageplayExportJob(Launcher launcher) { this.launcher = java.util.Objects.requireNonNull(launcher); }
 
     void start(StageplayDocument document, Path source, Path destination, RomManager roms) throws IOException {
+        start(com.openggf.stageplay.StageplayScene.of(document), source, destination, roms);
+    }
+
+    /** The snapshot keeps the scene's props and holds; it sits beside the source so their pictures resolve. */
+    void start(com.openggf.stageplay.StageplayScene scene, Path source, Path destination, RomManager roms) throws IOException {
+        var document = scene.document();
         if (process != null) throw new IOException("Wait for the current film export to finish");
         // A prior cleanup error retains ownership; never overwrite its only tracked paths.
         cleanupOwnedFiles();
@@ -41,7 +49,7 @@ final class StageplayExportJob implements AutoCloseable {
         try {
             Files.createDirectories(destination.getParent());
             staging = Files.createTempDirectory(destination.getParent(),".stageplay-export-");
-            StageplayStore.write(snapshot,document);
+            StageplayStore.write(snapshot,scene);
             var command = new ArrayList<String>();
             command.add(Path.of(System.getProperty("java.home"),"bin","java").toString());
             command.add("--enable-native-access=ALL-UNNAMED");
@@ -82,7 +90,9 @@ final class StageplayExportJob implements AutoCloseable {
         int code=process.exitValue(); cleanupOwnedFiles(); process=null; reader=null;
         String message;
         synchronized(tail) { message=String.join(" | ",tail); tail.clear(); }
-        return code==0 ? "Exported film: "+output : "Film export failed (exit "+code+"): "+message;
+        // The output path and worker tail stay exact diagnostic arguments.
+        return code==0 ? UiMessages.text("editor.stageplay_export.done", Map.of("path", String.valueOf(output)))
+                : UiMessages.text("editor.stageplay_export.failed", Map.of("code", Integer.toString(code), "detail", message));
     }
 
     private void cleanupOwnedFiles() {

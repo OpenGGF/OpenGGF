@@ -66,9 +66,14 @@ public final class CompetitionSamples {
     }
 
     public static CompetitionHudState results(boolean unverified) {
+        return results(placements(unverified ? VerifyState.UNVERIFIED : VerifyState.VERIFIED), unverified);
+    }
+
+    /** A finished round with these rows. */
+    public static CompetitionHudState results(List<PlacementRow> placements, boolean unverified) {
         return new CompetitionHudState(CompetitionRoomSettings.Mode.COMPETITION, TrackKind.ARENA, 5, 5, 0,
                 List.of(1210, 1190, 1250, 1201, 1222), 1190, 1, 5, false, 0, MassStartPhase.RELEASED, 0,
-                SwapNotice.none(), placements(unverified ? VerifyState.UNVERIFIED : VerifyState.VERIFIED), unverified);
+                SwapNotice.none(), placements, unverified);
     }
 
     /** A running room snapshot carrying {@code competition}, with three rivals on the progress strip. */

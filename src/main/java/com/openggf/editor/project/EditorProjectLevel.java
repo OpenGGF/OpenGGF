@@ -1,5 +1,6 @@
 package com.openggf.editor.project;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.*;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RingObjectPlacementMapping;
@@ -8,6 +9,7 @@ import com.openggf.level.rings.RingSpriteSheet;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.HashSet;
@@ -105,8 +107,8 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
     /** Creation feedback; snapshots persist the resulting valid library, not unavailable native definitions. */
     public String blankLibraryNotice() {
         return omittedNativeChunks == 0 && omittedNativeBlocks == 0 ? ""
-                : "Omitted " + omittedNativeChunks + " native chunks and " + omittedNativeBlocks
-                    + " blocks with unavailable art or composition data. Choose another asset library for those definitions.";
+                : UiMessages.text("editor.project.omitted_native_definitions",
+                        Map.of("chunks", omittedNativeChunks, "blocks", omittedNativeBlocks));
     }
 
     static EditorProjectLevel withSpareSlots(EditorProjectLevel source) {

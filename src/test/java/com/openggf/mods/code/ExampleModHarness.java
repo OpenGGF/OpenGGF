@@ -38,10 +38,13 @@ public final class ExampleModHarness implements AutoCloseable {
     private final ModSceneHost host = new ModSceneHost();
     private final InputHandler input = new InputHandler();
     private final List<String> exits = new ArrayList<>();
+    private final Path repository;
+    private com.openggf.SessionExternalContentView preparedAudio;
 
-    private ExampleModHarness(ModManifest manifest, ModTestKit kit) {
+    private ExampleModHarness(ModManifest manifest, ModTestKit kit, Path repository) {
         this.manifest = manifest;
         this.kit = kit;
+        this.repository = repository;
     }
 
     /**
@@ -81,7 +84,7 @@ public final class ExampleModHarness implements AutoCloseable {
             ModTestKit kit = ModTestKit.openTrusted(repository, storage,
                     LogicalRomResolver.fromRomManager(GameServices.rom()),
                     SonicConfigurationService.createStandalone(), List.of());
-            return new ExampleModHarness(manifest, kit);
+            return new ExampleModHarness(manifest, kit, repository);
         }
     }
 
@@ -155,7 +158,10 @@ public final class ExampleModHarness implements AutoCloseable {
     /**
      * Opens the startup scene with ROM art from the current session and storage under
      * {@code saves}; with {@code audio}, its music and sound effects go to the session's audio
-     * manager (for recording), otherwise nowhere.
+     * manager (for recording), otherwise nowhere. With audio, the mod's own declared music and
+     * sound effects (its audio manifest, e.g. voice clips) are prepared and installed first, as
+     * the engine's boot does; without that every {@code SceneAudio.playSfx(String)} fails the
+     * session's {@code hasSfx} preflight and is dropped silently.
      */
     public void open(GameModule effective, Path saves, int width, int height, boolean audio) {
         OwnedSceneFactory factory = effective.getGameService(OwnedSceneFactory.class);
@@ -163,6 +169,9 @@ public final class ExampleModHarness implements AutoCloseable {
             throw new IllegalStateException(manifest.id() + " registers no startup scene");
         }
         try {
+            if (audio) {
+                installModAudio(effective.getGameCode());
+            }
             // The same ROM art the engine gives the scene: the module's characters, zone pictures
             // and title cards.
             SceneServices services = new SceneServices(audio ? GameServices.audio() : null,
@@ -173,6 +182,46 @@ public final class ExampleModHarness implements AutoCloseable {
             host.open(factory, services, width, height);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Prepares the packaged mod's declared audio through the engine's production path
+     * ({@link com.openggf.ModSubsystem#preparedAudioFactory}) and installs it as the session's
+     * streamed music port; {@link #close()} removes it again.
+     */
+    private void installModAudio(String gameCode) throws IOException {
+        Path root = repository.toAbsolutePath().normalize();
+        var validation = new com.openggf.mods.ModCatalogValidator(root, com.openggf.io.ModInputLimits.production(),
+                com.openggf.StockMusicDomains::containsSupported)
+                .validate(new com.openggf.mods.DefaultModRepositoryScanner().scan(root));
+        List<com.openggf.mods.ModDescriptor> descriptors = new ArrayList<>();
+        for (var entry : validation.entries()) {
+            if (!(entry instanceof com.openggf.mods.ModDescriptor descriptor) || descriptor.hasErrors()) {
+                throw new IOException("Creator repository scan failed: " + entry.findings());
+            }
+            descriptors.add(descriptor);
+        }
+        var preparer = new com.openggf.mods.ModAudioPreparer(root, com.openggf.io.ModInputLimits.production(),
+                new com.openggf.mods.ModRuntimeFindingStore(),
+                owners -> new com.openggf.mods.ModStateSaveResult.Saved());
+        var audio = GameServices.audio();
+        closePreparedAudio();
+        preparedAudio = com.openggf.ModSubsystem.preparedAudioFactory(preparer,
+                new com.openggf.mods.EffectiveModCatalog(descriptors), validation.registry(),
+                validation.sfxRegistry()).prepare(audio.outputSampleRate(), gameCode);
+        audio.installStreamedMusicPort(preparedAudio.streamedMusicPort());
+    }
+
+    private void closePreparedAudio() {
+        if (preparedAudio == null) {
+            return;
+        }
+        try {
+            GameServices.audio().resetStreamedMusicPort();
+        } finally {
+            preparedAudio.close();
+            preparedAudio = null;
         }
     }
 
@@ -231,7 +280,11 @@ public final class ExampleModHarness implements AutoCloseable {
         try {
             host.close();
         } finally {
-            kit.close();
+            try {
+                closePreparedAudio();
+            } finally {
+                kit.close();
+            }
         }
     }
 }

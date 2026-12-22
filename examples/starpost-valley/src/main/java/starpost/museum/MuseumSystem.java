@@ -99,7 +99,7 @@ public final class MuseumSystem {
         if (people == null || section == null || section.cast.get("hazel") == null) {
             game.inventory.add(game.item(Orchard.PALM), 1);
             after.run();
-            shell.toast("HAZEL GAVE YOU A PALM SAPLING");
+            shell.toast(shell.t("museum.hazel_palm_toast"));
             shell.sfx(Sfx.PERFECT);
             return;
         }
@@ -180,7 +180,7 @@ public final class MuseumSystem {
                     shell.art.icons.draw(canvas, game.item(trophy), wx, wy, tint);
                 }
             }
-            String label = "WORKSHOP MUSEUM";
+            String label = shell.t("museum.annex_sign");
             int sw = canvas.textWidth(label) + 8;
             int sy = Math.round(y) - building.height() - 8;
             canvas.fill(Math.round(x) - sw / 2, sy, sw, 12, 0xFF240000);

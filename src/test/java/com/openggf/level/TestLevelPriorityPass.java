@@ -22,7 +22,7 @@ import java.nio.FloatBuffer;
 import java.util.HashSet;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.*;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.*;
 class TestLevelPriorityPass {
     @Test
     void spriteStartupLeavesTheFirstRealPaletteAndWaterlineIntact() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(32, 32, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(32, 32, ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
@@ -163,7 +163,7 @@ class TestLevelPriorityPass {
         var renderer = level.spritePresentationRenderer();
         short width = (short) level.cachedScreenWidth;
         short height = (short) level.cachedScreenHeight;
-        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, ENGINE_CORE)) {
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
             graphics.setHeadlessMode(false);
@@ -252,7 +252,7 @@ class TestLevelPriorityPass {
         // Fractional scale with ties on logical row boundaries and a nonzero origin.
         int[] viewport = {7, 13, width * 2 + 24, height * 2 + 32};
         try (var context = PresentationOffscreenTestContext.openConfigured(
-                viewport[2] + 16, 2080, CORE_41)) {
+                viewport[2] + 16, 2080, ENGINE_CORE)) {
             var driver = GL.driver();
             graphics.setHeadlessMode(false);
             try {

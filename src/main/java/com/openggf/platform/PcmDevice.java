@@ -1,6 +1,9 @@
 package com.openggf.platform;
 
-/** Host device for the shared bounded stereo PCM queue. */
+/**
+ * Host device for the shared bounded stereo PCM queue. Report output failures as
+ * {@link IllegalStateException} so the sink can retire the device.
+ */
 public interface PcmDevice {
     int BUFFER_STEREO_FRAMES = 1024;
 

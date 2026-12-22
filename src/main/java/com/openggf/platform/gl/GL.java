@@ -47,6 +47,10 @@ public final class GL {
         return driver().isEmbedded();
     }
 
+    public static int desktopGlslVersion() {
+        return driver().desktopGlslVersion();
+    }
+
     public static final int GL_2D = 0x600;
     public static final int GL_ACTIVE_TEXTURE = 0x84E0;
     public static final int GL_ALREADY_SIGNALED = 0x911A;

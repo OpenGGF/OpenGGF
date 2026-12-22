@@ -214,7 +214,7 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
                 playRingSound(run, rings);
                 player.addRings(rings);
                 if (run != null) { run.ringsCollected += rings; run.gainXp((int) Math.round(rings * run.xpScale())); }
-                if (stage != null) stage.banner("SUPER RING +" + rings, 90);
+                if (stage != null) stage.banner(monitorName(value), "chest.rings_count", 0, rings, 75, Draw.GOLD);
                 return;
             }
             case MON_SHOES -> player.giveSpeedShoes();
@@ -226,7 +226,7 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
             case MON_EGGMAN -> { if (stage != null) stage.screenNuke(); }
             default -> { if (stage != null) stage.magnetSweep(); }
         }
-        if (stage != null) stage.banner(monitorName(value), 90);
+        if (stage != null) stage.banner(monitorName(value), "", 75, Draw.GOLD);
     }
 
     static int superRingValue(RunState run, AbstractPlayableSprite player) {
@@ -234,14 +234,15 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
         return run == null ? 10 : Math.max(10, 2 * run.toll(0));
     }
 
+    /** The message naming what a monitor held. */
     static String monitorName(int frame) {
         return switch (frame) {
-            case MON_RINGS -> "SUPER RING +10";
-            case MON_SHOES -> "SPEED SHOES";
-            case MON_SHIELD -> "SHIELD";
-            case MON_STARS -> "INVINCIBLE";
-            case MON_EGGMAN -> "EGGMAN BOMB!";
-            default -> "RING MAGNET";
+            case MON_RINGS -> "monitor.super_ring";
+            case MON_SHOES -> "monitor.speed_shoes";
+            case MON_SHIELD -> "monitor.shield";
+            case MON_STARS -> "monitor.invincible";
+            case MON_EGGMAN -> "monitor.eggman_bomb";
+            default -> "monitor.ring_magnet";
         };
     }
 
@@ -251,12 +252,13 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed()) return;
+        // Pickups hide behind a full menu (play is paused): its panels must stay clean.
+        if (Stage.menuShowing(services())) return;
         boolean blinking = !lostRing && rewardAge >= REWARD_LIFETIME - 60;
         if (collected < 0 && kind() != EMERALD && blinking && (age & 4) != 0) return;
         if (kind() == RING) {
             var rings = services().ringManager();
             if (rings == null) return;
-            if (ringTier() == 0 && !lostRing && Stage.menuShowing(services())) return;
             if (collected >= 0) {
                 rings.drawSparkleAt(x, y, collected / Math.max(1, rings.getSparkleFrameDelay()));
                 return;

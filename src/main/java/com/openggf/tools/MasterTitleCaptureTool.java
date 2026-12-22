@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.desktop.DesktopGlProfile;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -168,16 +169,12 @@ public final class MasterTitleCaptureTool {
             glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
             glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
             glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
             int fbw = width * scale;
             int fbh = 224 * scale;
             if (surfaceless) {
                 egl = SurfacelessEglContext.create(fbw, fbh, true);
             } else {
-                window = glfwCreateWindow(fbw, fbh, "Master title capture", NULL, NULL);
+                window = DesktopGlProfile.createCoreWindow(fbw, fbh, "Master title capture");
                 if (window == NULL) throw new IllegalStateException("Failed to create hidden window");
                 glfwMakeContextCurrent(window);
             }

@@ -375,7 +375,7 @@ final class StageplayObjectAuthoring {
     }
 
     private String id(String prefix) {
-        return StageplayWorkspace.nextId(prefix, document());
+        return StageplayWorkspace.nextId(prefix, document(), controller.staging());
     }
 
     private void replace(ObjectActor actor) {

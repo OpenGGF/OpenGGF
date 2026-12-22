@@ -5,12 +5,14 @@ Sonic 3 & Knuckles on the master title, the engine opens this scene instead of t
 Sonic runs and jumps over Angel Island's background, collecting rings. Everything on screen
 and every sound comes from your own ROM at runtime; the mod holds only code.
 
-It is two classes and a manifest:
+It is two classes, a manifest and a text catalog:
 
 ```
 src/main/resources/META-INF/openggf-mod.yaml   who the mod is: id, base game (s3k), entry point
 src/main/java/hello/HelloSceneMod.java         the entry point: registers the startup scene
 src/main/java/hello/HelloScene.java            the scene: enter, update, draw
+src/main/resources/i18n/source/hello-scene.arb every word on screen, in English
+src/main/resources/i18n/locales/<tag>.arb      the same words in each of OpenGGF's 19 languages
 ```
 
 `HelloScene` uses each part of the scene API once: a zone background, a playable character
@@ -33,6 +35,23 @@ python3 examples/build_example.py hello-scene         # just package target/exam
 `--run` starts the engine with the mod as a development mod. To install the jar instead,
 copy it into `mods/` and enable it in the Mod Manager. Holding Escape returns to the master
 title, as everywhere else.
+
+## Translate it
+
+The scene never draws a literal string: it draws `ctx.messages().text("hud.rings",
+Map.of("count", rings))` and friends, which read the catalog in `src/main/resources/i18n/` in
+the player's OpenGGF language and follow it when Settings change it. `mod.name` and
+`mod.description` in the same catalog translate the Mod Manager's name and description; the
+manifest's English stays the fallback. Add a message to `source/hello-scene.arb`, then check and
+fill the locales with the host's tools:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/hello-scene/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/hello-scene/src/main/resources/i18n check --runtime
+```
+
+The [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod) covers the
+catalog format, reserved IDs and how to stamp a translation.
 
 ## Make it yours
 

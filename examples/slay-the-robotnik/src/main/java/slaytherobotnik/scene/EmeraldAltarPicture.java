@@ -252,7 +252,7 @@ final class EmeraldAltarPicture extends EventPicture {
         }
         if (hitAt >= 0 && amount > 0) {
             int heroFloor = EventActors.floor(placement, x, y, x + Math.round(heroX), ground);
-            EventActors.number(shell, c, "-" + amount, phase.equals("hide") ? "MAX HP" : null, Colors.TEXT_BAD,
+            EventActors.number(shell, c, "-" + amount, phase.equals("hide") ? shell.tr("pic.max_hp") : null, Colors.TEXT_BAD,
                     x + Math.round(heroX), heroFloor - 56, x, age - hitAt, 60);
         }
     }

@@ -14,8 +14,10 @@ flowchart LR
 
 ## What You Need
 
-- **A graphics driver that supports an OpenGL 4.1 core context.** Support depends
-  on both the GPU and its operating-system driver.
+- **A graphics driver that supports OpenGL core.** On Windows and Linux, the
+  development build tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
+  The 0.7 release requires 4.1 on all platforms.
+  Support depends on both the GPU and its operating-system driver.
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
 - **Java only for JAR builds.** Native release packages include their own runtime.
@@ -145,7 +147,10 @@ If the window does not open, see [Troubleshooting](troubleshooting.md).
 
 ## First Launch
 
-The legal disclaimer appears first by default. After accepting it:
+The legal disclaimer appears first by default. You can change the language or
+turn pages during the five-second wait. On the last page, a gold bar fills
+beneath **Continue**. When **Continue** lights up, press Enter or the
+controller button shown.
 
 1. **Master title screen.** A shelf of game cards. Left/right changes game and
    Enter (A) starts it.
@@ -210,12 +215,17 @@ music** and its volume are under Settings → Sound.
 
 | Menu | Scope | What you set there |
 |---|---|---|
-| **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds) and debug tools |
+| **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds), debug tools and the Sonic 3 & Knuckles soundtrack |
 | **Settings** | Every game | Tabs for Display, Sound, Controls, Gameplay, Files and Capture |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
 
 In Game Setup, rewind, debug tools and aspect ratio show **Default** and follow
 Settings until you choose a value for that game.
+
+To hear the original Sonic 3 music, select **Sonic 3 & Knuckles** on the hub,
+open **Game Setup → Soundtrack**, choose **Sonic 3** and save. Start the game
+to hear the change. Both soundtracks are in the same ROM. Choose **Sonic 3&K**
+to switch back.
 
 Settings, Game Setup and Mods all keep a draft: the footer counts unsaved changes,
 and Back lists the old and new values before asking **Save**, **Discard** or

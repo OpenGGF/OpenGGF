@@ -98,11 +98,11 @@ public enum EnemyKind {
     SCREW_MOBILE("Screw Mobile", "boss:screw_mobile", "0", 8, Kinds.FLY, 900, 130, 130, 100, Kinds.ELEC,
             Kinds.WATER, Kinds.WATER, Kinds.CHARGER, true, 100, "drops depth charges on", Kinds.SIG_DEPTH),
     BEAM_ROCKET("Beam Rocket", "boss:beam_rocket", "0", 8, Kinds.FLY, 940, 135, 130, 105, Kinds.WATER, Kinds.ELEC,
-            Kinds.ELEC, Kinds.CHARGER, true, 100, "sweeps a laser over", Kinds.SIG_BARRIER),
+            Kinds.ELEC, Kinds.CHARGER, true, 80, "sweeps a laser over", Kinds.SIG_BARRIER),
     MECHA_SONIC("Mecha Sonic", "s3k:mecha", "0", 8, Kinds.WALK, 900, 140, 135, 140, Kinds.ELEC, Kinds.NONE,
             Kinds.NONE, Kinds.CHARGER, true, 100, "slashes", Kinds.SIG_SUPER),
     CONVERGENCE_ENGINE("Convergence Engine", "boss:big_arm", "0", 8, Kinds.FLY, 1500, 145, 140, 110, Kinds.NONE,
-            Kinds.NONE, Kinds.NONE, Kinds.CHARGER, true, 150, "crushes", Kinds.SIG_CORE);
+            Kinds.NONE, Kinds.NONE, Kinds.CHARGER, true, 100, "crushes", Kinds.SIG_CORE);
 
     public final String label;
     public final String art;
@@ -155,4 +155,21 @@ public enum EnemyKind {
         for (int i = 0; i < parts.length; i++) out[i] = Integer.parseInt(parts[i].trim());
         return out;
     }
+
+    public String key() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Translates mod-authored boss/enemy titles while keeping classic SEGA character/badnik names intact. */
+    public String label(com.openggf.mods.ModMessages messages) {
+        if (messages == null) return label;
+        return switch (this) {
+            case BOMB, GIGA_MOTOBUG, BOMB_KING, COCONUTS_CHIEF, GRABBER_QUEEN,
+                    FLAME_CRAFT, SCREW_MOBILE, BEAM_ROCKET, CONVERGENCE_ENGINE -> messages.text("enemy." + key());
+            default -> label;
+        };
+    }
+
+    public String attackSingleKey() { return "enemy.attack." + key(); }
+    public String attackSweepKey() { return "enemy.sweep." + key(); }
 }

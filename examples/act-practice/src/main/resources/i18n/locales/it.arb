@@ -1,0 +1,168 @@
+{
+  "@@locale": "it",
+  "@@name": "Italiano",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Pratica atto",
+  "mod.title_entry": "Pratica atto",
+  "mod.description": "Allenati in un atto originale contro il tuo tentativo precedente. Aggiunge Pratica atto al titolo principale; ogni partita avvia l'atto originale, mostra il cronometro e gareggia contro il fantasma dell'ultimo tentativo.",
+  "scene.title": "PRATICA ATTO",
+  "empty.heading": "Nessun gioco disponibile per la pratica",
+  "empty.body": "Aggiungi i tuoi giochi dalla schermata del titolo, poi torna qui.",
+  "intro.body": "Gioca il primo atto di un gioco nella sua versione originale. Livelli speciali e riavvolgimento restano attivi e il tuo tentativo precedente corre accanto a te.",
+  "intro.retry": "Durante l'atto, premi R sulla tastiera per riprovare.",
+  "card.best": "Atto 1, record {time}",
+  "card.no_best": "Atto 1, nessun record",
+  "result.complete": "Atto completato in {time}",
+  "result.complete_best": "Atto completato in {time}, nuovo record",
+  "result.load_failed": "Impossibile caricare quell'atto",
+  "hint.game": "Gioco",
+  "hint.practise": "Pratica",
+  "hint.back": "Indietro",
+  "ghost.last": "ULTIMO",
+  "hud.timer_best": "{time}  RECORD {best}",
+  "save.preserved": "Record precedente conservato; solo questa sessione",
+  "save.retrying": "Record non salvato; nuovo tentativo",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4d531e1ce2e76d5bae11b490570db4d7d636d6aae05ed6ac6abc836055f685e1",
+      "reviewed": false
+    }
+  },
+  "@mod.title_entry": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "469b259862b55f83f03fb5b1cdada714de1e2c8400a6da2b411da4ed066bcc9b",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@scene.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a398a649a6f72152e71778157e7e6fd5830f3205365da6981f395c66040321b6",
+      "reviewed": false
+    }
+  },
+  "@empty.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7acfaf29535b0809ff1b23ee879010a9f74169ece5eb209b5cf81716ae1af4b7",
+      "reviewed": false
+    }
+  },
+  "@empty.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b6c427a339d8136e9bbf46934d9485ceba529bd1d16fdc172a778b4a1f83582",
+      "reviewed": false
+    }
+  },
+  "@intro.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "reviewed": false
+    }
+  },
+  "@intro.retry": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "04dc6882d3c5e0202cd2a63040028aeafc1c6a2ea53e3a0d731f32aae08e4eb5",
+      "reviewed": false
+    }
+  },
+  "@card.best": {
+    "x-openggf": {
+      "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@card.no_best": {
+    "x-openggf": {
+      "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.complete": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2f5401a1e2e32b25d14c63878bfff4f42ed3631c8430e0f1957aede8e3cc95bb",
+      "reviewed": false
+    }
+  },
+  "@result.complete_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "177a71b5a1d8b6c06e2e948147eb298f1af85d6ad609e4f252630013e1672e12",
+      "reviewed": false
+    }
+  },
+  "@result.load_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25b76d27651f6315183bd9692e7cf52ac336fb785658922f12ed0e81c1bd5087",
+      "reviewed": false
+    }
+  },
+  "@hint.game": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "20878458cd195eb37ab514e8446f8de5e36607589917415e7f833a627a58db0f",
+      "reviewed": false
+    }
+  },
+  "@hint.practise": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8b941867ab7ca33de1a2d8310fbb4ac9e8d911df5318f38edb4b602a995aa36b",
+      "reviewed": false
+    }
+  },
+  "@hint.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "018f1c70cc16f65b831f9450daacbd567afd26dfec18d43b4ed135f4023130ef",
+      "reviewed": false
+    }
+  },
+  "@ghost.last": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7ebfb07bf52cdb2fb161c80d98eec2c8f44a20257273a578a469a1be21e50213",
+      "reviewed": false
+    }
+  },
+  "@hud.timer_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f54237c8ce0a588ffe234df533a0edc6ab194f45ae8eb2ab5d38d2b0b296efb6",
+      "reviewed": false
+    }
+  },
+  "@save.preserved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5cdc5faab38a1555156ba06b1fe65614ea5d066350a109abdd5deeba222f362a",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ec57242f6eb3ecdbb33701e59f42394da2b64dbd5151d390d9ef2fa53acac357",
+      "reviewed": false
+    }
+  }
+}

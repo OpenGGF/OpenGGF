@@ -152,7 +152,12 @@ public class PatternSpriteRenderer {
         int paletteIndex = spriteSheet.getPaletteIndex();
         GraphicsManager graphics = this.graphicsManager;
         com.openggf.level.PatternDesc desc = new com.openggf.level.PatternDesc();
-        for (SpriteFramePiece piece : frame.pieces()) {
+        // Last piece first, as drawNativeFramePieces does: the VDP shows the lower sprite
+        // index in front, so a mapping's first piece (a monitor's icon) covers the later
+        // ones (the monitor case and its glass).
+        var pieces = frame.pieces();
+        for (int i = pieces.size() - 1; i >= 0; i--) {
+            SpriteFramePiece piece = pieces.get(i);
             SpritePieceRenderer.renderPiece(piece, 0, 0,
                     patternBase, paletteIndex, hFlip, vFlip,
                     (pattern, h, v, palette, dx, dy) -> {

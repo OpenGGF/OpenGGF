@@ -7,11 +7,13 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestTitleCharacterPresentation {
+    private static final CharacterKey MICA = CharacterKey.mod("title-test", "mica");
+
     @Test void slotExchangeIsExplicitAndLegacyBanksKeepNativeRoles() {
         var legacy = new CharacterPresentation.TitleMascot(Map.of(), Map.of(), new int[16]);
         var exchanged = new CharacterPresentation.TitleMascot(Map.of(), Map.of(), new int[16], true);
-        assertFalse(new TitleCharacterPresentation(legacy, false).swapsS2Slots());
-        assertTrue(new TitleCharacterPresentation(exchanged, false).swapsS2Slots());
+        assertFalse(new TitleCharacterPresentation(legacy, false, MICA).swapsS2Slots());
+        assertTrue(new TitleCharacterPresentation(exchanged, false, MICA).swapsS2Slots());
     }
     @Test void stockAndUnknownDefaultsLeaveNativeTitlesUntouched() throws Exception {
         for (var host : CharacterPresentation.Host.values()) {
@@ -43,12 +45,12 @@ class TestTitleCharacterPresentation {
         var frames=new StageSpriteSet(Map.of(13,new StageSpriteSet.Frame(image,0,0)));
         var masks=Map.of(13,new CharacterPresentation.TitlePlaneMask(new byte[320*224]));
         var partial=new TitleCharacterPresentation(new CharacterPresentation.TitleMascot(
-                Map.of(CharacterPresentation.TitlePart.PLANE_LEFT,frames),masks,new int[16]),false);
+                Map.of(CharacterPresentation.TitlePart.PLANE_LEFT,frames),masks,new int[16]),false,MICA);
         assertFalse(partial.hasPlane(13));
         assertEquals(-1,partial.maskedTile(13,0,0,new com.openggf.level.Pattern[0]));
         var complete=new TitleCharacterPresentation(new CharacterPresentation.TitleMascot(Map.of(
                 CharacterPresentation.TitlePart.PLANE_LEFT,frames,
-                CharacterPresentation.TitlePart.PLANE_RIGHT,frames),masks,new int[16]),false);
+                CharacterPresentation.TitlePart.PLANE_RIGHT,frames),masks,new int[16]),false,MICA);
         assertTrue(complete.hasPlane(13));
     }
     @Test void masksAreBoundedBinaryAndDefensivelyCopied() {

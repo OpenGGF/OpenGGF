@@ -45,7 +45,7 @@ class TestInstancedPatternRenderer {
     @Test
     void consecutiveBatchesKeepFixedOffsetsOnEsAndStreamOnDesktop() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(32, 32,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var renderer = new InstancedPatternRenderer(new GraphicsManager(),
                     SonicConfigurationService.createStandalone());
             var driver = GL.driver();
@@ -86,7 +86,7 @@ class TestInstancedPatternRenderer {
     @Test
     void softwareBatchesKeepTheSamePixelsAcrossAnUploadBoundary() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(713, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var driver = GL.driver();
             var calls = mock(GlDriver.class, delegatesTo(driver));
             try {

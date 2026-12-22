@@ -1,2 +1,3 @@
 # bank selector image hotspotX hotspotY; image paths are relative to this table.
+portrait/mica-and-talon:mica+mica-and-talon:talon 4 team-talon.png 23 40
 portrait 5 talon-00.png 19 37

@@ -41,12 +41,6 @@ final class S3kBlueSpheresShowcase {
     private static final int DIFFICULTY = S3kBlueSpheresAssets.TILE_DIFFICULTY;
     /** {@code move.w #1,(Player_mode).w} in loc_4DC1A: Sonic alone. */
     private static final int PLAYER_MODE = 1;
-    /**
-     * {@code Graphics_flags} bit 7 (English system). The engine models an
-     * overseas console, as the title screen and ending TM marks do, so the
-     * SK logo's "&amp; Knuckles" trademark child survives loc_5FB1A's test.
-     */
-    private static final boolean OVERSEAS = true;
 
     private final S3kBlueSpheresAssets assets;
     private final S3kBlueSpheresSession session;
@@ -836,7 +830,7 @@ final class S3kBlueSpheresShowcase {
      * then Child_Draw_Sprite (the logo is never deleted here).
      */
     private void trademarkInit(S3kBlueSpheresObject self, S3kBlueSpheresObject parent) {
-        if (!OVERSEAS) {
+        if (session.japaneseGraphics) {
             delete(self);
             return;
         }

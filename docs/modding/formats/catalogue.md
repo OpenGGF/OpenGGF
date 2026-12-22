@@ -165,8 +165,9 @@ enablement choices or code permissions appear in the index.
 
 Choose one self-contained patch for a specific stock game per ID. The SDK and
 player share data-only validation. Resolve warnings and errors before review. Include the root
-mod manifest and optionally `README.md` and `LICENSE`. The remaining inventory
-must match one of these kinds.
+mod manifest and optionally `README.md` and `LICENSE`. Packs can carry English
+text in `i18n/source/` and translations in `i18n/locales/`. The remaining
+inventory must match one of these kinds.
 
 - **MUSIC** uses audio overrides, an audio manifest and declared WAV or Ogg assets.
 - **RESKIN** uses art overrides with declared baked `.ggfs` object sheets.

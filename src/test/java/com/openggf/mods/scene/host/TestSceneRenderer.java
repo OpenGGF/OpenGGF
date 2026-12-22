@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.*;
@@ -31,7 +31,7 @@ class TestSceneRenderer {
     private GlDriver calls;
 
     @BeforeEach void open() throws Exception {
-        context = PresentationOffscreenTestContext.openConfigured(320, 224, CORE_41);
+        context = PresentationOffscreenTestContext.openConfigured(320, 224, ENGINE_CORE);
         driver = GL.driver();
         renderer.init();
         calls = mock(GlDriver.class, delegatesTo(driver));

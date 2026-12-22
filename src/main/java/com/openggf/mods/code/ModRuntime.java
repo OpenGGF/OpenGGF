@@ -111,6 +111,7 @@ public final class ModRuntime implements AutoCloseable {
                     ModContext context = new ModContext(owner, descriptor.manifest().baseGame(), assets,
                             descriptor.manifest().insertAfter(),
                             descriptor.manifest().type() == com.openggf.mods.ModType.STANDALONE, storageRoot);
+                    context.installMessages(descriptor.messages());
                     descriptor.manifest().artOverrides().forEach((key, path) ->
                             context.registerManifestArtOverride(key, new BakedSheetRef(path)));
                     ModCampaignRegistration.register(descriptor.manifest(), context);
@@ -131,7 +132,8 @@ public final class ModRuntime implements AutoCloseable {
                                     "Title entry requires an installed fault boundary");
                         }
                         currentTitleEntries.put(owner, new OwnedTitleEntry(owner, entry.label(),
-                                new OwnedSceneFactory(owner, entry.factory(), faultBoundary)));
+                                new OwnedSceneFactory(owner, entry.factory(), faultBoundary,
+                                        descriptor.messages())));
                     }
                 }
                 PatchOwner.Mod patchOwner = new PatchOwner.Mod(owner);
@@ -155,6 +157,7 @@ public final class ModRuntime implements AutoCloseable {
                                 ? new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink,
                                         "content-" + stockPlan.baseGameId())
                                 : new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink);
+                        backing.installMessages(descriptor.messages());
                         ownerRegistrations.addAll(ModPatchPlanAssembler.backingFirst(patchOwner, backing,
                                 stockPlan.explicitPatches().stream()
                                         .map(patch -> OwnerBoundGamePatch.wrap(owner, patch, faultBoundary)).toList(),

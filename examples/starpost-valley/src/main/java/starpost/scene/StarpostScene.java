@@ -166,8 +166,8 @@ public final class StarpostScene implements ModScene, DebuggableScene {
         if (art == null) {
             var status = artFailures.failures().getLast();
             failure = status.kind() == starpost.art.AssetFailures.Kind.OPTIONAL_ROM_MISSING
-                ? "STARPOST VALLEY NEEDS YOUR SONIC 1 AND S3K ROMS"
-                : "STARPOST VALLEY ART COULD NOT BE LOADED";
+                ? "scene.error.rom_missing"
+                : "scene.error.art_failed";
             return;
         }
         failure = null;
@@ -201,10 +201,11 @@ public final class StarpostScene implements ModScene, DebuggableScene {
     @Override
     public void draw(SceneContext ctx, SceneCanvas canvas) {
         if (failure != null) {
+            var m = ctx.messages();
             canvas.clear(0x000000);
-            Text.centred(canvas, failure, 96, Text.WHITE);
-            Text.centred(canvas, "CHECK ROM SETUP. ART RETRIES AFTER TWO SECONDS.", 112, Text.GREY);
-            Text.centred(canvas, "START: THE STOCK TITLE SCREEN", 136, Text.GREY);
+            Text.centred(canvas, m.text(failure), 96, Text.WHITE);
+            Text.centred(canvas, m.text("scene.error.retry_hint"), 112, Text.GREY);
+            Text.centred(canvas, m.text("scene.error.exit_hint"), 136, Text.GREY);
             return;
         }
         shell.draw(canvas);

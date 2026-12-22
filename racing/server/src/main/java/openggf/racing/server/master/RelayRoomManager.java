@@ -107,19 +107,25 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         final AtomicBoolean countPublishPending = new AtomicBoolean();
         final ArrayDeque<WorkBudget.Task> pendingVerdicts = new ArrayDeque<>();
         final ArrayDeque<WorkBudget.Task> pendingBroker = new ArrayDeque<>();
+        // Official rooms only: starts rounds in place of a host, on the room's loop.
+        final OfficialRoundPolicy policy;
         String lastTrack;
         String lastChatMode;
 
         RelayLifetime(SessionRegistry.RoomEntry entry, RoomAccess access,
-                      WorkBudget.Reservation retirement) {
+                      WorkBudget.Reservation retirement, OfficialRoundPolicy policy) {
             this.entry = entry;
             this.access = access;
             this.retirement = retirement;
+            this.policy = policy;
             lastTrack = trackKey(entry.descriptor()) + "|" + entry.descriptor().mode();
             lastChatMode = access.room().descriptor().chatMode();
         }
 
         boolean current() { return !closing.get() && rooms.get(entry.roomId()) == this; }
+
+        /** Master-owned official room: only these are spot-checked and need company for credit. */
+        boolean official() { return policy != null; }
 
         void retire(String reason) {
             synchronized (this) {
@@ -335,11 +341,26 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     @Override
     public CompletableFuture<PreparedRoom> prepareRelayRoom(SessionRegistry.RoomEntry entry,
                                                            RoomPassword password) {
+        return prepare(entry, password, null);
+    }
+
+    /**
+     * Prepares an official room: a public relay room with no owner whose rounds
+     * {@link OfficialRoundPolicy} starts. Publish it with no invite service.
+     */
+    public CompletableFuture<PreparedRoom> prepareOfficialRoom(SessionRegistry.RoomEntry entry,
+                                                              OfficialRoomConfig official) {
+        return prepare(entry, null, new OfficialRoundPolicy(official, clock));
+    }
+
+    private CompletableFuture<PreparedRoom> prepare(SessionRegistry.RoomEntry entry,
+                                                    RoomPassword password,
+                                                    OfficialRoundPolicy policy) {
         RelayLifetime lifetime;
         synchronized (lifetimes) {
             if (closed) return CompletableFuture.failedFuture(
                     new IllegalStateException("relay manager is closed"));
-            lifetime = buildRoom(entry, password);
+            lifetime = buildRoom(entry, password, policy);
         }
         RoomAccess access = lifetime.access;
         return access.room().ready().handle((ignored, failure) -> {
@@ -382,12 +403,13 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         }
     }
 
-    private RelayLifetime buildRoom(SessionRegistry.RoomEntry entry, RoomPassword password) {
+    private RelayLifetime buildRoom(SessionRegistry.RoomEntry entry, RoomPassword password,
+                                    OfficialRoundPolicy policy) {
         WorkBudget.Reservation retirement = WorkBudget.PROCESS.tryReserve(lifecycleWork,
                 lifecycleWork, new WorkBudget.Cost(1, 0)).orElseThrow(
                         () -> new IllegalStateException("relay retirement capacity unavailable"));
         try {
-            return buildRoom(entry, password, retirement);
+            return buildRoom(entry, password, policy, retirement);
         } catch (RuntimeException | Error failure) {
             retirement.close();
             throw failure;
@@ -395,6 +417,7 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     }
 
     private RelayLifetime buildRoom(SessionRegistry.RoomEntry entry, RoomPassword password,
+                                    OfficialRoundPolicy officialPolicy,
                                     WorkBudget.Reservation retirement) {
         AtomicReference<RelayLifetime> lifetime = new AtomicReference<>();
         ControlMessage.RoomDescriptor descriptor = entry.descriptor();
@@ -405,16 +428,26 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                 entry.determinismFingerprint(), entry.voteTrackKeys(),
                 descriptor.verified(), descriptor.accessPolicy(), password, entry.instanceId(),
                 policy.relayChatMode(descriptor.chatMode()));
+        // The round owner is the room's registered host. An official room registers the master's
+        // own fingerprint, which no member can prove, so nobody in it holds owner powers (start,
+        // rules, chat mode, invites); OfficialRoundPolicy starts its rounds instead.
         RoomHostHooks hooks = new RoomHostHooks(descriptor.maxPlayers() > 8,
                 (fingerprint, memberSince) ->
                         !isNewPlayer(fingerprint)
                                 || clock.getAsLong() - memberSince
                                 > TrustLadder.NEW_CHAT_MUTE_MILLIS,
-                (fingerprint, clean) -> toBroker(lifetime.get(), retainedBytes(fingerprint), () -> {
-                    if (clean) {
-                        ladder.onCleanRound(fingerprint);
-                    }
-                }), entry.hostFingerprint(), fingerprint ->
+                (fingerprint, clean) -> {
+                    // In an official room nobody hosts, so one player alone could farm trust from
+                    // an empty room: a finish earns credit only when another admitted player
+                    // finished the same round too. Player rooms keep the plain rule.
+                    boolean credited = clean && (officialPolicy == null
+                            || admittedFinishers(lifetime.get().access.room()) >= 2);
+                    toBroker(lifetime.get(), retainedBytes(fingerprint), () -> {
+                        if (credited) {
+                            ladder.onCleanRound(fingerprint);
+                        }
+                    });
+                }, entry.hostFingerprint(), fingerprint ->
                 isNewPlayer(fingerprint),
                 this::knownVoteTrack, entry.roomId(), new RoomHostHooks.VerificationHooks() {
                     @Override
@@ -432,6 +465,11 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                 com.openggf.net.protocol.ChatMode.parse(policy.chatModeLimit()));
         RoomHost room = new RoomHost(config, masterIdentity, clock, profiles, hooks);
         RoomRoundAccess.configureIdentity(room, descriptor);
+        // A soft-banned identity may not ready in a master room (see TrustLadder).
+        if (ladder != null) {
+            RoomRoundAccess.refuseParticipation(room, fingerprint ->
+                    ladder.isSoftBanned(fingerprint) ? TrustLadder.SOFT_BAN_REFUSAL : null);
+        }
         RoomRoundAccess.onPendingResultExpiry(room, result -> toBroker(lifetime.get(),
                 retainedBytes(entry.roomId(), result.participantId(),
                         result.finish().inputRecordingHashHex()), () ->
@@ -448,7 +486,7 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         RoomAccess access = new RoomAccess(room, loop);
         if (!retirement.transfer(access.lifecycleWork()))
             throw new IllegalStateException("relay retirement destination unavailable");
-        RelayLifetime owned = new RelayLifetime(entry, access, retirement);
+        RelayLifetime owned = new RelayLifetime(entry, access, retirement, officialPolicy);
         lifetime.set(owned);
         lifetimes.add(owned);
         return owned;
@@ -474,8 +512,38 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
 
     @Override
     public void hostLeft(String roomId) {
+        retire(roomId, "relay host left");
+    }
+
+    /** Closes a live relay room, telling its members {@code reason}; false when none is open. */
+    public boolean retire(String roomId, String reason) {
         RelayLifetime lifetime = rooms.get(roomId);
-        if (lifetime != null) lifetime.retire("relay host left");
+        if (lifetime == null) return false;
+        lifetime.retire(reason);
+        return true;
+    }
+
+    /**
+     * Kicks every connection of {@code fingerprint} from relay room {@code roomId} with
+     * {@code reason}, on the room's own loop; false when the room is gone or busy.
+     */
+    @Override
+    public boolean removeIdentity(String roomId, String fingerprint, String reason) {
+        RelayLifetime lifetime = rooms.get(roomId);
+        return lifetime != null && toRoom(lifetime, retainedBytes(fingerprint, reason),
+                () -> RoomRoundAccess.removeIdentity(lifetime.access.room(), fingerprint, reason),
+                () -> { });
+    }
+
+    /** Distinct admitted identities with a finish this round; read on the room's loop. */
+    private static long admittedFinishers(RoomHost room) {
+        Set<String> admitted = new java.util.HashSet<>();
+        for (ControlMessage.PlayerInfo player : room.players()) admitted.add(player.fingerprint());
+        return RoomRoundAccess.results(room).stream()
+                .map(RoomRoundAccess.Result::fingerprint)
+                .filter(admitted::contains)
+                .distinct()
+                .count();
     }
 
     public Optional<RoomAccess> find(String roomId) {
@@ -511,7 +579,10 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                             == com.openggf.net.hub.HostRoundEngine.Phase.ROUND_END) {
                         selectSpotChecks(lifetime);
                     }
-                    ControlMessage.RoomDescriptor descriptor = access.room().descriptor();
+                    if (lifetime.policy != null) lifetime.policy.afterTick(access.room());
+                    // An official room lists the track it races next once its lobby announces it.
+                    ControlMessage.RoomDescriptor descriptor = lifetime.policy != null
+                            ? lifetime.policy.listing(access.room()) : access.room().descriptor();
                     String previousMode = lifetime.lastChatMode;
                     if (!descriptor.chatMode().equals(previousMode)) {
                         String owner = lifetime.entry.hostFingerprint();
@@ -565,8 +636,10 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     private void selectSpotChecks(RelayLifetime lifetime) {
         RoomHost room = lifetime.access.room();
         String roomId = lifetime.entry.roomId();
-        if (lifetime.closing.get() || verificationConfig == null || verificationJobs == null || verifiers == null
-                || room.descriptor().verified()) {
+        // Spot checks are for master-owned official rooms only: a player's own casual room is
+        // never checked. Verified rooms verify every finish instead.
+        if (lifetime.closing.get() || !lifetime.official() || verificationConfig == null
+                || verificationJobs == null || verifiers == null || room.descriptor().verified()) {
             return;
         }
         WorkBudget.Reservation reserved = reserveBroker(lifetime,
@@ -735,6 +808,11 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                                     boolean spotCheck, List<VerificationJobQueue.SwapReceipt> swaps,
                                     VerificationJobQueue.LaunchPolicy launchPolicy) {
         if (closed || verificationConfig == null || verificationJobs == null) {
+            return;
+        }
+        RelayLifetime checked = rooms.get(roomId);
+        if (spotCheck && (checked == null || !checked.official())) {
+            // Whatever asked, a casual finish is checked only in an official room.
             return;
         }
         long deadlineSeconds = spotCheck ? verificationConfig.uploadDeadlineSeconds()

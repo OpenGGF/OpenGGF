@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "settings.key.display_japanese_graphics.label": "Japanese graphics",
+  "@settings.key.display_japanese_graphics.label": {
+    "description": "Settings label for the Japanese console artwork in Sonic 2 and Sonic 3 & Knuckles."
+  },
+  "settings.key.display_japanese_graphics.help": "Show Miles instead of Tails and hide trademark symbols in Sonic 2 and Sonic 3 & Knuckles.",
+  "@settings.key.display_japanese_graphics.help": {
+    "description": "Miles and Tails refer to the same character. The original artwork uses these names in Latin letters."
+  },
   "settings.key.display_sprite_scanline_limit.label": "Sprite scanline limit",
   "@settings.key.display_sprite_scanline_limit.label": {
     "description": "Settings label for stable configuration key DISPLAY_SPRITE_SCANLINE_LIMIT (display.spriteScanlineLimit)."
@@ -1008,6 +1016,14 @@
   "@settings.key.launch_s3k_main_character.help": {
     "description": "Settings help for stable configuration key LAUNCH_S3K_MAIN_CHARACTER. Technical YAML documentation remains separate."
   },
+  "settings.key.launch_s3k_soundtrack.label": "Soundtrack",
+  "@settings.key.launch_s3k_soundtrack.label": {
+    "description": "Music selection in Sonic 3 & Knuckles Game Setup."
+  },
+  "settings.key.launch_s3k_soundtrack.help": "Changes music and jingles. Sound effects stay the same.",
+  "@settings.key.launch_s3k_soundtrack.help": {
+    "description": "Help for the Sonic 3 & Knuckles soundtrack selection."
+  },
   "settings.key.launch_s3k_sidekick.label": "S3K: Sidekick",
   "@settings.key.launch_s3k_sidekick.label": {
     "description": "Settings label for stable configuration key LAUNCH_S3K_SIDEKICK (launch.s3k.sidekick)."
@@ -1032,11 +1048,11 @@
   "@settings.key.discord_rich_presence_show_timer.help": {
     "description": "Settings help for stable configuration key DISCORD_RICH_PRESENCE_SHOW_TIMER. Technical YAML documentation remains separate."
   },
-  "settings.key.discord_rich_presence_show_zone.label": "Show zone and act in Discord",
+  "settings.key.discord_rich_presence_show_zone.label": "Show zone or stage in Discord",
   "@settings.key.discord_rich_presence_show_zone.label": {
     "description": "Settings label for stable configuration key DISCORD_RICH_PRESENCE_SHOW_ZONE (discord.showZone)."
   },
-  "settings.key.discord_rich_presence_show_zone.help": "Show the zone and act in Discord.",
+  "settings.key.discord_rich_presence_show_zone.help": "Show the zone and act, special stage number or bonus stage name in Discord.",
   "@settings.key.discord_rich_presence_show_zone.help": {
     "description": "Settings help for stable configuration key DISCORD_RICH_PRESENCE_SHOW_ZONE. Technical YAML documentation remains separate."
   },
@@ -1595,6 +1611,10 @@
   "settings.value.size": "Size",
   "@settings.value.size": {
     "description": "OpenGGF host UI: settings.value.size. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.s3": "Sonic 3",
+  "@settings.value.s3": {
+    "description": "Original Sonic 3 music in the Sonic 3 & Knuckles soundtrack selection."
   },
   "settings.value.s3k": "Sonic 3 & Knuckles",
   "@settings.value.s3k": {

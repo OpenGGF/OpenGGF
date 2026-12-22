@@ -151,6 +151,8 @@ class TestArchUnitRules {
             "level -> platform",
             "sprites -> platform",
             "tools -> platform",
+            // Offscreen capture contexts share the desktop window's OpenGL version fallback.
+            "tools -> desktop",
             "trace -> platform",
             "util -> platform",
             // Factory-only Jackson setup is shared across hosts, without engine callbacks.
@@ -169,6 +171,7 @@ class TestArchUnitRules {
             // activates only the graphics text context; it owns no gameplay service.
             "editor -> i18n",
             "game -> i18n",
+            "testmode -> i18n",
             "i18n -> graphics",
             "audio -> configuration",
             "audio -> data",
@@ -720,6 +723,9 @@ class TestArchUnitRules {
                             // only the authored scene adapter can enter Playback/Control. The
                             // Stageplay owner guard rejects its runtime implementation dependencies.
                             .ignoreDependency(authoredStageplayServiceOwner(), authoredStageplayPublicTargets())
+                            // Mod scenes play an owned cutscene through the public handle; only the
+                            // scene contract, its fault-boundary wrapper and the scene host name it.
+                            .ignoreDependency(sceneCutsceneHost(), sceneCutsceneTargets())
                             // @ModApi and @EngineOnly are compatibility metadata, not runtime collaboration.
                             .ignoreDependency(DescribedPredicate.alwaysTrue(), modApiMarkerType())
                             // Release tooling reads the inventory but is not runtime orchestration.
@@ -743,8 +749,15 @@ class TestArchUnitRules {
 
     @ArchTest
     static final ArchRule desktop_composition_is_selected_through_platform_services =
-            noClasses().that().resideOutsideOfPackage("com.openggf.desktop..")
+            noClasses().that().resideOutsideOfPackages("com.openggf.desktop..", "com.openggf.tools..")
                     .should().dependOnClassesThat().resideInAPackage("com.openggf.desktop..");
+
+    @ArchTest
+    static final ArchRule desktop_tools_share_only_the_context_version_policy =
+            noClasses().that().resideInAPackage("com.openggf.tools..")
+                    .should().dependOnClassesThat(JavaClass.Predicates.resideInAPackage("com.openggf.desktop..")
+                            .and(DescribedPredicate.not(JavaClass.Predicates.equivalentTo(
+                                    com.openggf.desktop.DesktopGlProfile.class))));
 
     @ArchTest
     static void core_runtime_cycle_cluster_does_not_gain_top_level_edges(JavaClasses classes) {
@@ -830,7 +843,11 @@ class TestArchUnitRules {
     }
 
     private static boolean stageplayCoreType(String name) {
-        return Set.of("StageplayDocument", "StageplayTimeline", "StageplayController", "StageplayStore", "StageplayControl", "StageplayDialogue")
+        return Set.of("StageplayDocument", "StageplayTimeline", "StageplayController", "StageplayStore", "StageplayControl", "StageplayDialogue",
+                        // The ROM gesture catalog validates Live presentation markers; it is a plain value table.
+                        "StageplayGestures",
+                        // A saved scene is the document plus its props and holds: plain values beside it.
+                        "StageplayScene", "StageplayStaging", "StageplayStagingJson")
                 .stream().anyMatch(owner -> typeOrNested(name, "com.openggf.stageplay." + owner));
     }
 
@@ -844,20 +861,21 @@ class TestArchUnitRules {
             // runtime player, mutable document or playback service is admitted here.
             java.util.Map.entry("com.openggf.editor.stageplay.StageplayMenuPresentation",
                     Set.of("com.openggf.stageplay.StageplayDocument$PuppetCommandKind")),
-            java.util.Map.entry("com.openggf.editor.stageplay.StageplayWorkspace", Set.of("com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayDialogue", "com.openggf.stageplay.runtime.StageplayObjectInspection", "com.openggf.stageplay.editor.StageplayRouteJob", "com.openggf.stageplay.editor.StageplayRouteOverlay", "com.openggf.stageplay.route.StageplayRouteContract", "com.openggf.stageplay.route.StageplayRouteFootprint", "com.openggf.stageplay.route.StageplayRouteProtocol", "com.openggf.stageplay.route.StageplayRouteRequest", "com.openggf.stageplay.route.StageplayRouteResult", "com.openggf.stageplay.StageplaySpeech",
+            java.util.Map.entry("com.openggf.editor.stageplay.StageplayWorkspace", Set.of("com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayDialogue", "com.openggf.stageplay.runtime.StageplayObjectInspection", "com.openggf.stageplay.editor.StageplayRouteJob", "com.openggf.stageplay.editor.StageplayRouteOverlay", "com.openggf.stageplay.route.StageplayRouteContract", "com.openggf.stageplay.route.StageplayRouteFootprint", "com.openggf.stageplay.route.StageplayRouteProtocol", "com.openggf.stageplay.route.StageplayRouteRequest", "com.openggf.stageplay.route.StageplayRouteResult", "com.openggf.stageplay.StageplaySpeech",
                     // Frozen input rows open in the route tape editor through Stageplay's own translation.
                     "com.openggf.stageplay.route.StageplayRoutes")),
             // Live/Posed/Held names and the player mode-switch edits read and rebuild document values only.
             java.util.Map.entry("com.openggf.editor.stageplay.StageplayModeNames", Set.of("com.openggf.stageplay.StageplayDocument")),
+            java.util.Map.entry("com.openggf.editor.stageplay.StageplayPropAuthoring", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.runtime.StageplayPropArt")),
             java.util.Map.entry("com.openggf.editor.stageplay.StageplayObjectAuthoring", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayObjectCatalog", "com.openggf.stageplay.runtime.StageplayObjectInspection")),
             java.util.Map.entry("com.openggf.editor.hud.StageplayHud", Set.of("com.openggf.stageplay.editor.StageplayRouteOverlay", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayDialogue", "com.openggf.stageplay.StageplayTimeline$CameraPose")),
-            java.util.Map.entry("com.openggf.tools.StageplayTool", Set.of("com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayLiveWorld", "com.openggf.stageplay.StageplaySpeech")),
-            java.util.Map.entry("com.openggf.tools.StageplayScriptCompiler", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline")),
-            java.util.Map.entry("com.openggf.tools.StageplayScriptDecompiler", Set.of("com.openggf.stageplay.StageplayDocument")),
+            java.util.Map.entry("com.openggf.tools.StageplayTool", Set.of("com.openggf.stageplay.runtime.StageplayPropArt", "com.openggf.stageplay.runtime.StageplayAssets", "com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayStagingJson", "com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayLiveWorld", "com.openggf.stageplay.StageplaySpeech", "com.openggf.stageplay.StageplayGestures")),
+            java.util.Map.entry("com.openggf.tools.StageplayScriptCompiler", Set.of("com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayStagingJson", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayGestures")),
+            java.util.Map.entry("com.openggf.tools.StageplayScriptDecompiler", Set.of("com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayStagingJson", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayGestures")),
             java.util.Map.entry("com.openggf.tools.StageplayObjectCoverageTool", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayObjectCatalog")),
-            java.util.Map.entry("com.openggf.tools.StageplayPreviewTool", Set.of("com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayLiveWorld", "com.openggf.stageplay.runtime.StageplayAssets", "com.openggf.stageplay.runtime.StageplayRomTransport", "com.openggf.stageplay.runtime.StageplayPreviewAssets", "com.openggf.stageplay.runtime.StageplayProcessInput")),
-            java.util.Map.entry("com.openggf.tools.StageplayCaptureTool", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.runtime.StageplayAudio", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayRenderer", "com.openggf.stageplay.runtime.StageplayLiveWorld", "com.openggf.stageplay.runtime.StageplayRomTransport")),
-            java.util.Map.entry("com.openggf.tools.StageplayRouteTool", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.runtime.StageplayAssets", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayProcessInput", "com.openggf.stageplay.runtime.StageplayRomTransport", "com.openggf.stageplay.route.StageplayRouteAssets", "com.openggf.stageplay.route.StageplayRouteContract", "com.openggf.stageplay.route.StageplayRouteFootprint", "com.openggf.stageplay.route.StageplayRouteInputs", "com.openggf.stageplay.route.StageplayRoutePlanner", "com.openggf.stageplay.route.StageplayRouteProtocol", "com.openggf.stageplay.route.StageplayRouteRequest", "com.openggf.stageplay.route.StageplayRouteResult")));
+            java.util.Map.entry("com.openggf.tools.StageplayPreviewTool", Set.of("com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayStagingJson", "com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayLiveWorld", "com.openggf.stageplay.runtime.StageplayAssets", "com.openggf.stageplay.runtime.StageplayRomTransport", "com.openggf.stageplay.runtime.StageplayPreviewAssets", "com.openggf.stageplay.runtime.StageplayProcessInput")),
+            java.util.Map.entry("com.openggf.tools.StageplayCaptureTool", Set.of("com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayStagingJson", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.runtime.StageplayAudio", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayRenderer", "com.openggf.stageplay.runtime.StageplayLiveWorld", "com.openggf.stageplay.runtime.StageplayRomTransport")),
+            java.util.Map.entry("com.openggf.tools.StageplayRouteTool", Set.of("com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayStagingJson", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.runtime.StageplayAssets", "com.openggf.stageplay.runtime.StageplayResources", "com.openggf.stageplay.runtime.StageplayProcessInput", "com.openggf.stageplay.runtime.StageplayRomTransport", "com.openggf.stageplay.route.StageplayRouteAssets", "com.openggf.stageplay.route.StageplayRouteContract", "com.openggf.stageplay.route.StageplayRouteFootprint", "com.openggf.stageplay.route.StageplayRouteInputs", "com.openggf.stageplay.route.StageplayRoutePlanner", "com.openggf.stageplay.route.StageplayRouteProtocol", "com.openggf.stageplay.route.StageplayRouteRequest", "com.openggf.stageplay.route.StageplayRouteResult")));
 
     private static final java.util.Map<String, Set<String>> STAGEPLAY_RUNTIME_OWNERS = java.util.Map.ofEntries(
             // Speech planning reads ROM-free object role metadata; only the synthesizer owns chip access.
@@ -865,6 +883,10 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplaySpeechSynth", Set.of("audio")),
             java.util.Map.entry("com.openggf.stageplay.StageplayPlayback", Set.of("audio", "control", "data", "game", "graphics", "io", "level", "mods")),
             java.util.Map.entry("com.openggf.stageplay.StageplayObjectCatalog", Set.of("game", "level")),
+            // A mod loads its cutscene through its registration context; the scene host's run
+            // reads that scene's ROM library and the engine audio manager.
+            java.util.Map.entry("com.openggf.stageplay.StageplayCutscene", Set.of("mods")),
+            java.util.Map.entry("com.openggf.stageplay.StageplayCutsceneRun", Set.of("audio", "mods")),
             // Frozen input tracks: route rows through the recorded-input conversion (route, debug).
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayLiveWorld", Set.of("platform", "audio", "camera", "configuration", "control", "data", "debug", "game", "graphics", "level", "mods", "physics", "route", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayOfflinePreview", Set.of("platform", "audio", "data", "game", "mods")),
@@ -881,14 +903,18 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayDonorEffects", Set.of("audio", "game", "level", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayNativeCast", Set.of("data", "game", "graphics", "level", "mods", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayObjectCast", Set.of("game", "level")),
+            // Prop pictures: PNG decode (io) into native directed-visual tiles (level).
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayPropArt", Set.of("platform", "level")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayObjectTemplateBake", Set.of("audio", "camera", "configuration", "data", "game", "graphics", "level", "mods", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayPreviewAssets", Set.of("io")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayRomTransport", Set.of("data")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldModule", Set.of("game", "level")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldPresentation", Set.of("platform", "graphics", "level", "util")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayEditorSession", Set.of("platform", "audio", "data", "game", "mods")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayExportJob", Set.of("platform", "data")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteJob", Set.of("platform", "data")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayEditorSession", Set.of("platform", "audio", "data", "game", "i18n", "mods")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayExportJob", Set.of("platform", "data", "i18n")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteJob", Set.of("platform", "data", "i18n")),
+            // Authoring-only route review wording; it reads host catalog text and no runtime service.
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteOverlay", Set.of("i18n")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayVisualSupport", Set.of("physics")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayObjectRoutePlanner", Set.of("level", "physics")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayRouteAssets", Set.of("io")),
@@ -903,11 +929,48 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.route.StageplayRouteSteering", Set.of("sprites")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayMovementIntent", Set.of("sprites")));
 
+    /** The mod-scene cutscene boundary: the scene API, its fault-boundary wrapper and the scene host. */
+    private static boolean sceneCutsceneHostType(String origin) {
+        return origin.equals("com.openggf.mods.scene.ModScene") || origin.equals("com.openggf.mods.scene.SceneContext")
+                || typeOrNested(origin, "com.openggf.mods.code.OwnedSceneFactory")
+                || typeOrNested(origin, "com.openggf.mods.scene.host.ModSceneHost");
+    }
+
+    /** Scene contracts see the public handle; only the scene host drives the engine-internal run. */
+    private static boolean sceneCutsceneTarget(String origin, String target) {
+        return typeOrNested(target, "com.openggf.stageplay.StageplayCutscene")
+                || typeOrNested(origin, "com.openggf.mods.scene.host.ModSceneHost")
+                && typeOrNested(target, "com.openggf.stageplay.StageplayCutsceneRun");
+    }
+
+    private static DescribedPredicate<JavaClass> sceneCutsceneHost() {
+        return new DescribedPredicate<>("the mod scene contract and host that play Stageplay cutscenes") {
+            @Override public boolean test(JavaClass input) { return sceneCutsceneHostType(input.getName()); }
+        };
+    }
+
+    private static DescribedPredicate<JavaClass> sceneCutsceneTargets() {
+        return new DescribedPredicate<>("the Stageplay cutscene handle and its scene-host run") {
+            @Override public boolean test(JavaClass input) {
+                if (input.isArray()) input = input.getBaseComponentType();
+                return typeOrNested(input.getName(), "com.openggf.stageplay.StageplayCutscene")
+                        || typeOrNested(input.getName(), "com.openggf.stageplay.StageplayCutsceneRun");
+            }
+        };
+    }
+
     private static boolean approvedStageplayConsumer(String origin, String target) {
         if (typeOrNested(origin, "com.openggf.mods.code.AuthoredStageplayServices"))
             return authoredStageplayPublicTarget(target);
+        if (sceneCutsceneHostType(origin)) return sceneCutsceneTarget(origin, target);
+        // Capture rows read only a playing cutscene's dialogue observation.
+        if (typeOrNested(origin, "com.openggf.tools.GameplayCaptureSession")
+                || typeOrNested(origin, "com.openggf.ModSceneCaptureAccess"))
+            return target.equals("com.openggf.stageplay.StageplayCutsceneRun$DialogueState");
         if (typeOrNested(origin, "com.openggf.editor.project.EditorCampaignResources"))
             return typeOrNested(target, "com.openggf.stageplay.StageplayDocument")
+                    || typeOrNested(target, "com.openggf.stageplay.StageplayScene")
+                    || typeOrNested(target, "com.openggf.stageplay.StageplayStaging")
                     || target.equals("com.openggf.stageplay.StageplayStore")
                     || target.equals("com.openggf.stageplay.runtime.StageplayAssets");
         return STAGEPLAY_CONSUMERS.entrySet().stream().anyMatch(entry ->
@@ -949,6 +1012,14 @@ class TestArchUnitRules {
                 "com.openggf.stageplay.runtime.StageplayAssets"));
         assertTrue(!approvedStageplayConsumer("com.openggf.mods.code.ModRuntime",
                 "com.openggf.stageplay.StageplayPlayback"));
+        assertTrue(approvedStageplayConsumer("com.openggf.mods.scene.SceneContext",
+                "com.openggf.stageplay.StageplayCutscene"));
+        assertTrue(!approvedStageplayConsumer("com.openggf.mods.scene.SceneContext",
+                "com.openggf.stageplay.StageplayCutsceneRun"));
+        assertTrue(!approvedStageplayConsumer("com.openggf.mods.scene.host.ModSceneHost",
+                "com.openggf.stageplay.StageplayPlayback"));
+        assertTrue(!approvedStageplayConsumer("com.openggf.tools.GameplayCaptureSession",
+                "com.openggf.stageplay.StageplayCutsceneRun"));
         assertTrue(approvedStageplayConsumer("com.openggf.editor.render.EditorCanvasRenderPass",
                 "com.openggf.stageplay.runtime.StageplayWorldPresentation"));
         assertTrue(!approvedStageplayConsumer("com.openggf.editor.render.EditorCanvasRenderPass",

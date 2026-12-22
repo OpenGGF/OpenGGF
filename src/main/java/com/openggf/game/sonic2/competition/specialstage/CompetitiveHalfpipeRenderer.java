@@ -248,7 +248,7 @@ public final class CompetitiveHalfpipeRenderer {
         List<Sprite> out = new ArrayList<>();
         // Obj5E/Obj87 use separate Sonic/Miles counters in VS mode; no TOTAL object is created.
         raw(out, 0, 2, false, HUD_MAP, 0, 0x80, 0, 0x1FA, 0, false, false);
-        raw(out, 0, 2, false, HUD_MAP, 2, 0x80, 0, 0x1FA, 0, false, false);
+        raw(out, 0, 2, false, HUD_MAP, data.tailsName.nameFrame, 0x80, 0, 0x1FA, 0, false, false);
         digits(out, p1rings, 0x48);
         digits(out, p2rings, 0xE0);
         // Obj87 loc_75DE is a later multi-sprite object. FixBugs=0 displays its
@@ -328,7 +328,7 @@ public final class CompetitiveHalfpipeRenderer {
                 case TAIL -> nativePlayer(geometry, players.get(draw.owner()), draw, true);
                 case HUD -> {
                     raw(geometry, 0, 0, false, HUD_MAP, 0, 0x80, 0, 0x1FA, 0, false, false);
-                    raw(geometry, 0, 0, false, HUD_MAP, 2, 0x80, 0, 0x1FA, 0, false, false);
+                    raw(geometry, 0, 0, false, HUD_MAP, data.tailsName.nameFrame, 0x80, 0, 0x1FA, 0, false, false);
                 }
                 case COUNTERS -> {
                     digits(geometry, draw.x(), 0x48);

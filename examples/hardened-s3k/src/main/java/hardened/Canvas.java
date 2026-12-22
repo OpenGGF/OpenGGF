@@ -4,9 +4,11 @@ import com.openggf.control.ButtonPrompts;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -18,8 +20,13 @@ final class Canvas {
     static final int LINE_CHARS = 31;
     static final int GOLD = 0xFFE3A3, MINT = 0xD5EFDC, SAGE = 0xA4D0BB, MUTED = 0xB9CEC5;
     static final int AMBER = 0xFFCF74, ALERT = 0xFF6A4D, CLEAR = 0x9CEB9C, INK = 0x102326;
+    private static final String COMPACT_EXTRA = " .:-_/+><=!?%[]()*, '&;@$#";
+    private final ModMessages messages;
     private LevelOverlayCanvas pixels;
     private String confirm = "ENTER", back = "ESC", direction = "ARROWS", start = "START";
+
+    Canvas() { this(null); }
+    Canvas(ModMessages messages) { this.messages = messages; }
 
     /** The host owns graphics. Keep the drawing surface only during this callback. */
     void draw(GraphicsManager graphics, Runnable body) {
@@ -39,26 +46,74 @@ final class Canvas {
         rect(x, y, w, 1, rgb); rect(x, y + h - 1, w, 1, rgb);
         rect(x, y, 1, h, rgb); rect(x + w - 1, y, 1, h, rgb);
     }
+    static boolean fitsCompact(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            boolean asciiAlnum = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+            if (!asciiAlnum && COMPACT_EXTRA.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
+    /** Arabic, Devanagari, Bengali and Thai: the host draws their joined or stacked letters in a taller line. */
+    static boolean tall(String value) {
+        return value.chars().anyMatch(c -> c >= 0x0600 && c <= 0x06FF || c >= 0x0900 && c <= 0x09FF
+                || c >= 0x0E00 && c <= 0x0E7F);
+    }
     void label(String value, int x, int y, int rgb, int scale) {
-        CompactFont.shadowed(pixels, value, x, y, scale, 0xff000000 | rgb, 0xff000000);
+        if (fitsCompact(value)) {
+            CompactFont.shadowed(pixels, value, x, y, scale, 0xff000000 | rgb, 0xff000000);
+        } else {
+            // A tall line starts higher, so it stands on about the same row as the others.
+            pixels.text(value, x, tall(value) ? y - 4 : y, 0xff000000 | rgb);
+        }
     }
     void label(String value, int x, int y, int rgb) { label(value, x, y, rgb, 1); }
-    int width(String value, int scale) { return CompactFont.width(value, scale); }
+    int width(String value, int scale) {
+        if (fitsCompact(value)) return CompactFont.width(value, scale);
+        return pixels != null ? pixels.textWidth(value) : value.length() * 8;
+    }
     void center(String value, int y, int rgb, int scale) {
-        label(value, (WIDTH - width(value, scale)) / 2, y, rgb, scale);
+        label(value, Math.max(4, (WIDTH - width(value, scale)) / 2), y, rgb, scale);
     }
     void center(String value, int y, int rgb) { center(value, y, rgb, 1); }
     /** Headline at 2x when it fits the panel, otherwise at the always-legible 1x. */
     void headline(String value, int y, int rgb) {
-        int scale = value.length() <= 16 ? 2 : 1;
-        center(value, scale == 2 ? y : y + 5, rgb, scale);
+        boolean doubleScale = fitsCompact(value) && CompactFont.width(value, 2) <= WIDTH - 28;
+        int scale = doubleScale ? 2 : 1;
+        center(value, doubleScale ? y : y + (fitsCompact(value) ? 5 : 2), rgb, scale);
     }
     /** Centered greedy word wrap for runtime text such as a fault reason. */
     int centerWrapped(String value, int y, int rgb, int maxLines) {
-        var lines = wrap(value.toUpperCase(Locale.ROOT), LINE_CHARS);
+        String tag = messages != null ? messages.languageTag() : "en";
+        var lines = wrapPixels(value, WIDTH - 36, tag);
         int count = Math.min(maxLines, lines.size());
-        for (int line = 0; line < count; line++) center(lines.get(line), y + line * 12, rgb);
+        int pitch = fitsCompact(value) ? 12 : 16;
+        for (int line = 0; line < count; line++) center(lines.get(line), y + line * pitch, rgb);
         return count;
+    }
+    List<String> wrapPixels(String value, int maxWidth, String languageTag) {
+        var lines = new ArrayList<String>();
+        for (String paragraph : value.split("\n", -1)) {
+            String trimmed = paragraph.strip();
+            if (trimmed.isEmpty()) continue;
+            BreakIterator breaks = BreakIterator.getLineInstance(Locale.forLanguageTag(languageTag));
+            breaks.setText(trimmed);
+            StringBuilder current = new StringBuilder();
+            int start = breaks.first();
+            for (int end = breaks.next(); end != BreakIterator.DONE; start = end, end = breaks.next()) {
+                String token = trimmed.substring(start, end);
+                String candidate = (current.toString() + token).stripTrailing();
+                if (!current.isEmpty() && width(candidate, 1) > maxWidth) {
+                    lines.add(current.toString().stripTrailing());
+                    current.setLength(0);
+                    current.append(token.stripLeading());
+                } else {
+                    current.append(token);
+                }
+            }
+            if (!current.isEmpty()) lines.add(current.toString().stripTrailing());
+        }
+        return lines;
     }
     static List<String> wrap(String value, int limit) {
         var lines = new ArrayList<String>();
@@ -81,14 +136,15 @@ final class Canvas {
     }
     /** Selected-row bar with arrow cursors, matching the title and result menus. */
     void option(String value, int y, boolean selected, int blinkTick) {
+        boolean compact = fitsCompact(value);
         if (selected) {
-            rect(36, y - 3, 248, 15, 0x3E6650);
-            border(36, y - 3, 248, 15, 0x6E9C80);
+            rect(24, y - 3, 272, compact ? 15 : 18, 0x3E6650);
+            border(24, y - 3, 272, compact ? 15 : 18, 0x6E9C80);
             int nudge = blinkTick / 16 % 2;
-            label(">", 44 + nudge, y, AMBER);
-            label("<", 267 - nudge, y, AMBER);
+            label(">", 30 + nudge, compact ? y : y + 2, AMBER);
+            label("<", 282 - nudge, compact ? y : y + 2, AMBER);
         }
-        center(value, y, selected ? GOLD : MUTED);
+        center(value, compact ? y : y - 1, selected ? GOLD : MUTED);
     }
 
     /**

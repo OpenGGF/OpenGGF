@@ -1,18 +1,21 @@
 # Publishing a GitHub release
 
-**Pushing `master` automatically publishes a release** after validation and
-all native and universal-JAR builds succeed. No manual dispatch is required.
-The workflow is `.github/workflows/release.yml`; read its definition at the
-commit being investigated when diagnosing a run.
+**Pushing `master` automatically publishes a release** after the policy check,
+hosted tests, Windows and Linux builds and both universal JARs pass.
+The release can proceed if the macOS build fails. Complete the
+[local ROM checks](#local-exact-candidate-rom-qualification) on the exact
+commit before pushing. The automatic job does not wait for those checks.
+When diagnosing a run, read `.github/workflows/release.yml` at the commit
+that ran.
 
 ## Trigger and outcome
 
 | Action | Publish job |
 |---|---|
 | Push to `master` | Publishes after required builds succeed, provided the version tag is new. |
-| Pull request (any base, non-draft) | Release workflow does not run. CI runs branch policy, the bounded smoke suite and guards, without native packaging. |
-| Manual Release dispatch | Public release preparation: full-suite validation/build run only; does not publish, even on `master`. |
-| Push to another branch or delete `master` | Release workflow does not run; `develop`/`next` pushes get CI smoke and branch policy. |
+| Pull request (any base, non-draft) | The [CI workflow](../../.github/workflows/ci.yml) checks branch policy, the Main Suite, guards, test tools and translations. It skips native packaging. |
+| Manual Release dispatch | Runs validation and builds. It cannot publish, even on `master`. |
+| Push to another branch or delete `master` | Cannot publish. Pushes to `develop` and `next` get branch policy and [integration checks](../../.github/workflows/integration-smoke.yml). |
 | Re-run a master push run | Can publish if the previous attempt did not create its version tag; inspect partial results first. |
 
 The publish condition requires a non-deletion `push` event on
@@ -84,8 +87,8 @@ qualifying another candidate.
    `public/media/` on a website branch.
    Run the full ordinary suite explicitly with
    `python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B`,
-   separate guards and required ROM/trace checks. Full suites are reserved for
-   preparing a new public release; routine development and CI use smoke.
+   separate guards and required ROM/trace checks. The [testing guide](../../tools/testing/README.md)
+   lists the suite selections for development and CI.
    `exhaustive-audit` remains separately manual even during release preparation;
    its configuration products and wording/terminology scans are not release gates.
    Complete the release gates on the reviewed final release candidate.
@@ -275,6 +278,13 @@ projects under `examples/`. Add new top-level mods to its project list. Time Att
 and Boss Rush start enabled in both editions. The Mod Manager can enable the
 other mods. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
+
+Only list trusted source projects. Maven passes `bundled.python` to the first-party
+packager so each selected project's `generate_resources.py`, if present, runs on
+the copied files before overlays, validation and hashing. Starpost Valley compacts
+its catalogs there and Three Islands builds the High Tide music bank. To check
+these steps locally, run the all-mods profile above. The standard edition includes
+neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
 with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check

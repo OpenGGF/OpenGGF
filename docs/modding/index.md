@@ -114,6 +114,11 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 
 ## Experimental projects
 
+- [Tractor Factor](../../examples/tractor-factor/README.md) builds a single
+  itinerary from the available cartridges and disc. It draws an animated
+  tractor through the player's normal sprite pass, fits upgrades in motion
+  and saves a bookmark between stock acts.
+
 - [Post Two Ambush](../../examples/hardened-s3k/README.md) — a bounded native
   Mushroom Hill encounter with a telegraphed ROM-art sentry, one safe recovery
   ring, the physical checkpoint, retry and title flow. The

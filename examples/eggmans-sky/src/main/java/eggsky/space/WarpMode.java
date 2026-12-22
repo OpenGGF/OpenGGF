@@ -12,6 +12,7 @@ import eggsky.core.Sound;
 import eggsky.game.Player;
 import eggsky.ui.EndingMode;
 import eggsky.world.StarSystem;
+import java.util.Map;
 
 /**
  * Hyperspace: a software-rendered tunnel of streaking stars and shifting rings while the Egg
@@ -103,8 +104,9 @@ public final class WarpMode implements Mode {
         StarSystem dest = target;
         if (target.starClass == StarSystem.BLACK_HOLE) {
             dest = beyondBlackHole(g, target);
-            g.banner(VoiceLine.BLACK_HOLE, "THROUGH THE BLACK HOLE", "Flung " + Math.round(target.distanceToCore() - dest.distanceToCore())
-                    + " ly toward the core", 0xFFC080FF);
+            g.banner(VoiceLine.BLACK_HOLE, g.t("warp.black_hole.title"),
+                    g.t("warp.black_hole.sub", Map.of("dist", Math.round(target.distanceToCore() - dest.distanceToCore()))),
+                    0xFFC080FF);
             p.hull = Math.max(1, p.hull - p.maxHull() * 0.2f);
         }
         if (dest.starClass == StarSystem.CORE) {
@@ -119,9 +121,10 @@ public final class WarpMode implements Mode {
             int reward = 300 + dest.planetCount * 100;
             p.rings += reward;
             p.statRingsEarned += reward;
-            g.banner(dest.name.toUpperCase(), "SYSTEM DISCOVERED  +" + reward + " RINGS", dest.colour());
+            g.banner(dest.displayName(g.messages()), g.t("warp.system_discovered", Map.of("rings", reward)), dest.colour());
         } else {
-            g.banner(dest.name.toUpperCase(), dest.className() + " - " + dest.conflictName(), dest.colour());
+            g.banner(dest.displayName(g.messages()),
+                    dest.className(g.messages()) + " - " + dest.conflictName(g.messages()), dest.colour());
         }
         g.sound.sfx(Sound.SIGNPOST);
         g.save();
@@ -152,10 +155,14 @@ public final class WarpMode implements Mode {
     public void draw(Game g, SceneCanvas c) {
         c.draw(tunnel, g.shakeX(), g.shakeY(), SceneDraw.plain().withScale(g.width / (float) TW, g.height / (float) TH));
         // The Egg Mobile's dashboard silhouette.
-        c.fill(0, g.height - 30, g.width, 30, 0xE0101420);
-        c.fill(0, g.height - 30, g.width, 1, 0xFF6070A0);
-        g.font.centre(c, viaRing ? "GIANT RING WARP" : "HYPERDRIVE ENGAGED", g.width / 2, g.height - 24, 0xFFFFFFFF);
-        g.font.centre(c, "DESTINATION: " + target.name.toUpperCase(), g.width / 2, g.height - 14, 0xFF80E0FF);
+        String topLine = g.t(viaRing ? "warp.giant_ring" : "warp.hyperdrive");
+        String dstLine = g.t("warp.destination", Map.of("system", target.displayName(g.messages())));
+        int lh = Math.max(10, Math.max(g.font.lineHeight(topLine), g.font.lineHeight(dstLine)));
+        int dashH = Math.max(30, lh * 2 + 8);
+        c.fill(0, g.height - dashH, g.width, dashH, 0xE0101420);
+        c.fill(0, g.height - dashH, g.width, 1, 0xFF6070A0);
+        g.font.centre(c, topLine, g.width / 2, g.height - dashH + 4, 0xFFFFFFFF);
+        g.font.centre(c, dstLine, g.width / 2, g.height - dashH + 4 + lh, 0xFF80E0FF);
         if (age > LENGTH - 20) {
             c.fill(0, 0, g.width, g.height, Colour.alpha(0xFFFFFFFF, (age - (LENGTH - 20)) * 12));
         }

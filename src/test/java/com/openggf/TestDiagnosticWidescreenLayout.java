@@ -40,8 +40,8 @@ class TestDiagnosticWidescreenLayout {
             var video = com.openggf.game.presentation.TransportHud.bounds(text, width, top, Engine.liveCapturePlate(null));
             var stopped = com.openggf.game.presentation.TransportHud.bounds(text, width, top,
                     Engine.liveCapturePlate(com.openggf.capture.LiveCaptureController.Interruption.WINDOW_RESIZED));
-            for (String message : java.util.List.of(EscapeToMasterTitleController.MESSAGE,
-                    EscapeToMasterTitleController.LEAVING_MESSAGE)) {
+            for (String message : java.util.List.of(com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.MESSAGE_ID),
+                    com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.LEAVING_MESSAGE_ID))) {
                 int toastWidth = com.openggf.game.MenuChrome.holdToastWidth("Esc", message);
                 int x = com.openggf.game.MenuChrome.holdToastX(width, toastWidth);
                 assertEquals(6, Engine.escapeToastRestY(width, toastWidth, java.util.List.of()), "alone it keeps the top row");
@@ -79,8 +79,8 @@ class TestDiagnosticWidescreenLayout {
             var video = com.openggf.game.presentation.TransportHud.bounds(text, width, top, Engine.liveCapturePlate(null));
             var stopped = com.openggf.game.presentation.TransportHud.bounds(text, width, top,
                     Engine.liveCapturePlate(com.openggf.capture.LiveCaptureController.Interruption.WINDOW_RESIZED));
-            for (String message : java.util.List.of(EscapeToMasterTitleController.MESSAGE,
-                    EscapeToMasterTitleController.LEAVING_MESSAGE)) {
+            for (String message : java.util.List.of(com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.MESSAGE_ID),
+                    com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.LEAVING_MESSAGE_ID))) {
                 int toastWidth = com.openggf.game.MenuChrome.holdToastWidth("Esc", message);
                 for (var plates : java.util.List.of(java.util.List.<com.openggf.game.presentation.TransportHud.Bounds>of(),
                         java.util.List.of(pause), java.util.List.of(video, pauseUnder), java.util.List.of(stopped, pauseUnder))) {
@@ -127,7 +127,7 @@ class TestDiagnosticWidescreenLayout {
             var video = com.openggf.game.presentation.TransportHud.bounds(text, width, top, Engine.liveCapturePlate(null));
             List<List<com.openggf.game.presentation.TransportHud.Bounds>> sets = List.of(List.of(), List.of(pause),
                     List.of(video), List.of(video, pauseUnder));
-            for (String message : List.of(EscapeToMasterTitleController.MESSAGE, EscapeToMasterTitleController.LEAVING_MESSAGE)) {
+            for (String message : List.of(com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.MESSAGE_ID), com.openggf.i18n.UiMessages.text(EscapeToMasterTitleController.LEAVING_MESSAGE_ID))) {
                 int toastWidth = com.openggf.game.MenuChrome.holdToastWidth("Esc", message);
                 int left = com.openggf.game.MenuChrome.holdToastX(width, toastWidth);
                 for (var before : sets) for (var after : sets) {

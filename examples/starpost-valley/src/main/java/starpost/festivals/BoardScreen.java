@@ -56,9 +56,9 @@ final class BoardScreen implements Screen {
     public void enter(Shell shell) {
         opened = shell.ticks;
         season = shell.game.calendar.season();
-        List<String> handed = sys.festivals.collect(shell.game);
+        List<String> handed = sys.festivals.collect(shell.game, shell.messages());
         if (!handed.isEmpty()) {
-            say(shell, "COLLECTED " + String.join(", ", handed));
+            say(shell, shell.t("board.collected", java.util.Map.of("items", String.join(", ", handed))));
             shell.sfx(Sfx.PERFECT);
         }
     }
@@ -156,21 +156,23 @@ final class BoardScreen implements Screen {
         Request r = rows.get(Math.min(cursor, rows.size() - 1));
         Game game = shell.game;
         if (r.accepted) {
-            say(shell, r.type == Request.POP ? progress(r, game)
-                    : "YOU " + progress(r, game) + ". TALK TO " + name(r.villager, game));
+            say(shell, r.type == Request.POP ? progress(shell, r, game)
+                    : shell.t("board.say.deliver_progress", java.util.Map.of(
+                            "progress", progress(shell, r, game), "name", name(shell, r.villager))));
             return;
         }
         Board board = sys.festivals.board;
         if (board.active().size() >= Board.MAX_ACTIVE) {
-            say(shell, "THREE AT A TIME! FINISH ONE FIRST");
+            say(shell, shell.t("board.say.max_active"));
             shell.sfx(Sfx.ERROR);
             return;
         }
-        shell.push(new Ask("TAKE THIS ON?", () -> {
+        shell.push(new Ask(shell.t("board.ask.take"), () -> {
             if (board.accept(r, game)) {
                 shell.sfx(Sfx.REGISTER);
-                say(shell, r.type == Request.POP ? "TAKEN ON. POP THEM ON THE FARM OR IN THE RUINS"
-                        : "TAKEN ON. BRING THEM TO " + name(r.villager, game) + " AND TALK");
+                say(shell, r.type == Request.POP
+                        ? shell.t("board.say.taken_pop")
+                        : shell.t("board.say.taken_deliver", java.util.Map.of("name", name(shell, r.villager))));
             }
         }));
     }
@@ -181,14 +183,19 @@ final class BoardScreen implements Screen {
     public void draw(Shell shell, SceneCanvas canvas) {
         int x = (canvas.width() - W) / 2, y = 14;
         FestivalScreen.solidPanel(canvas, x, y, W, H);
-        Text.shadow(canvas, "SIGNPOST BOARD", x + 10, y + 8, Text.YELLOW);
         String tab = switch (page) {
-            case CALENDAR -> Calendar.seasonName(season) + " CALENDAR";
-            case RECORDS -> "RECORDS";
-            default -> "REQUESTS";
+            case CALENDAR -> shell.t("board.tab.calendar", java.util.Map.of(
+                    "season", starpost.core.Msg.season(shell.messages(), season)));
+            case RECORDS -> shell.t("board.tab.records");
+            default -> shell.t("board.tab.requests");
         };
         int tabColour = cursor < 0 && (shell.ticks / 16) % 2 == 0 ? Text.YELLOW : Text.WHITE;
-        Text.right(canvas, "< " + tab + " >", x + W - 10, y + 8, cursor < 0 ? tabColour : Text.GREY);
+        String title = shell.t("board.title");
+        tab = "< " + tab + " >";
+        if (canvas.textWidth(title) + canvas.textWidth(tab) <= W - 32) {        // the page's name matters more
+            Text.shadow(canvas, title, x + 10, y + 8, Text.YELLOW);
+        }
+        Text.right(canvas, tab, x + W - 10, y + 8, cursor < 0 ? tabColour : Text.GREY);
         canvas.fill(x + 8, y + 21, W - 16, 1, 0xFFB66D24);
         String note = switch (page) {
             case CALENDAR -> drawCalendar(shell, canvas, x, y);
@@ -206,21 +213,44 @@ final class BoardScreen implements Screen {
      */
     private String drawRequests(Shell shell, SceneCanvas canvas, int x, int y) {
         Game game = shell.game;
+        var m = shell.messages();
         List<Request> rows = rows();
         int today = game.calendar.dayNumber();
         if (rows.isEmpty()) {
-            Text.centred(canvas, "NOTHING PINNED UP TODAY.", y + 70, Text.GREY);
-            Text.centred(canvas, "NEIGHBOURS POST NEW REQUESTS EACH MORNING.", y + 86, Text.GREY);
+            Text.centred(canvas, shell.t("board.empty.title"), y + 70, Text.GREY);
+            Text.centred(canvas, shell.t("board.empty.sub"), y + 86, Text.GREY);
         }
         int postedCount = sys.festivals.board.posted().size();
+        List<String> subs = new ArrayList<>();
+        List<String> pays = new ArrayList<>();
+        boolean metaAscii = true;
+        for (Request r : rows) {
+            String sub = r.accepted
+                    ? shell.t("board.req.sub_active", java.util.Map.of(
+                            "name", name(shell, r.villager),
+                            "days", r.daysLeft(today),
+                            "progress", progress(shell, r, game)))
+                    : shell.t("board.req.sub", java.util.Map.of(
+                            "name", name(shell, r.villager),
+                            "days", r.daysLeft(today)));
+            String pay = shell.t("ui.rings_count", java.util.Map.of("count", r.rings));
+            subs.add(sub);
+            pays.add(pay);
+            if (!Text.isAscii(sub) || !Text.isAscii(pay)) metaAscii = false;
+        }
+        // The engine's lettering is wider and, in some scripts, taller than the compact font: while there
+        // are few notes, each takes more of the page and its second line may run on to a third.
+        boolean tall = !subs.isEmpty() && Text.tall(canvas, subs.get(0));
+        int second = tall ? 13 : 10;
+        int pitch = metaAscii ? 23 : Math.max(23, Math.min(3 * second + 1, 137 / rows.size()));
         for (int i = 0; i < rows.size(); i++) {
             Request r = rows.get(i);
-            int ry = y + 28 + i * 23 + (i >= postedCount && postedCount > 0 ? 6 : 0);
+            int ry = y + 28 + i * pitch + (i >= postedCount && postedCount > 0 ? 6 : 0);
             if (i == postedCount && postedCount > 0) {
                 canvas.fill(x + 8, ry - 5, W - 16, 1, 0x80B66D24);       // above: posted; below: taken on (green)
             }
             if (i == cursor) {
-                canvas.fill(x + 6, ry - 3, W - 12, 22, 0x60B66D24);
+                canvas.fill(x + 6, ry - 3, W - 12, pitch - 1, 0x60B66D24);
             }
             SceneImage face = sys.peopleArt().head(body(r.villager, game));
             if (face != null) {
@@ -228,45 +258,63 @@ final class BoardScreen implements Screen {
                 canvas.drawRegion(face, 0, 0, face.width(), fh, x + 12, ry - 1, face.width(), fh, SceneDraw.plain());
             }
             boolean special = r.type == Request.SPECIAL;
-            String what = special ? Board.specialHeadline(r, game) : Board.describe(r, game);
+            String what = special ? Board.specialHeadline(r, game, m) : Board.describe(r, game, m);
             int colour = r.accepted ? Text.GREEN : special ? Text.RED : Text.WHITE;
-            Text.shadow(canvas, Text.fit(canvas, what, W - 80), x + 42, ry, colour);
+            Text.shadow(canvas, Text.fit(canvas, what, W - 74), x + 42, ry, colour);
             if (r.delivery() && game.catalog.hasItem(r.item)) {
                 shell.art.icons.draw(canvas, game.item(r.item), x + W - 30, ry - 3, SceneDraw.plain());
             }
-            String sub = "FOR " + name(r.villager, game) + ", " + r.daysLeft(today) + (r.daysLeft(today) == 1
-                    ? " DAY LEFT" : " DAYS LEFT");
-            if (r.accepted) {
-                sub += " - " + progress(r, game);
+            String sub = subs.get(i);
+            String pay = pays.get(i);
+            if (metaAscii) {
+                CompactFont.shadowed(canvas, CompactFont.fit(sub, W - 116, 1), x + 42, ry + 11, 1, 0xFFB6B6B6, 0xFF000000);
+                CompactFont.shadowed(canvas, pay, x + W - 12 - CompactFont.width(pay, 1), ry + 11, 1, 0xFFFFDB00,
+                        0xFF000000);
+            } else {
+                pay = Text.hosted(pay);
+                int room = W - 62 - canvas.textWidth(pay);
+                int at = Math.min(second, pitch - 12);
+                List<String> lines = Text.wrap(canvas, sub, room, shell.langTag());
+                if (lines.size() == 2 && pitch >= 3 * at) {
+                    Text.shadow(canvas, lines.get(0), x + 42, ry + at, Text.GREY);
+                    Text.shadow(canvas, lines.get(1), x + 42, ry + 2 * at - 1, Text.GREY);
+                } else {
+                    Text.shadow(canvas, Text.fit(canvas, Text.hosted(sub), room), x + 42, ry + at, Text.GREY);
+                }
+                Text.right(canvas, pay, x + W - 12, ry + at, Text.YELLOW);
             }
-            CompactFont.shadowed(canvas, CompactFont.fit(sub, W - 116, 1), x + 42, ry + 11, 1, 0xFFB6B6B6, 0xFF000000);
-            String pay = r.rings + " RINGS";
-            CompactFont.shadowed(canvas, pay, x + W - 12 - CompactFont.width(pay, 1), ry + 11, 1, 0xFFFFDB00,
-                    0xFF000000);
         }
         if (cursor >= 0 && cursor < rows.size()) {
             Request r = rows.get(cursor);
             if (r.accepted) {
-                return r.delivery() ? "TALK TO " + name(r.villager, game) + " WITH THE GOODS" : "POP THEM ANYWHERE";
+                return r.delivery()
+                        ? shell.t("board.hint.talk_deliver", java.util.Map.of("name", name(shell, r.villager)))
+                        : shell.t("board.hint.pop_anywhere");
             }
             if (r.type == Request.SPECIAL) {
-                return "(" + r.count + " WILL DO.) PAID PARTLY IN ROBO COLA.";
+                return shell.t("board.hint.special", java.util.Map.of("count", r.count));
             }
-            return "JUMP: TAKE IT ON (" + sys.festivals.board.active().size() + " OF " + Board.MAX_ACTIVE + " TAKEN)";
+            return shell.t("board.hint.take", java.util.Map.of(
+                    "active", sys.festivals.board.active().size(), "max", Board.MAX_ACTIVE));
         }
-        return "DOWN: CHOOSE A REQUEST.  LEFT/RIGHT: PAGES";
+        return shell.t("board.hint.requests");
     }
 
     /** What a taken-on request still needs, in the second line's words. */
-    private String progress(Request r, Game game) {
+    private String progress(Shell shell, Request r, Game game) {
         int done = sys.festivals.board.progress(r, game);
-        return r.type == Request.POP ? "POPPED " + done + " OF " + r.count : "HAVE " + done + " OF " + r.count;
+        return shell.t(r.type == Request.POP ? "board.progress.pop" : "board.progress.have",
+                java.util.Map.of("done", done, "count", r.count));
     }
 
     static String name(String villager, Game game) {
         People people = game.section(People.class);
         VillagerDef v = people == null ? null : people.cast.get(villager);
         return v == null ? villager.toUpperCase() : v.name;
+    }
+
+    static String name(Shell shell, String villager) {
+        return starpost.core.Msg.text(shell.messages(), "people." + villager + ".name", name(villager, shell.game));
     }
 
     private String body(String villager, Game game) {
@@ -281,11 +329,22 @@ final class BoardScreen implements Screen {
      */
     private String drawCalendar(Shell shell, SceneCanvas canvas, int x, int y) {
         Game game = shell.game;
+        var m = shell.messages();
         FestivalBook book = sys.festivals.book;
         People people = game.section(People.class);
         int cw = 48, ch = 26, gx = x + (W - 7 * cw) / 2, gy = y + 36;
+        String[] days = new String[7];
+        boolean daysAscii = true;
         for (int d = 0; d < 7; d++) {
-            CompactFont.shadowed(canvas, Calendar.weekdayName(d), gx + d * cw + 2, gy - 9, 1, 0xFFB6B6B6, 0xFF000000);
+            days[d] = starpost.core.Msg.weekday(m, d);
+            if (!Text.isAscii(days[d])) daysAscii = false;
+        }
+        for (int d = 0; d < 7; d++) {
+            if (daysAscii) {
+                CompactFont.shadowed(canvas, days[d], gx + d * cw + 2, gy - 9, 1, 0xFFB6B6B6, 0xFF000000);
+            } else {
+                Text.shadow(canvas, Text.fit(canvas, days[d], cw - 1), gx + d * cw + 2, gy - 12, Text.GREY);
+            }
         }
         for (int i = 0; i < Calendar.DAYS_PER_SEASON; i++) {
             int day = i + 1;
@@ -317,20 +376,40 @@ final class BoardScreen implements Screen {
             }
         }
         if (cursor < 0) {
-            return "DOWN: CHOOSE A DAY.  RINGS: FESTIVALS. FACES: BIRTHDAYS";
+            return shell.t("board.hint.calendar");
         }
         int day = cursor + 1;
         Festival f = book.on(season, day);
         VillagerDef birthday = birthdayOn(people, season, day);
-        String date = Calendar.seasonName(season) + " " + day + ": ";
+        String seasonName = starpost.core.Msg.season(m, season);
         if (f != null) {
-            List<String> blurb = wrapCompact(f.where + ", " + f.hours() + ". " + f.blurb, W - 20);
-            for (int i = 0; i < Math.min(2, blurb.size()); i++) {
-                CompactFont.shadowed(canvas, blurb.get(i), x + 10, gy + 4 * ch + 5 + i * 9, 1, 0xFFFFFFFF, 0xFF000000);
+            String blurbText = shell.t("board.cal.blurb", java.util.Map.of(
+                    "where", shell.t("fest." + f.id + ".where"),
+                    "hours", f.hours(),
+                    "blurb", shell.t("fest." + f.id + ".blurb")));
+            if (Text.isAscii(blurbText)) {
+                List<String> blurb = wrapCompact(blurbText, W - 20);
+                for (int i = 0; i < Math.min(2, blurb.size()); i++) {
+                    CompactFont.shadowed(canvas, blurb.get(i), x + 10, gy + 4 * ch + 5 + i * 9, 1, 0xFFFFFFFF, 0xFF000000);
+                }
+            } else {
+                List<String> blurb = Text.wrap(canvas, blurbText, W - 20, shell.langTag());
+                // Three close lines of ordinary letters fit above the rule, or two of a tall script.
+                int most = Text.tall(canvas, blurbText) ? 2 : 3;
+                int pitch = blurb.size() > 2 && most == 3 ? 10 : 12;
+                for (int i = 0; i < Math.min(most, blurb.size()); i++) {
+                    Text.shadow(canvas, blurb.get(i), x + 10, gy + 4 * ch + (pitch == 10 ? 1 : 2) + i * pitch, Text.WHITE);
+                }
             }
-            return date + f.name + (birthday != null ? ". " + birthday.name + "'S BIRTHDAY TOO" : "");
+            String fName = shell.t("fest." + f.id + ".name");
+            return birthday != null
+                    ? shell.t("board.cal.fest_bday", java.util.Map.of(
+                            "season", seasonName, "day", day, "festival", fName, "name", name(shell, birthday.id)))
+                    : shell.t("board.cal.fest", java.util.Map.of("season", seasonName, "day", day, "festival", fName));
         }
-        return date + (birthday != null ? birthday.name + "'S BIRTHDAY" : "NOTHING ON");
+        return birthday != null
+                ? shell.t("board.cal.bday", java.util.Map.of("season", seasonName, "day", day, "name", name(shell, birthday.id)))
+                : shell.t("board.cal.nothing", java.util.Map.of("season", seasonName, "day", day));
     }
 
     /**
@@ -339,20 +418,48 @@ final class BoardScreen implements Screen {
      */
     private String drawRecords(Shell shell, SceneCanvas canvas, int x, int y) {
         Game game = shell.game;
+        var m = shell.messages();
         Festivals festivals = sys.festivals;
         int year = game.calendar.year();
-        int i = 0;
-        for (Festival f : festivals.book.all()) {
-            int ry = y + 27 + i++ * 18;
+        List<Festival> all = festivals.book.all();
+        List<String> subs = new ArrayList<>();
+        boolean subAscii = true;
+        for (Festival f : all) {
+            String when = shell.t("fest.card_date", java.util.Map.of(
+                    "season", starpost.core.Msg.season(m, f.season), "day", f.day));
+            String best = festivals.bestLine(f.id, m);
+            String sub = best.isEmpty() ? when
+                    : shell.t("board.records.when_best", java.util.Map.of("when", when, "best", best));
+            subs.add(sub);
+            if (!Text.isAscii(sub)) subAscii = false;
+        }
+        // The engine's lettering is taller than the compact font: name and date share a line when they all fit.
+        int resultWidth = 0, nameWidth = 0, subWidth = 0;
+        for (int i = 0; i < all.size(); i++) {
+            resultWidth = Math.max(resultWidth, canvas.textWidth(festivals.resultLine(all.get(i).id, year, m)));
+            nameWidth = Math.max(nameWidth, canvas.textWidth(Text.hosted(shell.t("fest." + all.get(i).id + ".name"))));
+            subWidth = Math.max(subWidth, canvas.textWidth(Text.hosted(subs.get(i))));
+        }
+        boolean oneLine = !subAscii && nameWidth + subWidth + resultWidth <= W - 56;
+        for (int i = 0; i < all.size(); i++) {
+            Festival f = all.get(i);
+            int ry = y + 27 + i * 18;
             boolean trophy = Festivals.hasTrophy(f.id) && festivals.prizeTaken("trophy." + f.id);
-            Text.shadow(canvas, f.name, x + 30, ry, trophy ? Text.YELLOW : Text.WHITE);
-            String when = Calendar.seasonName(f.season) + " " + f.day;
-            String best = festivals.bestLine(f.id);
-            CompactFont.shadowed(canvas, when + (best.isEmpty() ? "" : "  -  BEST " + best), x + 30, ry + 10, 1,
-                    0xFFB6B6B6, 0xFF000000);
-            String result = festivals.resultLine(f.id, year);
-            Text.right(canvas, result, x + W - 12, ry + 4, result.equals("WON") ? Text.YELLOW
-                    : result.equals("-") ? Text.GREY : Text.WHITE);
+            String name = shell.t("fest." + f.id + ".name");
+            Text.shadow(canvas, Text.fit(canvas, subAscii ? name : Text.hosted(name), W - 110), x + 30,
+                    oneLine ? ry + 4 : ry, trophy ? Text.YELLOW : Text.WHITE);
+            if (oneLine) {
+                Text.right(canvas, Text.hosted(subs.get(i)), x + W - 20 - resultWidth, ry + 4, Text.GREY);
+            } else if (subAscii) {
+                CompactFont.shadowed(canvas, CompactFont.fit(subs.get(i), W - 110, 1), x + 30, ry + 10, 1,
+                        0xFFB6B6B6, 0xFF000000);
+            } else {
+                Text.shadow(canvas, Text.fit(canvas, Text.hosted(subs.get(i)), W - 110), x + 30, ry + 9, Text.GREY);
+            }
+            int place = festivals.place(f.id, year);
+            String result = festivals.resultLine(f.id, year, m);
+            int resColor = place == 1 && Festivals.hasTrophy(f.id) ? Text.YELLOW : place < 0 ? Text.GREY : Text.WHITE;
+            Text.right(canvas, result, x + W - 12, ry + 4, resColor);
             if (trophy) {
                 canvas.draw(shell.art.ring.frame((int) ((shell.ticks / 8 + i) % 4)), x + 18, ry + 8, SceneDraw.plain());
             } else if (Festivals.hasTrophy(f.id)) {
@@ -360,8 +467,10 @@ final class BoardScreen implements Screen {
             }
         }
         Board board = festivals.board;
-        return "YEAR " + year + ".  REQUESTS DONE: " + board.completed()
-                + (board.specialOrders() > 0 ? ".  ROBOTNIK'S ORDERS: " + board.specialOrders() : "");
+        return board.specialOrders() > 0
+                ? shell.t("board.records.footer_special", java.util.Map.of(
+                        "year", year, "done", board.completed(), "special", board.specialOrders()))
+                : shell.t("board.records.footer", java.util.Map.of("year", year, "done", board.completed()));
     }
 
     /** Splits text into lines of the compact font no wider than {@code width} pixels. */

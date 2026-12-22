@@ -42,6 +42,8 @@ public class QueuedPcmSink implements AudioPresentationSink {
     private boolean failed;
     private boolean closed;
     private long deviceEnqueuedStereoFrames;
+    private long recoveryEndFrame;
+    private long recoveryPeakFrames;
     private long consumedSourceGapFrames;
     private long lastConsumedStereoFrames;
     private final long[] sourceGapBoundaries = new long[SOURCE_GAP_CAPACITY];
@@ -129,7 +131,13 @@ public class QueuedPcmSink implements AudioPresentationSink {
             PcmDevice.QueueState queue = device.update();
             PcmDevice.StreamBuffering streaming = device.streamBuffering();
             int deviceQueuedBuffers = queue.queuedBuffers();
+            // Retire old boundaries before recording another one, even when no
+            // scene reads the audible cursor. An unavailable cursor retires nothing.
+            if (sourceGapCount > 0) retireSourceGaps(device.consumedStereoFrames());
             backlogStereoFrames = fifo.queuedStereoFrames() + queue.queuedSourceFrames();
+            // Stall recovery counts whole device buffers. Streaming hosts choose
+            // their own targets, so the rate servo alone corrects their backlog.
+            if (streaming == null && !recoverSpeakerBacklog(queue)) return;
             if (device.supportsPlaybackRate()) {
                 double previous = servo.ratio;
                 int target = streaming == null ? DEVICE_PRIME_FRAMES : streaming.primeFrames();
@@ -137,9 +145,6 @@ public class QueuedPcmSink implements AudioPresentationSink {
                 servo.update(nanoTime.getAsLong(), backlogStereoFrames, target, queue.playing() && hasQueuedAudio);
                 if (previous != servo.ratio) device.setPlaybackRate(servo.ratio);
             }
-            // Ordinary playback must retire the ledger even if no scene asks
-            // for its audible cursor. An unavailable cursor retires nothing.
-            if (sourceGapCount > 0) retireSourceGaps(device.consumedStereoFrames());
             if (streaming != null) {
                 writeStream(streaming, queue.queuedSourceFrames());
                 return;
@@ -155,9 +160,41 @@ public class QueuedPcmSink implements AudioPresentationSink {
                 deviceQueuedBuffers++;
                 requiredFrames = DEVICE_BUFFER_FRAMES;
             }
-        } catch (Throwable failure) {
+        } catch (IllegalStateException | UnsatisfiedLinkError failure) {
+            // The device reports output errors as IllegalStateException. A missing
+            // native entry point also prevents output. Let other faults escape.
             fail(failure);
         }
+    }
+
+    private boolean recoverSpeakerBacklog(PcmDevice.QueueState queue) {
+        if (queue.queuedBuffers() == 0 && deviceEnqueuedStereoFrames > 0) {
+            extendRecovery();
+        }
+        long played = deviceEnqueuedStereoFrames - queue.queuedSourceFrames();
+        boolean recovering = played < recoveryEndFrame;
+        // Slow ticks can take several refills to repay the stall. A new peak
+        // extends recovery, but an ordinary packet replacing played PCM does not.
+        if (recovering && backlogStereoFrames > recoveryPeakFrames) extendRecovery();
+        // Leave one buffer of slack while recovering. During normal startup
+        // and drift correction, allow a whole prime of packet and pump jitter.
+        int margin = recovering ? DEVICE_BUFFER_FRAMES : DEVICE_PRIME_FRAMES;
+        long excess = backlogStereoFrames - DEVICE_PRIME_FRAMES;
+        if (excess <= margin || fifo.queuedStereoFrames() == 0) return true;
+
+        // Preserve queued device buffers. Only skip at the join with the software
+        // FIFO, so the audible cursor advances across the gap at that join.
+        int skip = (int) Math.min(fifo.queuedStereoFrames(), excess);
+        if (!recordSourceGap(skip)) return false;
+        fifo.skipWithCrossfade(skip, queue.playing());
+        backlogStereoFrames -= skip;
+        extendRecovery();
+        return true;
+    }
+
+    private void extendRecovery() {
+        recoveryPeakFrames = backlogStereoFrames;
+        recoveryEndFrame = deviceEnqueuedStereoFrames + DEVICE_PRIME_FRAMES;
     }
 
     private void writeStream(PcmDevice.StreamBuffering buffering, long queuedFrames) {
@@ -184,6 +221,8 @@ public class QueuedPcmSink implements AudioPresentationSink {
         }
         fifo.flush();
         deviceEnqueuedStereoFrames = 0;
+        recoveryEndFrame = 0;
+        recoveryPeakFrames = 0;
         lastConsumedStereoFrames = 0;
         clearSourceGaps();
         try {

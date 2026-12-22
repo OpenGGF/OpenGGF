@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.SpriteMaskReplayRole;
 import com.openggf.graphics.SpritePiece;
 import com.openggf.graphics.SpriteSatEntry;
@@ -51,10 +52,14 @@ final class Sonic2SpecialStageSpriteAssembly {
         characterArt=art; characterPalette=palette;
     }
 
-    Sonic2SpecialStageSpriteAssembly(Sonic2SpecialStageDataLoader loader, ArtBases art, int originX) {
+    private final Sonic2TailsName tailsName;
+
+    Sonic2SpecialStageSpriteAssembly(Sonic2SpecialStageDataLoader loader, ArtBases art, int originX,
+                                     Sonic2TailsName tailsName) {
         this.loader = java.util.Objects.requireNonNull(loader);
         this.art = art;
         this.originX = originX;
+        this.tailsName = tailsName;
     }
 
     List<Group> assemble(List<Sonic2SpecialStageSlotPool.RenderState> states,
@@ -130,8 +135,7 @@ final class Sonic2SpecialStageSpriteAssembly {
                     result);
         }
         if (composition.tailsActive()) {
-            // World/English Graphics_Flags selects TAILS: $1FA+$5AA=$7A4.
-            mapping(state, Family.HUD, 2, x, 0, 0,
+            mapping(state, Family.HUD, tailsName.nameFrame, x, 0, 0,
                     tile -> tile >= 0x5AA ? art.tailsText + tile - 0x5AA : art.hud + tile,
                     result);
         }

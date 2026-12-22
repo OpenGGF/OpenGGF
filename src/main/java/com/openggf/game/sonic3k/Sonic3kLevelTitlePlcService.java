@@ -364,7 +364,7 @@ public final class Sonic3kLevelTitlePlcService
     }
 
     /** Level: clears the queue, appends the primary level PLC, then the character PLC. */
-    public void beginFreshZoneTitle(int zone, int act, String mainCharacter) throws IOException {
+    public void beginFreshZoneTitle(int zone, int act, S3kPlayerArt playerArt) throws IOException {
         Rom rom = requireRom(); // Fail before even clearing the old queue when the source is absent.
         resetForMissingSnapshot();
         var bootstrap = Sonic3kBootstrapResolver.resolve(zone, act);
@@ -372,9 +372,7 @@ public final class Sonic3kLevelTitlePlcService
         int primary = rom.readByte(Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR
                 + index * Sonic3kConstants.LEVEL_LOAD_BLOCK_ENTRY_SIZE) & 0xFF;
         if (primary != 0) append(primary);
-        // Level/loc_60B4: native Player_mode selects the common HUD/life PLC.
-        append("knuckles".equalsIgnoreCase(mainCharacter) ? 5
-                : "tails".equalsIgnoreCase(mainCharacter) ? 7 : 1);
+        append(playerArt.lifePlc);
     }
 
     /** SpecialStage_Results: Load_PLC_Raw PLC_SpecialResultsText before loc_2E0C4. */

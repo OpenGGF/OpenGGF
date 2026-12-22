@@ -67,13 +67,16 @@ public final class ActivityPresentation {
         }
         // The activity HUD band spans the picture; its readouts follow the player's HUD anchor.
         var frame=starpost.ui.HudFrame.of(canvas,s.shell());
+        var m=s.shell().messages();
         canvas.fill(0,0,canvas.width(),28,0xFF000000);
-        String label=s.kind().equals("race")?"LAP "+Math.min(2,s.laps()+1)+" / 2":s.kind().equals("hunt")?"RING HUNT":"SNOWBOARD RUN";
+        String label=s.kind().equals("race") ? starpost.core.Msg.text(m,"act.lap",Map.of("lap",Math.min(2,s.laps()+1),"total",2),"LAP "+Math.min(2,s.laps()+1)+" / 2")
+            : s.kind().equals("hunt") ? starpost.core.Msg.text(m,"fest.ring_hunt.name","RING HUNT")
+            : starpost.core.Msg.text(m,"fest.icecap.snowboard","SNOWBOARD RUN");
         canvas.text(label,frame.left()+8,6,Text.YELLOW);
         int run=Math.max(0,s.ticks()-Race.COUNTDOWN);
         String time=s.kind().equals("hunt")?Integer.toString(Math.max(0,(RingHunt.TICKS-run+59)/60)):String.format("%d:%02d",run/3600,run/60%60);
         Text.right(canvas,time,frame.right()-8,6,Text.WHITE);
-        canvas.text("RINGS "+player.getRingCount(),frame.left()+8,17,Text.WHITE);
+        canvas.text(starpost.core.Msg.text(m,"act.rings",Map.of("count",player.getRingCount()),"RINGS "+player.getRingCount()),frame.left()+8,17,Text.WHITE);
         if(s.ticks()<Race.COUNTDOWN) {
             s.shell().art.hud.number(canvas,Integer.toString((Race.COUNTDOWN-s.ticks()+59)/60),canvas.width()/2f-12,70,3);
         }
@@ -89,9 +92,9 @@ public final class ActivityPresentation {
         } else if(s.kind().equals("hunt") && s.champion()!=null) {
             var c=s.champion();
             Bodies.draw(peopleArt,canvas,"hero:"+RingHunt.champion(s.game()),Bodies.WALK,s.ticks(),c.x-cx,c.y+16-cy,c.facingLeft,0,SceneDraw.plain());
-            Text.right(canvas,"CHAMP "+c.score,frame.right()-8,17,Text.YELLOW);
+            Text.right(canvas,starpost.core.Msg.text(m,"act.champ",Map.of("count",c.score),"CHAMP "+c.score),frame.right()-8,17,Text.YELLOW);
         } else if(s.kind().equals("snowboard")) {
-            Text.right(canvas,"TRICKS "+s.tricks(),frame.right()-8,17,Text.YELLOW);
+            Text.right(canvas,starpost.core.Msg.text(m,"act.tricks",Map.of("count",s.tricks()),"TRICKS "+s.tricks()),frame.right()-8,17,Text.YELLOW);
         }
     }
 

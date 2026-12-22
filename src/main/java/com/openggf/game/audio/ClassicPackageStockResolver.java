@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.Arrays;
 
 /** Resolves raw native voices, PSG programs and decoded DAC against the launch ROM. */
-public abstract class ClassicPackageStockResolver<L extends SmpsLoader> implements PackageStockResolver {
+public abstract class ClassicPackageStockResolver<L extends SmpsLoader> implements CartridgePackageStockResolver {
     private final Rom rom;
     private final int size;
     private final RomIdentity identity;
@@ -50,6 +50,8 @@ public abstract class ClassicPackageStockResolver<L extends SmpsLoader> implemen
             default -> throw new IOException("Unsupported classic SMPS stock table " + locator.table());
         };
     }
+
+    @Override public final RomIdentity cartridge() { return identity; }
 
     @Override public boolean unknownImage() { return unknownImage; }
 

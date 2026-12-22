@@ -1,0 +1,64 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "boss.dive": "Picada",
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.3": "Premio mayor",
+  "@event.3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b1002215000a87fb461a3606589145546230bd9dae537024221f9a177652f7ce",
+      "reviewed": false
+    }
+  },
+  "gameover.victory": "Venciste a Eggman",
+  "@gameover.victory": {
+    "x-openggf": {
+      "sourceHash": "08862c35504128d769886d7c4329e181409978fd6d8b6c69f32f82b8941e9188",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "upgrade.6.effect": "{count, plural, one{{count} Flicky cae en picada cada {seconds} s} other{{count} Flickys caen en picada cada {seconds} s}}",
+  "@upgrade.6.effect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1551a306c57c148fe166a836014037c5475cb395d7dad9b6bcc9ab82c4b32916",
+      "reviewed": false
+    }
+  },
+  "evo.0.name": "Gran sismo",
+  "@evo.0.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c0ecd22d8d0c30be7c9e7b59222521fefeb358e39cfa9fc7c40b44f72617ea86",
+      "reviewed": false
+    }
+  },
+  "evo.0.effect": "Explosiones enormes. Daño x2.5",
+  "@evo.0.effect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c76540d6139829082952e2d9fb23cc8e9305c3b782fa071170e40c9f7937798f",
+      "reviewed": false
+    }
+  },
+  "evo.2.effect": "12 enemigos. Gran alcance. x2.5",
+  "@evo.2.effect": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e776197b406549d4f18e7c9b0fe593e992ec3cd7b7740ac2398c44303b858cca",
+      "reviewed": false
+    }
+  }
+}

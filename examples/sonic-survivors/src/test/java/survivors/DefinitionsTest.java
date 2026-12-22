@@ -94,4 +94,65 @@ class DefinitionsTest {
         assertEquals(Species.COUNT, distinctSpecies.size());
         assertEquals(Stages.COUNT, distinctLineups.size());
     }
+    /** Sonic 2's level-select font (ArtNem_FontStuff, s2.asm:4677-4682) plus the blank. */
+    private static final String MENU_FONT = "0123456789*@:.ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
+
+    private static List<String> catalogueText() {
+        var out = new java.util.ArrayList<String>();
+        for (int id = 0; id < Upgrades.COUNT; id++) {
+            out.add(Upgrades.name(id));
+            out.add(Upgrades.kindName(id));
+            out.add(Upgrades.unlockShort(id));
+            out.add(Upgrades.unlockRequirement(id));
+            out.add(Hud.abbreviation(id));
+            for (int level = 1; level <= Upgrades.maxLevel(id); level++) out.add(Upgrades.effect(id, level));
+        }
+        for (int evo = 0; evo < Upgrades.EVOLUTIONS; evo++) { out.add(Upgrades.evoName(evo)); out.add(Upgrades.evoEffect(evo)); }
+        for (int item = 0; item < Profile.SHOP_COUNT; item++) { out.add(Profile.shopName(item)); out.add(Profile.shopEffect(item)); }
+        for (int e = 0; e < Profile.EMERALDS; e++) { out.add(Profile.emeraldName(e)); out.add(Profile.emeraldEffect(e)); }
+        for (int rule = 0; rule < Rules.COUNT; rule++) { out.add(Rules.name(rule)); out.add(Rules.effect(rule)); }
+        for (int stage = Stages.EHZ; stage <= Stages.DEZ; stage++) {
+            out.add(Stages.name(stage)); out.add(Stages.bossName(stage)); out.add(Stages.eventName(stage));
+        }
+        for (int act = 0; act < 3; act++) out.add(Stages.actFlavour(act));
+        for (int mode = 0; mode < 3; mode++) out.add(RunState.modeName(mode));
+        for (int tab = 0; tab < 4; tab++) out.add(Hud.tabName(tab));
+        return out;
+    }
+
+    @Test void everyCatalogueStringIsDrawnLetterForLetterInTheMenuFont() {
+        // Text.menuText drops any sign the font lacks, so a stray comma or dash would vanish silently.
+        var bad = new java.util.ArrayList<String>();
+        for (String text : catalogueText()) {
+            for (char c : text.toCharArray()) {
+                if (MENU_FONT.indexOf(c) < 0) { bad.add('"' + text + "\" has '" + c + "'"); break; }
+            }
+        }
+        assertEquals(List.of(), bad, "catalogue strings outside Sonic 2's menu font");
+    }
+
+    @Test void onlyScriptsThatJoinOrStackTheirLettersNeedShapedText() {
+        for (String text : List.of("Größe Żółw", "Уровень 4 → 5", "生存", "レベルアップ", "서바이벌")) {
+            assertFalse(Text.needsShaping(text), text);
+        }
+        for (String text : List.of("درع", "ڈھال", "ढाल", "ঢাল", "โล่")) assertTrue(Text.needsShaping(text), text);
+        assertEquals("Lager EMERALD HILL", Text.visible("Lager \u2068EMERALD HILL\u2069"),
+                "NameFont would draw the direction marks around a name as boxes");
+    }
+
+    @Test void chestPrizeRowsFitTheirPanel() {
+        int inner = Hud.CHEST_PANEL_W - 20, gap = 16;
+        var bad = new java.util.ArrayList<String>();
+        for (int evo = 0; evo < Upgrades.EVOLUTIONS; evo++) {
+            // The evolution's name has its own line; its effect is indented 8 on the next.
+            if (Text.menuWidth(Upgrades.evoName(evo)) > inner) bad.add(Upgrades.evoName(evo));
+            if (Text.menuWidth(Upgrades.evoEffect(evo)) + 8 > inner) bad.add(Upgrades.evoEffect(evo));
+        }
+        for (int id = 0; id < Upgrades.COUNT; id++) {
+            String name = Upgrades.name(id) + " LV " + Upgrades.maxLevel(id);
+            String detail = "NEW " + Upgrades.kindName(id);
+            if (Text.menuWidth(name) + gap + Text.menuWidth(detail) > inner) bad.add(name + " | " + detail);
+        }
+        assertEquals(List.of(), bad, "chest rows that would overprint");
+    }
 }

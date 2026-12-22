@@ -50,9 +50,9 @@ final class SonicKnucklesTitleScreen {
         this.nativeState = nativeState;
     }
 
-    void initialize() {
+    void initialize(boolean japaneseGraphics) {
         try {
-            art = new SonicKnucklesTitleArt(GameServices.rom().getRom(), GameServices.graphics());
+            art = new SonicKnucklesTitleArt(GameServices.rom().getRom(), GameServices.graphics(), japaneseGraphics);
             Arrays.fill(palette, 0);
             Arrays.fill(target, 0xEEE);
             for (int line = 0; line < 4; line++) target[line * 16] = 0;

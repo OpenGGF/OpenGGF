@@ -1,0 +1,874 @@
+{
+ "version": 8,
+ "name": "Beach reunion",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic",
+   "idle": false
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails",
+   "idle": false
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles",
+   "idle": false
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "talk",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "knuckles_relief",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 24,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -10444545,
+   "panelArgb": -267380680,
+   "borderArgb": -12554048,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "tails",
+   "nameArgb": -16320,
+   "panelArgb": -266332152,
+   "borderArgb": -4161504,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -40864,
+   "panelArgb": -266335220,
+   "borderArgb": -4177856,
+   "padding": 6,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "eggman",
+   "nameArgb": -28624,
+   "panelArgb": -266859516,
+   "borderArgb": -2068448,
+   "padding": 6,
+   "pointer": false,
+   "font": "s3k-menu"
+  }
+ ],
+ "voices": [
+  {
+   "speakerName": "Eggman",
+   "tone": "HOLLOW",
+   "rhythm": "WORD",
+   "pitch": 48,
+   "variation": 3,
+   "lengthFrames": 11,
+   "level": 90
+  }
+ ],
+ "shots": [
+  {
+   "id": "shore",
+   "durationFrames": 1395,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6340,
+     "y": 560,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 72,
+     "x": 6340,
+     "y": 884,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 716,
+     "x": 6340,
+     "y": 884,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 764,
+     "x": 6476,
+     "y": 964,
+     "zoom": 2,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 790,
+     "x": 6476,
+     "y": 964,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 850,
+     "x": 6524,
+     "y": 964,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 1061,
+     "x": 6524,
+     "y": 964,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 1097,
+     "x": 6476,
+     "y": 964,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 1295,
+     "x": 6476,
+     "y": 964,
+     "zoom": 2,
+     "interpolation": "SMOOTH"
+    },
+    {
+     "frame": 1394,
+     "x": 6380,
+     "y": 560,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6400,
+      "y": 1050
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6880,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": false
+     },
+     {
+      "frame": 186,
+      "x": 6880,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": true
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 7000,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": false
+     },
+     {
+      "frame": 456,
+      "x": 7000,
+      "y": 988,
+      "facing": "LEFT",
+      "visible": true
+     }
+    ]
+   },
+   "actions": {
+    "tails": [
+     {
+      "frame": 4,
+      "kind": "MOVE_TO",
+      "x": 6496,
+      "y": 1050,
+      "urgency": 0.4
+     },
+     {
+      "frame": 146,
+      "kind": "FACE_LEFT"
+     },
+     {
+      "frame": 190,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 800,
+      "kind": "JUMP",
+      "holdFrames": 8
+     },
+     {
+      "frame": 1121,
+      "kind": "LOOK_UP",
+      "holdFrames": 40
+     },
+     {
+      "frame": 1164,
+      "kind": "GESTURE",
+      "gesture": "victory",
+      "holdFrames": 100
+     },
+     {
+      "frame": 1319,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 186,
+      "kind": "MOVE_TO",
+      "x": 6548,
+      "y": 1050,
+      "urgency": 0.6
+     },
+     {
+      "frame": 480,
+      "kind": "FACE_RIGHT"
+     },
+     {
+      "frame": 900,
+      "kind": "GESTURE",
+      "gesture": "thumbs-up",
+      "holdFrames": 90
+     },
+     {
+      "frame": 1223,
+      "kind": "JUMP",
+      "holdFrames": 10
+     },
+     {
+      "frame": 1319,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 456,
+      "kind": "JUMP",
+      "holdFrames": 14
+     },
+     {
+      "frame": 468,
+      "kind": "GLIDE_TO",
+      "x": 6604,
+      "y": 1050,
+      "urgency": 0.6
+     },
+     {
+      "frame": 736,
+      "kind": "STOP"
+     },
+     {
+      "frame": 780,
+      "kind": "GESTURE",
+      "gesture": "victory",
+      "holdFrames": 120
+     },
+     {
+      "frame": 1319,
+      "kind": "LOOK_UP",
+      "holdFrames": 60
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_OBJECTS"
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 66,
+     "endFrame": 436,
+     "text": "The pod landed close to the beach. Is everyone alright?",
+     "typerId": "talk",
+     "skinId": "tails",
+     "x": 12,
+     "y": 10,
+     "width": 232,
+     "height": 73,
+     "speakerActor": "tails"
+    },
+    {
+     "startFrame": 440,
+     "endFrame": 636,
+     "text": "I'm fine. Knuckles?",
+     "typerId": "talk",
+     "skinId": "sonic",
+     "x": 168,
+     "y": 10,
+     "width": 176,
+     "height": 51,
+     "speakerActor": "sonic"
+    },
+    {
+     "startFrame": 740,
+     "endFrame": 1057,
+     "text": "Fine. And the Master Emerald's safe.",
+     "typerId": "knuckles_relief",
+     "skinId": "knuckles",
+     "x": 168,
+     "y": 10,
+     "width": 216,
+     "height": 62,
+     "speakerActor": "knuckles"
+    },
+    {
+     "startFrame": 1061,
+     "endFrame": 1295,
+     "text": "I can bring the Tornado over.",
+     "typerId": "talk",
+     "skinId": "tails",
+     "x": 40,
+     "y": 10,
+     "width": 208,
+     "height": 62,
+     "speakerActor": "tails"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "ENDING"
+    },
+    {
+     "frame": 720,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 76
+    },
+    {
+     "frame": 790,
+     "kind": "ROM_SFX",
+     "gameId": "s3k",
+     "soundId": 156
+    }
+   ],
+   "objects": {
+    "emerald": [
+     {
+      "frame": 0,
+      "x": 7000,
+      "y": 1030,
+      "mode": "POSE",
+      "visible": false,
+      "interpolation": "HOLD"
+     },
+     {
+      "frame": 456,
+      "x": 7000,
+      "y": 1023,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 460,
+      "x": 7000,
+      "y": 1001,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 464,
+      "x": 7000,
+      "y": 981,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 468,
+      "x": 7000,
+      "y": 966,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 472,
+      "x": 6991,
+      "y": 960,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 476,
+      "x": 6975,
+      "y": 962,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 480,
+      "x": 6959,
+      "y": 964,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 484,
+      "x": 6942,
+      "y": 966,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 488,
+      "x": 6925,
+      "y": 968,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 492,
+      "x": 6908,
+      "y": 970,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 496,
+      "x": 6890,
+      "y": 972,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 500,
+      "x": 6873,
+      "y": 974,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 504,
+      "x": 6855,
+      "y": 977,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 508,
+      "x": 6836,
+      "y": 979,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 512,
+      "x": 6818,
+      "y": 981,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 516,
+      "x": 6799,
+      "y": 983,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 520,
+      "x": 6780,
+      "y": 985,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 524,
+      "x": 6761,
+      "y": 987,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 528,
+      "x": 6742,
+      "y": 989,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 532,
+      "x": 6722,
+      "y": 991,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 536,
+      "x": 6703,
+      "y": 994,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 540,
+      "x": 6686,
+      "y": 996,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 544,
+      "x": 6670,
+      "y": 998,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 548,
+      "x": 6657,
+      "y": 1000,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 552,
+      "x": 6646,
+      "y": 1002,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 556,
+      "x": 6636,
+      "y": 1004,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 560,
+      "x": 6628,
+      "y": 1006,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 564,
+      "x": 6621,
+      "y": 1008,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 568,
+      "x": 6616,
+      "y": 1011,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 572,
+      "x": 6612,
+      "y": 1013,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 576,
+      "x": 6609,
+      "y": 1015,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 580,
+      "x": 6609,
+      "y": 1017,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 584,
+      "x": 6609,
+      "y": 1019,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 588,
+      "x": 6609,
+      "y": 1021,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 592,
+      "x": 6609,
+      "y": 1023,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 596,
+      "x": 6609,
+      "y": 1025,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 600,
+      "x": 6609,
+      "y": 1028,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 604,
+      "x": 6609,
+      "y": 1030,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 608,
+      "x": 6609,
+      "y": 1032,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 612,
+      "x": 6609,
+      "y": 1034,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 616,
+      "x": 6609,
+      "y": 1036,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 620,
+      "x": 6609,
+      "y": 1038,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 624,
+      "x": 6609,
+      "y": 1040,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 628,
+      "x": 6609,
+      "y": 1042,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 632,
+      "x": 6609,
+      "y": 1045,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 636,
+      "x": 6609,
+      "y": 1047,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 640,
+      "x": 6609,
+      "y": 1049,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 644,
+      "x": 6609,
+      "y": 1051,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 648,
+      "x": 6609,
+      "y": 1053,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 652,
+      "x": 6609,
+      "y": 1055,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 656,
+      "x": 6609,
+      "y": 1057,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 660,
+      "x": 6609,
+      "y": 1059,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 664,
+      "x": 6609,
+      "y": 1062,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 668,
+      "x": 6609,
+      "y": 1064,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 672,
+      "x": 6609,
+      "y": 1066,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 676,
+      "x": 6609,
+      "y": 1068,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 680,
+      "x": 6609,
+      "y": 1070,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 684,
+      "x": 6609,
+      "y": 1072,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 688,
+      "x": 6609,
+      "y": 1074,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 692,
+      "x": 6609,
+      "y": 1076,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 696,
+      "x": 6609,
+      "y": 1079,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 700,
+      "x": 6609,
+      "y": 1081,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 704,
+      "x": 6609,
+      "y": 1083,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 708,
+      "x": 6609,
+      "y": 1085,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 712,
+      "x": 6609,
+      "y": 1087,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 716,
+      "x": 6609,
+      "y": 1088,
+      "mode": "POSE",
+      "interpolation": "LINEAR"
+     },
+     {
+      "frame": 720,
+      "x": 6640,
+      "y": 1046,
+      "mode": "POSE",
+      "interpolation": "HOLD"
+     }
+    ]
+   }
+  }
+ ],
+ "objectCast": [
+  {
+   "id": "emerald",
+   "name": "Master Emerald",
+   "gameId": "s3k",
+   "zone": 22,
+   "act": 1,
+   "objectId": 176
+  }
+ ]
+}
