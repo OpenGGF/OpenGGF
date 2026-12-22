@@ -13,11 +13,20 @@ The standard `macos-15` runner has 7 GiB of RAM. The macOS recipe uses
 on the compiler JVM (`-J-XX:+UseCompactObjectHeaders`). The release workflow
 allows 90 minutes for this step. The game keeps its existing runtime settings
 and the same mod retention policy as Linux and Windows.
-Linux and Windows use the default optimization
-level (`-O2`) and an 8 GiB compiler heap on their 16 GiB standard runners.
+
+In the [Apple Silicon build at `07585bdb45`](https://github.com/OpenGGF/OpenGGF/actions/runs/51014203632/job/157526594542),
+GraalVM spent 35.5% of its 76m16s compile time collecting garbage.
+The Mac job took 82m27s from runner assignment to completion.
+The compiler reported 3.21 GiB peak resident memory. macOS can compress
+pages, so sizing the Java heap from that number would leave too little
+room. Check the heap setting and the last completed compiler stage in
+the build log when investigating a timeout.
+
+Linux and Windows use the default optimisation level (`-O2`) and an 8 GiB
+compiler heap on their 16 GiB standard runners.
 All platforms use G1, three active processors and two compiler workers to bound
 compiler and collection overhead. The Linux comparison peaked at 9.14 GiB RSS
-with `-O2`; macOS ARM64 and Windows memory peaks remain unverified locally.
+with `-O2`.
 Keep native builds in the exclusive lane, including their non-heap overhead.
 The outer `exec:exec` queues the complete build, including its native compiler;
 a skipped-test package command by itself bypasses test admission:
@@ -35,8 +44,6 @@ on each target and audits the finished image. It prepares with
 `-Dnative.stage=prepare -Dmaven.test.skip=true -Dnative.macos.package.skip=true`,
 then runs `python tools/native-image/build.py --stage compile` after Maven exits,
 so the two heaps do not overlap. The upstream release test job remains mandatory.
-The standard `macos-15` runner stays selected; its actual ARM64 memory peak is
-unverified locally. No paid runner or older-toolchain fallback is selected.
 `OPENGGF_NATIVE_IMAGE_HEAP` overrides the platform heap limit (for example,
 `OPENGGF_NATIVE_IMAGE_HEAP=10g` for a larger reference set). The audit itself needs no ROMs. Release preparation retains its separate full-suite gates.
 

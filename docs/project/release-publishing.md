@@ -31,9 +31,9 @@ and compact object headers to keep the full mod contract. Its compile step
 has a 90-minute limit. A failed macOS job still allows publication without
 `OpenGGF-macos.zip`. Check the Mac archive upload before announcing it.
 Windows, Linux and both universal JARs remain required. The compiler settings
-leave the game's launch options unchanged. A manual dispatch on a candidate branch with `validate_roms=false`
-checks hosted-platform packaging without publishing; it does not replace required
-ROM/trace validation.
+leave the game's launch options unchanged. A manual dispatch on a candidate
+branch with `validate_roms=false` checks hosted packaging without publishing.
+Complete the required ROM and trace checks separately.
 
 The release-policy descriptor selects the destination independently of the
 engine version. Clear any `candidateBranchAliases` and set
@@ -355,6 +355,12 @@ and Linux) and `universal-jar` (both editions) jobs. The separate
 `build-macos` job may fail. Cancellation or a skipped build blocks release.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
+
+If GitHub cancels `build-macos` before checkout, check the job annotations.
+When no runner was assigned and GitHub reports a capacity shortage, retry
+just the Mac job on the same commit after checking for partial publication.
+The compiler timeout starts at the build step and cannot fix a queue delay.
+On a `master` push the retry can also run the dependent publish job.
 
 The publisher checks the required archives, including the shared mod licence,
 before creating the tag. When the API is published it also checks that the
