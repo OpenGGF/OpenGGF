@@ -406,8 +406,12 @@ class TestPreparedSfxAdmission {
 
         VirtualSynthesizer legacyOracle = new VirtualSynthesizer();
         legacyOracle.restoreSynthSnapshot(before);
+        // The candidate SFX writes the first two volume latches. Direct
+        // writes here bypass the session that records the owning track.
         legacyOracle.writePsg(null, 0x9F);
+        legacyOracle.markPsgChannelRole(0, true);
         legacyOracle.writePsg(null, 0xBF);
+        legacyOracle.markPsgChannelRole(1, true);
         legacyOracle.writePsg(null, 0xDF);
         legacyOracle.writeFm(null, 1, 0x81, 0xFF);
         legacyOracle.writeFm(null, 1, 0x89, 0xFF);
