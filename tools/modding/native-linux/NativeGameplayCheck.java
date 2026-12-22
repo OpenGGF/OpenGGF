@@ -11,6 +11,9 @@ import com.openggf.mods.*;
 import com.openggf.mods.code.OwnedSceneFactory;
 import com.openggf.mods.scene.host.*;
 import com.openggf.mods.testing.ModTestKit;
+import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayGround;
+import com.openggf.stageplay.editor.StageplayEditorSession;
 import com.openggf.tools.HeadlessGameBoot;
 import java.nio.file.*;
 import java.util.*;
@@ -137,6 +140,7 @@ public final class NativeGameplayCheck {
                     GameServices.camera().setFocusedSprite(team.mainSprite());
                     GameServices.camera().updatePosition(true);
                     verifyArtOverrides(kit,module,manifest);
+                    if (slug.equals("stageplay-demo")) checkStageplayFloorPicker(root, output);
                     if (hasScene(kit,module,manifest.id())) {
                         startCapture();
                         SceneServices services=sceneServices(module,output);
@@ -202,6 +206,21 @@ public final class NativeGameplayCheck {
         } finally {if (ownedRom!=null) ownedRom.close();}
     }
 
+    /**
+     * Exercise the editor's player encoder when adding an actor. A JVM driving the worker directly skips that step.
+     */
+    private static void checkStageplayFloorPicker(GameModule root, Path output) throws Exception {
+        var scene = StageplayDocument.empty("s2", 0, 0, 160, 112, 320, 224);
+        var query = new StageplayGround.Query("floor", 128, 0, 1023,
+                new StageplayGround.Player("s2", "sonic", 0));
+        try (var editor = new StageplayEditorSession(() -> root, EngineServices.current().roms(), GameServices.audio())) {
+            var report = editor.ground(scene, output, 0, new StageplayGround.Batch(List.of(query), 20000));
+            if (report.answer(query.id()).outcome() != StageplayGround.Outcome.FOUND) {
+                throw new AssertionError("Stageplay floor picker found no ground in Emerald Hill: " + report);
+            }
+            System.out.println("PASS Stageplay editor floor picker through the preview worker");
+        }
+    }
     /** Title-entry scenes (such as bundled Time Attack) have no startup-scene service. */
     private static boolean hasScene(ModTestKit kit,GameModule module,String owner) {
         if(module.getGameService(OwnedSceneFactory.class)!=null) return true;

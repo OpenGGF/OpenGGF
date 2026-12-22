@@ -16,9 +16,16 @@ public final class NativeEngine {
             System.setProperty("org.lwjgl.librarypath", root.toString());
         if (System.getProperty("openggf.installDir") == null)
             System.setProperty("openggf.installDir", root.toString());
+        boolean preview = args.length == 1 && args[0].equals("--stageplay-preview");
         try (var input = NativeEngine.class.getResourceAsStream("/native-mod-members.tsv")) {
             if (input == null) throw new IllegalStateException("Native retention contract missing");
-            NativeModMemberAudit.verify(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList());
+            // The preview parent reads one JSON response per line from stdout, starting at frame zero.
+            NativeModMemberAudit.verify(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList(),
+                    preview ? System.err : System.out);
+        }
+        if (preview) {
+            com.openggf.tools.StageplayPreviewTool.main(new String[]{"--rom-descriptor"});
+            return;
         }
         if (args.length == 2 && args[0].equals("--audit")) {
             NativeModMemberAudit.verify(Path.of(args[1]));
