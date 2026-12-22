@@ -3540,7 +3540,9 @@ under the matching area heading; see the
   position falls outside the source camera.
 
 - Stageplay previews and exports keep native-scale pans and following shots
-  sharp by drawing the directed camera on whole pixels at 1× zoom.
+  sharp by drawing the directed camera on whole pixels at 1× zoom. Seeking
+  back in a Green Hill shot now puts the clouds where they were on the first
+  pass.
 
 - **Infinite Sonic** interpolates a course while its speed is fractional, so the
   picture no longer judders between short and long steps, including when the
