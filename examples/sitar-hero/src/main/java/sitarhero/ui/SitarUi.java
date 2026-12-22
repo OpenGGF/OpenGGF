@@ -458,12 +458,17 @@ public final class SitarUi {
     }
 
     /** A 9x9 pixel star: filled when earned, an outline when not. */
-    public static void star(SceneCanvas c, int x, int y, boolean earned) {
+    public static void star(SceneCanvas c, int x, int y, boolean earned) { star(c, x, y, earned, 1); }
+
+    /** The same star with every pixel drawn {@code scale} by {@code scale}. */
+    public static void star(SceneCanvas c, int x, int y, boolean earned, int scale) {
         int fill = earned ? (nativeType(c) ? CARD_YELLOW : GOLD) : 0xFF233A63, edge = earned ? 0xFFFFF3CB : DIM;
-        c.fill(x + 4, y, 1, 2, edge); c.fill(x + 3, y + 2, 3, 1, fill);
-        c.fill(x, y + 3, 9, 2, fill); c.fill(x + 1, y + 5, 7, 1, fill);
-        c.fill(x + 2, y + 6, 5, 1, fill); c.fill(x + 1, y + 7, 2, 2, fill); c.fill(x + 6, y + 7, 2, 2, fill);
-        c.fill(x, y + 3, 9, 1, edge);
+        int k = Math.max(1, scale);
+        c.fill(x + 4 * k, y, k, 2 * k, edge); c.fill(x + 3 * k, y + 2 * k, 3 * k, k, fill);
+        c.fill(x, y + 3 * k, 9 * k, 2 * k, fill); c.fill(x + k, y + 5 * k, 7 * k, k, fill);
+        c.fill(x + 2 * k, y + 6 * k, 5 * k, k, fill); c.fill(x + k, y + 7 * k, 2 * k, 2 * k, fill);
+        c.fill(x + 6 * k, y + 7 * k, 2 * k, 2 * k, fill);
+        c.fill(x, y + 3 * k, 9 * k, k, edge);
     }
 
     private static void pixels(SceneCanvas c, String text, int x, int y, int scale, int color) {

@@ -36,8 +36,8 @@ import java.util.Map;
  * {@link #present}, so they never delay input or touch the music clock.
  *
  * <p>Debug capture commands ({@link #debugJump}): perform:SONG:ROLE:PERFORMER[:DIFFICULTY],
- * practice:..., local:SONG:ROLE:PERFORMER:DIFFICULTY:coop|versus, autoplay, rest:FROM:TO (the
- * autoplay demo leaves the notes between those song seconds unplayed), nohelp (footers drop
+ * practice:..., local:SONG:ROLE:PERFORMER:DIFFICULTY:coop|versus, autoplay, rest:FROM:TO[:FROM:TO...]
+ * (the autoplay demo leaves the notes between each pair of song seconds unplayed), nohelp (footers drop
  * their key-help line, for footage; the status line stays), pause, resume,
  * retry, settings, menu/title, career, quick, records, help, star (charges Star Power to the
  * half bar, so the autoplay demo switches it on at its next note). Autoplay is a labelled
@@ -110,16 +110,22 @@ public final class SitarScene implements ModScene, DebuggableScene {
     Chart preparedChart;
     SceneMusicPlayer player;
     sitarhero.audio.PerformanceAudio performanceAudio;
+    /** The live crowd: its rating of the recent stretch, its cheers and its stars. */
+    sitarhero.model.CrowdRating crowd;
+    sitarhero.audio.CrowdAudio crowdAudio;
+    final sitarhero.ui.CrowdView crowdView = new sitarhero.ui.CrowdView();
+    private boolean crowdStar;
     RhythmSession session;
     long loadingTick;
     long underruns;
     long best;
     boolean autoplay;
     /**
-     * Tool-only: song seconds {@code [restFrom, restTo)} in which the autoplay demo lets notes
-     * pass unplayed, so a capture shows the part drop out. Still a demo; it saves nothing.
+     * Tool-only: pairs of song seconds {@code [from, to)} in which the autoplay demo lets notes
+     * pass unplayed, so a capture shows the part drop out (or stages the crowd's ranks). Still a
+     * demo; it saves nothing.
      */
-    double restFrom = -1, restTo = -1;
+    double[] rests = {};
     /** Whether footers show their key-help line; the tool-only {@code nohelp} turns it off for footage. */
     boolean keyHelp = true;
     boolean settingsDrums;
@@ -263,6 +269,11 @@ public final class SitarScene implements ModScene, DebuggableScene {
             player = context.music().start(prepared, selectedParts, prepared.sampleRate() * 3);
             if (!calibratePending) performanceAudio = new sitarhero.audio.PerformanceAudio(player,prepared,chart,selectedParts,role,
                     local(),mode==Mode.LOCAL_COOP || mode==Mode.ONLINE_COOP);
+            if (!calibratePending) {
+                crowd = new sitarhero.model.CrowdRating(chart, prepared.sampleRate());
+                crowdAudio = new sitarhero.audio.CrowdAudio(context.audio(), prepared.sampleRate(), settings.crowd());
+                crowdView.reset(); crowdStar = false;
+            }
             if (performanceAudio != null) {
                 // Ticks run at 60 a second; the highway's echo rings keep the audio's repeat spacing.
                 int echoTicks = (int) (performanceAudio.echoDelaySamples() * 60L / prepared.sampleRate());
@@ -810,7 +821,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 ChartNote note = session.chart().notes().get(session.nextNote());
                 if (note.onset() > now) break;
                 double second = note.onset() / (double) prepared.sampleRate();
-                if (second >= restFrom && second < restTo) break;
+                if (resting(second)) break;
                 performanceInput(session, note.onset(), note.lanes(), role.drums() ? note.lanes() : 0,
                         !role.drums(), session.starCharge() >= .5, false);
             }
@@ -843,6 +854,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         performanceAdvance(session, now - (long) settings.inputOffsetMs() * prepared.sampleRate() / 1000);
         highway.observe(session, context.ticks());
         performanceAudio.update(session,session2,online,now);
+        crowd(now);
         boolean ended = session2 == null ? session.failed() : mode == Mode.LOCAL_COOP ? session.rock() + session2.rock() == 0 : session.failed() && session2.failed();
         if (online != null) {
             long timestamp = input.timestampNanos();
@@ -937,6 +949,24 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (preparation != null) { preparation.cancel(); preparation = null; }
         if (player != null) { player.stop(); player = null; }
         performanceAudio = null;
+        // Stopping the player ends any cheer still ringing; no rating outlives its song.
+        crowd = null; crowdAudio = null; crowdView.reset(); crowdStar = false;
+    }
+    /** Rates the recent stretch at each due checkpoint and cheers for it; Star Power cheers too. */
+    private void crowd(long now) {
+        if (crowd == null) return;
+        var pool = session2 == null ? sitarhero.model.CrowdRating.Pool.SOLO
+                : mode == Mode.LOCAL_COOP ? sitarhero.model.CrowdRating.Pool.COOP : sitarhero.model.CrowdRating.Pool.VERSUS;
+        var ratings = crowd.observe(now, pool, session, session2);
+        if (!ratings.isEmpty()) {
+            // A late update may judge several checkpoints at once: show and cheer for the latest.
+            int rank = ratings.getLast().rank();
+            crowdView.show(rank, context.ticks());
+            crowdAudio.cheer(rank, now);
+        }
+        boolean star = session.starActive() || session2 != null && session2.starActive();
+        if (star && !crowdStar) crowdAudio.starPower(crowd.rank(), now);
+        crowdStar = star;
     }
     private void retry() {
         if (online != null) {
@@ -992,8 +1022,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
             return;
         }
         int previous = selected;
-        menuMove(19);
+        menuMove(20);
         if (settingsDrums && selected >= 5 && selected <= 7) selected = selected < previous ? 4 : 8;
+        // The crowd is one setting for the machine, kept with player 1's.
+        if (settingsSecond && selected == 18) selected = selected < previous ? 17 : 19;
         if (context.keyPressed(SceneKeys.TAB)) { settingsPad = !settingsPad; house.cue(Cue.MOVE); }
         var rows = settingsRows();
         int vis = Math.max(4, Math.min(8, settingsVisible));
@@ -1013,7 +1045,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (selected == 15 && direction != 0) settingsSecond = !settingsSecond;
         if (selected == 16 && direction != 0) settings.reducedFlashes(!settings.reducedFlashes());
         if (selected == 17 && direction != 0) settings.scrollSpeed(settings.scrollSpeed() + direction * 10);
-        if (direction != 0 && (selected >= 10 && selected <= 12 || selected >= 15 && selected <= 17)) house.cue(Cue.MOVE);
+        if (selected == 18 && direction != 0) settings.crowd(!settings.crowd());
+        if (direction != 0 && (selected >= 10 && selected <= 12 || selected >= 15 && selected <= 18)) house.cue(Cue.MOVE);
         if (accept()) {
             house.cue(Cue.CONFIRM);
             if (selected < 10) capturingBinding = true;
@@ -1022,7 +1055,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
             else if (selected == 14) { settingsDrums = !settingsDrums; }
             else if (selected == 15) settingsSecond = !settingsSecond;
             else if (selected == 16) settings.reducedFlashes(!settings.reducedFlashes());
-            else if (selected == 18) settings.defaults();
+            else if (selected == 18) settings.crowd(!settings.crowd());
+            else if (selected == 19) settings.defaults();
         }
         if (context.keyPressed(SceneKeys.DELETE) && selected < 10) {
             settings.bind(settingsDrums, settingsPad, selected, new PhysicalBinding(settingsPad ? 'B' : 'K', 0, -1, 1));
@@ -1035,7 +1069,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     List<Integer> settingsRows() {
         var rows = new ArrayList<Integer>();
-        for (int i = 0; i < 19; i++) if (!settingsDrums || i < 5 || i > 7) rows.add(i);
+        for (int i = 0; i < 20; i++) if ((!settingsDrums || i < 5 || i > 7) && (!settingsSecond || i != 18)) rows.add(i);
         return rows;
     }
     ControlSettings activeSettings() { return settingsSecond ? settings2 : settings; }
@@ -1109,13 +1143,20 @@ public final class SitarScene implements ModScene, DebuggableScene {
     public List<String> availablePerformers() { return roster.stream().map(Roster::id).toList(); }
     public String error() { return errorText(); }
 
+    private boolean resting(double second) {
+        for (int i = 0; i + 1 < rests.length; i += 2) if (second >= rests[i] && second < rests[i + 1]) return true;
+        return false;
+    }
+
     @Override public boolean debugJump(String command) {
         if (context == null) return false;
         if (command.startsWith("rest:")) {
             String[] fields = command.split(":");
-            if (fields.length != 3) return false;
-            try { restFrom = Double.parseDouble(fields[1]); restTo = Double.parseDouble(fields[2]); }
+            if (fields.length < 3 || fields.length % 2 == 0) return false;
+            double[] windows = new double[fields.length - 1];
+            try { for (int i = 1; i < fields.length; i++) windows[i - 1] = Double.parseDouble(fields[i]); }
             catch (NumberFormatException ignored) { return false; }
+            rests = windows;
             return true;
         }
         if (command.startsWith("perform:") || command.startsWith("practice:") || command.startsWith("local:")) {
@@ -1131,7 +1172,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             if (fields[0].equals("local") && (fields.length != 6 || !List.of("coop", "versus").contains(fields[5]))) return false;
             mode = fields[0].equals("practice") ? Mode.PRACTICE : fields[0].equals("local")
                     ? fields[5].equals("coop") ? Mode.LOCAL_COOP : Mode.LOCAL_VERSUS : Mode.QUICK_PLAY;
-            song = source; role = chosen; performer = who; difficulty = level; autoplay = false; restFrom = -1; restTo = -1; load(false); return true;
+            song = source; role = chosen; performer = who; difficulty = level; autoplay = false; rests = new double[0]; load(false); return true;
         }
         return switch (command) {
             case "autoplay" -> { autoplay = true; yield true; }

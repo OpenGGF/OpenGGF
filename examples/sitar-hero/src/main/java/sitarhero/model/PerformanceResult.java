@@ -41,13 +41,21 @@ public record PerformanceResult(String songId, String role, String difficulty, l
 
     /** A clear earns one star, then 50%, 70%, 85% and 95% earn two through five stars. */
     public int stars() {
-        if (!cleared()) return 0;
+        return cleared() ? accuracyStars(hits, notes) : 0;
+    }
+
+    /**
+     * The accuracy bands, shared with the live crowd: 50%, 70%, 85% and 95% of {@code notes}
+     * earn two through five stars, anything less one. {@code notes} must be positive.
+     */
+    public static int accuracyStars(long hits, long notes) {
+        if (notes <= 0 || hits < 0 || hits > notes) throw new IllegalArgumentException("Invalid accuracy");
         // Integer comparisons keep the exact percentage boundaries attainable.
-        long percent = (long) hits * 100;
-        if (percent >= (long) notes * 95) return 5;
-        if (percent >= (long) notes * 85) return 4;
-        if (percent >= (long) notes * 70) return 3;
-        if (percent >= (long) notes * 50) return 2;
+        long percent = hits * 100;
+        if (percent >= notes * 95) return 5;
+        if (percent >= notes * 85) return 4;
+        if (percent >= notes * 70) return 3;
+        if (percent >= notes * 50) return 2;
         return 1;
     }
 

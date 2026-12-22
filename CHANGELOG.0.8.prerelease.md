@@ -3233,6 +3233,15 @@ under the matching area heading; see the
   online, each player hears their own. On the highway, struck targets throw cyan rings that
   return with the echo, dim and still with reduced flashes. Mods get the same effect from
   `SceneMusicPlayer.setPartEcho(delaySamples, feedback, send)`.
+  A live crowd now rates how you are playing. About every eight bars it gives one to five
+  stars for the stretch just played, on the same bands as the results screen (50, 70, 85 and
+  95 percent of note heads), and cheers: a muffled field crowd at one star up to a full
+  grandstand at five, each a little louder and all well under the song. Below a quarter of
+  the heads it stays silent and shows no stars. Switching on Star Power cheers too. The stars
+  pop in at the top right, hold, then shrink to a small row. Co-op players count together, a
+  local duel takes the better player and online each machine rates its own player. The
+  **Crowd** setting turns the cheers off; the stars stay. Final stars, grades, scores and saved
+  records are unchanged.
 
 - **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
   host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`

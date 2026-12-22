@@ -242,6 +242,7 @@
   "settings.row.edit_player": "تعديل اللاعب",
   "settings.row.reduced_flashes": "تقليل الوميض",
   "settings.row.highway_speed": "سرعة المسار",
+  "settings.row.crowd": "الجمهور",
   "settings.row.restore_defaults": "استعادة الافتراضي",
   "settings.value.ms": "{ms} مللي ث",
   "settings.value.on": "مفعل",
@@ -6546,6 +6547,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2c2c89ae7586298d0182b079a2bfca397dececeebd79912177968fef54538613",
+      "reviewed": false
+    }
+  },
+  "@settings.row.crowd": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "26ac309739c26f12a7176d52492ac0c917cc725b5a9ac90d8309fcca20716d04",
       "reviewed": false
     }
   }

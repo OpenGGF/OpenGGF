@@ -242,6 +242,7 @@
   "settings.row.edit_player": "SPIELER BEARBEITEN",
   "settings.row.reduced_flashes": "REDUZIERTE BLITZE",
   "settings.row.highway_speed": "HIGHWAY-GESCHWINDIGKEIT",
+  "settings.row.crowd": "PUBLIKUM",
   "settings.row.restore_defaults": "STANDARD WIEDERHERSTELLEN",
   "settings.value.ms": "{ms} MS",
   "settings.value.on": "EIN",
@@ -6546,6 +6547,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2c2c89ae7586298d0182b079a2bfca397dececeebd79912177968fef54538613",
+      "reviewed": false
+    }
+  },
+  "@settings.row.crowd": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "26ac309739c26f12a7176d52492ac0c917cc725b5a9ac90d8309fcca20716d04",
       "reviewed": false
     }
   }
