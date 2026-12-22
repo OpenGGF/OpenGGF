@@ -1167,6 +1167,17 @@ deliberately overrides the GPU operations; an earlier native test can conceal
 the dependency. Verify the recorder independently and real pixels with both
 incoming blend states (GitHub issue sweep, 2026-10-13).
 
+**A slow GL query can be waiting on the previous draw.** In the
+[Angel Island intro](validation/performance/2026-12-20-android-first-sprite.md),
+the first instanced priority sprite cost about 78 ms on SwiftShader. Most
+of it appeared in a later renderbuffer binding query. In a diagnostic build,
+finish outstanding work, time the draw through completion, then repeat it
+with the same state. A linked program alone didn't avoid this cost. The
+stencil operation and the palette sampler's wrap mode both mattered.
+Compare direct entry with the title menu route. The menus can hide the
+first use of a second program. Keep forced completion and duplicate draws
+out of the live loop.
+
 **The bucket encoding differs per game and the engine defaults are silent.** S1/S2
 store the bucket as a byte (`move.b #4,priority(a0)` is bucket 4); S3K stores the
 display-list byte offset as a word (`move.w #$280,priority(a0)` is bucket 5, `$80` is
