@@ -1,5 +1,6 @@
 package com.openggf.mods.ui;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuStyle;
 import com.openggf.graphics.text.HostTextContext;
@@ -178,7 +179,8 @@ final class ModDiscoverScreen {
         boolean click = input.pointerClick(), hover = click || input.pointerMoved();
         if (input.wheel() != 0) dy = -input.wheel();
         if (reading) {
-            boolean locate = Boolean.FALSE.equals(selected().cartridge(availability));
+            boolean locate = StockGameCatalog.isCartridgeCode(selected().badge())
+                    && Boolean.FALSE.equals(selected().cartridge(availability));
             int count = locate ? 3 : 2;
             offset = Math.clamp(offset + dy, 0, Math.max(0, lines.size() - visibleLines()));
             action = Math.floorMod(action + dx, count);
@@ -317,7 +319,7 @@ final class ModDiscoverScreen {
         }
     }
 
-    private static String previewEnd(String line) {
+    static String previewEnd(String line) {
         if (line.endsWith(".") || line.endsWith("!") || line.endsWith("?")) return line;
         int room = COPY_W - MenuChrome.compactWidth("...");
         if (MenuChrome.compactWidth(line) <= room) return line + "...";
@@ -331,14 +333,15 @@ final class ModDiscoverScreen {
     private void renderDetails(TextSink text, Map<String, Boolean> availability, int ticks) {
         Listing item = selected();
         Boolean present = item.cartridge(availability);
-        boolean locate = Boolean.FALSE.equals(present);
+        boolean missing = Boolean.FALSE.equals(present);
+        boolean locate = missing && StockGameCatalog.isCartridgeCode(item.badge());
         String game = item.row().gameLabel().strip();
-        if (present != null) game = locate
+        if (present != null) game = missing
                 ? UiMessages.text("menu.mods.discover.rom_missing", Map.of("game", MenuChrome.gameBadgeText(item.badge())))
                 : UiMessages.text("menu.mods.discover.rom_found", Map.of("game", MenuChrome.gameBadgeText(item.badge())));
         int y = FILTER_Y + (filterHeight() - pitch()) / 2;
         label(text, item.category().label(), 9, y, 115, MenuChrome.CYAN, ticks);
-        label(text, game, 130, y, 180, locate ? MenuChrome.AMBER : MenuChrome.MUTED, ticks);
+        label(text, game, 130, y, 180, missing ? MenuChrome.AMBER : MenuChrome.MUTED, ticks);
         int height = actionY() - cardY() - 5;
         text.panel(6, cardY(), 308, height);
         for (int i = 0; i < visibleLines() && i + offset < lines.size(); i++) {

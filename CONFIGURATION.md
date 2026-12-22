@@ -1504,6 +1504,27 @@ stored in `config.yaml`.
 | --- | --- | --- |
 | `openggf.installDir` | Directory holding the engine jar or native executable (for an exploded class directory such as `target/classes`, its parent) | Application install directory whose `bundled/` folder supplies the jars of mods bundled with this build. The working directory is never used for this. Set it only when the engine jar was moved away from its `bundled/` folder. |
 
+### Optional mod catalogue
+
+A desktop player or distributor can set these JVM system properties to use
+a [signed catalogue](docs/modding/formats/catalogue.md) in **Mods → Discover**.
+Supply one source and an independently obtained public key. All three default
+to empty. An absent or invalid configuration leaves bundled browsing available.
+
+| Property | Value |
+| --- | --- |
+| `openggf.catalogue.url` | HTTPS directory containing `catalogue.json` and `catalogue.sig`. No credentials, query, fragment or redirects. |
+| `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
+| `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
+
+The client reads installed packs offline at normal boot. Opening Discover
+requests metadata. Screenshots and packages load only on request. The preview
+limit defaults to 128 MiB. Change it or clear downloaded previews in
+**Discover → Storage**. The cache, receipts, withdrawal history and installed
+versions live in `mods/.catalogue/`. Keep the same source and key for that
+profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the URL and key at build time.
+
 ### Build properties for bundled mods
 
 These Maven properties (`mvn ... -D<name>=<value>`) shape a build's bundled mods. They are

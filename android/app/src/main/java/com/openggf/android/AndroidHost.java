@@ -25,6 +25,7 @@ final class AndroidHost implements PlatformHost {
     private final AndroidSession session;
     private final Application application;
     private final StorageLocations storage;
+    private final CatalogueFeed catalogue = AndroidCatalogue.configured();
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
     private volatile TouchPreferences touchPreferences;
@@ -55,8 +56,9 @@ final class AndroidHost implements PlatformHost {
     }
 
     @Override public StorageLocations storage() { return storage; }
+    @Override public CatalogueFeed catalogueFeed() { return catalogue; }
     @Override public HostCapabilities capabilities() {
-        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true);
+        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true, catalogue != null);
     }
     @Override public void touchPulse() {
         session.withActivity(MainActivity::touchPulse);

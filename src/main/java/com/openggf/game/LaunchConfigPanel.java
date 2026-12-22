@@ -776,7 +776,7 @@ public final class LaunchConfigPanel {
         items.add(Item.ASPECT);
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
-        if (PlatformRuntime.capabilities().codeMods()) items.add(Item.MODS);
+        if (PlatformRuntime.capabilities().modManager()) items.add(Item.MODS);
         if (!InputHandlerInternalAccess.touchPresentation(lastInput) && unsavedCount() != 0) items.add(Item.SAVE);
         return items;
     }

@@ -5,6 +5,8 @@ import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.mods.catalogue.ModCatalogue.Kind;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.platform.HexBytes;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -209,6 +211,48 @@ class TestModCatalogue {
             var rejected = assertThrows(IOException.class, () -> CatalogueRepository.verify(repo, pin, state));
             assertTrue(rejected.getMessage().contains(extra), rejected::getMessage);
         }
+    }
+
+    @Test
+    void checksReviewEvidenceWithoutSecretsAndSignsOnlyNormalisedPreviews() throws Exception {
+        Path starter = new ProjectScaffolder().scaffold(temp.resolve("music"), "theme", "example.theme", "music");
+        Path input = Files.createDirectory(temp.resolve("input"));
+        Path jar = input.resolve("theme.jar");
+        JarPackager.packageDirectory(starter.resolve("src/main/resources"), jar);
+        String hash = HexBytes.format(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar)));
+        Path reviews = Files.createDirectory(temp.resolve("reviews"));
+        Path folder = Files.createDirectory(reviews.resolve("theme"));
+        String review = """
+                {"sha256":"%s","version":"1.0.0","provenance":"Human review evidence","licence":"CC0",
+                 "added":"2026-12-20","notes":"Adds a theme","featured":true}
+                """.formatted(hash);
+        Path metadata = Files.writeString(folder.resolve("listing.json"), review.replace(hash, SHA));
+        String[] check = {"catalogue", "check", "--input", input.toString(), "--listings", reviews.toString()};
+        assertCommandError("CATALOGUE_REJECTED", check);
+        Files.writeString(metadata, review);
+        var pixels = PixelImage.blank(8, 6);
+        pixels.setRGB(3, 4, 0xff008899);
+        Path image = folder.resolve("1.png");
+        PngCodec.write(image, pixels);
+        Files.writeString(image, "private extra data", StandardOpenOption.APPEND);
+        var out = new ByteArrayOutputStream();
+        assertEquals(0, GgfModCli.run(check, new PrintStream(out)), out::toString);
+        Path result = temp.resolve("published");
+        var gallery = CatalogueRepository.build(input, result, privateKey, 1, expires, List.of(), reviews);
+        assertEquals(gallery, CatalogueRepository.verify(result, pin, state));
+        assertTrue(gallery.listings().getFirst().featured());
+        assertFalse(Files.readString(result.resolve("catalogue.json")).contains("Human review evidence"));
+        var shot = gallery.listings().getFirst().screenshots().getFirst();
+        Path published = result.resolve("previews").resolve(shot.fileName());
+        assertArrayEquals(PngCodec.encode(pixels), Files.readAllBytes(published));
+        Files.write(published, new byte[shot.size()]);
+        assertThrows(IOException.class, () -> CatalogueRepository.verify(result, pin, state));
+        PngCodec.write(image, PixelImage.blank(641, 1));
+        assertCommandError("CLI_INPUT_INVALID", check);
+        Files.move(image, folder.resolve("4.png"));
+        assertCommandError("CATALOGUE_REJECTED", check);
+        Files.writeString(metadata, review.replace("true", "\"true\""));
+        assertCommandError("CATALOGUE_REJECTED", check);
     }
 
     @Test

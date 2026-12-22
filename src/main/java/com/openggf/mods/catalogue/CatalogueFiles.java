@@ -1,0 +1,92 @@
+package com.openggf.mods.catalogue;
+
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.platform.HexBytes;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
+/** Shared bounds for the static publisher, browser cache and package staging area. */
+public final class CatalogueFiles {
+    private CatalogueFiles() { }
+
+    static void requireSafePath(Path path) throws IOException {
+        for (Path part = path; part != null; part = part.getParent()) {
+            if (Files.isSymbolicLink(part)) throw new IOException("Symlink in catalogue storage");
+        }
+    }
+
+    static void directory(Path path) throws IOException {
+        requireSafePath(path);
+        Files.createDirectories(path);
+        requireSafePath(path);
+    }
+
+    static void atomicWrite(Path file, byte[] bytes) throws IOException {
+        requireSafePath(file);
+        Path pending = Files.createTempFile(file.getParent(), ".pending-", ".tmp");
+        try {
+            Files.write(pending, bytes, LinkOption.NOFOLLOW_LINKS);
+            requireSafePath(file);
+            Files.move(pending, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(pending);
+        }
+    }
+
+    public static byte[] read(Path path, int limit) throws IOException {
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Expected regular file " + path.getFileName());
+        try (var in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+            byte[] bytes = in.readNBytes(limit + 1);
+            if (bytes.length > limit) throw new IOException("Oversized " + path.getFileName());
+            return bytes;
+        }
+    }
+
+    private static MessageDigest digest() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    public static String sha256(byte[] bytes) {
+        return HexBytes.format(digest().digest(bytes));
+    }
+
+    /** Never interpret an archive until its exact signed length and digest have matched. */
+    public static void copyPackage(InputStream input, OutputStream output, ModCatalogue.Release release) throws IOException {
+        var digest = digest();
+        long remaining = release.size();
+        byte[] buffer = new byte[32 * 1024];
+        for (int n; (n = input.read(buffer, 0, (int) Math.min(buffer.length, remaining + 1))) != -1; ) {
+            if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException("Cancelled");
+            remaining -= n;
+            if (remaining < 0) throw new IOException("Package grew during copy " + release.id());
+            digest.update(buffer, 0, n);
+            output.write(buffer, 0, n);
+        }
+        if (remaining != 0 || !HexBytes.format(digest.digest()).equals(release.sha256()))
+            throw new IOException("Package digest mismatch for " + release.id());
+    }
+
+    public static PixelImage image(byte[] png, Screenshot expected) throws IOException {
+        if (png.length != expected.size() || !sha256(png).equals(expected.sha256()))
+            throw new IOException("Screenshot digest mismatch");
+        var info = PngCodec.info(png);
+        if (info.width() != expected.width() || info.height() != expected.height())
+            throw new IOException("Screenshot dimensions differ from the signed listing");
+        return PngCodec.decode(png);
+    }
+}

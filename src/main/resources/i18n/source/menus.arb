@@ -2895,6 +2895,334 @@
   "@menu.mods.ui.saved_choose_apply_to_reload": {
     "description": "OpenGGF host UI: menu.mods.ui.saved_choose_apply_to_reload. Translate the complete message; preserve named arguments."
   },
+  "menu.mods.catalogue.all": "All packs",
+  "@menu.mods.catalogue.all": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.featured": "Featured",
+  "@menu.mods.catalogue.featured": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.recent": "Recently added",
+  "@menu.mods.catalogue.recent": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.compatible": "Compatible",
+  "@menu.mods.catalogue.compatible": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.music": "Music",
+  "@menu.mods.catalogue.music": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.reskins": "Reskins",
+  "@menu.mods.catalogue.reskins": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.campaigns": "Campaigns",
+  "@menu.mods.catalogue.campaigns": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.installed": "Installed",
+  "@menu.mods.catalogue.installed": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.updates": "Updates",
+  "@menu.mods.catalogue.updates": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.storage": "Storage",
+  "@menu.mods.catalogue.storage": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.install": "Install",
+  "@menu.mods.catalogue.install": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.update": "Update",
+  "@menu.mods.catalogue.update": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.remove": "Remove",
+  "@menu.mods.catalogue.remove": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.rollback": "Roll back",
+  "@menu.mods.catalogue.rollback": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.preview": "Screenshots",
+  "@menu.mods.catalogue.preview": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.cap": "Preview limit",
+  "@menu.mods.catalogue.cap": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.clear": "Clear previews",
+  "@menu.mods.catalogue.clear": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.refresh": "Refresh",
+  "@menu.mods.catalogue.refresh": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.cancel": "Cancel",
+  "@menu.mods.catalogue.cancel": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.retry": "Could not complete the request. Refresh Discover and try again.",
+  "@menu.mods.catalogue.retry": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.total": "Packs and rollback copies use {size}",
+  "@menu.mods.catalogue.total": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.noCache": "Off",
+  "@menu.mods.catalogue.noCache": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.used": "Previews use {size}  /  Limit {limit}",
+  "@menu.mods.catalogue.used": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.cacheNote": "Oldest previews clear first. Saves are kept.",
+  "@menu.mods.catalogue.cacheNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.local": "Browse the mods included with this build of OpenGGF.",
+  "@menu.mods.catalogue.local": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.noFeed": "Catalogue unavailable. Check the connection and try again.",
+  "@menu.mods.catalogue.noFeed": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.empty": "No packs have been published yet.",
+  "@menu.mods.catalogue.empty": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.noResults": "No packs match this filter.",
+  "@menu.mods.catalogue.noResults": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.megabytes": "{amount} MiB",
+  "@menu.mods.catalogue.megabytes": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.size": "{amount} KiB",
+  "@menu.mods.catalogue.size": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.release": "v{version}  /  {size}",
+  "@menu.mods.catalogue.release": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.credit": "By {authors}",
+  "@menu.mods.catalogue.credit": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "authors": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.required": "{game}  /  Mod API {range}",
+  "@menu.mods.catalogue.required": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.current": "Installed version {version}",
+  "@menu.mods.catalogue.current": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.withdrawnNote": "The installed version has been withdrawn and cannot be loaded.",
+  "@menu.mods.catalogue.withdrawnNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.blocked": "A bundled or manual mod already uses this ID.",
+  "@menu.mods.catalogue.blocked": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.restricted": "The installed engine does not support this Mod API.",
+  "@menu.mods.catalogue.restricted": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.needs": "Requires {game}",
+  "@menu.mods.catalogue.needs": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.old": "This catalogue has expired. Refresh it to install or roll back.",
+  "@menu.mods.catalogue.old": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.offlineNote": "Showing saved listings. Reconnect to install or update a pack.",
+  "@menu.mods.catalogue.offlineNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.date": "Added {date}  /  {licence}",
+  "@menu.mods.catalogue.date": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "licence": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.packageId": "Mod ID  {id}",
+  "@menu.mods.catalogue.packageId": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.clean": "Clear downloaded screenshots? Your packs and saves will be kept.",
+  "@menu.mods.catalogue.clean": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.disabled": "Install with this pack switched off? Enable it in Mods once the list reloads.",
+  "@menu.mods.catalogue.disabled": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.replace": "Update and switch this pack off? You can roll back to the previous copy unless it was withdrawn.",
+  "@menu.mods.catalogue.replace": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.undo": "Restore version {version} from this device? This switches the pack off and removes the newer copy.",
+  "@menu.mods.catalogue.undo": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.delete": "Remove this pack and its rollback copy from this device? Your saves will be kept.",
+  "@menu.mods.catalogue.delete": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.loading": "Checking catalogue...",
+  "@menu.mods.catalogue.loading": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.imageBusy": "Loading screenshot...",
+  "@menu.mods.catalogue.imageBusy": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.busy": "Checking package...",
+  "@menu.mods.catalogue.busy": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.applying": "Updating stored files...",
+  "@menu.mods.catalogue.applying": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.images": "Screenshot {number} of {count}",
+  "@menu.mods.catalogue.images": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.unavailable": "Request failed",
+  "@menu.mods.catalogue.unavailable": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.expired": "Expired",
+  "@menu.mods.catalogue.expired": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.offline": "Offline",
+  "@menu.mods.catalogue.offline": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.conflict": "ID in use",
+  "@menu.mods.catalogue.conflict": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.withdrawn": "Withdrawn",
+  "@menu.mods.catalogue.withdrawn": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.api": "API mismatch",
+  "@menu.mods.catalogue.api": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.missing": "Game needed",
+  "@menu.mods.catalogue.missing": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.available": "Update available",
+  "@menu.mods.catalogue.available": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.dirty": "Apply or discard changes before opening Discover.",
+  "@menu.mods.catalogue.dirty": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.start": "No mods here yet. Open Discover to browse.",
+  "@menu.mods.catalogue.start": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."

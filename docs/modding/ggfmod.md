@@ -96,15 +96,17 @@ Internal API references can intentionally warn in experimental examples; review 
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
 
-`catalogue build` signs an offline directory of reviewed music packs, reskins
-and editor campaigns. `catalogue verify` checks the signature, revision,
-withdrawals and packages, then installs each into a disposable directory.
-Neither command changes your installed mods. See the
-[catalogue walkthrough](formats/catalogue.md) for a working local example,
-the [v1 schema](formats/catalogue.schema.json) and the limits of the test key.
+`catalogue check` validates data packs and review folders without a signing key.
+`catalogue build` signs a local directory. Use `--listings` for gallery metadata
+and optional screenshots. `catalogue verify` checks the signature, revision,
+withdrawals, previews and packages, then installs each pack in a disposable
+directory. These commands leave your installed mods alone. The
+[catalogue walkthrough](formats/catalogue.md) covers the
+[schema](formats/catalogue.schema.json), a local test key and submission review.
 
 ```text
-ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der> --revision <number> --expires <UTC-instant> [--revoke <sha256,...>]
+ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der> --revision <number> --expires <UTC-instant> [--listings <reviews>] [--revoke <sha256,...> | --revoke-file <file>]
 ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>
 ```
 

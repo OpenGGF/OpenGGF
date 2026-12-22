@@ -191,6 +191,9 @@ controller's buttons. Games without a ROM stay on the shelf and name the file to
 Opening Mods from Game Setup shows mods for that game, including shared mods. The
 header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
 to browse bundled examples by category when your build includes them.
+With a configured catalogue you can also
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
+New downloads start switched off.
 **Show in Mods** selects the example so you can enable it and choose **Apply**.
 A badge shows the target game for each mod. Shared mods are marked **ALL**.
 With audio enabled, navigation, confirmation and errors use short host-owned cues

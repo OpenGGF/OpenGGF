@@ -2,10 +2,11 @@ package com.openggf.tools.modsdk;
 
 import com.openggf.ContentImportService;
 import com.openggf.io.ModAssetRoot;
+import com.openggf.mods.catalogue.CatalogueFiles;
+import com.openggf.mods.catalogue.CataloguePack;
 import com.openggf.mods.catalogue.CatalogueVerifier;
 import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
-import com.openggf.platform.HexBytes;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,7 +15,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
-import java.security.MessageDigest;
 import java.security.Signature;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
@@ -31,6 +31,11 @@ final class CatalogueRepository {
 
     static ModCatalogue build(Path input, Path output, Path signingKey, long revision, Instant expires,
                               List<String> revoked) throws IOException, GeneralSecurityException {
+        return build(input, output, signingKey, revision, expires, revoked, null);
+    }
+
+    static ModCatalogue build(Path input, Path output, Path signingKey, long revision, Instant expires,
+                              List<String> revoked, Path listings) throws IOException, GeneralSecurityException {
         Path source = directory(input);
         Path target = output.toAbsolutePath().normalize();
         if (target.toFile().getCanonicalFile().toPath().startsWith(source) || Files.exists(target, LinkOption.NOFOLLOW_LINKS))
@@ -42,17 +47,9 @@ final class CatalogueRepository {
         Path staging = Files.createTempDirectory(target.getParent(), ".catalogue-");
         boolean published = false;
         try {
-            Path packages = Files.createDirectory(staging.resolve("packages"));
-            var releases = new ArrayList<Release>();
-            for (Input item : inputs) {
-                try (var assets = ModAssetRoot.jar(source, item.file(), CataloguePack.LIMITS, item.size())) {
-                    Release release = CataloguePack.inspect(assets);
-                    copyChecked(assets.immutableContentPath(), packages.resolve(release.fileName()), release);
-                    releases.add(release);
-                }
-            }
-            releases.sort(Comparator.comparing(Release::id));
-            var index = new ModCatalogue(ModCatalogue.FORMAT, revision, expires.toString(), releases, withdrawals);
+            var index = prepare(source, inputs, staging, revision, expires, withdrawals, listings);
+            if (listings != null && signingKey.toRealPath().startsWith(directory(listings)))
+                throw new IOException("Keep signing keys outside the listings");
             byte[] bytes = index.encode();
             Files.write(staging.resolve(CatalogueVerifier.INDEX), bytes, StandardOpenOption.CREATE_NEW);
             Files.write(staging.resolve(CatalogueVerifier.SIGNATURE), sign(bytes, signingKey, source),
@@ -63,6 +60,36 @@ final class CatalogueRepository {
         } finally {
             if (!published) deleteScratch(staging);
         }
+    }
+
+    static ModCatalogue check(Path input, Path listings, List<String> revoked) throws IOException, GeneralSecurityException {
+        Path source = directory(input);
+        Path staging = Files.createTempDirectory("openggf-submission-check-");
+        try {
+            var index = prepare(source, preflight(source), staging, 1, Instant.now().plusSeconds(3600), revoked, listings);
+            index.encode();
+            return index;
+        } finally {
+            deleteScratch(staging);
+        }
+    }
+
+    private static ModCatalogue prepare(Path source, List<Input> inputs, Path staging, long revision, Instant expires,
+                                        List<String> revoked, Path listings) throws IOException, GeneralSecurityException {
+        Path packages = Files.createDirectory(staging.resolve("packages"));
+        var releases = new ArrayList<Release>();
+        for (Input item : inputs) {
+            try (var assets = ModAssetRoot.jar(source, item.file(), CataloguePack.LIMITS, item.size())) {
+                Release release = CataloguePack.inspect(assets);
+                copyChecked(assets.immutableContentPath(), packages.resolve(release.fileName()), release);
+                releases.add(release);
+            }
+        }
+        releases.sort(Comparator.comparing(Release::id));
+        if (listings == null)
+            return new ModCatalogue(ModCatalogue.FORMAT, revision, expires.toString(), releases, revoked);
+        var gallery = GallerySubmissions.prepare(directory(listings), releases, Files.createDirectory(staging.resolve("previews")));
+        return new ModCatalogue(ModCatalogue.GALLERY_FORMAT, revision, expires.toString(), releases, revoked, gallery);
     }
 
     private record Input(Path file, long size) { }
@@ -92,6 +119,12 @@ final class CatalogueRepository {
         var trusted = KeyFactory.getInstance("Ed25519").generatePublic(
                 new X509EncodedKeySpec(keyBytes(publicKey, root)));
         ModCatalogue index = new CatalogueVerifier(trusted, state).accept(root, Instant.now());
+        for (var listing : index.listings()) {
+            for (var shot : listing.screenshots()) {
+                Path file = directory(root.resolve("previews")).resolve(shot.fileName());
+                CatalogueFiles.image(CatalogueFiles.read(file, shot.size()), shot);
+            }
+        }
         if (index.releases().isEmpty()) return index;
         Path packages = directory(root.resolve("packages"));
         for (Release release : index.releases()) {
@@ -151,20 +184,10 @@ final class CatalogueRepository {
             throws IOException, GeneralSecurityException {
         if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS) || Files.size(source) != release.size())
             throw new IOException("Missing or resized package " + release.id());
-        var digest = MessageDigest.getInstance("SHA-256");
-        long remaining = release.size();
         try (var in = Files.newInputStream(source, LinkOption.NOFOLLOW_LINKS);
              var out = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
-            byte[] buffer = new byte[32 * 1024];
-            for (int count; (count = in.read(buffer)) != -1; ) {
-                remaining -= count;
-                if (remaining < 0) throw new IOException("Package grew during copy " + release.id());
-                digest.update(buffer, 0, count);
-                out.write(buffer, 0, count);
-            }
+            CatalogueFiles.copyPackage(in, out, release);
         }
-        if (remaining != 0 || !HexBytes.format(digest.digest()).equals(release.sha256()))
-            throw new IOException("Package digest mismatch for " + release.id());
     }
 
     private static Path directory(Path path) throws IOException {

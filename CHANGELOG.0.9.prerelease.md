@@ -77,9 +77,9 @@ matching area heading; see the
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips.
-- Build and verify a [signed local mod catalogue](docs/modding/formats/catalogue.md)
-  with `ggfmod`. Check music packs, reskins and editor campaigns in temporary
-  installs without changing your mods or connecting to a service.
+- Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
+  `ggfmod`. The creator kit includes submission checks and a review workflow
+  for music packs, object reskins and editor campaigns.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8
@@ -95,7 +95,10 @@ matching area heading; see the
 - [Mods → Discover](docs/modding/installing-mods.md#mods-bundled-with-openggf)
   lets you browse bundled mods offline by category, read their descriptions
   and locate a missing base ROM. **Show in Mods** selects the installed mod
-  without changing your settings.
+  without changing your settings. With a configured catalogue, desktop and
+  Android players can [browse and install data packs](docs/modding/installing-mods.md#discover-a-data-pack),
+  view screenshots on demand, update, roll back one version or remove a pack.
+  Downloads start switched off. The default build has no catalogue endpoint.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.

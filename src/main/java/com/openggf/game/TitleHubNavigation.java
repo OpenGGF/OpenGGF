@@ -63,7 +63,7 @@ final class TitleHubNavigation {
 
     /** Visible tabs in drawing order. */
     Tab[] tabs() {
-        if (com.openggf.platform.PlatformRuntime.capabilities().codeMods()) {
+        if (com.openggf.platform.PlatformRuntime.capabilities().modManager()) {
             return extrasVisible ? Tab.values() : new Tab[] { Tab.MODS, Tab.SETTINGS, Tab.ADVANCED, Tab.QUIT };
         }
         return extrasVisible ? new Tab[] { Tab.SETTINGS, Tab.EXTRAS, Tab.ADVANCED, Tab.QUIT }

@@ -1,4 +1,13 @@
-package com.openggf.tools.modsdk;
+package com.openggf.mods.catalogue;
+
+import com.openggf.StockMusicDomains;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.level.objects.BakedSheetReader;
+import com.openggf.level.objects.HostObjectKeyRegistry;
+import com.openggf.mods.ModApiVersion;
+import com.openggf.mods.ModAudioAssetValidation;
+import com.openggf.mods.ModDescriptor;
 
 import com.openggf.game.MusicReference;
 import com.openggf.io.ModInputLimits;
@@ -10,7 +19,6 @@ import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.ModType;
-import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.mods.catalogue.ModCatalogue.Kind;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.code.ModCampaignDefinition;
@@ -24,14 +32,31 @@ import java.util.Set;
 import static com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH;
 
 /** Catalogue admission is deliberately narrower than local JAR import. Both ends check the inventory. */
-final class CataloguePack {
-    static final ModInputLimits LIMITS = ModInputLimits.loweringBuilder()
+public final class CataloguePack {
+    public static final ModInputLimits LIMITS = ModInputLimits.loweringBuilder()
             .maxJarBytes(ModCatalogue.MAX_PACKAGE_BYTES).maxModValidationBytes(128L * 1024 * 1024).build();
-    private static final Set<String> LEVEL_FILES = LevelConverter.exportFiles(1, true);
+    private static final Set<String> LEVEL_FILES = exportFiles(1, true);
 
     private CataloguePack() { }
 
-    static Release inspect(PackedModAssetRoot assets) throws IOException {
+    /** Also used by the editor export converter, which owns the exact binary file set. */
+    public static Set<String> exportFiles(int formatVersion, boolean background) {
+        var files = new HashSet<>(Set.of("level.json", "patterns.bin", "chunks.bin", "blocks.bin",
+                "fg-map.bin", "solid-heights.bin", "solid-widths.bin", "solid-angles.bin",
+                "collision-primary.bin", "collision-secondary.bin"));
+        if (formatVersion == 1) files.add("palettes.bin");
+        if (background) files.add("bg-map.bin");
+        return Set.copyOf(files);
+    }
+
+    public static Release inspect(PackedModAssetRoot assets) throws IOException {
+        return validate(assets, Check.INSTALL).release();
+    }
+
+    enum Check { INSTALL, BOOT }
+    record Validated(Release release, ModManifest manifest) { }
+
+    static Validated validate(PackedModAssetRoot assets, Check check) throws IOException {
         try {
             ModManifest manifest = new ModManifestParser(LIMITS).parse(
                     assets.readBounded(MANIFEST_PATH, LIMITS.maxMetadataBytes()));
@@ -46,23 +71,46 @@ final class CataloguePack {
                 if (!allowed.contains(entry)) throw new IOException("Unexpected catalogue package entry " + entry);
             }
 
-            // Validate the same retained bytes we will publish or pass to the importer. In
-            // particular the SDK decodes declared art, audio and every level in a campaign.
-            var validation = new ModJarValidator(LIMITS).validateSnapshot(assets, manifest,
-                    (path, level) -> checkExport(path, level, entries, manifest.id()));
-            if (!validation.findings().isEmpty())
-                throw new IOException("Catalogue package failed validation: " + validation.numberedLines().getFirst());
-            return new Release(manifest.id(), manifest.version().toString(), manifest.name(), manifest.authors(),
+            if (!ModApiVersion.supports(manifest.engineApiRange())
+                    || manifest.patternWindows().orElse(1) < 1 || manifest.patternWindows().orElse(1) > 16)
+                throw new IOException("Incompatible engine API or pattern window budget");
+            for (String text : java.util.List.of("README.md", "LICENSE")) {
+                if (!entries.contains(text)) continue;
+                var content = java.nio.charset.StandardCharsets.UTF_8.newDecoder().decode(
+                        java.nio.ByteBuffer.wrap(assets.readBounded(text, LIMITS.maxMetadataBytes())));
+                if (content.chars().anyMatch(c -> Character.isISOControl(c) && !Character.isWhitespace(c)))
+                    throw new IOException("Expected plain text in " + text);
+            }
+            var jar = assets.immutableContentPath();
+            var descriptor = new ModDescriptor(jar, manifest, assets.immutableSha256(), false, java.util.List.of());
+            var checked = new ModCatalogValidator(jar.getParent(), LIMITS, StockMusicDomains::containsSupported)
+                    .validatePacked(descriptor, assets);
+            for (var entry : checked.eligibility().entries()) {
+                if (!entry.findings().isEmpty())
+                    throw new IOException("Catalogue package failed validation: " + entry.findings().getFirst().message());
+            }
+            // At boot the signed receipt and exact bytes have already been checked. Keep the
+            // manifest and inventory gates above, but leave decoding to enabled content owners.
+            if (check == Check.INSTALL) {
+                for (String path : manifest.artOverrides().values())
+                    BakedSheetReader.read(assets.readBounded(path, LIMITS.maxAssetBytes()), LIMITS);
+                for (var track : checked.declaredTracks())
+                    ModAudioAssetValidation.decodeAndValidate(track, assets.readBounded(track.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
+                for (var sfx : checked.declaredSfx())
+                    ModAudioAssetValidation.decodeAndValidate(sfx, assets.readBounded(sfx.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
+            }
+
+            return new Validated(new Release(manifest.id(), manifest.version().toString(), manifest.name(), manifest.authors(),
                     manifest.description(), manifest.baseGame(), manifest.engineApiRange().toString(), kind,
-                    Files.size(assets.immutableContentPath()), assets.immutableSha256());
-        } catch (ModManifestException | IllegalArgumentException invalid) {
+                    Files.size(jar), descriptor.sha256()), manifest);
+        } catch (ModManifestException | IllegalArgumentException | ArithmeticException invalid) {
             throw new IOException("Invalid catalogue package: " + invalid.getMessage(), invalid);
         }
     }
 
-    private static void checkExport(String path, ModLevelDefinition level, Set<String> entries, String id) {
+    private static void checkExport(String path, ModLevelDefinition level, Set<String> entries, HostObjectKeyRegistry keys) {
         String folder = path.substring(0, path.lastIndexOf('/') + 1);
-        var expected = LevelConverter.exportFiles(level.formatVersion(), level.backgroundMap().isPresent());
+        var expected = exportFiles(level.formatVersion(), level.backgroundMap().isPresent());
         for (String file : LEVEL_FILES) {
             if (entries.contains(folder + file) != expected.contains(file))
                 throw new IllegalArgumentException("Unexpected editor level inventory in " + folder);
@@ -70,8 +118,10 @@ final class CataloguePack {
         if (!(level.music() instanceof ModLevelDefinition.StockMusic))
             throw new IllegalArgumentException("Catalogue campaigns require stock music");
         for (var object : level.objects()) {
-            if (object instanceof ModLevelDefinition.KeyedObjectSpawn keyed && keyed.objectKey().startsWith(id + ":"))
+            if (object instanceof ModLevelDefinition.KeyedObjectSpawn keyed && !keys.hasHostObjectKey(keyed.objectKey()))
                 throw new IllegalArgumentException("Catalogue campaigns require host-owned objects");
+            if (object.authoredProperties() instanceof AuthoredObjectProperties.StageplayTrigger)
+                throw new IllegalArgumentException("Catalogue campaigns cannot load external scenes");
             if (object.authoredProperties() instanceof AuthoredObjectProperties.MusicZone music
                     && music.music() instanceof MusicReference.Namespaced)
                 throw new IllegalArgumentException("Catalogue music zones require stock music");
@@ -87,11 +137,17 @@ final class CataloguePack {
                 throw new IOException("Expected a standalone editor campaign export");
             allowed.add(manifest.campaign());
             var campaign = ModCampaignDefinition.read(assets, manifest.campaign(), manifest.baseGame());
+            var levels = campaign.validateLevels(assets);
+            var host = GameModuleRegistry.createStockModule(GameId.fromCode(manifest.baseGame()));
+            var keys = HostObjectKeyRegistry.trusted(host.createObjectRegistry());
+            var entries = Set.copyOf(assets.validatedEntryNames());
+            int index = 0;
             for (var level : campaign.levels()) {
                 String path = level.level().levelJsonEntry();
                 if (!path.startsWith("levels/") || !path.endsWith("/level.json"))
                     throw new IOException("Expected exported levels under levels/");
                 String folder = path.substring(0, path.lastIndexOf('/') + 1);
+                checkExport(path, levels.get(index++), entries, keys);
                 for (String file : LEVEL_FILES) allowed.add(folder + file);
             }
             return Kind.CAMPAIGN;

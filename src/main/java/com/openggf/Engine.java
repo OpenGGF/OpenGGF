@@ -2544,7 +2544,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void initializeExternalContentAtBoot() {
-		ExternalContentPolicy policy = new ExternalContentPolicy(PlatformRuntime.capabilities().codeMods()
+		ExternalContentPolicy policy = new ExternalContentPolicy(PlatformRuntime.capabilities().modManager()
 				? externalContentBootMode(configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED))
 				: ExternalContentMode.STARTUP_DETERMINISTIC);
 		ModSubsystem.installAtBoot(policy, modCatalogLoader());
@@ -2633,7 +2633,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();
 		if (modsAtBoot) {
 			screen.setModManagerScreenFactory(font -> ModSubsystem.current().createManager(font));
-			screen.setModManagerApplyHandler(this::reloadExternalContentAtTitle);
+			screen.setModManagerApplyHandler(() -> {
+				String selectedId = TitleContentImportAccess.reloadSelection(screen);
+				reloadExternalContentAtTitle();
+				if (selectedId != null) TitleContentImportAccess.reopenMods(masterTitleScreen, selectedId);
+			});
 		}
 		// Built-in extras come first; each launches its host game, not a game of its own.
 		List<com.openggf.game.nativemenu.NativeExtra> extras =

@@ -24,6 +24,7 @@ import com.openggf.mods.ModCatalogValidator;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.graphics.PixelFont;
@@ -69,6 +70,7 @@ public final class ModSubsystem implements AutoCloseable {
     private long sessionEpoch;
     private RewindClassResolver rewindClassResolver = RewindClassResolver.ENGINE_ONLY;
     private AutoCloseable bootResource = () -> { };
+    private CatalogueClient catalogue;
     private final ModState startupModState;
 
     public ModSubsystem(ModCatalog processCatalog, ModRuntimeFindingStore runtimeFindings,
@@ -362,7 +364,7 @@ public final class ModSubsystem implements AutoCloseable {
         return new ModManagerScreenHost(new ModManagerScreen(
                 processCatalog, managerEditor, runtimeFindings, text, patternWindowAllocator,
                 entry -> entry instanceof ModDescriptor descriptor ? bundled.owns(descriptor)
-                        : bundled.sourcePaths().contains(entry.sourcePath())));
+                        : bundled.sourcePaths().contains(entry.sourcePath()), catalogue));
     }
 
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
@@ -547,7 +549,8 @@ public final class ModSubsystem implements AutoCloseable {
                 throw new IllegalArgumentException("Mod root supplier must return an absolute normalized path");
             }
             DevelopmentModSource development = null;
-            boolean external = com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode();
+            var normal = new ExternalContentPolicy(ExternalContentMode.NORMAL);
+            boolean external = normal.mayImportMods();
             java.util.Optional<Path> developmentPath = external
                     ? DevelopmentModSource.configuredPath() : java.util.Optional.empty();
             if (developmentPath.isPresent()) {
@@ -563,9 +566,22 @@ public final class ModSubsystem implements AutoCloseable {
             if (development == null) {
                 bundled = Objects.requireNonNull(bundledLocator.open(limits), "bundled mod source");
             }
-            var scanned = development != null ? development.scan()
-                    : external ? bundled.withUserEntries(new DefaultModRepositoryScanner(limits).scan(root))
-                    : bundled.entries();
+            CatalogueClient catalogue = null;
+            List<ModCatalogEntry> scanned;
+            if (development != null) {
+                scanned = development.scan();
+            } else {
+                var installed = new java.util.ArrayList<ModCatalogEntry>();
+                if (external) installed.addAll(new DefaultModRepositoryScanner(limits).scan(root));
+                if (normal.mayImportCatalogueData()) {
+                    var reserved = new java.util.HashSet<>(bundled.reservedIds());
+                    for (var entry : installed)
+                        if (entry instanceof ModDescriptor item) reserved.add(item.manifest().id());
+                    catalogue = CatalogueClient.configured(root, reserved, external);
+                    if (catalogue != null) installed.addAll(catalogue.scanInstalled());
+                }
+                scanned = bundled.withUserEntries(installed);
+            }
             ModCatalogValidator.ValidationResult validated = new ModCatalogValidator(
                     root, limits, stockMusicDomain).validate(scanned);
             ModStateStore stateStore = development == null ? new ModStateStore(root, limits) : null;
@@ -606,6 +622,7 @@ public final class ModSubsystem implements AutoCloseable {
                     audioBoundary, new ExternalContentPolicy(ExternalContentMode.NORMAL),
                     trustedOwners, startup);
             subsystem.bootResource = development != null ? development : bundled;
+            subsystem.catalogue = catalogue;
             completed=true;
             return subsystem;
             } finally {

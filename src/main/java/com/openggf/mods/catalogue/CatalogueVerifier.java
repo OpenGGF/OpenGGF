@@ -13,22 +13,38 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.Set;
 
+import static com.openggf.mods.catalogue.CatalogueFiles.read;
+
 /**
- * Single externally pinned key for the local catalogue. Authenticate the exact bytes before
+ * Single externally pinned key for a catalogue. Authenticate the exact bytes before
  * parsing. The last signed index is also the rollback floor, even after its expiry.
  */
 public final class CatalogueVerifier {
     public static final String INDEX = "catalogue.json";
     public static final String SIGNATURE = "catalogue.sig";
     private static final int SIGNATURE_BYTES = 64;
-    private final PublicKey trustedKey;
+    @FunctionalInterface
+    interface Key {
+        boolean verify(byte[] bytes, byte[] signature) throws GeneralSecurityException;
+    }
+    private final Key key;
     private final Path state;
 
     /** Use one private, persistent state directory per catalogue, outside the distribution. */
     public CatalogueVerifier(PublicKey trustedKey, Path state) {
-        this.trustedKey = trustedKey;
+        this((bytes, signature) -> {
+            Signature verifier = Signature.getInstance("Ed25519");
+            verifier.initVerify(trustedKey);
+            verifier.update(bytes);
+            return verifier.verify(signature);
+        }, state);
+    }
+
+    CatalogueVerifier(Key key, Path state) {
+        this.key = Objects.requireNonNull(key);
         this.state = state.toAbsolutePath().normalize();
     }
 
@@ -48,19 +64,58 @@ public final class CatalogueVerifier {
         Files.createDirectories(state);
         if (Files.isSymbolicLink(state) || state.toRealPath().startsWith(root))
             throw new IOException("Keep catalogue state outside the repository");
+        return advance(next, bytes, signature);
+    }
+
+    ModCatalogue accept(byte[] bytes, byte[] signature, Instant now) throws IOException {
+        ModCatalogue next = authenticate(bytes, signature);
+        if (!Instant.parse(next.expires()).isAfter(now)) throw new IOException("Catalogue has expired");
+        return advance(next, bytes, signature);
+    }
+
+    @FunctionalInterface
+    interface Operation<T> {
+        T run() throws IOException;
+    }
+
+    /** Serialize changes to both the withdrawal floor and the installed-version pointers. */
+    <T> T locked(Operation<T> operation) throws IOException {
+        if (!Files.isDirectory(state, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Invalid catalogue state directory");
         try (var channel = FileChannel.open(state.resolve("catalogue.lock"), StandardOpenOption.CREATE,
                 StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
              var lock = channel.tryLock()) {
             if (lock == null) throw new IOException("Catalogue state is busy");
+            return operation.run();
+        } catch (OverlappingFileLockException busy) {
+            throw new IOException("Catalogue state is busy", busy);
+        }
+    }
+
+    record Receipt(ModCatalogue index, byte[] signed) { }
+
+    /** Expired bytes still establish revocations, the rollback floor and offline descriptions. */
+    Receipt cached() throws IOException {
+        return receipt(state.resolve("last-accepted"));
+    }
+
+    Receipt receipt(Path path) throws IOException {
+        byte[] signed = read(path, SIGNATURE_BYTES + ModCatalogue.MAX_BYTES);
+        if (signed.length <= SIGNATURE_BYTES) throw new IOException("Invalid catalogue state");
+        byte[] json = Arrays.copyOfRange(signed, SIGNATURE_BYTES, signed.length);
+        return new Receipt(authenticate(json, Arrays.copyOf(signed, SIGNATURE_BYTES)), signed);
+    }
+
+    private ModCatalogue advance(ModCatalogue next, byte[] bytes, byte[] signature) throws IOException {
+        return locked(() -> {
             Path saved = state.resolve("last-accepted");
             if (!Files.notExists(saved, LinkOption.NOFOLLOW_LINKS)) {
-                byte[] previous = read(saved, SIGNATURE_BYTES + ModCatalogue.MAX_BYTES);
-                if (previous.length <= SIGNATURE_BYTES) throw new IOException("Invalid catalogue state");
-                byte[] priorBytes = Arrays.copyOfRange(previous, SIGNATURE_BYTES, previous.length);
-                ModCatalogue prior = authenticate(priorBytes, Arrays.copyOf(previous, SIGNATURE_BYTES));
+                Receipt previous = cached();
+                ModCatalogue prior = previous.index();
                 if (next.revision() < prior.revision()) throw new IOException("Catalogue rollback refused");
                 if (next.revision() == prior.revision()) {
-                    if (!Arrays.equals(bytes, priorBytes)) throw new IOException("Catalogue revision reused with different bytes");
+                    if (!Arrays.equals(bytes, Arrays.copyOfRange(previous.signed(), SIGNATURE_BYTES, previous.signed().length)))
+                        throw new IOException("Catalogue revision reused with different bytes");
                     return next;
                 }
                 if (!Set.copyOf(next.revokedSha256()).containsAll(prior.revokedSha256()))
@@ -78,32 +133,17 @@ public final class CatalogueVerifier {
             } finally {
                 Files.deleteIfExists(pending);
             }
-        } catch (OverlappingFileLockException busy) {
-            throw new IOException("Catalogue state is busy", busy);
-        }
-        return next;
+            return next;
+        });
     }
 
     private ModCatalogue authenticate(byte[] bytes, byte[] signature) throws IOException {
         try {
-            Signature verifier = Signature.getInstance("Ed25519");
-            verifier.initVerify(trustedKey);
-            verifier.update(bytes);
-            if (signature.length != SIGNATURE_BYTES || !verifier.verify(signature))
+            if (bytes.length > ModCatalogue.MAX_BYTES || signature.length != SIGNATURE_BYTES || !key.verify(bytes, signature))
                 throw new IOException("Invalid catalogue signature");
         } catch (GeneralSecurityException failure) {
             throw new IOException("Cannot verify catalogue signature", failure);
         }
         return ModCatalogue.decode(bytes);
-    }
-
-    private static byte[] read(Path path, int limit) throws IOException {
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Expected regular file " + path.getFileName());
-        try (var in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
-            byte[] bytes = in.readNBytes(limit + 1);
-            if (bytes.length > limit) throw new IOException("Oversized " + path.getFileName());
-            return bytes;
-        }
     }
 }

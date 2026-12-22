@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.mods.catalogue.CataloguePack;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.project.EditorCampaignExportService;

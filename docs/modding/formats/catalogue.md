@@ -1,9 +1,11 @@
-# Local mod catalogue v1
+# Signed mod catalogues
 
-A curator can use [`ggfmod`](../ggfmod.md) to sign a directory of reviewed
-data packs and rehearse a clean install of each one offline. The game never
-opens this directory. These commands have no hosting, upload, remote
-download, player install or activation step.
+The engine and WebZone can share a static, signed catalogue of reviewed
+music packs, object reskins and editor campaigns. The default game build
+has no remote source. Use [`ggfmod`](../ggfmod.md) to validate and sign a
+directory, check an isolated install and rehearse the player experience
+locally. Only a player who confirms a download in Discover changes an
+installation.
 
 ## Try it with the music sample
 
@@ -36,6 +38,105 @@ from the input and output. Supply the verifier with an independently trusted
 X.509 SubjectPublicKeyInfo public key. Both files use binary DER. Never take
 the key from the repository being checked.
 
+## Add a reviewed listing
+
+Format 1 still works with the original commands. For format 2, give each
+input package one review directory named after its manifest ID. With the
+sample above, run these commands in the same shell.
+
+```sh
+id=openggf-gallery-music-sample
+mkdir -p "$work/reviews/$id"
+python3 - "$work" "$id" <<'PY'
+import datetime, hashlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+review = {
+    "version": "1.0.0",
+    "sha256": hashlib.sha256((root / "input/music.jar").read_bytes()).hexdigest(),
+    "added": datetime.date.today().isoformat(),
+    "featured": False,
+    "licence": "Local rehearsal",
+    "notes": "An original test tone for the local gallery.",
+    "provenance": "Generated using the included music sample."
+}
+(root / "reviews" / sys.argv[2] / "listing.json").write_text(json.dumps(review))
+PY
+sh ggfmod catalogue check --input "$work/input" --listings "$work/reviews"
+sh ggfmod catalogue build --input "$work/input" --listings "$work/reviews" \
+  --out "$work/gallery" --signing-key "$work/signing.der" --revision 2 --expires "$expires"
+sh ggfmod catalogue verify --repo "$work/gallery" \
+  --public-key "$work/pin.der" --state "$work/state"
+```
+
+Optionally add one to three non-interlaced PNGs next to `listing.json`.
+Name them `1.png`, `2.png` and `3.png` without gaps. Each must fit 640 × 480
+and 512 KiB before and after normalisation. The publisher decodes and
+re-encodes each image and signs its size, dimensions and SHA-256. The
+signed listing contains the ID, feature flag, date, notes, licence and
+screenshot descriptors. Provenance stays in the review repository.
+
+### Open the gallery locally
+
+Use a disposable working directory and the matching JVM engine. Paste the
+public pin into the configuration separately from the gallery. Never put a
+signing key in the game directory, website, catalogue or app.
+
+```sh
+engine="$PWD/engine.jar"
+pin=$(openssl base64 -A -in "$work/pin.der")
+mkdir "$work/player"
+(cd "$work/player" && java -Dopenggf.catalogue.directory="$work/gallery" \
+  -Dopenggf.catalogue.key="$pin" -jar "$engine")
+```
+
+Open [Mods → Discover](../installing-mods.md#discover-a-data-pack). The
+sample needs a locally available Sonic 2 game to install. The game makes
+no network request for this directory. The local example has its own
+signing history. Use a fresh player profile if you start over with a new key.
+
+To use a static service, replace the directory option with
+`-Dopenggf.catalogue.url=https://catalogue.example.invalid/`. Supply an
+HTTPS directory with the same layout and no redirects. Use independent
+public pin distribution for every client. WebZone uses
+`PUBLIC_MOD_CATALOGUE_URL` and `PUBLIC_MOD_CATALOGUE_KEY` with the same values.
+Allow cross-origin GET from the site. Keep metadata short-lived and publish
+the immutable objects first. An unconfigured build opens bundled Discover
+only. No live service or release key ships with the engine.
+
+## Review submissions as a set
+
+The kit includes a starter repository in `tools/catalogue-repository/`.
+The engine checkout keeps the same template in `tools/modding/catalogue-repository/`. Its README covers the PR review,
+release asset URLs and the protected signing step. The workflow prepares
+a downloadable artifact for review. It has no hosting credentials.
+
+For an offline run, start with a copy of the template outside the kit. The
+example below uses its empty withdrawal list and the review just created.
+Use Python 3.10 or later and a POSIX shell.
+
+```sh
+kit="$PWD"
+tools="$kit/tools"
+cp -R "$tools/catalogue-repository" "$work/submissions-repo"
+entry="$work/submissions-repo/submissions/$id/1.0.0"
+mkdir -p "$entry" "$work/objects"
+cp "$work/reviews/$id/listing.json" "$entry/"
+printf '%s\n' 'https://github.com/example/pack/releases/download/v1/music.jar' > "$entry/source.txt"
+hash=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$entry/listing.json")
+cp "$work/input/music.jar" "$work/objects/$hash.jar"
+python3 "$tools/prepare_catalogue.py" "$work/submissions-repo" --kit "$kit" \
+  --objects "$work/objects" --signing-key "$work/signing.der" --public-key "$work/pin.der" \
+  --revision 3 --expires "$expires" --out "$work/distribution"
+```
+
+`--objects` reads local files by digest. Without it, the tool retrieves
+the GitHub release assets named in `source.txt`. Omit the five signing and
+output arguments for a credential-free validation run. The tool accepts
+at most two reviewed versions per ID and up to 8 GiB of package bytes in
+total. It advertises the newest by numeric version and retains the older
+JAR at its immutable path. To compare a PR against a trusted checkout,
+add `--baseline <approved-directory>`.
+
 ## What gets signed
 
 `build` reads only regular `.jar` files directly under `--input`. It requires a
@@ -49,6 +150,7 @@ editorial questions or prove gameplay quality.
 | `catalogue.json` | UTF-8 [index](catalogue.schema.json) sorted by manifest ID, with a positive revision, a UTC expiry and a sorted list of withdrawn SHA-256 digests. |
 | `catalogue.sig` | Raw 64-byte Ed25519 signature over the exact index bytes. Even whitespace changes invalidate it. |
 | `packages/<sha256>.jar` | Exact reviewed package bytes, addressed by their lowercase SHA-256 digest. |
+| `previews/<sha256>.png` | Format 2 screenshots requested individually by digest. |
 
 Each release describes one mod ID, version, display name, authors, description,
 stock base game, engine API range, pack kind, byte length and digest. The CLI
@@ -57,8 +159,8 @@ enablement choices or code permissions appear in the index.
 
 ## Admission and limits
 
-Choose one self-contained patch for a specific stock game per ID. Both commands
-run the SDK validator and reject warnings as well as errors. Include the root
+Choose one self-contained patch for a specific stock game per ID. The SDK and
+player share data-only validation. Resolve warnings and errors before review. Include the root
 mod manifest and optionally `README.md` and `LICENSE`. The remaining inventory
 must match one of these kinds.
 
@@ -84,22 +186,23 @@ a lock file in `--state`.
 
 Remove the affected JAR from the input and build a new directory with a
 higher revision, passing `--revoke <sha256>[,<sha256>...]`. Include **all**
-previously withdrawn digests. An empty input is valid, so the last release
+previously withdrawn digests. Use `--revoke-file <file>` for one digest per
+line instead of the comma-separated argument. An empty input is valid, so the last release
 can be withdrawn. To try that after the example, run the following.
 
 ```sh
 mkdir "$work/empty"
 hash=$(python3 -c 'import json, sys
 print(json.load(open(sys.argv[1]))["releases"][0]["sha256"])' "$work/repo-1/catalogue.json")
-sh ggfmod catalogue build --input "$work/empty" --out "$work/repo-2" \
-  --signing-key "$work/signing.der" --revision 2 --expires "$expires" --revoke "$hash"
-sh ggfmod catalogue verify --repo "$work/repo-2" \
+sh ggfmod catalogue build --input "$work/empty" --out "$work/repo-4" \
+  --signing-key "$work/signing.der" --revision 4 --expires "$expires" --revoke "$hash"
+sh ggfmod catalogue verify --repo "$work/repo-4" \
   --public-key "$work/pin.der" --state "$work/state"
 ```
 
 The verifier should report zero installs. Verifying revision 1 again with
-the same state now fails. A withdrawal applies to those exact bytes. It does
-not remove an existing installation.
+the same state now fails. Discover blocks those exact bytes from loading after it accepts
+the withdrawal. The player can remove the stored copy in **Installed**.
 
 ## Trust and recovery
 
@@ -119,6 +222,7 @@ preferences.
 
 The first check depends on the supplied key and clock. Deleting or restoring
 old state loses the corresponding rollback protection. A corrupted checkpoint
-fails closed. This local exercise uses one key. A public service would still
-need a trust bootstrap, key rotation and compromise recovery, such as the
+fails closed. A configured client pins one public key. Changing it invalidates the old
+receipts and cache. Plan key rotation and compromise recovery separately
+before any public deployment. For a multi-key design see the
 separate [TUF metadata roles](https://theupdateframework.io/docs/metadata/).

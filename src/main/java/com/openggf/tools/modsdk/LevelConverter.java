@@ -61,12 +61,7 @@ public final class LevelConverter {
     }
 
     static Set<String> exportFiles(int formatVersion, boolean background) {
-        var files = new java.util.HashSet<>(Set.of("level.json", "patterns.bin", "chunks.bin", "blocks.bin",
-                "fg-map.bin", "solid-heights.bin", "solid-widths.bin", "solid-angles.bin",
-                "collision-primary.bin", "collision-secondary.bin"));
-        if (formatVersion == 1) files.add("palettes.bin");
-        if (background) files.add("bg-map.bin");
-        return Set.copyOf(files);
+        return com.openggf.mods.catalogue.CataloguePack.exportFiles(formatVersion, background);
     }
 
     private static void validateExactInventory(Path source, int formatVersion) throws IOException {

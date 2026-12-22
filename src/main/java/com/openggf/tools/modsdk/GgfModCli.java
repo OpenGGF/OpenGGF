@@ -222,17 +222,30 @@ public final class GgfModCli {
         return 1;
     }
 
+    private static List<String> withdrawals(Map<String, String> flags) throws IOException {
+        if (!flags.containsKey("--revoke-file"))
+            return flags.containsKey("--revoke") ? List.of(required(flags, "--revoke").split(",", -1)) : List.of();
+        if (flags.containsKey("--revoke")) throw new IllegalArgumentException("Choose one withdrawal source");
+        byte[] bytes = com.openggf.mods.catalogue.CatalogueFiles.read(path(flags, "--revoke-file"), 4096 * 66);
+        return new String(bytes, java.nio.charset.StandardCharsets.US_ASCII).lines().toList();
+    }
+
     private static int catalogue(String[] args, PrintStream output) throws IOException, GeneralSecurityException {
         if (args.length < 2) return usage(output);
         Map<String, String> flags = flags(args, 2);
         switch (args[1]) {
+            case "check" -> {
+                requireExactFlags(flags, Set.of("--input", "--listings", "--revoke", "--revoke-file"), "catalogue check");
+                var catalogue = CatalogueRepository.check(path(flags, "--input"), path(flags, "--listings"), withdrawals(flags));
+                output.println("Checked " + catalogue.releases().size() + " submissions without signing");
+            }
             case "build" -> {
                 requireExactFlags(flags, Set.of("--input", "--out", "--signing-key", "--revision", "--expires",
-                        "--revoke"), "catalogue build");
+                        "--revoke", "--revoke-file", "--listings"), "catalogue build");
                 var catalogue = CatalogueRepository.build(path(flags, "--input"), path(flags, "--out"),
                         path(flags, "--signing-key"), Long.parseLong(required(flags, "--revision")),
-                        Instant.parse(required(flags, "--expires")), flags.containsKey("--revoke")
-                                ? List.of(required(flags, "--revoke").split(",", -1)) : List.of());
+                        Instant.parse(required(flags, "--expires")), withdrawals(flags),
+                        flags.containsKey("--listings") ? path(flags, "--listings") : null);
                 output.println("Signed catalogue revision " + catalogue.revision() + " with "
                         + catalogue.releases().size() + " packages and " + catalogue.revokedSha256().size() + " revocations");
             }
@@ -387,8 +400,9 @@ public final class GgfModCli {
                 + " [--solid-tiles <profile-dir>] [--music <owner:localName>] --out <dir>");
         output.println("       ggfmod convert audio --owner <id> --manifest <yaml> --root <dir> --out <dir>");
         output.println("       ggfmod package --input <classes/resources> --out <jar> [--format text|json] [--warnings allow|error] | run <build-output>");
+        output.println("       ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]");
         output.println("       ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der>"
-                + " --revision <number> --expires <UTC-instant> [--revoke <sha256,...>]");
+                + " --revision <number> --expires <UTC-instant> [--revoke <sha256,...> | --revoke-file <file>] [--listings <reviews>]");
         output.println("       ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>");
         output.println("       ggfmod sprites <rom> <s1|s2|s3k> <out.png> art=<addr> map=<addr> [comp= dplc= layout="
                 + " size= line= offset= pal=<addr>:<colours>:<line>] | char=<sonic|tails|knuckles>");

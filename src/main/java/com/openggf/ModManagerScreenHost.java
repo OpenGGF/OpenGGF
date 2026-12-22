@@ -8,6 +8,7 @@ import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuStyle;
+import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.mods.ui.ModManagerScreen;
 
 import java.util.List;
@@ -44,6 +45,10 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     @Override public void render() { screen.render(); }
+    @Override public void close() { screen.close(); }
+    @Override public Image screenshot() { return screen.screenshot(); }
+    @Override public String reloadSelection() { return screen.reloadSelection(); }
+    @Override public void focusInstalled(String id) { screen.focusInstalled(id); }
     @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }
     @Override public void setCartridgeAvailability(Map<String, Boolean> availability) {
         screen.setCartridgeAvailability(availability);

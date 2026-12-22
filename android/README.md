@@ -44,6 +44,29 @@ The packager rewrites newer Java calls against the APIs available on Android
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check
 the Android 14 baseline. Pass `--apk PATH` to inspect an assembled app.
 
+## Build with a data pack catalogue
+
+The default app has no catalogue endpoint or internet permission. To enable
+[Discover](../docs/modding/installing-mods.md#discover-a-data-pack) for a
+reviewed feed, set both variables before building. Obtain the public key
+independently from the operator. Use the HTTPS directory for the signed
+assets and the Base64 Ed25519 public key (X.509 SPKI DER).
+
+```sh
+export OPENGGF_CATALOGUE_URL=https://catalogue.example.invalid/
+export OPENGGF_CATALOGUE_KEY=$(openssl base64 -A -in /path/to/trusted-public.der)
+python3 tools/android/build_apk.py --non-debuggable
+```
+
+The equivalent Gradle properties are `openggfCatalogueUrl` and
+`openggfCatalogueKey`. A configured APK adds internet permission and a
+signature verifier for API 29+. It stores data packs in private app storage,
+excluded from backup. Opening Discover checks for listings. Tap a pack for
+details and confirm the install, then enable it in Mods and choose **Apply**.
+Updates keep one eligible previous version. Android ignores loose JARs.
+Downloaded packages cannot add Java classes or native libraries. The
+example build continues to run only the code already compiled into the APK.
+
 ## Build with example mods
 
 To try the example mods on a phone, run these commands from the repository root.
