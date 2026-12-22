@@ -6,6 +6,7 @@ import com.openggf.game.internal.CheckpointBackgroundScroll;
 import com.openggf.game.internal.RetainedPlaneDescriptorSource;
 
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -17,7 +18,7 @@ import static com.openggf.level.scroll.M68KMath.*;
 
 /**
  * ROM-accurate implementation of REV01 Deform_GHZ (Green Hill Zone scroll routine).
- * Reference: s1disasm/_inc/DeformLayers (JP1).asm - Deform_GHZ
+ * Reference: Deform_GHZ (docs/s1disasm/_inc/DeformLayers (REV01).asm:51-163).
  *
  * GHZ line layout is fixed and always totals 224 lines:
  * <ul>
@@ -32,7 +33,8 @@ import static com.openggf.level.scroll.M68KMath.*;
  * REV01 GHZ uses bg3screenposx (96/256 speed) and bg2screenposx (128/256 speed),
  * plus three auto-scroll cloud counters.
  */
-public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1CheckpointScrollHandler, ScrollProjectionSource {
+public class SwScrlGhz extends AbstractZoneScrollHandler
+        implements Sonic1CheckpointScrollHandler, ScrollProjectionSource, ScrollOutputRebuilder {
 
     private static final Logger LOG = Logger.getLogger(SwScrlGhz.class.getName());
 
@@ -44,16 +46,8 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
 
     // GHZ cloud auto-scroll accumulators (16.16 fixed point).
     // High word is added to BG3 X to create layered cloud drift at idle.
-    //
-    // These are pure per-frame accumulators in the ROM (Deform_GHZ adds a fixed
-    // increment every frame), so they are re-derived from the frame counter each
-    // update() rather than free-accumulated. Free-accumulating on the update
-    // call count breaks rewind: rewind restores an earlier frameCounter and
-    // recomputes parallax by calling update() again, but a call-count accumulator
-    // keeps climbing, leaving the clouds drifting between keyframes and only
-    // snapping back at keyframe boundaries. Deriving from the (rewind-restored)
-    // frameCounter makes update() idempotent per frame, so the clouds rewind
-    // exactly like the camera-linear mountain/hill bands already do.
+    // Deform_GHZ (docs/s1disasm/_inc/DeformLayers (REV01).asm:93-97) adds
+    // fixed increments. Derive them once per frame, even on repeated updates.
     protected int cloudLayer1Counter;
     protected int cloudLayer2Counter;
     protected int cloudLayer3Counter;
@@ -113,9 +107,6 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
             init(cameraX);
         }
 
-        resetScrollTracking();
-        composer.reset();
-
         // Compute camera movement delta (equivalent to v_scrshiftx)
         int deltaX = cameraX - lastCameraX;
         lastCameraX = cameraX;
@@ -153,10 +144,7 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         cloudLayer2Counter = cloudFrames * 0x0000C000;
         cloudLayer3Counter = cloudFrames * 0x00008000;
 
-        compose(composer, cameraX, cameraY, bg2XPos, bg3XPos,
-                cloudLayer1Counter, cloudLayer2Counter, cloudLayer3Counter);
-
-        composer.copyPackedScrollWordsTo(horizScrollBuf);
+        writeHorizontalScroll(horizScrollBuf, cameraX, cameraY);
         vscrollFactorBG = composer.getVscrollFactorBG();
         minScrollOffset = composer.getMinScrollOffset();
         maxScrollOffset = composer.getMaxScrollOffset();
@@ -179,6 +167,21 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
                     " line120=BG:" + (short)(horizScrollBuf[Math.min(120, 223)] & 0xFFFF) +
                     " line200=BG:" + (short)(horizScrollBuf[Math.min(200, 223)] & 0xFFFF));
         }
+    }
+
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
+        // A shot can save after init but before its first Deform_GHZ. Only the next update
+        // may anchor cloud drift and consume the camera delta. Scalar outputs are already
+        // in the snapshot, so reconstruct only the packed lines.
+        writeHorizontalScroll(horizScrollBuf, cameraX, cameraY);
+    }
+
+    private void writeHorizontalScroll(int[] horizScrollBuf, int cameraX, int cameraY) {
+        composer.reset();
+        compose(composer, cameraX, cameraY, bg2XPos, bg3XPos,
+                cloudLayer1Counter, cloudLayer2Counter, cloudLayer3Counter);
+        composer.copyPackedScrollWordsTo(horizScrollBuf);
     }
 
     private static int fillBand(ScrollEffectComposer composer, int lineIndex, int lineCount, short fgScroll, short bgScroll) {
