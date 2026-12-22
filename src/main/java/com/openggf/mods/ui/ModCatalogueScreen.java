@@ -37,6 +37,7 @@ import static com.openggf.mods.ui.ModManagerScreen.over;
 final class ModCatalogueScreen {
     private static final Logger LOG = Logger.getLogger(ModCatalogueScreen.class.getName());
     private static final int TOP = 33, WIDTH = 304, COPY = 290;
+    private static final int CARD_X = 68, CARD_W = 304 - CARD_X, ICON_CENTRE = 37;
     private static final List<Integer> LIMITS = List.of(0, 16, 32, 64, 128);
 
     enum Result { NONE, CLOSE, BUNDLED, MANAGE, RELOAD, ERROR }
@@ -394,7 +395,7 @@ final class ModCatalogueScreen {
 
     private void select(int next) {
         index = Math.clamp(next, 0, items.size() - 1);
-        summary = MenuStyle.wrap(items.get(index).release.description(), 248, COMPACT);
+        summary = MenuStyle.wrap(items.get(index).release.description(), CARD_W, COMPACT);
         first = Math.clamp(first, Math.max(0, index - rows() + 1), index);
     }
 
@@ -517,7 +518,11 @@ final class ModCatalogueScreen {
                 String heading = failed ? UiMessages.text("menu.mods.catalogue.unavailable")
                         : confirmation != null ? confirmation.label() : kind(detail.release);
                 line(text, heading, 9, TOP + 5, 152, MenuChrome.CYAN, ticks);
-                if (detail != null) line(text, status(detail), 166, TOP + 5, 144, MenuChrome.MUTED, ticks);
+                if (detail != null) {
+                    String fallback = confirmation == null ? UiMessages.text("menu.mods.catalogue.compatible")
+                            : kind(detail.release);
+                    line(text, status(detail, fallback), 166, TOP + 5, 144, MenuChrome.MUTED, ticks);
+                }
             }
             if (browsing && !items.isEmpty() && !shelf.offline() && !shelf.expired())
                 tag(text, size(items.get(index).release.size()), Tone.INFO, ticks);
@@ -571,24 +576,24 @@ final class ModCatalogueScreen {
             case CAMPAIGN -> MenuChrome.Icon.GLOBE;
         };
         int iconScale = Math.min(4, Math.max(1, (cardHeight() - 10) / MenuChrome.ICON_SIZE));
-        text.icon(icon, 29 - MenuChrome.ICON_SIZE * iconScale / 2, y + 6, iconScale, Tone.INFO);
+        text.icon(icon, ICON_CENTRE - MenuChrome.ICON_SIZE * iconScale / 2, y + 6, iconScale, Tone.INFO);
         if (cardHeight() >= 46 + pitch()) {
-            String tag = MenuStyle.pageText(kind(release), 39, COMPACT, ticks);
-            text.tag(Math.max(8, 29 - text.tagWidth(tag) / 2), y + cardHeight() - pitch() - 10, tag, Tone.INFO);
+            String tag = MenuStyle.pageText(kind(release), 50, COMPACT, ticks);
+            text.tag(ICON_CENTRE - text.tagWidth(tag) / 2, y + cardHeight() - pitch() - 10, tag, Tone.INFO);
         }
-        line(text, release.name(), 56, y + 4, 246, MenuChrome.GOLD, ticks);
+        line(text, release.name(), CARD_X, y + 4, CARD_W, MenuChrome.GOLD, ticks);
         line(text, UiMessages.text("menu.mods.catalogue.credit", Map.of("authors", String.join(", ", release.authors()))),
-                56, y + pitch() + 7, 246, MenuChrome.CYAN, ticks);
+                CARD_X, y + pitch() + 7, CARD_W, MenuChrome.CYAN, ticks);
         int top = y + 2 * pitch() + 11;
         int count = Math.max(0, (y + cardHeight() - top - 6) / pitch());
         for (int i = 0; i < Math.min(count, summary.size()); i++) {
             String row = summary.get(i);
-            if (i == count - 1 && i + 1 < summary.size()) row = ModDiscoverScreen.previewEnd(row);
-            line(text, row, 56, top + i * pitch(), 248, MenuChrome.TEXT, ticks);
+            if (i == count - 1 && i + 1 < summary.size()) row = ModDiscoverScreen.previewEnd(row, CARD_W);
+            line(text, row, CARD_X, top + i * pitch(), CARD_W, MenuChrome.TEXT, ticks);
         }
     }
 
-    private String status(Item item) {
+    private String status(Item item, String fallback) {
         if (shelf.reserved().contains(item.release.id())) return UiMessages.text("menu.mods.catalogue.conflict");
         if (item.withdrawn(shelf)) return UiMessages.text("menu.mods.catalogue.withdrawn");
         if (!CatalogueClient.compatible(item.release)) return UiMessages.text("menu.mods.catalogue.api");
@@ -596,7 +601,7 @@ final class ModCatalogueScreen {
         if (item.update()) return UiMessages.text("menu.mods.catalogue.available");
         if (item.installed != null) return UiMessages.text("menu.mods.catalogue.installed");
         if (item.listing != null && item.listing.featured()) return UiMessages.text("menu.mods.catalogue.featured");
-        return kind(item.release);
+        return fallback;
     }
 
     private void list(TextSink text, int ticks) {
@@ -610,7 +615,7 @@ final class ModCatalogueScreen {
             int top = y + (rowHeight() - pitch()) / 2;
             var release = item.release;
             text.gameBadge(13, top - 1, release.baseGame(), 26);
-            String status = MenuStyle.pageText(status(item), 100, COMPACT, ticks);
+            String status = MenuStyle.pageText(status(item, kind(release)), 100, COMPACT, ticks);
             int right = 302 - text.tagWidth(status);
             boolean blocked = shelf.reserved().contains(release.id()) || item.withdrawn(shelf) || !compatible(release);
             text.tag(right, top - 1, status, blocked ? Tone.WARNING : item.installed != null ? Tone.GOOD : Tone.INFO);

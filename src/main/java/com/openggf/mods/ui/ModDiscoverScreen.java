@@ -314,14 +314,14 @@ final class ModDiscoverScreen {
         int count = (cardY() + cardHeight() - y - 4) / pitch();
         for (int i = 0; i < Math.min(count, preview.size()); i++) {
             String line = preview.get(i);
-            if (i == count - 1 && preview.size() > count) line = previewEnd(line);
+            if (i == count - 1 && preview.size() > count) line = previewEnd(line, COPY_W);
             draw(text, line, COPY_X, y + i * pitch(), COMPACT, MenuChrome.TEXT);
         }
     }
 
-    static String previewEnd(String line) {
+    static String previewEnd(String line, int width) {
         if (line.endsWith(".") || line.endsWith("!") || line.endsWith("?")) return line;
-        int room = COPY_W - MenuChrome.compactWidth("...");
+        int room = width - MenuChrome.compactWidth("...");
         if (MenuChrome.compactWidth(line) <= room) return line + "...";
         int split = line.lastIndexOf(' ');
         if (split <= 0 || MenuChrome.compactWidth(line.substring(0, split)) > room) {

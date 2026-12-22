@@ -37,6 +37,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -152,6 +153,36 @@ class TestCatalogueClient {
         assertFalse(requests.contains("packages/" + first.fileName()));
         Files.write(state.resolve("last-accepted"), new byte[100]);
         assertThrows(IOException.class, late::refresh);
+    }
+
+    @Test void previewBudgetEvictsTheLeastRecentlyViewedImageAndNeverTheInstalledPack() throws Exception {
+        // Two previews fit under 1 MiB. A third requires eviction regardless of filesystem timestamp resolution.
+        var random = new java.util.Random(42);
+        var shots = new ArrayList<Screenshot>();
+        for (int i = 0; i < 3; i++) {
+            var image = new PixelImage(368, 324, random.ints(368 * 324).toArray());
+            byte[] png = PngCodec.encode(image);
+            var shot = new Screenshot(CatalogueFiles.sha256(png), png.length, image.getWidth(), image.getHeight());
+            shots.add(shot);
+            objects.put("previews/" + shot.fileName(), png);
+        }
+        assertTrue(shots.stream().mapToInt(Screenshot::size).sum() > 1 << 20);
+        publish(2, first, List.of(), shots);
+        client.refresh();
+        client.install(first, null);
+        client.resizePreviews(1);
+        for (int i = 0; i < 2; i++) {
+            client.preview(shots.get(i), false);
+            Files.setLastModifiedTime(state.resolve("previews").resolve(shots.get(i).fileName()),
+                    FileTime.fromMillis((i + 1) * 10_000L));
+        }
+        client.preview(shots.getFirst(), true);
+        client.preview(shots.getLast(), false);
+        assertThrows(IOException.class, () -> client.preview(shots.get(1), true));
+        client.preview(shots.getFirst(), true);
+        client.preview(shots.getLast(), true);
+        assertEquals(shots.getFirst().size() + shots.getLast().size(), client.shelf(true).previewBytes());
+        assertInstanceOf(ModDescriptor.class, client.scanInstalled().getFirst());
     }
 
     @Test void installsDisabledAndRetainsOnlyOneValidatedRollbackAcrossUpdates() throws Exception {
@@ -373,6 +404,36 @@ class TestCatalogueClient {
         assertEquals(0, client.shelf(false).limitMiB());
         fresh.press(Key.BACK);
         assertEquals(1, client.scanInstalled().size());
+    }
+
+    @Test void updatesFilterOffersAConfirmedUpdateAndThePreviousVersionCanBeRestoredOffline() throws Exception {
+        client.refresh();
+        client.install(first, null);
+        Release second = pack(2);
+        publish(2, second, List.of(), List.of());
+        var menu = new Menu();
+        menu.open(true);
+        menu.await("Update available");
+        menu.press(Key.LEFT, Key.LEFT);
+        assertTrue(menu.render().contains("Updates"));
+        menu.press(Key.ACCEPT);
+        menu.click("Update");
+        menu.press(Key.ACCEPT);
+        assertFalse(requests.contains("packages/" + second.fileName()));
+        menu.press(Key.ACCEPT, Key.RIGHT, Key.ACCEPT);
+        menu.awaitReload();
+        assertEquals(second, client.shelf(false).installed().get(first.id()).current());
+
+        objects.clear();
+        var offline = new Menu();
+        offline.open(true);
+        offline.await("Offline");
+        offline.press(Key.ACCEPT);
+        offline.click("Roll back");
+        offline.press(Key.RIGHT, Key.ACCEPT);
+        offline.awaitReload();
+        assertEquals(first, client.shelf(true).installed().get(first.id()).current());
+        assertEquals(2, requests.stream().filter(name -> name.startsWith("packages/")).count());
     }
 
     @Test void newlyWithdrawnActivePackReloadsAndRemainsRemovableWhenUnlisted() throws Exception {
