@@ -159,4 +159,37 @@ class TestStageplayPropWorkspace {
         assertEquals(before + 2, seen.size());
         assertTrue(seen.getLast().props().isEmpty(), "undo previews without the prop");
     }
+
+    @Test void editingAPropKeepsItsPlaceAndDropShowsOnlyWhileHeld() throws Exception {
+        var workspace = workspace();
+        for (String name : new String[] {"First", "Second"}) {
+            workspace.invoke(PROPS); choose(workspace, "Add picture prop");
+            workspace.menu().setValue("name", name);
+            workspace.menu().setValue("picture", "props/lamp.png");
+            workspace.menu().submit();
+            assertNull(workspace.menu().error(), workspace.menu().error());
+        }
+        workspace.invoke(PROPS); choose(workspace, "First");
+        assertTrue(workspace.menu().actionEntries().stream().noneMatch(a -> a.label().equals("Drop here")),
+                "nothing to let go while nobody holds it");
+        choose(workspace, "Picture and position");
+        workspace.menu().setValue("name", "Renamed");
+        workspace.menu().setValue("x", "123");
+        workspace.menu().submit();
+        assertNull(workspace.menu().error(), workspace.menu().error());
+        var props = workspace.controller().staging().props();
+        assertEquals(java.util.List.of("Renamed", "Second"), props.stream().map(p -> p.name()).toList(),
+                "an edit keeps the prop's place");
+        assertEquals(123, props.getFirst().keys().getFirst().x());
+
+        workspace.invoke(PROPS); choose(workspace, "Renamed"); choose(workspace, "Hold or hand over here");
+        workspace.menu().submit();
+        workspace.invoke(PROPS); choose(workspace, "Renamed");
+        assertTrue(workspace.menu().actionEntries().stream().anyMatch(a -> a.label().equals("Drop here")));
+
+        workspace.invoke(PROPS); choose(workspace, "Renamed"); choose(workspace, "Picture and position");
+        workspace.menu().setValue("x", "left");
+        workspace.menu().submit();
+        assertEquals("Start X needs a number", workspace.menu().error(), "errors name the field as shown");
+    }
 }

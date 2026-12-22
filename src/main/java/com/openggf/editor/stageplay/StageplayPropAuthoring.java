@@ -63,8 +63,11 @@ final class StageplayPropAuthoring {
         var actions = new ArrayList<EditorProjectMenu.Action>();
         actions.add(StageplayMenuPresentation.action(text("editor.stageplay_props.hold"), text("editor.stageplay_props.hold"),
                 true, () -> holdForm(prop.id())));
-        actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.drop"),
-                UiMessages.text("editor.stageplay_props.drop_note", Map.of("frame", String.valueOf(frame))), () -> drop(prop.id(), frame)));
+        // Only a carried prop can be let go; a drop on a free or dropped prop would do nothing.
+        var current = controller.staging().holdAt(prop.id(), frame);
+        if (current != null && !current.holder().isEmpty())
+            actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.drop"),
+                    UiMessages.text("editor.stageplay_props.drop_note", Map.of("frame", String.valueOf(frame))), () -> drop(prop.id(), frame)));
         actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.edit"), () -> propForm(prop)));
         actions.add(new EditorProjectMenu.Action(text("editor.stageplay_props.remove"),
                 text("editor.stageplay_props.remove_note"), () -> {
@@ -110,8 +113,10 @@ final class StageplayPropAuthoring {
             checkPicture(prop);
             apply(scene -> {
                 var props = new ArrayList<>(scene.staging().props());
-                props.removeIf(p -> p.id().equals(prop.id()));
-                props.add(prop);
+                // An edit keeps the prop's place in the list; a new prop goes last.
+                int index = -1;
+                for (int i = 0; i < props.size(); i++) if (props.get(i).id().equals(prop.id())) index = i;
+                if (index < 0) props.add(prop); else props.set(index, prop);
                 return scene.withStaging(scene.staging().withProps(props));
             });
             propMenu(prop);
@@ -267,17 +272,26 @@ final class StageplayPropAuthoring {
         return field(key, label, shown);
     }
 
+    /** Errors name the field as the form shows it, not its internal key. */
+    private static final Map<String, String> FIELD_LABELS = Map.of(
+            "frameWidth", "editor.stageplay_props.frame_width", "frameHeight", "editor.stageplay_props.frame_height",
+            "originX", "editor.stageplay_props.origin_x", "originY", "editor.stageplay_props.origin_y",
+            "x", "editor.stageplay_props.x", "y", "editor.stageplay_props.y",
+            "offsetX", "editor.stageplay_props.offset_x", "offsetY", "editor.stageplay_props.offset_y");
+
+    private static String label(String key) { return text(FIELD_LABELS.get(key)); }
+
     private static int integer(Map<String, String> values, String key) {
         try { return Integer.parseInt(values.get(key).strip()); }
         catch (NumberFormatException invalid) {
-            throw new IllegalArgumentException(UiMessages.text("editor.stageplay_props.whole_number", Map.of("field", key)));
+            throw new IllegalArgumentException(UiMessages.text("editor.stageplay_props.whole_number", Map.of("field", label(key))));
         }
     }
 
     private static double decimal(Map<String, String> values, String key) {
         try { return Double.parseDouble(values.get(key).strip()); }
         catch (NumberFormatException invalid) {
-            throw new IllegalArgumentException(UiMessages.text("editor.stageplay_props.number", Map.of("field", key)));
+            throw new IllegalArgumentException(UiMessages.text("editor.stageplay_props.number", Map.of("field", label(key))));
         }
     }
 }

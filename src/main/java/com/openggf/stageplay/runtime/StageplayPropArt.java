@@ -41,7 +41,6 @@ public final class StageplayPropArt {
         }
     }
 
-    /** Decodes and checks a prop's PNG: frames must tile the image, at most 15 opaque colours, no partial alpha. */
     /** A picture's width and height, from its PNG header only; editors default a frame to the whole picture. */
     public record Size(int width, int height) { }
 
@@ -50,6 +49,7 @@ public final class StageplayPropArt {
         return new Size(info.width(), info.height());
     }
 
+    /** Decodes and checks a prop's PNG: frames must tile the image, at most 15 opaque colours, no partial alpha. */
     public static Picture decode(Prop prop, byte[] encoded) throws IOException {
         var info = PngCodec.info(encoded);
         if (info.width() > 1024 || info.height() > 1024)
