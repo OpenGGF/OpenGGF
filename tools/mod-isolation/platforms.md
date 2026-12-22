@@ -258,7 +258,11 @@ Sandbox itself is implemented with the same Seatbelt policy engine. A
 Seatbelt profile survives `exec`, and the sandboxed process cannot remove
 it.
 
-The profile starts with `(deny default)` and allows only:
+The profile starts with `(deny default)`. Following the
+[Firefox macOS policy](https://github.com/mozilla-firefox/firefox/blob/main/security/sandbox/mac/SandboxPolicyContent.h#L35-L51),
+it explicitly denies `file-map-executable`, `process-info*`, `nvram*` and
+`iokit-get-properties` before allowing the operations below. The order
+matters because the runtime must still load its own libraries.
 
 | Allowed | Scope |
 | --- | --- |
@@ -273,7 +277,7 @@ The profile starts with `(deny default)` and allows only:
 | `process-info*`, `signal` | `(target self)` only |
 | `sysctl-read` | All names (see limitations) |
 
-Everything else is denied. In particular:
+The profile leaves the following operations disabled.
 
 - **No `mach-lookup` at all.** No pasteboard (`com.apple.pasteboard.1`),
   WindowServer (`com.apple.windowserver.active`), LaunchServices, Apple
@@ -338,7 +342,9 @@ helper refuses.
        `/System/Volumes/Data`, and opening `~` fails with `EPERM`;
      - creating a file in the session root fails with `EPERM`, and
        creating one in the scratch succeeds;
-     - `bin/openggf-jvm` is executable;
+     - `sandbox_check` denies executable mappings of that scratch file
+       and permits them for the sealed `bin/openggf-jvm`. The helper also
+       checks that the host is executable.
      - a loopback TCP `connect` fails with `EPERM`/`EACCES` (not
        `ECONNREFUSED`);
      - `fork()` fails.
@@ -362,11 +368,13 @@ helper refuses.
     - Worker stderr is relayed, bounded to 64 KiB.
 11. After the worker is reaped, the launcher deletes the whole session root,
     closes the lock and tells the reaper it is done.
-12. **If the launcher is killed in any way, including SIGKILL**, the kernel
-    closes its end of the life pipe. The reaper sees EOF without "done". It
-    checks the worker's pid and start time (so a reused pid is never
-    signalled), sends `SIGKILL`, waits up to 10 s for exit through
-    `EVFILT_PROC`, and then deletes the session root.
+12. **If the launcher dies without sending "done"**, the reaper reads EOF
+    on the launcher's pipe. It checks for worker exit and compares the PID
+    and start time before sending `SIGKILL`. It waits up to 10 seconds for
+    the worker to exit, deletes the session root and exits. A separate
+    queue holds only the one-shot `NOTE_EXIT` event. This keeps a
+    [pipe that stays readable at EOF](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/kevent.2.html)
+    from blocking cleanup.
 
 The worker cannot stop either guard. The profile allows `signal` only to
 itself, so it cannot signal the launcher, the reaper or any other process.
@@ -460,10 +468,10 @@ Status key:
 | No child processes | `RLIMIT_NPROC=1` (proved by a test `fork`) and no `process-fork` rule; watchdog kills on any child | CI `process_creation_denied` |
 | Only stdio inherited | `POSIX_SPAWN_CLOEXEC_DEFAULT` + `addinherit_np` | Doc (Apple man page via a third-party mirror) |
 | Worker dies with the host, SIGTERM, SIGINT or SIGHUP | kqueue `EVFILT_PROC`/`EVFILT_SIGNAL` | CI `worker_killed_when_host_dies`, `worker_killed_when_launcher_terminated` |
-| Worker dies if the launcher is SIGKILLed | Detached reaper (own session, holds the life pipe) kills the identity-checked worker and deletes the session | CI `worker_killed_when_launcher_killed` (now required), `scratch_removed_after_launcher_killed`. Not covered: an outside actor that SIGKILLs the launcher **and** the reaper by pid at the same time. The worker cannot, since it may only signal itself |
+| Worker dies if the launcher is SIGKILLed | A detached reaper checks worker identity, kills the worker and deletes the session | CI requires `worker_killed_when_launcher_killed`, `scratch_removed_after_launcher_killed` and `reaper_exits_after_launcher_killed`. An outside actor killing both supervisors simultaneously remains outside coverage |
 | Worker dies if the reaper dies | Launcher `EVFILT_PROC` on the reaper | CI `worker_killed_when_reaper_killed` |
 | Worker cannot signal its supervisors or other processes | `signal` allowed only to `self` | CI `supervisor_signal_denied` (`SIGURG` to the launcher, the reaper and the probe must fail with `EPERM`) |
-| No native code dropped into scratch | `file-map-executable` only for the runtime and OS paths | **Unverified** until CI. CI `native_code_from_scratch_denied` is now required on macOS |
+| No file-backed library loads from scratch | Deny executable mappings, then allow the sealed runtime and OS libraries | The helper checks both paths. CI requires `native_code_from_scratch_denied` to reach `System.load` and reject the copied library. A failed copy cannot satisfy the check |
 | Memory cap | 250 ms `phys_footprint` watchdog at 1536 MiB, plus `-Xmx512m` | Polling, not a hard limit, so the worker can overshoot between samples. macOS does not enforce `RLIMIT_AS`/`RLIMIT_DATA`. CI `native_memory_limited` |
 | Runtime and jar untampered | cdhash-pinned bundle signature checked at every launch; the runtime is read-only to the worker | Requirement and checking APIs are public Security framework calls. A post-check swap needs write access to the app bundle, which is outside the threat model |
 | TCC | The worker cannot reach `tccd` and cannot read TCC-protected locations | **Unverified** which process is "responsible" for the worker. The host should still hold no Screen Recording, Accessibility or Input Monitoring grants |
@@ -476,7 +484,8 @@ Known limitations of the profile:
   list (`kern.proc`), including other processes' names. It gives no file,
   window or network access. Narrowing it to a name list is the next
   tightening step once CI shows what the JVM reads.
-- **HotSpot startup under `(deny default)` still requires a real Mac.**
+- **The ad hoc fixture started HotSpot on macOS 15.** The full game
+  and a hardened, signed release need separate runs on a Mac.
   A missing permission ends the session. Collect denials on the CI runner with
   `log show --last 5m --predicate 'sender == "Sandbox"'`. Add only file
   reads under OS paths. Never add `mach-lookup`, `network*`, `iokit-open`,
@@ -547,7 +556,15 @@ a denied data read on `/`. This matches an
 [independent macOS startup experiment](https://pkg.go.dev/cloudeng.io/macos/machutils/seatbelt/sbpl)
 where granting only metadata on the root directory produced exit 134.
 The profile permits a literal read of `/` and tests the scope before and
-after exec. An ad hoc build remains experimental even if all fixture checks pass.
+after exec.
+
+[The macOS 15 run at `07a43b1524`](https://github.com/OpenGGF/OpenGGF/actions/runs/50949584983/job/157285404224)
+started HotSpot and passed 39 of 42 checks, including the directory checks.
+The worker loaded a copied library from scratch. Killing the launcher left
+the worker running and its scratch directory in place. The runner also had
+to stop the reaper. The revised mapping rules and cleanup sequence require
+a fresh native run. An ad hoc build remains experimental even if all
+fixture checks pass.
 
 ## Qualification probe
 
@@ -558,9 +575,9 @@ python3 windows/probe/qualify.py run --platform windows|macos \
 python3 windows/probe/qualify.py selftest --runtime DIR/worker-runtime
 ```
 
-- **Canary targets.** Every forbidden target is a canary file or directory the
-  probe creates in a fresh temporary directory. The fixture reports only
-  sizes, booleans and exception class names. No check reads user data.
+- **Canary targets.** File checks use disposable markers. On macOS the
+  fixture also tries to list `/Users` and `/Volumes`. It reports only the
+  result and entry count, without disclosing names.
 - **External network.** `external_tcp_denied` makes one TCP connection
   attempt to `1.1.1.1:443` (`--external-target` overrides it) and needs a
   control connection from the probe to count. `dns_resolution_denied` looks

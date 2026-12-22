@@ -12,6 +12,19 @@ import qualify
 
 
 class ReleaseQualificationTest(unittest.TestCase):
+    def test_native_copy_must_reach_the_loader_and_be_refused(self):
+        for result, passed in (((0, b"loaded"), False), ((1, b"java.io.IOException"), False),
+                               ((1, b"java.lang.UnsatisfiedLinkError"), True)):
+            with self.subTest(result=result):
+                probe = qualify.Probe.__new__(qualify.Probe)
+                probe.mode = "macos"
+                probe.report = qualify.Report()
+                session = Mock()
+                session.call.return_value = result
+                with patch("builtins.print"):
+                    probe.native_load_check(session, Path("/sealed/libjimage.dylib"))
+                self.assertEqual(passed, not probe.report.failed_required())
+
     def test_mac_root_grant_requires_a_working_control_and_both_children_denied(self):
         denied = (1, b"list returned null")
         allowed = (0, b"entries=0")
@@ -92,9 +105,11 @@ class ReleaseQualificationTest(unittest.TestCase):
         for mode in ("windows", "macos"):
             identity = dict(machine="test", source=qualify.source_digest(mode), developerTeam="EXAMPLE")
             report = self.passing(mode, identity)
-            required = ["environment_not_inherited", "contract_stdin_not_pipe", "cross_session_scratch_denied"]
+            required = ["environment_not_inherited", "contract_stdin_not_pipe", "cross_session_scratch_denied",
+                        "native_code_from_scratch_denied", "worker_killed_when_launcher_killed"]
             if mode == "macos":
-                required.extend(("direct_jvm_host_refused", "users_listing_denied", "volumes_listing_denied"))
+                required.extend(("direct_jvm_host_refused", "users_listing_denied", "volumes_listing_denied",
+                                 "scratch_removed_after_launcher_killed", "reaper_exits_after_launcher_killed"))
             for name in required:
                 with self.subTest(mode=mode, check=name), self.assertRaisesRegex(ValueError, name):
                     trimmed = [r for r in report["results"] if r["check"] != name]
@@ -114,6 +129,7 @@ class ReleaseQualificationTest(unittest.TestCase):
             direct_jvm_host_refused users_listing_denied volumes_listing_denied
             pasteboard_unreachable windowserver_unreachable mach_lookup_denied supervisor_signal_denied
             scratch_parent_write_denied cross_session_scratch_denied scratch_removed_after_exit
+            reaper_exits_after_launcher_killed
             scratch_removed_after_launcher_killed worker_killed_when_reaper_killed"""
         return dict(mode=mode, identity=identity, results=[
             dict(check=name, required=True, verdict="pass") for name in checks.split()

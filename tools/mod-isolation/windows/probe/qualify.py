@@ -674,6 +674,8 @@ class Probe:
 
     def kill_on_launcher_death(self):
         s, pid, tmp = self._sleeping_session(with_tmp=self.mode == "macos")
+        if self.mode == "macos":
+            reapers = [p for p in child_pids(s.proc.pid) if p != pid]
         hard_kill(s.proc.pid)
         died = wait_dead(pid, 15)
         if self.mode == "windows":
@@ -686,6 +688,8 @@ class Probe:
             root = Path(tmp).parent if tmp else None
             gone = root is not None and wait_gone(root, 15)
             self.req("scratch_removed_after_launcher_killed", gone, f"{root} removed={gone} (reaper cleanup)")
+            stopped = len(reapers) == 1 and wait_dead(reapers[0], 5)
+            self.req("reaper_exits_after_launcher_killed", stopped, f"reapers={reapers} exited={stopped}")
         s.finish(5)
         if self.mode == "macos":
             s, pid, _ = self._sleeping_session(with_tmp=False)
@@ -840,7 +844,7 @@ def verify_report(data: dict, mode: str, expected: dict):
                          "pasteboard_unreachable", "windowserver_unreachable", "mach_lookup_denied",
                          "supervisor_signal_denied", "scratch_parent_write_denied",
                          "worker_killed_when_launcher_terminated", "scratch_removed_after_launcher_killed",
-                         "worker_killed_when_reaper_killed"})
+                         "reaper_exits_after_launcher_killed", "worker_killed_when_reaper_killed"})
     checks = {}
     for result in data["results"]:
         name = result["check"]

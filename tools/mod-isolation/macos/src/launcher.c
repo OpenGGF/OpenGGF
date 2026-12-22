@@ -330,6 +330,15 @@ static int worker_still_same(const struct worker_id *w) {
     return proc_start(w->pid, &sec, &usec) && sec == w->start_sec && usec == w->start_usec;
 }
 
+/* The reaper's queue holds just one NOTE_EXIT. An EOF on the launcher's
+ * pipe is level-triggered and would otherwise keep waking every poll. */
+static int worker_exited(int kq, pid_t pid, int timeout_ms) {
+    struct timespec wait = { timeout_ms / 1000, (timeout_ms % 1000) * 1000000L };
+    struct kevent event;
+    return kevent(kq, NULL, 0, &event, 1, &wait) == 1 && event.filter == EVFILT_PROC &&
+           event.ident == (uintptr_t)pid && (event.fflags & NOTE_EXIT);
+}
+
 /*
  * Runs in a child forked before any framework call (so the fork is
  * single-threaded). It is not sandboxed and not in the host's or worker's
@@ -344,7 +353,7 @@ static void reaper_main(int life_fd, int ready_fd, int lock_fd, const char *root
     struct worker_id w;
     unsigned char buf[1 + sizeof(struct worker_id)];
     size_t have = 0;
-    int known = 0, exited = 0;
+    int known = 0;
     setsid();
     signal(SIGTERM, SIG_IGN);
     signal(SIGINT, SIG_IGN);
@@ -362,57 +371,31 @@ static void reaper_main(int life_fd, int ready_fd, int lock_fd, const char *root
     for (int fd = 3, max = getdtablesize(); fd < max; fd++)
         if (fd != life_fd && fd != ready_fd && fd != lock_fd) close(fd);
     int kq = kqueue();
-    struct kevent ev;
-    EV_SET(&ev, (uintptr_t)life_fd, EVFILT_READ, EV_ADD, 0, 0, NULL);
-    char ok = (kq >= 0 && kevent(kq, &ev, 1, NULL, 0, NULL) == 0) ? 'R' : 'F';
+    char ok = kq >= 0 ? 'R' : 'F';
     (void)!write(ready_fd, &ok, 1);
     close(ready_fd);
     if (ok != 'R') _exit(1);
+    /* The launcher is the sole writer. A clean stop always sends DONE,
+     * including when the launcher fails before it can start a worker. */
     for (;;) {
-        struct kevent got[2];
-        int k = kevent(kq, NULL, 0, got, 2, NULL);
-        if (k < 0) {
-            if (errno == EINTR) continue;
-            break;
-        }
-        int launcher_gone = 0;
-        for (int i = 0; i < k; i++) {
-            if (got[i].filter == EVFILT_PROC) {
-                exited = 1;
-            } else if (got[i].filter == EVFILT_READ) {
-                ssize_t r = read(life_fd, buf + have, sizeof(buf) - have);
-                if (r <= 0) {
-                    launcher_gone = 1;
-                    continue;
-                }
-                have += (size_t)r;
-                if (buf[0] == REAPER_MSG_DONE) _exit(0);
-                if (buf[0] == REAPER_MSG_WORKER && have == sizeof(buf) && !known) {
-                    memcpy(&w, buf + 1, sizeof(w));
-                    known = 1;
-                    have = 0;
-                    struct kevent pev;
-                    EV_SET(&pev, (uintptr_t)w.pid, EVFILT_PROC, EV_ADD, NOTE_EXIT, 0, NULL);
-                    if (kevent(kq, &pev, 1, NULL, 0, NULL) != 0) exited = 1; /* already gone */
-                } else if (buf[0] != REAPER_MSG_WORKER || have == sizeof(buf)) {
-                    launcher_gone = 1; /* protocol violation: treat as loss */
-                }
-            }
-        }
-        if (launcher_gone) break;
+        ssize_t r = read(life_fd, buf + have, sizeof(buf) - have);
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0) break;
+        have += (size_t)r;
+        if (have == 1 && buf[0] == REAPER_MSG_DONE) _exit(0);
+        if (known || buf[0] != REAPER_MSG_WORKER) break;
+        if (have < sizeof(buf)) continue;
+        memcpy(&w, buf + 1, sizeof(w));
+        known = 1;
+        have = 0;
+        struct kevent ev;
+        EV_SET(&ev, (uintptr_t)w.pid, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, NULL);
+        if (kevent(kq, &ev, 1, NULL, 0, NULL) != 0) break;
     }
-    if (known && !exited) {
-        struct timespec zero = { 0, 0 };
-        struct kevent got;
-        while (kevent(kq, NULL, 0, &got, 1, &zero) == 1)
-            if (got.filter == EVFILT_PROC) exited = 1;
-        if (!exited && worker_still_same(&w)) {
-            kill(w.pid, SIGKILL);
-            struct timespec wait = { REAPER_KILL_WAIT_MS / 1000, 0 };
-            while (!exited && kevent(kq, NULL, 0, &got, 1, &wait) == 1)
-                if (got.filter == EVFILT_PROC) exited = 1;
-        }
-    }
+    close(life_fd);
+    if (known && !worker_exited(kq, w.pid, 0) && worker_still_same(&w) && kill(w.pid, SIGKILL) == 0)
+        (void)worker_exited(kq, w.pid, REAPER_KILL_WAIT_MS);
+    close(kq);
     remove_tree(root);
     _exit(0);
 }

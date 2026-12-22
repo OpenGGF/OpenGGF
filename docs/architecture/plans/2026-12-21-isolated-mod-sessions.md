@@ -201,3 +201,19 @@ matches the [root read experiment](https://pkg.go.dev/cloudeng.io/macos/machutil
 Allow reading the root directory itself. This exposes top-level names.
 Keep reads of `/Users` and `/Volumes` denied and require both checks in
 the [platform report](../../../tools/mod-isolation/platforms.md#hosted-platform-checks).
+
+[The macOS 15 job at `07a43b1524`](https://github.com/OpenGGF/OpenGGF/actions/runs/50949584983/job/157285404224)
+started the VM and confirmed both directory denials. Three checks failed.
+The worker loaded a library from scratch despite `(deny default)`. Deny
+executable file mappings explicitly and verify both scratch and runtime
+permissions before starting the VM. Killing the launcher left the worker
+and scratch behind. The reaper could read the same EOF event indefinitely
+before it reached the kill. Read the pipe directly and reserve its event
+queue for worker exit. Require the reaper itself to exit too.
+
+On Linux a disposable test used pipe polling and a process descriptor
+in place of Darwin events. It reproduced the old loop. The new code
+passed six cases covering launcher loss, normal shutdown, a different
+process start time, a split message, an exited worker and a launcher that
+died before registering a worker. These checks cover control flow.
+The hosted Mac must verify Seatbelt enforcement and real process cleanup.

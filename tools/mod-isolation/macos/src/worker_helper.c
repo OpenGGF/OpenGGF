@@ -195,7 +195,8 @@ static void sb_ancestors(struct sb *s, const char *path) {
 }
 
 /*
- * Every rule is an allow on top of (deny default). Nothing allows
+ * Some operations need a separate denial even with (deny default).
+ * See the explicit rules in Firefox's SandboxPolicyContent.h. Nothing allows
  * mach-lookup, mach-register, iokit-open, network*, process-fork,
  * user-preference-*, ipc-posix-shm*, file-write outside the scratch,
  * file-write-flags/-acl/-xattr/-owner (so the launcher can always delete the
@@ -210,7 +211,11 @@ static void sb_ancestors(struct sb *s, const char *path) {
 static int build_profile(struct sb *s, const char *runtime, const char *java, const char *scratch) {
     s->len = 0;
     s->overflow = 0;
-    sb_add(s, "(version 1)\n(deny default)\n");
+    sb_add(s, "(version 1)\n(deny default)\n"
+              "(deny file-map-executable)\n"
+              "(deny process-info*)\n"
+              "(deny nvram*)\n"
+              "(deny iokit-get-properties)\n");
     /* The macOS process loader reads the root directory before main. Metadata
      * alone produces SIGABRT on macOS 15. Match this single directory entry
      * literally. A subpath rule here would expose the entire filesystem. */
@@ -349,7 +354,15 @@ static int verify_isolation(const char *home, const char *root, const char *scra
         return 0;
     }
     close(fd);
+    /* Both lookups must work. A read grant on scratch must never imply
+     * permission to map a library there. The sealed host is the control. */
+    int scratch_map = sandbox_check(getpid(), "file-map-executable", OPENGGF_SANDBOX_FILTER_PATH, p);
+    int host_map = sandbox_check(getpid(), "file-map-executable", OPENGGF_SANDBOX_FILTER_PATH, java);
     unlink(p);
+    if (scratch_map <= 0 || host_map != 0) {
+        note("unexpected executable mapping policy (scratch %d, host %d)", scratch_map, host_map);
+        return 0;
+    }
     if (access(java, X_OK) != 0) {
         note("the JVM host is not executable inside the sandbox (errno %d)", errno);
         return 0;
