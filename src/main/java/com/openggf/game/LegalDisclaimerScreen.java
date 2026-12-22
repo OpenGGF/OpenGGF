@@ -27,8 +27,8 @@ import static org.lwjgl.opengl.GL11.glEnable;
 
 /**
  * Legal disclaimer screen shown on engine startup before the master title
- * screen. Renders a white-text-on-black layout, gates dismissal for 5 s,
- * and chains entry/exit fades through {@link FadeManager}.
+ * screen. Shows the five-second wait on Continue and chains entry/exit
+ * fades through {@link FadeManager}.
  */
 public class LegalDisclaimerScreen {
 
@@ -57,20 +57,11 @@ public class LegalDisclaimerScreen {
     /** Dismiss prompt baseline Y. Body must not extend past this. */
     static final int PROMPT_Y = MenuChrome.FOOTER_Y;
 
-    /**
-     * Frames over which the dismiss prompt ramps from invisible to fully
-     * visible after entering {@link LegalDisclaimerState.Phase#DISMISSIBLE},
-     * before the pulse cycle drives brightness. 30 frames = 0.5 s at 60 fps.
-     */
-    static final int PROMPT_FADE_IN_FRAMES = 30;
-
     /** Pulse cycle period (frames). 90 frames = 1.5 s at 60 fps. */
     static final int PROMPT_PULSE_PERIOD_FRAMES = 90;
 
     private static final double PROMPT_PULSE_OMEGA =
             2.0 * Math.PI / PROMPT_PULSE_PERIOD_FRAMES;
-
-
 
     /**
      * Historical English source fixture, one entry per paragraph. Runtime content is read only
@@ -89,7 +80,6 @@ public class LegalDisclaimerScreen {
         "This project is not affiliated with or endorsed by Sega. Sonic the Hedgehog and all related characters, names, and trademarks are the property of Sega Corporation, to which no claim is made."
     };
 
-    private String prompt = "";
     private long localeRevision = -1;
     private long textRevision = -1;
     private int bodyPage;
@@ -159,11 +149,10 @@ public class LegalDisclaimerScreen {
                 || p1LogicalDismiss;
         boolean movedBack = bodyPage > 0 && (MenuInput.left(inputHandler) || MenuInput.up(inputHandler));
         if (movedBack) { bodyPage--; keyPressed = false; }
-        if (keyPressed && bodyPage + 1 < bodyPages.size()) {
+        if (keyPressed && hasNextPage()) {
             bodyPage++;
             keyPressed = false;
         }
-        refreshPrompt();
         boolean enteredExiting = state.tick(keyPressed);
         if (enteredExiting) {
             fadeManager.startFadeToBlack(state::onFadeOutComplete);
@@ -201,11 +190,9 @@ public class LegalDisclaimerScreen {
                 PROMPT_Y - BODY_START_Y - 1, List.of(), List.of());
 
         refreshLocalizedBody();
-        refreshPrompt();
 
         // Body — iterate cached wrapped lines (computed once at init).
         int bodyY = BODY_START_Y + (font instanceof MenuPixelFont menu ? menu.lineMetrics(BODY_SCALE).above() : 0);
-        ToIntFunction<String> measure = s -> font.measureWidth(s, BODY_SCALE);
         for (String line : bodyPages.get(bodyPage)) {
             if (line.isEmpty()) {
                 bodyY += BODY_PARAGRAPH_GAP;
@@ -219,32 +206,42 @@ public class LegalDisclaimerScreen {
             bodyY += bodyLineHeight();
         }
 
-        MenuChrome.fill(font, 0, MenuChrome.FOOTER_Y, backdropWidthForWidth(logicalWidth), MenuChrome.FOOTER_H,
-                MenuChrome.INK);
-        MenuChrome.fill(font, 0, MenuChrome.FOOTER_Y, backdropWidthForWidth(logicalWidth), 1,
-                new float[] {.11f, .16f, .37f});
-        if (config != null) MenuChrome.footer(font, backdropWidthForWidth(logicalWidth), null,
-                List.of(MenuChrome.hint(languageKey, UiMessages.text("legal.language_action"))), controller);
-        // The prompt fades in once dismissal is allowed, then breathes gently.
-        if (state.isDismissPromptVisible()) {
-            int dismissibleFrames = state.getDismissibleFrameCounter();
-            float fadeIn = dismissibleFrames >= PROMPT_FADE_IN_FRAMES
-                    ? 1.0f
-                    : dismissibleFrames / (float) PROMPT_FADE_IN_FRAMES;
-            String action = bodyPage + 1 < bodyPages.size()
+        drawFooter();
+        font.endMegaBatch();
+    }
+
+    private boolean hasNextPage() {
+        return bodyPage + 1 < bodyPages.size();
+    }
+
+    private void drawFooter() {
+        int width = backdropWidthForWidth(logicalWidth);
+        boolean showPrompt = state.isDismissPromptVisible();
+        boolean nextPage = hasNextPage();
+        List<MenuChrome.Hint> hints = new ArrayList<>(2);
+        if (config != null) hints.add(MenuChrome.hint(languageKey, UiMessages.text("legal.language_action")));
+        if (showPrompt) {
+            String action = nextPage
                     ? UiMessages.text("legal.next_action", java.util.Map.of("page", bodyPage + 1, "count", bodyPages.size()))
                     : UiMessages.text("legal.continue_action");
-            List<MenuChrome.Hint> hints = new ArrayList<>();
-            if (config != null) hints.add(MenuChrome.hint(languageKey, UiMessages.text("legal.language_action")));
             hints.add(MenuChrome.hint(confirmKey, action));
-            MenuChrome.footer(font, backdropWidthForWidth(logicalWidth), null, hints, controller);
-            float pulse = .5f + .5f * (float) Math.cos(dismissibleFrames * PROMPT_PULSE_OMEGA);
-            float veil = 1f - fadeIn * (.75f + .25f * pulse);
-            if (veil > 0) MenuChrome.fill(font, 0, MenuChrome.FOOTER_Y + 1, backdropWidthForWidth(logicalWidth),
-                    MenuChrome.FOOTER_H - 1, MenuChrome.INK, veil);
         }
+        MenuChrome.footer(font, width, null, hints, controller);
 
-        font.endMegaBatch();
+        // Language and Next work throughout the wait. Only Continue is gated.
+        if (!showPrompt || nextPage) return;
+        var target = MenuChrome.footerLayout(width, null, hints, 0).targets().getLast();
+        boolean ready = state.getPhase() == LegalDisclaimerState.Phase.DISMISSIBLE;
+        float veil = ready
+                ? .125f * (1f - (float) Math.cos(state.getDismissibleFrameCounter() * PROMPT_PULSE_OMEGA))
+                : .45f;
+        if (veil > 0) MenuChrome.fill(font, target.x(), target.y(), target.width(), target.height(), MenuChrome.INK, veil);
+        if (!ready) {
+            // Leave the final pixel unfilled until the same tick that enables dismissal.
+            int filled = target.width() * state.getReadingFrameCounter() / LegalDisclaimerState.READING_FRAMES;
+            MenuChrome.fill(font, target.x(), SCREEN_H - 3, target.width(), 2, MenuChrome.EDGE);
+            if (filled > 0) MenuChrome.fill(font, target.x(), SCREEN_H - 3, filled, 2, MenuChrome.GOLD);
+        }
     }
 
     private int bodyLineHeight() {
@@ -268,14 +265,6 @@ public class LegalDisclaimerScreen {
         bodyPage = Math.clamp(bodyPage, 0, bodyPages.size() - 1);
         localeRevision = locale;
         textRevision = metrics;
-        refreshPrompt();
-    }
-
-    private void refreshPrompt() {
-        prompt = bodyPage + 1 < bodyPages.size()
-                ? UiMessages.text("legal.next_page", java.util.Map.of("key", confirmKey,
-                        "page", bodyPage + 1, "count", bodyPages.size()))
-                : UiMessages.text("legal.continue", java.util.Map.of("key", confirmKey));
     }
 
     /**

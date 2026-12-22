@@ -1702,9 +1702,10 @@ under the matching area heading; see the
   "entrust". Three AI models agreed on the wording and the project has accepted
   it, so the legal notice and the four trust messages now appear in your
   language instead of English. No native speaker has checked them yet.
-  When the startup notice spans several pages, you can now leave the
-  first page open for the full five seconds without the game crashing as the
-  next-page prompt appears.
+  On the startup notice, **Continue** stays dim while a gold bar
+  fills beneath it over five seconds. It lights up as soon as you can leave.
+  **Language** and **Next** work throughout the wait, and you can leave the
+  first page of a longer notice open for the full five seconds without a crash.
   A second pass then corrected about 7,800 translations in OpenGGF and its mods, plus the
   spacing before punctuation in 1,400 French ones. Every Urdu, European Portuguese and
   Arabic message was read again, and recurring mistakes were fixed across the other

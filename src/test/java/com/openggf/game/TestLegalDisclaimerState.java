@@ -13,7 +13,7 @@ class TestLegalDisclaimerState {
         LegalDisclaimerState state = new LegalDisclaimerState();
         assertEquals(LegalDisclaimerState.Phase.FADE_IN, state.getPhase());
         assertFalse(state.isDismissed());
-        assertFalse(state.isDismissPromptVisible());
+        assertTrue(state.isDismissPromptVisible());
     }
 
     @Test
@@ -25,18 +25,22 @@ class TestLegalDisclaimerState {
         state.onFadeInComplete();
         assertEquals(LegalDisclaimerState.Phase.READING, state.getPhase());
         assertEquals(0, state.getReadingFrameCounter());
-        assertFalse(state.isDismissPromptVisible());
+        assertTrue(state.isDismissPromptVisible());
     }
 
     @Test
     void readingIgnoresKeyPressesForFullGate() {
         LegalDisclaimerState state = new LegalDisclaimerState();
         state.onFadeInComplete();
-        for (int i = 0; i < LegalDisclaimerState.READING_FRAMES - 1; i++) {
-            state.tick(true);
+        for (int i = 0; i < LegalDisclaimerState.READING_FRAMES; i++) {
             assertEquals(LegalDisclaimerState.Phase.READING, state.getPhase());
-            assertFalse(state.isDismissed());
+            assertTrue(state.isDismissPromptVisible());
+            assertFalse(state.tick(true), "An early press must not start the exit fade");
         }
+        assertEquals(LegalDisclaimerState.Phase.DISMISSIBLE, state.getPhase());
+        assertFalse(state.tick(false), "An early press must not be queued");
+        assertTrue(state.tick(true));
+        assertFalse(state.isDismissPromptVisible());
     }
 
     @Test
