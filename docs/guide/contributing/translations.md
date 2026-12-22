@@ -144,6 +144,29 @@ literal reaches a menu, toast, status or button call outside `mods`, `tools` and
 `debug`. Key caps, transport plate tokens and diagnostics stay on its reviewed
 list with a reason.
 
+## How translations ship
+
+Keep editing the ARB files above. During `prepare-package`, Maven runs
+`CatalogTool --pack` to build `i18n/catalogs.json` for the engine JARs and
+native images. It stores message IDs and repeated review data once. Language
+names, fallback chains, message arguments and per-translation review records
+survive the round trip. Development runs still read the ARB files directly.
+Mods keep their own ARB files and never need to generate this resource.
+
+The JARs built by `run.sh` and `run.cmd` use the same ICU data as the universal
+JAR and native executable. They include number and unit formatting, currency,
+plural rules, script detection and language matching.
+The release filters omit ICU's break dictionaries, collation, transliteration
+and language, region and time-zone display names. The engine uses the JDK's
+text boundaries. All bundled fonts and language options remain available offline.
+If a new message needs another ICU feature, check both the
+[JAR assembly](../../../src/assembly/openggf-jar-with-dependencies.xml) and
+[native resource rules](../../../src/main/resources/META-INF/native-image/com.openggf/OpenGGF/resource-config.json).
+
+Run `java -cp OpenGGF-universal.jar com.openggf.i18n.CatalogTool --check-packaged`
+against the downloaded JAR or `OpenGGF --audit` against a native package to
+exercise the bundled data without a ROM.
+
 ## Translate a mod
 
 A mod carries its own catalog, in the same ARB format and checked by the same tools.

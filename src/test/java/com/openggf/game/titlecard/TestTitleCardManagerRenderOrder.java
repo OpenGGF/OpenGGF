@@ -67,7 +67,7 @@ class TestTitleCardManagerRenderOrder {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {320, 424})
+    @ValueSource(ints = {320, 400, 424, 800})
     void sonic2DrawsThePublishedNativeSlotsInReverseSubmissionOrder(int width) throws Exception {
         graphics.setProjectionWidth(width);
         int offset = (width - 320) / 2;
@@ -83,12 +83,47 @@ class TestTitleCardManagerRenderOrder {
         // cell fill ($580+$58) precedes sprites, as in the native full-card image.
         assertEquals(PatternAtlasRange.TITLE_CARDS.base() + 0x58,
                 graphics.submissions.getFirst().patternId());
+        for (int y = 0; y < 224; y += 8) {
+            int row = y;
+            for (int x = 0; x < width; x++) {
+                int column = x;
+                assertTrue(graphics.submissions.stream().anyMatch(p -> p.y() == row && p.x() <= column && column < p.x() + 8),
+                        () -> "level shows through at " + column + "," + row);
+            }
+        }
         // Reverse native sprite submission: left stripes first, zone name last/front.
         var firstStripe = graphics.submissions.stream().filter(p ->
                 p.patternId() == PatternAtlasRange.TITLE_CARDS.base() + 0x54).findFirst().orElseThrow();
         assertEquals(112 + offset, firstStripe.x());
         assertEquals(0, firstStripe.y());
         assertTrue(graphics.submissions.stream().anyMatch(p -> p.y() == 56));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {320, 528, 800})
+    void sonic2PiecesSlideInFromTheRightEdgeOfAnyWidth(int width) throws Exception {
+        graphics.setProjectionWidth(width);
+        for (int frame : new int[]{TitleCardMappings.FRAME_EHZ, TitleCardMappings.FRAME_STH}) {
+            var leading = TitleCardMappings.getFrame(frame)[0];
+            int pattern = PatternAtlasRange.TITLE_CARDS.base() + leading.tileIndex() - 0x580;
+            int top = frame == TitleCardMappings.FRAME_EHZ ? 0xB8 - 128 : 0x120 - 128;
+            var manager = new TitleCardManager();
+            stageArt(manager, "combinedPatterns");
+            manager.beginCompetitionArrival(0, 0);
+            var edges = new java.util.ArrayList<Integer>();
+            for (int step = 0; step < 80 && edges.size() < 2; step++) {
+                manager.stepCompetitionArrival();
+                graphics.submissions.clear();
+                manager.draw();
+                graphics.submissions.stream().filter(p -> p.patternId() == pattern && p.y() == top)
+                        .mapToInt(TestTitleCardSpriteRenderer.Submission::x).min().ifPresent(edges::add);
+            }
+            assertEquals(2, edges.size());
+            int shownAtOnce = width - edges.get(0);
+            int perFrame = edges.get(0) - edges.get(1);
+            assertTrue(shownAtOnce <= perFrame,
+                    () -> "frame " + frame + " pops in " + shownAtOnce + " pixels, moving " + perFrame);
+        }
     }
 
     @ParameterizedTest

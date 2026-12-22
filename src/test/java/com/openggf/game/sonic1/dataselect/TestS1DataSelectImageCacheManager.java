@@ -314,7 +314,8 @@ public class TestS1DataSelectImageCacheManager {
                     com.openggf.game.LevelLoadMode.PREVIEW_CAPTURE);
             org.mockito.Mockito.verify(camera).setX((short) 0x180);
             org.mockito.Mockito.verify(camera).setY((short) (0x100 - 96));
-            org.mockito.Mockito.verify(levelManager).recomputeParallaxAfterRewindRestore();
+            org.mockito.Mockito.verify(levelManager).recomputeParallaxOnlyForCurrentFrame();
+            org.mockito.Mockito.verify(levelManager, org.mockito.Mockito.never()).recomputeParallaxAfterRewindRestore();
             org.mockito.Mockito.verify(objectManager).postCameraPlacementUpdate(0x180);
             org.mockito.Mockito.verify(levelManager).drawWithRenderOptions(
                     null,

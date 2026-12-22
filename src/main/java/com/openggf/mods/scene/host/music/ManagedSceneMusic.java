@@ -480,6 +480,10 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
         private double partGain = 1;
         private final PartCueMixer cues;
         private final SceneClipMixer clips;
+        private final int[] frameBacking = new int[2];
+        private final long[] framePart = new long[2];
+        /** Created on the first echo request; published once, configured before publication. */
+        private volatile PartEcho echo;
         Player(Prepared song, short[] masked, int leadIn) {
             this.song = song; this.masked = masked; this.leadIn = leadIn;
             cues = new PartCueMixer(song.full, masked, song.sampleRate);
@@ -492,16 +496,19 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
                 Arrays.fill(target, 0, frames * 2, (short) 0);
                 return;
             }
+            PartEcho echo = this.echo;
             for (int index = 0; index < frames; index++) {
                 long position = produced + index - leadIn;
                 double goal = audible ? 1 : 0;
                 double step = 1.0 / Math.max(1, song.sampleRate / 250);
                 partGain += Math.max(-step, Math.min(step, goal - partGain));
                 for (int channel = 0; channel < 2; channel++) {
-                    int value = 0;
+                    int backing = 0;
+                    long part = 0;
                     if (position >= 0 && position < song.lengthSamples()) {
                         int offset = (int) position * 2 + channel;
-                        value = masked[offset] + (int) Math.round((song.full[offset] - masked[offset]) * partGain);
+                        backing = masked[offset];
+                        part = Math.round((song.full[offset] - masked[offset]) * partGain);
                         if (partGain != 0 && whammy != 0) {
                             // Controlled pitch modulation of the selected residual only. Full and
                             // masked stock mixes are separately synthesized, never assumed additive.
@@ -513,11 +520,21 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
                             double fraction = shifted - shiftedFrame;
                             double first = song.full[shiftedOffset] - masked[shiftedOffset];
                             double next = song.full[nextOffset] - masked[nextOffset];
-                            value = masked[offset] + (int) Math.round((first + (next - first) * fraction) * partGain);
+                            part = Math.round((first + (next - first) * fraction) * partGain);
                         }
                     }
-                    target[index * 2 + channel] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, value));
+                    frameBacking[channel] = backing;
+                    framePart[channel] = part;
                 }
+                double wetLeft = 0, wetRight = 0;
+                if (echo != null) {
+                    // The echo hears the audible part: muted, it is fed nothing; whammied, it repeats the bend.
+                    echo.process(framePart[0], framePart[1]);
+                    wetLeft = echo.wetLeft; wetRight = echo.wetRight;
+                }
+                // Sum in a wide type and clamp once.
+                target[index * 2] = clamp(frameBacking[0] + framePart[0] + Math.round(wetLeft));
+                target[index * 2 + 1] = clamp(frameBacking[1] + framePart[1] + Math.round(wetRight));
             }
             cues.mix(target, frames);
             clips.mix(target, frames);
@@ -534,6 +551,9 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
             }
             produced += frames;
             if (produced >= leadIn + song.lengthSamples()) { cues.close(); clips.close(); }
+        }
+        private static short clamp(long value) {
+            return (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, value));
         }
         @Override public long samplePosition() {
             long now = nanoTime.getAsLong();
@@ -630,6 +650,17 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
             return cues.play(onset,length,from,to,gain,pan);
         }
         @Override public void setPartAudible(boolean value) { if (commandsAdmitted.getAsBoolean()) audible = value; }
+        @Override public void setPartEcho(int delaySamples, double feedback, double send) {
+            if (!PartEcho.valid(delaySamples, feedback, send, song.sampleRate))
+                throw new IllegalArgumentException("invalid part echo");
+            if (!commandsAdmitted.getAsBoolean() || stopped) return;
+            PartEcho current = echo;
+            if (current != null) { current.configure(delaySamples, feedback, send); return; }
+            if (send == 0) return; // nothing rings yet, so a silent request needs no lines
+            current = new PartEcho(song.sampleRate);
+            current.configure(delaySamples, feedback, send);
+            echo = current;
+        }
         @Override public void setWhammy(double amount) {
             if (!Double.isFinite(amount) || amount < 0 || amount > 1) throw new IllegalArgumentException("whammy must be 0..1");
             if (commandsAdmitted.getAsBoolean()) whammy = amount;
@@ -642,7 +673,7 @@ public final class ManagedSceneMusic implements SceneMusic, AutoCloseable {
         }
         private void stopPlayback() {
             if (stopped) return;
-            samplePosition(); stopped = true; cues.close(); clips.close(); masked = null;
+            samplePosition(); stopped = true; cues.close(); clips.close(); masked = null; echo = null;
             if (player == this) { audio.resume(); audio.setScenePcmSource(null); player = null; }
         }
     }

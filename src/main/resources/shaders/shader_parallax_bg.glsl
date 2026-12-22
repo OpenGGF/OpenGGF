@@ -52,6 +52,8 @@ uniform int PriorityMaskOutput;
 
 // FBO allocation width (actual GPU texture size, may be larger than BGTextureWidth)
 uniform float FBOAllocationWidth;
+// FBO allocation height. The raster occupies its bottom BGTextureHeight rows.
+uniform float FBOAllocationHeight;
 
 // When 1, skip HScroll sampling (per-line scroll already applied in tile pass)
 uniform int NoHScroll;
@@ -160,8 +162,8 @@ void main()
     float uvWidth = FBOAllocationWidth > 0.0 ? FBOAllocationWidth : BGTextureWidth;
     float fboU = (fboX + 0.5) / uvWidth;
     fboU = clamp(fboU, 0.5 / uvWidth, 1.0 - 0.5 / uvWidth);  // Stay within texture
-    float fboV = 1.0 - ((fboY + 0.5) / BGTextureHeight);  // Add 0.5 for pixel center
-    fboV = clamp(fboV, 0.5 / BGTextureHeight, 1.0 - 0.5 / BGTextureHeight);  // Stay within texture
+    float uvHeight = FBOAllocationHeight > 0.0 ? FBOAllocationHeight : BGTextureHeight;
+    float fboV = (BGTextureHeight - fboY - 0.5) / uvHeight;  // fboY is clamped to the raster above
 
     vec4 color = texture(BackgroundTexture, vec2(fboU, fboV));
 

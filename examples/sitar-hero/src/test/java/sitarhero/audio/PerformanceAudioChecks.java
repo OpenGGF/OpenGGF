@@ -6,8 +6,20 @@ import java.util.*;
 
 /** Executes the actual mod audio policy over explicit musical inputs, not mocked policy decisions. */
 public final class PerformanceAudioChecks {
+    public static void main(String[] args) {
+        soloAndOverstrikes(); localOwnership(); quietTailsAndStalls(); sectionSourceOwnership();
+        starPowerEchoSwellsAndRingsOut(); missKeepsTheEchoArmed(); eitherLocalPlayerFillsTheSharedPart();
+        unsupportedHostStillHasStarPower();
+        System.out.println("8 external performance audio checks passed");
+    }
+    private record Echo(int delay,double feedback,double send) { }
+    /** A host that implements the part echo, recording every request. */
+    private static final class EchoPlayer extends Player {
+        final List<Echo> echoes=new ArrayList<>();
+        @Override public void setPartEcho(int d,double f,double s){echoes.add(new Echo(d,f,s));}
+    }
     private record Cue(long source,int length,double from,double to,double gain,double pan) { }
-    private static final class Player implements SceneMusicPlayer {
+    private static class Player implements SceneMusicPlayer {
         boolean audible=true,paused,stopped;final List<Cue> cues=new ArrayList<>();
         public long samplePosition(){return 0;}public long samplePositionAt(long n){return 0;}
         public void pause(){paused=true;}public void resume(){paused=false;}
@@ -67,5 +79,41 @@ public final class PerformanceAudioChecks {
         var p=new Player();var a=new PerformanceAudio(p,music(notes),c,List.of(new SceneMusicPart(0,1,0,false),new SceneMusicPart(1000,0,2,false),new SceneMusicPart(2000,1,0,false)),Role.SYNTH,true,true);
         var bad=new RhythmSession(c,false,1000,true);var partner=new RhythmSession(c,false,1000,true);bad.advance(2100);a.update(bad,partner,null,2100);
         require(p.cues.size()==1 && p.cues.getFirst().source()==1108,"cue stays in the failed note's section instead of borrowing a future instrument");
+    }
+    private static RhythmSession starred(Chart c){var s=new RhythmSession(c,false,1000,true);s.debugChargeStar();s.input(0,1,0,true,true,false);return s;}
+    public static void starPowerEchoSwellsAndRingsOut(){
+        var c=chart();var p=new EchoPlayer();var a=audio(p,c,false);var s=new RhythmSession(c,false,1000,true);
+        a.update(s,null,null,0);require(p.echoes.isEmpty(),"no echo before Star Power");
+        s.debugChargeStar();s.input(0,1,0,true,true,false);require(s.starActive(),"star power switched on");
+        a.update(s,null,null,0);
+        require(p.echoes.size()==1 && p.echoes.getFirst().send()==PerformanceAudio.ECHO_SEND,"switching on asks for the echo once");
+        int delay=p.echoes.getFirst().delay();
+        require(delay==PerformanceAudio.echoDelay(c.samplesPerBeat(),1000) && delay>0 && delay<=1000,"the delay follows the beat within the host's line");
+        require(p.echoes.getFirst().feedback()==PerformanceAudio.ECHO_FEEDBACK,"tuned feedback");
+        s.advance(1000);a.update(s,null,null,1000);require(p.echoes.size()==1,"held Star Power does not re-request");
+        s.advance(9000);require(!s.starActive(),"star power ran out");a.update(s,null,null,9000);
+        require(p.echoes.size()==2 && p.echoes.getLast().send()==0 && p.echoes.getLast().delay()==delay,
+                "the end releases the send at the same spacing, so repeats ring out");
+        require(!a.echoing(),"echo released");
+    }
+    public static void missKeepsTheEchoArmed(){
+        var c=chart();var p=new EchoPlayer();var a=audio(p,c,false);var s=starred(c);a.update(s,null,null,0);
+        s.advance(1200);a.update(s,null,null,1200);
+        require(!p.audible && s.starActive(),"a miss under Star Power still mutes the part");
+        require(p.echoes.size()==1 && p.echoes.getFirst().send()>0,"the host stops feeding the echo; the mod does not cut its repeats");
+    }
+    public static void eitherLocalPlayerFillsTheSharedPart(){
+        var c=chart();var p=new EchoPlayer();var a=audio(p,c,true);
+        var first=new RhythmSession(c,false,1000,true);var second=starred(c);
+        a.update(first,second,null,0);require(p.echoes.size()==1 && p.echoes.getFirst().send()>0,"player two's Star Power echoes the shared part");
+        first.debugChargeStar();first.input(10,0,0,false,true,false);a.update(first,second,null,10);
+        require(p.echoes.size()==1,"both in Star Power is one echo, not a louder one");
+        second.advance(9000);first.advance(9000);a.update(first,second,null,9000);
+        require(p.echoes.size()==2 && p.echoes.getLast().send()==0,"released once neither player has Star Power");
+    }
+    public static void unsupportedHostStillHasStarPower(){
+        var c=chart();var p=new Player();var a=audio(p,c,false);var s=starred(c);
+        a.update(s,null,null,0);require(s.starActive() && s.multiplier()==2 && a.echoing(),"star power works where the host has no echo");
+        s.advance(9000);a.update(s,null,null,9000);require(!a.echoing(),"and ends cleanly");
     }
 }
