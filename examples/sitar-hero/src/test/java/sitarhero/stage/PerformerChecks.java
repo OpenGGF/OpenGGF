@@ -205,8 +205,8 @@ public final class PerformerChecks {
     }
 
     /**
-     * Robotnik's synth hangs from his Eggmobile on two inward struts ending on the hull, which
-     * bob with the ship; a performer standing on the floor keeps the two floor legs.
+     * Robotnik's S3K synth hangs from his hovering Eggmobile on two inward struts ending on the
+     * hull, which bob with the ship; a performer standing on the floor keeps the two floor legs.
      */
     private static void shipSynthIsMountedAndStandingSynthHasLegs() {
         // A hull narrower than the synth case: 40 wide, rows -20..75 from the native origin.

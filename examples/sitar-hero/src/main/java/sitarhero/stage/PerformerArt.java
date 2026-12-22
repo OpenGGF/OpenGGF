@@ -204,13 +204,16 @@ public final class PerformerArt {
     /** Rows from the case's underside down to where each strut meets the hull. */
     static final int STRUT_ROWS = 6;
 
-    /** Robotnik plays from his Eggmobile in every game, so his synth is fixed to the ship. */
-    boolean inShip() { return performer.equals("robotnik"); }
+    /**
+     * Whether the synth rides a ship: only the hovering S3K Eggmobile. Robotnik's Sonic 1 and
+     * Sonic 2 art stands on its own feet, so it keeps the floor legs.
+     */
+    boolean inShip() { return hovers(); }
 
     /**
      * Two short struts from the case's underside at {@code top}, angled inward from its corners
      * to the hull's edge {@link #STRUT_ROWS} rows below, read from the native ship's own pixels so
-     * the S1, S2 and S3K hulls each place their own feet. A joint marks both ends. The struts hang
+     * the feet follow the hull's shape. A joint marks both ends. The struts hang
      * from the case, so they bob with the ship. False, drawing nothing, when there is no hull there.
      */
     private static boolean mount(SceneCanvas c, int x, int top, SceneSprite body, int bodyY) {
@@ -263,7 +266,7 @@ public final class PerformerArt {
                 // and low C is on our right, putting them over partings 2, 3, 4, 6 and 7.
                 for (int i = 0; i < 8; i++) c.fill(x - 28 + i * 7, y + 6, 6, 10, 0xFFFFF4DB);
                 for (int gap = 2; gap < 8; gap++) if (gap != 5) c.fill(x - 28 + gap * 7 - 2, y + 10, 3, 6, 0xFF141C32);
-                // In the Eggmobile the synth rides the ship on a mount; standing players keep floor legs.
+                // On the hovering Eggmobile the synth rides the ship on a mount; standing players keep floor legs.
                 if (!inShip() || !mount(c, x, y + 18, body, bodyY)) {
                     c.fill(x - 25, y + 18, 3, 15, MOUNT_GREY); c.fill(x + 22, y + 18, 3, 15, MOUNT_GREY);
                 }

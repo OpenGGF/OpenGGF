@@ -3259,7 +3259,8 @@ under the matching area heading; see the
   A missed note greys its lane's target and calls MISS just above the targets, HUD labels
   carry a black rim so they read over bright skies, the results grade sits on a title-card
   badge so S never reads as 5, the synth is a proper octave of white and black keys, seen from the audience's side of the
-  keyboard and, for Robotnik, braced to his Eggmobile instead of standing on legs, and the
+  keyboard and, on Robotnik's hovering Sonic 3 & Knuckles Eggmobile, braced to the ship
+  instead of standing on legs, and the
   drum kit's kick pedal rests on the stage floor. After a versus duel the results picture the
   winner, so PLAYER 2 WINS shows Player 2's performer, and both players' scores and stars are
   listed. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
