@@ -274,86 +274,57 @@ public final class ServerBrowserView {
         String subtitle = t("browser.subtitle", "Rooms listed on your master server");
         MenuPage.page(canvas, t("browser.title", "ROOMS"), MenuPage.gameName(gameId), subtitle);
         List<ControlMessage.RoomSummary> snapshot = rooms;
-        int top = MenuPage.bodyTop(canvas, subtitle) - 2;
-        int visibleRooms = top > MenuPage.BODY_TOP - 2 ? Math.max(2, VISIBLE_ROOMS - 1) : VISIBLE_ROOMS;
+        String createLbl = t("browser.row.create", "Create room");
+        String codeLbl = t("browser.row.join_code", "Join by code");
+        String refreshLbl = t("browser.row.refresh", "Refresh rooms");
+        String pageLbl = t("common.page", "Page");
+        int rowH = MenuPage.rowHeight(createLbl, codeLbl, refreshLbl, pageLbl);
+        int actionPitch = rowH == MenuPage.ROW_H ? ACTION_PITCH : rowH;
+        String statusText = status.resolve(messages);
+        int statusH = Math.max(rowH, LocalizedText.bodyHeight(statusText)) + (rowH == MenuPage.ROW_H ? 1 : 0);
+        int top = MenuPage.bodyTop(subtitle) - 2;
+        Card card = card();
+        int visibleRooms = Math.clamp((MenuPage.FOOTER_Y - top - statusH - 4 * actionPitch) / card.pitch(), 1, VISIBLE_ROOMS);
         int first = selected / visibleRooms * visibleRooms;
         if (snapshot.isEmpty()) {
-            MenuPage.icon(canvas, MenuPage.Tone.INFO, MenuPage.MARGIN + 6, top + 6);
             String heading = loadingStatus ? t("browser.loading_heading", "Loading rooms")
                     : t("browser.empty_heading", "No rooms yet");
+            MenuPage.icon(canvas, MenuPage.Tone.INFO, MenuPage.MARGIN + 6, MenuPage.iconTop(heading, top + 3));
             LocalizedText.drawBody(canvas, heading, MenuPage.MARGIN + 16, top + 3, MenuPage.TEXT);
             if (!loadingStatus) MenuPage.paragraph(canvas,
                     t("browser.empty_body", "Create one below, or refresh in a moment."),
-                    MenuPage.MARGIN + 16, top + 3 + LocalizedText.bodyHeight(canvas, heading), width - 40, 2, MenuPage.DIM, lang());
+                    MenuPage.MARGIN + 16, top + 3 + LocalizedText.bodyHeight(heading), width - 40, 2, MenuPage.DIM, lang());
         }
         boolean mixedModes = snapshot.stream().map(ControlMessage.RoomSummary::mode).distinct().count() > 1;
-        String officialTag = t("badge.official", "OFFICIAL");
-        String sharedTimes = RoomAccessView.sharedTimes(messages);
         for (int i = first; i < Math.min(snapshot.size(), first + visibleRooms); i++) {
-            int y = top + (i - first) * CARD_PITCH;
-            ControlMessage.RoomSummary room = snapshot.get(i);
-            boolean focused = focus == Focus.ROOMS && i == selected;
-            int cardWidth = width - 2 * MenuPage.MARGIN;
-            if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y, cardWidth, CARD_PITCH - 2);
-            else canvas.fill(MenuPage.MARGIN, y, cardWidth, CARD_PITCH - 2, 0xC0091A4A);
-            String count = room.playerCount() + "/" + room.maxPlayers();
-            int countX = width - MenuPage.MARGIN - 6 - CompactFont.width(count, 1);
-            boolean competition = "COMPETITION".equals(room.mode());
-            String mode = competition ? t("mode.competition_caps", "COMPETITION")
-                    : t("mode.time_attack_caps", "TIME ATTACK");
-            int modeWidth = mixedModes || focused ? MenuPage.tagWidth(canvas, mode) + 6 : 0;
-            boolean official = OfficialRooms.isOfficial(room.roomId());
-            int officialWidth = official ? MenuPage.tagWidth(canvas, officialTag) + 6 : 0;
-            NameFont.draw(canvas, NameFont.fit(room.name(),
-                            countX - 8 - MenuPage.MARGIN - 6 - modeWidth - officialWidth),
-                    MenuPage.MARGIN + 6, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
-            if (modeWidth > 0) MenuPage.tag(canvas, countX - modeWidth, y + 1, mode,
-                    competition ? MenuPage.CYAN : MenuPage.DIM);
-            if (official) MenuPage.tag(canvas, countX - modeWidth - officialWidth, y + 1, officialTag, MenuPage.GOLD);
-            CompactFont.draw(canvas, count, countX, y + 4, 1, MenuPage.TEXT);
-            int x = MenuPage.MARGIN + 6;
-            String track = MultiplayerHudRenderer.trackLabel(trackKey(room));
-            String routingTag = routingCaps(room.routing());
-            String chat = chatCaps(room.chatMode());
-            String verification = RoomAccessView.verificationFact(room.verified(), messages);
-            int timesColour = room.verified() ? MenuPage.GREEN : MenuPage.AMBER;
-            int factRoom = cardWidth - 12;
-            boolean chatFits = factsWidth(canvas, List.of(track, routingTag, chat, sharedTimes, verification)) <= factRoom;
-            boolean sharedFits = chatFits
-                    || factsWidth(canvas, List.of(track, routingTag, sharedTimes, verification)) <= factRoom;
-            x = fact(canvas, x, y + 13, track, MenuPage.TEXT);
-            x = fact(canvas, x, y + 13, routingTag, MenuPage.CYAN);
-            if (chatFits) x = fact(canvas, x, y + 13, chat, MenuPage.DIM);
-            if (sharedFits) x = fact(canvas, x, y + 13, sharedTimes, timesColour);
-            fact(canvas, x, y + 13, verification, timesColour);
+            drawRoom(canvas, snapshot.get(i), top + (i - first) * card.pitch(), card,
+                    focus == Focus.ROOMS && i == selected, mixedModes);
         }
         int pages = Math.max(1, totalPages);
         if (pages > 1 || snapshot.size() > visibleRooms) {
-            MenuPage.scrollbar(canvas, width - MenuPage.MARGIN + 3, top, visibleRooms * CARD_PITCH - 2, first,
+            MenuPage.scrollbar(canvas, width - MenuPage.MARGIN + 3, top, visibleRooms * card.pitch() - 2, first,
                     visibleRooms, Math.max(snapshot.size(), visibleRooms));
         }
-        int statusY = top + visibleRooms * CARD_PITCH;
-        String statusText = status.resolve(messages);
+        int statusY = top + visibleRooms * card.pitch();
         if (ownerReport || !statusText.isEmpty() && !snapshot.isEmpty() && !showingRoomStatus
                 || problemStatus) {
             MenuPage.Tone tone = problemStatus ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
-            MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, statusY + 3);
+            MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, MenuPage.iconTop(statusText, statusY));
             String fittedStatus = LocalizedText.fitBody(canvas, statusText, width - 2 * MenuPage.MARGIN - 18, lang());
             LocalizedText.drawBody(canvas, fittedStatus, MenuPage.MARGIN + 16, statusY,
                     tone == MenuPage.Tone.INFO ? MenuPage.DIM : MenuPage.AMBER);
         }
-        int y = statusY + NameFont.LINE_HEIGHT + 1;
-        String createLbl = t("browser.row.create", "Create room");
-        String pageLbl = t("common.page", "Page");
+        int y = statusY + statusH;
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(createLbl, pageLbl));
-        rowField(canvas, y, valueX, Focus.CREATE, createLbl, createLabel());
-        y += ACTION_PITCH;
-        rowAction(canvas, y, Focus.CODE, t("browser.row.join_code", "Join by code"));
-        y += ACTION_PITCH;
-        rowAction(canvas, y, Focus.REFRESH, t("browser.row.refresh", "Refresh rooms"));
-        y += ACTION_PITCH;
-        rowField(canvas, y, valueX, Focus.PAGE, pageLbl,
-                t("common.page_of", Map.of("page", page + 1, "total", pages), (page + 1) + " of " + pages));
+        MenuPage.field(canvas, y, rowH, valueX, createLbl, createLabel(), MenuPage.TEXT, focus == Focus.CREATE, true);
+        y += actionPitch;
+        MenuPage.action(canvas, y, rowH, codeLbl, focus == Focus.CODE, true);
+        y += actionPitch;
+        MenuPage.action(canvas, y, rowH, refreshLbl, focus == Focus.REFRESH, true);
+        y += actionPitch;
+        MenuPage.field(canvas, y, rowH, valueX, pageLbl,
+                t("common.page_of", Map.of("page", page + 1, "total", pages), (page + 1) + " of " + pages),
+                MenuPage.TEXT, focus == Focus.PAGE, true);
         List<MenuPage.Hint> hints = new ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
         switch (focus) {
@@ -371,8 +342,104 @@ public final class ServerBrowserView {
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints, messages);
     }
 
-    private static final int CARD_PITCH = 23;
     private static final int ACTION_PITCH = 12;
+
+    /**
+     * How a room's two-line card is laid out in the player's language, the same for every room: where the
+     * name's row and the facts' capitals sit below the card's top, its height, and whether its facts use
+     * {@link NameFont}. English cards are 21 rows high; accents and taller scripts in the badges and facts
+     * move the second line down instead of into the first.
+     */
+    private record Card(int nameTop, int factsTop, int height, boolean names) {
+        int pitch() { return height + 2; }
+    }
+
+    private Card card() {
+        int tagTop = 0;
+        int tagBottom = 0;
+        for (String badge : List.of(modeCaps(true), modeCaps(false), officialTag())) {
+            int[] box = MenuPage.tagBox(badge);
+            tagTop = Math.min(tagTop, box[0]);
+            tagBottom = Math.max(tagBottom, box[0] + box[1]);
+        }
+        List<String> labels = new ArrayList<>(List.of(routingCaps("RELAY"), routingCaps("DIRECT"),
+                RoomAccessView.sharedTimes(messages), RoomAccessView.verificationFact(true, messages),
+                RoomAccessView.verificationFact(false, messages)));
+        for (ChatMode mode : ChatMode.values()) labels.add(chatCaps(mode.name()));
+        boolean names = LocalizedText.anyNames(labels.toArray(String[]::new));
+        int above = 0;
+        int below = 0;
+        for (String label : labels) {
+            int[] rows = LocalizedText.compactRows(label, names);
+            above = Math.max(above, rows[0]);
+            below = Math.max(below, rows[1]);
+        }
+        // A badge's box starts one row below the name's row.
+        int nameTop = Math.max(0, -1 - tagTop);
+        int factsTop = nameTop + 1 + tagBottom + 1 + above;
+        return new Card(nameTop, factsTop, factsTop + below + 1, names);
+    }
+
+    private void drawRoom(SceneCanvas canvas, ControlMessage.RoomSummary room, int top, Card card, boolean focused,
+                          boolean mixedModes) {
+        int width = canvas.width();
+        int cardWidth = width - 2 * MenuPage.MARGIN;
+        if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, top, cardWidth, card.height());
+        else canvas.fill(MenuPage.MARGIN, top, cardWidth, card.height(), 0xC0091A4A);
+        int y = top + card.nameTop();
+        String count = room.playerCount() + "/" + room.maxPlayers();
+        int countX = width - MenuPage.MARGIN - 6 - CompactFont.width(count, 1);
+        boolean competition = "COMPETITION".equals(room.mode());
+        String mode = modeCaps(competition);
+        int modeWidth = mixedModes || focused ? MenuPage.tagWidth(canvas, mode) + 6 : 0;
+        boolean official = OfficialRooms.isOfficial(room.roomId());
+        int officialWidth = official ? MenuPage.tagWidth(canvas, officialTag()) + 6 : 0;
+        String name = LocalizedText.fitBody(canvas, room.name(),
+                countX - 8 - MenuPage.MARGIN - 6 - modeWidth - officialWidth, lang());
+        LocalizedText.drawCompact(canvas, name, MenuPage.MARGIN + 6, y + 3, focused ? MenuPage.TEXT : MenuPage.MUTED, true);
+        if (modeWidth > 0) MenuPage.tag(canvas, countX - modeWidth, y + 1, mode,
+                competition ? MenuPage.CYAN : MenuPage.DIM);
+        if (official) MenuPage.tag(canvas, countX - modeWidth - officialWidth, y + 1, officialTag(), MenuPage.GOLD);
+        CompactFont.draw(canvas, count, countX, y + 4, 1, MenuPage.TEXT);
+
+        String verification = RoomAccessView.verificationFact(room.verified(), messages);
+        List<String> facts = List.of(MultiplayerHudRenderer.trackLabel(trackKey(room)), routingCaps(room.routing()),
+                chatCaps(room.chatMode()), RoomAccessView.sharedTimes(messages), verification);
+        int times = room.verified() ? MenuPage.GREEN : MenuPage.AMBER;
+        int[] colours = {MenuPage.TEXT, MenuPage.CYAN, MenuPage.DIM, times, times};
+        // A narrow card leaves out the chat rule, then that the room shares times; its details have both.
+        boolean[] shown = {true, true, true, true, true};
+        for (int extra = 2; extra <= 3 && factsWidth(canvas, facts, shown, card.names()) > cardWidth - 12; extra++) {
+            shown[extra] = false;
+        }
+        int x = MenuPage.MARGIN + 6;
+        for (int i = 0; i < facts.size(); i++) {
+            if (!shown[i]) continue;
+            if (i > 0) {
+                canvas.fill(x + 5, top + card.factsTop() + 3, 2, 2, MenuPage.FAINT);
+                x += FACT_GAP;
+            }
+            LocalizedText.drawCompact(canvas, facts.get(i), x, top + card.factsTop(), colours[i], card.names());
+            x += LocalizedText.compactWidth(canvas, facts.get(i), card.names());
+        }
+    }
+
+    /** Pixels from one fact to the next, with the dot between them. */
+    private static final int FACT_GAP = 11;
+
+    private static int factsWidth(SceneCanvas canvas, List<String> facts, boolean[] shown, boolean names) {
+        int width = -FACT_GAP;
+        for (int i = 0; i < facts.size(); i++) {
+            if (shown[i]) width += FACT_GAP + LocalizedText.compactWidth(canvas, facts.get(i), names);
+        }
+        return width;
+    }
+
+    private String modeCaps(boolean competition) {
+        return competition ? t("mode.competition_caps", "COMPETITION") : t("mode.time_attack_caps", "TIME ATTACK");
+    }
+
+    private String officialTag() { return t("badge.official", "OFFICIAL"); }
 
     private String routingLabel(String routing) {
         if ("RELAY".equals(routing)) return t("routing.relay", "Relay");
@@ -398,34 +465,9 @@ public final class ServerBrowserView {
         return t("browser.create_label", Map.of("routing", routing, "chat", chatPart), routing + ", " + chatPart);
     }
 
-    /** A compact capital fact with a dot after it; returns where the next one starts. */
-    private static int fact(SceneCanvas canvas, int x, int y, String text, int argb) {
-        if (x > MenuPage.MARGIN + 6) {
-            canvas.fill(x, y + 3, 2, 2, MenuPage.FAINT);
-            x += 6;
-        }
-        LocalizedText.drawCompact(canvas, text, x, y, argb);
-        return x + LocalizedText.compactWidth(canvas, text) + 5;
-    }
-
-    /** Pixels {@link #fact} needs for {@code facts} in a row, dots included. */
-    private static int factsWidth(SceneCanvas canvas, List<String> facts) {
-        int width = 0;
-        for (String fact : facts) width += (width > 0 ? 6 : 0) + LocalizedText.compactWidth(canvas, fact) + 5;
-        return width - 5;
-    }
-
     /** The room's track as a protocol key: arenas are {@code game:arena:N}. */
     private static String trackKey(ControlMessage.RoomSummary room) {
         return RaceLobbyView.trackKey(room.gameId(), room.trackKind(), room.zone(), room.act());
-    }
-
-    private void rowAction(SceneCanvas canvas, int y, Focus item, String label) {
-        MenuPage.action(canvas, y, label, focus == item, true);
-    }
-
-    private void rowField(SceneCanvas canvas, int y, int valueX, Focus item, String label, String value) {
-        MenuPage.field(canvas, y, valueX, label, value, MenuPage.TEXT, focus == item, true);
     }
 
     /** The page's complete text: the selected room's facts and every action's value, whole. */

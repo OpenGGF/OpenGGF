@@ -3,7 +3,6 @@ package openggf.timeattack;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.net.protocol.ChatMode;
-import com.openggf.mods.ui.NameFont;
 import java.util.List;
 import java.util.Map;
 import openggf.timeattack.ui.LocalizedText;
@@ -277,9 +276,9 @@ public final class SettingsView {
         if (capturingKey) {
             String sub = t("settings.retry_key.subtitle", "Press the key that restarts the act");
             MenuPage.page(canvas, t("settings.retry_key.title", "RETRY KEY"), null, sub);
-            int y = MenuPage.bodyTop(canvas, sub) + 6;
+            int y = MenuPage.bodyTop(sub) + 6;
             String currentKey = t("settings.retry_key.current", "Current key");
-            int keyRowH = MenuPage.rowHeight(canvas, currentKey);
+            int keyRowH = MenuPage.rowHeight(currentKey);
             LocalizedText.drawBody(canvas, currentKey, MenuPage.MARGIN + 6, y, MenuPage.MUTED);
             MenuPage.cap(canvas, MenuPage.MARGIN + 6 + LocalizedText.bodyWidth(canvas, currentKey) + 8,
                     y + Math.max(1, (keyRowH - 10) / 2), RetryKey.label(settings.retryKey()));
@@ -310,11 +309,9 @@ public final class SettingsView {
         String lChat = t("settings.row.room_chat", "Room chat");
         List<String> labels = List.of(lName, lLook, lPort, lMaster, lTls, lMinimap, lRetry, lChat);
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, labels);
-        int rowH = MenuPage.ROW_H;
-        for (String lbl : labels) rowH = Math.max(rowH, MenuPage.rowHeight(canvas, lbl));
         String backLabel = t("common.back", "Back");
-        rowH = Math.max(rowH, MenuPage.rowHeight(canvas, backLabel));
-        int listTop = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int rowH = Math.max(MenuPage.rowHeight(labels.toArray(String[]::new)), MenuPage.rowHeight(backLabel));
+        int listTop = MenuPage.bodyTop(subtitle) - 2;
         Row[] allRows = Row.values();
         int noticeReserve = rowH > MenuPage.ROW_H ? rowH + 6 : MenuPage.ROW_H + 8;
         int visibleRows = Math.max(1, Math.min(allRows.length, (MenuPage.FOOTER_Y - 2 - listTop - noticeReserve) / rowH));
@@ -330,9 +327,9 @@ public final class SettingsView {
                                 focus == r, false);
                     } else {
                         MenuPage.field(canvas, y, rowH, valueX, lName, "", MenuPage.TEXT, focus == r, false);
-                        int nameY = y + Math.max(0, (rowH - NameFont.LINE_HEIGHT) / 2);
-                        NameFont.draw(canvas, NameFont.fit(settings.displayName(), width - valueX - 14), valueX,
-                                nameY, settings.appearanceFor(gameId, character).nameArgb());
+                        LocalizedText.drawBodyInRow(canvas, LocalizedText.fitBody(canvas, settings.displayName(),
+                                width - valueX - 14, lang()), valueX, y, rowH,
+                                settings.appearanceFor(gameId, character).nameArgb());
                     }
                 }
                 case LOOK -> MenuPage.field(canvas, y, rowH, valueX, lLook,

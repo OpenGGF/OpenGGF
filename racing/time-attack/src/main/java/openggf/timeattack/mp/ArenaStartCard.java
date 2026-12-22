@@ -91,8 +91,8 @@ public final class ArenaStartCard {
         header(canvas, card, messages);
 
         String caption = messages == null ? "RACE STARTS IN" : messages.text("arena_card.starts_in");
-        LocalizedText.drawCompact(canvas, caption, (width - LocalizedText.compactWidth(canvas, caption)) / 2,
-                LocalizedText.compactCovers(caption) ? 40 : 34, MenuPage.MUTED);
+        LocalizedText.drawCompact(canvas, caption, (width - LocalizedText.compactWidth(canvas, caption)) / 2, 40,
+                MenuPage.MUTED);
         String clock = LapTimeFormat.countdown(card.toStartMillis());
         int clockWidth = CompactFont.width(clock, 4);
         CompactFont.shadowed(canvas, clock, (width - clockWidth) / 2, 54, 4, MenuPage.GOLD, 0xC0000000);
@@ -132,8 +132,7 @@ public final class ArenaStartCard {
         canvas.fill(0, MenuPage.HEADER_H - 1, width, 1, 0xFF664405);
         String scope = messages == null ? "COMPETITION" : messages.text("mode.competition_caps");
         int scopeX = width - MenuPage.MARGIN - MenuPage.tagWidth(canvas, scope);
-        MenuPage.tag(canvas, scopeX, Math.max(2, (MenuPage.HEADER_H - 2 - MenuPage.tagHeight(canvas, scope)) / 2),
-                scope, MenuPage.CYAN);
+        MenuPage.tag(canvas, scopeX, MenuPage.HEADER_TAG_Y, scope, MenuPage.CYAN);
         String title = CompactFont.fit(card.track(), scopeX - 2 * MenuPage.MARGIN, 2);
         CompactFont.shadowed(canvas, title, MenuPage.MARGIN + 1, 7, 2, MenuPage.GOLD, 0xC0000000);
     }

@@ -36,7 +36,14 @@ public final class InviteCodeView {
     private static final int CARD_H = 48;
     private static final int MANUAL_CARD_H = 86;
     private static final int ROW_H = MenuPage.ROW_H + 1;
+    /** The eye button's least and greatest width; it grows for a longer label. */
     private static final int EYE_W = 68;
+    private static final int EYE_MAX_W = 126;
+    private static final int EYE_H = 24;
+    private static final int EYE_LABEL_X = 24;
+    /** The button beside the expiry line, or above it when the line needs the card's whole width. */
+    private static final int EYE_TOP = 12;
+    private static final int EYE_TOP_RAISED = 5;
 
     /** What the view asks its owner to do. */
     public enum Action { FETCH, COPY, ROTATE, TOGGLE_SHARING, CHANGE_PASSWORD, HIDE }
@@ -267,14 +274,31 @@ public final class InviteCodeView {
         return choices;
     }
 
+    /** Where the last drawn page put its card, eye button and rows, which the mouse points at. */
     private int cardY = CARD_Y;
+    private int eyeWidth = EYE_W;
+    private int eyeTop = EYE_TOP;
+    private int rowHeight = ROW_H;
+
+    /** Places the card, eye button and rows for the texts of the player's language. */
+    private void layout(SceneCanvas canvas, String subtitle) {
+        cardY = MenuPage.bodyTop(subtitle) - 2;
+        int label = 0;
+        for (String text : List.of(t("invite.eye.show", "SHOW"), t("invite.eye.hide", "HIDE"), t("invite.eye.wait", "WAIT"))) {
+            label = Math.max(label, canvas.textWidth(eyeLabel(canvas, text)));
+        }
+        eyeWidth = Math.clamp(label + EYE_LABEL_X + 2, EYE_W, EYE_MAX_W);
+        int expiry = Math.max(LocalizedText.bodyWidth(canvas, expired()), LocalizedText.bodyWidth(canvas, expiresAndHides("59:59", 10)));
+        eyeTop = expiry <= canvas.width() - 48 - eyeWidth ? EYE_TOP : EYE_TOP_RAISED;
+        rowHeight = Math.max(ROW_H, MenuPage.rowHeight(choices().stream().map(this::label).toArray(String[]::new)));
+    }
 
     /** {x, y, w, h} of an item's hit box: the eye button in the card, the rest as rows below it. */
     private int[] bounds(Focus item, int width) {
-        if (item == Focus.REVEAL) return new int[] {width - 20 - EYE_W,
-                shown.manual() ? cardY + MANUAL_CARD_H - 30 : cardY + 12, EYE_W, 24};
+        if (item == Focus.REVEAL) return new int[] {width - 20 - eyeWidth,
+                cardY + (shown.manual() ? MANUAL_CARD_H - 30 : eyeTop), eyeWidth, EYE_H};
         int row = choices().indexOf(item) - (shown.canInvite() ? 1 : 0);
-        return new int[] {MenuPage.MARGIN, rowsY() + row * ROW_H, width - 2 * MenuPage.MARGIN, ROW_H};
+        return new int[] {MenuPage.MARGIN, rowsY() + row * rowHeight, width - 2 * MenuPage.MARGIN, rowHeight};
     }
 
     private int rowsY() {
@@ -290,7 +314,7 @@ public final class InviteCodeView {
                 : t("invite.subtitle.disabled", "Invites are switched off for members");
         MenuPage.page(canvas, shown.manual() ? t("invite.title.lan", "LAN INVITE") : t("invite.title.room", "ROOM INVITE"),
                 shown.host() ? t("invite.role.host", "Host") : t("invite.role.member", "Member"), subtitle);
-        cardY = MenuPage.bodyTop(canvas, subtitle) - 2;
+        layout(canvas, subtitle);
         int cardWidth = width - 2 * MenuPage.MARGIN;
         int cardHeight = shown.manual() ? MANUAL_CARD_H : CARD_H;
         canvas.fill(MenuPage.MARGIN, cardY, cardWidth, cardHeight, MenuPage.INK);
@@ -304,10 +328,14 @@ public final class InviteCodeView {
                     NameFont.draw(canvas, line, textX, y, MenuPage.TEXT);
                     y += NameFont.LINE_HEIGHT;
                 }
-                int helpWidth = width - 20 - EYE_W - 6 - textX;
-                MenuPage.paragraph(canvas, t("invite.manual.help",
-                        "Replace HOST_IP with your LAN address and share the whole invite."),
-                        textX, cardY + MANUAL_CARD_H - 30, helpWidth, 2, MenuPage.DIM, lang());
+                String help = t("invite.manual.help", "Replace HOST_IP with your LAN address and share the whole invite.");
+                int helpWidth = width - 20 - eyeWidth - 6 - textX;
+                int helpHeight = LocalizedText.bodyHeight(help);
+                int helpBottom = cardY + MANUAL_CARD_H - 4;
+                int helpLines = Math.clamp(MenuPage.wrap(canvas, help, helpWidth, lang()).size(), 2,
+                        Math.max(2, (helpBottom - y) / helpHeight));
+                MenuPage.paragraph(canvas, help, textX, helpBottom - helpLines * helpHeight, helpWidth, helpLines,
+                        MenuPage.DIM, lang());
             } else {
                 masked(canvas, textX, y + 4);
                 LocalizedText.drawBody(canvas, t("invite.hidden_until_show", "Hidden until you choose Show"),
@@ -318,19 +346,21 @@ public final class InviteCodeView {
             boolean visible = revealed && shown.inviteEpoch() == revealedEpoch && live(shown, now);
             if (visible) {
                 String code = shown.code();
-                int scale = NameFont.width(code) * 2 <= width - 52 - EYE_W ? 2 : 1;
+                int scale = NameFont.width(code) * 2 <= width - 52 - eyeWidth ? 2 : 1;
                 NameText.draw(canvas, code, textX, cardY + (scale == 2 ? 4 : 10), scale, MenuPage.TEXT);
             } else {
                 masked(canvas, textX, cardY + 12);
             }
-            String exp = LocalizedText.fitBody(canvas, expiry(now, visible), width - 48 - EYE_W, lang());
-            LocalizedText.drawBody(canvas, exp, textX, cardY + CARD_H - 15, MenuPage.DIM);
+            String exp = LocalizedText.fitBody(canvas, expiry(now, visible),
+                    eyeTop == EYE_TOP ? width - 48 - eyeWidth : cardWidth - 16, lang());
+            LocalizedText.drawBody(canvas, exp, textX, cardY + CARD_H - 2 - LocalizedText.bodyHeight(exp), MenuPage.DIM);
             drawEye(canvas, width, visible);
         } else {
             String only = t("invite.host_only", "Only the host can invite");
             int onlyW = LocalizedText.bodyWidth(canvas, only);
             MenuPage.lock(canvas, (width - onlyW) / 2 - 12, cardY + CARD_H / 2 - 4, MenuPage.DIM);
-            LocalizedText.drawBody(canvas, only, (width - onlyW) / 2, cardY + CARD_H / 2 - 7, MenuPage.MUTED);
+            LocalizedText.drawBody(canvas, only, (width - onlyW) / 2, cardY + (CARD_H - LocalizedText.bodyHeight(only)) / 2,
+                    MenuPage.MUTED);
         }
 
         int lastRow = rowsY();
@@ -339,22 +369,24 @@ public final class InviteCodeView {
             if (item == Focus.REVEAL) continue;
             int[] r = bounds(item, width);
             if (item == Focus.SHARING) {
-                MenuPage.field(canvas, r[1], MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(membersLabel)),
-                        membersLabel, shown.membersCanInvite() ? t("common.on", "On") : t("common.off", "Off"),
+                MenuPage.field(canvas, r[1], MenuPage.rowHeight(membersLabel),
+                        MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(membersLabel)), membersLabel, shown.membersCanInvite() ? t("common.on", "On") : t("common.off", "Off"),
                         MenuPage.TEXT, focus == item, true);
             } else {
-                MenuPage.action(canvas, r[1], label(item), focus == item, true);
+                MenuPage.action(canvas, r[1], MenuPage.rowHeight(label(item)), label(item), focus == item, true);
             }
-            lastRow = r[1] + ROW_H;
+            lastRow = r[1] + rowHeight;
         }
 
         String noticeText = notice.resolve(messages);
         String status = !noticeText.isEmpty() ? noticeText : safeStatus();
-        int lines = Math.max(1, (MenuPage.FOOTER_Y - 2 - lastRow - 3) / NameFont.LINE_HEIGHT);
         if (!status.isEmpty()) {
+            int lineHeight = LocalizedText.bodyHeight(status);
+            int lines = Math.max(1, (MenuPage.FOOTER_Y - 2 - lastRow - 3) / lineHeight);
+            int statusY = Math.min(lastRow + 3, MenuPage.FOOTER_Y - lines * lineHeight);
             MenuPage.Tone tone = rotateArmedAt >= 0 || noticeWarning ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
-            MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, lastRow + 6);
-            MenuPage.paragraph(canvas, status, MenuPage.MARGIN + 16, lastRow + 3, width - 2 * MenuPage.MARGIN - 16,
+            MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, MenuPage.iconTop(status, statusY));
+            MenuPage.paragraph(canvas, status, MenuPage.MARGIN + 16, statusY, width - 2 * MenuPage.MARGIN - 16,
                     lines, tone == MenuPage.Tone.INFO ? MenuPage.MUTED : MenuPage.AMBER, lang());
         }
         List<MenuPage.Hint> hints = new ArrayList<>();
@@ -426,16 +458,22 @@ public final class InviteCodeView {
         if (revealRequestedAt >= 0) return t("invite.expiry.fetching", "Fetching...");
         if (shown.code() == null || shown.code().isEmpty()) return t("invite.expiry.not_fetched", "Not fetched yet");
         long left = shown.expiresAtMillis() - now;
-        if (left <= 0) return t("invite.expiry.expired", "Expired; SHOW gets a new one");
+        if (left <= 0) return expired();
         long seconds = (left + 999) / 1000;
         String time = seconds >= 3600 ? "%d:%02d:%02d".formatted(seconds / 3600, seconds / 60 % 60, seconds % 60)
                 : "%d:%02d".formatted(seconds / 60, seconds % 60);
         if (visible) {
             int hideSec = (int) Math.max(1, (REVEAL_MILLIS - (now - revealedAt) + 999) / 1000);
-            return t("invite.expiry.time_and_hides", Map.of("time", time, "seconds", hideSec),
-                    "Expires " + time + "  Hides " + hideSec + "s");
+            return expiresAndHides(time, hideSec);
         }
         return t("invite.expiry.time", Map.of("time", time), "Expires " + time);
+    }
+
+    private String expired() { return t("invite.expiry.expired", "Expired; SHOW gets a new one"); }
+
+    private String expiresAndHides(String time, int seconds) {
+        return t("invite.expiry.time_and_hides", Map.of("time", time, "seconds", seconds),
+                "Expires " + time + "  Hides " + seconds + "s");
     }
 
     /** The owner's status, unless it would print the code. */
@@ -443,6 +481,11 @@ public final class InviteCodeView {
         String status = Objects.requireNonNullElse(shown.status(), "");
         String code = shown.code();
         return code != null && !code.isBlank() && status.contains(code.strip()) ? "" : status;
+    }
+
+    /** An eye button label, in the engine's narrower letters where the wide menu letters would not fit. */
+    private static String eyeLabel(SceneCanvas canvas, String text) {
+        return canvas.textWidth(text) <= EYE_MAX_W - EYE_LABEL_X - 2 ? text : text + "\u2060";
     }
 
     /** The eye button: an open eye with SHOW, or a struck-through one with HIDE while the code shows. */
@@ -455,7 +498,7 @@ public final class InviteCodeView {
             MenuPage.outline(canvas, r[0], r[1], r[2], r[3], MenuPage.EDGE);
         }
         int cx = r[0] + 12;
-        int cy = r[1] + 12;
+        int cy = r[1] + EYE_H / 2;
         int[] halfWidths = {3, 6, 8, 8, 6, 3};
         for (int i = 0; i < halfWidths.length; i++) {
             canvas.fill(cx - halfWidths[i], cy - 3 + i, halfWidths[i] * 2, 1, MenuPage.TEXT);
@@ -470,9 +513,10 @@ public final class InviteCodeView {
         String text = visible ? t("invite.eye.hide", "HIDE")
                 : revealRequestedAt >= 0 ? t("invite.eye.wait", "WAIT")
                 : t("invite.eye.show", "SHOW");
-        String shownText = com.openggf.mods.ui.TextLayout.ellipsis(text, r[2] - 26, canvas::textWidth);
+        String shownText = com.openggf.mods.ui.TextLayout.ellipsis(eyeLabel(canvas, text), r[2] - EYE_LABEL_X - 2,
+                canvas::textWidth);
         int th = canvas.textHeight(shownText);
-        canvas.text(shownText, r[0] + 24, r[1] + Math.max(1, (r[3] - th) / 2), lit ? MenuPage.GOLD : MenuPage.TEXT);
+        canvas.text(shownText, r[0] + EYE_LABEL_X, r[1] + Math.max(1, (r[3] - th) / 2), lit ? MenuPage.GOLD : MenuPage.TEXT);
     }
 
 }

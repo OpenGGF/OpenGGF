@@ -64,9 +64,9 @@
   "ready_rule.required": "إلزامي",
   "ready_rule.auto": "تلقائي",
   "ready_rule.by_size": "حسب العدد",
-  "ready_rule.caps.required": "إلزامي",
-  "ready_rule.caps.auto": "تلقائي",
-  "ready_rule.caps.by_size": "حسب العدد",
+  "ready_rule.caps.required": "إلزامية",
+  "ready_rule.caps.auto": "تلقائية",
+  "ready_rule.caps.by_size": "بالعدد",
   "routing.relay": "وسيط",
   "routing.direct": "مباشر",
   "routing.caps.relay": "وسيط",
@@ -1045,22 +1045,22 @@
   },
   "@ready_rule.caps.required": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77dc90bdfedd6759cbeb755c50211e2b6d8e2024cc93643e9550d1f1929318c7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@ready_rule.caps.auto": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bd6a668b9329796c5c325f25020784ecf301c75bd0ca14ad59dd5911b4cac2b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@ready_rule.caps.by_size": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e6d218897c0bc44351635c971102456e2cba931f7fdc59013e76460840744f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

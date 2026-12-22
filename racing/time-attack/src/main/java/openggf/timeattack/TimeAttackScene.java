@@ -792,7 +792,7 @@ public final class TimeAttackScene implements ModScene {
         String sub = t("menu.connecting", "Connecting");
         MenuPage.page(canvas, t("menu.title", "TIME ATTACK"), null, sub);
         int width = canvas.width();
-        MenuPage.notice(canvas, MenuPage.Tone.INFO, session.status(), 14, MenuPage.bodyTop(canvas, sub) + 6, width - 28, lang());
+        MenuPage.notice(canvas, MenuPage.Tone.INFO, session.status(), 14, MenuPage.bodyTop(sub) + 6, width - 28, lang());
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT,
                 java.util.List.of(MenuPage.hint(keys.back(), t("common.cancel", "Cancel"))), messages);
     }
@@ -808,33 +808,32 @@ public final class TimeAttackScene implements ModScene {
         if (state == null) {
             String emptySub = t("menu.subtitle.empty", "Race a route against your best");
             MenuPage.page(canvas, title, null, emptySub);
-            int y = MenuPage.bodyTop(canvas, emptySub) + 6;
+            int y = MenuPage.bodyTop(emptySub) + 6;
             MenuPage.icon(canvas, MenuPage.Tone.INFO, 14, y + 3);
             String heading = t("menu.empty.heading", "No games to race yet");
             LocalizedText.drawBody(canvas, heading, 24, y, MenuPage.TEXT);
             MenuPage.paragraph(canvas, t("menu.empty.body", "Add your games from the title screen, then come back."),
-                    24, y + LocalizedText.bodyHeight(canvas, heading) + 2, width - 38, 3, MenuPage.MUTED, lang());
+                    24, y + LocalizedText.bodyHeight(heading) + 2, width - 38, 3, MenuPage.MUTED, lang());
             MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT,
                     java.util.List.of(MenuPage.hint(keys.back(), t("menu.hint.title", "Title"))), messages);
             return;
         }
         String sub = subtitle();
         MenuPage.page(canvas, title, MenuPage.gameName(state.currentGameId()), sub);
-        int menuTop = MenuPage.bodyTop(canvas, sub) - 2;
+        int menuTop = MenuPage.bodyTop(sub) - 2;
         java.util.List<TimeAttackMenuState.Row> rows = state.visibleRows();
         java.util.List<String> labels = new java.util.ArrayList<>();
         for (TimeAttackMenuState.Row row : rows) labels.add(label(row));
         if (joining()) labels.add(t("menu.row.invite", "Invite"));
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, labels);
-        int rowH = MenuPage.ROW_H;
-        for (String lbl : labels) rowH = Math.max(rowH, MenuPage.rowHeight(canvas, lbl));
+        int rowH = MenuPage.rowHeight(labels.toArray(String[]::new));
         String action = switch (state.mode()) {
             case SOLO -> t("menu.action.start_run", "START RUN");
             case HOST_LAN -> t("menu.action.create_lan", "CREATE LAN ROOM");
             case JOIN_LAN -> t("menu.action.join_lan", "JOIN LAN ROOM");
             case BROWSE -> t("menu.action.browse_rooms", "BROWSE ROOMS");
         };
-        int buttonH = MenuPage.buttonHeight(canvas, action, true);
+        int buttonH = MenuPage.buttonHeight(action);
         int gap = rowH > MenuPage.ROW_H ? 2 : 3;
         int fixedBelow = (joining() ? rowH : 0) + gap + buttonH + gap + rowH + gap + rowH;
         int visibleFields = Math.max(1, Math.min(MENU_FIELD_ROWS, (MenuPage.FOOTER_Y - 1 - menuTop - fixedBelow) / rowH));
@@ -844,7 +843,8 @@ public final class TimeAttackScene implements ModScene {
         for (TimeAttackMenuState.Row row : rows) {
             if (index >= menuFirst && index < menuFirst + visibleFields) {
                 MenuPage.field(canvas, y, rowH, valueX, label(row), value(row), MenuPage.TEXT, focus == index, true);
-                if (focus == index) MenuPage.fieldBadges(canvas, y, valueX, value(row), state.focusBadges(row, messages));
+                if (focus == index) MenuPage.fieldBadges(canvas, y, rowH, valueX, value(row),
+                        state.focusBadges(row, messages));
                 y += rowH;
             }
             index++;

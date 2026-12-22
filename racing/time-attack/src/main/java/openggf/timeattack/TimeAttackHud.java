@@ -61,7 +61,7 @@ public final class TimeAttackHud {
             HudTextLayout.Line finishLine = new HudTextLayout.Line(line,
                     state.newBest() ? HudTextLayout.GOLD
                             : state.saveNotice().isEmpty() ? HudTextLayout.WHITE : 0xFFFF8E83);
-            int panelTop = height - 4 - (4 + finishLine.height());
+            int panelTop = height - 4 - HudTextLayout.panelHeight(List.of(finishLine));
             return HudTextLayout.panel(width, panelTop, 220, List.of(finishLine),
                     state.newBest() ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
         }

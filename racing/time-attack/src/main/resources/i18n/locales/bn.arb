@@ -403,7 +403,7 @@
   "lobby.status.late_join": "আপনি শুরুর পরে যোগ দিয়েছেন: পরের রাউন্ডে রেস করবেন",
   "lobby.ready.everyone": "সবাই প্রস্তুত",
   "lobby.ready.optional": "প্রস্তুত হওয়া ঐচ্ছিক",
-  "lobby.ready.waiting_players": "খেলোয়াড়দের অপেক্ষায়",
+  "lobby.ready.waiting_players": "খেলোয়াড়ের অপেক্ষায়",
   "lobby.ready.waiting_you": "আপনার অপেক্ষায়",
   "lobby.ready.waiting_you_and_others": "অপেক্ষা: আপনি + {count}",
   "lobby.ready.waiting_one": "{player}-এর অপেক্ষায়",
@@ -3418,8 +3418,8 @@
   },
   "@lobby.ready.waiting_players": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "713745f12ae76b8615b13efd72d2e76ef503c77c12640cc5de23fdabe343506c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

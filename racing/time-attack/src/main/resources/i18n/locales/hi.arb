@@ -66,7 +66,7 @@
   "ready_rule.by_size": "आकार के अनुसार",
   "ready_rule.caps.required": "अनिवार्य",
   "ready_rule.caps.auto": "स्वतः",
-  "ready_rule.caps.by_size": "आकार अनुसार",
+  "ready_rule.caps.by_size": "आकारानुसार",
   "routing.relay": "रिले",
   "routing.direct": "सीधा",
   "routing.caps.relay": "रिले",
@@ -1059,8 +1059,8 @@
   },
   "@ready_rule.caps.by_size": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e6d218897c0bc44351635c971102456e2cba931f7fdc59013e76460840744f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

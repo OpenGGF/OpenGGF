@@ -351,7 +351,7 @@
   "invite.subtitle.allowed": "Freunde treten diesem Raum mit dem Code unten bei",
   "invite.subtitle.disabled": "Einladungen sind für Mitglieder deaktiviert",
   "invite.manual.help": "Ersetze HOST_IP durch deine LAN-Adresse und teile die gesamte Einladung.",
-  "invite.hidden_until_show": "Verborgen, bis du Anzeigen wählst",
+  "invite.hidden_until_show": "Verborgen, bis du Zeigen wählst",
   "invite.host_only": "Nur der Host kann einladen",
   "invite.action.copy_lan": "LAN-Einladung kopieren",
   "invite.action.copy_code": "Code kopieren",
@@ -3054,8 +3054,8 @@
   },
   "@invite.hidden_until_show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62832728a80d87705a3a90a003e27df888de30c7b7cad879b46d732d53d0974d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -66,7 +66,7 @@
   "ready_rule.by_size": "Sesuai jumlah",
   "ready_rule.caps.required": "WAJIB",
   "ready_rule.caps.auto": "OTOMATIS",
-  "ready_rule.caps.by_size": "SESUAI JUMLAH",
+  "ready_rule.caps.by_size": "SESUAI JML.",
   "routing.relay": "Relai",
   "routing.direct": "Langsung",
   "routing.caps.relay": "RELAI",
@@ -359,8 +359,8 @@
   "invite.action.new_code_confirm": "Kode baru: tekan lagi untuk mengganti",
   "invite.action.change_password": "Ubah kata sandi ruang",
   "invite.new_password.title": "KATA SANDI RUANG BARU",
-  "invite.eye.show": "TAMPIL",
-  "invite.eye.hide": "SEMBUNYI",
+  "invite.eye.show": "TAMPILKAN",
+  "invite.eye.hide": "SEMBUNYIKAN",
   "invite.eye.wait": "TUNGGU",
   "invite.hint.show": "Tampilkan",
   "invite.hint.hide": "Sembunyikan",
@@ -381,7 +381,7 @@
   "invite.status.updated": "Undangan diperbarui",
   "invite.expiry.fetching": "Mengambil...",
   "invite.expiry.not_fetched": "Belum diambil",
-  "invite.expiry.expired": "Kedaluwarsa; TAMPIL mengambil kode baru",
+  "invite.expiry.expired": "Kedaluwarsa; TAMPILKAN mengambil kode baru",
   "invite.expiry.time": "Kedaluwarsa {time}",
   "invite.expiry.time_and_hides": "Kedaluwarsa {time}  Sembunyi {seconds}dtk",
   "invite.details.host_only": "Hanya tuan rumah yang dapat mengundang.",
@@ -1059,8 +1059,8 @@
   },
   "@ready_rule.caps.by_size": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e6d218897c0bc44351635c971102456e2cba931f7fdc59013e76460840744f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3110,15 +3110,15 @@
   },
   "@invite.eye.show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "365787d2089dd2144f9f10c83595355f5b563a7035516e5108d0c18d2f1f6191",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@invite.eye.hide": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcc40b7211b7954128ca84886c033e25263d52965c5c6bdfc9378eede80f2087",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3264,8 +3264,8 @@
   },
   "@invite.expiry.expired": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0aa1b36cb07ab319c4ad2af9646d0fcca0ad79436973e1996496a63d8e684fd7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

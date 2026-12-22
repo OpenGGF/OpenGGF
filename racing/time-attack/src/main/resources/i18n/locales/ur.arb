@@ -308,7 +308,7 @@
   "browser.details.direct_ip_note": "شامل ہوتے وقت آپ میزبان کا IP پتہ دیکھ سکتے ہیں۔",
   "access.title": "روم بنائیں",
   "access.route.lan_only.summary": "صرف LAN۔ ماسٹر فہرست میں نہیں۔",
-  "access.route.lan_only.public": "دوسروں کو شامل کرنے کے لیے LAN دعوت شیئر کریں",
+  "access.route.lan_only.public": "شمولیت کے لیے LAN دعوت شیئر کریں",
   "access.route.direct.summary": "مہمان آپ کا IP پتہ دیکھ سکتے ہیں۔",
   "access.route.direct.public": "ماسٹر سرور اس روم کو فہرست میں دکھا سکتا ہے",
   "access.route.relay.summary": "سرور روم کی ٹریفک ریلے کرتا ہے۔",
@@ -348,7 +348,7 @@
   "invite.title.room": "روم کی دعوت",
   "invite.role.host": "میزبان",
   "invite.role.member": "رکن",
-  "invite.subtitle.allowed": "دوست نیچے دیے گئے کوڈ سے اس روم میں شامل ہوں گے",
+  "invite.subtitle.allowed": "دوست نیچے دیے کوڈ سے اس روم میں شامل ہوں گے",
   "invite.subtitle.disabled": "اراکین کے لیے دعوتیں بند ہیں",
   "invite.manual.help": "HOST_IP کو اپنے LAN پتے سے بدلیں اور پوری دعوت شیئر کریں۔",
   "invite.hidden_until_show": "پوشیدہ؛ دیکھنے کے لیے \"دکھائیں\" چنیں",
@@ -2753,8 +2753,8 @@
   },
   "@access.route.lan_only.public": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcedd2640f65f88ed1c99659bc65bf9e0f9ace02a7ef8d23935ad6159e1bfc81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3033,8 +3033,8 @@
   },
   "@invite.subtitle.allowed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14c96af7163893d2b3f46249bf3a9ddcb1423bc7c72caabfc70f31e19bbf6e7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

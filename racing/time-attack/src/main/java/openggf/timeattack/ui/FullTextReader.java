@@ -6,7 +6,9 @@ import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.NameFont;
 
 import java.text.BreakIterator;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -20,6 +22,7 @@ import java.util.function.ToIntFunction;
  * width. A word wider than a line breaks after a path or address separator when it has one, else
  * between graphemes. Wrapping never drops or adds a character, so the rows read in order are the
  * exact text; code points the bundled fonts cannot draw keep their identity as {@code [U+XXXX]}.
+ * Every label and value is drawn in the face its own script needs ({@link LocalizedText}).
  */
 public final class FullTextReader {
     /** What a details page says, in order. Blank values and sentences are left out. */
@@ -79,8 +82,13 @@ public final class FullTextReader {
     private record Entry(Kind kind, String label, String value) { }
 
     /** One drawn row: a caption, a field's label (on its first row) and value text, or sentence text. */
-    private record Row(Kind kind, String label, String text) {
-        String plain() { return label + text; }
+    private record Row(Kind kind, Part label, Part text) {
+        String plain() { return label.text() + text.text(); }
+    }
+
+    /** What one row shows of a text. {@code shaped} is the whole text's, so all its rows share a face. */
+    private record Part(String text, boolean shaped) {
+        static Part none() { return new Part("", false); }
     }
 
     private static final int LEFT = MenuPage.MARGIN + 6;
@@ -151,35 +159,36 @@ public final class FullTextReader {
         Text text = content.get();
         int width = canvas.width();
         String detailsChip = t("common.details", "Details");
-        boolean useCanvas = needsCanvas(text);
-        ToIntFunction<String> measure = useCanvas
-                ? s -> Math.max(NameFont.width(s), canvas.textWidth(s))
-                : NameFont::width;
         // The context line sits under the title when it fits there; a longer one opens the body.
-        boolean underTitle = measure.applyAsInt(text.context()) <= width - 2 * MenuPage.MARGIN;
+        boolean underTitle = LocalizedText.bodyWidth(canvas, text.context()) <= width - 2 * MenuPage.MARGIN;
         MenuPage.page(canvas, text.title(), detailsChip, underTitle ? text.context() : null);
         List<Row> rows = new ArrayList<>();
         if (!underTitle) {
-            for (String line : wrap(readable(text.context()), room(width), measure)) rows.add(new Row(Kind.LINE, "", line));
+            for (Part line : lines(canvas, text.context(), room(width))) rows.add(new Row(Kind.LINE, Part.none(), line));
         }
-        int column = labelColumn(text, width, measure);
-        rows.addAll(layout(text, width, column, measure));
-        int firstRow = 0;
-        int lastRow = NameFont.LINE_HEIGHT - 1;
-        int shapedHeight = NameFont.LINE_HEIGHT;
+        int column = labelColumn(canvas, text, width);
+        rows.addAll(layout(canvas, text, width, column));
+        // One pitch for every row, so scrolling by rows stays even.
+        int above = 0;
+        int below = NameFont.LINE_HEIGHT;
+        boolean shaped = false;
         for (Row row : rows) {
-            if (useCanvas) {
-                shapedHeight = Math.max(shapedHeight, LocalizedText.bodyHeight(canvas, row.plain(), true));
-            } else {
-                int[] extent = NameFont.extent(row.plain());
-                firstRow = Math.min(firstRow, extent[0]);
-                lastRow = Math.max(lastRow, extent[1]);
+            for (Part part : List.of(row.label(), row.text())) {
+                if (part.shaped()) {
+                    shaped = true;
+                } else {
+                    int[] extent = NameFont.extent(part.text());
+                    above = Math.max(above, -extent[0]);
+                    below = Math.max(below, extent[1] + 1);
+                }
             }
         }
-        int pitch = Math.max(lastRow - firstRow + 1, shapedHeight);
+        int pitch = Math.max(above + below, shaped ? LocalizedText.SHAPED_LINE : 0);
+        int nameTop = LocalizedText.rowInset(pitch, above + below) + above;
+        int shapedTop = LocalizedText.rowInset(pitch, LocalizedText.SHAPED_LINE);
         int bodyTop = text.context().isBlank() || !underTitle
                 ? MenuPage.HEADER_H + 6
-                : MenuPage.bodyTop(canvas, text.context());
+                : MenuPage.bodyTop(text.context());
         int bodyBottom = MenuPage.FOOTER_Y - 4;
         capacity = Math.max(1, (bodyBottom - bodyTop) / pitch);
         lineCount = rows.size();
@@ -187,16 +196,21 @@ public final class FullTextReader {
         List<Row> shown = rows.subList(offset, Math.min(rows.size(), offset + capacity));
         visible = shown.stream().map(Row::plain).toList();
         int valueX = LEFT + column;
-        int y = bodyTop - firstRow;
-        canvas.clip(MenuPage.MARGIN, bodyTop, Math.max(1, width - 2 * MenuPage.MARGIN), capacity * pitch);
+        int y = bodyTop;
+        // A mark over the first line's tallest letter, or under the last line's, may leave its row.
+        canvas.clip(MenuPage.MARGIN, bodyTop - 2, Math.max(1, width - 2 * MenuPage.MARGIN), capacity * pitch + 4);
         for (Row row : shown) {
+            Part label = row.label();
+            Part value = row.text();
+            int labelY = y + (label.shaped() ? shapedTop : nameTop);
+            int valueY = y + (value.shaped() ? shapedTop : nameTop);
             switch (row.kind()) {
-                case SECTION -> MenuPage.section(canvas, row.text(), LEFT, y + 3, room(width));
+                case SECTION -> MenuPage.section(canvas, value.text(), LEFT, y + nameTop + 3, room(width));
                 case FIELD -> {
-                    if (!row.label().isEmpty()) LocalizedText.drawBodyLine(canvas, row.label(), LEFT, y, MenuPage.MUTED, useCanvas);
-                    LocalizedText.drawBodyLine(canvas, row.text(), valueX, y, MenuPage.TEXT, useCanvas);
+                    LocalizedText.drawBody(canvas, label.text(), LEFT, labelY, MenuPage.MUTED, label.shaped());
+                    LocalizedText.drawBody(canvas, value.text(), valueX, valueY, MenuPage.TEXT, value.shaped());
                 }
-                case LINE -> LocalizedText.drawBodyLine(canvas, row.text(), LEFT, y, MenuPage.TEXT, useCanvas);
+                case LINE -> LocalizedText.drawBody(canvas, value.text(), LEFT, valueY, MenuPage.TEXT, value.shaped());
             }
             y += pitch;
         }
@@ -221,30 +235,22 @@ public final class FullTextReader {
         return width - LEFT - MenuPage.MARGIN - 8;
     }
 
-    private static boolean needsCanvas(Text text) {
-        if (LocalizedText.needsShaping(text.context())) return true;
-        for (Entry entry : text.entries) {
-            if (entry.kind() == Kind.SECTION) continue;
-            if (LocalizedText.needsShaping(readable(entry.label()))
-                    || LocalizedText.needsShaping(readable(entry.value()))) {
-                return true;
-            }
-        }
-        return false;
+    private String readableHere(String value) {
+        return readable(value, messages == null ? "en" : messages.languageTag());
     }
 
     /** The value column: the widest field label and a gap, at most two fifths of the row. */
-    private static int labelColumn(Text text, int width, ToIntFunction<String> measure) {
+    private int labelColumn(SceneCanvas canvas, Text text, int width) {
         int widest = 0;
         for (Entry entry : text.entries) {
             if (entry.kind() == Kind.FIELD) {
-                widest = Math.max(widest, measure.applyAsInt(readable(entry.label())));
+                widest = Math.max(widest, LocalizedText.bodyWidth(canvas, readableHere(entry.label())));
             }
         }
         return widest == 0 ? 0 : Math.min(widest + LABEL_GAP, room(width) * 2 / 5);
     }
 
-    private static List<Row> layout(Text text, int width, int column, ToIntFunction<String> measure) {
+    private List<Row> layout(SceneCanvas canvas, Text text, int width, int column) {
         int room = room(width);
         List<Row> rows = new ArrayList<>();
         for (int index = 0; index < text.entries.size(); index++) {
@@ -253,32 +259,42 @@ public final class FullTextReader {
                 case SECTION -> {
                     boolean followed = index + 1 < text.entries.size()
                             && text.entries.get(index + 1).kind() != Kind.SECTION;
-                    if (followed) rows.add(new Row(Kind.SECTION, "", entry.label()));
+                    if (followed) rows.add(new Row(Kind.SECTION, Part.none(),
+                            new Part(entry.label(), LocalizedText.needsShaping(entry.label()))));
                 }
                 case FIELD -> {
-                    String label = readable(entry.label());
+                    String label = readableHere(entry.label());
+                    Part first = new Part(label, LocalizedText.needsShaping(label));
                     // User-authored labels (such as pool names) need the same lossless fallback
                     // and wrapping as values, including when fallback notation widens a name.
-                    boolean own = measure.applyAsInt(label) + LABEL_GAP > column;
-                    if (own) {
-                        for (String line : wrap(label, room, measure)) rows.add(new Row(Kind.FIELD, line, ""));
+                    if (LocalizedText.bodyWidth(canvas, label) + LABEL_GAP > column) {
+                        for (Part line : lines(canvas, entry.label(), room)) rows.add(new Row(Kind.FIELD, line, Part.none()));
+                        first = Part.none();
                     }
-                    boolean first = !own;
-                    for (String part : readable(entry.value()).split("\\R", -1)) {
-                        for (String line : wrap(part, room - column, measure)) {
-                            rows.add(new Row(Kind.FIELD, first ? label : "", line));
-                            first = false;
-                        }
+                    for (Part line : lines(canvas, entry.value(), room - column)) {
+                        rows.add(new Row(Kind.FIELD, first, line));
+                        first = Part.none();
                     }
                 }
                 case LINE -> {
-                    for (String part : readable(entry.value()).split("\\R", -1)) {
-                        for (String line : wrap(part, room, measure)) rows.add(new Row(Kind.LINE, "", line));
-                    }
+                    for (Part line : lines(canvas, entry.value(), room)) rows.add(new Row(Kind.LINE, Part.none(), line));
                 }
             }
         }
         return rows;
+    }
+
+    /** {@code value} as rows no wider than {@code width} in the face its script needs. */
+    private List<Part> lines(SceneCanvas canvas, String value, int width) {
+        String text = readableHere(value);
+        boolean shaped = LocalizedText.needsShaping(text);
+        List<Part> lines = new ArrayList<>();
+        for (String paragraph : text.split("\\R", -1)) {
+            for (String line : wrap(paragraph, width, s -> LocalizedText.bodyWidth(canvas, s, shaped))) {
+                lines.add(new Part(line, shaped));
+            }
+        }
+        return lines;
     }
 
     /**
@@ -346,14 +362,48 @@ public final class FullTextReader {
 
     /** Missing glyphs keep their exact identity in this bitmap-font reader. */
     public static String readable(String value) {
+        return readable(value, "en");
+    }
+
+    /**
+     * As {@link #readable(String)}, for a page in {@code languageTag}. Invisible characters that belong
+     * to correct spelling stay as they are: joiners between the letters of a shaped script, and in a
+     * right-to-left language the direction marks and the isolate pair the host puts around each value
+     * it inserts in a message. Anywhere else they show their identity.
+     */
+    public static String readable(String value, String languageTag) {
+        int[] codePoints = value.codePoints().toArray();
+        boolean[] spelling = spelling(codePoints, languageTag);
         StringBuilder out = new StringBuilder();
-        value.codePoints().forEach(cp -> {
-            if (cp == '\n' || cp == '\r' || NameFont.covers(cp)
+        for (int i = 0; i < codePoints.length; i++) {
+            int cp = codePoints[i];
+            if (spelling[i] || cp == '\n' || cp == '\r' || NameFont.covers(cp)
                     && !Character.isISOControl(cp) && Character.getType(cp) != Character.FORMAT)
                 out.appendCodePoint(cp);
             else out.append("[U+").append(Integer.toHexString(cp).toUpperCase(java.util.Locale.ROOT)).append(']');
-        });
+        }
         return out.toString();
+    }
+
+    /** Which of {@code codePoints} are invisible but part of the spelling; see {@link #readable(String, String)}. */
+    private static boolean[] spelling(int[] codePoints, String languageTag) {
+        boolean rightToLeft = LocalizedText.rightToLeft(languageTag);
+        boolean[] kept = new boolean[codePoints.length];
+        Deque<Integer> open = new ArrayDeque<>();
+        for (int i = 0; i < codePoints.length; i++) {
+            switch (codePoints[i]) {
+                case 0x200C, 0x200D -> kept[i] = i > 0 && i + 1 < codePoints.length
+                        && LocalizedText.needsShaping(Character.toString(codePoints[i - 1]))
+                        && LocalizedText.needsShaping(Character.toString(codePoints[i + 1]));
+                case 0x200E, 0x200F -> kept[i] = rightToLeft;
+                case 0x2066, 0x2067, 0x2068 -> open.push(i);
+                case 0x2069 -> {
+                    if (!open.isEmpty()) kept[open.pop()] = kept[i] = rightToLeft;
+                }
+                default -> { }
+            }
+        }
+        return kept;
     }
 
     public int firstVisibleLine() { return offset; }

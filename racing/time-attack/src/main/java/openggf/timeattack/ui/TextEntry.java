@@ -285,11 +285,11 @@ public final class TextEntry {
         String nothingYet = t("text_entry.nothing_yet", "Nothing entered yet");
         int boxHeight;
         if (masked) {
-            boxHeight = Math.max(21, LocalizedText.bodyHeight(canvas, nothingYet) + 8);
+            boxHeight = Math.max(21, LocalizedText.bodyHeight(nothingYet) + 8);
             box(canvas, y, boxHeight);
             if (text.isEmpty()) {
                 caret(canvas, MenuPage.MARGIN + 6, y + 5);
-                LocalizedText.drawBody(canvas, nothingYet, MenuPage.MARGIN + 10, y + 4, MenuPage.FAINT);
+                LocalizedText.drawBodyInRow(canvas, nothingYet, MenuPage.MARGIN + 10, y, boxHeight, MenuPage.FAINT);
             } else {
                 // A fixed row of dots: the length is never shown.
                 for (int i = 0; i < 8; i++) canvas.fill(MenuPage.MARGIN + 8 + i * 8, y + 9, 4, 4, TEXT);
@@ -301,7 +301,7 @@ public final class TextEntry {
             box(canvas, y, boxHeight);
             NameText.draw(canvas, text(), MenuPage.MARGIN + 6, y + 4, 2, TEXT);
             caret(canvas, MenuPage.MARGIN + 6 + NameFont.width(text()) * 2 + 1, y + 8, 18);
-            if (text.isEmpty()) LocalizedText.drawBody(canvas, nothingYet, MenuPage.MARGIN + 10, y + 11, MenuPage.FAINT);
+            if (text.isEmpty()) LocalizedText.drawBodyInRow(canvas, nothingYet, MenuPage.MARGIN + 10, y, boxHeight, MenuPage.FAINT);
         } else {
             // Words wrap at spaces and addresses after a separator, as the details page reads them.
             List<String> lines = FullTextReader.wrap(text(), inner - 3);
@@ -315,14 +315,14 @@ public final class TextEntry {
                 lineY += NameFont.LINE_HEIGHT;
             }
             caret(canvas, MenuPage.MARGIN + 6 + NameFont.width(shown.getLast()) + 1, lineY - NameFont.LINE_HEIGHT + 2);
-            if (text.isEmpty()) LocalizedText.drawBody(canvas, nothingYet, MenuPage.MARGIN + 10, y + 4, MenuPage.FAINT);
+            if (text.isEmpty()) LocalizedText.drawBodyInRow(canvas, nothingYet, MenuPage.MARGIN + 10, y, boxHeight, MenuPage.FAINT);
         }
         int below = y + boxHeight + 3;
         String count = masked ? t("text_entry.hidden", "HIDDEN") : codePoints + "/" + maxLength;
         int countWidth = LocalizedText.compactWidth(canvas, count);
         LocalizedText.drawCompact(canvas, count, width - MenuPage.MARGIN - countWidth, below + 2, MenuPage.DIM);
         // Notes under the field, in reading order: what it takes (whole, wrapped), then a refusal.
-        int noteY = below + Math.max(11, LocalizedText.compactHeight(canvas, count) + 4);
+        int noteY = below + 2 + LocalizedText.compactRows(count, false)[1] + 2;
         String allowed = allowedExtraChars.isEmpty() ? "" : allowedText();
         if (!allowed.isEmpty()) {
             noteY = MenuPage.paragraph(canvas, allowed, MenuPage.MARGIN + 1, below - 1,

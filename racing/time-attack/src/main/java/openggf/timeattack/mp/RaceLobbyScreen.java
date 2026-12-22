@@ -7,6 +7,7 @@ import com.openggf.mods.ui.PixelCanvas;
 import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuPage;
 
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,7 +16,9 @@ import java.util.List;
  * ({@link HudTextLayout}): a header with the room and what happens next, the players with their
  * ready state, the chat (or the vote, or the last round's results) and the menu. Cards size to
  * their content, so the level stays in view wherever they leave room. {@link #layout} is pure and
- * measured; {@link #draw} paints it in the compact and name fonts.
+ * measured; {@link #draw} paints it in the compact and name fonts, or the faces of
+ * {@link LocalizedText} for a language they do not cover. Scripts taller than those fonts get
+ * taller titles, rows and bars.
  */
 public final class RaceLobbyScreen {
     static final int MARGIN = 4;
@@ -26,6 +29,13 @@ public final class RaceLobbyScreen {
     static final int PLAYER_HEIGHT = NameFont.LINE_HEIGHT + 1;
     static final int ACTION_HEIGHT = 12;
     static final int HINT_HEIGHT = 11;
+    /** The same parts in a script that needs {@link LocalizedText#SHAPED_LINE} rows for a line. */
+    private static final int TALL_TITLE_HEIGHT = LocalizedText.SHAPED_LINE + 1;
+    private static final int TALL_HEADER_HEIGHT = 2 * LocalizedText.SHAPED_LINE + 4;
+    private static final int TALL_HINT_HEIGHT = LocalizedText.SHAPED_LINE;
+    /** Between a menu's notes and its actions, and between a card's two titles. */
+    private static final int NOTES_GAP = 3;
+    private static final int TITLES_GAP = 8;
     static final int DISABLED = 0xFF66778A;
     static final int READY = 0xFF80FF90;
     static final int FOCUS_FILL = 0x5067DDF5;
@@ -58,7 +68,8 @@ public final class RaceLobbyScreen {
      */
     public record Chat(String sender, int senderColour, String text, int split) implements Row {
         public Chat(String sender, int senderColour, String text) { this(sender, senderColour, text, -1); }
-        public int height() { return split < 0 ? NameFont.LINE_HEIGHT : 2 * NameFont.LINE_HEIGHT; }
+        public int height() { return split < 0 ? lineHeight() : 2 * lineHeight(); }
+        int lineHeight() { return Math.max(LocalizedText.bodyHeight(sender), LocalizedText.bodyHeight(text)); }
         public String plain() { return sender.isEmpty() ? text : sender + ": " + text; }
     }
 
@@ -67,13 +78,13 @@ public final class RaceLobbyScreen {
 
     /** The sender as drawn: at most a third of the row, so the message keeps most of it. */
     static String chatSender(String sender, int rowWidth) {
-        return sender.isEmpty() ? "" : NameFont.fit(sender, rowWidth / 3);
+        return sender.isEmpty() ? "" : LocalizedText.fitBody(null, sender, rowWidth / 3, "en");
     }
 
     /** Pixels the first line's text may use after the sender and its colon. */
     static int chatFirstRoom(Chat chat, int rowWidth) {
         String sender = chatSender(chat.sender(), rowWidth);
-        return rowWidth - (sender.isEmpty() ? 0 : NameFont.width(sender) + NameFont.width(": "));
+        return rowWidth - (sender.isEmpty() ? 0 : LocalizedText.bodyWidth(null, sender) + NameFont.width(": "));
     }
 
     /**
@@ -84,19 +95,53 @@ public final class RaceLobbyScreen {
     static Chat wrapNewest(Chat chat, int rowWidth) {
         int first = chatFirstRoom(chat, rowWidth);
         String text = chat.text();
-        if (NameFont.width(text) <= first) return chat;
-        int fit = 0;
-        while (fit < text.length() && NameFont.width(text.substring(0, text.offsetByCodePoints(fit, 1))) <= first)
-            fit = text.offsetByCodePoints(fit, 1);
-        int space = text.lastIndexOf(' ', fit);
-        int split = space > 0 ? space + 1 : Math.max(fit, Character.charCount(text.codePointAt(0)));
+        boolean shaped = LocalizedText.needsShaping(text);
+        if (LocalizedText.bodyWidth(null, text, shaped) <= first) return chat;
+        int split = 0;
+        for (int space = text.indexOf(' ', 1); space > 0; space = text.indexOf(' ', space + 1)) {
+            if (LocalizedText.bodyWidth(null, text.substring(0, space), shaped) > first) break;
+            split = space + 1;
+        }
+        if (split == 0) {
+            BreakIterator graphemes = BreakIterator.getCharacterInstance();
+            graphemes.setText(text);
+            split = graphemes.next();
+            for (int end = graphemes.next(); end != BreakIterator.DONE; end = graphemes.next()) {
+                if (LocalizedText.bodyWidth(null, text.substring(0, end), shaped) > first) break;
+                split = end;
+            }
+        }
         return new Chat(chat.sender(), chat.senderColour(), text, split);
     }
 
-    /** A menu entry. A stepper shows its value between arrows. */
-    public record Action(String label, boolean focused, boolean enabled) implements Row {
-        public int height() { return ACTION_HEIGHT; }
+    /**
+     * A menu entry. A stepper shows its value between arrows. {@code split} is where the label's second
+     * line starts, or -1 for one line; {@link #layout} wraps the labels too long for the card.
+     */
+    public record Action(String label, boolean focused, boolean enabled, int split) implements Row {
+        public Action(String label, boolean focused, boolean enabled) { this(label, focused, enabled, -1); }
+        public int height() { return split < 0 ? lineHeight() : 2 * lineHeight(); }
+        int lineHeight() { return LocalizedText.needsShaping(label) ? LocalizedText.SHAPED_LINE : ACTION_HEIGHT; }
+        /** Rows from its top to its capitals. */
+        int capitalsTop() { return lineHeight() > ACTION_HEIGHT ? 4 : 2; }
         public String plain() { return (focused ? "> " : "  ") + label; }
+    }
+
+    /** A menu entry's label starts this far in, after its focus mark, and its second line this much further. */
+    private static final int ACTION_INDENT = 8;
+
+    /** {@code action} on two lines when one does not hold it: a stepper's value, or the words that no longer fit. */
+    static Action wrapAction(Action action, int rowWidth) {
+        String label = action.label();
+        boolean shaped = LocalizedText.needsShaping(label);
+        int room = rowWidth - ACTION_INDENT;
+        if (LocalizedText.bodyWidth(null, label, shaped) <= room) return action;
+        int split = label.lastIndexOf(" < ") + 1;
+        for (int space = split > 0 ? -1 : label.indexOf(' ', 1); space > 0; space = label.indexOf(' ', space + 1)) {
+            if (LocalizedText.bodyWidth(null, label.substring(0, space), shaped) > room) break;
+            split = space + 1;
+        }
+        return split == 0 ? action : new Action(label, action.focused(), action.enabled(), split);
     }
 
     /** A numbered vote option with its share of the votes. */
@@ -107,7 +152,8 @@ public final class RaceLobbyScreen {
 
     /** A line of compact text, or of name-font text for sentences and anything a player typed. */
     public record Note(String text, int colour, boolean names) implements Row {
-        public int height() { return names ? NameFont.LINE_HEIGHT : 9; }
+        public Note { names = names || !LocalizedText.compactCovers(text, true); }
+        public int height() { return names ? LocalizedText.bodyHeight(text) : HudTextLayout.LINE_HEIGHT; }
         public String plain() { return text; }
     }
 
@@ -118,11 +164,17 @@ public final class RaceLobbyScreen {
 
     /**
      * A translucent card with an accent bar, a compact title (and right-hand title, in
-     * {@code titleRightColour}: amber for an UNVERIFIED board) and its rows.
+     * {@code titleRightColour}: amber for an UNVERIFIED board) and its rows. A menu too long for the
+     * screen shows the {@code actionsFirst}th of its {@code actionsTotal} entries first.
      */
     public record Card(int x, int y, int width, int height, String title, String titleRight,
-                       boolean focused, List<Row> rows, int titleRightColour) {
+                       boolean focused, List<Row> rows, int titleRightColour, int actionsFirst, int actionsTotal) {
         public Card { rows = List.copyOf(rows); }
+
+        public Card(int x, int y, int width, int height, String title, String titleRight, boolean focused,
+                    List<Row> rows, int titleRightColour) {
+            this(x, y, width, height, title, titleRight, focused, rows, titleRightColour, 0, 0);
+        }
 
         public Card(int x, int y, int width, int height, String title, String titleRight, boolean focused,
                     List<Row> rows) {
@@ -192,17 +244,55 @@ public final class RaceLobbyScreen {
 
     /** Players per page at this height: as many as fit beside a secondary card of at least four rows. */
     public static int playersPerPage(int height, boolean secondary) {
-        int column = columnBottom(height) - columnTop();
-        int room = secondary ? column - (TITLE_HEIGHT + 4 + 2 * NameFont.LINE_HEIGHT + GAP) : column;
-        return Math.max(1, (room - TITLE_HEIGHT - 4) / PLAYER_HEIGHT);
+        return playersPerPage(height, secondary, null);
     }
 
-    static int columnTop() {
-        return MARGIN + HEADER_HEIGHT + GAP;
+    /** As {@link #playersPerPage(int, boolean)}, in the language of {@code messages}. */
+    public static int playersPerPage(int height, boolean secondary, ModMessages messages) {
+        boolean tall = tall(messages);
+        int titleHeight = tall ? TALL_TITLE_HEIGHT : TITLE_HEIGHT;
+        int column = columnBottom(height, tall) - columnTop(tall);
+        int room = secondary ? column - (titleHeight + 4 + 2 * NameFont.LINE_HEIGHT + GAP) : column;
+        return Math.max(1, (room - titleHeight - 4) / PLAYER_HEIGHT);
+    }
+
+    /** Whether the page's own words are in a script taller than its fonts. */
+    private static boolean tall(ModMessages messages) {
+        return messages != null && LocalizedText.needsShaping(messages.text("lobby.card.players"));
+    }
+
+    private static int columnTop(boolean tall) {
+        return MARGIN + (tall ? TALL_HEADER_HEIGHT : HEADER_HEIGHT) + GAP;
     }
 
     static int columnBottom(int height) {
-        return height - MARGIN - HINT_HEIGHT - 2;
+        return columnBottom(height, false);
+    }
+
+    private static int columnBottom(int height, boolean tall) {
+        return height - MARGIN - (tall ? TALL_HINT_HEIGHT : HINT_HEIGHT) - 2;
+    }
+
+    private static int titleHeight(String title, String titleRight) {
+        return LocalizedText.needsShaping(title) || LocalizedText.needsShaping(titleRight) ? TALL_TITLE_HEIGHT
+                : TITLE_HEIGHT;
+    }
+
+    /** Whether the right-hand title of a card {@code width} wide takes a line of its own, as one does not hold both. */
+    private static boolean titlesStack(String title, String titleRight, int width) {
+        if (titleRight.isEmpty()) return false;
+        boolean names = LocalizedText.anyNames(title, titleRight);
+        return LocalizedText.compactWidth(null, title, names) + TITLES_GAP
+                + LocalizedText.compactWidth(null, titleRight, names) > width - 2 * INSET;
+    }
+
+    /** Rows of a card {@code width} wide besides those of its content. */
+    private static int frameHeight(String title, String titleRight, int width) {
+        return titleHeight(title, titleRight) * (titlesStack(title, titleRight, width) ? 2 : 1) + 4;
+    }
+
+    private static int height(List<? extends Row> rows) {
+        return rows.stream().mapToInt(Row::height).sum();
     }
 
     public static Screen layout(Model model, int width, int height) {
@@ -211,45 +301,46 @@ public final class RaceLobbyScreen {
 
     public static Screen layout(Model model, int width, int height, ModMessages messages) {
         int inner = width - 2 * MARGIN;
+        boolean tall = tall(messages);
         // Room members see the times; a Competition room's view names its own label (design D17).
         String times = !model.timesLabel().isEmpty() ? model.timesLabel()
                 : RoomAccessView.sharedTimes(messages) + "  "
                         + RoomAccessView.verificationFact(model.verified(), messages);
         List<Row> headerRows = List.of(new Note(model.track() + "   " + times, HudTextLayout.MUTED, false));
-        Card header = new Card(MARGIN, MARGIN, inner, HEADER_HEIGHT, "", "", false, headerRows);
+        int top = columnTop(tall);
+        int bottom = columnBottom(height, tall);
+        Card header = new Card(MARGIN, MARGIN, inner, top - GAP - MARGIN, "", "", false, headerRows);
 
-        int top = columnTop();
-        int bottom = columnBottom(height);
         int leftWidth = (inner - GAP) * 54 / 100;
         int rightX = MARGIN + leftWidth + GAP;
         int rightWidth = width - MARGIN - rightX;
         List<Card> cards = new ArrayList<>();
 
         boolean secondary = model.secondary() != null;
-        int perPage = playersPerPage(height, secondary);
+        int perPage = playersPerPage(height, secondary, messages);
         int pages = Math.max(1, (model.players().size() + perPage - 1) / perPage);
         int page = Math.clamp(model.playerPage(), 0, pages - 1);
         List<Row> shown = new ArrayList<>(model.players().subList(Math.min(model.players().size(), page * perPage),
                 Math.min(model.players().size(), (page + 1) * perPage)));
         String count = model.players().size() + (model.maxPlayers() > 0 ? "/" + model.maxPlayers() : "");
         String pageLabel = pages > 1 ? "< " + (page + 1) + "/" + pages + " >" : count;
-        int playersHeight = TITLE_HEIGHT + 4 + Math.max(1, shown.size()) * PLAYER_HEIGHT;
         String playersTitle = messages == null ? "PLAYERS" : messages.text("lobby.card.players");
+        int playersHeight = frameHeight(playersTitle, pageLabel, leftWidth) + Math.max(1, shown.size()) * PLAYER_HEIGHT;
         cards.add(new Card(MARGIN, top, leftWidth, playersHeight, playersTitle, pageLabel,
                 model.playersFocused(), shown));
 
         if (secondary) {
             Secondary second = model.secondary();
             int y = top + playersHeight + GAP;
-            int room = bottom - y - TITLE_HEIGHT - 4;
+            int frame = frameHeight(second.title(), second.titleRight(), leftWidth);
+            int room = bottom - y - frame;
             List<Row> secondRows = new ArrayList<>(second.rows());
             int newest = secondRows.size() - 1 - Math.max(0, second.newestFirstOffset());
             // The newest message may take a second line; older ones stay one line each.
             if (second.newestFirstOffset() >= 0 && newest >= 0 && secondRows.get(newest) instanceof Chat chat)
                 secondRows.set(newest, wrapNewest(chat, leftWidth - 2 * INSET));
             List<Row> rows = fitRows(secondRows, room, second.newestFirstOffset());
-            int cardHeight = TITLE_HEIGHT + 4 + rows.stream().mapToInt(Row::height).sum();
-            cards.add(new Card(MARGIN, y, leftWidth, cardHeight, second.title(), second.titleRight(),
+            cards.add(new Card(MARGIN, y, leftWidth, frame + height(rows), second.title(), second.titleRight(),
                     second.focused(), rows, second.titleRightColour()));
         }
 
@@ -257,7 +348,11 @@ public final class RaceLobbyScreen {
         // leave; a note that still does not fit ends its last line with an ellipsis. Sentences use
         // the name font (13 px lines), as the rows do.
         int noteWidth = rightWidth - 2 * INSET;
-        int noteRoom = bottom - top - TITLE_HEIGHT - 4 - 3 - model.actions().stream().mapToInt(Row::height).sum();
+        int frame = frameHeight(model.menuTitle(), model.menuTitleRight(), rightWidth)
+                + (model.status().isEmpty() ? 0 : NOTES_GAP);
+        List<Action> actions = model.actions().stream().map(action -> wrapAction(action, noteWidth)).toList();
+        // A tall script's menu may scroll, so its notes only leave room for a few entries.
+        int noteRoom = bottom - top - frame - (tall ? Math.min(height(actions), 3 * LocalizedText.SHAPED_LINE) : height(actions));
         List<Row> menu = new ArrayList<>();
         String languageTag = messages == null ? "en" : messages.languageTag();
         for (Note note : model.status()) {
@@ -269,22 +364,43 @@ public final class RaceLobbyScreen {
                 String line = lines.get(i);
                 if (i == fit - 1 && fit < lines.size()) {
                     String rest = line + " " + lines.get(i + 1);
-                    line = note.names() ? NameFont.fit(rest, noteWidth) : CompactFont.fit(rest, noteWidth, 1);
+                    line = note.names() ? LocalizedText.fitBody(null, rest, noteWidth, languageTag)
+                            : CompactFont.fit(rest, noteWidth, 1);
                 }
                 menu.add(new Note(line, note.colour(), note.names()));
             }
             noteRoom -= fit * lineHeight;
         }
-        menu.addAll(model.actions());
-        int menuHeight = Math.min(bottom - top, TITLE_HEIGHT + 4 + menu.stream().mapToInt(Row::height).sum()
-                + (model.status().isEmpty() ? 0 : 3));
-        cards.add(new Card(rightX, top, rightWidth, menuHeight, model.menuTitle(), model.menuTitleRight(),
-                false, menu));
+        int[] visible = visibleActions(actions, bottom - top - frame - height(menu));
+        menu.addAll(actions.subList(visible[0], visible[1]));
+        cards.add(new Card(rightX, top, rightWidth, frame + height(menu), model.menuTitle(), model.menuTitleRight(),
+                false, menu, HudTextLayout.MUTED, visible[0], actions.size()));
         return new Screen(header, model.roomName(), model.phase(), model.phaseColour(), cards, model.hints(),
                 model.chip());
     }
 
-    /** Name-font lines no wider than {@code width}, split at locale break points. */
+    /** The menu entries that fit in {@code room} pixels around the focused one: {@code {first, end}}. */
+    private static int[] visibleActions(List<Action> actions, int room) {
+        if (actions.isEmpty()) return new int[] {0, 0};
+        int first = 0;
+        for (int i = 0; i < actions.size(); i++) if (actions.get(i).focused()) first = i;
+        int end = first + 1;
+        int used = actions.get(first).height();
+        for (boolean grew = true; grew; ) {
+            grew = false;
+            if (first > 0 && used + actions.get(first - 1).height() <= room) {
+                used += actions.get(--first).height();
+                grew = true;
+            }
+            if (end < actions.size() && used + actions.get(end).height() <= room) {
+                used += actions.get(end++).height();
+                grew = true;
+            }
+        }
+        return new int[] {first, end};
+    }
+
+    /** Lines of names or sentences no wider than {@code width}, split at locale break points. */
     static List<String> wrapNames(String text, int width) {
         return wrapNames(text, width, "en");
     }
@@ -292,7 +408,7 @@ public final class RaceLobbyScreen {
     static List<String> wrapNames(String text, int width, String languageTag) {
         List<String> lines = new ArrayList<>();
         for (String line : MenuPage.wrap(null, text, Math.max(1, width), languageTag)) {
-            lines.add(NameFont.fit(line, width));
+            lines.add(LocalizedText.fitBody(null, line, width, languageTag));
         }
         return lines;
     }
@@ -340,49 +456,63 @@ public final class RaceLobbyScreen {
     public static void draw(PixelCanvas canvas, Screen screen) {
         Card header = screen.header();
         panel(canvas, header, false);
+        int right = header.x() + header.width() - INSET;
+        int capitals = header.y() + (header.height() > HEADER_HEIGHT ? 7 : 5);
         int phaseWidth = LocalizedText.compactWidth(canvas, screen.phase());
         int chipWidth = screen.chip().isEmpty() ? 0 : MenuPage.tagWidth(canvas, screen.chip()) + 4;
         int nameRoom = header.width() - 2 * INSET - phaseWidth - chipWidth - 8;
-        NameFont.draw(canvas, NameFont.fit(screen.headerName(), nameRoom), header.x() + INSET, header.y() + 2,
-                HudTextLayout.WHITE);
-        LocalizedText.drawCompact(canvas, screen.phase(), header.x() + header.width() - INSET - phaseWidth,
-                header.y() + 5, screen.phaseColour());
-        if (chipWidth > 0) MenuPage.tag(canvas, header.x() + header.width() - INSET - phaseWidth - chipWidth,
-                header.y() + 3, screen.chip(), HudTextLayout.ACCENT);
+        LocalizedText.drawCompact(canvas, LocalizedText.fitBody(canvas, screen.headerName(), nameRoom, "en"),
+                header.x() + INSET, capitals, HudTextLayout.WHITE, true);
+        LocalizedText.drawCompact(canvas, screen.phase(), right - phaseWidth, capitals, screen.phaseColour());
+        if (chipWidth > 0) MenuPage.tag(canvas, right - phaseWidth - chipWidth, capitals - 2, screen.chip(),
+                HudTextLayout.ACCENT);
         Note track = (Note) header.rows().getFirst();
         String fittedTrack = LocalizedText.fitCompact(canvas, track.text(), header.width() - 2 * INSET, "en");
-        HudTextLayout.compact(canvas, fittedTrack, header.x() + INSET, header.y() + 4 + NameFont.LINE_HEIGHT,
-                track.colour());
+        HudTextLayout.compact(canvas, fittedTrack, header.x() + INSET,
+                header.y() + header.height() - (header.height() > HEADER_HEIGHT ? 13 : 11), track.colour());
 
         for (Card card : screen.cards()) {
             panel(canvas, card, card.focused());
-            int titleColour = card.focused() ? HudTextLayout.GOLD : HudTextLayout.ACCENT;
-            LocalizedText.drawCompact(canvas, card.title(), card.x() + INSET, card.y() + 3, titleColour);
-            if (!card.titleRight().isEmpty()) {
-                LocalizedText.drawCompact(canvas, card.titleRight(), card.x() + card.width() - INSET
-                        - LocalizedText.compactWidth(canvas, card.titleRight()), card.y() + 3,
-                        card.focused() ? HudTextLayout.GOLD : card.titleRightColour());
-            }
-            int y = card.y() + TITLE_HEIGHT + 2;
+            int y = titles(canvas, card, card.focused() ? HudTextLayout.GOLD : HudTextLayout.ACCENT,
+                    card.focused() ? HudTextLayout.GOLD : card.titleRightColour());
             boolean afterNotes = false;
             for (Row row : card.rows()) {
                 if (row instanceof Action && afterNotes) {
-                    y += 3;
+                    y += NOTES_GAP;
                     afterNotes = false;
                 }
                 if (row instanceof Note) afterNotes = true;
                 drawRow(canvas, card, row, y);
                 y += row.height();
             }
+            List<Row> actions = card.rows().stream().filter(Action.class::isInstance).toList();
+            if (card.actionsTotal() > actions.size()) MenuPage.scrollbar(canvas, card.x() + card.width() - 3,
+                    y - height(actions), height(actions), card.actionsFirst(), actions.size(), card.actionsTotal());
         }
 
         // Key caps on a plate along the bottom edge; arrow hints give way first at narrow widths.
         List<MenuPage.Hint> hints = MenuPage.fitHints(canvas, screen.hints(), canvas.width() - 2 * MARGIN - 2 * INSET);
         int hintWidth = MenuPage.hintsWidth(canvas, hints) + 2 * INSET;
         int hintX = (canvas.width() - hintWidth) / 2;
-        int hintY = canvas.height() - MARGIN - HINT_HEIGHT - 2;
-        canvas.fill(hintX, hintY, hintWidth, HINT_HEIGHT + 2, CARD_FILL);
-        MenuPage.hints(canvas, hintX + INSET, hintY + 1, hints, HudTextLayout.WHITE);
+        int hintHeight = 2 + (hints.stream().anyMatch(hint -> LocalizedText.needsShaping(hint.label()))
+                ? TALL_HINT_HEIGHT : HINT_HEIGHT);
+        int hintY = canvas.height() - MARGIN - hintHeight;
+        canvas.fill(hintX, hintY, hintWidth, hintHeight, CARD_FILL);
+        MenuPage.hints(canvas, hintX + INSET, hintY + (hintHeight - HINT_HEIGHT) / 2, hints, HudTextLayout.WHITE);
+    }
+
+    /** Draws a card's titles, the right-hand one below the other where they would meet, and returns the y of its first row. */
+    private static int titles(PixelCanvas canvas, Card card, int titleColour, int rightColour) {
+        boolean names = LocalizedText.anyNames(card.title(), card.titleRight());
+        int titleHeight = titleHeight(card.title(), card.titleRight());
+        int capitals = card.y() + (titleHeight > TITLE_HEIGHT ? 6 : 3);
+        int inner = card.width() - 2 * INSET;
+        LocalizedText.drawCompact(canvas, LocalizedText.fitCompact(canvas, card.title(), inner, "en", names),
+                card.x() + INSET, capitals, titleColour, names);
+        String right = LocalizedText.fitCompact(canvas, card.titleRight(), inner, "en", names);
+        LocalizedText.drawCompact(canvas, right, card.x() + INSET + inner - LocalizedText.compactWidth(canvas, right, names),
+                capitals + (titlesStack(card.title(), card.titleRight(), card.width()) ? titleHeight : 0), rightColour, names);
+        return card.y() + frameHeight(card.title(), card.titleRight(), card.width()) - 2;
     }
 
     private static void panel(PixelCanvas canvas, Card card, boolean focused) {
@@ -408,40 +538,57 @@ public final class RaceLobbyScreen {
                 int tagWidth = LocalizedText.compactWidth(canvas, player.tag());
                 int badgeWidth = player.badge().isEmpty() ? 0 : LocalizedText.compactWidth(canvas, player.badge()) + 4;
                 int nameX = left + 9;
-                NameFont.draw(canvas, NameFont.fit(player.name(), right - nameX - tagWidth - badgeWidth - 4),
-                        nameX, y, player.colour());
-                int compactY = y + NameFont.BASELINE - 7;
-                LocalizedText.drawCompact(canvas, player.tag(), right - tagWidth, compactY, HudTextLayout.MUTED);
+                int capitals = y + NameFont.BASELINE - 7;
+                String name = LocalizedText.fitBody(canvas, player.name(), right - nameX - tagWidth - badgeWidth - 4, "en");
+                LocalizedText.drawCompact(canvas, name, nameX, capitals, player.colour(), true);
+                LocalizedText.drawCompact(canvas, player.tag(), right - tagWidth, capitals, HudTextLayout.MUTED);
                 if (!player.badge().isEmpty()) {
-                    LocalizedText.drawCompact(canvas, player.badge(), right - tagWidth - badgeWidth, compactY,
+                    LocalizedText.drawCompact(canvas, player.badge(), right - tagWidth - badgeWidth, capitals,
                             player.hostBadge() ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
                 }
             }
             case Chat chat -> {
+                boolean shaped = LocalizedText.needsShaping(chat.text());
+                int lineHeight = chat.lineHeight();
+                int capitals = y + HudTextLayout.capitalsTop(lineHeight);
+                // Where a line of the message goes for its capitals to start there.
+                int textY = y + LocalizedText.rowInset(lineHeight, LocalizedText.bodyHeight(chat.text()));
                 String sender = chatSender(chat.sender(), right - left);
                 int x = left;
                 if (!sender.isEmpty()) {
-                    NameFont.draw(canvas, sender, left, y, chat.senderColour());
-                    x += NameFont.width(sender);
-                    NameFont.draw(canvas, ":", x, y, HudTextLayout.WHITE);
+                    LocalizedText.drawCompact(canvas, sender, left, capitals, chat.senderColour(), true);
+                    x += LocalizedText.bodyWidth(canvas, sender);
+                    LocalizedText.drawCompact(canvas, ":", x, capitals, HudTextLayout.WHITE, true);
                     x += NameFont.width(": ");
                 }
                 String first = chat.split() < 0 ? chat.text() : chat.text().substring(0, chat.split()).stripTrailing();
-                NameFont.draw(canvas, NameFont.fit(first, right - x), x, y, HudTextLayout.WHITE);
+                LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, first, right - x, "en", shaped), x, textY,
+                        HudTextLayout.WHITE, shaped);
                 if (chat.split() >= 0) {
                     int indent = left + CHAT_CONTINUATION_INDENT;
-                    NameFont.draw(canvas, NameFont.fit(chat.text().substring(chat.split()), right - indent), indent,
-                            y + NameFont.LINE_HEIGHT, HudTextLayout.WHITE);
+                    String rest = chat.text().substring(chat.split());
+                    LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, rest, right - indent, "en", shaped), indent,
+                            textY + lineHeight, HudTextLayout.WHITE, shaped);
                 }
             }
             case Action action -> {
+                int capitals = y + action.capitalsTop();
                 if (action.focused()) {
-                    canvas.fill(card.x() + 3, y, card.width() - 5, ACTION_HEIGHT - 1, FOCUS_FILL);
-                    CompactFont.draw(canvas, ">", left, y + 2, 1, HudTextLayout.GOLD);
+                    canvas.fill(card.x() + 3, y, card.width() - 5, action.height() - 1, FOCUS_FILL);
+                    CompactFont.draw(canvas, ">", left, capitals, 1, HudTextLayout.GOLD);
                 }
-                String shown = LocalizedText.fitBody(canvas, action.label(), right - left - 8, "en");
-                LocalizedText.drawBody(canvas, shown, left + 8, y - 1,
-                        action.enabled() ? HudTextLayout.WHITE : DISABLED);
+                int argb = action.enabled() ? HudTextLayout.WHITE : DISABLED;
+                int textX = left + ACTION_INDENT;
+                String label = action.split() < 0 ? action.label()
+                        : action.label().substring(0, action.split()).stripTrailing();
+                LocalizedText.drawCompact(canvas, LocalizedText.fitBody(canvas, label, right - textX, "en"), textX, capitals,
+                        argb, true);
+                if (action.split() >= 0) {
+                    textX += ACTION_INDENT;
+                    String rest = action.label().substring(action.split());
+                    LocalizedText.drawCompact(canvas, LocalizedText.fitBody(canvas, rest, right - textX, "en"), textX,
+                            capitals + action.lineHeight(), argb, true);
+                }
             }
             case Choice choice -> {
                 canvas.fill(left, y + 1, 9, 9, HudTextLayout.GOLD);
@@ -458,13 +605,10 @@ public final class RaceLobbyScreen {
                 }
             }
             case Note note -> {
-                if (note.names()) {
-                    String shown = LocalizedText.fitBody(canvas, note.text(), right - left, "en");
-                    LocalizedText.drawBody(canvas, shown, left, y, note.colour());
-                } else {
-                    String shown = LocalizedText.fitCompact(canvas, note.text(), right - left, "en");
-                    HudTextLayout.compact(canvas, shown, left, y + 1, note.colour());
-                }
+                String shown = note.names() ? LocalizedText.fitBody(canvas, note.text(), right - left, "en")
+                        : CompactFont.fit(note.text(), right - left, 1);
+                HudTextLayout.compact(canvas, shown, left, y + HudTextLayout.capitalsTop(note.height()), note.colour(),
+                        note.names());
             }
         }
     }
@@ -544,8 +688,9 @@ public final class RaceLobbyScreen {
             List<Row> rows = rows();
             String title = confirming ? t("race_menu.title_leave", "LEAVE RACE?") : t("race_menu.title", "RACE");
             String right = confirming || solo ? "" : t("badge.live", "LIVE");
-            int inner = LocalizedText.compactWidth(null, title)
-                    + (right.isEmpty() ? 0 : 8 + LocalizedText.compactWidth(null, right));
+            boolean names = LocalizedText.anyNames(title, right);
+            int inner = LocalizedText.compactWidth(null, title, names)
+                    + (right.isEmpty() ? 0 : TITLES_GAP + LocalizedText.compactWidth(null, right, names));
             for (Row row : rows) {
                 inner = Math.max(inner, switch (row) {
                     case Action action -> 10 + LocalizedText.bodyWidth(null, action.label());
@@ -553,8 +698,9 @@ public final class RaceLobbyScreen {
                     default -> 0;
                 });
             }
-            int cardWidth = Math.min(HudTextLayout.PANEL_WIDTH, inner + 2 * INSET);
-            int cardHeight = TITLE_HEIGHT + 4 + rows.stream().mapToInt(Row::height).sum() + (confirming ? 3 : 0);
+            // Wide enough for the language's longest row, clear of the native HUD's left columns.
+            int cardWidth = Math.min(Math.min(HudTextLayout.WIDEST_PANEL, width - 104), inner + 2 * INSET);
+            int cardHeight = frameHeight(title, right, cardWidth) + RaceLobbyScreen.height(rows) + (confirming ? NOTES_GAP : 0);
             int y = height - 3 - 13 - MultiplayerHudRenderer.PLATE_GAP - cardHeight;
             return new Card(width - MARGIN - cardWidth, y, cardWidth, cardHeight, title, right, true, rows,
                     HudTextLayout.GOLD);
@@ -564,31 +710,28 @@ public final class RaceLobbyScreen {
         public void draw(PixelCanvas canvas) {
             Card card = layout(canvas.width(), canvas.height());
             panel(canvas, card, true);
-            LocalizedText.drawCompact(canvas, card.title(), card.x() + INSET, card.y() + 3,
-                    confirming ? HudTextLayout.AMBER : HudTextLayout.GOLD);
-            if (!card.titleRight().isEmpty()) {
-                LocalizedText.drawCompact(canvas, card.titleRight(), card.x() + card.width() - INSET
-                        - LocalizedText.compactWidth(canvas, card.titleRight()), card.y() + 3, HudTextLayout.ACCENT);
-            }
-            int y = card.y() + TITLE_HEIGHT + 2;
+            int y = titles(canvas, card, confirming ? HudTextLayout.AMBER : HudTextLayout.GOLD, HudTextLayout.ACCENT);
             int left = card.x() + INSET;
+            int room = card.width() - 2 * INSET;
             int actionIndex = 0;
             for (Row row : card.rows()) {
                 if (row instanceof Note note) {
-                    LocalizedText.drawCompact(canvas, note.text(), left, y + 1, note.colour());
-                    y += note.height() + 3;
+                    drawRow(canvas, card, note, y);
+                    y += note.height() + NOTES_GAP;
                     continue;
                 }
                 Action action = (Action) row;
-                if (action.focused()) canvas.fill(card.x() + 3, y, card.width() - 5, ACTION_HEIGHT - 1, FOCUS_FILL);
+                int capitals = y + action.capitalsTop();
+                if (action.focused()) canvas.fill(card.x() + 3, y, card.width() - 5, action.height() - 1, FOCUS_FILL);
                 if (confirming) {
-                    MenuPage.icon(canvas, actionIndex == 1 ? MenuPage.Tone.WARNING : MenuPage.Tone.GOOD, left, y + 2);
+                    MenuPage.icon(canvas, actionIndex == 1 ? MenuPage.Tone.WARNING : MenuPage.Tone.GOOD, left, capitals);
                 } else if (action.focused()) {
-                    CompactFont.draw(canvas, ">", left, y + 2, 1, HudTextLayout.GOLD);
+                    CompactFont.draw(canvas, ">", left, capitals, 1, HudTextLayout.GOLD);
                 }
-                LocalizedText.drawBody(canvas, action.label(), left + 10, y - 1, HudTextLayout.WHITE);
+                String label = LocalizedText.fitBody(canvas, action.label(), room - 10, "en");
+                LocalizedText.drawCompact(canvas, label, left + 10, capitals, HudTextLayout.WHITE, true);
                 actionIndex++;
-                y += ACTION_HEIGHT;
+                y += action.height();
             }
         }
     }
