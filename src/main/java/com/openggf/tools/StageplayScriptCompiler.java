@@ -207,6 +207,9 @@ public final class StageplayScriptCompiler {
                 propList.add(header);
             }
             Set<String> shotIds = new HashSet<>();
+            // Scene frame of each shot's first frame, so staging errors name the shot and its frame.
+            java.util.TreeMap<Integer, String> shotStarts = new java.util.TreeMap<>();
+            Set<String> heldFrames = new HashSet<>();
             int offset = 0;
             for (JsonNode item : shots) {
                 ObjectNode shot =
@@ -235,6 +238,7 @@ public final class StageplayScriptCompiler {
                 int duration = integer(shot, "durationFrames", -1);
                 if (duration < 1 || duration > StageplayDocument.MAX_DURATION_FRAMES - offset)
                     throw new IOException("Invalid duration for shot " + id);
+                shotStarts.put(offset, id);
                 ObjectNode set =
                         object(
                                         required(shot, "set"),
@@ -325,7 +329,7 @@ public final class StageplayScriptCompiler {
                             offset,
                             duration);
                 }
-                appendProps(shot, props, holdList, id, offset, duration);
+                appendProps(shot, props, holdList, id, offset, duration, roles.keySet(), objectRoles.keySet(), heldFrames);
                 appendEvents(
                         captions,
                         optionalArray(shot, "captions"),
@@ -383,10 +387,21 @@ public final class StageplayScriptCompiler {
             for (var prop : props.values()) {
                 var keys = prop.withArray("keys");
                 if (keys.isEmpty() || keys.get(0).path("frame").intValue() != 0)
-                    throw new IOException("Prop " + prop.path("id").textValue() + " needs a key at frame 0 of the first shot");
+                    throw new IOException("Prop " + prop.path("id").textValue() + " needs a key at frame 0 of the first shot ("
+                            + shotStarts.firstEntry().getValue() + "), in that shot's props");
             }
             if (!propList.isEmpty()) document.set("props", propList);
             if (!holdList.isEmpty()) document.set("holds", holdList);
+            if (!propList.isEmpty() || !holdList.isEmpty()) {
+                // Check holds against the finished document here, where frames can be named by shot.
+                var withoutStaging = document.deepCopy();
+                var staging = com.openggf.stageplay.StageplayStagingJson.take(withoutStaging);
+                var compiled = StageplayStore.decode(JSON.writeValueAsBytes(withoutStaging));
+                staging.validate(compiled, frame -> {
+                    var shot = shotStarts.floorEntry(frame);
+                    return "Shot " + shot.getValue() + " frame " + (frame - shot.getKey());
+                });
+            }
             return JSON.writeValueAsBytes(document);
         } catch (IllegalArgumentException failure) {
             throw new IOException("Invalid screenplay: " + failure.getMessage(), failure);
@@ -395,27 +410,61 @@ public final class StageplayScriptCompiler {
 
     /** Shot-local prop keys and holds, rebased to scene frames; ids of holds default to SHOT.holdN. */
     private static void appendProps(ObjectNode shot, Map<String, ObjectNode> props, ArrayNode holds,
-                                    String shotId, int offset, int duration) throws IOException {
+                                    String shotId, int offset, int duration, Set<String> players,
+                                    Set<String> objectRoles, Set<String> heldFrames) throws IOException {
         if (shot.has("props")) {
             ObjectNode tracks = object(shot.get("props"), "prop tracks");
             var names = tracks.fieldNames();
             while (names.hasNext()) {
                 String id = names.next();
                 ObjectNode prop = props.get(id);
-                if (prop == null) throw new IOException("Unknown prop id: " + id);
-                for (var key : com.openggf.stageplay.StageplayStagingJson.readKeys(tracks.get(id), offset)) {
+                if (prop == null) throw new IOException("Shot " + shotId + " props: " + id
+                        + " is not declared in the screenplay's top-level props");
+                java.util.List<com.openggf.stageplay.StageplayStaging.PropKey> keys;
+                try {
+                    keys = com.openggf.stageplay.StageplayStagingJson.readKeys(tracks.get(id), offset);
+                } catch (IOException | IllegalArgumentException invalid) {
+                    throw new IOException("Shot " + shotId + " props " + id + ": " + invalid.getMessage(), invalid);
+                }
+                var existing = prop.withArray("keys");
+                int previous = existing.isEmpty() ? -1 : existing.get(existing.size() - 1).path("frame").intValue();
+                for (var key : keys) {
                     if (key.frame() >= offset + duration)
-                        throw new IOException("Prop key lies outside its shot: " + shotId + "/" + id);
-                    prop.withArray("keys").add(com.openggf.stageplay.StageplayStagingJson.key(key, key.frame()));
+                        throw new IOException("Shot " + shotId + " frame " + (key.frame() - offset) + ": prop " + id
+                                + " key lies after the shot ends (" + duration + " frames)");
+                    if (key.frame() <= previous)
+                        throw new IOException("Shot " + shotId + " frame " + (key.frame() - offset) + ": prop " + id
+                                + " keys must rise strictly by frame");
+                    previous = key.frame();
+                    existing.add(com.openggf.stageplay.StageplayStagingJson.key(key, key.frame()));
                 }
             }
         }
         int index = 0;
+        var shotHolds = new java.util.ArrayList<com.openggf.stageplay.StageplayStaging.Hold>();
         for (JsonNode item : optionalArray(shot, "holds")) {
-            var hold = com.openggf.stageplay.StageplayStagingJson.readHold(item, offset, shotId + ".hold" + index++);
-            if (hold.frame() >= offset + duration) throw new IOException("Hold lies outside its shot: " + hold.id());
-            holds.add(com.openggf.stageplay.StageplayStagingJson.hold(hold, hold.frame()));
+            String entry = "Shot " + shotId + " holds[" + index + "]"
+                    + (item.path("frame").isInt() ? " (frame " + item.path("frame").intValue() + ")" : "");
+            com.openggf.stageplay.StageplayStaging.Hold hold;
+            try {
+                hold = com.openggf.stageplay.StageplayStagingJson.readHold(item, offset, shotId + ".hold" + index++);
+            } catch (IOException | IllegalArgumentException invalid) {
+                throw new IOException(entry + ": " + invalid.getMessage(), invalid);
+            }
+            String at = "Shot " + shotId + " frame " + (hold.frame() - offset);
+            if (hold.frame() >= offset + duration)
+                throw new IOException(at + ": hold of " + hold.item() + " lies after the shot ends (" + duration + " frames)");
+            if (!props.containsKey(hold.item()) && !objectRoles.contains(hold.item()))
+                throw new IOException(at + ": hold item " + hold.item() + " is not a declared prop or object role");
+            if (!hold.holder().isEmpty() && !players.contains(hold.holder()) && !objectRoles.contains(hold.holder()))
+                throw new IOException(at + ": holder " + hold.holder() + " is not a cast member or object role");
+            if (!heldFrames.add(hold.item() + "@" + hold.frame()))
+                throw new IOException(at + ": " + hold.item() + " already has a hold on this frame; keep one");
+            shotHolds.add(hold);
         }
+        // Authors may list a shot's holds in any order; the scene keeps them in frame order.
+        shotHolds.sort(java.util.Comparator.comparingInt(com.openggf.stageplay.StageplayStaging.Hold::frame));
+        for (var hold : shotHolds) holds.add(com.openggf.stageplay.StageplayStagingJson.hold(hold, hold.frame()));
     }
 
     private static void appendObjectTracks(

@@ -96,6 +96,14 @@ hand-edit generated IDs or split intervals across shots.
   whose picture needs their behaviour a short Live lead-in. Clears remove
   objects, never rings or players. Check `object-coverage` for what each
   object supports.
+- Props and holds: draw instruments, signs or parcels as a PNG prop (15 colours,
+  opaque or transparent pixels only) and carry them with `holds` instead of
+  hand-keying an item to follow someone. Set `offsetX`/`offsetY` for a holder
+  facing right (it mirrors itself), choose `FRONT` or `BEHIND`, and check
+  standing, walking, turning and skidding in both directions in stills. Keep
+  the body clear: offset a large item forward so the chest and an arm show.
+  Hold object roles only while they are Held or Posed. Mods must register the
+  scene by asset path to show props.
 - Facing is logical Left/Right in screen terms. Never write `flipX`.
 - Make every speaker identifiable on the first readable frame: a named
   speaker (player, object or offscreen), panel placement on the speaker's side,

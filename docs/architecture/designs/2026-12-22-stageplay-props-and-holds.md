@@ -79,9 +79,11 @@ character to carry, hold, wear or hand over something have no tool for it.
 ## Format (saved scene and screenplay)
 
 Both files gain two optional top-level arrays. They are omitted when empty,
-so every existing file decodes, round-trips and plays byte-identically.
-`VERSION` stays 10 and the screenplay stays at 8: both formats are
-unreleased, and older engines already reject them.
+so a canonical v10 scene without props decodes, round-trips and encodes
+byte-identically; that is the whole of the byte-identity claim. `VERSION`
+stays 10 and the screenplay stays at 8. A scene that has props is rejected
+by an engine from before this change (its strict reader sees unknown
+fields); the reference says so.
 
 ```json
 "props": [{"id": "sitar", "name": "Sitar", "picture": "props/sitar.png",
@@ -154,9 +156,13 @@ screenplay round trips with and without props, and undo/redo.
 - Format: scene and screenplay `props`/`holds`, compiler, decompiler and
   validation with clear errors (unknown holder or item, a Live object as an
   item, a missing picture, too many colours).
-- In-engine editor: *Add picture prop* (file, frame size, origin, delay),
-  prop keys through the Posed object key form, and *Hold / hand over* and
-  *Drop here* at the playhead, each one undo step.
+- In-engine editor: the controller's revisions are whole scenes, so props
+  survive every document edit, undo/redo and save, a props-only edit marks the
+  scene dirty, and the preview cache is keyed on the props too. Removing a
+  holder or shortening the scene drops what it strands, and undo restores it.
+  Authoring props in the editor UI (*Add picture prop*, *Hold / hand over*,
+  *Drop here*) is a follow-up PR; until then props are written in the
+  screenplay.
 - Tool and skill: `stageplay-authoring` skill, the reference and the
   directing guide.
 - Example: `examples/stageplay-demo` sitar prop and a short scene. The clip
@@ -165,7 +171,17 @@ screenplay round trips with and without props, and undo/redo.
 
 ## Later
 
-Per-holder-frame grip points (the hand follows the walk cycle); masks that
+Measured on the sitar clip (Sonic, S1 GHZ1): a fixed offset reads as held
+when standing, walking, running, skidding and turning in both directions, and
+native foreground covers holder and item together. It looks pasted on in two
+ways: the item doesn't bob with the run cycle (the torso moves 1–2 px), and it
+doesn't tilt when the holder rotates on a slope.
+
+Per-holder-frame grip points (the hand follows the walk cycle): an optional
+table on a hold from the holder's mapping frame to a dx/dy correction, about
+150 lines across format, compiler and runtime plus tests, roughly half a day;
+the runtime already reads the live sprite each frame. Slope tilt; masks that
 draw the holder's hands over the item; multi-line (≤4 × 15 colour) pictures;
 scaled props; holds on cast players (Tails carrying Sonic is native already);
-desktop-editor panel wiring; the optional Java API above.
+desktop-editor panel wiring; in-engine editor UI for props and holds; the
+optional Java API above.

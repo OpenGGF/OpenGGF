@@ -103,6 +103,7 @@ public final class StageplayTool {
                 var scene = StageplayScriptCompiler.compileScene(read(input, StageplayScriptCompiler.MAX_BYTES));
                 // Relative resources retain their meaning only beside the source recipe.
                 requireAssetRoot(scene, input, out, "Compile scenes with relative assets beside their screenplay");
+                checkPictures(scene, input.toAbsolutePath().normalize().getParent());
                 publish(out, StageplayStore.encode(scene));
                 yield summary(scene);
             }
@@ -117,6 +118,7 @@ public final class StageplayTool {
             case "validate", "inspect" -> {
                 allow(flags, "scene", "frame");
                 var scene = StageplayStore.readScene(path(flags, "scene"));
+                checkPictures(scene, path(flags, "scene").toAbsolutePath().normalize().getParent());
                 var document = scene.document();
                 var report = summary(scene);
                 report.put("validation", "document structure; render preflights ROMs, sets, poses, dialogue layout and audio/image assets");
@@ -344,6 +346,21 @@ public final class StageplayTool {
         result.put("objectActors", document.objectActors());
         result.put("worldCommands", document.worldCommands());
         return result;
+    }
+
+    /** Every prop picture must exist beside the scene and fit native art (frames, colours, alpha). */
+    private static void checkPictures(com.openggf.stageplay.StageplayScene scene, Path folder) throws IOException {
+        for (var prop : scene.staging().props()) {
+            Path picture = folder.resolve(prop.picture()).normalize();
+            if (!picture.startsWith(folder) || !Files.isRegularFile(picture, LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Prop " + prop.id() + ": picture " + prop.picture() + " was not found beside the scene");
+            try {
+                com.openggf.stageplay.runtime.StageplayPropArt.decode(prop,
+                        read(picture, (int) com.openggf.stageplay.runtime.StageplayAssets.MAX_ENCODED_BYTES));
+            } catch (IOException invalid) {
+                throw new IOException("Prop " + prop.id() + ": " + invalid.getMessage(), invalid);
+            }
+        }
     }
 
     private static void requireAssetRoot(com.openggf.stageplay.StageplayScene scene, Path input, Path out, String message)

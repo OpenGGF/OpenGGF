@@ -51,7 +51,8 @@ public record StageplayStaging(List<Prop> props, List<Hold> holds) {
         Map<String, Integer> lastFrame = new HashMap<>();
         for (var hold : holds) {
             Integer before = lastFrame.put(hold.item(), hold.frame());
-            require(before == null || before < hold.frame(), "Two holds of " + hold.item() + " share a frame");
+            require(before == null || before < hold.frame(),
+                    "Two holds of " + hold.item() + " share frame " + hold.frame() + " (" + hold.id() + ")");
         }
     }
 
@@ -93,6 +94,14 @@ public record StageplayStaging(List<Prop> props, List<Hold> holds) {
      * role is never Live while it is held.
      */
     public void validate(StageplayDocument document) {
+        validate(document, frame -> "frame " + frame);
+    }
+
+    /**
+     * As {@link #validate(StageplayDocument)}; {@code where} names a scene frame in messages (the
+     * screenplay compiler names the shot and its local frame).
+     */
+    public void validate(StageplayDocument document, java.util.function.IntFunction<String> where) {
         Set<String> documentIds = new HashSet<>();
         Set<String> players = new HashSet<>();
         Map<String, StageplayDocument.ObjectActor> objects = new HashMap<>();
@@ -108,22 +117,24 @@ public record StageplayStaging(List<Prop> props, List<Hold> holds) {
         for (var track : document.puppets()) track.commands().forEach(v -> documentIds.add(v.id()));
         for (var actor : document.objectActors()) actor.commands().forEach(v -> documentIds.add(v.id()));
         for (var prop : props) {
-            require(!documentIds.contains(prop.id()), "Duplicate id: " + prop.id());
-            require(prop.keys().getLast().frame() < document.durationFrames(), "Prop key exceeds scene duration: " + prop.id());
+            require(!documentIds.contains(prop.id()), "Prop " + prop.id() + " reuses the id of another scene item");
+            require(prop.keys().getLast().frame() < document.durationFrames(),
+                    "Prop " + prop.id() + " has a key after the scene ends (" + where.apply(prop.keys().getLast().frame()) + ")");
         }
         Set<String> items = new HashSet<>();
         for (var hold : holds) {
-            require(!documentIds.contains(hold.id()), "Duplicate id: " + hold.id());
-            require(hold.frame() < document.durationFrames(), "Hold exceeds scene duration: " + hold.id());
-            require(prop(hold.item()) != null || objects.containsKey(hold.item()),
-                    "Hold item must be a prop or object role: " + hold.item());
+            require(!documentIds.contains(hold.id()), "Hold " + hold.id() + " reuses the id of another scene item");
+            require(hold.frame() < document.durationFrames(), "Hold " + hold.id() + " starts after the scene ends");
+            require(prop(hold.item()) != null || objects.containsKey(hold.item()), where.apply(hold.frame())
+                    + ": hold item " + hold.item() + " is not a prop or object role");
             items.add(hold.item());
         }
         for (var hold : holds) {
             if (hold.holder().isEmpty()) continue;
-            require(players.contains(hold.holder()) || objects.containsKey(hold.holder()),
-                    "Hold holder must be a player or object role: " + hold.holder());
-            require(!items.contains(hold.holder()), "A held item cannot hold another item: " + hold.holder());
+            require(players.contains(hold.holder()) || objects.containsKey(hold.holder()), where.apply(hold.frame())
+                    + ": holder " + hold.holder() + " is not a player or object role");
+            require(!items.contains(hold.holder()), where.apply(hold.frame()) + ": " + hold.holder()
+                    + " is held elsewhere in the scene, so it cannot hold " + hold.item());
         }
         // A held object role is directed, never Live: its own behaviour would fight the holder.
         for (var item : items) {
@@ -138,10 +149,12 @@ public record StageplayStaging(List<Prop> props, List<Hold> holds) {
                 for (var key : actor.keys()) {
                     if (key.frame() <= hold.frame()) inForce = key;
                     else if (key.frame() < end) require(!key.visible() || key.mode() != ObjectMode.FREE,
-                            "Held object " + item + " cannot be Live while held (frame " + key.frame() + ")");
+                            where.apply(key.frame()) + ": object " + item + " turns Live while " + hold.holder()
+                                    + " holds it; keep it Held or Posed until a drop");
                 }
                 require(inForce == null || !inForce.visible() || inForce.mode() != ObjectMode.FREE,
-                        "Held object " + item + " must be Held or Posed when " + hold.id() + " starts");
+                        where.apply(hold.frame()) + ": object " + item + " is Live when " + hold.holder()
+                                + " takes it; give it a Held or Posed key at or before the hold");
             }
         }
     }

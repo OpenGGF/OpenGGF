@@ -146,7 +146,7 @@ public final class StageplayStore {
             StageplayStaging staging = StageplayStagingJson.take(object);
             return new StageplayScene(JSON.treeToValue(object, StageplayDocument.class), staging);
         } catch (IllegalArgumentException error) {
-            throw new IOException("Invalid Stageplay document", error);
+            throw new IOException("Invalid Stageplay document: " + error.getMessage(), error);
         }
     }
 
