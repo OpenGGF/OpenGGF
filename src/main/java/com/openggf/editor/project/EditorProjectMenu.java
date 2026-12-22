@@ -157,9 +157,7 @@ public final class EditorProjectMenu {
 
     // The standard HUD is 3x: 36px rows, 18px section gaps and 21px before buttons.
     private static final int ROW_TOP = 44, ROW_HEIGHT = 12, HEADING_GAP = 6, HEADING_HEIGHT = 16,
-            BUTTON_GAP = 7, ROW_BOTTOM = 205;
-    /** An action with a note: label and quieter consequence line, as the hub's Advanced page reads. */
-    private static final int NOTE_ROW_HEIGHT = 22;
+            BUTTON_GAP = 7, ROW_GAP = 4, BUTTON_HEIGHT = 20;
 
     /** Immutable presentation shared with desktop chrome; canonical values stay separate from labels. */
     public record FormField(Field field, String value, String display, List<String> optionLabels, String unit,
@@ -417,14 +415,15 @@ public final class EditorProjectMenu {
         var pointer = MenuInput.pointer(input, width, 224);
         if (pointer.inside()) selected = Math.clamp(selected - pointer.wheel(), 0, count - 1);
         boolean clicked = false;
-        int first = firstVisible();
-        var rows = formRows(); int pointerY = rowsTop();
-        for (int i = first; i < visibleEnd(first); i++) {
-            pointerY += gapBefore(i,rows);
-            if (pointer.over(9, pointerY, width - 18, rowHeight(i, rows)) && pointer.leftPressed()) {
-                selected = i; clicked = true;
+        if (pointer.inside() && pointer.leftPressed()) {
+            var layout = new RowLayout();
+            for (var row : layout.visible) {
+                if (pointer.over(9, row.top(), width - 18, row.height())) {
+                    selected = row.index();
+                    clicked = true;
+                    break;
+                }
             }
-            pointerY += rowHeight(i, rows);
         }
         if (previous != selected) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
         if (MenuInput.accept(input) || clicked) activate();
@@ -498,7 +497,8 @@ public final class EditorProjectMenu {
         if (submit != null && index==rows.size()) return BUTTON_GAP;
         if (submit != null && index<rows.size() && rows.get(index).section()!=null) return HEADING_GAP;
         if (submit != null && index<rows.size() && rows.get(index).heading()!=null) return Math.max(HEADING_HEIGHT, rowPitch() + 4);
-        if (submit == null && index==primaryAction) return BUTTON_GAP;
+        if (submit == null && primaryAction >= 0 && (index == primaryAction || index == primaryAction + 1))
+            return BUTTON_GAP;
         return 0;
     }
     private static int headerRule() { return Math.max(25, 14 + MenuChrome.labelLineHeight()); }
@@ -507,27 +507,66 @@ public final class EditorProjectMenu {
     private static int footerTop() { return Math.min(207, 224 - MenuChrome.compactLineHeight() - 6); }
     private static int statusY() { return footerTop() - MenuChrome.compactLineHeight() - 4; }
     private static int rowPitch() { return Math.max(ROW_HEIGHT, MenuChrome.compactLineHeight() + 4); }
-    /** Native notes keep their 9px leading; taller scripts grow by their measured ink pitch. */
-    private static int actionNotePitch() { return Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight() + 1); }
-    private int rowHeight(int index, List<Row> rows) {
-        if (submit == null) return index < actions.size() && index != primaryAction
-                && !actions.get(index).note().isEmpty() ? Math.max(NOTE_ROW_HEIGHT, 2 * actionNotePitch() + 4) : rowPitch();
-        return index < rows.size() && rows.get(index).field() != null && multiline.contains(rows.get(index).field().key()) ? 2 * rowPitch() : rowPitch();
-    }
+    private static int actionNotePitch() { return Math.max(10, MenuChrome.compactLineHeight()); }
+
     private int rowCount() { return submit == null ? actions.size() : formRows().size() + 1; }
-    private int visibleEnd(int first) {
-        var rows = formRows(); int y = rowsTop(), end = first;
-        while (end < rowCount()) {
-            int height = rowHeight(end, rows) + gapBefore(end,rows);
-            if (y + height > (error == null && statusLine.isEmpty() ? footerTop() - 2 : statusY() - 4)) break;
-            y += height; end++;
+    private int rowsBottom() { return error == null && statusLine.isEmpty() ? footerTop() - 2 : statusY() - 4; }
+
+    private record VisibleRow(int index, int top, int height) { }
+
+    /** Rendering and hit testing use the same page, including space outside the button frame. */
+    private final class RowLayout {
+        final List<Row> rows = formRows();
+        final int count = submit == null ? actions.size() : rows.size() + 1;
+        final int buttonHeight;
+        final int spacing;
+        final List<VisibleRow> visible = new java.util.ArrayList<>();
+
+        RowLayout() {
+            // Compact the fields first. Shrink Apply only if the button itself would overflow.
+            int available = rowsBottom() - rowsTop();
+            int fullButton = Math.max(BUTTON_HEIGHT, rowPitch());
+            if (submit == null) {
+                buttonHeight = fullButton;
+                spacing = ROW_GAP;
+            } else {
+                int room = available - BUTTON_GAP;
+                for (int i = 0; i < rows.size(); i++)
+                    room -= gapBefore(i, rows) + fieldHeight(rows.get(i));
+                buttonHeight = room >= fullButton ? fullButton : rowPitch();
+                spacing = room >= fullButton + rows.size() * ROW_GAP ? ROW_GAP : 0;
+            }
+
+            // Fill backwards to the earliest row that keeps the selection on screen.
+            int first = selected;
+            int remaining = available - height(first) - gapBefore(first, rows);
+            while (first > 0) {
+                remaining -= height(first - 1) + gapBefore(first - 1, rows);
+                if (remaining < 0) break;
+                first--;
+            }
+            int y = rowsTop();
+            for (int i = first; i < count; i++) {
+                y += gapBefore(i, rows);
+                int height = height(i);
+                if (y + height > rowsBottom() && i > selected) break;
+                visible.add(new VisibleRow(i, y, height));
+                y += height;
+            }
         }
-        return end;
-    }
-    private int firstVisible() {
-        int first = 0;
-        while (selected >= visibleEnd(first) && first < selected) first++;
-        return first;
+
+        private int fieldHeight(Row row) {
+            return row.field() != null && multiline.contains(row.field().key()) ? 2 * rowPitch() : rowPitch();
+        }
+
+        int height(int index) {
+            if (submit != null) {
+                if (index == rows.size()) return buttonHeight;
+                return fieldHeight(rows.get(index)) + spacing;
+            }
+            if (index == primaryAction) return buttonHeight;
+            return actions.get(index).note().isEmpty() ? rowPitch() + spacing : MenuChrome.actionRowHeight();
+        }
     }
     private String displayValue(Field field, String value) {
         var labels = valueLabels.get(field.key());
@@ -567,7 +606,7 @@ public final class EditorProjectMenu {
         for (int i = start; i < end; i++) {
             String label = MenuStyle.fit(labels.get(i), valueWidth() - 10);
             int w = MenuChrome.compactWidth(label) + 10;
-            if (i == selectedOption) MenuStyle.fill(font, x, y - 1, w, rowPitch() - 2, .12f, .31f, .39f, 1);
+            if (i == selectedOption) MenuStyle.fill(font, x, y - MenuChrome.compactMetrics().above() - 1, w, rowPitch() - 2, .12f, .31f, .39f, 1);
             MenuStyle.text(font, label, x + 5, y, w - 10, i == selectedOption ? .65f : .4f, i == selectedOption ? .94f : .47f, i == selectedOption ? 1 : .55f);
             x += w;
         }
@@ -578,16 +617,23 @@ public final class EditorProjectMenu {
         int first = Math.floorMod(chromeFrame / 150, (lines.size() + 1) / 2) * 2;
         return lines.subList(first, Math.min(lines.size(), first + 2));
     }
+    // Numeric pairs have no strong character. Keep X before Y and current before total
+    // in RTL menus, without adding directional marks to the editable or saved values.
+    private static String numericDisplay(String value) {
+        return HostText.shared().shape(value, TextFace.COMPACT, HostTextContext.current()).rightToLeft()
+                ? "\u200E" + value : value;
+    }
+
     private void drawValue(PixelFont font, Field field, int y) {
         var view = fieldView(field);
         if (view.multiline()) {
             var lines = previewLines(view.display(), Math.max(1, valueWidth()));
             for (int i = 0; i < lines.size(); i++) MenuStyle.text(font, lines.get(i), valueColumn(), y + i * rowPitch(), valueWidth(), .88f, .92f, .98f);
         } else if (view.partner() != null) {
-            MenuStyle.text(font, view.display(), valueColumn(), y, valueWidth(), .88f, .92f, .98f);
+            MenuStyle.text(font, numericDisplay(view.display()), valueColumn(), y, valueWidth(), .88f, .92f, .98f);
         } else if (!field.choices().isEmpty()) options(font, field, y);
         else if (view.value().matches("-?\\d+(\\.\\d+)?")) {
-            String unit = view.unit(), value = coordinate(view.value());
+            String unit = view.unit(), value = numericDisplay(coordinate(view.value()));
             MenuStyle.text(font, value, valueColumn(), y, valueWidth(), .88f, .92f, .98f);
             if (!unit.isEmpty()) MenuStyle.text(font, unit, valueColumn()+MenuChrome.compactWidth(value)+6, y, valueWidth()-MenuChrome.compactWidth(value)-6, .4f, .48f, .58f);
         } else MenuStyle.text(font, view.display(), valueColumn(), y, valueWidth(), .88f, .92f, .98f);
@@ -599,25 +645,27 @@ public final class EditorProjectMenu {
         if (details != null) { details.render(font, this.width); return; }
         if (textEditor != null) { textEditor.render(font, this.width); return; }
         MenuChrome.background(font, this.width);
-        int first = firstVisible(), end = visibleEnd(first);
-        boolean scrolling = first > 0 || end < rowCount();
-        String position = scrolling ? (selected + 1) + " / " + rowCount() : null;
+        var layout = new RowLayout();
+        boolean scrolling = layout.visible.size() < layout.count;
+        String position = scrolling ? numericDisplay((selected + 1) + " / " + layout.count) : null;
         int titleRoom = this.width - 18 - (position == null ? 0 : MenuChrome.tagWidth(position) + 10);
         MenuChrome.header(font, this.width, MenuChrome.fitLabel(title.toUpperCase(java.util.Locale.ROOT), titleRoom), position);
         MenuChrome.compact(font, hint(subtitle, this.width - 24), 12, subtitleY(), MenuChrome.MUTED);
-        int y = rowsTop();
-        var rows = formRows();
-        for (int i = first; i < end; i++) {
+        var rows = layout.rows;
+        int above = MenuChrome.compactMetrics().above();
+        for (var slot : layout.visible) {
+            int i = slot.index(), y = slot.top(), height = slot.height();
             var row = i < rows.size() ? rows.get(i) : null;
             if (submit != null && row != null && row.heading() != null) {
-                MenuChrome.section(font, row.heading().toUpperCase(java.util.Locale.ROOT), 15, y + HEADING_GAP, this.width - 30);
+                int headingY = y - gapBefore(i, rows) + HEADING_GAP + above;
+                MenuChrome.section(font, row.heading().toUpperCase(java.util.Locale.ROOT), 15, headingY, this.width - 30);
             }
-            y += gapBefore(i,rows);
-            int height = rowHeight(i, rows);
             // A button row shows focus on the button itself rather than a second frame around it.
             boolean buttonRow = submit == null ? i == primaryAction : i == rows.size();
+            int textY = y + layout.spacing / 2 + 2 + above;
             if (i == selected && !buttonRow) {
-                MenuChrome.focus(font, 12, y, this.width - 24, height, chromeFrame);
+                int inset = Math.max(1, layout.spacing / 2);
+                MenuChrome.focus(font, 12, y + inset, this.width - 24, height - 2 * inset, chromeFrame);
             }
             if (submit == null) {
                 String label=actionLabels.getOrDefault(i,actions.get(i).label());
@@ -627,9 +675,9 @@ public final class EditorProjectMenu {
                     MenuChrome.button(font,15,y,w,height,label,i==selected,true,chromeFrame);
                 } else {
                     // A chevron marks rows that open another page, like folders in the path browser.
-                    MenuChrome.compact(font,MenuChrome.fitCompact(label,this.width-44),18,y+2,i==selected?MenuChrome.WHITE:MenuChrome.TEXT);
+                    MenuChrome.compact(font,MenuChrome.fitCompact(label,this.width-44),18,textY,i==selected?MenuChrome.WHITE:MenuChrome.TEXT);
                     String note=actions.get(i).note();
-                    if (!note.isEmpty()) MenuChrome.compact(font,MenuChrome.fitCompact(note,this.width-44),18,y+2+actionNotePitch(),
+                    if (!note.isEmpty()) MenuChrome.compact(font,MenuChrome.fitCompact(note,this.width-44),18,textY+actionNotePitch(),
                             i==selected?MenuChrome.MUTED:MenuChrome.DIM);
                     MenuChrome.triangle(font,this.width-24,y+(height-6)/2,3,'R',i==selected?MenuChrome.GOLD:MenuChrome.DIM,1f);
                 }
@@ -640,20 +688,19 @@ public final class EditorProjectMenu {
             } else if (row.section() != null) {
                 String section = row.section();
                 MenuChrome.compact(font, MenuChrome.fitCompact((expanded.contains(section) ? "- " : "+ ") + section, valueColumn() - 26),
-                        18, y + 2, MenuChrome.CYAN);
-                if (!expanded.contains(section)) MenuChrome.compact(font, MenuChrome.fitCompact(sectionSummary(section), valueWidth()), valueColumn(), y + 2, MenuChrome.DIM);
+                        18, textY, MenuChrome.CYAN);
+                if (!expanded.contains(section)) MenuChrome.compact(font, MenuChrome.fitCompact(sectionSummary(section), valueWidth()), valueColumn(), textY, MenuChrome.DIM);
             } else {
                 if (row.group() != null) MenuChrome.fill(font, 15, y, 1, height, MenuChrome.EDGE);
                 int labelX = row.group() == null ? 18 : 22;
-                MenuChrome.compact(font, MenuChrome.fitCompact(row.field().label(), valueColumn() - labelX - 8), labelX, y + 2,
+                MenuChrome.compact(font, MenuChrome.fitCompact(row.field().label(), valueColumn() - labelX - 8), labelX, textY,
                         i == selected ? MenuChrome.WHITE : MenuChrome.MUTED);
-                drawValue(font, row.field(), y + 2);
+                drawValue(font, row.field(), textY);
             }
-            y += height;
         }
         if (scrolling) MenuChrome.scrollbar(font, this.width - 10, rowsTop(),
-                (error == null && statusLine.isEmpty() ? footerTop() - 2 : statusY() - 4) - rowsTop(),
-                first, end - first, rowCount());
+                rowsBottom() - rowsTop(),
+                layout.visible.getFirst().index(), layout.visible.size(), layout.count);
         // Status and errors use the shared tone icons and colours above the footer.
         if (error == null && !statusLine.isEmpty()) {
             var color = switch (tone) { case ERROR -> MenuChrome.RED; case WARNING -> MenuChrome.AMBER;

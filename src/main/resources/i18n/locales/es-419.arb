@@ -1068,5 +1068,157 @@
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
+  },
+  "editor.stageplay_props.action": "Accesorios: sostener y soltar",
+  "@editor.stageplay_props.action": {
+    "x-openggf": {
+      "sourceHash": "b40495290aa6f737ffa6305cb629b2927d38ca4c9e9967bbdbda415287357a8f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.title": "Accesorios: sostener y soltar",
+  "@editor.stageplay_props.title": {
+    "x-openggf": {
+      "sourceHash": "83f1010fddecd555554dea6c47c247ddc2603b2b2cfb86d792f3d837ae7a4b3c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.subtitle": "Elige qué accesorio sostener, pasar o soltar en el cabezal",
+  "@editor.stageplay_props.subtitle": {
+    "x-openggf": {
+      "sourceHash": "5a2cdc71be22b015f5ed2d8e939a6390460008a3448119408b425f6e848818ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.empty": "Elige un PNG de la carpeta de escena y agrega un accesorio",
+  "@editor.stageplay_props.empty": {
+    "x-openggf": {
+      "sourceHash": "63f9aca32fafba253d161fac93bbd638952ce579c036a5dcccd188751ba45c88",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.add_picture_prop": "Agregar accesorio de imagen",
+  "@editor.stageplay_props.add_picture_prop": {
+    "x-openggf": {
+      "sourceHash": "df50b58f8f4c568848d4445c1575f580ea4abc35267c004b3d928fdfeb9629d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds": "Eventos de sostener",
+  "@editor.stageplay_props.holds": {
+    "x-openggf": {
+      "sourceHash": "1fa14ec5f449ba5fb1acb255642ede5bf51ec7b875cbedd947882caef406119f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds_note": "Sostener y soltar: {count}",
+  "@editor.stageplay_props.holds_note": {
+    "x-openggf": {
+      "sourceHash": "1bc4ba770be1ebd0dbeab03f3e63d56a6c8b55cf50f290ca88ff0ffea4432aa7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds_help": "Elige un evento de sostener o soltar para quitarlo",
+  "@editor.stageplay_props.holds_help": {
+    "x-openggf": {
+      "sourceHash": "c4df80d4f3b75f3a98a205e53146b2e0cdd5aa6c903f4f49c5b3461a1dee310d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold": "Sostener o entregar aquí",
+  "@editor.stageplay_props.hold": {
+    "x-openggf": {
+      "sourceHash": "2a7c384e61e05c9ab2fe4eb3eb6d5a58eb4bc6f35dae75569bdaf6a02467e50b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.drop_note": "El accesorio queda donde está en el fotograma {frame}",
+  "@editor.stageplay_props.drop_note": {
+    "x-openggf": {
+      "sourceHash": "1aa65b23b83ba74336557739c87c1ea73a3094327d00b0855e553a454b3481f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove": "Quitar accesorio",
+  "@editor.stageplay_props.remove": {
+    "x-openggf": {
+      "sourceHash": "93ff37fc68fe05ff51eac1128a64346004b47d95be451bd7ed065acc91ba79cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove_note": "También quita sus eventos de sostener",
+  "@editor.stageplay_props.remove_note": {
+    "x-openggf": {
+      "sourceHash": "7bd0c8d85293b0b44ecece25eda568ec0daae45b980e4709fb83918e9473051e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.free": "Sin sostener",
+  "@editor.stageplay_props.free": {
+    "x-openggf": {
+      "sourceHash": "2a166bf3c2339bdd3ba4f7573440f8d9289ef5575afaf8a8adb10ce64b6631b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.add": "Agregar accesorio",
+  "@editor.stageplay_props.add": {
+    "x-openggf": {
+      "sourceHash": "b71fc59ea3274fe1fff44db816547f70560338b16dd62f98a699ad198f324dcc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold_title": "Sostener en el fotograma {frame}",
+  "@editor.stageplay_props.hold_title": {
+    "x-openggf": {
+      "sourceHash": "603122d9b41293d94a83b1d62935e91c40f75b7501c2fd10c6059991fd6f621f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.layer_front": "Al frente",
+  "@editor.stageplay_props.layer_front": {
+    "x-openggf": {
+      "sourceHash": "e41cfe5789bd5089ea3f57293f8ba9a6d221efb763cde0fcea535bf71f9ce759",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.apply_hold": "Sostener",
+  "@editor.stageplay_props.apply_hold": {
+    "x-openggf": {
+      "sourceHash": "982c49c05eaea5ece341c800bd465382ecb52635cf4b892e3c153803c1d4b40d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.no_holders": "Agrega un personaje u objeto que lo sostenga",
+  "@editor.stageplay_props.no_holders": {
+    "x-openggf": {
+      "sourceHash": "181c2cf084d06a3e27a646deef648e4607b3ac5ad4cca41317d3da135e6167f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.default_name": "Accesorio",
+  "@editor.stageplay_props.default_name": {
+    "x-openggf": {
+      "sourceHash": "eb69196920d47a8bbd830275e8cb7b9bbb417e680b8693e55d5b84d0031f2306",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
   }
 }

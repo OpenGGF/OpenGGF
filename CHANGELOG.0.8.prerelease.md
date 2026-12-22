@@ -3081,6 +3081,11 @@ under the matching area heading; see the
   within a pixel of each of its 300-odd keys.
   - Screenplays, scenes, the terminal tools, both editors' save, undo and preview, film export,
     mod playback and the campaign export all carry props and their pictures.
+  - The in-engine editor's **Props and holds** command adds a picture prop, holds or hands it
+    over at the playhead, drops it, and lists and removes holds, with keyboard, mouse and pad
+    like the other editor forms. Each change is one undo step. The menus are translated into
+    all 19 languages. Blank size and origin fields show the defaults, and the focus border
+    leaves the next row clear across the editor.
   - Scenes without props save byte for byte as before. A scene with props won't open in an
     older engine.
   - A prop or hold mistake in a screenplay names the shot, its frame and the item. `compile` and
