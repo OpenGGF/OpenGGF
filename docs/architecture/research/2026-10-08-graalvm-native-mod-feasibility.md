@@ -3326,3 +3326,68 @@ changes. Temporary experiment binaries, symbol sidecars, overlays and consumed
 raw diagnostics are removed after incorporating their results here; original
 prepared inputs, toolchains and unrelated artifacts remain intact. The existing
 worktree and local branch remain available to the lead.
+
+## Compact catalogs and the free Mac runner (2026-12-22)
+
+Shrinking resource files helps the download. The compiler still has to
+analyze the code the game and future mods can call. The [catalog comparison](../designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22)
+removed 33.6 MiB of uncompressed inputs and left the 30,514-entry member
+contract byte-identical to `021003f01b`. The [free Apple Silicon run at
+`3a5d6328d0`](https://github.com/OpenGGF/OpenGGF/actions/runs/50940144173/job/157267190889)
+packed all 20 languages, then reached the 45-minute timeout before GraalVM
+reported analysis completion. The [second run at
+`95c71feda3`](https://github.com/OpenGGF/OpenGGF/actions/runs/50949546215/job/157293613447)
+confirmed the 5 GiB heap, timed out at the same stage and skipped the package
+and upload steps.
+
+The [earlier per-type JDK trial at
+`96f1146fe6`](https://github.com/OpenGGF/OpenGGF/actions/runs/42208164126/job/127859926010)
+also hit its 20-minute limit with a 4.5 GiB heap. A timeout alone cannot tell
+us how much memory was resident or how much time went to collection.
+
+The following diagnostic builds ran locally on Linux x64 with the pinned
+Community toolchain, `-Os`, G1, three visible CPUs, compact object headers and
+runtime class loading. The starting point was the prepared native arguments
+from `021003f01b`, except where noted. The heap limits apply to the compiler.
+A local success would still need qualification on Apple Silicon.
+
+| Trial | Outcome |
+| --- | --- |
+| Experimental reachability analysis, 4 GiB, one worker | Stopped during analysis after 59.5 seconds out of 60 in garbage collection. |
+| Disable primitive tracking and predicates, 4.5 GiB, two workers | Java heap exhaustion during analysis. |
+| Split the JDK and application into image layers, 4 GiB | The builder rejected `BytecodeHandlerFeature` with `DISALLOW_LAYERED`. The mod interpreter requires it. |
+| File-backed 7 GiB heap at `3a5d6328d0`, 4.5 GiB process group limit and no swap | Stopped during analysis after 5m55s. The group had written 169 GB to disk. |
+| Narrow JDK and Jackson preservation, 4.25 GiB, one worker | Java heap exhaustion during analysis after 3m23s. |
+| Register individual members, keep only the JDK bootstrap packages and the two Jackson mappers, 4.5 GiB | Built in 5m46s at 5.50 GiB peak RSS. Passed both member audits. Boot failed at `Locale.getDefault(Locale.Category)`. An external mod aborted at `Objects.checkIndex`. |
+| Register individual members and preserve the referenced JDK classes at `95c71feda3`, 4.75 GiB | Built in 4m00s at 5.78 GiB peak RSS. Passed both audits, the catalog check, all three bundled mods and master discovery. The external mod aborted at `StringWriter()`. |
+| Full release preservation at `95c71feda3`, 5 GiB | Analysis reached 268,594 methods. The compiler ran out of Java heap before completing the next stage, 6m12s into the build. |
+| Register engine members individually, keep the full release JDK and Jackson settings at `95c71feda3`, 5 GiB | Built in 6m52s at 6.03 GiB peak RSS. Analysis reached 257,026 methods. The compiler spent 42.2% of the build in garbage collection. The member audit, packaged ICU check, all three bundled mods, master discovery and the external mod passed. |
+
+The narrow variants used the scanner from `96f1146fe6`. It preserved the
+same engine class bytes and added 47 JDK types to the audit. The 4.25 GiB
+trial preserved 788 JDK classes and the two Jackson mappers referenced by
+Time Attack. The 4.5 GiB trial replaced blanket engine preservation with
+`RuntimeReflection` registrations for the classes, methods, constructors and
+fields in the 30,561-entry audit. The 4.75 GiB trial also retained all
+788 JDK classes from the first trial plus `Locale.Category`.
+Both executables passed the original 30,514-entry audit as well.
+
+The last trial changed only the engine registration strategy relative to
+the full 5 GiB trial. It kept the original 30,514-entry audit, the engine
+class resources, both complete Jackson dependencies and every original JDK
+package. It set compact headers on the builder JVM. It did not reduce the
+runtime heap limit or remove dynamic class loading.
+
+The external control was [BootstrapControl.java](../../../tools/modding/native-linux/BootstrapControl.java),
+packaged after compilation and kept off the image classpath. The same mod JAR
+passed on the JVM and in the [Linux release artifact at
+`95c71feda3`](https://github.com/OpenGGF/OpenGGF/actions/runs/50949546215/job/157293613572).
+That Linux artifact also passed the packaged ICU check and registered Time
+Attack, Boss Rush and Mica and Talon. The last mod needs explicit enablement
+in disposable mod state. These checks cover registration. They do not
+exercise gameplay.
+
+Keep release qualification on the full contract. Finding every member by
+reflection does not prove that GraalVM compiled a callable method body for
+an external mod. Check the Mac job's own compile and artifact steps even when
+the workflow succeeds.
