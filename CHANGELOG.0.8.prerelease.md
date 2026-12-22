@@ -3271,8 +3271,9 @@ under the matching area heading; see the
   `SceneMusicPlayer.setPartEcho(delaySamples, feedback, send)`.
   A live crowd now rates how you are playing. About every eight bars it gives one to five
   stars for the stretch just played, on the same bands as the results screen (50, 70, 85 and
-  95 percent of note heads), and cheers: a muffled field crowd at one star up to a full
-  grandstand at five, each a little louder and all well under the song. Below a quarter of
+  95 percent of note heads), and cheers: a victory crowd at one star, a grandstand at two, an
+  arcade crowd at three, and at four and five a cheering crowd sampled the way Sonic 1 plays
+  its kick and Sonic 2 its clap, each a little louder and all well under the song. Below a quarter of
   the heads it stays silent and shows no stars. Switching on Star Power cheers too. The stars
   pop in at the top right, hold, then shrink to a small row. Co-op players count together, a
   local duel takes the better player and online each machine rates its own player. The
