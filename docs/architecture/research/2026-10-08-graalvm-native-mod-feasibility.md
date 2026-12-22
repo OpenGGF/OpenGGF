@@ -3375,6 +3375,14 @@ prove that a player can resume play. The separate
 [media check](../../../tools/native-image/README.md#live-rewind-in-a-packaged-build)
 uses ordinary controller inputs through an act, including a held rewind.
 
+The four act checks passed on Linux at `f7b3a2cdb3`, yet checking the
+generic arguments of fields with collection codecs found twelve more
+state classes. All twelve no-argument constructors were absent in that
+executable's member audit. The affected objects include Chemical Plant
+tubes and Launch Base drums. Follow collection arguments when preparing
+the image and compare the codec selected for each field against the JVM.
+Checking only for the presence of the map field missed this case.
+
 ## Compact catalogs and the free Mac runner (2026-12-22)
 
 Shrinking resource files helps the download. The compiler still has to

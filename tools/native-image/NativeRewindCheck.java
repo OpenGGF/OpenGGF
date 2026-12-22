@@ -30,6 +30,9 @@ final class NativeRewindCheck {
         if (args.length < 3 || args.length > 4) throw new IllegalArgumentException(
                 "--check-rewind s1|s2|s3k|scd media [input.bk2]");
         String game = args[1];
+        boolean needsMovie = game.equals("s1") || game.equals("s3k");
+        if (needsMovie != (args.length == 4)) throw new IllegalArgumentException(
+                needsMovie ? "Missing " + game + " input movie" : "Unexpected movie for " + game);
         Path media = Path.of(args[2]);
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         boolean team = game.equals("s2") || game.equals("s3k");
@@ -40,7 +43,6 @@ final class NativeRewindCheck {
         }
         switch (game) {
             case "s1", "s3k" -> {
-                if (args.length != 4) throw new IllegalArgumentException("Missing " + game + " input movie");
                 var movie = new Bk2MovieLoader().load(Path.of(args[3]));
                 // Green Hill's movie starts at power-on. Flying Battery's first input follows
                 // the initial object pass, which the cold level entry still has to run.

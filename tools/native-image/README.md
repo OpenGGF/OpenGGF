@@ -95,7 +95,9 @@ libraries still need appropriate JNI metadata; blanket exports are not provided.
 The explicit `--audit` command also checks the [packed UI catalogs](../../docs/guide/contributing/translations.md#how-translations-ship)
 and formats mod messages with the ICU data embedded in the executable.
 It compares the reflection metadata for rewind and JSON records against
-the build JVM, writes and reopens a cartridge slot and CD backup RAM in
+the build JVM, including the codec selected for each rewind field and
+the constructors for per-player state inside collections. It writes
+and reopens a cartridge slot and CD backup RAM in
 a new temporary directory, and checks editor save formats 1–3 and a
 multiplayer greeting. The JVM and native sample files must match. Normal
 startup never runs these write tests. When a new private record is used

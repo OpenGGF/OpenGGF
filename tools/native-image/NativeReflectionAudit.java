@@ -3,6 +3,8 @@ package com.openggf.tools.nativeimage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.game.rewind.schema.RewindCodecs;
+import java.lang.reflect.Field;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -22,6 +24,12 @@ public final class NativeReflectionAudit {
         contract.set("rewind", rewind);
         for (var entry : rewind) {
             Class<?> type = resolve(entry);
+            // A field can still be visible when the metadata for its contents is missing.
+            // Compare the codec chosen on the JVM, independently of the retained-type list.
+            for (var field : entry.path("fields")) {
+                Field member = type.getDeclaredField(field.required("name").asText());
+                ((ObjectNode) field).put("codec", codec(member));
+            }
             if (entry.path("allDeclaredConstructors").asBoolean()) {
                 ((ObjectNode) entry).put("constructors", type.getDeclaredConstructors().length);
             }
@@ -55,7 +63,14 @@ public final class NativeReflectionAudit {
             if (!entries.isArray() || entries.isEmpty()) throw new IllegalStateException("Empty inventory: " + group);
             for (var entry : entries) {
                 Class<?> type = resolve(entry);
-                for (var field : entry.path("fields")) type.getDeclaredField(field.required("name").asText());
+                for (var field : entry.path("fields")) {
+                    Field member = type.getDeclaredField(field.required("name").asText());
+                    String expected = field.required("codec").asText();
+                    String actual = codec(member);
+                    if (!expected.equals(actual)) {
+                        throw new IllegalStateException(member + " has codec " + actual + ", expected " + expected);
+                    }
+                }
                 for (var method : entry.path("methods")) {
                     String name = method.required("name").asText();
                     if (name.equals("<init>")) type.getDeclaredConstructor();
@@ -82,6 +97,10 @@ public final class NativeReflectionAudit {
 
     private static Class<?> resolve(JsonNode entry) throws ClassNotFoundException {
         return Class.forName(entry.required("name").asText(), false, NativeReflectionAudit.class.getClassLoader());
+    }
+
+    private static String codec(Field field) {
+        return RewindCodecs.codecFor(field).map(c -> c.getClass().getName()).orElse("none");
     }
 
     private static void checkRecord(Class<?> type, JsonNode expected) throws ReflectiveOperationException {
