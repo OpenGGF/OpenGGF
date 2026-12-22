@@ -363,8 +363,10 @@ under a tenth, so neither edge clicks. Send 0 stops feeding the echo and lets
 the repeats already ringing fade out. The echo hears the audible part: a whammied
 note repeats with its bend, and a muted part feeds nothing. A new delay applies
 once the echo is silent. Pause freezes the repeats, stop discards them, and the
-song clock, cues and `finished()` are unaffected. Hosts without the method
-ignore the call, so a mod keeps working there without the echo.
+song clock, cues and `finished()` are unaffected. A player implementation that
+does not support the echo inherits a default that ignores the call, but an
+older engine without the method throws `NoSuchMethodError`, so a mod that calls
+it needs an engine that has it.
 
 ```java
 // Star Power: dotted-eighth repeats at full send; release lets them ring out.

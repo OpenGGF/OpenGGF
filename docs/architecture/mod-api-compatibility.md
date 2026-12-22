@@ -1285,7 +1285,7 @@ runs a bounded ping-pong feedback delay over the selected part's audible residua
 (after part muting and whammy), with band-limited repeats, a smoothed send, a
 one-second line allocated once per player on first use and nothing allocated per
 audio callback. The backing, cues and song clock are untouched; the finite tail
-fades the repeats. Unsupported hosts ignore the call. The candidate pin gains
+fades the repeats. A player implementation that does not override it ignores the call. The candidate pin gains
 exactly one additive entry, with no removals. A mod built against it needs an
 engine with the method: on an older engine the call fails with `NoSuchMethodError`.
 
