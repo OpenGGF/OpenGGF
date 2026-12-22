@@ -19,6 +19,16 @@ public final class PerformanceAudio {
     private final boolean[] audible = {true,true};
     private final long[] lastCue = {Long.MIN_VALUE,Long.MIN_VALUE};
     private boolean bandAudible = true;
+    /**
+     * Star Power's arena echo: soft dotted-eighth repeats (three quarters of a beat) that fall in
+     * time with the song and sit under the tune as atmosphere. Measured on Casino Night's sitar
+     * part: the echo runs about 9 dB under the part, each repeat about 9 dB under the last, and
+     * above 300 Hz (a phone speaker) the part rises about 0.6 dB and the mix about 0.3 dB, with
+     * no clamped samples. Tune all three here; the host bounds them.
+     */
+    static final double ECHO_BEATS = .75, ECHO_FEEDBACK = .35, ECHO_SEND = .5;
+    private final int echoDelay;
+    private boolean echoing;
 
     public PerformanceAudio(SceneMusicPlayer player, ScenePreparedMusic music, Chart chart,
                             List<SceneMusicPart> parts, Role role, boolean local, boolean coop) {
@@ -38,6 +48,11 @@ public final class PerformanceAudio {
                     .sorted(Comparator.comparingLong(SceneNoteEvent::onsetSamples)).toList()));
         }
         sections = List.copyOf(selected);
+        echoDelay = echoDelay(chart.samplesPerBeat(), music.sampleRate());
+    }
+    /** {@link #ECHO_BEATS} of a beat, kept between a tenth of a second and the host's one-second line. */
+    static int echoDelay(long samplesPerBeat, int sampleRate) {
+        return (int) Math.max(Math.max(1, sampleRate / 10), Math.min(sampleRate, Math.round(samplesPerBeat * ECHO_BEATS)));
     }
     public void update(RhythmSession first, RhythmSession second, OnlineMatch peer, long now) {
         var events=first.drainFeedback();
@@ -61,7 +76,15 @@ public final class PerformanceAudio {
             }
         }
         player.setPartAudible(desired);bandAudible=desired;
+        // Both local players play the one selected part, so either one's Star Power fills the
+        // arena with it. An online partner's Star Power is not on the wire: each speaker hears
+        // its own player's moment.
+        boolean star=first.starActive() || second!=null && second.starActive();
+        if(star!=echoing) { player.setPartEcho(echoDelay,ECHO_FEEDBACK,star?ECHO_SEND:0); echoing=star; }
     }
+    /** Whether this performance has asked the host for Star Power's echo. */
+    public boolean echoing() { return echoing; }
+    public int echoDelaySamples() { return echoDelay; }
     private boolean events(List<RhythmSession.Feedback> events,int owner,long now,long judgmentNow,boolean choke,boolean sharedAudible) {
         for(var event:events) {
             boolean mistake=event.kind()==RhythmSession.FeedbackKind.STRIKE

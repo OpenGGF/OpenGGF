@@ -29,9 +29,18 @@ public final class HighwayView {
     /** Per-lane tick of the last struck note, for the ROM ring sparkle. */
     private final long[] struckAt = new long[5];
     private sitarhero.stage.StageEffects effects;
+    /** Per-lane tick of the last note struck under Star Power, whose rings echo like its sound. */
+    private final long[] echoAt = new long[5];
+    { java.util.Arrays.fill(echoAt, Long.MIN_VALUE / 2); }
+    /** Ticks between the Star Power echo's repeats, matching the audio's spacing. */
+    private int echoTicks = 32;
+    private static final int ECHO_REPEATS = 2;
 
     /** The game's own sparkle for hits, or null to keep the drawn rings. */
     public void effects(sitarhero.stage.StageEffects effects) { this.effects = effects; }
+
+    /** The Star Power echo's repeat spacing in ticks, so the rings fall with the sound. */
+    public void echoTicks(int ticks) { echoTicks = Math.max(BURST_TICKS, ticks); }
 
     /** Tick Star Power last switched on. */
     public long starAt() { return starAt; }
@@ -54,6 +63,10 @@ public final class HighwayView {
             burstLanes = struck; burstAt = ticks;
             for (int lane = 0; lane < struckAt.length; lane++) if ((struck & 1 << lane) != 0) struckAt[lane] = ticks;
         }
+        if (session.starActive() && struck != 0)
+            for (int lane = 0; lane < echoAt.length; lane++) if ((struck & 1 << lane) != 0) echoAt[lane] = ticks;
+        // Switching on rings out from every target, like the first chord into a hall.
+        if (session.starActive() && !starWasActive) java.util.Arrays.fill(echoAt, ticks);
         if (session.starActive() && !starWasActive) starAt = ticks;
         starWasActive = session.starActive();
         int streak = session.streak();
@@ -66,6 +79,7 @@ public final class HighwayView {
         burstAt = Long.MIN_VALUE / 2; milestoneAt = Long.MIN_VALUE / 2;
         starWasActive = false; starAt = Long.MIN_VALUE / 2;
         java.util.Arrays.fill(struckAt, Long.MIN_VALUE / 2);
+        java.util.Arrays.fill(echoAt, Long.MIN_VALUE / 2);
     }
 
     public void draw(SceneCanvas c, RhythmSession session, long position, int rate,
@@ -138,6 +152,17 @@ public final class HighwayView {
                 ring(c, laneX(mid, bottom, lane, lanes, settings.lefty(), top, height, width), bottom, radius,
                         alpha << 24 | (laneColor(lane) & 0xFFFFFF));
             if (drums && (burstLanes & 16) != 0) c.fill(x + 8, bottom + 9, width - 16, 7, alpha / 2 << 24 | 0xFFF3CB);
+        }
+        // Star Power's echo, seen: each struck target's ring returns at the sound's repeats,
+        // fainter each time. Reduced flashes keeps the rings dim and still.
+        for (int lane = 0; lane < lanes; lane++) for (int repeat = 1; repeat <= ECHO_REPEATS; repeat++) {
+            long age = ticks - echoAt[lane] - (long) repeat * echoTicks;
+            if (age < 0 || age >= BURST_TICKS) continue;
+            int alpha = (int) ((BURST_TICKS - age) * (settings.reducedFlashes() ? 60 : 230) / BURST_TICKS) >> (repeat - 1);
+            int radius = TARGET_RADIUS + 2 + (int) (settings.reducedFlashes() ? 0 : age + repeat * 2);
+            int ringX = laneX(mid, bottom, lane, lanes, settings.lefty(), top, height, width);
+            ring(c, ringX, bottom, radius, alpha << 24 | (SitarUi.CYAN & 0xFFFFFF));
+            if (!settings.reducedFlashes()) ring(c, ringX, bottom, radius + 1, alpha / 2 << 24 | (SitarUi.CYAN & 0xFFFFFF));
         }
         long shown = ticks - milestoneAt;
         boolean nativeType = SitarUi.nativeType(c);

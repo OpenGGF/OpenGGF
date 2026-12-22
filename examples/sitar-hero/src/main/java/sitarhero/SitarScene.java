@@ -39,7 +39,8 @@ import java.util.Map;
  * practice:..., local:SONG:ROLE:PERFORMER:DIFFICULTY:coop|versus, autoplay, rest:FROM:TO (the
  * autoplay demo leaves the notes between those song seconds unplayed), nohelp (footers drop
  * their key-help line, for footage; the status line stays), pause, resume,
- * retry, settings, menu/title, career, quick, records, help. Autoplay is a labelled
+ * retry, settings, menu/title, career, quick, records, help, star (charges Star Power to the
+ * half bar, so the autoplay demo switches it on at its next note). Autoplay is a labelled
  * tool-only performance, never a menu mode, and saves nothing.
  */
 public final class SitarScene implements ModScene, DebuggableScene {
@@ -262,6 +263,11 @@ public final class SitarScene implements ModScene, DebuggableScene {
             player = context.music().start(prepared, selectedParts, prepared.sampleRate() * 3);
             if (!calibratePending) performanceAudio = new sitarhero.audio.PerformanceAudio(player,prepared,chart,selectedParts,role,
                     local(),mode==Mode.LOCAL_COOP || mode==Mode.ONLINE_COOP);
+            if (performanceAudio != null) {
+                // Ticks run at 60 a second; the highway's echo rings keep the audio's repeat spacing.
+                int echoTicks = (int) (performanceAudio.echoDelaySamples() * 60L / prepared.sampleRate());
+                highway.echoTicks(echoTicks); highway2.echoTicks(echoTicks);
+            }
             controls.reset(context.physicalInput(), calibratePending || role.drums());
             controls2.reset(context.physicalInput(), calibratePending || role.drums());
             underruns = player.underrunCount();
@@ -1130,6 +1136,12 @@ public final class SitarScene implements ModScene, DebuggableScene {
         return switch (command) {
             case "autoplay" -> { autoplay = true; yield true; }
             case "nohelp" -> { keyHelp = false; yield true; }
+            case "star" -> {
+                if (player == null || session == null || !autoplay) yield false;
+                session.debugChargeStar();
+                if (session2 != null) session2.debugChargeStar();
+                yield true;
+            }
             case "pause" -> { if (player == null) yield false; pause(); yield true; }
             case "resume" -> { if (screen != Screen.PAUSED) yield false; resume(); yield true; }
             case "retry" -> { retry(); yield true; }
