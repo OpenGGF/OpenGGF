@@ -1,0 +1,82 @@
+formatVersion: 1
+# Crowd cheers. CrowdAudio.CLIPS_BY_RANK picks a clip for each star rank; every clip is
+# declared at every rank's level (crowd-r<rank>-<clip>) so re-ordering the table keeps the
+# level with the rank. Levels rise 1 dB a rank, from 23.5 dB to 19.5 dB under the clips'
+# solo loudness: the auditions sat 12.5 LU under the music at 21.5 dB. Sources: README.md.
+tracks: []
+sfx:
+  - id: crowd-r1-dpcm-s1-kick
+    assetPath: audio/crowd/dpcm-s1-kick.ogg
+    gain: 0.0668
+  - id: crowd-r1-dpcm-s2-clap
+    assetPath: audio/crowd/dpcm-s2-clap.ogg
+    gain: 0.0668
+  - id: crowd-r1-generated-arcade
+    assetPath: audio/crowd/generated-arcade.ogg
+    gain: 0.0668
+  - id: crowd-r1-native-victory
+    assetPath: audio/crowd/native-victory.ogg
+    gain: 0.0668
+  - id: crowd-r1-generated-grandstand
+    assetPath: audio/crowd/generated-grandstand.ogg
+    gain: 0.0668
+  - id: crowd-r2-dpcm-s1-kick
+    assetPath: audio/crowd/dpcm-s1-kick.ogg
+    gain: 0.075
+  - id: crowd-r2-dpcm-s2-clap
+    assetPath: audio/crowd/dpcm-s2-clap.ogg
+    gain: 0.075
+  - id: crowd-r2-generated-arcade
+    assetPath: audio/crowd/generated-arcade.ogg
+    gain: 0.075
+  - id: crowd-r2-native-victory
+    assetPath: audio/crowd/native-victory.ogg
+    gain: 0.075
+  - id: crowd-r2-generated-grandstand
+    assetPath: audio/crowd/generated-grandstand.ogg
+    gain: 0.075
+  - id: crowd-r3-dpcm-s1-kick
+    assetPath: audio/crowd/dpcm-s1-kick.ogg
+    gain: 0.0841
+  - id: crowd-r3-dpcm-s2-clap
+    assetPath: audio/crowd/dpcm-s2-clap.ogg
+    gain: 0.0841
+  - id: crowd-r3-generated-arcade
+    assetPath: audio/crowd/generated-arcade.ogg
+    gain: 0.0841
+  - id: crowd-r3-native-victory
+    assetPath: audio/crowd/native-victory.ogg
+    gain: 0.0841
+  - id: crowd-r3-generated-grandstand
+    assetPath: audio/crowd/generated-grandstand.ogg
+    gain: 0.0841
+  - id: crowd-r4-dpcm-s1-kick
+    assetPath: audio/crowd/dpcm-s1-kick.ogg
+    gain: 0.0944
+  - id: crowd-r4-dpcm-s2-clap
+    assetPath: audio/crowd/dpcm-s2-clap.ogg
+    gain: 0.0944
+  - id: crowd-r4-generated-arcade
+    assetPath: audio/crowd/generated-arcade.ogg
+    gain: 0.0944
+  - id: crowd-r4-native-victory
+    assetPath: audio/crowd/native-victory.ogg
+    gain: 0.0944
+  - id: crowd-r4-generated-grandstand
+    assetPath: audio/crowd/generated-grandstand.ogg
+    gain: 0.0944
+  - id: crowd-r5-dpcm-s1-kick
+    assetPath: audio/crowd/dpcm-s1-kick.ogg
+    gain: 0.1059
+  - id: crowd-r5-dpcm-s2-clap
+    assetPath: audio/crowd/dpcm-s2-clap.ogg
+    gain: 0.1059
+  - id: crowd-r5-generated-arcade
+    assetPath: audio/crowd/generated-arcade.ogg
+    gain: 0.1059
+  - id: crowd-r5-native-victory
+    assetPath: audio/crowd/native-victory.ogg
+    gain: 0.1059
+  - id: crowd-r5-generated-grandstand
+    assetPath: audio/crowd/generated-grandstand.ogg
+    gain: 0.1059

@@ -700,6 +700,8 @@ final class SitarScreens {
                 c.fill(half - 1, 37, 2, 158, 0xFF365E95);
             }
         }
+        // The crowd's stars use the top bar's right rows, clear of the title (fitted 130 short) and the mode below.
+        s.crowdView.draw(c, c.width() - 8, 1, now, s.reducedFlashes());
         countIn(c, position, rate);
         if (s.autoplay) SitarUi.text(c, m().text("hud.demo"), 14, 185, CYAN);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
@@ -786,10 +788,13 @@ final class SitarScreens {
             }
         }
         // The capture tools' scripted player is labelled on screen; it saves nothing.
+        // It sits under the crowd's lane, so the stars keep the same place with or without it.
         if (s.autoplay) {
             String auto = m().text("hud.autoplay");
-            SitarUi.overlay(c, auto, width - 12 - SitarUi.width(c, auto), 8, DIM);
+            SitarUi.overlay(c, auto, width - 12 - SitarUi.width(c, auto), 8 + s.crowdView.popHeight() + 4, DIM);
         }
+        // The crowd's stars take the top-right lane, above and outside the highway's narrow far end.
+        s.crowdView.draw(c, width - 12, 8, now, s.reducedFlashes());
         countIn(c, position, rate);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
         c.fill(0, 221, width, 3, 0xC0000000); c.fill(0, 221, (int) (width * progress), 2, SitarUi.CARD_YELLOW);
@@ -1226,6 +1231,7 @@ final class SitarScreens {
                         case 15 -> m().text("settings.row.edit_player");
                         case 16 -> m().text("settings.row.reduced_flashes");
                         case 17 -> m().text("settings.row.highway_speed");
+                        case 18 -> m().text("settings.row.crowd");
                         default -> m().text("settings.row.restore_defaults");
                     };
             if (!SitarUi.coversBlock(c, names[r])) rowsHost = true;
@@ -1255,6 +1261,7 @@ final class SitarScreens {
                         case 15 -> m().text("settings.value.player", Map.of("player", s.settingsSecond ? 2 : 1));
                         case 16 -> m().text(settings.reducedFlashes() ? "settings.value.on" : "settings.value.off");
                         case 17 -> settings.scrollSpeed() + "%";
+                        case 18 -> m().text(settings.crowd() ? "settings.value.on" : "settings.value.off");
                         default -> ">";
                     };
             boolean valHost = rowsHost && !SitarUi.coversBlock(c, value);

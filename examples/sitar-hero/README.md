@@ -327,6 +327,26 @@ for staging, the loop form in frames and beats, and the FM/PSG channel sections 
 instrument plays. Derive these from the ROM, not by ear. The catalogue design records
 describe the probes used. Then place it in a world.
 
+### The crowd
+
+About every eight bars, on a bar line, the crowd rates the stretch you just played: note
+heads hit out of heads judged since its last rating, on the results screen's bands (50, 70,
+85 and 95 percent for two to five stars; anything from a quarter up is one). Fewer than
+eight heads carry into the next stretch, and nothing is rated in the last bars before the
+results. Below a quarter the crowd is silent and shows no stars. Each rating pops five stars
+into the top-right corner, holds them, then shrinks them to a small row; with reduced
+flashes they arrive together. Each rank has its own cheer, slightly louder each star and
+well under the song, and switching on Star Power cheers at the current rank (three stars
+before the first rating). Cheers never start within three seconds of each other. Co-op
+players' heads count together, a local duel uses the better player's stretch, and online
+each machine rates its own player. **Crowd** in Settings turns the cheers off and keeps the
+stars. The rating is presentation only: final stars, grades, scores and records do not use
+it.
+
+`CrowdRating` judges the checkpoints from song position, `CrowdAudio.CLIPS_BY_RANK` picks the
+clip for each rank (re-order that one line; `audio/audio-manifest.yaml` declares every clip
+at every rank's level), and `CrowdView` draws the stars.
+
 ## Testing and captures
 
 The engine's test suite builds this mod from source and exercises it: `TestSitarHero*`
@@ -364,7 +384,8 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
 
 Besides `perform:...` and `autoplay`, the capture command `rest:FROM:TO` makes the autoplay
 demo leave the notes between those song seconds unplayed, so a capture can show the part
-drop out of the mix while the band plays on.
+drop out of the mix while the band plays on. More `:FROM:TO` pairs add more windows in one
+command, which stages the crowd's ranks: rest through part of a stretch to lower its rating.
 `nohelp` drops the footers' key-help line (keyboard and pad prompts) for footage. The
 status line stays, including the loader's progress and the results' "DEMO / RECORD NOT
 SAVED".
@@ -420,6 +441,20 @@ The [full-version design and verification record](../../docs/architecture/design
 and the [presentation polish record](../../docs/architecture/designs/2026-10-08-sitar-hero-presentation-polish.md)
 hold the engineering evidence. Pad polling has an observation timestamp; captures
 do not certify physical speaker or controller timing.
+
+## Sound credits
+
+The crowd cheers in `src/main/resources/audio/crowd/`:
+
+- `dpcm-s1-kick.ogg` and `dpcm-s2-clap.ogg`: an excerpt of FoolBoyMedia,
+  [Crowd Cheer](https://freesound.org/people/FoolBoyMedia/sounds/397434/) (CC0 1.0), re-encoded
+  through an offline 4-bit DPCM rendering at Sonic 1's kick and Sonic 2's clap sample rates.
+- `native-victory.ogg`: pumodi, [Victory 1](https://freesound.org/people/pumodi/sounds/150224/)
+  and [Victory 2](https://freesound.org/people/pumodi/sounds/150223/) (CC0 1.0).
+- `generated-arcade.ogg` and `generated-grandstand.ogg`: original procedural synthesis made for
+  this mod, offered under CC0 1.0.
+
+No game audio or sound-driver samples are used.
 
 ## Translate it
 
