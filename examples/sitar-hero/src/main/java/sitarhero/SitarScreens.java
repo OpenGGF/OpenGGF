@@ -695,8 +695,13 @@ final class SitarScreens {
                 drawPlayerHud(hud, s.session2, s.performer2, half, half);
                 drawLocalPerformer(c, session, 0, half, now);
                 drawLocalPerformer(c, s.session2, half, half, now);
+                // Each player's callouts stay on their own side of the divider (columns half-1 and half).
+                s.highway.area(0, half - 1);
+                s.highway2.area(half + 1, c.width());
                 s.highway.draw(c, session, position, rate, s.settings, s.role.drums(), lanes, 12, 77, half - 84, 107, now, m());
                 s.highway2.draw(c, s.session2, position, rate, s.settings2, s.role.drums(), lanes, half + 12, 77, half - 84, 107, now, m());
+                s.highway.wholeScreen();
+                s.highway2.wholeScreen();
                 c.fill(half - 1, 37, 2, 158, 0xFF365E95);
             }
         }
