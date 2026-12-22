@@ -100,24 +100,25 @@ public final class StageplayTool {
             }
             case "compile" -> {
                 allow(flags, "script", "out"); Path input = path(flags, "script"), out = path(flags, "out");
-                StageplayDocument document = StageplayScriptCompiler.compile(read(input, StageplayScriptCompiler.MAX_BYTES));
+                var scene = StageplayScriptCompiler.compileScene(read(input, StageplayScriptCompiler.MAX_BYTES));
                 // Relative resources retain their meaning only beside the source recipe.
-                requireAssetRoot(document, input, out, "Compile scenes with relative assets beside their screenplay");
-                publish(out, StageplayStore.encode(document));
-                yield summary(document);
+                requireAssetRoot(scene, input, out, "Compile scenes with relative assets beside their screenplay");
+                publish(out, StageplayStore.encode(scene));
+                yield summary(scene);
             }
             case "decompile" -> {
                 allow(flags, "scene", "out"); Path input = path(flags, "scene"), out = path(flags, "out");
-                StageplayDocument document = StageplayStore.read(input);
-                requireAssetRoot(document, input, out, "Decompile scenes with relative assets beside their canonical scene");
-                publish(out, StageplayScriptDecompiler.decompile(document));
+                var scene = StageplayStore.readScene(input);
+                requireAssetRoot(scene, input, out, "Decompile scenes with relative assets beside their canonical scene");
+                publish(out, StageplayScriptDecompiler.decompile(scene));
                 yield Map.of("screenplay", out.toAbsolutePath().toString(), "screenplayVersion", StageplayScriptCompiler.VERSION,
-                        "scene", summary(document));
+                        "scene", summary(scene));
             }
             case "validate", "inspect" -> {
                 allow(flags, "scene", "frame");
-                var document = StageplayStore.read(path(flags, "scene"));
-                var report = summary(document);
+                var scene = StageplayStore.readScene(path(flags, "scene"));
+                var document = scene.document();
+                var report = summary(scene);
                 report.put("validation", "document structure; render preflights ROMs, sets, poses, dialogue layout and audio/image assets");
                 if (flags.containsKey("frame")) {
                     int frame = Integer.parseInt(flags.get("frame"));
@@ -161,7 +162,8 @@ public final class StageplayTool {
     private static Object simulate(Map<String, String> flags) throws IOException {
         var paths = sourcePaths(flags, "scene", "out", "every");
         Path scene = path(flags, "scene").toAbsolutePath().normalize(), out = path(flags, "out");
-        var document = StageplayStore.read(scene);
+        var sceneData = StageplayStore.readScene(scene);
+        var document = sceneData.document();
         int every = Integer.parseInt(flags.getOrDefault("every", "1"));
         if (every < 1 || every > document.durationFrames()) throw new IOException("Invalid simulation sampling interval");
         if (paths.isEmpty()) throw new IOException("Simulation requires at least one --<game>-rom media path");
@@ -175,7 +177,7 @@ public final class StageplayTool {
                     for (int frame = 0; frame < document.durationFrames(); frame++) {
                         if (Thread.currentThread().isInterrupted())
                             throw new java.io.InterruptedIOException("Stageplay simulation cancelled");
-                        var actual = resources.resolveFrame(document, StageplayTimeline.sample(document, frame));
+                        var actual = resources.resolveFrame(sceneData, StageplayTimeline.sample(document, frame));
                         if (frame % every != 0) continue;
                         int at = frame;
                         writer.write(JSON.writeValueAsString(Map.of("frame", frame, "seconds", frame / 60.0,
@@ -313,6 +315,14 @@ public final class StageplayTool {
         }
     }
 
+    private static LinkedHashMap<String, Object> summary(com.openggf.stageplay.StageplayScene scene) {
+        var result = summary(scene.document());
+        if (!scene.staging().props().isEmpty()) result.put("props", scene.staging().props().stream().map(p ->
+                Map.of("id", p.id(), "name", p.name(), "picture", p.picture(), "keys", p.keys().size())).toList());
+        if (!scene.staging().holds().isEmpty()) result.put("holds", scene.staging().holds());
+        return result;
+    }
+
     private static LinkedHashMap<String, Object> summary(StageplayDocument document) {
         var result = new LinkedHashMap<String, Object>();
         result.put("name", document.name()); result.put("version", document.version());
@@ -336,9 +346,10 @@ public final class StageplayTool {
         return result;
     }
 
-    private static void requireAssetRoot(StageplayDocument document, Path input, Path out, String message)
+    private static void requireAssetRoot(com.openggf.stageplay.StageplayScene scene, Path input, Path out, String message)
             throws IOException {
-        boolean relative = !document.set().levelProject().isEmpty()
+        var document = scene.document();
+        boolean relative = !scene.staging().props().isEmpty() || !document.set().levelProject().isEmpty()
                 || document.sceneChanges().stream().anyMatch(c -> !c.set().levelProject().isEmpty())
                 || document.audio().stream().anyMatch(c -> !c.asset().isEmpty())
                 || document.dialogueSkins().stream().anyMatch(s -> !s.decorationAsset().isEmpty())

@@ -31,6 +31,10 @@ public final class StageplayController {
 
     /** Loads a document as saved and starts a fresh authoring/transport session. */
     public void replace(StageplayDocument value) {
+        // Editing only the document of a scene with props would save it without them.
+        if (StageplayStore.leftStagingBehind(value))
+            throw new IllegalArgumentException("This scene has picture props or holds, which this editor cannot keep yet;"
+                    + " edit it as a screenplay with the stageplay tool");
         document = Objects.requireNonNull(value, "document");
         savedDocument = value;
         undo.clear();

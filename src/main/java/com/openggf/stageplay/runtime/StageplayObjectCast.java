@@ -28,10 +28,31 @@ final class StageplayObjectCast implements AutoCloseable {
     private int commandIndex;
     private final Map<String, Boolean> badnikRoles = new HashMap<>();
     private final Map<String, Integer> initialFlags;
+    private final com.openggf.stageplay.StageplayStaging staging;
+    private final List<PropRole> props = new ArrayList<>();
+    /** Item id to its latest hold state; rebuilt each frame from the holds in force. */
+    private final Map<String, Carried> carried = new LinkedHashMap<>();
+    private final IdentityHashMap<VisualTemplate, Map<Variant, VisualTemplate>> retargeted = new IdentityHashMap<>();
 
     StageplayObjectCast(GameplayModeContext context, StageplayDocument document, SetSource source,
                         int start, int end, List<ObjectSpawn> originalObjects,
                         Map<String, VisualTemplate> templates, Map<String, Integer> initialFlags) {
+        this(context, document, com.openggf.stageplay.StageplayStaging.EMPTY, Map.of(), source, start, end,
+                originalObjects, templates, initialFlags);
+    }
+
+    StageplayObjectCast(GameplayModeContext context, StageplayDocument document,
+                        com.openggf.stageplay.StageplayStaging staging, Map<String, StageplayPropArt.Picture> pictures,
+                        SetSource source, int start, int end, List<ObjectSpawn> originalObjects,
+                        Map<String, VisualTemplate> templates, Map<String, Integer> initialFlags) {
+        this.staging = Objects.requireNonNull(staging);
+        for (var prop : staging.props()) {
+            if (prop.keys().stream().noneMatch(k -> k.frame() < end && k.visible())) continue;
+            var picture = pictures.get(prop.id());
+            if (picture == null) throw new IllegalArgumentException("Prop picture was not prepared: " + prop.id());
+            props.add(new PropRole(prop, picture, start));
+        }
+        for (var hold : staging.holds()) carried.putIfAbsent(hold.item(), new Carried());
         this.initialFlags = Map.copyOf(initialFlags);
         this.context = Objects.requireNonNull(context); this.source = source; this.start = start; this.end = end;
         for (var spawn : originalObjects) if (spawn.layoutIndex() >= 0) placements.put(PlacementIdentity.of(source.gameId(), source.zone(), source.act(), spawn), spawn);
@@ -237,6 +258,8 @@ final class StageplayObjectCast implements AutoCloseable {
             for (var role : roles) {
                 role.root = null; role.synthetic = false; role.removed = true; role.goal = null;
             }
+            // Props are the scene's own pictures, not level objects: they are placed again next frame.
+            for (var prop : props) { prop.root = null; prop.variant = null; }
         } else if (command.kind() == WorldCommandKind.CLEAR_BADNIKS) {
             for (var role : roles) if (isBadnik(role)) removeRole(role);
             direction.clearBadniks();
@@ -314,7 +337,11 @@ final class StageplayObjectCast implements AutoCloseable {
         return new Snapshot(commandIndex, roles.stream().map(role ->
                 new RoleSnapshot(role.actor.id(), role.synthetic, role.root == null || role.synthetic ? null
                         : objects.objectQuery().identityOf(role.root).orElse(null), role.keyIndex, role.commandIndex,
-                        role.phaseStart, role.removalFrame, role.visible, role.instantiated, role.removed, role.stopped, role.mode, role.x, role.y, role.goal, role.template)).toList());
+                        role.phaseStart, role.removalFrame, role.visible, role.instantiated, role.removed, role.stopped, role.mode, role.x, role.y, role.goal, role.template)).toList(),
+                props.stream().map(prop -> new PropSnapshot(prop.prop.id(), prop.root != null, prop.keyIndex, prop.phaseStart,
+                        prop.x, prop.y, prop.facing, prop.variant)).toList(),
+                carried.entrySet().stream().map(e -> new CarriedSnapshot(e.getKey(), e.getValue().holdFrame,
+                        e.getValue().held, e.getValue().dropped, e.getValue().x, e.getValue().y, e.getValue().facing)).toList());
     }
 
     void restore(Snapshot saved) {
@@ -332,9 +359,25 @@ final class StageplayObjectCast implements AutoCloseable {
             role.stopped = state.stopped();
             role.mode = state.mode(); role.x = state.x(); role.y = state.y(); role.goal = state.goal(); role.template = state.template();
         }
+        for (int i = 0; i < props.size(); i++) {
+            var prop = props.get(i); var state = saved.props().get(i);
+            if (!prop.prop.id().equals(state.id())) throw new IllegalStateException("Prop snapshot belongs to another cast");
+            prop.root = state.installed() ? direction.findVisual(prop.visualId()).orElseThrow() : null;
+            prop.keyIndex = state.keyIndex(); prop.phaseStart = state.phaseStart();
+            prop.x = state.x(); prop.y = state.y(); prop.facing = state.facing(); prop.variant = state.variant();
+        }
+        for (var state : saved.carried()) {
+            var value = carried.get(state.item());
+            value.holdFrame = state.holdFrame(); value.held = state.held(); value.dropped = state.dropped();
+            value.x = state.x(); value.y = state.y(); value.facing = state.facing();
+        }
     }
 
-    record Snapshot(int commandIndex, List<RoleSnapshot> roles) { }
+    record Snapshot(int commandIndex, List<RoleSnapshot> roles, List<PropSnapshot> props, List<CarriedSnapshot> carried) { }
+    private record PropSnapshot(String id, boolean installed, int keyIndex, int phaseStart, double x, double y,
+                                Facing facing, Variant variant) { }
+    private record CarriedSnapshot(String item, int holdFrame, boolean held, boolean dropped, double x, double y,
+                                   Facing facing) { }
     private record RoleSnapshot(String id, boolean synthetic, ObjectRefId root, int keyIndex, int commandIndex,
                                 int phaseStart, int removalFrame, boolean visible, boolean instantiated, boolean removed, boolean stopped, ObjectMode mode,
                                 double x, double y, ObjectCommand goal, VisualTemplate template) { }
@@ -389,6 +432,188 @@ final class StageplayObjectCast implements AutoCloseable {
             while (commandIndex < actor.commands().size() && actor.commands().get(commandIndex).frame() < start) commandIndex++;
             x = anchor.x(); y = anchor.y(); phaseStart = start;
         }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Picture props and holds
+
+    /** A holder's pose this frame: centre, on-screen facing, display bucket and tile priority. */
+    record HolderPose(double x, double y, Facing facing, int bucket, boolean high, boolean visible) { }
+
+    private record Variant(int bucket, boolean high) { }
+
+    private static final class Carried {
+        int holdFrame = -1; boolean held, dropped; double x, y; Facing facing = Facing.RIGHT;
+    }
+
+    private static final class PropRole {
+        final com.openggf.stageplay.StageplayStaging.Prop prop; final StageplayPropArt.Picture picture;
+        final Map<Variant, VisualTemplate> templates = new HashMap<>();
+        ObjectInstance root; int keyIndex, phaseStart; double x, y; Facing facing = Facing.RIGHT; Variant variant;
+        PropRole(com.openggf.stageplay.StageplayStaging.Prop prop, StageplayPropArt.Picture picture, int start) {
+            this.prop = prop; this.picture = picture;
+            while (keyIndex + 1 < prop.keys().size() && prop.keys().get(keyIndex + 1).frame() <= start) keyIndex++;
+            phaseStart = start;
+        }
+        String visualId() { return "prop:" + prop.id(); }
+        VisualTemplate template(Variant variant) {
+            return templates.computeIfAbsent(variant, v -> StageplayPropArt.template(picture, v.bucket(), v.high()));
+        }
+    }
+
+    boolean hasStaging() { return !staging.isEmpty(); }
+
+    /**
+     * Places props and held items for {@code frame}, after the world tick so a held item matches its
+     * holder's final position this frame. Props follow their own keys unless held; a dropped item
+     * stays where it was released until its next key.
+     */
+    void stage(int frame, java.util.function.Function<String, HolderPose> players) {
+        if (staging.isEmpty()) return;
+        ensureManager();
+        for (var hold : staging.holds()) {
+            if (hold.frame() > frame) break;
+            var state = carried.get(hold.item());
+            if (state.holdFrame == hold.frame()) continue;
+            state.holdFrame = hold.frame();
+            // A drop keeps the last carried position; nothing earlier in this shot means nothing to keep.
+            state.dropped = hold.holder().isEmpty() && state.held;
+            state.held = false;
+        }
+        for (var prop : props) placeProp(prop, frame, players);
+        for (var role : roles) {
+            var hold = staging.holdAt(role.actor.id(), frame);
+            if (hold == null || role.root == null || role.removed || !role.visible || role.mode == ObjectMode.FREE) continue;
+            var state = carried.get(role.actor.id());
+            if (hold.holder().isEmpty()) {
+                if (state.dropped && !keyedSince(role.actor.keys(), hold.frame(), frame)) {
+                    role.x = state.x; role.y = state.y;
+                    direction.setDirection(role.root, visual(role, role.actor.keys().get(role.keyIndex), frame));
+                }
+                continue;
+            }
+            var pose = holderPose(hold.holder(), players);
+            if (pose == null) continue;
+            var key = role.actor.keys().get(role.keyIndex);
+            var placed = carry(hold, pose, key.facing());
+            role.x = placed.x(); role.y = placed.y();
+            state.held = true; state.x = placed.x(); state.y = placed.y(); state.facing = placed.facing();
+            var base = role.template;
+            if (base == null) continue;
+            var variant = new Variant(layerBucket(hold.layer(), pose.bucket()), pose.high());
+            var directed = new Direction(role.x, role.y, nativeFacing(placed.facing()), pose.visible() && key.visible(),
+                    key.animation(), key.pose(), visual(role, key, frame).parts(), Math.max(0, frame - role.phaseStart));
+            direction.direct(role.root, retargeted.computeIfAbsent(base, ignored -> new HashMap<>())
+                    .computeIfAbsent(variant, v -> retarget(base, v)), directed);
+        }
+    }
+
+    private void placeProp(PropRole role, int frame, java.util.function.Function<String, HolderPose> players) {
+        var keys = role.prop.keys();
+        int oldIndex = role.keyIndex;
+        while (role.keyIndex + 1 < keys.size() && keys.get(role.keyIndex + 1).frame() <= frame) role.keyIndex++;
+        var key = keys.get(role.keyIndex);
+        if (oldIndex != role.keyIndex && keys.get(oldIndex).pose() != key.pose()) role.phaseStart = key.frame();
+        var next = role.keyIndex + 1 < keys.size() ? keys.get(role.keyIndex + 1) : key;
+        double weight = next.frame() >= end ? 0 : weight(key.interpolation(), key.frame(), next.frame(), frame);
+        double x = key.x() + (next.x() - key.x()) * weight, y = key.y() + (next.y() - key.y()) * weight;
+        Facing facing = key.facing();
+        boolean visible = key.visible();
+        var variant = new Variant(role.prop.bucket(), role.prop.highPriority());
+        var hold = staging.holdAt(role.prop.id(), frame);
+        if (hold != null) {
+            var state = carried.get(role.prop.id());
+            if (hold.holder().isEmpty()) {
+                if (state.dropped && !keyedSince(keys, hold.frame(), frame)) { x = state.x; y = state.y; facing = state.facing; }
+            } else {
+                var pose = holderPose(hold.holder(), players);
+                if (pose != null) {
+                    var placed = carry(hold, pose, key.facing());
+                    x = placed.x(); y = placed.y(); facing = placed.facing();
+                    visible = visible && pose.visible();
+                    variant = new Variant(layerBucket(hold.layer(), pose.bucket()), pose.high());
+                    state.held = true; state.x = x; state.y = y; state.facing = facing;
+                }
+            }
+        }
+        role.x = x; role.y = y; role.facing = facing;
+        var directed = new Direction(x, y, nativeFacing(facing), visible, 0, key.pose(), Map.of(),
+                Math.max(0, frame - role.phaseStart));
+        if (!visible && role.root == null) return;
+        if (role.root == null) {
+            role.root = direction.findVisual(role.visualId()).orElse(null);
+            if (role.root == null) role.root = direction.installVisual(role.visualId(), role.template(variant), directed);
+            else direction.direct(role.root, role.template(variant), directed);
+            role.variant = variant;
+        } else if (!variant.equals(role.variant)) {
+            direction.direct(role.root, role.template(variant), directed);
+            role.variant = variant;
+        } else direction.setDirection(role.root, directed);
+    }
+
+    private record Placed(double x, double y, Facing facing) { }
+
+    /** The offset is authored for a holder facing right; a left-facing holder mirrors it and the item. */
+    private static Placed carry(com.openggf.stageplay.StageplayStaging.Hold hold, HolderPose pose, Facing itemKeyFacing) {
+        boolean left = pose.facing() == Facing.LEFT;
+        double x = pose.x() + (left ? -hold.offsetX() : hold.offsetX());
+        double y = pose.y() + hold.offsetY();
+        // The item's own key facing is relative to the holder: RIGHT faces with it, LEFT against it.
+        boolean itemLeft = left ^ (itemKeyFacing == Facing.LEFT);
+        return new Placed(x, y, itemLeft ? Facing.LEFT : Facing.RIGHT);
+    }
+
+    /** FRONT is one native display list nearer the viewer than the holder; BEHIND one further. */
+    static int layerBucket(com.openggf.stageplay.StageplayStaging.HoldLayer layer, int holderBucket) {
+        return layer == com.openggf.stageplay.StageplayStaging.HoldLayer.FRONT
+                ? Math.max(com.openggf.graphics.RenderPriority.MIN, holderBucket - 1)
+                : Math.min(com.openggf.graphics.RenderPriority.MAX, holderBucket + 1);
+    }
+
+    private static boolean keyedSince(List<? extends Object> keys, int after, int frame) {
+        for (Object value : keys) {
+            int keyFrame = value instanceof ObjectKey key ? key.frame()
+                    : ((com.openggf.stageplay.StageplayStaging.PropKey) value).frame();
+            if (keyFrame > after && keyFrame <= frame) return true;
+        }
+        return false;
+    }
+
+    private HolderPose holderPose(String id, java.util.function.Function<String, HolderPose> players) {
+        var player = players.apply(id);
+        if (player != null) return player;
+        for (var role : roles) if (role.actor.id().equals(id)) {
+            if (role.removed || !role.visible || role.root == null) return null;
+            var key = role.actor.keys().get(role.keyIndex);
+            boolean free = role.mode == ObjectMode.FREE && !role.synthetic;
+            double x = free ? role.root.getX() : role.x, y = free ? role.root.getY() : role.y;
+            int bucket = role.root.getPriorityBucket();
+            boolean high = role.root.isHighPriority();
+            if (role.template != null && !role.template.parts().isEmpty() && !free) {
+                bucket = role.template.parts().getFirst().bucket(); high = role.template.parts().getFirst().highPriority();
+            }
+            return new HolderPose(x, y, key.facing(), bucket, high, true);
+        }
+        return null;
+    }
+
+    /** The same picture in another display list and tile-priority class, as a holder's art word would set it. */
+    private static VisualTemplate retarget(VisualTemplate template, Variant variant) {
+        var parts = new ArrayList<VisualPart>();
+        for (var part : template.parts()) {
+            var poses = new ArrayList<VisualPose>();
+            for (var pose : part.poses()) {
+                var tiles = new ArrayList<VisualTile>();
+                for (var tile : pose.tiles()) tiles.add(new VisualTile(tile.pattern(), tile.palette(), tile.flipX(),
+                        tile.flipY(), variant.high(), tile.x(), tile.y(), tile.width(), tile.height(), tile.priorityShader(),
+                        variant.high() ? 0 : 0xF, tile.rowStart(), tile.rowEnd()));
+                poses.add(new VisualPose(pose.pose(), tiles, pose.primitives()));
+            }
+            parts.add(new VisualPart(part.partId(), variant.bucket(), variant.high(), part.slotOrder(), part.defaultPose(),
+                    part.facing(), part.facingPivotX(), poses, part.animations()));
+        }
+        return new VisualTemplate(template.anchorX(), template.anchorY(), template.facing(), parts, template.patterns(),
+                template.palettes(), template.limitations());
     }
 
     @Override public void close() {

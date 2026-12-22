@@ -32,20 +32,33 @@ public final class StageplayStore {
     private StageplayStore() { }
 
     public static StageplayDocument read(Path path) throws IOException {
+        return remember(readScene(path));
+    }
+
+    /** Reads a saved scene with its props and holds. */
+    public static StageplayScene readScene(Path path) throws IOException {
         Objects.requireNonNull(path, "path");
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || Files.size(path) > MAX_BYTES) {
             throw new IOException("Stageplay file must be a regular file no larger than 8 MiB");
         }
         try (var input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
             // The second bound also covers a file growing after its size was checked.
-            return decode(input.readNBytes(MAX_BYTES + 1));
+            return decodeScene(input.readNBytes(MAX_BYTES + 1));
         }
     }
 
+    /** Writes a scene without props or holds. Scenes that have them must use {@link #write(Path, StageplayScene)}. */
     public static void write(Path path, StageplayDocument document) throws IOException {
+        // Saving a document read from a scene with props through this call would silently drop them.
+        if (leftStagingBehind(document))
+            throw new IOException("This scene has picture props or holds; save it with its props (StageplayScene)");
+        write(path, StageplayScene.of(document));
+    }
+
+    public static void write(Path path, StageplayScene scene) throws IOException {
         Objects.requireNonNull(path, "path");
-        byte[] bytes = encode(document);
-        if (!document.equals(decode(bytes))) throw new IOException("Stageplay serialization did not round-trip");
+        byte[] bytes = encode(scene);
+        if (!scene.equals(decodeScene(bytes))) throw new IOException("Stageplay serialization did not round-trip");
         Path destination = path.toAbsolutePath().normalize();
         Path parent = destination.getParent();
         if (parent == null || !Files.isDirectory(parent)) throw new IOException("Stageplay destination directory is missing");
@@ -61,7 +74,7 @@ public final class StageplayStore {
                 while (buffer.hasRemaining()) channel.write(buffer);
                 channel.force(true);
             }
-            if (!document.equals(read(staged))) throw new IOException("Staged Stageplay scene did not validate");
+            if (!scene.equals(readScene(staged))) throw new IOException("Staged Stageplay scene did not validate");
             // Atomic rename is required: unsupported file systems fail with the original intact.
             Files.move(staged, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
@@ -70,7 +83,16 @@ public final class StageplayStore {
     }
 
     public static byte[] encode(StageplayDocument document) throws IOException {
-        Objects.requireNonNull(document, "document");
+        return encode(StageplayScene.of(document));
+    }
+
+    /**
+     * Encodes a scene. Without props or holds the bytes are exactly the document's own encoding;
+     * with them, {@code props} and {@code holds} follow the document's fields.
+     */
+    public static byte[] encode(StageplayScene scene) throws IOException {
+        Objects.requireNonNull(scene, "scene");
+        StageplayDocument document = scene.document();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream(8192);
         try (OutputStream bounded = new OutputStream() {
             private int count;
@@ -92,12 +114,22 @@ public final class StageplayStore {
                 count += length;
             }
         }) {
-            JSON.writeValue(bounded, document);
+            if (scene.staging().isEmpty()) JSON.writeValue(bounded, document);
+            else {
+                ObjectNode tree = JSON.valueToTree(document);
+                StageplayStagingJson.write(scene.staging(), tree);
+                JSON.writeValue(bounded, tree);
+            }
         }
         return bytes.toByteArray();
     }
 
     public static StageplayDocument decode(byte[] bytes) throws IOException {
+        return remember(decodeScene(bytes));
+    }
+
+    /** Decodes a saved scene with its props and holds. */
+    public static StageplayScene decodeScene(byte[] bytes) throws IOException {
         Objects.requireNonNull(bytes, "bytes");
         if (bytes.length == 0 || bytes.length > MAX_BYTES) throw new IOException("Stageplay input must contain 1 byte to 8 MiB");
         try {
@@ -111,10 +143,28 @@ public final class StageplayStore {
             else if (sourceVersion != StageplayDocument.VERSION)
                 throw new IOException("Unsupported Stageplay version: " + sourceVersion);
             defaultSkinFonts(object);
-            return JSON.treeToValue(object, StageplayDocument.class);
+            StageplayStaging staging = StageplayStagingJson.take(object);
+            return new StageplayScene(JSON.treeToValue(object, StageplayDocument.class), staging);
         } catch (IllegalArgumentException error) {
             throw new IOException("Invalid Stageplay document", error);
         }
+    }
+
+    /**
+     * Documents decoded from a scene that carried props or holds, so a host that later plays only the
+     * document can say what it left behind. Weak: forgetting a document never changes behaviour.
+     */
+    private static final java.util.Map<StageplayDocument, Boolean> DOCUMENTS_WITHOUT_STAGING =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static StageplayDocument remember(StageplayScene scene) {
+        if (!scene.staging().isEmpty()) DOCUMENTS_WITHOUT_STAGING.put(scene.document(), Boolean.TRUE);
+        return scene.document();
+    }
+
+    /** True when {@code document} was read by a document-only call from a scene that has props or holds. */
+    public static boolean leftStagingBehind(StageplayDocument document) {
+        return document != null && DOCUMENTS_WITHOUT_STAGING.containsKey(document);
     }
 
     /**

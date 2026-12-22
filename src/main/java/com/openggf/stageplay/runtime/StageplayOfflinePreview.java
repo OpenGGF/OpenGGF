@@ -19,7 +19,7 @@ final class StageplayOfflinePreview implements AutoCloseable {
     private Process process;
     private StageplayProcessInput output;
     private BufferedWriter input;
-    private StageplayDocument document;
+    private com.openggf.stageplay.StageplayScene scene;
     private Set<String> workerGames = Set.of();
     private StageplayTimeline.Frame sample;
     private SceneImage image;
@@ -32,10 +32,16 @@ final class StageplayOfflinePreview implements AutoCloseable {
     StageplayOfflinePreview(StageplayPreviewAssets.Source assets) { this.assets = Objects.requireNonNull(assets); }
 
     StageplayTimeline.Frame resolve(StageplayDocument value, StageplayTimeline.Frame authoredFrame) {
+        return resolve(com.openggf.stageplay.StageplayScene.of(value), authoredFrame);
+    }
+
+    StageplayTimeline.Frame resolve(com.openggf.stageplay.StageplayScene scenePair, StageplayTimeline.Frame authoredFrame) {
+        var value = scenePair.document();
         int frame = authoredFrame.frame();
         var camera = authoredFrame.world() == null ? null : authoredFrame.camera();
         try {
-            if (!value.equals(document)) start(value);
+            // Props-only edits change the scene, so the worker restarts with them too.
+            if (!scenePair.equals(scene)) start(scenePair);
             // Drawing an exact resolved response must not reinterpret its clipped camera
             // as a new raw draft. Otherwise clipping can change the unshaken origin twice.
             if (sample == authoredFrame || sample != null && sample.frame()==frame && Objects.equals(camera,requestedCamera)) return sample;
@@ -85,7 +91,8 @@ final class StageplayOfflinePreview implements AutoCloseable {
             if ((cancelledByCaller = cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) throw new InterruptedException();
             var donors = batch.queries().stream().map(q -> q.performer()).filter(p -> p instanceof com.openggf.stageplay.StageplayGround.Player)
                     .map(p -> ((com.openggf.stageplay.StageplayGround.Player)p).game()).collect(java.util.stream.Collectors.toSet());
-            if (!value.equals(document) || !workerGames.containsAll(donors)) start(value,donors);
+            if (scene == null || !value.equals(scene.document()) || !workerGames.containsAll(donors))
+                start(scene != null && value.equals(scene.document()) ? scene : com.openggf.stageplay.StageplayScene.of(value), donors);
             var requestValue = JSON.createObjectNode().put("frame",frame);
             requestValue.set("ground",JSON.readTree(com.openggf.stageplay.StageplayGround.Json.encode(batch)));
             input.write(JSON.writeValueAsString(requestValue)); input.newLine(); input.flush(); submitted = true;
@@ -126,8 +133,8 @@ final class StageplayOfflinePreview implements AutoCloseable {
     SceneImage image() { return image; }
     List<StageplayObjectInspection> objectInspection() { return objectInspection; }
     com.openggf.audio.StreamedMusicPort.SfxPcm sound(int frame) { return sample!=null && sample.frame()==frame ? sound : null; }
-    private void start(StageplayDocument value) throws IOException { start(value,Set.of()); }
-    private void start(StageplayDocument value, Set<String> extraGames) throws IOException {
+    private void start(com.openggf.stageplay.StageplayScene value) throws IOException { start(value,Set.of()); }
+    private void start(com.openggf.stageplay.StageplayScene value, Set<String> extraGames) throws IOException {
         close();
         var command=new ArrayList<String>();
         command.add(Path.of(System.getProperty("java.home"),"bin","java").toString());
@@ -138,7 +145,7 @@ final class StageplayOfflinePreview implements AutoCloseable {
         command.add("-cp"); command.add(System.getProperty("java.class.path"));
         command.add("com.openggf.tools.StageplayPreviewTool");
         command.add("--rom-descriptor");
-        var requiredGames = new LinkedHashSet<>(StageplayRomTransport.requiredGames(value)); requiredGames.addAll(extraGames);
+        var requiredGames = new LinkedHashSet<>(StageplayRomTransport.requiredGames(value.document())); requiredGames.addAll(extraGames);
         String descriptor=StageplayRomTransport.configured(requiredGames, EngineServices.current().roms());
         String assetDescriptor=assets.encode(value);
         var builder=new ProcessBuilder(command); builder.environment().remove("DISPLAY"); builder.environment().remove("WAYLAND_DISPLAY");
@@ -155,7 +162,7 @@ final class StageplayOfflinePreview implements AutoCloseable {
         input=new BufferedWriter(new OutputStreamWriter(process.getOutputStream(),StandardCharsets.UTF_8));
         input.write(descriptor); input.newLine();
         input.write(Base64.getEncoder().encodeToString(StageplayStore.encode(value))); input.newLine();
-        input.write(assetDescriptor); input.newLine(); input.flush(); document=value; workerGames=Set.copyOf(requiredGames);
+        input.write(assetDescriptor); input.newLine(); input.flush(); scene=value; workerGames=Set.copyOf(requiredGames);
     }
     @Override public void close() {
         if(process!=null) {
@@ -164,6 +171,6 @@ final class StageplayOfflinePreview implements AutoCloseable {
             catch(IOException ignored) { owned.destroyForcibly(); }
             catch(InterruptedException interrupted) { owned.destroyForcibly(); Thread.currentThread().interrupt(); }
         }
-        document=null; workerGames=Set.of(); sample=null; image=null; sound=null; requestedCamera=null; objectInspection=List.of();
+        scene=null; workerGames=Set.of(); sample=null; image=null; sound=null; requestedCamera=null; objectInspection=List.of();
     }
 }

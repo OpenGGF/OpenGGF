@@ -47,6 +47,15 @@ public final class StageplayScriptCompiler {
     private StageplayScriptCompiler() {}
 
     public static StageplayDocument compile(byte[] source) throws IOException {
+        return StageplayStore.decode(compileBytes(source));
+    }
+
+    /** Compiles a screenplay with its picture props and holds. */
+    public static com.openggf.stageplay.StageplayScene compileScene(byte[] source) throws IOException {
+        return StageplayStore.decodeScene(compileBytes(source));
+    }
+
+    private static byte[] compileBytes(byte[] source) throws IOException {
         if (source.length == 0 || source.length > MAX_BYTES)
             throw new IOException("Screenplay must contain 1 byte to 32 MiB");
         try {
@@ -72,6 +81,7 @@ public final class StageplayScriptCompiler {
                             "voices",
                             "objectCast",
                             "inputTracks",
+                            "props",
                             "order");
             int version = integer(script, "version", -1);
             if (version != VERSION && version != PREVIOUS_VERSION)
@@ -181,6 +191,21 @@ public final class StageplayScriptCompiler {
                     objects.add(role);
                 }
             }
+            // Picture props: declared once, keyed per shot in absolute scene frames.
+            Map<String, ObjectNode> props = new LinkedHashMap<>();
+            ArrayNode propList = JSON.createArrayNode(), holdList = JSON.createArrayNode();
+            for (JsonNode item : optionalArray(script, "props")) {
+                if (item.has("keys")) throw new IOException("Prop keys belong in each shot's props, not in the prop declaration");
+                var header = com.openggf.stageplay.StageplayStagingJson.propHeader(
+                        com.openggf.stageplay.StageplayStagingJson.readProp(item, java.util.List.of(
+                                new com.openggf.stageplay.StageplayStaging.PropKey(0, 0, 0,
+                                        StageplayDocument.Facing.RIGHT, true, -1, StageplayDocument.Interpolation.LINEAR))));
+                String id = header.path("id").textValue();
+                if (roles.containsKey(id) || objectRoles.containsKey(id) || props.put(id, header) != null)
+                    throw new IOException("Duplicate cast id: " + id);
+                header.putArray("keys");
+                propList.add(header);
+            }
             Set<String> shotIds = new HashSet<>();
             int offset = 0;
             for (JsonNode item : shots) {
@@ -201,7 +226,9 @@ public final class StageplayScriptCompiler {
                                 "actions",
                                 "objects",
                                 "objectActions",
-                                "worldCommands");
+                                "worldCommands",
+                                "props",
+                                "holds");
                 String id = text(shot, "id");
                 if (!id.matches("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}") || !shotIds.add(id))
                     throw new IOException("Invalid or duplicate shot id: " + id);
@@ -298,6 +325,7 @@ public final class StageplayScriptCompiler {
                             offset,
                             duration);
                 }
+                appendProps(shot, props, holdList, id, offset, duration);
                 appendEvents(
                         captions,
                         optionalArray(shot, "captions"),
@@ -352,9 +380,41 @@ public final class StageplayScriptCompiler {
                                 "audio",
                                 "cameraEffects",
                                 "dialogue"));
-            return StageplayStore.decode(JSON.writeValueAsBytes(document));
+            for (var prop : props.values()) {
+                var keys = prop.withArray("keys");
+                if (keys.isEmpty() || keys.get(0).path("frame").intValue() != 0)
+                    throw new IOException("Prop " + prop.path("id").textValue() + " needs a key at frame 0 of the first shot");
+            }
+            if (!propList.isEmpty()) document.set("props", propList);
+            if (!holdList.isEmpty()) document.set("holds", holdList);
+            return JSON.writeValueAsBytes(document);
         } catch (IllegalArgumentException failure) {
             throw new IOException("Invalid screenplay: " + failure.getMessage(), failure);
+        }
+    }
+
+    /** Shot-local prop keys and holds, rebased to scene frames; ids of holds default to SHOT.holdN. */
+    private static void appendProps(ObjectNode shot, Map<String, ObjectNode> props, ArrayNode holds,
+                                    String shotId, int offset, int duration) throws IOException {
+        if (shot.has("props")) {
+            ObjectNode tracks = object(shot.get("props"), "prop tracks");
+            var names = tracks.fieldNames();
+            while (names.hasNext()) {
+                String id = names.next();
+                ObjectNode prop = props.get(id);
+                if (prop == null) throw new IOException("Unknown prop id: " + id);
+                for (var key : com.openggf.stageplay.StageplayStagingJson.readKeys(tracks.get(id), offset)) {
+                    if (key.frame() >= offset + duration)
+                        throw new IOException("Prop key lies outside its shot: " + shotId + "/" + id);
+                    prop.withArray("keys").add(com.openggf.stageplay.StageplayStagingJson.key(key, key.frame()));
+                }
+            }
+        }
+        int index = 0;
+        for (JsonNode item : optionalArray(shot, "holds")) {
+            var hold = com.openggf.stageplay.StageplayStagingJson.readHold(item, offset, shotId + ".hold" + index++);
+            if (hold.frame() >= offset + duration) throw new IOException("Hold lies outside its shot: " + hold.id());
+            holds.add(com.openggf.stageplay.StageplayStagingJson.hold(hold, hold.frame()));
         }
     }
 

@@ -41,13 +41,19 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
     }
     public StageplayPlayback(StageplayDocument document, String boundActor,
                              StageplayNativeBinding.FinishMode finishMode) {
-        this(document, boundActor, finishMode, Map.of(), Map.of());
+        this(document, boundActor, finishMode, Map.of(), Map.of(), StageplayStaging.EMPTY);
+        if (StageplayStore.leftStagingBehind(document))
+            LOGGER.warning("Stageplay scene '" + document.name() + "' has picture props or holds, which a "
+                    + "StageplayDocument alone does not carry; they will not appear. Register the scene by its "
+                    + "asset path (StageplayPlayback.register or StageplayCutscene.load) to play them.");
     }
     private StageplayPlayback(StageplayDocument document, String boundActor,
                               StageplayNativeBinding.FinishMode finishMode, Map<String, byte[]> assets,
-                              Map<StageplayDocument.SetSource, com.openggf.level.Level> sets) {
-        this(document, boundActor, finishMode, () -> new LiveHost(document, assets, sets));
+                              Map<StageplayDocument.SetSource, com.openggf.level.Level> sets, StageplayStaging staging) {
+        this(document, boundActor, finishMode, () -> new LiveHost(new StageplayScene(document, staging), assets, sets));
     }
+    private static final java.util.logging.Logger LOGGER =
+            java.util.logging.Logger.getLogger(StageplayPlayback.class.getName());
     StageplayPlayback(StageplayDocument document, String boundActor, StageplayNativeBinding.FinishMode finishMode,
                       HostFactory hostFactory) {
         this.document = Objects.requireNonNull(document); this.finishMode = Objects.requireNonNull(finishMode);
@@ -109,13 +115,20 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
     }
     /** Owner-loaded document plus every asset/terrain byte it needs; nothing is reopened after registration. */
     record Prepared(StageplayDocument document, Map<String, byte[]> assets,
-                    Map<StageplayDocument.SetSource, com.openggf.level.Level> sets) { }
+                    Map<StageplayDocument.SetSource, com.openggf.level.Level> sets, StageplayStaging staging) {
+        Prepared(StageplayDocument document, Map<String, byte[]> assets,
+                 Map<StageplayDocument.SetSource, com.openggf.level.Level> sets) {
+            this(document, assets, sets, StageplayStaging.EMPTY);
+        }
+        StageplayScene scene() { return new StageplayScene(document, staging); }
+    }
 
     /** Reads and validates a scene through the owner's bounded asset root during its registration transaction. */
     static Prepared prepare(ModContext context, String sceneAsset, String boundActor) throws IOException {
         var root = context.modAssets();
         var loader = ResourceLoader.forModAssetsOnly();
-        var document = StageplayStore.decode(loader.loadSingle(LoadOp.modAssetBase(root, sceneAsset)));
+        var scene = StageplayStore.decodeScene(loader.loadSingle(LoadOp.modAssetBase(root, sceneAsset)));
+        var document = scene.document();
         validateNativeDocument(document, boundActor);
         String prefix = sceneAsset.contains("/") ? sceneAsset.substring(0, sceneAsset.lastIndexOf('/') + 1) : "";
         var sources = new LinkedHashSet<StageplayDocument.SetSource>();
@@ -144,6 +157,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         var paths = new LinkedHashSet<String>();
         for (var cue : document.audio()) if (cue.kind() == StageplayDocument.AudioKind.VOICE) paths.add(cue.asset());
         paths.addAll(StageplayAssets.imagePaths(document));
+        paths.addAll(scene.staging().picturePaths());
         if (paths.size() > StageplayAssets.MAX_ASSETS) throw new IOException("Stageplay assets exceed registration count budget");
         for (String path : paths) {
             byte[] encoded = projectBytes.get(path);
@@ -165,15 +179,19 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
             presentation.setAssetReader(path -> preparedAsset(prepared, path));
             presentation.prepareDialogue(document);
         } catch (UncheckedIOException failure) { throw failure.getCause(); }
-        return new Prepared(document, prepared, preparedSets);
+        // Prop pictures are checked in the same transaction: size, frames and the 15-colour line.
+        for (var prop : scene.staging().props())
+            com.openggf.stageplay.runtime.StageplayPropArt.decode(prop, preparedAsset(prepared, prop.picture()));
+        return new Prepared(document, prepared, preparedSets, scene.staging());
     }
 
     private static void register(ModContext context, String localKey, String sceneAsset, String boundActor,
                                  StageplayNativeBinding.FinishMode finishMode, boolean onEntry) throws IOException {
         var loaded = prepare(context, sceneAsset, boundActor);
         var document = loaded.document(); var prepared = loaded.assets(); var preparedSets = loaded.sets();
+        var staging = loaded.staging();
         context.registerServiceBundle(localKey, () -> {
-            var player = new StageplayPlayback(document, boundActor, finishMode, prepared, preparedSets);
+            var player = new StageplayPlayback(document, boundActor, finishMode, prepared, preparedSets, staging);
             if (onEntry) player.play();
             return GameServiceBundle.builder().frameController("playback", player).service(StageplayControl.class, player).build();
         });
@@ -304,7 +322,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
     static StageplayCutsceneRun.Stage sceneStage(Prepared prepared, SceneRomLibrary library,
                                                  com.openggf.audio.AudioManager audioManager) {
         var document = prepared.document();
-        var host = new LiveHost(document, prepared.assets(), prepared.sets(), library, false, audioManager, () -> true);
+        var host = new LiveHost(prepared.scene(), prepared.assets(), prepared.sets(), library, false, audioManager, () -> true);
         return new StageplayCutsceneRun.Stage() {
             @Override public void prepare() { host.prepare(); host.seek(-1); }
             @Override public void frame(int frame) {
@@ -319,6 +337,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
 
     static final class LiveHost implements Host {
         private final StageplayDocument document;
+        private final StageplayScene scene;
         private final java.util.function.BooleanSupplier current;
         private final SceneRomLibrary library;
         private final boolean ownsLibrary;
@@ -327,17 +346,18 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         private final StageplayAudio audio;
         private StageplayTimeline.Frame resolved;
         private final SceneSurface surface = new SceneSurface();
-        private LiveHost(StageplayDocument document, Map<String, byte[]> assets,
+        private LiveHost(StageplayScene scene, Map<String, byte[]> assets,
                          Map<StageplayDocument.SetSource, com.openggf.level.Level> sets) {
-            this(document, assets, sets,
+            this(scene, assets, sets,
                     new SceneRomLibrary(GameServices.module(), com.openggf.game.session.SessionManager.getCurrentWorldSession().getDataSource(), GameServices.rom()),
                     true, GameServices.audio(), levelVisit());
         }
-        LiveHost(StageplayDocument document, Map<String, byte[]> assets,
+        LiveHost(StageplayScene scene, Map<String, byte[]> assets,
                  Map<StageplayDocument.SetSource, com.openggf.level.Level> sets, SceneRomLibrary library,
                  boolean ownsLibrary, com.openggf.audio.AudioManager audioManager,
                  java.util.function.BooleanSupplier current) {
-            this.document = document;
+            this.scene = scene;
+            this.document = scene.document();
             this.current = current;
             this.library = library;
             this.ownsLibrary = ownsLibrary;
@@ -365,7 +385,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
             else resolveFrame(StageplayTimeline.sample(document, frame));
         }
         public StageplayTimeline.Frame resolveFrame(StageplayTimeline.Frame authored) {
-            return resolved = resources.resolveFrame(document, authored);
+            return resolved = resources.resolveFrame(scene, authored);
         }
         public void playFrame(int frame) {
             audio.playFrame(document, frame);
