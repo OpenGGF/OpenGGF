@@ -86,7 +86,7 @@ public final class StageplayWorkspace {
         EXPORT_SCREENPLAY("editor.stageplay_workspace.export_screenplay_1ukin3g"), SAVE("editor.stageplay_workspace.save_1j2ql"), SAVE_AS("editor.stageplay_workspace.save_as_1mi2x05"),
         SCENE("editor.stageplay_workspace.scene_set_1wx4xml"), ADD_ACTOR("editor.stageplay_workspace.add_actor_8pm4k6"), EDIT_ACTOR("editor.stageplay_workspace.actor_properties_1777ala"),
         DELETE_ACTOR("editor.stageplay_workspace.remove_actor_z6u1yx"), SET_KEY("editor.stageplay_workspace.direct_actor_set_key_izib72"), DELETE_KEY("editor.stageplay_workspace.remove_actor_key_action_9ry3hr"),
-        PUPPET_ACTIONS("editor.stageplay_workspace.puppet_actions_qleqlt"), ROUTE_HELPER("editor.stageplay_workspace.plan_route_fkwmnm"), PLACE_ON_FLOOR("editor.stageplay_workspace.place_on_floor_182owpw"), OBJECTS("editor.stageplay_workspace.rom_object_cast_clear_1yomnf0"),
+        PUPPET_ACTIONS("editor.stageplay_workspace.puppet_actions_qleqlt"), ROUTE_HELPER("editor.stageplay_workspace.plan_route_fkwmnm"), PLACE_ON_FLOOR("editor.stageplay_workspace.place_on_floor_182owpw"), OBJECTS("editor.stageplay_workspace.rom_object_cast_clear_1yomnf0"), PROPS("editor.stageplay_props.action"),
         CAMERA_MODE("editor.menu.stageplay_action.camera_mode"), SET_CAMERA_KEY("editor.menu.stageplay_action.set_camera_key"), CAMERA_KEY("editor.stageplay_workspace.camera_keys_1oo6ju7"),
         RECORD_CAMERA("editor.menu.stageplay_action.record_camera"), CAMERA_EFFECTS("editor.stageplay_workspace.camera_shake_quake_1kx3ox"),
         SCENE_CHANGES("editor.stageplay_workspace.scene_changes_transitions_12bmha4"), FILM_FORMAT("editor.stageplay_workspace.film_format_presets_3yt45j"), CAPTION("editor.stageplay_workspace.captions_8nvjh"), DIALOGUE("editor.stageplay_workspace.dialogue_lines_1el2v2v"),
@@ -324,6 +324,7 @@ public final class StageplayWorkspace {
                 case PLACE_ON_FLOOR -> groundForm();
                 case OBJECTS -> new StageplayObjectAuthoring(menu, controller, this::edit, this::previewFrame,
                         () -> { previewFrame(); return host.objectInspection(); }).show();
+                case PROPS -> new StageplayPropAuthoring(menu, controller, this::editScene, () -> assetRoot).show();
                 case CAMERA_MODE -> {
                     cameraMode = !cameraMode; cameraDraft = null;
                     status = (!cameraMode ? UiMessages.text("editor.stageplay_workspace.actor_direction_dgp984") : UiMessages.text("editor.stageplay_workspace.camera_wasd_arrows_pan_q_e_step_integer_zoom_k_capture_f40820"));
@@ -586,7 +587,7 @@ public final class StageplayWorkspace {
     }
 
     private String nextCommandId(List<PuppetCommand> commands) {
-        var used=allIds(takeBefore); commands.forEach(c -> used.add(c.id()));
+        var used=allIds(takeBefore,controller.staging()); commands.forEach(c -> used.add(c.id()));
         int i=1; while(used.contains("action"+i)) i++; return "action"+i;
     }
 
@@ -885,7 +886,7 @@ public final class StageplayWorkspace {
         }
         menu.showForm(add ? EditorProjectMenu.PresentationKind.ADD_ACTOR : EditorProjectMenu.PresentationKind.ACTOR_PROPERTIES, (add ? UiMessages.text("editor.stageplay_workspace.add_actor_8pm4k6") : UiMessages.text("editor.stageplay_workspace.actor_properties_1777ala")),fields,UiMessages.text("editor.stageplay_workspace.apply_actor_17b2boj"),v -> {
             boolean physical=StageplayModeNames.playerMode(v.get("mode"))==PlayerMode.LIVE;
-            String id=add?nextId("actor",controller.document()):actor.id();
+            String id=add?nextId("actor",controller.document(),controller.staging()):actor.id();
             var keys=new ArrayList<ActorKey>();
             if (add) {
                 var frames=new ArrayList<Integer>(); frames.add(0); controller.document().sceneChanges().forEach(c -> frames.add(c.frame()));
@@ -1057,7 +1058,7 @@ public final class StageplayWorkspace {
         }
         menu.showForm(StageplayMenuPresentation.nativeIntentPresentation(kind), (kind == PuppetCommandKind.MOVE_TO ? ((UiMessages.text("editor.stageplay_workspace.move_to_destination_1ra2wag"))) : (kind == PuppetCommandKind.JUMP ? ((((UiMessages.text("editor.stageplay_workspace.native_jump_1jkrxiv"))))) : (kind == PuppetCommandKind.STOP ? ((((((UiMessages.text("editor.stageplay_workspace.stop_brake_1cgd0xo"))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.stageplay_workspace.native_intent_1t9s372", Map.of("value0", String.valueOf(kind)))))))))),fields,UiMessages.text("editor.stageplay_workspace.apply_action_1ryyy4o"),v -> edit(d -> {
             var track=puppet(d,actor.id()); var commands=new ArrayList<>(track.commands());
-            String id=command==null?nextId("action",d):command.id(); commands.removeIf(c -> c.id().equals(id));
+            String id=command==null?nextId("action",d,controller.staging()):command.id(); commands.removeIf(c -> c.id().equals(id));
             commands.add(new PuppetCommand(id,integer(v,"frame"),kind,move?decimal(v,"x"):0,move?decimal(v,"y"):0,
                     move?decimal(v,"urgency"):0,kind==PuppetCommandKind.SPINDASH?StageplayRouteSteering.CHARGE_FRAMES:hold?integer(v,"hold"):0,
                     target?new ObjectTarget(integer(v,"layout"),integer(v,"object"),integer(v,"subtype"),decimal(v,"offsetX"),decimal(v,"offsetY")):ObjectTarget.none(),
@@ -1214,7 +1215,7 @@ public final class StageplayWorkspace {
                 number("y", UiMessages.text("editor.stageplay_workspace.vertical_amplitude_pixels_116t22j"), effect == null ? 5 : effect.amplitudeY()),
                 number("frequency", UiMessages.text("editor.stageplay_workspace.frequency_hz_0_30_14wpths"), effect == null ? 8 : effect.frequency()),
                 number("seed", UiMessages.text("editor.stageplay_workspace.deterministic_seed_eiwwdb"), effect == null ? 1 : effect.seed())), UiMessages.text("editor.stageplay_workspace.apply_effect_1twjsf7"), v -> edit(d -> {
-            String id = effect == null ? nextId("shake", d) : effect.id();
+            String id = effect == null ? nextId("shake",d,controller.staging()) : effect.id();
             var values = new ArrayList<>(d.cameraEffects()); values.removeIf(e -> e.id().equals(id));
             values.add(new CameraEffect(id, integer(v,"start"), integer(v,"end"), decimal(v,"x"), decimal(v,"y"),
                     decimal(v,"frequency"), integer(v,"seed")));
@@ -1244,7 +1245,7 @@ public final class StageplayWorkspace {
                 text("game", UiMessages.text("editor.stageplay_workspace.incoming_set_s1_s2_s3k_qby5z2"), set.gameId()), number("zone", UiMessages.text("editor.stageplay_workspace.zone_zero_based_161fw8q"), set.zone()),
                 number("act", UiMessages.text("editor.stageplay_workspace.act_zero_based_5bbbpw"), set.act()), text("rom", UiMessages.text("editor.stageplay_workspace.optional_rom_sha_1_rz5an4"), set.romSha1()),
                 text("project", UiMessages.text("editor.stageplay_workspace.relative_ogfproject_optional_1hbpjrw"), set.levelProject())), UiMessages.text("editor.stageplay_workspace.apply_scene_change_1io2ic6"), v -> edit(d -> {
-            String id = change == null ? nextId("scene", d) : change.id();
+            String id = change == null ? nextId("scene",d,controller.staging()) : change.id();
             var values = new ArrayList<>(d.sceneChanges()); values.removeIf(c -> c.id().equals(id));
             values.add(new SceneChange(id, integer(v,"frame"), new SetSource(v.get("game"), integer(v,"zone"),
                     integer(v,"act"), v.get("rom"), v.get("project")),
@@ -1417,7 +1418,7 @@ public final class StageplayWorkspace {
         var d = controller.document();
         int margin = Math.min(12,Math.max(0,(d.width()-80)/2));
         int height = Math.min(72,d.height());
-        return new DialogueCue(nextId("dialogue",d),controller.frame(),Math.min(controller.frame()+180,d.durationFrames()),
+        return new DialogueCue(nextId("dialogue",d,controller.staging()),controller.frame(),Math.min(controller.frame()+180,d.durationFrames()),
                 actor,name,"Hello.","","",margin,com.openggf.tools.StageplayScriptCompiler.DEFAULT_DIALOGUE_Y,d.width()-margin*2,height,"",List.of());
     }
 
@@ -1576,7 +1577,7 @@ public final class StageplayWorkspace {
                 number("end",UiMessages.text("editor.stageplay_workspace.end_frame_exclusive_9xyviz"),caption==null?Math.min(frame+120,controller.document().durationFrames()):caption.endFrame()),
                 number("x",UiMessages.text("editor.stageplay_workspace.screen_x_1tajef8"),caption==null?16:caption.x()),number("y",UiMessages.text("editor.stageplay_workspace.screen_y_1tajef9"),caption==null?controller.document().height()-28:caption.y()),
                 text("color",UiMessages.text("editor.stageplay_workspace.argb_hex_1lddyo7"),caption==null?"FFFFFFFF":String.format("%08X",caption.argb()))),UiMessages.text("editor.stageplay_workspace.apply_caption_mlmwic"),v -> edit(d -> {
-            String id=caption==null?nextId("caption",d):caption.id();
+            String id=caption==null?nextId("caption",d,controller.staging()):caption.id();
             var values=new ArrayList<>(d.captions()); values.removeIf(c->c.id().equals(id));
             values.add(new Caption(id,integer(v,"start"),integer(v,"end"),unescapeCaption(v.get("text")),integer(v,"x"),integer(v,"y"),(int)Long.parseLong(v.get("color"),16)));
             return d.withCaptions(values);
@@ -1598,7 +1599,7 @@ public final class StageplayWorkspace {
                 text("game",UiMessages.text("editor.stageplay_workspace.rom_s1_s2_s3k_8yu1ee"),cue==null?controller.document().set().gameId():cue.gameId()),
                 number("sound",UiMessages.text("editor.stageplay_workspace.rom_sound_id_decimal_1w0oq4c"),initialSound),
                 text("asset",UiMessages.text("editor.stageplay_workspace.relative_wav_ogg_file_5fn7c6"),cue==null?"":cue.asset()),number("gain",UiMessages.text("editor.stageplay_workspace.gain_0_1_dtuu0x"),cue==null?1:cue.gain())),UiMessages.text("editor.stageplay_workspace.apply_audio_17bdhfo"),v -> edit(d -> {
-            String id=cue==null?nextId("audio",d):cue.id();
+            String id=cue==null?nextId("audio",d,controller.staging()):cue.id();
             var values=new ArrayList<>(d.audio()); values.removeIf(c->c.id().equals(id));
             AudioKind kind = AudioKind.valueOf(v.get("kind").toUpperCase(java.util.Locale.ROOT));
             int sound = integer(v,"sound");
@@ -2032,14 +2033,17 @@ public final class StageplayWorkspace {
         io(() -> host.editInputRows(rows));
     }
 
+    private void editScene(UnaryOperator<com.openggf.stageplay.StageplayScene> operation) { controller.editScene(operation); cameraDraft = null; status=UiMessages.text("editor.stageplay_workspace.scene_edited_w7itst"); }
     private void edit(UnaryOperator<StageplayDocument> operation) { controller.edit(operation); cameraDraft = null; status=UiMessages.text("editor.stageplay_workspace.scene_edited_w7itst"); }
     public void report(Throwable failure) { status=failure.getMessage()==null?failure.toString():failure.getMessage(); menu.report(failure); }
     public void setStatus(String value) { status=Objects.requireNonNull(value); }
-    static String nextId(String prefix,StageplayDocument doc) {
-        var used=allIds(doc); int i=1; while(used.contains(prefix+i)) i++; return prefix+i;
+    /** A fresh id across the document and its props and holds, which share one namespace. */
+    static String nextId(String prefix,StageplayDocument doc,com.openggf.stageplay.StageplayStaging staging) {
+        var used=allIds(doc,staging); int i=1; while(used.contains(prefix+i)) i++; return prefix+i;
     }
-    private static java.util.Set<String> allIds(StageplayDocument doc) {
+    private static java.util.Set<String> allIds(StageplayDocument doc,com.openggf.stageplay.StageplayStaging staging) {
         var used = new java.util.HashSet<String>();
+        staging.props().forEach(p -> used.add(p.id())); staging.holds().forEach(h -> used.add(h.id()));
         doc.actors().forEach(a -> used.add(a.id())); doc.captions().forEach(c -> used.add(c.id())); doc.audio().forEach(c -> used.add(c.id()));
         doc.cameraEffects().forEach(e -> used.add(e.id())); doc.sceneChanges().forEach(c -> used.add(c.id()));
         doc.dialogue().forEach(c -> used.add(c.id()));

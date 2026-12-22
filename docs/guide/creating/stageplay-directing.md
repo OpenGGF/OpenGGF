@@ -270,6 +270,25 @@ Things to know:
   which animal appears.
 - Objects can speak. Choose them as the speaker of a dialogue line.
 
+## Props and holds
+
+Props are your own pictures: a PNG beside the scene, 15 colours at most. Any
+player or object can carry one. Open **Props and holds**.
+
+| Row | Use it to |
+| --- | --- |
+| Add picture prop | Choose the PNG, a name and where it starts. Under **Advanced**, a blank frame size uses the whole picture and a blank origin uses its centre. |
+| *A prop* | Open its menu: **Hold or hand over here**, **Drop here**, **Picture and position**, **Remove prop**. |
+| Holds | List every hold and drop, and remove one. |
+
+**Hold or hand over here** starts a hold at the playhead. Choose the **Holder**,
+the **Offset** from the holder's centre (it mirrors when the holder faces left)
+and the **Layer**: **In front** or **Behind** the holder. A hold on a prop that
+someone already carries hands it over. **Drop here** lets go at the playhead;
+the prop stays where it was. Each is one undo step, and holding again on the
+same frame replaces that hold. See the
+[reference](stageplay-reference.md#props-and-holds) for the rules.
+
 ## Facing
 
 Facing is always **Left** or **Right**, as you see it on screen, for players and
