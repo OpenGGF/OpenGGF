@@ -78,8 +78,14 @@ final class StageplayMenuPresentation {
         boolean worldPosition=false, floor=false, snap=true;
         if(keys.contains("picture")&&keys.contains("frameWidth")) {
             hint=UiMessages.text("editor.stageplay_props.picture_help");
+            menu.configureField("name", UiMessages.text("editor.stageplay_props.name"));
             menu.setGroup(UiMessages.text("editor.stageplay_props.picture_group"),"name","picture");
             menu.setGroup(UiMessages.text("editor.stageplay_menu_presentation.placement_1qskvyd"),"x","y");worldPosition=true;
+            // Blank inputs keep their automatic values even when the picture changes.
+            for (String key : List.of("frameWidth", "frameHeight"))
+                menu.setValueLabels(key, Map.of("", UiMessages.text("editor.stageplay_props.full_picture")));
+            for (String key : List.of("originX", "originY"))
+                menu.setValueLabels(key, Map.of("", UiMessages.text("editor.stageplay_props.centre")));
             add(advanced,keys,"frameWidth","frameHeight","originX","originY");
         } else if(keys.contains("holder")&&keys.contains("layer")) {
             hint=UiMessages.text("editor.stageplay_props.hold_help");

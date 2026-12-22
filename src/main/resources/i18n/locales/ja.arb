@@ -31948,5 +31948,413 @@
       "sourceHash": "3c04f834d5a4150a111d8a999d0f0269b406fec192e69403971b9097c934ceaa",
       "reviewed": false
     }
+  },
+  "editor.stageplay_props.action": "小道具と所持",
+  "@editor.stageplay_props.action": {
+    "x-openggf": {
+      "sourceHash": "b40495290aa6f737ffa6305cb629b2927d38ca4c9e9967bbdbda415287357a8f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.title": "小道具と所持",
+  "@editor.stageplay_props.title": {
+    "x-openggf": {
+      "sourceHash": "83f1010fddecd555554dea6c47c247ddc2603b2b2cfb86d792f3d837ae7a4b3c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.subtitle": "再生ヘッドで持つ・渡す・手放す小道具を選択",
+  "@editor.stageplay_props.subtitle": {
+    "x-openggf": {
+      "sourceHash": "5a2cdc71be22b015f5ed2d8e939a6390460008a3448119408b425f6e848818ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.empty": "シーンフォルダの PNG を選んで最初の小道具を追加",
+  "@editor.stageplay_props.empty": {
+    "x-openggf": {
+      "sourceHash": "63f9aca32fafba253d161fac93bbd638952ce579c036a5dcccd188751ba45c88",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.add_picture_prop": "画像小道具を追加",
+  "@editor.stageplay_props.add_picture_prop": {
+    "x-openggf": {
+      "sourceHash": "df50b58f8f4c568848d4445c1575f580ea4abc35267c004b3d928fdfeb9629d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.prop_note": "{picture} · {holder}",
+  "@editor.stageplay_props.prop_note": {
+    "x-openggf": {
+      "sourceHash": "f8a840b4c79a9a803a237029253001e76b2b90ab6407446b67d27703f8ca24cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds": "所持一覧",
+  "@editor.stageplay_props.holds": {
+    "x-openggf": {
+      "sourceHash": "1fa14ec5f449ba5fb1acb255642ede5bf51ec7b875cbedd947882caef406119f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds_note": "所持・手放し: {count}",
+  "@editor.stageplay_props.holds_note": {
+    "x-openggf": {
+      "sourceHash": "1bc4ba770be1ebd0dbeab03f3e63d56a6c8b55cf50f290ca88ff0ffea4432aa7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds_help": "削除する所持または手放しを選択",
+  "@editor.stageplay_props.holds_help": {
+    "x-openggf": {
+      "sourceHash": "c4df80d4f3b75f3a98a205e53146b2e0cdd5aa6c903f4f49c5b3461a1dee310d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold_row": "フレーム {frame}: {item} を {holder} へ",
+  "@editor.stageplay_props.hold_row": {
+    "x-openggf": {
+      "sourceHash": "72fd253b86eb31bb19d64a83061204ad6af529165c7123e64e37549cdea376ae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove_hold_note": "このイベントを削除",
+  "@editor.stageplay_props.remove_hold_note": {
+    "x-openggf": {
+      "sourceHash": "5b92f47f5fc9c1dfbaacddd1e6bc616107755ce62d7bbf09d9c96b6cdb2c35f7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold": "ここで持つ・渡す",
+  "@editor.stageplay_props.hold": {
+    "x-openggf": {
+      "sourceHash": "2a7c384e61e05c9ab2fe4eb3eb6d5a58eb4bc6f35dae75569bdaf6a02467e50b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.drop": "ここで手放す",
+  "@editor.stageplay_props.drop": {
+    "x-openggf": {
+      "sourceHash": "b4426744567e61ccd5e96767909e4f4ecdf95e84c19838f9e94d6dadb18478ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.drop_note": "フレーム {frame} の位置にそのまま残ります",
+  "@editor.stageplay_props.drop_note": {
+    "x-openggf": {
+      "sourceHash": "1aa65b23b83ba74336557739c87c1ea73a3094327d00b0855e553a454b3481f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.edit": "画像と位置",
+  "@editor.stageplay_props.edit": {
+    "x-openggf": {
+      "sourceHash": "047db28bc8d573af19d8225e32c1742ec03ff68f86b6758057aec6d2f2532ba6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove": "小道具を削除",
+  "@editor.stageplay_props.remove": {
+    "x-openggf": {
+      "sourceHash": "93ff37fc68fe05ff51eac1128a64346004b47d95be451bd7ed065acc91ba79cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove_note": "所持イベントも削除します",
+  "@editor.stageplay_props.remove_note": {
+    "x-openggf": {
+      "sourceHash": "7bd0c8d85293b0b44ecece25eda568ec0daae45b980e4709fb83918e9473051e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.back": "戻る",
+  "@editor.stageplay_props.back": {
+    "x-openggf": {
+      "sourceHash": "aa2aae53c02148a0e9c998aaf77b7ff8b148caaa3eacab323635b696c7e3be8c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.prop_subtitle": "フレーム {frame} · {holder}",
+  "@editor.stageplay_props.prop_subtitle": {
+    "x-openggf": {
+      "sourceHash": "dc304eb4d115a99c97386771cdc7b9dd76f39bd2c6d8dc827c726c26a7255285",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.free": "持ち主なし",
+  "@editor.stageplay_props.free": {
+    "x-openggf": {
+      "sourceHash": "2a166bf3c2339bdd3ba4f7573440f8d9289ef5575afaf8a8adb10ce64b6631b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.dropped": "手放し済み",
+  "@editor.stageplay_props.dropped": {
+    "x-openggf": {
+      "sourceHash": "248caec0ac7ba817fb4db594da63c4fe4ef5d4d34923d51f22a8117b3029fa95",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.name": "名前",
+  "@editor.stageplay_props.name": {
+    "x-openggf": {
+      "sourceHash": "c0e25cab47c9f569837b5a2baefa6b266b6d4559bd7c568d0dd81954b828e0ae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.picture": "画像",
+  "@editor.stageplay_props.picture": {
+    "x-openggf": {
+      "sourceHash": "cf2a8ac98c7fe32420c3f0650f0f47b0eec4cf32425c467a38e51af425e70797",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.frame_width": "コマの幅",
+  "@editor.stageplay_props.frame_width": {
+    "x-openggf": {
+      "sourceHash": "b5377880f59750464b3933a2454845eec21d3b98dc4cb5d344838c0f3e5c7021",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.frame_height": "コマの高さ",
+  "@editor.stageplay_props.frame_height": {
+    "x-openggf": {
+      "sourceHash": "4c63782fb975f3d3e503c72e7f4f97a875d0f5e59745c2ef579055d49a2d2e2a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.origin_x": "原点 X",
+  "@editor.stageplay_props.origin_x": {
+    "x-openggf": {
+      "sourceHash": "9f9a6e5c25a112696ff34981a3ecc1bc0d0f8c8f099247bebef8e0e90306d131",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.origin_y": "原点 Y",
+  "@editor.stageplay_props.origin_y": {
+    "x-openggf": {
+      "sourceHash": "4e5157aeace41eddd3bbe1155beac4c2005f472e0639dcab18033d3713b7291c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.x": "開始 X",
+  "@editor.stageplay_props.x": {
+    "x-openggf": {
+      "sourceHash": "fbb8bcc87de9d92a453a45cd09f427b76c22c60c2da148f2d5c86c3c6c2598d8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.y": "開始 Y",
+  "@editor.stageplay_props.y": {
+    "x-openggf": {
+      "sourceHash": "6613b102226b284254677ecb144ce1d8b704644931a338d043a635fb386a3198",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.add": "小道具を追加",
+  "@editor.stageplay_props.add": {
+    "x-openggf": {
+      "sourceHash": "b71fc59ea3274fe1fff44db816547f70560338b16dd62f98a699ad198f324dcc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.apply": "適用",
+  "@editor.stageplay_props.apply": {
+    "x-openggf": {
+      "sourceHash": "775fe9605616621d6e6945719fbbe1b4147c4f746d0227c897954356ea448b36",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.picture_help": "シーンフォルダ内の 15 色以下の PNG を使用",
+  "@editor.stageplay_props.picture_help": {
+    "x-openggf": {
+      "sourceHash": "d3399fb39f53e7d97f373d2bd00865a5b79a151b4fa1b6fb9a39f7f1343d49fd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.picture_missing": "シーンフォルダになし: {picture}",
+  "@editor.stageplay_props.picture_missing": {
+    "x-openggf": {
+      "sourceHash": "d9c56cc95c4acb09e6c069942e19f1e75247b2f43612b2c5e777f137ead728d1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.picture_outside": "シーンフォルダ内の画像を選択",
+  "@editor.stageplay_props.picture_outside": {
+    "x-openggf": {
+      "sourceHash": "fa077d61b9d03f4d93dada1484a366e209e75a7d8b54212739e3a3d2d36849ad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold_title": "フレーム {frame} で持つ",
+  "@editor.stageplay_props.hold_title": {
+    "x-openggf": {
+      "sourceHash": "603122d9b41293d94a83b1d62935e91c40f75b7501c2fd10c6059991fd6f621f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holder": "持ち主",
+  "@editor.stageplay_props.holder": {
+    "x-openggf": {
+      "sourceHash": "fb4ce5e83d8aac79f222914e8e30e32b591bd03ad126cebddd0b1cdcf6a8a3f7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.offset_x": "オフセット X",
+  "@editor.stageplay_props.offset_x": {
+    "x-openggf": {
+      "sourceHash": "ad0b1a134739c02e9f5d2c42ecb3be4ecaab2c3ea962279ec9d82f517c36fbd0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.offset_y": "オフセット Y",
+  "@editor.stageplay_props.offset_y": {
+    "x-openggf": {
+      "sourceHash": "f460a3f22b28af64e7d1d98083fdd324138cf85b37d8759cdf12a2b6c182c999",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.layer": "レイヤー",
+  "@editor.stageplay_props.layer": {
+    "x-openggf": {
+      "sourceHash": "fa85166f64ba6e4d161d01b06ebe36cdd439d55899e36bece11b513debfbcbeb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.layer_front": "手前",
+  "@editor.stageplay_props.layer_front": {
+    "x-openggf": {
+      "sourceHash": "e41cfe5789bd5089ea3f57293f8ba9a6d221efb763cde0fcea535bf71f9ce759",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.layer_behind": "奥",
+  "@editor.stageplay_props.layer_behind": {
+    "x-openggf": {
+      "sourceHash": "22266cab3939bb6c19dc9c7818f0129130bd1213fdab7a7f62472275adaa9a22",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.apply_hold": "持つ",
+  "@editor.stageplay_props.apply_hold": {
+    "x-openggf": {
+      "sourceHash": "982c49c05eaea5ece341c800bd465382ecb52635cf4b892e3c153803c1d4b40d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold_help": "持ち主が左向きのとき X オフセットを反転",
+  "@editor.stageplay_props.hold_help": {
+    "x-openggf": {
+      "sourceHash": "aaeed0541f6815b3ab49d5ea0d4971965d6781f7479c88b60c5d73f5e7b3b552",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.no_holders": "小道具を持つキャラクターかオブジェクトを追加",
+  "@editor.stageplay_props.no_holders": {
+    "x-openggf": {
+      "sourceHash": "181c2cf084d06a3e27a646deef648e4607b3ac5ad4cca41317d3da135e6167f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.whole_number": "{field} には整数が必要です",
+  "@editor.stageplay_props.whole_number": {
+    "x-openggf": {
+      "sourceHash": "48d4397a6acac245bcc2f7996054e61b9c1de152c1bb3f39435ed15b3c8f1d2b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.number": "{field} には数値が必要です",
+  "@editor.stageplay_props.number": {
+    "x-openggf": {
+      "sourceHash": "6b61cd5d2b6c375a39d460c2dff14408372ff0d3d01d5d1629f3653450031333",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.picture_group": "画像",
+  "@editor.stageplay_props.picture_group": {
+    "x-openggf": {
+      "sourceHash": "39f2fa741b108f15501e7e17d7fc4efb6164e4142a9eb4fb0975b969b10d36ba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.drop_row": "フレーム {frame}: {item} を手放す",
+  "@editor.stageplay_props.drop_row": {
+    "x-openggf": {
+      "sourceHash": "6e0ee8b15894c88a6b618d109ec38474b5c0daeffefdb4c81b105d23d6dfb617",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.default_name": "小道具",
+  "@editor.stageplay_props.default_name": {
+    "x-openggf": {
+      "sourceHash": "eb69196920d47a8bbd830275e8cb7b9bbb417e680b8693e55d5b84d0031f2306",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.full_picture": "画像全体",
+  "@editor.stageplay_props.full_picture": {
+    "x-openggf": {
+      "sourceHash": "e0f223a7812e51ea34dfe78cb66fd9683cbf5fb48b385cf76885c8a3c4d6c872",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.centre": "コマの中心",
+  "@editor.stageplay_props.centre": {
+    "x-openggf": {
+      "sourceHash": "8906c0ef804207f6390f939143275b5c2e3d50d47bc949213ab7525f6f65f497",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
   }
 }

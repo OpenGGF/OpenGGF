@@ -87,7 +87,7 @@ final class StageplayPropAuthoring {
         double x = old == null ? Math.round(camera.x() + document.width() / 2.0) : old.keys().getFirst().x();
         double y = old == null ? Math.round(camera.y() + document.height() / 2.0) : old.keys().getFirst().y();
         menu.showForm(old == null ? UiMessages.text("editor.stageplay_props.add_picture_prop") : old.name(), List.of(
-                field("name", UiMessages.text("editor.stageplay_props.name"), old == null ? "Prop" : old.name()),
+                field("name", UiMessages.text("editor.stageplay_props.name"), old == null ? UiMessages.text("editor.stageplay_props.default_name") : old.name()),
                 new EditorProjectMenu.Field("picture", UiMessages.text("editor.stageplay_props.picture"),
                         old == null ? "" : old.picture(), MenuTextEditor.Mode.PATH),
                 field("frameWidth", UiMessages.text("editor.stageplay_props.frame_width"), old == null ? "" : Integer.toString(old.frameWidth())),
