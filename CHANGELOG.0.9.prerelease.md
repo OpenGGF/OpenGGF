@@ -11,10 +11,20 @@ matching area heading; see the
   The Android launcher uses the same OpenGGF icon as the desktop app.
   Title screens and gameplay use fixed offsets for batched tile draws on Android,
   avoiding up to six OpenGL ES calls per batch.
+  The Sonic 2 title draws the curved edge of the logo in 60 passes at native
+  size, down from 160. It combines strips inside each tile column to preserve
+  the outline on scaled displays.
   ROM imports accept providers without file metadata, and ROM copies stay out of backups.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
+  On large Android displays, ordinary levels draw terrain at game resolution
+  and reuse matching tiles to hide sprites. Scaling that picture takes less
+  work while the title card slides over it. Sprites and touch controls keep
+  their original placement and resolution. The widescreen camera copies
+  the scroll buffer once per picture when it reaches a boundary.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
+  Levels with an input overlay now use the same checks for the window framebuffer
+  as other levels. This reduces graphics state queries in Sonic 3 & Knuckles.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one. The optional Player Bounds
   outline follows the displayed pose.
@@ -25,15 +35,18 @@ matching area heading; see the
 - Size the Android PCM queue from the device's reported burst and writable
   capacity, and refill a starved track without waiting for the full startup reserve.
 
-- At full picture rate, the live window presents each admitted service before
-  starting another. When a stall makes two or more services due, play slows
-  instead of catching up by skipping pictures. An Auto refresh report of 59 Hz
-  qualifies for full-rate NTSC play. Lower explicit caps and known slower panels still thin pictures.
+- With FPS and Display Pacing both on Auto, a slow draw can now share
+  the next picture across up to four due game updates. This helps keep
+  gameplay and audio at 60 Hz NTSC or 50 Hz PAL. Video capture, screenshots,
+  stepping and rewind keep their own pictures. Choose Exact pacing or a
+  numeric limit at the region rate for an individual picture per update
+  on a display that can show them. A 59 Hz report still qualifies for NTSC.
 - Under host load, display interpolation yields first. Optional in-between
   pictures are skipped when drawing them, including a VSync wait, would delay
   the next gameplay frame. Repeated late frames pause interpolation until the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
-  live diagnostics report late services and skipped pictures.
+  live diagnostics count late updates, skipped optional pictures and updates
+  recovered by Auto.
 
 - Android setup shows your screen size and highlights the aspect ratio that
   uses the most space with your scaling setting. In Balanced or Enhanced,
@@ -66,10 +79,16 @@ matching area heading; see the
   - Index dormant sprite poses and formation parts by priority, share Sonic 1
     ring draw handles, and remove per-object callback and primitive-boxing
     allocations on ring and touch-response hot paths.
+  - Reduce slowdown while the Angel Island title card slides over the level
+    on Android. The HUD still draws above the card.
   - Batch Sonic 3 & Knuckles PLC, KosM, AniPLC, title-card and terrain-swap
     atlas uploads per VBlank, reuse unchanged rewind tile snapshots, remove
     redundant per-frame GL queries and GLES `glFinish()` stalls, and skip
     `ScopedValue` lookups outside level preparation.
+  - Prepare the sprite and water shaders during OpenGL ES startup. On
+    Android's SwiftShader renderer this avoids pauses when Angel Island's
+    first sprite and title card appear and when the water surface enters
+    view in Hydrocity.
 
 ## Modding and tools
 

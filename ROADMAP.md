@@ -12,21 +12,17 @@ not require removing them from 0.7. See the [availability matrix](docs/project/v
 
 ### Preserve frame delivery under load
 
-- Add a runtime fallback inspired by the original games' lag handling. When
-  recent frame times repeatedly exceed the budget, reduce optional presentation
-  work first, such as interpolation or post-processing. Restore opted-in extras
-  gradually after sustained headroom returns.
-- Preserve ordered input, simulation, audio, and rewind state. Never skip an
-  admitted gameplay tick or its required picture to catch up. If the essential
-  work still exceeds budget, let play slow down and offer lighter settings.
-  Keep the original games' timing and lag rules independent of host load.
-- Status: optional interpolation now yields under load
-  ([load policy](docs/architecture/designs/2026-10-31-presentation-interpolation-design.md#scheduling)).
-  Display-shader bypass stays deferred until constrained-GPU measurements show
-  it restores headroom once interpolation is suspended.
-- Validate on constrained and representative low-end hardware. Use paced
-  gameplay, including act transitions, to check over-budget streaks and confirm
-  that every admitted gameplay tick and its required picture still run.
+- The experimental [live scheduler](docs/architecture/designs/2026-10-31-live-frame-pacing-design.md#automatic-recovery)
+  now lets overdue updates share a window picture with both controls on Auto.
+  It keeps ordered input, simulation, audio and rewind on each update.
+  Video capture and single steps keep individual pictures.
+- [Optional interpolation](docs/architecture/designs/2026-10-31-presentation-interpolation-design.md#scheduling)
+  yields first and returns after sustained headroom. If updates alone exceed
+  the budget, play can still slow down. Host load never sets ROM lag state.
+  Check [Android measurements](docs/architecture/validation/performance/2026-12-20-android-frame-pacing.md)
+  against physical devices, including act transitions. Display-shader bypass
+  stays deferred until constrained GPU measurements show a benefit after
+  interpolation has yielded.
 
 The proposal and retrospectives below record planning after `v0.4.20260304`;
 their dated measurements and former scope statements are historical.

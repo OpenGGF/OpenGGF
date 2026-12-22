@@ -12,15 +12,15 @@ import java.util.function.LongSupplier;
  * Deliberate mutator/movie/trace pacing remains inside the tick owner.
  *
  * <p>The runtime owns its monotonic wall anchor and one service cadence. {@code Exact}
- * admits services on host time and presents each completed service at full picture rate.
+ * admits services on host time and presents each completed batch at full picture rate.
  * Lower caps thin pictures. {@code Probing} keeps exact services while it measures every
- * swap at the nominated interval. {@code Locked} runs one service per paced swap.
+ * swap at the nominated interval. {@code Locked} counts complete display periods.
  * Capture and forced pictures remain explicit per-service exceptions in every cadence.
- * Under host load, {@code Exact} sheds optional interpolation through
- * {@link InterpolationLoadPolicy}; services and their required pictures are never shed.
+ * In fully automatic play, overdue services can share a window picture. Every admitted
+ * service still runs the complete tick owner. Explicit full rates retain individual pictures.
  */
 final class LiveFrameRuntime {
-    // Low caps allow bounded catch-up before the host polls again.
+    // Both low caps and automatic recovery bound the work before another input poll.
     static final int MAX_TICKS_PER_BATCH = 4;
     static final long MAX_DEBT_NANOS = 250_000_000L;
     // An unfocused window only watches for focus; about 30 polls a second is enough.
@@ -32,13 +32,20 @@ final class LiveFrameRuntime {
     record HostState(int regionHz, int pictureCap, boolean focused, boolean hostPaused,
                      Object boundary, boolean captureActive, boolean forcedPicture,
                      DisplayPacing pacing, DisplayOutput output, boolean speakerRegulated,
-                     boolean interpolation, boolean screenshotPending, boolean automaticPictureCap) { }
+                     boolean interpolation, boolean screenshotPending, boolean automaticPictureCap) {
+        boolean automaticWindow() {
+            return automaticPictureCap && pacing == DisplayPacing.AUTO && focused && !hostPaused
+                    && !captureActive && !forcedPicture && !screenshotPending;
+        }
+    }
 
     interface Owner {
         HostState hostState();
         /** Called once per admitted service. The iteration's decision tells the owner whether
          * to retain interpolation history after advancing; false drops old history. */
         boolean tick(boolean interpolationActive);
+        /** A completed service may require an individual picture, e.g. a reverse selection. */
+        default boolean requiresOwnPicture() { return false; }
         /** Fractional Game Speed. Drawn only while the saved interpolation preference is on. */
         default PictureSelection pacingPicture(double hostPhase) { return null; }
         /** A module remainder. Drawn at the region rate even when that preference is off. */
@@ -69,7 +76,8 @@ final class LiveFrameRuntime {
     private boolean latestBarrier;
     private int regionHz, pictureCap, swapInterval;
     private long anchor;
-    private long services, pictures, swaps, discardedWallNanos, lateServices, skippedPictures;
+    private long lastWindowDrawNanos;
+    private long services, pictures, swaps, discardedWallNanos, lateServices, skippedPictures, recoveredServices;
     private InterpolationStatus interpolationStatus = InterpolationStatus.OFF;
     private long blendedPictures;
     private double lastAlpha = Double.NaN;
@@ -156,10 +164,10 @@ final class LiveFrameRuntime {
             interpolationStatus = Objects.requireNonNullElse(inactiveStatus(host), InterpolationStatus.DISPLAY_LOCKED);
             return runLocked(host);
         }
-        return runExact(host, elapsed, changed);
+        return runExact(host, elapsed, changed, outputChanged);
     }
 
-    private Step runExact(HostState host, long elapsed, boolean changed) {
+    private Step runExact(HostState host, long elapsed, boolean changed, boolean outputChanged) {
         if (suspended || elapsed < 0 || boundary != null && !boundary.equals(host.boundary())) {
             scheduler.reset();
             elapsed = 0;
@@ -167,7 +175,10 @@ final class LiveFrameRuntime {
         }
         suspended = false;
         boundary = host.boundary();
-        var batch = scheduler.advance(elapsed);
+        boolean automatic = host.automaticWindow() && !changed && !outputChanged && scheduler.fullPictureRate();
+        if (!automatic) lastWindowDrawNanos = 0;
+        var batch = scheduler.advance(elapsed, automatic);
+        boolean recovering = automatic && batch.ticks() > 1;
         discardedWallNanos = saturatedAdd(discardedWallNanos, batch.discardedWallNanos());
         boolean paused = host.hostPaused();
         int allowances = paused ? Math.min(1, batch.ticks()) : batch.ticks();
@@ -176,22 +187,24 @@ final class LiveFrameRuntime {
             discardedWallNanos = saturatedAdd(discardedWallNanos,
                     (batch.ticks() - allowances + batch.pendingTicks()) * SECOND / regionHz);
         }
-        // Host load may suspend interpolation, never a service or its required picture.
+        // Drop optional host interpolation before sharing a window picture.
         boolean governed = usable(host) && !changed && cadence instanceof Exact;
         if (!governed) load.interrupt();
-        if (governed && batch.ticks() > 0) {
-            boolean late = batch.discardedWallNanos() > 0
+        if ((governed || automatic) && batch.ticks() > 0) {
+            boolean late = recovering || batch.discardedWallNanos() > 0
                     || batch.tickRemainderUnits() / regionHz >= SECOND / (2L * regionHz);
             if (late) lateServices++;
-            load.observeService(anchor, late);
+            if (governed) load.observeService(anchor, late);
         }
-        boolean active = governed && !load.suspended();
+        boolean active = governed && !load.suspended() && !recovering;
+        long batchStart = anchor;
         int completed = 0;
         boolean drawn = false;
         boolean forcedPicture = false;
         long reanchorDelay = NO_REANCHOR;
         for (int i = 0; i < allowances; i++) {
             if (!owner.tick(active)) return aborted(completed);
+            if (automatic && i > 0) recoveredServices++;
             services++;
             completed++;
             unpresented = true;
@@ -214,6 +227,25 @@ final class LiveFrameRuntime {
                 reanchorDelay = ceilingPeriod(regionHz);
                 break;
             }
+            if (automatic && !active && completed < MAX_TICKS_PER_BATCH) {
+                long now = clock.getAsLong();
+                if (completed < allowances) {
+                    if (!canContinueRecovery(host, now - batchStart)) {
+                        discardedWallNanos = saturatedAdd(discardedWallNanos,
+                                (allowances - completed) * SECOND / regionHz);
+                        break;
+                    }
+                } else if (now - anchor >= batch.nanosUntilTick()
+                        && canContinueRecovery(host, now - batchStart)
+                        && !fitsSpareRefresh(host, now - batchStart)) {
+                    // A swap can return just before a region deadline. If the update crossed
+                    // it, admit the now-due service before paying for another blocking swap.
+                    // Less than a period of work can cross at most one additional deadline.
+                    batch = scheduler.advance(now - anchor);
+                    anchor = now;
+                    allowances++;
+                }
+            }
         }
         if (changed) policy.boundaryChanged();
         // Only a batch that stayed governed measures headroom; a boundary, pause or capture
@@ -221,10 +253,10 @@ final class LiveFrameRuntime {
         boolean eligible = governed && !changed && usable(host);
         if (governed && !eligible) load.interrupt();
         boolean probing = cadence instanceof Probing;
-        // At full rate, a completed service needs a picture even between render deadlines.
+        // At full rate, a completed batch needs a picture even between render deadlines.
         // A probe measures every swap, so it presents on each paced return.
         boolean present = probing || changed || forcedPicture || host.screenshotPending()
-                || scheduler.preservesPictures() && completed > 0
+                || scheduler.fullPictureRate() && completed > 0
                 || batch.render() && (unpresented || active && !latestBarrier);
         pendingTicks = changed || paused ? 0 : batch.pendingTicks();
         long tickDelay = changed ? ceilingPeriod(regionHz) : batch.nanosUntilTick();
@@ -270,6 +302,7 @@ final class LiveFrameRuntime {
         long drawStarted = clock.getAsLong();
         if (!drawn && !owner.draw(picture)) return aborted(completed);
         long drawEnded = clock.getAsLong();
+        if (automatic) lastWindowDrawNanos = drawn || changed ? 0 : drawEnded - drawStarted;
         if (!drawn) pictures++;
         if (picture.selection() instanceof PictureSelection.Latest) {
             // Once latest is shown, another blend of this pair would move backwards.
@@ -285,6 +318,7 @@ final class LiveFrameRuntime {
         if (eligible && completed > 0) load.observeHeadroom(returned, anchor + tickDelay - returned);
         // The picture consumed any forced request; compare later samples with this state.
         if (changed) boundary = owner.hostState().boundary();
+        long probeWake = probing ? policy.probeWake(returned, batchStart, wake) : returned;
         switch (policy.observeSwap(returned)) {
             case LOCK -> {
                 // Mode switches never spend old debt.
@@ -299,30 +333,72 @@ final class LiveFrameRuntime {
             default -> { }
         }
         if (!probing) return new Step(completed, true, wake, reanchorDelay);
-        // A probe wakes on the paced return; a transition still starts the new boundary there.
+        // A blocking probe can return just short of the next deadline (even by one
+        // nanosecond at 60 Hz). Waiting out the difference avoids a repeated picture
+        // followed by two services. Never pace immediate returns into a false lock.
+        if (host.automaticWindow() && reanchorDelay == NO_REANCHOR && wake - returned > 0
+                && returned > drawEnded) {
+            return new Step(completed, true, probeWake, NO_REANCHOR);
+        }
         if (reanchorDelay != NO_REANCHOR) anchor = returned;
         return new Step(completed, true, returned, NO_REANCHOR);
     }
 
-    /** One service per paced swap; a missed vblank is one slow interval, never a catch-up burst. */
+    // Only the window picture is shared. An expensive update gets the next poll
+    // instead of multiplying the bottleneck by the number of missed deadlines.
+    private boolean canContinueRecovery(HostState host, long spent) {
+        return spent >= 0 && spent < ceilingPeriod(regionHz) && host.automaticWindow()
+                && host.regionHz() == regionHz && host.pictureCap() == pictureCap
+                && output.equals(host.output()) && boundary.equals(host.boundary()) && !owner.requiresOwnPicture();
+    }
+
+    // PAL on a 60 Hz panel can start an update late and still show every picture.
+    // Leave a newly crossed deadline for the next poll when the work fits in one
+    // refresh. The previous swap's wait is not part of the cost of drawing.
+    private boolean fitsSpareRefresh(HostState host, long spent) {
+        return host.output().advertisedRefreshHz() > regionHz && lastWindowDrawNanos > 0
+                && lastWindowDrawNanos < refreshPeriod(host) - spent;
+    }
+
+    /** A qualified swap drives the next batch. Only Auto can share missed display periods. */
     private Step runLocked(HostState host) {
         boolean changed = suspended || boundary != null && !boundary.equals(host.boundary());
         if (changed) policy.boundaryChanged();
         suspended = false;
         boundary = host.boundary();
-        if (!owner.tick(false)) return aborted(0);
-        services++;
-        host = owner.hostState();
+        boolean automatic = host.automaticWindow();
+        int due = automatic ? policy.lockedPeriods() : 1;
+        int completed = 0;
+        do {
+            if (!owner.tick(false)) return aborted(completed);
+            if (completed > 0) recoveredServices++;
+            services++;
+            completed++;
+            host = owner.hostState();
+        } while (completed < Math.min(due, MAX_TICKS_PER_BATCH)
+                && canContinueRecovery(host, clock.getAsLong() - anchor));
+        if (due > 1) lateServices++;
+        if (due > completed) discardedWallNanos = saturatedAdd(discardedWallNanos,
+                (long) (due - completed) * SECOND / regionHz);
         boolean changedDuringTick = !boundary.equals(host.boundary());
         if (host.forcedPicture() || changedDuringTick) policy.boundaryChanged();
+        boolean recoverNext = automatic && host.automaticWindow() && !owner.requiresOwnPicture();
         var paced = changed || changedDuringTick || host.screenshotPending() ? null : pacingPicture(host, 0);
-        if (!owner.draw(paced == null ? exactPicture(host.captureActive()) : windowPicture(paced))) return aborted(1);
+        if (!owner.draw(paced == null ? exactPicture(host.captureActive()) : windowPicture(paced))) return aborted(completed);
         pictures++;
         long returned = swap();
         boundary = owner.hostState().boundary();
         pendingTicks = 0;
-        if (policy.observeSwap(returned) == DisplayCadencePolicy.Verdict.EXACT) return rebaseExact(1, returned);
-        return new Step(1, true, returned, NO_REANCHOR);
+        if (policy.observeSwap(returned, recoverNext) == DisplayCadencePolicy.Verdict.EXACT) {
+            // If the display drifted away while an Auto picture already took
+            // a whole period, waiting another period would add a second hitch.
+            // Charge only this iteration to the host clock, never older debt.
+            boolean chargeLastInterval = recoverNext && !changed && !changedDuringTick
+                    && policy.reason() == DisplayCadencePolicy.Reason.OUT_OF_BAND
+                    && returned - anchor >= ceilingPeriod(regionHz);
+            return rebaseExact(completed, chargeLastInterval ? anchor : returned);
+        }
+        return new Step(completed, true, returned, NO_REANCHOR);
     }
 
     private PictureSelection pacingPicture(HostState host, double hostPhase) {
@@ -392,21 +468,23 @@ final class LiveFrameRuntime {
         return clock.getAsLong();
     }
 
-    /** A demoting swap starts the exact clock; the swap that refused grants no service. */
-    private Step rebaseExact(int completed, long returned) {
+    /** Start the host clock with no service credit from the display. */
+    private Step rebaseExact(int completed, long start) {
         cadence = EXACT;
+        lastWindowDrawNanos = 0;
         applySwapInterval(1);
         scheduler.reset();
         pendingTicks = 0;
         // Wait for a fresh service before using host phase after a cadence demotion.
         latestBarrier = true;
-        anchor = returned;
-        return new Step(completed, true, returned + ceilingPeriod(regionHz), NO_REANCHOR);
+        anchor = start;
+        return new Step(completed, true, start + ceilingPeriod(regionHz), NO_REANCHOR);
     }
 
     private void toExact() {
         if (cadence instanceof Exact) return;
         cadence = EXACT;
+        lastWindowDrawNanos = 0;
         policy.release();
         applySwapInterval(1);
         scheduler.reset();
@@ -417,14 +495,14 @@ final class LiveFrameRuntime {
         int hz = host.regionHz(), cap = host.pictureCap();
         int refresh = host.output().advertisedRefreshHz();
         // A known slower panel limits blocking swaps even with a higher configured cap.
-        boolean preservePictures = cap >= hz
+        boolean fullRate = cap >= hz
                 && (refresh <= 0 || refresh >= hz - DisplayCadencePolicy.REFRESH_TOLERANCE_HZ);
-        if (scheduler != null && hz == regionHz && cap == pictureCap && scheduler.preservesPictures() == preservePictures) {
+        if (scheduler != null && hz == regionHz && cap == pictureCap && scheduler.fullPictureRate() == fullRate) {
             return false;
         }
         regionHz = hz;
         pictureCap = cap;
-        scheduler = new FixedSimulationScheduler(hz, cap, MAX_TICKS_PER_BATCH, MAX_DEBT_NANOS, preservePictures);
+        scheduler = new FixedSimulationScheduler(hz, cap, MAX_TICKS_PER_BATCH, MAX_DEBT_NANOS, fullRate);
         return true;
     }
 
@@ -454,7 +532,8 @@ final class LiveFrameRuntime {
         };
         return new Statistics(regionHz, pictureCap, name, policy.reason().name(), policy.measuredHz(),
                 swapInterval, services, pictures, swaps, pendingTicks, discardedWallNanos,
-                lateServices, skippedPictures, interpolationStatus, servicesPerSecond, picturesPerSecond, blendedPerSecond, lastAlpha);
+                lateServices, skippedPictures, recoveredServices, interpolationStatus, servicesPerSecond,
+                picturesPerSecond, blendedPerSecond, lastAlpha);
     }
 
     /** Longest a blocking swap may hold after a draw at the advertised refresh, or zero when unknown. */
@@ -473,7 +552,7 @@ final class LiveFrameRuntime {
     record Statistics(int regionHz, int pictureCap, String cadence, String reason, double measuredPresentHz,
                       int swapInterval, long services, long pictures, long swaps,
                       long pendingTicks, long discardedWallNanos, long lateServices, long skippedPictures,
-                      InterpolationStatus interpolation,
+                      long recoveredServices, InterpolationStatus interpolation,
                       double servicesPerSecond, double picturesPerSecond, double blendedPerSecond,
                       double lastAlpha) { }
 

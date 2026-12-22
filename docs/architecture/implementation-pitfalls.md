@@ -13,6 +13,22 @@ inventory includes reported recovery boundaries as well as unresolved fallback;
 review each owner rather than deleting catches indiscriminately. Remove retired
 rows; do not add new engine catch-and-fallback allowances.
 
+**Measure updates and picture gaps separately.** At 60 Hz, swap timestamps
+rounded to 33,333,333 ns can precede the second region deadline by one
+nanosecond. Submitting another blocking swap there costs a whole refresh.
+Check both sides of the deadline and a steady display before injecting a
+delay. The [live clock comparison](validation/performance/2026-12-20-android-frame-pacing.md)
+also checks that catch-up cannot manufacture a display lock on immediate
+swaps or compound a bottleneck in gameplay itself.
+
+**Check the complete Android window when batching clipped draws.** Joining
+strips across tile columns passed the Linux GLES comparison but changed
+the Sonic 2 emblem on Android at fractional scale. Keep the column edges
+and compare both sizes on the Android renderer. For image comparisons
+only, hold touch opacity constant. The idle fade uses wall time and even
+two stock runs can differ at the same game update. Keep normal fading
+and disable readback for timing. See the [window checks](validation/performance/2026-12-20-android-frame-pacing.md#sonic-2-logo).
+
 **A resumable load outlives its caller's stack frame.** A load returning at a
 prepared HOLD has not completed or failed. Keep saved respawn/ring banks,
 caller-owned presentation flags and continuation-carry state until that exact
@@ -1151,6 +1167,17 @@ deliberately overrides the GPU operations; an earlier native test can conceal
 the dependency. Verify the recorder independently and real pixels with both
 incoming blend states (GitHub issue sweep, 2026-10-13).
 
+**A slow GL query can be waiting on the previous draw.** In the
+[Angel Island intro](validation/performance/2026-12-20-android-first-sprite.md),
+the first instanced priority sprite cost about 78 ms on SwiftShader. Most
+of it appeared in a later renderbuffer binding query. In a diagnostic build,
+finish outstanding work, time the draw through completion, then repeat it
+with the same state. A linked program alone didn't avoid this cost. The
+stencil operation and the palette sampler's wrap mode both mattered.
+Compare direct entry with the title menu route. The menus can hide the
+first use of a second program. Keep forced completion and duplicate draws
+out of the live loop.
+
 **The bucket encoding differs per game and the engine defaults are silent.** S1/S2
 store the bucket as a byte (`move.b #4,priority(a0)` is bucket 4); S3K stores the
 display-list byte offset as a word (`move.w #$280,priority(a0)` is bucket 5, `$80` is
@@ -2002,6 +2029,15 @@ deletion or freeze its last position to avoid the dangling reference: both
 change native allocation/position behavior.
 
 
+Android title cards (2026-12-21). A screen-space draw under the HUD drains
+the level queue. Its flush consumes the recorded viewport. The HUD that
+follows needs a fresh viewport and the same framebuffer checks as the level.
+Keep the card at camera zero and preserve private draw and read targets.
+Compare completed swaps over [matching gameplay updates](validation/performance/2026-12-21-android-title-card.md).
+A whole intro average can hide a two-second drop. Stop a separate run with
+the card still visible to keep those pictures in the display history.
+
+
 DDZ widescreen capture (2026-09-23): normalized float transport is not the
 VDP scroll contract. Decode HScroll back to an integer before modulo; a tiny
 wrap-boundary residue can select unrendered column512 of an800px allocation.
@@ -2009,6 +2045,22 @@ The live repeated-render regression catches the cloud seam, while an isolated
 core-context shader test did not. Test the production render path as well as
 coordinate-coded textures. All declared sampler uniforms need compatible
 texture-unit bindings even when their shader branch is disabled.
+
+
+Android terrain (2026-12-21). A slow buffer upload can be the first place
+the renderer waits for earlier draws. Vary the viewport and time completed
+passes separately before changing the upload. Keep those waits out of frame
+rate measurements. On SwiftShader the two foreground draws took four times
+as long when both viewport dimensions doubled.
+
+Both plane shaders count rows from the top. At a fractional scale a pixel
+centre can land exactly on a row boundary. A nearest framebuffer blit picked
+the other row in [the Android comparison](validation/performance/2026-12-21-android-terrain.md).
+Check full-window pixels, the separate priority mask and the admission path.
+An input overlay or title card may flush the level before the final scene
+pass, and the Android host can enter with blending enabled. A high-priority
+background replay must still sit between the low and high foreground draws.
+Only combine priorities when nothing has to draw between them.
 
 
 Exact-SST act transitions (MHZ/HCZ,2026-09-23): checking the rebuilt manager
@@ -3017,6 +3069,17 @@ flags, time stones) stays with the campaign owners (`CdTimeTravel`,
 pairs in both orders and requires each stage to equal itself alone, row for
 row; `CdFixtureReplay.replaySequence` is the harness. Before these resets,
 46 of 182 ordered pairs of 14 stages differed (lane SESSION, 2026-11-13).
+
+### Read a frozen scroll raster once per picture
+
+`ScrollProjection.horizontal()` returns a private copy of the whole array.
+Reading it inside the row loop in `LevelScrollPresentation` copied about
+200 KiB per picture when the widescreen camera held at a level edge.
+Read it once and combine the foreground and background words in that
+copy. Keep the projection immutable for other views. When profiling,
+record the actual logical width and viewport. A preset name alone missed
+the difference between fresh and saved Android settings in the
+[Angel Island measurements](validation/performance/2026-12-21-android-terrain.md).
 
 ### A new GL context must forget the old context's object names
 
