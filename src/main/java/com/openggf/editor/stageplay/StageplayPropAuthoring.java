@@ -229,9 +229,9 @@ final class StageplayPropAuthoring {
         }
     }
 
-    private com.openggf.io.PngCodec.Info pictureSize(String picture) {
+    private com.openggf.stageplay.runtime.StageplayPropArt.Size pictureSize(String picture) {
         try {
-            return com.openggf.io.PngCodec.info(pictureBytes(picture));
+            return com.openggf.stageplay.runtime.StageplayPropArt.size(pictureBytes(picture));
         } catch (IOException invalid) {
             throw new IllegalArgumentException(invalid.getMessage(), invalid);
         }
