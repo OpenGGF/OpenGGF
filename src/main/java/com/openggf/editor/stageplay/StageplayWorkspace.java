@@ -800,7 +800,7 @@ public final class StageplayWorkspace {
             Path destination = target;
             Runnable write = () -> io(() -> { saveTo(destination); if (next != null) next.run(); });
             if (Files.exists(target) && !target.equals(path)) menu.showActions(UiMessages.text("editor.stageplay_workspace.replace_existing_scene_f4v4d8"), List.of(
-                    new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.replace_10l95tb", Map.of("value0", target.getFileName())), UiMessages.text("editor.menu.stageplay_workspace.overwrites_the_existing_file"), write), action(UiMessages.text("editor.stageplay_workspace.cancel_x9d2fu"), () -> { })));
+                    new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.replace_10l95tb", Map.of("value0", target.getFileName().toString())), UiMessages.text("editor.menu.stageplay_workspace.overwrites_the_existing_file"), write), action(UiMessages.text("editor.stageplay_workspace.cancel_x9d2fu"), () -> { })));
             else write.run();
         });
     }
