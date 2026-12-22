@@ -314,7 +314,7 @@ jobs:
       - name: Build native image
         shell: bash
         # A stalled macOS builder held publication for three hours per attempt.
-        timeout-minutes: ${{ matrix.platform == 'macos' && 45 || 120 }}
+        timeout-minutes: ${{ matrix.platform == 'macos' && (github.event_name == 'workflow_dispatch' && inputs.macos_retention_trial && 105 || 45) || 120 }}
         env:
           RETENTION_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.macos_retention_trial && matrix.platform == 'macos' }}
         run: |
