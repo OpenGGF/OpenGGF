@@ -3210,6 +3210,13 @@ under the matching area heading; see the
   drum kit's kick pedal rests on the stage floor. After a versus duel the results picture the
   winner, so PLAYER 2 WINS shows Player 2's performer, and both players' scores and stars are
   listed. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
+  Star Power now fills the arena: while it runs, your own part gains a big-venue echo, with
+  repeats a dotted eighth apart that alternate sides and fade, while the band stays dry. The echo
+  swells in when Star Power starts and rings out when it ends; a miss stops feeding it but lets
+  the repeats already ringing fade. Either local player's Star Power echoes the part they share;
+  online, each player hears their own. On the highway, struck targets throw cyan rings that
+  return with the echo, dim and still with reduced flashes. Mods get the same effect from
+  `SceneMusicPlayer.setPartEcho(delaySamples, feedback, send)`.
 
 - **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
   host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`
