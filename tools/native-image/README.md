@@ -56,6 +56,26 @@ Jackson calls made directly by Time Attack). Creator jars stay off the image cla
 The image retains original engine class resources and JDK bootstrap, reflection,
 charset, stream and file helpers for external code.
 
+The three bundled mods don't call everything a separately installed mod might use.
+For example, on Sonic 2, Sitar Hero used `Pattern.compile` to split its translated
+control hints. That call could abort the process after a successful registration.
+Preserving `java.util` doesn't cover `java.util.regex`.
+
+During preparation, [the external test mod](../modding/native-linux/BootstrapControl.java)
+contributes direct references to the same scan as the bundled mods. Its bytecode
+stays off the image classpath and out of the release archive. The release job then
+loads it from disk and calls the methods in the finished executable. To repeat
+that check from the checkout after a native build, run
+
+```bash
+target/OpenGGF "-Dggfmod.dev.modDir=$PWD/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
+```
+
+This checks specific operations, including pattern matching, decimal arithmetic,
+buffer byte order, calendar units and gzip streams. It doesn't guarantee every
+JDK call will work. When adding a case, exercise the operation in the test mod.
+Doing it in the launcher would let the compiler see the call ahead of time.
+
 The validator checks compiler-generated switch tables against the original enum
 class files. For example, Time Attack switches on `Character.UnicodeScript` to
 lay out translated text. `NativeModFeature` includes each JDK enum in the generated
@@ -99,10 +119,23 @@ solely because the application is native.
 
 Qualification commands on the actual image are `--check-mods [owner-id]`,
 `--check-engine owner-id` (normal boot, or a selected development directory), and
-`--check-gameplay slug output s1-rom s2-rom s3k-rom [scene-command ...]`.
+`--check-gameplay slug output s1-rom s2-rom s3k-rom [--game s1|s2|s3k] [scene-command ...]`.
 They explicitly execute trusted local mods; use disposable working/save directories.
 `--check-mods` reads `mods/` beside the executable; `--check-gameplay` reads it from
 the working directory. The latter uses the existing friends probe and original ROMs, with no-device audio.
+For a patch with `baseGame: any`, run each supported cartridge separately.
+Omitting `--game` preserves the S3K default. A patch with a fixed game must match
+that game, and a standalone game takes no `--game`. The probe checks the detected
+ROM before launching a patch. For example, with a trusted `mods/sitar-hero.jar`
+in a disposable working directory and fresh output paths, run
+
+```bash
+"$ENGINE" -Dopenggf.headless.gl=surfaceless-egl --check-gameplay sitar-hero "$OUT" "$S1" "$S2" "$S3K" --game s2 local:casino-night:bongos:knuckles:hard:coop autoplay
+```
+
+Sitar Hero's `perform:`, `practice:` and `local:` commands wait for the song to
+reach PLAY before the probe sends the next command.
+
 Title-entry mods exercise their menu callbacks and reopen through the production
 scene host and launcher; their hosted gameplay runs are outside this bounded check.
 On Linux unset DISPLAY/WAYLAND_DISPLAY and pass

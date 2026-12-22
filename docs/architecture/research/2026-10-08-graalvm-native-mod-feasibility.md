@@ -3327,6 +3327,32 @@ raw diagnostics are removed after incorporating their results here; original
 prepared inputs, toolchains and unrelated artifacts remain intact. The existing
 worktree and local branch remain available to the lead.
 
+## JDK calls from installed mods (2026-12-22)
+
+At `b3e7fde422`, Linux x64 with GraalVM Community 25.4.4.1.1 passed the
+native audit and registered all 25 separately packaged mods. The same
+Sitar Hero JAR aborted the process drawing its Sonic 2 control hints.
+The runtime reported a missing AOT body for `Pattern.compile(String)`.
+The gameplay probe defaulted a multi-game patch to S3K and missed this
+path. Select the cartridge with [`--game`](../../../tools/native-image/README.md)
+and verify the detected game. The probe also waits for music preparation
+on the local and practice routes before advancing the performance.
+
+In separate runtime-loaded mods, 24 direct JDK calls or groups of calls
+passed on Java and 17 passed on the original executable. The seven aborts
+involved regex, decimal constants, byte order, calendar units, gzip, file
+timestamps and weak references. Preserving `java.util` alone doesn't cover
+its subpackages. The Sitar Hero change in `67db6caa2d` avoids regex in
+that mod, but leaves previously distributed JARs exposed.
+
+The build now scans a test mod and runs it from outside the image.
+The same 24 cases passed on the first rebuilt Linux executable, as did
+the original Sitar Hero JAR on S1, S2 and S3K. The S2 co-op run reached
+the results screen with 326 notes and produced nonzero offline PCM.
+The generated package set covers the direct JDK packages found across
+the 25 JARs in this sample. Future mods may exercise other packages or
+need runtime metadata for indirect calls.
+
 ## Compact catalogs and the free Mac runner (2026-12-22)
 
 Shrinking resource files helps the download. The compiler still has to

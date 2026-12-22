@@ -16,6 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 from toolchain import VERSION
+from runtime_control import compile_bootstrap_control
 IMPLEMENTATION_ROOTS = (
     'com.openggf.game.GameModule',
     'com.openggf.game.mutators.PreparedMutatorConfiguration',
@@ -151,6 +152,13 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     for directory in (output / 'bundled', mods):
         if directory is not None and directory.is_dir():
             for jar in directory.glob('*.jar'): shutil.copy2(jar, scan / jar.name)
+    # The three bundled mods don't exercise all the JDK packages used by external mods.
+    # Scan a separate mod for the same --jdk-members contract. Never put its classes
+    # on native_cp, where the compiler would see the calls before runtime loading.
+    control = compile_bootstrap_control(work, javac, cp)
+    with zipfile.ZipFile(scan / 'native-jdk-calls.jar', 'x') as jar:
+        for path in sorted(control.rglob('*.class')):
+            jar.write(path, path.relative_to(control))
     contract = work / 'contract'
     run([*launch, 'com.openggf.tools.NativeModMemberContract', engine, scan, contract,
          *('--implementation-root=' + root for root in IMPLEMENTATION_ROOTS), '--service-factories', '--jdk-members'])
