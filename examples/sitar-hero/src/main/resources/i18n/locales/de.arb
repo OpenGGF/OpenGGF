@@ -97,7 +97,7 @@
   "story.backstage": "HINTER DER BÜHNE",
   "story.stage_business": "{speaker} / BÜHNENAKTION",
   "story.footer_status": "Robotniks Welttournee / {performer} an {role}",
-  "story.footer_keys": "ENTER: WEITER / ESC: ÜBERSPRINGEN / R AUF DER KARTE: ERNEUT",
+  "story.footer_keys": "ENTER/A: WEITER / ESC/B: ÜBERSPRINGEN / R (KARTE): ERNEUT",
   "loading.soundcheck": "SOUNDCHECK",
   "loading.next_up": "ALS NÄCHSTES",
   "loading.tap_calibration": "Takt-Kalibrierung",

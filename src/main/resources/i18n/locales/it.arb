@@ -32119,11 +32119,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.remove": "Rimuovi oggetto",
+  "editor.stageplay_props.remove": "Rimuovi oggetto di scena",
   "@editor.stageplay_props.remove": {
     "x-openggf": {
       "sourceHash": "93ff37fc68fe05ff51eac1128a64346004b47d95be451bd7ed065acc91ba79cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32231,11 +32231,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.add": "Aggiungi oggetto",
+  "editor.stageplay_props.add": "Aggiungi oggetto di scena",
   "@editor.stageplay_props.add": {
     "x-openggf": {
       "sourceHash": "b71fc59ea3274fe1fff44db816547f70560338b16dd62f98a699ad198f324dcc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

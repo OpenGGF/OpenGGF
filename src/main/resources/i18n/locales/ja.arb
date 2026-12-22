@@ -4197,11 +4197,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.visibility_at_playhead_h1ne5v": "再生ヘッドでの表示",
+  "editor.stageplay_workspace.visibility_at_playhead_h1ne5v": "プレイヘッドでの表示",
   "@editor.stageplay_workspace.visibility_at_playhead_h1ne5v": {
     "x-openggf": {
       "sourceHash": "ccce059faba12ff198e7ad7e1ed8deac4b9974d0633dc6f275fefe72d3045a56",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32015,11 +32015,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.subtitle": "再生ヘッドで持つ・渡す・手放す小道具を選択",
+  "editor.stageplay_props.subtitle": "プレイヘッドで持つ・渡す・手放す小道具を選択",
   "@editor.stageplay_props.subtitle": {
     "x-openggf": {
       "sourceHash": "5a2cdc71be22b015f5ed2d8e939a6390460008a3448119408b425f6e848818ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

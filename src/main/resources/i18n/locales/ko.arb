@@ -32151,11 +32151,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.free": "드는 대상 없음",
+  "editor.stageplay_props.free": "소지자 없음",
   "@editor.stageplay_props.free": {
     "x-openggf": {
       "sourceHash": "2a166bf3c2339bdd3ba4f7573440f8d9289ef5575afaf8a8adb10ce64b6631b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32279,11 +32279,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.holder": "드는 대상",
+  "editor.stageplay_props.holder": "소지자",
   "@editor.stageplay_props.holder": {
     "x-openggf": {
       "sourceHash": "fb4ce5e83d8aac79f222914e8e30e32b591bd03ad126cebddd0b1cdcf6a8a3f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32335,11 +32335,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.hold_help": "드는 대상이 왼쪽을 보면 X 오프셋이 반전됩니다",
+  "editor.stageplay_props.hold_help": "소지자가 왼쪽을 보면 X 오프셋이 반전됩니다",
   "@editor.stageplay_props.hold_help": {
     "x-openggf": {
       "sourceHash": "aaeed0541f6815b3ab49d5ea0d4971965d6781f7479c88b60c5d73f5e7b3b552",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

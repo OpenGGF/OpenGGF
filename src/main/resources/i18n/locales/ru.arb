@@ -31999,19 +31999,19 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.action": "Реквизит и передачи",
+  "editor.stageplay_props.action": "Реквизит в руках",
   "@editor.stageplay_props.action": {
     "x-openggf": {
       "sourceHash": "b40495290aa6f737ffa6305cb629b2927d38ca4c9e9967bbdbda415287357a8f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "editor.stageplay_props.title": "Реквизит и передачи",
+  "editor.stageplay_props.title": "Реквизит в руках",
   "@editor.stageplay_props.title": {
     "x-openggf": {
       "sourceHash": "83f1010fddecd555554dea6c47c247ddc2603b2b2cfb86d792f3d837ae7a4b3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32047,11 +32047,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.holds": "Передачи",
+  "editor.stageplay_props.holds": "События",
   "@editor.stageplay_props.holds": {
     "x-openggf": {
       "sourceHash": "1fa14ec5f449ba5fb1acb255642ede5bf51ec7b875cbedd947882caef406119f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

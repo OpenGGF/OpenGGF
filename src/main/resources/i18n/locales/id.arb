@@ -23151,11 +23151,11 @@
       "reviewed": false
     }
   },
-  "import.details.guide": "Letakkan satu berkas atau folder di mana saja pada layar impor, atau pilih jalur di bawah. Kolom jalur mendukung pengetikan normal, papan ketik pengontrol, dan Atas untuk menelusuri jalur.\n\nProyek yang dapat diedit: .ogfproject, atau folder/ZIP proyek asli\nLevel: folder level, level.json, atau ZIP berisi satu level\nMod dan mutator: JAR mod, atau ZIP berisi satu JAR\n\nPeriksa nama, jenis, dan tindakan sebelum konfirmasi. Proyek dan level terbuka di editor. Mod dipasang dalam keadaan nonaktif; gunakan Mod di layar judul untuk memeriksa, mengaktifkan, memercayai kode jika diperlukan, dan menerapkan. Pemeriksaan tidak menjalankan kode pembuat. Membatalkan membiarkan layar saat ini tidak berubah.",
+  "import.details.guide": "Letakkan satu berkas atau folder di mana saja pada layar impor, atau pilih jalur di bawah. Kolom jalur mendukung pengetikan normal, papan ketik pengontrol, dan Atas untuk menelusuri jalur.\n\nProyek yang dapat diedit: .ogfproject, atau folder/ZIP proyek native\nLevel: folder level, level.json, atau ZIP berisi satu level\nMod dan mutator: JAR mod, atau ZIP berisi satu JAR\n\nPeriksa nama, jenis, dan tindakan sebelum konfirmasi. Proyek dan level terbuka di editor. Mod dipasang dalam keadaan nonaktif; gunakan Mod di layar judul untuk memeriksa, mengaktifkan, memercayai kode jika diperlukan, dan menerapkan. Pemeriksaan tidak menjalankan kode pembuat. Membatalkan membiarkan layar saat ini tidak berubah.",
   "@import.details.guide": {
     "x-openggf": {
       "sourceHash": "de0b1aba48266657df16e1414bff98e380eefb4c956826da5e75c9afd2857d27",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -31999,43 +31999,43 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.action": "Properti dan pemegangan",
+  "editor.stageplay_props.action": "Barang dan pemegangan",
   "@editor.stageplay_props.action": {
     "x-openggf": {
       "sourceHash": "b40495290aa6f737ffa6305cb629b2927d38ca4c9e9967bbdbda415287357a8f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "editor.stageplay_props.title": "Properti dan pemegangan",
+  "editor.stageplay_props.title": "Barang dan pemegangan",
   "@editor.stageplay_props.title": {
     "x-openggf": {
       "sourceHash": "83f1010fddecd555554dea6c47c247ddc2603b2b2cfb86d792f3d837ae7a4b3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "editor.stageplay_props.subtitle": "Pilih properti: pegang, serahkan, atau lepas di kepala putar",
+  "editor.stageplay_props.subtitle": "Pilih barang: pegang, serahkan, atau lepas di kepala putar",
   "@editor.stageplay_props.subtitle": {
     "x-openggf": {
       "sourceHash": "5a2cdc71be22b015f5ed2d8e939a6390460008a3448119408b425f6e848818ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "editor.stageplay_props.empty": "Pilih PNG di folder adegan untuk properti pertama",
+  "editor.stageplay_props.empty": "Pilih PNG di folder adegan untuk barang pertama",
   "@editor.stageplay_props.empty": {
     "x-openggf": {
       "sourceHash": "63f9aca32fafba253d161fac93bbd638952ce579c036a5dcccd188751ba45c88",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "editor.stageplay_props.add_picture_prop": "Tambah properti gambar",
+  "editor.stageplay_props.add_picture_prop": "Tambah barang gambar",
   "@editor.stageplay_props.add_picture_prop": {
     "x-openggf": {
       "sourceHash": "df50b58f8f4c568848d4445c1575f580ea4abc35267c004b3d928fdfeb9629d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32103,11 +32103,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.drop_note": "Properti tetap di tempatnya pada bingkai {frame}",
+  "editor.stageplay_props.drop_note": "Barang tetap di tempatnya pada bingkai {frame}",
   "@editor.stageplay_props.drop_note": {
     "x-openggf": {
       "sourceHash": "1aa65b23b83ba74336557739c87c1ea73a3094327d00b0855e553a454b3481f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32119,11 +32119,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.remove": "Hapus properti",
+  "editor.stageplay_props.remove": "Hapus barang",
   "@editor.stageplay_props.remove": {
     "x-openggf": {
       "sourceHash": "93ff37fc68fe05ff51eac1128a64346004b47d95be451bd7ed065acc91ba79cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32231,11 +32231,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.add": "Tambah properti",
+  "editor.stageplay_props.add": "Tambah barang",
   "@editor.stageplay_props.add": {
     "x-openggf": {
       "sourceHash": "b71fc59ea3274fe1fff44db816547f70560338b16dd62f98a699ad198f324dcc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32383,11 +32383,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_props.default_name": "Properti",
+  "editor.stageplay_props.default_name": "Barang",
   "@editor.stageplay_props.default_name": {
     "x-openggf": {
       "sourceHash": "eb69196920d47a8bbd830275e8cb7b9bbb417e680b8693e55d5b84d0031f2306",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
