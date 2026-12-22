@@ -96,13 +96,22 @@ def submissions(root, identities=None):
     if identities is None:
         identities = {}
     count = 0
-    for mod in children(root / "submissions", 513):
+    # Allow an identity per withdrawal in addition to the active pack limit.
+    for mod in children(root / "submissions", 512 + 4096 + 1):
         if mod.name == ".gitkeep" and mod.is_file():
             require(not small_file(mod, 0), "Expected empty .gitkeep")
             continue
-        count += 1
-        require(count <= 512 and MOD_ID.fullmatch(mod.name), "Invalid or excess submission ID")
+        require(MOD_ID.fullmatch(mod.name), "Invalid submission ID")
         versions = children(mod, 2)
+        if versions == [mod / "retired.json"]:
+            marker = json.loads(small_file(versions[0], 256))
+            require(isinstance(marker, dict) and set(marker) == {"baseGame", "kind"}
+                    and all(isinstance(value, str) and value for value in marker.values()),
+                    f"Expected only baseGame and kind in {mod.name}/retired.json")
+            identities[mod.name] = marker["baseGame"], marker["kind"]
+            continue
+        count += 1
+        require(count <= 512, "Too many active submission IDs")
         require(versions and all(VERSION.fullmatch(v.name) for v in versions), "Expected one or two versions")
         for version in versions:
             review = json.loads(small_file(version / "listing.json", 16384))
@@ -115,15 +124,21 @@ def submissions(root, identities=None):
 def check_history(root, baseline):
     """Compare PR data with the protected base without running either checkout's code."""
     require(withdrawal_list(root).issuperset(withdrawal_list(baseline)), "Cannot drop earlier withdrawals")
-    identities = {}
+    identities, proposed = {}, {}
     approved = {(v.parent.name, v.name): json.loads(small_file(v / "listing.json", 16384))["sha256"]
                 for versions in submissions(baseline, identities) for v in versions}
-    for versions in submissions(root, identities):
+    for versions in submissions(root, proposed):
         for v in versions:
             prior = approved.get((v.parent.name, v.name))
             if prior is not None:
                 require(prior == json.loads(small_file(v / "listing.json", 16384))["sha256"],
                         "Use a new version for changed release bytes")
+    for mod_id, identity in identities.items():
+        require(mod_id in proposed, f"Keep {mod_id}/retired.json when removing the last version")
+        require(proposed[mod_id] == identity, f"Use a new ID to change the game or pack kind for {mod_id}")
+    for mod_id in proposed.keys() - identities.keys():
+        require(not (root / "submissions" / mod_id / "retired.json").exists(),
+                f"Only previously approved packs can be retired: {mod_id}")
 
 
 def collect(folder, target, objects, revoked):

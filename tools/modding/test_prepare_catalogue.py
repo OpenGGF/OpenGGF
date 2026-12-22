@@ -122,3 +122,35 @@ class TestPrepareCatalogue(TestCase):
         shutil.rmtree(self.mod / "1.0.0")
         with self.assertRaisesRegex(ValueError, "new ID"):
             catalogue.check_history(self.repo, baseline)
+
+    def test_last_withdrawal_reserves_identity_across_a_gap_in_publication(self):
+        digest = self.add("1.0.0")
+        approved = self.repo.with_name("approved")
+        shutil.copytree(self.repo, approved)
+        self.withdrawn.write_text(digest + "\n")
+        shutil.rmtree(self.mod)
+        with self.assertRaisesRegex(ValueError, "retired.json"):
+            catalogue.check_history(self.repo, approved)
+
+        unknown = self.repo.with_name("unpublished")
+        shutil.copytree(self.repo, unknown)
+        self.mod.mkdir()
+        marker = self.mod / "retired.json"
+        marker.write_text('{"baseGame":"s2","kind":"MUSIC"}')
+        with self.assertRaisesRegex(ValueError, "previously approved"):
+            catalogue.check_history(self.repo, unknown)
+        catalogue.check_history(self.repo, approved)
+        (current, previous), _ = self.prepare()
+        for root in (current, previous):
+            self.assertEqual([], list((root / "listings").iterdir()))
+            self.assertEqual([], list((root / "input").iterdir()))
+
+        retired = self.repo.with_name("retired")
+        shutil.copytree(self.repo, retired)
+        marker.unlink()
+        self.add("2.0.0")
+        catalogue.check_history(self.repo, retired)
+        review = self.mod / "2.0.0/listing.json"
+        review.write_text(review.read_text().replace("MUSIC", "RESKIN"))
+        with self.assertRaisesRegex(ValueError, "new ID"):
+            catalogue.check_history(self.repo, retired)

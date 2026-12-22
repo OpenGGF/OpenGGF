@@ -53,6 +53,11 @@ date in `added`.
   Record results and the reviewed digest in the pull request.
 - Remove withdrawn versions from submissions and append their package
   hashes to `withdrawn.txt`, one per line. Preserve earlier entries.
+- When removing the last version, keep only `submissions/<id>/retired.json`
+  with the approved game and kind, for example `{"baseGame":"s2","kind":"MUSIC"}`.
+  This record reserves the ID without publishing a listing or fetching an asset.
+  Replace it with a new version directory to resume publishing the same pack.
+  A different game or kind needs a new ID.
 
 ## Maintainers
 
@@ -66,8 +71,8 @@ Set the repository variable `CATALOGUE_PUBLIC_KEY` to Base64 SPKI DER and
 the protected environment secret `CATALOGUE_SIGNING_KEY` to Base64 PKCS#8
 DER. Distribute the public pin independently to WebZone and the engine.
 
-PR checks compare withdrawal history and package hashes for retained
-versions against the protected base. Only the trusted engine checkout runs
+PR checks compare withdrawal history, pack identities and package hashes
+for retained versions against the protected base. Only the trusted engine checkout runs
 the validator. Pull requests have no signing step. After approval and merge,
 dispatch the workflow on the reviewed default branch with a strictly increasing revision
 and a future UTC expiry. Renew before expiry even if no packs changed.
