@@ -11,6 +11,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.LegalDisclaimerScreen;
+import com.openggf.game.LegalDisclaimerState;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.game.recording.UserRecordingEntry;
@@ -201,16 +202,28 @@ public final class MenuDesignCaptureTool {
 
             // Startup notices, drawn without their fade overlay.
             FadeManager fades = new FadeManager();
-            LegalDisclaimerScreen legal = new LegalDisclaimerScreen(fades);
-            legal.initialize();
-            legal.setViewportWidth(width);
-            legal.setProjectionMatrix(projection);
+            var legalConfig = SonicConfigurationService.createStandalone(
+                    owned(Files.createTempDirectory("menu-design-legal")));
+            LegalDisclaimerScreen legal = new LegalDisclaimerScreen(fades, legalConfig);
             InputHandler input = new InputHandler();
-            // Run the fade-in and the prompt's own fade so the dismiss prompt is fully shown.
-            for (int i = 0; i < 420; i++) { fades.update(); legal.update(input); input.update(); }
-            frame(fbw, fbh, window, surfaceless);
-            legal.draw();
-            save(fbw, fbh, out.resolve("m20-legal-disclaimer.png"), "m20-legal-disclaimer");
+            try {
+                legal.initialize();
+                legal.setViewportWidth(width);
+                legal.setProjectionMatrix(projection);
+                while (fades.isActive()) fades.update();
+                int readingFrames = LegalDisclaimerState.READING_FRAMES;
+                for (int i = 1; i <= readingFrames; i++) {
+                    legal.update(input);
+                    input.update();
+                    if (i != readingFrames / 2 && i != readingFrames) continue;
+                    String name = i == readingFrames ? "m20-legal-disclaimer" : "m20-legal-reading";
+                    frame(fbw, fbh, window, surfaceless);
+                    legal.draw();
+                    save(fbw, fbh, out.resolve(name + ".png"), name);
+                }
+            } finally {
+                legal.cleanup();
+            }
 
             // m21 retired: native packages now load code mods, so no capability warning exists.
 

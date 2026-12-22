@@ -9,11 +9,11 @@ package com.openggf.game;
  *   <li>{@link Phase#FADE_IN} — fade-from-black animation is playing. Input
  *       ignored. Transitions to {@link Phase#READING} when
  *       {@link #onFadeInComplete()} is called.</li>
- *   <li>{@link Phase#READING} — 5 second readability gate. Input ignored.
- *       Transitions to {@link Phase#DISMISSIBLE} after
+ *   <li>{@link Phase#READING} — Continue is dimmed while its meter fills.
+ *       Dismissal is ignored until {@link Phase#DISMISSIBLE} after
  *       {@link #READING_FRAMES} ticks.</li>
- *   <li>{@link Phase#DISMISSIBLE} — "Press any key to continue" prompt is
- *       visible. Any key transitions to {@link Phase#EXITING}.</li>
+ *   <li>{@link Phase#DISMISSIBLE} — Continue is enabled. A fresh press on
+ *       the last page transitions to {@link Phase#EXITING}.</li>
  *   <li>{@link Phase#EXITING} — fade-to-black is playing. Input ignored.
  *       {@link #onFadeOutComplete()} sets {@link #isDismissed()} to
  *       {@code true} so the host loop can hand off.</li>
@@ -45,9 +45,8 @@ public final class LegalDisclaimerState {
     }
 
     /**
-     * Frames elapsed since {@link Phase#DISMISSIBLE} began, used by the
-     * screen to ramp the dismiss prompt from invisible to fully visible
-     * before its pulse cycle takes over.
+     * Frames elapsed since {@link Phase#DISMISSIBLE} began, used to pulse
+     * the enabled prompt starting at full brightness.
      */
     public int getDismissibleFrameCounter() {
         return dismissibleFrameCounter;
@@ -58,7 +57,7 @@ public final class LegalDisclaimerState {
     }
 
     public boolean isDismissPromptVisible() {
-        return phase == Phase.DISMISSIBLE;
+        return phase != Phase.EXITING;
     }
 
     public void onFadeInComplete() {
