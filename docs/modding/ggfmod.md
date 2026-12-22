@@ -96,6 +96,18 @@ Internal API references can intentionally warn in experimental examples; review 
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
 
+`catalogue build` signs an offline directory of reviewed music packs, reskins
+and editor campaigns. `catalogue verify` checks the signature, revision,
+withdrawals and packages, then installs each into a disposable directory.
+Neither command changes your installed mods. See the
+[catalogue walkthrough](formats/catalogue.md) for a working local example,
+the [v1 schema](formats/catalogue.schema.json) and the limits of the test key.
+
+```text
+ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der> --revision <number> --expires <UTC-instant> [--revoke <sha256,...>]
+ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>
+```
+
 `art-keys [--game s1|s2|s3k|any]` lists the known stock object-art identifiers.
 Use the game's catalogue: Sonic 2 requests `signpost`, whereas Sonic 3&K also has
 `EndSign`. For the Sonic 2 reskin preserve its six consumer frames and the host

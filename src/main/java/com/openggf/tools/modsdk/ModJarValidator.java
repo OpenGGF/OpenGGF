@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -84,17 +85,14 @@ public final class ModJarValidator {
             return report(findings);
         }
 
-        ModManifest manifest;
-        ModDescriptor descriptor;
-        List<String> inventory;
         try (PackedModAssetRoot assets = ModAssetRoot.jar(root, jar, limits, Files.size(jar))) {
             Path snapshotPath = assets.immutableContentPath();
             snapshotHook.afterSnapshot(snapshotPath);
-            inventory = assets.validatedEntryNames();
-            if (!inventory.contains(MANIFEST_PATH)) {
+            if (!assets.validatedEntryNames().contains(MANIFEST_PATH)) {
                 findings.add(error("MANIFEST_MISSING", MANIFEST_PATH, "", "Required manifest is missing"));
                 return report(findings);
             }
+            ModManifest manifest;
             try {
                 manifest = new ModManifestParser(limits)
                         .parse(assets.readBounded(MANIFEST_PATH, limits.maxMetadataBytes()));
@@ -102,41 +100,7 @@ public final class ModJarValidator {
                 findings.add(error("MANIFEST_INVALID", MANIFEST_PATH, "", safeMessage(failure)));
                 return report(findings);
             }
-            descriptor = new ModDescriptor(snapshotPath, manifest, assets.immutableSha256(),
-                    inventory.stream().anyMatch(name -> name.endsWith(".class")), List.of());
-            validateManifest(manifest, findings);
-            validateDeclaredArt(assets, inventory, manifest, findings);
-            validateLevels(assets, inventory, manifest.id(), manifest.baseGame(), findings);
-            if (manifest.campaign() != null) {
-                try {
-                    var campaign = com.openggf.mods.code.ModCampaignDefinition.read(assets,
-                            manifest.campaign(), manifest.baseGame());
-                    var definitions = campaign.validateLevels(assets);
-                    var scenes = new java.util.LinkedHashSet<String>();
-                    for (var definition : definitions) for (var object : definition.objects()) {
-                        if (object.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger trigger) {
-                            if (!trigger.blocking()) throw new IOException("Authored Stageplay requires blocking playback: " + trigger.resource());
-                            scenes.add(trigger.resource());
-                        }
-                    }
-                    com.openggf.mods.code.AuthoredStageplayServices.validateAssets(assets,
-                            manifest.baseGame(), List.copyOf(scenes));
-                } catch (IOException | IllegalArgumentException invalid) {
-                    findings.add(error("CAMPAIGN_INVALID", manifest.campaign(), "", safeMessage(invalid)));
-                }
-            }
-
-            ModCatalogValidator.PackedValidation audio = new ModCatalogValidator(
-                    snapshotPath.getParent(), limits, StockMusicDomains::containsSupported)
-                    .validatePacked(descriptor, assets);
-            for (ModCatalogEntry entry : audio.eligibility().entries()) {
-                if (entry instanceof ModDescriptor validated) {
-                    validated.findings().forEach(finding -> findings.add(fromCatalog(finding)));
-                }
-            }
-            validateAudioAssets(assets, descriptor, audio.declaredTracks(), findings);
-            validateSfxAssets(assets, descriptor, audio.declaredSfx(), findings);
-            validateCompiledCode(snapshotPath, descriptor, findings);
+            return validateSnapshot(assets, manifest, (path, level) -> { });
         } catch (IOException | SecurityException failure) {
             String message = safeMessage(failure);
             String code = message.startsWith("Duplicate entry name: ") && message.endsWith(".class")
@@ -144,6 +108,49 @@ public final class ModJarValidator {
             findings.add(error(code, jar.toString(), "", message));
             return report(findings);
         }
+    }
+
+    /** Reuse a retained package and its parsed manifest when checking a narrower distribution format. */
+    Report validateSnapshot(PackedModAssetRoot assets, ModManifest manifest,
+                            BiConsumer<String, ModLevelDefinition> levelCheck) throws IOException {
+        var findings = new ArrayList<Finding>();
+        Path snapshotPath = assets.immutableContentPath();
+        List<String> inventory = assets.validatedEntryNames();
+        var descriptor = new ModDescriptor(snapshotPath, manifest, assets.immutableSha256(),
+                inventory.stream().anyMatch(name -> name.endsWith(".class")), List.of());
+        validateManifest(manifest, findings);
+        validateDeclaredArt(assets, inventory, manifest, findings);
+        validateLevels(assets, inventory, manifest.id(), manifest.baseGame(), findings, levelCheck);
+        if (manifest.campaign() != null) {
+            try {
+                var campaign = com.openggf.mods.code.ModCampaignDefinition.read(assets,
+                        manifest.campaign(), manifest.baseGame());
+                var definitions = campaign.validateLevels(assets);
+                var scenes = new java.util.LinkedHashSet<String>();
+                for (var definition : definitions) for (var object : definition.objects()) {
+                    if (object.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger trigger) {
+                        if (!trigger.blocking()) throw new IOException("Authored Stageplay requires blocking playback: " + trigger.resource());
+                        scenes.add(trigger.resource());
+                    }
+                }
+                com.openggf.mods.code.AuthoredStageplayServices.validateAssets(assets,
+                        manifest.baseGame(), List.copyOf(scenes));
+            } catch (IOException | IllegalArgumentException invalid) {
+                findings.add(error("CAMPAIGN_INVALID", manifest.campaign(), "", safeMessage(invalid)));
+            }
+        }
+
+        ModCatalogValidator.PackedValidation audio = new ModCatalogValidator(
+                snapshotPath.getParent(), limits, StockMusicDomains::containsSupported)
+                .validatePacked(descriptor, assets);
+        for (ModCatalogEntry entry : audio.eligibility().entries()) {
+            if (entry instanceof ModDescriptor validated) {
+                validated.findings().forEach(finding -> findings.add(fromCatalog(finding)));
+            }
+        }
+        validateAudioAssets(assets, descriptor, audio.declaredTracks(), findings);
+        validateSfxAssets(assets, descriptor, audio.declaredSfx(), findings);
+        validateCompiledCode(snapshotPath, descriptor, findings);
         return report(findings);
     }
 
@@ -182,7 +189,8 @@ public final class ModJarValidator {
     }
 
     private static void validateLevels(PackedModAssetRoot assets, List<String> inventory,
-                                       String manifestId, String baseGame, List<Finding> findings) {
+                                       String manifestId, String baseGame, List<Finding> findings,
+                                       BiConsumer<String, ModLevelDefinition> levelCheck) {
         com.openggf.level.objects.HostObjectKeyRegistry hostKeys = null;
         if (baseGame != null && !baseGame.equals("any")) {
             var module = com.openggf.game.GameModuleRegistry.createStockModule(com.openggf.game.GameId.fromCode(baseGame));
@@ -193,6 +201,7 @@ public final class ModJarValidator {
                 .sorted().forEach(path -> {
                     try {
                         ModLevelDefinition level = ModLevelDefinitionParser.read(assets, new BakedLevelRef(path));
+                        levelCheck.accept(path, level);
                         for (ModLevelDefinition.ObjectEntry object : level.objects()) {
                             if (object instanceof ModLevelDefinition.KeyedObjectSpawn keyed
                                     && !keyed.objectKey().startsWith(manifestId + ":")

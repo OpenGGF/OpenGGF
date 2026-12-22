@@ -1,14 +1,20 @@
 package com.openggf.tools.modsdk;
 
-import com.openggf.serialization.EngineMappers;
 import com.openggf.catalog.StockGameCatalog;
-import java.io.PrintStream;
-import java.nio.file.Path;
-import java.nio.file.InvalidPathException;
+import com.openggf.serialization.EngineMappers;
+
 import java.io.IOException;
+import java.io.PrintStream;
+import java.io.UncheckedIOException;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -33,6 +39,9 @@ public final class GgfModCli {
         Objects.requireNonNull(output, "output");
         Objects.requireNonNull(validator, "validator");
         if (args.length == 0) return usage(output);
+        // Catalogue input and signing failures have their own diagnostics. Unexpected
+        // faults must propagate instead of being reported as a rejected package.
+        if ("catalogue".equals(args[0])) return runCatalogue(args, output);
         try {
             return switch (args[0]) {
                 case "validate" -> validate(args, output, validator);
@@ -151,9 +160,13 @@ public final class GgfModCli {
     }
 
     private static void requireExactFlags(Map<String, String> flags, Set<String> allowed) {
+        requireExactFlags(flags, allowed, "selected conversion mode");
+    }
+
+    private static void requireExactFlags(Map<String, String> flags, Set<String> allowed, String command) {
         for (String flag : flags.keySet()) {
             if (!allowed.contains(flag)) {
-                throw new IllegalArgumentException("Invalid flag for selected conversion mode: " + flag);
+                throw new IllegalArgumentException("Invalid flag for " + command + ": " + flag);
             }
         }
     }
@@ -192,6 +205,46 @@ public final class GgfModCli {
         }
         printReport(report, format, strictWarnings, output);
         if ("text".equals(format)) output.println("Packaged " + out.toAbsolutePath().normalize());
+        return 0;
+    }
+
+    private static int runCatalogue(String[] args, PrintStream output) {
+        try {
+            return catalogue(args, output);
+        } catch (IllegalArgumentException | DateTimeParseException invalid) {
+            output.println("ERROR CLI_INPUT_INVALID " + safeMessage(invalid));
+        } catch (GeneralSecurityException failure) {
+            output.println("ERROR CATALOGUE_KEY Ed25519 operation failed. Check the DER key format ("
+                    + failure.getClass().getSimpleName() + ")");
+        } catch (IOException | UncheckedIOException | DirectoryIteratorException | SecurityException failure) {
+            output.println("ERROR CATALOGUE_REJECTED " + safeMessage(failure));
+        }
+        return 1;
+    }
+
+    private static int catalogue(String[] args, PrintStream output) throws IOException, GeneralSecurityException {
+        if (args.length < 2) return usage(output);
+        Map<String, String> flags = flags(args, 2);
+        switch (args[1]) {
+            case "build" -> {
+                requireExactFlags(flags, Set.of("--input", "--out", "--signing-key", "--revision", "--expires",
+                        "--revoke"), "catalogue build");
+                var catalogue = CatalogueRepository.build(path(flags, "--input"), path(flags, "--out"),
+                        path(flags, "--signing-key"), Long.parseLong(required(flags, "--revision")),
+                        Instant.parse(required(flags, "--expires")), flags.containsKey("--revoke")
+                                ? List.of(required(flags, "--revoke").split(",", -1)) : List.of());
+                output.println("Signed catalogue revision " + catalogue.revision() + " with "
+                        + catalogue.releases().size() + " packages and " + catalogue.revokedSha256().size() + " revocations");
+            }
+            case "verify" -> {
+                requireExactFlags(flags, Set.of("--repo", "--public-key", "--state"), "catalogue verify");
+                var catalogue = CatalogueRepository.verify(path(flags, "--repo"), path(flags, "--public-key"),
+                        path(flags, "--state"));
+                output.println("Verified catalogue revision " + catalogue.revision() + " and "
+                        + catalogue.releases().size() + " temporary installs");
+            }
+            default -> { return usage(output); }
+        }
         return 0;
     }
 
@@ -334,6 +387,9 @@ public final class GgfModCli {
                 + " [--solid-tiles <profile-dir>] [--music <owner:localName>] --out <dir>");
         output.println("       ggfmod convert audio --owner <id> --manifest <yaml> --root <dir> --out <dir>");
         output.println("       ggfmod package --input <classes/resources> --out <jar> [--format text|json] [--warnings allow|error] | run <build-output>");
+        output.println("       ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der>"
+                + " --revision <number> --expires <UTC-instant> [--revoke <sha256,...>]");
+        output.println("       ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>");
         output.println("       ggfmod sprites <rom> <s1|s2|s3k> <out.png> art=<addr> map=<addr> [comp= dplc= layout="
                 + " size= line= offset= pal=<addr>:<colours>:<line>] | char=<sonic|tails|knuckles>");
         output.println("       ggfmod head-inventory <rom> <s1|s2|s3k> <out-directory> (CPU-only players/animations)");
