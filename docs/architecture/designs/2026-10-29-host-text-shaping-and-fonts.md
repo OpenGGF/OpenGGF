@@ -22,6 +22,10 @@ fitting, wrapping, shaping, caret/hit geometry and glyph selection. `MenuPixelFo
   `OpenTypeFace` sets `Configuration.HARFBUZZ_LIBRARY_NAME=freetype` before first use and the
   POM carries no HarfBuzz natives. Native image needs reflection on `FreeType.getLibrary`
   (`reflect-config.json`), which HarfBuzz's initializer calls.
+- Android has no LWJGL natives, so `PlatformHost.fontShaper()` supplies `AndroidFont`, which
+  shapes the same bundled fonts with the system text stack. Android 10 exposes no glyph IDs.
+  Each shaped cluster is one cached glyph, drawn with its neighbouring Arabic letters as
+  context so joining forms survive.
 - Glyph availability is not shaping. `HostFace.SIMPLE_SCRIPTS` (Latin, Greek, Cyrillic, Han,
   kana, Hangul, …) may be drawn one glyph per cluster by bitmap faces; any other script is
   drawn only by an OpenType face through HarfBuzz. Otherwise the cluster is reported in

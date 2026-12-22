@@ -1,6 +1,7 @@
 package com.openggf.platform;
 
 import com.openggf.platform.memory.NativePointers;
+import com.openggf.platform.text.FontShaper;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -28,6 +29,9 @@ public interface PlatformHost {
     default VorbisDecoder vorbisDecoder() {
         throw new UnsupportedOperationException("No host Vorbis decoder is installed");
     }
+
+    /** The host's own OpenType shaper, or null to use the desktop HarfBuzz and FreeType natives. */
+    default FontShaper fontShaper() { return null; }
 
     /** Create a host worker when the runtime supports virtual threads. */
     default Thread virtualWorker(String name, Runnable task) { return null; }

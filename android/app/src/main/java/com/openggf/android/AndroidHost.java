@@ -12,6 +12,7 @@ import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
+import com.openggf.platform.text.FontShaper;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -78,6 +79,7 @@ final class AndroidHost implements PlatformHost {
     @Override public boolean gameFolderPickerRestricted() { return true; }
     @Override public HostGamepads gamepads() { return session.gamepads; }
     @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(); }
+    @Override public FontShaper fontShaper() { return AndroidFont::new; }
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
         return new AndroidWindow(session, application, events);
     }

@@ -20760,7 +20760,7 @@
   "legal.next_action": "AVANTI ({page}/{count})",
   "@legal.next_action": {
     "x-openggf": {
-      "sourceHash": "e4449690157f71245f762ca78044c00fea25450851d6aacd571f78fcea16b423",
+      "sourceHash": "48664527d3c94bc47ad47b8ebf8a3c99e614d93cc63c8793a190ac2543162e82",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
