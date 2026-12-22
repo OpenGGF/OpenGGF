@@ -65,6 +65,10 @@ The explicit `--audit` command also checks the [packed UI catalogs](../../docs/g
 and formats mod messages with the ICU data embedded in the executable. Run the
 Maven package phase before standalone image preparation so that
 `target/classes/i18n/catalogs.json` is current.
+ICU loads its currency display and metadata providers by name. Keep both
+no-argument constructors in `reflect-config.json`. The euro check exercises
+plural names and the yen check catches the two-decimal fallback when currency
+metadata is unavailable.
 
 The launcher audits the embedded member contract before creator execution. It
 uses the same Engine boot, trust prompts, immutable snapshots, validation and

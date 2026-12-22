@@ -89,12 +89,15 @@ public final class CatalogTool {
                 {"@@locale":"en",
                  "length":"{n, number, ::measure-unit/length-meter unit-width-full-name}",
                  "price":"{n, number, ::currency/EUR unit-width-full-name}",
+                 "yen":"{n, number, ::currency/JPY unit-width-full-name}",
                  "place":"{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}"}
                 """));
         if (!loaded.problems().isEmpty()) throw new IllegalStateException("Mod catalog: " + loaded.problems());
         LocaleView mod = loaded.catalog().view(Locale.ENGLISH, 0);
         if (!"10 meters".equals(mod.text("length", Map.of("n", 10)))
                 || !"10.00 euros".equals(mod.text("price", Map.of("n", 10)))
+                // ICU silently defaults to two decimal places if it cannot load currency metadata.
+                || !"10 Japanese yen".equals(mod.text("yen", Map.of("n", 10)))
                 || !"3rd".equals(mod.text("place", Map.of("n", 3))))
             throw new IllegalStateException("Missing ICU unit, currency or ordinal data for mods");
     }
