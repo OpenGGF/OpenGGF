@@ -149,7 +149,8 @@ If the window does not open, see [Troubleshooting](troubleshooting.md).
 
 The legal disclaimer appears first by default. You can change the language or
 turn pages during the five-second wait. On the last page, a gold bar fills
-beneath **Continue**. When **Continue** lights up, press Enter to move on.
+beneath **Continue**. When **Continue** lights up, press Enter or the
+controller button shown.
 
 1. **Master title screen.** A shelf of game cards. Left/right changes game and
    Enter (A) starts it.
