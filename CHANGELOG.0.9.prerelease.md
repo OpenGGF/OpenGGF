@@ -77,6 +77,9 @@ matching area heading; see the
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips.
+- Build and verify a [signed local mod catalogue](docs/modding/formats/catalogue.md)
+  with `ggfmod`. Check music packs, reskins and editor campaigns in temporary
+  installs without changing your mods or connecting to a service.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8

@@ -172,6 +172,7 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 - [Shared UI, art, animation, physics and state helpers](guides/creator-helpers.md)
 - [Custom action bindings and remappable input](guides/action-bindings.md)
 - [Manifest v1](formats/manifest.md)
+- [Local signed catalogue and verification walkthrough](formats/catalogue.md)
 - [Baked art containers](formats/baked-containers.md)
 - [Level editor projects](../guide/creating/level-editor.md) — create, save, reopen, playtest, and export for all three hosts
 - [`ModLevelDefinition` formats v1 and v2](formats/level-definition.md)

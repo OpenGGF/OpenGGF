@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenGGF local mod catalogue v1",
+  "description": "Signed as exact UTF-8 bytes. The engine also enforces byte budgets, canonical version and time syntax, uniqueness by id and digest, and cumulative withdrawals.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "revision", "expires", "releases", "revokedSha256"],
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "revision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "expires": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3}([0-9]{3}){0,2})?Z$"
+    },
+    "releases": { "type": "array", "maxItems": 512, "items": { "$ref": "#/$defs/release" } },
+    "revokedSha256": {
+      "type": "array", "uniqueItems": true, "maxItems": 4096,
+      "items": { "$ref": "#/$defs/sha256" }
+    }
+  },
+  "$defs": {
+    "display": { "type": "string", "minLength": 1, "maxLength": 192, "pattern": "\\S" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "version", "name", "authors", "description", "baseGame", "engineApiRange", "kind", "size", "sha256"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "not": { "const": "openggf" } },
+        "version": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,9})(\\.(0|[1-9][0-9]{0,9})){2}$" },
+        "name": { "$ref": "#/$defs/display" },
+        "authors": {
+          "type": "array", "minItems": 1, "maxItems": 32,
+          "items": { "$ref": "#/$defs/display" }
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4096, "pattern": "\\S" },
+        "baseGame": { "enum": ["s1", "s2", "s3k", "scd"] },
+        "engineApiRange": { "type": "string", "minLength": 1, "maxLength": 139 },
+        "kind": { "enum": ["MUSIC", "RESKIN", "CAMPAIGN"] },
+        "size": { "type": "integer", "minimum": 1, "maximum": 33554432 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}
