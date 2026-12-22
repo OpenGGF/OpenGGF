@@ -3440,6 +3440,10 @@ Commit `86f80d35d5` records the exact experiment and its manual
 Individual registration remains an option to investigate if the full
 contract stops fitting on free runners. The full-retention trial at
 `07585bdb45` changes only compiler settings and the Mac timeout.
+That [free Mac build](https://github.com/OpenGGF/OpenGGF/actions/runs/51014203632/job/157526594542)
+finished compilation in 76m16s with a 5.5 GiB heap and compact headers
+on the compiler JVM. It used the original catalogs and passed the
+30,514-entry audit, Time Attack boot, master discovery and packaging.
 
 Keep release qualification on the full contract. Finding every member by
 reflection does not prove that GraalVM compiled a callable method body for

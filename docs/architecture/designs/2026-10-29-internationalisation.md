@@ -504,3 +504,17 @@ matched. Deliberately changing one source message in a separate control
 catalog changed its digest. This comparison covers sample numbers,
 mixed-direction arguments and regional fallbacks. Screen layout and other
 ICU patterns need separate checks.
+
+Adding 51 Stageplay messages exposed an incremental build problem at
+`93c495f02c`. After a previous package, the unindexed directory case in
+`TestBundledUiCatalogs` read 3,993 messages from an old `catalogs.json`
+while the indexed ARBs had 4,044. Maven now removes the generated copy
+when it discovers the editable catalogs and rebuilds it at `prepare-package`.
+To exercise this case, package once, update the ARBs and run the test
+again without cleaning the build directory.
+
+With the same source catalogs as `99d0fc508c`, the standard universal JAR
+shrank from 84,663,695 to 72,948,700 bytes and the 25-mod JAR from 107,059,705
+to 95,344,710 bytes. These are whole files from local Linux builds, including
+ZIP overhead. All 155,970 host and 492,628 mod formatting results matched
+across both editions before and after packing.
