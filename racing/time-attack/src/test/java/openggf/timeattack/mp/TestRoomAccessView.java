@@ -31,7 +31,7 @@ class TestRoomAccessView {
             var canvas = new RecordingSceneCanvas(width);
             relay.draw(canvas);
             canvas.assertFillsOnScreen();
-            assertTrue(canvas.shows("Room members see names and times"), canvas.joined());
+            assertTrue(canvas.shows("Times shared in this room · Unverified"), canvas.joined());
             assertTrue(canvas.shows("The server may request recorded inputs"), canvas.joined());
             assertFalse(canvas.shows("Guests can see your IP address"));
         }
@@ -123,6 +123,7 @@ class TestRoomAccessView {
                 view::detailsVisibleLines, view::detailsFirstLine);
         assertTrue(read.contains("Hidden from the room browser"));
         assertTrue(read.contains("Guests can see your IP address"));
+        assertTrue(read.replaceAll("\\s+", " ").contains("Times shared in this room · Unverified"), read);
         assertTrue(read.contains("Room members see names and times"), read);
         assertTrue(read.contains("Everyone in the room can share its code"));
         assertFalse(read.contains("PRIVATE_SECRET_VALUE"));

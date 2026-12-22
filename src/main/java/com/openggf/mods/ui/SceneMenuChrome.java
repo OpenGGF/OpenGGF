@@ -1,24 +1,76 @@
 package com.openggf.mods.ui;
 
+import com.openggf.graphics.text.HostTextContext;
 import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.host.SceneText;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.mods.ui.TextLayout;
 
 import static com.openggf.mods.ui.MenuTheme.*;
+import java.lang.Character.UnicodeScript;
+import java.text.BreakIterator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 
 /**
  * Native-grid menu chrome for creator scenes: a navy page, a header band with the bold title over a gold rule,
  * light {@link NameFont} sentences wrapped by measured width, a gold-edged focus band, status icons
- * and a footer of key caps in {@link CompactFont} capitals. Every width comes from the face that
- * draws the text. Layout and palette roles are shared with the host menu theme.
+ * and a footer of key caps in {@link CompactFont} capitals. Text those two faces cannot draw is
+ * lettered by the next one that can: {@link NameFont} capitals for accents, Cyrillic, Chinese,
+ * Japanese and Korean, and {@link PixelCanvas#text} for scripts that need shaping. Every width
+ * comes from the face that draws the text. Layout and palette roles are shared with the host
+ * menu theme.
  */
 @com.openggf.game.ModApi
 public final class SceneMenuChrome {
     private SceneMenuChrome() { }
+
+    /** A face for one-line labels, placed by the top of its seven-pixel capitals. */
+    private enum Face {
+        COMPACT(CompactFont::covers) {
+            @Override int width(String text) { return CompactFont.width(text, 1); }
+            @Override void draw(PixelCanvas canvas, String text, int x, int y, int argb) {
+                CompactFont.draw(canvas, text, x, y, 1, argb);
+            }
+        },
+        NAME(NameFont::suits) {
+            @Override int width(String text) { return NameFont.width(text); }
+            @Override void draw(PixelCanvas canvas, String text, int x, int y, int argb) {
+                NameFont.draw(canvas, text, x, y + 7 - NameFont.BASELINE, argb);
+            }
+        },
+        HOST(text -> true) {
+            @Override String letters(String text) { return text; }
+            @Override int width(String text) { return SceneText.width(text); }
+            @Override void draw(PixelCanvas canvas, String text, int x, int y, int argb) {
+                canvas.text(text, x, y + (7 - SceneText.height(text)) / 2, argb);
+            }
+        };
+
+        private final Predicate<String> has;
+
+        Face(Predicate<String> has) { this.has = has; }
+
+        abstract int width(String text);
+        abstract void draw(PixelCanvas canvas, String text, int x, int y, int argb);
+
+        /** What to draw for {@code text}: capitals, except where the host letters it. */
+        String letters(String text) { return text.toUpperCase(Locale.ROOT); }
+
+        /** The first face that has every one of {@code labels}, so that they match each other. */
+        static Face of(List<String> labels) {
+            for (Face face : values()) {
+                if (labels.stream().allMatch(label -> face.has.test(face.letters(label)))) return face;
+            }
+            return HOST;
+        }
+
+        static Face ofHints(List<Hint> hints) { return of(hints.stream().map(Hint::label).toList()); }
+    }
 
     /** What a notice reports, which picks its icon and colour. */
     @com.openggf.game.ModApi
@@ -43,7 +95,9 @@ public final class SceneMenuChrome {
         canvas.fill(0, 0, width, HEADER_H, HEAD);
         canvas.fill(0, HEADER_H - 2, width, 1, GOLD);
         canvas.fill(0, HEADER_H - 1, width, 1, 0xFF664405);
-        canvas.text(TextLayout.ellipsis(title, width - 2 * MARGIN, canvas::textWidth), MARGIN + 1, 10, GOLD);
+        String heading = TextLayout.ellipsis(title, width - 2 * MARGIN, canvas::textWidth);
+        // Scripts with tall marks start higher, so they stay above the rule.
+        canvas.text(heading, MARGIN + 1, Math.min(10, HEADER_H - 2 - canvas.textHeight(heading)), GOLD);
     }
 
     /** The focus band: a blue fill with a one-pixel gold edge whose corners stay open. */
@@ -55,13 +109,48 @@ public final class SceneMenuChrome {
         canvas.fill(x + w, y + 1, 1, h - 2, GOLD);
     }
 
-    /** Wrapped {@link NameFont} lines from {@code y}, every word whole; returns the next line's y. */
+    /**
+     * Wrapped {@link NameFont} lines from {@code y}, every word whole; returns the next line's y.
+     * A text that face cannot draw is set in the canvas text at the pitch its script needs.
+     */
     public static int paragraph(PixelCanvas canvas, String text, int x, int y, int width, int argb) {
-        for (String line : TextLayout.wrap(text, width, NameFont::width)) {
-            NameFont.draw(canvas, line, x, y, argb);
-            y += NameFont.LINE_HEIGHT;
+        if (NameFont.suits(text.replace('\n', ' '))) {
+            for (String line : wrap(text, width)) {
+                NameFont.draw(canvas, line, x, y, argb);
+                y += NameFont.LINE_HEIGHT;
+            }
+            return y;
+        }
+        List<String> lines = SceneText.wrap(text, width);
+        int pitch = lines.stream().mapToInt(SceneText::height).reduce(NameFont.LINE_HEIGHT, Math::max);
+        for (String line : lines) {
+            canvas.text(line, x, y, argb);
+            y += pitch;
         }
         return y;
+    }
+
+    /** {@link NameFont} lines, broken at spaces or, in Chinese and Japanese, between characters. */
+    private static List<String> wrap(String text, int width) {
+        boolean spaced = text.codePoints().mapToObj(UnicodeScript::of).noneMatch(script ->
+                script == UnicodeScript.HAN || script == UnicodeScript.HIRAGANA || script == UnicodeScript.KATAKANA);
+        if (spaced) return TextLayout.wrap(text, width, NameFont::width);
+        BreakIterator breaks = BreakIterator.getLineInstance(HostTextContext.current().locale());
+        List<String> lines = new ArrayList<>();
+        for (String paragraph : text.split("\n", -1)) {
+            breaks.setText(paragraph);
+            int start = 0;
+            int fitted = 0;
+            for (int end = breaks.next(); end != BreakIterator.DONE; end = breaks.next()) {
+                if (fitted > start && NameFont.width(paragraph.substring(start, end).stripTrailing()) > width) {
+                    lines.add(paragraph.substring(start, fitted).stripTrailing());
+                    start = fitted;
+                }
+                fitted = end;
+            }
+            lines.add(paragraph.substring(start).stripTrailing());
+        }
+        return lines;
     }
 
     public static int colour(Tone tone) {
@@ -136,27 +225,31 @@ public final class SceneMenuChrome {
         int width = canvas.width();
         canvas.fill(0, FOOTER_Y, width, canvas.height() - FOOTER_Y, INK);
         canvas.fill(0, FOOTER_Y, width, 1, 0xFF1C2960);
+        Face face = Face.ofHints(hints);
         int x = width - MARGIN - hintsWidth(hints);
         int y = FOOTER_Y + 4;
         for (Hint hint : hints) {
             x += cap(canvas, x, y, hint.key());
-            String label = hint.label().toUpperCase(Locale.ROOT);
-            CompactFont.draw(canvas, label, x + 4, y + 2, 1, TEXT);
-            x += 4 + CompactFont.width(label, 1) + 10;
+            String label = face.letters(hint.label());
+            face.draw(canvas, label, x + 4, y + 2, TEXT);
+            x += 4 + face.width(label) + 10;
         }
     }
 
     public static int hintsWidth(List<Hint> hints) {
+        Face face = Face.ofHints(hints);
         int width = 0;
         for (Hint hint : hints) {
             if (width > 0) width += 10;
-            width += capWidth(hint.key()) + 4 + CompactFont.width(hint.label().toUpperCase(Locale.ROOT), 1);
+            width += capWidth(hint.key()) + 4 + face.width(face.letters(hint.label()));
         }
         return width;
     }
 
     public static int capWidth(String key) {
-        return ARROWS_LR.equals(key) ? 19 : Math.max(11, CompactFont.width(key, 1) + 6);
+        if (ARROWS_LR.equals(key)) return 19;
+        Face face = Face.of(List.of(key));
+        return Math.max(11, face.width(face.letters(key)) + 6);
     }
 
     /** A key cap, 11 pixels tall, with its top-left at (x, y); returns its width. */
@@ -169,7 +262,9 @@ public final class SceneMenuChrome {
             triangle(canvas, x + 3, y + 2, true);
             triangle(canvas, x + w - 7, y + 2, false);
         } else {
-            CompactFont.draw(canvas, key, x + (w - CompactFont.width(key, 1)) / 2, y + 2, 1, 0xFFFFFFFF);
+            Face face = Face.of(List.of(key));
+            String letters = face.letters(key);
+            face.draw(canvas, letters, x + (w - face.width(letters)) / 2, y + 2, 0xFFFFFFFF);
         }
         return w;
     }

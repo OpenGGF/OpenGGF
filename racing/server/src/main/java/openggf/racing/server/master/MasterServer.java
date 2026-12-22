@@ -65,6 +65,7 @@ public final class MasterServer implements AutoCloseable {
     private final VerdictConsequences verdictConsequences;
     private final AtomicBoolean closed = new AtomicBoolean();
     private AdminEndpoint admin;
+    private OfficialRoomDirector officialRooms;
 
     private MasterServer(MasterConfig config, Path dataDir,
                          NioEventLoopGroup brokerGroup, NioEventLoopGroup relayGroup,
@@ -124,15 +125,19 @@ public final class MasterServer implements AutoCloseable {
             PlayerIdentity masterIdentity = PlayerIdentity.loadOrCreate(
                     dataDir.resolve("master-identity"));
             BundledProfileSource profiles = new BundledProfileSource();
+            requireOfficialTrackProfiles(config, profiles);
             RecordingBlobStore recordingBlobs = new RecordingBlobStore(
                     dataDir.resolve("recordings"));
+            SqliteIdentityStore enrollments = store;
+            // Only operator-enrolled keys register as workers; see enrollVerifier.
             VerifierRegistry verifiers = new VerifierRegistry(clock,
-                    config.verifierStaleSeconds() * 1000L);
+                    config.verifierStaleSeconds() * 1000L,
+                    workerId -> enrollments.activeVerifierEnrollment(workerId).isPresent());
             VerificationJobQueue verificationJobs = new VerificationJobQueue(clock,
                     config.verifierLeaseSeconds() * 1000L);
-            VerdictConsequences verdictConsequences = new VerdictConsequences(
-                    store, ladder, clock, config.cheatBanDays() <= 0 ? 0
-                    : config.cheatBanDays() * 24L * 3_600_000L);
+            ModerationQueue moderation = new ModerationQueue(store, ladder, clock,
+                    ModerationQueue.Policy.of(config));
+            VerdictConsequences verdictConsequences = new VerdictConsequences(store, moderation);
             RelayRoomManager relays = new RelayRoomManager(masterIdentity, ladder,
                     profiles, roomLoops, brokerLoop, clock,
                     registry::heartbeat,
@@ -170,12 +175,8 @@ public final class MasterServer implements AutoCloseable {
                             MasterHttpRoutes routes = new MasterHttpRoutes(config,
                                     broker::fingerprintForSessionToken, recordingBlobs,
                                     verifiers, verificationJobs, verdictConsequences,
-                                    clock, brokerLoop, (job, pass) -> {
-                                        if (!pass) {
-                                            broker.revokeSanctioned(job.identityFingerprint());
-                                        }
-                                        relays.onVerdict(job, pass);
-                                    },
+                                    clock, brokerLoop, (job, pass) ->
+                                            routeVerdict(broker, relays, job, pass),
                                     lastUploadByIdentity, httpAdmission);
                             pipeline.addLast(routes.pipelineGuard());
                             pipeline.addLast(new HttpObjectAggregator(
@@ -214,10 +215,18 @@ public final class MasterServer implements AutoCloseable {
                 recordingBlobs.deleteOlderThan(cutoffMillis);
                 verificationJobs.pruneTerminalBefore(cutoffMillis);
             }, 1, 1, TimeUnit.HOURS));
+            OfficialRoomDirector director = new OfficialRoomDirector(config.officialRooms(),
+                    registry, relays, masterIdentity.fingerprint(), config.chatModeLimit(),
+                    brokerLoop, clock);
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(director::tick,
+                    1, 1, TimeUnit.SECONDS));
+            brokerLoop.execute(director::openAll);
+            awaitOfficialRooms(brokerGroup, director);
             MasterServer server = new MasterServer(config, dataDir, brokerGroup,
                     relayGroup, channel, clientChannels, List.copyOf(scheduledTasks),
                     store, ladder, registry, tunnels, relays, broker,
                     recordingBlobs, verifiers, verificationJobs, verdictConsequences);
+            server.officialRooms = director;
             server.admin = AdminEndpoint.start(config, server, dataDir);
             return server;
         } catch (Throwable failure) {
@@ -231,6 +240,50 @@ public final class MasterServer implements AutoCloseable {
             relayGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
             brokerGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
             throw failure;
+        }
+    }
+
+    /**
+     * After a worker's verdict is recorded: a failure that soft-banned the identity takes it
+     * out of its rooms (a ban, if an operator issued one meanwhile, disconnects it), and the
+     * verdict reaches the room. Runs on the broker loop.
+     */
+    private static void routeVerdict(RoomBroker broker, RelayRoomManager relays,
+                                     VerificationJobQueue.Job job, boolean pass) {
+        if (!pass) {
+            broker.revokeSanctioned(job.identityFingerprint());
+            broker.enforceSoftBan(job.identityFingerprint());
+        }
+        relays.onVerdict(job, pass);
+    }
+
+    /** Start-up waits until every configured official room is listed. */
+    private static final long OFFICIAL_ROOM_OPEN_TIMEOUT_MILLIS = 10_000;
+
+    private static void awaitOfficialRooms(NioEventLoopGroup brokerGroup,
+                                           OfficialRoomDirector director) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(OFFICIAL_ROOM_OPEN_TIMEOUT_MILLIS);
+        while (!brokerGroup.next().submit(director::allOpen).get()) {
+            if (System.nanoTime() - deadline > 0) {
+                List<OfficialRoomDirector.Status> status = brokerGroup.next().submit(director::status).get();
+                throw new IllegalStateException("official rooms did not open: " + status.stream()
+                        .filter(room -> !room.open()).map(room -> room.id() + " ("
+                                + (room.lastProblem() == null ? "still opening" : room.lastProblem()) + ")")
+                        .toList());
+            }
+            Thread.sleep(20);
+        }
+    }
+
+    /** Every official track needs the bounds the master checks a relay round against. */
+    private static void requireOfficialTrackProfiles(MasterConfig config, BundledProfileSource profiles) {
+        for (OfficialRoomConfig room : config.officialRooms()) {
+            for (String track : room.tracks()) {
+                if (!profileExists(profiles, track)) {
+                    throw new IllegalArgumentException("official room " + room.id() + ": track "
+                            + track + " has no track validation profile on this master");
+                }
+            }
         }
     }
 
@@ -251,6 +304,8 @@ public final class MasterServer implements AutoCloseable {
 
     public RoomBroker broker() { return broker; }
     public RelayRoomManager relays() { return relays; }
+    /** The official-room supervisor; use it on the broker loop ({@link #execute}). */
+    OfficialRoomDirector officialRooms() { return officialRooms; }
     public VerifierRegistry verifiers() { return verifiers; }
     public VerificationJobQueue verificationJobs() { return verificationJobs; }
     public RecordingBlobStore recordingBlobs() { return recordingBlobs; }
@@ -258,6 +313,110 @@ public final class MasterServer implements AutoCloseable {
     public void sanction(IdentityStore.SanctionRecord sanction) {
         ladder.sanction(sanction);
         broker.revokeSanctioned(sanction.fingerprint());
+    }
+
+    /** Operator host admission; invoked on the broker loop by the admin endpoint. */
+    void admitHost(String fingerprint, String approvedBy, String identityCheck, String reason) {
+        ladder.admitHost(fingerprint, approvedBy, identityCheck, reason);
+    }
+
+    /** Why a host admission would be refused now, or null; invoked on the broker loop. */
+    String hostAdmissionProblem(String fingerprint) {
+        return ladder.hostAdmissionProblem(fingerprint);
+    }
+
+    /** Withdraws an operator host admission; invoked on the broker loop. */
+    boolean withdrawHostAdmission(String fingerprint, String withdrawnBy, String reason) {
+        return ladder.withdrawHostAdmission(fingerprint, withdrawnBy, reason);
+    }
+
+    /** Every recorded host admission, active and withdrawn; invoked on the broker loop. */
+    List<IdentityStore.HostAdmissionRecord> hostAdmissions() {
+        return store.hostAdmissions();
+    }
+
+    /**
+     * Operator enrollment of one verifier key; invoked on the broker loop by the admin
+     * endpoint. Returns false when the key is already enrolled.
+     */
+    boolean enrollVerifier(String workerId, String enrolledBy, String operatedBy, String reason) {
+        return store.addVerifierEnrollment(new IdentityStore.VerifierEnrollmentRecord(workerId,
+                enrolledBy, operatedBy, reason, System.currentTimeMillis(), 0, null, null));
+    }
+
+    /**
+     * Revokes a verifier key, invoked on the broker loop. Its token stops working at once and
+     * its leased jobs return to the queue for another worker. Returns the number of released
+     * leases, or -1 when the key had no active enrollment.
+     */
+    int revokeVerifier(String workerId, String revokedBy, String reason) {
+        if (!store.revokeVerifierEnrollment(workerId, revokedBy, reason,
+                System.currentTimeMillis())) {
+            return -1;
+        }
+        verifiers.revoke(workerId);
+        return verificationJobs.releaseLeasesOf(workerId);
+    }
+
+    /** Every recorded verifier enrollment, active and revoked; invoked on the broker loop. */
+    List<IdentityStore.VerifierEnrollmentRecord> verifierEnrollments() {
+        return store.verifierEnrollments();
+    }
+
+    /** Every moderation item, open and decided; invoked on the broker loop. */
+    List<IdentityStore.ModerationItemRecord> moderationItems() {
+        return verdictConsequences.moderation().items();
+    }
+
+    /** Every soft ban, active and lifted; invoked on the broker loop. */
+    List<IdentityStore.SoftBanRecord> softBans() {
+        return verdictConsequences.moderation().softBans();
+    }
+
+    /** Whether the identity is soft-banned now; invoked on the broker loop. */
+    boolean isSoftBanned(String fingerprint) {
+        return ladder.isSoftBanned(fingerprint);
+    }
+
+    /**
+     * A moderator's decision on one item, invoked on the broker loop. A confirmation bans the
+     * identity and disconnects it.
+     */
+    ModerationQueue.Decision decideModeration(long itemId, ModerationQueue.Outcome outcome,
+                                              String decidedBy, String reason) {
+        ModerationQueue.Decision decision = verdictConsequences.moderation()
+                .decide(itemId, outcome, decidedBy, reason);
+        if (outcome == ModerationQueue.Outcome.CONFIRM) {
+            broker.revokeSanctioned(decision.item().fingerprint());
+        }
+        return decision;
+    }
+
+    /** Lifts an identity's active bans and restores its tier; invoked on the broker loop. */
+    TrustLadder.BanLift liftBan(String fingerprint, String liftedBy, String reason) {
+        return verdictConsequences.moderation().liftBan(fingerprint, liftedBy, reason);
+    }
+
+    /** Whether the identity has an active BAN; invoked on the broker loop. */
+    boolean hasActiveBan(String fingerprint) {
+        return ladder.hasActiveBan(fingerprint);
+    }
+
+    /** The identity's tier now; invoked on the broker loop. */
+    TrustLadder.Tier tierOf(String fingerprint) {
+        return ladder.tierOf(fingerprint);
+    }
+
+    /**
+     * Test-only: records a worker's failed verdict on {@code job} exactly as the verdict route
+     * does, then routes it; invoked on the broker loop.
+     */
+    public void failCheckForTest(VerificationJobQueue.Job job, String workerId) {
+        boolean pass = verdictConsequences.apply(new IdentityStore.VerdictRecord(
+                job.identityFingerprint(), job.attemptRef(), job.inputRecordingHashHex(),
+                com.openggf.net.protocol.VerdictCodec.RESULT_FAIL_DIVERGENT, "test-signature",
+                System.currentTimeMillis()), workerId, job);
+        routeVerdict(broker, relays, job, pass);
     }
 
     /** Test-only deterministic promotion, invoked on the broker loop. */
@@ -278,6 +437,11 @@ public final class MasterServer implements AutoCloseable {
         ladder.tierOf(fingerprint);
     }
 
+    /** Test-only: the identity's recorded clean rounds; invoked on the broker loop. */
+    public int cleanRoundsForTest(String fingerprint) {
+        return store.find(fingerprint).map(IdentityStore.IdentityRecord::cleanRounds).orElse(0);
+    }
+
     public List<IdentityStore.VerdictRecord> verdictsForTest(String fingerprint) {
         return store.verdictsFor(fingerprint);
     }
@@ -291,6 +455,7 @@ public final class MasterServer implements AutoCloseable {
             admin.close();
         }
         scheduledTasks.forEach(task -> task.cancel(false));
+        if (officialRooms != null) brokerGroup.next().execute(officialRooms::close);
         serverChannel.close().syncUninterruptibly();
         clientChannels.close().syncUninterruptibly();
         drain(brokerGroup);

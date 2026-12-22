@@ -1,13 +1,17 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
+import openggf.timeattack.TimeAttackMenuState;
 import openggf.timeattack.TimeAttackTrackCatalog;
 import openggf.timeattack.CompetitionRoomSettings.Mode;
+import openggf.timeattack.ui.LocalizedText;
 import com.openggf.net.protocol.TrackKey;
 import openggf.timeattack.VotePool;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -71,31 +75,61 @@ public final class VoteTrackPools {
      */
     public static Optional<String> openerRejection(String gameId, com.openggf.mods.run.TrackKind kind,
                                                    int zone, int act, Mode mode) {
+        return openerRejection(gameId, kind, zone, act, mode, null);
+    }
+
+    public static Optional<String> openerRejection(String gameId, com.openggf.mods.run.TrackKind kind,
+                                                   int zone, int act, Mode mode, ModMessages messages) {
+        return openerRejectionMessage(gameId, kind, zone, act, mode).map(msg -> msg.resolve(messages));
+    }
+
+    public static Optional<LocalizedText.Message> openerRejectionMessage(String gameId,
+                                                                         com.openggf.mods.run.TrackKind kind,
+                                                                         int zone, int act, Mode mode) {
         TrackKey key;
         try {
             key = new TrackKey(gameId, kind.name(), zone, act);
         } catch (IllegalArgumentException invalid) {
-            return Optional.of("The opening track is malformed");
+            return Optional.of(LocalizedText.Message.of("pool_check.opener_malformed",
+                    "The opening track is malformed"));
         }
         Optional<TimeAttackTrackCatalog.Track> track = TimeAttackTrackCatalog.forKey(key.format());
         if (track.isPresent() && track.get().modes().isEmpty()) {
-            return Optional.of(track.get().label() + " races solo only");
+            return Optional.of(LocalizedText.Message.of("pool_check.solo_only",
+                    Map.of("track", track.get().label()), track.get().label() + " races solo only"));
         }
         boolean raced = TimeAttackTrackCatalog.eligibleFor(gameId, mode).stream()
                 .anyMatch(t -> t.kind() == kind && t.zone() == zone && t.act() == act);
-        return raced ? Optional.empty() : Optional.of(key.format() + " is not eligible for " + mode);
+        if (raced) return Optional.empty();
+        LocalizedText.Message modeLabel = modeMessage(mode);
+        return Optional.of(LocalizedText.Message.of("pool_check.not_eligible_mode",
+                Map.of("track", key.format(), "mode", modeLabel), key.format() + " is not eligible for " + mode));
     }
 
     /** Mode-aware validation for Competition pools, including arena identities. */
     public static Optional<String> rejection(String gameId, List<String> keys, String lockedCharacter, Mode mode) {
+        return rejection(gameId, keys, lockedCharacter, mode, null);
+    }
+
+    public static Optional<String> rejection(String gameId, List<String> keys, String lockedCharacter, Mode mode,
+                                             ModMessages messages) {
+        return rejectionMessage(gameId, keys, lockedCharacter, mode).map(msg -> msg.resolve(messages));
+    }
+
+    public static Optional<LocalizedText.Message> rejectionMessage(String gameId, List<String> keys,
+                                                                   String lockedCharacter, Mode mode) {
         if (keys == null || keys.isEmpty()) {
-            return Optional.of("The vote pool is empty");
+            return Optional.of(LocalizedText.Message.of("pool_check.empty", "The vote pool is empty"));
         }
         if (keys.size() > MAX_KEYS) {
-            return Optional.of("The vote pool has " + keys.size() + " acts; rooms carry at most " + MAX_KEYS);
+            return Optional.of(LocalizedText.Message.of("pool_check.too_many",
+                    Map.of("count", keys.size(), "max", MAX_KEYS),
+                    "The vote pool has " + keys.size() + " acts; rooms carry at most " + MAX_KEYS));
         }
         if (keys.size() < MIN_KEYS) {
-            return Optional.of("The vote pool needs at least " + MIN_KEYS + " acts");
+            return Optional.of(LocalizedText.Message.of("pool_check.too_few",
+                    Map.of("min", MIN_KEYS),
+                    "The vote pool needs at least " + MIN_KEYS + " acts"));
         }
         Set<String> seen = new HashSet<>();
         for (String key : keys) {
@@ -103,28 +137,50 @@ public final class VoteTrackPools {
             try {
                 parsed = TrackKey.parse(key);
             } catch (IllegalArgumentException ex) {
-                return Optional.of("Malformed vote track \"" + key + "\" (expected game:zone:act)");
+                return Optional.of(LocalizedText.Message.of("pool_check.malformed_key",
+                        Map.of("key", key),
+                        "Malformed vote track \"" + key + "\" (expected game:zone:act)"));
             }
             if (!parsed.gameId().equals(gameId)) {
-                return Optional.of("Vote track " + key + " is not a " + gameId.toUpperCase() + " act");
+                return Optional.of(LocalizedText.Message.of("pool_check.wrong_game",
+                        Map.of("key", key, "game", gameId.toUpperCase(java.util.Locale.ROOT)),
+                        "Vote track " + key + " is not a " + gameId.toUpperCase() + " act"));
             }
             Optional<TimeAttackTrackCatalog.Track> track = TimeAttackTrackCatalog.forKey(key);
             if (track.isEmpty()) {
-                return Optional.of("Vote track " + key + " is not an act Time Attack can finish");
+                return Optional.of(LocalizedText.Message.of("pool_check.not_finishable",
+                        Map.of("key", key),
+                        "Vote track " + key + " is not an act Time Attack can finish"));
             }
             if (track.get().modes().isEmpty()) {
-                return Optional.of(track.get().label() + " races solo only");
+                return Optional.of(LocalizedText.Message.of("pool_check.solo_only",
+                        Map.of("track", track.get().label()),
+                        track.get().label() + " races solo only"));
             }
             if (!track.get().modes().contains(mode)) {
-                return Optional.of(track.get().label() + " is not eligible for " + mode);
+                LocalizedText.Message modeLabel = modeMessage(mode);
+                return Optional.of(LocalizedText.Message.of("pool_check.not_eligible_mode",
+                        Map.of("track", track.get().label(), "mode", modeLabel),
+                        track.get().label() + " is not eligible for " + mode));
             }
             if (!seen.add(track.get().key())) {
-                return Optional.of(track.get().label() + " is in the vote pool twice");
+                return Optional.of(LocalizedText.Message.of("pool_check.duplicate",
+                        Map.of("track", track.get().label()),
+                        track.get().label() + " is in the vote pool twice"));
             }
             if (lockedCharacter != null && !track.get().characters().contains(lockedCharacter)) {
-                return Optional.of(track.get().label() + " cannot be raced as " + lockedCharacter.toUpperCase());
+                String ch = lockedCharacter.toUpperCase(java.util.Locale.ROOT);
+                return Optional.of(LocalizedText.Message.of("pool_check.character_ineligible",
+                        Map.of("track", track.get().label(), "character", ch),
+                        track.get().label() + " cannot be raced as " + ch));
             }
         }
         return Optional.empty();
+    }
+
+    private static LocalizedText.Message modeMessage(Mode mode) {
+        return mode == Mode.COMPETITION
+                ? LocalizedText.Message.of("mode.competition", "Competition")
+                : LocalizedText.Message.of("mode.time_attack", "Time Attack");
     }
 }

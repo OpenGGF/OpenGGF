@@ -1,5 +1,6 @@
 package com.openggf.configuration;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.game.ModApi;
 
 /**
@@ -718,7 +719,7 @@ public enum SonicConfiguration {
 	DISCORD_RICH_PRESENCE_SHOW_TIMER,
 
 	/**
-	 * Shows the zone and act in Discord Rich Presence gameplay state text.
+	 * Shows zone, act and stage details in Discord Rich Presence gameplay state text.
 	 */
 	DISCORD_RICH_PRESENCE_SHOW_ZONE,
 
@@ -775,6 +776,18 @@ public enum SonicConfiguration {
 	/** Heroes mode: key that hands control to the previous team member. Appended to preserve ordinals. */
 	HEROES_SWITCH_BACK_KEY,
 	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
-	HEROES_SWITCH_FORWARD_KEY;
+	HEROES_SWITCH_FORWARD_KEY,
+
+	/** Host display preference for Japanese cartridge graphics, independent of PAL/NTSC timing. */
+	@EngineOnly
+	DISPLAY_JAPANESE_GRAPHICS,
+
+	/** Soundtrack saved in Sonic 3 &amp; Knuckles Game Setup. */
+	@EngineOnly
+	LAUNCH_S3K_SOUNDTRACK,
+
+	/** Running game's music selection, independent of edits made while suspended. */
+	@EngineOnly
+	S3K_USE_SONIC_3_MUSIC;
 
 }

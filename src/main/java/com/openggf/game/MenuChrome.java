@@ -149,8 +149,9 @@ public final class MenuChrome {
 
     /** Line pitch for the active language; the native proportional face keeps its 8 px cell. */
     public static int compactLineHeight() { return compactMetrics().lineHeight(); }
-    public static int labelLineHeight() {
-        return HostText.shared().lineMetrics(TextFace.LABEL, HostTextContext.current()).lineHeight();
+    public static int labelLineHeight() { return labelMetrics().lineHeight(); }
+    static LineMetrics labelMetrics() {
+        return HostText.shared().lineMetrics(TextFace.LABEL, HostTextContext.current());
     }
     public static LineMetrics compactMetrics() {
         return HostText.shared().lineMetrics(TextFace.COMPACT, HostTextContext.current());
@@ -664,10 +665,13 @@ public final class MenuChrome {
     /** Chip height: the light capitals' seven ink rows with two rows above and below. */
     public static final int CHIP_H = 11;
 
+    /** The drawn chip height, deeper in tall scripts. */
+    static int chipHeight() { return Math.max(CHIP_H, compactLineHeight() + 3); }
+
     /** A status pill that never takes focus; amber marks a value set for this game only. Returns its width. */
     public static int chip(PixelFont font, int x, int y, String text, boolean amber) {
         int w = compactWidth(text) + 10;
-        fill(font, x, y, w, Math.max(CHIP_H, compactLineHeight() + 3), NAVY, .94f);
+        fill(font, x, y, w, chipHeight(), NAVY, .94f);
         // Status only: no control-like outline or focus treatment.
         compact(font, text, x + 5, y + 2 + compactMetrics().above(), amber ? AMBER : TEXT);
         return w;

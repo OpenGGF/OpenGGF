@@ -98,6 +98,13 @@ If you play **01, 01, 02, 04** for 15 continues first, Oil Ocean keeps
 playing until reset, just as on the cartridge. You can still unlock
 level select, but you won't hear the ring.
 
+In **Sonic 3 & Knuckles**, the bundled **MICA and TALON** mod includes the
+full version of *Run Into the Sunshine*. Enable the mod, set MICA or TALON
+as your default leader and open Level Select. With debug tools enabled,
+press **F9** during a level. Press **Up** from the first row to reach
+**Sound Test**. From **00**, tap **A** twice and **Right** five times to
+reach **25**, then press **C**. The title screen plays a shorter version.
+
 These are Mega Drive buttons. On the keyboard, A defaults to Space and
 Start to Enter. Bind B or C to play sounds, or use a [gamepad](#gamepads).
 

@@ -79,6 +79,7 @@ final class GameLoopSpecialStageLifecycle {
 
     void setObservationPacing(GameLoop.SpecialStageObservationPacing pacing) { specialStageObservationPacing = pacing; }
     ResultsScreen resultsScreen() { return resultsScreen; }
+    int resultsStageIndex() { return resultsScreen == null ? -1 : ssStageIndex; }
 
     boolean ownsStartInput() {
         return switch (host.currentMode()) {

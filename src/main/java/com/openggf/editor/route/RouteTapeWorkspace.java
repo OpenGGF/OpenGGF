@@ -428,12 +428,15 @@ public final class RouteTapeWorkspace {
         NativeFacts facts = currentNativeFacts;
         var content = working().content();
         var lines = new ArrayList<String[]>();
-        if (!facts.exportBlocker().isBlank()) lines.add(fact("PROVISIONAL", facts.exportBlocker()));
+        if (!facts.exportBlocker().isBlank()) lines.add(fact(UiMessages.text("editor.route_tape.fact_provisional"), facts.exportBlocker()));
         lines.add(fact(UiMessages.text("editor.route_tape.fact_native_entry"), facts.entry()
                 .map(entry -> UiMessages.text("editor.route_tape.native_entry_value",
                         Map.of("movie", entry.movie(), "rows", String.valueOf(entry.prefixRows()))))
                 .orElse(UiMessages.text("editor.route_tape.native_entry_none"))));
-        for(var inlet:facts.inlets()) lines.add(fact("Native inlet", "engine ["+inlet.engineFromRows()+","+inlet.anchor().engineAnchorRows()+") → "+inlet.anchor().movie()+" through "+inlet.anchor().prefixRows()));
+        for (var inlet : facts.inlets()) lines.add(fact(UiMessages.text("editor.route_tape.fact_native_inlet"),
+                UiMessages.text("editor.route_tape.native_inlet_value", Map.of("from", String.valueOf(inlet.engineFromRows()),
+                        "to", String.valueOf(inlet.anchor().engineAnchorRows()), "movie", inlet.anchor().movie(),
+                        "rows", String.valueOf(inlet.anchor().prefixRows())))));
         long matching = facts.lag().stream().filter(lag -> lag.content().equals(content)).count();
         lines.add(fact(UiMessages.text("editor.route_tape.fact_native_lag"), facts.lag().isEmpty()
                 ? UiMessages.text("editor.route_tape.native_lag_none")
@@ -493,25 +496,38 @@ public final class RouteTapeWorkspace {
         var content = working().content();
         return loaded.manifest().qualification().stream()
                 .filter(q -> q.scope() == ReplayScope.BIZHAWK && q.content().equals(content))
-                .reduce((a,b) -> b).map(q -> q.passed() ? "BIZHAWK · Passed" : "BIZHAWK · Diverged")
+                .reduce((a,b) -> b).map(q -> UiMessages.text(q.passed() ? "editor.route_tape.bizhawk_passed" : "editor.route_tape.bizhawk_diverged"))
                 .orElse(UiMessages.text("editor.route_tape.bizhawk_none"));
     }
 
-    /** Presentation of a goal, shared by both fronts. Global predicates concern both pads. */
-    public record GoalRow(String id, String player, String predicate) { }
+    /**
+     * Presentation of a goal, shared by both fronts. {@code pad} is the identity {@link #P1}, {@link #P2}
+     * or {@link #BOTH_PADS} (global predicates concern both); {@link #padLabel()} is its display text.
+     */
+    public record GoalRow(String id, String pad, String predicate) {
+        public String padLabel() { return RouteTapeWorkspace.padLabel(pad); }
+    }
+
+    /** Pad identities shared by goal rows and the leg form's player choice; display text comes from {@link #padLabel}. */
+    public static final String P1 = "P1", P2 = "P2", BOTH_PADS = "BOTH";
+
+    /** Pad chips keep their P1/P2 names; "both pads" is catalog text. */
+    public static String padLabel(String pad) {
+        return BOTH_PADS.equals(pad) ? UiMessages.text("editor.route_tape.pads_both") : pad;
+    }
 
     public List<GoalRow> goalRows() {
         return goals.legs().stream().map(leg -> switch (leg.goal()) {
             case com.openggf.route.RouteGoal.Achieve a ->
                     new GoalRow(leg.id(), playerChip(a.condition()), goalSummary(a.condition()));
             case com.openggf.route.RouteGoal.TargetHit hit ->
-                    new GoalRow(leg.id(), "P1", targetHitSummary(hit));
+                    new GoalRow(leg.id(), P1, targetHitSummary(hit));
             case com.openggf.route.RouteGoal.Motion motion ->
                     new GoalRow(leg.id(), motion.player().name(), motionSummary(motion));
             case com.openggf.route.RouteGoal.Wait wait ->
-                    new GoalRow(leg.id(), "Both", "Wait " + wait.rows() + " neutral rows");
+                    new GoalRow(leg.id(), BOTH_PADS, waitText(wait));
             case com.openggf.route.RouteGoal.EnterBoundary ignored ->
-                    new GoalRow(leg.id(), "Both", UiMessages.text("editor.route_tape.goal_boundary"));
+                    new GoalRow(leg.id(), BOTH_PADS, UiMessages.text("editor.route_tape.goal_boundary"));
         }).toList();
     }
 
@@ -523,7 +539,9 @@ public final class RouteTapeWorkspace {
     private String goalSummary(com.openggf.route.SamplePredicate predicate) {
         if (loaded != null && loaded.launch().inlet() instanceof Inlet.Title) {
             try { RouteCompetitionFacts.keys(predicate).forEach(RouteCompetitionFacts::requireKey); }
-            catch (IllegalArgumentException bad) { return "Error: " + bad.getMessage(); }
+            catch (IllegalArgumentException bad) {
+                return UiMessages.text("editor.route_tape.goal_error", Map.of("reason", String.valueOf(bad.getMessage())));
+            }
         }
         return predicateText(predicate);
     }
@@ -534,21 +552,21 @@ public final class RouteTapeWorkspace {
             case com.openggf.route.SamplePredicate.Settled p -> p.player().name();
             case com.openggf.route.SamplePredicate.FactEquals f -> factPlayer(f.key());
             case com.openggf.route.SamplePredicate.FactsEqual f -> factPlayer(f.left()).equals(factPlayer(f.right()))
-                    ? factPlayer(f.left()) : "Both";
+                    ? factPlayer(f.left()) : BOTH_PADS;
             case com.openggf.route.SamplePredicate.Riding p -> p.player().name();
             case com.openggf.route.SamplePredicate.Attached p -> p.player().name();
             case com.openggf.route.SamplePredicate.All all -> {
                 var chips = all.clauses().stream().map(RouteTapeWorkspace::playerChip).distinct().toList();
-                yield chips.size() == 1 ? chips.getFirst() : "Both";
+                yield chips.size() == 1 ? chips.getFirst() : BOTH_PADS;
             }
-            default -> "Both";
+            default -> BOTH_PADS;
         };
     }
 
     private static String factPlayer(String key) {
-        if (key.startsWith("competition.p1.") || key.endsWith(".p1")) return "P1";
-        if (key.startsWith("competition.p2.") || key.endsWith(".p2")) return "P2";
-        return "Both";
+        if (key.startsWith("competition.p1.") || key.endsWith(".p1")) return P1;
+        if (key.startsWith("competition.p2.") || key.endsWith(".p2")) return P2;
+        return BOTH_PADS;
     }
 
     /** Title programmes retain the inherited tape before the programme begins. */
@@ -580,7 +598,7 @@ public final class RouteTapeWorkspace {
                 case com.openggf.route.RouteGoal.Achieve achieve -> predicateText(achieve.condition());
                 case com.openggf.route.RouteGoal.TargetHit hit -> targetHitSummary(hit);
                 case com.openggf.route.RouteGoal.Motion motion -> motion.player() + " " + motionSummary(motion);
-                case com.openggf.route.RouteGoal.Wait wait -> "Wait " + wait.rows() + " neutral rows";
+                case com.openggf.route.RouteGoal.Wait wait -> waitText(wait);
                 case com.openggf.route.RouteGoal.EnterBoundary ignored -> UiMessages.text("editor.route_tape.goal_boundary");
             };
             lines.add(fact(leg.id(), UiMessages.text("editor.route_tape.goal_within", Map.of("goal", goal,
@@ -593,9 +611,11 @@ public final class RouteTapeWorkspace {
         return switch (predicate) {
             case com.openggf.route.SamplePredicate.FactsEqual equal -> equal.left() + " = " + equal.right();
             case com.openggf.route.SamplePredicate.FactEquals fact -> fact.key().equals("competition.flip.visible") && fact.value() == 1
-                    ? "flip visible" : fact.key() + " = " + fact.value();
-            case com.openggf.route.SamplePredicate.PlayerIn in -> in.player() + " in (" + in.region().left() + "," + in.region().top()
-                    + ")–(" + in.region().right() + "," + in.region().bottom() + ")";
+                    ? UiMessages.text("editor.route_tape.goal_flip_visible") : fact.key() + " = " + fact.value();
+            case com.openggf.route.SamplePredicate.PlayerIn in -> UiMessages.text("editor.route_tape.goal_player_in",
+                    Map.of("player", in.player().name(), "left", String.valueOf(in.region().left()),
+                            "top", String.valueOf(in.region().top()), "right", String.valueOf(in.region().right()),
+                            "bottom", String.valueOf(in.region().bottom())));
             case com.openggf.route.SamplePredicate.Settled settled -> UiMessages.text("editor.route_tape.goal_settled",
                     Map.of("player", settled.player().name()));
             case com.openggf.route.SamplePredicate.LevelIs level -> UiMessages.text("editor.route_tape.goal_level",
@@ -616,7 +636,13 @@ public final class RouteTapeWorkspace {
 
     /** A target in words: a placed object by layout index, or a live object by type. */
     private static String targetHitSummary(com.openggf.route.RouteGoal.TargetHit hit) {
-        return "Hit " + targetText(hit.target()) + hit.hitPhase().map(phase -> " (" + phase + ")").orElse("");
+        return hit.hitPhase().map(phase -> UiMessages.text("editor.route_tape.goal_hit_phase",
+                        Map.of("target", targetText(hit.target()), "phase", phase)))
+                .orElseGet(() -> UiMessages.text("editor.route_tape.goal_hit", Map.of("target", targetText(hit.target()))));
+    }
+
+    private static String waitText(com.openggf.route.RouteGoal.Wait wait) {
+        return UiMessages.text("editor.route_tape.goal_wait", Map.of("rows", wait.rows()));
     }
 
     public static String targetText(com.openggf.route.ObjectTarget target) {
@@ -965,16 +991,15 @@ public final class RouteTapeWorkspace {
                 new EditorProjectMenu.Field("width", UiMessages.text("editor.route_tape.field_width"), "320", MenuTextEditor.Mode.TEXT, 4),
                 new EditorProjectMenu.Field("vint", UiMessages.text("editor.route_tape.field_vint"), "0", MenuTextEditor.Mode.TEXT, 6),
                 new EditorProjectMenu.Field("rows", UiMessages.text("editor.route_tape.field_count"), "60", MenuTextEditor.Mode.TEXT, 7)));
+        // Choices are identities; their display text is set below with setValueLabels.
         fields.addFirst(new EditorProjectMenu.Field("host", UiMessages.text("editor.route_tape.field_host"),
-                UiMessages.text("editor.route_tape.host_level"), host.competitionAvailable()
-                ? List.of(UiMessages.text("editor.route_tape.host_level"), UiMessages.text("editor.route_tape.host_competition"))
-                : List.of(UiMessages.text("editor.route_tape.host_level"))));
+                HOST_LEVEL, host.competitionAvailable() ? List.of(HOST_LEVEL, HOST_COMPETITION) : List.of(HOST_LEVEL)));
         if (host.competitionAvailable()) fields.add(1, new EditorProjectMenu.Field("entry",
-                UiMessages.text("editor.route_tape.field_entry"), "EHZ", List.of("EHZ", "MCZ", "CNZ", "Special Stage")));
+                UiMessages.text("editor.route_tape.field_entry"), COMPETITION_ENTRIES.getFirst(), COMPETITION_ENTRIES));
         menu.showForm(UiMessages.text("editor.route_tape.title_new"), fields,
                 UiMessages.text("editor.route_tape.action_create"), values -> {
-                    if (values.get("host").equals(UiMessages.text("editor.route_tape.host_competition"))) {
-                        createCompetition(Path.of(values.get("path")), List.of("EHZ", "MCZ", "CNZ", "Special Stage").indexOf(values.get("entry")));
+                    if (values.get("host").equals(HOST_COMPETITION)) {
+                        createCompetition(Path.of(values.get("path")), COMPETITION_ENTRIES.indexOf(values.get("entry")));
                         return;
                     }
                     String chosen = values.get("game");
@@ -985,6 +1010,10 @@ public final class RouteTapeWorkspace {
                             Integer.parseInt(values.get("width").strip()), Integer.parseInt(values.get("vint").strip()));
                     create(Path.of(values.get("path")), launch, Integer.parseInt(values.get("rows").strip()));
                 });
+        menu.setValueLabels("host", Map.of(HOST_LEVEL, UiMessages.text("editor.route_tape.host_level"),
+                HOST_COMPETITION, UiMessages.text("editor.route_tape.host_competition")));
+        // Zone initials are the games' own names; only the special stage entry is catalog text.
+        menu.setValueLabels("entry", Map.of(ENTRY_SPECIAL_STAGE, UiMessages.text("editor.route_tape.entry_special_stage")));
         menu.onValueChanged((key, value) -> { if (key.equals("game")) menu.setValue("sidekick", nativeSidekick(value)); });
         menu.setSection(UiMessages.text("editor.route_tape.level_settings"), "game", "zone", "act", "main", "sidekick", "width", "vint", "rows");
         menu.setHelp(UiMessages.text("editor.route_tape.setup_hint"), UiMessages.text("editor.route_tape.subtitle_new"));
@@ -1072,7 +1101,7 @@ public final class RouteTapeWorkspace {
         job = next;
         if (next.running()) return;
         if (!jobFacts.equals(currentNativeFacts)) {
-            status = "Route anchors changed while the worker ran; replay again.";
+            status = UiMessages.text("editor.route_tape.status_anchors_changed");
             return;
         }
         resultFacts = currentNativeFacts;
@@ -1234,7 +1263,7 @@ public final class RouteTapeWorkspace {
         actions.add(action(Action.EDIT_GOALS));
         for (int i=0;i<goals.legs().size();i++) {
             int index=i;
-            actions.add(new EditorProjectMenu.Action("Edit " + goals.legs().get(i).id(), () -> editGoal(index)));
+            actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.route_tape.edit_leg", Map.of("leg", goals.legs().get(i).id())), () -> editGoal(index)));
         }
         if (!goals.legs().isEmpty()) {
             var last = goals.legs().getLast();
@@ -1272,7 +1301,7 @@ public final class RouteTapeWorkspace {
             else fields.add(new EditorProjectMenu.Field("factValue",UiMessages.text("editor.route_tape.fact_value"),String.valueOf(
                     ((com.openggf.route.SamplePredicate.FactEquals)predicate).value()),MenuTextEditor.Mode.TEXT,12));
             fields.add(new EditorProjectMenu.Field("rows",UiMessages.text("editor.route_tape.field_leg_rows"),String.valueOf(old.maxRows()),MenuTextEditor.Mode.TEXT,9));
-            menu.showForm("Edit " + old.id(),fields,UiMessages.text("editor.route_tape.action_apply"), values -> replaceGoal(index,
+            menu.showForm(UiMessages.text("editor.route_tape.edit_leg", Map.of("leg", old.id())),fields,UiMessages.text("editor.route_tape.action_apply"), values -> replaceGoal(index,
                     new com.openggf.route.Leg(values.get("id"),new com.openggf.route.RouteGoal.Achieve(
                             factPredicate(values.get("fact"),values.get("factValue"),equal?values.get("otherFact"):null)),
                             old.guard(),Integer.parseInt(values.get("rows")))));
@@ -1281,10 +1310,10 @@ public final class RouteTapeWorkspace {
         } else {
             String text=com.openggf.route.RouteCodec.formatGoals(new com.openggf.route.GoalProgram(
                     com.openggf.route.Guard.NONE,List.of(old),goals.startRow()));
-            menu.showForm("Edit " + old.id(),List.of(new EditorProjectMenu.Field("leg","Leg",text,MenuTextEditor.Mode.TEXT,8192)),
+            menu.showForm(UiMessages.text("editor.route_tape.edit_leg", Map.of("leg", old.id())),List.of(new EditorProjectMenu.Field("leg",UiMessages.text("editor.route_tape.field_leg"),text,MenuTextEditor.Mode.TEXT,8192)),
                     UiMessages.text("editor.route_tape.action_apply"),values -> io(() -> {
                         var parsed=com.openggf.route.RouteCodec.parseGoals(values.get("leg"));
-                        if(parsed.legs().size()!=1) throw new IllegalArgumentException("Edit exactly one leg");
+                        if(parsed.legs().size()!=1) throw new IllegalArgumentException(UiMessages.text("editor.route_tape.error_edit_one_leg"));
                         replaceGoal(index,parsed.legs().getFirst());
                     }));
             menu.setMultilinePreview("leg");
@@ -1316,6 +1345,9 @@ public final class RouteTapeWorkspace {
         menu.setSubtitle(UiMessages.text("editor.route_tape.subtitle_goals_text"));
     }
 
+    /** New-route form identities: the host kind and the competition entry (zone initials, then the special stage). */
+    private static final String HOST_LEVEL = "level", HOST_COMPETITION = "competition", ENTRY_SPECIAL_STAGE = "special-stage";
+    private static final List<String> COMPETITION_ENTRIES = List.of("EHZ", "MCZ", "CNZ", ENTRY_SPECIAL_STAGE);
     private static final List<String> LEG_KINDS = List.of("reach", "board", "ride", "attach", "hold", "await-phase",
             "defeat", "cross", "fact-equals", "facts-equal");
 
@@ -1330,8 +1362,8 @@ public final class RouteTapeWorkspace {
                 new EditorProjectMenu.Field("id", UiMessages.text("editor.route_tape.field_leg_id"),
                         "leg" + (goals.legs().size() + 1), MenuTextEditor.Mode.TEXT, 32),
                 new EditorProjectMenu.Field("goal", UiMessages.text("editor.route_tape.field_leg_goal"), "reach", LEG_KINDS),
-                new EditorProjectMenu.Field("player", UiMessages.text("editor.route_tape.field_leg_player"), "P1",
-                        List.of("P1", "P2", "Both")),
+                new EditorProjectMenu.Field("player", UiMessages.text("editor.route_tape.field_leg_player"), P1,
+                        List.of(P1, P2, BOTH_PADS)),
                 new EditorProjectMenu.Field("fact", UiMessages.text("editor.route_tape.fact_key"), "competition.slot.inUse", RouteCompetitionFacts.KEYS),
                 new EditorProjectMenu.Field("factValue", UiMessages.text("editor.route_tape.fact_value"), "1", MenuTextEditor.Mode.TEXT, 12),
                 new EditorProjectMenu.Field("otherFact", UiMessages.text("editor.route_tape.other_fact"), "competition.zoneWins.p2", RouteCompetitionFacts.KEYS),
@@ -1352,6 +1384,7 @@ public final class RouteTapeWorkspace {
                 new EditorProjectMenu.Field("rows", UiMessages.text("editor.route_tape.field_leg_rows"), "600",
                         MenuTextEditor.Mode.TEXT, 7)),
                 UiMessages.text("editor.route_tape.action_add"), values -> setGoals(appendLeg(values, targets)));
+        menu.setValueLabels("player", Map.of(BOTH_PADS, padLabel(BOTH_PADS)));
         menu.setSection(UiMessages.text("editor.route_tape.movement_objects"), "target", "x", "y", "radius", "interaction", "phase", "until");
         menu.setHelp(UiMessages.text("editor.route_tape.leg_hint"), UiMessages.text("editor.route_tape.subtitle_leg") +
                 " " + UiMessages.text("editor.route_tape.fact_help"));
@@ -1359,7 +1392,7 @@ public final class RouteTapeWorkspace {
 
     private com.openggf.route.GoalProgram appendLeg(Map<String, String> values, List<String> targets) {
         String id = values.get("id").strip();
-        var player = values.get("player").equals("Both") ? com.openggf.route.PlayerSlot.P1 : com.openggf.route.PlayerSlot.valueOf(values.get("player"));
+        var player = values.get("player").equals(BOTH_PADS) ? com.openggf.route.PlayerSlot.P1 : com.openggf.route.PlayerSlot.valueOf(values.get("player"));
         int x = Integer.parseInt(values.get("x").strip()), y = Integer.parseInt(values.get("y").strip());
         int radius = Integer.parseInt(values.get("radius").strip());
         int rows = Integer.parseInt(values.get("rows").strip());
@@ -1386,9 +1419,9 @@ public final class RouteTapeWorkspace {
             case "cross" -> com.openggf.route.RouteGoals.cross(id, rows);
             default -> throw new IllegalArgumentException(values.get("goal"));
         };
-        if (values.get("player").equals("Both") && !values.get("goal").startsWith("fact") &&
+        if (values.get("player").equals(BOTH_PADS) && !values.get("goal").startsWith("fact") &&
                 leg.goal() instanceof com.openggf.route.RouteGoal.Achieve) {
-            var other = new java.util.HashMap<>(values); other.put("player", "P2");
+            var other = new java.util.HashMap<>(values); other.put("player", P2);
             var p2 = appendLeg(other, targets).legs().getLast();
             leg = new com.openggf.route.Leg(id, new com.openggf.route.RouteGoal.Achieve(
                     new com.openggf.route.SamplePredicate.All(List.of(
@@ -1405,8 +1438,10 @@ public final class RouteTapeWorkspace {
         if (right != null) RouteCompetitionFacts.requireKey(right);
         var observed = observedFacts();
         if (!observed.isEmpty()) {
-            if (!observed.containsKey(key)) throw new IllegalArgumentException("Missing fact at cursor: " + key);
-            if (right != null && !observed.containsKey(right)) throw new IllegalArgumentException("Missing fact at cursor: " + right);
+            if (!observed.containsKey(key)) throw new IllegalArgumentException(
+                    UiMessages.text("editor.route_tape.error_missing_fact", Map.of("key", key)));
+            if (right != null && !observed.containsKey(right)) throw new IllegalArgumentException(
+                    UiMessages.text("editor.route_tape.error_missing_fact", Map.of("key", right)));
         }
         return right == null ? new com.openggf.route.SamplePredicate.FactEquals(key,Integer.parseInt(value.strip()))
                 : new com.openggf.route.SamplePredicate.FactsEqual(key,right);
@@ -1543,7 +1578,8 @@ public final class RouteTapeWorkspace {
                         List.of("first-ordinary-level-lfc-zero"))), UiMessages.text("editor.route_tape.apply_anchors"), values -> io(() -> {
                     Path witness = RouteEditorFiles.resolveWitness(manifestPath(), values.get("movie"));
                     int nativeRows=Integer.parseInt(values.get("nativeRows")), engineRows=Integer.parseInt(values.get("engineRows"));
-                    if(nativeRows < 1 || engineRows < 1 || engineRows > tape.size()) throw new IllegalArgumentException("Anchor rows outside the tape");
+                    if(nativeRows < 1 || engineRows < 1 || engineRows > tape.size())
+                        throw new IllegalArgumentException(UiMessages.text("editor.route_tape.error_anchor_rows"));
                     var prefix = RouteFiles.inputPrefix(witness,nativeRows);
                     var previous=currentNativeFacts;
                     var facts = new NativeFacts(Optional.of(new NativeFacts.NativeEntry(witness.toString(), nativeRows,
@@ -1766,7 +1802,7 @@ public final class RouteTapeWorkspace {
         text.append('\n').append(UiMessages.text("editor.route_tape.native_heading")).append('\n');
         for (String[] fact : nativeFacts()) text.append(fact[0]).append(": ").append(fact[1]).append('\n');
         if (!observedFacts().isEmpty()) {
-            text.append("\nENGINE facts at cursor\n");
+            text.append('\n').append(UiMessages.text("editor.route_tape.engine_facts_heading")).append('\n');
             observedFacts().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e ->
                     text.append(e.getKey()).append(": ").append(e.getValue()).append('\n'));
         }

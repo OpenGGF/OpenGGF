@@ -84,4 +84,16 @@ public enum Skill {
     public boolean includes(HeroId hero) {
         return (members & hero.bit()) != 0;
     }
+
+    public String key() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public String label(com.openggf.mods.ModMessages messages) {
+        return messages == null ? label : messages.text("skill." + key() + ".name");
+    }
+
+    public String description(com.openggf.mods.ModMessages messages) {
+        return messages == null ? description : messages.text("skill." + key() + ".desc");
+    }
 }

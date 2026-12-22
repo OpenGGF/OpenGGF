@@ -23,7 +23,7 @@ full-suite or ROM-parity result.
 | Stageplay animatics, directed dialogue or staged promos | [stageplay-authoring](../stageplay-authoring/SKILL.md): `tools/stageplay/stageplay.py` and `StageplayCaptureTool`, using one explicitly owned native world, with offline audio |
 | Render an existing trace replay | [trace-capture](../trace-capture/SKILL.md): `TraceCaptureTool`; video completion does not prove parity |
 | Rendered gameplay tests or custom route probes | `GameplayCaptureSession`: production boot, stepping, mode-aware drawing, and optional image readback |
-| Component, shader, framebuffer, or presentation pixel tests | `PresentationOffscreenTestContext.openConfigured(width, height, LegacyProfile.DEFAULT or CORE_41)` in test scope; it honors explicit EGL and owns default hidden-window prerequisites. `open(width, height)` remains unconditional core-profile EGL. Neither loads a game or initializes the graphics manager. |
+| Component, shader, framebuffer, or presentation pixel tests | `PresentationOffscreenTestContext.openConfigured(width, height, LegacyProfile.DEFAULT or ENGINE_CORE)` in test scope; it honors explicit EGL and owns default hidden-window prerequisites. `open(width, height)` remains unconditional core-profile EGL. Neither loads a game or initializes the graphics manager. |
 | A custom production boot host | `HeadlessGameBoot`: GL/services/session foundation; the caller still owns stepping and drawing |
 | Physics or state assertions with no rendering requirement | [headless testing](../../../docs/guide/contributing/headless-testing.md) |
 

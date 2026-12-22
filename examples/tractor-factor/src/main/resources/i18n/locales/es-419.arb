@@ -1,0 +1,136 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "title.start": "PRESIONA START",
+  "@title.start": {
+    "x-openggf": {
+      "sourceHash": "a4baf4b8b163e0108f5e33de2342663043c488f81344c49b932fe60fd1c6a684",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "title.press": "PRESIONA {key}",
+  "@title.press": {
+    "x-openggf": {
+      "sourceHash": "fd1d4742fdf6a1be324335072627e9a5b1bedfc1b89c9b6451a989d0cf13152a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.empty": "El granero está vacío. Agrega un juego compatible en la pantalla de título para empezar la siembra.",
+  "@shed.empty": {
+    "x-openggf": {
+      "sourceHash": "f046202c03d3e73667aadad4312abc56f58bb7d37ff02a90f0c52b504ec32a1d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.nitro": "Mantén {key} para usar nitro. Ara las púas.",
+  "@shed.nitro": {
+    "x-openggf": {
+      "sourceHash": "5925a4e571a4f09f72f542c19b8996169fb006faff307b71a756a97cb5392d05",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.pause": "Presiona Start para pausar, reintentar o dejar el campo.",
+  "@shed.pause": {
+    "x-openggf": {
+      "sourceHash": "db0a9e54053bfcf2a835ea04a96adf5ab58a5ed8329d43a049aea04dba74f549",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "parts.question": "Tails trajo dos piezas. Elige una.",
+  "@parts.question": {
+    "x-openggf": {
+      "sourceHash": "b296e975662d0f2eb69b3f0c215a34617816b06ed337f7bd1c7d2d1d1110b8cd",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.title": "INSPECCIÓN DE KNUCKLES",
+  "@inspection.title": {
+    "x-openggf": {
+      "sourceHash": "09f156808b2e8cd919b0d3ce4c7f9779038cb131a1f9f1b1aab4774454de2d55",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.reset": "Tractor con pérdida total. De vuelta al nivel 1.",
+  "@inspection.reset": {
+    "x-openggf": {
+      "sourceHash": "0dc85914a67ed722adc0d3346f044bc3c19c096edf61c74207dab5dcd42f9618",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.wrecks": "Tractores destrozados por Knuckles    {count}",
+  "@report.wrecks": {
+    "x-openggf": {
+      "sourceHash": "634181a5507eaaf0c06675149d52d4f481dd705bdef29df35cd7b2bd9f28fa93",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.spikes": "Esas púas eran de carga.",
+  "@verdict.spikes": {
+    "x-openggf": {
+      "sourceHash": "541ab2345df21173f28660f09ce0d95875f00492411ee8604191052f38ea60d2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.corn_drill": "Ese vegetal no está registrado.",
+  "@verdict.corn_drill": {
+    "x-openggf": {
+      "sourceHash": "097507ec854911e391e78198a428e734a2fae327e3d3c4b1b142e2817f557c21",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.hay_blender": "Licuadora de heno",
+  "@part.hay_blender": {
+    "x-openggf": {
+      "sourceHash": "40c46ceb4fef8ffbcc26a4f6af1d688316ac17162a860c0d9ce4e462cac6d8dd",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.bee_booster": "Tu escape acaba de picar a un autobús.",
+  "@verdict.bee_booster": {
+    "x-openggf": {
+      "sourceHash": "7e43394916878517ac62e1e58dd367c87940fbb04f4c3b570913260c17dbcaa9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.disco_biscuit": "Prohibido bailar al borde de la carretera.",
+  "@verdict.disco_biscuit": {
+    "x-openggf": {
+      "sourceHash": "c174036a3cc41b25a7c2b5a2ff347eff4fceb194e104a2f7721b5f497c4adf4d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.emergency_duck": "Tu bocina puso un huevo.",
+  "@verdict.emergency_duck": {
+    "x-openggf": {
+      "sourceHash": "bdc0c02a39b2ad92c0d413ee2d9a70ec99c3b2685ed605116d16695db5567e9a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.jam_cannon": "Causaste un embotellamiento. De fresa.",
+  "@verdict.jam_cannon": {
+    "x-openggf": {
+      "sourceHash": "2142c8d101c41ebcdff16841fe52e1b43dadd94f5400aad9f819a274e68672d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  }
+}

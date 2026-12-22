@@ -20,7 +20,7 @@ public final class Sonic3kCharacterFont {
         var glyphs = new LinkedHashMap<Character, Image>();
         HudNameFont.collect(glyphs, PatternDecompressor.nemesis(rom,
                 Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR), "SONIC", 0, 7, 14, 21, 25, 32);
-        HudNameFont.collect(glyphs, PatternDecompressor.nemesis(rom, 0x18A110),
+        HudNameFont.collect(glyphs, PatternDecompressor.nemesis(rom, Sonic3kConstants.ART_NEM_MILES_LIFE_ICON_ADDR),
                 "MILES", 0, 9, 13, 19, 25, 32);
         HudNameFont.collect(glyphs, PatternDecompressor.nemesis(rom,
                 Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR), "TAILS", 0, 8, 15, 19, 25, 32);

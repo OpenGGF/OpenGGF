@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.audio.smps;
 import static com.openggf.game.sonic3k.audio.Sonic3kMusic.S3_MUSIC_ID_BASE;
 
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 
@@ -45,6 +46,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
 
     private final Rom rom;
     private final Sonic3kAudioResourceProfile resources;
+    private final boolean sonic3Music;
 
     /** Maximum reasonable size for a single SMPS song/SFX blob. */
     private static final int MAX_BLOB_SIZE = 0x8000; // 32 KB (one Z80 bank)
@@ -76,8 +78,13 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
     }
 
     public Sonic3kSmpsLoader(Rom rom, Sonic3kAudioResourceProfile resources) {
+        this(rom, resources, false);
+    }
+
+    public Sonic3kSmpsLoader(Rom rom, Sonic3kAudioResourceProfile resources, boolean sonic3Music) {
         this.rom = rom;
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
+        this.sonic3Music = sonic3Music && resources == Sonic3kAudioResourceProfile.LOCKED_ON;
         if (resources != Sonic3kAudioResourceProfile.LOCKED_ON
                 && Sonic3kAudioResourceProfile.fromRom(rom) != resources) {
             throw new IllegalArgumentException("Audio resource profile does not match " + rom.describe());
@@ -99,6 +106,10 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
         // Route S3-specific IDs (0x100+) to the S3 driver tables
         if (musicId >= S3_MUSIC_ID_BASE) {
             return loadS3Music(musicId & 0xFF);
+        }
+        int alternate = preferredS3Track(musicId);
+        if (alternate > 0) {
+            return loadS3Music(alternate, musicId);
         }
 
         if (musicId <= 0 || musicBankAddresses == null || musicPointers == null) {
@@ -403,6 +414,8 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
         if (musicId >= S3_MUSIC_ID_BASE) {
             return findS3MusicOffset(musicId & 0xFF);
         }
+        int alternate = preferredS3Track(musicId);
+        if (alternate > 0) return findS3MusicOffset(alternate);
         int index = musicId - 1;
         if (index < 0 || musicBankAddresses == null || musicPointers == null
                 || index >= musicBankAddresses.length || index >= musicPointers.length) {
@@ -417,6 +430,20 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
         } catch (IOException e) {
             return -1;
         }
+    }
+
+    /**
+     * The opt-in soundtrack changes the music lookup only. z80_MusicPointers
+     * (Sound/Z80 Sound Driver.asm:4585-4608) keeps the S&amp;K miniboss at $18 even in
+     * Sonic 3. Use its $2E theme for both requests, including an air reset during
+     * a fight. Sonic 3 has one credits track ($26) and no final S&amp;K staff roll.
+     */
+    private int preferredS3Track(int musicId) {
+        if (!sonic3Music) return -1;
+        int track = musicId;
+        if (musicId == Sonic3kMusic.MINIBOSS.id) track = Sonic3kMusic.MINIBOSS_S3.id;
+        if (musicId == Sonic3kMusic.CREDITS_SK.id) track = Sonic3kMusic.CREDITS_S3.id;
+        return findS3MusicOffset(track) >= 0 ? track : -1;
     }
 
     /**
@@ -447,14 +474,19 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
      * @return the parsed SMPS data, or null if unavailable
      */
     public AbstractSmpsData loadS3Music(int musicId) {
+        return loadS3Music(musicId, musicId);
+    }
+
+    private AbstractSmpsData loadS3Music(int musicId, int requestId) {
         if (musicId <= 0 || s3MusicBankAddresses == null || s3MusicPointers == null) {
             LOGGER.fine("Cannot load S3 music ID 0x" + Integer.toHexString(musicId)
                     + ": S3 driver tables not loaded.");
             return null;
         }
 
-        // Use a distinct cache key to avoid colliding with S&K-loaded versions
-        int cacheKey = 0x10000 | musicId;
+        // Aliases retain their gameplay ID, even if an explicit S3 preview has
+        // already loaded the same song or the original slot on this loader.
+        int cacheKey = musicId == requestId ? 0x10000 | musicId : requestId;
         AbstractSmpsData cached = musicCache.get(cacheKey);
         if (cached != null) {
             return cached;
@@ -510,7 +542,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
             }
 
             data.setId(resources == Sonic3kAudioResourceProfile.SONIC_3
-                    ? resources.musicId(musicId) : musicId);
+                    ? resources.musicId(musicId) : requestId);
             musicCache.put(cacheKey, data);
             return data;
         } catch (IOException e) {

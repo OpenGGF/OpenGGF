@@ -849,6 +849,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "NORMAL");
 		putDefault(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
 		putDefault(SonicConfiguration.DISPLAY_HUD_TIME_HUNDREDTHS, false);
+		putDefault(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");
@@ -1036,6 +1037,8 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_ASPECT, "global");
 		putDefault(SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER, "sonic");
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
+		putDefault(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
+		putDefault(SonicConfiguration.S3K_USE_SONIC_3_MUSIC, false);
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);

@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -28,7 +29,7 @@ import java.util.List;
  * block's offsets ({@link #recreateForRewind}); placed spikes come back through the layout factory.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczSpikes extends CczObject implements ReevaluatingSolidObject, TouchResponseProvider,
+public final class CczSpikes extends CczObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider,
         ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** move.w #$B7,d0; jsr PlayFMSound (Spikes/Main.asm:207-208). */
     private static final int FM_B7 = 0xB7;

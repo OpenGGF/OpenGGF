@@ -21,6 +21,7 @@ import eggsky.ui.Ui;
 import eggsky.world.StarSystem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Docked at the Egg Station: an Egg Robo runs the counter. Sell cargo (prices depend on the
@@ -28,7 +29,11 @@ import java.util.List;
  * and materials, take and hand in missions, and repair and refuel before launching.
  */
 public final class StationMode implements Mode {
-    private final String[] tabs = {"SELL", "BUY", "TECH", "JOBS", "REPAIR", "LEAVE"};
+    private final String[] tabKeys = {
+            "station.tab.sell", "station.tab.buy", "station.tab.tech",
+            "station.tab.jobs", "station.tab.fix", "station.tab.go"
+    };
+    private static final int TAB_COLUMNS = 3;
     private int tab;
     private int row;
     private int scroll;
@@ -39,6 +44,15 @@ public final class StationMode implements Mode {
     private List<long[]> offers;
     private String quip;
     private int quipTicks;
+
+    /**
+     * Notifications stand on the hangar floor in the left column, above the rings panel, instead of over the
+     * trading lists on the right.
+     */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        return eggsky.ui.Toasts.Layout.bottom(6, 200, g.height - 26);
+    }
 
     @Override
     public boolean live() {
@@ -67,12 +81,12 @@ public final class StationMode implements Mode {
         Player p = g.player;
         String done = Missions.handIn(g);
         if (done != null) {
-            g.banner(VoiceLine.MISSION_COMPLETE, "MISSION COMPLETE", done, 0xFF80FF80);
+            g.banner(VoiceLine.MISSION_COMPLETE, g.t("station.jobs.complete.title"), done, 0xFF80FF80);
             g.sound.sfx(Sound.PERFECT);
         }
-        say(pickGreeting(rng));
+        say(g.t("station.greeting." + rng.nextInt(6)));
         if (p.tutorial == 6) {
-            g.toast("SELL CARGO, BUY TECH, THEN WARP FROM THE GALAXY MAP", 0xFFFFE060);
+            g.toast(g.t("station.tutorial_hint"), 0xFFFFE060);
             p.tutorial = 99;
         }
         tab = g.player.stationTab;
@@ -81,7 +95,7 @@ public final class StationMode implements Mode {
     }
 
     private void remember(Game g) {
-        if (tab == tabs.length - 1) return;
+        if (tab == tabKeys.length - 1) return;
         g.player.stationTab = tab;
         g.player.stationRows[tab] = row;
         List<Integer> items = tab == 0 ? sellable(g) : tab == 1 ? stock : List.of();
@@ -98,13 +112,6 @@ public final class StationMode implements Mode {
     }
 
     @Override public void exit(Game g) { remember(g); }
-
-    private static String pickGreeting(Rng rng) {
-        String[] lines = {"Welcome back, Doctor! Any loot?", "The Egg Station is at your service, sir!",
-                "Doctor! Your moustache looks magnificent today.", "We have warp cells! Very legal ones!",
-                "Sonic was here asking about you. We said nothing!", "Please wipe your boots. Hedgehog quills everywhere."};
-        return lines[rng.nextInt(lines.length)];
-    }
 
     private void say(String text) {
         quip = text;
@@ -153,7 +160,7 @@ public final class StationMode implements Mode {
         }
         if (in.leftPressed || in.rightPressed) {
             remember(g);
-            tab = Math.floorMod(tab + (in.rightPressed ? 1 : -1), tabs.length);
+            tab = Math.floorMod(tab + (in.rightPressed ? 1 : -1), tabKeys.length);
             restore(g);
             g.sound.sfx(Sound.SWITCH, 3);
         }
@@ -177,7 +184,7 @@ public final class StationMode implements Mode {
         }
         if (in.backPressed) {
             remember(g);
-            tab = tabs.length - 1;
+            tab = tabKeys.length - 1;
             row = 0;
             // Backspace is also stock Start: cancel must not confirm Leave on the same edge.
             return;
@@ -200,17 +207,18 @@ public final class StationMode implements Mode {
                 int id = list.get(row);
                 int n = p.available(id);
                 if (n == 0) {
-                    g.toast(VoiceLine.RESERVE_LOCKED, "STOCK RESERVED - CLEAR IN CARGO MENU", Ui.RED);
+                    g.toast(VoiceLine.RESERVE_LOCKED, g.t("station.sell.reserved"), Ui.RED);
                     return;
                 }
                 int earned = n * price(g, id, true);
                 p.cargo.remove(id, n);
                 p.rings += earned;
                 p.statRingsEarned += earned;
-                g.toast(VoiceLine.SOLD, "SOLD " + n + " " + g.catalog.name(id).toUpperCase() + " +" + Ui.num(earned), Ui.GOLD);
+                g.toast(VoiceLine.SOLD, g.t("station.sell.sold", Map.of(
+                        "count", n, "item", g.catalog.name(g.messages(), id), "rings", Ui.num(earned))), Ui.GOLD);
                 g.sound.sfx(Sound.REGISTER);
                 if (earned > 5000) {
-                    say("Ooh, a big spender! I mean... seller!");
+                    say(g.t("station.quip.big_sale"));
                 }
             }
             case 1 -> {
@@ -219,33 +227,35 @@ public final class StationMode implements Mode {
                 int n = item.stack() >= 100 ? (bulk ? 100 : 25) : 1;
                 int cost = n * price(g, id, false);
                 if (p.rings < cost) {
-                    g.toast(VoiceLine.RINGS_MISSING, "NOT ENOUGH RINGS", Ui.RED);
+                    g.toast(VoiceLine.RINGS_MISSING, g.t("station.buy.no_rings"), Ui.RED);
                     g.sound.sfx(Sound.ERROR, 4);
-                    say("No rings, no goods. Even for you, Doctor.");
+                    say(g.t("station.quip.no_rings"));
                     return;
                 }
                 if (p.cargo.room(id) < n) {
-                    g.toast(VoiceLine.CARGO_FULL, "CARGO FULL", Ui.RED);
+                    g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), Ui.RED);
                     g.sound.sfx(Sound.ERROR, 4);
                     return;
                 }
                 p.rings -= cost;
                 p.cargo.add(id, n);
-                g.toast(VoiceLine.BOUGHT, "BOUGHT " + n + " " + item.name().toUpperCase(), 0xFF80FF80);
+                g.toast(VoiceLine.BOUGHT, g.t("station.buy.bought", Map.of(
+                        "count", n, "item", g.catalog.name(g.messages(), id))), 0xFF80FF80);
                 g.sound.sfx(Sound.REGISTER);
             }
             case 2 -> {
                 Catalog.Tech t = g.catalog.tech(row);
                 int lvl = p.level(row);
                 if (lvl >= t.max()) {
-                    g.toast(VoiceLine.UPGRADE_MAX, "FULLY UPGRADED", Ui.GREY);
+                    g.toast(VoiceLine.UPGRADE_MAX, g.t("station.tech.maxed_toast"), Ui.GREY);
                     return;
                 }
                 int next = lvl + 1;
                 int shards = t.shards() * next;
                 int mats = t.count() * next;
                 if (p.shards < shards || !p.cargo.has(t.material(), mats)) {
-                    g.toast(VoiceLine.UPGRADE_MISSING, "NEED " + shards + " SHARDS + " + mats + " " + g.catalog.name(t.material()).toUpperCase(),
+                    g.toast(VoiceLine.UPGRADE_MISSING, g.t("station.tech.need", Map.of(
+                            "shards", shards, "count", mats, "item", g.catalog.name(g.messages(), t.material()))),
                             Ui.RED);
                     g.sound.sfx(Sound.ERROR, 4);
                     return;
@@ -255,31 +265,33 @@ public final class StationMode implements Mode {
                 p.tech[row] = next;
                 p.cargo.resize(p.slots());
                 p.refill();
-                g.banner(VoiceLine.UPGRADE_INSTALLED, "INSTALLED", t.name() + " " + roman(next), 0xFF60E0FF);
+                g.banner(VoiceLine.UPGRADE_INSTALLED, g.t("station.tech.installed.title"),
+                        g.t("station.tech.installed.sub", Map.of("tech", g.catalog.techName(g.messages(), row), "tier", roman(next))),
+                        0xFF60E0FF);
                 g.sound.sfx(Sound.CLANK);
-                say("Installed! It only exploded twice in testing.");
+                say(g.t("station.quip.installed"));
             }
             case 3 -> {
                 if (row == 0) {
                     String done = Missions.handIn(g);
                     if (done != null) {
-                        g.banner(VoiceLine.MISSION_COMPLETE, "MISSION COMPLETE", done, 0xFF80FF80);
+                        g.banner(VoiceLine.MISSION_COMPLETE, g.t("station.jobs.complete.title"), done, 0xFF80FF80);
                         g.sound.sfx(Sound.PERFECT);
                     } else if (Missions.active(p) != null) {
-                        g.toast(VoiceLine.MISSION_INCOMPLETE, "MISSION NOT FINISHED", Ui.RED);
+                        g.toast(VoiceLine.MISSION_INCOMPLETE, g.t("station.jobs.incomplete"), Ui.RED);
                         g.sound.sfx(Sound.ERROR, 4);
                     }
                     return;
                 }
                 if (Missions.active(p) != null) {
-                    g.toast(VoiceLine.MISSION_ACTIVE, "FINISH YOUR CURRENT MISSION FIRST", Ui.RED);
+                    g.toast(VoiceLine.MISSION_ACTIVE, g.t("station.jobs.finish_first"), Ui.RED);
                     g.sound.sfx(Sound.ERROR, 4);
                     return;
                 }
                 Missions.accept(p, offers.get(row - 1));
-                g.toast(VoiceLine.MISSION_ACCEPTED, "MISSION ACCEPTED", 0xFF80FF80);
+                g.toast(VoiceLine.MISSION_ACCEPTED, g.t("station.jobs.accepted"), 0xFF80FF80);
                 g.sound.sfx(Sound.SWITCH);
-                say("Splendid! Report back to any Egg Station.");
+                say(g.t("station.quip.mission_accepted"));
             }
             case 4 -> service(g);
             default -> {
@@ -299,26 +311,26 @@ public final class StationMode implements Mode {
             case 0 -> {
                 int cost = repairCost(p);
                 if (cost <= 0) {
-                    g.toast(VoiceLine.HULL_REPAIRED, "HULL ALREADY PERFECT", Ui.GREY);
+                    g.toast(VoiceLine.HULL_REPAIRED, g.t("station.service.hull_perfect"), Ui.GREY);
                 } else if (p.rings < cost) {
-                    g.toast(VoiceLine.RINGS_MISSING, "NOT ENOUGH RINGS (" + Ui.num(cost) + ")", Ui.RED);
+                    g.toast(VoiceLine.RINGS_MISSING, g.t("station.service.no_rings_cost", Map.of("cost", Ui.num(cost))), Ui.RED);
                 } else {
                     p.rings -= cost;
                     p.hull = p.maxHull();
-                    g.toast(VoiceLine.HULL_REPAIRED, "HULL REPAIRED", 0xFF80FF80);
+                    g.toast(VoiceLine.HULL_REPAIRED, g.t("station.service.hull_repaired"), 0xFF80FF80);
                     g.sound.sfx(Sound.CLANK);
                 }
             }
             case 1 -> {
                 int cost = Math.round((100 - p.launchFuel) * 18);
                 if (cost <= 0) {
-                    g.toast(VoiceLine.SYSTEMS_FULL, "THRUSTERS FULL", Ui.GREY);
+                    g.toast(VoiceLine.SYSTEMS_FULL, g.t("station.service.thrusters_full"), Ui.GREY);
                 } else if (p.rings < cost) {
-                    g.toast(VoiceLine.RINGS_MISSING, "NOT ENOUGH RINGS (" + Ui.num(cost) + ")", Ui.RED);
+                    g.toast(VoiceLine.RINGS_MISSING, g.t("station.service.no_rings_cost", Map.of("cost", Ui.num(cost))), Ui.RED);
                 } else {
                     p.rings -= cost;
                     p.launchFuel = 100;
-                    g.toast(VoiceLine.LAUNCH_RESTORED, "LAUNCH THRUSTERS FILLED", 0xFF80FF80);
+                    g.toast(VoiceLine.LAUNCH_RESTORED, g.t("station.service.thrusters_filled"), 0xFF80FF80);
                     g.sound.sfx(Sound.SHIELD);
                 }
             }
@@ -327,7 +339,7 @@ public final class StationMode implements Mode {
                 p.life = p.maxLife();
                 p.hazard = p.maxHazard();
                 p.pulse = 100;
-                g.toast(VoiceLine.STATION_RECHARGED, "SHIELDS AND LIFE SUPPORT RECHARGED", 0xFF80FF80);
+                g.toast(VoiceLine.STATION_RECHARGED, g.t("station.service.recharged"), 0xFF80FF80);
                 g.sound.sfx(Sound.SHIELD);
             }
             default -> {
@@ -343,10 +355,10 @@ public final class StationMode implements Mode {
                 if (total > 0) {
                     p.rings += total;
                     p.statRingsEarned += total;
-                    g.toast(VoiceLine.SOLD, "SOLD VALUABLES +" + Ui.num(total), Ui.GOLD);
+                    g.toast(VoiceLine.SOLD, g.t("station.service.sold_valuables", Map.of("rings", Ui.num(total))), Ui.GOLD);
                     g.sound.sfx(Sound.REGISTER);
                 } else {
-                    g.toast(VoiceLine.NO_VALUABLES, "NO VALUABLES IN CARGO", Ui.GREY);
+                    g.toast(VoiceLine.NO_VALUABLES, g.t("station.service.no_valuables"), Ui.GREY);
                 }
             }
         }
@@ -414,43 +426,88 @@ public final class StationMode implements Mode {
         }
         c.fill(120, 140, 70, 12, 0xFF505C78);
         c.fill(120, 140, 70, 1, 0xFFA0B0D0);
+        String stTitle = g.t("station.title");
+        int titleH = f.bigHeight(stTitle, 2);
+        String sysName = system.displayName(g.messages());
+        String econ = g.t("station.economy", Map.of("wealth", system.wealthName(g.messages())));
+        String wants = g.t("station.wants", Map.of("item", g.catalog.name(g.messages(), system.demand)));
+        int infoLh = Math.max(f.height() + 1, Math.max(f.lineHeight(econ), f.lineHeight(wants)));
+        // Clear of the title's drop shadow, which used to touch the system details plate.
+        int hy = 15 + titleH;
+        // A backing plate keeps the system details legible over the bright station interior.
+        String lang = g.langTag();
+        List<String> econLines = Ui.wrap(f, econ, 188, lang);
+        List<String> wantsLines = Ui.wrap(f, wants, 188, lang);
+        int infoW = f.width(sysName);
+        for (String l : econLines) infoW = Math.max(infoW, f.width(l));
+        for (String l : wantsLines) infoW = Math.max(infoW, f.width(l));
+        int infoRows = 1 + econLines.size() + wantsLines.size();
         if (quipTicks > 0 && quip != null) {
-            List<String> lines = Ui.wrap(quip, 22);
+            List<String> lines = Ui.wrap(f, quip, 174, lang);
+            int qlh = Math.max(9, f.lineHeight(lines));
             int w = 0;
             for (String line : lines) {
-                w = Math.max(w, Font.width(line));
+                w = Math.max(w, f.width(line));
             }
-            int bx = 196 - w - 10;
-            int by = 60;
-            Ui.panel(c, bx, by, w + 10, 8 + lines.size() * 9, 0xF0182850);
-            c.fill(bx + w - 6, by + 8 + lines.size() * 9, 6, 4, 0xF0182850);
+            int bx = Math.max(6, 196 - w - 10);
+            // Just below the system details plate.
+            int by = hy + infoLh * infoRows + 4;
+            Ui.panel(c, bx, by, w + 10, 8 + lines.size() * qlh, 0xF0182850);
+            c.fill(bx + w - 6, by + 8 + lines.size() * qlh, 6, 4, 0xF0182850);
             int ly = by + 4;
+            f.beginBlock(lines);
             for (String line : lines) {
                 f.draw(c, line, bx + 5, ly, 0xFFFFFFFF);
-                ly += 9;
+                ly += qlh;
             }
+            f.endBlock();
         }
-        f.drawBig(c, "EGG STATION", 70, 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
-        f.draw(c, system.name.toUpperCase(), 8, 24, Ui.GREY);
-        f.draw(c, system.wealthName().toUpperCase() + " ECONOMY", 8, 33, Ui.GREY);
-        f.draw(c, "WANTS: " + g.catalog.name(system.demand).toUpperCase(), 8, 42, 0xFF80FF80);
+        f.drawBig(c, stTitle, 8 + f.bigWidth(stTitle, 2) / 2f + (f.isNative() && Font.ownFont(stTitle) ? 8 : 0),
+                6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
+        Ui.panel(c, 4, hy - 3, Math.min(infoW + 8, 196), infoLh * infoRows + 4, 0xC0081028);
+        int iy = hy;
+        f.draw(c, Ui.clip(f, sysName, 188), 8, iy, Ui.GREY);
+        iy += infoLh;
+        f.beginBlock(econLines);
+        for (String l : econLines) {
+            f.draw(c, l, 8, iy, Ui.GREY);
+            iy += infoLh;
+        }
+        f.endBlock();
+        f.beginBlock(wantsLines);
+        for (String l : wantsLines) {
+            f.draw(c, l, 8, iy, 0xFF80FF80);
+            iy += infoLh;
+        }
+        f.endBlock();
         // Menu panel.
         int px = 206;
         int py = 6;
         int pw = g.width - px - 6;
         int ph = g.height - 12;
         Ui.panel(c, px, py, pw, ph);
-        int tx = px + 5;
-        for (int i = 0; i < tabs.length; i++) {
-            int tw = Font.width(tabs[i]) + 4;
-            if (i == tab) {
-                Ui.focus(c, tx - 1, py + 4, tw, 10, g.ticks);
-            }
-            f.draw(c, tabs[i], tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + 2;
+        // Six tabs in two rows of three equal cells: in one row the native font's labels touched each other and
+        // the panel's edge.
+        String[] tabLabels = new String[tabKeys.length];
+        int maxTabH = f.height();
+        for (int i = 0; i < tabKeys.length; i++) {
+            tabLabels[i] = g.t(tabKeys[i]);
+            maxTabH = Math.max(maxTabH, f.textHeight(tabLabels[i]));
         }
-        Ui.rule(c, px + 4, py + 17, pw - 8);
-        int ly = py + 22;
+        int tabH = Math.max(11, maxTabH + 2);
+        int[][] cells = tabCells(px, py, pw, tabH);
+        for (int i = 0; i < tabKeys.length; i++) {
+            int[] r = cells[i];
+            if (i == tab) {
+                Ui.focus(c, r[0], r[1], r[2], r[3], g.ticks);
+            }
+            int th = f.textHeight(tabLabels[i]);
+            int ty = r[1] + Math.max(1, (r[3] - th) / 2);
+            f.centre(c, Ui.clip(f, tabLabels[i], r[2] - 4), r[0] + r[2] / 2, ty, i == tab ? Ui.WHITE : Ui.DIM);
+        }
+        int ruleY = cells[cells.length - 1][1] + tabH + 3;
+        Ui.rule(c, px + 4, ruleY, pw - 8);
+        int ly = ruleY + 5;
         switch (tab) {
             case 0 -> drawSell(g, c, px, ly, pw);
             case 1 -> drawBuy(g, c, px, ly, pw);
@@ -458,121 +515,273 @@ public final class StationMode implements Mode {
             case 3 -> drawMissions(g, c, px, ly, pw);
             case 4 -> drawServices(g, c, px, ly, pw);
             default -> {
-                f.centre(c, "PRESS CONFIRM TO LAUNCH", px + pw / 2, ly + 40, Ui.WHITE);
-                f.centre(c, "BACK ALSO SELECTS LAUNCH", px + pw / 2, ly + 52, Ui.DIM);
+                f.centre(c, g.t("station.leave.confirm"), px + pw / 2, ly + 40, Ui.WHITE);
+                if (!f.isNative()) {
+                    f.centre(c, g.t("station.leave.back_hint"), px + pw / 2, ly + 54, Ui.DIM);
+                }
             }
         }
-        Ui.panel(c, 6, g.height - 22, 194, 16, 0xE0081020);
-        f.draw(c, Ui.num(p.rings) + " RINGS", 11, g.height - 18, Ui.GOLD);
-        f.right(c, Ui.num(p.shards) + " SHARDS", 195, g.height - 18, 0xFF80FFE0);
+        // Rings and Chaos Shards, marked as on the surface HUD (a ring and a shard) when the words no longer fit
+        // beside large balances: a million rings used to print over the shard count.
+        String rings = g.t("station.rings", Map.of("rings", Ui.num(p.rings)));
+        String shards = g.t("station.shards", Map.of("shards", Ui.num(p.shards)));
+        int barTextH = Math.max(f.textHeight(rings), f.textHeight(shards));
+        int barH = Math.max(16, barTextH + 4);
+        int barY = g.height - 6 - barH;
+        Ui.panel(c, 6, barY, 194, barH, 0xE0081020);
+        int fy = barY + Math.max(2, (barH - barTextH) / 2);
+        if (f.width(rings) + f.width(shards) + 10 <= 184) {
+            f.draw(c, rings, 11, fy, Ui.GOLD);
+            f.right(c, shards, 195, fy, 0xFF80FFE0);
+        } else {
+            SceneSprite ring = g.art.frame("ring", (int) ((g.ticks / 8) % 4));
+            if (ring != null) {
+                c.draw(ring, 15, fy + 3, SceneDraw.plain());
+            }
+            f.draw(c, Ui.num(p.rings), 25, fy, Ui.GOLD);
+            String count = Ui.num(p.shards);
+            int sx = 195 - f.width(count) - 9;
+            c.fill(sx, fy, 5, 5, 0xFF80FFE0);
+            c.fill(sx + 1, fy - 1, 3, 7, 0xFF80FFE0);
+            f.right(c, count, 195, fy, 0xFF80FFE0);
+        }
     }
 
-    private void cursor(Game g, SceneCanvas c, int i, int x, int y, int w) {
-        if (i == row) {
-            Ui.focus(c, x, y - 1, w, 10, g.ticks);
+    /** Each tab's cell as {x, y, w, h}: three equal columns with {@link Ui#TAB_GAP} between, in two rows. */
+    static int[][] tabCells(int px, int py, int pw) {
+        return tabCells(px, py, pw, 11);
+    }
+
+    static int[][] tabCells(int px, int py, int pw, int tabH) {
+        int inner = pw - 12;
+        int cw = (inner - Ui.TAB_GAP * (TAB_COLUMNS - 1)) / TAB_COLUMNS;
+        int rowStep = tabH + 2;
+        int[][] cells = new int[6][];
+        for (int i = 0; i < cells.length; i++) {
+            int col = i % TAB_COLUMNS;
+            int x = px + 6 + col * (cw + Ui.TAB_GAP);
+            // The last column takes the odd pixel, so the row ends exactly on the panel's inner edge.
+            int w = col == TAB_COLUMNS - 1 ? px + 6 + inner - x : cw;
+            cells[i] = new int[] {x, py + 5 + (i / TAB_COLUMNS) * rowStep, w, tabH};
         }
+        return cells;
+    }
+
+    private void cursor(Game g, SceneCanvas c, int i, int x, int y, int w, int rowH) {
+        if (i == row) {
+            Ui.selection(c, x, y - 1, w, rowH, g.ticks);
+        }
+    }
+
+    /** Where the panel's lettering ends. */
+    private static final int BOTTOM = 212;
+
+    /** Text at the foot of the panel, ending at {@code bottom} and wrapped to the panel; returns its top. */
+    private static int drawFoot(Game g, SceneCanvas c, String text, int px, int bottom, int pw, int colour) {
+        Font f = g.font;
+        List<String> lines = Ui.wrap(f, text, pw - 12, g.langTag());
+        int lh = f.lineHeight(lines);
+        int y = bottom - lines.size() * lh;
+        drawLines(f, c, lines, px + 8, y, lh, colour);
+        return y;
     }
 
     private void drawSell(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         List<Integer> list = sellable(g);
         if (list.isEmpty()) {
-            f.draw(c, "Your cargo is empty.", px + 8, y, Ui.GREY);
+            List<String> lines = Ui.wrap(f, g.t("station.sell.empty"), pw - 16, g.langTag());
+            int lh = f.lineHeight(lines);
+            f.beginBlock(lines);
+            for (int i = 0; i < lines.size(); i++) {
+                f.draw(c, lines.get(i), px + 8, y + i * lh, Ui.GREY);
+            }
+            f.endBlock();
             return;
         }
-        for (int i = scroll; i < Math.min(list.size(), scroll + 11); i++) {
+        int foot = drawFoot(g, c, g.t("station.sell.hint"), px, BOTTOM, pw, Ui.DIM);
+        int step = f.rowHeight(g.catalog.name(g.messages(), list.get(0)));
+        int maxVis = Math.max(1, (foot - 4 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, list.size() - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        for (int i = start; i < Math.min(list.size(), start + maxVis); i++) {
             int id = list.get(i);
-            int ry = y + (i - scroll) * 11;
-            cursor(g, c, i, px + 4, ry, pw - 8);
+            int ry = y + (i - start) * step;
+            cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
-            f.draw(c, item.name(), px + 16, ry, id == system.demand ? 0xFF80FF80 : Ui.WHITE);
-            f.right(c, g.player.available(id) + "x" + price(g, id, true), px + pw - 6, ry, Ui.GOLD);
+            String offer = g.player.available(id) + "x" + price(g, id, true);
+            String name = Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(offer) - 6 - 16);
+            f.draw(c, name, px + 16, f.level(name, ry), id == system.demand ? 0xFF80FF80 : Ui.WHITE);
+            f.right(c, offer, px + pw - 6, ry, Ui.GOLD);
         }
-        f.draw(c, "SELL UNRESERVED STOCK: A/ENTER", px + 8, y + 126, Ui.DIM);
+        Ui.more(c, px + pw - 1, y - 4, foot - 2, start > 0, start + maxVis < list.size());
     }
 
     private void drawBuy(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
-        for (int i = scroll; i < Math.min(stock.size(), scroll + 11); i++) {
+        int foot = drawFoot(g, c, g.t("station.buy.hint"), px, BOTTOM, pw, Ui.DIM);
+        int step = f.rowHeight(g.catalog.name(g.messages(), stock.get(0)));
+        int maxVis = Math.max(1, (foot - 4 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, stock.size() - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        for (int i = start; i < Math.min(stock.size(), start + maxVis); i++) {
             int id = stock.get(i);
-            int ry = y + (i - scroll) * 11;
-            cursor(g, c, i, px + 4, ry, pw - 8);
+            int ry = y + (i - start) * step;
+            cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
-            f.draw(c, item.name(), px + 16, ry, Ui.WHITE);
-            f.right(c, Ui.num(price(g, id, false)), px + pw - 6, ry, Ui.GOLD);
+            String cost = Ui.num(price(g, id, false));
+            String name = Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(cost) - 6 - 16);
+            f.draw(c, name, px + 16, f.level(name, ry), Ui.WHITE);
+            f.right(c, cost, px + pw - 6, ry, Ui.GOLD);
         }
-        f.draw(c, "CONFIRM: BUY 25 (SHIFT: 100) / 1", px + 8, y + 126, Ui.DIM);
+        Ui.more(c, px + pw - 1, y - 4, foot - 2, start > 0, start + maxVis < stock.size());
     }
 
     private void drawTech(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         Player p = g.player;
-        for (int i = scroll; i < Math.min(Catalog.TECH_COUNT, scroll + 11); i++) {
+        var m = g.messages();
+        Catalog.Tech chosen = g.catalog.tech(row);
+        int level = p.level(row);
+        String costLine;
+        int costCol;
+        if (level < chosen.max()) {
+            int next = level + 1;
+            boolean ok = p.shards >= chosen.shards() * next && p.cargo.has(chosen.material(), chosen.count() * next);
+            costLine = g.t("station.tech.cost", Map.of(
+                    "shards", chosen.shards() * next,
+                    "count", chosen.count() * next,
+                    "code", g.catalog.item(chosen.material()).code()));
+            costCol = ok ? 0xFF80FF80 : 0xFFFF8080;
+        } else {
+            costLine = g.t("station.tech.max_level");
+            costCol = Ui.CYAN;
+        }
+        int foot = drawFoot(g, c, costLine, px, BOTTOM, pw, costCol);
+        foot = drawFoot(g, c, g.catalog.techInfo(m, row), px, foot, pw, Ui.GREY);
+        int step = f.rowHeight(g.catalog.techName(m, 0));
+        int maxVis = Math.max(1, (foot - 4 - y) / step);
+        int start = Math.max(0, Math.min(scroll, Math.max(0, Catalog.TECH_COUNT - maxVis)));
+        if (row >= start + maxVis) start = row - maxVis + 1;
+        for (int i = start; i < Math.min(Catalog.TECH_COUNT, start + maxVis); i++) {
             Catalog.Tech t = g.catalog.tech(i);
-            int ry = y + (i - scroll) * 11;
-            cursor(g, c, i, px + 4, ry, pw - 8);
+            int ry = y + (i - start) * step;
+            cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             int lvl = p.level(i);
-            f.draw(c, t.name(), px + 8, ry, lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
+            String name = Ui.clip(f, g.catalog.techName(m, i), pw - 8 - t.max() * 6 - 6 - 8);
+            f.draw(c, name, px + 8, f.level(name, ry), lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(px + pw - 8 - (t.max() - k) * 6, ry + 1, 4, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
         }
-        Catalog.Tech t = g.catalog.tech(row);
-        int lvl = p.level(row);
-        int by = y + 124;
-        f.draw(c, t.info(), px + 8, by, Ui.GREY);
-        if (lvl < t.max()) {
-            int next = lvl + 1;
-            boolean ok = p.shards >= t.shards() * next && p.cargo.has(t.material(), t.count() * next);
-            f.draw(c, (t.shards() * next) + " SHARDS + " + (t.count() * next) + " " + g.catalog.item(t.material()).code(),
-                    px + 8, by + 10, ok ? 0xFF80FF80 : 0xFFFF8080);
-        } else {
-            f.draw(c, "MAXIMUM LEVEL", px + 8, by + 10, Ui.CYAN);
-        }
+        Ui.more(c, px + pw - 1, y - 4, foot - 2, start > 0, start + maxVis < Catalog.TECH_COUNT);
     }
 
     private void drawMissions(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         Player p = g.player;
-        cursor(g, c, 0, px + 4, y, pw - 8);
+        String activeText;
+        int activeCol;
         long[] active = Missions.active(p);
         if (active == null) {
-            f.draw(c, "NO ACTIVE MISSION", px + 8, y, Ui.DIM);
+            activeText = g.t("station.jobs.none");
+            activeCol = row == 0 ? Ui.WHITE : Ui.DIM;
         } else {
             boolean done = Missions.complete(g, active);
-            f.draw(c, done ? "HAND IN MISSION!" : "ACTIVE (" + Missions.progress(g, active) + "/" + active[2] + ")", px + 8, y,
-                    done ? 0xFF80FF80 : Ui.GOLD);
+            activeText = done ? g.t("station.jobs.hand_in")
+                    : g.t("station.jobs.active", Map.of("done", Missions.progress(g, active), "total", (int) active[2]));
+            activeCol = done ? 0xFF80FF80 : Ui.GOLD;
         }
-        int ly = y + 14;
+        int actH = Math.max(10, f.lineHeight(activeText));
+        cursor(g, c, 0, px + 4, y, pw - 8, actH);
+        f.draw(c, activeText, px + 8, y, activeCol);
+        int ly = y + actH + 4;
+        // Offers that do not all fit scroll by whole offers, far enough to show the chosen one.
+        List<List<String>> jobs = new ArrayList<>();
+        List<List<String>> pay = new ArrayList<>();
+        int[] heights = new int[offers.size()];
         for (int i = 0; i < offers.size(); i++) {
-            long[] m = offers.get(i);
-            cursor(g, c, i + 1, px + 4, ly, pw - 8);
-            int line = ly;
-            for (String s : Ui.wrap(Missions.describe(g, m), 30)) {
-                f.draw(c, s, px + 8, line, Ui.WHITE);
-                line += 9;
-            }
-            f.draw(c, Missions.reward(g, m), px + 8, line, Ui.GOLD);
-            ly = line + 14;
+            jobs.add(Ui.wrap(f, Missions.describe(g, offers.get(i)), pw - 16, g.langTag()));
+            pay.add(Ui.wrap(f, Missions.reward(g, offers.get(i)), pw - 12, g.langTag()));
+            heights[i] = jobs.get(i).size() * Math.max(9, f.lineHeight(jobs.get(i)))
+                    + pay.get(i).size() * f.lineHeight(pay.get(i));
         }
+        int first = 0;
+        for (int need = 0, i = row - 1; i >= 0; i--) {
+            need += heights[i] + 3;
+            if (ly + need - 3 > BOTTOM && i < row - 1) {
+                first = i + 1;
+                break;
+            }
+        }
+        int top = ly;
+        int last = first;
+        while (last < offers.size() && (last == first || ly + heights[last] <= BOTTOM + 2)) {
+            int lh = Math.max(9, f.lineHeight(jobs.get(last)));
+            cursor(g, c, last + 1, px + 4, ly, pw - 8, lh);
+            ly = drawLines(f, c, jobs.get(last), px + 8, ly, lh, Ui.WHITE);
+            ly = drawLines(f, c, pay.get(last), px + 8, ly, f.lineHeight(pay.get(last)), Ui.GOLD) + 3;
+            last++;
+        }
+        Ui.more(c, px + pw - 1, top - 4, BOTTOM + 2, first > 0, last < offers.size());
+    }
+
+    /** Draws one block of lines in one lettering; returns the y below it. */
+    private static int drawLines(Font f, SceneCanvas c, List<String> lines, int x, int y, int pitch, int colour) {
+        f.beginBlock(lines);
+        for (String line : lines) {
+            f.draw(c, line, x, y, colour);
+            y += pitch;
+        }
+        f.endBlock();
+        return y;
     }
 
     private void drawServices(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         Player p = g.player;
-        String[] names = {"REPAIR HULL", "FILL LAUNCH THRUSTERS", "RECHARGE SHIELD & LIFE", "SELL ALL VALUABLES"};
-        String[] costs = {Ui.num(repairCost(p)), Ui.num(Math.round((100 - p.launchFuel) * 18)), "FREE", ""};
+        String[] names = {
+                g.t("station.service.repair_hull"),
+                g.t("station.service.fill_launch"),
+                g.t("station.service.shield_life"),
+                g.t("station.service.sell_valuables")
+        };
+        String[] costs = {
+                Ui.num(repairCost(p)),
+                Ui.num(Math.round((100 - p.launchFuel) * 18)),
+                g.t("station.service.free"),
+                ""
+        };
+        String[] bars = {g.t("station.service.bar_hull"), g.t("station.service.bar_launch")};
+        float[] full = {p.hull / p.maxHull(), p.launchFuel / 100f};
+        int[] colours = {0xFFFF6040, 0xFFFF9020};
+        int step = Math.max(14, f.lineHeight(names[0]) + 3);
+        int barStep = 8 + Math.max(10, f.lineHeight(bars[0]));
+        // A script too tall for four rows and two labelled bars puts each bar beside its label.
+        boolean beside = y + names.length * step + 2 * barStep > BOTTOM + 6;
+        if (beside) {
+            step = Math.min(step, (BOTTOM - y) / (names.length + bars.length));
+        }
         for (int i = 0; i < names.length; i++) {
-            int ry = y + i * 14;
-            cursor(g, c, i, px + 4, ry, pw - 8);
-            f.draw(c, names[i], px + 8, ry, Ui.WHITE);
+            int ry = y + i * step;
+            cursor(g, c, i, px + 4, ry, pw - 8, step - 2);
+            f.draw(c, Ui.clip(f, names[i], pw - 20 - f.width(costs[i])), px + 8, ry, Ui.WHITE);
             f.right(c, costs[i], px + pw - 6, ry, Ui.GOLD);
         }
-        Ui.bar(c, px + 8, y + 64, pw - 16, 4, p.hull / p.maxHull(), 0xFFFF6040, false);
-        f.draw(c, "HULL", px + 8, y + 70, Ui.GREY);
-        Ui.bar(c, px + 8, y + 84, pw - 16, 4, p.launchFuel / 100f, 0xFFFF9020, false);
-        f.draw(c, "LAUNCH FUEL", px + 8, y + 90, Ui.GREY);
+        int barY = y + names.length * step;
+        if (beside) {
+            int labels = Math.max(f.width(bars[0]), f.width(bars[1])) + 8;
+            for (int i = 0; i < bars.length; i++) {
+                f.draw(c, bars[i], px + 8, barY + i * step, Ui.GREY);
+                Ui.bar(c, px + 8 + labels, barY + i * step + step / 2 - 2, pw - 16 - labels, 4, full[i], colours[i], false);
+            }
+            return;
+        }
+        for (int i = 0; i < bars.length; i++) {
+            Ui.bar(c, px + 8, barY + 8 + i * barStep, pw - 16, 4, full[i], colours[i], false);
+            f.draw(c, bars[i], px + 8, barY + 14 + i * barStep, Ui.GREY);
+        }
     }
 }

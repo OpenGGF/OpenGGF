@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreatable;
@@ -16,8 +17,8 @@ import java.util.List;
  * The block adds its fall to the tip's Y; the tip only draws while its parent's ID is still $32.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-final class ObjFallSpikesTip extends TtzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
-        RewindRecreatable {
+final class ObjFallSpikesTip extends TtzObject
+        implements BreakableSpikes, TouchResponseProvider, ObjectVisualFacing.NonDirectional, RewindRecreatable {
     private final ObjFallSpikes parent;
     /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$32,obj.id(a1)}). */
     private int parentSlot = -1;

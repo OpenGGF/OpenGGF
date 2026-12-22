@@ -44,10 +44,10 @@ class AudioTest {
         audio.music("s1", 0x81, 0x20);
         audio.music("s1", 0x83, 0x20);
         audio.music("s3k", Audio.MUS_BOSS);
-        audio.jingle(Audio.MUS_ACT_CLEAR);
+        audio.music("s3k", Audio.MUS_VICTORY);
         audio.music("s1", 0x83, 0x20);
         assertEquals(List.of("playMusic:s1:129", "playMusic:s1:131", "playMusic:" + Audio.MUS_BOSS,
-                "playMusic:" + Audio.MUS_ACT_CLEAR, "playMusic:s1:131"), calls);
+                "playMusic:" + Audio.MUS_VICTORY, "playMusic:s1:131"), calls);
     }
     @Test void unsupportedHostGetsAStableFallbackWithoutRepeatedRequests() {
         unsupported = true;
@@ -70,5 +70,22 @@ class AudioTest {
         audio.fadeOut();
         audio.music("s1", 0x84);
         assertEquals(List.of("playMusic:s1:132", "fadeOutMusic", "playMusic:s1:132"), calls);
+    }
+    @Test void effectsPlayOverAnotherGamesAreaMusic() {
+        // Another game's song takes the donor route, which keeps the base driver's effects audible:
+        // rings, monitors and menu moves in Sonic 1 and Sonic 2 areas must still be heard.
+        audio.music("s1", 0x84, 0x20);
+        assertTrue(audio.playerActive());
+        audio.sfx(Audio.SFX_RING);
+        audio.sfx(Audio.SFX_CURSOR);
+        assertEquals(List.of("playMusic:s1:132", "playSfx:" + Audio.SFX_RING, "playSfx:" + Audio.SFX_CURSOR), calls);
+    }
+    @Test void captureTraceLogsEveryRequestOnce() {
+        List<String> log = new ArrayList<>();
+        audio.logCues(log::add);
+        for (int i = 0; i < 3; i++) audio.music("s1", 0x84, 0x20);
+        audio.sfx(Audio.SFX_REGISTER);
+        audio.jingle(Audio.MUS_EMERALD);
+        assertEquals(List.of("music s1:84", "sfx b0", "music s3k:2b"), log);
     }
 }

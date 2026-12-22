@@ -21,6 +21,10 @@ public final class LwjglGlDriver implements GlDriver {
         return false;
     }
 
+    @Override public int desktopGlslVersion() {
+        return DesktopGlProfile.current().glslVersion();
+    }
+
     @Override public boolean supportsPixelPackBuffers() {
         return GL.getCapabilities().OpenGL21;
     }

@@ -69,9 +69,9 @@ final class FlickyScreen extends FestivalScreen {
         stepTown();
         if (t == 30) {
             if (pipLeads) {
-                caption("pip", "HERE THEY COME! I'M AT THE FRONT! WAVE WHEN WE FLY OVER!", "flicky", "arrow", "heart", "!");
+                captionKey("pip", "fest.flickies.pip_start", "flicky", "arrow", "heart", "!");
             } else {
-                caption(Festivals.host(festival, shell.game), "HERE THEY COME. WAVE WHEN THEY FLY OVER.");
+                captionKey(Festivals.host(festival, shell.game), "fest.flickies.host_start", "flicky", "arrow");
             }
         }
         if (wave && visitor < 0) {
@@ -109,12 +109,12 @@ final class FlickyScreen extends FestivalScreen {
     private void end() {
         Game game = shell.game;
         List<String> lines = new ArrayList<>();
-        lines.add(waved == 0 ? "YOU WATCHED THEM GO" : waved + (waved == 1 ? " FLOCK" : " FLOCKS") + " WAVED BACK");
-        lines.addAll(FlickyNight.reward(game, festivals, waved));
-        finish("GOODNIGHT, FLICKIES", lines);
+        lines.add(waved == 0 ? shell.t("fest.flickies.watched")
+                : shell.t("fest.best.flocks", java.util.Map.of("count", waved)));
+        lines.addAll(FlickyNight.reward(game, festivals, waved, shell.messages()));
+        finish(shell.t("fest.flickies.headline"), lines);
         if (pipLeads) {
-            caption("pip", "SEE YOU IN SPRING! FLICKIES ALWAYS COME BACK. THAT'S THE WHOLE POINT OF A FLICKY.",
-                    "flicky", "sun", "house", "heart");
+            captionKey("pip", "fest.flickies.pip_end", "flicky", "sun", "house", "heart");
         }
     }
 
@@ -181,7 +181,8 @@ final class FlickyScreen extends FestivalScreen {
             int frame = (int) ((ticks / 4 + b.phase()) % 2);
             canvas.draw(set.frame(Math.min(frame, set.frameCount() - 1)), p[0], p[1], SceneDraw.plain());
             if (leaderPip) {
-                Text.shadow(canvas, "PIP", Math.round(p[0]) - 8, Math.round(p[1]) - 18, Text.YELLOW);
+                String pipName = BoardScreen.name(shell, "pip");
+                Text.shadow(canvas, pipName, Math.round(p[0]) - canvas.textWidth(pipName) / 2, Math.round(p[1]) - 18, Text.YELLOW);
             }
         }
         if (visitor >= 0 && t - visitAt > 60 && t - visitAt < CIRCLE - 20) {
@@ -209,10 +210,10 @@ final class FlickyScreen extends FestivalScreen {
 
     @Override
     void paintOver(SceneCanvas canvas) {
-        Text.shadow(canvas, count + " FLICKIES", 16, 10, Text.WHITE);
+        Text.shadow(canvas, shell.t("fest.flickies.count", java.util.Map.of("count", count)), 16, 10, Text.WHITE);
         for (int w = 0; w < Math.min(waves, wavedAt.length); w++) {
             if (FlickyNight.overhead(w, t) && !wavedAt[w] && !showingResults()) {
-                Text.centred(canvas, "B / X: WAVE!", canvas.height() - 16, Text.YELLOW);
+                Text.centred(canvas, shell.t("fest.flickies.wave_hint"), canvas.height() - 16, Text.YELLOW);
                 break;
             }
         }

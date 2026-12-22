@@ -1,26 +1,48 @@
 package typinghog.core;
 
 /**
- * Score, chain, accuracy and speed for one act, fed by {@link TypingField} events. Pure
- * arithmetic on 60 Hz rows; the act tally reads its bonuses here.
+ * Score, chain, perfect combo, accuracy and speed for one act, fed by {@link TypingField} events.
+ * Pure arithmetic on 60 Hz rows; the act tally reads its bonuses here.
  *
  * <p>Kill points are the prompt's tier points times a chain multiplier of 1 + chain/8 (capped at
- * 4). The chain counts error-free kills; an error or a hit taken resets it. Speed is words per
- * minute over <em>active</em> rows only (rows with a live target), so stand-to-stand travel does
- * not dilute it; a word is five typed characters.
+ * 4). The chain counts error-free kills; an error or a hit taken resets it. The perfect combo
+ * counts consecutive words completed with zero wrong characters and zero Backspaces across every
+ * prompt in the session; it carries across acts and breaks only on typing errors or Backspace,
+ * not on hits taken. Every {@link #PERFECT_TIER_STEP} perfect words awards a tier score bonus.
+ * Speed is words per minute over <em>active</em> rows only (rows with a live target), so
+ * stand-to-stand travel does not dilute it; a word is five typed characters.
  */
 public final class Scorecard {
     public static final int ROWS_PER_SECOND = 60;
+    public static final int PERFECT_TIER_STEP = 10;
+    public static final int PERFECT_TIER_BASE_BONUS = 500;
 
     private long score;
     private int chain;
     private int bestChain;
+    private int perfectCombo;
+    private int bestPerfectCombo;
     private int correct;
     private int errors;
     private int kills;
     private int hitsTaken;
     private int rescues;
     private long activeRows;
+
+    public Scorecard() {
+        this(0);
+    }
+
+    /** Starts an act or drill carrying an existing session perfect combo. */
+    public Scorecard(int initialPerfectCombo) {
+        this.perfectCombo = Math.max(0, initialPerfectCombo);
+    }
+
+    /** Bonus points awarded on reaching {@code combo} perfect words, or 0 between tiers. */
+    public static int perfectTierBonus(int combo) {
+        return combo > 0 && combo % PERFECT_TIER_STEP == 0
+                ? (combo / PERFECT_TIER_STEP) * PERFECT_TIER_BASE_BONUS : 0;
+    }
 
     /** Word tier points by typed length and keyboard reach. */
     public static int tierPoints(Prompt prompt) {
@@ -50,10 +72,28 @@ public final class Scorecard {
     /** Records one correct keystroke. */
     public void keystroke() { correct++; }
 
-    /** Records a wrong character; the chain breaks. */
+    /** Records a wrong character; both the chain and perfect combo break. */
     public void error() {
         errors++;
         chain = 0;
+        perfectCombo = 0;
+    }
+
+    /** Breaks only the perfect combo (e.g. Backspace in a drill where errors are tracked separately). */
+    public void breakPerfect() {
+        perfectCombo = 0;
+    }
+
+    /**
+     * Records one cleanly completed word (zero wrong characters, Backspace-free). Awards and
+     * returns the tier bonus on every tenth perfect word, or 0 otherwise.
+     */
+    public int perfectWord() {
+        perfectCombo++;
+        bestPerfectCombo = Math.max(bestPerfectCombo, perfectCombo);
+        int bonus = perfectTierBonus(perfectCombo);
+        score += bonus;
+        return bonus;
     }
 
     /** Records a completed prompt and returns the points it scored. */
@@ -74,7 +114,7 @@ public final class Scorecard {
         return points;
     }
 
-    /** Records a hit taken; the chain breaks. */
+    /** Records a hit taken; the chain breaks, while the perfect combo survives. */
     public void hitTaken() {
         hitsTaken++;
         chain = 0;
@@ -89,6 +129,8 @@ public final class Scorecard {
     public long score() { return score; }
     public int chain() { return chain; }
     public int bestChain() { return bestChain; }
+    public int perfectCombo() { return perfectCombo; }
+    public int bestPerfectCombo() { return bestPerfectCombo; }
     public int correct() { return correct; }
     public int errors() { return errors; }
     public int kills() { return kills; }

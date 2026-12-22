@@ -3,42 +3,66 @@ package com.openggf.game.sonic3k.audio.smps;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.PackageStockResolver;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
+import com.openggf.game.audio.CartridgePackageStockResolver;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 
 import java.io.IOException;
 import java.util.Arrays;
 
+import static com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants.S3_ROM_OFFSET_IN_COMBINED;
 import static com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants.Z80_BANK_MASK;
 
 /** Launch-scoped lookup against the base game's pinned cartridge view. */
-public final class Sonic3kPackageStockResolver implements PackageStockResolver {
+public final class Sonic3kPackageStockResolver implements CartridgePackageStockResolver {
     private final Rom rom;
     private Sonic3kAudioResourceProfile profile;
     private Sonic3kSmpsLoader loader;
     private DacData dac;
     private boolean unknownImage;
+    private Sonic3kPackageStockResolver sonic3Title;
 
     public Sonic3kPackageStockResolver(Rom rom) {
         this.rom = rom;
     }
 
     @Override
-    public byte[] resolve(Locator locator) throws IOException {
+    public RomIdentity cartridge() throws IOException {
         if (rom == null || !rom.isOpen()) throw new IOException("No loaded base-game ROM");
-        if (loader == null) {
+        if (profile == null) {
             try {
                 profile = Sonic3kAudioResourceProfile.fromRom(rom);
             } catch (IllegalArgumentException unsupported) {
                 throw new IOException(unsupported.getMessage(), unsupported);
             }
-            RomIdentity identity = switch (profile) {
-                case LOCKED_ON -> RomIdentity.S3K;
-                case SONIC_3 -> RomIdentity.S3;
-                case SONIC_KNUCKLES -> RomIdentity.SK;
-            };
+        }
+        return switch (profile) {
+            case LOCKED_ON -> RomIdentity.S3K;
+            case SONIC_3 -> RomIdentity.S3;
+            case SONIC_KNUCKLES -> RomIdentity.SK;
+        };
+    }
+
+    @Override
+    public CartridgePackageStockResolver alternateTitle(RomIdentity requested) throws IOException {
+        if (requested != RomIdentity.S3 || cartridge() != RomIdentity.S3K) return null;
+        if (sonic3Title == null) {
+            // The S3 score names S3-local voices, envelopes and DAC samples. Use a
+            // bounded view of the attached cartridge, just as a standalone S3 launch does.
+            var image = RomByteReader.fromRom(rom);
+            var view = image.window(S3_ROM_OFFSET_IN_COMBINED, image.size() - S3_ROM_OFFSET_IN_COMBINED);
+            sonic3Title = new Sonic3kPackageStockResolver(Rom.fromReader(view, "Sonic 3 title soundtrack"));
+        }
+        return sonic3Title;
+    }
+
+    @Override
+    public byte[] resolve(Locator locator) throws IOException {
+        RomIdentity identity = cartridge();
+        if (loader == null) {
             byte[] image = rom.readBytes(0, Math.toIntExact(rom.getSize()));
             unknownImage = RomIdentityTable.verify(identity, RomFingerprint.of(image)).isEmpty();
             if (unknownImage && profile == Sonic3kAudioResourceProfile.LOCKED_ON) {

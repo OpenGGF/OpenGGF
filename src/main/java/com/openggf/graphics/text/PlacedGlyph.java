@@ -49,6 +49,14 @@ public final class PlacedGlyph {
         return kind == Kind.BITMAP ? face.bitmap(glyph) : GlyphBitmap.EMPTY;
     }
 
+    /**
+     * Coverage for drawing without the menu's GL atlas: rasterized glyphs and native atlas
+     * cells (ink-trimmed, placed like {@link #bitmap()}); empty for symbols and missing glyphs.
+     */
+    GlyphBitmap coverage() {
+        return kind == Kind.BITMAP || kind == Kind.NATIVE ? face.bitmap(glyph) : GlyphBitmap.EMPTY;
+    }
+
     /** Name of the font that produced the glyph, for diagnostics and probes. */
     public String fontName() {
         return face == null ? "missing" : face.name;

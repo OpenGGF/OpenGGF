@@ -3,6 +3,7 @@ package com.openggf.audio;
 import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.openggf.audio.GameAudioProfile.SystemCommandDuringOverridePolicy;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
@@ -45,17 +46,17 @@ class TestGameFadeOutParameters {
 
     @Test
     void sonic3kFadesOverTheRomsTwoHundredAndFortyFrames() {
-        assertFadeParameters(new Sonic3kAudioProfile(), 0x28, 6);
+        assertFadeParameters(new Sonic3kAudioProfile(), 0x28, 6, SystemCommandDuringOverridePolicy.DISCARD);
     }
 
     @Test
     void sonic1FadesOverItsOwnHundredAndTwentyFrames() {
-        assertFadeParameters(new Sonic1AudioProfile(), 0x28, 3);
+        assertFadeParameters(new Sonic1AudioProfile(), 0x28, 3, SystemCommandDuringOverridePolicy.APPLY);
     }
 
     @Test
     void sonic2FadesOverItsOwnHundredAndTwentyFrames() {
-        assertFadeParameters(new Sonic2AudioProfile(), 0x28, 3);
+        assertFadeParameters(new Sonic2AudioProfile(), 0x28, 3, SystemCommandDuringOverridePolicy.APPLY);
     }
 
     @Test
@@ -73,14 +74,15 @@ class TestGameFadeOutParameters {
                 + " ROM parameters, or one path silently uses another game's");
     }
 
-    private void assertFadeParameters(GameAudioProfile profile, int steps, int delay) {
+    private void assertFadeParameters(GameAudioProfile profile, int steps, int delay,
+                                      SystemCommandDuringOverridePolicy duringOneUp) {
         installAudio(audio, profile);
         audio.beginCommandTimelineFrame(0);
         audio.fadeOutMusic();
 
         List<AudioCommand.FadeOutMusic> fades = recordedFades();
         assertEquals(1, fades.size(), "expected exactly one recorded fade");
-        assertEquals(new AudioCommand.FadeOutMusic(steps, delay), fades.get(0));
+        assertEquals(new AudioCommand.FadeOutMusic(steps, delay, duringOneUp), fades.get(0));
     }
 
     private List<AudioCommand.FadeOutMusic> recordedFades() {

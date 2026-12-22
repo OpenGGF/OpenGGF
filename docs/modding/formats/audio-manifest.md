@@ -48,10 +48,55 @@ Base-game SFX override mapping is not part of manifest v1 today.
 ## Version 2 native music
 
 With `formatVersion: 2`, a track may use `smpsPackage` in place of the
-streamed path and loop fields. Its fields are `id`, `smpsPackage`, `gain` and
+streamed path and loop fields. Its required fields are `id`, `smpsPackage`, `gain` and
 `tempoEffects`. The package path is a lower-case contained directory of the
 form `audio/smps/<id>/`. The slash is required. `gain` is in 0–4.
-The patch's `baseGame` must match the package driver (`s1`, `s2` or `s3k`).
+For a single-game patch, `baseGame` must match the driver (`s1`, `s2` or `s3k`).
+A patch with `baseGame: any` must specify `forRom` on
+each package track. This optional selector on single-game patches also lets
+you distinguish cartridges that share a driver. Use `S1` or `S2` for those
+drivers and `S3`, `SK` or `S3K` for the three cartridges with the `s3k`
+driver. Packages use the selected cartridge. On a locked-on image the
+engine can also prepare `S3` title music from the attached cartridge.
+
+```yaml
+formatVersion: 2
+tracks:
+  - id: sunshine-s3
+    smpsPackage: audio/smps/sunshine-s3/
+    forRom: S3
+    titleFor: [mica, talon]
+    gain: 1.0
+    tempoEffects: false
+  - id: sunshine-s3k
+    smpsPackage: audio/smps/sunshine-s3k/
+    forRom: S3K
+    titleFor: [mica, talon]
+    gain: 1.0
+    tempoEffects: false
+  - id: run-into-the-sunshine
+    smpsPackage: audio/smps/run-into-the-sunshine/
+    forRom: S3K
+    soundTestFor: [mica, talon]
+    gain: 1.0
+    tempoEffects: false
+```
+
+The optional `titleFor` and `soundTestFor` lists name characters in this
+mod. Both require `forRom`. A character can have one title track and one
+Sound Test track per cartridge. The host selects a [visible mascot](../characters.md#native-title-mascots)
+for the title screen. Sonic 3 & Knuckles also uses the leader's
+`soundTestFor` track when you play **25** in Level Select.
+
+For a locked-on game, the title follows the active soundtrack. A
+`titleFor` binding with `forRom: S3` supplies the Sonic 3 rendition, and
+`forRom: S3K` supplies the default. If the selected rendition is missing,
+the native title music plays. Sound Test bindings and global overrides
+still require the launch cartridge. An explicit soundtrack override
+takes priority over either character title.
+
+Multi-game patches still cannot declare global `audioOverrides`.
+
 When `tempoEffects` is true, S1 and S2 use the package's
 `driverOptions.speedUpTempo` byte if provided, and S3K uses its native
 speed-shoes multiplier. SFX declarations and version 1 manifests keep their

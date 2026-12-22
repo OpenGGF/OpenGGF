@@ -3,7 +3,6 @@ package slaytherobotnik.scene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
-import com.openggf.mods.scene.SceneSprite;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -14,6 +13,7 @@ import java.util.Set;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardTarget;
 import slaytherobotnik.core.CardType;
+import slaytherobotnik.core.Cards;
 import slaytherobotnik.core.ChoiceRequest;
 import slaytherobotnik.core.Combat;
 import slaytherobotnik.core.CombatEvent;
@@ -21,8 +21,10 @@ import slaytherobotnik.core.Creature;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.Intent;
 import slaytherobotnik.core.IntentKind;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Power;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.run.CombatRoom;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Ease;
@@ -75,12 +77,19 @@ final class CombatView implements RunScreen.RoomView {
     // Effects.
     private final Map<Creature, Integer> flash = new IdentityHashMap<>();
     private final Map<Creature, Integer> lunge = new IdentityHashMap<>();
+    /** Ticks into each rooted enemy's throw; they throw instead of lunging. */
+    private final Map<Enemy, Integer> throwing = new IdentityHashMap<>();
+    /** The shell clock the enemy poses were last prepared at. */
+    private long layoutTicks;
     private final Map<Creature, Integer> hurt = new IdentityHashMap<>();
     private final List<Popup> popups = new ArrayList<>();
+    /** Intent icons drawn this frame; rising popups stop under them instead of crossing them. */
+    private final List<Box> intentBoxes = new ArrayList<>();
     private CombatLayout layout;
-    private String banner;
+    private Msg banner;
     private int bannerTicks;
-    private String message;
+    private int bannerLife;
+    private Msg message;
     private int messageTicks;
 
     // Replay.
@@ -121,6 +130,7 @@ final class CombatView implements RunScreen.RoomView {
         float y;
         float vx;
         float vy;
+        float gravity;
         int delay;
         int age;
 
@@ -167,18 +177,20 @@ final class CombatView implements RunScreen.RoomView {
 
     /** A floating number or word. */
     private static final class Popup {
-        final String text;
+        final Msg text;
         final int color;
         final float x;
+        final float y0;
         float y;
         int age;
         final int life;
         final int scale;
 
-        Popup(String text, int color, float x, float y, int life, int scale) {
+        Popup(Msg text, int color, float x, float y, int life, int scale) {
             this.text = text;
             this.color = color;
             this.x = x;
+            this.y0 = y;
             this.y = y;
             this.life = life;
             this.scale = scale;
@@ -314,7 +326,7 @@ final class CombatView implements RunScreen.RoomView {
             if (bossFight && before < enemiesInAt() && entrance >= enemiesInAt()) {
                 shell.shake(12);
                 shell.sfx(Sounds.SFX_RUMBLE);
-                showBanner(room.encounterName().toUpperCase(), BOSS_NAME_TICKS);
+                showBanner(Msg.of(TextKeys.encounterName(room.encounterId())), BOSS_NAME_TICKS);
             }
             return;
         }
@@ -355,10 +367,10 @@ final class CombatView implements RunScreen.RoomView {
             if (combat.roomType().equals("Boss")) {
                 shell.music(Sounds.MUSIC_ACT_CLEAR);
             }
-            showBanner("VICTORY!", 70);
+            showBanner(Msg.of("combat.banner.victory"), 70);
             shell.sfx(Sounds.SFX_PERFECT);
         } else {
-            showBanner("DEFEATED", 90);
+            showBanner(Msg.of("combat.banner.defeated"), 90);
             shell.stopMusic();
         }
     }
@@ -376,7 +388,15 @@ final class CombatView implements RunScreen.RoomView {
             fx.age++;
             fx.x += fx.vx;
             fx.y += fx.vy;
+            fx.vy += fx.gravity;
         }
+        throwing.replaceAll((enemy, tick) -> {
+            if (tick + 1 == EnemyVisuals.MONKEY_RELEASE) {
+                throwCoconut(enemy);
+            }
+            return tick + 1;
+        });
+        throwing.values().removeIf(tick -> tick >= EnemyVisuals.MONKEY_THROW);
         effects.removeIf(fx -> fx.age >= fx.life);
         flights.forEach(fl -> fl.age++);
         flights.removeIf(fl -> fl.age >= fl.life);
@@ -431,11 +451,11 @@ final class CombatView implements RunScreen.RoomView {
                 if (t.playerTurn()) {
                     acted.clear();
                     if (t.turn() > 1 || combat.turn() == 1) {
-                        showBanner("YOUR TURN", 40);
+                        showBanner(Msg.of("combat.banner.your_turn"), 40);
                     }
                     yield 18;
                 }
-                showBanner("ENEMY TURN", 34);
+                showBanner(Msg.of("combat.banner.enemy_turn"), 34);
                 yield 22;
             }
             case CombatEvent.CardDrawn d -> {
@@ -475,7 +495,8 @@ final class CombatView implements RunScreen.RoomView {
             case CombatEvent.CardExhausted x -> {
                 hand.remove(x.card());
                 exhaustCount++;
-                popup(x.card().name().toUpperCase() + " EXHAUSTED", 0xFFFF9048, PLAYER_X + 40, HAND_Y - 20, 40, 1);
+                popup(Msg.of("combat.popup.exhausted", "card", Cards.nameMsg(x.card())), 0xFFFF9048,
+                        PLAYER_X + 40, HAND_Y - 20, 40, 1);
                 yield 5;
             }
             case CombatEvent.CardCreated cc -> {
@@ -489,7 +510,7 @@ final class CombatView implements RunScreen.RoomView {
             case CombatEvent.Shuffled s -> {
                 drawCount += s.cards();
                 discardCount = 0;
-                popup("SHUFFLE!", Colors.TEXT, 30, HAND_Y - 14, 30, 1);
+                popup(Msg.of("combat.popup.shuffle"), Colors.TEXT, 30, HAND_Y - 14, 30, 1);
                 shell.sfx(Sounds.SFX_SPRING);
                 yield 10;
             }
@@ -500,7 +521,7 @@ final class CombatView implements RunScreen.RoomView {
                 flash.put(d.target(), 6);
                 float[] at = anchor(d.target());
                 if (d.hpLost() > 0) {
-                    popup(Integer.toString(d.hpLost()), Colors.TEXT_BAD, at[0], at[1], 36, 2);
+                    popup(Msg.literal(Integer.toString(d.hpLost())), Colors.TEXT_BAD, at[0], at[1], 36, 2);
                     if (d.target().isPlayer()) {
                         hurt.put(d.target(), 16);
                         shell.sfx(Sounds.SFX_HURT);
@@ -511,7 +532,7 @@ final class CombatView implements RunScreen.RoomView {
                         shell.shake(10);
                     }
                 } else if (d.blocked() > 0) {
-                    popup("BLOCKED", Colors.BLOCK_BLUE, at[0], at[1], 30, 1);
+                    popup(Msg.of("combat.popup.blocked"), Colors.BLOCK_BLUE, at[0], at[1], 30, 1);
                     shell.sfx(Sounds.SFX_SHIELD);
                 }
                 yield 8;
@@ -519,7 +540,7 @@ final class CombatView implements RunScreen.RoomView {
             case CombatEvent.BlockGained b -> {
                 stat(b.target()).block += b.amount();
                 float[] at = anchor(b.target());
-                popup("+" + b.amount(), Colors.BLOCK_BLUE, at[0], at[1] + 8, 26, 1);
+                popup(Msg.literal("+" + b.amount()), Colors.BLOCK_BLUE, at[0], at[1] + 8, 26, 1);
                 if (b.target().isPlayer()) {
                     shell.sfx(Sounds.SFX_INSTA_SHIELD);
                 }
@@ -537,8 +558,9 @@ final class CombatView implements RunScreen.RoomView {
                     if (pc.delta() != 0) {
                         float[] at = anchor(pc.target());
                         Power live = pc.target().power(pc.powerId());
-                        String name = live == null ? pc.powerId() : live.name();
-                        popup((pc.delta() > 0 ? "+" : "") + pc.delta() + " " + name.toUpperCase(),
+                        Msg name = live == null ? Msg.of(TextKeys.powerName(pc.powerId())) : live.nameMsg();
+                        String delta = (pc.delta() > 0 ? "+" : "") + pc.delta();
+                        popup(Msg.of("combat.popup.power", "delta", delta, "name", name),
                                 live != null && live.isDebuff() ? 0xFFDA90FF : Colors.TEXT_GOOD, at[0], at[1] - 10, 34, 1);
                     }
                 }
@@ -546,14 +568,14 @@ final class CombatView implements RunScreen.RoomView {
             }
             case CombatEvent.DebuffNegated n -> {
                 float[] at = anchor(n.target());
-                popup("NEGATED", Colors.WHITE, at[0], at[1], 30, 1);
+                popup(Msg.of("combat.popup.negated"), Colors.WHITE, at[0], at[1], 30, 1);
                 yield 4;
             }
             case CombatEvent.Healed h -> {
                 Shown st = stat(h.target());
                 st.hp = Math.min(st.maxHp, st.hp + h.amount());
                 float[] at = anchor(h.target());
-                popup("+" + h.amount(), Colors.TEXT_GOOD, at[0], at[1], 34, 2);
+                popup(Msg.literal("+" + h.amount()), Colors.TEXT_GOOD, at[0], at[1], 34, 2);
                 shell.sfx(Sounds.SFX_RING);
                 yield 6;
             }
@@ -566,13 +588,19 @@ final class CombatView implements RunScreen.RoomView {
                 yield 0;
             }
             case CombatEvent.EnemyMove m -> {
-                lunge.put(m.enemy(), 14);
+                boolean toss = EnemyVisuals.rooted(m.enemy().art()) && m.move() != null
+                        && IntentKind.ATTACK.equals(m.move().intent());
+                if (toss) {
+                    throwing.put(m.enemy(), 0);
+                } else if (!EnemyVisuals.rooted(m.enemy().art())) {
+                    lunge.put(m.enemy(), 14);
+                }
                 acted.add(m.enemy());
                 if (m.move() != null) {
                     float[] at = anchor(m.enemy());
-                    popup(m.move().name().toUpperCase(), Colors.WHITE, at[0], at[1] - 24, 40, 1);
+                    popup(m.move().nameMsg(m.enemy().id()), Colors.WHITE, at[0], at[1] - 24, 40, 1);
                 }
-                yield 16;
+                yield toss ? EnemyVisuals.MONKEY_RELEASE + COCONUT_FLIGHT : 16;
             }
             case CombatEvent.EnemySpawned s -> {
                 if (!shown.contains(s.enemy())) {
@@ -593,22 +621,22 @@ final class CombatView implements RunScreen.RoomView {
                 yield 8;
             }
             case CombatEvent.RelicTriggered r -> {
-                popup(r.relic().name().toUpperCase(), Colors.GOLD, 40, RunScreen.HUD_HEIGHT + 6, 40, 1);
+                popup(r.relic().nameMsg(), Colors.GOLD, 40, RunScreen.HUD_HEIGHT + 6, 40, 1);
                 yield 4;
             }
             case CombatEvent.PotionUsed p -> {
                 float[] at = anchor(combat.player());
-                popup(p.potion().name().toUpperCase(), Colors.GOLD, at[0], at[1] - 16, 40, 1);
+                popup(p.potion().nameMsg(), Colors.GOLD, at[0], at[1] - 16, 40, 1);
                 shell.sfx(Sounds.SFX_BREAK);
                 yield 8;
             }
             case CombatEvent.RingsGained g -> {
-                popup("+" + g.amount() + " RINGS", Colors.RING, PLAYER_X, GROUND - 60, 40, 1);
+                popup(Msg.of("combat.popup.rings", "amount", g.amount()), Colors.RING, PLAYER_X, GROUND - 60, 40, 1);
                 shell.sfx(Sounds.SFX_RING);
                 yield 6;
             }
             case CombatEvent.Message msg -> {
-                showMessage(msg.text().toUpperCase());
+                showMessage(msg.msg());
                 yield 0;
             }
             case CombatEvent.Cue cue -> {
@@ -655,18 +683,151 @@ final class CombatView implements RunScreen.RoomView {
         effects.add(flicky);
     }
 
-    private void popup(String text, int color, float x, float y, int life, int scale) {
+    /** Margin popups keep from the screen's sides. */
+    static final int POPUP_MARGIN = 4;
+
+    /**
+     * Left x of a popup {@code textWidth} wide centred on {@code centreX}, slid inward so the
+     * whole text (and its outline) stays {@link #POPUP_MARGIN} pixels inside a {@code screenWidth}
+     * screen: a relic's name popped near the left edge reads in full.
+     */
+    static int popupLeft(int textWidth, float centreX, int screenWidth) {
+        int left = Math.round(centreX - textWidth / 2f);
+        int max = screenWidth - POPUP_MARGIN - textWidth;
+        return Math.max(POPUP_MARGIN, Math.min(max, left));
+    }
+
+    /**
+     * Top y of a popup at {@code y}, kept {@link #POPUP_MARGIN_BELOW_HUD} pixels below the HUD (top bar and
+     * relic tray): a tall boss's move name or power change pops above its sprite, which can reach
+     * the HUD, and the HUD would hide the text.
+     */
+    static int popupTop(float y) {
+        return Math.max(RunScreen.HUD_HEIGHT + POPUP_MARGIN_BELOW_HUD, Math.round(y));
+    }
+
+    /** Clear rows popups and intents keep below the HUD's bottom edge. */
+    static final int POPUP_MARGIN_BELOW_HUD = 2;
+
+    /** Clear rows between two stacked popups (with the outline, a pitch of 10 for one line of the bitmap face). */
+    static final int POPUP_STACK_GAP = 3;
+
+    /** A screen rectangle: a popup's outlined text or an intent icon with its number. */
+    record Box(int x, int y, int w, int h) {
+        int bottom() {
+            return y + h;
+        }
+
+        boolean overlapsColumns(Box o) {
+            return x < o.x + o.w && o.x < x + w;
+        }
+    }
+
+    /**
+     * Top rows for this frame's popups ({@code natural}: outlined boxes at their risen heights; {@code spawnedTop}:
+     * the outlined top each started at), laid out as a stack, topmost first:
+     * <ul>
+     *   <li>no popup rises into the HUD ({@link #POPUP_MARGIN_BELOW_HUD} clear rows);</li>
+     *   <li>a popup that would land on one above it in the same columns moves down to {@link #POPUP_STACK_GAP}
+     *       rows under it, so popups rising together near the HUD keep their order and spacing instead of
+     *       sharing one row;</li>
+     *   <li>none covers an intent icon ({@code intents}): one that starts in the icon's rows goes above it when
+     *       there is room below the HUD and under it otherwise, and one that starts lower stops under it.</li>
+     * </ul>
+     */
+    static int[] stackPopups(Box[] natural, float[] spawnedTop, List<Box> intents) {
+        int n = natural.length;
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            order[i] = i;
+        }
+        // Topmost first; a tie keeps spawn order.
+        java.util.Arrays.sort(order, (a, b) -> Integer.compare(natural[a].y(), natural[b].y()));
+        int floor = RunScreen.HUD_HEIGHT + POPUP_MARGIN_BELOW_HUD - 1; // the outline row sits on the margin
+        int[] tops = new int[n];
+        List<Box> placed = new ArrayList<>();
+        for (int idx : order) {
+            Box b = natural[idx];
+            int h = b.h();
+            int y = Math.max(floor, b.y());
+            for (Box in : intents) {
+                if (!b.overlapsColumns(in)) {
+                    continue;
+                }
+                float start = spawnedTop[idx];
+                boolean roomAbove = in.y() - 1 - h >= floor;
+                if (start < in.bottom() && start + h > in.y() && roomAbove) {
+                    y = Math.min(y, in.y() - 1 - h); // started on the icon: carry it above
+                } else if (start + h > in.y()) {
+                    y = Math.max(y, in.bottom() + 1); // started under the icon (or no room above): stay under it
+                }
+            }
+            for (int pass = 0; pass <= placed.size() + intents.size(); pass++) {
+                boolean moved = false;
+                for (Box above : placed) {
+                    if (b.overlapsColumns(above) && y < above.bottom() + POPUP_STACK_GAP && y + h > above.y()) {
+                        y = above.bottom() + POPUP_STACK_GAP;
+                        moved = true;
+                    }
+                }
+                for (Box in : intents) {
+                    if (b.overlapsColumns(in) && y < in.bottom() + 1 && y + h > in.y() - 1) {
+                        y = in.bottom() + 1;
+                        moved = true;
+                    }
+                }
+                if (!moved) {
+                    break;
+                }
+            }
+            tops[idx] = y;
+            placed.add(new Box(b.x(), y, b.w(), h));
+        }
+        return tops;
+    }
+
+    private void popup(Msg text, int color, float x, float y, int life, int scale) {
         popups.add(new Popup(text, color, x, y, life, scale));
     }
 
-    private void showBanner(String text, int ticks) {
+    private void showBanner(Msg text, int ticks) {
         banner = text;
         bannerTicks = ticks;
+        bannerLife = ticks;
     }
 
-    private void showMessage(String text) {
+    private void showMessage(Msg text) {
         message = text;
         messageTicks = 70;
+    }
+
+    /** Ticks a thrown coconut takes to reach the player. */
+    private static final int COCONUT_FLIGHT = 16;
+    /** MoveSprite's gravity, $38 per frame in 1/256 pixels. */
+    private static final float COCONUT_GRAVITY = 0x38 / 256f;
+
+    /**
+     * Lets a coconut (Map_MonkeyDude frame 6, MonkeyDudeCoconut_Init) fly from the Monkey Dude's
+     * hand to the player in {@link #COCONUT_FLIGHT} ticks under MoveSprite gravity.
+     */
+    private void throwCoconut(Enemy enemy) {
+        EnemyVisuals.Pose pose = layout == null ? null : layout.poses().get(enemy);
+        int index = shown.indexOf(enemy);
+        if (pose == null || index < 0) {
+            return;
+        }
+        long ticks = layoutTicks + index * 17L;
+        float[] hand = EnemyVisuals.monkeyArm(ticks, EnemyVisuals.MONKEY_RELEASE)[3];
+        float x0 = pose.originX() + hand[0] * pose.scale();
+        float y0 = pose.originY() + hand[1] * pose.scale();
+        float x1 = PLAYER_X;
+        float y1 = feet(PLAYER_X) - 20;
+        int t = COCONUT_FLIGHT;
+        Fx coconut = new Fx("monkey_dude", new int[] {6}, t, t, x0, y0);
+        coconut.vx = (x1 - x0) / t;
+        coconut.gravity = COCONUT_GRAVITY;
+        coconut.vy = (y1 - y0 - COCONUT_GRAVITY * t * (t - 1) / 2f) / t;
+        effects.add(coconut);
     }
 
     /** Screen point above a creature's head for popups. */
@@ -692,10 +853,17 @@ final class CombatView implements RunScreen.RoomView {
         return centre - spacing * (n - 1) / 2 + index * spacing;
     }
 
+    /**
+     * Hand slots between the energy emerald and the END TURN button (which sit 34 pixels from
+     * the left and 66 from the right), overlapping only when the hand is too big to sit side by side.
+     */
     private int handX(int index, int count, int width) {
-        int spacing = Math.min(CardRenderer.SMALL_W + 4, 250 / Math.max(1, count));
+        int left = 36;
+        int right = width - 78;
+        int area = right - left;
+        int spacing = count <= 1 ? 0 : Math.min(CardRenderer.SMALL_W + 4, (area - CardRenderer.SMALL_W) / (count - 1));
         int total = spacing * (count - 1) + CardRenderer.SMALL_W;
-        return (width - total) / 2 + index * spacing;
+        return left + (area - total) / 2 + index * spacing;
     }
 
     private void layout(Shell shell) {
@@ -712,15 +880,15 @@ final class CombatView implements RunScreen.RoomView {
             return;
         }
         if (potionMenu >= 0) {
-            int px = RunScreen.potionSlotX(shell, potionMenu);
-            spots.add("puse", px, RunScreen.TOP_BAR + 2, 40, 12);
-            spots.add("ptoss", px, RunScreen.TOP_BAR + 15, 40, 12);
+            int px = Math.min(shell.width() - 164, RunScreen.potionSlotX(shell, potionMenu));
+            spots.add("puse", px, RunScreen.TOP_BAR + 3, 56, 16);
+            spots.add("ptoss", px, RunScreen.TOP_BAR + 21, 56, 16);
             return;
         }
         for (int i = 0; i < hand.size(); i++) {
             spots.add("hand" + i, handX(i, hand.size(), w), HAND_Y, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
         }
-        spots.add("end", w - 62, HAND_Y + 2, 56, 16);
+        spots.add("end", w - 74, HAND_Y + 2, 68, 17);
         spots.add("draw", 6, HAND_Y + 30, 22, 22);
         spots.add("discard", w - 30, HAND_Y + 30, 22, 22);
         if (exhaustCount > 0) {
@@ -781,16 +949,16 @@ final class CombatView implements RunScreen.RoomView {
         String picked = spots.update(in);
         if (before != null && !before.equals(spots.focused()) && spots.focused() != null
                 && spots.focused().startsWith("hand")) {
-            shell.sfx(Sounds.SFX_CURSOR);
+            shell.sfx(Sounds.SFX_CARD_BLIP);
         }
         if (picked == null) {
             return;
         }
         switch (picked) {
             case "end" -> endTurn(shell);
-            case "draw" -> screen.openDeck(shell, "DRAW PILE", sortedDrawPile());
-            case "discard" -> screen.openDeck(shell, "DISCARD PILE", combat.player().discardPile());
-            case "exhaust" -> screen.openDeck(shell, "EXHAUSTED", combat.player().exhaustPile());
+            case "draw" -> screen.openDeck(shell, Msg.of("deck.title.draw_pile"), sortedDrawPile());
+            case "discard" -> screen.openDeck(shell, Msg.of("deck.title.discard_pile"), combat.player().discardPile());
+            case "exhaust" -> screen.openDeck(shell, Msg.of("deck.title.exhausted"), combat.player().exhaustPile());
             default -> {
                 if (picked.startsWith("potion")) {
                     potionMenu = Integer.parseInt(picked.substring(6));
@@ -809,9 +977,9 @@ final class CombatView implements RunScreen.RoomView {
     }
 
     private void selectCard(Shell shell, Card card) {
-        String why = combat.whyUnplayable(card);
+        Msg why = combat.whyUnplayable(card);
         if (why != null) {
-            showMessage(why.toUpperCase());
+            showMessage(why);
             shell.sfx(Sounds.SFX_ERROR);
             return;
         }
@@ -821,7 +989,7 @@ final class CombatView implements RunScreen.RoomView {
                 return;
             }
             selected = card;
-            shell.sfx(Sounds.SFX_CURSOR);
+            shell.sfx(Sounds.SFX_CARD_BLIP);
             return;
         }
         combat.playCard(card, null);
@@ -840,7 +1008,7 @@ final class CombatView implements RunScreen.RoomView {
             return;
         }
         if (potion.target().equals(PotionDef.AUTO)) {
-            showMessage("THIS MONITOR BREAKS ITSELF WHEN NEEDED.");
+            showMessage(Msg.of("combat.error.auto_monitor"));
             shell.sfx(Sounds.SFX_ERROR);
             return;
         }
@@ -925,7 +1093,7 @@ final class CombatView implements RunScreen.RoomView {
         if (!choicePicks.remove(card) && choicePicks.size() < request.max()) {
             choicePicks.add(card);
         }
-        shell.sfx(Sounds.SFX_CURSOR);
+        shell.sfx(Sounds.SFX_CARD_BLIP);
     }
 
     /** The scrolling grid for a long pile choice, kept while the same options are on offer. */
@@ -944,6 +1112,7 @@ final class CombatView implements RunScreen.RoomView {
         int w = shell.width();
         int h = shell.height();
         int shake = shell.shakeOffset();
+        intentBoxes.clear(); // drawEnemy records this frame's intent icons
         LevelStages.draw(shell, c, layout.stage());
         // Shade the ground behind the hand so the cards and counters read over the level.
         Gfx.gradient(c, 0, HAND_Y - 20, w, h - HAND_Y + 20, 0x00000010, 0xA0000010);
@@ -959,11 +1128,25 @@ final class CombatView implements RunScreen.RoomView {
             Poses.centre(c, shell.art.romFrame(fx.key, frame), fx.x + shake, fx.y,
                     com.openggf.mods.scene.SceneDraw.plain());
         }
-        for (Popup p : popups) {
+        int n = popups.size();
+        String[] texts = new String[n];
+        Box[] natural = new Box[n];
+        float[] spawned = new float[n];
+        for (int i = 0; i < n; i++) {
+            Popup p = popups.get(i);
+            texts[i] = shell.tr(p.text);
+            int tw = shell.font.width(c, texts[i], p.scale);
+            int th = shell.font.height(c, texts[i], p.scale);
+            // The outline adds a pixel on every side.
+            natural[i] = new Box(popupLeft(tw, p.x, w) - 1, Math.round(p.y) - 1, tw + 2, th + 2);
+            spawned[i] = p.y0 - 1;
+        }
+        int[] tops = stackPopups(natural, spawned, intentBoxes);
+        for (int i = 0; i < n; i++) {
+            Popup p = popups.get(i);
             float t = p.age / (float) p.life;
             int color = Colors.alpha(p.color, t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f);
-            shell.font.drawOutlined(c, p.text, Math.round(p.x - shell.font.width(p.text) * p.scale / 2f),
-                    Math.round(p.y), color, p.scale);
+            shell.font.drawOutlined(c, texts[i], natural[i].x() + 1, tops[i] + 1, color, p.scale);
         }
         drawBottom(shell, screen, c);
         if (potionMenu >= 0) {
@@ -973,23 +1156,16 @@ final class CombatView implements RunScreen.RoomView {
             drawChoice(shell, screen, c);
         }
         if (selected != null || targetingPotion >= 0) {
-            String hint = "CHOOSE A TARGET  (B TO CANCEL)";
-            shell.font.drawOutlined(c, hint, (w - shell.font.width(hint)) / 2, RunScreen.HUD_HEIGHT + 4, Colors.GOLD, 1);
+            String hint = shell.tr("combat.choose_target_hint");
+            shell.font.drawOutlined(c, hint, (w - shell.font.width(c, hint)) / 2, RunScreen.HUD_HEIGHT + 4, Colors.GOLD, 1);
         }
         if (bannerTicks > 0 && banner != null) {
-            float t = Math.min(1f, bannerTicks / 10f);
-            int scale = shell.font.width(banner) * 3 + 24 <= w ? 3 : 2;
-            int bw = shell.font.width(banner) * scale + 24;
-            int bx = (w - bw) / 2;
-            int by = 70;
-            c.fill(0, by - 6, w, 27, Colors.alpha(0xFF000020, 0.7f * t));
-            c.fill(0, by - 6, w, 1, Colors.alpha(Colors.GOLD, t));
-            c.fill(0, by + 20, w, 1, Colors.alpha(Colors.GOLD, t));
-            shell.font.drawOutlined(c, banner, bx + 12, by + (3 - scale) * 3, Colors.alpha(Colors.GOLD, t), scale);
+            TitleWords.announce(shell, c, shell.tr(banner), bannerLife - bannerTicks, bannerLife, 64);
         }
         if (messageTicks > 0 && message != null) {
             float t = Math.min(1f, messageTicks / 15f);
-            shell.font.drawOutlined(c, message, (w - shell.font.width(message)) / 2, HAND_Y - 26,
+            String msg = shell.tr(message);
+            shell.font.drawOutlined(c, msg, (w - shell.font.width(c, msg)) / 2, HAND_Y - 26,
                     Colors.alpha(Colors.WHITE, t), 1);
         }
     }
@@ -1041,14 +1217,17 @@ final class CombatView implements RunScreen.RoomView {
     private void statTips(Shell shell, RunScreen screen, Enemy enemy, int barX, int ground, Shown st) {
         var mouse = shell.in.mouse;
         if (st.block > 0 && mouse.over(barX - 8, ground + 3, 9, 9)) {
-            screen.tooltip("BLOCK", "Stops the next " + st.block + " damage. Removed at the start of "
-                    + (enemy == null ? "your" : "its") + " next turn.", barX - 8, ground + 24);
+            screen.tooltip(shell.tr("combat.tip.block.title"),
+                    shell.tr(enemy == null ? "combat.tip.block.player" : "combat.tip.block.enemy",
+                            Map.of("amount", st.block)),
+                    barX - 8, ground + 24);
         } else if (mouse.over(barX - 1, ground + 3, 52, 7)) {
             String body = enemy == null
-                    ? "Your health. The run ends if it reaches 0."
-                    : enemy.name() + " is beaten when its HP reaches 0.";
-            screen.tooltip("HP " + Math.max(0, st.hp) + "/" + st.maxHp, body + (st.block > 0 ? " Block is used up first." : ""),
-                    barX, ground + 24);
+                    ? shell.tr(st.block > 0 ? "combat.tip.hp.player_block" : "combat.tip.hp.player")
+                    : shell.tr(st.block > 0 ? "combat.tip.hp.enemy_block" : "combat.tip.hp.enemy",
+                            Map.of("enemy", shell.tr(TextKeys.enemyName(enemy.id()))));
+            screen.tooltip(shell.tr("hud.hp.title", Map.of("hp", Math.max(0, st.hp), "maxHp", st.maxHp)),
+                    body, barX, ground + 24);
         }
     }
 
@@ -1082,7 +1261,7 @@ final class CombatView implements RunScreen.RoomView {
         }
         drawPowers(shell, c, enemy, x - 25, ground + 13);
         if (!acted.contains(enemy)) {
-            drawIntent(shell, c, intents.get(enemy), box.centerX(), Math.max(RunScreen.HUD_HEIGHT + 2, box.y() - 16));
+            drawIntent(shell, c, intents.get(enemy), box.centerX(), box.y() - 16);
         }
         String id = "enemy" + index;
         boolean targeted = spots.isFocused(id) && (selected != null || targetingPotion >= 0);
@@ -1093,30 +1272,32 @@ final class CombatView implements RunScreen.RoomView {
             }
         }
         if (shell.in.mouse.over(box.x(), box.y(), box.w(), box.h()) && selected == null) {
-            screen.tooltip(enemy.name().toUpperCase(), intentText(intents.get(enemy)), box.x(), ground + 24);
+            screen.tooltip(shell.tr(TextKeys.enemyName(enemy.id())), intentText(shell, intents.get(enemy)),
+                    box.x(), ground + 24);
         }
         statTips(shell, screen, enemy, x - 25, ground, st);
     }
 
-    private static String intentText(Intent intent) {
+    private static String intentText(Shell shell, Intent intent) {
         if (intent == null) {
             return "";
         }
         String kind = intent.kind();
         if (IntentKind.isAttack(kind)) {
             String dmg = intent.hits() > 1 ? intent.damage() + "x" + intent.hits() : Integer.toString(intent.damage());
-            return "Intends to attack for " + dmg + " damage" + (kind.equals(IntentKind.ATTACK) ? "." : " and more.");
+            return shell.tr(kind.equals(IntentKind.ATTACK) ? "combat.intent.attack" : "combat.intent.attack_more",
+                    Map.of("damage", dmg));
         }
-        return switch (kind) {
-            case IntentKind.DEFEND -> "Intends to defend.";
-            case IntentKind.BUFF, IntentKind.DEFEND_BUFF -> "Intends to strengthen itself.";
-            case IntentKind.DEBUFF, IntentKind.DEFEND_DEBUFF -> "Intends to weaken you.";
-            case IntentKind.STRONG_DEBUFF -> "Intends to cripple you.";
-            case IntentKind.SLEEP -> "Sleeping.";
-            case IntentKind.STUN -> "Stunned.";
-            case IntentKind.ESCAPE -> "Intends to flee.";
-            default -> "Its intent is unknown.";
-        };
+        return shell.tr(switch (kind) {
+            case IntentKind.DEFEND -> "combat.intent.defend";
+            case IntentKind.BUFF, IntentKind.DEFEND_BUFF -> "combat.intent.buff";
+            case IntentKind.DEBUFF, IntentKind.DEFEND_DEBUFF -> "combat.intent.debuff";
+            case IntentKind.STRONG_DEBUFF -> "combat.intent.strong_debuff";
+            case IntentKind.SLEEP -> "combat.intent.sleep";
+            case IntentKind.STUN -> "combat.intent.stun";
+            case IntentKind.ESCAPE -> "combat.intent.escape";
+            default -> "combat.intent.unknown";
+        });
     }
 
     private void drawIntent(Shell shell, SceneCanvas c, Intent intent, int x, int y) {
@@ -1138,7 +1319,18 @@ final class CombatView implements RunScreen.RoomView {
         };
         float bob = (float) Math.sin(shell.ticks * 0.1) * 1.5f;
         SceneImage image = shell.art.icon(icon);
-        int iy = Math.round(y + bob);
+        int iy = popupTop(y + bob); // a tall enemy's intent bobs below the HUD, never into it
+        int highest = popupTop(y - 1.5f);
+        int lowest = popupTop(y + 1.5f);
+        int left = Math.min(x - image.width() / 2, x - 14);
+        int right = x + image.width() / 2;
+        int bottom = lowest + image.height();
+        if (IntentKind.isAttack(kind)) {
+            String dmg = intent.hits() > 1 ? intent.damage() + "X" + intent.hits() : Integer.toString(intent.damage());
+            right = Math.max(right, x + 5 + shell.font.width(c, dmg, 1) + 1);
+            bottom = Math.max(bottom, lowest + 7 + shell.font.height(c, dmg, 1) + 1);
+        }
+        intentBoxes.add(new Box(left, highest, right - left, bottom - highest));
         c.draw(image, x - image.width() / 2f, iy);
         if (IntentKind.isAttack(kind)) {
             String dmg = intent.hits() > 1 ? intent.damage() + "X" + intent.hits() : Integer.toString(intent.damage());
@@ -1227,6 +1419,7 @@ final class CombatView implements RunScreen.RoomView {
 
     /** Prepares picture and hit geometry in logic, including entry, lunge and shake motion. */
     private void prepareLayout(Shell shell) {
+        layoutTicks = shell.ticks;
         LevelStages.Placement stage = LevelStages.place(shell, GROUND);
         Map<Enemy, EnemyVisuals.Pose> poses = new IdentityHashMap<>();
         for (int index = 0; index < shown.size(); index++) {
@@ -1234,9 +1427,11 @@ final class CombatView implements RunScreen.RoomView {
             Integer death = dying.get(enemy);
             float alpha = death == null ? 1f : Math.max(0f, 1f - death / 18f);
             if (alpha <= 0f) continue;
+            boolean rooted = EnemyVisuals.rooted(enemy.art());
             int lunging = lunge.getOrDefault(enemy, 0);
             float offset = lunging > 0 ? -(float) Math.sin((14 - lunging) / 14f * Math.PI) * 30 : 0;
             int x = enemyX(index) + Math.round(offset) + shell.shakeOffset();
+            float climb = 0;
             int ground = LevelStages.feet(stage, enemyX(index), GROUND);
             float flashValue = death == null ? flash.getOrDefault(enemy, 0) / 6f : 1f;
             long ticks = shell.ticks + index * 17L;
@@ -1248,19 +1443,23 @@ final class CombatView implements RunScreen.RoomView {
                     float fall = 1f - (0.35f * arriving + 0.65f * arriving * arriving);
                     ground = Math.round(ground - fall * (ground + 40));
                     ticks = shell.ticks;
+                } else if (rooted) {
+                    // Its trunk is already there; it climbs down into view.
+                    climb = (1f - Ease.outCubic(arriving)) * (ground + 40);
                 } else {
                     float rest = 1f - Ease.outCubic(arriving);
                     x += Math.round(rest * (shell.width() + 60 - x));
                 }
             }
-            poses.put(enemy, EnemyVisuals.prepare(shell, enemy, x, ground, ticks, flashValue, alpha));
+            poses.put(enemy, EnemyVisuals.prepare(shell, enemy, x, ground, ticks, flashValue, alpha, climb,
+                    throwing.getOrDefault(enemy, -1)));
         }
         layout = new CombatLayout(stage, poses);
     }
 
     private void tooltipPower(Shell shell, Power power, int x, int y) {
         if (tooltipScreen != null) {
-            tooltipScreen.tooltip(power.name().toUpperCase(), power.description(), x, y + 12);
+            tooltipScreen.tooltip(shell.tr(power.nameMsg()), shell.tr(power.descriptionMsg()), x, y + 12);
         }
     }
 
@@ -1268,62 +1467,35 @@ final class CombatView implements RunScreen.RoomView {
         tooltipScreen = screen;
         int w = shell.width();
         SmallFont f = shell.font;
-        // Energy: the green Chaos Emerald (the AIZ intro's emerald art), pulsing when energy
-        // changes and dull when it runs out.
-        int ex = 6;
-        int ey = HAND_Y - 2;
+        int ex = 2;
+        int ey = HAND_Y - 4;
         int max = combat.player().energyPerTurn();
         float pulse = energyPulse / (float) ENERGY_PULSE;
-        SceneSprite gem = shell.art.romFrame("intro_emeralds", 0);
-        if (gem != null) {
-            // A dark round backing with a thin gold rim keeps the emerald readable on any zone.
-            for (int dy = -14; dy <= 14; dy++) {
-                int half = (int) Math.round(Math.sqrt(14 * 14 - dy * dy));
-                c.fill(ex + 13 - half, ey + 13 + dy, half * 2 + 1, 1, Math.abs(dy) == 14 ? EventArt.GOLD_DARK : 0xE0081028);
-                c.fill(ex + 13 - half, ey + 13 + dy, 1, 1, EventArt.GOLD_DARK);
-                c.fill(ex + 13 + half, ey + 13 + dy, 1, 1, EventArt.GOLD_DARK);
-            }
-            float scale = 3f + (energyGained ? 0.6f : -0.4f) * pulse;
-            Poses.centre(c, gem, ex + 13, ey + 13, SceneDraw.plain().withScale(scale)
-                    .withTint(energy > 0 ? Colors.WHITE : 0xFF686868)
-                    .withFlash(energyGained && pulse > 0 ? Colors.alpha(Colors.WHITE, pulse * 0.8f) : 0));
-        } else {
-            c.fill(ex + 2, ey, 22, 26, Colors.BLACK);
-            c.fill(ex, ey + 2, 26, 22, Colors.BLACK);
-            c.fill(ex + 2, ey + 2, 22, 22, energy > 0 ? 0xFF24DA6C : 0xFF305040);
-        }
-        String en = energy + "/" + max;
-        f.drawOutlined(c, en, ex + 13 - f.width(en) / 2, ey + 11, Colors.WHITE, 1);
+        HudArt.energyOrb(shell, c, ex, ey, energy, max, energyGained ? pulse : 0f, energyGained ? 0f : pulse);
         var mouse = shell.in.mouse;
-        if (mouse.over(ex, ey, 26, 26)) {
-            screen.tooltipAbove("ENERGY", "Playing a card costs its number in Energy. You get " + max
-                    + " at the start of each turn; Energy left over is lost.", ex, ey);
+        if (mouse.over(ex, ey, HudArt.ORB, HudArt.ORB)) {
+            screen.tooltipAbove(shell.tr("combat.tip.energy.title", Map.of("energy", energy, "max", max)),
+                    shell.tr("combat.tip.energy.body", Map.of("max", max)), ex, ey);
         }
-        // Draw and discard piles.
-        c.draw(shell.art.icon("ui_draw_pile"), 8, HAND_Y + 32);
-        f.drawOutlined(c, Integer.toString(drawCount), 20, HAND_Y + 42, Colors.WHITE, 1);
-        c.draw(shell.art.icon("ui_discard_pile"), w - 26, HAND_Y + 32);
-        f.drawOutlined(c, Integer.toString(discardCount), w - 14, HAND_Y + 42, Colors.WHITE, 1);
+        // Draw, discard and exhaust piles, each in its hotspot (see layout).
+        HudArt.pile(shell, c, HudArt.Pile.DRAW, 6, HAND_Y + 30, 22, 22, drawCount);
+        HudArt.pile(shell, c, HudArt.Pile.DISCARD, w - 30, HAND_Y + 30, 22, 22, discardCount);
         if (exhaustCount > 0) {
-            c.draw(shell.art.icon("ui_exhaust_pile"), w - 26, HAND_Y + 18);
-            f.drawOutlined(c, Integer.toString(exhaustCount), w - 14, HAND_Y + 26, Colors.WHITE, 1);
+            HudArt.pile(shell, c, HudArt.Pile.EXHAUST, w - 30, HAND_Y + 18, 22, 12, exhaustCount);
         }
         if (mouse.over(6, HAND_Y + 30, 22, 22)) {
-            screen.tooltipAbove("DRAW PILE", "Each turn's hand is drawn from here. When it runs out, the discard "
-                    + "pile is shuffled back in. Click to view.", 6, HAND_Y + 30);
+            screen.tooltipAbove(shell.tr("deck.title.draw_pile"), shell.tr("combat.tip.draw_pile"), 6, HAND_Y + 30);
         } else if (mouse.over(w - 30, HAND_Y + 30, 22, 22)) {
-            screen.tooltipAbove("DISCARD PILE", "Cards you play or discard, and your hand at the end of each turn. "
-                    + "Click to view.", w - 150, HAND_Y + 30);
+            screen.tooltipAbove(shell.tr("deck.title.discard_pile"), shell.tr("combat.tip.discard_pile"), w - 176, HAND_Y + 30);
         } else if (exhaustCount > 0 && mouse.over(w - 30, HAND_Y + 18, 22, 12)) {
-            screen.tooltipAbove("EXHAUSTED", "Cards Exhausted this combat, out of play until it ends. Click to view.",
-                    w - 150, HAND_Y + 18);
-        } else if (mouse.over(w - 62, HAND_Y + 2, 56, 16)) {
-            screen.tooltipAbove("END TURN (E)", "Discard your hand, except cards that Retain, and let the enemies act.",
-                    w - 150, HAND_Y + 2);
+            screen.tooltipAbove(shell.tr("deck.title.exhausted"), shell.tr("combat.tip.exhausted"), w - 176, HAND_Y + 18);
+        } else if (mouse.over(w - 74, HAND_Y + 2, 68, 17)) {
+            screen.tooltipAbove(shell.tr("combat.tip.end_turn.title"), shell.tr("combat.tip.end_turn.body"), w - 176, HAND_Y + 2);
         }
         // End turn button.
         boolean myTurn = combat.phase().equals(Combat.PLAYER_TURN) && !replaying() && !combat.isOver();
-        Gfx.button(c, f, "END TURN", w - 62, HAND_Y + 2, 56, 16, spots.isFocused("end"), myTurn, shell.ticks);
+        Gfx.button(c, f, shell.tr("combat.end_turn"), w - 74, HAND_Y + 2, 68, 17, spots.isFocused("end"), myTurn,
+                shell.ticks);
         // Hand.
         boolean choosingFromHand = combat.hasPendingChoice() && combat.pendingChoice().fromHand() && !replaying();
         List<Card> options = choosingFromHand ? combat.pendingOptions() : List.of();
@@ -1364,33 +1536,36 @@ final class CombatView implements RunScreen.RoomView {
         if (focusCard != null && selected == null) {
             int bx = Math.max(4, Math.min(w - CardRenderer.BIG_W - 4, focusX + CardRenderer.SMALL_W / 2
                     - CardRenderer.BIG_W / 2));
+            // Keep the hero in view: a zoom that would cover them sits just to their right.
+            if (bx < PLAYER_X + 24 && bx + CardRenderer.BIG_W > PLAYER_X - 24) {
+                bx = PLAYER_X + 24;
+            }
             screen.cards.drawBig(c, focusCard, combat, null, bx, HAND_Y - CardRenderer.BIG_H - 12, false);
             shell.cardTips(focusCard, bx, HAND_Y - CardRenderer.BIG_H - 12, CardRenderer.BIG_W);
         }
     }
 
     private void drawPotionMenu(Shell shell, SceneCanvas c) {
-        int px = RunScreen.potionSlotX(shell, potionMenu);
+        int px = Math.min(shell.width() - 164, RunScreen.potionSlotX(shell, potionMenu));
         PotionDef potion = shell.run.state().potionAt(potionMenu);
         if (potion == null) {
             return;
         }
-        Gfx.panel(c, px - 4, RunScreen.TOP_BAR, 120, 44);
-        Gfx.button(c, shell.font, "USE", px, RunScreen.TOP_BAR + 2, 40, 12, spots.isFocused("puse"), true, shell.ticks);
-        Gfx.button(c, shell.font, "DISCARD", px, RunScreen.TOP_BAR + 15, 40, 12, spots.isFocused("ptoss"), true,
-                shell.ticks);
-        var lines = shell.font.wrap(potion.describe(shell.run.state().potionPotency(potion)), 70);
-        int ly = RunScreen.TOP_BAR + 3;
-        for (String line : lines) {
-            shell.font.drawShadowed(c, line, px + 44, ly, Colors.TEXT);
-            ly += SmallFont.LINE;
-        }
+        String desc = shell.tr(potion.describeMsg(shell.run.state().potionPotency(potion)));
+        var lines = shell.font.wrap(c, desc, 94);
+        int panelH = Math.max(44, shell.font.linesHeight(c, lines) + 10);
+        Gfx.panel(c, px - 4, RunScreen.TOP_BAR, 162, panelH);
+        Gfx.button(c, shell.font, shell.tr("combat.potion.use"), px, RunScreen.TOP_BAR + 3, 56, 16,
+                spots.isFocused("puse"), true, shell.ticks);
+        Gfx.button(c, shell.font, shell.tr("combat.potion.discard"), px, RunScreen.TOP_BAR + 21, 56, 16,
+                spots.isFocused("ptoss"), true, shell.ticks);
+        shell.font.drawParagraph(c, lines, px + 60, RunScreen.TOP_BAR + 4, Colors.TEXT);
     }
 
     private void drawChoice(Shell shell, RunScreen screen, SceneCanvas c) {
         ChoiceRequest request = combat.pendingChoice();
         int w = shell.width();
-        String prompt = request.prompt().toUpperCase();
+        String prompt = shell.tr(request.prompt());
         if (!request.fromHand()) {
             c.fill(0, RunScreen.HUD_HEIGHT, w, shell.height() - RunScreen.HUD_HEIGHT, 0xC0000010);
             List<Card> options = combat.pendingOptions();
@@ -1421,10 +1596,10 @@ final class CombatView implements RunScreen.RoomView {
                 }
             }
         }
-        shell.font.drawOutlined(c, prompt, (w - shell.font.width(prompt)) / 2, RunScreen.HUD_HEIGHT + 6, Colors.GOLD, 1);
+        shell.font.drawOutlined(c, prompt, (w - shell.font.width(c, prompt)) / 2, RunScreen.HUD_HEIGHT + 6, Colors.GOLD, 1);
         Hotspots.Spot confirm = spots.spot("confirm");
         if (confirm != null) {
-            Gfx.button(c, shell.font, "CONFIRM", confirm.x(), confirm.y(), confirm.w(), confirm.h(),
+            Gfx.button(c, shell.font, shell.tr("ui.confirm"), confirm.x(), confirm.y(), confirm.w(), confirm.h(),
                     spots.isFocused("confirm"), confirm.enabled(), shell.ticks);
         }
     }

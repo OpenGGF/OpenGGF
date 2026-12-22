@@ -7,7 +7,7 @@ import java.io.IOException;
 /**
  * Three Islands: a story-driven, fully turn-based JRPG across South Island (Sonic 1), West Side
  * Island (Sonic 2) and Angel Island (Sonic 3 &amp; Knuckles). Mod files are only readable during
- * registration, so the font and the story script are read here and handed to the scene, which
+ * registration, so the font, the story script and the Stageplay cutscenes are read here and handed to the scene, which
  * opens instead of the Sonic 3 &amp; Knuckles title and asks for the 400-pixel (16:9) display.
  */
 public final class ThreeIslandsMod implements GgfMod {
@@ -15,7 +15,8 @@ public final class ThreeIslandsMod implements GgfMod {
     public void register(ModContext context) {
         byte[] font = asset(context, "text/font.txt");
         byte[] story = asset(context, "text/story.txt");
-        context.registerStartupScene(() -> new IslandsScene(font, story));
+        Cutscenes cutscenes = Cutscenes.load(context);
+        context.registerStartupScene(() -> new IslandsScene(font, story, cutscenes));
         context.requireDisplayWidth(IslandsScene.WIDTH);
     }
 

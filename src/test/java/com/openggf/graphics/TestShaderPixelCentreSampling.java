@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises both planes and their final copy with coordinate-coded textures. */
@@ -18,7 +18,7 @@ class TestShaderPixelCentreSampling {
 
     @Test
     void pixelCentresSurviveNativeIntegerAndFractionalScalingWithViewportOffsets() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(1024, 768, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(1024, 768, ENGINE_CORE)) {
             exerciseViewportSizes();
         }
     }

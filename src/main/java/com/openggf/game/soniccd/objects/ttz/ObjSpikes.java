@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.ttz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -21,7 +22,7 @@ import java.util.List;
  * move. It despawns by its own X ({@code obj.var_36}). Subtype 4 vertical blocks spawn the parent-following form.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjSpikes extends TtzObject implements ReevaluatingSolidObject, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+public final class ObjSpikes extends TtzObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
     static final int TILE = 0x03A0;
     /** move.w #$B7,d0; jsr PlayFmSound (:120-123). */
     private static final int FM_B7 = 0xB7;

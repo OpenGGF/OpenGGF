@@ -260,7 +260,7 @@ public final class S3kTestReelPresentation implements AutoCloseable {
     private void prepareGraphics() throws Exception {
         if (context != null) return;
         context = PresentationOffscreenTestContext.openConfigured(320,224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41);
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
         var graphics=GameServices.graphics();
         graphics.setHeadlessMode(false); graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
         glViewport(0,0,320,224); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);

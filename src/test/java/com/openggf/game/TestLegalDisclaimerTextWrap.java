@@ -104,6 +104,14 @@ class TestLegalDisclaimerTextWrap {
     }
 
     @Test
+    void aParagraphThatWouldRunOverStartsTheNextPageWhole() {
+        // The first two paragraphs leave room for only five of the third one's six lines.
+        var input = List.of("a", "a", "a", "a", "", "b", "b", "b", "b", "b", "", "c", "c", "c", "c", "c", "c");
+        assertEquals(List.of(input.subList(0, 11), input.subList(11, 17)),
+                LegalDisclaimerScreen.paginateBody(input, LegalDisclaimerScreen.BODY_LINE_HEIGHT));
+    }
+
+    @Test
     void paragraphBreaksSurviveMeasuredPagination() {
         var input = List.of("first", "", "second", "", "third");
         assertEquals(input, LegalDisclaimerScreen.paginateBody(input, 17).stream()

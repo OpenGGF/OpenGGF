@@ -55,11 +55,31 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     Sonic1PatternAnimator(RomByteReader reader, Level level, int zoneIndex) {
         this.level = level;
-        this.handlers = createHandlers(reader, zoneIndex);
+        this.handlers = createHandlers(reader, zoneIndex, OscillationManager::getByte);
         chainedTransfers = zoneIndex == Sonic1Constants.ZONE_GHZ;
         ensurePatternCapacity();
         for (AnimHandler handler : handlers) handler.registerDestinations(publishedDestinations);
         primeAll();
+    }
+
+    /**
+     * Writes each AnimateLevelGfx script's first frame into a detached (never published) level,
+     * as a normal load does through {@link #primeAll}, so pictures of the act show its animated
+     * tiles (Marble Zone lava, Green Hill waterfalls and flowers) instead of whatever the level
+     * art left in those slots. Oscillator reads use OscillateNumInit's values, and nothing touches
+     * graphics or live game state.
+     */
+    static void primeDetached(RomByteReader reader, Level level, int zoneIndex) {
+        List<AnimHandler> detached = createHandlers(reader, zoneIndex, OscillationManager::sonic1InitialByte);
+        for (AnimHandler handler : detached) {
+            int required = handler.requiredPatternCount();
+            if (required > 0) {
+                level.ensurePatternCapacity(required);
+            }
+        }
+        for (AnimHandler handler : detached) {
+            handler.prime(level, null);
+        }
     }
 
     @Override
@@ -90,11 +110,12 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         }
     }
 
-    private List<AnimHandler> createHandlers(RomByteReader reader, int zoneIndex) {
+    private static List<AnimHandler> createHandlers(RomByteReader reader, int zoneIndex,
+            java.util.function.IntUnaryOperator oscillator) {
         return switch (zoneIndex) {
             case Sonic1Constants.ZONE_GHZ -> createGhzHandlers(reader);
             case Sonic1Constants.ZONE_ENDZ -> createEndingHandlers(reader);
-            case Sonic1Constants.ZONE_MZ -> createMzHandlers(reader);
+            case Sonic1Constants.ZONE_MZ -> createMzHandlers(reader, oscillator);
             case Sonic1Constants.ZONE_SBZ -> createSbzHandlers(reader);
             default -> List.of();
         };
@@ -114,7 +135,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
      * </ul>
      * No waterfall animation in the ending (unlike GHZ).
      */
-    private List<AnimHandler> createEndingHandlers(RomByteReader reader) {
+    private static List<AnimHandler> createEndingHandlers(RomByteReader reader) {
         List<AnimHandler> list = new ArrayList<>(4);
 
         // Decompress Kos_EndFlowers from ROM into a byte buffer.
@@ -174,7 +195,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
      * Decompresses Kos_EndFlowers from ROM and converts to Pattern array.
      * Returns empty array on failure (graceful degradation - flowers just won't animate).
      */
-    private Pattern[] decompressKosEndFlowers(RomByteReader reader) {
+    private static Pattern[] decompressKosEndFlowers(RomByteReader reader) {
         int addr = resolve(reader, Sonic1Constants.KOS_END_FLOWERS_ADDR);
         // Read generous chunk for Kosinski decompression (compressed size ~1424 bytes)
         int readSize = Math.min(2048, reader.size() - addr);
@@ -230,7 +251,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     // ===== GHZ animations =====
 
-    private List<AnimHandler> createGhzHandlers(RomByteReader reader) {
+    private static List<AnimHandler> createGhzHandlers(RomByteReader reader) {
         List<AnimHandler> list = new ArrayList<>(3);
 
         // Waterfall: 2 frames, 8 tiles each, duration 5
@@ -270,7 +291,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     // ===== MZ animations =====
 
-    private List<AnimHandler> createMzHandlers(RomByteReader reader) {
+    private static List<AnimHandler> createMzHandlers(RomByteReader reader, java.util.function.IntUnaryOperator oscillator) {
         List<AnimHandler> list = new ArrayList<>(3);
 
         // Lava surface: 3 frames, 8 tiles each, duration 19.
@@ -282,7 +303,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         // Mirrors AniArt_MZ_Magma in the disassembly.
         list.add(new MzMagmaAnim(
                 loadArt(reader, resolve(reader, Sonic1Constants.ART_UNC_MZ_LAVA2_ADDR), 48),
-                lavaSurface));
+                lavaSurface, oscillator));
 
         // Torch: 4 frames, 6 tiles each, duration 7
         list.add(new CyclingAnim(
@@ -299,7 +320,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     // ===== SBZ animations =====
 
-    private List<AnimHandler> createSbzHandlers(RomByteReader reader) {
+    private static List<AnimHandler> createSbzHandlers(RomByteReader reader) {
         Pattern[] smokeArt = loadArt(reader, resolve(reader, Sonic1Constants.ART_UNC_SBZ_SMOKE_ADDR), 84);
         List<AnimHandler> list = new ArrayList<>(2);
 
@@ -314,7 +335,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     // ===== Art loading =====
 
-    private Pattern[] loadArt(RomByteReader reader, int romAddr, int tileCount) {
+    private static Pattern[] loadArt(RomByteReader reader, int romAddr, int tileCount) {
         int byteCount = tileCount * Pattern.PATTERN_SIZE_IN_ROM;
         if (romAddr < 0 || romAddr + byteCount > reader.size()) {
             return new Pattern[0];
@@ -436,7 +457,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
         private void applyFrame(Level level, GraphicsManager gm, int srcTileOffset) {
             int maxPatterns = level.getPatternCount();
-            boolean canUpdateTextures = gm.isGlInitialized();
+            boolean canUpdateTextures = gm != null && gm.isGlInitialized();
             for (int i = 0; i < tilesPerFrame; i++) {
                 int srcIndex = srcTileOffset + i;
                 int destIndex = destTileIndex + i;
@@ -524,12 +545,15 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
         private final byte[] sourceBytes;
         private final MzLavaSurfaceAnim lavaSurfaceAnim;
+        private final java.util.function.IntUnaryOperator oscillator;
         private final byte[] transformedFrame = new byte[FRAME_BYTES];
         private int timer;
 
-        MzMagmaAnim(Pattern[] sourcePatterns, MzLavaSurfaceAnim lavaSurfaceAnim) {
+        MzMagmaAnim(Pattern[] sourcePatterns, MzLavaSurfaceAnim lavaSurfaceAnim,
+                java.util.function.IntUnaryOperator oscillator) {
             this.sourceBytes = toSegaBytes(sourcePatterns);
             this.lavaSurfaceAnim = lavaSurfaceAnim;
+            this.oscillator = oscillator;
             this.timer = 0;
         }
 
@@ -574,7 +598,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
                 return;
             }
 
-            int osc = OscillationManager.getByte(MAGMA_OSC_OFFSET);
+            int osc = oscillator.applyAsInt(MAGMA_OSC_OFFSET);
             int writePos = 0;
             for (int pass = 0; pass < PASSES; pass++) {
                 int shift = osc & 0x0F;
@@ -590,7 +614,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
             }
 
             int maxPatterns = level.getPatternCount();
-            boolean canUpdateTextures = gm.isGlInitialized();
+            boolean canUpdateTextures = gm != null && gm.isGlInitialized();
             byte[] tileBytes = new byte[Pattern.PATTERN_SIZE_IN_ROM];
             for (int tile = 0; tile < DEST_TILE_COUNT; tile++) {
                 int destIndex = Sonic1Constants.ARTTILE_MZ_ANIMATED_MAGMA + tile;
@@ -703,7 +727,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
         private void applyFrame(Level level, GraphicsManager gm, int srcOffset) {
             int maxPatterns = level.getPatternCount();
-            boolean canUpdate = gm.isGlInitialized();
+            boolean canUpdate = gm != null && gm.isGlInitialized();
 
             // Dest 1: Art_GhzFlower1 → Big_Flower_1
             writeTiles(level, gm, flower1Art, srcOffset,
@@ -833,7 +857,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
         private void applyFrame(Level level, GraphicsManager gm, int srcTileOffset) {
             int maxPatterns = level.getPatternCount();
-            boolean canUpdateTextures = gm.isGlInitialized();
+            boolean canUpdateTextures = gm != null && gm.isGlInitialized();
             for (int i = 0; i < tilesPerFrame; i++) {
                 int srcIndex = srcTileOffset + i;
                 int destIndex = destTileIndex + i;
@@ -869,7 +893,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
          */
         private void applyClearSky(Level level, GraphicsManager gm) {
             int maxPatterns = level.getPatternCount();
-            boolean canUpdateTextures = gm.isGlInitialized();
+            boolean canUpdateTextures = gm != null && gm.isGlInitialized();
             int half = tilesPerFrame / 2;
             for (int i = 0; i < tilesPerFrame; i++) {
                 int srcIndex = i % half; // wraps at half to duplicate first 6 tiles

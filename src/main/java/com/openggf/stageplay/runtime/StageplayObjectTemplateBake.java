@@ -97,6 +97,10 @@ final class StageplayObjectTemplateBake {
                 // draw
                 // or gameplay tick; capture consumes their raw ROM colors rather than a displayed
                 // fade.
+                // An object whose visible routine (not its constructor) writes its own colours
+                // applies only those writes here, without an update or frame step.
+                if (picture && root instanceof DirectedAppearancePreparation appearance)
+                    appearance.prepareDirectedAppearance();
                 temporary.getLevelManager().reloadLevelPalettes();
                 var snapshot = picture ? direction.captureDynamic(root) : null;
                 // Free retains native initialization/AI ownership. Only an explicitly declared

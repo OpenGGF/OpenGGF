@@ -55,7 +55,8 @@ public final class CdBigRing extends CdObject implements ObjectVisualFacing.NonD
                 // BigRingInit (objects/stage_end.asm:309-324).
                 var module = services().gameModule();
                 var scenes = module == null ? null : module.getGameService(CdSceneCoordinator.class);
-                if (scenes != null && (scenes.timeStones() == ALL_TIME_STONES || scenes.timeAttackMode())) {
+                if (!services().runPolicy().specialStageEntry()
+                        || scenes != null && (scenes.timeStones() == ALL_TIME_STONES || scenes.timeAttackMode())) {
                     setDestroyed(true);
                     return;
                 }

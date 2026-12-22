@@ -93,6 +93,33 @@ class CreatorKitTest(unittest.TestCase):
             self.assertIn("MIT License", (project / "LICENSE").read_text(), name)
             self.assertEqual((project / "LICENSE").read_bytes(), entries["examples/" + name + "/LICENSE"])
 
+    def test_sunshine_deck_package_matches_the_example_and_leaves_stock_sounds_on_the_rom(self):
+        root = Path(__file__).resolve().parents[2]
+        entries = kit.export_examples(root)
+        project = "examples/mica-and-talon/"
+        song = "run-into-the-sunshine"
+        with zipfile.ZipFile(io.BytesIO(entries[project + song + ".smps.zip"])) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            self.assertEqual("portable", manifest["profile"])
+            self.assertTrue(manifest["source"]["redacted"])
+            self.assertEqual("MIT", manifest["package"]["license"])
+            self.assertIn("MIT License", manifest["package"]["rights"]["notes"])
+            self.assertEqual(entries[project + "tools/music/" + song + ".smps.json"],
+                             archive.read("source.smps.json"))
+            bank = archive.read("track.bin")
+            self.assertEqual(manifest["bank"]["sha256"], hashlib.sha256(bank).hexdigest())
+            for fill in manifest["bank"]["fills"]:
+                start = fill["offset"]
+                self.assertEqual(bytes(fill["length"]), bank[start:start + fill["length"]])
+            score = json.loads(archive.read("source.smps.json"))
+            for asset in score["voices"] + score["envelopes"] + score["samples"]:
+                if "ref" in asset.get("origin", {}):
+                    self.assertNotIn("bytes", asset)
+                    self.assertNotIn("pcmBase64", asset)
+            for item in archive.infolist():
+                self.assertEqual(zipfile.ZIP_STORED, item.compress_type)
+                self.assertEqual(bytes.fromhex("555405000100000000"), item.extra)
+
     def test_archive_preserves_authored_walkthroughs_without_runtime_outputs(self):
         project = self.root / "examples/walkthrough-demo"
         inputs = {

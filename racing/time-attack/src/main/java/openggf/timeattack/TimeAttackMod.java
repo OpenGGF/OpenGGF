@@ -1,5 +1,6 @@
 package openggf.timeattack;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
 
@@ -13,6 +14,7 @@ public final class TimeAttackMod implements GgfMod {
     public void register(ModContext context) {
         // The build's default master comes from the generated asset, read while registration is open.
         String buildDefaultMaster = NetworkDefaults.defaultMaster(context.modAssets());
-        context.registerTitleEntry("Time Attack", () -> new TimeAttackScene(buildDefaultMaster));
+        ModMessages messages = context.messages();
+        context.registerTitleEntry("Time Attack", () -> new TimeAttackScene(buildDefaultMaster, messages));
     }
 }

@@ -184,14 +184,14 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     /** Both stock life-counter source recipes stay resident independently of the lead character's VRAM slot.
-     * PlrList_Std1 and PlrList_TailsLife select these same native ROM Nemesis sources.
+     * Keep the character key stable when the regional life bank changes.
      */
     @Override
     public Map<String, Pattern[]> sceneArtRecipes() {
         if (sceneRom == null) throw new IllegalStateException("Object ROM resources are not loaded");
         try {
             return Map.of("life/sonic", com.openggf.util.PatternDecompressor.nemesis(sceneRom, Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR),
-                    "life/tails", com.openggf.util.PatternDecompressor.nemesis(sceneRom, Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR));
+                    "life/tails", com.openggf.util.PatternDecompressor.nemesis(sceneRom, tailsLifeAddress()));
         } catch (IOException e) {
             throw new UncheckedIOException("Life-icon ROM recipes could not be decoded", e);
         }
@@ -794,10 +794,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     /**
      * Level loads the Tails life counter over {@code ArtTile_ArtNem_life_counter}
      * when {@code Player_mode} is 2 (Tails alone) outside two-player mode
-     * (s2.asm:4793-4803, {@code PlrList_TailsLife} s2.asm:89488-89490). The ROM
-     * picks {@code ArtNem_MilesLife} instead on a domestic console
-     * ({@code Graphics_Flags} bit 7 clear); the engine runs the overseas art set
-     * throughout, as the 1-up monitor face already does.
+     * (s2.asm:4793-4803). The monitor face shares the selected bank.
      */
     private boolean overrideLivesArtForNativeTails() throws IOException {
         Pattern[] tailsLife = nativeTailsLifeArt();
@@ -809,14 +806,18 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return true;
     }
 
-    /** {@code ArtNem_TailsLife} when the lead character is Tails, otherwise {@code null}. */
+    private static int tailsLifeAddress() {
+        return Sonic2TailsName.from(GameServices.configuration()).lifeArt;
+    }
+
+    /** The regional life bank when the lead character is Tails, otherwise {@code null}. */
     private Pattern[] nativeTailsLifeArt() throws IOException {
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
         if (!"tails".equalsIgnoreCase(mainChar)) {
             return null;
         }
         return com.openggf.util.PatternDecompressor.nemesis(
-                GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
+                GameServices.rom().getRom(), tailsLifeAddress());
     }
 
     private void overrideLivesArtFromDonor() {
@@ -837,8 +838,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     /**
-     * Heroes mode: the ROM's two life icons, ArtNem_Sonic_life_counter and ArtNem_TailsLife
-     * (PlrList_TailsLife loads the latter over the same VRAM, s2.asm:89488-89490). Knuckles has none
+     * Heroes mode uses Sonic's or the regional Tails life bank. Knuckles has none
      * in this ROM (only a donor's), so it returns null and the HUD keeps its icon.
      */
     @Override
@@ -847,7 +847,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         if ("sonic".equalsIgnoreCase(characterCode)) {
             addr = Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR;
         } else if ("tails".equalsIgnoreCase(characterCode)) {
-            addr = Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR;
+            addr = tailsLifeAddress();
         } else {
             return null;
         }

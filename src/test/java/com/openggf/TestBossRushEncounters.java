@@ -124,7 +124,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     void allEightBossesShareOneHostedRunAndDeathRetriesTheCurrentArrival() throws Exception {
         boolean render = PresentationOffscreenTestContext.requested();
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE) : null) {
             try {
                 boot(render);
                 if (render) {
@@ -222,7 +222,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     void sharedStockRemainsDepletedAtTheSecondNativeStop() throws Exception {
         boolean render = PresentationOffscreenTestContext.requested();
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE) : null) {
             try {
                 boot(render);
                 if (render) initRulesCaptureDirectory();
@@ -666,7 +666,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         boolean render = PresentationOffscreenTestContext.requested();
         screenWidth = 400;
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE) : null) {
             try {
                 boot(render);
                 if (render) initRulesCaptureDirectory();

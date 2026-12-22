@@ -3,8 +3,4 @@
 1 com.openggf.game.sonic3k.dataselect.S3kDataSelectVisualCapture#main([Ljava/lang/String;)V->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
 1 com.openggf.game.sonic3k.dataselect.S3kDataSelectVisualCapture#main([Ljava/lang/String;)V->glfwInit()Z
 1 com.openggf.game.sonic3k.dataselect.TestS3kDataSelectPresentation#glfwAvailable()Z->glfwInit()Z
-1 com.openggf.graphics.TestSlotWindowGpuPassNative#pixelsAndDrawStateSurviveResizeCleanupAndContextRecreation(Z)V->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
-1 com.openggf.graphics.TestSlotWindowGpuPassNative#pixelsAndDrawStateSurviveResizeCleanupAndContextRecreation(Z)V->glfwInit()Z
-1 com.openggf.graphics.shaderlib.TestDisplayShaderPackDiagnostics$GlContext#open()Lcom/openggf/graphics/shaderlib/TestDisplayShaderPackDiagnostics$GlContext;->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
-1 com.openggf.graphics.shaderlib.TestDisplayShaderPackDiagnostics$GlContext#open()Lcom/openggf/graphics/shaderlib/TestDisplayShaderPackDiagnostics$GlContext;->glfwInit()Z
 1 com.openggf.tools.TestSurfacelessEglContext#failedBootReleasesTheNullPlatformHintBeforeAnotherOwnerInitializes()V->glfwInit()Z

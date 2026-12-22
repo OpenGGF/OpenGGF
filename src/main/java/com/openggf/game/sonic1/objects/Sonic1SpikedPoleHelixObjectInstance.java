@@ -6,6 +6,7 @@ import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
@@ -41,7 +42,7 @@ import java.util.List;
  * <b>Disassembly reference:</b> docs/s1disasm/_incObj/17 Spiked Pole Helix.asm
  */
 public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
 // Helix phase rotates spikes around a pole; the pole and spike children have no horizontal facing.
 
@@ -381,7 +382,7 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
      * {@code Hel_ChkDel .deleteHelix} removes the whole assembly at once.
      */
     public static final class HelixSpikeChild extends AbstractObjectInstance
-            implements TouchResponseProvider, SpawnRewindRecreatable {
+            implements BreakableSpikes, TouchResponseProvider, SpawnRewindRecreatable {
         private int posX;
         private int posY;
         private int phase;

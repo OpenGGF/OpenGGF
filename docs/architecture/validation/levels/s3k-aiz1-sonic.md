@@ -9,6 +9,56 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Miniboss fire curtain
+
+The Act 1 miniboss covers the change from layout 0 to layout 1 with fire.
+`AIZ1_AIZ2_Transition` (sonic3k.asm:104678-104683) sets six colours on
+palette line 4. During the reload, `loc_4FD62` (sonic3k.asm:104776-104797)
+loads the burning island palette and rewrites the six colours before
+`VInt_8_NoFlash` (sonic3k.asm:748-752) displays them. Only when the fire
+subsides does `loc_50160` (sonic3k.asm:105124-105140) restore the darker reds.
+
+[`TestS3kAizFireCurtain`](../../../../src/test/java/com/openggf/tools/TestS3kAizFireCurtain.java)
+starts Knuckles alone at `($2FB8,$036B)` in the Act 1 arena with no donor.
+Neutral input lets the miniboss trigger the fire. The test checks the
+centre of the rendered curtain before the reload, on the first Act 2
+picture and on the next frame. It also checks the return of the darker
+palette after the fire clears. The 400-pixel case installs the prepared
+level. The 320-pixel case discards it to exercise the synchronous load.
+
+On `a7b6c95e5e` both paths showed the darker reds for one frame at the
+reload. Both cases now pass. Of 142 Knuckles pictures compared at each
+width, only the reload picture changed. The 400-pixel capture used
+interpolation and native camera bounds. The 320-pixel capture used
+exact frames.
+
+A separate local check exercised both loads with a 320-pixel camera at
+all five display widths. All 60 solo cases passed with interpolation
+(Knuckles native, Sonic native or with S1 or S2 movement, Tails native
+or with S2 movement). `CrossGameFeatureProvider.requireDonorCharacter`
+rejected S1 and S2 as Knuckles donors in all 20 negative cases. These
+positioned checks leave full Knuckles routes, followers and comparison
+with native video open.
+
+## Hosted restart after the fire
+
+Angel Island loads the next layout before Sonic finishes Act 1. A death
+here used to restart a fast run on that second map. In Tractor Factor,
+Sonic fell to his death repeatedly without any input.
+
+[`TestS3kAiz1RoutePilot.fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire`](../../../../src/test/java/com/openggf/game/sonic3k/objects/TestS3kAiz1RoutePilot.java)
+uses the locked-on game, Sonic and Tails, a 320-pixel view and no donor.
+The recorded pad input takes an isolated run to the layout change.
+The signpost still belongs to Act 1. A fast death restart must restore
+the selected zone, both act numbers and an empty checkpoint.
+
+One solo Tractor Factor playtest drowned Sonic after the fire, waited
+for the restart and drove right from the waterfall with a level-one
+tractor. Another used controller input to complete both loops, fit five
+upgrades and land all six airship hits without dying. After the signpost
+and inspection, Act 2 began at level one. Other teams, wider views,
+ordinary checkpoint resets and later transitions remain separate.
+
 ## Rewinding the intro terrain swap
 
 On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues
@@ -19,7 +69,8 @@ upload can still be pending when the background switches.
 [`TestS3kAiz1IntroArtRewind.runningRightAfterRewindReloadsMainTerrain`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
 starts Sonic and Tails in Act 1 (zone 0, act 0) with the locked-on ROM
 and a 320-pixel view. It lets the plane intro finish without input, then
-holds Right. The first run must change tile `$BE`. After the art lands,
+holds Right. The first run must change tile `$BE` and preserve all 48
+spike and spring tiles decoded from the ROM at `$494`. After the art lands,
 the test uses the live rewind key to return before the trigger, to the
 queue request, to the block handoff and finally before the trigger again.
 The rewind effect and coasting are off so the comparison uses the same
@@ -32,9 +83,43 @@ and tiles fixed the pictures. The title card still lost seven updates
 during replay, changing when enemy art entered the queue. Advancing the
 overlay before the level events also restored the original job order.
 
-This covers the first terrain change with native characters and no donor.
-Other teams, wider views, later transitions and comparison with native
-video remain open.
+## Ring visibility after Blue Spheres
+
+[`TestS3kAiz1IntroArtRewind.ringsDrawAndCollectAfterReturningFromBlueSpheres`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails from Data Select with a 400-pixel picture in
+`NATIVE` mode. The complete-emeralds recording supplies controller input
+to the first giant ring and again on the way out. Neutral input ends
+Blue Spheres. The test compares the picture with and without sprites at
+the first ring on the slope (`$1E90`, `$4D4`), then checks collection and
+the ring counter. It needs neither a lost life nor player rewind.
+
+On `ae222f9c12` the ring was collectible but drew no pixels. A separate
+playthrough via two giant rings and the miniboss reproduced the same
+problem past the signpost. At Y `$360` the rings at X `$1378`, `$1390` and
+`$13A8` now draw before the counter goes from zero to three. The automated
+pixel check stops at the first slope. Other teams, donor characters and
+comparison with native video remain open.
+
+## HUD during the first camera move with Knuckles
+
+[`TestS3kHudInterpolation.knucklesFirstPanKeepsScoreAndLivesFixed`](../../../../src/test/java/com/openggf/game/sonic3k/TestS3kHudInterpolation.java)
+holds Right from Knuckles’ solo start in Angel Island Act 1 (zone 0, act 0)
+with the locked-on ROM, no donor and a 400×224 `NATIVE` view. The 320-pixel
+camera moves inside the picture until the left margin reaches 40 pixels.
+The test draws each sample with and without the HUD to find the first
+visible column of SCORE, its zero digit, the lives icon and the lives count.
+All four must stay in place before, during and after the wide picture starts to scroll.
+It checks both HUD anchors, two interpolated phases and the exact picture.
+
+On `a7b6c95e5e`, the first sample put SCORE at x=57 instead of 56 when
+centred and at x=17 instead of 16 at the left edge. In a 155-tick capture
+with four pictures per tick the label moved within 25 ticks. Keeping the
+admitted HUD tiles in picture coordinates removed that movement. Of the
+620 pictures, 71 changed, all within the HUD regions. The gameplay rows
+and interpolation phases matched throughout.
+
+This checks the opening pan. Later camera locks, rewind, other teams
+and donor combinations remain separate route obligations.
 
 ## Background interpolation maintenance (2026-11-16)
 
@@ -1223,7 +1308,15 @@ passed. The sign and stub both left on 9,045 in the armed recording.
 The dedicated test also covers the final unpolled work that the
 segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
 for the first fragment's fall. These are replay and object checks at
-the recorded width. Wider viewport art and alternate routes remain open.
+the recorded width.
+
+Separate `NATIVE` captures started Sonic and Tails 88 pixels above
+the ledges at (`$1D70`, `$3F2`) and (`$2470`, `$3B0`), at widths 800
+and 400 respectively. Land, then jump left as the platform collapses.
+On `e7cf395d30` both ledges reappeared on the right after the last
+piece fell. The [margin check](s3k-hcz1-sonic.md#broken-bars-in-native-widescreen)
+also covers the opposite edge, respawn and rewind. Other routes and
+the rest of the widescreen artwork remain open.
 
 ## Custom damage flash phase — 2026-11-02
 

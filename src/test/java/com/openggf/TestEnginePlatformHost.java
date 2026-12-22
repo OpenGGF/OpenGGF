@@ -104,7 +104,7 @@ class TestEnginePlatformHost {
             FakeWindow(HostWindow.Events events) {
                 this.events = events;
                 context = PresentationOffscreenTestContext.openConfigured(640, 448,
-                        PresentationOffscreenTestContext.LegacyProfile.CORE_41);
+                        PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
             }
 
             public Size size() { return new Size(640, 448); }

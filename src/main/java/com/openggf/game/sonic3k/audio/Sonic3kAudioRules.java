@@ -10,11 +10,15 @@ import com.openggf.audio.GameAudioProfile.SystemCommandDuringOverridePolicy;
 
 /** Defaults for generic admission and the native speed-up and fade timing. */
 public final class Sonic3kAudioRules {
+    // Level (sonic3k.asm:7536-7541) sends the fade through the SFX queue.
+    // zUpdateMusic (Sound/Z80 Sound Driver.asm:662-716) clears both SFX
+    // slots during a 1-up but keeps the requested song in zMusicNumber
+    // until the pass after zFadeInToPrevious.
     // zFadeOutMusic loads 0x28 steps at delay 6 (Sound/Z80 Sound Driver.asm:2306-2311).
     public static final AudioRules RULES = new AudioRules(
-            MusicDuringOverridePolicy.REPLACE_IMMEDIATELY,
+            MusicDuringOverridePolicy.DEFER_UNTIL_RESTORE,
             MusicOverrideRetriggerPolicy.IGNORE,
-            SystemCommandDuringOverridePolicy.APPLY,
+            SystemCommandDuringOverridePolicy.DISCARD,
             OrdinaryMusicSfxPolicy.STOP_ALL,
             SegaPcmPlaybackPolicy.MIX_WITH_ACTIVE,
             false,

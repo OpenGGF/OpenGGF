@@ -20,6 +20,7 @@ import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.menu.MenuBackgroundAnimator;
 
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
+import com.openggf.game.sonic3k.titlescreen.Sonic3kTitleScreenManager;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSoundTestCatalog;
 import com.openggf.graphics.GLCommand;
@@ -288,6 +289,8 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTou
             audio.retainGlobalStop(soundTestValue);
         } else if (soundTestValue >= Sonic3kSfx.ID_BASE && soundTestValue < Sonic3kSmpsConstants.CMD_STOP) {
             audio.playSfx(soundTestValue);
+        } else if (soundTestValue == Sonic3kMusic.TITLE.id) {
+            Sonic3kTitleScreenManager.playSoundTestTitle();
         } else if (soundTestValue != 0) {
             audio.playMusic(soundTestValue);
         }

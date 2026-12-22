@@ -6,6 +6,7 @@ import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.mods.code.ModApiSignatureSurface;
 import com.openggf.mods.code.ModApiSurfaceInventory;
 import com.openggf.physics.GroundSensor;
+import com.openggf.stageplay.StageplayDocument.DialogueSkin;
 import com.openggf.tests.SharedArchUnitClasses;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -47,6 +48,23 @@ class TestModApiSignatureSurface {
         assertEquals(value.hashCode(), reconstructed.hashCode());
         assertEquals("PlayerGroundPoseRules[movingCrouchThreshold=256, skidThresholdPreservesLowByte=true, "
                 + "balanceFacingFlipRestartsScript=false]", value.toString());
+    }
+
+    @Test
+    void dialogueSkinRetainsTheShortConstructorAndTenComponentPattern() {
+        var plain = new DialogueSkin("intro", -1, -2, -3, -4, 6, "", 0, true);
+        var menu = new DialogueSkin("intro", -1, -2, -3, -4, 6, "", 0, true, "s3k-menu");
+        assertEquals("", plain.font());
+        assertEquals("s3k-menu", menu.font());
+        // Another component would break these callers even if the constructors stayed available.
+        for (var skin : List.of(plain, menu)) {
+            var copy = switch (skin) {
+                case DialogueSkin(var id, var text, var name, var panel, var border,
+                        var padding, var asset, var inset, var pointer, var font) ->
+                        new DialogueSkin(id, text, name, panel, border, padding, asset, inset, pointer, font);
+            };
+            assertEquals(skin, copy);
+        }
     }
 
     @Retention(RetentionPolicy.CLASS)

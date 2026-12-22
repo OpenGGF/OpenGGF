@@ -1,5 +1,6 @@
 package openggf.bossrush;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneButtons;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
@@ -10,6 +11,7 @@ import com.openggf.mods.ui.SceneMenuChrome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static com.openggf.mods.ui.MenuTheme.*;
 
@@ -254,13 +256,25 @@ final class BossRushRoutePicker {
     }
 
     void draw(SceneCanvas canvas, String confirm, String back, BossRushSettings.Character character) {
+        draw(canvas, confirm, back, character, null);
+    }
+
+    void draw(SceneCanvas canvas, String confirm, String back, BossRushSettings.Character character,
+              ModMessages messages) {
         int width = canvas.width();
-        SceneMenuChrome.page(canvas, "CUSTOM ROUTE");
+        SceneMenuChrome.page(canvas, BossRushText.msg(messages, "picker.title", "CUSTOM ROUTE"));
 
         int totalFights = fightCount();
-        String fightText = totalFights == 0 ? "EMPTY" : totalFights + (totalFights == 1 ? " FIGHT" : " FIGHTS");
-        String summary = character.label.toUpperCase(Locale.ROOT) + "  " + fightText;
-        CompactFont.draw(canvas, summary, width - MARGIN - CompactFont.width(summary, 1), 11, 1,
+        String summary = totalFights == 0
+                ? BossRushText.msg(messages, "picker.summary_empty",
+                Map.of("character", character.label.toUpperCase(Locale.ROOT)),
+                character.label.toUpperCase(Locale.ROOT) + "  EMPTY")
+                : BossRushText.msg(messages, "picker.summary_fights",
+                Map.of("character", character.label.toUpperCase(Locale.ROOT), "count", totalFights),
+                character.label.toUpperCase(Locale.ROOT) + "  " + totalFights + (totalFights == 1 ? " FIGHT" : " FIGHTS"));
+        int summaryH = BossRushText.compactHeight(summary);
+        int summaryY = summaryH <= 7 ? 11 : Math.max(2, (HEADER_H - 2 - summaryH) / 2);
+        BossRushText.drawCompact(canvas, summary, width - MARGIN - BossRushText.compactWidth(canvas, summary), summaryY,
                 totalFights > 0 ? GOLD : MUTED);
 
         int gap = 8;
@@ -268,29 +282,40 @@ final class BossRushRoutePicker {
         int leftX = MARGIN;
         int rightX = leftX + paneW + gap;
 
-        drawPaneHeader(canvas, leftX, paneW, "BOSSES",
+        String bossesTitle = BossRushText.msg(messages, "picker.pane.bosses", "BOSSES");
+        String routeTitle = BossRushText.msg(messages, "picker.pane.route", "ROUTE");
+        int headH = Math.max(BossRushText.compactHeight(bossesTitle), BossRushText.compactHeight(routeTitle));
+        int paneHeadY = headH <= 7 ? PANE_HEAD_Y : HEADER_H + 1;
+        int paneRuleY = headH <= 7 ? PANE_RULE_Y : paneHeadY + headH + 1;
+        int listTop = headH <= 7 ? LIST_TOP : paneRuleY + 3;
+        int visibleRows = headH <= 7 ? VISIBLE_ROWS : Math.max(1, (DETAIL_RULE_Y - 3 - listTop) / ROW_H);
+
+        drawPaneHeader(canvas, leftX, paneW, paneHeadY, paneRuleY, bossesTitle,
                 catalog.isEmpty() ? "0" : (catalogCursor + 1) + "/" + catalog.size(),
                 pane == Pane.CATALOG);
-        drawPaneHeader(canvas, rightX, paneW, "ROUTE",
+        drawPaneHeader(canvas, rightX, paneW, paneHeadY, paneRuleY, routeTitle,
                 route.isEmpty() ? "0" : Math.min(routeCursor + 1, route.size()) + "/" + route.size(),
                 pane == Pane.ROUTE);
 
-        drawCatalogPane(canvas, leftX, paneW);
-        drawRoutePane(canvas, rightX, paneW, totalFights);
-        drawDetailBar(canvas, width, confirm, totalFights);
-        drawFooter(canvas, width, confirm, back);
+        drawCatalogPane(canvas, leftX, paneW, listTop, visibleRows);
+        drawRoutePane(canvas, rightX, paneW, listTop, visibleRows, totalFights, messages);
+        drawDetailBar(canvas, width, confirm, totalFights, messages);
+        drawFooter(canvas, width, confirm, back, messages);
     }
 
-    private void drawPaneHeader(SceneCanvas canvas, int x, int w, String title, String count, boolean active) {
-        CompactFont.draw(canvas, title, x + 2, PANE_HEAD_Y, 1, active ? GOLD : MUTED);
-        CompactFont.draw(canvas, count, x + w - CompactFont.width(count, 1) - 2, PANE_HEAD_Y, 1, DIM);
-        canvas.fill(x, PANE_RULE_Y, w, 1, active ? CAP_EDGE : CAP_FACE);
+    private void drawPaneHeader(SceneCanvas canvas, int x, int w, int headY, int ruleY, String title, String count, boolean active) {
+        BossRushText.drawCompact(canvas, title, x + 2, headY, active ? GOLD : MUTED);
+        int countY = headY + Math.max(0, (ruleY - 2 - headY - 7) / 2);
+        CompactFont.draw(canvas, count, x + w - CompactFont.width(count, 1) - 2, countY, 1, DIM);
+        canvas.fill(x, ruleY, w, 1, active ? CAP_EDGE : CAP_FACE);
     }
 
-    private void drawCatalogPane(SceneCanvas canvas, int x, int w) {
-        int end = Math.min(catalog.size(), catalogScroll + VISIBLE_ROWS);
-        for (int i = catalogScroll; i < end; i++) {
-            int rowY = LIST_TOP + (i - catalogScroll) * ROW_H;
+    private void drawCatalogPane(SceneCanvas canvas, int x, int w, int listTop, int visibleRows) {
+        int scroll = Math.clamp(catalogScroll, Math.max(0, catalogCursor - visibleRows + 1),
+                Math.min(catalogCursor, Math.max(0, catalog.size() - visibleRows)));
+        int end = Math.min(catalog.size(), scroll + visibleRows);
+        for (int i = scroll; i < end; i++) {
+            int rowY = listTop + (i - scroll) * ROW_H;
             var unit = catalog.get(i);
             boolean focused = pane == Pane.CATALOG && i == catalogCursor;
             boolean inRoute = BossRushCustomRoute.contains(route, unit.id());
@@ -307,32 +332,44 @@ final class BossRushRoutePicker {
                 SceneMenuChrome.icon(canvas, SceneMenuChrome.Tone.GOOD, x + w - 10, rowY + 4);
             }
         }
-        drawScrollbar(canvas, x + w + 2, catalog.size(), catalogScroll, pane == Pane.CATALOG);
+        drawScrollbar(canvas, x + w + 2, listTop, visibleRows, catalog.size(), scroll, pane == Pane.CATALOG);
     }
 
-    private void drawRoutePane(SceneCanvas canvas, int x, int w, int totalFights) {
+    private void drawRoutePane(SceneCanvas canvas, int x, int w, int listTop, int visibleRows, int totalFights, ModMessages messages) {
         if (route.isEmpty()) {
-            SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.INFO,
-                    "Add bosses on the left to build a route.", x + 2, LIST_TOP + 4, w - 4);
+            BossRushText.notice(canvas, SceneMenuChrome.Tone.INFO,
+                    BossRushText.msg(messages, "picker.empty_route", "Add bosses on the left to build a route."),
+                    x + 2, listTop + 4, w - 4, BossRushText.languageTag(messages));
             return;
         }
         int totalRows = route.size() + 1;
-        int end = Math.min(totalRows, routeScroll + VISIBLE_ROWS);
+        int scroll = Math.clamp(routeScroll, Math.max(0, routeCursor - visibleRows + 1),
+                Math.min(routeCursor, Math.max(0, totalRows - visibleRows)));
+        int end = Math.min(totalRows, scroll + visibleRows);
         int itemW = w - REMOVE_W - REMOVE_GAP;
         int numW = route.size() >= 10 ? CompactFont.width("44.", 1) + 2 : CompactFont.width("9.", 1) + 2;
-        for (int i = routeScroll; i < end; i++) {
-            int rowY = LIST_TOP + (i - routeScroll) * ROW_H;
+        for (int i = scroll; i < end; i++) {
+            int rowY = listTop + (i - scroll) * ROW_H;
             boolean focused = pane == Pane.ROUTE && i == routeCursor;
             if (i == route.size()) {
                 if (focused) {
                     SceneMenuChrome.focus(canvas, x, rowY, w, ROW_H - 1);
                 }
-                canvas.text("Start run", x + 6, rowY + 3, GOLD);
-                String fights = totalFights + (totalFights == 1 ? " fight" : " fights");
-                int fightsW = NameFont.width(fights);
-                int startRight = x + 6 + canvas.textWidth("Start run");
+                String startRunLabel = BossRushText.msg(messages, "menu.row.start_run", "Start run");
+                int startRunW = canvas.textWidth(startRunLabel);
+                if (startRunW <= w - 12) {
+                    canvas.text(startRunLabel, x + 6, rowY + 3, GOLD);
+                } else {
+                    startRunLabel = BossRushText.fitName(canvas, startRunLabel, w - 12);
+                    startRunW = BossRushText.nameWidth(canvas, startRunLabel);
+                    BossRushText.drawName(canvas, startRunLabel, x + 6, rowY + 2, GOLD);
+                }
+                String fights = BossRushText.msg(messages, "common.fights_count", Map.of("count", totalFights),
+                        totalFights + (totalFights == 1 ? " fight" : " fights"));
+                int fightsW = BossRushText.nameWidth(canvas, fights);
+                int startRight = x + 6 + startRunW;
                 if (x + w - 6 - fightsW > startRight + 6) {
-                    NameFont.draw(canvas, fights, x + w - 6 - fightsW, rowY + 2, GOLD);
+                    BossRushText.drawName(canvas, fights, x + w - 6 - fightsW, rowY + 2, GOLD);
                 }
                 continue;
             }
@@ -369,77 +406,93 @@ final class BossRushRoutePicker {
                 drawSmallCross(canvas, removeX + 5, rowY + 5, focused ? TEXT : DIM);
             }
         }
-        drawScrollbar(canvas, x + w + 2, totalRows, routeScroll, pane == Pane.ROUTE);
+        drawScrollbar(canvas, x + w + 2, listTop, visibleRows, totalRows, scroll, pane == Pane.ROUTE);
     }
 
-    private void drawDetailBar(SceneCanvas canvas, int width, String confirm, int totalFights) {
+    private void drawDetailBar(SceneCanvas canvas, int width, String confirm, int totalFights, ModMessages messages) {
         canvas.fill(MARGIN, DETAIL_RULE_Y, width - 2 * MARGIN, 1, CAP_FACE);
         String text;
         int colour = TEXT;
         if (grabbing && routeCursor < route.size()) {
-            text = "Moving " + route.get(routeCursor).label() + " - Up/Down to reorder, " + confirm + " to place";
+            String boss = route.get(routeCursor).label();
+            text = BossRushText.msg(messages, "picker.detail.moving", Map.of("boss", boss, "confirm", confirm),
+                    "Moving " + boss + " - Up/Down to reorder, " + confirm + " to place");
             colour = GOLD;
         } else if (pane == Pane.ROUTE && focusRemove && routeCursor < route.size()) {
-            text = "Remove " + route.get(routeCursor).label() + " from route";
+            String boss = route.get(routeCursor).label();
+            text = BossRushText.msg(messages, "picker.detail.remove", Map.of("boss", boss),
+                    "Remove " + boss + " from route");
             colour = AMBER;
         } else if (pane == Pane.ROUTE && routeCursor == route.size()) {
-            text = "Start custom run (" + totalFights + (totalFights == 1 ? " fight)" : " fights)");
+            text = BossRushText.msg(messages, "picker.detail.start", Map.of("count", totalFights),
+                    "Start custom run (" + totalFights + (totalFights == 1 ? " fight)" : " fights)"));
             colour = GOLD;
         } else if (pane == Pane.ROUTE && routeCursor < route.size()) {
-            text = route.get(routeCursor).detail();
+            text = route.get(routeCursor).detail(messages);
         } else if (!catalog.isEmpty()) {
-            text = catalog.get(catalogCursor).detail();
+            text = catalog.get(catalogCursor).detail(messages);
         } else {
             text = "";
         }
         int budget = width - 2 * MARGIN - 4;
-        NameFont.draw(canvas, NameFont.fit(text, budget), MARGIN + 2, DETAIL_Y, colour);
+        BossRushText.drawName(canvas, BossRushText.fitName(canvas, text, budget), MARGIN + 2, DETAIL_Y, colour);
     }
 
-    private void drawFooter(SceneCanvas canvas, int width, String confirm, String back) {
+    private void drawFooter(SceneCanvas canvas, int width, String confirm, String back, ModMessages messages) {
         SceneMenuChrome.Hint primary = null;
         SceneMenuChrome.Hint arrows = null;
         SceneMenuChrome.Hint leave;
         boolean arrowsFirst = false;
         if (grabbing) {
-            arrows = SceneMenuChrome.hint("UP/DOWN", "Move");
-            primary = SceneMenuChrome.hint(confirm, "Place");
-            leave = SceneMenuChrome.hint(back, "Cancel");
+            arrows = SceneMenuChrome.hint("UP/DOWN", BossRushText.msg(messages, "hint.move", "Move"));
+            primary = SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.place", "Place"));
+            leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.cancel", "Cancel"));
             arrowsFirst = true;
         } else if (pane == Pane.CATALOG) {
             boolean inRoute = !catalog.isEmpty() && BossRushCustomRoute.contains(route, catalog.get(catalogCursor).id());
-            primary = SceneMenuChrome.hint(confirm, inRoute ? "Remove" : "Add");
+            primary = SceneMenuChrome.hint(confirm, inRoute
+                    ? BossRushText.msg(messages, "hint.remove", "Remove")
+                    : BossRushText.msg(messages, "hint.add", "Add"));
             if (!route.isEmpty()) {
-                arrows = SceneMenuChrome.hint(ARROWS_LR, "Route");
+                arrows = SceneMenuChrome.hint(ARROWS_LR, BossRushText.msg(messages, "hint.route", "Route"));
             }
-            leave = SceneMenuChrome.hint(back, "Done");
+            leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.done", "Done"));
         } else if (focusRemove) {
-            primary = SceneMenuChrome.hint(confirm, "Remove");
-            leave = SceneMenuChrome.hint(back, "Cancel");
+            primary = SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.remove", "Remove"));
+            leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.cancel", "Cancel"));
         } else if (routeCursor == route.size()) {
-            primary = SceneMenuChrome.hint(confirm, "Start");
-            arrows = SceneMenuChrome.hint(ARROWS_LR, "Bosses");
-            leave = SceneMenuChrome.hint(back, "Done");
+            primary = SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.start", "Start"));
+            arrows = SceneMenuChrome.hint(ARROWS_LR, BossRushText.msg(messages, "hint.bosses", "Bosses"));
+            leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.done", "Done"));
         } else {
             if (canReorder(routeCursor)) {
-                primary = SceneMenuChrome.hint(confirm, "Move");
+                primary = SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.move", "Move"));
             }
-            arrows = SceneMenuChrome.hint(ARROWS_LR, "Bosses/Remove");
-            leave = SceneMenuChrome.hint(back, "Done");
+            arrows = SceneMenuChrome.hint(ARROWS_LR, BossRushText.msg(messages, "hint.bosses_remove", "Bosses/Remove"));
+            leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.done", "Done"));
         }
-        SceneMenuChrome.footer(canvas, fitFooterHints(primary, arrows, leave, arrowsFirst, width - 2 * MARGIN));
+        BossRushText.footer(canvas, fitFooterHints(canvas, primary, arrows, leave, arrowsFirst, width - 2 * MARGIN));
     }
 
     /** Drops navigation arrows first, then Back/Done, keeping the primary confirm action visible. */
     static List<SceneMenuChrome.Hint> fitFooterHints(SceneMenuChrome.Hint primary, SceneMenuChrome.Hint arrows,
                                                      SceneMenuChrome.Hint leave, boolean arrowsFirst, int budget) {
+        return fitFooterHints(null, primary, arrows, leave, arrowsFirst, budget);
+    }
+
+    static List<SceneMenuChrome.Hint> fitFooterHints(SceneCanvas canvas, SceneMenuChrome.Hint primary,
+                                                     SceneMenuChrome.Hint arrows, SceneMenuChrome.Hint leave,
+                                                     boolean arrowsFirst, int budget) {
         var full = assembleHints(primary, arrows, leave, arrowsFirst);
-        if (SceneMenuChrome.hintsWidth(full) <= budget) {
+        int fullWidth = canvas == null ? SceneMenuChrome.hintsWidth(full) : BossRushText.hintsWidth(canvas, full);
+        if (fullWidth <= budget) {
             return full;
         }
         if (arrows != null) {
             var withoutArrows = assembleHints(primary, null, leave, arrowsFirst);
-            if (!withoutArrows.isEmpty() && SceneMenuChrome.hintsWidth(withoutArrows) <= budget) {
+            int withoutWidth = canvas == null ? SceneMenuChrome.hintsWidth(withoutArrows)
+                    : BossRushText.hintsWidth(canvas, withoutArrows);
+            if (!withoutArrows.isEmpty() && withoutWidth <= budget) {
                 return withoutArrows;
             }
         }
@@ -508,13 +561,14 @@ final class BossRushRoutePicker {
         }
     }
 
-    private static void drawScrollbar(SceneCanvas canvas, int x, int total, int scroll, boolean active) {
-        if (total <= VISIBLE_ROWS) return;
-        int trackH = VISIBLE_ROWS * ROW_H;
-        canvas.fill(x, LIST_TOP, 2, trackH, CAP_FACE);
-        int thumbH = Math.max(12, trackH * VISIBLE_ROWS / total);
-        int maxScroll = total - VISIBLE_ROWS;
-        int thumbY = LIST_TOP + (trackH - thumbH) * scroll / maxScroll;
+    private static void drawScrollbar(SceneCanvas canvas, int x, int listTop, int visibleRows,
+                                      int total, int scroll, boolean active) {
+        if (total <= visibleRows) return;
+        int trackH = visibleRows * ROW_H;
+        canvas.fill(x, listTop, 2, trackH, CAP_FACE);
+        int thumbH = Math.max(12, trackH * visibleRows / total);
+        int maxScroll = total - visibleRows;
+        int thumbY = listTop + (trackH - thumbH) * scroll / maxScroll;
         canvas.fill(x, thumbY, 2, thumbH, active ? GOLD : DIM);
     }
 }

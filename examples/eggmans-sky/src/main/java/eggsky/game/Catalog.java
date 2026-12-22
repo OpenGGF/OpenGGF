@@ -1,5 +1,6 @@
 package eggsky.game;
 
+import com.openggf.mods.ModMessages;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,8 +53,10 @@ public final class Catalog {
     public static final int KIND_PRODUCT = 1;
     public static final int KIND_VALUABLE = 2;
 
-    /** An item: its name, colour, stack size, base value in rings and what it is for. */
-    public record Item(int id, String name, String code, int colour, int stack, int value, int kind, String info) {
+    /** An item: its stable key, fallback name, code, colour, stack size, base value in rings and fallback info. */
+    public record Item(int id, String key, String name, String code, int colour, int stack, int value, int kind, String info) {
+        public String nameKey() { return "item." + key + ".name"; }
+        public String infoKey() { return "item." + key + ".info"; }
     }
 
     /** {@code inCount} of {@code input} refines into {@code outCount} of {@code output}. */
@@ -95,7 +98,9 @@ public final class Catalog {
      * {@code count * n} of {@code material}. {@code where} is 0 for the Egg Mobile's own tools,
      * 1 for its space systems.
      */
-    public record Tech(int id, String name, String info, int max, int shards, int material, int count, int where) {
+    public record Tech(int id, String key, String name, String info, int max, int shards, int material, int count, int where) {
+        public String nameKey() { return "tech." + key + ".name"; }
+        public String infoKey() { return "tech." + key + ".info"; }
     }
 
     private final Item[] items = new Item[MAX_ITEM];
@@ -104,41 +109,41 @@ public final class Catalog {
     private final Tech[] techs = new Tech[TECH_COUNT];
 
     public Catalog() {
-        item(CARBON, "Carbon", "C", 0xFF48C048, 250, 7, KIND_ELEMENT, "Harvested from plants. Refines into Condensed Carbon.");
-        item(CONDENSED_CARBON, "Condensed Carbon", "C+", 0xFF20A060, 250, 24, KIND_ELEMENT, "Dense carbon for antimatter and gels.");
-        item(FERRITE, "Ferrite Dust", "Fe", 0xFFB4B4B4, 250, 14, KIND_ELEMENT, "Mined from rock and terrain.");
-        item(PURE_FERRITE, "Pure Ferrite", "Fe+", 0xFFD8D8E8, 250, 28, KIND_ELEMENT, "Refined ferrite for plating and fuel.");
-        item(MAGNETISED_FERRITE, "Magnetised Ferrite", "Fe++", 0xFF9090FF, 250, 82, KIND_ELEMENT, "Hyperdrive-grade metal.");
-        item(OXYGEN, "Oxygen", "O2", 0xFFE04848, 250, 34, KIND_ELEMENT, "From oxygen plants. Recharges life support.");
-        item(SODIUM, "Sodium", "Na", 0xFFF0C030, 250, 41, KIND_ELEMENT, "From sodium plants. Recharges hazard protection.");
-        item(DIHYDROGEN, "Di-hydrogen", "H", 0xFF4890FF, 250, 34, KIND_ELEMENT, "Blue crystals. Fuels launches.");
-        item(DIHYDROGEN_JELLY, "Di-hydrogen Jelly", "H+", 0xFF2060E0, 250, 120, KIND_ELEMENT, "Refined launch-fuel base.");
-        item(COBALT, "Cobalt", "Co", 0xFF3070D0, 250, 198, KIND_ELEMENT, "Found deep in caves. Ion batteries.");
-        item(GOLD, "Gold", "Au", 0xFFFFD040, 250, 202, KIND_VALUABLE, "Precious metal. Sells well.");
-        item(SILVER, "Silver", "Ag", 0xFFE0E0F0, 250, 101, KIND_VALUABLE, "Precious metal. Sells well.");
-        item(COPPER, "Copper", "Cu", 0xFFE08840, 250, 110, KIND_ELEMENT, "Yellow-star metal. Refines to Chromatic Metal.");
-        item(CADMIUM, "Cadmium", "Cd", 0xFFE03030, 250, 234, KIND_ELEMENT, "Red-star metal. Rich chromatic yield.");
-        item(EMERIL, "Emeril", "Em", 0xFF30E080, 250, 275, KIND_ELEMENT, "Green-star metal. Richer still.");
-        item(INDIUM, "Indium", "In", 0xFF30C0FF, 250, 464, KIND_ELEMENT, "Blue-star metal. The richest.");
-        item(CHROMATIC_METAL, "Chromatic Metal", "Cr", 0xFFFF80E0, 250, 245, KIND_ELEMENT, "Shifting metal for warp tech.");
-        item(STORM_CRYSTAL, "Storm Crystal", "SC", 0xFFC0F0FF, 10, 3500, KIND_VALUABLE, "Grows only during storms. Very valuable.");
-        item(BADNIK_SCRAP, "Badnik Scrap", "Bx", 0xFF808890, 250, 60, KIND_ELEMENT, "Salvaged robot parts.");
-        item(ECHIDNA_RELIC, "Echidna Relic", "Rl", 0xFFE0A030, 10, 4200, KIND_VALUABLE, "An ancient artifact from the ruins.");
-        item(SOLANIUM, "Solanium", "So", 0xFFFF7040, 250, 70, KIND_ELEMENT, "Heat-loving plant matter.");
-        item(FROST_CRYSTAL, "Frost Crystal", "Fr", 0xFFA0E0FF, 250, 12, KIND_ELEMENT, "Ice-bound mineral.");
-        item(FUNGAL_MOULD, "Fungal Mould", "Mo", 0xFF90C030, 250, 16, KIND_ELEMENT, "Toxic growth.");
-        item(GAMMA_ROOT, "Gamma Root", "Gr", 0xFFC0FF40, 250, 16, KIND_ELEMENT, "Radioactive tuber.");
-        item(STAR_BULB, "Star Bulb", "Sb", 0xFFFF60C0, 250, 32, KIND_ELEMENT, "Exotic glowing seed.");
-        item(EGG_FUEL, "Egg Fuel", "EF", 0xFFFF9020, 10, 450, KIND_PRODUCT, "Fills the launch thrusters.");
-        item(LIFE_GEL, "Life Support Gel", "LG", 0xFFFF6080, 10, 200, KIND_PRODUCT, "Fully recharges life support.");
-        item(ION_BATTERY, "Ion Battery", "IB", 0xFF60A0FF, 10, 600, KIND_PRODUCT, "Fully recharges hazard protection.");
-        item(ANTIMATTER, "Antimatter", "AM", 0xFFFF40FF, 10, 5233, KIND_PRODUCT, "Unstable matter for warp cells.");
-        item(ANTIMATTER_HOUSING, "Antimatter Housing", "AH", 0xFFC080FF, 10, 1240, KIND_PRODUCT, "Contains antimatter.");
-        item(WARP_CELL, "Warp Cell", "WC", 0xFF80FFFF, 10, 46750, KIND_PRODUCT, "Powers one hyperdrive jump.");
-        item(METAL_PLATING, "Metal Plating", "MP", 0xFFA0A8C0, 10, 800, KIND_PRODUCT, "Repairs the Egg Mobile's hull.");
-        item(BADNIK_CORE, "Badnik Core", "BC", 0xFFFF4040, 10, 3000, KIND_PRODUCT, "A robot's heart. Used in advanced tech.");
-        item(STARSHIP_REPAIR, "Repair Kit", "RK", 0xFF60FF60, 10, 1500, KIND_PRODUCT, "Repairs damaged systems instantly.");
-        item(SHIELD_CELL, "Shield Cell", "SH", 0xFF40FFC0, 10, 900, KIND_PRODUCT, "Recharges the deflector in flight.");
+        item(CARBON, "carbon", "Carbon", "C", 0xFF48C048, 250, 7, KIND_ELEMENT, "Harvested from plants. Refines into Condensed Carbon.");
+        item(CONDENSED_CARBON, "condensed_carbon", "Condensed Carbon", "C+", 0xFF20A060, 250, 24, KIND_ELEMENT, "Dense carbon for antimatter and gels.");
+        item(FERRITE, "ferrite", "Ferrite Dust", "Fe", 0xFFB4B4B4, 250, 14, KIND_ELEMENT, "Mined from rock and terrain.");
+        item(PURE_FERRITE, "pure_ferrite", "Pure Ferrite", "Fe+", 0xFFD8D8E8, 250, 28, KIND_ELEMENT, "Refined ferrite for plating and fuel.");
+        item(MAGNETISED_FERRITE, "magnetised_ferrite", "Magnetised Ferrite", "Fe++", 0xFF9090FF, 250, 82, KIND_ELEMENT, "Hyperdrive-grade metal.");
+        item(OXYGEN, "oxygen", "Oxygen", "O2", 0xFFE04848, 250, 34, KIND_ELEMENT, "From oxygen plants. Recharges life support.");
+        item(SODIUM, "sodium", "Sodium", "Na", 0xFFF0C030, 250, 41, KIND_ELEMENT, "From sodium plants. Recharges hazard protection.");
+        item(DIHYDROGEN, "dihydrogen", "Di-hydrogen", "H", 0xFF4890FF, 250, 34, KIND_ELEMENT, "Blue crystals. Fuels launches.");
+        item(DIHYDROGEN_JELLY, "dihydrogen_jelly", "Di-hydrogen Jelly", "H+", 0xFF2060E0, 250, 120, KIND_ELEMENT, "Refined launch-fuel base.");
+        item(COBALT, "cobalt", "Cobalt", "Co", 0xFF3070D0, 250, 198, KIND_ELEMENT, "Found deep in caves. Ion batteries.");
+        item(GOLD, "gold", "Gold", "Au", 0xFFFFD040, 250, 202, KIND_VALUABLE, "Precious metal. Sells well.");
+        item(SILVER, "silver", "Silver", "Ag", 0xFFE0E0F0, 250, 101, KIND_VALUABLE, "Precious metal. Sells well.");
+        item(COPPER, "copper", "Copper", "Cu", 0xFFE08840, 250, 110, KIND_ELEMENT, "Yellow-star metal. Refines to Chromatic Metal.");
+        item(CADMIUM, "cadmium", "Cadmium", "Cd", 0xFFE03030, 250, 234, KIND_ELEMENT, "Red-star metal. Rich chromatic yield.");
+        item(EMERIL, "emeril", "Emeril", "Em", 0xFF30E080, 250, 275, KIND_ELEMENT, "Green-star metal. Richer still.");
+        item(INDIUM, "indium", "Indium", "In", 0xFF30C0FF, 250, 464, KIND_ELEMENT, "Blue-star metal. The richest.");
+        item(CHROMATIC_METAL, "chromatic_metal", "Chromatic Metal", "Cr", 0xFFFF80E0, 250, 245, KIND_ELEMENT, "Shifting metal for warp tech.");
+        item(STORM_CRYSTAL, "storm_crystal", "Storm Crystal", "SC", 0xFFC0F0FF, 10, 3500, KIND_VALUABLE, "Grows only during storms. Very valuable.");
+        item(BADNIK_SCRAP, "badnik_scrap", "Badnik Scrap", "Bx", 0xFF808890, 250, 60, KIND_ELEMENT, "Salvaged robot parts.");
+        item(ECHIDNA_RELIC, "echidna_relic", "Echidna Relic", "Rl", 0xFFE0A030, 10, 4200, KIND_VALUABLE, "An ancient artifact from the ruins.");
+        item(SOLANIUM, "solanium", "Solanium", "So", 0xFFFF7040, 250, 70, KIND_ELEMENT, "Heat-loving plant matter.");
+        item(FROST_CRYSTAL, "frost_crystal", "Frost Crystal", "Fr", 0xFFA0E0FF, 250, 12, KIND_ELEMENT, "Ice-bound mineral.");
+        item(FUNGAL_MOULD, "fungal_mould", "Fungal Mould", "Mo", 0xFF90C030, 250, 16, KIND_ELEMENT, "Toxic growth.");
+        item(GAMMA_ROOT, "gamma_root", "Gamma Root", "Gr", 0xFFC0FF40, 250, 16, KIND_ELEMENT, "Radioactive tuber.");
+        item(STAR_BULB, "star_bulb", "Star Bulb", "Sb", 0xFFFF60C0, 250, 32, KIND_ELEMENT, "Exotic glowing seed.");
+        item(EGG_FUEL, "egg_fuel", "Egg Fuel", "EF", 0xFFFF9020, 10, 450, KIND_PRODUCT, "Fills the launch thrusters.");
+        item(LIFE_GEL, "life_gel", "Life Support Gel", "LG", 0xFFFF6080, 10, 200, KIND_PRODUCT, "Fully recharges life support.");
+        item(ION_BATTERY, "ion_battery", "Ion Battery", "IB", 0xFF60A0FF, 10, 600, KIND_PRODUCT, "Fully recharges hazard protection.");
+        item(ANTIMATTER, "antimatter", "Antimatter", "AM", 0xFFFF40FF, 10, 5233, KIND_PRODUCT, "Unstable matter for warp cells.");
+        item(ANTIMATTER_HOUSING, "antimatter_housing", "Antimatter Housing", "AH", 0xFFC080FF, 10, 1240, KIND_PRODUCT, "Contains antimatter.");
+        item(WARP_CELL, "warp_cell", "Warp Cell", "WC", 0xFF80FFFF, 10, 46750, KIND_PRODUCT, "Powers one hyperdrive jump.");
+        item(METAL_PLATING, "metal_plating", "Metal Plating", "MP", 0xFFA0A8C0, 10, 800, KIND_PRODUCT, "Repairs the Egg Mobile's hull.");
+        item(BADNIK_CORE, "badnik_core", "Badnik Core", "BC", 0xFFFF4040, 10, 3000, KIND_PRODUCT, "A robot's heart. Used in advanced tech.");
+        item(STARSHIP_REPAIR, "starship_repair", "Repair Kit", "RK", 0xFF60FF60, 10, 1500, KIND_PRODUCT, "Repairs damaged systems instantly.");
+        item(SHIELD_CELL, "shield_cell", "Shield Cell", "SH", 0xFF40FFC0, 10, 900, KIND_PRODUCT, "Recharges the deflector in flight.");
 
         refines.add(new Refine(CARBON, 2, CONDENSED_CARBON, 1));
         refines.add(new Refine(FERRITE, 1, PURE_FERRITE, 1));
@@ -169,33 +174,33 @@ public final class Catalog {
         recipe(STARSHIP_REPAIR, 1, METAL_PLATING, 1, SODIUM, 20, 0, 0);
         recipe(SHIELD_CELL, 1, SODIUM, 30, PURE_FERRITE, 15, 0, 0);
 
-        tech(T_HULL, "Hull Plating", "+25 hull per level", 5, 80, METAL_PLATING, 1, 0);
-        tech(T_SHIELD, "Egg Barrier", "Personal shield; faster recharge", 4, 120, SODIUM, 40, 0);
-        tech(T_LIFE, "Life Support Tank", "+30% life support", 4, 90, OXYGEN, 30, 0);
-        tech(T_HAZARD, "Hazard Shielding", "Hazards drain 25% slower", 4, 110, SODIUM, 30, 0);
-        tech(T_BEAM, "Mining Laser Power", "Mine 35% faster", 5, 100, CHROMATIC_METAL, 15, 0);
-        tech(T_COOLER, "Laser Coolant", "Laser heats 30% slower", 4, 80, COBALT, 10, 0);
-        tech(T_SCANNER, "Scanner Range", "Wider scan pulse, faster analysis", 4, 70, CARBON, 60, 0);
-        tech(T_SURVEY, "Survey Bonus", "+40% rings from discoveries", 4, 140, CHROMATIC_METAL, 20, 0);
-        tech(T_JETS, "Hover Jets", "+35% jet energy", 4, 90, DIHYDROGEN, 40, 0);
-        tech(T_THRUSTERS, "Thrusters", "+15% speed", 4, 100, PURE_FERRITE, 40, 0);
-        tech(T_CARGO, "Cargo Pod", "+4 inventory slots", 6, 150, MAGNETISED_FERRITE, 10, 0);
-        tech(T_BLASTER, "Egg Blaster", "Holding fire also shoots bolts", 4, 160, BADNIK_SCRAP, 30, 0);
-        tech(T_SHAPER, "Terrain Shaper", "The laser digs through terrain", 3, 120, PURE_FERRITE, 30, 0);
-        tech(T_AUTO, "Auto Recharger", "Uses oxygen and sodium automatically", 1, 200, BADNIK_CORE, 1, 0);
-        tech(T_MAGNET, "Ring Magnet", "Pulls rings and loot from further away", 3, 60, GOLD, 5, 0);
-        tech(T_CLOAK, "Sentinel Jammer", "Wanted level rises 30% slower", 3, 180, BADNIK_CORE, 1, 0);
-        tech(T_PULSE, "Pulse Engine", "+25% space speed", 4, 100, DIHYDROGEN_JELLY, 3, 1);
-        tech(T_DEFLECTOR, "Deflector", "+40% ship shield", 4, 110, SODIUM, 50, 1);
-        tech(T_CANNON, "Photon Cannon", "+40% ship damage", 4, 120, CHROMATIC_METAL, 25, 1);
-        tech(T_HYPERDRIVE, "Hyperdrive Range", "+120 light years per jump", 5, 200, MAGNETISED_FERRITE, 15, 1);
-        tech(T_RED_DRIVE, "Cadmium Drive", "Warp to red stars", 1, 400, CADMIUM, 100, 1);
-        tech(T_GREEN_DRIVE, "Emeril Drive", "Warp to green stars", 1, 700, EMERIL, 150, 1);
-        tech(T_BLUE_DRIVE, "Indium Drive", "Warp to blue stars", 1, 1100, INDIUM, 150, 1);
+        tech(T_HULL, "hull", "Hull Plating", "+25 hull per level", 5, 80, METAL_PLATING, 1, 0);
+        tech(T_SHIELD, "shield", "Egg Barrier", "Personal shield; faster recharge", 4, 120, SODIUM, 40, 0);
+        tech(T_LIFE, "life", "Life Support Tank", "+30% life support", 4, 90, OXYGEN, 30, 0);
+        tech(T_HAZARD, "hazard", "Hazard Shielding", "Hazards drain 25% slower", 4, 110, SODIUM, 30, 0);
+        tech(T_BEAM, "beam", "Mining Laser Power", "Mine 35% faster", 5, 100, CHROMATIC_METAL, 15, 0);
+        tech(T_COOLER, "cooler", "Laser Coolant", "Laser heats 30% slower", 4, 80, COBALT, 10, 0);
+        tech(T_SCANNER, "scanner", "Scanner Range", "Wider scan pulse, faster analysis", 4, 70, CARBON, 60, 0);
+        tech(T_SURVEY, "survey", "Survey Bonus", "+40% rings from discoveries", 4, 140, CHROMATIC_METAL, 20, 0);
+        tech(T_JETS, "jets", "Hover Jets", "+35% jet energy", 4, 90, DIHYDROGEN, 40, 0);
+        tech(T_THRUSTERS, "thrusters", "Thrusters", "+15% speed", 4, 100, PURE_FERRITE, 40, 0);
+        tech(T_CARGO, "cargo", "Cargo Pod", "+4 inventory slots", 6, 150, MAGNETISED_FERRITE, 10, 0);
+        tech(T_BLASTER, "blaster", "Egg Blaster", "Holding fire also shoots bolts", 4, 160, BADNIK_SCRAP, 30, 0);
+        tech(T_SHAPER, "shaper", "Terrain Shaper", "The laser digs through terrain", 3, 120, PURE_FERRITE, 30, 0);
+        tech(T_AUTO, "auto", "Auto Recharger", "Uses oxygen and sodium automatically", 1, 200, BADNIK_CORE, 1, 0);
+        tech(T_MAGNET, "magnet", "Ring Magnet", "Pulls rings and loot from further away", 3, 60, GOLD, 5, 0);
+        tech(T_CLOAK, "cloak", "Sentinel Jammer", "Wanted level rises 30% slower", 3, 180, BADNIK_CORE, 1, 0);
+        tech(T_PULSE, "pulse", "Pulse Engine", "+25% space speed", 4, 100, DIHYDROGEN_JELLY, 3, 1);
+        tech(T_DEFLECTOR, "deflector", "Deflector", "+40% ship shield", 4, 110, SODIUM, 50, 1);
+        tech(T_CANNON, "cannon", "Photon Cannon", "+40% ship damage", 4, 120, CHROMATIC_METAL, 25, 1);
+        tech(T_HYPERDRIVE, "hyperdrive", "Hyperdrive Range", "+120 light years per jump", 5, 200, MAGNETISED_FERRITE, 15, 1);
+        tech(T_RED_DRIVE, "red_drive", "Cadmium Drive", "Warp to red stars", 1, 400, CADMIUM, 100, 1);
+        tech(T_GREEN_DRIVE, "green_drive", "Emeril Drive", "Warp to green stars", 1, 700, EMERIL, 150, 1);
+        tech(T_BLUE_DRIVE, "blue_drive", "Indium Drive", "Warp to blue stars", 1, 1100, INDIUM, 150, 1);
     }
 
-    private void item(int id, String name, String code, int colour, int stack, int value, int kind, String info) {
-        items[id] = new Item(id, name, code, colour, stack, value, kind, info);
+    private void item(int id, String key, String name, String code, int colour, int stack, int value, int kind, String info) {
+        items[id] = new Item(id, key, name, code, colour, stack, value, kind, info);
     }
 
     private void recipe(int output, int outCount, int a, int ac, int b, int bc, int c, int cc) {
@@ -215,8 +220,8 @@ public final class Catalog {
         recipes.add(new Recipe(output, outCount, in, counts));
     }
 
-    private void tech(int id, String name, String info, int max, int shards, int material, int count, int where) {
-        techs[id] = new Tech(id, name, info, max, shards, material, count, where);
+    private void tech(int id, String key, String name, String info, int max, int shards, int material, int count, int where) {
+        techs[id] = new Tech(id, key, name, info, max, shards, material, count, where);
     }
 
     public Item item(int id) {
@@ -226,6 +231,30 @@ public final class Catalog {
     public String name(int id) {
         Item item = item(id);
         return item == null ? "?" : item.name();
+    }
+
+    public String name(ModMessages m, int id) {
+        Item item = item(id);
+        if (item == null) return "?";
+        return m == null ? item.name() : m.text(item.nameKey());
+    }
+
+    public String info(ModMessages m, int id) {
+        Item item = item(id);
+        if (item == null) return "";
+        return m == null ? item.info() : m.text(item.infoKey());
+    }
+
+    public String techName(ModMessages m, int id) {
+        Tech t = tech(id);
+        if (t == null) return "?";
+        return m == null ? t.name() : m.text(t.nameKey());
+    }
+
+    public String techInfo(ModMessages m, int id) {
+        Tech t = tech(id);
+        if (t == null) return "";
+        return m == null ? t.info() : m.text(t.infoKey());
     }
 
     public List<Refine> refines() {

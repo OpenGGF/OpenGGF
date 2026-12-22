@@ -1,5 +1,6 @@
 package openggf.timeattack;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.net.identity.PlayerAppearance;
 
 import java.util.List;
@@ -11,22 +12,26 @@ import java.util.List;
  */
 public final class LookPresets {
     /** One preset; {@code baseColour} is {@link PlayerAppearance#NO_BASE_COLOUR} for Classic. */
-    public record Preset(String name, int baseColour) { }
+    public record Preset(String id, String name, int baseColour) {
+        public Preset(String name, int baseColour) {
+            this(name.toLowerCase(java.util.Locale.ROOT), name, baseColour);
+        }
+    }
 
     private LookPresets() { }
 
     public static List<Preset> all() {
         return List.of(
-                new Preset("Classic", PlayerAppearance.NO_BASE_COLOUR),
-                new Preset("Crimson", 0x022E),
-                new Preset("Ember", 0x006E),
-                new Preset("Gold", 0x00CE),
-                new Preset("Emerald", 0x04C2),
-                new Preset("Teal", 0x0AA0),
-                new Preset("Azure", 0x0E62),
-                new Preset("Violet", 0x0E46),
-                new Preset("Rose", 0x0A6E),
-                new Preset("Silver", 0x0AAA));
+                new Preset("classic", "Classic", PlayerAppearance.NO_BASE_COLOUR),
+                new Preset("crimson", "Crimson", 0x022E),
+                new Preset("ember", "Ember", 0x006E),
+                new Preset("gold", "Gold", 0x00CE),
+                new Preset("emerald", "Emerald", 0x04C2),
+                new Preset("teal", "Teal", 0x0AA0),
+                new Preset("azure", "Azure", 0x0E62),
+                new Preset("violet", "Violet", 0x0E46),
+                new Preset("rose", "Rose", 0x0A6E),
+                new Preset("silver", "Silver", 0x0AAA));
     }
 
     /** The preset with {@code baseColour}, or null when the colour is the player's own. */
@@ -34,13 +39,26 @@ public final class LookPresets {
         return all().stream().filter(preset -> preset.baseColour() == baseColour).findFirst().orElse(null);
     }
 
+    /** Localized preset name via {@code messages}. */
+    public static String name(Preset preset, ModMessages messages) {
+        return messages == null ? preset.name() : messages.text("look.preset." + preset.id());
+    }
+
     /** What a settings row shows for a look: the preset name, "Custom colour" or "Custom palette". */
     public static String label(TimeAttackSettings settings, String gameId, String character) {
-        if (settings.lookBase() == PlayerAppearance.NO_BASE_COLOUR) return "Classic";
+        return label(settings, gameId, character, null);
+    }
+
+    /** Localized look label via {@code messages}. */
+    public static String label(TimeAttackSettings settings, String gameId, String character, ModMessages messages) {
+        if (settings.lookBase() == PlayerAppearance.NO_BASE_COLOUR) {
+            return messages == null ? "Classic" : messages.text("look.preset.classic");
+        }
         if (gameId != null && character != null && settings.customPalette(gameId, character) != null) {
-            return "Custom palette";
+            return messages == null ? "Custom palette" : messages.text("look.custom_palette");
         }
         Preset preset = forBase(settings.lookBase());
-        return preset != null ? preset.name() : "Custom colour";
+        if (preset != null) return name(preset, messages);
+        return messages == null ? "Custom colour" : messages.text("look.custom_colour");
     }
 }

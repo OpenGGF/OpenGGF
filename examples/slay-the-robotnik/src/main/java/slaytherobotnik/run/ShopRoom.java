@@ -179,7 +179,7 @@ public final class ShopRoom implements Room {
         if (removalUsed || state.rings() < removalPrice() || state.removableCards().isEmpty()) {
             return false;
         }
-        run.openDeckChoice(new DeckChoice("Choose a card to remove.", state.removableCards(), 0, 1,
+        run.openDeckChoice(new DeckChoice(slaytherobotnik.core.Msg.of("choice.remove", "count", 1), state.removableCards(), 0, 1,
                 DeckChoice.REMOVE, chosen -> {
                     if (chosen.isEmpty()) {
                         return;

@@ -41,7 +41,7 @@ class TestCompetitionRouteEditor {
                     RouteCodec.formatManifest(route.manifest(), name + ".script"));
             var workspace = new RouteTapeWorkspace(new RouteTapeWorkspace.Host() { });
             workspace.open(Path.of(stem + ".route.json"));
-            assertTrue(workspace.nativeFacts().stream().noneMatch(f -> f[0].equals("PROVISIONAL")));
+            assertTrue(workspace.nativeFacts().stream().noneMatch(f -> f[0].equals(com.openggf.i18n.UiMessages.text("editor.route_tape.fact_provisional"))));
             assertTrue(workspace.exportBlocker().isEmpty());
             assertTrue(workspace.nativeFacts().stream().anyMatch(f -> f[1].contains("slot-in-use-in-view")));
             Path movie=dir.resolve(name+".bk2");
@@ -53,9 +53,9 @@ class TestCompetitionRouteEditor {
             assertTrue(route.manifest().qualification().stream().anyMatch(q ->
                     q.scope()==ReplayScope.BIZHAWK && q.passed() && !q.coverage().isEmpty()));
             assertEquals(route.checks().startRow(), workspace.immutablePrefixRows());
-            if (name.endsWith("prefix")) assertTrue(workspace.goalRows().stream().anyMatch(row -> row.player().equals("P1")));
+            if (name.endsWith("prefix")) assertTrue(workspace.goalRows().stream().anyMatch(row -> row.pad().equals("P1")));
             if (name.endsWith("flip")) {
-                assertTrue(workspace.goalRows().stream().anyMatch(row -> row.player().equals("P2")));
+                assertTrue(workspace.goalRows().stream().anyMatch(row -> row.pad().equals("P2")));
                 workspace.setCursor(route.tape().size()-1);
                 assertTrue(workspace.timeline().runs().stream().anyMatch(run ->
                         RouteTapeTimeline.TRACKS.get(run.track()).slot() == PlayerSlot.P2));
@@ -70,6 +70,6 @@ class TestCompetitionRouteEditor {
         workspace.setGoals(new GoalProgram(Guard.NONE, List.of(Leg.of("both", new RouteGoal.Achieve(
                 new SamplePredicate.All(List.of(new SamplePredicate.PlayerIn(PlayerSlot.P1, region),
                         new SamplePredicate.PlayerIn(PlayerSlot.P2, region)))), 10))));
-        assertEquals("Both", workspace.goalRows().getFirst().player());
+        assertEquals(RouteTapeWorkspace.BOTH_PADS, workspace.goalRows().getFirst().pad());
     }
 }

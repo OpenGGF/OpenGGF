@@ -9,6 +9,8 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestMasterConfig {
@@ -31,6 +33,49 @@ class TestMasterConfig {
         Files.writeString(yaml, "chatModeLimit: anything\n");
         assertThrows(IOException.class, () -> MasterConfig.load(yaml));
         assertThrows(IllegalArgumentException.class, () -> defaults.relayChatMode("anything"));
+    }
+
+    @Test
+    void oneFailedCheckNeverSoftBansAndTheWindowIsConfigurable(@TempDir Path dir) throws Exception {
+        MasterConfig defaults = MasterConfig.defaults();
+        assertEquals(2, defaults.softBanFailedChecks());
+        assertEquals(30, defaults.softBanWindowDays());
+        Path yaml = dir.resolve("master.yaml");
+        Files.writeString(yaml, "softBanFailedChecks: 3\nsoftBanWindowDays: 7\n");
+        MasterConfig custom = MasterConfig.load(yaml);
+        assertEquals(3, custom.softBanFailedChecks());
+        assertEquals(7, custom.softBanWindowDays());
+        assertEquals(3, custom.withOfficialRooms(java.util.List.of()).softBanFailedChecks());
+        Files.writeString(yaml, "softBanFailedChecks: 0\nsoftBanWindowDays: -1\n");
+        assertEquals(2, MasterConfig.load(yaml).softBanFailedChecks());
+        assertEquals(30, MasterConfig.load(yaml).softBanWindowDays());
+        Files.writeString(yaml, "softBanFailedChecks: 1\n");
+        assertThrows(IOException.class, () -> MasterConfig.load(yaml));
+    }
+
+    @Test
+    void shippedExampleIsTheCasualRelayLaunchModeWithTlsAndNoWorkers(@TempDir Path dir)
+            throws Exception {
+        MasterConfig defaults = MasterConfig.defaults();
+        assertFalse(defaults.plaintextForTest());
+        assertNull(defaults.verifierRegistrationToken(), "worker registration is off by default");
+
+        // Load the operator example exactly as shipped, with its admin token file beside it.
+        String example = Files.readString(Path.of("racing/deploy/master.example.yaml"));
+        assertTrue(example.contains("adminTokenFile: /run/secrets/admin_token"), example);
+        Path yaml = dir.resolve("master.yaml");
+        Files.writeString(yaml, example.replace("/run/secrets/admin_token", "admin.secret"));
+        Files.writeString(dir.resolve("admin.secret"), "operator-admin-token\n");
+        MasterConfig shipped = MasterConfig.load(yaml);
+
+        assertFalse(shipped.plaintextForTest());
+        assertEquals("/config/fullchain.pem", shipped.tlsCertPath());
+        assertEquals("/run/secrets/tls_key", shipped.tlsKeyPath());
+        assertEquals("QUICK_CHAT", shipped.chatModeLimit());
+        assertTrue(shipped.verifierRegistrationToken() == null
+                || shipped.verifierRegistrationToken().isBlank(), "verifier registration enabled");
+        assertEquals(TrustLadder.Thresholds.defaults(), shipped.thresholds(),
+                "the launch keeps the default hosting thresholds for everyone");
     }
 
     @Test

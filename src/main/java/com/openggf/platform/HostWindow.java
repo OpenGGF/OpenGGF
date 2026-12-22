@@ -67,6 +67,10 @@ public interface HostWindow extends AutoCloseable {
     void requestExit();
     default boolean focused() { return true; }
     default boolean iconified() { return false; }
+    /** False when this host cannot read the active keyboard layout. */
+    default boolean namesKeys() { return false; }
+    /** The text an engine key code types without modifiers in the current layout, or null. */
+    default String keyName(int key) { return null; }
     default String readClipboard() { return null; }
     default boolean writeClipboard(String text) { return false; }
     default TextInput textInput(Supplier<TextViewport> viewport) { return new TextInput() {

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -33,7 +34,7 @@ import java.util.List;
  * the X axis, shake for 16 frames, then switch to {@code MoveTouchChkDel}.
  */
 public class IczIceSpikesObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, TouchResponseProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, SolidObjectProvider, TouchResponseProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -256,8 +257,10 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
     }
 
     public static final class SpikeHurtChild extends AbstractObjectInstance
-            implements TouchResponseProvider, RewindRecreatable {
+            implements BreakableSpikes, TouchResponseProvider, RewindRecreatable {
         private IczIceSpikesObjectInstance parent;
+
+        @Override public IczIceSpikesObjectInstance spikeBody() { return parent; }
         // Non-final so the generic rewind field capturer reapplies the captured
         // (spawn-derived) values after the recreate hook rebuilds this child; the hook
         // already passes them via the ctor, so this is idempotent.

@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "mod.name": "Second Strike",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager and patch list. Brand-like title."
+  },
+  "mod.description": "An experimental Sonic 3 & Knuckles hard-mode layer with cooperative enemies, scarce ring routes and remixed native attacks. Authored content focuses on Angel Island and the early campaign.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "title.badge": "SECOND STRIKE",
+  "@title.badge": {
+    "description": "Small identity badge shown at the bottom of the Sonic 3 & Knuckles title screen."
+  }
+}

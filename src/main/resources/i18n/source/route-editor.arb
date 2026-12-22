@@ -1375,5 +1375,191 @@
   "editor.route_tape.title_unsaved": "Unsaved route edits",
   "@editor.route_tape.title_unsaved": {
     "description": "Route tape editor: Unsaved route edits"
+  },
+  "editor.route_tape.job.starting": "Starting the route worker",
+  "@editor.route_tape.job.starting": {
+    "description": "Route tape editor status while the background worker process that replays a route starts."
+  },
+  "editor.route_tape.job.replaying": "Replaying the route",
+  "@editor.route_tape.job.replaying": {
+    "description": "Route tape editor status while the worker replays the route tape through the level."
+  },
+  "editor.route_tape.job.cancelled": "Route job cancelled",
+  "@editor.route_tape.job.cancelled": {
+    "description": "Route tape editor status after the author cancelled the route worker."
+  },
+  "editor.route_tape.edit_leg": "Edit {leg}",
+  "@editor.route_tape.edit_leg": {
+    "description": "Route tape goal editor: menu action and form title for editing one goal leg. leg is the leg's authored identifier and stays exact.",
+    "placeholders": {
+      "leg": {
+        "type": "String",
+        "example": "boss-arena"
+      }
+    }
+  },
+  "editor.route_tape.field_leg": "Leg",
+  "@editor.route_tape.field_leg": {
+    "description": "Route tape goal form field label: the text definition of one goal leg (a stage of the route's goals)."
+  },
+  "editor.route_tape.fact_provisional": "PROVISIONAL",
+  "@editor.route_tape.fact_provisional": {
+    "description": "Route tape details: label of the fact explaining why this route is provisional and cannot be exported yet. Short capitals label before a colon and the reason."
+  },
+  "editor.route_tape.fact_native_inlet": "Native inlet",
+  "@editor.route_tape.fact_native_inlet": {
+    "description": "Route tape details: label of one native inlet fact, a point where the engine tape joins a recorded native (BizHawk) movie."
+  },
+  "editor.route_tape.native_inlet_value": "engine [{from},{to}) → {movie} through {rows}",
+  "@editor.route_tape.native_inlet_value": {
+    "description": "Route tape details value for a native inlet: the engine row range [from,to) joins the native movie at its row count. engine is the fact source name; from, to and rows are row numbers and movie is the exact movie path; keep the interval brackets.",
+    "placeholders": {
+      "from": {
+        "type": "String",
+        "example": "120"
+      },
+      "to": {
+        "type": "String",
+        "example": "480"
+      },
+      "movie": {
+        "type": "String",
+        "example": "routes/aiz1.bk2"
+      },
+      "rows": {
+        "type": "String",
+        "example": "512"
+      }
+    }
+  },
+  "editor.route_tape.bizhawk_passed": "BIZHAWK · Passed",
+  "@editor.route_tape.bizhawk_passed": {
+    "description": "Route tape summary chip: the latest BizHawk (native emulator) check of the current rows passed. BIZHAWK is the fact source name, paired with ENGINE."
+  },
+  "editor.route_tape.bizhawk_diverged": "BIZHAWK · Diverged",
+  "@editor.route_tape.bizhawk_diverged": {
+    "description": "Route tape summary chip: the latest BizHawk (native emulator) check of the current rows diverged from the engine. BIZHAWK is the fact source name, paired with ENGINE."
+  },
+  "editor.route_tape.pads_both": "Both",
+  "@editor.route_tape.pads_both": {
+    "description": "Route tape goal chip and leg-form choice: the goal concerns both controller pads (P1 and P2). Keep it very short; it sits in a small chip beside P1/P2."
+  },
+  "editor.route_tape.goal_wait": "Wait {rows, plural, one {# neutral row} other {# neutral rows}}",
+  "@editor.route_tape.goal_wait": {
+    "description": "Route tape goal summary: wait this many input rows with no buttons held. rows is a row count.",
+    "placeholders": {
+      "rows": {
+        "type": "int",
+        "example": "60"
+      }
+    }
+  },
+  "editor.route_tape.goal_error": "Error: {reason}",
+  "@editor.route_tape.goal_error": {
+    "description": "Route tape goal summary when a competition goal names an unknown fact. reason is the exact diagnostic and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Unknown competition fact: competition.p3.rings"
+      }
+    }
+  },
+  "editor.route_tape.goal_flip_visible": "flip visible",
+  "@editor.route_tape.goal_flip_visible": {
+    "description": "Route tape goal summary: the competition split-screen flip is visible (the goal fact competition.flip.visible equals 1). Lower-case, like the other goal summaries."
+  },
+  "editor.route_tape.goal_player_in": "{player} in ({left},{top})–({right},{bottom})",
+  "@editor.route_tape.goal_player_in": {
+    "description": "Route tape goal summary: the pad's player is inside a rectangle of level coordinates. player is P1 or P2; left, top, right and bottom are pixel coordinates; keep the coordinate pairs.",
+    "placeholders": {
+      "player": {
+        "type": "String",
+        "example": "P1"
+      },
+      "left": {
+        "type": "String",
+        "example": "1280"
+      },
+      "top": {
+        "type": "String",
+        "example": "884"
+      },
+      "right": {
+        "type": "String",
+        "example": "1312"
+      },
+      "bottom": {
+        "type": "String",
+        "example": "916"
+      }
+    }
+  },
+  "editor.route_tape.goal_hit": "Hit {target}",
+  "@editor.route_tape.goal_hit": {
+    "description": "Route tape goal summary: hit the named object. target is a catalog description of the object (placed or live).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "placed object #12 ($26)"
+      }
+    }
+  },
+  "editor.route_tape.goal_hit_phase": "Hit {target} ({phase})",
+  "@editor.route_tape.goal_hit_phase": {
+    "description": "Route tape goal summary: hit the named object while it is in a given phase. target is a catalog description of the object; phase is the object's exact phase name.",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "boss"
+      },
+      "phase": {
+        "type": "String",
+        "example": "vulnerable"
+      }
+    }
+  },
+  "editor.route_tape.entry_special_stage": "Special Stage",
+  "@editor.route_tape.entry_special_stage": {
+    "description": "Route tape new-route form, competition entry choice: start the competition route in the Special Stage (the other choices are zone initials such as EHZ)."
+  },
+  "editor.route_tape.status_anchors_changed": "Route anchors changed while the worker ran; replay again.",
+  "@editor.route_tape.status_anchors_changed": {
+    "description": "Route tape status after a background replay finished, but the native anchor facts were edited meanwhile, so its result was discarded."
+  },
+  "editor.route_tape.error_edit_one_leg": "Edit exactly one leg",
+  "@editor.route_tape.error_edit_one_leg": {
+    "description": "Route tape leg editor error: the edited text must contain exactly one goal leg."
+  },
+  "editor.route_tape.error_missing_fact": "Missing fact at cursor: {key}",
+  "@editor.route_tape.error_missing_fact": {
+    "description": "Route tape leg form error: the chosen competition fact was not observed at the cursor row. key is the exact fact key.",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "competition.slot.inUse"
+      }
+    }
+  },
+  "editor.route_tape.error_anchor_rows": "Anchor rows outside the tape",
+  "@editor.route_tape.error_anchor_rows": {
+    "description": "Route tape native anchors form error: the native or engine anchor row is below 1 or beyond the tape's length."
+  },
+  "editor.route_tape.engine_facts_heading": "ENGINE facts at cursor",
+  "@editor.route_tape.engine_facts_heading": {
+    "description": "Route tape details heading above the engine-observed facts at the cursor row. ENGINE is the fact source name, paired with BIZHAWK."
+  },
+  "editor.route_tape.job.qualifying": "Qualifying the repaired rows",
+  "@editor.route_tape.job.qualifying": {
+    "description": "Route tape repair progress: the repaired input rows are being replayed to confirm they still reach every goal."
+  },
+  "editor.route_tape.job.searching": "Searching: {count, plural, one {# expansion} other {# expansions}}",
+  "@editor.route_tape.job.searching": {
+    "description": "Route tape repair progress while searching for replacement input rows. count is how many search nodes have been expanded so far.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1200"
+      }
+    }
   }
 }

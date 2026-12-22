@@ -149,7 +149,7 @@ class TestTitleCardSpriteRenderer {
     void solidPieceMatchesTheTiledImageAndRechecksReplacedArt() throws Exception {
         int width = 713;
         try (var offscreen = PresentationOffscreenTestContext.openConfigured(width, HEIGHT,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var graphics = new RecordingGraphics();
             try {
                 glDisable(GL_DITHER);

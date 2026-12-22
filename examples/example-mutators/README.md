@@ -352,3 +352,16 @@ after entry/restart for the native intro; this is an input margin, not an engine
 readiness gate. Inspect actual control release before using the following play
 frames. The canonical recipes remain one native tick per frame and cannot
 certify the interactive Game Speed setting.
+
+## Translations
+
+Mutator Lab's eighteen mutators (via reserved `mutator.<id>...` IDs) and its
+screen, patch and support labels live in `src/main/resources/i18n/`
+(`source/example-mutators.arb` and `locales/<tag>.arb` for all 19 OpenGGF
+languages) and follow OpenGGF's Settings language live. Check the catalog with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/example-mutators/src/main/resources/i18n check --runtime
+```
+
+See the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

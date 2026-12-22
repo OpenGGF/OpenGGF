@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_BRACKET;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET;
@@ -48,7 +49,7 @@ class TestDisplayShaderController {
         assertEquals("a.glsl", controller.currentRef().relativePath());
         assertEquals("a.glsl", persisted.get());
         assertEquals(List.of(library.at(1)), activated);
-        assertEquals("Shader: a", controller.notificationText());
+        assertShaderNotice(controller, "a", false);
     }
 
     @Test
@@ -63,7 +64,7 @@ class TestDisplayShaderController {
                 ref -> true);
 
         press(controller, NEXT_KEY);
-        assertEquals("Shader: a", controller.notificationText());
+        assertShaderNotice(controller, "a", false);
 
         InputHandler input = new InputHandler();
         for (int i = 0; i < DisplayShaderController.NOTIFICATION_FRAMES; i++) {
@@ -71,7 +72,7 @@ class TestDisplayShaderController {
             input.update();
         }
 
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -110,7 +111,7 @@ class TestDisplayShaderController {
 
         assertEquals("b.glsl", controller.currentRef().relativePath());
         assertEquals("b.glsl", persisted.get());
-        assertEquals("Shader: b", controller.notificationText());
+        assertShaderNotice(controller, "b", false);
     }
 
     @Test
@@ -134,14 +135,14 @@ class TestDisplayShaderController {
         assertEquals(DisplayShaderPresetRef.OFF, controller.currentRef());
         assertNull(persisted.get());
         assertEquals(List.of("a"), attempts);
-        assertEquals("Shader failed: a", controller.notificationText());
+        assertShaderNotice(controller, "a", true);
 
         press(controller, NEXT_KEY);
 
         assertEquals("b.glsl", controller.currentRef().relativePath());
         assertEquals("b.glsl", persisted.get());
         assertEquals(List.of("a", "b"), attempts);
-        assertEquals("Shader: b", controller.notificationText());
+        assertShaderNotice(controller, "b", false);
     }
 
     @Test
@@ -165,7 +166,7 @@ class TestDisplayShaderController {
         assertEquals(DisplayShaderPresetRef.OFF, controller.currentRef());
         assertNull(persisted.get());
         assertEquals(List.of(), activated);
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -181,7 +182,7 @@ class TestDisplayShaderController {
                 ref -> true);
 
         assertEquals("b.glsl", controller.currentRef().relativePath());
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -205,7 +206,7 @@ class TestDisplayShaderController {
         assertEquals("b.glsl", controller.currentRef().relativePath());
         assertNull(persisted.get());
         assertEquals(List.of(library.at(2)), activated);
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -229,7 +230,7 @@ class TestDisplayShaderController {
         assertEquals(DisplayShaderPresetRef.OFF, controller.currentRef());
         assertNull(persisted.get());
         assertEquals(List.of(library.at(2), DisplayShaderPresetRef.OFF), activated);
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -256,7 +257,7 @@ class TestDisplayShaderController {
         assertEquals(DisplayShaderPresetRef.OFF, controller.currentRef());
         assertEquals("OFF", persisted.get());
         assertEquals(List.of("a", "b", "Off"), attempts);
-        assertEquals("Shader: Off", controller.notificationText());
+        assertShaderNotice(controller, "Off", false);
     }
 
     @Test
@@ -281,7 +282,7 @@ class TestDisplayShaderController {
         assertEquals("b.glsl", controller.currentRef().relativePath());
         assertEquals("b.glsl", persisted.get());
         assertEquals(List.of(library.at(2)), activated);
-        assertEquals("Shader: b", controller.notificationText());
+        assertShaderNotice(controller, "b", false);
     }
 
     @Test
@@ -300,7 +301,7 @@ class TestDisplayShaderController {
 
         controller.select(library.at(1));
 
-        assertEquals("Shader: crt-easymode", controller.notificationText());
+        assertShaderNotice(controller, "crt-easymode", false);
     }
 
     @Test
@@ -325,7 +326,7 @@ class TestDisplayShaderController {
         assertEquals(DisplayShaderPresetRef.OFF, controller.currentRef());
         assertNull(persisted.get());
         assertEquals(List.of(library.at(1)), activated);
-        assertEquals("Shader failed: a", controller.notificationText());
+        assertShaderNotice(controller, "a", true);
     }
 
     private DisplayShaderLibrary libraryWithShaders() throws IOException {
@@ -344,5 +345,11 @@ class TestDisplayShaderController {
     private static void write(Path path) throws IOException {
         Files.createDirectories(path.getParent());
         Files.writeString(path, "void main() {}\n");
+    }
+
+    private static void assertShaderNotice(DisplayShaderController controller, String shortLabel, boolean failed) {
+        var notice = assertInstanceOf(com.openggf.graphics.DisplayHotkeyNotice.Shader.class, controller.notice());
+        assertEquals(shortLabel, notice.ref().shortLabel());
+        assertEquals(failed, notice.failed());
     }
 }

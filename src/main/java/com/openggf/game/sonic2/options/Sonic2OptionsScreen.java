@@ -15,6 +15,7 @@ import com.openggf.level.PatternDesc;
 
 import java.io.IOException;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -25,7 +26,8 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
     // Menus are mutually exclusive. Reserve a subrange so retained level-select cache flags are safe.
     static final int PATTERN_BASE = PatternAtlasRange.MENU_AND_DATA_SELECT.base() + 0x1000;
     private final Sonic2OptionsState options;
-    private final boolean overseas;
+    private final BooleanSupplier overseas;
+    private boolean loadedOverseas;
     private final Supplier<GraphicsManager> graphics;
     private final Runnable startMusic;
     private final IntConsumer playSound;
@@ -42,21 +44,18 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
     private int lastTappedRow = -1;
     private int cachedBackgroundSource = -1;
 
-    Sonic2OptionsScreen(Sonic2OptionsState options) {
-        this(options, true);
-    }
-
-    Sonic2OptionsScreen(Sonic2OptionsState options, boolean overseas) {
+    Sonic2OptionsScreen(Sonic2OptionsState options, BooleanSupplier overseas) {
         this(options, overseas, null, GameServices::graphics,
                 () -> GameServices.audio().playMusic(Sonic2Music.OPTIONS.id),
                 id -> GameServices.audio().playMusicMailboxNativeRequest(id));
     }
 
-    Sonic2OptionsScreen(Sonic2OptionsState options, boolean overseas, Sonic2OptionsData data,
+    Sonic2OptionsScreen(Sonic2OptionsState options, BooleanSupplier overseas, Sonic2OptionsData data,
             Supplier<GraphicsManager> graphics, Runnable startMusic, IntConsumer playSound) {
         this.options = Objects.requireNonNull(options);
         this.overseas = overseas;
         this.data = data;
+        loadedOverseas = data != null && overseas.getAsBoolean();
         this.graphics = graphics;
         this.startMusic = startMusic;
         this.playSound = playSound;
@@ -64,9 +63,11 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
 
     @Override
     public void initialize() {
-        if (data == null) {
+        boolean useOverseas = overseas.getAsBoolean();
+        if (data == null || useOverseas != loadedOverseas) {
             try {
-                data = Sonic2OptionsData.load(GameServices.rom().getRom(), overseas);
+                data = Sonic2OptionsData.load(GameServices.rom().getRom(), useOverseas);
+                loadedOverseas = useOverseas;
             } catch (IOException e) {
                 throw new IllegalStateException("Cannot load Sonic 2 options from the active ROM", e);
             }

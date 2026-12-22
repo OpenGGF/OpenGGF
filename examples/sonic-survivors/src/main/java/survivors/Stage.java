@@ -45,8 +45,8 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     static final int INITIAL_PROJECTILES = 48;
     static final int P_SPARK = 1, P_HOMING = 2, P_BOOM = 3, P_FLICKY = 4, P_LANCE = 5;
     // Effect pool.
-    static final int MAX_E = 64;
-    static final int E_NUMBER = 1, E_SHOCK = 2, E_POUND = 3, E_BOLT = 4, E_PUFF = 5, E_WARN = 6;
+    static final int MAX_E = 128;
+    static final int E_NUMBER = 1, E_SHOCK = 2, E_POUND = 3, E_BOLT = 4, E_PUFF = 5, E_WARN = 6, E_LATTICE = 7;
 
     int phase;
     int phaseFrames;
@@ -67,7 +67,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     // Camp sub-pages: Eggman's Rules and the records.
     static final int PAGE_CAMP = 0, PAGE_RULES = 1, PAGE_RECORDS = 2, PAGE_SHOP = 3;
     static final int RECORD_TABS = 4;
-    int campPage, recordsTab;
+    int campPage, recordsPage;
     boolean leftHeld, rightHeld;
     // An opened chest: what it gave. Item codes: upgrade id, 100 + evolution, -1 rings.
     final int[] chestItems = new int[CHEST_ITEMS];
@@ -106,8 +106,10 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     int airFrames, airJumpsUsed, dashFrames, comboGrace;
     boolean pounding, downWasHeld, wasGrounded;
     // Banners.
-    String banner = "";
-    int bannerFrames;
+    /** The callout slot: a title-card headline key, a menu-font detail key, optional int args, and its time on screen. */
+    String banner = "", bannerDetail = "";
+    int bannerArg, bannerDetailArg;
+    int bannerFrames, bannerTotal;
     int bannerColour = Draw.GOLD;
     int hitFlash;
     // Stage results.
@@ -373,12 +375,12 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     int encounterBeat() { return fightFrames % ENCOUNTER_FRAMES / 60; }
     int encounterNumber() { return fightFrames / ENCOUNTER_FRAMES + 1; }
     String encounterName() {
-        if (encounterBeat() >= 25) return "REGROUP";
-        if (encounterBeat() >= 18) return "SURGE";
+        if (encounterBeat() >= 25) return "encounter.regroup";
+        if (encounterBeat() >= 18) return "encounter.surge";
         return switch ((encounterNumber() - 1) % 3) {
-            case 0 -> "CROSSFIRE";
-            case 1 -> "AIR RAID";
-            default -> "STAMPEDE";
+            case 0 -> "encounter.crossfire";
+            case 1 -> "encounter.air_raid";
+            default -> "encounter.stampede";
         };
     }
 
@@ -397,21 +399,21 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             int section = fightFrames / ENCOUNTER_FRAMES * 3 + (beat >= 25 ? 2 : beat >= 18 ? 1 : 0);
             if (section != encounter) {
                 encounter = section;
-                banner(encounterName() + " - WAVE " + encounterNumber(), 100,
-                        beat >= 25 ? Draw.CYAN : beat >= 18 ? Draw.ORANGE : Draw.GOLD);
+                // A new wave is announced; its surge was already warned of and the regroup is a lull.
+                if (beat < 18) banner("banner.wave", encounterName(), encounterNumber(), 0, 75, Draw.GOLD);
             }
             if (fightFrames % ENCOUNTER_FRAMES == 15 * 60) {
-                banner("SURGE IN 3...", 120, Draw.ORANGE);
+                banner("banner.surge", "banner.surge_detail", 90, Draw.ORANGE);
                 services().playSfx(0xBA);
             }
             if (--eliteTimer <= 0) {
                 eliteTimer = Difficulty.elitePeriod(tier, seconds) / (run.rule(Rules.ELITE_HORDE) ? 2 : 1);
                 spawnEnemy(ground, air, tier, true);
-                banner("ELITE INCOMING!", 90, Draw.ORANGE);
+                banner("banner.elite", "banner.elite_detail", 60, Draw.ORANGE);
             }
             stageBeats(ground, air, tier);
             if (endless() && fightFrames > 0 && fightFrames % (UNLIMITED_TIER_SECONDS * 60) == 0) {
-                banner("THE HORDE GROWS STRONGER", 150, Draw.RED);
+                banner("banner.horde", "banner.horde_detail", 90, Draw.RED);
                 services().playSfx(0xBA);
             }
         }
@@ -450,7 +452,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             eventsStarted++;
             eventFrames = EVENT_FRAMES;
             eventTimer = 0;
-            banner(Stages.eventName(arenaStage) + "!", 150,
+            banner("event." + arenaStage, "", 90,
                     Stages.eventKind(arenaStage) == Stages.EVENT_JACKPOT ? Draw.GOLD : Draw.RED);
             services().playSfx(Stages.eventKind(arenaStage) == Stages.EVENT_JACKPOT ? 0xC0 : 0xBA);
         }
@@ -458,7 +460,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             wardensStarted++;
             for (int i = 0; i < 3; i++) spawnEnemy(ground, air, tier, true);
             chestOwed++;
-            banner("WARDEN SQUAD! A CHEST AWAITS", 150, Draw.ORANGE);
+            banner("banner.wardens", "banner.wardens_detail", 90, Draw.ORANGE);
             services().playSfx(0xBA);
         }
         if (eventFrames > 0) {
@@ -563,7 +565,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         var spawn = Boss.spawnAt(x, y, stage);
         statHpSpawned += hp;
         ArenaObjects.spawn(services(), () -> new Boss(spawn, hp));
-        banner("WARNING! " + Stages.bossName(stage) + "!", 150, Draw.RED);
+        banner("banner.warning", "boss.stage", 0, stage, 90, Draw.RED);
         services().audioManager().playMusic(stage == Stages.DEZ ? GameMusic.FINAL_BOSS : GameMusic.BOSS);
     }
 
@@ -614,7 +616,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
                 feverCooldown = FEVER_RECOVERY;
                 sprite.giveInvincibility();
                 sprite.setInvincibleFrames(FEVER_DURATION);
-                banner("FEVER! 6 SECONDS", 120, Draw.PINK);
+                banner("banner.fever", "", 60, Draw.PINK);
             }
         }
         double power = run.damageMultiplier() * run.comboMultiplier();
@@ -657,7 +659,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         if (zap > 0) {
             boolean lattice = run.evolvedWeapon(Upgrades.CHAIN_ZAP);
             chainZap(x, y, Upgrades.zapTargets(zap) + (lattice ? 6 : 0),
-                    scaled(Upgrades.zapDamage(zap) * (lattice ? 2.5 : 1), power), lattice ? 240 : 170);
+                    scaled(Upgrades.zapDamage(zap) * (lattice ? 2.5 : 1), power), lattice ? 240 : 170, lattice);
         }
         int homing = run.level(Upgrades.HOMING_RINGS);
         if (homing > 0) {
@@ -868,7 +870,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     }
 
     void onRevive() {
-        banner("REVIVED!", 120, Draw.GREEN);
+        banner("banner.revived", "", 75, Draw.GREEN);
     }
 
     void onBossBeaten() {
@@ -880,8 +882,8 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         sweeping = false;
         boolean silverSonic = arena().stage() == Stages.DEZ && !finale;
         if (!silverSonic) services().audioManager().fadeOutMusic();
-        banner(silverSonic ? "SILVER SONIC DOWN!" : arena().stage() == Stages.DEZ ? "GOTCHA, EGGMAN!" : "BOSS DEFEATED!",
-                150, Draw.GOLD);
+        banner(silverSonic ? "banner.silver_sonic_down" : arena().stage() == Stages.DEZ ? "banner.gotcha_eggman" : "banner.boss_defeated",
+                "", 90, Draw.GOLD);
     }
 
     void onBossDefeated(int x, int y) {
@@ -892,7 +894,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             finale = true;
             var spawn = Boss.runnerAt(x, y);
             ArenaObjects.spawn(services(), () -> new Boss(spawn, Boss.RUNNER_HITS));
-            banner("EGGMAN IS ESCAPING!", 150, Draw.RED);
+            banner("banner.eggman", "banner.eggman_escaping", 90, Draw.RED);
             services().audioManager().playMusic(GameMusic.FINAL_BOSS);
             return;
         }
@@ -925,7 +927,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             emeraldNew = true;
             services().audioManager().playMusic(GameMusic.EMERALD);
         }
-        banner("CHAOS EMERALD!", 150, Draw.GREEN);
+        banner("banner.chaos_emerald", "", 90, Draw.GREEN);
         phaseFrames = Math.max(phaseFrames, 200);
     }
 
@@ -974,18 +976,26 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
 
     void banner(String text, int frames) { banner(text, frames, Draw.GOLD); }
 
-    void banner(String text, int frames, int colour) {
-        banner = text;
-        bannerFrames = frames;
+    void banner(String text, int frames, int colour) { banner(text, "", frames, colour); }
+
+    /**
+     * Shows a callout in the HUD's one callout slot, replacing any other. Callouts are short:
+     * at most a second and a half, so the arena stays readable.
+     */
+    void banner(String headline, String detail, int frames, int colour) {
+        banner(headline, detail, 0, 0, frames, colour);
+    }
+
+    void banner(String headline, String detail, int arg, int detailArg, int frames, int colour) {
+        banner = headline;
+        bannerDetail = detail;
+        bannerArg = arg;
+        bannerDetailArg = detailArg;
+        bannerTotal = bannerFrames = Math.min(frames, CALLOUT_FRAMES);
         bannerColour = colour;
     }
 
-    void popup(int x, int y, int amount) {
-        if (amount <= 0) return;
-        int scale = amount >= 50 ? 3 : amount >= 10 ? 2 : 1;
-        int colour = amount >= 50 ? Draw.PINK : amount >= 10 ? Draw.ORANGE : Draw.RED;
-        effect(E_NUMBER, x, y, amount, colour, scale);
-    }
+    static final int CALLOUT_FRAMES = 90;
 
     // =========================================================================================
     // Moves and the combo
@@ -1104,7 +1114,6 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             int bonus = (int) Math.round(Math.min(20, run.combo / 2)
                     * Difficulty.dropValue(rewardTier()));
             dropRings(player.getCentreX(), player.getCentreY() - 48, bonus);
-            banner(run.combo + " BOUNCE COMBO!", 90, Draw.CYAN);
         }
         run.combo = 0;
     }
@@ -1219,7 +1228,10 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         }
     }
 
-    private void chainZap(int x, int y, int targets, int damage, int range) {
+    private void chainZap(int x, int y, int targets, int damage, int range, boolean lattice) {
+        // Thunder Lattice reads as the upgrade: heavy gold bolts, a cross-link from each foe back to
+        // the one two links before it (the lattice), and a spark on every foe it strikes.
+        int bolt = lattice ? E_LATTICE : E_BOLT, colour = lattice ? Draw.GOLD : Draw.CYAN;
         var hit = new ArrayList<Enemy>();
         int fromX = x, fromY = y;
         for (int n = 0; n < targets; n++) {
@@ -1232,14 +1244,21 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             }
             if (next == null) break;
             hit.add(next);
-            effect(E_BOLT, fromX, fromY, next.getX(), Draw.CYAN, next.getY());
+            effect(bolt, fromX, fromY, next.getX(), colour, next.getY());
+            if (lattice) {
+                if (hit.size() >= 3) {
+                    Enemy back = hit.get(hit.size() - 3);
+                    effect(E_LATTICE, back.getX(), back.getY(), next.getX(), Draw.WHITE, next.getY());
+                }
+                effect(E_PUFF, next.getX(), next.getY(), 0, 0, 0);
+            }
             fromX = next.getX();
             fromY = next.getY();
             next.hurt(damage, 0);
         }
         Boss boss = boss();
         if (hit.size() < targets && boss != null && boss.alive() && Math.hypot(boss.getX() - fromX, boss.getY() - fromY) < range) {
-            effect(E_BOLT, fromX, fromY, boss.getX(), Draw.CYAN, boss.getY());
+            effect(bolt, fromX, fromY, boss.getX(), colour, boss.getY());
             boss.hurt(damage);
         }
         if (!hit.isEmpty()) services().playSfx(0xB1); // sfx_Zap.
@@ -1353,6 +1372,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             int life = switch (eKind[i]) {
                 case E_NUMBER -> 40;
                 case E_BOLT -> 10;
+                case E_LATTICE -> 14;
                 case E_PUFF -> 16;
                 case E_WARN -> 45;
                 default -> 16;
@@ -1411,7 +1431,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         var profile = profile();
         if (menuIndex == CAMP_RULES) {
             if (!profile.extendedModesUnlocked()) {
-                banner("CLEAR A BOSS TO UNLOCK EGGMAN'S RULES", 90, Draw.GOLD);
+                banner("", "banner.unlock_rules", 90, Draw.GOLD);
                 services().playSfx(0xED);
                 return;
             }
@@ -1422,11 +1442,11 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         if (menuIndex == CAMP_SHOP) { openCampPage(PAGE_SHOP); return; }
         if (menuIndex == CAMP_MODE) {
             if (arena().stage() == Stages.DEZ) {
-                banner("DEATH EGG IS ALWAYS THE BOSS FINALE", 90, Draw.CYAN);
+                banner("", "banner.dez_finale_only", 90, Draw.CYAN);
             } else if (profile.cycleMode()) {
                 services().playSfx(0xCD);
             } else {
-                banner("CLEAR A BOSS TO UNLOCK LONGER MODES", 90, Draw.GOLD);
+                banner("", "banner.unlock_modes", 90, Draw.GOLD);
                 services().playSfx(0xED);
             }
         }
@@ -1440,7 +1460,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         var profile = profile();
         if (profile.buy(menuIndex)) {
             services().playSfx(0xC0); // sfx_CasinoBonus.
-            banner(Profile.shopName(menuIndex) + " " + profile.shop[menuIndex], 60, Draw.GREEN);
+            banner("", "banner.shop_bought", menuIndex, profile.shop[menuIndex], 60, Draw.GREEN);
         } else {
             services().playSfx(0xED); // sfx_Error.
         }
@@ -1473,7 +1493,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     private void recordsMenu(AbstractPlayableSprite player) {
         int move = menuMove(player) + menuSideways(player);
         if (move != 0) {
-            recordsTab = Math.floorMod(recordsTab + move, RECORD_TABS);
+            recordsPage = Math.floorMod(recordsPage + move, Hud.recordPages(services()));
             services().playSfx(0xCD);
         }
         if (menuConfirm(player)) closeCampPage(CAMP_RECORDS);
@@ -1573,9 +1593,6 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         }
         run.pendingLevels--;
         services().playSfx(0xC9); // sfx_Bonus.
-        banner(card == CARD_OVERDRIVE ? "OVERDRIVE " + run.overdrive : card < 0 ? "RING BONUS"
-                        : Upgrades.name(card) + " LV " + run.levels[card], 70,
-                card == CARD_OVERDRIVE ? Draw.RED : card < 0 ? Draw.GOLD : Upgrades.kindColour(card));
         if (run.pendingLevels > 0) {
             menuIndex = 0;
             dealCards();

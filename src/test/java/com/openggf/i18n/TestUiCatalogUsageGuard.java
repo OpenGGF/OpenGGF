@@ -3,8 +3,17 @@ package com.openggf.i18n;
 import com.openggf.configuration.ConfigCatalog;
 import com.sun.source.tree.*;
 import com.sun.source.util.JavacTask;
+import com.sun.source.util.TreePath;
+import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.TreeScanner;
+import com.sun.source.util.Trees;
 import org.junit.jupiter.api.Test;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.tools.DiagnosticCollector;
+import javax.tools.JavaFileObject;
 import javax.tools.ToolProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,7 +25,7 @@ class TestUiCatalogUsageGuard {
     private static final Set<String> DYNAMIC_ADAPTERS = Set.of(
             "EngineSettingLabels.java", "EditorLabels.java", "EditorCommandPalette.java", "MasterTitleScreen.java",
             "StageplayWorkspace.java", "EngineSettingsScreen.java", "HubSetupChips.java", "LaunchConfigPanel.java",
-            "EditorLevelTeams.java");
+            "EditorLevelTeams.java", "ObjectPropertyText.java");
 
     @Test
     void everyLiteralMessageAndNamedArgumentMatchesTheCanonicalCatalog() throws Exception {
@@ -74,6 +83,150 @@ class TestUiCatalogUsageGuard {
         assertTrue(errors.isEmpty(), () -> String.join("\n", errors));
     }
 
+    /**
+     * A message formats only when the caller passes its declared argument names and kinds: numbers for
+     * plural and number arguments, text for the rest. Anything else throws on the player's screen, in
+     * every language. Names alone (above) let a {@code Path} through where text was required, so this
+     * check reads the caller's types, for OpenGGF and for every first-party mod against its own catalog.
+     */
+    @Test
+    void everyCallerPassesTheDeclaredArgumentNamesAndKinds() throws Exception {
+        List<String> errors = new ArrayList<>();
+        int checked = 0;
+        for (Path module : catalogModules()) checked += checkCallers(module, errors);
+        assertTrue(checked > 1000, "Only " + checked + " calls with arguments were found");
+        assertTrue(errors.isEmpty(), () -> String.join("\n", errors));
+    }
+
+    /** The host and each project two levels down that ships an English catalog. */
+    static List<Path> catalogModules() throws java.io.IOException {
+        List<Path> modules = new ArrayList<>(List.of(Path.of("")));
+        try (var groups = Files.newDirectoryStream(Path.of(""), Files::isDirectory)) {
+            for (Path group : groups) try (var projects = Files.newDirectoryStream(group, Files::isDirectory)) {
+                for (Path project : projects)
+                    if (Files.isDirectory(project.resolve("src/main/resources/i18n/source"))) modules.add(project);
+            }
+        }
+        Collections.sort(modules);
+        return modules;
+    }
+
+    private static final Set<String> MESSAGE_OWNERS = Set.of("com.openggf.i18n.UiMessages",
+            "com.openggf.i18n.LocaleView", "com.openggf.mods.ModMessages");
+
+    /** Collection factories and comparisons also hold IDs, without looking a message up. */
+    private static final Set<String> NOT_LOOKUPS = Set.of("of", "entry", "equals", "startsWith");
+
+    private static int checkCallers(Path module, List<String> errors) throws Exception {
+        CatalogRepository catalog = CatalogRepository.directory(module.resolve("src/main/resources/i18n"));
+        List<Path> sources;
+        try (var files = Files.walk(module.resolve("src/main/java"))) {
+            sources = files.filter(p -> p.toString().endsWith(".java")).filter(p -> {
+                try { return !module.toString().isEmpty() || Files.readString(p).contains("UiMessages.text("); }
+                catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            }).toList();
+        }
+        if (sources.isEmpty()) return 0;
+        String classPath = System.getProperty("java.class.path") + java.io.File.pathSeparator
+                + Path.of(CatalogRepository.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        // A mod may use another mod's library that is not on this classpath: unknown types are skipped below.
+        var ignored = new DiagnosticCollector<JavaFileObject>();
+        int[] checked = {0};
+        try (var manager = compiler.getStandardFileManager(ignored, Locale.ROOT, null)) {
+            var task = (JavacTask) compiler.getTask(null, manager, ignored,
+                    List.of("-proc:none", "-cp", classPath, "-XDshould-stop.ifError=ATTR"), null,
+                    manager.getJavaFileObjectsFromPaths(sources));
+            var trees = Trees.instance(task);
+            List<CompilationUnitTree> units = new ArrayList<>();
+            task.parse().forEach(units::add);
+            task.analyze();
+            for (CompilationUnitTree unit : units) new TreePathScanner<Void, Void>() {
+                @Override public Void visitMethodInvocation(MethodInvocationTree call, Void unused) {
+                    TreePath here = getCurrentPath();
+                    var target = trees.getElement(here);
+                    boolean direct = target != null && target.getSimpleName().contentEquals("text")
+                            && target.getEnclosingElement() instanceof TypeElement owner
+                            && MESSAGE_OWNERS.contains(owner.getQualifiedName().toString());
+                    var arguments = call.getArguments();
+                    if (target != null && !NOT_LOOKUPS.contains(target.getSimpleName().toString()))
+                        for (int i = 0; i < arguments.size(); i++) {
+                            Set<String> ids = messageIds(new TreePath(here, arguments.get(i)));
+                            if (ids == null || !direct && !catalog.ids().containsAll(ids)) continue;
+                            MethodInvocationTree map = null;
+                            for (int j = i + 1; j < arguments.size() && map == null; j++)
+                                if (arguments.get(j) instanceof MethodInvocationTree next
+                                        && next.getMethodSelect().toString().endsWith("Map.of")) map = next;
+                            if (map == null && !(direct && arguments.size() == 1)) continue;
+                            checked[0]++;
+                            for (String id : ids) check(id, map, here, direct);
+                        }
+                    return super.visitMethodInvocation(call, unused);
+                }
+
+                private void check(String id, MethodInvocationTree map, TreePath here, boolean direct) {
+                    String where = Path.of(unit.getSourceFile().toUri()).getFileName() + ":" + unit.getLineMap()
+                            .getLineNumber(trees.getSourcePositions().getStartPosition(unit, here.getLeaf())) + ": " + id;
+                    if (!catalog.ids().contains(id)) { errors.add(where + " is not in the catalog"); return; }
+                    var contract = catalog.contract(id);
+                    Map<String, TreePath> given = new TreeMap<>();
+                    if (map != null) {
+                        TreePath path = new TreePath(here, map);
+                        for (int i = 0; i + 1 < map.getArguments().size(); i += 2) {
+                            Set<String> name = messageIds(new TreePath(path, map.getArguments().get(i)));
+                            if (name == null || name.size() != 1) return;
+                            given.put(name.iterator().next(), new TreePath(path, map.getArguments().get(i + 1)));
+                        }
+                    }
+                    if (!given.keySet().equals(contract.keySet())) {
+                        errors.add(where + " expects " + contract.keySet() + ", got " + given.keySet());
+                        return;
+                    }
+                    given.forEach((name, value) -> {
+                        TypeMirror type = trees.getTypeMirror(value);
+                        if (!accepts(contract.get(name), type, direct))
+                            errors.add(where + ": " + name + " must be " + contract.get(name) + ", got " + type);
+                    });
+                }
+
+                /** Unknown types pass, and so does a wrapper's own argument type, which it converts itself. */
+                private boolean accepts(CatalogPattern.Kind kind, TypeMirror type, boolean direct) {
+                    if (type == null) return true;
+                    if (type.getKind().isPrimitive()) return kind == CatalogPattern.Kind.NUMBER
+                            && type.getKind() != TypeKind.BOOLEAN && type.getKind() != TypeKind.CHAR;
+                    if (type.getKind() != TypeKind.DECLARED) return true;
+                    if (is(type, "java.lang.Number")) return kind == CatalogPattern.Kind.NUMBER;
+                    if (is(type, "java.lang.CharSequence")) return kind == CatalogPattern.Kind.TEXT;
+                    String name = task.getTypes().erasure(type).toString();
+                    return name.equals("java.lang.Object") || !direct && !name.startsWith("java.");
+                }
+
+                private boolean is(TypeMirror type, String expected) {
+                    var types = task.getTypes();
+                    return types.isAssignable(types.erasure(type), task.getElements().getTypeElement(expected).asType());
+                }
+
+                private Set<String> messageIds(TreePath path) {
+                    if (path.getLeaf() instanceof SwitchExpressionTree choices) {
+                        Set<String> all = new HashSet<>();
+                        for (CaseTree choice : choices.getCases()) {
+                            if (!(choice.getBody() instanceof ExpressionTree body)) return null;
+                            if (body.getKind() == Tree.Kind.METHOD_INVOCATION) return null;
+                            Set<String> ids = messageIds(new TreePath(new TreePath(path, choice), body));
+                            if (ids == null) return null;
+                            all.addAll(ids);
+                        }
+                        return all;
+                    }
+                    if (trees.getElement(path) instanceof VariableElement variable)
+                        return variable.getConstantValue() instanceof String text ? Set.of(text) : null;
+                    return literalIds((ExpressionTree) path.getLeaf());
+                }
+            }.scan(unit, null);
+        }
+        return checked[0];
+    }
+
     @Test
     void dynamicSettingAdaptersCoverEveryPersistedKeyAndEnumValue() throws Exception {
         var repository = CatalogRepository.directory(Path.of("src/main/resources/i18n"));
@@ -90,6 +243,40 @@ class TestUiCatalogUsageGuard {
         assertTrue(missing.isEmpty(), () -> "Missing dynamic adapter contracts: " + missing);
         for (var choice : com.openggf.editor.project.EditorLevelTeams.choices())
             assertFalse(choice.label().isBlank(), "Each team preset resolves its declared catalog ID");
+    }
+
+    /**
+     * The subtype property panel reads labels and choices by schema key, field id and value. Every stock
+     * schema field and named choice must have its message, and the English source must equal the schema's
+     * authoring text beside its ROM citation, so the two cannot drift apart.
+     */
+    @Test
+    void objectPropertyAdapterCoversEveryStockSchemaFieldAndChoice() throws Exception {
+        var repository = CatalogRepository.directory(Path.of("src/main/resources/i18n"));
+        var english = repository.view("en", 0);
+        List<String> problems = new ArrayList<>();
+        Map<String, com.openggf.level.metadata.ObjectPropertySchema> schemas = new LinkedHashMap<>();
+        List<java.util.function.IntFunction<com.openggf.level.metadata.ObjectPropertySchema>> games = List.of(
+                com.openggf.game.sonic1.objects.Sonic1ObjectProperties::schema,
+                com.openggf.game.sonic2.objects.Sonic2ObjectProperties::schema,
+                com.openggf.game.sonic3k.objects.Sonic3kObjectProperties::schema);
+        for (var game : games) for (int id = 0; id < 256; id++) {
+            var schema = game.apply(id);
+            var previous = schemas.putIfAbsent(schema.key(), schema);
+            if (previous != null && previous != schema) problems.add("schema key reused: " + schema.key());
+        }
+        for (var schema : schemas.values()) for (var field : schema.fields()) {
+            String label = com.openggf.editor.properties.ObjectPropertyText.labelId(schema, field);
+            if (!repository.ids().contains(label)) problems.add("missing " + label);
+            else if (!english.text(label).equals(field.label())) problems.add(label + " differs from its schema label");
+            for (var choice : field.choices().entrySet()) {
+                String id = com.openggf.editor.properties.ObjectPropertyText.choiceId(schema, field, choice.getKey());
+                if (!repository.ids().contains(id)) problems.add("missing " + id);
+                else if (!english.text(id).equals(choice.getValue())) problems.add(id + " differs from its schema choice");
+            }
+        }
+        assertTrue(schemas.size() > 40, "the stock schemas were found");
+        assertTrue(problems.isEmpty(), () -> String.join("\n", problems));
     }
 
     private static Set<String> literalIds(ExpressionTree expression) {

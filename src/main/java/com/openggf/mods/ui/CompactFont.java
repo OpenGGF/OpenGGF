@@ -30,6 +30,15 @@ public final class CompactFont {
     private CompactFont() { }
     @com.openggf.game.ModApi
     @FunctionalInterface public interface RunSink { void run(int x, int y, int width, int height); }
+    /** Whether this face has every character of {@code text}; it draws any other one as a question mark. */
+    static boolean covers(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = Character.toUpperCase(text.charAt(i));
+            if (c != ' ' && ALPHABET.indexOf(c) < 0 && PUNCTUATION.indexOf(c) < 0) return false;
+        }
+        return true;
+    }
+
     private static void scale(int scale) {
         if (scale < 1 || scale > 8) throw new IllegalArgumentException("Font scale must be 1..8");
     }

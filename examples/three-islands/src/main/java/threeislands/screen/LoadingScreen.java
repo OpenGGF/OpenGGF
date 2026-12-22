@@ -3,6 +3,7 @@ package threeislands.screen;
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import threeislands.Game;
 import threeislands.core.EnemyKind;
@@ -80,7 +81,6 @@ public final class LoadingScreen implements Screen {
                 default -> step++;
             }
         }
-        // The destination field owns its music. Failed/loading travel keeps the source cue.
         if (step >= 5) then.accept(stage);
     }
 
@@ -90,16 +90,21 @@ public final class LoadingScreen implements Screen {
         int h = c.height();
         c.clear(0x000010);
         if (under != null) under.draw(game, c);
-        game.ui.window(c, 8, h - 42, w - 16, 34);
-        game.font.draw(c, "Following the trail to " + zone.label + "...", 16, h - 34, Ui.TEXT);
+        String msg = game.messages.text("loading.travel", Map.of("zone", zone.label));
+        int lh = game.font.lineHeight(c, msg);
+        int boxH = Math.max(34, lh + 22);
+        game.ui.window(c, 8, h - boxH - 8, w - 16, boxH);
+        game.font.draw(c, msg, 16, h - boxH, Ui.TEXT);
         if (failed) {
-            game.font.centered(c, "This zone's level data could not be read.", w / 2, 160, Ui.BAD);
-            game.font.centered(c, "Press a button to return to the trail.", w / 2, 174, Ui.DIM);
+            String err = game.messages.text("loading.failed");
+            String hint = game.messages.text("loading.failed_hint");
+            int elh = game.font.lineHeight(c, err);
+            game.font.centered(c, err, w / 2, 148, Ui.BAD);
+            game.font.centered(c, hint, w / 2, 148 + elh + 3, Ui.DIM);
             return;
         }
         int total = Math.max(1, blocks.size() + foes.size() + 3);
         int done = Math.min(total, (step >= 1 ? 1 : 0) + warmed + foeIndex + (step >= 4 ? 2 : 0));
         game.ui.bar(c, w / 2 - 80, h - 18, 160, 4, done, total, Ui.GOLD);
-
     }
 }

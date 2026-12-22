@@ -4,6 +4,7 @@ import com.openggf.mods.scene.SceneCanvas;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.CardColor;
 import slaytherobotnik.core.CardDef;
@@ -12,6 +13,7 @@ import slaytherobotnik.core.Catalog;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Relic;
 import slaytherobotnik.core.RelicTier;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.ui.Colors;
 import slaytherobotnik.ui.Gfx;
 import slaytherobotnik.ui.Hotspots;
@@ -22,7 +24,10 @@ import slaytherobotnik.ui.SmallFont;
  * Spire's Compendium). Cards can be shown upgraded.
  */
 final class CompendiumScreen implements Screen {
-    private final String[] TABS = {"SONIC", "TAILS", "KNUCKLES", "COLORLESS", "RELICS", "MONITORS"};
+    private final String[] TAB_KEYS = {
+            "compendium.tab.sonic", "compendium.tab.tails", "compendium.tab.knuckles",
+            "compendium.tab.colorless", "compendium.tab.relics", "compendium.tab.monitors"
+    };
     private final String[] CARD_COLORS = {CardColor.BLUE, CardColor.ORANGE, CardColor.RED, CardColor.COLORLESS};
     private final String[] RARITY_ORDER = {CardRarity.BASIC, CardRarity.COMMON, CardRarity.UNCOMMON,
             CardRarity.RARE, CardRarity.SPECIAL, CardRarity.CURSE};
@@ -30,7 +35,7 @@ final class CompendiumScreen implements Screen {
             RelicTier.RARE, RelicTier.BOSS, RelicTier.SHOP, RelicTier.EVENT};
     private static final int ICON_COLUMNS = 10;
     private static final int ICON_CELL = 26;
-    private static final int GRID_TOP = 44;
+    private static final int GRID_TOP = 46;
 
     private final Hotspots spots = new Hotspots();
     private CardRenderer renderer;
@@ -107,17 +112,42 @@ final class CompendiumScreen implements Screen {
         return tab == 4 ? relics.size() : tab == 5 ? potions.size() : 0;
     }
 
-    private void layout(Shell shell) {
+    private void layout(Shell shell, SceneCanvas c) {
         spots.clear();
+        int avail = shell.width() - 24;
+        int[] widths = new int[TAB_KEYS.length];
+        int total = 0;
+        boolean hostTab = false;
+        for (int i = 0; i < TAB_KEYS.length; i++) {
+            String label = shell.tr(TAB_KEYS[i]);
+            if (!shell.font.ownFont(label)) {
+                hostTab = true;
+            }
+            widths[i] = shell.font.width(c, label) + 10;
+            total += widths[i] + 3;
+        }
+        if (total - 3 > avail) {
+            // The longest names give way first; the short ones keep their full width.
+            int widest = avail;
+            while (widest > 0 && capped(widths, widest) + (TAB_KEYS.length - 1) * 2 > avail) {
+                widest--;
+            }
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = Math.min(widths[i], widest);
+            }
+        }
         int x = 12;
-        for (int i = 0; i < TABS.length; i++) {
-            int w = shell.font.width(TABS[i]) + 10;
-            spots.add("tab" + i, x, 26, w, 13);
-            x += w + 3;
+        int tabH = hostTab ? 16 : 13;
+        int tabY = hostTab ? 26 : 26;
+        int gap = total - 3 > avail ? 2 : 3;
+        for (int i = 0; i < TAB_KEYS.length; i++) {
+            spots.add("tab" + i, x, tabY, widths[i], tabH);
+            x += widths[i] + gap;
         }
         if (tab < CARD_COLORS.length) {
             grid.layout(spots, shell);
-            spots.add("upgrades", 12, shell.height() - 20, 100, 14);
+            spots.add("upgrades", 12, shell.height() - 21,
+                    Math.max(134, shell.font.width(c, upgradesLabel(shell)) + 10), 16);
         } else {
             int rows = 5;
             for (int i = 0; i < iconCount(); i++) {
@@ -127,17 +157,30 @@ final class CompendiumScreen implements Screen {
                 }
             }
         }
-        spots.add("back", shell.width() - 70, shell.height() - 20, 60, 14);
+        spots.add("back", shell.width() - 82, shell.height() - 21, 70, 16);
         if (spots.focused() == null) {
             spots.focus(tab < CARD_COLORS.length ? "card0" : "icon0");
         }
     }
 
+    /** The widths' sum once none is wider than {@code widest}. */
+    private static int capped(int[] widths, int widest) {
+        int sum = 0;
+        for (int w : widths) {
+            sum += Math.min(w, widest);
+        }
+        return sum;
+    }
+
+    private String upgradesLabel(Shell shell) {
+        return shell.tr("compendium.upgrades", Map.of("state", upgraded ? "on" : "off"));
+    }
+
     @Override
     public void update(Shell shell) {
-        layout(shell);
+        layout(shell, null);
         if (tab < CARD_COLORS.length && grid.scrollForMove(shell, spots)) {
-            layout(shell);
+            layout(shell, null);
         }
         String before = spots.focused();
         String picked = spots.update(shell.in);
@@ -194,11 +237,12 @@ final class CompendiumScreen implements Screen {
     public void draw(Shell shell, SceneCanvas c) {
         Backdrops.menu(c, shell.width(), shell.height(), shell.ticks);
         SmallFont f = shell.font;
-        f.drawOutlined(c, "COMPENDIUM", 12, 8, Colors.GOLD, 2);
-        layout(shell);
-        for (int i = 0; i < TABS.length; i++) {
+        f.drawOutlined(c, shell.tr("compendium.title"), 12, 6, Colors.GOLD, 2);
+        layout(shell, c);
+        for (int i = 0; i < TAB_KEYS.length; i++) {
             Hotspots.Spot s = spots.spot("tab" + i);
-            Gfx.button(c, f, TABS[i], s.x(), s.y(), s.w(), s.h(), spots.isFocused(s.id()) || tab == i, true, shell.ticks);
+            Gfx.button(c, f, shell.tr(TAB_KEYS[i]), s.x(), s.y(), s.w(), s.h(),
+                    spots.isFocused(s.id()) || tab == i, true, shell.ticks);
         }
         if (tab < CARD_COLORS.length) {
             grid.draw(shell, renderer, c, spots, null);
@@ -206,20 +250,21 @@ final class CompendiumScreen implements Screen {
             if (focus != null) {
                 renderer.drawBig(c, focus, null, null, shell.width() - CardRenderer.BIG_W - 14, GRID_TOP + 2, false);
                 shell.cardTips(focus, shell.width() - CardRenderer.BIG_W - 14, GRID_TOP + 2, CardRenderer.BIG_W);
-                String rarity = focus.rarity().toUpperCase();
-                f.drawShadowed(c, rarity, shell.width() - CardRenderer.BIG_W / 2 - 14 - f.width(rarity) / 2,
-                        GRID_TOP + CardRenderer.BIG_H + 6, Colors.TEXT_DIM);
+                String rarity = shell.tr(TextKeys.cardRarity(focus.rarity()));
+                f.drawShadowed(c, rarity, shell.width() - CardRenderer.BIG_W / 2 - 14 - f.width(c, rarity) / 2,
+                        GRID_TOP + CardRenderer.BIG_H + 5, Colors.TEXT_DIM);
             }
             Hotspots.Spot u = spots.spot("upgrades");
-            Gfx.button(c, f, upgraded ? "UPGRADES: ON" : "UPGRADES: OFF", u.x(), u.y(), u.w(), u.h(),
-                    spots.isFocused("upgrades"), true, shell.ticks);
-            String count = cards.size() + " CARDS";
-            f.drawShadowed(c, count, 120, shell.height() - 16, Colors.TEXT_DIM);
+            Gfx.button(c, f, upgradesLabel(shell),
+                    u.x(), u.y(), u.w(), u.h(), spots.isFocused("upgrades"), true, shell.ticks);
+            String count = shell.tr("compendium.card_count", Map.of("count", cards.size()));
+            f.drawShadowed(c, count, u.x() + u.w() + 8, shell.height() - Math.max(16, f.height(c, count) + 4),
+                    Colors.TEXT_DIM);
         } else {
             drawIcons(shell, c, f);
         }
         Hotspots.Spot b = spots.spot("back");
-        Gfx.button(c, f, "BACK", b.x(), b.y(), b.w(), b.h(), spots.isFocused("back"), true, shell.ticks);
+        Gfx.button(c, f, shell.tr("ui.back"), b.x(), b.y(), b.w(), b.h(), spots.isFocused("back"), true, shell.ticks);
     }
 
     private void drawIcons(Shell shell, SceneCanvas c, SmallFont f) {
@@ -243,42 +288,43 @@ final class CompendiumScreen implements Screen {
         if (focus < 0) {
             return;
         }
-        int px = 12 + ICON_COLUMNS * ICON_CELL + 8;
-        int pw = shell.width() - px - 10;
-        Gfx.panel(c, px, GRID_TOP, pw, 128);
+        int px = 12 + ICON_COLUMNS * ICON_CELL + 6;
+        int pw = shell.width() - px - 8;
+        int ph = 148;
+        Gfx.panel(c, px, GRID_TOP, pw, ph);
         String name;
         String sub;
         String body;
         String flavor = null;
         if (tab == 4) {
             Relic r = relics.get(focus);
-            name = r.name();
-            sub = r.tier() + " relic" + (r.character() != null ? " (" + r.character() + ")" : "");
-            body = r.description();
-            flavor = r.flavor();
+            name = shell.tr(r.nameMsg());
+            String tier = shell.tr(TextKeys.relicTier(r.tier()));
+            if (r.character() != null) {
+                String heroName = shell.catalog.character(r.character()).name();
+                sub = shell.tr("compendium.relic_sub_hero", Map.of("tier", tier, "hero", heroName));
+            } else {
+                sub = shell.tr("compendium.relic_sub", Map.of("tier", tier));
+            }
+            body = shell.tr(r.descriptionMsg());
+            flavor = shell.tr(r.flavorMsg());
         } else {
             PotionDef p = potions.get(focus);
-            name = p.name();
-            sub = p.rarity() + " monitor";
-            body = p.describe(p.potency());
+            name = shell.tr(p.nameMsg());
+            sub = shell.tr("compendium.monitor_sub", Map.of("rarity", shell.tr(TextKeys.cardRarity(p.rarity()))));
+            body = shell.tr(p.describeMsg(p.potency()));
         }
-        int y = GRID_TOP + 6;
-        for (String line : f.wrap(name.toUpperCase(), pw - 12)) {
-            f.drawShadowed(c, line, px + 6, y, Colors.GOLD);
-            y += SmallFont.LINE;
-        }
-        f.drawShadowed(c, sub.toUpperCase(), px + 6, y, Colors.TEXT_DIM);
-        y += SmallFont.LINE + 4;
-        for (String line : f.wrap(body, pw - 12)) {
-            f.drawMarkup(c, line, px + 6, y, Colors.TEXT);
-            y += SmallFont.LINE;
-        }
+        boolean detailHost = f.needsHost(name, sub, body, flavor);
+        c.clip(px + 3, GRID_TOP + 3, pw - 6, ph - 6);
+        int y = GRID_TOP + 5;
+        y += f.drawParagraph(c, f.wrap(c, name, pw - 10, detailHost), px + 5, y, Colors.GOLD, detailHost);
+        f.drawShadowed(c, f.ellipsis(c, sub, pw - 10, detailHost), px + 5, y, Colors.TEXT_DIM, 1, detailHost);
+        y += f.lineHeight(c, sub, detailHost) + 2;
+        y += f.drawParagraph(c, f.wrap(c, body, pw - 10, detailHost), px + 5, y, Colors.TEXT, detailHost);
         if (flavor != null && !flavor.isEmpty()) {
-            y += 4;
-            for (String line : f.wrap(flavor, pw - 12)) {
-                f.drawShadowed(c, line, px + 6, y, Colors.TEXT_DIM);
-                y += SmallFont.LINE;
-            }
+            y += 3;
+            f.drawParagraph(c, f.wrap(c, flavor, pw - 10, detailHost), px + 5, y, Colors.TEXT_DIM, detailHost);
         }
+        c.unclip();
     }
 }

@@ -1,5 +1,6 @@
 package com.openggf.audio.rewind;
 
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.presentation.AudioPresentationForwardService;
 
 import java.util.ArrayList;
@@ -32,16 +33,19 @@ public final class AudioCommandTimeline {
     private static final class HistoryEvent {
         private final long frame;
         private final AudioTimelineEntry publicEntry;
+        // Retain the exact choice for replay without changing the public PlayMusic record.
+        private final TrackRef packageTrack;
         private final Boolean nativePause;
         private final AudioPresentationForwardService.Snapshot forwardSnapshot;
         // Assigned at commit, so preparing another event does not reserve a cursor.
         private int publicEntryIndex;
 
-        private HistoryEvent(long frame, AudioTimelineEntry publicEntry,
+        private HistoryEvent(long frame, AudioTimelineEntry publicEntry, TrackRef packageTrack,
                              Boolean nativePause,
                              AudioPresentationForwardService.Snapshot forwardSnapshot) {
             this.frame = frame;
             this.publicEntry = publicEntry;
+            this.packageTrack = packageTrack;
             this.nativePause = nativePause;
             this.forwardSnapshot = forwardSnapshot;
         }
@@ -53,13 +57,16 @@ public final class AudioCommandTimeline {
         private final List<HistoryEvent> prepared;
         private boolean committed;
 
-        private PreparedAppend(List<AudioCommand> commands) {
+        private PreparedAppend(List<AudioCommand> commands, TrackRef packageTrack) {
+            if (packageTrack != null && (commands.size() != 1 || !(commands.getFirst() instanceof AudioCommand.PlayMusic))) {
+                throw new IllegalArgumentException("A music package belongs to a single music request");
+            }
             ArrayList<HistoryEvent> entries =
                     new ArrayList<>(commands.size());
             int candidateOrder = order;
             for (AudioCommand command : commands) {
                 entries.add(new HistoryEvent(frame, new AudioTimelineEntry(
-                        frame, candidateOrder++, command), null, null));
+                        frame, candidateOrder++, command), packageTrack, null, null));
             }
             prepared = List.copyOf(entries);
             history.ensureCapacity(
@@ -80,8 +87,11 @@ public final class AudioCommandTimeline {
     }
 
     public PreparedAppend prepareAppend(List<AudioCommand> commands) {
-        return new PreparedAppend(List.copyOf(
-                Objects.requireNonNull(commands, "commands")));
+        return prepareAppend(commands, null);
+    }
+
+    public PreparedAppend prepareAppend(List<AudioCommand> commands, TrackRef packageTrack) {
+        return new PreparedAppend(List.copyOf(commands), packageTrack);
     }
 
     public void beginFrame(long frame) {
@@ -92,11 +102,15 @@ public final class AudioCommandTimeline {
     }
 
     public AudioTimelineEntry record(AudioCommand command) {
+        return record(command, null);
+    }
+
+    public AudioTimelineEntry record(AudioCommand command, TrackRef packageTrack) {
         Objects.requireNonNull(command, "command");
         assert history.isEmpty() || history.getLast().frame <= currentFrame
                 : "timeline entries must be appended in non-decreasing frame order";
         AudioTimelineEntry entry = new AudioTimelineEntry(currentFrame, nextOrder++, command);
-        append(new HistoryEvent(currentFrame, entry, null, null));
+        append(new HistoryEvent(currentFrame, entry, packageTrack, null, null));
         return entry;
     }
 
@@ -270,7 +284,7 @@ public final class AudioCommandTimeline {
         if (additionalPreparedPublicEntries < 0) {
             throw new IllegalArgumentException("additionalPreparedPublicEntries must be non-negative");
         }
-        HistoryEvent event = new HistoryEvent(currentFrame, null, paused,
+        HistoryEvent event = new HistoryEvent(currentFrame, null, null, paused,
                 Objects.requireNonNull(forwardSnapshot, "forwardSnapshot"));
         history.ensureCapacity(Math.addExact(history.size(),
                 Math.addExact(1, additionalPreparedPublicEntries)));
@@ -288,7 +302,7 @@ public final class AudioCommandTimeline {
             events.add(new AudioTimelineInternalAccess.Event(
                     prunedEventCount + i, event.frame, event.publicEntryIndex,
                     event.publicEntry != null ? event.publicEntry.command() : null,
-                    event.nativePause, event.forwardSnapshot));
+                    event.packageTrack, event.nativePause, event.forwardSnapshot));
         }
         return List.copyOf(events);
     }

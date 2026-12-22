@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.*;
@@ -85,7 +85,7 @@ class TestLevelOverlayCanvas {
 
     @Test
     void batchedGlyphsAndClippedTranslucentFillsMatchTheStandaloneDraws() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, ENGINE_CORE)) {
             ShaderProgram shader = new ShaderProgram("shaders/shader_debug_color.vert", "shaders/shader_debug_color.glsl");
             var graphics = graphics(shader);
             var driver = GL.driver();
@@ -130,7 +130,7 @@ class TestLevelOverlayCanvas {
 
     @Test
     void nestedCaptureAndDirectCommandsKeepTheirOwnPainterOrder() throws Exception {
-        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, ENGINE_CORE)) {
             ShaderProgram shader = new ShaderProgram("shaders/shader_debug_color.vert", "shaders/shader_debug_color.glsl");
             var graphics = graphics(shader);
             try {

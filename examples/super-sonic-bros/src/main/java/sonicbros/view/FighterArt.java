@@ -18,6 +18,11 @@ public final class FighterArt {
     private final java.util.Map<String, SelectPose> selectPoses = new java.util.HashMap<>();
     /** Set while drawing a fighter in Super form: Sonic switches to his Super sprites. */
     public boolean superForm;
+    /**
+     * The drawn fighter's velocity (x right, y down), which points Tails' directional tails
+     * when he is in his ball. Callers that draw moving fighters set it; zero otherwise.
+     */
+    public double motionX, motionY;
 
     public FighterArt(Art art) {
         this.art = art;
@@ -108,7 +113,7 @@ public final class FighterArt {
             case "eggrobo" -> drawEggRobo(c, p, x, feet, scale, costume, style, tick);
             default -> {
                 String key = id;
-                if (id.equals("tails")) drawTails(c, p, x, feet, center, onFeet, scale, costume, style, tick);
+                if (id.equals("tails")) drawTails(c, p, x, feet, center, onFeet, scale, costume, style, right, tick);
                 SceneSprite s = art.costumed(key, p, id, costume);
                 if (superForm && id.equals("sonic")) {
                     SceneSprite gold = art.frame("super_sonic", p);
@@ -198,13 +203,31 @@ public final class FighterArt {
         c.unclip();
     }
 
+    /**
+     * Tails' tails, a separate object behind his body. {@code Obj_Tails_Tail_AniSelection}
+     * (sonic3k.asm:30116-30155) picks them from the animation the body frame belongs to: the
+     * wait, look-up and duck frames ($AD, $B0-$B3, $99) swish ($22-$26), the roll frames
+     * ($96-$98) take the directional tails, skidding ($8E, $8F) and flight have their own sets.
+     * Balance ($9A, $9B, and $A4 of the dummy animation beside it) and HaulAss ($C3, $C4, whose
+     * propeller is part of the body frame) select the blank tails, so nothing is drawn for them.
+     */
     private void drawTails(SceneCanvas c, int p, double x, double feet, double center, boolean onFeet, double scale,
-            int costume, SceneDraw style, long tick) {
+            int costume, SceneDraw style, boolean right, long tick) {
         int frame = -1;
-        if (p == 0xAD || p == 0x99 || p == 0xA4 || p == 0x9A || p == 0x9B || (p >= 0xB0 && p <= 0xB3) || p == 0xA7 || p == 0xA8) {
+        SceneDraw tailStyle = style;
+        if (p == 0xAD || p == 0x99 || (p >= 0xB0 && p <= 0xB3)) {
             frame = 0x22 + (int) ((tick / 8) % 5);
-        } else if (p >= 0x96 && p <= 0x98 || p == 0xC3 || p == 0xC4) {
-            frame = 5 + (int) ((tick / 2) % 4);
+        } else if (p >= 0x96 && p <= 0x98) {
+            // Directional tails (loc_15A3C, sonic3k.asm:29603-29646): the angle of Tails' velocity
+            // (GetArcTan; $40 when still), inverted facing right or turned half a circle facing
+            // left, plus $10, picks one of four 4-frame sets of AniTails_Tail03 ($05-$08) by
+            // (angle >> 3) & $C; an angle of $80 or more mirrors the tails both ways.
+            int angle = motionX == 0 && motionY == 0 ? 0x40
+                    : (int) Math.round(Math.atan2(motionY, motionX) * 128 / Math.PI) & 0xFF;
+            int d0 = ((right ? ~angle : angle + 0x80) + 0x10) & 0xFF;
+            boolean turned = d0 >= 0x80;
+            frame = 5 + (int) ((tick / 4) % 4) + ((d0 >> 3) & 0xC);
+            tailStyle = style.withFlipX(turned != !right).withFlipY(turned);
         } else if (p >= 0xBD && p <= 0xC2 || p == 0xCD || p == 0xCE) {
             frame = 0x27 + (int) ((tick / 2) % 2);
         } else if (p == 0x8E || p == 0x8F) {
@@ -214,7 +237,7 @@ public final class FighterArt {
         SceneSprite body = art.costumed("tails", p, "tails", costume);
         double oy = onFeet ? feet - (body.height() - body.originY()) * scale : center;
         SceneSprite tail = art.costumed("tails_tails", frame, "tails", costume);
-        c.draw(tail, (float) x, (float) oy, style);
+        c.draw(tail, (float) x, (float) oy, tailStyle);
     }
 
     private void drawRobotnik(SceneCanvas c, int p, double x, double feet, int dir, double scale, int costume,

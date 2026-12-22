@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class ModApiVersion {
+    // DISPLAY_JAPANESE_GRAPHICS is an engine-only preference outside the candidate API.
     // Candidate 0.7 exposes CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT for render-flag eligibility.
     // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
@@ -15,6 +16,14 @@ public final class ModApiVersion {
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
+     * Hosted acts expose player motion, object control, powered forms and optional body and signpost art.
+     * RunHandle.boostPlayer requests a rolling attack. RunHost.onSpikeBreak reports spike impacts.
+     * SceneAudio can mix generated cues. SceneMusicPlayer.setPartEcho adds an optional bounded echo on the
+     * selected part (the single post-freeze exception approved on 22 December).
+     * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
+     * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
+     * Stageplay dialogue skins may choose an engine-owned DialogueFont (scene font, S2 or S3K menu lettering).
+     * PixelCanvas text and textWidth draw every host script; SceneCanvas.textHeight gives the line pitch of taller scripts.
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
@@ -117,6 +126,15 @@ public final class ModApiVersion {
      * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
      * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
      * player's HUD anchor (SceneContext.hudEdgeAnchored).
+     * Mods ship their own ARB text catalog at i18n/ and read it through the owner-bound
+     * ModMessages (ModContext.messages, SceneContext.messages): ICU named arguments, the
+     * player's live language with @@parents and English fallback, and reserved mod.* and
+     * mutator.* IDs that translate host-displayed names, descriptions and mutator text.
+     * Mod scenes play owned Stageplay cutscenes (StageplayCutscene.load at registration,
+     * SceneContext.playStageplay, ModScene.stageplayEnded with a COMPLETED/SKIPPED/FAILED result).
+     * Scenes can read the player's operating-system keyboard layout (SceneContext.
+     * keyboardLayoutAvailable and keyCharacter: the unshifted character of a SceneKeys key),
+     * behind an engine-internal key-name port that headless and other hosts leave unavailable.
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.
@@ -293,6 +311,7 @@ public final class ModApiVersion {
     // Positioned entries can select the preceding apparent act on a later map, including on retry.
     // Runway.floorY() crops obstructed strips. startLinkedApproach() preserves a native corridor and retry.
     // RunHandle exposes optional movement cues and RemoteGhostRegistry delivers real lobby samples.
+    // CourseControl reads live bosses (with their own attack window and attack cycle) and touch boxes and arms one directed-attack row.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);

@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
@@ -27,7 +27,7 @@ class TestLevelHudUnderlay {
         int width = level.cachedScreenWidth, height = level.cachedScreenHeight;
         int[] viewport = {3, 5, width - 6, height - 10};
         var options = new LevelManager.LevelRenderOptions(false, false, false, true, false, false, false);
-        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, ENGINE_CORE)) {
             graphics.setHeadlessMode(false);
             try {
                 graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);

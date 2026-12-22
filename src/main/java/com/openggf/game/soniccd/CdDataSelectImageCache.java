@@ -27,7 +27,8 @@ import java.util.stream.IntStream;
 
 /** Generates one preview per native CD continue destination on the active disc. */
 final class CdDataSelectImageCache implements DataSelectPreviewSource, DonatedDataSelectWarmupTask {
-    private static final int FORMAT_VERSION = 1;
+    // Version 1 captured the first frame of the incoming title card.
+    private static final int FORMAT_VERSION = 2;
     private static final int WIDTH = 80;
     private static final int HEIGHT = 56;
     private static final List<Integer> ZONES = IntStream.range(0, CdZone.values().length).boxed().toList();

@@ -20,6 +20,7 @@ Live, Held and Posed.
 - [Screenplay format](#screenplay-format)
 - [Actions for players](#actions-for-players)
 - [Objects](#objects)
+- [Props and holds](#props-and-holds)
 - [Camera](#camera)
 - [Dialogue, typing and styles](#dialogue-typing-and-styles)
 - [Speaker voices](#speaker-voices)
@@ -35,10 +36,11 @@ Live, Held and Posed.
 | --- | --- |
 | `NAME.stageplay` | The saved scene. Both editors open and save it, the film exporter renders it and mods play it. JSON, at most 8 MiB. |
 | `NAME.screenplay.json` | A screenplay: the same scene written shot by shot for people and scripts. It compiles to a `.stageplay` and a `.stageplay` decompiles back to it without loss. At most 32 MiB. |
-| `*.png`, `*.wav`, `*.ogg`, `*.ogfproject` | Optional assets: dialogue decorations and portraits, voice recordings and saved editor levels. Paths are relative to the scene's folder. |
+| `*.png`, `*.wav`, `*.ogg`, `*.ogfproject` | Optional assets: dialogue decorations and portraits, [prop pictures](#props-and-holds), voice recordings and saved editor levels. Paths are relative to the scene's folder. |
 
-Neither file contains ROM data. Every picture and sound comes from the ROMs you
-supply when the scene plays. Move a scene together with its folder so relative
+Neither file contains ROM data. Every game picture and sound comes from the
+ROMs you supply when the scene plays; prop pictures and the other optional
+assets are your own files. Move a scene together with its folder so relative
 asset paths keep working.
 
 ## Screenplay format
@@ -56,6 +58,7 @@ are at 60 frames per second and start at zero.
 | `width`, `height` | no | `400`, `224` | Film size in pixels: width 160–1920, height 112–1080. |
 | `cast` | yes | | Player characters ([cast](#cast)). Up to 32; may be empty. |
 | `objectCast` | no | `[]` | Game objects ([objects](#objects)). |
+| `props` | no | `[]` | Your own pictures ([props](#props-and-holds)). |
 | `shots` | yes | | 1–129 shots, played in order. |
 | `dialogueTypers` | no | `[]` | Reusable typing speeds ([typers](#typers)). |
 | `dialogueSkins` | no | `[]` | Reusable panel styles ([styles](#styles)). |
@@ -75,6 +78,7 @@ The whole scene can be up to 36,000 frames (ten minutes).
 | `puppet` | no | `true` | `true` for a **Live** player (moves with the game's physics; it can switch to Posed at a key), `false` for a player that is **Posed** throughout (you key every position). |
 | `snapToFloor` | no | `true` | Live players only. At the start of each shot, attach the feet to a floor within 14 pixels. Turn it off for a deliberate fall. A hand-back from Posed never snaps. |
 | `collisionPath` | no | `0` | Live players only. Terrain layer `0` or `1`. |
+| `idle` | no | `true` | Live players only. `false` holds the standing frame while the player stands still, so the game's own wait and boredom animation (foot tap, look-back, lying down) never starts mid-line. Movement and actions are unchanged. |
 
 A character from one game can appear in a set from another, for example Sonic
 1's Sonic in Sonic 3 & Knuckles' Angel Island. Each character's game must have a
@@ -93,6 +97,8 @@ ROM available.
 | `actions` | no | | Actions for each Live player ([actions](#actions-for-players)). |
 | `objects` | no | | Keys for each object role ([objects](#objects)). |
 | `objectActions` | no | | Moves for each Held object. |
+| `props` | no | | Keys for each prop ([props](#props-and-holds)). |
+| `holds` | no | `[]` | Who carries what, from which frame ([holds](#holds)). |
 | `worldCommands` | no | `[]` | Clear or remove objects. |
 | `captions` | no | `[]` | On-screen text. |
 | `dialogue` | no | `[]` | Spoken lines. |
@@ -237,14 +243,21 @@ character directly, so a destination is an attempt, not a promise.
 | `HOVER` | `holdFrames` (1–3600) | Sonic 3 & Knuckles Tails only: keep flying in place. |
 | `GLIDE_TO` | like `MOVE_TO` | Sonic 3 & Knuckles Knuckles only: glide toward a point. |
 | `SPINDASH` | like `MOVE_TO`; `holdFrames` must be 24 | Charge and release a spin dash. Written by the route planner. |
-| `FACE_LEFT`, `FACE_RIGHT` | | Tap left or right once to turn. Written by the route planner; you may also write them. |
+| `FACE_LEFT`, `FACE_RIGHT` | | Turn left or right. A player still sliding the other way keeps pressing, which brakes it as the game does, and turns once the slide is spent. Written by the route planner; you may also write them. |
+| `GESTURE` | `gesture`, `holdFrames` (1–3600) | Show a named pose or animation from the character's own ROM animations for the hold, then return to normal Live control. The player gets no buttons during the hold. `catalog --character` lists the names. |
 
 Rules:
 
 - Two movement actions cannot share a frame; a movement and a jump can.
 - Two jumps need at least one released frame between them.
+- No other action of the same player may start inside a `GESTURE` hold, and the
+  hold must end inside the shot and before a switch to Posed.
 - A jump, hover, crouch or look-up hold cannot cross into the next shot.
 - Every shot resets the cast to their frame-0 keys and forgets earlier actions.
+- Braking in the air turns the character, as holding a direction in the air
+  always does in the games. When an arrival or stop brakes in the air, the
+  character turns back to face the way it travelled as soon as it stands still,
+  unless a later action has chosen a direction.
 
 `WAIT` conditions: `ARRIVED`, `ON_OBJECT`, `GROUNDED`, `AIRBORNE`, `HURT`,
 `RECOVERED`, `RING_COLLECTED` and `TARGET_AVAILABLE`. A timed-out wait lets the
@@ -289,7 +302,7 @@ Each shot's `objects` maps role IDs to keys:
 | `mode` | `FREE` | `FREE` is **Live**: the object runs its own behaviour. `PUPPET` is **Held**: frozen so you can move it with `objectActions`. `POSE` is **Posed**: placed with its frame exactly at each key. |
 | `facing` | `RIGHT` | `LEFT` or `RIGHT`, as seen on screen. |
 | `visible` | `true` | Show or hide it. |
-| `animation`, `pose` | `0`, `-1` | Animation, or a held sprite frame (`pose` ≥ 0). Live keys must keep the defaults. |
+| `animation`, `pose` | `0`, `-1` | Animation, or a held sprite frame (`pose` ≥ 0). Live keys must keep the defaults; use the cast `idle` switch and `GESTURE` actions instead. In the compiled scene those set the Live keys' pair to `5`, `0` (idle held) or the gesture's script and first entry. |
 | `interpolation` | `HOLD` (Live), `LINEAR` (others) | Live keys must use `HOLD`. |
 | `parts` | `[]` | Frames for individual parts of a multi-part object: `{"partId":"root/0","animation":0,"pose":0}`. |
 
@@ -298,6 +311,14 @@ object goes where its own behaviour takes it. Some bosses always appear at
 their arena position; their keys show **Live: native arena position, anchor
 ignored**. An object placed from a level (`layoutIndex` ≥ 0) can only appear in
 its own level.
+
+In Hidden Palace (`s3k`, zone 22, act 1), a new Live Cutscene Knuckles
+(object 130, subtype 40) at his post-fight position (5664, 940) starts the
+Master Emerald theft. Keep one Live Master Emerald (object 176) at the altar
+(5696, 832). The ship, crane and sparks run on their own. Frame the altar
+and follow the ship to the right with camera keys. Stageplay skips the player
+lock and camera pan from the fight. Taking over the level placement still
+starts the duel.
 
 `objectActions` move Held objects:
 
@@ -309,6 +330,97 @@ its own level.
 An object action needs a visible Held key at or before its frame. Object
 actions rise strictly by frame. Sliding is visual: the object's own behaviour,
 contact damage and effects stay off while it is Held or Posed.
+
+## Props and holds
+
+A **prop** is a picture of your own, such as an instrument, a sign or a parcel,
+drawn into the scene the way the game draws its sprites: as 8×8 tiles on one
+16-colour palette line, in a display list, with the same tile priority and
+foreground occlusion. A **hold** makes a player or object carry a prop or an
+object role: the item follows the holder's position and facing every frame,
+including a Live player's own physics, until another hold hands it over or
+drops it.
+
+Declare props at the top level:
+
+```json
+"props": [
+  {"id": "sitar", "name": "Sitar", "picture": "props/sitar.png",
+   "frameWidth": 48, "frameHeight": 32, "originX": 24, "originY": 9}
+]
+```
+
+| Field | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `id`, `name` | yes | | As for players. The ID must not repeat any other ID in the scene. |
+| `picture` | yes | | A PNG, relative to the scene's folder. |
+| `frameWidth`, `frameHeight` | yes | | Size of one frame, 1–256. The picture is cut into equal frames, read left to right, then top to bottom. |
+| `originX`, `originY` | no | `0`, `0` | The point in each frame that sits at the prop's position (and that a holder's offset moves). |
+| `frameDelay` | no | `8` | Frames each picture frame shows when the prop animates, 1–128. |
+| `bucket` | no | `3` | Display list 0–7 when nobody holds it; 0 is in front. Players use 2. |
+| `highPriority` | no | `false` | Draw in front of high-priority level tiles when nobody holds it. |
+
+The picture may be up to 1024 pixels on a side with at most 256 frames. Every
+pixel must be fully opaque or fully transparent, and the opaque pixels may use
+at most 15 colours, because the picture becomes one native palette line.
+
+Each shot's `props` maps prop IDs to keys. Every prop needs a key at frame 0 of
+the first shot; later shots may add keys:
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `frame` | (required) | Local frame. |
+| `x`, `y` | `0`, `0` | Position in level pixels while nobody holds it. |
+| `facing` | `RIGHT` | While held, `RIGHT` faces the same way as the holder and `LEFT` faces against it. |
+| `visible` | `true` | Show or hide it, held or not. |
+| `pose` | `-1` | `-1` loops through the picture's frames; 0 or more shows that frame only. |
+| `interpolation` | `LINEAR` | `HOLD`, `LINEAR` or `SMOOTH` towards the next key. |
+
+### Holds
+
+Each shot's `holds` lists who carries what:
+
+```json
+"holds": [
+  {"frame": 0, "item": "sitar", "holder": "sonic", "offsetX": 7, "offsetY": 4, "layer": "FRONT"},
+  {"frame": 240, "item": "sitar", "holder": "tails", "offsetX": 7, "offsetY": 4},
+  {"frame": 400, "item": "sitar", "holder": ""}
+]
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `id` | `SHOT.holdN` | Optional ID. |
+| `frame` | (required) | Local frame the hold starts. |
+| `item` | (required) | A prop or an object role. |
+| `holder` | (required) | A player or object role. An empty holder drops the item. |
+| `offsetX`, `offsetY` | `0`, `0` | Where the item's origin sits, from the holder's centre, for a holder facing right. A holder facing left mirrors it. |
+| `layer` | `FRONT` | `FRONT` draws the item one display list in front of the holder, `BEHIND` one behind. The item takes the holder's tile priority, so the level's foreground covers both alike. |
+
+A later hold of the same item hands it to another holder. A drop leaves it where
+it was last carried until its next key or hold. An item can't hold anything,
+and an object role is never Live while held: give it a Held or Posed key at or
+before the hold. Each new shot starts a fresh level, so a dropped item returns
+to its keys there.
+
+A held item goes with its holder. While the holder is hidden or not there yet,
+the item is hidden too. If the world removes the holder (a remove or clear
+command), the item stays hidden at the spot it was last carried until a later
+hold hands it to someone else, or a drop leaves it there in view.
+
+Two props can share one picture: hold a neck BEHIND and a body FRONT on the same
+holder to put a hand between them.
+
+What holds don't do yet: the item doesn't bob with the holder's run cycle or
+tilt on slopes. A Posed player is drawn over the level as a picture, so its
+item can't sort between it and the level.
+
+**Older engines and Java playback.** A scene with props or holds won't open in
+OpenGGF before this change; scenes without them save exactly as before. Mods
+play props when they register the scene by its asset path
+(`StageplayPlayback.register`, `StageplayCutscene.load`). A `StageplayDocument`
+built or held in Java carries no props: playing one read from a scene that has
+them logs a warning and shows the film without them.
 
 ## Camera
 
@@ -379,6 +491,13 @@ The whole line must finish typing before `endFrame`.
 | `decorationAsset` | `""` | Optional PNG drawn as a nine-slice frame around the panel. |
 | `decorationBorder` | `0` | Width of the PNG's corners and edges in its own pixels, 0–64. |
 | `pointer` | `true` | Draw the tail that points at the speaker. |
+| `font` | `""` | `""` uses the scene font. `s2-menu` or `s3k-menu` uses that game's level-select capitals, read from its ROM. |
+
+A menu font needs its game's ROM. Its lowercase letters draw as capitals in
+8-pixel cells, with rows 10 pixels apart under a 12-pixel name row. Characters
+the font lacks, such as `,` `!` `?` and `'`, draw in the scene font in their own
+10-pixel cell. Wrapping and the overflow check use these widths, so the text
+always fits inside the panel.
 
 Colours are signed 32-bit ARGB integers, so opaque white is `-1`. A scene may
 have up to 64 typers and 64 styles. PNGs may be at most 1024×1024 each and
@@ -657,6 +776,8 @@ can keep using the controller.
 | Preview and export view | The visible part of the level (film size ÷ zoom) may be at most 4096 pixels on a side and 8 million pixels in total. |
 | Export scale | 1–8 |
 | Dialogue images | 1024×1024 each; 4 million pixels per scene |
+| Props, holds | 256 props and 4096 holds per scene |
+| Prop pictures | 1024×1024 each, frames up to 256×256, 256 frames, 15 colours |
 | Voice recordings | 64 MiB decoded per scene |
 | Screenplay / scene file | 32 MiB / 8 MiB |
 

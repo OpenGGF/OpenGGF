@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -129,5 +130,44 @@ class TestVerificationJobQueue {
         assertThrows(IllegalStateException.class,
                 () -> queue.submit(job("fp", "aa"), 1000));
         assertEquals(VerificationJobQueue.MAX_TRACKED_JOBS, queue.size());
+    }
+
+    @Test
+    void recordingAccessFollowsTheLiveLeaseOfOneWorker() {
+        long[] now = {0};
+        VerificationJobQueue queue = new VerificationJobQueue(() -> now[0], 100);
+        String id = queue.submit(job("0.6:cafe", "AA"), 1000);
+        queue.onRecordingUploaded("AA", "player");
+        assertFalse(queue.holdsLease("w1", "aa"), "queued, not leased");
+        queue.lease("w1", Set.of("0.6:cafe")).orElseThrow();
+        assertTrue(queue.holdsLease("w1", "aa"), "hash comparison ignores case");
+        assertFalse(queue.holdsLease("w2", "aa"));
+        assertFalse(queue.holdsLease("w1", "bb"));
+        now[0] = 100;
+        assertFalse(queue.holdsLease("w1", "aa"), "an expired lease grants nothing");
+        now[0] = 50;
+        queue.complete(id, "w1").orElseThrow();
+        assertFalse(queue.holdsLease("w1", "aa"), "a decided job grants nothing");
+    }
+
+    @Test
+    void revokedWorkerLeasesReturnToTheQueueForAnotherWorker() {
+        VerificationJobQueue queue = new VerificationJobQueue(() -> 0, 100);
+        String first = queue.submit(job("0.6:cafe", "aa"), 1000);
+        String second = queue.submit(job("0.6:cafe", "bb"), 1000);
+        String foreign = queue.submit(job("0.6:cafe", "cc"), 1000);
+        for (String hash : new String[] {"aa", "bb", "cc"}) queue.onRecordingUploaded(hash, "player");
+        queue.lease("revoked", Set.of("0.6:cafe")).orElseThrow();
+        queue.lease("revoked", Set.of("0.6:cafe")).orElseThrow();
+        queue.lease("kept", Set.of("0.6:cafe")).orElseThrow();
+
+        assertEquals(2, queue.releaseLeasesOf("revoked"));
+        assertEquals(VerificationJobQueue.State.QUEUED, queue.stateOf(first));
+        assertEquals(VerificationJobQueue.State.QUEUED, queue.stateOf(second));
+        assertEquals(VerificationJobQueue.State.LEASED, queue.stateOf(foreign));
+        assertTrue(queue.complete(first, "revoked").isEmpty(),
+                "the revoked worker can no longer complete its old job");
+        assertEquals(first, queue.lease("replacement", Set.of("0.6:cafe")).orElseThrow().jobId());
+        assertEquals(0, queue.releaseLeasesOf("revoked"));
     }
 }

@@ -92,34 +92,34 @@ final class Upgrades {
         };
     }
 
-    /** Two short description lines for the card offered at {@code nextLevel} (1-based). */
-    static String[] describe(int id, int nextLevel) {
+    /** One plain line for the level-up card offered at {@code nextLevel} (1-based), in menu-font letters. */
+    static String effect(int id, int nextLevel) {
         int l = nextLevel;
         return switch (id) {
-            case SHOCKWAVE -> new String[]{"BOUNCES RELEASE A", "BLAST R" + shockRadius(l) + " DMG " + shockDamage(l)};
-            case SPARKS -> new String[]{"BOUNCES FIRE " + sparkCount(l) + " SPARKS", "DMG " + sparkDamage(l)};
-            case CHAIN_ZAP -> new String[]{"BOUNCES ZAP " + zapTargets(l) + " FOES", "DMG " + zapDamage(l)};
-            case HOMING_RINGS -> new String[]{"BOUNCES LAUNCH " + homingCount(l), "SEEKING RINGS DMG " + homingDamage(l)};
-            case ORBIT_RINGS -> new String[]{orbitCount(l) + " RINGS CIRCLE YOU", "DMG " + orbitDamage(l)};
-            case SONIC_BOOM -> new String[]{"FIRES A PIERCING WAVE", "EVERY " + secs(boomCooldown(l)) + "S DMG " + boomDamage(l)};
-            case FLICKIES -> new String[]{"FREED FLICKIES DIVE", flickyCount(l) + " EVERY " + secs(flickyCooldown(l)) + "S DMG 3"};
-            case HOMING_DASH -> new String[]{"JUMP IN AIR TO DASH", "AT A FOE IN " + dashRange(l) + "PX"};
-            case AIR_JUMP -> new String[]{"JUMP AGAIN IN THE", "AIR " + l + (l == 1 ? " TIME" : " TIMES")};
-            case GROUND_POUND -> new String[]{"DOWN IN AIR SLAMS", "QUAKE R" + poundRadius(l) + " DMG " + poundDamage(l)};
-            case POWER -> new String[]{"ALL DAMAGE", "+" + 25 * l + "%"};
-            case MAGNET -> new String[]{"PULL RINGS FROM", magnetRadius(l, 0) + "PX AWAY"};
-            case ARMOR -> new String[]{"HIT TOLL -" + 8 * l + "%", "MINIMUM 5 RINGS"};
-            case HASTE -> new String[]{"WEAPON COOLDOWNS", "-" + 10 * l + "%"};
-            case GREED -> new String[]{"MORE RING DROPS", "AND +" + 20 * l + "% XP"};
-            case SPRING_HEELS -> new String[]{"HIGHER BOUNCES AND", "+" + l + " STOMP DAMAGE"};
-            case COMBO_KEEPER -> new String[]{"COMBO SURVIVES", "LANDING FOR " + secs(comboGrace(l)) + "S"};
-            case TWIN_LANCE -> new String[]{"BOUNCES FIRE 2 LANCES", "PIERCE " + (2 + l) + " DMG " + (4 + 2 * l)};
-            case METEOR -> new String[]{"RAIN " + (2 + l) + " METEORS", "EVERY 3S DMG " + (3 + l)};
-            case PULSE -> new String[]{"PULSE EVERY 2S", "R" + (40 + 8 * l) + " DMG " + (2 + l)};
-            case REACH -> new String[]{"AREA WEAPON RADIUS", "+" + 15 * l + "%"};
-            case RECOVERY -> new String[]{"AFTER HIT PROTECTION", "+" + 10 * l + "% TIME"};
-            case SCHOLAR -> new String[]{"EXPERIENCE GAIN", "+" + 25 * l + "%"};
-            default -> new String[]{"A SHIELD RETURNS", "EVERY " + secs(barrierCooldown(l)) + "S"};
+            case SHOCKWAVE -> "BOUNCES BLAST NEARBY FOES. DAMAGE " + shockDamage(l);
+            case SPARKS -> "BOUNCES THROW " + sparkCount(l) + " SPARKS. DAMAGE " + sparkDamage(l);
+            case CHAIN_ZAP -> "BOUNCES ZAP " + zapTargets(l) + " FOES. DAMAGE " + zapDamage(l);
+            case HOMING_RINGS -> homingCount(l) + (homingCount(l) == 1 ? " SEEKING RING" : " SEEKING RINGS") + " A BOUNCE. DAMAGE " + homingDamage(l);
+            case ORBIT_RINGS -> orbitCount(l) + " RINGS CIRCLE YOU. DAMAGE " + orbitDamage(l);
+            case SONIC_BOOM -> "A PIERCING WAVE EVERY " + secs(boomCooldown(l)) + " SECONDS";
+            case FLICKIES -> flickyCount(l) + (flickyCount(l) == 1 ? " FLICKY DIVES" : " FLICKIES DIVE") + " EVERY " + secs(flickyCooldown(l)) + " SECONDS";
+            case HOMING_DASH -> "JUMP IN THE AIR TO DASH AT A FOE";
+            case AIR_JUMP -> l == 1 ? "JUMP AGAIN IN THE AIR" : "JUMP AGAIN IN THE AIR. " + l + " TIMES";
+            case GROUND_POUND -> "DOWN IN THE AIR SLAMS. DAMAGE " + poundDamage(l);
+            case POWER -> "MORE DAMAGE FROM EVERY ATTACK";
+            case MAGNET -> "PULL IN RINGS FROM FURTHER AWAY";
+            case ARMOR -> "HITS COST FEWER RINGS";
+            case HASTE -> "WEAPONS RECHARGE FASTER";
+            case GREED -> "MORE RING DROPS. MORE XP";
+            case SPRING_HEELS -> "HIGHER BOUNCES. HARDER STOMPS";
+            case COMBO_KEEPER -> "YOUR COMBO SURVIVES LANDING";
+            case TWIN_LANCE -> "BOUNCES FIRE TWIN LANCES. DAMAGE " + (4 + 2 * l);
+            case METEOR -> (2 + l) + " METEORS EVERY 3 SECONDS. DAMAGE " + (3 + l);
+            case PULSE -> "A PULSE EVERY 2 SECONDS. DAMAGE " + (2 + l);
+            case REACH -> "AREA WEAPONS REACH FURTHER";
+            case RECOVERY -> "LONGER PROTECTION AFTER A HIT";
+            case SCHOLAR -> "MORE EXPERIENCE FROM EVERY RING";
+            default -> "A SHIELD RETURNS EVERY " + secs(barrierCooldown(l)) + " SECONDS";
         };
     }
 
@@ -224,15 +224,15 @@ final class Upgrades {
 
     static String evoEffect(int evo) {
         return switch (evo) {
-            case 0 -> "HUGE BLASTS, 2.5X DAMAGE";
-            case 1 -> "TWICE THE SPARKS, PIERCING";
-            case 2 -> "12 FOES, LONG RANGE, 2.5X";
-            case 3 -> "6 PIERCING SEEKERS, 2X";
-            case 4 -> "8 WIDE RINGS, 2X DAMAGE";
+            case 0 -> "HUGE BLASTS. 2.5X DAMAGE";
+            case 1 -> "TWICE THE SPARKS. PIERCING";
+            case 2 -> "12 FOES. LONG RANGE. 2.5X";
+            case 3 -> "6 PIERCING SEEKERS. 2X";
+            case 4 -> "8 WIDE RINGS. 2X DAMAGE";
             case 5 -> "TWIN WAVES TWICE AS OFTEN";
-            case 6 -> "DOUBLE FLOCK, 8 DAMAGE";
+            case 6 -> "DOUBLE FLOCK. 8 DAMAGE";
             case 7 -> "LANCES IN FOUR DIRECTIONS";
-            case 8 -> "DOUBLE COMETS EVERY 2S";
+            case 8 -> "DOUBLE COMETS EVERY 2 SECONDS";
             case 9 -> "WIDE PULSE POPS SHOTS";
             case 10 -> "LONG DASH ENDS IN A BLAST";
             default -> "UNTOUCHABLE TRIPLE QUAKE";

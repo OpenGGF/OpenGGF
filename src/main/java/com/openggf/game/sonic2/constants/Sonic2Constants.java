@@ -127,6 +127,7 @@ public class Sonic2Constants {
     // Object art (Nemesis) + mappings
     public static final int ART_NEM_MONITOR_ADDR = 0x79550;
     public static final int ART_NEM_SONIC_LIFE_ADDR = 0x79346;
+    public static final int ART_NEM_MILES_LIFE_ADDR = 0x7B946;
     public static final int ART_NEM_TAILS_LIFE_ADDR = 0x7C20C;
     public static final int ART_NEM_EXPLOSION_ADDR = 0x7B592;
     public static final int ART_TILE_EXPLOSION = 0x05A4;
@@ -1152,6 +1153,7 @@ public class Sonic2Constants {
         offsets.put("ART_TILE_TAILS_TAILS", ART_TILE_TAILS_TAILS);
         offsets.put("ART_NEM_MONITOR_ADDR", ART_NEM_MONITOR_ADDR);
         offsets.put("ART_NEM_SONIC_LIFE_ADDR", ART_NEM_SONIC_LIFE_ADDR);
+        offsets.put("ART_NEM_MILES_LIFE_ADDR", ART_NEM_MILES_LIFE_ADDR);
         offsets.put("ART_NEM_TAILS_LIFE_ADDR", ART_NEM_TAILS_LIFE_ADDR);
         offsets.put("ART_NEM_EXPLOSION_ADDR", ART_NEM_EXPLOSION_ADDR);
         offsets.put("ART_TILE_EXPLOSION", ART_TILE_EXPLOSION);

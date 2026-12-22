@@ -1,6 +1,8 @@
 package com.openggf.editor.project;
 
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayScene;
+import com.openggf.stageplay.StageplayStaging;
 import com.openggf.stageplay.StageplayStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,5 +60,22 @@ class TestEditorCampaignResources {
         assertArrayEquals(original, Files.readAllBytes(staged.resolve("intro.stageplay")));
         assertThrows(IOException.class, () -> EditorCampaignResources.copy(first, staged, List.of("missing.stageplay")));
         assertThrows(IllegalArgumentException.class, () -> EditorCampaignResources.copy(first, staged, List.of("../intro.stageplay")));
+    }
+
+    @Test void copiesPropPicturesBesideTheirScene() throws Exception {
+        Path source = Files.createDirectory(directory.resolve("props-source"));
+        Path scenes = Files.createDirectory(source.resolve("scenes"));
+        Path staged = Files.createDirectory(directory.resolve("props-staged"));
+        var document = StageplayDocument.empty("s2", 0, 0, 0, 0, 320, 224);
+        var prop = new StageplayStaging.Prop("sitar", "Sitar", "art/sitar.png", 8, 8, 0, 0, 8, 3, false,
+                List.of(new StageplayStaging.PropKey(0, 0, 0, StageplayDocument.Facing.RIGHT, true, -1,
+                        StageplayDocument.Interpolation.HOLD)));
+        StageplayStore.write(scenes.resolve("intro.stageplay"),
+                new StageplayScene(document, new StageplayStaging(List.of(prop), List.of())));
+        Files.createDirectory(scenes.resolve("art"));
+        Files.write(scenes.resolve("art/sitar.png"), new byte[] {1, 2, 3});
+        EditorCampaignResources.copy(source, staged, List.of("scenes/intro.stageplay"));
+        assertArrayEquals(new byte[] {1, 2, 3}, Files.readAllBytes(staged.resolve("scenes/art/sitar.png")));
+        assertEquals(prop, StageplayStore.readScene(staged.resolve("scenes/intro.stageplay")).staging().props().getFirst());
     }
 }

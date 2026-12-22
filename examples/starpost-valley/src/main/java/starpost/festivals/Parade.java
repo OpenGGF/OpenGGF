@@ -77,24 +77,30 @@ public final class Parade {
      * purse. Everyone else: Dandel hands out sunflower seeds. Returns the notices.
      */
     public static List<String> reward(Game game, Festivals festivals, String entered) {
+        return reward(game, festivals, entered, null);
+    }
+
+    public static List<String> reward(Game game, Festivals festivals, String entered, com.openggf.mods.ModMessages m) {
         List<String> notices = new ArrayList<>();
         int score = entered == null ? 0 : score(entered);
         int place = place(score, rivals(game));
         festivals.record(FestivalBook.PARADE, game.calendar.year(), place, score);
         if (place == 1) {
             if (festivals.takePrize("trophy." + FestivalBook.PARADE)) {
-                Prizes.give(game, festivals, "super_sunflower_seeds", 1, notices);
-                notices.add("A SUNFLOWER FOR THE TROPHY STAND");
+                Prizes.give(game, festivals, "super_sunflower_seeds", 1, notices, m);
+                notices.add(starpost.core.Msg.text(m, "fest.parade.trophy", "A SUNFLOWER FOR THE TROPHY STAND"));
                 Prizes.friendship(game, "dandel", 100);
             } else {
                 game.rings += REPEAT_PURSE;
-                notices.add("+" + REPEAT_PURSE + " RINGS");
+                notices.add(starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", REPEAT_PURSE),
+                        "+" + REPEAT_PURSE + " RINGS"));
             }
         } else if (place == 2) {
             game.rings += SECOND_PURSE;
-            notices.add("+" + SECOND_PURSE + " RINGS");
+            notices.add(starpost.core.Msg.text(m, "fest.plus_rings", java.util.Map.of("count", SECOND_PURSE),
+                    "+" + SECOND_PURSE + " RINGS"));
         } else {
-            Prizes.give(game, festivals, "sunflower_seeds", SPECTATOR_SEEDS, notices);
+            Prizes.give(game, festivals, "sunflower_seeds", SPECTATOR_SEEDS, notices, m);
         }
         Prizes.everyone(game, 20);
         return notices;

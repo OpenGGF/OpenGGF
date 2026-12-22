@@ -4,6 +4,7 @@ import com.openggf.control.*;
 import com.openggf.configuration.*;
 import com.openggf.audio.GameSound;
 import com.openggf.game.LevelInputOverlay;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.*;
 import java.util.*;
 
@@ -21,7 +22,10 @@ public final class ChaosMenu implements LevelInputOverlay {
     private int row,panel,availableRow,selectedRow,availableFirst,selectedFirst,filter,width=320,height=224;
     /** Menu-only animation clock, advanced with menu input rather than drawing. */
     private long age,messageAt;
-    private String search="",message="",confirm="Enter",back="Esc",directions="Arrows",sideways="Left/Right";
+    private String search="",confirm="Enter",back="Esc",directions="Arrows",sideways="Left/Right";
+    private ChaosUi.Message message=ChaosUi.Message.empty();
+    private String messageEffectId="";
+    private boolean messageEffectAdded;
     private Command command=Command.NONE;
     /** S3K sfx_Switch ($5B), the native menu cursor sound (MICA settings and the shared mutator screen use it too). */
     static final int SFX_SWITCH=0x5B;
@@ -41,11 +45,28 @@ public final class ChaosMenu implements LevelInputOverlay {
     private long cursor() {
         return Objects.hash(row,panel,availableRow,selectedRow,filter,draft.intervalSeconds(),draft.durationQuarters(),draft.maxActive());
     }
+    private void setMessage(ChaosUi.Message value) {
+        message=value==null?ChaosUi.Message.empty():value;
+        messageEffectId="";
+    }
+    private void clearMessage() {
+        message=ChaosUi.Message.empty();
+        messageEffectId="";
+    }
+    private String currentMessage() {
+        if(!messageEffectId.isEmpty()) {
+            String name=catalogue.effect(messageEffectId).name(msg());
+            return messageEffectAdded
+                    ? t("menu.notice.added_one",Map.of("effect",name),"Added "+name)
+                    : t("menu.notice.removed_one",Map.of("effect",name),"Removed "+name);
+        }
+        return message.resolve(msg());
+    }
     public ChaosMenu(ChaosController controller,ChaosCatalog catalogue,ChaosPreferences preferences) {
         this.controller=controller;this.catalogue=catalogue;this.preferences=preferences;draft=preferences.saved();
     }
     public void configuration(SonicConfigurationService value) {configuration=value;}
-    public void openTitle() {title=true;open=true;configure=false;waiting=false;row=0;draft=preferences.saved();message=preferences.error();}
+    public void openTitle() {title=true;open=true;configure=false;waiting=false;row=0;draft=preferences.saved();setMessage(preferences.errorMessage());}
     public boolean open() {return open;}
     public boolean title() {return title;}
     public boolean consumeLaunch() {boolean result=launch;launch=false;return result;}
@@ -61,7 +82,7 @@ public final class ChaosMenu implements LevelInputOverlay {
                 || configuration!=null && input.isKeyPressed(configuration.getInt(SonicConfiguration.PAUSE_KEY)));
         if(!open) {
             if(!pause || controller.sidegameActive()) return false;
-            open=true;configure=false;row=0;draft=preferences.saved();message=preferences.error();cue(false);return true;
+            open=true;configure=false;row=0;draft=preferences.saved();setMessage(preferences.errorMessage());cue(false);return true;
         }
         if(!waiting) handle(input);
         return true;
@@ -73,42 +94,69 @@ public final class ChaosMenu implements LevelInputOverlay {
     @Override public Command consumeCommand() {Command result=command;command=Command.NONE;return result;}
     @Override public void commandQueued(boolean blocked) {waiting=blocked;if(!blocked)open=false;}
     @Override public void close() {open=false;}
+    private ModMessages msg() {return controller.messages();}
+    private String t(String id,String fallback) {return ChaosUi.msg(msg(),id,fallback);}
+    private String t(String id,Map<String,?> args,String fallback) {return ChaosUi.msg(msg(),id,args,fallback);}
     private List<String> homeRows() {
-        return title?List.of("Start Chaos","Play normally","Configure Chaos","Reset defaults","Return to hub"):
-                List.of("Resume play","Configure Chaos",draft.enabled()?"Pause Chaos":"Enable Chaos","Clear active effects","Restart act","Return to hub");
+        return title?List.of(
+                t("menu.home.start_chaos","Start Chaos"),
+                t("menu.home.play_normally","Play normally"),
+                t("menu.home.configure","Configure Chaos"),
+                t("menu.home.reset_defaults","Reset defaults"),
+                t("menu.home.return_hub","Return to hub")):
+                List.of(
+                        t("menu.home.resume","Resume play"),
+                        t("menu.home.configure","Configure Chaos"),
+                        draft.enabled()?t("menu.home.pause_chaos","Pause Chaos"):t("menu.home.enable_chaos","Enable Chaos"),
+                        t("menu.home.clear_active","Clear active effects"),
+                        t("menu.home.restart_act","Restart act"),
+                        t("menu.home.return_hub","Return to hub"));
     }
     private String homeHelp(int index) {
-        String every="a new surprise every "+(draft.intervalSeconds()==1?"second":draft.intervalSeconds()+" seconds");
+        int seconds=draft.intervalSeconds();
         if(title) return switch(index) {
-            case 0 -> "Play Sonic 3 & Knuckles with "+every+". Save select comes next.";
-            case 1 -> "Plain Sonic 3 & Knuckles. You can switch Chaos on later from the pause menu.";
-            case 2 -> "Choose which effects can appear, how often, how many at once and how long they last.";
-            case 3 -> "Restore the 30 second interval, normal durations, 2 at once and the default effects.";
-            default -> "Leave this mod and return to the OpenGGF hub.";
+            case 0 -> t("menu.help.title.start_chaos",Map.of("seconds",seconds),
+                    "Play Sonic 3 & Knuckles with a new surprise every "+(seconds==1?"second":seconds+" seconds")+". Save select comes next.");
+            case 1 -> t("menu.help.title.play_normally","Plain Sonic 3 & Knuckles. You can switch Chaos on later from the pause menu.");
+            case 2 -> t("menu.help.configure","Choose which effects can appear, how often, how many at once and how long they last.");
+            case 3 -> t("menu.help.title.reset","Restore the 30 second interval, normal durations, 2 at once and the default effects.");
+            default -> t("menu.help.title.return_hub","Leave this mod and return to the OpenGGF hub.");
         };
         return switch(index) {
-            case 0 -> "Back to the action. Any changes apply as you resume.";
-            case 1 -> "Choose which effects can appear, how often, how many at once and how long they last.";
-            case 2 -> draft.enabled()?"Stop new effects and clear the ones running now.":"Start drawing effects again: "+every+".";
-            case 3 -> "End every running effect immediately. The timer keeps going.";
-            case 4 -> "Start this act again from the beginning.";
-            default -> "Leave the game and return to the OpenGGF hub.";
+            case 0 -> t("menu.help.pause.resume","Back to the action. Any changes apply as you resume.");
+            case 1 -> t("menu.help.configure","Choose which effects can appear, how often, how many at once and how long they last.");
+            case 2 -> draft.enabled()
+                    ? t("menu.help.pause.disable","Stop new effects and clear the ones running now.")
+                    : t("menu.help.pause.enable",Map.of("seconds",seconds),
+                    "Start drawing effects again: a new surprise every "+(seconds==1?"second":seconds+" seconds")+".");
+            case 3 -> t("menu.help.pause.clear","End every running effect immediately. The timer keeps going.");
+            case 4 -> t("menu.help.pause.restart","Start this act again from the beginning.");
+            default -> t("menu.help.pause.return_hub","Leave the game and return to the OpenGGF hub.");
         };
     }
     private boolean filtered() {return filter!=0 || !search.isEmpty();}
     private List<ChaosCatalog.Effect> list(boolean selected) {
+        String q=search.toLowerCase(Locale.ROOT);
         return catalogue.effects().stream().filter(e->draft.selected().contains(e.id())==selected)
                 .filter(e->filter==0 || e.category().ordinal()==filter-1)
-                .filter(e->search.isEmpty() || (e.name()+" "+e.id()).toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))).toList();
+                .filter(e->search.isEmpty()
+                        || (e.name(msg())+" "+e.name()+" "+e.id()).toLowerCase(Locale.ROOT).contains(q)).toList();
     }
     /** Empty-list wording: nothing matches the search/filter, or every match is in the other list. */
     String emptyLabel(boolean selected) {
         if(!list(selected).isEmpty())return "";
-        return list(!selected).isEmpty()?"No matches":selected?"Nothing selected":"All selected";
+        return list(!selected).isEmpty()
+                ? t("menu.list.no_matches","No matches")
+                : selected?t("menu.list.nothing_selected","Nothing selected"):t("menu.list.all_selected","All selected");
     }
-    private int visibleRows() {return Math.max(3,(cardTop()-2-listTop()-16)/ROW_HEIGHT);}
-    private int listTop() {return 73;}
-    private int cardTop() {return height-11-44;}
+    /** Whether the menu's rows hold taller letters than usual, see {@link ChaosUi#tall}. */
+    private boolean tall() {return ChaosUi.tall(msg());}
+    private int rowHeight() {return tall()?ChaosUi.TALL_LINE:ROW_HEIGHT;}
+    /** Rows a list's heading takes above its entries. */
+    private int listHeading() {return tall()?17:13;}
+    private int visibleRows() {return Math.max(3,(cardTop()-2-listTop()-listHeading()-3)/rowHeight());}
+    private int listTop() {return tall()?88:73;}
+    private int cardTop() {return tall()?height-18-50:height-11-44;}
     private int listLeft(boolean selected) {return selected?width/2+2:4;}
     private int listWidth() {return width/2-6;}
     /** First visible row that keeps focus onscreen; pure, so drawing never changes menu state. */
@@ -139,9 +187,9 @@ public final class ChaosMenu implements LevelInputOverlay {
             return;
         }
         if(MenuInput.back(input)) {
-            if(configure) {configure=false;row=title?2:1;message="";}
-            else if(title) {message="Choose Play normally or Return to hub.";}
-            else message="Choose Resume play to apply settings.";
+            if(configure) {configure=false;row=title?2:1;clearMessage();}
+            else if(title) {setMessage(ChaosUi.Message.of("menu.notice.title_back","Choose Play normally or Return to hub."));}
+            else setMessage(ChaosUi.Message.of("menu.notice.pause_back","Choose Resume play to apply settings."));
             cue(false);return;
         }
         long before=cursor();
@@ -183,7 +231,10 @@ public final class ChaosMenu implements LevelInputOverlay {
     }
     private void move(ChaosCatalog.Effect effect,boolean include) {
         draft=draft.select(effect.id(),include,catalogue);
-        message=(include?"Added ":"Removed ")+effect.name();messageAt=age;
+        message=ChaosUi.Message.empty();
+        messageEffectId=effect.id();
+        messageEffectAdded=include;
+        messageAt=age;
         for(int p=1;p<=2;p++) {
             boolean selected=p==2;int count=list(selected).size();int focus=Math.clamp(selected?selectedRow:availableRow,0,Math.max(0,count-1));
             if(selected)selectedRow=focus;else availableRow=focus;
@@ -191,44 +242,47 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     private void activateControl(int control) {
-        if(control==SEARCH) {searchEditing=true;message="";}
+        if(control==SEARCH) {searchEditing=true;clearMessage();}
         else if(control==ADD || control==REMOVE) {
             boolean add=control==ADD;var next=new LinkedHashSet<>(draft.selected());
             var shown=filtered()?list(!add).stream().map(ChaosCatalog.Effect::id).toList():catalogue.effects().stream().map(ChaosCatalog.Effect::id).toList();
             if(add)next.addAll(shown);else shown.forEach(next::remove);
             draft=draft.selection(next);
-            message=(add?"Added ":"Removed ")+shown.size()+(shown.size()==1?" effect":" effects");messageAt=age;
+            int n=shown.size();
+            setMessage(add?ChaosUi.Message.of("menu.notice.added_count",Map.of("count",n),"Added "+n+(n==1?" effect":" effects"))
+                    :ChaosUi.Message.of("menu.notice.removed_count",Map.of("count",n),"Removed "+n+(n==1?" effect":" effects")));
+            messageAt=age;
             availableRow=selectedRow=availableFirst=selectedFirst=0;
         }
-        else if(control==DONE) {configure=false;row=title?2:1;message="";}
+        else if(control==DONE) {configure=false;row=title?2:1;clearMessage();}
     }
     private void pointerConfigure(MenuInput.Pointer pointer) {
         if(!pointer.leftPressed())return;
-        for(int control=0;control<CONTROLS;control++) if(pointer.over(controlX(control)-3,controlY(control)-2,controlWidth(control)+6,11)) {
+        for(int control=0;control<CONTROLS;control++) if(pointer.over(controlX(control)-3,controlY(control)-(tall()?4:2),controlWidth(control)+6,rowHeight())) {
             panel=0;row=control;if(control>=SEARCH && control!=FILTER)activateControl(control);return;
         }
         for(int p=1;p<=2;p++) {
             boolean selected=p==2;List<ChaosCatalog.Effect> entries=list(selected);int focus=selected?selectedRow:availableRow;
             int start=first(selected,Math.min(focus,Math.max(0,entries.size()-1)),entries.size()),left=listLeft(selected);
-            for(int i=start;i<Math.min(entries.size(),start+visibleRows());i++) if(pointer.over(left,listTop()+13+(i-start)*ROW_HEIGHT,listWidth(),ROW_HEIGHT)) {
+            for(int i=start;i<Math.min(entries.size(),start+visibleRows());i++) if(pointer.over(left,listTop()+listHeading()+(i-start)*rowHeight(),listWidth(),rowHeight())) {
                 panel=p;if(selected)selectedRow=i;else availableRow=i;move(entries.get(i),!selected);return;
             }
         }
     }
     private boolean save() {
-        if(!preferences.save(draft)) {message=preferences.error();messageAt=age;cue(true);return false;}
+        if(!preferences.save(draft)) {setMessage(preferences.errorMessage());messageAt=age;cue(true);return false;}
         controller.requestSettings(draft);return true;
     }
     private void activateHome() {
-        if(row==1 && !title || row==2 && title) {configure=true;searchEditing=false;panel=0;row=0;message="";return;}
+        if(row==1 && !title || row==2 && title) {configure=true;searchEditing=false;panel=0;row=0;clearMessage();return;}
         if(title) {
             if(row==0 || row==1) {draft=draft.enabled(row==0);if(save()){open=false;launch=true;cue(false);}}
-            else if(row==3) {if(preferences.reset()){draft=preferences.saved();controller.requestSettings(draft);message="Defaults restored and saved.";}else message=preferences.error();}
+            else if(row==3) {if(preferences.reset()){draft=preferences.saved();controller.requestSettings(draft);setMessage(ChaosUi.Message.of("menu.notice.defaults_restored","Defaults restored and saved."));}else setMessage(preferences.errorMessage());}
             else if(row==4 && save()) {command=Command.RETURN_TO_HUB;waiting=true;}
         } else {
             if(row==0 && save()) {command=Command.RESUME;waiting=true;}
-            else if(row==2) {draft=draft.enabled(!draft.enabled());if(save())message=draft.enabled()?"Chaos enabled. Resume to play.":"Chaos paused. Active effects cleared.";}
-            else if(row==3) {controller.requestClear();message="Active effects cleared.";}
+            else if(row==2) {draft=draft.enabled(!draft.enabled());if(save())setMessage(draft.enabled()?ChaosUi.Message.of("menu.notice.enabled","Chaos enabled. Resume to play."):ChaosUi.Message.of("menu.notice.paused","Chaos paused. Active effects cleared."));}
+            else if(row==3) {controller.requestClear();setMessage(ChaosUi.Message.of("menu.notice.cleared","Active effects cleared."));}
             else if(row==4 && save()) {command=Command.FULL_RESTART;waiting=true;}
             else if(row==5 && save()) {command=Command.RETURN_TO_HUB;waiting=true;}
         }
@@ -236,7 +290,7 @@ public final class ChaosMenu implements LevelInputOverlay {
     // --- Drawing: reads menu/draft/schedule state only. ---
     private int homeWidth() {return Math.min(width-48,232);}
     private int homeLeft() {return (width-homeWidth())/2;}
-    private int homeTop() {return title?56:66;}
+    private int homeTop() {return title?tall()?60:56:tall()?74:66;}
     private String quarters() {
         int q=draft.durationQuarters();String whole=Integer.toString(q/4);
         return (q%4==0?whole:whole+"."+switch(q%4){case 1->"25";case 2->"5";default->"75";})+"X";
@@ -245,43 +299,68 @@ public final class ChaosMenu implements LevelInputOverlay {
         width=canvas.width();height=canvas.height();if(!open)return;
         canvas.fill(0,0,width,height,0xC8040914);
         UiPrimitives.gradient(canvas,0,0,width,configure?20:38,0xF0183A78,0xF0081A3C);
-        canvas.fill(0,configure?20:38,width,1,ChaosUi.GOLD);
         if(configure) drawConfigure(canvas); else drawHome(canvas);
+        canvas.fill(0,configure?20:38,width,1,ChaosUi.GOLD);
         // Configuration feedback replaces the hint line briefly; home messages stay above the hints.
-        boolean recent=!message.isEmpty() && age-messageAt<150;
-        if(configure) ChaosUi.centred(canvas,ChaosUi.fit(recent?message:hint(),width-8,1),width/2,height-9,1,recent?ChaosUi.WARN:ChaosUi.DIM);
-        else {
-            if(!message.isEmpty())ChaosUi.centred(canvas,ChaosUi.fit(message,width-16,1),width/2,height-21,1,ChaosUi.WARN);
-            ChaosUi.centred(canvas,ChaosUi.fit(hint(),width-8,1),width/2,height-10,1,ChaosUi.DIM);
+        String activeMessage=currentMessage();
+        boolean recent=!activeMessage.isEmpty() && age-messageAt<150;
+        String footerText=hint();
+        if(configure) {
+            String line=recent?activeMessage:footerText;
+            ChaosUi.centred(canvas,ChaosUi.fit(canvas,line,width-8,1),width/2,footerY(line),1,recent?ChaosUi.WARN:ChaosUi.DIM);
+        } else {
+            int footerY=footerY(footerText);
+            if(!activeMessage.isEmpty())ChaosUi.centred(canvas,ChaosUi.fit(canvas,activeMessage,width-8,1),width/2,
+                    footerY-(tall()?ChaosUi.TALL_LINE:ChaosUi.compactSafe(activeMessage)?9:11),1,ChaosUi.WARN);
+            ChaosUi.centred(canvas,ChaosUi.fit(canvas,footerText,width-8,1),width/2,footerY,1,ChaosUi.DIM);
         }
     }
+    /** Lowest row where {@code line} and the parts below its capitals stay on the screen. */
+    private int footerY(String line) {return height-(ChaosUi.compactSafe(line)?9:ChaosUi.tall(line)?14:11);}
     private String hint() {
-        if(waiting) return "Please wait...";
+        if(waiting) return t("menu.hint.wait","Please wait...");
         // Short enough for a 320-pixel viewport; labels follow the active keyboard or controller.
-        String choose=(controllerHints?"D-Pad":directions)+" choose";
-        if(!configure) return choose+"  "+confirm+" select";
-        if(searchEditing) return "Type to search  Backspace delete  Enter done";
-        if(panel==0) return (row<=MAX_ACTIVE || row==FILTER?choose+"  "+sideways+" change":confirm+" select  "+sideways+" lists")+"  "+back+" done";
-        return confirm+(panel==1?" add":" remove")+"  "+sideways+" lists  "+back+" done";
+        String dir=controllerHints?"D-Pad":directions;
+        if(!configure) return t("menu.hint.home",Map.of("dir",dir,"confirm",confirm),dir+" choose  "+confirm+" select");
+        if(searchEditing) return t("menu.hint.search","Type to search  Backspace delete  Enter done");
+        if(panel==0) return row<=MAX_ACTIVE || row==FILTER
+                ? t("menu.hint.config_adjust",Map.of("dir",dir,"sideways",sideways,"back",back),dir+" choose  "+sideways+" change  "+back+" done")
+                : t("menu.hint.config_select",Map.of("confirm",confirm,"sideways",sideways,"back",back),confirm+" select  "+sideways+" lists  "+back+" done");
+        return panel==1
+                ? t("menu.hint.list_add",Map.of("confirm",confirm,"sideways",sideways,"back",back),confirm+" add  "+sideways+" lists  "+back+" done")
+                : t("menu.hint.list_remove",Map.of("confirm",confirm,"sideways",sideways,"back",back),confirm+" remove  "+sideways+" lists  "+back+" done");
     }
     private void drawHome(PixelCanvas canvas) {
-        ChaosUi.centred(canvas,"CHAOS MODE",width/2,8,3,ChaosUi.GOLD);
+        String titleText=t("menu.title","CHAOS MODE");
+        boolean tall=tall();
+        ChaosUi.centred(canvas,titleText,width/2,tall?16:9,ChaosUi.width(canvas,titleText,3)<=width-16?3:2,ChaosUi.GOLD);
         var schedule=controller.schedule();
         String status;
-        if(title) status="Sonic 3 & Knuckles  -  "+catalogue.effects().size()+" ways to ruin your day";
-        else if(!schedule.settings().enabled()) status="Paused  -  Chaos is off";
-        else status="Paused  -  next effect in "+ChaosUi.seconds(schedule.countdown());
-        ChaosUi.centred(canvas,ChaosUi.fit(status,width-16,1),width/2,43,1,ChaosUi.CYAN);
+        if(title) status=t("menu.status.title",Map.of("count",catalogue.effects().size()),
+                "Sonic 3 & Knuckles  -  "+catalogue.effects().size()+" ways to ruin your day");
+        else if(!schedule.settings().enabled()) status=t("menu.status.paused_off","Paused  -  Chaos is off");
+        else status=t("menu.status.paused_next",Map.of("time",ChaosUi.seconds(schedule.countdown())),
+                "Paused  -  next effect in "+ChaosUi.seconds(schedule.countdown()));
+        ChaosUi.centred(canvas,ChaosUi.fit(canvas,status,width-8,1),width/2,43,1,ChaosUi.CYAN);
         if(!title && schedule.settings().enabled() && !schedule.active().isEmpty()) {
-            var names=new StringBuilder("Now: ");
+            var list=new StringBuilder();
             for(var value:schedule.active()) {
-                if(names.length()>5)names.append(", ");
-                names.append(catalogue.effect(value.effect()).name());
-                if(value.expires()>0)names.append(' ').append(ChaosUi.seconds(Math.max(0,value.expires()-schedule.clock())));
+                if(!list.isEmpty())list.append(", ");
+                list.append(catalogue.effect(value.effect()).name(msg()));
+                if(value.expires()>0)list.append(' ').append(ChaosUi.seconds(Math.max(0,value.expires()-schedule.clock())));
             }
-            ChaosUi.centred(canvas,ChaosUi.fit(names.toString(),width-16,1),width/2,53,1,ChaosUi.TEXT);
+            String nowLine=t("menu.status.now",Map.of("effects",list.toString()),"Now: "+list);
+            ChaosUi.centred(canvas,ChaosUi.fit(canvas,nowLine,width-16,1),width/2,tall?58:53,1,ChaosUi.TEXT);
         }
-        var rows=homeRows();int left=homeLeft(),top=homeTop(),w=homeWidth();
+        var rows=homeRows();int top=homeTop();
+        boolean rowsCanvas=!ChaosUi.allCompactSafe(rows);
+        int w=homeWidth();
+        if(rowsCanvas) {
+            int maxRowW=0;
+            for(String r:rows)maxRowW=Math.max(maxRowW,ChaosUi.lineWidth(canvas,r));
+            w=Math.min(width-16,Math.max(w,maxRowW+26));
+        }
+        int left=(width-w)/2;
         ChaosUi.panel(canvas,left-4,top-4,w+8,rows.size()*HOME_ROW+6,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int i=0;i<rows.size();i++) {
             int y=top+i*HOME_ROW;boolean focus=i==row;
@@ -290,110 +369,152 @@ public final class ChaosMenu implements LevelInputOverlay {
                 UiPrimitives.frame(canvas,left,y,w,HOME_ROW-2,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
                 ChaosUi.text(canvas,">",left+6,y+3,1,ChaosUi.GOLD);
             }
-            ChaosUi.text(canvas,rows.get(i),left+18,y+3,1,focus?ChaosUi.WHITE:ChaosUi.DIM);
+            String fittedRow=ChaosUi.fitLine(canvas,rows.get(i),w-22,1,rowsCanvas);
+            ChaosUi.textLine(canvas,fittedRow,left+18,y+3,1,focus?ChaosUi.WHITE:ChaosUi.DIM,rowsCanvas);
         }
-        int helpTop=top+rows.size()*HOME_ROW+8;
-        var help=ChaosUi.wrap(homeHelp(row),width-32,2);
-        for(int i=0;i<help.size();i++)ChaosUi.centred(canvas,help.get(i),width/2,helpTop+i*10,1,ChaosUi.TEXT);
-        String summary="Every "+draft.intervalSeconds()+"s / "+quarters()+" duration / "+draft.maxActive()+" at once / "+draft.selected().size()+(draft.selected().size()==1?" effect":" effects");
-        if(helpTop+24<height-24)ChaosUi.centred(canvas,ChaosUi.fit(summary,width-16,1),width/2,helpTop+24,1,ChaosUi.GOLD);
+        int helpTop=top+rows.size()*HOME_ROW+(tall?9:6);
+        String helpText=homeHelp(row);
+        boolean helpCanvas=!ChaosUi.compactSafe(helpText);
+        int helpPitch=tall?ChaosUi.TALL_LINE:helpCanvas?11:10;
+        // The pause page has room for one tall line above a message.
+        int maxHelpLines=helpTop+3*helpPitch+22<height-14?3:tall && !title && !currentMessage().isEmpty()?1:2;
+        var help=ChaosUi.wrap(canvas,helpText,width-24,maxHelpLines,ChaosUi.lang(msg()));
+        for(int i=0;i<help.size();i++)ChaosUi.centredLine(canvas,help.get(i),width/2,helpTop+i*helpPitch,1,ChaosUi.TEXT,helpCanvas);
+        String summary=t("menu.summary",Map.of("interval",draft.intervalSeconds(),"duration",quarters(),
+                "max",draft.maxActive(),"count",draft.selected().size()),
+                "Every "+draft.intervalSeconds()+"s / "+quarters()+" duration / "+draft.maxActive()+" at once / "+draft.selected().size()+(draft.selected().size()==1?" effect":" effects"));
+        int summaryY=helpTop+(tall?help.size()*helpPitch:Math.max(22,help.size()*helpPitch+3));
+        // In tall letters a message takes the summary's place on the pause page.
+        if(summaryY<height-(!tall?20:currentMessage().isEmpty()?28:43))ChaosUi.centred(canvas,ChaosUi.fit(canvas,summary,width-16,1),width/2,summaryY,1,ChaosUi.GOLD);
     }
     private int controlX(int control) {
         int column=width/2+6;
-        return switch(control) {case INTERVAL,MAX_ACTIVE,SEARCH,ADD->12;case REMOVE->12+CompactFont.width(controlLabel(ADD),1)+12;default->column;};
+        return switch(control) {case INTERVAL,MAX_ACTIVE,SEARCH,ADD->12;case REMOVE->12+ChaosUi.width(controlLabel(ADD),1)+12;default->column;};
     }
     /** Four rows: interval/duration, max active, search/filter, then add/remove/done. */
-    private int controlY(int control) {return 26+switch(control) {case INTERVAL,DURATION->0;case MAX_ACTIVE->11;case SEARCH,FILTER->22;default->33;};}
-    private int controlWidth(int control) {return CompactFont.width(controlLabel(control),1);}
+    private int controlY(int control) {return (tall()?28:26)+rowHeight()*switch(control) {case INTERVAL,DURATION->0;case MAX_ACTIVE->1;case SEARCH,FILTER->2;default->3;};}
+    private int controlWidth(int control) {return ChaosUi.width(controlLabel(control),1);}
     private String controlLabel(int control) {
         boolean focus=panel==0 && row==control;
-        String filterName=filter==0?"ALL":ChaosCatalog.Category.values()[filter-1].name();
+        String filterName=filter==0?t("category.all","ALL"):ChaosCatalog.categoryLabel(ChaosCatalog.Category.values()[filter-1],msg());
+        String iv=draft.intervalSeconds()+"S";
+        String q=quarters();
+        String ma=Integer.toString(draft.maxActive());
         return switch(control) {
-            case INTERVAL -> "INTERVAL "+(focus?"< "+draft.intervalSeconds()+"S >":draft.intervalSeconds()+"S");
-            case DURATION -> "DURATION "+(focus?"< "+quarters()+" >":quarters());
-            case MAX_ACTIVE -> "MAX ACTIVE "+(focus?"< "+draft.maxActive()+" >":Integer.toString(draft.maxActive()));
-            case FILTER -> "FILTER "+(focus?"< "+filterName+" >":filterName);
-            case SEARCH -> "SEARCH: "+(search.isEmpty() && !searchEditing?"-":ChaosUi.fit(search,72,1))+(searchEditing && ChaosUi.pulse(age,30)>0.5?"_":"");
-            case ADD -> filtered()?"ADD SHOWN":"ADD ALL";
-            case REMOVE -> filtered()?"REMOVE SHOWN":"REMOVE ALL";
-            default -> "DONE";
+            case INTERVAL -> t("menu.ctrl.interval",Map.of("value",focus?"< "+iv+" >":iv),"INTERVAL "+(focus?"< "+iv+" >":iv));
+            case DURATION -> t("menu.ctrl.duration",Map.of("value",focus?"< "+q+" >":q),"DURATION "+(focus?"< "+q+" >":q));
+            case MAX_ACTIVE -> t("menu.ctrl.max_active",Map.of("value",focus?"< "+ma+" >":ma),"MAX ACTIVE "+(focus?"< "+ma+" >":ma));
+            case FILTER -> t("menu.ctrl.filter",Map.of("value",focus?"< "+filterName+" >":filterName),"FILTER "+(focus?"< "+filterName+" >":filterName));
+            case SEARCH -> t("menu.ctrl.search",Map.of("query",(search.isEmpty() && !searchEditing?"-":ChaosUi.fit(search,72,1))+(searchEditing && ChaosUi.pulse(age,30)>0.5?"_":"")),
+                    "SEARCH: "+(search.isEmpty() && !searchEditing?"-":ChaosUi.fit(search,72,1))+(searchEditing && ChaosUi.pulse(age,30)>0.5?"_":""));
+            case ADD -> filtered()?t("menu.ctrl.add_shown","ADD SHOWN"):t("menu.ctrl.add_all","ADD ALL");
+            case REMOVE -> filtered()?t("menu.ctrl.remove_shown","REMOVE SHOWN"):t("menu.ctrl.remove_all","REMOVE ALL");
+            default -> t("menu.ctrl.done","DONE");
         };
     }
     private String controlHelp(int control) {
         return switch(control) {
-            case INTERVAL -> "Time between effects: a new one every "+draft.intervalSeconds()+(draft.intervalSeconds()==1?" second":" seconds")+" (1-120).";
-            case DURATION -> "Effect length: "+quarters()+" each effect's normal duration (0.25-3X).";
-            case MAX_ACTIVE -> "Up to "+draft.maxActive()+(draft.maxActive()==1?" effect":" effects")+" at once (1-5). Only one non-visual effect runs at a time.";
-            case FILTER -> "Show only one kind of effect in both lists.";
-            case SEARCH -> searchEditing?"Type part of an effect name.":"Press "+confirm+" and type part of an effect name.";
-            case ADD -> filtered()?"Select every effect currently shown in Available.":"Select every effect in the catalogue.";
-            case REMOVE -> filtered()?"Deselect every effect currently shown in Selected.":"Empty the pool. Chaos waits until something is selected.";
-            default -> "Back to the Chaos menu. Settings save when you start or resume.";
+            case INTERVAL -> t("menu.ctrl_help.interval",Map.of("seconds",draft.intervalSeconds()),
+                    "Time between effects: a new one every "+draft.intervalSeconds()+(draft.intervalSeconds()==1?" second":" seconds")+" (1-120).");
+            case DURATION -> t("menu.ctrl_help.duration",Map.of("duration",quarters()),
+                    "Effect length: "+quarters()+" each effect's normal duration (0.25-3X).");
+            case MAX_ACTIVE -> t("menu.ctrl_help.max_active",Map.of("max",draft.maxActive()),
+                    "Up to "+draft.maxActive()+(draft.maxActive()==1?" effect":" effects")+" at once (1-5). Only one non-visual effect runs at a time.");
+            case FILTER -> t("menu.ctrl_help.filter","Show only one kind of effect in both lists.");
+            case SEARCH -> searchEditing?t("menu.ctrl_help.search_typing","Type part of an effect name.")
+                    :t("menu.ctrl_help.search_idle",Map.of("confirm",confirm),"Press "+confirm+" and type part of an effect name.");
+            case ADD -> filtered()?t("menu.ctrl_help.add_shown","Select every effect currently shown in Available.")
+                    :t("menu.ctrl_help.add_all","Select every effect in the catalogue.");
+            case REMOVE -> filtered()?t("menu.ctrl_help.remove_shown","Deselect every effect currently shown in Selected.")
+                    :t("menu.ctrl_help.remove_all","Empty the pool. Chaos waits until something is selected.");
+            default -> t("menu.ctrl_help.done","Back to the Chaos menu. Settings save when you start or resume.");
         };
     }
     private void drawConfigure(PixelCanvas canvas) {
-        ChaosUi.text(canvas,"CONFIGURE CHAOS",8,3,2,ChaosUi.GOLD);
-        ChaosUi.right(canvas,draft.selected().size()+"/"+catalogue.effects().size()+" ON",width-6,7,1,ChaosUi.WHITE);
-        ChaosUi.panel(canvas,4,22,width-8,47,ChaosUi.NAVY,ChaosUi.EDGE);
+        boolean tall=tall();int rowH=rowHeight();
+        String titleText=t("menu.configure.title","CONFIGURE CHAOS");
+        String count=t("menu.configure.count_on",Map.of("selected",draft.selected().size(),"total",catalogue.effects().size()),
+                draft.selected().size()+"/"+catalogue.effects().size()+" ON");
+        boolean large=ChaosUi.width(canvas,titleText,2)<=width-24-ChaosUi.width(canvas,count,1);
+        ChaosUi.text(canvas,titleText,8,!large || tall?7:ChaosUi.compactSafe(titleText)?3:ChaosUi.square(titleText)?4:6,large?2:1,ChaosUi.GOLD);
+        ChaosUi.right(canvas,count,width-6,7,1,ChaosUi.WHITE);
+        ChaosUi.panel(canvas,4,22,width-8,tall?64:47,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int control=0;control<CONTROLS;control++) {
             boolean focus=panel==0 && row==control;int x=controlX(control),y=controlY(control);
             String label=controlLabel(control);
+            int maxW=control==INTERVAL || control==MAX_ACTIVE || control==SEARCH?width/2-12:width-x-8;
+            String fitted=ChaosUi.fit(canvas,label,maxW,1);
             if(focus) {
-                int w=CompactFont.width(label,1)+6;
-                UiPrimitives.gradient(canvas,x-3,y-2,w,11,0xF03C6CDA,0xF01A3890);
-                UiPrimitives.frame(canvas,x-3,y-2,w,11,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
+                int w=ChaosUi.width(canvas,fitted,1)+6;
+                UiPrimitives.gradient(canvas,x-3,tall?y-4:y-2,Math.min(w,width-Math.max(0,x-3)-4),rowH,0xF03C6CDA,0xF01A3890);
+                UiPrimitives.frame(canvas,x-3,tall?y-4:y-2,Math.min(w,width-Math.max(0,x-3)-4),rowH,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
             }
-            ChaosUi.text(canvas,label,x,y,1,focus?ChaosUi.WHITE:control==SEARCH && searchEditing?ChaosUi.GOLD:ChaosUi.TEXT);
+            ChaosUi.text(canvas,fitted,x,y,1,focus?ChaosUi.WHITE:control==SEARCH && searchEditing?ChaosUi.GOLD:ChaosUi.TEXT);
         }
         drawList(canvas,false);drawList(canvas,true);
-        int top=cardTop();ChaosUi.panel(canvas,4,top,width-8,44,ChaosUi.NAVY_DEEP,ChaosUi.alpha(ChaosUi.GOLD,200));
+        // Heading, then two lines; tall letters leave no row between them for the kind and the severity.
+        int top=cardTop(),nameY=top+(tall?6:5),bodyY=top+(tall?21:25),bodyPitch=tall?ChaosUi.TALL_LINE:10;
+        ChaosUi.panel(canvas,4,top,width-8,tall?50:44,ChaosUi.NAVY_DEEP,ChaosUi.alpha(ChaosUi.GOLD,200));
         if(panel==0) {
-            ChaosUi.text(canvas,controlLabel(row).replace("< ","").replace(" >",""),10,top+5,1,ChaosUi.GOLD);
-            var lines=ChaosUi.wrap(controlHelp(row),width-20,2);
-            for(int i=0;i<lines.size();i++)ChaosUi.text(canvas,lines.get(i),10,top+17+i*10,1,ChaosUi.TEXT);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,controlLabel(row).replace("< ","").replace(" >",""),width-20,1),10,nameY,1,ChaosUi.GOLD);
+            String helpCopy=controlHelp(row);
+            boolean useCanvas=!ChaosUi.compactSafe(helpCopy);
+            var lines=ChaosUi.wrap(canvas,helpCopy,width-20,2,ChaosUi.lang(msg()));
+            for(int i=0;i<lines.size();i++)ChaosUi.textLine(canvas,lines.get(i),10,(tall?bodyY:top+17)+i*bodyPitch,1,ChaosUi.TEXT,useCanvas);
             return;
         }
-        var entries=list(panel==2);int focus=panel==2?selectedRow:availableRow;
+        boolean selectedPane=panel==2;
+        var entries=list(selectedPane);int focus=selectedPane?selectedRow:availableRow;
         if(entries.isEmpty()) {
-            String why=emptyLabel(panel==2);
-            ChaosUi.text(canvas,ChaosUi.fit(why.equals("No matches")?"No effects match this search or filter.":why+(filtered()?" in this view.":"."),width-20,1),10,top+5,1,ChaosUi.DIM);
+            String note;
+            if(list(!selectedPane).isEmpty()) note=t("menu.empty_detail.no_matches","No effects match this search or filter.");
+            else if(selectedPane) note=filtered()?t("menu.empty_detail.nothing_selected_view","Nothing selected in this view.")
+                    :t("menu.empty_detail.nothing_selected","Nothing selected.");
+            else note=filtered()?t("menu.empty_detail.all_selected_view","All selected in this view.")
+                    :t("menu.empty_detail.all_selected","All selected.");
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,note,width-20,1),10,nameY,1,ChaosUi.DIM);
             return;
         }
         var effect=entries.get(Math.min(focus,entries.size()-1));
-        String duration=effect.instant()?"INSTANT":ChaosUi.seconds(effect.duration(draft.durationQuarters()));
-        ChaosUi.text(canvas,ChaosUi.fit(effect.name(),width-80,1),10,top+5,1,ChaosUi.GOLD);
-        ChaosUi.right(canvas,duration,width-10,top+5,1,ChaosUi.WHITE);
-        int x=10;
-        ChaosUi.text(canvas,effect.category().name(),x,top+15,1,ChaosUi.category(effect.category()));
-        x+=CompactFont.width(effect.category().name()+" ",1);
-        ChaosUi.text(canvas,"/ "+effect.severity().name(),x,top+15,1,ChaosUi.severity(effect.severity()));
+        String duration=effect.instant()?t("menu.detail.instant","INSTANT"):ChaosUi.seconds(effect.duration(draft.durationQuarters()));
+        String catLabel=ChaosCatalog.categoryLabel(effect.category(),msg());
+        String sevLabel="/ "+ChaosCatalog.severityLabel(effect.severity(),msg());
+        int sevX=ChaosUi.width(canvas,catLabel+" ",1),x=tall?width-20-ChaosUi.width(canvas,duration,1)-sevX-ChaosUi.width(canvas,sevLabel,1):10;
+        ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(msg()),tall?x-18:width-80,1),10,nameY,1,ChaosUi.GOLD);
+        ChaosUi.right(canvas,duration,width-10,nameY,1,ChaosUi.WHITE);
+        ChaosUi.text(canvas,catLabel,x,tall?nameY:top+15,1,ChaosUi.category(effect.category()));
+        ChaosUi.text(canvas,sevLabel,x+sevX,tall?nameY:top+15,1,ChaosUi.severity(effect.severity()));
         String qualification=controller.qualification(effect);
-        var lines=ChaosUi.wrap(effect.description(),width-20,qualification.isEmpty()?2:1);
-        for(int i=0;i<lines.size();i++)ChaosUi.text(canvas,lines.get(i),10,top+25+i*10,1,ChaosUi.TEXT);
-        if(!qualification.isEmpty())ChaosUi.text(canvas,ChaosUi.fit("Unavailable here: "+qualification,width-20,1),10,top+35,1,ChaosUi.WARN);
+        String descCopy=effect.description(msg());
+        boolean descCanvas=!ChaosUi.compactSafe(descCopy);
+        var lines=ChaosUi.wrap(canvas,descCopy,width-20,qualification.isEmpty()?2:1,ChaosUi.lang(msg()));
+        for(int i=0;i<lines.size();i++)ChaosUi.textLine(canvas,lines.get(i),10,bodyY+i*bodyPitch,1,ChaosUi.TEXT,descCanvas);
+        if(!qualification.isEmpty())ChaosUi.text(canvas,ChaosUi.fit(canvas,
+                t("menu.detail.unavailable_here",Map.of("reason",qualification),"Unavailable here: "+qualification),width-20,1),10,bodyY+bodyPitch,1,ChaosUi.WARN);
     }
     private void drawList(PixelCanvas canvas,boolean selected) {
         int left=listLeft(selected),w=listWidth(),top=listTop(),visible=visibleRows();var entries=list(selected);
         boolean active=panel==(selected?2:1);int focus=selected?selectedRow:availableRow;
         int start=first(selected,Math.min(focus,Math.max(0,entries.size()-1)),entries.size());
-        ChaosUi.panel(canvas,left,top,w,13+visible*ROW_HEIGHT+3,ChaosUi.NAVY,active?ChaosUi.GOLD:ChaosUi.EDGE);
-        ChaosUi.text(canvas,selected?"SELECTED":"AVAILABLE",left+5,top+3,1,active?ChaosUi.GOLD:ChaosUi.CYAN);
+        boolean tall=tall();int rowH=rowHeight(),heading=listHeading(),headingY=top+(tall?5:3);
+        ChaosUi.panel(canvas,left,top,w,heading+visible*rowH+3,ChaosUi.NAVY,active?ChaosUi.GOLD:ChaosUi.EDGE);
+        ChaosUi.text(canvas,selected?t("menu.list.selected","SELECTED"):t("menu.list.available","AVAILABLE"),left+5,headingY,1,active?ChaosUi.GOLD:ChaosUi.CYAN);
         String counter=entries.isEmpty()?"0":(Math.min(focus,entries.size()-1)+1)+"/"+entries.size();
-        ChaosUi.right(canvas,counter,left+w-6,top+3,1,ChaosUi.DIM);
-        if(entries.isEmpty()) ChaosUi.text(canvas,emptyLabel(selected),left+8,top+16,1,ChaosUi.DIM);
+        ChaosUi.right(canvas,counter,left+w-6,headingY,1,ChaosUi.DIM);
+        if(entries.isEmpty()) ChaosUi.text(canvas,ChaosUi.fit(canvas,emptyLabel(selected),w-14,1),left+8,top+heading+3,1,ChaosUi.DIM);
         for(int i=start;i<Math.min(entries.size(),start+visible);i++) {
-            int y=top+13+(i-start)*ROW_HEIGHT;boolean current=i==Math.min(focus,entries.size()-1);
+            int y=top+heading+(i-start)*rowH;boolean current=i==Math.min(focus,entries.size()-1);
             var effect=entries.get(i);
-            if(current && active) UiPrimitives.gradient(canvas,left+2,y,w-7,ROW_HEIGHT,0xF03C6CDA,0xF01A3890);
-            else if(current) UiPrimitives.frame(canvas,left+2,y,w-7,ROW_HEIGHT,0x804F7FC8);
-            canvas.fill(left+5,y+3,3,5,ChaosUi.severity(effect.severity()));
-            ChaosUi.text(canvas,ChaosUi.fit(effect.name(),w-21,1),left+11,y+2,1,
+            if(current && active) UiPrimitives.gradient(canvas,left+2,y,w-7,rowH,0xF03C6CDA,0xF01A3890);
+            else if(current) UiPrimitives.frame(canvas,left+2,y,w-7,rowH,0x804F7FC8);
+            canvas.fill(left+5,y+(tall?5:3),3,5,ChaosUi.severity(effect.severity()));
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(msg()),w-21,1),left+11,y+(tall?4:2),1,
                     current && active?ChaosUi.WHITE:controller.qualification(effect).isEmpty()?ChaosUi.TEXT:ChaosUi.DIM);
         }
         if(entries.size()>visible) {
-            int track=visible*ROW_HEIGHT,thumb=Math.max(6,track*visible/entries.size());
-            int y=top+13+(track-thumb)*start/Math.max(1,entries.size()-visible);
-            canvas.fill(left+w-4,top+13,2,track,0x40FFFFFF);canvas.fill(left+w-4,y,2,thumb,0xC0FFFFFF);
+            int track=visible*rowH,thumb=Math.max(6,track*visible/entries.size());
+            int y=top+heading+(track-thumb)*start/Math.max(1,entries.size()-visible);
+            canvas.fill(left+w-4,top+heading,2,track,0x40FFFFFF);canvas.fill(left+w-4,y,2,thumb,0xC0FFFFFF);
         }
     }
 }

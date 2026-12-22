@@ -114,9 +114,10 @@ public final class SpritePresentation {
     }
 
     /**
-     * One prepared tile. {@code rowStart}/{@code rowEnd} are the visible pixel rows of an
-     * 8x8 tile in screen order ({@code 0}/{@code 8} when whole): a VDP sprite mask can
-     * hide single scanlines.
+     * One prepared tile. Positions are relative to the collection camera except for HUD
+     * layers, which are relative to the drawn picture. {@code rowStart}/{@code rowEnd}
+     * are the visible pixel rows of an 8x8 tile in screen order ({@code 0}/{@code 8}
+     * when whole). A VDP sprite mask can hide single scanlines.
      */
     public record Tile(Layer layer, int patternId, int palette, boolean hFlip, boolean vFlip,
                        boolean priority, float x, float y, float width, float height,
@@ -435,6 +436,7 @@ public final class SpritePresentation {
         final SpriteFrameScratch scratch;
         final int cameraX, cameraY;
         final Function<Object, Attributes> descriptorDecoder;
+        int hudInset;
         Layer layer = Layer.OBJECT;
 
         Builder(int cameraX, int cameraY, Function<Object, Attributes> descriptorDecoder, SpriteFrameScratch scratch) {
@@ -461,6 +463,9 @@ public final class SpritePresentation {
             Attributes desc = descriptorDecoder.apply(descriptor);
             boolean ghost = graphics.isGhostRenderEffectActive();
             var operation = graphics.currentSpritePixelOperation;
+            // Keep native SAT admission camera-relative. Only the admitted HUD tiles
+            // need a stable screen position when another picture replays this table.
+            if (layer.isHud()) x += hudInset;
             scratch.add(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(), desc.priority(),
                     x, y, width, height, graphics.isUseSpritePriorityShader(),
                     graphics.getCurrentSpriteTileOcclusionPaletteMask(), ghost, graphics.getGhostRenderAlpha(),
@@ -570,6 +575,14 @@ public final class SpritePresentation {
 
     public static void layer(GraphicsManager graphics, Layer layer) {
         if (graphics.spritePresentationBuilder != null) graphics.spritePresentationBuilder.layer = layer;
+    }
+
+    /** The HUD and its counters share the picture's left margin throughout SAT replay. */
+    public static void beginHud(GraphicsManager graphics, int inset) {
+        Builder builder = graphics.spritePresentationBuilder;
+        if (builder == null) return;
+        builder.layer = Layer.HUD;
+        builder.hudInset = inset;
     }
 
     /** A producer's semantic layer survives SAT admission independently of its object-slot owner. */

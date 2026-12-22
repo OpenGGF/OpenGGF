@@ -47,6 +47,20 @@ class TestMasterTitleHub {
         assertEquals(1, opened.get());
     }
 
+    @Test void extrasIncludeAvailableDiscEvenWithoutACartridgeAndIgnoreStandaloneGames() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of(
+                MasterTitleEntry.Hosted.of(GameId.SCD),
+                new MasterTitleEntry.Standalone("example", "Example", false)));
+        var observed = new java.util.ArrayList<List<String>>();
+        screen.setTitleEntries(List.of("Practice"), (games, index) -> observed.add(games));
+        screen.setHostedAvailabilityForTest(GameId.SCD, false, "Missing disc");
+        screen.openExtrasRowForTest(0);
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, null);
+        screen.openExtrasRowForTest(0);
+        assertEquals(List.of(List.of(), List.of("scd")), observed);
+    }
+
     @Test void leftRightChangesGameOnTheCardAndUpDownMovesBetweenRows() {
         var screen = screen();
         assertEquals(TitleHubNavigation.Zone.CARD, screen.hubZoneForTest(), "the hub opens on the game card");

@@ -9,6 +9,12 @@ import com.openggf.game.PlayerCharacter;
  * {@code Blue_spheres_mode} is always 1.
  */
 final class S3kBlueSpheresSession {
+    final boolean japaneseGraphics;
+
+    S3kBlueSpheresSession(boolean japaneseGraphics) {
+        this.japaneseGraphics = japaneseGraphics;
+    }
+
     /** {@code Blue_spheres_menu_flag}: 0 = NO WAY!, 1 = menu, bit 7 = entering a code. */
     int menuFlag;
     /** {@code Blue_spheres_option}: 0 = level, 1 = start, 2 = code. */

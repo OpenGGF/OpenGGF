@@ -38,8 +38,17 @@ Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
 the host address with the joining player. For a public room without
 direct peer connections, choose RELAY in Browse.
 
-Room members see one another's names and finish times. **UNVERIFIED TIMES**
-means the server has not verified the standings.
+The browser lists the master's **official rooms** first, tagged OFFICIAL. The server runs
+them itself: they stay open when empty, and nobody hosts them, so no player can start a
+round, change the ready rule or chat mode, or invite. A round starts as soon as everyone
+present is ready, or 30 seconds after the first player readies; the lobby shows which. After
+the results the room moves to its next track, by rotation or by the usual vote. Joining,
+readying, racing, leaving and rejoining work as in a player's room, and a NEW player may join
+one. Operators configure them as described in [official rooms](deploy/README.md#official-rooms).
+
+Room members see one another's names and finish times. Rooms label this
+**Times shared in this room · Unverified** (compactly **SHARED TIMES · UNVERIFIED**):
+the times stay in the room and the server has not verified them.
 A relay with an available matching verifier can request an input recording
 for a spot check. See the [service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
 for operator controls.
@@ -106,7 +115,9 @@ disables both. A player's new rooms request Full Chat by default; change **Setti
 Room chat** before creating one, or use the owner's **CHAT** rule in the lobby.
 The browser and lobby show the effective mode. Public master-hosted relay rooms
 default to a Quick Chat maximum; their owners can restrict further. Player-hosted
-direct rooms follow their owner's choice.
+direct rooms follow their owner's choice. The master does not announce its limit,
+so the browser's Create row offers a relay room at most Quick Chat; the lobby
+shows the mode the room received.
 
 Choose **QUICK CHAT** in the lobby, or press **Q** during a race and then **1–8**
 to send a phrase. Press Q again to close the race chooser. If Q is the retry key,
@@ -289,7 +300,12 @@ target/racing-server/racing-server master --config master.yaml
 target/racing-server/racing-server verifier --master https://host:27900 --registration-token-file /path/to/verifier-token --rom s3k.gen --data ./verifier-data
 target/racing-server/racing-server load-test --n 256 --duration 30 --mix adversarial
 target/racing-server/racing-server socket-stress --transport relay --players 4 --duration 1 --mix mixed
+target/racing-server/racing-server fingerprint s1.gen s2.gen s3k.gen
 ```
+
+`fingerprint` prints the determinism fingerprint players report for each ROM with this build
+(`--version <engine version>` names another build), for an official room's
+`determinismFingerprint`.
 
 The verifier embeds the engine to replay attempts, so build it from the same engine commit as the
 clients it verifies. Master settings are documented in
@@ -297,7 +313,8 @@ clients it verifies. Master settings are documented in
 
 For Linux servers, [Docker deployment](deploy/README.md) provides separate
 master/relay and verifier images, standalone `docker run` commands and an optional
-single-host Compose setup. Both deployment styles use the same images, TLS and
+single-host Compose setup. It also describes the 0.8 launch mode (relay rooms,
+Quick Chat, no workers) and how an operator admits the first host on a fresh master. Both deployment styles use the same images, TLS and
 file-backed secrets. Verifiers can move to separate machines without changing the
 service protocol. Source and packaging remain here because verification shares the
 client engine build identity.
@@ -379,6 +396,42 @@ The older `load-test` remains an in-process diagnostic: it times only hub ticks 
 reports the largest emitted packet, not transport queue depth. It cannot establish
 socket throughput. The [design and delivery record](../docs/architecture/plans/2026-10-21-racing-stress-system.md)
 records the architecture, validation and remaining coverage limits.
+
+### Rehearsing a master
+
+`racing-server rehearse OUTPUT REPOSITORY_ROOT ROLE SCENARIO SIGNAL_DIR [MASTER]` runs one
+real display-free client through the shipped Time Attack menus. It is the launch
+rehearsal for a [production master](deploy/README.md#production-master-amp). Start two
+processes, `host` and `guest`, with the same `SCENARIO` and `SIGNAL_DIR` (`official` and
+`down` need only the guest). They wait
+for each other through marker files in that directory. The scenarios are:
+
+- `relay`: the guest's room creation is refused while its identity is NEW. The host
+  creates a public relay room, and the guest finds it in the browser and joins.
+  Both ready up and race S1 GHZ1 from the maintained controller movie to a natural
+  finish, and both standings must arrive. Then the guest leaves and rejoins.
+- `private`: the host creates a password room and passes its invite code. The guest
+  checks that the room is not listed, joins by code, is refused with a wrong
+  password and is admitted with the right one.
+- `official` (role `guest`): the master must list an official room first, with S1 GHZ1 as
+  its first track and this build's [fingerprint](#running-the-server-tools). A NEW guest
+  joins it, readies, and the round starts with nobody hosting. The guest races to a natural
+  finish, waits for the results, leaves, and finds the room still listed to rejoin.
+- `down` (role `guest`): browsing a master that is not running must end in an error.
+- `lan`: with the master Off, Host LAN and Join LAN by invite.
+- `solo`: with the master Off, a solo run to the finish (role `solo`).
+
+`MASTER` is `wss://host:port/master` or a bare name. Each `OUTPUT` becomes that
+client's working directory, holding its `identity/`, settings, `events.jsonl` and
+PNG stills. The tool paces itself at 60 Hz, because room presence and countdowns
+use wall-clock time. It never prepares trust. A client creates its identity when it
+first connects, so after its first browse the host writes its fingerprint (the
+SHA-256 of `identity/player-identity.pub`) to `SIGNAL_DIR/host.identity` and waits.
+The operator then [admits](deploy/README.md#admit-the-first-host) that fingerprint,
+or confirms an earlier admission, and creates `SIGNAL_DIR/operator.admitted`. The launch rules match the lobby
+recording below: build the bundled mod, set `-Dopenggf.installDir` to `target`,
+leave `DISPLAY` and `WAYLAND_DISPLAY` unset, and use a fresh directory outside
+the repository.
 
 ### Recording a lobby demonstration
 
@@ -477,3 +530,18 @@ from the local run's geometry; use zero for each non-wrapping axis.
 Partner eligibility reserves the recording format's 64-event budget for each
 recipient's remaining pickup requests, so repeated incoming swaps cannot exhaust
 an honest player's recording before its own pickups.
+
+## Translations
+
+Time Attack reads player-visible menus, HUD labels, records, settings, help and
+room UI from `racing/time-attack/src/main/resources/i18n/` (`source/time-attack.arb`
+in English and `locales/<tag>.arb` for all 19 OpenGGF languages), following the
+player's Settings language live. Validate or inspect the catalog with:
+
+```bash
+python3 tools/i18n/catalogs.py --root racing/time-attack/src/main/resources/i18n check --runtime
+python3 tools/i18n/catalogs.py --root racing/time-attack/src/main/resources/i18n warn-gaps
+```
+
+See the [translation guide](../docs/guide/contributing/translations.md#translate-a-mod)
+for the catalog format and stamping workflow.

@@ -96,7 +96,7 @@ A presentation-only layer, `DormantObjectLayer` (level/objects), owned by the
 
 - **Candidates:** layout spawns (`getAllSpawns()`) whose x lies within the
   presentation viewport (plus a sprite margin), that have no live instance
-  (`getActiveObjectForRewind(spawn) == null`) and are not persistently destroyed
+  (`getActiveObjectForRewind(spawn) == null`) and pass the native respawn checks
   (`remembered` without `stayActive`, S3K `destroyedInWindow`, S1/S2 state bit).
 - **Pose:** detached throwaway copies, built with
   `ObjectConstructionContext.withProbeConstruction` (children are not registered) and
@@ -126,6 +126,14 @@ A presentation-only layer, `DormantObjectLayer` (level/objects), owned by the
   (D6, D17). Last states are derived presentation: never snapshotted, and forgotten on
   any rewind restore, object reset and layout replacement, so they cannot show a state
   from a later frame.
+- **Destruction.** A broken object stays hidden until a fresh instance
+  takes its place. The placement snapshot records this per layout entry
+  so a rewind restores the right pictures. A collapsing platform can
+  release its respawn bit while the original slot is still falling.
+  Recording the breakup before that slot retires keeps both margins
+  clear without changing when the game can load another platform.
+  Ordinary distance unloads leave intact objects visible. Formations
+  check the visibility of each member even after the root disappears.
 - **Rings:** placed rings (S2/S3K stage ring list) that the native ring window has not
   loaded and that are not collected are drawn at their layout position, in the same
   style, after the live rings, on the spin frame the live placed rings use that frame,

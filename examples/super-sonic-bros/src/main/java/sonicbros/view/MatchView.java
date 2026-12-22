@@ -1,11 +1,14 @@
 package sonicbros.view;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneSprite;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import sonicbros.ui.BrosMessages;
 import sonicbros.sim.Arena;
 import sonicbros.sim.Event;
 import sonicbros.sim.Fighter;
@@ -31,7 +34,6 @@ public final class MatchView {
     private static final int P_SPARKLE = 5;
     private static final int P_STAR_KO = 6;
     private static final int P_MONITOR = 7;
-    private static final int P_TEXT = 8;
     private static final int P_FLASH = 9;
 
     /** One effect, in world coordinates unless noted. */
@@ -39,12 +41,12 @@ public final class MatchView {
         int type;
         double x, y, vx, vy, dx, dy;
         int age, life, color, size;
-        String text;
     }
 
     private final Art art;
     private final FighterArt fighters;
     private final BigFont font;
+    private final ModMessages messages;
     private final StageBuilder.Built stage;
     private final Match match;
     private final List<Particle> particles = new ArrayList<>();
@@ -65,8 +67,13 @@ public final class MatchView {
     private int[] colors;
 
     public MatchView(Art art, BigFont font, StageBuilder.Built stage, Match match) {
+        this(art, font, stage, match, BrosMessages.fallback());
+    }
+
+    public MatchView(Art art, BigFont font, StageBuilder.Built stage, Match match, ModMessages messages) {
         this.art = art;
         this.font = font;
+        this.messages = messages != null ? messages : BrosMessages.fallback();
         this.fighters = new FighterArt(art);
         this.stage = stage;
         this.match = match;
@@ -77,7 +84,7 @@ public final class MatchView {
         tags = new String[cpu.length];
         colors = new int[cpu.length];
         for (int i = 0; i < cpu.length; i++) {
-            tags[i] = cpu[i] ? "CPU" : "P" + (i + 1);
+            tags[i] = cpu[i] ? this.messages.text("common.cpu") : this.messages.text("common.player", Map.of("number", i + 1));
             colors[i] = Costumes.playerColor(i, cpu[i]);
         }
         camX = 0;
@@ -145,7 +152,7 @@ public final class MatchView {
         // Keep the stage itself framed.
         minX = Math.min(minX, a.left + 40);
         maxX = Math.max(maxX, a.right() - 40);
-        minY = Math.min(minY, a.floorLevel() - 70);
+        minY = Math.min(minY, Math.min(a.floorLevel() - 70, a.reachTop()));
         maxY = Math.max(maxY, a.floorLevel() + 30);
         if (count == 0) { minX = a.left; maxX = a.right(); }
         double boxW = maxX - minX + 110;
@@ -199,6 +206,13 @@ public final class MatchView {
                 p.color = e.b() == 1 ? 0xFFFFFFFF : 0xFF80C0FF;
                 p.size = 1;
             }
+            case Event.SPLASH -> {
+                for (int i = 0; i < 4; i++) {
+                    Particle p = add(P_DUST, e.x() + (i - 2) * 5, e.y() - 3, 16 + i * 2);
+                    p.vx = (i - 1.5) * 0.6;
+                    p.vy = -0.6;
+                }
+            }
             case Event.DUST -> {
                 int n = e.a() == 1 ? 4 : 2;
                 for (int i = 0; i < n; i++) {
@@ -222,13 +236,12 @@ public final class MatchView {
                     p.vy = Math.sin(ang) * 2.2;
                     p.color = 0xFFFF80FF;
                 }
-                text(e.x(), e.y() - 30, "BREAK!", 0xFFFF60FF);
             }
             case Event.ITEM -> {
                 Particle p = add(P_MONITOR, e.x(), e.y(), 34);
                 p.size = e.a();
                 p.vy = -2.2;
-                if (e.port() >= 0) text(e.x(), e.y() - 28, Item.name(e.a()), 0xFFFFFFFF);
+                // No floating name: the monitor icon rising here says what was taken.
             }
             case Event.SPARKLE -> {
                 int n = e.a() == 0 ? 3 : 10;
@@ -250,13 +263,6 @@ public final class MatchView {
             case Event.SHAKE -> shake = Math.max(shake, e.a());
             default -> { }
         }
-    }
-
-    private void text(double x, double y, String t, int color) {
-        Particle p = add(P_TEXT, x, y, 50);
-        p.text = t;
-        p.color = color;
-        p.vy = -0.5;
     }
 
     private void explosion(double x, double y, int size) {
@@ -312,13 +318,17 @@ public final class MatchView {
     private double shakeY() { return shake > 0 ? Math.cos(ticks * 3.3) * shake * 0.6 : 0; }
 
     public void draw(SceneCanvas c, boolean paused) {
-        drawBackdrop(c);
-        drawStage(c);
-        drawItems(c);
-        for (Fighter f : match.fighters) drawShadow(c, f);
-        for (Fighter f : match.fighters) drawFighter(c, f);
-        drawProjectiles(c);
-        drawParticles(c, false);
+        drawBackdrop(c, stage.backdrop(), true);
+        drawStage(c, false);
+        drawWater(c);
+        // Under Hydrocity's water everything in the world takes the water palette below the line.
+        SceneCanvas w = world(c);
+        drawItems(w);
+        for (Fighter f : match.fighters) drawShadow(w, f);
+        for (Fighter f : match.fighters) drawFighter(w, f);
+        drawProjectiles(w);
+        drawSurface(c);
+        drawParticles(w, false);
         for (Fighter f : match.fighters) drawTag(c, f);
         drawOffscreen(c);
         drawParticles(c, true);
@@ -328,12 +338,67 @@ public final class MatchView {
         }
     }
 
-    private void drawBackdrop(SceneCanvas c) {
-        var bd = stage.backdrop();
+    /**
+     * Below the water line the stage is drawn again in the act's water palette, as the game
+     * swaps palettes at the line with an H-blank interrupt.
+     */
+    private void drawWater(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null) return;
+        int wy = (int) Math.max(0, Math.round(sy(match.arena.water.level(match.frame))));
+        if (wy >= height) return;
+        c.clip(0, wy, width, height - wy);
+        drawBackdrop(c, stage.flood().backdrop(), false);
+        drawStage(c, true);
+        c.unclip();
+    }
+
+    private WaterCanvas waterCanvas;
+
+    /** The canvas for the world's sprites: split at the water line while there is water on screen. */
+    private SceneCanvas world(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null) return c;
+        int wy = waterRow();
+        if (wy >= height) return c;
+        if (waterCanvas == null) waterCanvas = new WaterCanvas(stage.flood().recolour());
+        waterCanvas.forget();
+        waterCanvas.target(c, wy);
+        return waterCanvas;
+    }
+
+    private int waterRow() {
+        return (int) Math.max(0, Math.round(sy(match.arena.water.level(match.frame))));
+    }
+
+    /**
+     * Obj_HCZWaveSplash (sonic3k.asm:43206-43266) on the water line: mapping frames 1-3, one step
+     * every ten frames, one piece every $C0 pixels from the camera's 32-pixel column. The ROM shifts
+     * the pieces $20 on odd frames so that, flickering at 30 Hz, they fill each other's gaps; both
+     * shifts are drawn every frame here, which is the band the eye sees, without the flicker.
+     */
+    private void drawSurface(SceneCanvas c) {
+        if (stage.flood() == null || match.arena.water == null || stage.flood().surface() == null) return;
+        int wy = waterRow();
+        if (wy >= height || wy <= 0) return;
+        double level = match.arena.water.level(match.frame);
+        var set = stage.flood().surface();
+        int frame = 1 + (int) ((match.frame / 10) % 3);
+        if (frame >= set.frameCount()) return;
+        double left = camX - width / 2.0 / zoom;
+        double right = camX + width / 2.0 / zoom;
+        double x0 = Math.floor(left / 32) * 32 - 0xC0 + 0x60;
+        SceneDraw style = SceneDraw.plain().withScale((float) zoom);
+        for (int shift = 0; shift <= 0x20; shift += 0x20) {
+            for (double x = x0 + shift; x < right + 0xC0; x += 0xC0) {
+                c.draw(set.frame(frame), (float) sx(x), (float) sy(level), style);
+            }
+        }
+    }
+
+    private void drawBackdrop(SceneCanvas c, com.openggf.mods.scene.SceneBackdrop bd, boolean clear) {
         int imgH = bd.image().height();
         int top = (int) Math.round(stage.stage().bgTop() + (camY - match.arena.floorLevel() + 40) * 0.12);
         top = Math.max(0, Math.min(Math.max(0, imgH - height), top));
-        c.clear(0x000000);
+        if (clear) c.clear(0x000000);
         if (imgH >= height) {
             c.drawBackdrop(bd, top, camX * 1.0, ticks);
         } else {
@@ -344,16 +409,57 @@ public final class MatchView {
         if (stage.stage().tint() != 0) c.fill(0, 0, width, height, stage.stage().tint());
     }
 
-    private void drawStage(SceneCanvas c) {
+    private void drawStage(SceneCanvas c, boolean wet) {
         SceneDraw style = SceneDraw.plain().withScale((float) zoom);
-        c.draw(stage.island(), (float) sx(stage.islandX()), (float) sy(stage.islandY()), style);
+        c.draw(wet ? stage.flood().island() : stage.island(), (float) sx(stage.islandX()), (float) sy(stage.islandY()), style);
         Arena a = match.arena;
         long f = match.frame;
+        if (stage.chain() != null) drawChain(c, stage.chain(), a.platforms.get(stage.chain().platform()), style);
         for (int i = 0; i < a.platforms.size(); i++) {
             Arena.Platform p = a.platforms.get(i);
             StageBuilder.PlatformArt pa = stage.platforms().get(i);
-            c.draw(pa.image(), (float) sx(p.left(f) + pa.offsetX()), (float) sy(p.top(f) + pa.offsetY()), style);
+            if (pa.sprites() != null) {
+                double cx = (p.left(f) + p.right(f)) / 2;
+                double oy = p.y() + p.dy(f) + (pa.anim() == StageBuilder.Anim.CAP ? 0 : p.sag) + pa.surface();
+                c.draw(pa.sprites().frame(objectFrame(pa, p)), (float) sx(cx), (float) sy(oy), style);
+                continue;
+            }
+            SceneImage img = wet ? stage.flood().platforms().get(i) : pa.image();
+            c.draw(img, (float) sx(p.left(f) + pa.offsetX()), (float) sy(p.top(f) + pa.offsetY()), style);
         }
+        if (stage.bumpers() != null) {
+            for (int b = 0; b < a.bumpers.size(); b++) {
+                Arena.Bumper bump = a.bumpers.get(b);
+                // Ani_Bumper's hit animation: frames 1, 0, 1 four frames each.
+                int lit = b < match.bumperLit.length ? match.bumperLit[b] : 0;
+                int frame = lit > 0 && (12 - lit) / 4 != 1 ? 1 : 0;
+                c.draw(stage.bumpers().frame(frame), (float) sx(bump.x(f)), (float) sy(bump.y(f)), style);
+            }
+        }
+    }
+
+    /** Mushroom Hill's cap after a throw: Ani_MHZMushroomCap's second script from its first spring frame. */
+    private static final String CAP_AFTER = "303030303020202020";
+
+    private int objectFrame(StageBuilder.PlatformArt pa, Arena.Platform p) {
+        return switch (pa.anim()) {
+            case STILL -> pa.frame();
+            case CAP -> p.pressed >= 0 ? (p.pressed < 5 ? 1 : 3) : p.thrown >= 0 && p.thrown < CAP_AFTER.length() ? CAP_AFTER.charAt(p.thrown) - '0' : 0;
+            case CLOUD -> p.pressed >= 0 ? 0 : 3 + (int) ((ticks / 12) % 5);
+            case FLICKER -> (int) (match.frame & 1);
+        };
+    }
+
+    /** Marble Garden's chain: links every 16 pixels from the anchor toward the platform, the anchor on top. */
+    private void drawChain(SceneCanvas c, StageBuilder.Chain chain, Arena.Platform p, SceneDraw style) {
+        long f = match.frame;
+        double px = (p.x0() + p.x1()) / 2;
+        double py = p.y() + stage.platforms().get(chain.platform()).surface();
+        for (int k = 0; k < 4; k++) {
+            double t = k / 4.0;
+            c.draw(chain.sprites().frame(0), (float) sx(px + p.dx(f) * t), (float) sy(py + p.dy(f) * t), style);
+        }
+        c.draw(chain.sprites().frame(1), (float) sx(px), (float) sy(py), style);
     }
 
     private void drawShadow(SceneCanvas c, Fighter f) {
@@ -396,6 +502,8 @@ public final class MatchView {
         if (f.state == Fighter.State.RESPAWN) drawRespawnPad(c, f);
         boolean onFeet = f.grounded() || f.state == Fighter.State.LEDGE;
         int pose = f.pose(match.frame);
+        fighters.motionX = f.vx;
+        fighters.motionY = f.vy;
         // Speed trail for hard launches.
         if (f.state == Fighter.State.HITSTUN && f.tumble && Math.hypot(f.lx, f.ly) > 4 && !f.shaking()) {
             for (int i = 1; i <= 3; i++) {
@@ -410,6 +518,8 @@ public final class MatchView {
         fighters.superForm = f.superTimer > 0;
         fighters.draw(c, f.def.id, pose, x, feet, center, onFeet, f.facing, zoom, f.costume, flash, alpha, ticks);
         fighters.superForm = false;
+        fighters.motionX = 0;
+        fighters.motionY = 0;
         drawMoveProps(c, f, false);
         drawAuras(c, f, x, center);
     }
@@ -641,13 +751,16 @@ public final class MatchView {
         if (!f.onStage() && f.state != Fighter.State.RESPAWN) return;
         String tag = tags[f.port];
         int col = colorOf(f.port);
-        double x = sx(f.x);
-        double y = sy(f.y - f.height()) - 14;
-        int w = font.width(tag);
-        // A small pointer under the tag.
-        c.fill((int) x - 1, (int) y + 9, 3, 2, col);
-        c.fill((int) x, (int) y + 11, 1, 1, col);
-        font.draw(c, tag, (int) (x - w / 2.0), (int) y - 1, col);
+        int x = (int) sx(f.x);
+        int y = (int) sy(f.y - f.height()) - 6;
+        // A pointer in the fighter's colour, matching their HUD underline. CPUs carry only the
+        // pointer; a player's number sits above theirs.
+        for (int row = 0; row < 4; row++) {
+            c.fill(x - 3 + row, y + row, 7 - row * 2, 1, row == 3 ? 0xFF000000 : col);
+            c.fill(x - 4 + row, y + row, 1, 1, 0xFF000000);
+            c.fill(x + 4 - row, y + row, 1, 1, 0xFF000000);
+        }
+        if (!cpu[f.port]) font.drawCentered(c, tag, x, y - Math.max(9, font.lineHeight(c, tag)), col);
     }
 
     private void drawOffscreen(SceneCanvas c) {
@@ -755,7 +868,7 @@ public final class MatchView {
 
     private void drawParticles(SceneCanvas c, boolean overlay) {
         for (Particle p : particles) {
-            boolean isOverlay = p.type == P_FLASH && p.size == 1 || p.type == P_TEXT || p.type == P_BEAM || p.type == P_STAR_KO;
+            boolean isOverlay = p.type == P_FLASH && p.size == 1 || p.type == P_BEAM || p.type == P_STAR_KO;
             if (isOverlay != overlay) continue;
             double t = p.age / (double) p.life;
             double x = sx(p.x);
@@ -820,12 +933,6 @@ public final class MatchView {
                         c.draw(s, (float) (px - 9 * sc), (float) (py - 9 * sc), SceneDraw.plain().withScale((float) sc).withTint(p.color));
                     }
                 }
-                case P_TEXT -> {
-                    int w = font.width(p.text);
-                    float a = (float) Math.min(1, (1 - t) * 3);
-                    font.draw(c, p.text, (int) (x - w / 2.0) + 1, (int) y + 1, ((int) (a * 200) << 24));
-                    font.draw(c, p.text, (int) (x - w / 2.0), (int) y, ((int) (a * 255) << 24) | (p.color & 0xFFFFFF));
-                }
                 case P_FLASH -> {
                     if (p.size == 1) c.fill(0, 0, width, height, ((int) (120 * (1 - t)) << 24) | 0xFFFFFF);
                     else {
@@ -868,7 +975,7 @@ public final class MatchView {
 
     private void drawHud(SceneCanvas c) {
         int n = match.fighters.size();
-        int panelW = 84;
+        int panelW = 92;
         int gap = Math.max(4, (width - n * panelW) / (n + 1));
         int y = height - 42;
         for (int i = 0; i < n; i++) {
@@ -884,32 +991,31 @@ public final class MatchView {
             c.draw(img, width / 2f - img.width() / 2f, 4);
         }
         if (match.suddenDeath && match.countdown == 0) {
-            SceneImage img = font.text("SUDDEN DEATH", 1, 0xFFFF8080, 0xFFFF2020);
-            c.draw(img, width / 2f - img.width() / 2f, 4);
+            font.drawDisplayCentered(c, messages.text("hud.sudden_death"), 1, width / 2, 4, 0xFFFF8080, 0xFFFF2020);
         }
     }
 
     private void drawPanel(SceneCanvas c, Fighter f, int x, int y, int w) {
         int col = colorOf(f.port);
         boolean out = f.state == Fighter.State.OUT;
-        c.fill(x, y, w, 38, out ? 0x90000000 : 0xB0101828);
-        c.fill(x, y, w, 2, col);
-        c.fill(x, y + 36, w, 2, (col & 0xFFFFFF) | 0x80000000);
+        // Like the game's own HUD, no plate: the portrait, the name in the level-select font and
+        // the damage in the HUD's counter digits float over the stage. Both fonts carry their own
+        // dark edge, which is what lets the game's HUD read over Sky Sanctuary's clouds.
         SceneImage face = art.portrait(f.def.id, f.costume, 24);
-        c.draw(face, x + 3, y + 5, out ? SceneDraw.plain().withAlpha(0.35f) : SceneDraw.plain());
-        String name = f.def.name.length() > 9 ? f.def.name.substring(0, f.def.name.indexOf(' ') > 0 ? f.def.name.indexOf(' ') : 9) : f.def.name;
-        font.draw(c, name, x + 29, y + 3, out ? 0xFF606060 : 0xFFE8E8F0);
+        c.draw(face, x + 1, y + 5, out ? SceneDraw.plain().withAlpha(0.35f) : SceneDraw.plain());
+        c.fill(x + 1, y + 30, 24, 2, out ? (col & 0xFFFFFF) | 0x60000000 : col);
+        String name = f.def.name.length() > 8 ? f.def.name.substring(0, f.def.name.indexOf(' ') > 0 ? f.def.name.indexOf(' ') : 8) : f.def.name;
+        font.draw(c, name, x + 28, y + 4, out ? 0xFF606060 : 0xFFE8E8F0);
         double shakeX = hudShake[f.port] > 0 ? Math.sin(ticks * 3.1) * hudShake[f.port] : 0;
         double shakeY = hudShake[f.port] > 0 ? Math.cos(ticks * 2.3) * hudShake[f.port] * 0.6 : 0;
         if (out) {
-            SceneImage img = font.text("OUT", 2, 0xFF909090, 0xFF505050);
-            c.draw(img, x + 30, y + 14);
+            font.draw(c, messages.text("hud.out"), x + 28, y + 18, 0xFF909090);
         } else if (match.rules.mode == Rules.Mode.STAMINA) {
             int hp = (int) Math.ceil(Math.max(0, f.stamina));
             double frac = Math.max(0, f.stamina / match.rules.stamina);
             int top = frac > 0.5 ? 0xFFA0FFA0 : frac > 0.25 ? 0xFFFFF080 : 0xFFFF8080;
-            SceneImage img = font.text(hp + "HP", 2, 0xFFFFFFFF, top);
-            c.draw(img, (float) (x + 29 + shakeX), (float) (y + 13 + shakeY));
+            String hpText = messages.text("hud.stamina_hp", Map.of("hp", hp));
+            font.drawDisplay(c, hpText, 2, (int) Math.round(x + 28 + shakeX), (int) Math.round(y + 14 + shakeY), 0xFFFFFFFF, top);
         } else {
             int dmg = (int) Math.floor(f.damage);
             double heat = Math.min(1, f.damage / 160.0);
@@ -918,55 +1024,75 @@ public final class MatchView {
             int top = BigFont.lerp(0xFFFFFFFF, 0xFFFFB0B0, heat);
             if (f.state == Fighter.State.DEAD) { top = 0xFF808080; bottom = 0xFF404040; }
             SceneImage img = font.text(dmg + "%", 2, top, bottom);
-            c.draw(img, (float) (x + 29 + shakeX), (float) (y + 12 + shakeY));
+            c.draw(img, (float) (x + 28 + shakeX), (float) (y + 14 + shakeY));
         }
         if (match.rules.mode == Rules.Mode.STOCK && !out) {
             int s = Math.max(0, f.stocks);
             if (s <= 5) {
-                for (int i = 0; i < s; i++) c.fill(x + 4 + i * 6, y + 31, 4, 4, col);
+                for (int i = 0; i < s; i++) c.fill(x + 28 + i * 6, y + 32, 4, 4, col);
             } else {
-                c.fill(x + 4, y + 31, 4, 4, col);
-                font.draw(c, "x" + s, x + 10, y + 28, 0xFFFFFFFF);
+                c.fill(x + 28, y + 32, 4, 4, col);
+                font.draw(c, "*" + s, x + 34, y + 30, 0xFFFFFFFF);
             }
         } else if (match.rules.mode == Rules.Mode.TIME) {
             String sc = (f.score >= 0 ? "+" : "") + f.score;
-            font.draw(c, sc, x + 4, y + 28, f.score >= 0 ? 0xFFA0FFA0 : 0xFFFF8080);
+            font.draw(c, sc, x + 28, y + 30, f.score >= 0 ? 0xFFA0FFA0 : 0xFFFF8080);
         }
         if (f.combo >= 3 && f.comboTimer > 0 && f.state == Fighter.State.HITSTUN) {
-            font.draw(c, f.combo + " HIT", x + w - 40, y - 11, 0xFFFFE060);
+            String comboText = messages.text("hud.combo", Map.of("count", f.combo));
+            font.draw(c, comboText, x + w - Math.max(40, font.width(c, comboText) + 4),
+                    y - Math.max(11, font.lineHeight(c, comboText)), 0xFFFFE060);
         }
     }
 
     private void drawBanner(SceneCanvas c) {
         int cd = match.countdown;
-        if (cd > 0) {
-            String t = cd > 110 ? "3" : cd > 60 ? "2" : cd > 10 ? "1" : "GO!";
-            int phase = cd > 110 ? cd - 110 : cd > 60 ? cd - 60 : cd > 10 ? cd - 10 : cd;
-            int scale = 8 + (phase > 40 ? (phase - 40) / 2 : 0);
-            SceneImage img = font.text(t, Math.min(14, scale), 0xFFFFF080, 0xFFF08010);
-            c.draw(img, width / 2f - img.width() / 2f, height / 2f - img.height() / 2f - 20);
+        // Native-size type on a shade strip across the screen; each word slides in from the right
+        // as the title card's own words do, instead of zooming the glyphs.
+        int mid = height / 2 - 34;
+        // The lead-in before the first step is clear; "3" slides in over its last six ticks.
+        if (cd > 0 && cd <= Match.FIRST_STEP + 6) {
+            String t = cd > 110 ? "3" : cd > 60 ? "2" : cd > 10 ? "1" : messages.text("hud.go");
+            int age = cd > 110 ? 160 - cd : cd > 60 ? 110 - cd : cd > 10 ? 60 - cd : 10 - cd;
+            strip(c, mid, 1f);
+            int bh = font.displayHeight(c, t, 1, 0xFFFFF080, 0xFFF08010);
+            font.drawDisplayCentered(c, t, 1, width / 2 + Math.max(0, 6 - age) * 32, mid - bh / 2, 0xFFFFF080, 0xFFF08010);
             if (match.suddenDeath && cd > 10) {
-                SceneImage sd = font.text("SUDDEN DEATH", 2, 0xFFFF8080, 0xFFFF2020);
-                c.draw(sd, width / 2f - sd.width() / 2f, 30);
+                font.drawDisplayCentered(c, messages.text("hud.sudden_death"), 1, width / 2, 30, 0xFFFF8080, 0xFFFF2020);
             }
         } else if (goTimer >= 0 && goTimer < 36) {
-            SceneImage img = font.text("GO!", 6, 0xFFFFF080, 0xFFF08010);
-            float a = (float) Math.max(0, 1 - goTimer / 36.0);
-            c.draw(img, width / 2f - img.width() / 2f, height / 2f - img.height() / 2f - 20, SceneDraw.plain().withAlpha(a));
+            float a = (float) Math.max(0, 1 - Math.max(0, goTimer - 20) / 16.0);
+            strip(c, mid, a);
+            String goText = messages.text("hud.go");
+            int bh = font.displayHeight(c, goText, 1, 0xFFFFF080, 0xFFF08010);
+            font.drawDisplayCentered(c, goText, 1, width / 2 - Math.max(0, goTimer - 20) * 32, mid - bh / 2, 0xFFFFF080, 0xFFF08010);
         }
         if (match.over) {
             int t = match.endTimer;
-            int scale = Math.max(6, 12 - t / 2);
-            SceneImage img = font.text("GAME!", scale, 0xFFFFFFFF, 0xFFF0A020);
-            c.draw(img, width / 2f - img.width() / 2f, height / 2f - img.height() / 2f - 24);
+            strip(c, mid, 1f);
+            String gameText = messages.text("hud.game");
+            int bh = font.displayHeight(c, gameText, 1, 0xFFFFFFFF, 0xFFF0A020);
+            font.drawDisplayCentered(c, gameText, 1, width / 2 + Math.max(0, 8 - t) * 32, mid - bh / 2, 0xFFFFFFFF, 0xFFF0A020);
         }
+    }
+
+    /** The banner's shade: a full-width strip, darker in the middle, behind native-size words. */
+    private void strip(SceneCanvas c, int mid, float alpha) {
+        int a = Math.round(alpha * 0x90);
+        int b = Math.round(alpha * 0x50);
+        c.fill(0, mid - 16, width, 32, a << 24);
+        c.fill(0, mid - 18, width, 2, b << 24);
+        c.fill(0, mid + 16, width, 2, b << 24);
     }
 
     /** Draws a stage preview: the backdrop and island scaled into a box (menus). */
     public static void preview(SceneCanvas c, StageBuilder.Built s, int x, int y, int w, int h, long ticks) {
         var bd = s.backdrop();
         int imgH = bd.image().height();
-        int top = Math.max(0, Math.min(Math.max(0, imgH - h), s.stage().bgTop() + 40));
+        // Small previews look a little below the backdrop's top; a full-screen one starts at it,
+        // so it never reaches the rows under the zone's background art.
+        int lift = h > 150 ? 0 : 40;
+        int top = Math.max(0, Math.min(Math.max(0, imgH - h), s.stage().bgTop() + lift));
         c.drawBackdrop(bd, x, y, w, Math.min(h, imgH), top, ticks * 0.3, ticks);
         double scale = Math.min(w * 0.8 / s.island().width(), h * 0.55 / s.island().height());
         double ix = x + w / 2.0 - s.island().width() * scale / 2;

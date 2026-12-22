@@ -40,7 +40,7 @@ final class TitleShow {
 
     /** Zone and act of each shot: Angel Island, Hydrocity, Launch Base, Sky Sanctuary. */
     private final int[][] shots = {{0, 0}, {1, 0}, {6, 0}, {10, 0}};
-    private final String[] names = {"ANGEL ISLAND ZONE", "HYDROCITY ZONE", "LAUNCH BASE ZONE", "SKY SANCTUARY ZONE"};
+    private final String[] nameKeys = {"title.zone.aiz", "title.zone.hcz", "title.zone.lbz", "title.zone.ssz"};
     /** AniRaw_Tails_Carry: Sonic's hanging frames. */
     private final int[] carry = {0x91, 0x91, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x92, 0x92, 0x92, 0x92, 0x92, 0x92,
             0x91, 0x91};
@@ -52,8 +52,8 @@ final class TitleShow {
     private boolean missing;
     private long shotStart;
 
-    /** Draws the backdrop at time {@code t} (title ticks since the screen opened). */
-    void draw(Shell shell, SceneCanvas c, long t) {
+    /** Draws the backdrop at time {@code t} (title ticks since the screen opened) above {@code footH} pixels of text. */
+    void draw(Shell shell, SceneCanvas c, long t, int footH) {
         int w = shell.width();
         int h = shell.height();
         int index = (int) ((t / SHOT_TICKS) % shots.length);
@@ -77,9 +77,11 @@ final class TitleShow {
         // The zone's name, bottom right, while the shot is in full view.
         float caption = Math.min(1f, Math.min((inShot - DIP) / 30f, (SHOT_TICKS - DIP - inShot) / 30f));
         if (caption > 0f) {
-            String name = names[index];
-            int nx = w - 10 - shell.font.width(name) * 2 + Math.round((1f - caption) * 24);
-            shell.font.drawOutlined(c, name, nx, h - 30, Colors.alpha(Colors.GOLD, caption), 2);
+            String name = shell.tr(nameKeys[index]);
+            int nx = w - 10 - shell.font.width(c, name, 2) + Math.round((1f - caption) * 24);
+            shell.font.drawOutlined(c, name, nx,
+                    h - Math.max(30, shell.font.height(c, name, 2) + Math.max(16, footH + 2)),
+                    Colors.alpha(Colors.GOLD, caption), 2);
         }
         // Dip through black between shots.
         long toEnd = SHOT_TICKS - inShot;

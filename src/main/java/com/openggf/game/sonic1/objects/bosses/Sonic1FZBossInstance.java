@@ -302,6 +302,18 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         return 0;
     }
 
+    /**
+     * Eggman is struck through his solid body, not a touch box: only while the cylinders are out
+     * and the damage flash is clear. BossFinal_Eggman_Crush skips the hit while BossFinal_HitFlash
+     * (objoff_35) is non-zero (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma
+     * Balls.asm:248-249). The escape phase's single ship hit uses its live touch collision.
+     */
+    @Override
+    public boolean acceptsPlayerAttack() {
+        if (state.routineSecondary == STATE_CYLINDER_ATTACK) return damageCooldown == 0;
+        return super.acceptsPlayerAttack();
+    }
+
     @Override
     public void onPlayerAttack(PlayableEntity playerEntity, TouchResponseResult result) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;

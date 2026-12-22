@@ -100,7 +100,7 @@ class TestSetupGuideRendering {
 
     private void render(int width, Path cd, Path broken, List<String> failures) throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(width, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             TexturedQuadRenderer renderer = new TexturedQuadRenderer();
             MenuPixelFont font = spy(new MenuPixelFont());
             List<Draw> draws = new ArrayList<>();

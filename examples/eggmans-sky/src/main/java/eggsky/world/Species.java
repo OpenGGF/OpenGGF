@@ -1,5 +1,6 @@
 package eggsky.world;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneSprite;
 import eggsky.art.FaunaDef;
 import eggsky.core.Recolor;
@@ -48,6 +49,18 @@ public final class Species {
     }
 
     public String kindName() {
+        return kindName(null);
+    }
+
+    public String kindName(ModMessages m) {
+        String key = switch (kind) {
+            case FAUNA -> body != null && body.animal() ? "species.kind.fauna" : "species.kind.robotic_fauna";
+            case FLORA -> "species.kind.flora";
+            default -> "species.kind.mineral";
+        };
+        if (m != null) {
+            return m.text(key);
+        }
         return switch (kind) {
             case FAUNA -> body != null && body.animal() ? "Fauna" : "Robotic fauna";
             case FLORA -> "Flora";
@@ -56,11 +69,34 @@ public final class Species {
     }
 
     public String temperamentName() {
+        return temperamentName(null);
+    }
+
+    public String temperamentName(ModMessages m) {
+        String key = switch (temperament) {
+            case SKITTISH -> "species.temper.skittish";
+            case PASSIVE -> "species.temper.passive";
+            case AGGRESSIVE -> "species.temper.aggressive";
+            default -> "species.temper.predatory";
+        };
+        if (m != null) {
+            return m.text(key);
+        }
         return switch (temperament) {
             case SKITTISH -> "Skittish";
             case PASSIVE -> "Passive";
             case AGGRESSIVE -> "Aggressive";
             default -> "Predatory";
         };
+    }
+
+    public String dietText(ModMessages m) {
+        if (diet == null || diet.isEmpty()) return "";
+        return m != null && diet.startsWith("fauna.") ? m.text(diet) : diet;
+    }
+
+    public String noteText(ModMessages m) {
+        if (note == null || note.isEmpty()) return "";
+        return m != null && note.startsWith("fauna.") ? m.text(note) : note;
     }
 }

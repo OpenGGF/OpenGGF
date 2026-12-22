@@ -1,5 +1,6 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneDraw;
@@ -59,6 +60,8 @@ public final class Game {
     private long goTick;
     /** Debug: fighters start in Super form (captures of the Super sprites). */
     public boolean debugSuper;
+    /** Debug: battles write a log of their big moments to {@code matchlog.txt} (capture scouting). */
+    public boolean debugLog;
 
     public Game(SceneContext ctx) {
         this(ctx, VoiceClips.none());
@@ -68,6 +71,7 @@ public final class Game {
         this.ctx = ctx;
         this.voices = new VoiceChannel(clips::ticks, id -> ctx.audio().playSfx(id));
         this.art = new Art(ctx.art().rom());
+        font.useRom(ctx.art().rom());
         this.fighterArt = new FighterArt(art);
         for (int i = 0; i < 4; i++) slots[i] = new Slot();
         rules.load(ctx.storage().read("rules.txt").orElse(null));
@@ -80,6 +84,11 @@ public final class Game {
     public int width() { return ctx.width(); }
 
     public int height() { return ctx.height(); }
+
+    public ModMessages messages() {
+        ModMessages m = ctx == null ? null : ctx.messages();
+        return m == null ? BrosMessages.fallback() : m;
+    }
 
     public void saveRules() { ctx.storage().write("rules.txt", rules.save()); }
 
@@ -242,19 +251,42 @@ public final class Game {
         c.fill(x + w - 1, y, 1, h, border);
     }
 
+    /**
+     * Breaks {@code text} into lines no wider than {@code width} pixels in the small lettering,
+     * at spaces. The ROM's level-select letters are wider than the 5x7 fallback's, so a line
+     * counted in characters ran off the screen.
+     */
+    public java.util.List<String> wrap(String text, int width) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            String next = line.length() == 0 ? word : line + " " + word;
+            if (line.length() > 0 && font.width(next) > width) {
+                lines.add(line.toString());
+                line.setLength(0);
+                line.append(word);
+            } else {
+                line.setLength(0);
+                line.append(next);
+            }
+        }
+        if (line.length() > 0) lines.add(line.toString());
+        return lines;
+    }
+
     public void textCentered(SceneCanvas c, String t, int cx, int y, int color) {
         font.drawCentered(c, t, cx, y, color);
     }
 
-    /** Big gradient lettering centred at {@code cx}. */
+    /** Big gradient lettering centred at {@code cx}, falling back to host Unicode text if needed. */
     public void bigCentered(SceneCanvas c, String t, int scale, int cx, int y, int top, int bottom) {
-        SceneImage img = font.text(t, scale, top, bottom);
-        c.draw(img, cx - img.width() / 2f, y);
+        font.drawDisplayCentered(c, t, scale, cx, y, top, bottom);
     }
 
     /** The fighter's name for menus, accounting for the random slot. */
     public String fighterName(int index) {
-        if (index == Slot.RANDOM) return "RANDOM";
+        if (index == Slot.RANDOM) return messages().text("common.random");
         if (index < 0) return "";
         return roster.get(index).name;
     }

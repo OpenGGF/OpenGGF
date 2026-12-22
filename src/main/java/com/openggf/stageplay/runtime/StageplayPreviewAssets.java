@@ -41,9 +41,15 @@ public final class StageplayPreviewAssets {
     /** Reader authority takes precedence over a local root, matching registered asset ownership. */
     public record Source(Path projectRoot, StageplayAssets.Reader reader) {
         public String encode(StageplayDocument document) throws IOException {
+            return encode(com.openggf.stageplay.StageplayScene.of(document));
+        }
+
+        /** Authored projects and prop pictures travel to the worker; the worker reopens nothing. */
+        public String encode(com.openggf.stageplay.StageplayScene scene) throws IOException {
+            var document = scene.document();
             var result = JSON.createObjectNode().put("version", 1).put("root", "");
             var projects = result.putObject("projects");
-            var paths = projectPaths(document);
+            var paths = projectPaths(scene);
             if (!paths.isEmpty() && reader == null) {
                 if (projectRoot == null) throw new IOException("Save the scene before previewing its authored set");
                 Path root = projectRoot.toRealPath();
@@ -73,6 +79,10 @@ public final class StageplayPreviewAssets {
     }
 
     public static Source decode(String encoded, StageplayDocument document) throws IOException {
+        return decode(encoded, com.openggf.stageplay.StageplayScene.of(document));
+    }
+
+    public static Source decode(String encoded, com.openggf.stageplay.StageplayScene scene) throws IOException {
         if (encoded == null || encoded.length() > MAX_DESCRIPTOR_CHARS) throw new IOException("Missing/big preview asset descriptor");
         var root = JSON.readTree(encoded);
         if (root == null || !root.isObject() || root.size() != 3 || !root.path("version").isInt()
@@ -88,7 +98,7 @@ public final class StageplayPreviewAssets {
             if (!path.isAbsolute() || !Files.isDirectory(path)) throw new IOException("Invalid preview asset root");
             return source(path.toRealPath(), null);
         }
-        var paths = projectPaths(document);
+        var paths = projectPaths(scene);
         if (projects.size() != paths.size()) throw new IOException("Preview project snapshots do not match the scene");
         var snapshots = new LinkedHashMap<String, byte[]>();
         long total = 0;
@@ -111,10 +121,12 @@ public final class StageplayPreviewAssets {
         });
     }
 
-    private static List<String> projectPaths(StageplayDocument document) throws IOException {
+    private static List<String> projectPaths(com.openggf.stageplay.StageplayScene scene) throws IOException {
+        var document = scene.document();
         var paths = new LinkedHashSet<String>();
         if (!document.set().levelProject().isEmpty()) paths.add(document.set().levelProject());
         document.sceneChanges().stream().map(change -> change.set().levelProject()).filter(path -> !path.isEmpty()).forEach(paths::add);
+        paths.addAll(scene.staging().picturePaths());
         if (paths.size() > StageplayAssets.MAX_ASSETS) throw new IOException("Too many preview projects");
         for (String path : paths) ModAssetRoot.requireNormalizedEntry(path);
         return List.copyOf(paths);

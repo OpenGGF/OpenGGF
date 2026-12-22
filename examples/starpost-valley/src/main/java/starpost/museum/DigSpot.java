@@ -78,21 +78,21 @@ final class DigSpot implements Actor {
             return false;
         }
         if (!game.spend(DigSpots.COST)) {
-            shell.toast("OUT OF MOMENTUM - TAKE A LAP!");
+            shell.toast(shell.t("farm.out_of_momentum"));
             shell.sfx(Sfx.ERROR);
             return true;
         }
         if (cap) {
             if (!game.inventory.fits(game.item(MuseumContent.CAP), 1)) {
                 game.restore(DigSpots.COST);
-                shell.toast("NO ROOM IN YOUR MONITORS");
+                shell.toast(shell.t("shop.no_room"));
                 shell.sfx(Sfx.ERROR);
                 return true;
             }
             sys.museum.dugToday.add(key);
             game.inventory.add(game.item(MuseumContent.CAP), 1);
             game.inventory.add(game.item("palm_coconut"), 1);
-            shell.toast("STAR POST CAP FOUND! AND A COCONUT");
+            shell.toast(shell.t("museum.cap_found"));
             shell.sfx(Sfx.STARPOST);
             return true;
         }
@@ -107,16 +107,17 @@ final class DigSpot implements Actor {
         int count = Integer.parseInt(find[1]);
         if (find[0].equals("rings")) {
             game.rings += count;
-            shell.toast("BURIED RINGS! +" + count);
+            shell.toast(shell.t("farm.buried_rings", java.util.Map.of("count", count)));
             shell.sfx(Sfx.RING);
         } else if (game.inventory.add(game.item(find[0]), count) < count) {
             game.xp(starpost.core.Skills.RANGING, 4);
-            shell.toast("DUG UP: " + (count > 1 ? count + " " : "") + game.item(find[0]).name());
+            shell.toast(shell.t("museum.dug_up", java.util.Map.of(
+                    "count", count, "item", starpost.core.Msg.itemName(shell.messages(), game.item(find[0])))));
             shell.sfx(Sfx.GRAB);
         } else {
             sys.museum.dugToday.remove(key);
             game.restore(DigSpots.COST);
-            shell.toast("NO ROOM IN YOUR MONITORS");
+            shell.toast(shell.t("shop.no_room"));
             shell.sfx(Sfx.ERROR);
         }
         return true;

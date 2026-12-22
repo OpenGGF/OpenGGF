@@ -19,12 +19,100 @@ To learn to build a character like these, follow the
 [nine-part tutorial](../../docs/modding/guides/original-character/README.md). Its part 2
 checkpoint mod is in [`tutorial/part-2-first-playable`](tutorial/part-2-first-playable).
 
+## Run Into the Sunshine
+
+Choose MICA or TALON as your default leader with the mod enabled to hear
+Raiscan's *Run Into the Sunshine* on the title screen. In Sonic 2 the default
+sidekick can supply the song as well.
+
+We transcribed the tune into named clips in OpenSMPS-Deck, then arranged
+the hook four ways to fit the title animations. [How we made the music](../../docs/modding/guides/original-character/06-every-screen.md#how-we-made-the-music-in-opensmps-deck)
+walks through the instruments and lets you hear how a second synth gives
+the lead its echo.
+
+Look for `Hook B / Lead` in the full score. Sonic 1 and 2 start with
+a drum count, then the bass and chords come in together. On the second
+hit of a short snare fill, the lead slides from C to D♭ as it does at
+**0:34** in the second half of the hook.
+
+Sonic 3 opens with drums as the mascot rolls in. Sonic 3 & Knuckles
+opens with the cartridge’s low stereo choir. The rising synth holds
+E♭ for the first note of the melody, then the lead takes over on the
+second note. Both versions pick up the melody one beat before the
+hook at **0:29** and use the same drum rhythm through the hook.
+
+On a locked-on cartridge, the title follows the active soundtrack.
+With the **Soundtrack** option in **Game Setup**, choose **Sonic 3**
+and save to hear the drum roll on your next launch. Choose **Sonic 3&K**
+for the rising synth. Sound Test **25** plays the full song either way.
+
+All four versions use the title instruments from your cartridge and end
+on the held high note. The demo timers and Sonic CD title stay as they were.
+
+For the full song, open Level Select in Sonic 3 & Knuckles with either
+character as your default leader. With debug tools enabled, press **F9**
+during a level. Press **Up** from the first row to reach **Sound Test**.
+From **00**, tap **A** twice, then **Right** five times for **25**. Press
+**C** to play. These are Mega Drive buttons. Bind **C** if you play on a
+keyboard. The performance runs for about 2 minutes 47 seconds and ends on
+the final chord. An explicit music pack for this slot takes priority.
+
+### Edit and export the music
+
+The [full score](tools/music/run-into-the-sunshine.smps.json) and four
+title scores in `tools/music/` use OpenSMPS-Deck’s Timeline Studio format.
+For playback, open `run-into-the-sunshine.smps.zip` in Deck with your
+Sonic 3 & Knuckles ROM. The creator kit includes this package in the
+example’s root. From a checkout, run this in `examples/mica-and-talon`
+to repack the full song from the existing export.
+
+```sh
+python3 generate_resources.py --portable target
+```
+
+To compile an edit, work on a copy of the score. For example, save your
+copy of the full song as `sunshine-edit.smps.json` in this directory.
+Set `DECK_JAR` and `S3K_ROM` to the absolute paths of the
+[Deck headless JAR](https://github.com/raiscan/open-smps-deck/blob/master/headless/README.md)
+and your Sonic 3 & Knuckles ROM. Use a fresh output name.
+
+```sh
+java -jar "$DECK_JAR" compile-package sunshine-edit.smps.json sunshine-edit.smps.zip \
+  --portable --driver s3k --rom "$S3K_ROM" --package-id run-into-the-sunshine \
+  --author Raiscan --license MIT
+java -jar "$DECK_JAR" validate-package sunshine-edit.smps.zip --rom "$S3K_ROM"
+```
+
+Check that both `structureValidated` and `playbackValidated` are true.
+Use the track ID from the [audio manifest](src/main/resources/audio/audio-manifest.yaml)
+for `<id>`. Update all three files in `tools/music/` together from the
+new portable package.
+
+| From the Deck package | In this example |
+| --- | --- |
+| `source.smps.json` | `<id>.smps.json`, byte for byte |
+| `manifest.json` | `<id>.manifest.json`, keeping the original `package.rights.composition` credit |
+| `track.bin` | `<id>.bank.hex`, as space-separated hex bytes, keeping the zeroes in the cartridge voice slots |
+
+For the Sonic 1 and 2 titles, use `--driver s1` or `--driver s2` with
+the matching ROM. Both Sonic 3 titles use `s3k`, but their instruments
+differ. A locked-on ROM gives Deck the Sonic 3 & Knuckles title voices.
+Check the Sonic 3 arrangement in OpenGGF with **Soundtrack** set to
+**Sonic 3** so it reads the attached cartridge’s voices.
+
+The [generator](generate_resources.py) checks the score and bank against
+the manifest, then builds `audio/smps/<id>/` for the mod. The full song
+includes its original percussion and PSG envelopes. The score and arrangements
+share this example’s [MIT licence](LICENSE).
+
 ## Directory map
 
 ```text
 mica-and-talon/
   src/main/java/micaandtalon/   registration, movement and presentation bindings
-  src/main/resources/          mod descriptor
+  src/main/resources/          mod descriptor, audio manifest and translations
+  tools/music/                 Deck scores, manifests and redacted song banks
+  generate_resources.py        music for the game and the portable full song
   art/{mica,talon}/            indexed runtime artwork, grouped by surface
     sheet/                    playable frames, palette and symbolic handoff
     titles/                   native mascot images, plane masks and clear mask
@@ -124,9 +212,11 @@ the historical command names remain available. Form rules and timing stay in Jav
 
 To change an image binding, edit its row and rebuild. Keep native bank names,
 selectors, origins, palettes and ownership unless the intended art change
-specifically requires them. MICA's S2 HAND selector 9 intentionally uses the
-owner-approved −18 origin. Title masks and clear-mask rules remain in
-`TitlePresentation`; the table only binds drawings.
+specifically requires them. In Sonic 2, MICA's `BODY 5` includes both gloves.
+Her torso continues behind them to meet the curved ribbon throughout
+the rise. Keep those bottom rows when trimming the drawing. The separate
+`HAND 9` first appears with `BODY 18` and uses an X origin of −18.
+`TitlePresentation` owns the title masks and clearing rules.
 
 ## Art rules
 
@@ -262,8 +352,7 @@ S2 cockpit ownership follows the cast: TALON pilots for MICA (paired or solo),
 and MICA pilots for solo TALON. The optional solo companion ending banks retain
 native pilot selectors and clocks in the ending and SCZ/WFZ. S3K endings use the
 same companion policy; the small S3K title fly-by remains native. The S2 title
-body pass now honors the native emblem mask, including transparent logo gaps;
-settled poses and MICA's hand origin remain unchanged.
+body pass honors the native emblem mask, including transparent logo gaps.
 
 The S2 final front-view Tornado has its own pilot surface: TALON for MICA and
 MICA for solo TALON. Authored binary masks remove the stock cockpit pilot while
@@ -276,3 +365,10 @@ ordinary word is too wide. No glyph ink, shadow, portrait pixels or palettes
 change; MICA's name and the S1/S2 words keep their original composition. The
 S2 special-stage HUD also retains full TALON. No new art is generated or stored. All three hosts preserve the native lower
 counter row, including ×; S3K now replaces only the upper name tiles.
+
+## Translations
+
+Mod metadata and Gilded form mutator strings live in
+`src/main/resources/i18n/source/mica-and-talon.arb` with translations for all 19 OpenGGF
+languages under `src/main/resources/i18n/locales/`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

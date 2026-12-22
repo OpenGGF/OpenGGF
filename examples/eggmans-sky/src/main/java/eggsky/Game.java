@@ -1,5 +1,6 @@
 package eggsky;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneLevelKit;
@@ -28,6 +29,7 @@ import eggsky.world.PlanetSpec;
 import eggsky.world.StarSystem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The whole game: shared services (input, art, sound, fonts, catalogue), the persistent
@@ -70,12 +72,18 @@ public final class Game {
     public float shake;
     public int flashColour;
     public int flashTicks;
+    /**
+     * Cinematic presentation (debug {@code cine}): HUD, toasts, prompts and system voice are hidden
+     * so a capture can frame the world like a film. Gameplay is unchanged.
+     */
+    public boolean cinema;
 
     public void start(SceneContext ctx) {
         this.ctx = ctx;
         width = ctx.width();
         height = ctx.height();
         art = new Art(ctx);
+        font.useNative(art.s3k());
         // Biomes whose game is supplied and whose act has a level kit.
         usableBiomes.clear();
         for (Biome b : biomes.available(art.games())) {
@@ -121,7 +129,8 @@ public final class Game {
             }
             mode.enter(this);
         }
-        toasts.update(mode != null && mode.live());
+        eggsky.ui.Toasts.Layout notices = mode != null ? mode.notices(this) : null;
+        toasts.update(notices != null && mode.live() && notices.banners(), notices == null || notices.warnings());
         if (player != null) voice.vitals(player, mode instanceof SurfaceMode, mode instanceof SpaceMode,
                 mode != null && mode.live());
         voice.update(ctx.audio(), ticks);
@@ -138,13 +147,16 @@ public final class Game {
     }
 
     public void draw(SceneContext ctx, SceneCanvas c) {
+        font.bind(c);
         if (mode != null) {
             mode.draw(this, c);
         }
-        if (player != null && player.pinned != 0 && (mode instanceof SurfaceMode || mode instanceof SpaceMode)) {
+        if (!cinema && player != null && player.pinned != 0 && (mode instanceof SurfaceMode || mode instanceof SpaceMode)) {
             eggsky.ui.PinnedHud.draw(this, c);
         }
-        toasts.draw(this, c);
+        if (!cinema) {
+            toasts.draw(this, c);
+        }
         if (flashTicks > 0) {
             int a = Math.min(255, flashTicks * 24);
             c.fill(0, 0, width, height, (a << 24) | (flashColour & 0xFFFFFF));
@@ -187,16 +199,35 @@ public final class Game {
         voice.say(line);
     }
 
+    public ModMessages messages() {
+        return ctx == null ? null : ctx.messages();
+    }
+
+    public String t(String id) {
+        ModMessages m = messages();
+        return m == null ? id : m.text(id);
+    }
+
+    public String t(String id, Map<String, Object> args) {
+        ModMessages m = messages();
+        return m == null ? id : m.text(id, args);
+    }
+
+    public String langTag() {
+        ModMessages m = messages();
+        return m == null ? "en" : m.languageTag();
+    }
+
     public void toggleVoice() {
         voice.enabled(!voice.enabled());
         try {
             String other = ctx.storage().read(SETTINGS_FILE).orElse("").lines()
                     .filter(line -> !line.startsWith("voice=")).collect(java.util.stream.Collectors.joining("\n"));
             if (!ctx.storage().write(SETTINGS_FILE, other+(other.isEmpty() ? "" : "\n")+"voice="+voice.enabled()+"\n")) {
-                toast("SETTINGS COULD NOT BE SAVED", 0xFFFF5050);
+                toast(t("notice.settings_save_failed"), 0xFFFF5050);
             }
         } catch (RuntimeException failed) {
-            toast("SETTINGS COULD NOT BE SAVED", 0xFFFF5050);
+            toast(t("notice.settings_save_failed"), 0xFFFF5050);
         }
     }
 
@@ -253,7 +284,7 @@ public final class Game {
         if (fromSpace) voice.say(VoiceLine.LANDING);
         PlanetSpec spec = planetSpec(index);
         String title = spec == null ? "" : displayName(spec);
-        setMode(new LoadingMode("ENTERING ATMOSPHERE", title, () -> {
+        setMode(new LoadingMode(t("loading.entering_atmosphere"), title, () -> {
             Planet p = buildPlanet(index);
             player.planet = index;
             SurfaceMode surface = new SurfaceMode(p, fromSpace ? SurfaceMode.ARRIVE_DESCEND : SurfaceMode.ARRIVE_RESUME);
@@ -265,12 +296,13 @@ public final class Game {
     public void launch() {
         int from = player.planet;
         player.planet = -1;
+        // Surface banners (a discovery, a warning) belong to the planet left behind.
+        toasts.clear();
         save();
         setMode(new SpaceMode(SpaceMode.ARRIVE_LAUNCH, from));
     }
 
     public void dock() {
-        voice.say(VoiceLine.DOCKING);
         save();
         setMode(new StationMode());
     }
@@ -319,7 +351,7 @@ public final class Game {
     private void rejectSave() {
         saveEligible = false;
         if (!rejectionNoticed) {
-            toast("SAVE UNREADABLE: NEW EXPEDITION REPLACES IT", 0xFFFF5050);
+            toast(t("notice.save_unreadable"), 0xFFFF5050);
             rejectionNoticed = true;
         }
     }
@@ -330,12 +362,12 @@ public final class Game {
         }
         try {
             if (!ctx.storage().write(SAVE_FILE, player.encode())) {
-                toast(VoiceLine.SAVE_FAILED, "SAVE FAILED", 0xFFFF5050);
+                toast(VoiceLine.SAVE_FAILED, t("notice.save_failed"), 0xFFFF5050);
                 return false;
             }
             return true;
         } catch (RuntimeException failed) {
-            toast(VoiceLine.SAVE_FAILED, "SAVE FAILED", 0xFFFF5050);
+            toast(VoiceLine.SAVE_FAILED, t("notice.save_failed"), 0xFFFF5050);
             return false;
         }
     }
@@ -433,6 +465,7 @@ public final class Game {
                 if (player == null) {
                     newExpedition(42, 1, null);
                     player.tutorial = 99;
+                    player.launchFuel = 100;
                 }
                 debugBiome = biomes.all().stream().filter(b -> b.game().equals(p[1])
                         && b.zone() == Integer.parseInt(p[2]) && b.act() == Integer.parseInt(p[3])).findFirst()
@@ -473,6 +506,22 @@ public final class Game {
                 setMode(new eggsky.space.GalaxyMode(new SpaceMode(SpaceMode.ARRIVE_UNDOCK, -1)));
                 return true;
             }
+            case "give" -> {
+                // give:<item>:<n> stages one cargo item by name (e.g. give:warp_cell:1) without touching rings
+                // or shards, so a capture can show a step such as a hyperdrive jump without a currency jump.
+                if (player == null || p.length < 2) {
+                    return false;
+                }
+                for (int id : catalog.itemIds()) {
+                    Catalog.Item it = catalog.item(id);
+                    if (it.key().equals(p[1])
+                            || it.name().toLowerCase(java.util.Locale.ROOT).replace(' ', '_').equals(p[1])) {
+                        player.cargo.add(id, p.length > 2 ? Integer.parseInt(p[2]) : 1);
+                        return true;
+                    }
+                }
+                return false;
+            }
             case "rich" -> {
                 if (player != null) {
                     player.rings += 1_000_000;
@@ -492,7 +541,12 @@ public final class Game {
             }
             case "storm" -> {
                 if (mode instanceof SurfaceMode s) {
-                    s.weather.forceStorm();
+                    // storm:warn runs the natural approach (warning, then the announced storm).
+                    if (p.length > 1 && p[1].equals("warn")) {
+                        s.weather.warnStorm();
+                    } else {
+                        s.weather.forceStorm();
+                    }
                     return true;
                 }
                 return false;
@@ -506,7 +560,8 @@ public final class Game {
             }
             case "pirates" -> {
                 if (mode instanceof SpaceMode s) {
-                    s.debugPirates(this, p.length > 1 && p[1].equals("tornado"));
+                    List<String> args = List.of(p);
+                    s.debugPirates(this, args.contains("tornado"), args.contains("alert"));
                     return true;
                 }
                 return false;
@@ -515,8 +570,16 @@ public final class Game {
                 setMode(new TitleMode());
                 return true;
             }
+            case "cine" -> {
+                cinema = p.length < 2 || p[1].equals("on");
+                voice.enabled(!cinema);
+                toasts.clear();
+                return true;
+            }
             default -> {
-                return false;
+                // Staging commands of the current screen (camera, spawns, encounters).
+                Mode target = pending != null ? pending : mode;
+                return target != null && target.debug(this, p);
             }
         }
     }

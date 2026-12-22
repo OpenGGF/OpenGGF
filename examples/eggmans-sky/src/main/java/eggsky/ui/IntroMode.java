@@ -7,6 +7,7 @@ import eggsky.Game;
 import eggsky.core.VoiceLine;
 import eggsky.Mode;
 import eggsky.art.Art;
+import eggsky.art.Tornado;
 import eggsky.core.Colour;
 import eggsky.core.Rng;
 import eggsky.core.Sound;
@@ -18,12 +19,7 @@ import eggsky.core.Sound;
 public final class IntroMode implements Mode {
     private static final int LENGTH = 520;
     private int age;
-    private final String[] log = {
-            "DR. EGGMAN'S LOG. STARDATE 0.7.",
-            "THAT BLASTED HEDGEHOG CHASED ME OFF MOBIUS ENTIRELY.",
-            "NO MATTER. OUT HERE, A GENIUS CAN CLAIM A WHOLE GALAXY.",
-            "...WHAT'S THAT NOISE? NOT THE TORNADO AGAIN!",
-    };
+    private final String[] logKeys = {"intro.log.0", "intro.log.1", "intro.log.2", "intro.log.3"};
 
     @Override
     public boolean live() {
@@ -48,7 +44,7 @@ public final class IntroMode implements Mode {
         }
         if (age >= LENGTH || g.in.confirmPressed && age > 20) {
             g.land(0, true);
-            g.banner(VoiceLine.CRASH_LANDING, "CRASH LANDED", "Repair the Egg Mobile's launch thrusters", 0xFFFF8040);
+            g.banner(VoiceLine.CRASH_LANDING, g.t("intro.crash.title"), g.t("intro.crash.sub"), 0xFFFF8040);
         }
     }
 
@@ -91,25 +87,40 @@ public final class IntroMode implements Mode {
         if (age > 160) {
             float tx = Math.min(30, -80 + (age - 160) * 1.2f) - Math.max(0, age - 360) * 1.5f;
             float ty = 90 + (float) Math.sin(age * 0.06) * 12;
-            SceneSprite plane = g.art.frame("tornado", 0);
-            SceneSprite prop = g.art.frame("tornado", 1 + (age / 2) % 4);
-            if (plane != null) {
-                c.draw(plane, tx, ty, SceneDraw.plain());
-            }
-            if (prop != null) {
-                c.draw(prop, tx, ty, SceneDraw.plain());
-            }
+            Tornado.draw(g.art, c, tx, ty, SceneDraw.plain(), age);
             if (age > 300 && age < 332 && age % 6 < 3) {
                 c.fill((int) tx + 40 + (age - 300) * 3, (int) ty, 8, 2, 0xFFFFFF60);
             }
         }
-        int lines = Math.min(log.length, 1 + age / 80);
-        Ui.panel(c, 10, g.height - 54, g.width - 20, 46, 0xD0081020);
-        for (int i = 0; i < lines; i++) {
-            String text = log[i];
-            int shown = i == lines - 1 ? Math.min(text.length(), (age - i * 80) / 2) : text.length();
-            g.font.draw(c, text.substring(0, Math.max(0, shown)), 16, g.height - 49 + i * 10, i == 3 ? 0xFFFF8060 : 0xFFE0E8FF);
+        int maxW = g.width - 32;
+        int rows = 0;
+        int lineH = 10;
+        java.util.List<java.util.List<String>> wrapped = new java.util.ArrayList<>(logKeys.length);
+        for (String key : logKeys) {
+            java.util.List<String> parts = Ui.wrap(g.font, g.t(key), maxW, g.langTag());
+            wrapped.add(parts);
+            rows += parts.size();
+            lineH = Math.max(lineH, g.font.lineHeight(parts));
         }
-        g.font.right(c, "CONFIRM: SKIP", g.width - 6, 4, 0xFF606890);
+        int panelH = rows * lineH + 8;
+        int panelY = Math.max(16, g.height - 8 - panelH);
+        Ui.panel(c, 10, panelY, g.width - 20, panelH, 0xD0081020);
+        int lines = Math.min(logKeys.length, 1 + age / 80);
+        int row = 0;
+        for (int i = 0; i < lines; i++) {
+            java.util.List<String> parts = wrapped.get(i);
+            int totalChars = 0;
+            for (String part : parts) totalChars += part.length() + 1;
+            int shown = i == lines - 1 ? Math.min(totalChars, (age - i * 80) / 2) : totalChars;
+            for (String part : parts) {
+                int take = Math.min(part.length(), Math.max(0, shown));
+                if (take > 0) {
+                    g.font.draw(c, part.substring(0, take), 16, panelY + 5 + row * lineH, i == 3 ? 0xFFFF8060 : 0xFFE0E8FF);
+                }
+                shown -= part.length() + 1;
+                row++;
+            }
+        }
+        g.font.right(c, g.t("intro.skip"), g.width - 6, 4, 0xFF606890);
     }
 }

@@ -34,6 +34,12 @@ public final class CdStageExit {
      * fade on the requested transition, which the audio profile sends as {@code SCMD_FADECDA}.
      */
     public static CdProgramRequest actCleared(ObjectServices services) {
+        // A hosted act has a caller even without a campaign. Return at the same results
+        // boundary as IPX, before advancing the campaign's time period or next stage.
+        if (services.runPolicy().returnsToHostOnActCompletion()) {
+            services.requestHostReturn();
+            return null;
+        }
         GameModule module = services.gameModule();
         CdSceneCoordinator scenes = coordinator(module);
         CdTimeTravel tt = CdTimeTravel.of(module);

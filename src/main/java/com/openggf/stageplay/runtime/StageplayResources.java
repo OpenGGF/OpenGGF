@@ -38,6 +38,8 @@ public final class StageplayResources implements AutoCloseable {
     private Map<String, Integer> dialogueImageBytes = Map.of();
     private Map<String, StageplayDocument.DialogueSkin> dialogueStyles = Map.of();
     private Map<String, StageplayDialogue.Layout> dialogueLayouts = Map.of();
+    private final Map<StageplayDocument.DialogueFont, com.openggf.mods.ui.NativeLettering> dialogueLettering =
+            new java.util.EnumMap<>(StageplayDocument.DialogueFont.class);
     private StageplayDocument preparedDialogue;
     private StageplayAssets.Reader assetReader;
     private Path projectRoot;
@@ -99,10 +101,20 @@ public final class StageplayResources implements AutoCloseable {
 
     /** Resolves the native world; editor preview pixels and state come from an isolated worker. */
     public StageplayTimeline.Frame resolveFrame(StageplayDocument document, StageplayTimeline.Frame authoredFrame) {
+        return resolveFrame(com.openggf.stageplay.StageplayScene.of(document), authoredFrame);
+    }
+
+    /** Resolves a scene with its picture props and holds. */
+    public StageplayTimeline.Frame resolveFrame(com.openggf.stageplay.StageplayScene scene, StageplayTimeline.Frame authoredFrame) {
         requireOpen();
-        if (liveWorld != null) return liveWorld.resolve(document, authoredFrame);
+        if (liveWorld != null) return liveWorld.resolve(scene, authoredFrame);
         if (livePreview == null) livePreview = new StageplayOfflinePreview(StageplayPreviewAssets.source(projectRoot, assetReader));
-        return livePreview.resolve(document, authoredFrame);
+        return livePreview.resolve(scene, authoredFrame);
+    }
+
+    /** One scene-relative asset through this owner's bounded boundary: prepared bytes or the confined root. */
+    byte[] readAsset(String path) throws IOException {
+        return assetReader == null ? StageplayAssets.read(projectRoot, path) : assetReader.read(path);
     }
 
     /** The caller supplies an explicitly owned offline world; resources owns its lifetime. */
@@ -111,6 +123,7 @@ public final class StageplayResources implements AutoCloseable {
         if (liveWorld != null) liveWorld.close();
         liveWorld = Objects.requireNonNull(world);
         liveWorld.setTerrainResolver(this::terrain);
+        liveWorld.setAssetReader(this::readAsset);
     }
     public void drawLiveWorld(StageplayTimeline.Frame frame) {
         drawLiveWorld(frame, frame.camera());
@@ -129,6 +142,11 @@ public final class StageplayResources implements AutoCloseable {
             nativePosers.record(width, height, canvas -> renderer.drawLivePosers(document, frame, canvas, camera));
             nativePosers.render(com.openggf.mods.scene.host.SceneSurface.projection(width, height), new int[]{0, 0, width, height});
         });
+    }
+
+    /** Camera the drawn world picture used, so overlays point at what the picture shows. */
+    StageplayTimeline.CameraPose pictureCamera(StageplayTimeline.CameraPose view) {
+        return liveWorld == null ? view : liveWorld.pictureCamera(view);
     }
 
     /** Exact owned preview PID for lifecycle diagnostics, or zero before launch/after release. */
@@ -311,6 +329,9 @@ public final class StageplayResources implements AutoCloseable {
                 var nativeArt = actorArt(source, actor.gameId());
                 var art = nativeArt.character(actor.character());
                 for (var key : actor.keys()) {
+                    // Live keys carry presentation markers (StageplayGestures), checked against the ROM script at run time.
+                    if ((key.animation() != 0 || key.pose() != -1)
+                            && document.playerModeAt(actor.id(), key.frame()) == StageplayDocument.PlayerMode.LIVE) continue;
                     if (key.pose() >= art.frameCount()) throw new IllegalArgumentException("Missing mapping frame for " + actor.name());
                     if (key.pose() < 0 && art.animationFrames(key.animation()).length == 0)
                         throw new IllegalArgumentException("Missing animation " + key.animation() + " for " + actor.name());
@@ -434,6 +455,18 @@ public final class StageplayResources implements AutoCloseable {
         if (image == null) throw new IllegalArgumentException("Dialogue image was not prepared: " + path);
         return image;
     }
+    /** The ROM menu lettering a dialogue skin chose, decoded once from that game's ROM art. */
+    public com.openggf.mods.ui.NativeLettering dialogueLettering(StageplayDocument.DialogueFont font) {
+        requireOpen();
+        if (font == StageplayDocument.DialogueFont.SCENE) throw new IllegalArgumentException("The scene font has no ROM lettering");
+        return dialogueLettering.computeIfAbsent(font, value -> {
+            var lettering = com.openggf.mods.ui.NativeLettering.load(rom(value.gameId()),
+                    com.openggf.mods.ui.NativeLettering.Face.MENU);
+            if (lettering == null) throw new IllegalStateException("The " + value.gameId() + " ROM has no menu lettering");
+            return lettering;
+        });
+    }
+
     public StageplayDialogue.Layout dialogueLayout(String cueId) {
         requireOpen();
         var layout = dialogueLayouts.get(cueId);

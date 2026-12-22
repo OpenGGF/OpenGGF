@@ -7,7 +7,9 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
+import com.openggf.i18n.UiMessages;
 import com.openggf.game.session.PatternWindowState;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -47,6 +49,7 @@ import java.util.OptionalInt;
 import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
@@ -356,6 +359,31 @@ class TestModManagerScreen {
     }
 
     @Test
+    void confirmationLeftRightMovesFocusBetweenTrustAndCancel() {
+        var root = temp.resolve("trust-choice");
+        ModDescriptor code = codeDescriptor("code-mod", "Code Mod", "c".repeat(64));
+        var screen = screen(new EffectiveCatalogBuilder().build(List.of(code), state(false, "code-mod")),
+                state(false, "code-mod"), new ModRuntimeFindingStore(), new RecordingFont(), root);
+        ModState before = screen.pendingState();
+        press(screen, Action.ACCEPT);
+        assertTrue(screen.trustArmed());
+        // Right focuses Cancel; Enter on it cancels without trusting.
+        press(screen, Action.RIGHT);
+        assertTrue(screen.trustArmed(), "moving focus must not cancel");
+        press(screen, Action.ACCEPT);
+        assertFalse(screen.trustArmed());
+        assertEquals(before, screen.pendingState());
+        // Re-arming starts on Trust and enable; right then left returns to it and Enter trusts.
+        press(screen, Action.ACCEPT);
+        assertTrue(screen.trustArmed());
+        press(screen, Action.RIGHT);
+        press(screen, Action.LEFT);
+        press(screen, Action.ACCEPT);
+        assertFalse(screen.trustArmed());
+        assertNotEquals(before, screen.pendingState());
+    }
+
+    @Test
     void longCascadeConfirmationPagesEveryAffectedModWithoutChangingTheDraft() {
         List<ModDescriptor> mods = new ArrayList<>();
         mods.add(descriptor("pack-core", "Core library", List.of(), List.of()));
@@ -374,7 +402,10 @@ class TestModManagerScreen {
         press(screen, Action.ACCEPT);
         for (int i = 0; i < 12; i++) {
             screen.render();
-            press(screen, Action.RIGHT);
+            screen.update(new ModManagerScreen.MenuInput() {
+                @Override public boolean menuDetails() { return true; }
+            });
+            screen.update(ModManagerScreen.MenuInput.NEUTRAL);
         }
         for (ModDescriptor mod : mods) assertTrue(font.drawn.contains(mod.manifest().name()));
         assertTrue(font.drawn.contains("The listed mods will be disabled together."));
@@ -1197,6 +1228,91 @@ class TestModManagerScreen {
         mouse(screen, 100, 120, true, false, 0);
         assertTrue(screen.closeRequested(), "clicking Discard leaves");
         assertFalse(enabled(screen, "pack-two"), "Discard drops the pending toggle");
+    }
+
+    @Test
+    void everyButtonShowsItsWholeLabelWhereTheMouseFindsItInEveryLanguage() {
+        record Button(int x, int y, int width, int height, String label) { }
+        List<Button> buttons = new ArrayList<>();
+        ModManagerScreen.TextSink sink = new ModManagerScreen.TextSink() {
+            @Override public void begin() { }
+            @Override public void draw(String text, int x, int y, float scale, float r, float g, float b, float a) { }
+            @Override public void end() { }
+            @Override public int width(String text, float scale) { return MenuPixelFont.textWidth(text, scale); }
+            @Override public void button(int x, int y, int width, int height, String label, boolean focused, boolean primary) {
+                buttons.add(new Button(x, y, width, height, label));
+            }
+        };
+        ModDescriptor code = codeDescriptor("code-mod", "Code Mod", "c".repeat(64));
+        ModCatalog catalog = new EffectiveCatalogBuilder().build(List.of(code), state(false, "code-mod"));
+        String previous = UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                var editor = new PendingModStateEditor(state(false, "code-mod"), catalog.scanned(),
+                        new ModStateStore(temp.resolve(language.tag())));
+                var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), sink);
+                // Draws the page, checks its buttons and clicks the one asked for.
+                java.util.function.BiConsumer<Integer, List<String>> clickOneOf = (index, ids) -> {
+                    buttons.clear();
+                    screen.render();
+                    assertEquals(ids.stream().map(UiMessages::text).toList(), buttons.stream().map(Button::label).toList(), language.tag());
+                    int right = 8;
+                    for (Button button : buttons) {
+                        assertTrue(button.x() >= right, language.tag() + " " + button);
+                        right = button.x() + button.width();
+                        assertTrue(right <= 312, language.tag() + " " + button);
+                    }
+                    Button chosen = buttons.get(index);
+                    mouse(screen, chosen.x() + chosen.width() - 2, chosen.y() + chosen.height() / 2, true, false, 0);
+                };
+                List<String> list = List.of("menu.mods.ui.details", "menu.mods.ui.order", "menu.mods.ui.notices", "menu.mods.ui.apply");
+                List<String> trust = List.of("menu.mods.merge.trust_and_enable", "menu.mods.merge.cancel_button");
+                press(screen, Action.ACCEPT);
+                clickOneOf.accept(1, trust);
+                assertFalse(enabled(screen, "code-mod"), language.tag() + " Cancel");
+                press(screen, Action.ACCEPT);
+                clickOneOf.accept(0, trust);
+                assertTrue(enabled(screen, "code-mod"), language.tag() + " Trust");
+                press(screen, Action.BACK);
+                clickOneOf.accept(2, List.of("menu.mods.ui.save", "menu.mods.ui.discard", "menu.mods.ui.keep_editing"));
+                assertFalse(screen.closeRequested(), language.tag() + " Keep editing");
+                clickOneOf.accept(3, list);
+                assertTrue(screen.consumeActivationRequested(), language.tag() + " Apply");
+            }
+        } finally {
+            UiMessages.selectLanguage(previous);
+        }
+    }
+
+    @Test
+    void aModThatCannotLoadSaysWhyInThePlayersLanguage() {
+        ModDescriptor library = descriptor("pack-core", "Core", List.of(), List.of());
+        ModDescriptor addon = descriptor("pack-addon", "Addon",
+                List.of(new ModDependency("pack-core", VersionRange.parse("*"))), List.of());
+        ModDescriptor orphan = descriptor("pack-orphan", "Orphan",
+                List.of(new ModDependency("not-there", VersionRange.parse("*"))), List.of());
+        ModDescriptor code = codeDescriptor("code-mod", "Code Mod", "c".repeat(64));
+        ModState startup = state(new boolean[] {false, true, true, true}, "pack-core", "pack-addon", "pack-orphan", "code-mod");
+        ModCatalog catalog = new EffectiveCatalogBuilder().build(List.of(library, addon, orphan, code), startup);
+        String previous = UiMessages.locale().toLanguageTag();
+        try {
+            UiMessages.selectLanguage("de");
+            ModManagerScreen screen = screen(catalog, startup, new ModRuntimeFindingStore(), null, temp.resolve("reasons"));
+            for (var expected : Map.of(
+                    "pack-core", "Ausgeschaltet",
+                    "pack-addon", "Benötigt pack-core",
+                    "pack-orphan", "Benötigt not-there",
+                    "code-mod", UiMessages.text("menu.mods.merge.trust_and_enable")).entrySet()) {
+                select(screen, expected.getKey());
+                String details = String.join("\n", screen.detailLines());
+                assertTrue(details.contains(expected.getValue()), expected.getKey() + ": " + details);
+                for (var reason : catalog.eligibility().get(expected.getKey()).reasons())
+                    assertFalse(details.contains(reason.message()), "no English reason in " + details);
+            }
+        } finally {
+            UiMessages.selectLanguage(previous);
+        }
     }
 
     /** One frame of mouse input followed by a neutral frame, in the manager's 320x224 page. */

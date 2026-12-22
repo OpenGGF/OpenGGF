@@ -7,6 +7,7 @@ import eggsky.core.VoiceLine;
 import eggsky.Mode;
 import eggsky.core.Sound;
 import eggsky.world.Planet;
+import java.util.Map;
 
 /**
  * Renaming a discovered planet, as every explorer must: type letters, digits and spaces,
@@ -88,7 +89,7 @@ public final class NameEntryMode implements Mode {
                 g.player.names.put(key, name.replace(';', ' ').replace('>', ' '));
             }
             g.sound.sfx(Sound.REGISTER);
-            g.toast(VoiceLine.PLANET_NAMED, "PLANET NAMED " + g.displayName(planet.spec).toUpperCase(), Ui.GOLD);
+            g.toast(VoiceLine.PLANET_NAMED, g.t("rename.toast", Map.of("name", g.displayName(planet.spec))), Ui.GOLD);
             g.save();
             g.setMode(back);
         }
@@ -98,13 +99,13 @@ public final class NameEntryMode implements Mode {
     public void draw(Game g, SceneCanvas c) {
         back.draw(g, c);
         Ui.dim(c, 0xA0);
-        int w = 260;
+        int w = 290;
         int x = (g.width - w) / 2;
-        int y = 70;
-        Ui.panel(c, x, y, w, 70);
-        g.font.centre(c, "NAME THIS PLANET", g.width / 2, y + 8, Ui.GOLD);
+        int y = 66;
+        Ui.panel(c, x, y, w, 78);
+        g.font.centre(c, g.t("rename.title"), g.width / 2, y + 8, Ui.GOLD);
         String shown = text + ((g.ticks / 15) % 2 == 0 ? "_" : " ");
-        g.font.drawBig(c, shown, g.width / 2f, y + 24, 2, 0xFFFFFFFF, Ui.CYAN, 255);
-        g.font.centre(c, "TYPE A NAME, ENTER TO KEEP (EMPTY RESTORES)", g.width / 2, y + 52, Ui.DIM);
+        g.font.drawBig(c, shown, g.width / 2f, y + 26, 2, 0xFFFFFFFF, Ui.CYAN, 255);
+        g.font.centre(c, g.t("rename.hint"), g.width / 2, y + 58, Ui.DIM);
     }
 }

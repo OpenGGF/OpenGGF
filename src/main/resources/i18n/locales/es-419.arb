@@ -157,6 +157,14 @@
       "reviewed": false
     }
   },
+  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO desplaza el ancla visual a velocidad de píxeles por fotograma. No proporciona entradas de control ni ejecuta IA nativa de objetos. Usa fotogramas clave Posado para fotogramas creados a mano y anulaciones de piezas secundarias.",
+  "@editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": {
+    "x-openggf": {
+      "sourceHash": "0dba2678e077c10ad6b70cd47be1c025eac08cbec2a6d3afca47c47d83b3b1a6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "editor.stageplay_object_authoring.add_world_command_placed_removal_1ij200s": "Agregar comando del mundo / eliminación de objeto colocado",
   "@editor.stageplay_object_authoring.add_world_command_placed_removal_1ij200s": {
     "x-openggf": {
@@ -197,11 +205,11 @@
       "reviewed": false
     }
   },
-  "hub.ui.check_files_in_engine_settings": "Revisa los archivos en Configuración del motor",
+  "hub.ui.check_files_in_engine_settings": "Revisa Archivos en Configuración del motor",
   "@hub.ui.check_files_in_engine_settings": {
     "x-openggf": {
       "sourceHash": "d5a1ca94e2f1e6ebc48a9d95e513bb14249d306c3e50e3d285338f9585655bab",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -525,11 +533,11 @@
       "reviewed": false
     }
   },
-  "settings.key.live_rewind_key.help": "Mantener para rebobinar durante la partida; el botón de hombro izquierdo del control también rebobina.",
+  "settings.key.live_rewind_key.help": "Mantén presionado para rebobinar durante la partida; el botón de hombro izquierdo del control también rebobina.",
   "@settings.key.live_rewind_key.help": {
     "x-openggf": {
       "sourceHash": "f2ba99a088cdeacdfcb3010ae3cc36943617d27040a8029fa183297ccfdd6b54",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -566,10 +574,6 @@
     }
   },
   "menu.setup.games.empty_hint": "Escanea la carpeta con tus juegos o busca un archivo.",
-  "menu.setup.later_note": "Agrega juegos desde el hub cuando quieras.",
-  "menu.setup.ready.no_games": "Agrega un juego desde el hub para empezar a jugar.",
-  "menu.setup.leave.detail": "Los juegos agregados se quedan. No cambia nada más.",
-  "menu.setup.upgrade.kept": "Tus juegos y configuración se conservaron.",
   "@menu.setup.games.empty_hint": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
@@ -577,6 +581,7 @@
       "reviewed": false
     }
   },
+  "menu.setup.later_note": "Agrega juegos desde el hub cuando quieras.",
   "@menu.setup.later_note": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
@@ -584,13 +589,7 @@
       "reviewed": false
     }
   },
-  "@menu.setup.leave.detail": {
-    "x-openggf": {
-      "origin": "claude-opus-5-5",
-      "sourceHash": "5d51bcc6b90d59343413e23a937f70fd3e0bb109bf074599e58bf02927626c2c",
-      "reviewed": false
-    }
-  },
+  "menu.setup.ready.no_games": "Agrega un juego desde el hub para empezar a jugar.",
   "@menu.setup.ready.no_games": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
@@ -598,6 +597,15 @@
       "reviewed": false
     }
   },
+  "menu.setup.leave.detail": "Los juegos agregados se quedan. No cambia nada más.",
+  "@menu.setup.leave.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "5d51bcc6b90d59343413e23a937f70fd3e0bb109bf074599e58bf02927626c2c",
+      "reviewed": false
+    }
+  },
+  "menu.setup.upgrade.kept": "Tus juegos y configuración se conservaron.",
   "@menu.setup.upgrade.kept": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
@@ -737,6 +745,478 @@
   "@settings.sidekicks.add_help": {
     "x-openggf": {
       "sourceHash": "b9cefa1412887819c9b1f3e278a9998cf1219489e7acd15f3fdb8f84e1047e75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.shader_pack.checking": "Libretro GLSL: verificando",
+  "@menu.shader_pack.checking": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "58e0117cd30b36b70c0f48aa1da2e99d8e28757608ef5d58ebaa314f816aa938",
+      "reviewed": false
+    }
+  },
+  "menu.shader_pack.downloading_percent": "Libretro GLSL: descargando {percent}%",
+  "@menu.shader_pack.downloading_percent": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e906d690e12b70e5f62eeff0eb1bc9ada6afabb41cf3cd92a2bcfe9d5fa86d54",
+      "reviewed": false
+    }
+  },
+  "menu.setup_scan.limit_unreadable_none": "Detenido antes; se omitieron archivos ilegibles; escanea su carpeta",
+  "@menu.setup_scan.limit_unreadable_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "123013a5b613befc67a2c482fd28d05d1a27519a78ed78bc6ab5ac6fd53620a4",
+      "reviewed": false
+    }
+  },
+  "menu.setup_scan.limit_unreadable_some": "Detenido antes; se omitieron archivos ilegibles; escanea el resto",
+  "@menu.setup_scan.limit_unreadable_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5ab91fc0955e95a91318882f55d85295fb468ff936413c933911334c67c09140",
+      "reviewed": false
+    }
+  },
+  "menu.setup_scan.limit_none": "Detenido antes; escanea la carpeta que los contiene",
+  "@menu.setup_scan.limit_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1d80896948da765c07e2bd8c70fc5e75c2cefef1d835cfca7e80351bf1646fc8",
+      "reviewed": false
+    }
+  },
+  "menu.setup_scan.limit_some": "Detenido antes; escanea la carpeta con el resto",
+  "@menu.setup_scan.limit_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "24614a467c953b2761d84d1fd923348f5361dedfa709de9be6a8cd8c285d9db2",
+      "reviewed": false
+    }
+  },
+  "menu.setup_scan.unreadable_none": "No se pudieron leer algunos archivos; revisa el acceso",
+  "@menu.setup_scan.unreadable_none": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "acc50d791ea7df81c84cb1ca9ba4aed4f2cdea10e6666b2436d5e7276f0d0369",
+      "reviewed": false
+    }
+  },
+  "menu.setup_scan.unreadable_some": "Se omitieron archivos ilegibles; revisa el acceso",
+  "@menu.setup_scan.unreadable_some": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b55f7da3beccebac351f22223bde7e724f827612cf8cc611bf3f77e69c5f8475",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_route.reason.verified": "Reproducción nativa verificada. Revisa y luego presiona Aplicar.",
+  "@editor.stageplay_route.reason.verified": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "459116afbf6f571bc3dfcc4c8e4c81387c613ff2a72ee97ca622dbf1919cbd41",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_route.job.checking": "Verificando la ROM y el proyecto actuales antes de Aplicar",
+  "@editor.stageplay_route.job.checking": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "14468e5b4349e3a4361a420a4df4fd1dff925de38bedabb7345749654eff3a16",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_route.job.verified": "Entradas de la ruta verificadas para Aplicar",
+  "@editor.stageplay_route.job.verified": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "b763f9578806d9bab1ade6202e87d304f66f532d6d5c2b56b36f2c557c4ae210",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_preview.unavailable_hint": "Revisa el escenario / la ROM y las propiedades del actor.",
+  "@editor.stageplay_preview.unavailable_hint": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "729ff3a1bea072f92a58c8bdc254586237faef99d968af5dc3846a3b69252b0c",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_position_picker.terrain_floor": "Suelo del terreno; verifica la colocación en la reproducción.",
+  "@editor.stageplay_position_picker.terrain_floor": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4681c300e660fe9f7f9c1bc03ff3f829c12e5622e7b40ee79c82bf4778d02c6e",
+      "reviewed": false
+    }
+  },
+  "menu.presence.stage.bonus": "{bonus, select, gumball {Fase de bonificación (Máquina de chicles)} glowing_sphere {Fase de bonificación (Esferas luminosas)} slot_machine {Fase de bonificación (Máquina tragamonedas)} other {Fase de bonificación}}",
+  "@menu.presence.stage.bonus": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "33c807ee93705414fbcbe49c3dce332398cdeca3255c61640f8d7e708a706aa3",
+      "reviewed": false
+    }
+  },
+  "editor.object_property.s1.button.push_block": "Revisar bloque empujable de MZ",
+  "@editor.object_property.s1.button.push_block": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cc9e19be2741a0e5c9d3d4fdffd4cf5a82b39aecbb53b0846519be5a9105ab3b",
+      "reviewed": false
+    }
+  },
+  "editor.object_property.s1.monitor.contents.v8": "Lentes",
+  "@editor.object_property.s1.monitor.contents.v8": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8ac8ef90b2f652d99b37d7ab48d653fa271814adf59bb38e2d47db449ba20630",
+      "reviewed": false
+    }
+  },
+  "editor.object_property.s2.spike_block.phase": "Fase de púas giratorias",
+  "@editor.object_property.s2.spike_block.phase": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e36c0d37814937bb990e48c4eb17b5a1bf4f152bcd6a4f01532458e83af2764f",
+      "reviewed": false
+    }
+  },
+  "menu.presence.menu": "{menu, select, master_title {Menú principal} title_screen {Pantalla de título} level_select {Selección de nivel} data_select {Selección de partida} blue_spheres {Blue Spheres} mod_scene {Jugando un mod} legal_disclaimer {Aviso legal} editor {Editor de niveles} credits {Créditos} try_again {Try Again} ending {Final} other {En los menús}}",
+  "@menu.presence.menu": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "1a7a02383acc253b12780b84e9d9b2bdb73e7614536176a4ff3a9655d247c83f",
+      "reviewed": false
+    }
+  },
+  "menu.display_toast.intel_driver": "Actualiza el driver Intel a {version}+",
+  "@menu.display_toast.intel_driver": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3c04f834d5a4150a111d8a999d0f0269b406fec192e69403971b9097c934ceaa",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_review_rows": "Planificadas {rows} filas de control desde el fotograma {from}",
+  "@editor.route_tape.stageplay_review_rows": {
+    "x-openggf": {
+      "sourceHash": "1b6a01d3c6a241b70423e480def5594617ff92f37b8ca30da7b2e911364a70a4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.pause_key.help": "Alterna la pausa; el botón Start del control también la alterna",
+  "@settings.key.pause_key.help": {
+    "x-openggf": {
+      "sourceHash": "a2b57b1003780bcf3ad2a0828ffc425000889567d7d0662890847ea3138da1c0",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_enabled.label": "Habilitar controles",
+  "@settings.key.controller_enabled.label": {
+    "x-openggf": {
+      "sourceHash": "6b769200bea2017403c1b7dce4dd477ea8255f1eca7738e22ee92c43240b23cf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_enabled.help": "Activa la entrada por control",
+  "@settings.key.controller_enabled.help": {
+    "x-openggf": {
+      "sourceHash": "c2ed64dae73e98aba20e6ac38b4f9ad22e7a4b7fcf24af915fe0fa6e0547ecaf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_deadzone.label": "Zona muerta del stick del control",
+  "@settings.key.controller_deadzone.label": {
+    "x-openggf": {
+      "sourceHash": "85822902cb88563091d11dd105a909aa18dc549825b014acf64abbaae918b14b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_player1.label": "Control del jugador 1",
+  "@settings.key.controller_player1.label": {
+    "x-openggf": {
+      "sourceHash": "c1ed4e29c1e548c67c18ee94591af74e1efeb9aae4d7a94b40fb6900c71f70cb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_player1.help": "Asignación de control para el jugador 1",
+  "@settings.key.controller_player1.help": {
+    "x-openggf": {
+      "sourceHash": "c1b059acbc6b4561d7ec6f98ed7ae406b730ee3de0932fdcf99a688af2b41c66",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_player2.label": "Control del jugador 2",
+  "@settings.key.controller_player2.label": {
+    "x-openggf": {
+      "sourceHash": "90cc43ab84acb5714111b671f7f1990f4148d68ed138625120a05d12f2a66671",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.controller_player2.help": "Asignación de control para el jugador 2",
+  "@settings.key.controller_player2.help": {
+    "x-openggf": {
+      "sourceHash": "c172f67094adfcb08222561700b3c93005a45505b6c8961aa5adc7bbcfcad3e3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.debug_mode_key.help": "Alterna el modo de movimiento de depuración; el botón superior del control (Y/Triángulo) también lo alterna",
+  "@settings.key.debug_mode_key.help": {
+    "x-openggf": {
+      "sourceHash": "6b502ed425a958b2144cc54930983b74d6ef88a2b3515834ce9adfa4145c05d2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.frame_step_key.help": "Avanza un fotograma en pausa; el botón superior derecho del control (RB/R1) también avanza un fotograma",
+  "@settings.key.frame_step_key.help": {
+    "x-openggf": {
+      "sourceHash": "10db2ca4e1a9eafc9a5e2dc81057b73ce5c2be7e85228661281272f035900cad",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.trace_rewind_key.help": "Mantén presionado para rebobinar durante una repetición de traza.",
+  "@settings.key.trace_rewind_key.help": {
+    "x-openggf": {
+      "sourceHash": "147b261cdd3a58691336ff6fc44ce7baa69002ac01173e7c3121767db1918ab2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.controllers_caps": "CONTROLES",
+  "@settings.screen.controllers_caps": {
+    "x-openggf": {
+      "sourceHash": "7fd06ea1d151c49f375874376f5c9f4bec57d503bd5ef0456eba49948aa241db",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.restore_all_key_bindings_and_controller_settings": "Restaura todas las asignaciones de teclas y la configuración de controles.",
+  "@settings.screen.restore_all_key_bindings_and_controller_settings": {
+    "x-openggf": {
+      "sourceHash": "6f88b7fe6ca0c9ece6ca5351d36d2b420d247bbcda10b49030de50470096a09f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.choose_player_1_player_2_controllers_or_shortcuts": "Elige Jugador 1, Jugador 2, controles o atajos.",
+  "@settings.screen.choose_player_1_player_2_controllers_or_shortcuts": {
+    "x-openggf": {
+      "sourceHash": "ef250a2af549111e6a82edf2743ac7aa1ae140ba1dec8b8202d015dd6ade0619",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.keyboard_controllers_and_every_shortcut_key": "Teclado, controles y todos los atajos de teclado.",
+  "@settings.screen.keyboard_controllers_and_every_shortcut_key": {
+    "x-openggf": {
+      "sourceHash": "5b33de8fba7f21027b208da4a3f99f4ef9906b86ab77f9e913bc191b548514b9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.video_capture_of_your_play_sessions": "Captura de video de tus sesiones de juego.",
+  "@settings.screen.video_capture_of_your_play_sessions": {
+    "x-openggf": {
+      "sourceHash": "006c2a4da06721d8bf1541c19aac306489923e1792bd9eb27d7e8cd5588e4a3a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.includes_controller_setup_and_deadzone": "Incluye la configuración de controles y las zonas muertas.",
+  "@settings.screen.includes_controller_setup_and_deadzone": {
+    "x-openggf": {
+      "sourceHash": "67e243f119639955eae53a5a1759e3262f7ea064aaf211bf9ff2ff74d0cdffcb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.screen.controller_buttons_keep_navigating_menus": "Los botones del control siguen navegando por los menús",
+  "@settings.screen.controller_buttons_keep_navigating_menus": {
+    "x-openggf": {
+      "sourceHash": "d12b58c642a64cb418e5641c81b39a68533c7d16373861f6476e247a3371fdf6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.sidekicks.done_help": "Mantiene esta fila. Guarda los cambios en la página de Configuración para guardarla.",
+  "@settings.sidekicks.done_help": {
+    "x-openggf": {
+      "sourceHash": "6dac6b17201a3ba3ac96d896920db8ec138f6760198bd1052832135a444469d4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.teams.done_help": "Mantiene estos equipos. Guarda los cambios en la página de Configuración para guardarlos.",
+  "@settings.teams.done_help": {
+    "x-openggf": {
+      "sourceHash": "e2a8132f8182de0e61432eb1ab5126c859ddce5a24c3972d80df5779de2652e6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.action": "Accesorios: sostener y soltar",
+  "@editor.stageplay_props.action": {
+    "x-openggf": {
+      "sourceHash": "b40495290aa6f737ffa6305cb629b2927d38ca4c9e9967bbdbda415287357a8f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.title": "Accesorios: sostener y soltar",
+  "@editor.stageplay_props.title": {
+    "x-openggf": {
+      "sourceHash": "83f1010fddecd555554dea6c47c247ddc2603b2b2cfb86d792f3d837ae7a4b3c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.subtitle": "Elige qué accesorio sostener, pasar o soltar en el cabezal",
+  "@editor.stageplay_props.subtitle": {
+    "x-openggf": {
+      "sourceHash": "5a2cdc71be22b015f5ed2d8e939a6390460008a3448119408b425f6e848818ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.empty": "Elige un PNG de la carpeta de escena y agrega un accesorio",
+  "@editor.stageplay_props.empty": {
+    "x-openggf": {
+      "sourceHash": "63f9aca32fafba253d161fac93bbd638952ce579c036a5dcccd188751ba45c88",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.add_picture_prop": "Agregar accesorio de imagen",
+  "@editor.stageplay_props.add_picture_prop": {
+    "x-openggf": {
+      "sourceHash": "df50b58f8f4c568848d4445c1575f580ea4abc35267c004b3d928fdfeb9629d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds": "Eventos de sostener",
+  "@editor.stageplay_props.holds": {
+    "x-openggf": {
+      "sourceHash": "1fa14ec5f449ba5fb1acb255642ede5bf51ec7b875cbedd947882caef406119f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds_note": "Sostener y soltar: {count}",
+  "@editor.stageplay_props.holds_note": {
+    "x-openggf": {
+      "sourceHash": "1bc4ba770be1ebd0dbeab03f3e63d56a6c8b55cf50f290ca88ff0ffea4432aa7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.holds_help": "Elige un evento de sostener o soltar para quitarlo",
+  "@editor.stageplay_props.holds_help": {
+    "x-openggf": {
+      "sourceHash": "c4df80d4f3b75f3a98a205e53146b2e0cdd5aa6c903f4f49c5b3461a1dee310d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold": "Sostener o entregar aquí",
+  "@editor.stageplay_props.hold": {
+    "x-openggf": {
+      "sourceHash": "2a7c384e61e05c9ab2fe4eb3eb6d5a58eb4bc6f35dae75569bdaf6a02467e50b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.drop_note": "El accesorio queda donde está en el fotograma {frame}",
+  "@editor.stageplay_props.drop_note": {
+    "x-openggf": {
+      "sourceHash": "1aa65b23b83ba74336557739c87c1ea73a3094327d00b0855e553a454b3481f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove": "Quitar accesorio",
+  "@editor.stageplay_props.remove": {
+    "x-openggf": {
+      "sourceHash": "93ff37fc68fe05ff51eac1128a64346004b47d95be451bd7ed065acc91ba79cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.remove_note": "También quita sus eventos de sostener",
+  "@editor.stageplay_props.remove_note": {
+    "x-openggf": {
+      "sourceHash": "7bd0c8d85293b0b44ecece25eda568ec0daae45b980e4709fb83918e9473051e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.free": "Sin sostener",
+  "@editor.stageplay_props.free": {
+    "x-openggf": {
+      "sourceHash": "2a166bf3c2339bdd3ba4f7573440f8d9289ef5575afaf8a8adb10ce64b6631b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.add": "Agregar accesorio",
+  "@editor.stageplay_props.add": {
+    "x-openggf": {
+      "sourceHash": "b71fc59ea3274fe1fff44db816547f70560338b16dd62f98a699ad198f324dcc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.hold_title": "Sostener en el fotograma {frame}",
+  "@editor.stageplay_props.hold_title": {
+    "x-openggf": {
+      "sourceHash": "603122d9b41293d94a83b1d62935e91c40f75b7501c2fd10c6059991fd6f621f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.layer_front": "Al frente",
+  "@editor.stageplay_props.layer_front": {
+    "x-openggf": {
+      "sourceHash": "e41cfe5789bd5089ea3f57293f8ba9a6d221efb763cde0fcea535bf71f9ce759",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.apply_hold": "Sostener",
+  "@editor.stageplay_props.apply_hold": {
+    "x-openggf": {
+      "sourceHash": "982c49c05eaea5ece341c800bd465382ecb52635cf4b892e3c153803c1d4b40d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.no_holders": "Agrega un personaje u objeto que lo sostenga",
+  "@editor.stageplay_props.no_holders": {
+    "x-openggf": {
+      "sourceHash": "181c2cf084d06a3e27a646deef648e4607b3ac5ad4cca41317d3da135e6167f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay_props.default_name": "Accesorio",
+  "@editor.stageplay_props.default_name": {
+    "x-openggf": {
+      "sourceHash": "eb69196920d47a8bbd830275e8cb7b9bbb417e680b8693e55d5b84d0031f2306",
       "origin": "gemini-4-neon",
       "reviewed": false
     }

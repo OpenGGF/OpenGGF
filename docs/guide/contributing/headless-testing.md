@@ -60,6 +60,27 @@ env -u DISPLAY -u WAYLAND_DISPLAY \
   '-Dtest=TestInstancedPatternRenderer,TestEncounterDissolve,TestTilemapGpuRendererAtlasPages#levelLookupSelectsThePageForBothForegroundAndBackground' test
 ```
 
+On Mesa, check the minimum desktop shader version with both limits set. Repeat
+with `4.0` and `400` for the intermediate profile. Leave the variables unset
+to check the normal path on a newer driver.
+
+```sh
+MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
+  python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestShaderLoader,TestShaderPixelCentreSampling,TestDisplayShaderPipelineSmoke,TestTilemapGpuRendererAtlasPages,TestSonic2SpecialStageTerrainPass' test
+```
+
+For an installed libretro pack, run `TestDisplayShaderPackDiagnostics` with
+`-Dshaderlib.diagnostic.enabled=true` and `-Dshaderlib.diagnostic.root=/path/to/shaders`.
+Compare the same pack's failed entries across profiles. The diagnostic checks
+activation. The pixel tests exercise the draw calls. Mesa's version limits
+cannot reproduce another vendor's compiler or performance.
+
+On macOS, run the same test selection with `--display` in an isolated graphical
+session and check for zero skips. Leave the Mesa overrides unset. Maven supplies
+`-XstartOnFirstThread`. The shader smoke test expects the Apple 4.1 core context
+and checks the compiled GLSL version in the rendered pixels.
+
 ## Preferred setup
 
 Use `@ExtendWith(SingletonResetExtension.class)` or the `@FullReset` annotation for

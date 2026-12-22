@@ -224,6 +224,14 @@ public final class RhythmSession {
         var result = java.util.List.copyOf(feedback); feedback.clear(); return result;
     }
 
+    /**
+     * Capture tool only: tops the Star Power charge up to the half bar that can switch it on
+     * (sixteen beats of Star Power), so footage need not wait for a phrase. Never a menu action.
+     */
+    public void debugChargeStar() {
+        if (!starActive) starSamples = Math.max(starSamples, chart.samplesPerBeat() * 16);
+    }
+
     public Chart chart() { return chart; }
     public long position() { return position; }
     public long score() { return score; }

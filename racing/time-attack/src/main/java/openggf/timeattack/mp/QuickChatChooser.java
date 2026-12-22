@@ -1,15 +1,16 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.net.protocol.QuickChatPhrase;
-import com.openggf.net.chat.EnglishQuickChat;
 import openggf.timeattack.ui.ViewInput;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** Canned messages only. Race input stays independent of gameplay movement, jump and pause. */
@@ -94,7 +95,16 @@ public final class QuickChatChooser {
     }
 
     public String raceHint(String keyboardToggle) {
-        return keyboardToggle + (controllerId == -1 ? "" : " / RS CLICK") + " QUICK CHAT";
+        return raceHint(keyboardToggle, null);
+    }
+
+    public String raceHint(String keyboardToggle, ModMessages messages) {
+        if (messages == null) {
+            return keyboardToggle + (controllerId == -1 ? "" : " / RS CLICK") + " QUICK CHAT";
+        }
+        return controllerId == -1
+                ? messages.text("quick_chat.race_hint", Map.of("key", keyboardToggle))
+                : messages.text("quick_chat.race_hint_pad", Map.of("key", keyboardToggle));
     }
 
     /** The lobby list accepts menu directions/confirm; either presentation accepts digits and Back. */
@@ -131,15 +141,28 @@ public final class QuickChatChooser {
 
     /** Measured name-font rows preserve catalogue punctuation and leave gameplay visible. */
     public HudTextLayout.Panel layout(int width, int height, String zoneName, String closeLabel) {
-        return layoutWithHelp(width, height, zoneName, "QUICK CHAT",
-                closeLabel.isEmpty() ? "1-8 SEND" : "1-8 SEND  " + closeLabel + " CLOSE");
+        return layout(width, height, zoneName, closeLabel, null);
+    }
+
+    public HudTextLayout.Panel layout(int width, int height, String zoneName, String closeLabel, ModMessages messages) {
+        String title = messages == null ? "QUICK CHAT" : messages.text("quick_chat.title");
+        String help = closeLabel.isEmpty()
+                ? (messages == null ? "1-8 SEND" : messages.text("quick_chat.help_send"))
+                : (messages == null ? "1-8 SEND  " + closeLabel + " CLOSE"
+                        : messages.text("quick_chat.help_send_close", Map.of("key", closeLabel)));
+        return layoutWithHelp(width, height, zoneName, title, help, messages);
     }
 
     HudTextLayout.Panel raceLayout(int width, int height, String zoneName, String keyboardToggle) {
-        return layout(width, height, zoneName, keyboardToggle);
+        return layout(width, height, zoneName, keyboardToggle, null);
     }
 
-    private HudTextLayout.Panel layoutWithHelp(int width, int height, String zoneName, String title, String help) {
+    HudTextLayout.Panel raceLayout(int width, int height, String zoneName, String keyboardToggle, ModMessages messages) {
+        return layout(width, height, zoneName, keyboardToggle, messages);
+    }
+
+    private HudTextLayout.Panel layoutWithHelp(int width, int height, String zoneName, String title, String help,
+                                               ModMessages messages) {
         List<HudTextLayout.Line> lines = new ArrayList<>();
         lines.add(new HudTextLayout.Line(title, HudTextLayout.ACCENT));
         lines.add(new HudTextLayout.Line(help, HudTextLayout.MUTED));
@@ -147,35 +170,44 @@ public final class QuickChatChooser {
         for (int i = 0; i < phrases.length; i++) {
             int key = selected == i ? HudTextLayout.GOLD : HudTextLayout.ACCENT;
             lines.add(HudTextLayout.Line.named((i + 1) + " ",
-                    EnglishQuickChat.text(phrases[i], zoneName), HudTextLayout.WHITE, "", key));
+                    TimeAttackQuickChat.text(phrases[i], zoneName, messages), HudTextLayout.WHITE, "", key));
         }
-        int panelHeight = 4 + lines.stream().mapToInt(HudTextLayout.Line::height).sum();
-        return HudTextLayout.panelAt(4, Math.max(4, (height - panelHeight) / 2), width - 8,
+        return HudTextLayout.panelAt(4, Math.max(4, (height - HudTextLayout.panelHeight(lines)) / 2), width - 8,
                 lines, HudTextLayout.ACCENT);
     }
 
     /** The focused row swaps the cyan edge for gold beside its key number, clear of the wording. */
     public void draw(PixelCanvas canvas, String zoneName, String closeLabel) {
+        draw(canvas, zoneName, closeLabel, null);
+    }
+
+    public void draw(PixelCanvas canvas, String zoneName, String closeLabel, ModMessages messages) {
         if (isRadial()) {
-            radialMenu.draw(canvas, selected < 0 ? null : QuickChatPhrase.values()[selected], zoneName, true, closeLabel);
+            radialMenu.draw(canvas, selected < 0 ? null : QuickChatPhrase.values()[selected], zoneName, true,
+                    closeLabel, messages);
             return;
         }
-        draw(canvas, layout(canvas.width(), canvas.height(), zoneName, closeLabel));
+        draw(canvas, layout(canvas.width(), canvas.height(), zoneName, closeLabel, messages));
     }
 
     public void drawRace(PixelCanvas canvas, String zoneName, String keyboardToggle) {
+        drawRace(canvas, zoneName, keyboardToggle, null);
+    }
+
+    public void drawRace(PixelCanvas canvas, String zoneName, String keyboardToggle, ModMessages messages) {
         if (isRadial()) {
-            radialMenu.draw(canvas, selected < 0 ? null : QuickChatPhrase.values()[selected], zoneName, false, "");
+            radialMenu.draw(canvas, selected < 0 ? null : QuickChatPhrase.values()[selected], zoneName, false, "",
+                    messages);
             return;
         }
-        draw(canvas, raceLayout(canvas.width(), canvas.height(), zoneName, keyboardToggle));
+        draw(canvas, raceLayout(canvas.width(), canvas.height(), zoneName, keyboardToggle, messages));
     }
 
     private void draw(PixelCanvas canvas, HudTextLayout.Panel panel) {
         HudTextLayout.drawPanel(canvas, panel);
-        int rowTop = panel.y() + 2 + HEADER_LINES * HudTextLayout.LINE_HEIGHT
-                + selected * HudTextLayout.NAME_LINE_HEIGHT;
-        canvas.fill(panel.x(), rowTop, 2, HudTextLayout.NAME_LINE_HEIGHT, HudTextLayout.GOLD);
-        canvas.fill(panel.x() + 3, rowTop + 4, 1, 5, HudTextLayout.GOLD);
+        int rowTop = panel.rowTop(HEADER_LINES + selected);
+        int rowHeight = panel.rowTop(HEADER_LINES + selected + 1) - rowTop;
+        canvas.fill(panel.x(), rowTop, 2, rowHeight, HudTextLayout.GOLD);
+        canvas.fill(panel.x() + 3, rowTop + (rowHeight - 5) / 2, 1, 5, HudTextLayout.GOLD);
     }
 }

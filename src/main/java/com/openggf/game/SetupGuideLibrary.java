@@ -153,11 +153,12 @@ public final class SetupGuideLibrary {
         /** Report incomplete coverage if the scan could have missed another game. */
         String notice() {
             if (games.size() == GameEntry.values().length || !limitReached && !unreadable) return null;
-            if (limitReached && unreadable) return "Stopped early, skipped unreadable files; "
-                    + (games.isEmpty() ? "scan their folder" : "scan the rest");
-            if (limitReached) return "Stopped early; " + (games.isEmpty() ? "scan the folder that holds them" : "scan the folder with the rest");
-            return games.isEmpty() ? "Some files could not be read; check access to them"
-                    : "Skipped files that could not be read; check access to them";
+            if (limitReached && unreadable) return games.isEmpty()
+                    ? UiMessages.text("menu.setup_scan.limit_unreadable_none") : UiMessages.text("menu.setup_scan.limit_unreadable_some");
+            if (limitReached) return games.isEmpty()
+                    ? UiMessages.text("menu.setup_scan.limit_none") : UiMessages.text("menu.setup_scan.limit_some");
+            return games.isEmpty() ? UiMessages.text("menu.setup_scan.unreadable_none")
+                    : UiMessages.text("menu.setup_scan.unreadable_some");
         }
     }
 

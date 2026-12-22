@@ -5,7 +5,7 @@
   "native_source_label": "Map_SaveScreen / word_CF5C / ArtKos_SaveScreenMisc",
   "mapping_source": "docs/skdisasm/General/Save Menu/Map - Save Screen General.asm",
   "native_art": "General/Save Menu/Kosinski Art/Misc.kos",
-  "timing": "Static; selection animation belongs to save slot, not portrait",
+  "timing": "Static. The save slot owns the selection animation.",
   "frames": [
     {
       "id": 5,
@@ -16,10 +16,10 @@
         40
       ],
       "hotspot": [
-        18,
+        13,
         40
       ],
-      "pieces": [
+      "native_reference_pieces": [
         [
           -18,
           -40,
@@ -45,26 +45,31 @@
       ]
     }
   ],
-  "composition": {
-    "solo": {
-      "x": -12,
-      "y": 0,
-      "mirror": false
-    },
-    "with_tails": {
-      "main_x": -14,
-      "main_y": 0,
-      "tails_x": 3,
-      "tails_y": 0,
-      "tails_mirror": true,
-      "overlap": 10,
-      "draw_order": [
-        "MICA",
-        "Tails"
-      ]
-    }
-  },
-  "palette_binding": "Reserve a separate MICA palette line and rebind her pieces. Native Sonic/Tails share line 1 with other menu art. Do not overwrite stock Tails or quantize jade to blue.",
-  "engine_limit": "Composer currently maps unknown codes to stock Sonic frame 5. Engine lane must register this art and palette; previews simulate the measured layout, not runtime integration.",
-  "weak_points": "Compact boots and glove fingers simplify at 1x; team overlap hides part of right glove. No runtime background or selection certification."
+  "palette_binding": "Each layer uses its character's shared screen palette. Index zero is transparent.",
+  "composition": "The solo uses the full rectangle with the hotspot between the boots. The two team layers share a card anchor, with MICA in front and TALON behind.",
+  "team": {
+    "bank": "portrait/mica-and-talon:mica+mica-and-talon:talon",
+    "id": 4,
+    "native_source_label": "word_CF36",
+    "dimensions": [
+      48,
+      40
+    ],
+    "hotspot": [
+      23,
+      40
+    ],
+    "layers": [
+      {
+        "file": "../../../art/mica/portrait/team-mica.png",
+        "palette": "../../../art/mica/sheet/palette.yaml",
+        "symbols": "123456789abcdef"
+      },
+      {
+        "file": "../../../art/talon/portrait/team-talon.png",
+        "palette": "../../../art/talon/sheet/palette.yaml",
+        "symbols": "ABCDEFGHIJKLMNO"
+      }
+    ]
+  }
 }

@@ -18,6 +18,9 @@ under the matching area heading; see the
   object/boss art (and reload level-art sheets) off the frame thread via
   `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
   registration and falling back synchronously on miss.
+  If the game catches up after a stall, the speakers skip stale sound
+  with a short crossfade so effects stay in sync. Recordings and rewind
+  keep the full audio.
 - Sonic 2 can decode the next act on a worker during seamless transitions,
   with synchronous loading on the install frame if the build is unavailable.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
@@ -66,6 +69,23 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Older graphics drivers** on Windows and Linux can run OpenGGF with
+  OpenGL 3.3 or 4.0 core. macOS and drivers that support 4.1 keep the
+  existing shaders, including GLSL 4.10 display presets. Sonic 2 special
+  stages can also restore texture sampling without the direct state access
+  extension. If you're on Windows 10 with an older Intel HD Graphics
+  2500 or 4000 driver, a startup message suggests an update that can
+  fix slow OpenGL rendering.
+- **Japanese graphics** in Settings → Display lets you use the original Miles
+  artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
+  takes effect next time you start a game and leaves your menu language and
+  PAL or NTSC timing alone.
+- Keep Sonic 2's player sprites intact when the animation changes. A new pose
+  could briefly show pieces of the previous one.
+- Sonic 2's title cards cover the whole picture on wide screens. The level used
+  to show through on both sides.
+- Keep widescreen backgrounds in place after a taller scene. Emerald Hill could
+  lose its clouds and horizon after Sonic 2's two-player demo.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
   Knuckles, any combination you have installed, or **Custom**. The menu
   starts on the longest available run and shows its fight count. In
@@ -176,8 +196,9 @@ under the matching area heading; see the
 - In Sonic 1, Sonic 2 and Sonic 3 & Knuckles, Data Select checks the slot
   again when you start. If the save becomes unreadable, the selected
   team or destination changes or an empty slot fills, the game returns
-  to the menu and leaves your progress alone. Competition also keeps
-  existing records when it cannot read or verify them.
+  to the menu and leaves your progress alone. In Sonic 1, each emerald
+  keeps its place around the portrait even if you missed an earlier one.
+  Competition also keeps existing records when it cannot read or verify them.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
@@ -230,6 +251,10 @@ under the matching area heading; see the
   Git worktrees automatically suppress presence, and saved opt-outs still apply.
   If the game cannot read your settings, it keeps presence off for that
   session and leaves your file alone, even when you change games in the hub.
+  Discord now shows which special or bonus stage you're playing and keeps
+  the special stage number on the results screen. The level timer returns
+  when you go back to the level. Turning off `discord.showZone` hides stage
+  details too. Discord also shows the name Sonic CD in menus and during play.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.
@@ -437,8 +462,79 @@ under the matching area heading; see the
   The Hidden Palace lobby keeps the player at the spawn while the menu
   holds the controls. The automatic run into the room stays in campaign play.
   Hosts can see when a public room can appear in the browser.
-  The lobby and browser now explain that room members see names and
-  finish times, even when the results are unverified.
+  The browser, lobby and room creation page label casual results
+  "Times shared in this room · Unverified": room members see names and
+  finish times, and nothing implies a global leaderboard.
+  When the master refuses a new player's room, the browser says that new
+  players can't host yet but can join and race, and keeps that message until
+  the player acts. An unreachable master gets its own one-line message. The
+  Create row names the chat a relay room will actually get (at most Quick
+  Chat, the master's limit) instead of promising Full Chat.
+
+- **Multiplayer servers** can open their first room. On a fresh master nobody
+  has the 48 hours and 10 clean rounds needed to host, so the operator can now
+  admit one reviewed player with `racing-server host-admission`. The command
+  records who approved it, how the player's key was checked and why. The
+  player can host casual rooms but not verified ones. The admission survives
+  restarts until it is withdrawn, and a ban also ends it. Everyone else keeps
+  the usual thresholds. The example master configuration and Compose file now
+  match the launch: relay rooms with Quick Chat, TLS and no verifier workers.
+  Verification workers move to an optional Compose overlay for isolated pilots.
+  The production master for `multi.openggf.com` now has its own AMP instance,
+  certificate, data and admin token. It runs only a pinned server and Java
+  build, keeps the previous build for rollback, and never downloads a
+  rolling build. `racing/deploy/amp_production.py` installs, verifies, rolls
+  back, backs up and restores it. `racing-server rehearse` drives two real
+  clients through create, browse, join, race, leave, rejoin, private
+  passwords, a stopped service, LAN and solo play against a staging master.
+  The server distribution no longer ships JUnit, Mockito, ArchUnit or Byte
+  Buddy, and its build refuses a runtime library that contains them.
+  Verification workers are now admitted one at a time. The shared
+  registration token no longer admits a worker by itself: the operator
+  enrolls each worker's key with `racing-server verifier-enrollment`, and the
+  worker proves it holds that key when it registers. `racing-server verifier
+  --print-identity` shows the key to enroll. Revoking one worker stops its
+  access at once and hands its unfinished jobs to another worker. A worker
+  can download only the recording of the job it is checking right now, not
+  any other stored recording. Production still runs with no workers; see the
+  [official-room verification plan](docs/architecture/plans/2026-12-18-official-room-verification.md).
+
+- **Multiplayer official rooms** are public rooms that the master runs itself,
+  so there is always somewhere to race even when nobody can host yet. The
+  operator lists them in the master configuration (`officialRooms`, or a file
+  named by `officialRoomsFile`): game, tracks, room size, round length,
+  determinism fingerprint, and whether the next track follows the list or a
+  vote. The master opens them at start, keeps them listed while empty, reopens
+  one that stops, and refuses to start on an invalid entry, including a
+  determinism fingerprint that is not what `racing-server fingerprint` prints
+  (such as a placeholder), which would otherwise refuse every player. Nobody
+  holds host controls: a round starts once everyone is ready, or 30 seconds
+  after the first player readies. The browser lists official rooms first with
+  an OFFICIAL tag and shows the track a room races next as soon as its lobby
+  announces it, and the lobby shows when the next round starts in place of a
+  Start button. They are casual, unverified Quick Chat relay rooms and NEW
+  players join them under the usual rules. A finish there counts towards
+  hosting only when at least two players finished that round, so racing alone
+  cannot farm trust. `racing-server official-rooms` lists, closes and
+  reopens them through the admin listener, with each change audited; players
+  in a room an operator closes are told the server closed it. Any relay room
+  now closes with its reason, so its players read "The server closed this
+  room" or "The host left and the room closed" instead of a lost connection.
+  `racing-server fingerprint` prints a ROM's fingerprint for the configuration,
+  and the production pre-start reads `ops/official-rooms.yaml` when present.
+  The protocol and Mod API are unchanged.
+
+- **Multiplayer moderation:** a failed verification check no longer bans
+  anyone. It rejects that time and opens a moderation item recording the
+  player, room, track, job, recording and worker. A second failed check
+  within 30 days (both configurable) puts the account on hold: the player
+  leaves their rooms, cannot create, join or ready, can still browse, and
+  earns no trust until a moderator decides. `racing-server moderation` lists
+  items, clears them (the hold lifts and held clean rounds return) or confirms
+  them (a ban), and lifts bans, including older ones. Every decision is
+  audited and survives restarts. Spot checks now run only in official rooms,
+  never in rooms players create. Production still runs no verification
+  workers.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
@@ -463,6 +559,11 @@ under the matching area heading; see the
   be told apart from a forged stream by a room's position checks. Sky Chase and
   Doomsday are timed from their release, since the Tornado and the flight
   controller carry the player before control.
+
+- **Sonic 3 & Knuckles** now has a **Soundtrack** option in **Game Setup**.
+  Choose **Sonic 3** for the original title, Knuckles' theme, miniboss music,
+  jingles and more. Both soundtracks come from the same ROM. **Sonic 3&K**
+  stays selected by default.
 
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
@@ -1472,7 +1573,9 @@ under the matching area heading; see the
   ahead of the reload in Hydrocity, Marble Garden, Flying Battery, Launch
   Base and Lava Reef. The live terrain handoff and visible act switch stay
   on the original frame. Angel Island also prepares the fire transition's
-  object sprite sheets during the approach to the reload.
+  object sprite sheets during the approach to the reload. The flames at
+  the Act 1 miniboss now stay yellow and orange through the change to
+  Act 2 without flashing red.
 
 - **Sonic 3 & Knuckles zone changes:** prepare the destination level’s ROM
   data during the entry fade for installation on the original handoff frame.
@@ -1568,8 +1671,92 @@ under the matching area heading; see the
   The hub now routes stock game titles and short labels through the UI catalogs
   alongside localized MODS tabs, character chips, setup-guide scan titles and
   hub notices, and all 18 full UI locale catalogs now cover every English source
-  message with zero missing or stale entries (plus Latin American Spanish
-  regional overrides in `es-419`).
+  message with zero missing or stale entries — including the Stageplay
+  Live/Posed/Held vocabulary and localized keyboard/HUD labels (plus Latin
+  American Spanish regional overrides in `es-419`).
+  The rest of OpenGGF's own screens now read their wording from the catalogs
+  too: the hold-Esc toast, shader picker and shader-pack statuses, trace replay
+  loading and failure pages, the replay plate hint, setup-guide scan notices,
+  content import prompts, Stageplay route, export and position-picker text,
+  route-tape job statuses and the editor's host commands. All 19 shipped
+  locales now include machine-draft translations of those 130 host UI messages
+  (with Latin American Spanish regional overrides in `es-419`), leaving zero
+  missing or stale entries across the host catalog. `TestHostUiLiteralGuard`
+  fails when a new English literal reaches a UI text call outside its reviewed
+  list.
+  The display hotkey toasts (interpolation, colour profile, shader), Sonic CD
+  disc setup and launch messages, the level editor's object property panel,
+  the route tape editor's remaining labels and Stageplay route summaries follow
+  too. Discord Rich Presence now speaks the player's UI language for menus,
+  zones and acts and special, bonus and Blue Spheres stages; game, zone and
+  character names stay as the games write them. Paths, file names, stage codes
+  and read errors stay exact. All 19 shipped locales include machine-draft
+  translations of those 363 messages as well (with Latin American Spanish
+  regional overrides in `es-419`), keeping zero missing or stale entries across
+  the host catalog.
+  The startup legal notice and the mod trust page were checked again in every
+  language and corrected where a translation changed the meaning. The fixes
+  cover Thai, Hindi, Urdu, Chinese, Russian, Arabic, Korean, Polish, German,
+  Japanese, Indonesian, Italian, Portuguese and Bengali. Examples: Thai said
+  OpenGGF rebuilds "the engine of" Sonic; Chinese said OpenGGF runs on the
+  Mega Drive; "endorsed by Sega" had become "supported by Sega"; and "no claim
+  is made" attached to Sega Corporation. The trust page's last line referred
+  to a Confirm button that the page does not have. It now names the Trust and
+  enable button in every language. The Russian button now says "trust", not
+  "entrust". Three AI models agreed on the wording and the project has accepted
+  it, so the legal notice and the four trust messages now appear in your
+  language instead of English. No native speaker has checked them yet.
+  On the startup notice, **Continue** stays dim while a gold bar
+  fills beneath it over five seconds. It lights up as soon as you can leave.
+  **Language** and **Next** work throughout the wait, and you can leave the
+  first page of a longer notice open for the full five seconds without a crash.
+  A second pass then corrected about 8,000 translations in OpenGGF and its mods, plus the
+  spacing before punctuation in 1,400 French ones. Every Urdu, European Portuguese and
+  Arabic message was read again, and recurring mistakes were fixed across the other
+  languages, such as wrong game terms, a word for "heading" or "rank" where a menu leads
+  back to the title screen, and counts that said "1" for 0, 21 or 31. 49 more
+  sensitive messages went to the same three models. The mod details page now says in your
+  language why a mod is not running. Buttons in the Mod Manager and the hub's top tabs
+  make room for longer words instead of cutting them. The legal notice no longer leaves a
+  single word on its second page. In Settings, shorter labels fit up to eight rows on
+  screen where long ones left five, and four instead of two in Arabic, Urdu and Bengali.
+  The hub's help lines no longer run into its buttons in Arabic, Urdu, Hindi, Bengali and
+  Thai: they take turns on one line. In Boss Rush, Sitar Hero, Flappy Tails, Robotnik
+  Tower Defence, Eggman's Sky, Starpost Valley, Putt Putt Paradise, Slay the Robotnik,
+  Sonic Survivors, Infinite Sonic, Chaos Mode and Post Two Ambush, panels, buttons and
+  lists make room for longer words and taller scripts where text overlapped or was cut
+  off. Time Attack's menus, rooms and race display do the same: rows are as tall as the
+  script needs, lists scroll when they no longer fit, and badges leave room for accents.
+  Its pages are now drawn in every language by a test that fails when text overlaps or
+  leaves the screen. Super Sonic Bros., Starfall Frontier, Act Practice and Hello Scene
+  have shorter wording where a line did not fit. Sonic Survivors' monitor and boss names,
+  the results of Chaos Mode's sidegames and two Post Two Ambush messages were still in
+  English and are now translated. English players gain too: scores with a comma no longer
+  cost Infinite Sonic its own lettering, and Chaos Mode's Badnik Defence shows the
+  springs left to launch, which its score line had always cut off. In a 320-pixel window
+  Sitar Hero now shows whole or sensibly shortened song, tour and world names, results and
+  key hints where it used to cut them, and the other player's score in online play.
+  Boss Rush's custom route no longer shows boxes reading FSI and PDI around names in
+  Arabic and Urdu. Replacing an existing Stageplay scene with Save As asks for
+  confirmation again instead of failing. The translation checks now catch counts that
+  hide their number, wrong message arguments and mods without any language files.
+  Downloads now share repeated translation data across languages and omit
+  unused ICU dictionaries. All languages, fonts and translation review
+  records stay in the package. Mod authors can keep using the same ARB files.
+
+- **Arabic and Urdu wrapped text keeps its reading order:** when a long message
+  wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,
+  Sega or ROM, that line was laid out left to right. Its words read in the wrong
+  order and the line no longer lined up with the rest of the paragraph. A message
+  that opened with a key name or product name ("D-pad", "F1", "OpenGGF") had the
+  same fault on its first line. Every wrapped line now follows its paragraph's
+  direction, and any paragraph with Arabic or Urdu letters reads right to left.
+  Wrapped as on screen, 337 Arabic and 540 Urdu host messages had such a line
+  (the legal notice, menu descriptions, controls hints and settings help among
+  them); none do now. Numbers keep their shape as well: "+25%", "-5" and the lap
+  time 1'23"45 were drawn back to front, and a zone and act named inside a
+  sentence swapped places. Arrows that point at a place on the screen, such as a
+  dungeon's exit, keep pointing there.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -1704,6 +1891,10 @@ under the matching area heading; see the
 - **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
   pass before the new song starts. The closing pass skips slots claimed by
   active normal or special sound effects.
+
+- **Sonic 3 & Knuckles** now lets the 1-up jingle finish when you enter or
+  leave a bonus stage. In 0.7, dropping out of the Gumball Machine just
+  after collecting an extra life could cut the jingle short.
 
 - **Sonic 2 extra-life audio** restores the previous song as the jingle
   ends. Sound effects wait until the last fade step has finished, so the
@@ -1911,6 +2102,8 @@ under the matching area heading; see the
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
   load to finish before it takes effect.
+  Resuming from the game shelf drops the shelf's music commands so pressing
+  Start on the title screen can fade the music in the right order.
 
 - **Original Sonic 3 SEGA chant:** music and sound requests left in the
   mailbox at entry or written while the chant plays no longer start after it.
@@ -2057,8 +2250,9 @@ under the matching area heading; see the
   write the same flag without the water timer masking later bomb writes. Water
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
-  If you rewind past the terrain change after Sonic’s intro, running forward
-  again now loads the main level art each time.
+  Running forward after rewinding past Sonic’s intro loads the main level
+  art each time. Spikes and springs stay visible when the terrain changes,
+  and rings still appear after a trip to Blue Spheres and past the signpost.
 
 - S3K headless capture and route planning preserve the camera set by the
   native level load before player placement.
@@ -2387,16 +2581,21 @@ under the matching area heading; see the
   up yet are drawn where they start in either margin, in normal colours by default
   (set `display.widescreenDormantStyle` to `GREYSCALE` or `HIDDEN` to change their
   appearance). Objects that animate in place play their animation there; anything that
-  moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
-  that was standing still keeps the look it had, and one that moved goes back to where
-  it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, and collected rings stay gone. Sonic 1 shows every
-  uncollected ring in a dormant group at its original spacing. Title cards and
+  moves is drawn still. They come to life when the original screen reaches them.
+  When it leaves them, an object that was standing still keeps the look it had,
+  and one that moved goes back to where it starts. Destroyed objects, including
+  collapsed platforms and broken Hydrocity bars, stay out of the margins
+  until the game respawns them. Rings waiting in the extra width spin in
+  step with the live rings, and collected rings stay gone. Sonic 1 shows
+  every uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred
-  in the wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
-  a locked boss arena. Where the wider picture holds still against the level's edge (the
-  start and end of an act, or a narrow arena) while the original screen moves inside it,
+  in the wider picture instead of one margin's width to the right. The HUD stays
+  fully visible when the wider picture slides to frame a locked boss arena.
+  With interpolation on, the HUD stays in place at either anchor when the camera
+  starts following Knuckles in Angel Island Act 1. Where the wider picture
+  holds still against the level's edge (the start and end of an act, or a
+  narrow arena) while the original screen moves inside it,
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
   Island foreground plants, Flying Battery and Sky Sanctuary clouds) hold still with it
   instead of scrolling behind a still foreground, and resume from the same place when the
@@ -2741,6 +2940,8 @@ under the matching area heading; see the
   Cave, Casino Night or the special stage. Each zone plays two acts with
   separate rings, lives, score, time and results, then zone and game results
   with their own music; a tied zone goes to a special-stage tiebreaker.
+  Mystic Cave now keeps Sonic's camera in place through the title card
+  and starts without crashing.
   EHZ spiral jumps now retain airborne state and upward velocity when releasing
   the invisible path controller, including simultaneous two-human routes.
   A frozen Stageplay EHZ route now races both humans concurrently in each act,
@@ -2884,6 +3085,341 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Scene sound effects play over scene music.** A scene's own declared clips, played with
+  `playSfx(String)`, were silent while its `SceneMusicPlayer` was live, because the player's
+  PCM replaces the sound driver. They are now mixed over the song at the SFX volume, up to
+  eight at once, without changing the song or its clock. They freeze with pause, continue on
+  resume, and end cleanly when the song stops or finishes, on retry, or when the scene closes.
+  Each clip is decoded once. With no player live, `playSfx` behaves as before.
+
+- **Stageplay props and holds.** A scene can now use pictures of your own, and anyone can carry
+  them. A prop is a PNG (at most 15 colours, cut into equal frames if it animates). It is drawn
+  the way the game draws sprites: native tiles, a display list, tile priority, and the level's
+  foreground passing in front. A hold makes a player or object carry a prop or an object role
+  from a given frame: the item follows the holder's position and facing, including a Live
+  player's own physics, and sits one display list in front of or behind them. A later hold hands
+  the item to someone else, and an empty holder drops it where it is. An item hides with a
+  holder that is hidden, not there yet, or removed by the world. The Master Emerald in Three
+  Islands' Death Egg escape is hand-keyed every two frames to follow Knuckles; one hold lands it
+  within a pixel of each of its 300-odd keys.
+  - Screenplays, scenes, the terminal tools, both editors' save, undo and preview, film export,
+    mod playback and the campaign export all carry props and their pictures.
+  - The in-engine editor's **Props and holds** command adds a picture prop, holds or hands it
+    over at the playhead, drops it, and lists and removes holds, with keyboard, mouse and pad
+    like the other editor forms. Each change is one undo step. The menus are translated into
+    all 19 languages. Blank size and origin fields show the defaults, and the focus border
+    leaves the next row clear across the editor.
+  - Scenes without props save byte for byte as before. A scene with props won't open in an
+    older engine.
+  - A prop or hold mistake in a screenplay names the shot, its frame and the item. `compile` and
+    `validate` check each prop picture beside the scene.
+  - The public `StageplayDocument` and the Mod API are unchanged. A mod plays props when it
+    registers the scene by its asset path, and a missing or unusable picture fails registration
+    naming the prop. Playing only a document read from a props scene logs a warning.
+  - See the [reference](docs/guide/creating/stageplay-reference.md#props-and-holds) and the
+    sitar demo in `examples/stageplay-demo/props/`.
+
+- **Stageplay actors settle facing the way they travelled.** In the air, any held direction
+  turns a player, as in the games, so a Live arrival or stop that braked mid-jump or mid-glide
+  landed the actor facing backwards. Ground braking keeps that facing, so the actor stood turned
+  away until a later action moved it, sometimes for hundreds of frames (Wait for Me, One More
+  Take, Knuckles Confront, Beach Reunion). The brake is unchanged, so every trajectory and landing
+  stays the same, but once the actor stands still it turns back to face the way it travelled,
+  unless a later action has chosen a direction. A `FACE_LEFT` or `FACE_RIGHT` given while the actor
+  still slides the other way keeps pressing until the slide is spent, then turns; before, it
+  braked once and left the actor facing the old way (Tails Joins, Day Off). The braking turn in
+  mid-air is still drawn.
+
+- **Stageplay films line up at every width.** A camera key is the top-left of the picture, but a
+  player's NATIVE widescreen preference made a 400-pixel film simulate through a 320-pixel camera:
+  actors and objects were drawn 40 pixels right of the floor and walls, and speech-bubble pointers
+  and Posed actors matched neither. Stageplay worlds and exports now always use the EDGE draw mode,
+  so terrain, actors and pointers agree with the simulation at 320 and 400 pixels whatever the
+  player's settings. Pointers aim at the bounded camera the picture uses. Scene text (dialogue,
+  captions, `SceneCanvas.text`) draws g, j, p, q and y with descenders below the baseline instead
+  of squashed onto it, and a dialogue's last line keeps them inside its panel. The line metric is
+  still ten rows, and engine menus are unchanged.
+
+- **Stageplay actors stand still and gesture on cue.** A Live cast member with `"idle": false`
+  holds its standing frame instead of drifting into the game's wait and boredom animation
+  mid-line. A `GESTURE` action (`"gesture": "point", "holdFrames": 90`) shows a named pose or
+  animation for its hold, then hands the player back to Live control. Gestures are entries of
+  each character's own ROM animation scripts: Sonic 3 & Knuckles Sonic (`point`, `thumbs-up`,
+  `look-back`, `foot-tap`, `face-camera`, `victory`), Tails and Knuckles, plus Sonic 2 Sonic and
+  Tails and Sonic 1 Sonic. `catalog --character` lists each character's gestures. Existing
+  scenes keep their exact bytes.
+
+- **Stageplay dialogue can use the games' own lettering.** A dialogue skin's optional `font`
+  chooses `s2-menu` or `s3k-menu`, the level-select capitals decoded from that game's ROM, so a
+  mod's cutscenes can match its menus. Lowercase draws as capitals in 8-pixel cells on a 10-pixel
+  row pitch, and punctuation the face lacks (`,` `!` `?` and the rest) draws from the scene font in
+  its own cell. Editing a decoration keeps the skin's font and its place in the list.
+  Skins without a font keep the scene font, and their files are byte-for-byte unchanged.
+
+- **Mods can be translated.** A mod ships an ARB catalog in the same format as OpenGGF's menus
+  (`src/main/resources/i18n/source/*.arb` in English, `i18n/locales/<tag>.arb` per language) and
+  reads it through `ModContext.messages()` or `SceneContext.messages()`: ICU messages with named
+  arguments, in the player's language as Settings change it, falling back through `@@parents` to
+  the mod's English. The reserved `mod.name`, `mod.description` and `mod.title_entry` IDs
+  translate the Mod Manager, game-card chips and master-title entry, and `mutator.<id>...` IDs
+  translate mutator titles, help, option labels and choices. Validation checks the catalog with
+  the runtime parser and reports problems as Mod Manager warnings; a broken catalog or language
+  falls back to English. `catalogs.py --root <mod i18n>` runs the host's init, check, stamp and
+  status tools on a mod; run without `--root`, `check` and `warn-gaps` also cover every example
+  mod and every mod the build bundles. New starter projects include an English catalog, `build_example.py`
+  checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
+  `i18n/` catalog, with any catalog problem failing the build. Native builds also keep the Java
+  enum definitions needed to validate Time Attack's text layout code at startup.
+  A translation that matches the English spelling now counts as that language's own, so it
+  shows that language's digits and is not replaced by a parent language's wording.
+  Hello Scene, Time Attack, Boss Rush,
+  Sonic3K Chaos Mode, Mutator Lab, Slay the Robotnik, Typing of the Hedgehog (UI, menus, keyboard
+  confirm screen, Tails' School lessons and speech bubbles, HUD and results; typed English words
+  and phrases stay English), Starfall Frontier, Robotnik Tower Defence, Sonic Survivors, Flappy
+  Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON, Second Strike, Emerald Remix,
+  Stageplay Demo, Three Islands, Eggman's Sky, Starpost Valley, Putt Putt Paradise, Sitar Hero,
+  Super Sonic Bros. and Tractor Factor are converted, with machine drafts for all 19 languages. Slay the Robotnik's
+  English card text keeps its pixel font, and card names break between words, with a hyphen only
+  for a single word too wide for the card (using per-locale syllable/morpheme hyphenation tables
+  across all Latin-script translations).
+
+- **Mod scenes can play Stageplay cutscenes.** A mod loads a compiled `.stageplay` with
+  `StageplayCutscene.load(context, path)` during registration and plays it full-screen from its
+  scene with `SceneContext.playStageplay(cutscene, skippable)`. The same scene instance gets
+  `ModScene.stageplayEnded` once with `COMPLETED`, `SKIPPED` (player 1 Start) or `FAILED`, with
+  input reset and the driver music restored; a cutscene needing a ROM the player has not
+  supplied fails at once so the story can continue. Native builds run cutscenes and editor
+  previews in a separate OpenGGF process, so players don't need Java installed.
+  Title-first gameplay captures add the playing cutscene and its dialogue
+  line, reveal and line-end state to `state.csv`.
+
+- **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
+  character a `SceneKeys` key types without Shift in the player's operating-system layout
+  (`'q'` for the A-position key on AZERTY, `'ф'` on Russian), and
+  `keyboardLayoutAvailable()` says whether the host can read it at all. Desktop builds read
+  GLFW's layout-aware key names and notice a layout switch within half a second; headless
+  runs and hosts without key names report no layout, so mods offer a manual choice.
+
+- **Typing of the Hedgehog follows your keyboard layout.** Tails' keyboard, the one on Sonic's
+  back and the next-key and Shift highlights draw your own layout, read from the operating
+  system (AUTO) or picked in OPTIONS > KEYBOARD: US or UK QWERTY, French AZERTY, German QWERTZ,
+  Spanish, Italian, Portuguese, Brazilian ABNT2, Japanese JIS, Dvorak or Colemak. Where the
+  layout cannot be read, AUTO guesses from OpenGGF's language and asks once to confirm. The
+  Typing School's row lessons use your board's rows (AZERTY's home row is `qsdfghjklm`), and
+  letters typed in another script show a "switch to a Latin layout" notice instead of counting
+  as misses.
+
+- **Mod canvas text in every script.** `text` on a mod scene canvas or level overlay now draws
+  translated strings instead of gaps: text outside the outlined menu font (accented Latin,
+  Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali, Thai) is shaped in the
+  player's interface language with the host menus' fonts, joining and right-to-left order, and
+  drawn with the same dark outline; text the menu font covers looks exactly as before. Every
+  `PixelCanvas` gains `text` and `textWidth`, and `SceneCanvas` gains `textHeight`, the line
+  pitch for taller scripts. A mod's own bitmap font can fall back to the canvas for characters
+  it lacks (see the creator-helpers guide). Each string is shaped and rasterized once.
+
+- **Mod Manager's Trust and enable page** now answers the arrow keys. Left and right move the
+  highlight between Trust and enable (or Confirm changes) and Cancel, and Enter runs the
+  highlighted button, so Cancel can be chosen from the keyboard or a controller. The Details key
+  pages a long list of affected mods, and pointing at a button highlights it.
+
+- **Tractor Factor** adds a farm vehicle to the stock acts. Collect rings to
+  let Tails assemble one of 64 tractors before Knuckles conducts a safety
+  inspection. Take the loops and go into orbit with Super Sonic.
+  Hold **X** or **RT/R2** for nitro. Plough through badniks and breakable
+  walls. Only a firing jet lets the tractor scrap a row of spikes.
+  Rings top up the tank. Knuckles would like a word.
+  The tractor gets its own portrait on the finish sign. Sonic was only driving.
+  The zone list combines installed games automatically, up to
+  87 stops or 136 with every Sonic CD period. The [example](examples/tractor-factor/README.md)
+  ships in the all-mods edition with its parts, prompts and safety violations in
+  [all 19 languages](examples/tractor-factor/README.md#translating-the-shed).
+
+- Master-title mods can use supplied Sonic CD art and acts alongside
+  cartridges. An isolated CD act stays in the chosen period and hands
+  the clear back to the mod after the tally. The campaign save stays untouched.
+  A run's fingerprint uses only its own cartridge. Disc runs leave the
+  cartridge checksum at zero.
+  Fast restarts return to the chosen act even after Angel Island changes
+  terrain midway through Act 1.
+  Act hosts can read player motion and replace the body sprite in the
+  normal priority pass, including IceCap's snowboard descent. They can also
+  replace the winning face on native signposts, request a rolling
+  boost for one step and react to broken spikes. Scenes can mix
+  short generated sound effects.
+
+- **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
+  use the level-select font, the wordmark, song cards and callouts use title-card letters on
+  the card's blue band, and a song shows the stock HUD's SCORE and TIME (the song's clock)
+  with its counter digits, all through `NativeLettering.load(SceneRomArt, Face)`. Struck notes
+  burst with a collected ring's sparkle, and Star Power circles the performer with the
+  invincibility stars. Songs from Sonic 1 and Sonic 2 acts that have no zone pictures, such as
+  Emerald Hill, now play in their own act, built from its level kit with the zone's scrolling
+  background, instead of on Chemical Plant. The song list opens on the running game's songs.
+  A missed note greys its lane's target and calls MISS just above the targets, HUD labels
+  carry a black rim so they read over bright skies, the results grade sits on a title-card
+  badge so S never reads as 5, the synth is a proper octave of white and black keys, and the
+  drum kit's kick pedal rests on the stage floor. After a versus duel the results picture the
+  winner, so PLAYER 2 WINS shows Player 2's performer, and both players' scores and stars are
+  listed. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
+  Star Power now fills the arena: while it runs, your own part gains a big-venue echo, with
+  repeats a dotted eighth apart that alternate sides and fade, while the band stays dry. The echo
+  swells in when Star Power starts and rings out when it ends; a miss stops feeding it but lets
+  the repeats already ringing fade. Either local player's Star Power echoes the part they share;
+  online, each player hears their own. On the highway, struck targets throw cyan rings that
+  return with the echo, dim and still with reduced flashes. Mods get the same effect from
+  `SceneMusicPlayer.setPartEcho(delaySamples, feedback, send)`.
+
+- **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
+  host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`
+  and draw it on their canvas in ROM palette colours. Sonic 3 & Knuckles supplies all four faces:
+  the level-select font, the act title cards' letters (J, Q, W and X appear on no card), and the
+  HUD's counter digits and SCORE/TIME/RINGS letters.
+
+- **Slay the Robotnik** now looks like a Sonic 3 & Knuckles mode. The HUD uses S3K's yellow
+  RINGS label and counter digits beside the hero's life icon, with the same ROM emerald for
+  Energy and card costs. Turn banners, VICTORY and screen headings use title-card letters that
+  slide in from the right; menus, buttons and event, Tornado and Starpost choices use the
+  level-select font in white and yellow rows. Keyword tips are placed where they cover the least
+  (never their own card, a card title, a heading or the HUD), END TURN stays clear of a full hand,
+  the enlarged card fits its name, art, type and text without gaps, map room details sit in the
+  legend strip, and the hero stands on the map at full size. The scene's debug jump can set up a
+  fight's deck and relics and place a room in an act (`...+deck+knuckles:echidna_pride*@2:15:0`).
+  Monkey Dudes cling to Angel Island Act 1's own palm trunk, each on its own: they climb down it
+  as a fight starts and attack by whipping up an arm and throwing a coconut, never sliding or
+  lunging off the tree. Moving along the hand plays the title menu's short cursor blip instead of
+  the slot machine's reel clatter. Enemies whose flames blink or whose parts orbit (the Big
+  Shaker, the Egg Robo Squad) hold still instead of shaking every other frame.
+  The top bar is now a navy level-select pane: HP in the HUD digits over a red meter along its
+  edge, a spinning ROM ring beside the ring count, recessed item-monitor sockets, FLOOR in
+  yellow beside its digits, framed deck and map buttons and a relic tray beneath. Energy is a
+  gold ring set with one of the AIZ intro's seven Chaos Emeralds per point, dark once spent
+  (the ring's sparkle bursts as one goes), around the count in HUD digits; the draw, discard
+  and exhaust piles are small card stacks (backs, face-up cards, charred cards under an AIZ
+  bridge flame) with HUD-digit counts. The top bar's face, digits, ring, monitor sockets, FLOOR
+  label and buttons share one centre line, with FLOOR and the "/max" HP on the digits' baseline;
+  the ring count is right-aligned in a three-digit column, so a small count sits clear of the
+  ring; and combat popups such as a relic's name stay whole inside the screen instead of running off
+  its left edge, and a tall boss's move name and intent stay below the top bar instead of behind it, with popups that reach it stacking in order without covering each other or the intent. Gameplay is unchanged.
+
+- **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
+  flat, open stretch of the zone's real act with its native parallax background, and boss
+  conversations play there before the first turn. Arrivals show the act from the side after
+  its title card (the ROM's own card for S3K zones, a composed one for Sonic 1 and 2). Dual and
+  Triple Techs charge in together with a screen shake and flash, bosses break apart in an
+  explosion chain, and victory counts down an S3K-style results tally with the tally and
+  register sounds. **High Tide**, an original victory fanfare, opens with FM brass and
+  loops under the tally until you continue.
+  Six turning points now play as Stageplay cutscenes on the games' own acts: Tails arriving on
+  Emerald Hill, Knuckles confronting the party and later joining on Angel Island, Eggman's warning,
+  the escape from the Death Egg and the reunion on the beach. Start skips one, nothing is saved
+  until it ends, and without the ROM a cutscene needs its written dialogue plays instead.
+  The cutscenes' subtitles are English, so players of every other language get the translated
+  written dialogue instead. The pause menu and party cards show every row in taller scripts.
+  In Knuckles' flashback, Hidden Palace's own cutscene takes over as Robotnik lowers the
+  crane and lifts the Master Emerald while Knuckles stands by. The scene ends before his leap:
+  "He said it needed repairs. I let him take it."
+  Battles and dialogue now speak S3K's screen language: compact plates in the level
+  select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
+  counter (one yellow word on its own plate, so it reads over a boss), and a results tally laid out as a centred block above the fighters. Sonic 2 zones
+  announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
+  letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
+  and field control hints fade after a few seconds. The title menu, the field HUD (area name,
+  map, party levels and HP/EP meters, prompts and notices) and the labels on the map now use the
+  same font and plates as the battles, and the results tally's labels stand on its digits'
+  baseline. Field ground and Star Light's roofs are drawn solid: the act's background no longer
+  shows through every walkable tile as a coloured wash. Sound effects play in Sonic 1 and Sonic 2 areas too: menu moves, rings, monitors and
+  Starposts were silent while those areas' music played. Bosses stay whole on screen: they bob just above the
+  floor below the message, RINGS and turn-order plates, and the Convergence Engine is drawn at the ROM's own
+  size, so its dome no longer runs off the top of the screen.
+  Battle plates, the turn strip, menus, shop, results tally, field HUD and dialogue boxes share
+  the MenuChrome navy plate language with inset focus bands and divider rules; pause menus lay
+  out in two non-overlapping columns so party cards remain unobstructed beside open submenus,
+  ring prices and footer icons sit cleanly inside their plates, and the idle field control hint
+  fits on one row. Item monitors match Sonic 3 & Knuckles' `Map_Monitor` frames (with Blue
+  Spheres drawn as spheres), Tails draws his separate tail only on idle and roll poses instead
+  of doubling up while walking or running, and animated enemies anchor to a steady per-kind
+  ground baseline so frame-height changes no longer jitter them vertically. Arrival vistas slide
+  Sonic 2's title card directly onto the screen, hold briskly and accept skip once landed;
+  screen fades and victory tallies move snappily (press Accept to finish counting early) while
+  keeping notices readable; cursor sounds respond across every battle, menu, shop and title
+  navigation step; **High Tide** is balanced to sit cleanly under the tally and register
+  sound effects; defeating foes and bosses keeps them drawn through the finishing lunge
+  and damage popup until their explosion animation completes, landing victory ring and XP
+  rewards with the results tally rather than mid-attack; rival Knuckles and party heroes recoil
+  with their ROM hurt pose and knockback when hit; and destroying the Convergence Engine plays
+  a skippable multi-stage finale with rising-tempo Sonic 3 & Knuckles boss explosions, building
+  screen shake, a single white peak bloom, breaking machine parts sinking out of frame, and
+  Eggman ejecting and fleeing in the Egg Mobile before the DEFEATED tally opens, while a low
+  Death Egg rumble and sporadic background explosions continue behind the still tally plates
+  until the escape cutscene begins.
+
+- **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
+  Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
+  count as ground), with drag, an underwater tint, bubbles, caustics and a splash at the
+  surface. Desert worlds can wake a giant Sandworm. Landing starts high with a re-entry glow;
+  launch climbs through a darkening sky instead of fading to a flat colour. Space lasers draw
+  as streaks, and kills burst with Sonic 3 & Knuckles' boss explosions. The Tornado's propeller
+  spins on its nose with its rocket booster beneath, at the offsets and frame cycle of Sonic 3 &
+  Knuckles' intro plane (the propeller used to draw at the plane's centre, and in space the plane
+  flew tail-first). Marble Ruins worlds show their lava pools (Sonic 1's detached zone art now
+  carries each animated tile's first frame, as a normal level load does), and Magma Cavern skies
+  are procedural instead of Lava Reef act 2's background, whose unloaded tiles showed stray digits.
+  Tails flies with Sonic 3 & Knuckles' spinning flight tails and shows none while hurt, instead of
+  a look-up tail that stuck out behind him. Holding Up on the hover
+  cushion now climbs off it (the cushion spring used to cancel Up about 28 pixels above the
+  ground), and the "planet discovered" banner no longer follows you into orbit. New staging
+  debug commands (`cine`, `cam`, `ship:flat`, `spawn`, `worm`, `wing`, `face`, `dive`) let
+  capture tools film the Door 24 trailer from real gameplay; `storm:warn` and `pirates:alert`
+  stage a storm or a pirate/Tornado encounter with its natural warning, banner and system voice, and `give:warp_cell:1`
+  stages one cargo item (a first hyperdrive jump) without changing the ring counter.
+  The analysis visor's catalogue card now opens on the half of the screen away from its target,
+  so it no longer hides the creature, plant or rock being scanned, and a creature staged with
+  `spawn` from another game's zone (a Pointdexter on a Labyrinth world) takes its home zone's
+  palette instead of drawing fully transparent.
+  The title menu no longer lists *Play Sonic 3 & Knuckles*: Back (B, X, Backspace or a right
+  click) on the title returns to the stock game, and holding Escape still reaches the master title.
+  Its wordmark, HUD, menus and station screens now
+  use Sonic 3 & Knuckles' own title-card and level-select lettering; the wider letters wrap
+  in the controls reminder, the visor card and the intro log instead of running off screen. Sea worlds open a sky above
+  the water and show the act's own underwater scenery below it, where Hydrocity used to show a
+  dark wall. Sandopolis worlds use the zone's own sunset and dunes, and procedural skies are
+  dithered rather than banded. Landing seeks open ground with sky above (it used to set down
+  inside Aquatic Ruin's waterfalls), and the launch keeps the planet in view on the way out. A
+  distant Sandworm can burrow along the horizon behind the colossus (`farworm`).
+  A final polish pass keeps notifications clear of the HUD. On a planet, banners and red
+  warnings sit beside the vitals panel under the planet's name (they used to cover the vitals,
+  as "LAUNCH THRUSTERS NEED FUEL" did in launch shots) and wait while the visor's catalogue card
+  or an echidna-ruins dialog is up. Menus and the batch dialog show warnings on their hint line,
+  and the station stacks notices on the hangar floor instead of over its trading lists, newest two
+  only. Long toasts wrap in the right half of the screen instead of crossing the ship. Long
+  item names stop short of their counts and prices. The menu's tabs spread evenly across it and the
+  station's sit in two rows of three; a selected row in any menu, station list or dialog stands out on a solid band, its text always
+  bright (locked upgrades and short recipes keep their pips and warning colour as the cue); the visor's
+  catalogue card fits beside the Egg Mobile instead of over it; the station's title clears its plate,
+  its rings and shards stay readable past a million rings, and its system details and the
+  controls reminder sit on plates. The system voice (SYSTEM → AI VOICE, on by default) plays at
+  0.35 gain, at or below the ROM music and effects, which it never ducks. Launching drops a
+  landing's queued announcements, "docking" plays as the bay door opens rather than after
+  the ship is already inside, and an emptied pulse drive no longer stutters back on,
+  replaying its ignition every half second.
+
+- **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
+  RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
+  at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card
+  headings and the level-select font. Damage numbers are gone; weapon effects keep their full
+  weight, and gameplay is unchanged. Eggman's defeat now explodes with Sonic 2's fiery
+  explosion art instead of the freed-animal tiles that share its VRAM slot. Badnik kills no
+  longer feed Sonic 2's score, whose 50,000-point extra lives played the 1-up jingle every few
+  seconds in big hordes and shut out every sound effect while it played. Thunder Lattice now
+  draws heavy gold bolts, cross-links and sparks, chest cards keep an evolution's effect on its
+  own line, and the chest shows its prize's monitor icon. `PatternSpriteRenderer.drawFrameIndexScaled`
+  now stacks mapping pieces like a native frame (first piece in front), so a scaled monitor
+  shows its icon instead of the case's glass. The new `NativeLettering` candidate API lets
+  level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases, with the
+  stock cards' own letter spacing. Sonic 2 supplies all four faces; other games return none
+  for now.
+
 - **Mod API release checks** now build sample manifests for the current API
   and check retired and future versions separately. The catalog probe follows
   the starter range. Linux and Windows build the same runtime control for
@@ -2923,6 +3459,15 @@ under the matching area heading; see the
     front end works this out with one bounded Run rehearsal of its own; the
     rehearsal is advice only and is never applied.
 
+- **Stageplay: the Master Emerald keeps its green outside Hidden Palace.** A
+  Posed or Held object from another zone is drawn from a picture prepared in
+  its own zone, where only its constructor runs. The S3K Master Emerald writes
+  its green itself each frame it is on screen (loc_90700), so the picture kept
+  Hidden Palace's level colours and the emerald drew red with a white arrow in
+  every other zone. Objects whose on-screen routine writes their own colours
+  can now apply just those writes while the picture is prepared; the Master
+  Emerald does so, without advancing its palette script.
+
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
   coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
@@ -2951,6 +3496,55 @@ under the matching area heading; see the
 - Rewinding a modded Hydrocity course now restores the fan platform under
   Sonic's feet. A mod can ask the game to create a stock fan without taking
   ownership of the fan, its platform or the bubbles it blows underwater.
+
+- **Typing of the Hedgehog dodge multiplexing & cross-act PERFECT combo:**
+  Boss dodge words (`GenuineBoss` and puppet `Boss`) now register as interrupt targets on
+  `TypingField` so a player locked mid-phrase can multiplex into an incoming 3–5 letter dodge
+  word by typing its opening letter without raising an error or breaking their chain; the
+  locked phrase parks with its progress saved (dimmed on the HUD while the dodge word draws
+  active on top) and re-locks automatically once the dodge completes, is cancelled with
+  Backspace, or leaves the field, with ties going to the locked prompt and dodge leads
+  avoiding the locked prompt's next expected character and leads already in use. Added a
+  session-wide **PERFECT** combo counting consecutive error- and Backspace-free words across
+  field badniks, bosses, dodges, pickups and Typing School drills: it carries across acts
+  and relaunches within a play session, survives hits taken, awards a score bonus and short
+  HUD callout every ten words (`PERFECT x10`, `x20`, …), displays live beside `CHAIN` and on
+  the act tally and hub results screens, and saves the best perfect combo in `profile.txt`.
+
+- **Typing of the Hedgehog stock bosses, boss framing & dodge ball-hops (0.7 regression):**
+  The four continuous courses (Green Hill 3, Final Zone, Emerald Hill 2 and Death Egg)
+  now fight the game's own boss objects instead of ROM-art puppets. Sonic walks into
+  the stock arena on native input, and the boss keeps its native art, animation,
+  attacks, children, palette hit flash, hit sound, invulnerability window, hit count,
+  explosions and escape. A typed word sends Sonic's homing strike at the boss's live
+  attackable box, and the boss's own hit routine decides whether it lands. Final Zone's
+  Eggman takes it through his solid side contact, as `BossFinal_Eggman_Crush` does.
+  A completed word waits until the boss can actually be struck. That means it is in
+  view and its routine reports an attack window (`BossState.attackReady`), which is
+  closed through the post-hit flash, entry, escape and collision-off phases. Typed
+  dodge words make Sonic run away from the approaching boss on native input, toward open
+  arena, and never past or through it. He jumps in place only when the attack is faster
+  than his run or he has no room, and lands where he took off. Each boss attack gets one
+  dodge word: the next opens only when the boss's own routine starts its next attack
+  (`BossState.attackCycle`). Each cycle he walks back to a fight spot re-picked from the
+  boss's position, with retreat room on both sides. At Death Egg the robot's jet stomp is
+  escaped by a native spindash out from under it while it is airborne. An attack he cannot outrun (Silver Sonic's dash, the Emerald Hill
+  drill car) passes under a jump, and once down he walks straight back to his fight spot,
+  giving way (and getting a fresh dodge word) if a new attack comes at him. A second attack
+  in the same boss attack (the robot's other arm) gets its own word once the first has drawn
+  back. The fight spot stays out of the boss's reach and, with the boss overhead, out from
+  under any column it has come through (Final Zone's cylinders). A plasma ball falling near
+  him sends him to the spot farthest from every landing, watched until it drops; threats
+  moving off or swinging up away from him raise no word. Dodge words are three letters,
+  and the demo typist types them at reflex speed. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
+  Death Egg Robot (twelve). Selected sections and Boss Rush keep the puppet fights. The
+  Mod API's `CourseControl` adds read-only `bosses()` (with each boss's own `attackReady` window and `attackCycle`) and `touchBoxes()` and a one-row
+  `directAttack()`. With it, a held player meets the native touch response and new solid
+  contacts as an attacking free player, and harmful contact cannot hurt him.
+  Dodge hops in `Homing` curl Sonic into a ball on both arcs and land him standing.
+  `ControlledFrameRuntime` drains queued playable DPLCs on held controlled frames, so the
+  Sonic 2 and S3K ball tiles match `mappingFrame`. Puppet boss framing (`BossMotion`,
+  `Boss`, `Course`, `Puppet`) fits all five boss kinds at 320 and 400 pixels wide.
 
 - **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
   `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,
@@ -3007,7 +3601,9 @@ under the matching area heading; see the
   position falls outside the source camera.
 
 - Stageplay previews and exports keep native-scale pans and following shots
-  sharp by drawing the directed camera on whole pixels at 1× zoom.
+  sharp by drawing the directed camera on whole pixels at 1× zoom. Seeking
+  back in a Green Hill shot now puts the clouds where they were on the first
+  pass.
 
 - **Infinite Sonic** interpolates a course while its speed is fractional, so the
   picture no longer judders between short and long steps, including when the
@@ -3047,6 +3643,8 @@ under the matching area heading; see the
   [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+  The build runs each project's resource generator so Starpost Valley ships all 19 translations
+  within the catalog limit and Three Islands includes its High Tide victory music.
 
 - **Starpost Valley**'s Star Light Feast fireworks pop with Sonic 3 & Knuckles' badnik explosion (`sfx_Explode`, $B4) on each burst. They played the ring chime before.
 
@@ -3081,6 +3679,34 @@ under the matching area heading; see the
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
+- **Super Sonic Bros.** now uses Sonic 3 & Knuckles' own lettering at its native size. Menus,
+  names and tallies use the level-select font with proportional spacing; headings, the
+  countdown words, GAME! and the winner line use the title-card letters; percents and results
+  numbers use the HUD's counter digits. A results placing is a large number with its suffix
+  small on its foot ("1" then "ST"), and translated placings keep their prefix or suffix
+  beside the number, or are written whole when they have no number or no room. White headings
+  keep the title card's own lilac edge shading instead of an edge tinted with the heading's
+  colour, which read as a coloured fringe on SONIC WINS!, CHOOSE A STAGE and GAME!. The stage
+  grid starts under the measured foot of the CHOOSE A STAGE letters instead of covering their
+  lower rows, and CHOOSE YOUR FIGHTER keeps a small gap above the roster. The title screen's
+  tagline is opaque pale blue-grey instead of half-transparent white, which washed out over the
+  island. Matches start their 3-2-1 countdown at once instead of
+  holding a frozen "3" for two seconds per fighter, left over from the removed intro voices. The
+  countdown sounds like Death Egg's tunnel launcher: its ready beep on 3, 2 and 1 and its launch
+  sound on GO!, in place of the starpost and big ring sounds. The
+  match HUD floats over the stage like the game's own, without grey plates; every fighter,
+  CPU or not, keeps its slot colour on its pointer, HUD and stocks, and CPU fighters no longer
+  carry a CPU label in play. Monitor and shield-break names no longer float over the fighters.
+  Text wraps by the wider ROM letters' measured width, so How to Play and the move list's
+  fighter descriptions no longer run off the right edge; the move list names the fighter in
+  the menu letters above the list instead of the 28-row title-card face it ran under, and the
+  title logo has a drop shadow so it stays readable over the drifting clouds.
+  On the character select screen the rules line sits under the roster instead of over the
+  title, the empty cards' join hints and the keyboard names fit inside their cards, and a
+  joining player's cursor waits inside their card rather than on its header. The move list's
+  fighter description has a backing plate, so the demo fighters no longer show through it.
+  Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
+
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
   the countdown no longer stack voice clips on top of each other: lines wait
   for the one before to finish, using each clip's length read from its Ogg file when the mod
@@ -3095,10 +3721,19 @@ under the matching area heading; see the
   wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
   dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
   uses his own act-clear pose instead of Sonic's frame numbers, which drew the wrong sprites.
+  Tails falls in his ball, as Sonic and Knuckles do, and his aerials end in it. Before, he fell
+  in a frame the game only shows upside down, with standing tails swishing at his feet. In the ball
+  his tails trail his motion like the game's directional tails; balancing, dizzy and propeller
+  frames no longer get a second set of tails drawn behind them.
   The voices are AI-generated example voices, and each set can be switched off on the Rules
   page. **Fighter voices** (off by default) turns the fighters' win lines on; **Announcer voice**
   (on by default) silences every announcer line when off, while screen text, the countdown and
   round flow keep their timing. Both settings are saved.
+  The countdown's lines land on its beats again. The stage's name, said as the stage is picked,
+  was still talking when the 10-tick lead-in ran out, so "Three!" came on the second beep and
+  "Two!" between beeps; sudden death's line did the same to "Two!". The countdown now opens with
+  a one-second lead-in (with the voices on or off) and the battle drops a waiting line that could
+  not finish before "Three!"; sudden death counts down from three after the same lead-in.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
@@ -3115,11 +3750,32 @@ under the matching area heading; see the
   foot is filled with nearby clear ground from the act. Platform crops move so their ends
   do not cut through a prop. Before, the carver sliced this art at a fixed height or at a
   platform's end, which left crystal fragments, half-drawn flowers and the ratchet's shaft
-  on the stages. Walls are still trimmed to their foot, and wide rails and tree lines keep
-  the plain band.
+  on the stages. Wide rails and tree lines keep the plain band.
+  A wall or cave backdrop standing behind the floor is no longer cut into a strip on top of
+  the ground: the carver leaves out the wall's own colours above the floor and keeps only
+  ground art in front of it that stands on the floor. Sandopolis lost the band of
+  half-transparent dune stripes on top of every piece, Angel Island the dark haze above its
+  grass and a stub of jungle at its left end, and Hydrocity faded waterfall streaks. Only art
+  the keep line actually cuts through fades out, so Launch Base's gantry rail keeps a hard
+  top. Platforms are cut from level ground first: Angel Island's three were the same hillside
+  sloping 16 rows under flat collision, so fighters sank into one end.
   IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
   and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
   one rides it, and every fighter's full jump from the island reaches it at its highest.
+  Eight stages now have a gimmick built from their zone's own objects, with the ROM's art,
+  motion and sounds. Angel Island's side platforms swing left and right on the game's shared
+  oscillators and its top platform dips under a rider. Hydrocity floods: after a geyser
+  warning the water rises up the island with Hydrocity's foaming surface on top. Below the
+  line the island, background, fighters and items take the zone's underwater palette, split
+  on the line's row as the game does, and fighters are slow and floaty (half run speed, low
+  gravity, a splash on the way in and out) until it drains. Marble Garden's top platform
+  swings round a chained pivot. Carnival Night has two bumpers that throw a fighter away at
+  seven pixels a frame. Launch Base's shuttle slides across the full stage; Mushroom Hill's
+  two mushroom caps squash and throw a fighter up, harder after a fast fall; Sky Sanctuary's
+  clouds sink under a rider and throw them up with their run speed restored; Death Egg's
+  pods rise and fall. Fighters ride every moving platform, and CPU fighters use them. A new
+  **Stage hazards** rule (on by default, saved) turns off bumpers, bouncing platforms and
+  rising water, leaving the moving platforms.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.
@@ -3280,9 +3936,11 @@ under the matching area heading; see the
   timed spin dash, super peel-out, and FM charge sounds. Sonic CD retains
   peel-out with cartridge donors, including Sonic 1. Seven Time Stones unlock
   Super Sonic with S2 or S3K and Super Knuckles with S3K. Hyper stays disabled in CD.
-  S3K's donated Data Select uses CD's native campaign checkpoint, shows Time
-  Stones and a generated Act 1 Present preview from the loaded disc, and supports
-  No Save. Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
+  S3K's donated Data Select uses CD's native campaign checkpoint and supports
+  No Save. The campaign card shows the Time Stones in their special stage
+  results colours and order. CD refreshes the Act 1 Present previews from
+  the disc without the incoming title card or HUD.
+  Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
   sideways jump with a donor that has no spin dash. Death Egg's turbine preserves
   a timed spin-dash charge on floor contact. Players without a spin dash can lower
   IceCap Act 1's segmented columns and break Act 2's snow piles with a moving
@@ -3342,7 +4000,9 @@ under the matching area heading; see the
   disc host gave creator sheets no animation vocabulary to bind to. They use the
   shared timed Super Peel Out and spin dash. The HUD life icon, the 1-up monitor
   face, the signpost and the results name show the leading character, and the
-  results name is spelled in CD's own lettering. Three CD player faults that
+  results name is spelled in CD's own lettering. When borrowing Data Select
+  from Sonic 3 & Knuckles, CD shows the character chosen in Game Setup on
+  the campaign card and No Save. Three CD player faults that
   touched mod characters are also fixed: three minutes of idling no longer
   plays Sonic's give-up jump and "I'm outta here" voice on another sheet;
   Metallic Madness no longer gives TALON Sonic's standing height outside the
@@ -3363,12 +4023,32 @@ under the matching area heading; see the
 - **MICA, an original character framework example:** The complete MICA and TALON
   mod now ships bundled with JVM and native distributions, disabled by default.
   The creator kit includes its six playable sheets and the matching art from
-  the engine package. Example build instructions identify the kit's API status.
+  the engine package. It also includes Raiscan’s *Run Into the Sunshine* as an
+  editable OpenSMPS-Deck score and a portable `.smps.zip`. When MICA or TALON
+  appears on the title screen, Sonic 1 and 2 bring in the bass and chords
+  first, then a short snare fill leads into the rising phrase at 0:34.
+  Sonic 3 opens with a drum roll. In Sonic 3 & Knuckles a synth rises
+  over the low choir and holds E♭ for the first note of the melody.
+  The lead takes over on the second note. Both versions play the hook
+  from 0:29 with the same drum rhythm. Choosing the Sonic 3 soundtrack
+  on a locked-on cartridge selects the drum roll.
+  All four arrangements use each game’s own title instruments and end
+  on the held high note. With MICA or TALON as the default leader,
+  play **25** in the Sonic 3 & Knuckles Level Select Sound Test to hear
+  the full song.
+  On the Sonic 2 title screen, MICA stays behind the ribbon as she rises
+  and keeps looking at you through the thumbs-up. The stray pixels in
+  front of TALON’s beak are gone.
+  Example build instructions identify the kit's API status.
   Enable it in the mod manager; saved enable/disable choices survive upgrades. TALON’s S3K lives label now
   spells his full name using native glyph pixels with tighter blank padding; S1,
   S2 and MICA retain their existing words and portraits. Creator S3K lives names
-  preserve the native × beside the counter, as S1/S2 already do. TALON now joins as her
-  default sidekick and is selectable solo. Powered banks now keep each movement
+  preserve the native × beside the counter, as S1/S2 already do. TALON joins MICA
+  by default. Data Select offers the pair and both solo characters on No Save and
+  empty slots when the mod is enabled. In their team portrait, MICA sprints
+  left as TALON takes off to the right. MICA’s solo portrait shows her giving
+  a thumbs-up with both boots in view. In Sonic 1, TALON now flaps his wings
+  when flying back to the leader. Powered banks now keep each movement
   archetype's native clocks and expose host-independent authored flight and
   transformation scripts. Powered forms follow the owner-picked concepts: Open
   Cone Gilded MICA (lifted gold plates; Hyper flashes Prism Gilt gold, white-hot,
@@ -3646,9 +4326,10 @@ under the matching area heading; see the
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
 - [Post Two Ambush](examples/hardened-s3k/README.md) is a short trial beside
-  Mushroom Hill's second checkpoint. Dodge two volleys, reach the exit or
-  retry from the physical post. It runs with solo Sonic at 320 pixels and
-  leaves save slots alone. Mods can now place registered objects and rings
+  Mushroom Hill's second checkpoint. Enable it in the Mod Manager in the
+  all-mods universal JAR. Dodge two volleys, reach the exit or retry from
+  the physical post. It runs with solo Sonic at 320 pixels and leaves
+  save slots alone. Mods can now place registered objects and rings
   in a bounded part of a stock Sonic 2 or Sonic 3 & Knuckles act, select a
   fresh start and wait for entry art before handing control to the player.
 

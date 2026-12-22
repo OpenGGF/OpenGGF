@@ -1,11 +1,13 @@
 package com.openggf.game.sonic3k.bluespheres;
 
+import com.openggf.game.StageVisit;
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.PlayerInputState;
 import com.openggf.data.Rom;
 import com.openggf.game.GameMode;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.competition.NativeMenuRasterRenderer;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -16,6 +18,7 @@ import com.openggf.level.Pattern;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Locale;
 import java.util.Objects;
 
 import static com.openggf.platform.gl.GL.glClearColor;
@@ -48,7 +51,7 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
     private final Sonic3kSpecialStageProvider stages;
     private final AudioManager audio;
     private final GraphicsManager graphics;
-    private final S3kBlueSpheresSession session = new S3kBlueSpheresSession();
+    private final S3kBlueSpheresSession session;
     private final S3kBlueSpheresPalette palette = new S3kBlueSpheresPalette();
     private NativeMenuRasterRenderer renderer;
     private Phase phase = Phase.TITLE_FADE_OUT;
@@ -64,7 +67,8 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
     private Exit exit = Exit.NONE;
 
     S3kBlueSpheresScreen(Rom rom, S3kBlueSpheresAssets assets, Sonic3kSpecialStageProvider stages,
-                         AudioManager audio, GraphicsManager graphics) {
+                         AudioManager audio, GraphicsManager graphics, boolean japaneseGraphics) {
+        this.session = new S3kBlueSpheresSession(japaneseGraphics);
         this.rom = Objects.requireNonNull(rom, "rom");
         this.assets = Objects.requireNonNull(assets, "assets");
         this.stages = Objects.requireNonNull(stages, "stages");
@@ -85,6 +89,23 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
     @Override
     public GameMode mode() {
         return GameMode.BLUE_SPHERES;
+    }
+
+    @Override
+    public StageDisplay stageDisplay() {
+        // Generated stages share the provider's layout index 0. The screen owns
+        // the displayed level and the player's independent character selection.
+        return switch (phase) {
+            case STAGE, RESULTS_FADE_IN, RESULTS, PERFECT -> {
+                var stage = session.progressDisabled()
+                        ? StageVisit.of(StageVisit.Kind.BLUE_SPHERES_CODE, String.format(Locale.ROOT, "%09d",
+                                S3kBlueSpheresLevels.packedStageNumber(session.seed)), phase != Phase.STAGE)
+                        : StageVisit.of(StageVisit.Kind.BLUE_SPHERES_LEVEL, String.valueOf(session.level + 1),
+                                phase != Phase.STAGE);
+                yield new StageDisplay(stage, session.character() == PlayerCharacter.KNUCKLES ? "Knuckles" : "Sonic");
+            }
+            default -> null;
+        };
     }
 
     @Override

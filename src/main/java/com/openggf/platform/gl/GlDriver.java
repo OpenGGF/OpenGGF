@@ -25,6 +25,9 @@ public interface GlDriver {
     /** True for ES contexts. Used for GLSL headers and default-framebuffer conventions. */
     boolean isEmbedded();
 
+    /** GLSL version for desktop shader source. ES contexts use their own header. */
+    default int desktopGlslVersion() { return 410; }
+
     /** The unsupported case preserves the legacy desktop readback fallback. */
     default boolean supportsPixelPackBuffers() { return true; }
 

@@ -54,6 +54,21 @@ public interface SceneAudio {
         return false;
     }
 
+    /**
+     * A short procedurally generated scene cue. Supply up to 500 ms of signed mono PCM
+     * at 8,000 to 48,000 Hz. The host snapshots the samples for this visit only, on the
+     * engine thread and applies the current SFX volume. Returns false without audio,
+     * when inactive or when voices are full.
+     * For files, use the owner-scoped audio manifest and {@link #playSfx(String)}.
+     */
+    default boolean playGeneratedSfx(int sampleRate, short[] mono) {
+        if (sampleRate < 8_000 || sampleRate > 48_000 || mono == null
+                || mono.length == 0 || mono.length > sampleRate / 2) {
+            throw new IllegalArgumentException("Scene cues require up to 500 ms of 8-48 kHz mono PCM");
+        }
+        return false;
+    }
+
     /** Fades the current music out over about a second. */
     void fadeOutMusic();
 

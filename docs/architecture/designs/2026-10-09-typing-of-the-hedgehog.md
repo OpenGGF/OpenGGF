@@ -1486,3 +1486,153 @@ Its latest 405-case composition and 121 affected guards pass, alongside the earl
 baseline failures remain unresolved. The original category diagnostics were
 consumed and acknowledged, and the temporary continuation was removed; the method
 and source-attributed evidence remain here.
+
+## Stock bosses (2026-12-18)
+
+The owner rejected the Bosses v2 puppets after PR #943's Door 18 cut. Their motion, palette
+flash and defeat did not behave like the real boss objects. The continuous courses (Green Hill
+3, Final Zone, Emerald Hill 2 and Death Egg) now fight the stock boss object itself
+(`GenuineBoss`). The native world keeps running through the fight. The course no longer retires
+the boss family, moves the camera or teleports Sonic into a staged spot. Sonic walks right on
+native input until the stock camera stops at the arena wall (or a live box is close ahead),
+then coasts to a stop and is held there. Nothing about the boss is mod-drawn: its art,
+animation, attacks, children, palette flash, hit sound, invulnerability, hit count, explosions
+and escape all run from its routine. Selected sections and Boss Rush have no live stock boss,
+so they keep the v2 puppets.
+
+The typing layer reads the fight through `CourseControl.bosses()` (position, remaining hits and
+defeat state) and `CourseControl.touchBoxes()` (boss, badnik and hazard boxes). A strike flies
+to the boss's live attackable box. On arrival `CourseControl.directAttack()` arms that row, so
+the native touch pass resolves the attack. Bosses that are invulnerable on that row simply
+ignore it, and Robotnik laughs. Final Zone's Eggman has no touch box. He is hit by
+`BossFinal_Eggman_Crush`'s solid side contact (`loc_19F50`), so a body strike follows him in
+his cylinder and arrives 24 pixels off his centre on Sonic's side. The directed row then
+passes both the object-control solid gate and the signed new-contact gate, so `SolidObject`
+reports the side contact itself. Death Egg chains Silver Sonic (ObjAF, eight hits) and the
+Death Egg Robot (twelve). After Silver Sonic, `LevEvents_DEZ_Routine1..4` (s2.asm:21698-21742)
+opens the route, and Sonic walks on into the robot's arena. A dodge word appears only for a box
+that is closing on his spot. Typed, Sonic hops over it or steps aside, curled, and holds
+(at most 150 rows) until it has passed. A box that reaches him costs the mod's rings, with
+120 rows of grace.
+
+Rejected approaches, with evidence:
+
+- Keeping the mod's direct camera framing. Final Zone's boss waits for the native camera at
+  `BOSS_FZ_X` (0x2450), and the widescreen override held it at 0x2438, so the fight never
+  started.
+- Teleport staging. At Death Egg it left Sonic off screen (x 1820) while the camera stayed
+  locked in Silver Sonic's room.
+- A body-reach window of 64 pixels for Final Zone. Eggman's exposed positions run from
+  112 pixels above Sonic's spot to just below it, so no strike was aimed.
+- Arming only `blocksSolidContacts`. `isSignedObjectControlNewSolidContactRejected` still
+  returned no contact for the held player (probe: geometry inside the box, `result=null`).
+  With both gates open, all eight Final Zone hits landed.
+
+The Door 18 v5 cut showed Sonic leaping at bosses that were off screen or still flashing.
+His strike had aimed at the boss body whenever its touch box disappeared, which is exactly
+when the boss's routine clears collision after a hit. Strikes now wait for
+`CourseControl.BossState.attackReady`. For touch-hit bosses this is a live attackable
+collision category (`AbstractBossInstance.acceptsPlayerAttack`). Final Zone reports
+`STATE_CYLINDER_ATTACK` with `BossFinal_HitFlash` clear instead. The target must also be in
+view with an 8-pixel margin. Body strikes are used only by bosses that never show a boss
+touch box.
+
+Farrell's review of the Door 18 multiplex clip rejected the dodge legs: several hops in a
+row, and Sonic ending behind the boss. A dodge is now an evade on native input, like
+outrunning the Death Egg Robot. `GenuineBoss.evadeLimit` runs him away from the closing box
+(or the boss) toward open arena. It stops 24 pixels inside the view and 48 pixels short of
+the boss when the boss lies ahead. He releases to native control through a guarded
+`Course.walk`, which calls `directAttack()` on each released row so upright contact cannot
+hurt him. He jumps in place only when there is less than 40 pixels of room or the threat
+closes at 2 pixels a row or more, faster than his run can open a gap (Emerald Hill's drill
+charge). The jump waits for the threat to arrive and holds while any touch box is over his
+spot, so he lands where he took off. One dodge word opens per boss attack. `DodgeLock`
+closes after an evade until `BossState.attackCycle` changes. That value comes from the boss's
+own routine: by default routine and secondary routine, plus Emerald Hill's facing flipped at
+`loc_2F484 (s2.asm:63732-63745)`, and the Death Egg Robot's attack index advanced at
+`loc_3D640 (s2.asm:82804-82821)`. Between attacks he walks back to a fight spot 112 pixels
+inside the arena edge on his own side, at least 88 pixels from the boss. The entrance now
+brakes on native input to stop short of a boss that has no touch box yet, which is how he
+had walked past the Death Egg Robot while Eggman boarded it.
+
+A completed dodge word is never dropped: if Sonic is mid-strike it waits, and a walk back to
+his fight spot gives way. An open word stays up until the boss's attack cycle ends, so a threat
+drifting out of range does not swap it for a fresh one. A hit uses up that attack's dodge, as
+an evade does. A hazard coming down from above (Final Zone's plasma) opens the word by its time
+to reach his height as well as by its horizontal approach. With that, five of Final Zone's seven
+plasma drops were dodged in the v5 capture, up from two. The rest of the misses are the
+pacing of the stock attacks: Silver Sonic's dash, Green Hill's swing and the plasma drop give
+about 27 to 60 rows from the first sign to contact, and the 60 WPM demo typist needs 40 to 70.
+
+Farrell's review of the v5 captures traced most of the remaining hits and in-place jumps to
+Sonic being pinned at an arena edge: the Death Egg left gate and the Final Zone right edge.
+The v6 rework changes four things.
+
+- **Fight spot.** It is re-picked once per boss attack cycle from the boss's position, at
+  the midpoint between the boss's reach (88 pixels) and the edge margin on Sonic's side, so
+  he has the same retreat room on both sides of his own position. When the boss is not in
+  his way (more than 160 pixels above him or 64 below, as at Final Zone), the spot is the
+  view centre. He walks back to it between attacks only. A car that passes under his jump at
+  Emerald Hill turns at `loc_2F484 (s2.asm:63732-63745)`, which starts a new cycle, so he
+  returns to his own side instead of staying on the far one.
+- **Jet stomp.** While the robot is above the view, the dodge word is the stomp escape.
+  Typed, Sonic faces the side with more view room and charges a native spindash (crouch and
+  jump presses on the pad). When the robot starts its drop within 48 pixels of him, he
+  releases and rolls out from under it, brakes once 104 pixels clear of the drop point, and
+  walks back to a fight spot. This is the one attack he may escape to the boss's far side,
+  and only while it is airborne. A game without a spindash falls back to a run.
+- **Falling hazards.** A hazard above him that falls at a constant velocity (Final Zone's
+  plasma, from `BossPlasma_Drop`) gets a predicted landing point. If one lands within 40
+  pixels, he runs to the spot in reach that is farthest from every landing; otherwise he
+  holds. Swinging hazards (the Green Hill ball) are excluded, as their path is not linear.
+- **Watch, then decide.** A threat that is not yet closing (Silver Sonic's dash wind-up)
+  puts him on watch. After three rows of approach he runs, or jumps if it closes faster than
+  his run. A watch or a waiting jump is dropped if the threat turns away for eight rows.
+
+Dodge words are now three letters (run, hop, zip, dip). The demo typist, which stands in for
+a player in the captures, types an open dodge word at reflex pace: two or three rows a key
+after a short start, and backs off a wrong one after 12 rows instead of 20. The real
+player's rules are unchanged.
+
+Counts from the v6 captures (dodge words / evades: run, jump, stomp roll / hits): Death Egg
+20 / 2, 6, 6 / 6; Emerald Hill 7 / 0, 6, 0 / 3; Final Zone 9 / 6, 0, 0 / 1; Green Hill
+24 / 1, 8, 0 / 0. At Death Egg, three hits are Silver Sonic and three come after a stomp roll
+from the robot's next attack: its arm reaches about 144 pixels from its centre, and the
+arena beside the landed robot is only about 250 pixels wide. Some typed dodge words end with
+no move, when the threat turns back during the watch.
+
+The v7 round settled the attacks Sonic cannot outrun (owner decision): he jumps them as in
+the stock fights, and as soon as he lands he walks straight back to a fight spot on his side
+of the boss, without waiting for its next attack cycle. Fixes from the v6 review:
+
+- **Walk-back gives way.** A walk back stops when a box at his level comes at him
+  (`walkBackGivesWay`), and that attack gets a fresh dodge word. Walking away from it already,
+  he keeps going while the word is up. After a jump he waits to walk back while a threat in
+  range is not moving off (Silver Sonic winding up beside him). A typed strike ready to go takes
+  over from a walk back.
+- **Second attacks.** Once the threat he last evaded has drawn back for eight rows, a charge
+  at his level too fast to outrun gets its own word (`freshAttack`): the Death Egg Robot's
+  second arm, which hit him after every stomp in v6. A watch switches to whatever is actually
+  coming at him.
+- **Reach and columns.** The fight spot keeps outside the furthest any box at his level has
+  reached from the boss's centre (the robot's arm flies about 270 pixels out on a punch). With
+  the boss overhead or below, the spot keeps 56 pixels from every column the boss has come
+  through and is never reached by walking under one (`clearSpot`). A v7 probe that used the
+  view centre there walked Sonic under Final Zone's top-right cylinder (`boss_fz_x+$C0`,
+  `EggmanCylinder_Top`) and he was crushed.
+- **No needless words.** A box moving off from him, or rising clear above him, raises no word
+  (`movingOff`); a hazard coming down raises one only if its fall lands near him (`fallsNear`).
+  Green Hill's ball only comes down under the ship, so its prompts fell from 24 to 7. A typed
+  word whose threat turns back completes without a move and does not use up the attack's
+  dodge. A probe that bounded each limb by where it had been seen at his height was rejected:
+  it hid Silver Sonic's dash and the Emerald Hill drill before their first approach.
+- **Before the fight.** A typed strike waiting for the boss's attack window no longer holds
+  him where Emerald Hill's car lands beside him, and a strike waits while a charge would reach
+  him before it is back (`arrivesFirst`).
+
+Counts from the v7 captures (dodge words / evades: run, jump, stomp roll / hits), v6 in
+brackets: Death Egg 26 / 1, 16, 6 / 2 (6); Emerald Hill 13 / 0, 12, 0 / 1 (3); Final Zone
+11 / 11, 0, 0 / 0 (1); Green Hill 7 / 0, 6, 0 / 0 (0). The two Death Egg hits are Silver
+Sonic dashes that start while Sonic is moving 60 pixels from it: the word opens when the dash
+starts, 4 to 16 rows before contact, faster than the demo typist. The Emerald Hill hit follows
+a jump taken while he was still sliding from a walk.

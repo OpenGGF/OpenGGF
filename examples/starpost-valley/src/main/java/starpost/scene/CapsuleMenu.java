@@ -67,11 +67,12 @@ final class CapsuleMenu implements Screen {
             boolean wasComplete = capsule.complete(current);
             int given = capsule.deliver(shell.game, current, b);
             if (given == 0) {
-                shell.toast(capsule.complete(b) ? "THIS BUNDLE IS FULL" : "YOU HAVE NOTHING IT NEEDS");
+                shell.toast(shell.t(capsule.complete(b) ? "capsule.toast.full" : "capsule.toast.nothing"));
                 shell.sfx(Sfx.ERROR);
             } else if (!wasComplete && capsule.complete(current)) {
                 shell.sfx(Sfx.PERFECT);
-                shell.toast(current.name() + " RESTORED!");
+                shell.toast(shell.t("capsule.toast.restored", Map.of("chamber",
+                        starpost.core.Msg.chamberName(shell.messages(), current))));
             } else {
                 shell.sfx(Sfx.RING);
             }
@@ -82,43 +83,50 @@ final class CapsuleMenu implements Screen {
     public void draw(Shell shell, SceneCanvas canvas) {
         Game game = shell.game;
         if (game.flags.contains("robo_member")) {
-            Text.panel(canvas, 60, 80, canvas.width() - 120, 50);
-            Text.centred(canvas, "THE CAPSULE IS SEALED.", 92, Text.RED);
-            Text.centred(canvas, "A ROBOMART PADLOCK HANGS ON THE DOOR.", 108, Text.GREY);
+            Text.panel(canvas, 40, 80, canvas.width() - 80, 50);
+            Text.centred(canvas, shell.t("capsule.sealed.title"), 92, Text.RED);
+            Text.centred(canvas, shell.t("capsule.sealed.sub"), 108, Text.GREY);
             return;
         }
+        var m = shell.messages();
         Capsule capsule = game.section(Capsule.class);
         List<Capsule.Chamber> chambers = capsule.chambers(shell.catalog);
-        int w = 360, h = 190, x = (canvas.width() - w) / 2, y = 16;
+        int w = 368, h = 192, x = (canvas.width() - w) / 2, y = 16;
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, "THE GREAT CAPSULE", x + 10, y + 8, Text.YELLOW);
+        Text.shadow(canvas, shell.t("capsule.title"), x + 10, y + 8, Text.YELLOW);
         for (int i = 0; i < chambers.size(); i++) {
             Capsule.Chamber c = chambers.get(i);
             int cy = y + 26 + i * 20;
             boolean done = capsule.complete(c);
             if (i == chamber) {
-                canvas.fill(x + 6, cy - 3, 104, 18, inBundles ? 0x30B66D24 : 0x60B66D24);
+                canvas.fill(x + 6, cy - 3, 108, 18, inBundles ? 0x30B66D24 : 0x60B66D24);
             }
-            Text.shadow(canvas, c.name(), x + 12, cy, done ? Text.GREEN : i == chamber ? Text.YELLOW : Text.WHITE);
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(starpost.core.Msg.chamberName(m, c), shell.langTag()), 96),
+                    x + 12, cy,
+                    done ? Text.GREEN : i == chamber ? Text.YELLOW : Text.WHITE);
             if (done) {
-                Text.shadow(canvas, "*", x + 100, cy, Text.YELLOW);
+                Text.shadow(canvas, "*", x + 104, cy, Text.YELLOW);
             }
         }
         Capsule.Chamber c = chambers.get(chamber);
-        int bx = x + 118;
+        int bx = x + 122;
         canvas.fill(bx - 4, y + 22, 1, h - 30, 0xFFB66D24);
         int by = y + 24;
         for (int i = 0; i < c.bundles().size(); i++) {
             Capsule.Bundle b = c.bundles().get(i);
             boolean done = capsule.complete(b);
             if (inBundles && i == bundle) {
-                canvas.fill(bx, by - 2, w - 128, 38, 0x60B66D24);
+                canvas.fill(bx, by - 2, w - 132, 38, 0x60B66D24);
             }
-            Text.shadow(canvas, b.name(), bx + 4, by, done ? Text.GREEN : Text.WHITE);
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(starpost.core.Msg.bundleName(m, b), shell.langTag()), w - 140),
+                    bx + 4, by,
+                    done ? Text.GREEN : Text.WHITE);
             int ix = bx + 4;
             if (b.rings() > 0) {
                 int have = capsule.delivered(b, "rings");
-                CompactFont.shadowed(canvas, Math.min(have, b.rings()) + " / " + b.rings() + " RINGS", ix, by + 14, 1,
+                String ringProg = shell.t("capsule.rings_progress", Map.of(
+                        "have", Math.min(have, b.rings()), "need", b.rings()));
+                Text.compactShadow(canvas, ringProg, ix, by + 14, 1,
                         done ? 0xFF92FF49 : 0xFFDBDBDB, 0xFF000000);
             } else {
                 for (Map.Entry<String, Integer> want : b.wants().entrySet()) {
@@ -133,7 +141,12 @@ final class CapsuleMenu implements Screen {
             }
             by += 42;
         }
-        String reward = capsule.complete(c) ? "RESTORED: " + c.rewardText() : "REWARD: " + c.rewardText();
-        CompactFont.shadowed(canvas, reward, x + 10, y + h - 14, 1, 0xFFFFDB00, 0xFF000000);
+        String reward = shell.t(capsule.complete(c) ? "capsule.reward_restored" : "capsule.reward_pending",
+                Map.of("reward", starpost.core.Msg.chamberReward(m, c)));
+        if (Text.isAscii(reward)) {
+            Text.compactFit(canvas, reward, x + 10, y + h - 14, w - 20, 1, 0xFFFFDB00, 0xFF000000);
+        } else {
+            Text.notes(canvas, reward, x + 10, y + h - 14, w - 20, 0xFFFFDB00, shell.langTag());
+        }
     }
 }

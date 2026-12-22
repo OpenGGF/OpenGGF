@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 
 import static com.openggf.platform.gl.GL.*;
-import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresGameModule(SonicGame.SONIC_3K)
@@ -29,7 +29,7 @@ class TestHczPriorityOverlay {
         short w = (short) GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
         short h = (short) GameServices.configuration().getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
         int scaledW = w * 3 / 2, scaledH = h * 3 / 2;
-        try (var context = PresentationOffscreenTestContext.openConfigured(w, h, CORE_41)) {
+        try (var context = PresentationOffscreenTestContext.openConfigured(w, h, ENGINE_CORE)) {
             var target = FboHelper.createColorOnly(scaledW + 24, scaledH + 16, GL_CLAMP_TO_EDGE);
             assertNotNull(target);
             graphics.setHeadlessMode(false);

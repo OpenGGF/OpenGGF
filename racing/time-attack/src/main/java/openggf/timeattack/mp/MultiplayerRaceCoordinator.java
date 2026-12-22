@@ -74,6 +74,8 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     private int pendingAttemptOrdinal = -1;
     private List<GhostPose> remoteGhosts = List.of();
     private boolean connectionLost;
+    /** The reason the room's connection closed with (a room that closed on purpose), or null. */
+    private String closeReason;
     private boolean terminal;
     private long lastPingAtMillis = Long.MIN_VALUE;
     private long lastStandingsPageRequestAt = Long.MIN_VALUE;
@@ -104,6 +106,12 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     private boolean chatKeyConsumed;
     private java.util.function.BooleanSupplier censorChat = () -> true;
     private java.util.function.BooleanSupplier disableChat = () -> false;
+    private com.openggf.mods.ModMessages messages;
+
+    public void setMessages(com.openggf.mods.ModMessages messages) {
+        this.messages = messages;
+        session.setQuickChatFormatter(msg -> TimeAttackQuickChat.format(msg, this.messages));
+    }
     private Consumer<RunLevelStart> levelReadyHook;
     /** Spectator pan speed in pixels per held frame after the local attempt has finished. */
     static final int SPECTATE_PAN_SPEED_PX = 8;
@@ -124,7 +132,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                                       boolean trustInsecure, GhostStore ghostStore) {
         this.transport = Objects.requireNonNull(transport, "transport");
         this.session = Objects.requireNonNull(session, "session");
-        session.setQuickChatFormatter(TimeAttackQuickChat::format);
+        session.setQuickChatFormatter(msg -> TimeAttackQuickChat.format(msg, this.messages));
         this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
         this.recordingVault = new AttemptRecordingVault(clockMillis);
         this.masterEndpoint = masterEndpoint;
@@ -328,8 +336,9 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                 }
                 case RaceClient.LobbyGhostData lobby -> lobbyRegistry.onAggregate(lobby.aggregate());
                 case RaceClient.Roster roster -> registry.onRoster(roster.entries());
-                case RaceClient.Disconnected ignored -> {
+                case RaceClient.Disconnected disconnected -> {
                     connectionLost = true;
+                    closeReason = disconnected.reason();
                     retireConnection();
                 }
             }
@@ -480,21 +489,25 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     public void drawOverlay(LevelOverlayCanvas canvas, int levelWidth, int localCentreX) {
         ArenaStartCard.Card card = arenaStartCard();
         if (card != null) {
-            ArenaStartCard.draw(canvas, card);
+            ArenaStartCard.draw(canvas, card, messages);
             if (quickChat.isOpen() && session.chatMode().allowsQuickChat()) {
-                quickChat.drawRace(canvas, openggf.timeattack.ui.MenuPage.words(card.track()), quickChatKeyLabel());
+                quickChat.drawRace(canvas, openggf.timeattack.ui.MenuPage.words(card.track()), quickChatKeyLabel(), messages);
             }
             return;
         }
         MultiplayerHudRenderer.render(canvas, hudState(), levelWidth, localCentreX, showMinimap,
-                runtime != null && runtime.isAttemptFinished());
+                runtime != null && runtime.isAttemptFinished(), messages);
         if (quickChat.isOpen() && session.chatMode().allowsQuickChat()) {
             ControlMessage.RoundConfig round = session.roundConfig();
-            quickChat.drawRace(canvas, round == null ? "the zone"
-                    : TimeAttackQuickChat.zoneName(round.gameId(), round.zone(), round.act()), quickChatKeyLabel());
+            quickChat.drawRace(canvas, round == null
+                    ? (messages == null ? "the zone" : messages.text("quick_chat.fallback_zone"))
+                    : TimeAttackQuickChat.zoneName(round.gameId(), round.zone(), round.act(), messages),
+                    quickChatKeyLabel(), messages);
         } else if (session.chatMode().allowsQuickChat()) {
-            com.openggf.mods.ui.CompactFont.shadowed(canvas, quickChat.raceHint(quickChatKeyLabel()), 6,
-                    Math.max(4, canvas.height() - 56), 1, HudTextLayout.MUTED, 0xC0000000);
+            String hint = quickChat.raceHint(quickChatKeyLabel(), messages);
+            // Accents and tall scripts reach up from the capitals: keep them clear of the chat above.
+            int hintY = Math.max(4, canvas.height() - 56) + openggf.timeattack.ui.LocalizedText.compactRows(hint, false)[0];
+            HudTextLayout.shadowed(canvas, hint, 6, hintY, HudTextLayout.MUTED);
         }
     }
 
@@ -526,7 +539,8 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                     colours.getOrDefault(player.slot(), openggf.timeattack.ui.MenuPage.TEXT),
                     player.slot() == session.localSlot()));
         }
-        return new ArenaStartCard.Card(track.map(openggf.timeattack.TimeAttackTrackCatalog.Track::label).orElse("ARENA"),
+        String fallbackTrack = messages == null ? "ARENA" : messages.text("arena_card.fallback_track");
+        return new ArenaStartCard.Card(track.map(openggf.timeattack.TimeAttackTrackCatalog.Track::label).orElse(fallbackTrack),
                 session.launch().config().laps(),
                 competitionFieldSize, Math.max(0, goAt - hubNow), toRelease, racers,
                 session.chatMode().allowsQuickChat() && !session.chatDisabled() ? quickChatKeyLabel() : "");
@@ -623,7 +637,8 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                 session.voteOptions(), session.voteCounts(), session.voteRemainingMillis(),
                 session.lastVoteResultTrackKey(), session.podiumTop(3),
                 local == null ? localRank : local.rank(), nameColours(), session.localSlot(), hudTick,
-                hurtFlash, runtime == null ? idleCompetitionHud() : runtime.competitionHudState());
+                hurtFlash, runtime == null ? idleCompetitionHud() : runtime.competitionHudState(),
+                closeReason);
     }
 
     private openggf.timeattack.CompetitionHudState idleCompetitionHud() {

@@ -169,6 +169,19 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
         return buildLevel(levelIdx, false);
     }
 
+    /**
+     * A detached copy for zone pictures and scene level kits, with each AnimateLevelGfx script's
+     * first frame in its tile slots (_inc/AnimateLevelGfx.asm), as a normal load primes them before
+     * the first frame. Without it Marble Zone's lava surface and magma tiles, which only the
+     * animation writes, draw as empty or stale art.
+     */
+    public Sonic1Level buildDetachedPictureLevel(int levelIdx) throws IOException {
+        Sonic1Level level = buildLevel(levelIdx, false);
+        ensureHelpers();
+        Sonic1PatternAnimator.primeDetached(romReader, level, level.getZoneIndex());
+        return level;
+    }
+
     private Sonic1Level buildLevel(int levelIdx, boolean publishGraphics) throws IOException {
         int zone;
         int act;

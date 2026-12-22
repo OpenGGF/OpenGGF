@@ -57,6 +57,10 @@ public final class RoomBroker {
                        String displayName, String instanceId,
                        String grantReference, long routeGeneration);
         void hostLeft(String roomId);
+        /** Kicks an identity's connections from one relay room; false when it cannot. */
+        default boolean removeIdentity(String roomId, String fingerprint, String reason) {
+            return false;
+        }
     }
 
     public interface DirectTunnelDirectory {
@@ -224,6 +228,8 @@ public final class RoomBroker {
         String token;
         int strikes;
         long lastListMillis = Long.MIN_VALUE;
+        // Where a HANDED_OFF connection went; the transport takes attachResults' copy.
+        AttachResult handedOffTo;
 
         Member(HubConnection connection, HostHandshake handshake, long connectedAtMillis,
                long generation) {
@@ -336,6 +342,33 @@ public final class RoomBroker {
                 onDisconnected(member.connection);
                 member.connection.close("account sanctioned");
             }
+        }
+    }
+
+    /**
+     * Takes a soft-banned identity out of every room on the broker loop while its browsing
+     * sessions stay connected: its pending creates are canceled, rooms it hosts close, and each
+     * room connection is kicked with {@link TrustLadder#SOFT_BAN_REFUSAL}. A no-op unless the
+     * soft ban is active.
+     */
+    public void enforceSoftBan(String fingerprint) {
+        if (!ladder.isSoftBanned(fingerprint)) {
+            return;
+        }
+        for (Member member : List.copyOf(members.values())) {
+            if (!fingerprint.equals(member.fingerprint)) continue;
+            cancelPendingCreates(member);
+            removeHostedRooms(member);
+            if (member.state != State.HANDED_OFF) continue;
+            AttachResult attached = member.handedOffTo;
+            if (attached != null && attached.mode() == AttachMode.ROOM
+                    && relays.removeIdentity(attached.roomId(), fingerprint,
+                    TrustLadder.SOFT_BAN_REFUSAL)) {
+                continue;
+            }
+            // A tunnel into a player's direct room, or a relay room that is gone or busy.
+            onDisconnected(member.connection);
+            member.connection.close(TrustLadder.SOFT_BAN_REFUSAL);
         }
     }
 
@@ -627,6 +660,10 @@ public final class RoomBroker {
             refused.accept("account sanctioned");
             return;
         }
+        if (ladder.isSoftBanned(member.fingerprint)) {
+            refused.accept(TrustLadder.SOFT_BAN_REFUSAL);
+            return;
+        }
         String routing = create.routing();
         ControlMessage.RoomDescriptor descriptor = create.room();
         if (!("DIRECT".equals(routing) || "RELAY".equals(routing)) || descriptor == null) {
@@ -689,6 +726,7 @@ public final class RoomBroker {
             return;
         }
         if (!ladder.canCreateRoom(member.fingerprint)) {
+            // Clients recognise this exact text (RaceSession.NEW_IDENTITY_CREATE_REFUSAL): keep it stable.
             refused.accept(
                     "new identities cannot create rooms");
             return;
@@ -775,6 +813,13 @@ public final class RoomBroker {
                 || ladder.isBanned(member.fingerprint)) {
             cancelPendingCreate(pending);
             if (prepared != null) prepared.close();
+            return;
+        }
+        if (ladder.isSoftBanned(member.fingerprint)) {
+            cancelPendingCreate(pending);
+            if (prepared != null) prepared.close();
+            send(member, new ControlMessage.RoomCreateRejected(TrustLadder.SOFT_BAN_REFUSAL),
+                    pending.requestId());
             return;
         }
         member.pendingCreates.remove(pending.requestId());
@@ -1058,6 +1103,7 @@ public final class RoomBroker {
     private String joinProblem(Member member, SessionRegistry.RoomEntry room) {
         if (room == null) return "room not found";
         if (ladder.isBanned(member.fingerprint)) return "account sanctioned";
+        if (ladder.isSoftBanned(member.fingerprint)) return TrustLadder.SOFT_BAN_REFUSAL;
         if (!java.util.Objects.equals(member.determinismFingerprint, room.determinismFingerprint())) {
             return "determinism fingerprint mismatch";
         }
@@ -1123,6 +1169,7 @@ public final class RoomBroker {
             owner.createdRequests.values().removeIf(created ->
                     created.entry().roomId().equals(roomId) && created.entry().lease().equals(room.lease()));
         }
+        member.handedOffTo = attachResults.get(member.connection);
         member.state = State.HANDED_OFF;
     }
 

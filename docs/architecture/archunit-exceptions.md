@@ -422,7 +422,7 @@ are unchanged.
 `package_slices_are_free_of_cycles`: 0 committed cycle records after the
 explicit dependency-pair ignores below. This does not prove the full dependency
 graph is acyclic; the rule description still names one historical core-runtime cluster.
-`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 183 allowed
+`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 185 allowed
 source/target top-level package pairs inside or adjacent to that cluster.
 `TestArchitecturalReviewGuard` checks this permission count against the executable
 set. The live dependency census on 2026-10-23 found seven unused permissions:
@@ -455,7 +455,13 @@ profiles and sound discovery use `game -> catalog` for stock and cartridge codes
 Command-line tools use `tools -> catalog` for game options and input validation.
 Trace discovery uses `trace -> catalog` for cartridge fixture IDs. This brings the
 set to 167 permissions. The three matching obsolete
-cycle ignores (`debug -> data`, `timer -> camera`, `util -> tools`) were removed too. The runtime-edge guard now rejects both
+cycle ignores (`debug -> data`, `timer -> camera`, `util -> tools`) were removed too.
+The host-string sweep (2026-12-20) restores `testmode -> i18n`: trace replay
+loading and failure pages and the replay plate hint now read catalog wording,
+giving 168. The platform layer (0.9) and its host-neutral mappers add the remaining
+pairs to 184. Offscreen capture tools add `tools -> desktop` because they share the
+desktop window's OpenGL version fallback (`DesktopGlProfile` only, enforced by
+`desktop_tools_share_only_the_context_version_policy`), giving 185. The runtime-edge guard now rejects both
 unapproved edges and stale permissions; the documentation check verifies the
 published allowance count.
 

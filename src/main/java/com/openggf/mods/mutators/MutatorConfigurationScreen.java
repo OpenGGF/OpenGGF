@@ -214,11 +214,11 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             var owned = definition(selectedKey); var d = owned.definition();
             // The section caption already names the mutator; its switch row says what it switches.
             rows.add(new Row(selectedKey,null,UiMessages.text("mutator.menu.enabled"),Action.ENABLE));
-            for (var option : d.options()) rows.add(new Row(selectedKey,option.id(),option.label(),Action.OPTION));
+            for (var option : d.options()) rows.add(new Row(selectedKey,option.id(),owned.optionLabel(option.id()),Action.OPTION));
             rows.add(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.back_to_mutators_n24sn1"),Action.BACK));
             return rows;
         }
-        for (var owned : settings.definitions()) rows.add(new Row(owned.key(),null,owned.definition().title(),Action.MUTATOR));
+        for (var owned : settings.definitions()) rows.add(new Row(owned.key(),null,owned.title(),Action.MUTATOR));
         rows.add(new Row(null,null,(inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.resume_play_pb94pz") : startLabel()),inGameplay ? Action.RESUME : Action.START));
         if (inGameplay) rows.add(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.restart_from_act_start_d4jpnz"),Action.RESTART));
         rows.add(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.reset_to_defaults_tp4d7q"),Action.RESET));
@@ -555,7 +555,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
                 unavailable(current).isBlank()?MenuChrome.AMBER:MenuChrome.DIM);
         if (page==Page.HELP) renderHelp(x,pw);
         else {
-            String caption=page==Page.OPTIONS?definition(selectedKey).definition().title():UiMessages.text("mutator.mutator_configuration_screen.mutators_fdva29");
+            String caption=page==Page.OPTIONS?definition(selectedKey).title():UiMessages.text("mutator.mutator_configuration_screen.mutators_fdva29");
             String position=(row+1)+" / "+rows().size();
             String shared=sharedBoundary();
             int captionRoom=shared==null?pw-76:pw-81-MenuChrome.compactWidth(shared);
@@ -764,7 +764,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         if(!pending(item)) return scope(item);
         var admitted=settings.admitted().get(item.key());
         return UiMessages.text("mutator.menu.now_value", Map.of("value", item.option()==null?(admitted.enabled()?UiMessages.text("mutator.menu.on"):UiMessages.text("mutator.menu.off"))
-                :format(definition(item.key()).definition().option(item.option()),admitted.options().get(item.option()))));
+                :format(definition(item.key()),definition(item.key()).definition().option(item.option()),admitted.options().get(item.option()))));
     }
     /** Rows extend from the right edge in a short cascade after each page change. */
     private int stagger(int index) { return Math.max(0,10-3*(pageAge-index)); }
@@ -791,12 +791,13 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
                 if (!reason.isBlank()) return reason;
                 if (current.option()==null) { String rings=ringScaledHeadReadout(); if (!rings.isBlank()) return rings; }
             }
-            return current.option()!=null ? d.option(current.option()).help() : d.description();
+            var owned=definition(current.key());
+            return current.option()!=null ? owned.optionHelp(current.option()) : owned.description();
         }
         int pending=settings.pending().size();
         if (pending>0) return UiMessages.text("mutator.pending_edits",Map.of("count",pending));
         var active=settings.definitions().stream().filter(o->settings.admitted().get(o.key()).enabled())
-                .map(o->o.definition().title()).toList();
+                .map(OwnedMutator::title).toList();
         return (active.isEmpty() ? UiMessages.text("mutator.mutator_configuration_screen.no_pending_edits_every_mutator_is_off_1vlzrr3") : UiMessages.text("mutator.mutator_configuration_screen.active_fvnyqn", Map.of("value0", String.valueOf(String.join(", ", active)))));
     }
     private String location() {
@@ -815,14 +816,14 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         if(current.key()!=null) {
             var owned=definition(current.key());var d=owned.definition();
             paragraphs.add(owned.ownerModId());
-            paragraphs.add(d.title());
-            paragraphs.add(d.description());
+            paragraphs.add(owned.title());
+            paragraphs.add(owned.description());
             var requested=settings.requested().get(current.key());
             if(current.option()!=null) {
                 var option=d.option(current.option());
-                paragraphs.add(option.label());
-                paragraphs.add(UiMessages.text("menu.text.value_details",Map.of("value",format(option,requested.options().get(current.option())))));
-                paragraphs.add(option.help());
+                paragraphs.add(owned.optionLabel(option.id()));
+                paragraphs.add(UiMessages.text("menu.text.value_details",Map.of("value",format(owned,option,requested.options().get(current.option())))));
+                paragraphs.add(owned.optionHelp(option.id()));
                 paragraphs.add(group(current));
             } else paragraphs.add(requested.enabled()?UiMessages.text("mutator.value.enabled"):UiMessages.text("mutator.value.disabled"));
             paragraphs.add(scope(current));
@@ -915,16 +916,13 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         if(item.option()==null && requested.enabled()) return UiMessages.text("mutator.menu.on");
         if (!unavailable(item).isBlank()) return UiMessages.text("mutator.value.unavailable");
         if(item.option()==null) return UiMessages.text("mutator.menu.off");
-        return format(definition(item.key()).definition().option(item.option()),requested.options().get(item.option()));
+        return format(definition(item.key()),definition(item.key()).definition().option(item.option()),requested.options().get(item.option()));
     }
-    private static String format(MutatorOption option, Object value) {
+    private static String format(OwnedMutator owned, MutatorOption option, Object value) {
         return switch(option) {
             case MutatorOption.Checkbox checkbox -> (Boolean)value?UiMessages.text("mutator.menu.on"):UiMessages.text("mutator.menu.off");
             case MutatorOption.IntegerSlider slider -> value+slider.unit();
-            case MutatorOption.Choice choice -> {
-                String words=((String)value).replace('_',' ');
-                yield words.isEmpty()?words:Character.toUpperCase(words.charAt(0))+words.substring(1);
-            }
+            case MutatorOption.Choice choice -> owned.choiceLabel(choice.id(),(String)value);
         };
     }
     private String scope(Row item) {
@@ -946,7 +944,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         // Menu choices keep their capitals (Start, Resume, Restart); events stay lower case.
         String boundary=!inGameplay?UiMessages.text("mutator.boundary.start"):switch(scope){case LIVE->UiMessages.text("mutator.mutator_configuration_screen.resume_14fc571");case LOAD->UiMessages.text("mutator.menu.restart_or_death");case LAUNCH->UiMessages.text("mutator.menu.next_new_game");};
         if(item.option()!=null && pending) return UiMessages.text("mutator.mutator_configuration_screen.pending_now_a5tw1",
-                Map.of("value0",boundary,"value1",format(d.option(item.option()),admitted.options().get(item.option()))));
+                Map.of("value0",boundary,"value1",format(definition(item.key()),d.option(item.option()),admitted.options().get(item.option()))));
         return UiMessages.text(pending ? "mutator.mutator_configuration_screen.pending_1fb2w32"
                 : "mutator.mutator_configuration_screen.applies_at_9kuose",Map.of("value0",boundary,"value1",""));
     }

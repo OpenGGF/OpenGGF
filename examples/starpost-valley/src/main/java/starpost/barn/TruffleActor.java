@@ -54,10 +54,10 @@ final class TruffleActor implements Actor {
             return false;
         }
         if (sys.barn.pickTruffle(shell.game, row, column)) {
-            shell.toast("A HILL TRUFFLE!");
+            shell.toast(shell.t("barn.truffle_found"));
             shell.sfx(Sfx.GRAB);
         } else {
-            shell.toast("NO ROOM FOR THE TRUFFLE");
+            shell.toast(shell.t("barn.truffle_no_room"));
             shell.sfx(Sfx.ERROR);
         }
         return true;

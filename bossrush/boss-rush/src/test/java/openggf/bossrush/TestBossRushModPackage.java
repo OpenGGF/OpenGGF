@@ -33,6 +33,51 @@ class TestBossRushModPackage {
         try (var archive = new JarFile(jar.toFile())) {
             assertNotNull(archive.getJarEntry("META-INF/openggf-mod.yaml"));
             assertNotNull(archive.getJarEntry("openggf/bossrush/BossRushMod.class"));
+            assertNotNull(archive.getJarEntry("i18n/source/boss-rush.arb"));
+            assertNotNull(archive.getJarEntry("i18n/locales/ja.arb"));
+            assertNotNull(archive.getJarEntry("i18n/locales/ar.arb"));
+        }
+
+        try (var kit = com.openggf.mods.testing.ModTestKit.openTrusted(output, temp.resolve("saves"))) {
+            var descriptor = kit.catalog().effective().orderedEnabled().getFirst();
+            assertTrue(descriptor.findings().isEmpty(), descriptor.findings()::toString);
+            assertTrue(descriptor.messages().present());
+            assertEquals(List.of("ar", "bn", "de", "es", "es-419", "fr", "hi", "id", "it", "ja",
+                    "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "ur", "zh-Hans", "zh-Hant"),
+                    descriptor.messages().locales());
+            assertEquals("Boss Rush", descriptor.displayName());
+            assertEquals("Boss Rush", kit.titleEntry("boss-rush").displayLabel());
+
+            var gameplay = new com.openggf.mods.scene.SceneGameplay() {
+                @Override public List<String> availableGames() { return List.of("s1", "s2", "s3k"); }
+                @Override public com.openggf.mods.run.RunHandle launch(com.openggf.mods.run.RunSpec spec,
+                                                                       com.openggf.mods.run.RunHost runHost) {
+                    throw new UnsupportedOperationException("No run launch in package test");
+                }
+            };
+            var svc = new com.openggf.mods.scene.host.SceneServices(null, null, temp.resolve("saves"),
+                    null, () -> { }, () -> { }, null, gameplay);
+            kit.sceneHost().open(kit.titleEntry("boss-rush").scene(), svc, 320, 224);
+            kit.tick();
+            assertFalse(kit.draw().isEmpty());
+
+            com.openggf.i18n.UiMessages.selectLanguage("ja");
+            assertEquals("ボスラッシュ", descriptor.displayName());
+            assertEquals("ボスラッシュ", kit.titleEntry("boss-rush").displayLabel());
+            kit.tick();
+            assertFalse(kit.draw().isEmpty());
+
+            com.openggf.i18n.UiMessages.selectLanguage("ar");
+            assertEquals("مواجهة الزعماء", descriptor.displayName());
+            kit.tick();
+            assertFalse(kit.draw().isEmpty());
+
+            com.openggf.i18n.UiMessages.selectLanguage("es-419");
+            assertEquals("Asalto de jefes", descriptor.displayName());
+            assertTrue(kit.findings().isEmpty(), kit.findings()::toString);
+            assertTrue(kit.disabledOwners().isEmpty());
+        } finally {
+            com.openggf.i18n.UiMessages.selectLanguage("en");
         }
     }
 }

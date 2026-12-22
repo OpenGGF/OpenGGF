@@ -41,10 +41,10 @@ class EventsTest {
                 run.enterEvent(def.id());
                 RunBot bot = new RunBot(run, seed);
                 bot.strengthBoost = 40;
-                // Record the labels on offer before each choice, so the test proves options were reached.
+                // Record the option IDs on offer before each choice, so the test proves options were reached.
                 boolean done = bot.playUntil(2000, r -> {
                     if (r.room() instanceof EventRoom e) {
-                        e.options().forEach(o -> labels.add(o.label()));
+                        e.options().forEach(o -> labels.add(o.label().id()));
                     }
                     return r.room() instanceof MapRoom;
                 });
@@ -75,8 +75,13 @@ class EventsTest {
     @Test
     void slotMachineWaitsForItsReelsThenPaysTheFaceShown() {
         Catalog catalog = Content.build();
-        java.util.Map<String, String> names = java.util.Map.of("1", "SONIC!", "2", "TAILS!", "3", "KNUCKLES!",
-                "4", "ROBOTNIK!", "5", "RING!", "6", "BAR!");
+        java.util.Map<String, String> resultIds = java.util.Map.of(
+                "1", "event.slot_machine.result.sonic",
+                "2", "event.slot_machine.result.tails",
+                "3", "event.slot_machine.result.knuckles",
+                "4", "event.slot_machine.result.robotnik",
+                "5", "event.slot_machine.result.ring",
+                "6", "event.slot_machine.result.bar");
         Set<String> seen = new TreeSet<>();
         for (int seed = 0; seed < 40; seed++) {
             Run run = Run.start(catalog, HEROES[seed % 3], 5000L + seed);
@@ -94,8 +99,10 @@ class EventsTest {
                 // Knuckles punches a card out of the deck: the removal comes first.
                 assertTrue(run.deckChoice() != null, "seed " + seed + ": Knuckles asks for a card");
             } else {
-                assertTrue(room.text().startsWith(names.get(face)), "seed " + seed + " face " + face + ": "
-                        + room.text());
+                String expected = resultIds.get(face);
+                String actual = room.text().id();
+                assertTrue(actual.equals(expected) || (face.equals("1") && actual.equals(expected + "_none")),
+                        "seed " + seed + " face " + face + ": " + actual);
             }
         }
         assertEquals(Set.of("1", "2", "3", "4", "5", "6"), seen, "every outcome has its own face");
@@ -113,14 +120,17 @@ class EventsTest {
         assertFalse(run.state().hasRelic(Relics.EMERALD_IDOL), "the idol is taken once the picture shows it");
         event.illustrationShown();
         assertTrue(run.state().hasRelic(Relics.EMERALD_IDOL));
-        assertEquals(List.of("[Outrun]", "[Smash]", "[Hide]"), labels(event));
+        assertEquals(List.of(
+                "event.emerald_altar.opt.outrun",
+                "event.emerald_altar.opt.smash",
+                "event.emerald_altar.opt.hide"), labels(event));
         int loss = maxHp * 8 / 100;
         assertTrue(event.choose(2)); // Hide: lose 8% Max HP.
         assertIllustrating(event, "hide:" + loss);
         assertEquals(maxHp, run.state().maxHp());
         event.illustrationShown();
         assertEquals(maxHp - loss, run.state().maxHp());
-        assertTrue(event.text().startsWith("The boulder scrapes past"), event.text());
+        assertEquals("event.emerald_altar.hide_done", event.text().id());
     }
 
     @Test
@@ -143,7 +153,7 @@ class EventsTest {
             assertEquals(hp, run.state().hp(), "nothing happens before the picture shows it");
             assertEquals(deck, run.state().deck().size());
             event.illustrationShown();
-            assertEquals(List.of("[Leave]"), labels(event));
+            assertEquals(List.of("event.opt.leave"), labels(event));
             if (choice == 0) {
                 assertEquals(deck + 1, run.state().deck().size(), "outrunning it sprains an ankle");
             } else if (choice == 1) {
@@ -163,7 +173,7 @@ class EventsTest {
 
     static List<String> labels(EventRoom event) {
         List<String> labels = new ArrayList<>();
-        event.options().forEach(o -> labels.add(o.label()));
+        event.options().forEach(o -> labels.add(o.label().id()));
         return labels;
     }
 }

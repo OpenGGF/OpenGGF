@@ -3,15 +3,18 @@ package paradise;
 import com.openggf.game.mode.CourseControl;
 import com.openggf.game.presentation.*;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.mods.ModMessages;
 import paradise.model.*;
 import paradise.net.*;
 import paradise.ui.GolfMenu;
+import paradise.ui.GolfMessages;
 import java.io.IOException;
 import java.util.List;
 
 /** Bounded room/scene bridge. Guests never restore snapshots or step gameplay. */
 final class GolfOnline implements AutoCloseable {
     private final GolfRoom room;
+    private final ModMessages messages;
     private SceneViewPresenter presenter;
     private ScenePresentationFrame lastFrame;
     private GolfPacket.ShotId turn;
@@ -24,6 +27,10 @@ final class GolfOnline implements AutoCloseable {
     private GolfPacket.ShotId resolved;
 
     GolfOnline(GolfMenu.Selection selection, CourseControl course) throws IOException {
+        this(selection, course, GolfMessages.fallback());
+    }
+    GolfOnline(GolfMenu.Selection selection, CourseControl course, ModMessages messages) throws IOException {
+        this.messages = messages == null ? GolfMessages.fallback() : messages;
         var fingerprints = new GolfPacket.Fingerprints(GolfCodec.SCHEMA, course.apiIdentity(),
                 course.engineIdentity(), course.modContentSha256(), GolfRules.fingerprint(selection.rewinds()),
                 course.romSha1(), "competition", course.viewportWidth(), 224);
@@ -35,7 +42,9 @@ final class GolfOnline implements AutoCloseable {
     GolfRoom.State state() { return room.state(); }
     String inviteCode() { return room.inviteCode(); }
     int port() { return room.boundPort(); }
-    String message() { return error.isEmpty() ? room.state().message() : error; }
+    String message() {
+        return error.isEmpty() ? GolfMessages.roomMessage(messages, room.state().message()) : GolfMessages.roomMessage(messages, error);
+    }
     int concededOwner() { return concededOwner; }
     String notice() { return error; }
     boolean complete() { return completed || room.state().ended(); }
@@ -53,7 +62,7 @@ final class GolfOnline implements AutoCloseable {
                 var decoded = SceneFrameCodec.decode(frame.payload());
                 if (presenter.accept(decoded)) lastFrame = decoded;
             } catch (IOException | IllegalArgumentException invalid) {
-                error = "INVALID COURSE VIEW"; room.close();
+                error = messages.text("error.invalid_view"); room.close();
             }
         } else if (packet instanceof GolfPacket.SoundCue sound) {
             if ("charge".equals(sound.sound()) && sound.id().owner() == 0) services.audioManager().playSfx(com.openggf.audio.GameSound.SPINDASH_CHARGE);
@@ -140,14 +149,14 @@ final class GolfOnline implements AutoCloseable {
             var frame = paradise.presentation.GolfScene.withFinishFlag(
                     services.levelManager().captureScene(++revision, pose, services.camera().getWidth() / 2, 112), finishX, finishY, wave);
             room.publishView(new GolfPacket.ViewFrame(turn, revision, tick, SceneFrameCodec.encode(frame)));
-        } catch (IOException oversized) { error = "COURSE VIEW TOO LARGE"; room.close(); }
+        } catch (IOException oversized) { error = messages.text("error.view_too_large"); room.close(); }
     }
     void publish(long tick, ScenePresentationFrame recorded) {
         if (turn == null || !room.state().ready() || room.state().ended()) return;
         try {
             var frame = paradise.presentation.ShotReplay.revision(recorded, ++revision);
             room.publishView(new GolfPacket.ViewFrame(turn, revision, tick, SceneFrameCodec.encode(frame)));
-        } catch (IOException oversized) { error = "COURSE VIEW TOO LARGE"; room.close(); }
+        } catch (IOException oversized) { error = messages.text("error.view_too_large"); room.close(); }
     }
     void sound(long tick, String sound) { if (turn != null) room.cue(new GolfPacket.SoundCue(turn, ++cue, tick, sound)); }
     record GuideBasis(int centreX, int centreY, int angle, int rollOffset, int cameraX, int cameraY) { }

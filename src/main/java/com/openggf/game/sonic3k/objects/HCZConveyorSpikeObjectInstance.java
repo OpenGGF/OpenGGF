@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -30,7 +31,7 @@ import java.util.List;
  * {@code Map_HCZConveyorSpike}, {@code ArtTile_HCZSpikeBall}.</p>
  */
 public class HCZConveyorSpikeObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, RewindRecreatable, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
 
     private static final String ART_KEY = Sonic3kObjectArtKeys.HCZ_CONVEYOR_SPIKE;
 

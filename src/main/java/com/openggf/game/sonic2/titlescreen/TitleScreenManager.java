@@ -161,6 +161,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     private static final int CHOICES_X = 168;
     private static final int CHOICES_Y = 204;
     private final RowTap rowTap = new RowTap();
+    private boolean japaneseGraphics;
     private int titleSelection;
 
     @Override
@@ -390,6 +391,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     @Override
     public void initialize() {
         rowTap.clear();
+        japaneseGraphics = configuration().getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS);
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         clearCompetitionExitPalette();
         LOGGER.info("Initializing title screen");
@@ -479,9 +481,9 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         flashingStarSubState = 0; // animate first
         flashingStarWaitCounter = 4; // from disasm: Init sets counter=4 (first wait is shorter)
 
-        // Initialize logo top (non-Japanese = frame $A)
+        // Obj0E_LogoTop_Init (s2.asm:26658-26665) adds the TM piece overseas.
         logoTopSprite.active = true;
-        logoTopSprite.mappingFrame = 0x0A;
+        logoTopSprite.mappingFrame = japaneseGraphics ? 0x0A : 0x0B;
         logoTopSprite.x = 128 + 160;  // 128 + 320/2
         logoTopSprite.y = 128 + 104;
 
@@ -817,6 +819,14 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
     }
 
+    private void playTitleMusic() {
+        resolveTitleCharacters();
+        // The two resting poses also cover the skip-intro path.
+        TitleCharacterPresentation.playMusic(Sonic2Music.TITLE.id, false,
+                titleLead != null && titleLead.owns(TitlePart.BODY, 0x12) ? titleLead : null,
+                titleSidekick != null && titleSidekick.owns(TitlePart.BODY, 4) ? titleSidekick : null);
+    }
+
     private void updateSonic() {
         switch (sonicSubState) {
             case 0 -> { // Obj0E_Sonic_FadeInAndPlayMusic - wait until frame 56
@@ -825,7 +835,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
                     // Play title music
                     if (!musicPlaying) {
                         musicPlaying = true;
-                        GameServices.audio().playMusic(Sonic2Music.TITLE.id);
+                        playTitleMusic();
                     }
                 }
             }
@@ -1114,7 +1124,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         // Play title music if not already playing
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(Sonic2Music.TITLE.id);
+            playTitleMusic();
         }
 
         // Force palette re-upload to apply Sonic palette
@@ -1376,6 +1386,20 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
                         reusableDesc,
                         xOffset() + tx * 8,
                         ty * 8);
+            }
+        }
+        // SegaScreen (s2.asm:4149-4155), ObjB1_Init (s2.asm:78638-78643) and
+        // ObjB1_SubObjData (s2.asm:78751-78752) cover the SEGA trademark in Japan.
+        if (japaneseGraphics) {
+            SpriteMappingFrame cover = dataLoader.getSegaGiantSonicMappingFrame(4);
+            if (cover != null) {
+                SpritePieceRenderer.renderPieces(cover.pieces(), xOffset() + SCREEN_WIDTH / 2 + 84,
+                        SCREEN_HEIGHT / 2 - 24, TitleScreenDataLoader.ART_TILE_SEGA_LOGO + 2,
+                        0, false, false, (tile, hFlip, vFlip, palette, x, y) -> {
+                            reusableDesc.set(tile);
+                            gm.renderPatternWithId(TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + tile,
+                                    reusableDesc, x, y);
+                        });
             }
         }
         gm.flushPatternBatch();

@@ -9,6 +9,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.ZoneKey;
+import com.openggf.game.internal.HostedDataSelect;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.GameplayTeamAvailability;
 import com.openggf.game.patch.ModuleResolutionService;
@@ -42,7 +43,7 @@ public final class NativeDataSelectLaunchFlow {
     public static void launch(DataSelectAction action, EngineContext services, GameLoop loop, Host host) {
         SessionSaveRequests.flushPendingSaves();
         GameModule module = SessionManager.requireCurrentGameModule();
-        var hosted = module.getGameService(com.openggf.game.internal.HostedDataSelect.class);
+        var hosted = module.getGameService(HostedDataSelect.class);
         Map<String, Object> payload = null;
         if (hosted == null) {
             var saves = new SaveManager(SavePaths.root());
@@ -111,13 +112,35 @@ public final class NativeDataSelectLaunchFlow {
     }
 
     public static void loadAvailableTeams(DataSelectSessionController controller, String extraTeams) {
+        var registered = registeredTeams();
         if (CrossGameFeatureProvider.isActive()) {
             var donation = GameServices.crossGameFeatures();
-            controller.loadAvailableTeams(extraTeams,
+            controller.loadAvailableTeams(extraTeams, registered,
                     code -> CrossGameFeatureInternalAccess.allowsHostedDonorCharacter(donation, code));
         } else {
-            controller.loadAvailableTeams(extraTeams);
+            controller.loadAvailableTeams(extraTeams, registered, code -> true);
         }
+    }
+
+    private static List<SelectedTeam> registeredTeams() {
+        var world = SessionManager.getCurrentWorldSession();
+        // A hosted campaign takes its team from Game Setup, including on a fresh slot.
+        if (world == null || world.getGameModule().getGameService(HostedDataSelect.class) != null) {
+            return List.of();
+        }
+        var registry = world.getPlayableCharacterRegistry();
+        boolean allowSidekicks = GameplayTeamBootstrap.sidekicksAvailable(world.getGameModule());
+        List<SelectedTeam> teams = new ArrayList<>();
+        for (var definition : registry.definitions().values()) {
+            if (definition.key().isBuiltin()) continue;
+            String main = definition.key().persisted();
+            var partner = definition.defaultSidekick();
+            if (allowSidekicks && partner != null && registry.find(partner).isPresent()) {
+                teams.add(new SelectedTeam(main, List.of(partner.persisted())));
+            }
+            teams.add(new SelectedTeam(main, List.of()));
+        }
+        return teams;
     }
 
     public static List<String> stockCharacters(String game) {

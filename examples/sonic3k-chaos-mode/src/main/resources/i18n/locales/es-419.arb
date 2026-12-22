@@ -1,0 +1,224 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "prefs.error.unavailable": "Configuración no disponible: {status}",
+  "@prefs.error.unavailable": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "50490dcddb6c5350daf8e61a121c3f984d57a4dd0c582e27ffe3fcfd96fb9ac3",
+      "reviewed": false
+    }
+  },
+  "prefs.error.not_saved": "Configuración no guardada: {result}",
+  "@prefs.error.not_saved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2e8dc6b31e791993988e005178a4f42fda200bc70f9880d43cae8760c5393667",
+      "reviewed": false
+    }
+  },
+  "menu.notice.pause_back": "Elige Reanudar partida para aplicar la configuración.",
+  "@menu.notice.pause_back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "cb9baa2fdfa2a942bebdeff7b130b6a9099f0cb27e52fdfeda1d4b4c557d8886",
+      "reviewed": false
+    }
+  },
+  "menu.notice.added_one": "Agregado: {effect}",
+  "@menu.notice.added_one": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "dd493fdf1fd0ccab3d68c5acd6f8c1afa1bc41070656dabc015fdba27e5c1fcc",
+      "reviewed": false
+    }
+  },
+  "menu.notice.added_count": "{count, plural, one {Se agregó # efecto} other {Se agregaron # efectos}}",
+  "@menu.notice.added_count": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6a6cad172c8a1ce5dd24a39c0e232706394e6b91f1fee8c1f88eaa981dc9138c",
+      "reviewed": false
+    }
+  },
+  "menu.hint.search": "Escribe para buscar  Retroceso borrar  Enter listo",
+  "@menu.hint.search": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3e89dd0b765261708d25cf362f409a10a561c2301ee721308c1c534610c09243",
+      "reviewed": false
+    }
+  },
+  "menu.hint.list_add": "{confirm} agregar  {sideways} listas  {back} listo",
+  "@menu.hint.list_add": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "13cf57b6e3413ace0f1325aeb98d46bd7963e2b74c4d86ac024e980b9b3b43c6",
+      "reviewed": false
+    }
+  },
+  "menu.ctrl.add_shown": "AGREGAR VISIBLES",
+  "@menu.ctrl.add_shown": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "00b924b9aa8cfc2982f47fd1f868c2d0841e4ad83742b5b6e9a62d3753b58a13",
+      "reviewed": false
+    }
+  },
+  "menu.ctrl.add_all": "AGREGAR TODOS",
+  "@menu.ctrl.add_all": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "32b8d7b2ef167102d85170401bc383d9681091919485c71f8b5e5eb98c3a08ff",
+      "reviewed": false
+    }
+  },
+  "menu.ctrl_help.search_idle": "Presiona {confirm} y escribe parte del nombre de un efecto.",
+  "@menu.ctrl_help.search_idle": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8f0807b6d9d7b979b809185523dd419c51d63a54d2fce5f88a0f51e54125b00f",
+      "reviewed": false
+    }
+  },
+  "menu.ctrl_help.done": "Vuelve al menú de Caos. La configuración se guarda al iniciar o reanudar.",
+  "@menu.ctrl_help.done": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ba31d79c855437f0655ab921e5fe16ea17ac9f7746bc0ec48dd2e973feca3de0",
+      "reviewed": false
+    }
+  },
+  "sidegame.hint.rhythm": "PRESIONA A B C AL RITMO",
+  "@sidegame.hint.rhythm": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e287746de0ba80869a9a72843e17cffafcc2259b5e98744b2e9fe0efdfce3010",
+      "reviewed": false
+    }
+  },
+  "sidegame.hint.defence": "A B C: LANZAR RESORTES",
+  "@sidegame.hint.defence": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4cff471c20f8a79e896d76a94dd69a13db4dec21d3f27eec89fa5f94fc09eb9b",
+      "reviewed": false
+    }
+  },
+  "effect.spring-legs.name": "Piernas de resorte",
+  "@effect.spring-legs.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "05c6bdc3a14571a348502669ad3416081586359519b2a9c8c683f79f329f2b69",
+      "reviewed": false
+    }
+  },
+  "effect.ring-repulsion.name": "¡Huyan, anillos!",
+  "@effect.ring-repulsion.name": {
+    "x-openggf": {
+      "sourceHash": "5f6235c99c1fd6a74668a4bfda614351ad04b45eb2dce5b54f4aaf8827b2214d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "effect.super-springs.name": "Superresortes",
+  "@effect.super-springs.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ecab15a54c604a70c957f4f4aa7acca67614f4e18aef7db395dae106048a1d2e",
+      "reviewed": false
+    }
+  },
+  "effect.super-springs.description": "Los resortes te lanzan un 110-135% más fuerte. Sujétate bien.",
+  "@effect.super-springs.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a7ad0a0983e91879e74b1885c151fa7b902c62f1480f007e2c1959de584b20df",
+      "reviewed": false
+    }
+  },
+  "effect.gentle-springs.name": "Resortes dormidos",
+  "@effect.gentle-springs.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "67990a72c86d8a21857ee65025a93d72cfeddd9165f194ab3660da17b73dffb1",
+      "reviewed": false
+    }
+  },
+  "effect.gentle-springs.description": "Resortes cansados: 75-90% de fuerza. Las rutas obligatorias mantienen impulso suficiente.",
+  "@effect.gentle-springs.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eaa577a0b44f37afcc73ae57b9998725178308e97922e22727edbd00849682d6",
+      "reviewed": false
+    }
+  },
+  "effect.shoe-delivery.name": "Entrega de tenis",
+  "@effect.shoe-delivery.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "86733461b7afdf063ea2ecce76c862931ae7d20ab597eb34192d16f011e8480c",
+      "reviewed": false
+    }
+  },
+  "effect.shoe-delivery.description": "Un par gratis de tenis de velocidad. A correr.",
+  "@effect.shoe-delivery.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c323fd3f16861582b95c5529700cd6b7ba93a01b0fd163a47fe491d041e9ac6f",
+      "reviewed": false
+    }
+  },
+  "effect.shield-beat.description": "Presiona A, B o C al compás de los escudos para ganar un respiro del Caos.",
+  "@effect.shield-beat.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bbe46b214ee02d79b86924b1bfedb5b1aba4c58dd06287b5cc90a9ecf74b62fe",
+      "reviewed": false
+    }
+  },
+  "effect.badnik-defence.description": "Lanza resortes por los carriles antes de que lleguen los badniks. Así ganas un respiro.",
+  "@effect.badnik-defence.description": {
+    "x-openggf": {
+      "sourceHash": "709fb175dfa2dac649cb7a60084f6639ebe6b8eac4697b81dcdcb1c5a6b0a7a1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "mutator.spring-response.title": "Caos: Respuesta de resortes",
+  "@mutator.spring-response.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "160b9c744586161d6a1886cb2f6febdcb9f7b62e9edfdd77def3e0ec6a164832",
+      "reviewed": false
+    }
+  },
+  "mutator.spring-response.kind.choice.strong": "Resortes fuertes",
+  "@mutator.spring-response.kind.choice.strong": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2d60c30de0025719d667730eb34d34404974fc4bcede063acd4f6482a2dc11f2",
+      "reviewed": false
+    }
+  },
+  "mutator.spring-response.kind.choice.weak": "Resortes suaves",
+  "@mutator.spring-response.kind.choice.weak": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2e43b91657649361eb2bcd1cdf595e35aa347545100fbe0169a478528513bbfb",
+      "reviewed": false
+    }
+  },
+  "mutator.power-up.kind.choice.speed-shoes": "Tenis de velocidad",
+  "@mutator.power-up.kind.choice.speed-shoes": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2dce158df8af0b25a190e0439ae26d05f6e9e6356dc3bc91cbde7c66c43689cb",
+      "reviewed": false
+    }
+  }
+}

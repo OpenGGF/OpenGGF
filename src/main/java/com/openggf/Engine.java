@@ -196,6 +196,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private record EditorQuitView(GameMode mode, Camera camera, short x, short y, short renderX, short renderY) { }
 	// Authored native 6x8 glyphs keep transport and trace details readable at 320x224.
 	private final PixelFontTextRenderer traceHudTextRenderer = PixelFontTextRenderer.compactMenu();
+	private final DisplayHotkeyToasts displayProfileToasts = new DisplayHotkeyToasts();
+	private final DisplayHotkeyToasts displayShaderToasts = new DisplayHotkeyToasts();
 	private final PixelFontTextRenderer menuOverlayTextRenderer = PixelFontTextRenderer.menu();
 	private final TouchControlsRenderer touchControlsRenderer = new TouchControlsRenderer();
 	private static final int ESCAPE_TOAST_REST_Y = 6;
@@ -519,6 +521,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public com.openggf.stageplay.StageplayGround.Report ground(com.openggf.stageplay.StageplayDocument document, Path root, int frame, com.openggf.stageplay.StageplayGround.Batch batch) throws IOException { return stageplaySession.ground(document,root,frame,batch); }
 			public java.util.List<com.openggf.stageplay.runtime.StageplayObjectInspection> objectInspection() { return stageplaySession.objectInspection(); }
 			public void refreshResources() { stageplaySession.release(); }
+			public void useStaging(com.openggf.stageplay.StageplayStaging staging) { stageplaySession.useStaging(staging); }
 			public void play(com.openggf.stageplay.StageplayDocument document, Path root, int frame) throws IOException { stageplaySession.play(document, root, frame); }
 			public void present(com.openggf.stageplay.StageplayDocument document, int frame) { stageplaySession.present(document, frame); }
 			public void stop() { stageplaySession.stop(); }
@@ -596,11 +599,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
                 .setHostActions(this::toggleEditorPlaytestMode, this::startGameplayFromBeginning);
 		// The host's playtest actions above already reach a project's playtests; the menu lists files only.
 		var editorCommands = new ArrayList<>(editorProjects.fileCommands());
-		editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand("Import content", this::openContentImport));
+		editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.import_content"), this::openContentImport));
 		var editorPalette = com.openggf.editor.EditorCommandPalette.forController(levelEditorController);
 		editorPalette.setWorkspaceCommands(java.util.List.of(
-				new com.openggf.editor.EditorCommandPalette.HostCommand("Stageplay workspace", "F4", stageplay::activate),
-				new com.openggf.editor.EditorCommandPalette.HostCommand("Route tapes workspace", routeTapes::activate)));
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.stageplay_workspace"), "F4", stageplay::activate),
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate)));
 		editorPalette.setHostCommands(editorCommands);
 		editorPalette.setExitAction(this::requestEditorExit);
 
@@ -796,6 +799,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		stageplayWindowController = new StageplayWindowController(window);
 		window.applyDisplayMode(com.openggf.configuration.DisplaySettingsTrial.forConfig(configService).windowMode());
 		window.show();
+		DisplayDriverDiagnostics.reportCurrent(LOGGER, displayProfileToasts);
 
 		try {
 			initializePresentationGraphics();
@@ -807,8 +811,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		initializeWindowInput();
 		installEditorTextInputCallback();
 
-		gameLoop.modSceneHost.installClipboardPlatform(
-				com.openggf.mods.scene.host.SceneClipboardPlatform.forWindow(window));
+		gameLoop.modSceneHost.installWindow(window);
 
 		var framebuffer = window.framebufferSize();
 		windowWidth = framebuffer.width();
@@ -1389,7 +1392,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void startDisplayShaderPackDownload() {
 		if (!PlatformRuntime.capabilities().shaderDownloads()) return;
 		if (displayShaderPackDownloadInProgress) {
-			displayShaderPackStatus = "Libretro GLSL: already downloading";
+			displayShaderPackStatus = com.openggf.i18n.UiMessages.text("menu.shader_pack.already_downloading");
 			return;
 		}
 
@@ -1397,12 +1400,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			shaderRoot = PlatformRuntime.storage().runtimePath(configService.getString(SonicConfiguration.DISPLAY_SHADER_LIBRARY_ROOT));
 		} catch (RuntimeException e) {
-			displayShaderPackStatus = "Libretro GLSL failed: invalid shader root";
+			displayShaderPackStatus = com.openggf.i18n.UiMessages.text("menu.shader_pack.invalid_root");
 			return;
 		}
 
 		displayShaderPackDownloadInProgress = true;
-		displayShaderPackStatus = "Libretro GLSL: checking";
+		displayShaderPackStatus = com.openggf.i18n.UiMessages.text("menu.shader_pack.checking");
 		Thread downloaderThread = new Thread(() -> {
 			try {
 				RetroArchGlslShaderPackDownloader.InstallResult result =
@@ -1410,11 +1413,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 								shaderRoot,
 								this::updateDisplayShaderPackProgress);
 				displayShaderPackStatus = result.downloaded()
-						? "Libretro GLSL: installed"
-						: "Libretro GLSL: up to date";
+						? com.openggf.i18n.UiMessages.text("menu.shader_pack.installed")
+						: com.openggf.i18n.UiMessages.text("menu.shader_pack.up_to_date");
 				displayShaderPackRescanRequested = true;
 			} catch (RetroArchGlslShaderPackDownloader.ShaderPackDownloadException e) {
-				displayShaderPackStatus = "Libretro GLSL failed: " + e.reason();
+				displayShaderPackStatus = com.openggf.i18n.UiMessages.text("menu.shader_pack.failed", Map.of("reason", String.valueOf(e.reason())));
 				LOGGER.log(java.util.logging.Level.WARNING, "Libretro GLSL shader pack download failed", e);
 			} catch (LinkageError e) {
 				displayShaderPackStatus = "Libretro GLSL: downloader unavailable";
@@ -1433,14 +1436,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			long total,
 			String detail) {
 		displayShaderPackStatus = switch (stage) {
-			case CHECKING -> "Libretro GLSL: checking";
+			case CHECKING -> com.openggf.i18n.UiMessages.text("menu.shader_pack.checking");
 			case DOWNLOADING -> total > 0
-					? "Libretro GLSL: downloading " + Math.min(100, (completed * 100 / total)) + "%"
-					: "Libretro GLSL: downloading";
-			case EXTRACTING -> "Libretro GLSL: extracting " + completed;
+					? com.openggf.i18n.UiMessages.text("menu.shader_pack.downloading_percent", Map.of("percent", Math.min(100, (completed * 100 / total))))
+					: com.openggf.i18n.UiMessages.text("menu.shader_pack.downloading");
+			case EXTRACTING -> com.openggf.i18n.UiMessages.text("menu.shader_pack.extracting", Map.of("count", completed));
+			// The downloader's completion detail is an exact path or state token.
 			case COMPLETE -> detail == null || detail.isBlank()
-					? "Libretro GLSL: complete"
-					: "Libretro GLSL: " + detail;
+					? com.openggf.i18n.UiMessages.text("menu.shader_pack.complete")
+					: com.openggf.i18n.UiMessages.text("menu.shader_pack.complete_detail", Map.of("detail", detail));
 		};
 	}
 
@@ -2239,7 +2243,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			com.openggf.level.LevelSceneActAccess.prepareSpawn(levelManager,
 					java.util.OptionalInt.of(spawn.x()), java.util.OptionalInt.of(spawn.y()));
 			loadEditorHostedPlaytest(gameplay, session.zone(), session.act(), false, reason -> {
-				try { showNativeEditor(); levelEditorController.setStatus("Playtest finished: " + reason); }
+				try { showNativeEditor(); levelEditorController.setStatus(playtestFinished(reason)); }
 				catch (RuntimeException failure) { reportEditorProjectFailure(failure); }
 			});
 		} catch (IOException | RuntimeException failure) {
@@ -2455,7 +2459,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		initializeGameplayRuntime(gameplay, false);
 		levelManager.setEditorSaveManager(null);
 		loadEditorHostedPlaytest(gameplay, module.launchZone(), module.launchAct(), true, reason -> {
-				try { showEditorProject(document); levelEditorController.setStatus("Playtest finished: " + reason); }
+				try { showEditorProject(document); levelEditorController.setStatus(playtestFinished(reason)); }
 				catch (IOException | RuntimeException failure) { reportEditorProjectFailure(failure); }
 			});
 		} catch (IOException | RuntimeException failure) {
@@ -2487,9 +2491,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		gameLoop.setGameMode(GameMode.LEVEL);
 	}
 
+	/** Editor status after a hosted playtest returns, keyed on the run's end reason, never its label. */
+	private static String playtestFinished(com.openggf.mods.run.RunEndReason reason) {
+		return com.openggf.i18n.UiMessages.text("editor.host.playtest_finished", Map.of("reason", switch (reason) {
+			case ACT_COMPLETED -> "act_completed"; case LEFT -> "left"; case ABORTED -> "aborted"; case LOAD_FAILED -> "load_failed";
+		}));
+	}
+
 	private void reportEditorProjectFailure(Throwable failure) {
 		LOGGER.warning("Editor project: " + failure.getMessage());
-		levelEditorController.setStatus("Project error: " + failure.getMessage());
+		levelEditorController.setStatus(com.openggf.i18n.UiMessages.text("editor.host.project_error", Map.of("error", String.valueOf(failure.getMessage()))));
 		if (getCurrentGameMode() == GameMode.EDITOR || getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
 				|| getCurrentGameMode() == GameMode.LEVEL) {
 			editorProjects.openMenu(); editorProjects.menu().report(failure);
@@ -2647,7 +2658,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						|| !MULTIPLAYER_MOD_ID.equals(entry.ownerModId())).toList() : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
-		for (var entry : titleEntries) extraLabels.add(entry.label());
+		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
 		if (!extraLabels.isEmpty()) {
 			screen.setTitleEntries(extraLabels, !extras.isEmpty(), (games, index) -> {
 				if (index < extras.size()) gameLoop.requestNativeExtraOpen(extras.get(index));
@@ -2682,7 +2693,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						|| descriptor.containsCode() && !trusted.contains(manifest.id())
 						|| rejected.contains(manifest.id()) || failed.contains(manifest.id())
 						|| disabled.contains(manifest.id())) continue;
-				gameNames.add(manifest.name());
+				gameNames.add(descriptor.displayName());
 			}
 			names.put(game, List.copyOf(gameNames));
 		}
@@ -2727,7 +2738,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						"Failed to inspect standalone Continue slot for " + owner, failure);
 			}
 			entries.add(new com.openggf.game.MasterTitleEntry.Standalone(
-					owner, descriptor.manifest().name(), canContinue));
+					owner, descriptor.displayName(), canContinue));
 		}
 		return List.copyOf(entries);
 	}
@@ -2908,8 +2919,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
         var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(spec.gameId());
         if (hosted.isPresent()) {
             try {
-                var opened = hostedMediaLaunch.open(hosted.get(), configService,
-                        com.openggf.game.save.SavePaths.root());
+                var opened = hostedMediaLaunch.openSession(hosted.get(), configService);
                 rootModule = opened.module();
                 dataSource = opened.source();
             } catch (IOException e) {
@@ -4379,10 +4389,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void renderDisplayColorProfileNotification() {
-		String text = displayInterpolationController != null ? displayInterpolationController.notificationText() : null;
-		if (text == null && displayColorProfileController != null) {
-			text = displayColorProfileController.notificationText();
+		var notice = displayInterpolationController != null ? displayInterpolationController.notice() : null;
+		if (notice == null && displayColorProfileController != null) {
+			notice = displayColorProfileController.notice();
 		}
+		String text = displayProfileToasts.text(notice);
 		if (text == null) {
 			return;
 		}
@@ -4397,7 +4408,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (displayShaderController == null) {
 			return;
 		}
-		String text = displayShaderController.notificationText();
+		String text = displayShaderToasts.text(displayShaderController.notice());
 		if (text == null) {
 			return;
 		}
@@ -4667,18 +4678,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private String contentImportBlockedReason() {
 		if (editorProjects.menu().isOpen() || editorQuitView != null)
-			return "Finish the current project dialog before importing content.";
+			return com.openggf.i18n.UiMessages.text("import.blocked.project_dialog");
 		if (displayShaderPickerController != null && displayShaderPickerController.isOpen())
-			return "Close the display shader picker before importing content.";
+			return com.openggf.i18n.UiMessages.text("import.blocked.shader_picker");
 		if (contentImportScreen.isOpen()) return null;
-		if (graphicsManager.getFadeManager().isActive()) return "Wait for the screen transition before importing content.";
+		if (graphicsManager.getFadeManager().isActive()) return com.openggf.i18n.UiMessages.text("import.blocked.transition");
 		if (getCurrentGameMode() == GameMode.EDITOR) {
 			editorInputHandler.finishPendingEdits();
 			return null;
 		}
 		if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN && ModSubsystem.current().policy().mayImportMods()
 				&& TitleContentImportAccess.acceptsDrop(masterTitleScreen)) return null;
-		return "Return to the master title or editor and close other dialogs to import content.";
+		return com.openggf.i18n.UiMessages.text("import.blocked.other_screen");
 	}
 
 	private boolean globalShortcutInputClaimed() {

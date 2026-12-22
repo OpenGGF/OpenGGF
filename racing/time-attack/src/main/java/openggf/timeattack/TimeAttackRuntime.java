@@ -118,6 +118,11 @@ public final class TimeAttackRuntime implements RunHost {
         return RaceProgressEstimate.progress(ordinal, x, levelWidth, geometry.wrapWidthPx(), geometry.lapLineX());
     }
     private openggf.timeattack.mp.RaceLobbyScreen.RaceMenu liveRaceMenu;
+    private com.openggf.mods.ModMessages messages;
+
+    public void setMessages(com.openggf.mods.ModMessages messages) {
+        this.messages = messages;
+    }
     private CompetitionHudState.SwapNotice swapNotice = CompetitionHudState.SwapNotice.none();
     private final java.util.Map<Long, String> swapPartners = new java.util.HashMap<>();
     private final java.util.Set<Long> queuedSwaps = new java.util.HashSet<>();
@@ -633,7 +638,7 @@ public final class TimeAttackRuntime implements RunHost {
                 launch.arena() ? attempt.lapFrames() : new int[0]);
         GhostStore.SaveResult result=store.saveBest(new GhostRecording(header,capture.toFrameData()),inputRecording);
         newBest=result.saved();
-        saveNotice=result.notice();
+        saveNotice=result.localizedNotice(messages);
     }
 
     public CompetitionHudState competitionHudState() {
@@ -743,7 +748,7 @@ public final class TimeAttackRuntime implements RunHost {
         // Arenas give Start to the host: a room's race menu, or a solo arena's restart/leave menu.
         if ((competition() || soloArena()) && input.input() != null) {
             if (input.input().menuStart() || input.keyPressed(com.openggf.mods.scene.SceneKeys.ESCAPE)) {
-                if (liveRaceMenu == null) liveRaceMenu = new openggf.timeattack.mp.RaceLobbyScreen.RaceMenu(soloArena());
+                if (liveRaceMenu == null) liveRaceMenu = new openggf.timeattack.mp.RaceLobbyScreen.RaceMenu(soloArena(), messages);
                 else if (liveRaceMenu.update(false, false, false, true)
                         == openggf.timeattack.mp.RaceLobbyScreen.RaceMenu.Outcome.CLOSE) liveRaceMenu = null;
             } else if (liveRaceMenu != null) {
@@ -864,7 +869,7 @@ public final class TimeAttackRuntime implements RunHost {
         // A round's count also runs over the title card, when the run takes no steps: sound each
         // digit as it is drawn. Only a released step (admitStep) says go.
         countdownCues.observe(launch == null ? null : launch.gameId(), shownCountdownDigit(), false);
-        TimeAttackHud.draw(canvas, hudState());
+        TimeAttackHud.draw(canvas, hudState(), messages);
         if (companion != null) {
             companion.drawOverlay(canvas, levelWidth, localCentreX);
         }

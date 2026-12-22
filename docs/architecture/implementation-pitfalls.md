@@ -1439,6 +1439,13 @@ Defer sink replacement requested inside `accept()` until the producer finishes
 its frame's capture/history boundary. Origin: Sitar Hero matched baseline/current
 allocation check and speaker-failure lifecycle, 2026-10-06.
 
+**Check the allocation counter on its own.** A warmed cursor loop can still
+cross a compilation threshold in the JDK's allocation counter. On Temurin
+25.0.5.1+2, two consecutive reads with no work between them could differ by
+896 bytes. Use the [counter probe and interpreter control](validation/audio/2026-12-17-openal-cursor-allocation.md)
+before attributing a fixed byte count to the sink. Keep the zero-byte budget
+and check that one deliberate allocation fails it.
+
 **External audio clocks are not rewind frame numbers.** GameLoop's audio clock
 continues through title/fade intervals while live rewind records gameplay only
 and resets its origin on level loads. `recordExternalStep` must observe the
@@ -1520,6 +1527,16 @@ large-jump reseed when the wrap lands on a lag frame (2026-09-16 AIZ2 forest
 regression). The `$200` wrap equals the 64-tile plane width, so a retained
 scroll register still aliases onto the same ring cells.
 
+**Bind changing tiles when preparing the sprite table.** A private atlas
+range prevents collisions with other owners. The same owner can still reuse
+it before the previous table reaches the screen. In Tractor Factor, changing
+which cells held exhaust moved the wheels into the wrong strips on Doomsday.
+Bind the mapping's used cells with `SpritePresentationRenderer.bindPatternBank`
+before submitting its pieces. Compare the pixels with the pose that supplied
+the published mapping. The current gameplay step can already be drawing a
+different pose. [The alternating silhouette check](validation/levels/s3k-ddz.md#hosted-player-in-flight)
+caught the mixture even when repeated draws of the same frame were identical.
+
 **Rewind DMA history is not current pattern memory.** LRZ Act2's first rewind
 restored old miniboss pixels over PLC `$30` even though the seamless load had
 installed the correct spike-ball/flame art. KosM's last-written payload was
@@ -1528,6 +1545,14 @@ same addresses. Capture the live image of tracked ranges; retain the requested
 logical image while a physical restore is deferred. A snapshot graph comparison
 alone missed this because both graphs retained the same stale journal. Check
 actual pattern pixels and rendered consumers after restore as well (2026-09-24).
+
+**Journal only the tiles a load writes.** A level can start with a larger
+pattern bank than it has on a return load. Padding an overlay to the end of
+the first bank can put the next level's sprite cache in the restore range.
+Native widescreen prepares offscreen objects inside a snapshot and restore
+even when live rewind is off. Check the [Angel Island return from Blue
+Spheres](validation/levels/s3k-aiz1-sonic.md#ring-visibility-after-blue-spheres)
+for a pixel test that catches this.
 
 **Private palette residency is not retained SAT state.** Chaos donor objects
 keep native palette bits in published `Tile` records. Adding a private GPU bank

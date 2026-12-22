@@ -30,6 +30,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.DamageCause;
 import com.openggf.game.ShieldType;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.Knuckles;
@@ -128,6 +129,62 @@ final class ObjectTouchResponseController {
             pair.bufferA.remove(object);
             pair.bufferB.remove(object);
         }
+    }
+
+    /**
+     * One live native touch box, as the main player's next touch pass would read it: the object,
+     * its ROM-centre box (width/height radii from the game's touch table), the decoded category
+     * and the collision property byte (nonzero on a multi-hit boss body).
+     */
+    record LiveTouchBox(ObjectInstance object, int x, int y, int widthRadius, int heightRadius,
+            TouchCategory category, int property) { }
+
+    /**
+     * Read-only view of the main player's live touch boxes, with the scan's own admission gates
+     * (suspension, contact policy, per-frame skip, actor profile, render bit). Objects whose
+     * collision flags are zero (a boss in its post-hit invulnerability, an inactive part) are
+     * absent. Nothing is dispatched or recorded.
+     */
+    List<LiveTouchBox> liveTouchBoxes(PlayableEntity player) {
+        List<LiveTouchBox> out = new java.util.ArrayList<>();
+        var host = objectManager.services().gameModule();
+        boolean requiresObjectRenderBit = host == null || host.getPolicies() == null
+                || host.getPolicies().rules().objectInteraction() == null
+                || host.getPolicies().rules().objectInteraction().touchScanRequiresObjectRenderBit();
+        var policies = com.openggf.game.mutators.NativeObjectPolicyAccess.port(objectManager.services());
+        for (ObjectInstance instance : objectManager.getTouchResponseObjects()) {
+            if (instance == null || objectCallbacks.call(instance, instance::isDestroyed)) continue;
+            if (ObjectDirectionAccess.suspended(objectManager, instance)) continue;
+            if (player != null && policies != null && !policies.permitsContact(instance, player)) continue;
+            if (objectCallbacks.call(instance, instance::isSkipTouchThisFrame)) continue;
+            TouchResponseProvider provider = (TouchResponseProvider) instance;
+            TouchResponseProvider.TouchRegion[] regions = objectCallbacks.call(instance, provider::getMultiTouchRegions);
+            TouchResponseProfile profile = regions != null
+                    ? objectCallbacks.call(instance, () -> provider.getTouchResponseProfile(true))
+                    : objectCallbacks.call(instance, provider::getTouchResponseProfile);
+            if (!isCandidateForActor(false, profile)) continue;
+            if (requiresObjectRenderBit && profile.requiresRenderFlagForTouch()
+                    && instance instanceof AbstractObjectInstance aoi
+                    && !objectCallbacks.call(instance, aoi::isOnScreenForTouch)) continue;
+            int property = objectCallbacks.call(instance, provider::getCollisionProperty) & 0xFF;
+            if (regions != null) {
+                for (var region : regions) {
+                    int flags = region.collisionFlags() & 0xFF;
+                    if (flags == 0) continue;
+                    out.add(new LiveTouchBox(instance, region.x(), region.y(),
+                            table.getWidthRadius(flags & 0x3F), table.getHeightRadius(flags & 0x3F),
+                            decodeCategory(flags, profile), property));
+                }
+                continue;
+            }
+            int flags = objectCallbacks.call(instance, provider::getCollisionFlags) & 0xFF;
+            if (flags == 0) continue;
+            out.add(new LiveTouchBox(instance, objectCallbacks.call(instance, instance::getCollisionX),
+                    objectCallbacks.call(instance, instance::getCollisionY),
+                    table.getWidthRadius(flags & 0x3F), table.getHeightRadius(flags & 0x3F),
+                    decodeCategory(flags, profile), property));
+        }
+        return out;
     }
 
     boolean hadSpecialTouchThisFrame(PlayableEntity player) {
@@ -1183,7 +1240,7 @@ final class ObjectTouchResponseController {
     private void handleTouchResponse(PlayableEntity player, ObjectInstance instance,
             TouchResponseListener listener, TouchResponseResult result, TouchResponseProfile profile,
             int resolvedTouchY) {
-        if (player == null) {
+        if (player == null || HostedPlayerBoost.breakSpikes(player, instance)) {
             return;
         }
         if (listener != null) {
@@ -1259,7 +1316,7 @@ final class ObjectTouchResponseController {
                         boolean isNowDestroyed = instance instanceof AbstractObjectInstance postAoi
                                 && postAoi.isDestroyed();
                         if (isNowDestroyed) {
-                            applyEnemyBounce(player, resolvedTouchY);
+                            if (!HostedPlayerBoost.attacking(player)) applyEnemyBounce(player, resolvedTouchY);
                             if (homing != null) homing.afterAttack(player, instance, false);
                         }
                     }
@@ -1453,6 +1510,7 @@ final class ObjectTouchResponseController {
         if (player == null) {
             return false;
         }
+        if (result.category() == TouchCategory.ENEMY && HostedPlayerBoost.attacking(player)) return true;
         Boolean raw = com.openggf.sprites.playable.PlayableSpriteInternalAccess.nativeSecondaryInvincibility(player);
         if (raw != null) {
             // Touch_Enemy (s2.asm:85479-85486): global powered form and time are not this bit.

@@ -40,13 +40,13 @@ final class GlfwHostWindow implements HostWindow {
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
         WindowIconLoader.applyWindowClassHints();
-        handle = glfwCreateWindow(width, height, title, 0, 0);
-        if (handle == 0) throw new IllegalStateException("Failed to create the GLFW window");
+        handle = DesktopGlProfile.createCoreWindow(width, height, title);
+        if (handle == 0) {
+            DesktopGlProfile minimum = DesktopGlProfile.MINIMUM;
+            throw new IllegalStateException("Failed to create the game window. OpenGGF requires OpenGL "
+                    + minimum.major() + "." + minimum.minor() + " core or later.");
+        }
         WindowIconLoader.apply(handle);
         glfwSetDropCallback(handle, (window, count, names) -> {
             var paths = new ArrayList<String>(Math.min(count, 16));
@@ -109,6 +109,8 @@ final class GlfwHostWindow implements HostWindow {
     @Override public void requestExit() { glfwSetWindowShouldClose(handle, true); }
     @Override public boolean focused() { return glfwGetWindowAttrib(handle, GLFW_FOCUSED) == GLFW_TRUE; }
     @Override public boolean iconified() { return glfwGetWindowAttrib(handle, GLFW_ICONIFIED) == GLFW_TRUE; }
+    @Override public boolean namesKeys() { return true; }
+    @Override public String keyName(int key) { return glfwGetKeyName(key, 0); }
     @Override public String readClipboard() { return glfwGetClipboardString(handle); }
     @Override public boolean writeClipboard(String text) { return writeClipboard(handle, text); }
 

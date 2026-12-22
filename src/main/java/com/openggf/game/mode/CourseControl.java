@@ -47,7 +47,14 @@ public final class CourseControl {
         if (frameClosed || !context.isGameplayRuntimeReady())
             throw new IllegalStateException("Controlled frame capability is closed");
     }
-    void closeFrame() { frameClosed = true; }
+    void closeFrame() {
+        frameClosed = true;
+        if (directedAttacker != null) {
+            com.openggf.sprites.playable.PlayableSpriteInternalAccess.setDirectedAttack(directedAttacker, false);
+            directedAttacker = null;
+        }
+    }
+    private AbstractPlayableSprite directedAttacker;
 
     /** Characters typed this row through the operating system's text input (layout- and
      * Shift-aware, control characters omitted); consuming empties the row's text. Empty when the
@@ -300,6 +307,96 @@ public final class CourseControl {
         if (value < Short.MIN_VALUE || value > 0xffff) {
             throw new IllegalArgumentException("Directed " + field + " is outside native 16-bit coordinates");
         }
+    }
+
+    /** How a live native touch box treats the main player. */
+    @ModApi
+    public enum TouchRole {
+        /** A multi-hit boss body or weak point: a rolling attack lands one hit; other contact hurts. */
+        BOSS,
+        /** An ordinary enemy: a rolling attack destroys it; other contact hurts. */
+        BADNIK,
+        /** Harmful on any contact. */
+        HAZARD
+    }
+
+    /**
+     * One live native touch box near the main player. {@code x}/{@code y} are the ROM-centre of the
+     * box and the radii come from the game's touch size table; {@code slot} is the object's native
+     * slot ({@code -1} for an unslotted object).
+     */
+    @ModApi
+    public record TouchBox(int slot, TouchRole role, int x, int y, int widthRadius, int heightRadius) { }
+
+    /**
+     * The live native touch boxes the main player's next touch pass would read, with that scan's
+     * own gates and category decode. Objects whose collision flags are clear (a boss during its
+     * post-hit invulnerability, a part that is not yet active) are absent, as are special touches
+     * (rings, pickups). Read only: nothing is dispatched.
+     */
+    public java.util.List<TouchBox> touchBoxes() {
+        requireFrame();
+        var out = new java.util.ArrayList<TouchBox>();
+        for (var box : com.openggf.level.objects.ObjectManagerInternalAccess.liveTouchBoxes(
+                context.getLevelManager().getObjectManager(), player())) {
+            TouchRole role = switch (box.category()) {
+                case BOSS -> TouchRole.BOSS;
+                case ENEMY -> box.property() != 0 ? TouchRole.BOSS : TouchRole.BADNIK;
+                case HURT -> TouchRole.HAZARD;
+                default -> null;
+            };
+            if (role == null) continue;
+            int slot = box.object() instanceof com.openggf.level.objects.AbstractObjectInstance object
+                    ? object.getSlotIndex() : -1;
+            out.add(new TouchBox(slot, role, box.x(), box.y(), box.widthRadius(), box.heightRadius()));
+        }
+        return java.util.List.copyOf(out);
+    }
+
+    /**
+     * A live boss as its own routine counts it: remaining hits, its defeat flag, whether its
+     * native defeat presentation (explosions, escape) is still playing, and whether its own state
+     * accepts a player attack this row ({@code attackReady}: false during its post-hit
+     * invulnerability, entry, escape or any phase in which its routine turns collision off), and
+     * which attack its routine is running ({@code attackCycle}: changes when a new attack begins).
+     */
+    @ModApi
+    public record BossState(int slot, int x, int y, int hitsRemaining, boolean defeated, boolean defeatPlaying,
+            boolean attackReady, int attackCycle) { }
+
+    /** Every live object that reports boss hit points, in native slot order. */
+    public java.util.List<BossState> bosses() {
+        requireFrame();
+        var out = new java.util.ArrayList<BossState>();
+        for (var object : context.getLevelManager().getObjectManager().getActiveObjects()) {
+            if (object.isDestroyed() || !(object instanceof com.openggf.level.objects.observe.HitPointSource hits)
+                    || !(object instanceof com.openggf.level.objects.AbstractObjectInstance body)
+                    || !(object instanceof com.openggf.level.objects.boss.AbstractBossInstance
+                            || object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation)) continue;
+            boolean playing = object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation owner
+                    && owner.playingDefeat();
+            var boss = object instanceof com.openggf.level.objects.boss.AbstractBossInstance b ? b : null;
+            boolean ready = boss != null && !hits.defeated() && boss.acceptsPlayerAttack();
+            out.add(new BossState(body.getSlotIndex(), body.getX(), body.getY(),
+                    hits.hitsRemaining(), hits.defeated(), playing, ready, boss != null ? boss.attackCycle() : 0));
+        }
+        out.sort(java.util.Comparator.comparingInt(BossState::slot));
+        return java.util.List.copyOf(out);
+    }
+
+    /**
+     * Arms one directed attack for this row's native step. A controller that holds the main
+     * player (object control) and has placed him in a rolling attack pose lets him take part
+     * in that step's touch pass and solid contacts: an attack on a boss or enemy resolves through
+     * the target's own native response (its hit handling, invulnerability, hit count and
+     * rebound), while harmful contact treats him as invulnerable. The arming ends when this row closes; a held
+     * row (no native step) has no effect.
+     */
+    public void directAttack() {
+        requireFrame();
+        var p = player();
+        com.openggf.sprites.playable.PlayableSpriteInternalAccess.setDirectedAttack(p, true);
+        directedAttacker = p;
     }
 
     /** Consumes a pending initial card request; an already active native overlay finishes through controlled rows. */

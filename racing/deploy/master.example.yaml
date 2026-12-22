@@ -1,7 +1,13 @@
 # Copy outside the source checkout and mount at /config/master.yaml.
+#
+# Launch mode: casual RELAY rooms with Quick Chat and no verifier workers.
+# Verifier registration stays disabled while neither verifierRegistrationToken nor
+# verifierRegistrationTokenFile is set. Add one only on an isolated verification
+# pilot master (README "Optional verification workers").
 port: 27900
 tlsCertPath: /config/fullchain.pem
 tlsKeyPath: /run/secrets/tls_key
+# Loopback tests only. A public master always terminates TLS itself.
 plaintextForTest: false
 # Maximum player communication in master-hosted relay rooms; owners may restrict further.
 # FULL_CHAT permits typed and quick messages; QUICK_CHAT permits quick messages only.
@@ -9,11 +15,21 @@ chatModeLimit: QUICK_CHAT
 dbPath: master-identities.db
 adminPort: 27901
 adminTokenFile: /run/secrets/admin_token
-verifierRegistrationTokenFile: /run/secrets/verifier_registration_token
+# Trust thresholds keep their defaults (48 hours and 10 clean rounds to host).
+# Admit the first host with `racing-server host-admission`, never by lowering them.
 
 # Blank means clients resolve recording upload paths against their master URL.
 # If overridden, use a public HTTPS URL reachable by players, never a Docker name.
 publicBaseUrl: ""
+# Official rooms (README "Official rooms"): public relay rooms the master runs itself, with
+# no player host. The fingerprint must match the players' build and ROM; compute it with
+# `racing-server fingerprint <rom>`. Or keep the list in its own file: officialRoomsFile.
+# officialRooms:
+#   - id: s1-classics
+#     name: Sonic 1 Classics
+#     game: s1
+#     tracks: ["s1:0:0", "s1:1:0", "s1:2:0"]
+#     determinismFingerprint: "0.8.0:afc7"
 verifierStaleSeconds: 120
 verifierLeaseSeconds: 300
 maxRecordingStorageBytes: 536870912

@@ -24,8 +24,12 @@ public final class World {
     public int hp=100,maxHp=100,mana=100,slot,quest,wardens,kills,blocksPlaced,woodChopped,
             invulnerable,actionCooldown,healCooldown,respawns,aimX,aimY,miningX=-1,miningY=-1,mining;
     public boolean grounded, facingLeft, won;
-    public String notice="Welcome to the frontier. Chop a tree to begin.";
+    public String notice="notice.welcome";
+    public Notice noticeData=new Notice("notice.welcome");
     public int noticeTicks=300;
+    public record Notice(String key,Content.Item item,int arg) {
+        public Notice(String key){this(key,null,0);}
+    }
     public record Input(int move,boolean jump,boolean drop,boolean jumpHeld) {
         public Input(int move,boolean jump,boolean drop){this(move,jump,drop,jump);}
     }
@@ -47,8 +51,14 @@ public final class World {
         public double x,y,vx,vy;
         public int color,life=30;
         public String text;
+        public Content.Item lootItem;
+        public int lootAmount;
+        public boolean healed;
         public Particle(double x,double y,double vx,double vy,int color,String text) {
             this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.color=color;this.text=text;
+        }
+        public Particle(double x,double y,double vx,double vy,int color,Content.Item lootItem,int lootAmount,boolean healed) {
+            this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.color=color;this.lootItem=lootItem;this.lootAmount=lootAmount;this.healed=healed;
         }
     }
     public World(long seed) { this(seed,true); }
@@ -165,11 +175,18 @@ public final class World {
     public Content.Item selected() { return hotbar[slot]; }
     public int pickTier() { return count(IRON_PICK)>0?2:count(COPPER_PICK)>0?1:0; }
     public boolean reachable(int tx,int ty) { return inside(tx,ty)&&Math.hypot(tx*T+6-x,ty*T+6-y)<=T*6; }
-    public void say(String text) { notice=text;noticeTicks=240; }
+    public void say(String key) { notice=key;noticeData=new Notice(key);noticeTicks=240; }
+    public void say(String key,Content.Item item,int arg) { notice=key;noticeData=new Notice(key,item,arg);noticeTicks=240; }
     private void burst(double px,double py,int color,int n) {
         for(int i=0;i<n;i++) particles.add(new Particle(px,py,(random(100)-50)/35.0,-random(80)/30.0,color,null));
     }
     private void popup(double px,double py,String text,int color) { particles.add(new Particle(px,py,0,-.5,color,text)); }
+    private void popupLoot(double px,double py,Content.Item item,int amount,int color) {
+        particles.add(new Particle(px,py,0,-.5,color,item,amount,false));
+    }
+    private void popupHealed(double px,double py,int color) {
+        particles.add(new Particle(px,py,0,-.5,color,null,0,true));
+    }
     public void step(Input input) {
         ticks++;if(noticeTicks>0)noticeTicks--;if(invulnerable>0)invulnerable--;
         if(actionCooldown>0)actionCooldown--;if(healCooldown>0)healCooldown--;
@@ -227,13 +244,22 @@ public final class World {
     public boolean craft(int index) {
         if(index<0||index>=content.recipes.size())return false;
         var r=content.recipes.get(index);
-        if(!canCraft(r)){say(!nearStation(r.station())?"Stand near a "+Content.stationName(r.station())+".":"Missing resources, or already owned.");return false;}
+        if(!canCraft(r)) {
+            if(!nearStation(r.station())) {
+                say(switch(r.station()) {
+                    case BENCH -> "notice.need_bench";
+                    case FURNACE -> "notice.need_furnace";
+                    default -> "notice.need_anvil";
+                });
+            }else say("notice.cannot_craft");
+            return false;
+        }
         r.costs().forEach(c->take(c.item(),c.count()));add(r.item(),r.count());
         if(r.item()==COPPER_PICK||r.item()==IRON_PICK)hotbar[0]=r.item();
         if(r.item()==IRON_SWORD)hotbar[2]=r.item();
-        say("Crafted "+r.count()+" "+r.item().label+".");advanceQuests();return true;
+        say("notice.crafted",r.item(),r.count());advanceQuests();return true;
     }
-    public void equip(Content.Item i) { hotbar[slot]=i;say(i.label+" assigned to slot "+(slot+1)+"."); }
+    public void equip(Content.Item i) { hotbar[slot]=i;say("notice.equipped",i,slot+1); }
     public boolean use(int tx,int ty) {
         aimX=tx;aimY=ty;
         Content.Item i=selected();
@@ -251,11 +277,11 @@ public final class World {
             walls[ty*width+tx]=0;add(WALL,1);actionCooldown=8;return true;
         }
         if(t==AIR||t==BEDROCK||t==SHRINE)return false;
-        if(tool==AXE&&t!=LOG&&t!=LEAVES&&t!=BUSH){say("Use a pick to mine terrain.");return false;}
+        if(tool==AXE&&t!=LOG&&t!=LEAVES&&t!=BUSH){say("notice.need_pick");return false;}
         if(t==LOG||t==LEAVES) {
-            if(tool!=AXE){say("Use the axe to fell trees.");return false;}
-        }else if(t==IRON&&tier<1){say("Iron needs a copper pick.");return false;}
-        else if(t==CRYSTAL&&tier<2){say("Chaos shards need an iron pick.");return false;}
+            if(tool!=AXE){say("notice.need_axe");return false;}
+        }else if(t==IRON&&tier<1){say("notice.need_copper_pick");return false;}
+        else if(t==CRYSTAL&&tier<2){say("notice.need_iron_pick");return false;}
         if(t==CHEST||t==BUSH){interact(tx,ty);return true;}
         if(miningX!=tx||miningY!=ty){miningX=tx;miningY=ty;mining=0;}
         mining++;
@@ -267,7 +293,7 @@ public final class World {
             while(tile(tx,low+1)==LOG)low++;while(tile(tx,high-1)==LOG)high--;
             int wood=(low-high+1)*3;
             for(int a=-3;a<=3;a++)for(int b=high-3;b<=low;b++)if(tile(tx+a,b)==LEAVES||a==0&&tile(tx,b)==LOG)set(tx+a,b,AIR);
-            add(WOOD,wood);add(ACORN,2);woodChopped++;popup(tx*T,ty*T,"+"+wood+" TIMBER",WOOD.color);
+            add(WOOD,wood);add(ACORN,2);woodChopped++;popupLoot(tx*T,ty*T,WOOD,wood,WOOD.color);
         }else {
             set(tx,ty,AIR);
             Content.Item loot=switch(t) {
@@ -277,7 +303,7 @@ public final class World {
                 case TORCH -> Content.Item.TORCH;case BENCH -> Content.Item.BENCH;
                 case FURNACE -> Content.Item.FURNACE;case ANVIL -> Content.Item.ANVIL;default -> WOOD;
             };
-            add(loot,1);popup(tx*T,ty*T,"+1 "+loot.label.toUpperCase(),loot.color);
+            add(loot,1);popupLoot(tx*T,ty*T,loot,1,loot.color);
         }
         burst(tx*T+6,ty*T+6,color(t),8);actionCooldown=4;advanceQuests();return true;
     }
@@ -290,7 +316,7 @@ public final class World {
         if(i==ACORN) {
             if(tile(tx,ty)!=AIR||!solid(tile(tx,ty+1)))return false;
             for(int a=-3;a<=3;a++)for(int b=ty-8;b<=ty;b++)if(tile(tx+a,b)!=AIR||Math.abs(tx+a-x/T)<1&&Math.abs(b-y/T)<2)return false;
-            take(i,1);tree(tx,ty,5);actionCooldown=20;say("A new tree takes root.");return true;
+            take(i,1);tree(tx,ty,5);actionCooldown=20;say("notice.tree_planted");return true;
         }
         if(i.tile<0||tile(tx,ty)!=AIR)return false;
         // Adjacency prevents unsupported floating blocks; player body cannot be entombed.
@@ -304,33 +330,33 @@ public final class World {
     public boolean interact(int tx,int ty) {
         if(!reachable(tx,ty))return false;
         int t=tile(tx,ty);
-        if(t==BUSH){set(tx,ty,AIR);add(BERRY,3);burst(tx*T,ty*T,BERRY.color,6);say("Collected wild berries. H heals.");return true;}
+        if(t==BUSH){set(tx,ty,AIR);add(BERRY,3);burst(tx*T,ty*T,BERRY.color,6);say("notice.berries");return true;}
         if(t==CHEST) {
             set(tx,ty,AIR);add(Content.Item.IRON,6);add(Content.Item.COPPER,9);add(POTION,2);add(Content.Item.CRYSTAL,3);add(HEART,1);
-            say("Explorer's cache: ore, crystals, potions, a heartstone!");burst(tx*T,ty*T,0xFFFFDC91,20);return true;
+            say("notice.cache");burst(tx*T,ty*T,0xFFFFDC91,20);return true;
         }
         if(t==SHRINE) {
             int which=-1;for(int n=0;n<3;n++)if(tx==shrineX[n]&&ty==shrineY[n]-1)which=n;
             if(which<0)return false;
-            if((wardens&(1<<which))!=0){say("This sentinel's emerald fragment is already yours.");return false;}
-            if(enemies.stream().anyMatch(e->e.kind==3)){say("A sentinel is already awake.");return false;}
-            if(!take(SIGIL,1)){say("Craft a sentinel sigil at an anvil first.");return false;}
+            if((wardens&(1<<which))!=0){say("notice.sentinel_done");return false;}
+            if(enemies.stream().anyMatch(e->e.kind==3)){say("notice.sentinel_awake");return false;}
+            if(!take(SIGIL,1)){say("notice.need_sigil");return false;}
             Enemy boss=new Enemy(tx*T+6,(ty-3)*T,3);boss.shrine=which;enemies.add(boss);
-            say("THE "+new String[]{"JUNGLE","RUINS","CORE"}[which]+" SENTINEL AWAKENS!");return true;
+            say("notice.sentinel_awaken."+which);return true;
         }
         if(Math.abs(tx-campTileX())<3&&Math.abs(ty-(campTileY()-2))<4) {
-            if(!won&&Integer.bitCount(wardens)==3&&take(BEACON,1)){won=true;quest=7;say("The beacon shines. The frontier is yours.");burst(x,y,0xFFEBD7A0,70);return true;}
-            say("The beacon needs a starlight core. Seek three shrine sentinels.");return false;
+            if(!won&&Integer.bitCount(wardens)==3&&take(BEACON,1)){won=true;quest=7;say("notice.beacon_restored");burst(x,y,0xFFEBD7A0,70);return true;}
+            say("notice.beacon_needed");return false;
         }
         return false;
     }
     public boolean consume(Content.Item i) {
         if(i!=HEART&&i!=BERRY&&i!=POTION)return false;
         if(i==HEART) {
-            if(maxHp>=200||!take(i,1))return false;maxHp+=20;hp=Math.min(maxHp,hp+20);say("Heartstone: maximum health +20.");return true;
+            if(maxHp>=200||!take(i,1))return false;maxHp+=20;hp=Math.min(maxHp,hp+20);say("notice.heartstone");return true;
         }
         if(hp>=maxHp||healCooldown>0||!take(i,1))return false;
-        hp=Math.min(maxHp,hp+(i==POTION?50:15));healCooldown=120;popup(x,y,"HEALED",0xFF91E7AE);return true;
+        hp=Math.min(maxHp,hp+(i==POTION?50:15));healCooldown=120;popupHealed(x,y,0xFF91E7AE);return true;
     }
     public boolean heal() { return consume(count(POTION)>0?POTION:BERRY); }
     public boolean attack(double ax,double ay,Content.Item weapon) {
@@ -338,8 +364,8 @@ public final class World {
         double dx=ax-x,dy=ay-y,len=Math.hypot(dx,dy);if(len<1){dx=facingLeft?-1:1;dy=0;len=1;}
         facingLeft=dx<0;
         if(weapon==BOW||weapon==STAFF) {
-            if(weapon==BOW&&!take(ARROW,1)){say("Craft arrows at the workbench.");return false;}
-            if(weapon==STAFF&&mana<12){say("Chaos energy is recharging.");return false;}
+            if(weapon==BOW&&!take(ARROW,1)){say("notice.need_arrows");return false;}
+            if(weapon==STAFF&&mana<12){say("notice.recharging");return false;}
             if(weapon==STAFF)mana-=12;
             shots.add(new Shot(x,y,dx/len*5,dy/len*5,weapon==STAFF?26:17,false,weapon==STAFF));actionCooldown=weapon==STAFF?18:24;
         }else {
@@ -353,7 +379,7 @@ public final class World {
     private void damage(Enemy e,int amount) {
         e.hp-=amount;e.hit=8;e.vx=(e.x<x?-1:1)*2.8;popup(e.x,e.y-12,""+amount,0xFFFFD395);
         if(e.hp<=0){burst(e.x,e.y,0xFF9FDFBC,18);add(GEL,e.kind==3?12:2);kills++;
-            if(e.kind==3){wardens|=1<<e.shrine;add(RELIC,1);add(Content.Item.CRYSTAL,6);add(HEART,1);say("Sentinel defeated! An emerald fragment and heartstone are yours.");}
+            if(e.kind==3){wardens|=1<<e.shrine;add(RELIC,1);add(Content.Item.CRYSTAL,6);add(HEART,1);say("notice.sentinel_defeated");}
             else if(random(4)==0)add(BERRY,1);
         }
     }
@@ -367,11 +393,11 @@ public final class World {
         int sx=campTileX(),sy=campTileY();
         for(int a=sx-1;a<=sx+1;a++)for(int b=sy-3;b<sy;b++)set(a,b,AIR);
         set(sx,sy,GRASS);x=sx*T+6;y=sy*T-11;vx=vy=0;hp=maxHp;mana=100;respawns++;invulnerable=180;
-        enemies.removeIf(e->e.kind==3);shots.clear();say("Rescued at camp. Your backpack and world are safe.");
+        enemies.removeIf(e->e.kind==3);shots.clear();say("notice.rescued");
     }
     public boolean recall() {
-        if(enemies.stream().anyMatch(e->e.kind==3)){say("Defeat the sentinel or flee first.");return false;}
-        respawn();respawns--;say("Returned to the camp beacon.");return true;
+        if(enemies.stream().anyMatch(e->e.kind==3)){say("notice.recall_blocked");return false;}
+        respawn();respawns--;say("notice.recalled");return true;
     }
     void spawnEnemy() {
         boolean deep=y/T>=surface((int)x/T)+depthTiles(8);
@@ -459,7 +485,7 @@ public final class World {
         shots.removeIf(s->s.life<=0);
     }
     private void updateParticles() {
-        for(Particle p:particles){p.life--;p.x+=p.vx;p.y+=p.vy;if(p.text==null)p.vy+=.09;}
+        for(Particle p:particles){p.life--;p.x+=p.vx;p.y+=p.vy;if(p.text==null&&p.lootItem==null&&!p.healed)p.vy+=.09;}
         particles.removeIf(p->p.life<=0);if(particles.size()>300)particles.subList(0,particles.size()-300).clear();
     }
     private void reveal() {
@@ -476,7 +502,7 @@ public final class World {
                 case 5 -> Integer.bitCount(wardens)==3;case 6 -> won;default -> false;
             };
             if(!done)break;quest++;add(GEL,3);add(BERRY,2);
-            say(quest<7?"Quest complete! Next: "+content.questNames.get(quest):"STARLIGHT RESTORED. Keep exploring and building!");
+            if(quest<7)say("notice.quest_next",null,quest);else say("notice.starlight_restored");
             burst(x,y,0xFFFFD995,18);
         }
     }

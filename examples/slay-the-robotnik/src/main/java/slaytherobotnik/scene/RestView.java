@@ -6,6 +6,7 @@ import com.openggf.mods.scene.SceneSprite;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.RestOption;
@@ -28,6 +29,9 @@ final class RestView implements RunScreen.RoomView {
     private int spin;
     /** The row the stage's floor sits on: the hero and the Starpost stand above the options. */
     private static final int GROUND = 130;
+    /** The options' top row, and their height where the text needs no more. */
+    private static final int BOX_Y = 136;
+    private static final int BOX_H = 58;
     /**
      * Obj_StarPost (sonic3k.asm loc_2D12E): the touched post's ball orbits for $20 frames, its
      * angle stepping -$10 a frame from -$40, 12 pixels ($C00 * sine >> 16) around a point $14
@@ -43,6 +47,7 @@ final class RestView implements RunScreen.RoomView {
     /** The card the smith option upgraded, once its pick is made, and frames since. */
     private Card smithed;
     private int smithAge;
+    private int boxH = BOX_H;
     /** Cards already upgraded before the smith pick, to tell which one it upgraded. */
     private final Set<Card> upgradedBefore = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -62,15 +67,36 @@ final class RestView implements RunScreen.RoomView {
             return;
         }
         if (room.chosen() != null) {
-            spots.add("go", w / 2 - 50, 196, 100, 16);
+            spots.add("go", w / 2 - 58, 196, 116, 18);
             return;
         }
         List<RestOption> options = room.options();
-        int bw = 96;
-        int total = options.size() * bw + (options.size() - 1) * 10;
+        int bw = boxWidth(shell);
+        int total = options.size() * bw + (options.size() - 1) * 8;
         for (int i = 0; i < options.size(); i++) {
-            spots.add("o" + i, (w - total) / 2 + i * (bw + 10), 140, bw, 44, options.get(i).enabled());
+            spots.add("o" + i, (w - total) / 2 + i * (bw + 8), BOX_Y, bw, boxH, options.get(i).enabled());
         }
+    }
+
+    private int boxWidth(Shell shell) {
+        int n = room.options().size();
+        return Math.min(120, (shell.width() - 20 - (n - 1) * 8) / Math.max(1, n));
+    }
+
+    /** Room for the longest option's label and detail: taller letters need more than the usual box. */
+    private int boxHeight(Shell shell, SceneCanvas c) {
+        SmallFont f = shell.font;
+        int need = BOX_H;
+        for (RestOption o : room.options()) {
+            need = Math.max(need, detailTop(f, c, TitleWords.optionLabel(shell.tr(o.label())))
+                    + f.linesHeight(c, f.wrap(c, shell.tr(o.detail()), boxWidth(shell) - 8)) + 4);
+        }
+        return Math.min(need, shell.height() - 4 - BOX_Y);
+    }
+
+    /** How far below the top of its box an option's detail starts. */
+    private static int detailTop(SmallFont f, SceneCanvas c, String label) {
+        return 4 + Math.max(11, f.height(c, label) + 2);
     }
 
     @Override
@@ -150,10 +176,10 @@ final class RestView implements RunScreen.RoomView {
             EventArt.sparkles(shell, c, heroX, feet - 18, 16 + restAge / 6, shell.ticks);
         }
         if (healed > 0) {
-            String text = "+" + healed + " HP";
+            String text = shell.tr("rest.healed_popup", Map.of("amount", healed));
             float alpha = restAge < 60 ? 1f : 1f - (restAge - 60) / 20f;
-            shell.font.drawOutlined(c, text, heroX - shell.font.width(text), Math.round(feet - 44 - restAge * 0.4f),
-                    Colors.alpha(Colors.TEXT_GOOD, alpha), 2);
+            shell.font.drawOutlined(c, text, heroX - shell.font.width(c, text, 2) / 2,
+                    Math.round(feet - 44 - restAge * 0.4f), Colors.alpha(Colors.TEXT_GOOD, alpha), 2);
         }
     }
 
@@ -184,7 +210,8 @@ final class RestView implements RunScreen.RoomView {
         LevelStages.Placement stage = LevelStages.draw(shell, c, GROUND);
         c.fill(0, 0, w, shell.height(), 0x30000020);
         SmallFont f = shell.font;
-        f.drawOutlined(c, "STARPOST", (w - f.width("STARPOST") * 2) / 2, 36, Colors.GOLD, 2);
+        String heading = shell.tr("rest.title");
+        f.drawOutlined(c, heading, (w - f.width(c, heading, 2)) / 2, 36, Colors.GOLD, 2);
         drawStarpost(shell, c, w / 2 + 16, LevelStages.feet(stage, w / 2 + 16, GROUND));
         int heroX = w / 2 - 40;
         int heroFeet = LevelStages.feet(stage, heroX, GROUND);
@@ -193,6 +220,7 @@ final class RestView implements RunScreen.RoomView {
                 heroX, heroFeet, SceneDraw.plain());
         drawRest(shell, c, heroX, heroFeet);
         drawSmithed(shell, screen, c, w / 2 + 70, LevelStages.feet(stage, w / 2 + 16, GROUND));
+        boxH = boxHeight(shell, c);
         layout(shell);
         if (room.chosen() == null) {
             for (int i = 0; i < room.options().size(); i++) {
@@ -200,23 +228,28 @@ final class RestView implements RunScreen.RoomView {
                 Hotspots.Spot s = spots.spot("o" + i);
                 boolean focus = spots.isFocused(s.id());
                 Gfx.button(c, f, "", s.x(), s.y(), s.w(), s.h(), focus, o.enabled(), shell.ticks);
-                f.drawCentered(c, o.label().toUpperCase(), s.x() + s.w() / 2, s.y() + 6,
+                String label = f.ellipsis(c, TitleWords.optionLabel(shell.tr(o.label())), s.w() - 8);
+                TitleWords.label(shell, c, label, s.x() + (s.w() - TitleWords.labelWidth(shell, c, label)) / 2,
+                        s.y() + 4,
+                        !o.enabled() ? slaytherobotnik.ui.Lettering.Tone.GREY
+                                : focus ? slaytherobotnik.ui.Lettering.Tone.YELLOW : slaytherobotnik.ui.Lettering.Tone.WHITE,
                         o.enabled() ? Colors.GOLD : Colors.TEXT_DIM);
-                int ly = s.y() + 16;
-                for (String line : f.wrap(o.detail(), s.w() - 8)) {
-                    f.drawCentered(c, line, s.x() + s.w() / 2, ly, o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
-                    ly += SmallFont.LINE;
-                }
+                int ly = s.y() + detailTop(f, c, label);
+                c.clip(s.x() + 3, ly, s.w() - 6, Math.max(0, s.y() + s.h() - 3 - ly));
+                f.drawParagraphCentered(c, f.wrap(c, shell.tr(o.detail()), s.w() - 8), s.x() + s.w() / 2, ly,
+                        o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
+                c.unclip();
             }
         } else if (!picking()) {
-            String done = switch (room.chosen()) {
-                case "rest" -> "YOU CATCH YOUR BREATH.";
-                case "smith" -> "GOOD AS NEW - BETTER, EVEN.";
-                default -> "DONE.";
-            };
+            String done = shell.tr(switch (room.chosen()) {
+                case "rest" -> "rest.done.rest";
+                case "smith" -> "rest.done.smith";
+                default -> "rest.done.other";
+            });
             f.drawCentered(c, done, w / 2, 150, Colors.TEXT);
             Hotspots.Spot go = spots.spot("go");
-            Gfx.button(c, f, "PROCEED", go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true, shell.ticks);
+            Gfx.button(c, f, shell.tr("ui.proceed"), go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true,
+                    shell.ticks);
         }
     }
 }

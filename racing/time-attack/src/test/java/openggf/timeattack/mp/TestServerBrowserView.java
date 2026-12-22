@@ -240,17 +240,82 @@ class TestServerBrowserView {
     }
 
     @Test
-    void browserShowsEffectiveRoomModeAndTheRequestedCreationMode() {
+    void browserShowsEffectiveRoomMode() {
         ControlMessage.RoomSummary room = new ControlMessage.RoomSummary("room", "Room", "s2", 0, 0,
                 "OPEN", 1, 8, "RELAY", true, "QUICK_CHAT");
         ServerBrowserView view = new ServerBrowserView(new Directory(List.of(room)), "s2", actions,
                 cues::add, () -> 0L, com.openggf.net.protocol.ChatMode.FULL_CHAT);
         input.idle(view::update);
+        RecordingSceneCanvas wide = new RecordingSceneCanvas(400);
+        view.draw(wide);
+        assertTrue(wide.shows("RELAY") && wide.shows("QUICK CHAT"), wide.joined());
+        wide.assertFillsOnScreen();
+        // A 320-pixel row gives the chat mode way to the sharing label; Details names it.
         RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
         view.draw(canvas);
-        assertTrue(canvas.shows("RELAY") && canvas.shows("QUICK CHAT"), canvas.joined());
-        assertTrue(canvas.shows("full chat"), "the requested creation mode is shown");
+        assertTrue(canvas.shows("RELAY") && canvas.shows("SHARED TIMES"), canvas.joined());
         canvas.assertFillsOnScreen();
+        input.tapKey(view::update, SceneKeys.F1);
+        String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
+                view::detailsVisibleLines, view::detailsFirstLine);
+        assertTrue(details.contains(com.openggf.net.protocol.ChatMode.QUICK_CHAT.label()), details);
+    }
+
+    @Test
+    void theCreateRowNeverPromisesRelayFullChatTheMasterWillNotGrant() {
+        // The master caps relay chat (production: Quick Chat) without announcing it; direct rooms keep the choice.
+        ServerBrowserView view = new ServerBrowserView(new Directory(List.of()), "s2", actions,
+                cues::add, () -> 0L, com.openggf.net.protocol.ChatMode.FULL_CHAT);
+        input.idle(view::update);
+        for (int width : new int[] {320, 400}) {
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            view.draw(canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows("Relay, quick chat"), canvas.joined());
+            assertFalse(canvas.shows("full chat"), "a relay room is never promised Full Chat");
+        }
+        input.tapRight(view::update);
+        RecordingSceneCanvas direct = new RecordingSceneCanvas(320);
+        view.draw(direct);
+        assertTrue(direct.shows("Direct, full chat"), "the player's own host keeps Full Chat");
+        input.tapKey(view::update, SceneKeys.F1);
+        String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
+                view::detailsVisibleLines, view::detailsFirstLine);
+        assertTrue(details.contains("Direct, full chat"), details);
+
+        ServerBrowserView off = new ServerBrowserView(new Directory(List.of()), "s2", actions,
+                cues::add, () -> 0L, com.openggf.net.protocol.ChatMode.OFF);
+        input.idle(off::update);
+        RecordingSceneCanvas quiet = new RecordingSceneCanvas(320);
+        off.draw(quiet);
+        assertTrue(quiet.shows("Relay, chat off"), "a stricter request is kept");
+    }
+
+    @Test
+    void aRefusedCreateStaysWholeOverAnEmptyListUntilThePlayerActs() {
+        long[] now = {0};
+        Directory directory = new Directory(List.of());
+        ServerBrowserView view = new ServerBrowserView(directory, "s2", actions, cues::add, () -> now[0]);
+        input.idle(view::update);
+        view.showStatus(RaceSession.NEW_PLAYER_CANNOT_HOST);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int width : new int[] {320, 400}) {
+                RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+                view.draw(canvas);
+                canvas.assertFillsOnScreen();
+                assertTrue(canvas.shows(RaceSession.NEW_PLAYER_CANNOT_HOST), "the whole refusal is drawn at " + width);
+            }
+            // The next automatic refresh must not replace the refusal.
+            int requests = directory.requestedPages.size();
+            now[0] += 2100;
+            input.idle(view::update);
+            input.idle(view::update);
+            assertTrue(directory.requestedPages.size() > requests, "the room list refreshed");
+        }
+        input.tapDown(view::update);
+        RecordingSceneCanvas moved = new RecordingSceneCanvas(320);
+        view.draw(moved);
+        assertFalse(moved.shows(RaceSession.NEW_PLAYER_CANNOT_HOST), "moving on clears the report");
     }
 
     @Test
@@ -260,15 +325,17 @@ class TestServerBrowserView {
         ServerBrowserView view = browser(new Directory(List.of(room)));
         input.idle(view::update);
 
-        RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
-        view.draw(canvas);
-
-        canvas.assertFillsOnScreen();
-        assertTrue(canvas.shows("UNVERIFIED TIMES"), canvas.joined());
+        for (int width : new int[] {320, 400}) {
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            view.draw(canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows("SHARED TIMES") && canvas.shows("UNVERIFIED"), canvas.joined());
+            assertFalse(canvas.shows("NO SHARED TIMES"), "casual hosts send named standings to the room");
+        }
         input.tapKey(view::update, SceneKeys.F1);
         String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
-                view::detailsVisibleLines, view::detailsFirstLine);
-        assertTrue(details.contains("Unverified"), details);
+                view::detailsVisibleLines, view::detailsFirstLine).replaceAll("\\s+", " ");
+        assertTrue(details.contains("Times shared in this room · Unverified"), details);
         assertTrue(details.contains("Room members see names and times"), details);
         assertTrue(details.contains("recorded inputs"), details);
     }
@@ -316,12 +383,34 @@ class TestServerBrowserView {
             assertTrue(canvas.shows("COMPETITION") && canvas.shows("TIME ATTACK"),
                     "listed modes differ, so every room carries its mode tag");
             assertTrue(canvas.shows("UNVERIFIED"), "an unverified Competition room publishes labelled times");
-            assertTrue(canvas.shows("VERIFIED TIMES"));
+            assertTrue(canvas.shows("SHARED TIMES"), "both rooms say their times stay in the room");
             canvas.assertFillsOnScreen();
         }
         input.tapKey(view::update, SceneKeys.F1);
         String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
                 view::detailsVisibleLines, view::detailsFirstLine);
         assertTrue(details.contains("Competition") && details.contains("Chrome Gadget"), details);
+    }
+
+    @Test
+    void officialRoomsCarryAnOfficialTagAndSayNobodyHostsThem() {
+        ControlMessage.RoomSummary official = new ControlMessage.RoomSummary(OfficialRooms.roomId("s2-classics"),
+                "Official Sonic 2 Classics Room", "s2", 0, 0, "OPEN", 3, 16, "RELAY", false, "QUICK_CHAT");
+        ControlMessage.RoomSummary mine = new ControlMessage.RoomSummary("r-7", "Mine", "s2", 1, 0, "OPEN", 1, 8,
+                "RELAY", false, "QUICK_CHAT");
+        ServerBrowserView view = browser(new Directory(List.of(official, mine)));
+        input.idle(view::update);
+        for (int width : new int[] {320, 400}) {
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            view.draw(canvas);
+            assertTrue(canvas.shows("OFFICIAL"), "the official room is marked at " + width);
+            assertTrue(canvas.shows("3/16"), "its player count still shows at " + width);
+            canvas.assertFillsOnScreen();
+        }
+        input.tapKey(view::update, SceneKeys.F1);
+        String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
+                view::detailsVisibleLines, view::detailsFirstLine);
+        assertTrue(details.contains("Official Sonic 2 Classics Room") && details.contains("official room"), details);
+        assertTrue(details.contains("Rounds start on their own"), details);
     }
 }

@@ -176,6 +176,25 @@ integrates while unprimed or starved. `Device.setPlaybackRate(double)` is the on
 operation; a backend without it reports `isSpeakerRateRegulated() == false`, which keeps the runtime
 `Exact`. No-device/silent output counts as regulated (nothing can drift).
 
+A stalled window can drain the three OpenAL buffers while the scheduler still owes up to
+250 ms of services. Each catch-up batch produces more PCM, even after playback restarts.
+The pitch trim can remove at most 5 ms of excess per second. After starvation or a
+skip, the sink allows one buffer above target. A larger backlog causes it to skip
+the oldest software PCM to return to four buffers. Each new backlog peak during
+recovery extends this limit until 4096 frames have played past the audio already
+submitted to OpenAL. Slow ticks can keep adding debt across several refills, while
+replacing played PCM at a steady rate lets recovery end.
+Normal startup and clock drift get four extra buffers of headroom. The
+emergency cut also works when sustained device lag exceeds the available pitch trim
+or the device has no rate control. The two-second FIFO limit still protects an
+unserviced sink.
+
+Already submitted audio plays out. The sink records the skip at the end of that audio so
+the audible cursor crosses the gap only when its predecessors have played. A 2 ms stereo
+crossfade joins the old FIFO head to the retained tail, starting from silence if playback
+stopped. The drift controller sees the remaining backlog. This leaves the producer, capture
+and rewind history untouched.
+
 The audible cursor (`audibleSampleFrame`) scales its mixer-latency subtraction by the current pitch.
 The pitch moves by at most the slew limit across the reported latency, so the error is a fraction of
 a frame; no rate-history ring is kept. `ManagedSceneMusic.samplePositionAt` extrapolates at nominal
@@ -410,3 +429,23 @@ off the Mod API surface in `0e296306d`), runtime cadence `545d23b96` + `76dd927c
 - Not run: any real window, real OpenAL device, VRR panel, Wayland/macOS swap interval 2, or
   trace replay sweep. `AUTO` locking on real hardware is unqualified; the probe falls back to
   `Exact` when a display does not qualify.
+
+## Speaker recovery validation — 2026-12-19
+
+At 48 kHz, start with 4096 frames, wait for OpenAL to report a stop, then feed 15
+800-frame packets in batches of 4, 4, 4 and 3. Service the sink after each batch.
+On the OpenAL Soft null driver, repeating this five times took the backlog on
+`a7b6c95e5e` from 85 ms to 1015 ms. With recovery it returned to 85 ms each time.
+This measures the queue and excludes physical device latency.
+
+An initial two-buffer margin at all times dropped 2065 frames during uninterrupted
+30 Hz pumping with a fast producer and slow device. The separate recovery margin
+keeps all twelve two-hour skew cases in `TestSpeakerRateRegulation` free of drops and
+underruns. Its repeated-stall cases exercise both region rates with normal play between
+stalls. Each tick services the device and contributes its own elapsed time. With
+14 ms of work per 60 Hz tick, the live scheduler took 26 ticks to repay an 85 ms
+stall. Ending recovery after the first refill left 7039 frames queued. Extending
+it on new peaks brought that down to 4735 frames, within one buffer of target.
+A 10% device shortfall for two minutes exercises the emergency limit with rate
+control both enabled and disabled. `TestOpenAlPcmSink` checks cursor ordering,
+capture and rewind across the skip.

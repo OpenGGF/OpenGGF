@@ -21,7 +21,7 @@ class TestSonic1SpecialStageBackgroundPass {
     @Test
     void bothLayersShareReadbacksButRestoreTheActualTargetAndLeaveTheSidebarsAlone() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(416, 240,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             var bg = new Sonic1SpecialStageBackgroundRenderer(graphics);
             var fg = new Sonic1SpecialStageBackgroundRenderer(graphics);

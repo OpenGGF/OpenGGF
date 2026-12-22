@@ -1,0 +1,1200 @@
+{
+  "@@locale": "ar",
+  "@@name": "العربية",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Tractor Factor",
+  "@mod.name": {
+    "x-openggf": {
+      "sourceHash": "fc68f6e4f952d18fa528b15c4bfb61fa29a3c41206ad3bf9492bdfdac9ccc757",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "mod.title_entry": "Tractor Factor",
+  "@mod.title_entry": {
+    "x-openggf": {
+      "sourceHash": "044f646a5e570fa026c2da7180ac973072803b1e2584ce61cc1b20e542385f3a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "mod.description": "اعبر بجرّارك كل لفة دائرية تجدها. يركّب تيلز قطعًا تزداد ريفيةً في كل مرة. أما ناكلز فيفحص المركبة.",
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "d71346653b1dbfba581f1ae5ddb688dd87d4d0757863007f200fac2354f83b13",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "title.start": "اضغط START",
+  "@title.start": {
+    "x-openggf": {
+      "sourceHash": "a4baf4b8b163e0108f5e33de2342663043c488f81344c49b932fe60fd1c6a684",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "title.press": "اضغط {key}",
+  "@title.press": {
+    "x-openggf": {
+      "sourceHash": "fd1d4742fdf6a1be324335072627e9a5b1bedfc1b89c9b6451a989d0cf13152a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "title.name": "TRACTOR FACTOR",
+  "@title.name": {
+    "x-openggf": {
+      "sourceHash": "899bd40c97ca3dfea668c63a93cf3807f2d1aed91d149d9891537bbc81891ff3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "key.enter": "ENTER",
+  "@key.enter": {
+    "x-openggf": {
+      "sourceHash": "d9a2cb4ee8510a4728a8775226817a10d151ca2f92c01c551f9ad877fc65fbc0",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "key.escape": "ESC",
+  "@key.escape": {
+    "x-openggf": {
+      "sourceHash": "d1fc727e215bb128fda0d53465b21b45da3f57ca6e2e5c93d7acdc36de0c3795",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.change": "تغيير",
+  "@action.change": {
+    "x-openggf": {
+      "sourceHash": "676533ce13ac604704ecb04efc54e2adddc56b80a54de36121456a9a21932e2a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.drive": "انطلاق",
+  "@action.drive": {
+    "x-openggf": {
+      "sourceHash": "660bdc2120f44d978906ad7daa6e4f85cd4e0b97efac9f8fb2dc3bfcf16d1b09",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.back": "رجوع",
+  "@action.back": {
+    "x-openggf": {
+      "sourceHash": "9790c941d721f934a50798f56531fa698c26dfa81841ff80caa3f62bec17249c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.resume": "استئناف",
+  "@action.resume": {
+    "x-openggf": {
+      "sourceHash": "161e07041d4b73b7b9cdc62d6b458c174eb4e2421d113c00e77d48ae12323580",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.shed": "الحظيرة",
+  "@action.shed": {
+    "x-openggf": {
+      "sourceHash": "87c57c6681804956cf141601751e07b42dc9d138beafeb7524dc5dc0fcf6fa5e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.continue": "متابعة",
+  "@action.continue": {
+    "x-openggf": {
+      "sourceHash": "ec96bd11b29a6903f6d17e12f7684bcf573863172d7ca2b7981f5a7ea6ff3045",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.select": "اختيار",
+  "@action.select": {
+    "x-openggf": {
+      "sourceHash": "f18e3ef5691406a74c6dc6c42311d9e2a554f51f8f4829f8efff8f2ea76d4ee9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.retry": "إعادة",
+  "@action.retry": {
+    "x-openggf": {
+      "sourceHash": "9b87cc168d8ae7348e8f264a8a9021ba2cad2b858c65a15fc83a1a21d5ee8919",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "action.fit": "تركيب",
+  "@action.fit": {
+    "x-openggf": {
+      "sourceHash": "569e6a36a018cbb8979ad5bdb87ec55e17430ad74399162d96b4e56692cdad97",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.zone": "المنطقة",
+  "@shed.zone": {
+    "x-openggf": {
+      "sourceHash": "753809a783115348eb23355b5d2657d8d4373f33f652ccd801ed10ac56f3d621",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.act": "الفصل",
+  "@shed.act": {
+    "x-openggf": {
+      "sourceHash": "1a0a1038f5b4c9e73f4171cb59b2d1884157d21aa3259a1948342f90d9335462",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.route": "المسار",
+  "@shed.route": {
+    "x-openggf": {
+      "sourceHash": "f39b581f6ccdb39131b43ce3d2c95863bc1ce4783fb17fcb2c83d17f7108d141",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.parts": "القطع",
+  "@shed.parts": {
+    "x-openggf": {
+      "sourceHash": "c48eb1e5519123173707fa892e7cb4578f758fe79e2365051d6679191995b16c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.empty": "الحظيرة فارغة. أضف لعبة مدعومة من شاشة العنوان لتبدأ الزراعة.",
+  "@shed.empty": {
+    "x-openggf": {
+      "sourceHash": "f046202c03d3e73667aadad4312abc56f58bb7d37ff02a90f0c52b504ec32a1d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.one": "فصل واحد",
+  "@shed.one": {
+    "x-openggf": {
+      "sourceHash": "bfc6a5b7009892545a2e8d5c8312ade06fa2a645808626a2543da0ae382650f4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.total": "{count, plural, zero {لا فصول} one {فصل واحد} two {فصلان} few {# فصول} many {# فصلًا} other {# فصل}}",
+  "@shed.total": {
+    "x-openggf": {
+      "sourceHash": "5b04f460d4ce4161b40ecd7833141b859c85f62b11984f751475b5c2f407d004",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.manual": "أختار القطع بنفسي",
+  "@shed.manual": {
+    "x-openggf": {
+      "sourceHash": "5ee0786552527909cf069d61559133e4d6a961c8fe060b909e35458b790eb304",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.auto": "تيلز يختار",
+  "@shed.auto": {
+    "x-openggf": {
+      "sourceHash": "50554cfa758c9f572717d66676119890dd7ed79de278b903e8b5c47765e557c3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.media": "تحقق من ملفات هذه اللعبة في شاشة العنوان.",
+  "@shed.media": {
+    "x-openggf": {
+      "sourceHash": "6a1e99c1d7bc4c2d520db3837aa55b3949e4b792c05429713f20083d674ecc08",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.save_failed": "تعذّر حفظ آخر محطة.",
+  "@shed.save_failed": {
+    "x-openggf": {
+      "sourceHash": "3f8eba631606d408aa0b5dda3354b0ffcd13821e26071b1d44e88a29a3e3a1b3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.bookmark": "لديك جولة جارية. انطلق لمتابعتها أو لبدء غيرها.",
+  "@shed.bookmark": {
+    "x-openggf": {
+      "sourceHash": "87c9a8ca9b84105ed81d0742a7965af30920fc3388a7bedb65575edf01c7ae72",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "key.trigger": "RT/R2",
+  "@key.trigger": {
+    "x-openggf": {
+      "sourceHash": "94da5219160b500c4b0e54ba8d6d497d00870a40ee82b2dd08e27fba3979ccc9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.nitro": "اضغط {key} مطوّلًا للنيترو واحرث الأشواك حرثًا.",
+  "@shed.nitro": {
+    "x-openggf": {
+      "sourceHash": "5925a4e571a4f09f72f542c19b8996169fb006faff307b71a756a97cb5392d05",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.first": "خمس حلقات هي ثمن أول زيارة من تيلز.",
+  "@shed.first": {
+    "x-openggf": {
+      "sourceHash": "175822a55fecacca8bbe1285a22e55d3f805df3b52debe23e9429596019398d3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "shed.pause": "اضغط Start للإيقاف أو الإعادة أو مغادرة الحقل.",
+  "@shed.pause": {
+    "x-openggf": {
+      "sourceHash": "db0a9e54053bfcf2a835ea04a96adf5ab58a5ed8329d43a049aea04dba74f549",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "resume.title": "ما زال لك جرّار في الحقل.",
+  "@resume.title": {
+    "x-openggf": {
+      "sourceHash": "41cd3f1b485a3f0bfbb320577c7a35c30c308c4c0db77712067729cdfc0fa924",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "resume.stops": "المحطات التي زرتها: {visited} من {total}",
+  "@resume.stops": {
+    "x-openggf": {
+      "sourceHash": "e1047816499c5f02b9ad89338202ca267278a5f0826df315ea1cb7f055348ab8",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "resume.continue": "متابعة / {field}",
+  "@resume.continue": {
+    "x-openggf": {
+      "sourceHash": "5c955a79382bc5c08ffd1c1d6a1e7ed18c8b8530ca54e8af169abbfd302f184c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "resume.new": "جولة جديدة / {field}",
+  "@resume.new": {
+    "x-openggf": {
+      "sourceHash": "70cc65080dfd1b7e6819b0feb78628762258c9211b4169e0ac764be70e238140",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "pause.resume": "استئناف",
+  "@pause.resume": {
+    "x-openggf": {
+      "sourceHash": "9fd9c797e578760ca44189421969e846b7453a6bfb71d7a39043a64460723c5a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "pause.restart": "إعادة الفصل",
+  "@pause.restart": {
+    "x-openggf": {
+      "sourceHash": "7103017f4b09e66c20d2e407342282d17077914e573d8b7d51db6cd6ec17bb3d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "pause.skip": "تخطي الفصل",
+  "@pause.skip": {
+    "x-openggf": {
+      "sourceHash": "a4b52de1db94361e99eee63d47f19b20295a5a28b6189be773728b49372320e5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "pause.exit": "العودة إلى الحظيرة",
+  "@pause.exit": {
+    "x-openggf": {
+      "sourceHash": "2672bfdafe5abbc2bca73effc1d31ced80427db035bd793b83ba45317fd2e4b2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "pause.status": "المحطة {stop} من {total}    /    المكتملة: {clears}",
+  "@pause.status": {
+    "x-openggf": {
+      "sourceHash": "88c2bf5f0a88f1d0cfcb6275556de125b1c735cde0eab2f1dfb79123e23cf12a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.nitro": "نيترو",
+  "@hud.nitro": {
+    "x-openggf": {
+      "sourceHash": "6d6a42f0539a1e28aa9d38a4f1691b49af6e431fcc4427442b8e09e890c0faa4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.release": "أفلت",
+  "@hud.release": {
+    "x-openggf": {
+      "sourceHash": "85e3025c5e15b396e35c043cb1dfade99cacde16eb26e298e14cbb81654fc36b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.level": "LV{level}",
+  "@hud.level": {
+    "x-openggf": {
+      "sourceHash": "cd260453c35f8e6718cf73e5352b28496079b93f60599a8ba5f3edb63b5bad17",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.maximum": "الأقصى",
+  "@hud.maximum": {
+    "x-openggf": {
+      "sourceHash": "4511e73980c7d677475845250d358f662013892454bde09462ba9ed233ba780a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.ready": "جاهز",
+  "@hud.ready": {
+    "x-openggf": {
+      "sourceHash": "b64e2a490d14e2b8f65d1bf1f1ed9b29851332857f762cab736f728ac49ebc5f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.progress": "{rings}/{goal}",
+  "@hud.progress": {
+    "x-openggf": {
+      "sourceHash": "29a93e5e2b935dad607df2b50039d8b718fad88b02514daee5c69618dd29fd35",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.spares": "دروع احتياطية: {count}",
+  "@hud.spares": {
+    "x-openggf": {
+      "sourceHash": "6a701f78281096cd1dbdfab5ec60306d71eec7618becc093f57a9e2c9195f108",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.call": "تيلز في الطريق",
+  "@hud.call": {
+    "x-openggf": {
+      "sourceHash": "87b411395fefb6f53e3c8525ff9881c3c0e9f2cd3c2036641248f8cc3c90ebb2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.upgrade": "ارتفع المستوى!",
+  "@hud.upgrade": {
+    "x-openggf": {
+      "sourceHash": "4b7ad11791e689982ede20beae5c49f9ae6620a598b65923f77418b3ed6f0684",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "hud.circle": "دائرة محاصيل +{bonus}",
+  "@hud.circle": {
+    "x-openggf": {
+      "sourceHash": "0be65ce480005034deaa5741379ab014d6e681b9d29b87f7865b926e8074b005",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "parts.question": "أحضر تيلز قطعتين. اختر واحدة.",
+  "@parts.question": {
+    "x-openggf": {
+      "sourceHash": "b296e975662d0f2eb69b3f0c215a34617816b06ed337f7bd1c7d2d1d1110b8cd",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "parts.shield": "درع أو درع احتياطي",
+  "@parts.shield": {
+    "x-openggf": {
+      "sourceHash": "791827bae2e79786bc0f6290e3a7e84c1c17fd27b5bd7bb38c9125dd694a347b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "parts.harvest": "+5 حلقات، +1 لكل 10",
+  "@parts.harvest": {
+    "x-openggf": {
+      "sourceHash": "f8a60fa0bd0c864e2a1df9d70e2e52061ff9fb92087dd7c465647dc07f59e31d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.title": "فحص السلامة على يد ناكلز",
+  "@inspection.title": {
+    "x-openggf": {
+      "sourceHash": "09f156808b2e8cd919b0d3ce4c7f9779038cb131a1f9f1b1aab4774454de2d55",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.cleared": "اكتمل {field}",
+  "@inspection.cleared": {
+    "x-openggf": {
+      "sourceHash": "5d9118c1ff857c6858837c807f14f8e7ac875811b903c2ae76629f2460fc4991",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.finish": "تيلز يصرّ على إنهاء عمله.",
+  "@inspection.finish": {
+    "x-openggf": {
+      "sourceHash": "2b61a6994ef7bb013410a260485b1bb7abe4d83dd82bcb86466ea1f9e4fc26d3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.warning": "مجرد فحص روتيني. لا تتحرك.",
+  "@inspection.warning": {
+    "x-openggf": {
+      "sourceHash": "8398b64b4209de96a9617e362273e0c3b9efabb886aa804e99cb20d751af603f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.failed": "راسب",
+  "@inspection.failed": {
+    "x-openggf": {
+      "sourceHash": "822d1d1c902795196b3e1756d1ebbc4e0e41c802e270db73465c1d827ba2c5a5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "inspection.reset": "شُطب الجرّار. عودة إلى المستوى 1.",
+  "@inspection.reset": {
+    "x-openggf": {
+      "sourceHash": "0dc85914a67ed722adc0d3346f044bc3c19c096edf61c74207dab5dcd42f9618",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.perfect": "لا يُشقّ لك غبار في حقلك.",
+  "@report.perfect": {
+    "x-openggf": {
+      "sourceHash": "e94e55f8e66465bd86766f800f7d0ac1953b5b83efb9902e4993757b7ae38a65",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.finished": "هنا ينتهي خط الحراثة.",
+  "@report.finished": {
+    "x-openggf": {
+      "sourceHash": "6000c46dbbe1b24c21824f36b1c92b7f3af041c84ccf2c17b5a4d081cecb9684",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.total": "اكتمل {clears} من {total}    /    {rings, plural, zero {لم تُحصد أي حلقة} one {حُصدت حلقة واحدة} two {حُصدت حلقتان} few {حُصدت # حلقات} many {حُصدت # حلقة} other {حُصدت # حلقة}}",
+  "@report.total": {
+    "x-openggf": {
+      "sourceHash": "77e2c0906709dad0967bbf53c9c0e66c64409d14c424e5e130c4c0d4ee70be73",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.wrecks": "جرّارات شطبها ناكلز    {count}",
+  "@report.wrecks": {
+    "x-openggf": {
+      "sourceHash": "634181a5507eaaf0c06675149d52d4f481dd705bdef29df35cd7b2bd9f28fa93",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.failed": "تعذّر تحميل {field}",
+  "@report.failed": {
+    "x-openggf": {
+      "sourceHash": "dd39fb500be69853ac250e27f59e3a819f02401c35bf3a56d53d8d856cbe567f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.check": "تحقق من اللعبة في شاشة العنوان.",
+  "@report.check": {
+    "x-openggf": {
+      "sourceHash": "d20beb6a4edd504b4ded8bc054014f612fd4bc5f2862672ebed0526ef29f352a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.skip": "يسار أو يمين لتخطي هذه المحطة.",
+  "@report.skip": {
+    "x-openggf": {
+      "sourceHash": "94408cdae6a0baf1def88c6b83957b113016c989abf258a34c9a01d3c4a52352",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "report.next": "التالي",
+  "@report.next": {
+    "x-openggf": {
+      "sourceHash": "819591f23dcfd06ed02516091b5f7fee68848cbfcc977b3c11b8deb4ce6a237e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "badge.s1": "S1",
+  "@badge.s1": {
+    "x-openggf": {
+      "sourceHash": "2f5e1b71544a857d66d12baf6f536af2ff3463f2c2076c44ac07b8a294ee1a49",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "badge.s2": "S2",
+  "@badge.s2": {
+    "x-openggf": {
+      "sourceHash": "5b28736a6a14bd94009b3c000fea9fba2812c3b3b16240fe47c0054feb195cb9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "badge.s3k": "S3&K",
+  "@badge.s3k": {
+    "x-openggf": {
+      "sourceHash": "94e0806b91bf01ff140c8d80dcb7457f051f7c03cfdd0f3af1ac3f8f26df08e9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "badge.scd": "CD",
+  "@badge.scd": {
+    "x-openggf": {
+      "sourceHash": "3dc878a152756439c553d25edcba432beddf370e718c1a12493ad928df88bd35",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "route.tour": "جولة حول العالم",
+  "@route.tour": {
+    "x-openggf": {
+      "sourceHash": "406faa7e1d141c7d76640186ce0176b2713feffc5b6589b7643008c125d78e9b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "route.all_dates": "كل الحقب الزمنية",
+  "@route.all_dates": {
+    "x-openggf": {
+      "sourceHash": "a7e3f0fd071141bb14573a79403f460ff9509420c398020a95565c2639e8c78b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "route.single": "فصل واحد",
+  "@route.single": {
+    "x-openggf": {
+      "sourceHash": "0a488a9de7394338554e86fa2112ee2a83ba84545522a431e0a9f965ee7c8326",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "act.single": "فصل وحيد",
+  "@act.single": {
+    "x-openggf": {
+      "sourceHash": "e9e22f10d3462e3205f109f0a5dc1b60efaaaabf0470965de0ceb600ba9fd43f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "act.field": "{zone} {act}",
+  "@act.field": {
+    "x-openggf": {
+      "sourceHash": "31c30c07309ccabc3db39e723de8b50e51b5ea2af480ec19534d4376cd18ecf7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "act.period": "{number} / {period}",
+  "@act.period": {
+    "x-openggf": {
+      "sourceHash": "d35b74016b0ed0e32c5b3e5ac9abb28a04cccc2c667cfa6b086d7f6e3c178207",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "period.present": "الحاضر",
+  "@period.present": {
+    "x-openggf": {
+      "sourceHash": "3b4b2e30182bd427e2ef42a33cfc983c55cc589166bb37dbf8d574df134b5546",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "period.past": "الماضي",
+  "@period.past": {
+    "x-openggf": {
+      "sourceHash": "5082df6d714e11b9df9fc9264f546723a80be73cee6b6be4750a68390540bfca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "period.good_future": "المستقبل الجيد",
+  "@period.good_future": {
+    "x-openggf": {
+      "sourceHash": "af06292565d1e58f39ddd027d0c941e99bccefa35d52bf6d31c8c1aba2f8a752",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "period.bad_future": "المستقبل السيئ",
+  "@period.bad_future": {
+    "x-openggf": {
+      "sourceHash": "4361196044c1302d3c51a85652291d47b0024a3afc0ed73469520cefab3c6541",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.green_hill": "Green Hill",
+  "@zone.green_hill": {
+    "x-openggf": {
+      "sourceHash": "ab4719329b588182679f6a6e6109e9ad7608a11cb083da9a5c97ed117da3241f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.marble": "Marble",
+  "@zone.marble": {
+    "x-openggf": {
+      "sourceHash": "d984105b08a153beaf99935fa1b07020d1d93d02a09378ba97f34ff9e5ef2d72",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.spring_yard": "Spring Yard",
+  "@zone.spring_yard": {
+    "x-openggf": {
+      "sourceHash": "f490bf0f459ba6e4034c419f13a76bec62a1e13e02fa445c5962532f68eb230b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.labyrinth": "Labyrinth",
+  "@zone.labyrinth": {
+    "x-openggf": {
+      "sourceHash": "4efba152a549c85a3d37f676383fc15b4d716edcc435c7bd410716ca3b3b04b5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.star_light": "Star Light",
+  "@zone.star_light": {
+    "x-openggf": {
+      "sourceHash": "a7be3c5c3c57b7f1cb4b8f76cb81243f44e7d83b4af229755b200aa6ab8214c2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.scrap_brain": "Scrap Brain",
+  "@zone.scrap_brain": {
+    "x-openggf": {
+      "sourceHash": "8e35e59872a11e0297d080e9ef14950bce23aeb0f4955c21a8939893828a9832",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.final_zone": "Final Zone",
+  "@zone.final_zone": {
+    "x-openggf": {
+      "sourceHash": "929fda734690546af1f30729bcc515e7b4af43ed69a4d6884026bd8031daf274",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.emerald_hill": "Emerald Hill",
+  "@zone.emerald_hill": {
+    "x-openggf": {
+      "sourceHash": "231bccce7ba8ed6fc35bb01144f0900cad47c11af968e895d5eda5b54297d52d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.chemical_plant": "Chemical Plant",
+  "@zone.chemical_plant": {
+    "x-openggf": {
+      "sourceHash": "5d7e7666f34ad099be1347a4b076340784f808b35aea2306002ca5c0be875f8a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.aquatic_ruin": "Aquatic Ruin",
+  "@zone.aquatic_ruin": {
+    "x-openggf": {
+      "sourceHash": "acbece70b903285d8a536d992c9e28c2ce483e349a8d88fd6f21e530b4bfdfde",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.casino_night": "Casino Night",
+  "@zone.casino_night": {
+    "x-openggf": {
+      "sourceHash": "46c44b57c490cdec1ad836d3a0ae74ed1f13e5cc06a2b6f5b99f80dbc2e4bfc8",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.hill_top": "Hill Top",
+  "@zone.hill_top": {
+    "x-openggf": {
+      "sourceHash": "fb0566fa3bc74f7575f56eb9fc2f55b9b667abf699bd7559bce2580dedafdcb6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.mystic_cave": "Mystic Cave",
+  "@zone.mystic_cave": {
+    "x-openggf": {
+      "sourceHash": "55af6b2ff63475283bea16a2afc4e741dc2e6d808bb8f1cdaaf9c394f22bb557",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.oil_ocean": "Oil Ocean",
+  "@zone.oil_ocean": {
+    "x-openggf": {
+      "sourceHash": "0d2d4532b84108f78b897f4076515f43375e0b41b5e1c523a875f04d77b3247f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.metropolis": "Metropolis",
+  "@zone.metropolis": {
+    "x-openggf": {
+      "sourceHash": "3e01bf744d6b411141c29faba8804a133d8fca295c738abb8376c2ef2e474653",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.sky_chase": "Sky Chase",
+  "@zone.sky_chase": {
+    "x-openggf": {
+      "sourceHash": "1811f8a37e5ccac9ab63b2ab8beb7c280882074e9afd4f019b5db3fb7056d4b4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.wing_fortress": "Wing Fortress",
+  "@zone.wing_fortress": {
+    "x-openggf": {
+      "sourceHash": "c3c4aabc4733b6ba0e71bf119532dfe8c8e5b595778fb43439f345aee746af10",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.death_egg": "Death Egg",
+  "@zone.death_egg": {
+    "x-openggf": {
+      "sourceHash": "8ab3088a519c0b469aa3372806053cd4297f2b20596b637080f45868267f3bdf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.angel_island": "Angel Island",
+  "@zone.angel_island": {
+    "x-openggf": {
+      "sourceHash": "6cdea8efaf32303c55b14c40c1f7d017dafa321313ec7d4df06a3059583ccd8f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.hydrocity": "Hydrocity",
+  "@zone.hydrocity": {
+    "x-openggf": {
+      "sourceHash": "8df9fef7abe13787cc1f1de2775b34e9f10a7cd67271bb21952bc290e5feb8fa",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.marble_garden": "Marble Garden",
+  "@zone.marble_garden": {
+    "x-openggf": {
+      "sourceHash": "04cb948b1c645c2f3ff497f1e37a47506d127e60288914c66fdc6c9f8e8ba5ab",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.carnival_night": "Carnival Night",
+  "@zone.carnival_night": {
+    "x-openggf": {
+      "sourceHash": "52b31b7fc2bf2495d1615833a60f5801624fef19f525368a5289bba6baf0a833",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.flying_battery": "Flying Battery",
+  "@zone.flying_battery": {
+    "x-openggf": {
+      "sourceHash": "ce731e83002477dedae7b8f2ec2d1ecca7f7b01fd8adf662b3a816cda59293c1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.icecap": "IceCap",
+  "@zone.icecap": {
+    "x-openggf": {
+      "sourceHash": "c5db9d53d1c6c26e7397e486e0ec9dfe1411ab2107af30acd994e871107e9d41",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.launch_base": "Launch Base",
+  "@zone.launch_base": {
+    "x-openggf": {
+      "sourceHash": "540957b966b5547a60daa9c1a18c41c2d767fd75e901be25556676ef9386286e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.mushroom_hill": "Mushroom Hill",
+  "@zone.mushroom_hill": {
+    "x-openggf": {
+      "sourceHash": "18105c4f187773f46a919085e5429e002307de643fba92f4453ab66388c1fb19",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.sandopolis": "Sandopolis",
+  "@zone.sandopolis": {
+    "x-openggf": {
+      "sourceHash": "e8bd4d2ddaae61e84c0a9231110f960018c727c671279526e07e74ad77a900aa",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.lava_reef": "Lava Reef",
+  "@zone.lava_reef": {
+    "x-openggf": {
+      "sourceHash": "14e27c88b25b9bf9356957b59c548c1968ed542d760ef812f40d0cf8c53a109e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.lava_reef_boss": "زعيم Lava Reef",
+  "@zone.lava_reef_boss": {
+    "x-openggf": {
+      "sourceHash": "7814374f265617384c26650f8ce2ece9ec478ae717faf5d4e08ba1af32e77d53",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.hidden_palace": "Hidden Palace",
+  "@zone.hidden_palace": {
+    "x-openggf": {
+      "sourceHash": "e083e4e5a22fff24a7c8e6d386889d7deffee33384266a017352b8226770e195",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.sky_sanctuary": "Sky Sanctuary",
+  "@zone.sky_sanctuary": {
+    "x-openggf": {
+      "sourceHash": "131c9864bc1a98cfe53512fb0f5693992cb9f14ede16e86caef0bff54edd10b7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.death_egg_boss": "زعيم Death Egg",
+  "@zone.death_egg_boss": {
+    "x-openggf": {
+      "sourceHash": "2d2ed2afd5167dcf0c9f4ec9bf2b25ea50b79e7dad94edab6a2b54d7fe1f9e42",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.the_doomsday": "The Doomsday",
+  "@zone.the_doomsday": {
+    "x-openggf": {
+      "sourceHash": "33fe6e0a7757bfc119e20286435db5d981853b34c1e29985bdf84c7767c2630e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.palmtree_panic": "Palmtree Panic",
+  "@zone.palmtree_panic": {
+    "x-openggf": {
+      "sourceHash": "f2d84f90e46a3ef682b196a1f4d21df034ff6d57e01905201220c0e4be4c56b9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.collision_chaos": "Collision Chaos",
+  "@zone.collision_chaos": {
+    "x-openggf": {
+      "sourceHash": "353adc528e6e6215560dca4a7acadc89a054644c55e932b07e9181246fd35961",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.tidal_tempest": "Tidal Tempest",
+  "@zone.tidal_tempest": {
+    "x-openggf": {
+      "sourceHash": "e13a8a8a254a5f220a86b9424f00c3fe94bdb194c7e97869e81c962593b9429c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.quartz_quadrant": "Quartz Quadrant",
+  "@zone.quartz_quadrant": {
+    "x-openggf": {
+      "sourceHash": "d56f49096176349a6b6f1380041682c6e76c90b368ceaaacf19aa99fd930009e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.wacky_workbench": "Wacky Workbench",
+  "@zone.wacky_workbench": {
+    "x-openggf": {
+      "sourceHash": "6451d2fc3164eb506da9a10bc781f206e5f42bd599887ab733c3b1394cc7fe48",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.stardust_speedway": "Stardust Speedway",
+  "@zone.stardust_speedway": {
+    "x-openggf": {
+      "sourceHash": "3aca32862ac54d13b035da476deb636d165bd292f8944943d9a643347fd99f1a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "zone.metallic_madness": "Metallic Madness",
+  "@zone.metallic_madness": {
+    "x-openggf": {
+      "sourceHash": "fa3990874ebd6ae2f0d20a05e442c346528b575efdf3c3c6e9f092d331192e70",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.spikes": "تلك الأشواك كانت تحمل السقف.",
+  "@verdict.spikes": {
+    "x-openggf": {
+      "sourceHash": "541ab2345df21173f28660f09ce0d95875f00492411ee8604191052f38ea60d2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.bare": "سرعتك 90 في حقل حدّه 5.",
+  "@verdict.bare": {
+    "x-openggf": {
+      "sourceHash": "b448d0518f3d0261b56b3037a7a7197645a62f837808002005067a1b0c62a911",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.corn_drill": "مثقاب الذرة",
+  "@part.corn_drill": {
+    "x-openggf": {
+      "sourceHash": "e55412f91c4fa4c744d61502fc4cc21aae3c81b0f72bb562b4197ac9e31b751c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.corn_drill": "كوز الذرة هذا غير مسجّل لدى المرور.",
+  "@verdict.corn_drill": {
+    "x-openggf": {
+      "sourceHash": "097507ec854911e391e78198a428e734a2fae327e3d3c4b1b142e2817f557c21",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.hay_blender": "خلّاط القش",
+  "@part.hay_blender": {
+    "x-openggf": {
+      "sourceHash": "40c46ceb4fef8ffbcc26a4f6af1d688316ac17162a860c0d9ce4e462cac6d8dd",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.hay_blender": "كان ذلك القش من الأنواع المحمية.",
+  "@verdict.hay_blender": {
+    "x-openggf": {
+      "sourceHash": "653f171589ff9aad0dfd680c01aacee5e6ceb8a3d110abd55cc85ee455b27d77",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.jet_kettle": "غلّاية نفاثة",
+  "@part.jet_kettle": {
+    "x-openggf": {
+      "sourceHash": "5bc4d586cfb509322ae86f4ea9e495afdba4d44453f2811fa008141e368f5621",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.jet_kettle": "الشاي بملعقتي سكر، لو سمحت.",
+  "@verdict.jet_kettle": {
+    "x-openggf": {
+      "sourceHash": "d5c30d355f801da7adf4dcae5dc3b8b95f53acc7d31d117050259f6ddb753a2f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.bee_booster": "معزّز النحل",
+  "@part.bee_booster": {
+    "x-openggf": {
+      "sourceHash": "380ef89dde23ca129c12d613a29211f8336222a5654014a240534229a2d96ba7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.bee_booster": "عادمك لسع حافلة للتو.",
+  "@verdict.bee_booster": {
+    "x-openggf": {
+      "sourceHash": "7e43394916878517ac62e1e58dd367c87940fbb04f4c3b570913260c17dbcaa9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.disco_biscuit": "بسكويت الديسكو",
+  "@part.disco_biscuit": {
+    "x-openggf": {
+      "sourceHash": "3bba519f8f02e8879d264c7bf8186a3dbf06a2c384640844a8f42af90debdf5d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.disco_biscuit": "ممنوع هزّ الأكتاف على كتف الطريق.",
+  "@verdict.disco_biscuit": {
+    "x-openggf": {
+      "sourceHash": "c174036a3cc41b25a7c2b5a2ff347eff4fceb194e104a2f7721b5f497c4adf4d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.emergency_duck": "بطة الطوارئ",
+  "@part.emergency_duck": {
+    "x-openggf": {
+      "sourceHash": "06dfdf0982ec0ca6ef2d9ea12a57c3a56fb5a755e9f48e0627073238d7d4f76d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.emergency_duck": "البوق القانوني لا يبيض.",
+  "@verdict.emergency_duck": {
+    "x-openggf": {
+      "sourceHash": "bdc0c02a39b2ad92c0d413ee2d9a70ec99c3b2685ed605116d16695db5567e9a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.jam_cannon": "مدفع المربّى",
+  "@part.jam_cannon": {
+    "x-openggf": {
+      "sourceHash": "d780109700925891ffeb7170756746cb01ebf3eb180cf3a9f1f1342066065e8d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.jam_cannon": "تسببت في ازدحام بنكهة الفراولة.",
+  "@verdict.jam_cannon": {
+    "x-openggf": {
+      "sourceHash": "2142c8d101c41ebcdff16841fe52e1b43dadd94f5400aad9f819a274e68672d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.muck_spreader": "ناثرة السماد",
+  "@part.muck_spreader": {
+    "x-openggf": {
+      "sourceHash": "3fc145e8372e452bdea319228dda68c05e0140140c5aa732510347f385416121",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.muck_spreader": "كان هذا قميصي النظيف.",
+  "@verdict.muck_spreader": {
+    "x-openggf": {
+      "sourceHash": "3fff5b031965cc3440a5b7a785020866a4a40a5c2dcafe3ce3aff1de2d985ddd",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.windmill": "طاحونة هواء",
+  "@part.windmill": {
+    "x-openggf": {
+      "sourceHash": "9521e75a3864f7aba7a0e1909734eeb99401b973379ce4cdda7f3a1907f5e116",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.windmill": "ضُبطت متلبسًا بسرقة هوائنا.",
+  "@verdict.windmill": {
+    "x-openggf": {
+      "sourceHash": "7c04a3a1441df2b5cadbc74e6013f086cde58e4fcedc951257c05eff3b99aea6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.helicopter_hen": "دجاجة مروحية",
+  "@part.helicopter_hen": {
+    "x-openggf": {
+      "sourceHash": "dd29fe3bf673cafa15345d068b53b374e650014ae5a6a8e3e9be11cde16b3c32",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.helicopter_hen": "هذه الدجاجة بلا إذن إقلاع.",
+  "@verdict.helicopter_hen": {
+    "x-openggf": {
+      "sourceHash": "1dfe673b66e6aa31417f7e2b58d13d843f6b0278bda9ea285d1c76ee6ff65288",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.orbital_cow": "بقرة المدار",
+  "@part.orbital_cow": {
+    "x-openggf": {
+      "sourceHash": "6ec425507853771a947b4bab8d0198649f83e3554e1d55f6ab8fce6656e31a3e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.orbital_cow": "المدار المخصص للأبقار أدنى من هذا.",
+  "@verdict.orbital_cow": {
+    "x-openggf": {
+      "sourceHash": "3402281ffc7baa864959e11dae2bd5d645c887ace6d42d2cc825df42cfae7d49",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "part.flying_pig": "خنزير طائر",
+  "@part.flying_pig": {
+    "x-openggf": {
+      "sourceHash": "e6824df8e15cff69453a1a60e35c721a313a6986eeb1253c5599743e0d0155c6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "verdict.flying_pig": "خرق للمجال الجوي. خنزير بلا رخصة طيران.",
+  "@verdict.flying_pig": {
+    "x-openggf": {
+      "sourceHash": "718c423192dc2ea7c9c14565c24060a7a6dc1e2b885b9bb2fbae5ccdfbf7569c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  }
+}

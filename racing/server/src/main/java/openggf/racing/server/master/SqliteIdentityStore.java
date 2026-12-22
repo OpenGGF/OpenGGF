@@ -45,6 +45,61 @@ public final class SqliteIdentityStore implements IdentityStore {
                 statement.execute("""
                         CREATE INDEX IF NOT EXISTS identities_new_last_seen
                         ON identities(last_seen) WHERE tier = 'NEW'""");
+                // Operator host admissions are audit history: rows are never deleted, and a
+                // withdrawal only stamps them. At most one admission per identity is active.
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS host_admissions (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL,
+                          approved_by TEXT NOT NULL, identity_check TEXT NOT NULL,
+                          reason TEXT NOT NULL, granted_at INTEGER NOT NULL,
+                          withdrawn_at INTEGER, withdrawn_by TEXT, withdrawal_reason TEXT)""");
+                statement.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS host_admissions_active
+                        ON host_admissions(fingerprint) WHERE withdrawn_at IS NULL""");
+                // Verifier enrollments follow the same audit-history rule: a revocation
+                // stamps the row, and at most one enrollment per worker key is active.
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS verifier_enrollments (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT, worker_id TEXT NOT NULL,
+                          enrolled_by TEXT NOT NULL, operated_by TEXT NOT NULL,
+                          reason TEXT NOT NULL, enrolled_at INTEGER NOT NULL,
+                          revoked_at INTEGER, revoked_by TEXT, revocation_reason TEXT)""");
+                statement.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS verifier_enrollments_active
+                        ON verifier_enrollments(worker_id) WHERE revoked_at IS NULL""");
+                // Moderation is audit history too. A failed check opens an item; a decision
+                // stamps it. A soft ban, a ban lift and a clean-round hold are stamped the same
+                // way, so every state an identity passed through stays readable.
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS moderation_items (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL,
+                          room_id TEXT NOT NULL, track_key TEXT NOT NULL, job_id TEXT NOT NULL,
+                          attempt_ref TEXT NOT NULL, recording_hash TEXT NOT NULL,
+                          result TEXT NOT NULL, worker_id TEXT NOT NULL,
+                          opened_at INTEGER NOT NULL, decided_at INTEGER, outcome TEXT,
+                          decided_by TEXT, decision_reason TEXT)""");
+                statement.execute("""
+                        CREATE INDEX IF NOT EXISTS moderation_items_open
+                        ON moderation_items(fingerprint, opened_at) WHERE decided_at IS NULL""");
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS soft_bans (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL,
+                          started_at INTEGER NOT NULL, trigger_item INTEGER NOT NULL,
+                          lifted_at INTEGER, lifted_by TEXT, lift_reason TEXT)""");
+                statement.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS soft_bans_active
+                        ON soft_bans(fingerprint) WHERE lifted_at IS NULL""");
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS sanction_lifts (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT,
+                          sanction_id INTEGER NOT NULL UNIQUE, fingerprint TEXT NOT NULL,
+                          lifted_at INTEGER NOT NULL, lifted_by TEXT NOT NULL,
+                          reason TEXT NOT NULL)""");
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS clean_round_holds (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL,
+                          cause TEXT NOT NULL, rounds INTEGER NOT NULL, held_at INTEGER NOT NULL,
+                          released_at INTEGER, released_by TEXT, release_reason TEXT)""");
             }
         } catch (SQLException | IOException e) {
             throw new IllegalStateException("failed to open identity store at " + dbFile, e);
@@ -116,7 +171,8 @@ public final class SqliteIdentityStore implements IdentityStore {
     public List<SanctionRecord> activeSanctions(String fingerprint, long nowMillis) {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT type, reason, issuer, issued_at, expiry FROM sanctions
-                WHERE fingerprint = ? AND expiry > ?""")) {
+                WHERE fingerprint = ? AND expiry > ?
+                  AND id NOT IN (SELECT sanction_id FROM sanction_lifts)""")) {
             statement.setString(1, fingerprint);
             statement.setLong(2, nowMillis);
             try (ResultSet row = statement.executeQuery()) {
@@ -167,10 +223,406 @@ public final class SqliteIdentityStore implements IdentityStore {
 
     @Override
     public int gcInactiveNewIdentities(long inactiveSinceMillis) {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "DELETE FROM identities WHERE tier = 'NEW' AND last_seen < ?")) {
+        // An identity under moderation keeps its row: a decision may still restore its
+        // clean rounds, and the tier they earn depends on the age recorded here.
+        try (PreparedStatement statement = connection.prepareStatement("""
+                DELETE FROM identities WHERE tier = 'NEW' AND last_seen < ?
+                  AND fingerprint NOT IN (SELECT fingerprint FROM clean_round_holds
+                                          WHERE released_at IS NULL)
+                  AND fingerprint NOT IN (SELECT fingerprint FROM moderation_items
+                                          WHERE decided_at IS NULL)
+                  AND fingerprint NOT IN (SELECT fingerprint FROM soft_bans
+                                          WHERE lifted_at IS NULL)""")) {
             statement.setLong(1, inactiveSinceMillis);
             return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public boolean addHostAdmission(HostAdmissionRecord admission) {
+        if (!admission.active()) {
+            throw new IllegalArgumentException("a new host admission must be active");
+        }
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO host_admissions
+                  (fingerprint, approved_by, identity_check, reason, granted_at)
+                SELECT ?, ?, ?, ?, ?
+                WHERE NOT EXISTS (SELECT 1 FROM host_admissions
+                                  WHERE fingerprint = ? AND withdrawn_at IS NULL)""")) {
+            statement.setString(1, admission.fingerprint());
+            statement.setString(2, admission.approvedBy());
+            statement.setString(3, admission.identityCheck());
+            statement.setString(4, admission.reason());
+            statement.setLong(5, admission.grantedAtMillis());
+            statement.setString(6, admission.fingerprint());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public Optional<HostAdmissionRecord> activeHostAdmission(String fingerprint) {
+        List<HostAdmissionRecord> active = hostAdmissions(
+                " WHERE fingerprint = ? AND withdrawn_at IS NULL", fingerprint);
+        return active.isEmpty() ? Optional.empty() : Optional.of(active.getFirst());
+    }
+
+    @Override
+    public boolean withdrawHostAdmission(String fingerprint, String withdrawnBy, String reason,
+                                         long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE host_admissions
+                SET withdrawn_at = ?, withdrawn_by = ?, withdrawal_reason = ?
+                WHERE fingerprint = ? AND withdrawn_at IS NULL""")) {
+            // A zero stamp would read back as active; withdrawal times are wall-clock.
+            statement.setLong(1, Math.max(1, nowMillis));
+            statement.setString(2, withdrawnBy);
+            statement.setString(3, reason);
+            statement.setString(4, fingerprint);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public List<HostAdmissionRecord> hostAdmissions() {
+        return hostAdmissions("");
+    }
+
+    private List<HostAdmissionRecord> hostAdmissions(String where, String... arguments) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT fingerprint, approved_by, identity_check, reason, granted_at,
+                       withdrawn_at, withdrawn_by, withdrawal_reason
+                FROM host_admissions""" + where + " ORDER BY id")) {
+            for (int i = 0; i < arguments.length; i++) {
+                statement.setString(i + 1, arguments[i]);
+            }
+            try (ResultSet row = statement.executeQuery()) {
+                List<HostAdmissionRecord> admissions = new ArrayList<>();
+                while (row.next()) {
+                    admissions.add(new HostAdmissionRecord(row.getString(1), row.getString(2),
+                            row.getString(3), row.getString(4), row.getLong(5),
+                            row.getLong(6), row.getString(7), row.getString(8)));
+                }
+                return List.copyOf(admissions);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public boolean addVerifierEnrollment(VerifierEnrollmentRecord enrollment) {
+        if (!enrollment.active()) {
+            throw new IllegalArgumentException("a new verifier enrollment must be active");
+        }
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO verifier_enrollments
+                  (worker_id, enrolled_by, operated_by, reason, enrolled_at)
+                SELECT ?, ?, ?, ?, ?
+                WHERE NOT EXISTS (SELECT 1 FROM verifier_enrollments
+                                  WHERE worker_id = ? AND revoked_at IS NULL)""")) {
+            statement.setString(1, enrollment.workerId());
+            statement.setString(2, enrollment.enrolledBy());
+            statement.setString(3, enrollment.operatedBy());
+            statement.setString(4, enrollment.reason());
+            statement.setLong(5, enrollment.enrolledAtMillis());
+            statement.setString(6, enrollment.workerId());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public Optional<VerifierEnrollmentRecord> activeVerifierEnrollment(String workerId) {
+        List<VerifierEnrollmentRecord> active = verifierEnrollments(
+                " WHERE worker_id = ? AND revoked_at IS NULL", workerId);
+        return active.isEmpty() ? Optional.empty() : Optional.of(active.getFirst());
+    }
+
+    @Override
+    public boolean revokeVerifierEnrollment(String workerId, String revokedBy, String reason,
+                                            long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE verifier_enrollments
+                SET revoked_at = ?, revoked_by = ?, revocation_reason = ?
+                WHERE worker_id = ? AND revoked_at IS NULL""")) {
+            // A zero stamp would read back as active; revocation times are wall-clock.
+            statement.setLong(1, Math.max(1, nowMillis));
+            statement.setString(2, revokedBy);
+            statement.setString(3, reason);
+            statement.setString(4, workerId);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public List<VerifierEnrollmentRecord> verifierEnrollments() {
+        return verifierEnrollments("");
+    }
+
+    private List<VerifierEnrollmentRecord> verifierEnrollments(String where, String... arguments) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT worker_id, enrolled_by, operated_by, reason, enrolled_at,
+                       revoked_at, revoked_by, revocation_reason
+                FROM verifier_enrollments""" + where + " ORDER BY id")) {
+            for (int i = 0; i < arguments.length; i++) {
+                statement.setString(i + 1, arguments[i]);
+            }
+            try (ResultSet row = statement.executeQuery()) {
+                List<VerifierEnrollmentRecord> enrollments = new ArrayList<>();
+                while (row.next()) {
+                    enrollments.add(new VerifierEnrollmentRecord(row.getString(1),
+                            row.getString(2), row.getString(3), row.getString(4),
+                            row.getLong(5), row.getLong(6), row.getString(7),
+                            row.getString(8)));
+                }
+                return List.copyOf(enrollments);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public int liftActiveBans(String fingerprint, String liftedBy, String reason,
+                              long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO sanction_lifts (sanction_id, fingerprint, lifted_at, lifted_by, reason)
+                SELECT id, fingerprint, ?, ?, ? FROM sanctions
+                WHERE fingerprint = ? AND type = 'BAN' AND expiry > ?
+                  AND id NOT IN (SELECT sanction_id FROM sanction_lifts)""")) {
+            statement.setLong(1, Math.max(1, nowMillis));
+            statement.setString(2, liftedBy);
+            statement.setString(3, reason);
+            statement.setString(4, fingerprint);
+            statement.setLong(5, nowMillis);
+            return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public int holdCleanRounds(String fingerprint, String cause, long nowMillis) {
+        return inTransaction(() -> {
+            int rounds = find(fingerprint).map(IdentityRecord::cleanRounds).orElse(0);
+            if (rounds <= 0) {
+                return 0;
+            }
+            execute("""
+                    INSERT INTO clean_round_holds (fingerprint, cause, rounds, held_at)
+                    VALUES (?, ?, ?, ?)""", fingerprint, cause, rounds, nowMillis);
+            execute("UPDATE identities SET clean_rounds = 0 WHERE fingerprint = ?", fingerprint);
+            return rounds;
+        });
+    }
+
+    @Override
+    public int releaseCleanRoundHolds(String fingerprint, String releasedBy, String reason,
+                                      long nowMillis) {
+        return inTransaction(() -> {
+            int rounds;
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    SELECT COALESCE(SUM(rounds), 0) FROM clean_round_holds
+                    WHERE fingerprint = ? AND released_at IS NULL""")) {
+                statement.setString(1, fingerprint);
+                try (ResultSet row = statement.executeQuery()) {
+                    row.next();
+                    rounds = row.getInt(1);
+                }
+            }
+            execute("""
+                    UPDATE clean_round_holds
+                    SET released_at = ?, released_by = ?, release_reason = ?
+                    WHERE fingerprint = ? AND released_at IS NULL""",
+                    Math.max(1, nowMillis), releasedBy, reason, fingerprint);
+            if (rounds > 0) {
+                execute("""
+                        UPDATE identities SET clean_rounds = clean_rounds + ?
+                        WHERE fingerprint = ?""", rounds, fingerprint);
+            }
+            return rounds;
+        });
+    }
+
+    @Override
+    public long openModerationItem(ModerationItemRecord item) {
+        if (!item.open()) {
+            throw new IllegalArgumentException("a new moderation item must be open");
+        }
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO moderation_items
+                  (fingerprint, room_id, track_key, job_id, attempt_ref, recording_hash,
+                   result, worker_id, opened_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, item.fingerprint());
+            statement.setString(2, item.roomId());
+            statement.setString(3, item.trackKey());
+            statement.setString(4, item.jobId());
+            statement.setString(5, item.attemptRef());
+            statement.setString(6, item.recordingHash());
+            statement.setString(7, item.result());
+            statement.setString(8, item.workerId());
+            statement.setLong(9, item.openedAtMillis());
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public Optional<ModerationItemRecord> moderationItem(long id) {
+        List<ModerationItemRecord> items = moderationItems(" WHERE id = ?", id);
+        return items.isEmpty() ? Optional.empty() : Optional.of(items.getFirst());
+    }
+
+    @Override
+    public List<ModerationItemRecord> moderationItems() {
+        return moderationItems("");
+    }
+
+    private List<ModerationItemRecord> moderationItems(String where, Object... arguments) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT id, fingerprint, room_id, track_key, job_id, attempt_ref, recording_hash,
+                       result, worker_id, opened_at, decided_at, outcome, decided_by,
+                       decision_reason
+                FROM moderation_items""" + where + " ORDER BY id")) {
+            for (int i = 0; i < arguments.length; i++) {
+                statement.setObject(i + 1, arguments[i]);
+            }
+            try (ResultSet row = statement.executeQuery()) {
+                List<ModerationItemRecord> items = new ArrayList<>();
+                while (row.next()) {
+                    items.add(new ModerationItemRecord(row.getLong(1), row.getString(2),
+                            row.getString(3), row.getString(4), row.getString(5),
+                            row.getString(6), row.getString(7), row.getString(8),
+                            row.getString(9), row.getLong(10), row.getLong(11),
+                            row.getString(12), row.getString(13), row.getString(14)));
+                }
+                return List.copyOf(items);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public int openModerationItemsSince(String fingerprint, long sinceMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT COUNT(*) FROM moderation_items
+                WHERE fingerprint = ? AND decided_at IS NULL AND opened_at >= ?""")) {
+            statement.setString(1, fingerprint);
+            statement.setLong(2, sinceMillis);
+            try (ResultSet row = statement.executeQuery()) {
+                row.next();
+                return row.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public boolean decideModerationItem(long id, String outcome, String decidedBy, String reason,
+                                        long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE moderation_items
+                SET decided_at = ?, outcome = ?, decided_by = ?, decision_reason = ?
+                WHERE id = ? AND decided_at IS NULL""")) {
+            // A zero stamp would read back as open; decision times are wall-clock.
+            statement.setLong(1, Math.max(1, nowMillis));
+            statement.setString(2, outcome);
+            statement.setString(3, decidedBy);
+            statement.setString(4, reason);
+            statement.setLong(5, id);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public boolean startSoftBan(String fingerprint, long triggerItemId, long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO soft_bans (fingerprint, started_at, trigger_item)
+                SELECT ?, ?, ?
+                WHERE NOT EXISTS (SELECT 1 FROM soft_bans
+                                  WHERE fingerprint = ? AND lifted_at IS NULL)""")) {
+            statement.setString(1, fingerprint);
+            statement.setLong(2, nowMillis);
+            statement.setLong(3, triggerItemId);
+            statement.setString(4, fingerprint);
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public boolean liftSoftBan(String fingerprint, String liftedBy, String reason,
+                               long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE soft_bans SET lifted_at = ?, lifted_by = ?, lift_reason = ?
+                WHERE fingerprint = ? AND lifted_at IS NULL""")) {
+            statement.setLong(1, Math.max(1, nowMillis));
+            statement.setString(2, liftedBy);
+            statement.setString(3, reason);
+            statement.setString(4, fingerprint);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public List<SoftBanRecord> softBans() {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT id, fingerprint, started_at, trigger_item, lifted_at, lifted_by,
+                       lift_reason
+                FROM soft_bans ORDER BY id""");
+             ResultSet row = statement.executeQuery()) {
+            List<SoftBanRecord> bans = new ArrayList<>();
+            while (row.next()) {
+                bans.add(new SoftBanRecord(row.getLong(1), row.getString(2), row.getLong(3),
+                        row.getLong(4), row.getLong(5), row.getString(6), row.getString(7)));
+            }
+            return List.copyOf(bans);
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @FunctionalInterface
+    private interface SqlWork<T> {
+        T run() throws SQLException;
+    }
+
+    /** Runs several statements as one change: all of them apply, or none. */
+    private <T> T inTransaction(SqlWork<T> work) {
+        try {
+            connection.setAutoCommit(false);
+            try {
+                T result = work.run();
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException failure) {
+                connection.rollback();
+                throw failure;
+            } finally {
+                connection.setAutoCommit(true);
+            }
         } catch (SQLException e) {
             throw databaseFailure(e);
         }

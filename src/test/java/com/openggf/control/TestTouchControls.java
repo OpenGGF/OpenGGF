@@ -356,7 +356,7 @@ class TestTouchControls {
         var controls = enabledControls();
         controls.touch(1, DOWN, layout, jump.x(), jump.y(), true);
         try (var context = PresentationOffscreenTestContext.openConfigured(480, 240,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var renderer = PixelFontTextRenderer.menu();
             try {
                 glViewport(0, 0, 480, 240);

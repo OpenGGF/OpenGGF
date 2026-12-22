@@ -273,5 +273,229 @@
         "example": "3"
       }
     }
+  },
+  "editor.stageplay_route.applied": "Route applied",
+  "@editor.stageplay_route.applied": {
+    "description": "Stageplay route review title: a planned movement route for an actor was written into the scene. Stageplay is OpenGGF's cutscene editor; a route is the path an actor walks or jumps."
+  },
+  "editor.stageplay_route.proposed": "Route proposed",
+  "@editor.stageplay_route.proposed": {
+    "description": "Stageplay route review title: the planner found a route that the author can review and then Apply."
+  },
+  "editor.stageplay_route.incomplete": "Route incomplete",
+  "@editor.stageplay_route.incomplete": {
+    "description": "Stageplay route review title: the planner could not complete a route to the goal."
+  },
+  "editor.stageplay_route.reason.verified_applied": "Compare the path during playback.",
+  "@editor.stageplay_route.reason.verified_applied": {
+    "description": "Stageplay route review note after applying a verified route."
+  },
+  "editor.stageplay_route.reason.verified": "Native replay checked. Review, then Apply.",
+  "@editor.stageplay_route.reason.verified": {
+    "description": "Stageplay route review note: the route was confirmed by replaying the original game's movement. Apply is the button name."
+  },
+  "editor.stageplay_route.reason.visual_terrain": "Visual terrain only. Native object AI stays off.",
+  "@editor.stageplay_route.reason.visual_terrain": {
+    "description": "Stageplay route review note: the route follows drawn terrain only; the object's original-game behaviour is not simulated."
+  },
+  "editor.stageplay_route.reason.budget_exceeded": "Search limit reached. Reachability is still unknown. {detail}",
+  "@editor.stageplay_route.reason.budget_exceeded": {
+    "description": "Stageplay route review note when the planner hit its search budget. detail is the planner's exact explanation and stays untranslated.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "blocked sweep: no floor"
+      }
+    }
+  },
+  "editor.stageplay_route.reason.search_exhausted": "No route found in this search. {detail}",
+  "@editor.stageplay_route.reason.search_exhausted": {
+    "description": "Stageplay route review note when the search finished without reaching the goal. detail is the planner's exact explanation.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "blocked: wall"
+      }
+    }
+  },
+  "editor.stageplay_route.reason.unsupported": "This route is not supported. {detail}",
+  "@editor.stageplay_route.reason.unsupported": {
+    "description": "Stageplay route review note for an unsupported route request. detail is the planner's exact explanation.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "object has no ground"
+      }
+    }
+  },
+  "editor.stageplay_route.reason.cancelled": "Route planning cancelled.",
+  "@editor.stageplay_route.reason.cancelled": {
+    "description": "Stageplay route review note and status after the author cancelled route planning."
+  },
+  "editor.stageplay_route.reason.verification_failed": "Playback could not confirm this route. {detail}",
+  "@editor.stageplay_route.reason.verification_failed": {
+    "description": "Stageplay route review note when replaying the planned route did not reach the goal. detail is the exact explanation.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "player fell at row 120"
+      }
+    }
+  },
+  "editor.stageplay_route.reason.stale_input": "Scene or assets changed. Plan the route again.",
+  "@editor.stageplay_route.reason.stale_input": {
+    "description": "Stageplay route review note when the scene changed while planning."
+  },
+  "editor.stageplay_route.status.applied": "Route applied.",
+  "@editor.stageplay_route.status.applied": {
+    "description": "Stageplay status line after a route was applied to the scene."
+  },
+  "editor.stageplay_route.status.proposed": "Route proposed.",
+  "@editor.stageplay_route.status.proposed": {
+    "description": "Stageplay status line when a planned route is ready for review."
+  },
+  "editor.stageplay_route.status.budget_exceeded": "Route search limit reached.",
+  "@editor.stageplay_route.status.budget_exceeded": {
+    "description": "Stageplay status line when route planning hit its search budget."
+  },
+  "editor.stageplay_route.status.stale_input": "Route needs replanning.",
+  "@editor.stageplay_route.status.stale_input": {
+    "description": "Stageplay status line when the scene changed and the route must be planned again."
+  },
+  "editor.stageplay_route.status.failed": "Route could not be completed.",
+  "@editor.stageplay_route.status.failed": {
+    "description": "Stageplay status line when route planning failed."
+  },
+  "editor.stageplay_route.visual_walking_object": "Visual walking object",
+  "@editor.stageplay_route.visual_walking_object": {
+    "description": "Stageplay route summary for an object that walks along drawn terrain without native movement physics."
+  },
+  "editor.stageplay_route.job.planning": "Planning in a separate logic worker",
+  "@editor.stageplay_route.job.planning": {
+    "description": "Stageplay route status while a background worker process plans the route."
+  },
+  "editor.stageplay_route.job.stale_scene": "Stale route: scene or asset root changed; plan again",
+  "@editor.stageplay_route.job.stale_scene": {
+    "description": "Stageplay route status when the scene or asset folder changed after planning."
+  },
+  "editor.stageplay_route.job.checking": "Checking current ROM and project contents before Apply",
+  "@editor.stageplay_route.job.checking": {
+    "description": "Stageplay route status while confirming that the ROM and project are unchanged before applying the route. Apply is the button name."
+  },
+  "editor.stageplay_route.job.verified": "Route inputs verified for Apply",
+  "@editor.stageplay_route.job.verified": {
+    "description": "Stageplay route status when the route can be applied safely."
+  },
+  "editor.stageplay_route.job.cancelled": "Route attempt cancelled",
+  "@editor.stageplay_route.job.cancelled": {
+    "description": "Stageplay route status after cancelling a route attempt."
+  },
+  "editor.stageplay_export.done": "Exported film: {path}",
+  "@editor.stageplay_export.done": {
+    "description": "Stageplay status after exporting a cutscene video. path is the exact output file and stays untranslated.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "films/intro.mkv"
+      }
+    }
+  },
+  "editor.stageplay_export.failed": "Film export failed (exit {code}): {detail}",
+  "@editor.stageplay_export.failed": {
+    "description": "Stageplay status when the video export worker failed. code is the process exit code; detail is the worker's exact diagnostic output.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "1"
+      },
+      "detail": {
+        "type": "String",
+        "example": "ffmpeg: not found"
+      }
+    }
+  },
+  "editor.stageplay_preview.unavailable": "Stageplay preview unavailable",
+  "@editor.stageplay_preview.unavailable": {
+    "description": "Message drawn in the Stageplay editor's preview area when the scene could not be rendered."
+  },
+  "editor.stageplay_preview.unavailable_hint": "Check the set / ROM and actor properties.",
+  "@editor.stageplay_preview.unavailable_hint": {
+    "description": "Hint under the unavailable Stageplay preview: the scene's set (level backdrop) or ROM, or an actor's properties, may be wrong."
+  },
+  "editor.stageplay_position_picker.hint": "Arrows Move  Shift Fine  S Snap  Enter Pick  Esc Cancel",
+  "@editor.stageplay_position_picker.hint": {
+    "description": "Key help line under the Stageplay position picker. Each key name (Arrows, Shift, S, Enter, Esc) is followed by its action; keep the key names as printed on the keyboard and translate the actions. Move moves the crosshair, Fine moves it one pixel, Snap toggles snapping to the floor, Pick confirms the position."
+  },
+  "editor.stageplay_position_picker.no_floor_detail": "No usable floor under this point.",
+  "@editor.stageplay_position_picker.no_floor_detail": {
+    "description": "Stageplay position picker detail: there is no terrain floor below the crosshair to stand on."
+  },
+  "editor.stageplay_position_picker.terrain_floor": "Terrain floor; verify the placement in playback.",
+  "@editor.stageplay_position_picker.terrain_floor": {
+    "description": "Stageplay position picker detail: the crosshair is above a terrain floor; the author should check the placement by playing the scene."
+  },
+  "editor.stageplay_position_picker.floor_unavailable": "Floor preview unavailable: {error}",
+  "@editor.stageplay_position_picker.floor_unavailable": {
+    "description": "Stageplay position picker detail when the floor search failed. error is the exact diagnostic.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "level not loaded"
+      }
+    }
+  },
+  "editor.stageplay_position_picker.no_floor": "No floor",
+  "@editor.stageplay_position_picker.no_floor": {
+    "description": "Short tag beside the crosshair coordinates: snapping is on but no floor is below."
+  },
+  "editor.stageplay_position_picker.snap_off": "Snap off",
+  "@editor.stageplay_position_picker.snap_off": {
+    "description": "Short tag beside the crosshair coordinates: floor snapping is turned off."
+  },
+  "editor.stageplay_position_picker.snap_at": "Snap {y}",
+  "@editor.stageplay_position_picker.snap_at": {
+    "description": "Short tag beside the crosshair coordinates: the position snaps to the floor at height y (an exact coordinate).",
+    "placeholders": {
+      "y": {
+        "type": "String",
+        "example": "412"
+      }
+    }
+  },
+  "editor.stageplay_route.summary.applied": "Route applied.",
+  "@editor.stageplay_route.summary.applied": {
+    "description": "Stageplay route planner summary line: the found route was applied to the scene's actor."
+  },
+  "editor.stageplay_route.summary.verified": "Route found; review it before applying.",
+  "@editor.stageplay_route.summary.verified": {
+    "description": "Stageplay route planner summary line: a route was found and checked by native replay; the author should review it, then apply it."
+  },
+  "editor.stageplay_route.summary.visual_terrain": "Object route found; native AI stays off.",
+  "@editor.stageplay_route.summary.visual_terrain": {
+    "description": "Stageplay route planner summary line: a route was found against objects only; the game's own sidekick AI stays switched off for it."
+  },
+  "editor.stageplay_route.summary.budget_exceeded": "Search limit reached.",
+  "@editor.stageplay_route.summary.budget_exceeded": {
+    "description": "Stageplay route planner summary line: the search stopped at its step limit without a route."
+  },
+  "editor.stageplay_route.summary.search_exhausted": "No route found in this search.",
+  "@editor.stageplay_route.summary.search_exhausted": {
+    "description": "Stageplay route planner summary line: the whole search space was tried and no route reaches the goal."
+  },
+  "editor.stageplay_route.summary.unsupported": "This route is unsupported; open Details.",
+  "@editor.stageplay_route.summary.unsupported": {
+    "description": "Stageplay route planner summary line: the requested route uses something the planner cannot plan; the Details reader explains why."
+  },
+  "editor.stageplay_route.summary.cancelled": "Route planning cancelled.",
+  "@editor.stageplay_route.summary.cancelled": {
+    "description": "Stageplay route planner summary line after the author cancelled planning."
+  },
+  "editor.stageplay_route.summary.verification_failed": "Playback could not confirm the route.",
+  "@editor.stageplay_route.summary.verification_failed": {
+    "description": "Stageplay route planner summary line: a route was found, but replaying it did not reach the goal."
+  },
+  "editor.stageplay_route.summary.stale_input": "Scene or assets changed; plan again.",
+  "@editor.stageplay_route.summary.stale_input": {
+    "description": "Stageplay route planner summary line: the scene, ROM or project changed while planning, so the result is out of date."
   }
 }

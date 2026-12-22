@@ -12,11 +12,9 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.resources.LoadOp;
-import com.openggf.level.resources.PlcParser.PlcDefinition;
 import com.openggf.level.resources.ResourceLoader;
 
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -181,7 +179,7 @@ public final class AizIntroTerrainSwap {
             return false;
         }
         Level level = levelManager.getCurrentLevel();
-        if (!(level instanceof Sonic3kLevel sonic3kLevel)) {
+        if (!(level instanceof Sonic3kLevel)) {
             return false;
         }
 
@@ -196,57 +194,31 @@ public final class AizIntroTerrainSwap {
             }
         }
 
-        int patternOffsetBytes = overlay.patternOverlayOffsetBytes();
-        // The intro swap replaces the secondary bank and clears its tail. Cover
-        // both in the session's pattern journal so restoring an older frame also
-        // recovers the intro pixels. PLC 0B writes inside this range below, and
-        // the journal samples the resident bytes (including those writes).
-        int bankBytes = sonic3kLevel.getPatternCount() * Pattern.PATTERN_SIZE_IN_ROM - patternOffsetBytes;
-        byte[] bank = Arrays.copyOf(preparedMainLevelTiles8x8,
-                Math.max(bankBytes, preparedMainLevelTiles8x8.length));
+        // loc_1C4D0 (sonic3k.asm:38951-38968) queues only the main terrain.
+        // PLC_0B (sonic3k.asm:199787-199794) has its own disjoint destinations.
+        // Padding to the current bank size erases spike/spring art now and
+        // can overwrite the ring cache when replayed against a smaller bank.
+        OverlayData data = overlay;
         var queue = services.kosinskiModuleQueue();
         Sonic3kPlcLoader.bindRuntimePatternDmaTarget(queue, services);
         var graphics = services.graphicsManager();
         if (graphics != null) graphics.beginPatternAtlasBatch();
         try {
             applyImmediateMutation(services, levelManager, level, context -> {
-                if (!queue.applyImmediateDma(patternOffsetBytes, bank)) {
+                if (!queue.applyImmediateDma(data.patternOverlayOffsetBytes(), preparedMainLevelTiles8x8)) {
                     throw new IllegalStateException("AIZ1 main-level art has no active pattern target");
+                }
+                for (var entry : data.zoneArt()) {
+                    if (!queue.applyImmediateDma(entry.tileIndex() * Pattern.PATTERN_SIZE_IN_ROM, entry.data())) {
+                        throw new IllegalStateException("AIZ1 zone art has no active pattern target");
+                    }
                 }
                 return MutationEffects.NONE;
             });
-
-            // Apply PLC 0x0B (zone art) Nemesis overlays. During the intro, Load_PLC_2
-            // clears the PLC queue before PLC 0x0B is decompressed, so zone object art
-            // (foreground plants, zipline pegs, vines, etc.) isn't available until now.
-            List<Sonic3kPlcLoader.TileRange> modifiedRanges = applyZoneArtOverlays(sonic3kLevel, services);
-
-            // The Nemesis overlays updated Pattern objects in-place (the same objects
-            // referenced by object sprite sheets), but the renderers' GPU textures are
-            // stale. Use generic tile-range-based refresh to re-upload affected renderers.
-            Sonic3kPlcLoader.refreshAffectedRenderers(modifiedRanges, levelManager);
         } finally {
             if (graphics != null) graphics.endPatternAtlasBatch();
         }
         return true;
-    }
-
-    /**
-     * Parses and applies PLC 0x0B (AIZ1 zone art) Nemesis overlays onto
-     * the level pattern buffer using the generic PLC loader.
-     *
-     * @return list of tile ranges that were modified, for GPU refresh
-     */
-    private static List<Sonic3kPlcLoader.TileRange> applyZoneArtOverlays(
-            Sonic3kLevel level, ObjectServices services) {
-        try {
-            Rom rom = services.rom();
-            PlcDefinition plc = Sonic3kPlcLoader.parsePlc(rom, 0x0B);
-            return Sonic3kPlcLoader.applyToLevel(plc, level, rom);
-        } catch (IOException e) {
-            LOG.warning("Failed to apply PLC 0x0B zone art overlays: " + e.getMessage());
-            return List.of();
-        }
     }
 
     private static void applyImmediateMutation(
@@ -287,12 +259,14 @@ public final class AizIntroTerrainSwap {
         return new OverlayData(
                 patternOffset,
                 chunkOffset,
-                mainLevelBlocks16x16);
+                mainLevelBlocks16x16,
+                Sonic3kPlcLoader.preDecompress(Sonic3kPlcLoader.parsePlc(rom, 0x0B), rom));
     }
 
     private record OverlayData(
             int patternOverlayOffsetBytes,
             int chunkOverlayOffsetBytes,
-            byte[] mainLevelBlocks16x16) {
+            byte[] mainLevelBlocks16x16,
+            List<Sonic3kPlcLoader.PreDecompressedEntry> zoneArt) {
     }
 }

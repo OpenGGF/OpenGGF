@@ -28,6 +28,21 @@ public final class ObjectManagerInternalAccess {
         if (manager != null) manager.leaveAnimationStep(source, remainingTicks);
     }
 
+    /** A live native touch box: object, ROM-centre box radii, decoded category and property byte. */
+    public record TouchBoxView(ObjectInstance object, int x, int y, int widthRadius, int heightRadius,
+            TouchCategory category, int property) { }
+
+    /** The main player's live touch boxes with the touch scan's own admission gates; read only. */
+    public static List<TouchBoxView> liveTouchBoxes(ObjectManager manager, com.openggf.game.PlayableEntity player) {
+        if (manager == null) return List.of();
+        List<TouchBoxView> out = new ArrayList<>();
+        for (var box : manager.liveTouchBoxes(player)) {
+            out.add(new TouchBoxView(box.object(), box.x(), box.y(), box.widthRadius(), box.heightRadius(),
+                    box.category(), box.property()));
+        }
+        return out;
+    }
+
     /** Heroes mode: moves the leader-role touch-response overlap buffer to the new leader. */
     public static void handOverTouchResponseMainRole(ObjectManager manager, com.openggf.game.PlayableEntity oldLeader,
                                                      com.openggf.game.PlayableEntity newLeader) {

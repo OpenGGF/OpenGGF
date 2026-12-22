@@ -13,10 +13,11 @@ import slaytherobotnik.ui.SmallFont;
  * The explanations of a focused card's gold terms (Exhaust, Combo, Vulnerable, Ring Bomb...),
  * stacked beside it as in Slay the Spire. Views call {@link #show} while drawing the card they
  * show at full size; the shell draws the tips over everything else at the end of the frame.
- * {@link Cards#explainTerm} says what each term means.
+ * Term identity comes from {@link Cards#termRefs}, never from parsing translated text.
  */
 public final class CardTips {
-    private static final int WIDTH = 108;
+    private static final int ASCII_WIDTH = 108;
+    private static final int HOST_WIDTH = 144;
     private static final int GAP = 3;
 
     private final List<String> titles = new ArrayList<>();
@@ -39,9 +40,9 @@ public final class CardTips {
             anchorY = y;
             anchorW = w;
         }
-        for (String term : Cards.terms(card)) {
-            String title = Cards.termName(shell.catalog, term).toUpperCase();
-            String body = Cards.explainTerm(shell.catalog, term);
+        for (Cards.TermRef ref : Cards.termRefs(shell.catalog, card)) {
+            String title = Cards.termName(shell.messages(), shell.catalog, ref);
+            String body = Cards.explainTerm(shell.messages(), shell.catalog, ref);
             if (!body.isEmpty() && !titles.contains(title)) {
                 titles.add(title);
                 bodies.add(body);
@@ -55,35 +56,95 @@ public final class CardTips {
             return;
         }
         SmallFont f = shell.font;
-        List<List<String>> lines = new ArrayList<>();
-        int total = 0;
-        for (String body : bodies) {
-            List<String> wrapped = f.wrap(body, WIDTH - 10);
-            lines.add(wrapped);
-            total += height(wrapped) + GAP;
-        }
-        // Beside the card on the right, or on the left when the right edge is too close.
-        int x = anchorX + anchorW + GAP;
-        if (x + WIDTH > shell.width() - 2) {
-            x = Math.max(2, anchorX - GAP - WIDTH);
-        }
-        int y = Math.max(2, Math.min(anchorY, shell.height() - total - 2));
+        boolean hostText = false;
         for (int i = 0; i < titles.size(); i++) {
-            int h = height(lines.get(i));
-            Gfx.panel(c, x, y, WIDTH, h, 0xF0081028, Colors.PANEL_EDGE);
-            f.drawShadowed(c, titles.get(i), x + 5, y + 4, Colors.TEXT_KEYWORD);
-            int ly = y + 12;
-            for (String line : lines.get(i)) {
-                f.drawMarkup(c, line, x + 5, ly, Colors.TEXT);
-                ly += SmallFont.LINE;
+            if (!f.ownFont(titles.get(i)) || !f.ownFont(bodies.get(i))) {
+                hostText = true;
+                break;
             }
+        }
+        int tipW = hostText ? HOST_WIDTH : ASCII_WIDTH;
+        List<List<String>> lines = new ArrayList<>();
+        boolean[] tipHost = new boolean[titles.size()];
+        int[] heights = new int[titles.size()];
+        int total = 0;
+        int fitCount = 0;
+        int maxStackH = shell.height() - 4;
+        for (int i = 0; i < titles.size(); i++) {
+            boolean th = f.needsHost(titles.get(i), bodies.get(i));
+            tipHost[i] = th;
+            List<String> wrapped = f.wrap(c, bodies.get(i), tipW - 10, th);
+            int titleH = f.height(c, titles.get(i), 1, th);
+            int h = 6 + titleH + 3 + f.linesHeight(c, wrapped, th) + 4;
+            lines.add(wrapped);
+            heights[i] = h;
+            if (fitCount == 0 || total + h + GAP <= maxStackH) {
+                total += h + GAP;
+                fitCount++;
+            }
+        }
+        int[] at = place(shell, tipW, Math.min(total, maxStackH));
+        int x = at[0];
+        int y = at[1];
+        for (int i = 0; i < fitCount; i++) {
+            int h = Math.min(heights[i], shell.height() - 2 - y);
+            if (h < 14) {
+                break;
+            }
+            boolean th = tipHost[i];
+            Gfx.panel(c, x, y, tipW, h, 0xF0081028, Colors.PANEL_EDGE);
+            String title = f.ellipsis(c, titles.get(i), tipW - 10, th);
+            f.drawShadowed(c, title, x + 5, y + 4, Colors.TEXT_KEYWORD, 1, th);
+            int ly = y + 4 + f.height(c, title, 1, th) + 3;
+            c.clip(x + 3, ly, tipW - 6, Math.max(0, y + h - 3 - ly));
+            f.drawParagraph(c, lines.get(i), x + 5, ly, Colors.TEXT, th);
+            c.unclip();
             y += h + GAP;
         }
         titles.clear();
         bodies.clear();
     }
 
-    private static int height(List<String> lines) {
-        return 14 + lines.size() * SmallFont.LINE;
+    /**
+     * Where the stack goes: beside the card (top- or bottom-aligned, right then left), or below
+     * or above it, whichever covers least of what this frame drew (card titles and headings cost
+     * most). The card itself is never covered.
+     */
+    private int[] place(Shell shell, int tipW, int total) {
+        int w = shell.width();
+        int h = shell.height();
+        int cardH = CardRenderer.BIG_H;
+        int[][] candidates = {
+                {anchorX + anchorW + GAP, anchorY},
+                {anchorX - GAP - tipW, anchorY},
+                {anchorX + anchorW + GAP, anchorY + cardH - total},
+                {anchorX - GAP - tipW, anchorY + cardH - total},
+                {anchorX + (anchorW - tipW) / 2, anchorY + cardH + GAP},
+                {anchorX + (anchorW - tipW) / 2, anchorY - GAP - total},
+        };
+        int[] best = null;
+        long bestCost = Long.MAX_VALUE;
+        for (int[] cand : candidates) {
+            int x = Math.max(2, Math.min(w - tipW - 2, cand[0]));
+            int y = Math.max(2, Math.min(h - total - 2, cand[1]));
+            long cost = overlap(x, y, tipW, total, anchorX, anchorY, anchorW, cardH) > 0 ? 1_000_000_000L : 0;
+            for (int[] r : shell.keepClearRects()) {
+                if (r[0] == anchorX && r[1] <= anchorY && r[1] + r[3] >= anchorY) {
+                    continue;
+                }
+                cost += (long) overlap(x, y, tipW, total, r[0], r[1], r[2], r[3]) * r[4];
+            }
+            if (cost < bestCost) {
+                bestCost = cost;
+                best = new int[] {x, y};
+            }
+        }
+        return best;
+    }
+
+    private static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
+        int ow = Math.min(ax + aw, bx + bw) - Math.max(ax, bx);
+        int oh = Math.min(ay + ah, by + bh) - Math.max(ay, by);
+        return ow > 0 && oh > 0 ? ow * oh : 0;
     }
 }

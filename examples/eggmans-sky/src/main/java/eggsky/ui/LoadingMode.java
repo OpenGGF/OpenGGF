@@ -37,6 +37,11 @@ public final class LoadingMode implements Mode {
 
     @Override
     public void draw(Game g, SceneCanvas c) {
+        if (g.cinema) {
+            // Film the build hitch as the white heat of re-entry rather than a caption card.
+            c.clear(0xFFF0D0);
+            return;
+        }
         c.clear(0x000008);
         // Streaks of re-entry fire converging on the centre.
         for (int i = 0; i < 40; i++) {
@@ -49,7 +54,9 @@ public final class LoadingMode implements Mode {
         }
         g.font.drawBig(c, title, g.width / 2f, g.height / 2f - 16, 2, 0xFFFFFFFF, 0xFFFFA040, 255);
         if (subtitle != null) {
-            g.font.centre(c, subtitle, g.width / 2, g.height / 2 + 4, 0xFFC0D0FF);
+            // Below the title, whose title-card letters stand taller than the 5x7 font's.
+            int below = Math.max(g.height / 2 + 4, g.height / 2 - 16 + g.font.bigHeight(title, 2) + 4);
+            g.font.centre(c, subtitle, g.width / 2, below, 0xFFC0D0FF);
         }
     }
 }

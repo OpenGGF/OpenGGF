@@ -205,6 +205,21 @@ class TestStageplayScriptCompiler {
         assertEquals(document, StageplayStore.decode(StageplayStore.encode(document)));
     }
 
+    @Test void dialogueSkinsChooseAnEngineFontThatSurvivesDecompilation() throws Exception {
+        var script = recipe();
+        script.putArray("dialogueSkins").addObject().put("id", "menu").put("font", "s3k-menu");
+        shot(script, 1).putArray("dialogue").addObject().put("id", "hello").put("startFrame", 2).put("endFrame", 38)
+                .put("speakerActor", "friend").put("text", "Hi, Kn!").put("skinId", "menu");
+        var document = compile(script);
+        assertEquals(StageplayDocument.DialogueFont.S3K_MENU, document.dialogueSkins().getFirst().dialogueFont());
+        var s2Only = StageplayDocument.empty("s2", 0, 0, 0, 0, 320, 224).withDialogueSkins(document.dialogueSkins());
+        assertTrue(com.openggf.stageplay.runtime.StageplayRomTransport.requiredGames(s2Only).contains("s3k"),
+                "the font's ROM is a required game");
+        assertEquals(document, StageplayScriptCompiler.compile(StageplayScriptDecompiler.decompile(document)));
+        ((ObjectNode) script.withArray("dialogueSkins").get(0)).put("font", "comic-sans");
+        assertThrows(IOException.class, () -> compile(script));
+    }
+
     @Test void dialogueRejectsUnresolvedProfilesUnsafeArtAndIntervalsOutsideTheFilm() throws Exception {
         var script = recipe();
         var line = shot(script, 1).putArray("dialogue").addObject()

@@ -82,7 +82,9 @@ public final class CdTimePost extends CdObject
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         // ObjTimePostTimeIcon (Level/_Objects/Monitor and Time Post/Main.asm:64-71).
-        if (timeAttackMode()) {
+        // An isolated act has no IPX route to load a warp destination. Retire its posts
+        // like Time Attack's, before a touch can arm the timer and lock the camera.
+        if (timeAttackMode() || services().runPolicy().returnsToHostOnActCompletion()) {
             setDestroyed(true);
             return;
         }

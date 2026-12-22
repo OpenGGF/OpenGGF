@@ -30,6 +30,23 @@ class TestStageplayStore {
         }
     }
 
+    @Test void skinFontIsWrittenOnlyWhenChosenSoScenesWithoutOneKeepTheirBytes() throws Exception {
+        var plain = new DialogueSkin("plain", -1, -1, -1, -1, 4, "", 0, false);
+        var old = scene().withDialogueSkins(List.of(plain));
+        byte[] encoded = StageplayStore.encode(old);
+        assertFalse(new String(encoded, StandardCharsets.UTF_8).contains("\"font\""));
+        assertEquals(old, StageplayStore.decode(encoded));
+        assertArrayEquals(encoded, StageplayStore.encode(StageplayStore.decode(encoded)));
+        var menu = scene().withDialogueSkins(List.of(new DialogueSkin("menu", -1, -1, -1, -1, 4, "", 0, false, "s3k-menu")));
+        byte[] chosen = StageplayStore.encode(menu);
+        assertTrue(new String(chosen, StandardCharsets.UTF_8).contains("\"font\":\"s3k-menu\""));
+        assertEquals(menu, StageplayStore.decode(chosen));
+        var mapper = new JsonMapper();
+        var tree = (ObjectNode) mapper.readTree(chosen);
+        ((ObjectNode) tree.path("dialogueSkins").get(0)).put("font", "comic-sans");
+        assertThrows(IOException.class, () -> StageplayStore.decode(mapper.writeValueAsBytes(tree)));
+    }
+
     @Test
     void roundTripsEveryTrackAndLinkedProjectWithoutEmbeddingRomBytes() throws IOException {
         var doc = scene().withName("Arrival 🎬")

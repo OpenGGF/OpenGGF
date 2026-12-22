@@ -1,0 +1,236 @@
+{
+  "@@locale": "en",
+  "mod.name": "Post Two Ambush",
+  "@mod.name": {
+    "description": "The mod's title in the Mod Manager."
+  },
+  "mod.description": "A short, telegraphed encounter beside Mushroom Hill's real second checkpoint. Native solo Sonic, 320px, donor off, no save. JVM prototype; not a hardened campaign.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager."
+  },
+  "title.heading": "POST TWO AMBUSH",
+  "@title.heading": {
+    "description": "Main title banner on the encounter title screen and entry card."
+  },
+  "title.zone": "MUSHROOM HILL ZONE  ACT 1",
+  "@title.zone": {
+    "description": "Subtitle naming the zone and act on the title screen."
+  },
+  "title.retry_hint": "{start} IN PLAY: RETRY MENU",
+  "@title.retry_hint": {
+    "description": "Bottom hint on the title screen. {start} is the Start button name.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "lesson.heading": "WATCH. WAIT. MOVE.",
+  "@lesson.heading": {
+    "description": "Heading of the How to Play lesson panel."
+  },
+  "lesson.step1": "1 TOUCH THE STARPOST",
+  "@lesson.step1": {
+    "description": "Step 1 of the encounter lesson."
+  },
+  "lesson.step2": "2 A SIGHT CLOSES IN ON YOU",
+  "@lesson.step2": {
+    "description": "Step 2 of the encounter lesson: a targeting reticle closes in."
+  },
+  "lesson.step3": "3 IT FLASHES AND LOCKS: MOVE!",
+  "@lesson.step3": {
+    "description": "Step 3 of the encounter lesson: dodge once the sight locks."
+  },
+  "lesson.step4": "4 DODGE 2 VOLLEYS, THEN EXIT",
+  "@lesson.step4": {
+    "description": "Step 4 of the encounter lesson."
+  },
+  "lesson.tip": "THE RING BY THE POST SAVES YOU",
+  "@lesson.tip": {
+    "description": "Tip line in the lesson panel about the recovery ring next to the starpost."
+  },
+  "lesson.controls": "{confirm} BEGIN   {back} BACK",
+  "@lesson.controls": {
+    "description": "Footer controls on the lesson panel. {confirm} and {back} are button names.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.subtitle": "SOLO SONIC  /  NO SAVE",
+  "@menu.subtitle": {
+    "description": "Subtitle at the top of the main menu panel."
+  },
+  "menu.begin": "BEGIN AMBUSH",
+  "@menu.begin": {
+    "description": "Main menu option to start the encounter."
+  },
+  "menu.how_to_play": "HOW TO PLAY",
+  "@menu.how_to_play": {
+    "description": "Main menu option to open the lesson panel."
+  },
+  "menu.controls": "{direction} CHOOSE   {confirm} SELECT",
+  "@menu.controls": {
+    "description": "Menu navigation hint. {direction} and {confirm} are input names.",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      },
+      "confirm": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.volleys": "VOLLEYS",
+  "@hud.volleys": {
+    "description": "Top-right HUD label next to the two volley progress pips."
+  },
+  "hud.caught": "CAUGHT!",
+  "@hud.caught": {
+    "description": "Headline and coach banner when the ambush hits and defeats Sonic."
+  },
+  "coach.walk_in": "WALK IN. WATCH THE TELL",
+  "@coach.walk_in": {
+    "description": "Coaching line after touching the starpost, before the enemy telegraphs."
+  },
+  "coach.touch_starpost": "TOUCH THE STARPOST",
+  "@coach.touch_starpost": {
+    "description": "Coaching line before touching the starpost."
+  },
+  "coach.wait_lock": "WAIT FOR THE LOCK...",
+  "@coach.wait_lock": {
+    "description": "Coaching line while the targeting sight is closing in."
+  },
+  "coach.locked_move": "LOCKED! MOVE NOW!",
+  "@coach.locked_move": {
+    "description": "Coaching line the moment the sight locks on."
+  },
+  "coach.volley_one": "DODGE! ONE MORE VOLLEY",
+  "@coach.volley_one": {
+    "description": "Coaching line during the first spore volley."
+  },
+  "coach.volley_two": "LAST VOLLEY! KEEP CLEAR",
+  "@coach.volley_two": {
+    "description": "Coaching line during the final spore volley."
+  },
+  "coach.recovery": "HOLD ON. EXIT OPENING",
+  "@coach.recovery": {
+    "description": "Coaching line during enemy recovery right before the exit opens."
+  },
+  "coach.go_exit": "GO! REACH THE EXIT >",
+  "@coach.go_exit": {
+    "description": "Coaching line once both volleys are dodged and the starpost was touched."
+  },
+  "coach.touch_post_exit": "TOUCH THE POST, THEN EXIT",
+  "@coach.touch_post_exit": {
+    "description": "Coaching line if volleys ended before touching the starpost."
+  },
+  "marker.exit": "EXIT",
+  "@marker.exit": {
+    "description": "Short label above the right-pointing exit arrow when the exit is open."
+  },
+  "marker.wait": "WAIT",
+  "@marker.wait": {
+    "description": "Short label above the exit arrow while the exit is still locked."
+  },
+  "entry.line1": "TOUCH THE POST. WATCH THE TELL.",
+  "@entry.line1": {
+    "description": "First reminder line on the entry slide-in card."
+  },
+  "entry.line2": "DODGE 2 VOLLEYS, THEN EXIT.",
+  "@entry.line2": {
+    "description": "Second reminder line on the entry slide-in card."
+  },
+  "result.clear.title": "AMBUSH CLEARED",
+  "@result.clear.title": {
+    "description": "Result panel headline when the player clears the encounter."
+  },
+  "result.unavailable.title": "UNAVAILABLE",
+  "@result.unavailable.title": {
+    "description": "Result panel headline when the encounter aborted or could not start."
+  },
+  "result.paused.title": "PAUSED",
+  "@result.paused.title": {
+    "description": "Result panel headline while paused."
+  },
+  "result.clear.subtitle": "BOTH VOLLEYS DODGED",
+  "@result.clear.subtitle": {
+    "description": "Subtitle on the clear screen."
+  },
+  "result.clear.stats": "{seconds} SEC   RINGS {rings}",
+  "@result.clear.stats": {
+    "description": "Clear time in seconds and remaining rings.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "result.failed.tip": "MOVE THE MOMENT IT LOCKS",
+  "@result.failed.tip": {
+    "description": "Hint shown on the caught/failed screen."
+  },
+  "result.failed.with_post": "THE STARPOST KEEPS YOUR PLACE",
+  "@result.failed.with_post": {
+    "description": "Note on the failed screen when the starpost has been activated."
+  },
+  "result.failed.no_post": "NO STARPOST YET: FRESH START",
+  "@result.failed.no_post": {
+    "description": "Note on the failed screen when the starpost has not been activated."
+  },
+  "result.paused.subtitle": "THE AMBUSH WAITS FOR YOU",
+  "@result.paused.subtitle": {
+    "description": "Subtitle on the pause menu."
+  },
+  "result.paused.with_post": "RETRY RETURNS TO THE STARPOST",
+  "@result.paused.with_post": {
+    "description": "Note on the pause menu when retrying will spawn at the starpost."
+  },
+  "result.paused.no_post": "RETRY STARTS FRESH",
+  "@result.paused.no_post": {
+    "description": "Note on the pause menu when retrying restarts from the beginning."
+  },
+  "result.option.resume": "RESUME",
+  "@result.option.resume": {
+    "description": "Pause menu option to resume play."
+  },
+  "result.option.return_title": "RETURN TO TITLE",
+  "@result.option.return_title": {
+    "description": "Result/pause menu option to return to the title screen."
+  },
+  "result.option.retry_post": "RETRY FROM STARPOST",
+  "@result.option.retry_post": {
+    "description": "Result/pause menu option to retry from the activated starpost."
+  },
+  "result.option.start_fresh": "START FRESH",
+  "@result.option.start_fresh": {
+    "description": "Result/pause menu option to restart the encounter from the start."
+  },
+  "result.abort.checkpoint": "The surveyed checkpoint is unavailable",
+  "@result.abort.checkpoint": {
+    "description": "Abort message if the expected Mushroom Hill checkpoint object is missing."
+  },
+  "result.abort.unavailable": "Encounter unavailable",
+  "@result.abort.unavailable": {
+    "description": "Generic abort message when the encounter cannot continue."
+  },
+  "result.abort.closed": "Encounter closed",
+  "@result.abort.closed": {
+    "description": "Abort message when the encounter session is closed."
+  },
+  "result.abort.spores": "Too many spores; retry the encounter",
+  "@result.abort.spores": {
+    "description": "Abort message when earlier spores left no room for the next volley."
+  },
+  "result.abort.start": "The ambush could not start safely; retry",
+  "@result.abort.start": {
+    "description": "Abort message when a volley could not be fired."
+  }
+}

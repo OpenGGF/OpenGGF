@@ -8,6 +8,22 @@ import java.util.Objects;
 public final class AudioManagerInternalAccess {
     private AudioManagerInternalAccess() { }
 
+    /** Whether a scene may admit a creator clip now (not during rewind replay or a held restore). */
+    public static boolean admitsSceneSfx(AudioManager manager) {
+        return Objects.requireNonNull(manager, "manager").admitsSceneSfx();
+    }
+
+    /** The decoded PCM of a declared creator clip, for a scene player that mixes it itself. */
+    public static java.util.Optional<StreamedMusicPort.SfxPcm> namespacedSfxPcm(
+            AudioManager manager, StreamedMusicPort.SfxRef sfx) {
+        return Objects.requireNonNull(manager, "manager").namespacedSfxPcm(sfx);
+    }
+
+    /** The player's SFX volume as a gain, for clips mixed after the main mix. */
+    public static float sceneSfxVolume(AudioManager manager) {
+        return Objects.requireNonNull(manager, "manager").sceneSfxVolume();
+    }
+
     /** A private request queue and default no-device output, with real native dispatch. */
     public static AudioManager createDeviceFreePresentation() {
         return AudioManager.createDeviceFreePresentation();

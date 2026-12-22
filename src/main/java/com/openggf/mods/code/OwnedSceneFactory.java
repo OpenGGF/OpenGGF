@@ -21,11 +21,25 @@ public final class OwnedSceneFactory {
     private final String ownerModId;
     private final ModSceneFactory delegate;
     private final ModFaultBoundary boundary;
+    private final com.openggf.mods.ModMessageCatalog messages;
 
     OwnedSceneFactory(String ownerModId, ModSceneFactory delegate, ModFaultBoundary boundary) {
+        this(ownerModId, delegate, boundary, null);
+    }
+
+    OwnedSceneFactory(String ownerModId, ModSceneFactory delegate, ModFaultBoundary boundary,
+                      com.openggf.mods.ModMessageCatalog messages) {
         this.ownerModId = Objects.requireNonNull(ownerModId, "ownerModId");
         this.delegate = Objects.requireNonNull(delegate, "delegate");
         this.boundary = Objects.requireNonNull(boundary, "boundary");
+        if (messages != null && !messages.ownerModId().equals(ownerModId))
+            throw new IllegalArgumentException("Catalog belongs to another mod");
+        this.messages = messages == null ? com.openggf.mods.ModMessageCatalog.none(ownerModId) : messages;
+    }
+
+    /** The owner's text catalog, which the scene context hands to the scene. */
+    public com.openggf.mods.ModMessageCatalog messages() {
+        return messages;
     }
 
     /** The mod that registered the scene (its storage and findings use this id). */
@@ -105,6 +119,11 @@ public final class OwnedSceneFactory {
         }
 
         @Override
+        public void stageplayEnded(SceneContext ctx, com.openggf.stageplay.StageplayCutscene.Result result) {
+            boundary.run(ownerModId, () -> scene.stageplayEnded(ctx, result));
+        }
+
+        @Override
         public void resumed(SceneContext ctx, com.openggf.mods.run.RunEndReason reason) {
             boundary.run(ownerModId, () -> scene.resumed(ctx, reason));
         }
@@ -146,6 +165,11 @@ public final class OwnedSceneFactory {
             @Override
             public boolean holdsPlayerInput() {
                 return boundary.call(ownerModId, host::holdsPlayerInput);
+            }
+
+            @Override
+            public void onSpikeBreak(int centreX, int centreY) {
+                boundary.run(ownerModId, () -> host.onSpikeBreak(centreX, centreY));
             }
 
             @Override

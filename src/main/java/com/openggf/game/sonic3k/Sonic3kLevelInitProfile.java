@@ -432,10 +432,12 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     "Level/loc_6068, loc_60DA: submit before the loc_62CC wait",
                     () -> {
                         var world = com.openggf.game.LevelLoadRuntimeAccess.requireWorld(ctx);
+                        var config = GameServices.configuration();
+                        String character = com.openggf.game.session.ActiveGameplayTeamResolver
+                                .resolveMainCharacterCode(world, config);
                         com.openggf.game.session.WorldPlcLifecycleAccess.require(world, Sonic3kLevelTitlePlcService.class)
                                 .beginFreshZoneTitle(world.getCurrentZone(), world.getCurrentAct(),
-                                        com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(
-                                                world, GameServices.configuration()));
+                                        S3kPlayerArt.forCode(character, config));
                     }));
         }
         steps.addFirst(new InitStep("PrepareFreshTitleCardSst",

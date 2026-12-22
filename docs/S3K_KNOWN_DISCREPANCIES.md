@@ -166,6 +166,11 @@ records the contradictory registered-P2 controls and qualification limits.
 This restores ROM semantics without adding an accepted deviation or changing
 the 0.7 candidate API. No stock cold-route impact is established.
 
+**Angel Island fire curtain (fixed)** — The Act 2 loader briefly displayed
+the darker island colours before the flame colours reached the screen.
+Both writes now reach the same display update. The [Knuckles pixel check](architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
+covers the prepared and synchronous reloads.
+
 **AIZ handoff prerequisite (2026-10-12, candidate):** the runtime performance
 qualification repairs shipped-ROM boss/results/button/bridge ownership without
 adding an intentional deviation. The complete original AIZ → HCZ control passes;
@@ -312,6 +317,30 @@ the playback contract.
 Focused tests cover three cartridge profiles, byte-wrapped durations, HOLD
 and note fill, FM6 pan, PSG envelope placement and signed frequency changes.
 Whole-song bus timing and PCM comparisons remain separate from these tests.
+
+### 1-up at a Gumball exit
+
+In 0.7, the stage fade could cut off a 1-up and the next song could
+replace it. On the cartridge, `Level` (sonic3k.asm:7536-7541) sends the
+fade as a sound effect. During the jingle, `zUpdateMusic`
+(Sound/Z80 Sound Driver.asm:662-716) clears the effect requests and
+holds the latest ordinary song. The jingle's `E2 FF` restores the saved
+song on the next pass. The waiting song starts one pass later.
+
+Two power-on replays in BizHawk 2.11 (Genplus-gx, locked-on cartridge)
+used [the Sonic and Tails movie](../src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/s3k-sonic-tails-complete-emeralds.bk2)
+through the pickup on zero-based frame 186726. One continued the movie.
+The other held Right for 47 frames, Left for 34, Right for 24, Left for
+22 and Right for 31, then released the pad. It left Gumball on 186884.
+The fade request cleared without starting a fade. IceCap Act 2 waited
+from 186907 through the restore on 186949 and started on 186950.
+Both recordings reached silence on 186931. The restore flag arrived
+one frame later on the exit route, during that silence.
+
+`TestS3kBonusStageMusic` checks both title cards and compares the
+engine's jingle samples with and without the transition requests.
+The comparison covers continuity within OpenGGF. It does not establish
+sample identity between OpenGGF and the cartridge.
 
 ## YM Service Timing: Source-Relative Timeline Without Absolute VInt Phase
 

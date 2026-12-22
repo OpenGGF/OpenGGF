@@ -1,8 +1,11 @@
 package chaos;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.state.SnapshotRandom;
 import com.openggf.mods.ui.*;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
 
 /** Five bounded, independent games. Only eligible held presentations call step; draw is pure. */
 public final class ChaosSidegame {
@@ -159,51 +162,79 @@ public final class ChaosSidegame {
         random.restore(snapshot.random());age=snapshot.age();score=snapshot.score();finished=snapshot.finished();cancelled=snapshot.cancelled();
         state=snapshot.state();board=snapshot.board();
     }
-    private String title() {
-        return switch(kind) {case PONG->"RING PONG";case SNAKE->"RING SNAKE";case STACK->"MONITOR STACK";case RHYTHM->"SHIELD BEAT";case DEFENCE->"BADNIK DEFENCE";};
-    }
-    private String unit(int value) {
+    private String title(ModMessages messages) {
         return switch(kind) {
-            case PONG -> value==1?"return":"returns";
-            case SNAKE -> value==1?"ring eaten":"rings eaten";
-            case STACK -> value==1?"line cleared":"lines cleared";
-            case RHYTHM -> value==1?"beat hit":"beats hit";
-            case DEFENCE -> value==1?"badnik stopped":"badniks stopped";
+            case PONG -> ChaosUi.msg(messages,"sidegame.title.pong","RING PONG");
+            case SNAKE -> ChaosUi.msg(messages,"sidegame.title.snake","RING SNAKE");
+            case STACK -> ChaosUi.msg(messages,"sidegame.title.stack","MONITOR STACK");
+            case RHYTHM -> ChaosUi.msg(messages,"sidegame.title.rhythm","SHIELD BEAT");
+            case DEFENCE -> ChaosUi.msg(messages,"sidegame.title.defence","BADNIK DEFENCE");
         };
     }
-    /** Receipt for a finished, non-winning or non-Pong game; a Pong win reports its own reward. */
-    public String resultText() {
-        if(cancelled) return "Failed: Cancelled. No reward this time.";
-        if(score==0) return "Failed: No score this time. Back to the chaos!";
-        String breather=quietSeconds()+" second Chaos breather.";
-        if(kind==Kind.PONG) return "Failed: "+score+" "+unit(score)+", so no rings. "+breather;
-        return "Complete: "+score+" "+unit(score)+". "+breather;
+    static final String RESULT="sidegame.result.",CANCELLED=RESULT+"cancelled",PONG_WON=RESULT+"pong_won",NO_SCORE=RESULT+"no_score";
+    /**
+     * Receipt for a finished, non-winning or non-Pong game; a Pong win reports its own reward. It names a message, with
+     * the score and the breather's seconds behind it, so a captured receipt is worded in the language it is drawn in.
+     */
+    public String result() {
+        if(cancelled) return "Failed: "+CANCELLED;
+        if(score==0) return "Failed: "+NO_SCORE;
+        return (kind==Kind.PONG?"Failed: ":"Complete: ")+RESULT+kind.name().toLowerCase(Locale.ROOT)+" "+score+" "+quietSeconds();
     }
-    private String hint() {
+    /** What a receipt says: a {@link #result} in the player's language, anything else in the host's own words. */
+    static String resultText(ModMessages messages,String receipt) {
+        if(!receipt.startsWith(RESULT)) return receipt;
+        String[] parts=receipt.split(" ");
+        String id=parts[0];
+        if(parts.length==1) return ChaosUi.msg(messages,id,switch(id) {
+            case CANCELLED -> "Cancelled. No reward this time.";
+            case PONG_WON -> "Three returns! Five rings are on their way.";
+            default -> "No score this time. Back to the chaos!";
+        });
+        int score=Integer.parseInt(parts[1]),seconds=Integer.parseInt(parts[2]);
+        String text=ChaosUi.msg(messages,id,Map.of("score",score),score+switch(Kind.valueOf(id.substring(RESULT.length()).toUpperCase(Locale.ROOT))) {
+            case PONG -> score==1?" return, so no rings.":" returns, so no rings.";
+            case SNAKE -> score==1?" ring eaten.":" rings eaten.";
+            case STACK -> score==1?" line cleared.":" lines cleared.";
+            case RHYTHM -> score==1?" beat hit.":" beats hit.";
+            case DEFENCE -> score==1?" badnik stopped.":" badniks stopped.";
+        });
+        return ChaosUi.msg(messages,RESULT+"breather",Map.of("result",text,"seconds",seconds),text+" "+seconds+" second Chaos breather.");
+    }
+    private String hint(ModMessages messages) {
         return switch(kind) {
-            case PONG -> "UP/DOWN: MOVE PADDLE";
-            case SNAKE -> "D-PAD: STEER, EAT RINGS";
-            case STACK -> "L/R MOVE  UP TURN  A DROP";
-            case RHYTHM -> "PRESS A B C ON THE BEAT";
-            case DEFENCE -> "A B C: LAUNCH SPRINGS";
+            case PONG -> ChaosUi.msg(messages,"sidegame.hint.pong","UP/DOWN: MOVE PADDLE");
+            case SNAKE -> ChaosUi.msg(messages,"sidegame.hint.snake","D-PAD: STEER, EAT RINGS");
+            case STACK -> ChaosUi.msg(messages,"sidegame.hint.stack","L/R MOVE  UP TURN  A DROP");
+            case RHYTHM -> ChaosUi.msg(messages,"sidegame.hint.rhythm","PRESS A B C ON THE BEAT");
+            case DEFENCE -> ChaosUi.msg(messages,"sidegame.hint.defence","A B C: LAUNCH SPRINGS");
         };
     }
     private static int piece(int type) {
         return switch(type) {case 0->0xFF2D6CDF;case 1->0xFFE0C030;case 2->0xFFB040D0;case 3->0xFF40C060;case 4->0xFFE04848;case 5->0xFFE08830;default->0xFF40C8E0;};
     }
-    /** Pure board drawing; framed playfield, readable title, score, timer and controls. */
-    public void draw(PixelCanvas canvas,int left,int top,ChaosArt art) {
-        ChaosUi.panel(canvas,left-6,top-16,208,188,0xF00A1730,ChaosUi.GOLD);
-        UiPrimitives.gradient(canvas,left-5,top-15,206,12,0xF0183A78,0xF00A1730);
-        ChaosUi.text(canvas,title(),left,top-13,1,ChaosUi.GOLD);
+    /**
+     * Pure board drawing; framed playfield, readable title, score, timer and controls. The frame is as wide as the
+     * playfield, or as the longest of its lines needs.
+     */
+    public void draw(PixelCanvas canvas,int left,int top,ChaosArt art) {draw(canvas,left,top,art,null);}
+    public void draw(PixelCanvas canvas,int left,int top,ChaosArt art,ModMessages messages) {
+        String titleText=title(messages),hintText=hint(messages),quitText=ChaosUi.msg(messages,"sidegame.quit_hint","START OR ESC: QUIT (NO PENALTY)");
+        boolean tall=ChaosUi.tall(messages);int titleY=top-(tall?12:13);
+        // Beside the title stands a score of up to 96 pixels, beside the controls the time left.
+        int need=Math.max(ChaosUi.width(canvas,quitText,1),Math.max(ChaosUi.width(canvas,titleText,1)+104,ChaosUi.width(canvas,hintText,1)+24));
+        int margin=Math.clamp((need-195)/2,0,Math.max(0,left-8)),x=left-margin,w=196+2*margin;
+        ChaosUi.panel(canvas,x-6,top-16,w+12,tall?194:188,0xF00A1730,ChaosUi.GOLD);
+        UiPrimitives.gradient(canvas,x-5,top-15,w+10,12,0xF0183A78,0xF00A1730);
         String scoreText=switch(kind) {
-            case PONG -> "RETURNS "+score+"/3";
-            case SNAKE -> "RINGS "+score;
-            case STACK -> "LINES "+score;
-            case RHYTHM -> "BEATS "+score;
-            case DEFENCE -> "STOPPED "+score+"  SPRINGS "+state[0];
+            case PONG -> ChaosUi.msg(messages,"sidegame.score.pong",Map.of("score",score),"RETURNS "+score+"/3");
+            case SNAKE -> ChaosUi.msg(messages,"sidegame.score.snake",Map.of("score",score),"RINGS "+score);
+            case STACK -> ChaosUi.msg(messages,"sidegame.score.stack",Map.of("score",score),"LINES "+score);
+            case RHYTHM -> ChaosUi.msg(messages,"sidegame.score.rhythm",Map.of("score",score),"BEATS "+score);
+            case DEFENCE -> ChaosUi.msg(messages,"sidegame.score.defence",Map.of("score",score),"STOPPED "+score);
         };
-        ChaosUi.right(canvas,scoreText,left+196,top-13,1,ChaosUi.WHITE);
+        ChaosUi.text(canvas,ChaosUi.fit(canvas,titleText,w-104,1),x,titleY,1,ChaosUi.GOLD);
+        ChaosUi.right(canvas,ChaosUi.fit(canvas,scoreText,96,1),x+w,titleY,1,ChaosUi.WHITE);
         int y=top+2;
         switch(kind) {
             case PONG -> {
@@ -251,11 +282,14 @@ public final class ChaosSidegame {
                     if(state[lane+1]>0)art.draw(canvas,ChaosArt.Motif.SPRING,left+12,row+14,16,16);
                     for(int i=0;i<8;i++)if(board[lane*8+i]>0)art.draw(canvas,ChaosArt.Motif.BADNIK,left+board[lane*8+i],row+14,16,16);
                 }
+                // Springs left to launch.
+                for(int i=0;i<state[0];i++)art.draw(canvas,ChaosArt.Motif.SPRING,left+i*16,y+130,14,9);
             }
         }
-        ChaosUi.bar(canvas,left,top+142,196,2,1200-age,1200,0x60FFFFFF,1200-age<=180?ChaosUi.WARN:ChaosUi.CYAN);
-        ChaosUi.text(canvas,hint(),left,top+148,1,ChaosUi.TEXT);
-        ChaosUi.right(canvas,ChaosUi.seconds(1200-age),left+196,top+148,1,ChaosUi.WHITE);
-        ChaosUi.centred(canvas,"START OR ESC: QUIT (NO PENALTY)",left+98,top+159,1,ChaosUi.DIM);
+        ChaosUi.bar(canvas,x,top+142,w,2,1200-age,1200,0x60FFFFFF,1200-age<=180?ChaosUi.WARN:ChaosUi.CYAN);
+        int hintY=top+(tall?149:148);
+        ChaosUi.text(canvas,ChaosUi.fit(canvas,hintText,w-24,1),x,hintY,1,ChaosUi.TEXT);
+        ChaosUi.right(canvas,ChaosUi.seconds(1200-age),x+w,hintY,1,ChaosUi.WHITE);
+        ChaosUi.centred(canvas,ChaosUi.fit(canvas,quitText,w,1),left+98,top+(tall?164:159),1,ChaosUi.DIM);
     }
 }

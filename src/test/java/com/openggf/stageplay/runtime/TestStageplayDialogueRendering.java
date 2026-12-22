@@ -6,6 +6,7 @@ import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import com.openggf.mods.scene.*;
 import com.openggf.mods.scene.host.SceneSurface;
+import com.openggf.stageplay.StageplayDialogue;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayTimeline;
 import org.junit.jupiter.api.Test;
@@ -95,6 +96,40 @@ class TestStageplayDialogueRendering {
             assertTrue(surface.recordedFrame().stream().anyMatch(op->op.image()==null && op.x0()==160 && op.x1()==161 && op.y0()==122));
             surface.record(320,224,canvas->StageplayDialogueRenderer.draw(document,source,canvas,resources));
             assertTrue(surface.recordedFrame().stream().noneMatch(op->op.y0()==122),"Unresolved object has no invented pointer");
+        }
+    }
+
+    @Test void descendersOfTheLastLineDrawInsideATightPanel() {
+        // Minimum padding, and three lines that fill the padded text box exactly.
+        var skin = new DialogueSkin("plain", 0xfffff0cf, 0xffffd36a, 0xff101522, 0xffc7cbd1, 4, "", 0, false);
+        var cue = new DialogueCue("line", 0, 120, "", "TAILS", "gypqj\ngypqj\ngypqj", "plain", "", 12, 130, 80,
+                2 * 4 + StageplayDialogue.NAME_HEIGHT + 2 * StageplayDialogue.LINE_HEIGHT + StageplayDialogue.GLYPH_HEIGHT,
+                "", List.of());
+        var document = StageplayDocument.empty("s2", 0, 0, 0, 0, 320, 224)
+                .withDialogueSkins(List.of(skin)).withDialogue(List.of(cue));
+        try (var resources = new StageplayResources(game -> null, List.of()); var surface = new SceneSurface()) {
+            resources.prepareDialogue(document);
+            surface.record(320, 224, canvas -> StageplayDialogueRenderer.draw(document,
+                    StageplayTimeline.sample(document, 100), canvas, resources));
+            var letters = surface.recordedFrame().stream().filter(op -> op.image() != null && op.tint() == 0xfffff0cf).toList();
+            assertEquals(15, letters.size());
+            for (var letter : letters) {
+                int below = 0, kept = 0;
+                for (int v = (int) letter.v0(); v < (int) letter.v1(); v++)
+                    for (int u = (int) letter.u0(); u < (int) letter.u1(); u++) {
+                        if ((letter.image().pixel(u, v) >>> 24) == 0) continue;
+                        int x = (int) letter.x0() + u - (int) letter.u0(), y = (int) letter.y0() + v - (int) letter.v0();
+                        if (y < letter.y0() + StageplayDialogue.GLYPH_HEIGHT) continue;
+                        below++;
+                        int[] clip = letter.clip();
+                        boolean drawn = x >= clip[0] && x < clip[0] + clip[2] && y >= clip[1] && y < clip[1] + clip[3];
+                        boolean inPanel = x > cue.x() && x < cue.x() + cue.width() - 1
+                                && y > cue.y() && y < cue.y() + cue.height() - 1;
+                        if (drawn && inPanel) kept++;
+                    }
+                assertTrue(below > 0, "each of g, y, p, q and j hangs below the ten-row line");
+                assertEquals(below, kept, "descender pixels stay drawn and inside the panel's border");
+            }
         }
     }
 

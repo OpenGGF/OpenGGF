@@ -13,6 +13,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.ModStorage;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.SplittableRandom;
 import typinghog.audio.Announcer;
@@ -58,13 +59,15 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Held rows a forward rail waits at its countdown row for the act's presentation to finish. */
     static final int ENTRY_HOLD_LIMIT = 600;
     /** Native unload rows after retiring the stock boss, before the world holds. */
-    static final int BOSS_RETIRE_ROWS = 2;
+    static final int BOSS_RETIRE_ROWS = 3;
     /** Rows a rail fault shows before the course hands back to the hub. */
     static final int FAULT_ROWS = 180;
     /** Most rows Boss Rush waits for Sonic to land before the boss arrives anyway. */
     static final int BOSS_RUSH_LANDING_ROWS = 600;
     /** Rows a demo word must be on screen before the demo typist starts it. */
     static final int DEMO_REACTION_ROWS = 20;
+    /** The demo typist's quicker reaction to a dodge word: a threat is what a player watches for. */
+    static final int DEMO_DODGE_REACTION_ROWS = 12;
 
     static final int START_RINGS = 10;
     /** Rows of invincibility after a No-Fail knockout. */
@@ -128,6 +131,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private boolean advancedThisRow;
     private boolean bossDefeated;
     private int bossArenaX;
+    private int bossSonicX = Integer.MIN_VALUE;
+    private int bossSonicY = Integer.MIN_VALUE;
     private boolean shield;
     private int slowRows;
     private int invincibleRows;
@@ -144,12 +149,21 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private final Announcer announcer = new Announcer();
     private int lastChainCall;
 
-    public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand) {
+    private final com.openggf.mods.ModMessages messages;
+
+    /** {@code messages} supplies the mod's translated text and the host's language tag. */
+    public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
+                  com.openggf.mods.ModMessages messages) {
         this.storage = storage;
         this.assets = assets;
         this.stagehand = stagehand;
-        this.hud = new Hud(assets);
+        this.messages = messages;
+        this.hud = new Hud(assets, messages);
     }
+
+    com.openggf.mods.ModMessages messages() { return messages; }
+    String msg(String id) { return messages.text(id); }
+    String msg(String id, java.util.Map<String, ?> args) { return messages.text(id, args); }
 
     // ---- frame controller ------------------------------------------------------------------
 
@@ -166,6 +180,13 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 new com.openggf.audio.StreamedMusicPort.SfxRef(TypingIds.MOD, asset)));
         if (phase == Phase.IDLE) enter(Phase.ENTRY);
         String typed = course.typedText();
+        // Letters of another script (a non-Latin layout or IME) cannot type English words: show
+        // the switch-layout notice and drop them, so they are never misses.
+        Character.UnicodeScript foreign = typinghog.core.KeyboardChoice.foreignScript(typed);
+        if (foreign != null) {
+            hud.foreignScript(foreign);
+            typed = typinghog.core.KeyboardChoice.latinOnly(typed);
+        }
         boolean backspace = course.keyPressed(GLFW_KEY_BACKSPACE);
         if (intent.demo()) {
             // An attract demo ends on any key (or after its demoRows, 0 for none) and records nothing.
@@ -186,7 +207,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             return false;
         }
         phaseRows++;
-        typeRow(typed + demoTyped(), backspace);
+        boolean demoRelease = demoRelease();
+        typeRow(typed + (demoRelease ? "" : demoTyped()), backspace || demoRelease);
         if (invincibleRows > 0) invincibleRows--;
         if (slowRows > 0 || intent.slowMotion()) {
             if (slowRows > 0) slowRows--;
@@ -230,6 +252,11 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         boolean railed = (phase == Phase.RUN || phase == Phase.ENTRY || phase == Phase.COUNTDOWN)
                 && intent.mode() != LaunchIntent.Mode.BOSS_RUSH;
         int mask = railed ? cursor.next() & PAD_BITS : 0;
+        // A stock boss's arena is entered on foot: the walk-in holds right, then coasts to a stop.
+        if (phase == Phase.BOSS && bossWalk == Walk.RIGHT) mask = AbstractPlayableSprite.INPUT_RIGHT;
+        if (phase == Phase.BOSS && bossWalk == Walk.LEFT) mask = AbstractPlayableSprite.INPUT_LEFT;
+        if (phase == Phase.BOSS && bossWalk == Walk.CROUCH) mask = AbstractPlayableSprite.INPUT_DOWN;
+        if (phase == Phase.BOSS && bossWalk == Walk.REV) mask = AbstractPlayableSprite.INPUT_DOWN | AbstractPlayableSprite.INPUT_JUMP;
         boolean jumpHeld = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         boolean jumpPrev = (previousMask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         var p1 = PlayerInputState.of(mask, mask & ~previousMask, 0, 0, false, false)
@@ -289,10 +316,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         phaseRows = 0;
         stagehand.close();
         if (!active()) return;
+        // Sonic's keyboard lights the player's layout. The course cannot read the operating
+        // system's layout, so it uses the setting and the reading the hub saved in the profile.
+        hud.keyboardLayout(typinghog.hub.model.Profile.decode(storage.read(typinghog.hub.model.Profile.FILE).orElse(null))
+                .keyboardLayout(messages.languageTag()).layout());
         cursor = rail == null ? null : new Rail.Cursor(rail);
         nextStand = 0;
         field = new TypingField(intent.capitals());
-        card = new Scorecard();
+        card = new Scorecard(intent.demo() ? 0 : intent.perfectCombo());
         random = new SplittableRandom(intent.seed());
         demoRandom = new SplittableRandom(intent.seed() ^ 0xDE30L);
         demoWait = 30;
@@ -348,6 +379,25 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
      * second (the locked word's next letter, else the boss quiz's answer, else the most urgent
      * word). It draws on its own random stream so a demo plays the same course a player would.
      */
+    /** True when the demo typist can multiplex from {@code locked} into {@code pref} without Backspace. */
+    private boolean canMultiplex(TypingField.Target locked, TypingField.Target pref) {
+        return locked != null && !locked.interrupt() && pref != null && pref.typeable()
+                && pref.interrupt() && pref.progress() == 0 && pref.prompt().lead() != field.expectedChar();
+    }
+
+    /**
+     * The demo typist backs off a half-typed word (Backspace) once the fight wants another target
+     * typed first that cannot be multiplexed into.
+     */
+    private boolean demoRelease() {
+        if (!intent.demo() || field == null || encounter == null || field.locked() < 0) return false;
+        int preferred = encounter.preferredTarget();
+        if (preferred < 0 || preferred == field.locked() || field.target(preferred) == null) return false;
+        if (canMultiplex(field.target(field.locked()), field.target(preferred))) return false;
+        int reaction = preferred == encounter.dodgeTarget() ? DEMO_DODGE_REACTION_ROWS : DEMO_REACTION_ROWS;
+        return rows - demoSeen.getOrDefault(preferred, rows) >= reaction;
+    }
+
     private String demoTyped() {
         if (!intent.demo() || field == null || demoRandom == null) return "";
         if (encounter != null) {
@@ -356,11 +406,27 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 else demoSeen.remove(t.id());
             }
         }
-        if (--demoWait > 0) return "";
-        demoWait = 9 + demoRandom.nextInt(7);
         TypingField.Target target = field.locked() >= 0 ? field.target(field.locked()) : null;
         int preferred = encounter == null ? -1 : encounter.preferredTarget();
-        if (target == null && preferred >= 0) target = field.target(preferred);
+        if (preferred >= 0) {
+            TypingField.Target pref = field.target(preferred);
+            if (pref != null && pref.typeable()) {
+                if (target == null) {
+                    target = pref;
+                } else if (canMultiplex(target, pref)
+                        && rows - demoSeen.getOrDefault(preferred, rows) >= DEMO_DODGE_REACTION_ROWS) {
+                    // Multiplex into an incoming dodge word mid-phrase without breaking the phrase.
+                    target = pref;
+                }
+            }
+        }
+        // A dodge word is typed at reflex speed (a player's hands are already on the keys); every
+        // other word keeps the demo's steady pace. The real player's rules are unchanged.
+        boolean dodge = target != null && (target.interrupt()
+                || (encounter != null && target.id() == encounter.dodgeTarget()));
+        if (dodge && demoWait > 3) demoWait = 3;
+        if (--demoWait > 0) return "";
+        demoWait = dodge ? 2 + demoRandom.nextInt(2) : 9 + demoRandom.nextInt(7);
         if (target == null) {
             target = field.targets().stream().filter(TypingField.Target::typeable)
                     .filter(t -> encounter == null || rows - demoSeen.getOrDefault(t.id(), rows) >= DEMO_REACTION_ROWS)
@@ -397,22 +463,18 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         standPreviousMask = previousMask;
         standCameraFrozen = camera().getFrozen();
         if (boss) {
-            var camera = camera();
-            // Decoded maxX and the current arena maxX are native camera origins (+320px art).
-            // The typing stage owns a full viewport, rather than the retired native boss's walls.
-            // Keep its right edge inside that decoded domain, widening the mod's left wall as needed.
-            bossArenaX = Math.max(activeServices.currentLevel().getMinX(),
-                    Math.min(camera.getX(), Math.min(camera.getMaxX(), course.courseMaxX())
-                            + 320 - camera.getWidth()));
+            stageBossArena(course);
             frameBossArena();
-            CombatHandoff.retireBoss(activeServices);
+            if (!genuineBoss()) CombatHandoff.retireBoss(activeServices);
         }
         enter(boss ? Phase.BOSS : Phase.STAND);
+        bossWalk = Walk.HELD;
         encounter = boss ? Encounter.boss(this)
                 : intent.mode() == LaunchIntent.Mode.ENDLESS ? Encounter.endless(this)
                 : Encounter.stand(this, nextStand, standLoaded);
         field.clear();
-        hud.banner(boss ? "WARNING!" : "FIGHT " + nextStand, boss ? 0xFFFF4040 : 0xFFFFD000);
+        hud.banner(boss ? msg("hud.banner.warning") : msg("hud.banner.fight", java.util.Map.of("number", nextStand)),
+                boss ? 0xFFFF4040 : 0xFFFFD000);
         play(Sounds.Cue.STAND_START);
         if (boss) {
             playMusic(Sounds.Cue.BOSS_MUSIC);
@@ -423,17 +485,46 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
     }
 
+    /**
+     * A genuine boss's walk-in or evasive move: Sonic is released to native control while it
+     * lasts. CROUCH holds down; REV holds down and presses jump (a native spindash rev).
+     */
+    enum Walk { HELD, RIGHT, LEFT, COAST, CROUCH, REV }
+    private Walk bossWalk = Walk.HELD;
+
+    /** Sets the genuine boss's walk-in state (held between walks). */
+    void walk(Walk walk) { walk(walk, false); }
+
+    /**
+     * Sets the walk state; a guarded walk (an evasive run, or the walk back to the fight spot) arms
+     * the course's directed row on each native step, so boss contact cannot hurt Sonic while he is
+     * on native control. He runs upright, so the row never turns contact into an attack.
+     */
+    void walk(Walk walk, boolean guarded) { bossWalk = walk; bossWalkGuarded = guarded && walk != Walk.HELD; }
+    private boolean bossWalkGuarded;
+
     private boolean stand(CourseControl course) {
         if (!guardFightWorld(course)) return false;
-        if (phase == Phase.BOSS) frameBossArena();
+        if (phase == Phase.BOSS && genuineBoss() && bossWalk != Walk.HELD) {
+            if (camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic) sonic.setObjectControlled(false);
+            homing.release();
+            if (bossWalkGuarded) course.directAttack();
+            return fightAdvances();
+        }
+        if (phase == Phase.BOSS) {
+            frameBossArena();
+            if (!genuineBoss() && section == null && fightNativeRows < BOSS_RETIRE_ROWS) CombatHandoff.retireBoss(activeServices);
+        }
         holdPlayer();
         homing.anchor(camera(), playerX(), playerY());
         // The view holds still for the stand, so homing strikes don't drag the camera around;
         // the stand's restore returns the camera to the rail.
-        camera().setFrozen(true);
+        if (phase != Phase.BOSS || !genuineBoss()) camera().setFrozen(true);
         homing.advance(camera());
         if (section != null) presentSectionFight();
+        boolean advances = fightAdvances();
         if (encounter.finished() && !homing.busy()) {
+            if (section == null && (!advances || phase == Phase.BOSS)) presentHeldPlayer();
             encounter.clearPickups(this);
             if (phase == Phase.BOSS) {
                 bossDefeated = true;
@@ -443,20 +534,91 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 return false;
             }
             enter(Phase.STAND_CLEAR);
-            hud.banner("WAVE CLEAR!", 0xFF60FF60);
+            hud.banner(msg("hud.banner.wave_clear"), 0xFF60FF60);
             play(Sounds.Cue.STAND_CLEAR);
             say(VoiceLine.ANNOUNCER_WAVE_CLEAR);
         }
-        return fightAdvances();
+        if (section == null && !advances) presentHeldPlayer();
+        return advances;
+    }
+
+    /** Advances Sonic's animation and DPLC on held forward-rail fight rows (e.g. bosses). */
+    private void presentHeldPlayer() {
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
+        if (sonic.getAnimationManager() != null) {
+            sonic.getAnimationManager().update((int) (rows & 0x7fffffff));
+        }
+    }
+
+    /**
+     * Chooses the boss camera and (for forward rails) Sonic's grounded fight mark inside the stock
+     * boss arena so Sonic and the boss have balanced framing at both 320px and 400px widths.
+     */
+    private void stageBossArena(CourseControl course) {
+        var camera = camera();
+        int width = camera.getWidth();
+        int levelMinX = activeServices.currentLevel().getMinX();
+        int decodedMaxCamX = Math.max(levelMinX, course.courseMaxX() + 320 - width);
+        bossSonicX = Integer.MIN_VALUE;
+        bossSonicY = Integer.MIN_VALUE;
+        // Decoded maxX and the current arena maxX are native camera origins (+320px art).
+        // The typing stage owns a full viewport, rather than the retired native boss's walls.
+        bossArenaX = Math.max(levelMinX,
+                Math.min(camera.getX(), Math.min(camera.getMaxX(), course.courseMaxX()) + 320 - width));
+        if (section != null || intent.mode() == LaunchIntent.Mode.BOSS_RUSH) return;
+        // A stock boss is met where the rail ends; the fight walks Sonic into its arena natively.
+        if (genuineBoss()) return;
+
+        int leftMark = Math.max(84, width / 4);
+        int stagedX = Integer.MIN_VALUE;
+        if (intent.game().equals("s2") && intent.zone() == 10) {
+            // LevEvents_DEZ_Routine4 (s2.asm:21732-21742): Death Egg Robot arena $680..$740 (512px).
+            // Center the viewport inside the 512px chamber so neither bulkhead door crowds the boss.
+            bossArenaX = Math.max(0x680, Math.min(decodedMaxCamX, 0x680 + Math.max(0, (512 - width) / 2)));
+            stagedX = bossArenaX + leftMark;
+        } else if (intent.game().equals("s1") && intent.zone() == 6) {
+            // DLE_FZ_Arena (_inc/DynamicLevelEvents.asm:789-796): Final Zone chamber at boss_fz_x=$2450.
+            // Stand on the solid floor left of the first bottom cylinder bay (boss_fz_x+$80).
+            bossArenaX = Math.max(levelMinX, Math.min(decodedMaxCamX, BossMotion.STOCK_FZ_CAM_X));
+            stagedX = BossMotion.STOCK_FZ_CAM_X + 0x38;
+        } else if (intent.game().equals("s2") && intent.zone() == 0 && intent.act() == 1) {
+            // LevEvents_EHZ2_Routine2 (s2.asm:20428-20443): already inside the stock $28F0..$2940 arena;
+            // place Sonic at the left mark facing the right-entering drill car.
+            stagedX = bossArenaX + leftMark;
+        } else if (intent.game().equals("s1") && intent.zone() == 0 && intent.act() == 2) {
+            // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:174-180): keep Sonic and his dodge hop
+            // inside the lit stock arena starting at boss_ghz_x=$2960.
+            stagedX = Math.max(bossArenaX + leftMark, 0x2960 + 0x58);
+        }
+        if (stagedX == Integer.MIN_VALUE) return;
+
+        int standingY = playerY();
+        if (camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic && sonic.getRolling()) {
+            standingY -= sonic.getStandYRadius() - sonic.getRollYRadius();
+        }
+        var floor = course.checkFloorDistance(stagedX, standingY + 19);
+        bossSonicX = stagedX;
+        bossSonicY = floor.found() && Math.abs(floor.distance()) <= 96
+                ? standingY + floor.distance() : standingY;
     }
 
     /** Mod-only bounds; the captured native camera/walls return on any course restore. */
     private void frameBossArena() {
         var camera = camera();
-        camera.setX((short) bossArenaX);
-        camera.setMinX((short) bossArenaX);
-        camera.setMaxX((short) (bossArenaX + camera.getWidth() - 320));
-        camera.setFrozen(true);
+        // A stock boss keeps the stock arena: its level events lock the native camera walls and
+        // the engine frames them for the view; the boss's own triggers read that camera.
+        if (!genuineBoss()) {
+            camera.setX((short) bossArenaX);
+            camera.setMinX((short) bossArenaX);
+            camera.setMaxX((short) (bossArenaX + camera.getWidth() - 320));
+            camera.setFrozen(true);
+        }
+        if (bossSonicX != Integer.MIN_VALUE && !homing.anchored()
+                && camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
+            NativePositionOps.writeXPosPreserveSubpixel(sonic, bossSonicX);
+            NativePositionOps.writeYPosPreserveSubpixel(sonic, bossSonicY);
+            refreshPlayerCoords();
+        }
     }
 
     /**
@@ -470,6 +632,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // not run native end-of-act events while startup PLC decoding is still active.
         if (section != null) { fightHeld = true; return false; }
         boolean boss = phase == Phase.BOSS || (encounter != null && encounter.isBoss());
+        // The stock boss fights on its own native routine: its world lives until the tally.
+        if (boss && genuineBoss()) { fightNativeRows++; return true; }
         int bossNativeCap = intent.mode() == LaunchIntent.Mode.BOSS_RUSH ? 0 : BOSS_RETIRE_ROWS;
         if ((boss && fightNativeRows >= bossNativeCap) || fightNativeRows >= FIGHT_NATIVE_CAP) {
             fightHeld = true;
@@ -492,7 +656,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         stagehand.clear();
         encounter = null;
         hud.flash(0xFFFFFFFF, 12);
-        hud.banner("GO!", 0xFFFFFFFF);
+        hud.banner(msg("hud.banner.go"), 0xFFFFFFFF);
         say(VoiceLine.ANNOUNCER_GO_GO_GO);
         enter(Phase.RUN);
         if (section != null) { sectionRespite = ESCORT_RESPITE_ROWS; return false; }
@@ -510,7 +674,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         restoreSection();
         camera().setFrozen(standCameraFrozen);
         if (!reconvert("for stand " + nextStand + "'s retry")) return false;
-        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss(activeServices);
+        if (encounter != null && encounter.isBoss() && !genuineBoss()) CombatHandoff.retireBoss(activeServices);
         fightNativeRows = 0;
         previousMask = standPreviousMask;
         stagehand.clear();
@@ -522,8 +686,9 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             frameBossArena(); // Restore the stage before choosing body side/home or presenting a row.
             holdPlayer();
         }
+        bossWalk = Walk.HELD;
         encounter = boss ? Encounter.boss(this) : Encounter.stand(this, nextStand, standLoaded);
-        hud.banner("TRY AGAIN!", 0xFFFFFFFF);
+        hud.banner(msg("hud.banner.try_again"), 0xFFFFFFFF);
         return section != null ? fightAdvances() : boss ? fightAdvances() : true;
     }
 
@@ -785,7 +950,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         course.restore(standCheckpoint);
         restoreSection();
         camera().setFrozen(standCameraFrozen);
-        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss(activeServices);
+        if (encounter != null && encounter.isBoss() && !genuineBoss()) CombatHandoff.retireBoss(activeServices);
         fightNativeRows = 0;
         return reconvert("after a native hit in stand " + nextStand);
     }
@@ -819,7 +984,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         homing.release();
         releaseSection();
         enter(Phase.FAULT);
-        hud.banner(section == null ? "RAIL FAULT" : "SECTION FAULT", 0xFFFF4040);
+        hud.banner(msg(section == null ? "hud.banner.rail_fault" : "hud.banner.section_fault"), 0xFFFF4040);
         return false;
     }
 
@@ -849,7 +1014,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         var result = new ActResult(intent.mode(), intent.game(), intent.zone(), intent.act(), cleared, card.score(),
                 card.wpm(), card.accuracy(), card.bestChain(), card.kills(), card.hitsTaken(), card.rescues(),
                 Math.max(0, rings), tally.grade(), tally.total(), cleared && bossDefeated && intent.mode() == LaunchIntent.Mode.STORY,
-                keyStats.hits(), keyStats.misses());
+                keyStats.hits(), keyStats.misses(), card.perfectCombo(), card.bestPerfectCombo());
         if (!intent.demo()) storage.write(ActResult.FILE, result.encode());
         releaseSection();
         enter(Phase.LEAVING);
@@ -884,11 +1049,11 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Grants a monitor's power. */
     void grant(Pickup.Kind kind) {
         switch (kind) {
-            case SHIELD -> { shield = true; play(Sounds.Cue.SHIELD); hud.banner("SHIELD!", 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SHIELD); }
-            case SPEED -> { slowRows = 600; hud.banner("SLOW MOTION!", 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SPEED_SHOES); }
-            case INVINCIBLE -> { invincibleRows = 600; playMusic(Sounds.Cue.INVINCIBLE_MUSIC); hud.banner("INVINCIBLE!", 0xFFFFD000); say(VoiceLine.ANNOUNCER_INVINCIBLE); }
-            case SUPER_RING -> { addRings(10); hud.banner("SUPER RING!", 0xFFFFD000); say(VoiceLine.ANNOUNCER_SUPER_RING); }
-            case EXTRA_LIFE -> { lives++; playMusic(Sounds.Cue.EXTRA_LIFE_MUSIC); hud.banner("1-UP!", 0xFF60FF60); say(VoiceLine.ANNOUNCER_EXTRA_LIFE); }
+            case SHIELD -> { shield = true; play(Sounds.Cue.SHIELD); hud.banner(msg("hud.banner.shield"), 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SHIELD); }
+            case SPEED -> { slowRows = 600; hud.banner(msg("hud.banner.slow_motion"), 0xFF60C0FF); say(VoiceLine.ANNOUNCER_SPEED_SHOES); }
+            case INVINCIBLE -> { invincibleRows = 600; playMusic(Sounds.Cue.INVINCIBLE_MUSIC); hud.banner(msg("hud.banner.invincible"), 0xFFFFD000); say(VoiceLine.ANNOUNCER_INVINCIBLE); }
+            case SUPER_RING -> { addRings(10); hud.banner(msg("hud.banner.super_ring"), 0xFFFFD000); say(VoiceLine.ANNOUNCER_SUPER_RING); }
+            case EXTRA_LIFE -> { lives++; playMusic(Sounds.Cue.EXTRA_LIFE_MUSIC); hud.banner(msg("hud.banner.extra_life"), 0xFF60FF60); say(VoiceLine.ANNOUNCER_EXTRA_LIFE); }
             case DECOY, RESCUE -> { }
         }
     }
@@ -906,7 +1071,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (shield) {
             shield = false;
             play(Sounds.Cue.HIT);
-            hud.banner("SHIELD LOST", 0xFF60C0FF);
+            hud.banner(msg("hud.banner.shield_lost"), 0xFF60C0FF);
             return;
         }
         card.hitTaken();
@@ -916,7 +1081,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             if (encounter != null) encounter.effects().spill(this, spill);
             play(Sounds.Cue.RING_SPILL);
             say(rings == 0 ? VoiceLine.ANNOUNCER_NO_RINGS : random.nextBoolean() ? VoiceLine.ANNOUNCER_OUCH : VoiceLine.ANNOUNCER_RINGS_LOST);
-            hud.banner("OUCH!", 0xFFFF6060);
+            hud.banner(msg("hud.banner.ouch"), 0xFFFF6060);
             return;
         }
         if (intent.noFail()) {
@@ -926,14 +1091,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             rings = START_RINGS;
             invincibleRows = NO_FAIL_GRACE_ROWS;
             play(Sounds.Cue.HIT);
-            hud.banner("TOO SLOW!", 0xFFFF4040);
+            hud.banner(msg("hud.banner.too_slow"), 0xFFFF4040);
             say(VoiceLine.ANNOUNCER_OUCH);
             return;
         }
         lives--;
         play(Sounds.Cue.HIT);
         enter(Phase.DYING);
-        hud.banner(lives > 0 ? "TOO SLOW!" : "GAME OVER", 0xFFFF4040);
+        hud.banner(msg(lives > 0 ? "hud.banner.too_slow" : "hud.banner.game_over"), 0xFFFF4040);
         say(lives <= 0 ? VoiceLine.ANNOUNCER_GAME_OVER : lives == 1 ? VoiceLine.ANNOUNCER_LAST_LIFE
                 : VoiceLine.ANNOUNCER_OUCH);
     }
@@ -941,6 +1106,17 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Queues a voice line through the shared announcer (silent when voice is off). */
     void say(VoiceLine line) {
         if (line != null) announcer.say(line.clip());
+    }
+
+    /** Records one cleanly completed word (badnik, boss, dodge or pickup) and rewards every tenth. */
+    void recordPerfectWord() {
+        int bonus = card.perfectWord();
+        if (bonus > 0) {
+            hud.perfectCallout(card.perfectCombo(), bonus);
+            play(Sounds.Cue.RING);
+            // ANNOUNCER_PERFECT speaks "Perfect! Not a single hit!", so only play it while hitless.
+            if (card.hitsTaken() == 0) say(VoiceLine.ANNOUNCER_PERFECT);
+        }
     }
 
     /** Calls chain milestones once each as the chain climbs. */
@@ -1010,6 +1186,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     }
 
     CourseControl activeCourse() { return activeCourse; }
+    /**
+     * True when the act's boss is the stock boss object of a forward rail's endpoint, fought on
+     * its own native routine ({@link GenuineBoss}); selected sections and Boss Rush have no live
+     * stock boss and use the ROM-art puppet ({@link Boss}).
+     */
+    boolean genuineBoss() {
+        return intent != null && section == null && intent.mode() != LaunchIntent.Mode.BOSS_RUSH;
+    }
     Camera camera() { return activeServices.camera(); }
     ObjectRenderManager renderManager() { return activeServices.renderManager(); }
 

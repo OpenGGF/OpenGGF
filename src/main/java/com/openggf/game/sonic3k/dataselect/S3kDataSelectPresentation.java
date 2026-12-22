@@ -7,7 +7,9 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CharacterPresentation;
 import com.openggf.game.GameServices;
+import com.openggf.game.presentation.ScreenFrameRenderer;
 import com.openggf.game.internal.HostedDataSelect;
 import com.openggf.game.internal.DataSelectPreviewSource;
 import com.openggf.game.dataselect.AbstractDataSelectProvider;
@@ -30,12 +32,15 @@ import com.openggf.game.sonic2.dataselect.S2DataSelectImageCacheManager;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +53,7 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
 
 public class S3kDataSelectPresentation extends AbstractDataSelectProvider implements com.openggf.control.NativeTouchMenu {
     private static final int ENTRY_FADE_DURATION = 21;
+    private static final int FIRST_EMERALD_FRAME = 0x10;
     private static final int[] DELETE_MAIN_FRAMES = {0xD, 0xE, 0xD, 0xE, 0xD, 0xE, 0xD, 0xE, 0xD, 0xE, 0xD, 0xD, 0xD, 0xD};
     private static final int[] S1_HOST_EMERALD_FRAMES = {0x13, 0x11, 0x12, 0x10, 0x15, 0x14};
     private static final int[] S2_HOST_EMERALD_FRAMES = {0x13, 0x16, 0x15, 0x12, 0x11, 0x10, 0x14};
@@ -939,7 +945,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         Map<String, Object> payload = summary.payload();
         var hosted = hostedSlots();
         if (hosted != null) {
-            return hosted.collectibleIndices(payload).stream().map(index -> 0x10 + index).toList();
+            return hosted.collectibleIndices(payload).stream().map(index -> FIRST_EMERALD_FRAME + index).toList();
         }
         List<Integer> chaosEmeralds = S3kSaveProgressions.chaosEmeraldsForPayload(payload);
         if (chaosEmeralds.isEmpty()) {
@@ -962,7 +968,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
                 frames.add(S2_HOST_EMERALD_FRAMES[emeraldIndex]);
                 continue;
             }
-            frames.add(0x10 + emeraldIndex);
+            frames.add(FIRST_EMERALD_FRAME + emeraldIndex);
         }
         return List.copyOf(frames);
     }
@@ -1032,7 +1038,8 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         return cachedPortraitComposer;
     }
 
-    private final java.util.Map<String, SpriteMappingFrame> characterPortraits = new java.util.HashMap<>();
+    private final Map<S3kCustomTeamPortraitComposer.PortraitKey, SpriteMappingFrame> characterPortraits =
+            new java.util.HashMap<>();
 
     private final java.util.Map<String, SpriteMappingFrame> characterLifeIcons = new java.util.HashMap<>();
 
@@ -1099,8 +1106,9 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         return frame;
     }
 
-    private SpriteMappingFrame characterPortrait(String code) {
-        if (characterPortraits.containsKey(code)) return characterPortraits.get(code);
+    private SpriteMappingFrame characterPortrait(S3kCustomTeamPortraitComposer.PortraitKey key) {
+        if (characterPortraits.containsKey(key)) return characterPortraits.get(key);
+        String code = key.character();
         SpriteMappingFrame frame = null;
         var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
         if (world != null) {
@@ -1108,17 +1116,15 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
                     .find(com.openggf.game.CharacterKey.parsePersisted(code)).orElse(null);
             if (definition != null && definition.presentationSupplier() != null) {
                 try {
-                    var presentation = definition.presentationSupplier().load(code);
-                    var art = presentation == null ? null : presentation.art().get(com.openggf.game.CharacterPresentation.Host.S3K);
-                    var set = art == null ? null : art.screenFrames();
-                    var pose = set == null ? null : set.banks().getOrDefault("portrait", java.util.Map.of()).get(5);
+                    var set = ScreenFrameRenderer.active(CharacterPresentation.Host.S3K, definition);
+                    var pose = set == null ? null : set.banks().getOrDefault(key.bank(), Map.of()).get(key.frame());
                     if (pose != null) frame = renderer.registerCharacterPortrait(pose, set);
                 } catch (java.io.IOException e) {
                     throw new IllegalStateException("Cannot load character portrait: " + code, e);
                 }
             }
         }
-        characterPortraits.put(code, frame);
+        characterPortraits.put(key, frame);
         return frame;
     }
 
@@ -1208,6 +1214,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         private final RomSource romSource;
         private final String hostGameCode;
         private S3kDataSelectDataLoader loader;
+        private Pattern[] miscPatterns = new Pattern[0];
         private Map<Integer, SelectedSlotPreviewLoader.LoadedPreview> hostedSelectedIconPreviews = Map.of();
         private Map<Integer, SelectedSlotPreviewLoader.LoadedPreview> s1SelectedIconPreviews = Map.of();
         private Map<Integer, SelectedSlotPreviewLoader.LoadedPreview> s2SelectedIconPreviews = Map.of();
@@ -1236,6 +1243,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
             loader = requireLoader();
             loader.loadData();
             saveScreenMappings = loader.getSaveScreenMappings();
+            miscPatterns = loader.getMiscPatterns();
             loadHostPreviewAssets();
             loaded = true;
         }
@@ -1286,8 +1294,8 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         }
 
         @Override
-        public com.openggf.level.Pattern[] getMiscPatterns() {
-            return loader != null ? loader.getMiscPatterns() : new com.openggf.level.Pattern[0];
+        public Pattern[] getMiscPatterns() {
+            return miscPatterns;
         }
 
         @Override
@@ -1403,19 +1411,17 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
             return customEmeraldPaletteBytes;
         }
 
-        /**
-         * Loads host-owned preview data on top of the donated S3K frontend.
-         *
-         * <p>Selected-slot zone imagery may come from the host game, but emerald rendering
-         * stays on the native S3K save-card geometry. Host emerald colors are therefore
-         * adapted into the S3K save-card palette contract rather than drawn through raw host
-         * emerald tiles on the save card.</p>
-         */
-        private void loadHostPreviewAssets() {
+        /** Hosted campaigns supply their own collectibles. Cartridges reuse the donor emerald tiles. */
+        private void loadHostPreviewAssets() throws IOException {
             var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
             var previews = world == null ? null : world.getGameModule().getGameService(DataSelectPreviewSource.class);
             if (previews != null) {
                 hostedSelectedIconPreviews = new SelectedSlotPreviewLoader().loadAll(previews.loadCachedPreviews());
+            }
+            var hosted = world == null ? null : world.getGameModule().getGameService(HostedDataSelect.class);
+            if (hosted != null) {
+                installCollectibleRow(hosted);
+                return;
             }
             Rom hostRom = null;
             if (GameServices.rom() != null) {
@@ -1458,6 +1464,28 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
             s2SelectedIconPreviews = new SelectedSlotPreviewLoader()
                     .loadAll(cacheManager.loadCachedPreviews());
             s2HostPreviewMode = !s2SelectedIconPreviews.isEmpty();
+        }
+
+        private void installCollectibleRow(HostedDataSelect hosted) throws IOException {
+            // Seven 6px icons and six gaps fit the 48px strip between the zone label and portrait.
+            // Bind by save bit so missing stones leave a gap, including on a partly filled card.
+            int size = 6;
+            var art = hosted.collectibleArt(size);
+            var mappings = new ArrayList<>(saveScreenMappings);
+            miscPatterns = miscPatterns.clone();
+            for (int bit = 0; bit < art.icons().size(); bit++) {
+                var icon = art.icons().get(bit);
+                int frame = FIRST_EMERALD_FRAME + bit;
+                int tile = mappings.get(frame).pieces().getFirst().tileIndex();
+                miscPatterns[tile] = icon.tile();
+                mappings.set(frame, new SpriteMappingFrame(List.of(new SpriteMappingPiece(
+                        -23 + bit * (size + 1), -47, 1, 1, tile, false, false, 2 + icon.paletteLine(), true))));
+            }
+            saveScreenMappings = List.copyOf(mappings);
+            // The overlay uses lines 2 and 3 starting at colour 1. Preserve transparent entry zero.
+            int line = Palette.PALETTE_SIZE_IN_ROM;
+            hostEmeraldPaletteBytes = Arrays.copyOfRange(art.palettes(), Palette.BYTES_PER_COLOR, line);
+            customEmeraldPaletteBytes = Arrays.copyOfRange(art.palettes(), line + Palette.BYTES_PER_COLOR, 2 * line);
         }
 
         private List<SpriteMappingFrame> buildS2PurpleEmeraldMappings(List<SpriteMappingFrame> baseMappings) {

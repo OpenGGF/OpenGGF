@@ -12,6 +12,7 @@ import eggsky.core.Colour;
 import eggsky.core.Rng;
 import eggsky.core.Sound;
 import eggsky.game.Player;
+import java.util.Map;
 
 /**
  * The galactic core: the seven Chaos Emeralds circle the Master Emerald of the Stars, Eggman
@@ -54,7 +55,8 @@ public final class EndingMode implements Mode {
             old.rings += 25000;
             old.shards += 2500;
             g.newExpedition(g.newSeed(), next, old);
-            g.banner(VoiceLine.NEXT_GALAXY, "GALAXY " + next, "The Eggman Empire expands", 0xFFFFD040);
+            g.banner(VoiceLine.NEXT_GALAXY, g.t("ending.next_galaxy.title", Map.of("number", next)),
+                    g.t("ending.next_galaxy.sub"), 0xFFFFD040);
             g.land(0, true);
         }
     }
@@ -106,24 +108,28 @@ public final class EndingMode implements Mode {
         }
         Font f = g.font;
         if (age > 420) {
-            f.drawBig(c, "THE EGGMAN EMPIRE", g.width / 2f, 12, 3, 0xFFFFFFFF, 0xFFFFC020, Math.min(255, (age - 420) * 4));
+            f.drawBig(c, g.t("ending.title"), g.width / 2f, 12, 3, 0xFFFFFFFF, 0xFFFFC020, Math.min(255, (age - 420) * 4));
         }
         if (age > 520) {
             Player p = g.player;
             String[] lines = {
-                    "\"HOHOHO! THE GALAXY IS MINE!\"",
-                    "Species catalogued: " + p.statSpecies + "    Planets: " + p.statPlanets,
-                    "Warps: " + p.statWarps + "    Heroes repelled: " + p.statSonicRepelled,
-                    "Rings earned: " + Ui.num(p.statRingsEarned),
+                    g.t("ending.quote"),
+                    g.t("ending.stats.discovery", Map.of("species", p.statSpecies, "planets", p.statPlanets)),
+                    g.t("ending.stats.combat", Map.of("warps", p.statWarps, "heroes", p.statSonicRepelled)),
+                    g.t("ending.stats.rings", Map.of("rings", Ui.num(p.statRingsEarned))),
             };
+            int lh = 10;
+            for (String line : lines) lh = Math.max(lh, f.lineHeight(line));
+            int startY = g.height - 18 - lines.length * lh;
             for (int i = 0; i < lines.length; i++) {
                 if (age > 520 + i * 60) {
-                    f.centre(c, lines[i], g.width / 2, g.height - 58 + i * 10, i == 0 ? Ui.GOLD : 0xFFE0E8FF);
+                    f.centre(c, lines[i], g.width / 2, startY + i * lh, i == 0 ? Ui.GOLD : 0xFFE0E8FF);
                 }
             }
         }
         if (age > 900 && (age / 20) % 2 == 0) {
-            f.centre(c, "CONFIRM: CONQUER THE NEXT GALAXY", g.width / 2, g.height - 12, 0xFF80FFFF);
+            String cont = g.t("ending.continue");
+            f.centre(c, cont, g.width / 2, g.height - f.lineHeight(cont) - 2, 0xFF80FFFF);
         }
     }
 }

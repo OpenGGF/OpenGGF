@@ -36,7 +36,7 @@ class TestMenuTextEditorCompositionRendering {
     @Test void editorDrawsShapedInkClippedClausesAndCaretAndThenOnlyCommitsCharacters() throws Exception {
         TextLanguage previous = HostTextContext.current();
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var renderer = new TexturedQuadRenderer();
             var font = new MenuPixelFont();
             try {
@@ -123,7 +123,7 @@ class TestMenuTextEditorCompositionRendering {
     }
     @Test void legacySceneAndCourseCaptureHasHostPreeditWithoutPublicUncommittedText() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41);
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
                 var overlay = new TextInputOverlay()) {
             var input = new InputHandler();
             input.captureKeyboardText();

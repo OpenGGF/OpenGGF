@@ -12,6 +12,7 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.CameraSnapshot;
 import com.openggf.sprites.Sprite;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 
 @ModApi
 public class Camera implements RewindSnapshottable<CameraSnapshot> {
@@ -897,7 +898,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 				// DynamicLevelEvents running after ScrollVertical), y here is the
 				// POST-scroll camera, exactly as ROM reads v_screenposy. The +8 step
 				// therefore reaches next frame's camera clamp, not this frame's.
-				if (focusedSprite != null && (y + 8) >= maxY && focusedSprite.getAir()) {
+				// A hosted boost can carry a grounded roll down a chute faster than
+				// the ordinary limit opens. Use the same fast descent for that roll.
+				// The target and the player's live death-plane check stay native.
+				if (focusedSprite != null && (y + 8) >= maxY
+						&& (focusedSprite.getAir() || HostedPlayerBoost.fastCameraDescent(focusedSprite))) {
 					step = (short) (BOUNDARY_EASE_STEP * 4); // 8 pixels/frame
 				}
 				maxY += step;

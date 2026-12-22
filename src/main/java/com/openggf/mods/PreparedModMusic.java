@@ -1,6 +1,7 @@
 package com.openggf.mods;
 
 import com.openggf.catalog.StockGameCatalog;
+import com.openggf.game.ModKeySyntax;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -16,11 +17,16 @@ import java.util.Set;
  * Close this value only after every resolver using it has been retired.
  */
 public final class PreparedModMusic implements AutoCloseable {
+    /** Independent manifest bindings available to the launch's character music adapter. */
+    public enum CharacterSlot { TITLE, ALTERNATE_TITLE, SOUND_TEST }
+
     private final int outputRate;
     private PreparedAudioSession session;
     private Map<TrackKey, Integer> trackIndices;
     private Map<SfxKey, Integer> sfxIndices;
     private Map<String, Map<Integer, TrackKey>> overrides;
+    private record CharacterSong(String characterKey, CharacterSlot slot) {}
+    private Map<CharacterSong, TrackKey> characterSongs;
     private List<OverrideTarget> overrideReport;
     private final boolean permanentEmpty;
     private boolean closed;
@@ -29,6 +35,7 @@ public final class PreparedModMusic implements AutoCloseable {
                              Map<TrackKey, Integer> trackIndices,
                              Map<SfxKey, Integer> sfxIndices,
                              Map<String, Map<Integer, TrackKey>> overrides,
+                             Map<CharacterSong, TrackKey> characterSongs,
                              List<OverrideTarget> overrideReport,
                              boolean permanentEmpty) {
         this.outputRate = outputRate;
@@ -36,12 +43,13 @@ public final class PreparedModMusic implements AutoCloseable {
         this.trackIndices = trackIndices;
         this.sfxIndices = sfxIndices;
         this.overrides = overrides;
+        this.characterSongs = Map.copyOf(characterSongs);
         this.overrideReport = List.copyOf(overrideReport);
         this.permanentEmpty = permanentEmpty;
     }
 
     static PreparedModMusic permanentEmpty() {
-        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), List.of(), true);
+        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), Map.of(), List.of(), true);
     }
 
     /**
@@ -96,11 +104,24 @@ public final class PreparedModMusic implements AutoCloseable {
                     throw new IllegalArgumentException("Duplicate prepared track key: " + track.key());
                 }
             }
+            Map<CharacterSong, TrackKey> characterSongs = new LinkedHashMap<>();
             for (ModAudioTrack declaredTrack : registry.tracks()) {
                 String owner = declaredTrack.key().modId();
-                if (!declaredTrack.isSmpsPackage() && owners.contains(owner) && !session.failedOwners().contains(owner)
-                        && (exposedOwner == null || exposedOwner.equals(owner))
-                        && !localIndices.containsKey(declaredTrack.key())) {
+                if (!owners.contains(owner) || session.failedOwners().contains(owner)
+                        || (exposedOwner != null && !exposedOwner.equals(owner))) continue;
+                if (declaredTrack.isSmpsPackage()) {
+                    var song = session.smpsTracks().get(declaredTrack.key());
+                    if (song == null) continue;
+                    var title = song.alternateTitleOnly() ? CharacterSlot.ALTERNATE_TITLE : CharacterSlot.TITLE;
+                    for (String name : declaredTrack.titleFor()) {
+                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name), title), song.key());
+                    }
+                    if (song.alternateTitleOnly()) continue;
+                    for (String name : declaredTrack.soundTestFor()) {
+                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name),
+                                CharacterSlot.SOUND_TEST), song.key());
+                    }
+                } else if (!localIndices.containsKey(declaredTrack.key())) {
                     throw new IllegalArgumentException(
                             "Effective registry track was not prepared: " + declaredTrack.key());
                 }
@@ -155,7 +176,8 @@ public final class PreparedModMusic implements AutoCloseable {
                         throw new IllegalArgumentException("Override target owner differs from manifest owner");
                     }
                     if (declaredTrack.isSmpsPackage()) {
-                        if (!session.smpsTracks().containsKey(target)) continue;
+                        var song = session.smpsTracks().get(target);
+                        if (song == null || song.alternateTitleOnly()) continue;
                     } else if (!localIndices.containsKey(target)) {
                         throw new IllegalArgumentException("Override target was not prepared: " + target);
                     }
@@ -179,7 +201,7 @@ public final class PreparedModMusic implements AutoCloseable {
             }).toList();
             return new PreparedModMusic(outputRate, session, frozenIndices,
                     immutableLinkedMap(localSfxIndices),
-                    immutableLinkedMap(frozenOverrides), report, false);
+                    immutableLinkedMap(frozenOverrides), characterSongs, report, false);
         }
     }
 
@@ -227,6 +249,17 @@ public final class PreparedModMusic implements AutoCloseable {
         return key == null ? null : session.smpsTracks().get(key);
     }
 
+    public synchronized TrackKey characterSong(String characterKey, CharacterSlot slot) {
+        requireOpen();
+        return characterSongs.get(new CharacterSong(characterKey, slot));
+    }
+
+    /** Only packages admitted for this launch are addressable by a presentation. */
+    public synchronized PreparedSmpsTrack resolveSmpsTrack(TrackKey key) {
+        requireOpen();
+        return session == null ? null : session.smpsTracks().get(key);
+    }
+
     public synchronized java.util.Optional<PreparedSfx> resolveSfx(SfxKey key) {
         requireOpen();
         Integer index = sfxIndices.get(key);
@@ -257,6 +290,7 @@ public final class PreparedModMusic implements AutoCloseable {
         trackIndices = Map.of();
         sfxIndices = Map.of();
         overrides = Map.of();
+        characterSongs = Map.of();
         overrideReport = List.of();
         PreparedAudioSession owned = session;
         session = null;

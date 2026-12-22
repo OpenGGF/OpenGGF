@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.configuration.SonicConfiguration;
@@ -45,7 +46,7 @@ import java.util.List;
  * - Y distance: |player_y - object_y + 0x10| < 0x20
  */
 public class SlidingSpikesObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.Source {
+        implements BreakableSpikes, SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.Source {
     @Override
     public ObjectVisualFacing.Basis nativeFacing() {
         // Obj76 slides the spike block LEFT with x_flip clear and RIGHT when set;

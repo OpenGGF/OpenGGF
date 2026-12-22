@@ -1,0 +1,555 @@
+{
+ "version": 8,
+ "name": "Knuckles joins",
+ "width": 400,
+ "height": 224,
+ "cast": [
+  {
+   "id": "sonic",
+   "name": "Sonic",
+   "gameId": "s3k",
+   "character": "sonic",
+   "idle": false
+  },
+  {
+   "id": "tails",
+   "name": "Tails",
+   "gameId": "s3k",
+   "character": "tails",
+   "idle": false
+  },
+  {
+   "id": "knuckles",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "character": "knuckles",
+   "idle": false
+  }
+ ],
+ "dialogueTypers": [
+  {
+   "id": "sonic",
+   "framesPerGrapheme": 1,
+   "punctuationPauseFrames": 6,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "tails",
+   "framesPerGrapheme": 2,
+   "punctuationPauseFrames": 8,
+   "spacePauseFrames": 0
+  },
+  {
+   "id": "knuckles",
+   "framesPerGrapheme": 2,
+   "punctuationPauseFrames": 10,
+   "spacePauseFrames": 0
+  }
+ ],
+ "dialogueSkins": [
+  {
+   "id": "sonic",
+   "nameArgb": -8407809,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -12947496,
+   "padding": 7,
+   "pointer": true,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "tails",
+   "nameArgb": -15798,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -2586070,
+   "padding": 7,
+   "pointer": true,
+   "font": "s3k-menu"
+  },
+  {
+   "id": "knuckles",
+   "nameArgb": -38310,
+   "textArgb": -724760,
+   "panelArgb": -334490582,
+   "borderArgb": -3657174,
+   "padding": 7,
+   "pointer": true,
+   "font": "s3k-menu"
+  }
+ ],
+ "shots": [
+  {
+   "id": "join",
+   "durationFrames": 284,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    }
+   ],
+   "actors": {
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6412,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6440,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 6530,
+      "y": 1050,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 0,
+      "kind": "CROUCH",
+      "holdFrames": 284
+     }
+    ],
+    "tails": [
+     {
+      "frame": 40,
+      "kind": "FACE_LEFT"
+     }
+    ],
+    "sonic": []
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 12,
+      "objectId": 5,
+      "subtype": 33
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 13,
+      "objectId": 7,
+      "subtype": 3
+     }
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 20,
+     "endFrame": 278,
+     "speakerActor": "knuckles",
+     "text": "He said it needed repairs.",
+     "x": 150,
+     "y": 10,
+     "width": 240,
+     "typerId": "knuckles",
+     "skinId": "knuckles",
+     "height": 64
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "AIZ1"
+    }
+   ]
+  },
+  {
+   "id": "shrine",
+   "durationFrames": 260,
+   "set": {
+    "gameId": "s3k",
+    "zone": 22,
+    "act": 1
+   },
+   "transition": {
+    "kind": "FADE_WHITE",
+    "durationFrames": 30
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 5576,
+     "y": 670,
+     "interpolation": "HOLD"
+    },
+    {
+     "frame": 213,
+     "x": 5576,
+     "y": 670,
+     "interpolation": "SMOOTH"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "soundId": 43
+    }
+   ],
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_OBJECTS"
+    }
+   ],
+   "objects": {
+    "emerald": [
+     {
+      "frame": 0,
+      "x": 5696,
+      "y": 832,
+      "mode": "FREE"
+     }
+    ],
+    "theft": [
+     {
+      "frame": 0,
+      "x": 5664,
+      "y": 940,
+      "mode": "FREE"
+     }
+    ]
+   },
+   "dialogue": [
+    {
+     "startFrame": 24,
+     "endFrame": 234,
+     "text": "I let him take it.",
+     "x": 150,
+     "y": 158,
+     "width": 240,
+     "typerId": "knuckles",
+     "skinId": "knuckles",
+     "height": 56,
+     "speakerName": "Knuckles"
+    }
+   ]
+  },
+  {
+   "id": "join_return",
+   "durationFrames": 270,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    }
+   ],
+   "actors": {
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6412,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6440,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 6530,
+      "y": 1050,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 30,
+      "kind": "GESTURE",
+      "gesture": "face-camera",
+      "holdFrames": 70
+     },
+     {
+      "frame": 150,
+      "kind": "GESTURE",
+      "gesture": "punch",
+      "holdFrames": 60
+     }
+    ],
+    "tails": [],
+    "sonic": [
+     {
+      "frame": 200,
+      "kind": "GESTURE",
+      "gesture": "thumbs-up",
+      "holdFrames": 60
+     }
+    ]
+   },
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 12,
+      "objectId": 5,
+      "subtype": 33
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 13,
+      "objectId": 7,
+      "subtype": 3
+     }
+    }
+   ],
+   "dialogue": [
+    {
+     "startFrame": 24,
+     "endFrame": 244,
+     "speakerActor": "knuckles",
+     "text": "I'm coming with you.",
+     "x": 150,
+     "y": 10,
+     "width": 240,
+     "typerId": "knuckles",
+     "skinId": "knuckles",
+     "height": 64
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "music": "AIZ1"
+    }
+   ],
+   "transition": {
+    "kind": "FADE_WHITE",
+    "durationFrames": 30
+   }
+  },
+  {
+   "id": "join_b",
+   "durationFrames": 292,
+   "set": {
+    "gameId": "s3k",
+    "zone": 0,
+    "act": 0
+   },
+   "transition": {
+    "kind": "FADE_WHITE",
+    "durationFrames": 30
+   },
+   "camera": [
+    {
+     "frame": 0,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "HOLD",
+     "zoom": 2
+    },
+    {
+     "frame": 178,
+     "x": 6377.0,
+     "y": 960.0,
+     "interpolation": "SMOOTH",
+     "zoom": 2
+    },
+    {
+     "frame": 276,
+     "x": 6327.0,
+     "y": 878.0,
+     "interpolation": "HOLD"
+    }
+   ],
+   "actors": {
+    "sonic": [
+     {
+      "frame": 0,
+      "x": 6446,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "tails": [
+     {
+      "frame": 0,
+      "x": 6412,
+      "y": 1050,
+      "facing": "RIGHT"
+     }
+    ],
+    "knuckles": [
+     {
+      "frame": 0,
+      "x": 6499,
+      "y": 1050,
+      "facing": "LEFT"
+     }
+    ]
+   },
+   "actions": {
+    "knuckles": [
+     {
+      "frame": 136,
+      "kind": "FACE_RIGHT"
+     }
+    ],
+    "tails": [
+     {
+      "frame": 86,
+      "kind": "JUMP",
+      "holdFrames": 4
+     },
+     {
+      "frame": 140,
+      "kind": "GESTURE",
+      "gesture": "victory",
+      "holdFrames": 76
+     }
+    ],
+    "sonic": [
+     {
+      "frame": 30,
+      "kind": "GESTURE",
+      "gesture": "thumbs-up",
+      "holdFrames": 80
+     }
+    ]
+   },
+   "dialogue": [
+    {
+     "startFrame": 16,
+     "endFrame": 220,
+     "speakerActor": "sonic",
+     "text": "We could use your help.",
+     "x": 10,
+     "y": 10,
+     "width": 196,
+     "typerId": "sonic",
+     "skinId": "sonic"
+    }
+   ],
+   "audio": [
+    {
+     "frame": 0,
+     "kind": "ROM_MUSIC",
+     "gameId": "s3k",
+     "soundId": 1
+    }
+   ],
+   "worldCommands": [
+    {
+     "frame": 0,
+     "kind": "CLEAR_BADNIKS"
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 12,
+      "objectId": 5,
+      "subtype": 33
+     }
+    },
+    {
+     "frame": 0,
+     "kind": "REMOVE_OBJECT",
+     "target": {
+      "layoutIndex": 13,
+      "objectId": 7,
+      "subtype": 3
+     }
+    }
+   ]
+  }
+ ],
+ "objectCast": [
+  {
+   "id": "emerald",
+   "name": "Master Emerald",
+   "gameId": "s3k",
+   "zone": 22,
+   "act": 1,
+   "objectId": 176
+  },
+  {
+   "id": "theft",
+   "name": "Knuckles",
+   "gameId": "s3k",
+   "zone": 22,
+   "act": 1,
+   "objectId": 130,
+   "subtype": 40
+  }
+ ],
+ "voices": [
+  {
+   "speakerActor": "knuckles",
+   "tone": "BUZZ",
+   "rhythm": "LETTER",
+   "pitch": 62,
+   "variation": 2,
+   "lengthFrames": 3,
+   "level": 78
+  },
+  {
+   "speakerName": "Knuckles",
+   "tone": "BUZZ",
+   "rhythm": "LETTER",
+   "pitch": 62,
+   "variation": 2,
+   "lengthFrames": 3,
+   "level": 78
+  }
+ ]
+}

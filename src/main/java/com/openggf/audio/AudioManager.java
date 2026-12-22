@@ -208,7 +208,6 @@ public class AudioManager implements MusicRestoreSink {
          */
         AFTER_PRODUCER_COMMIT
     }
-    private boolean shadowRestoreRequested;
     private Object offlineCadenceOwner;
     private int offlineServiceHz;
     private String standaloneGameId;
@@ -599,6 +598,15 @@ public class AudioManager implements MusicRestoreSink {
                     outputSampleRate(), 1, gain * gains.get(key)));
         }
 
+        /** This overlay runs after the main mix, so apply the player's SFX setting at admission. */
+        @EngineOnly
+        public void playGeneratedSfx(int rate, short[] mono) {
+            var config = configuredServicesOrNull();
+            int percent = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
+            float gain = (float) volumeGain(percent) / AudioPresentationMixer.UNITY_GAIN;
+            playTransient(new StreamedMusicPort.SfxPcm(rate, 1, mono, gain));
+        }
+
         /** Admits generated scene speech without growing an asset cache. Each copied packet is at most half a second. */
         public void playTransient(StreamedMusicPort.SfxPcm pcm) {
             requireCurrent(); java.util.Objects.requireNonNull(pcm);
@@ -617,8 +625,10 @@ public class AudioManager implements MusicRestoreSink {
 
         /** Seeking and cancellation silence owned voices without changing the ROM soundtrack. */
         public void stop() { voices.clear(); }
+        @EngineOnly
+        public boolean expired() { return closed || producer != presentationBinding.shadowProducer; }
         private void requireCurrent() {
-            if (closed || producer != presentationBinding.shadowProducer) throw new IllegalStateException("Scene audio scope has expired");
+            if (expired()) throw new IllegalStateException("Scene audio scope has expired");
         }
         private void mix(short[] target, int frames) {
             if (voices.isEmpty()) return;
@@ -1187,11 +1197,16 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     public void replayTimelineCommand(AudioCommand command) {
+        replayTimelineCommand(command, null);
+    }
+
+    @EngineOnly
+    public void replayTimelineCommand(AudioCommand command, StreamedMusicPort.TrackRef packageTrack) {
         if (backend == null || command == null) {
             return;
         }
         switch (command) {
-            case AudioCommand.PlayMusic playMusic -> replayMusic(playMusic);
+            case AudioCommand.PlayMusic playMusic -> replayMusic(playMusic, packageTrack);
             case AudioCommand.PlayNamespacedMusic namespaced -> requireNamespacedMusicAccepted(namespaced.track());
             case AudioCommand.PlayNamespacedSfx namespaced ->
                     requireNamespacedSfxAccepted(namespaced.sfx());
@@ -1232,19 +1247,24 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     public void replayTimelineCommandLogically(AudioCommand command) {
-        heldReverseRestore.replayTimelineCommandLogically(command);
+        replayTimelineCommandLogically(command, null);
     }
 
-    private void replayMusic(AudioCommand.PlayMusic command) {
+    @EngineOnly
+    public void replayTimelineCommandLogically(AudioCommand command, StreamedMusicPort.TrackRef packageTrack) {
+        heldReverseRestore.replayTimelineCommandLogically(command, packageTrack);
+    }
+
+    private void replayMusic(AudioCommand.PlayMusic command, StreamedMusicPort.TrackRef packageTrack) {
         switch (command.route()) {
             case BASE_SMPS -> {
                 BaseAudioSource source = sourcePublication.base();
                 if (source.loader() != null) {
-                    AbstractSmpsData data = source.loader().loadMusic(
-                            command.musicId());
+                    var song = NativeMusicOverridePort.find(streamedMusicPort, command.musicId(), packageTrack);
+                    AbstractSmpsData data = song != null ? song.data() : source.loader().loadMusic(command.musicId());
                     if (data != null) {
                         backend.prepareLogicalMusicSource(AudioSourceDescriptor.baseMusic(command.musicId()));
-                        backend.playSmps(data, source.dac());
+                        backend.playSmps(data, song != null ? song.dac() : source.dac());
                     }
                 }
             }
@@ -1466,13 +1486,6 @@ public class AudioManager implements MusicRestoreSink {
             // The session already owns both the resumed song and its writes.
             mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
         }
-        if (shadowRestoreRequested) {
-            shadowRestoreRequested = false;
-            mirrorShadowCommand(() -> presentationBinding.shadowCommands.submit(
-                    new AudioPresentationCommand.RestoreMusicOverride(),
-                    () -> true,
-                    this::drainShadowCommandsAtOwnerBoundary));
-        }
     }
 
     /**
@@ -1627,7 +1640,7 @@ public class AudioManager implements MusicRestoreSink {
             if (musicId >= 0) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(nativeRequestId),
                         nativeRequestId);
-                admitMusicWithoutRequestService(source, musicId);
+                admitMusicWithoutRequestService(source, musicId, null);
                 return;
             }
         }
@@ -1648,6 +1661,26 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     public void playMusic(int musicId) {
+        playMusic(musicId, null);
+    }
+
+    /** Look up the current launch's prepared default without making it a stock override. */
+    @EngineOnly
+    public StreamedMusicPort.TrackRef characterSong(String characterKey, boolean soundTest) {
+        // Follow the installed launch profile, including after suspend/resume.
+        var cue = NativeMusicOverridePort.CharacterCue.TITLE;
+        if (soundTest) {
+            cue = NativeMusicOverridePort.CharacterCue.SOUND_TEST;
+        } else if (sourcePublication.base().profile() instanceof NativeMusicOverridePort.TitleSoundtrack soundtrack
+                && soundtrack.usesAlternateTitle()) {
+            cue = NativeMusicOverridePort.CharacterCue.ALTERNATE_TITLE;
+        }
+        return NativeMusicOverridePort.characterSong(streamedMusicPort, characterKey, cue);
+    }
+
+    /** Keep the native request, timing and fallback. Only the selected song can change. */
+    @EngineOnly
+    public void playMusic(int musicId, StreamedMusicPort.TrackRef packageTrack) {
         if (!LevelMusicAccess.allowsEntryMusic(this)) return;
         mutatorMusicIntent(musicId >= 0xE0 ? AudioMutatorAccess.Kind.COMMAND : AudioMutatorAccess.Kind.MUSIC, musicId);
         if (suppressingRewindReplay()) {
@@ -1660,7 +1693,7 @@ public class AudioManager implements MusicRestoreSink {
         GameAudioProfile profile = source.profile();
         if (profile instanceof ExternalMusicCommands external
                 && external.routeMusicRequest(musicId, streamedMusicPort)) {
-            admitMusicWithoutRequestService(source, musicId);
+            admitMusicWithoutRequestService(source, musicId, packageTrack);
             return;
         }
         if (profile != null) {
@@ -1669,16 +1702,21 @@ public class AudioManager implements MusicRestoreSink {
                 // Observers retain the public caller operand; only the ROM mailbox is translated.
                 int nativeRequestId = profile instanceof NativeMailboxMusicRoutes routes
                         ? routes.nativeRequestForMusic(musicId) : musicId;
-                presentationBinding.ordinaryRequestService().submitMusic(
-                        nativeRequestId, commandForNativeMusicRequest(source, musicId));
+                AudioCommand command = commandForNativeMusicRequest(source, musicId);
+                if (packageTrack != null && command instanceof AudioCommand.PlayMusic) {
+                    presentationBinding.ordinaryRequestService().submitMusic(nativeRequestId, command, packageTrack);
+                } else {
+                    presentationBinding.ordinaryRequestService().submitMusic(nativeRequestId, command);
+                }
                 return;
             }
         }
-        admitMusicWithoutRequestService(source, musicId);
+        admitMusicWithoutRequestService(source, musicId, packageTrack);
     }
 
     /** {@link #playMusic(int)} after its request observation, without a request service. */
-    private void admitMusicWithoutRequestService(BaseAudioSource source, int musicId) {
+    private void admitMusicWithoutRequestService(BaseAudioSource source, int musicId,
+                                                 StreamedMusicPort.TrackRef packageTrack) {
         GameAudioProfile profile = source.profile();
         if (profile != null) {
             if (profile.handleSystemCommand(musicId, this)) {
@@ -1701,11 +1739,8 @@ public class AudioManager implements MusicRestoreSink {
             }
         }
 
-        // The 1-up jingle, invincibility and Super themes interrupt the zone
-        // music instead of replacing it: the interrupted song is pushed so the
-        // driver's "fade in to previous" (E4) and the power-up timeouts can
-        // bring it back. Without this the interrupted song is destroyed and the
-        // restore finds an empty stack, leaving the level silent.
+        // Only the 1-up saves a song. The profile also decides whether a
+        // subsequent ordinary song can interrupt that jingle.
         boolean override = profile != null && profile.isMusicOverride(musicId);
         var musicDuringOverridePolicy = source.rules().musicDuringOverride();
         var retriggerPolicy = source.rules().musicOverrideRetrigger();
@@ -1713,7 +1748,7 @@ public class AudioManager implements MusicRestoreSink {
         if (source.loader() != null) {
             presentationBinding.ensureShadowPresentation();
             SmpsAssetKey packageKey = presentationBinding.shadowFactory.registerPackageMusic(
-                    baseGameId(source), musicId, source.generation(), source.config());
+                    baseGameId(source), musicId, source.generation(), source.config(), packageTrack);
             SmpsAssetKey key = packageKey != null ? packageKey : new SmpsAssetKey(
                     baseGameId(source), SmpsAssetKey.Route.BASE_MUSIC, musicId, null);
             boolean registered = presentationBinding.shadowFactory.findRegisteredSmpsMusicAsset(
@@ -1731,7 +1766,7 @@ public class AudioManager implements MusicRestoreSink {
             if (registered) {
                 recordTimelineCommand(new AudioCommand.PlayMusic(
                         musicId, AudioCommand.MusicRoute.BASE_SMPS, override, null,
-                        musicDuringOverridePolicy, retriggerPolicy));
+                        musicDuringOverridePolicy, retriggerPolicy), packageTrack);
                 if (sendLiveBackendCommands()) {
                     var playback = presentationBinding.shadowFactory
                             .requireRegisteredSmpsMusicPlayback(
@@ -1806,6 +1841,24 @@ public class AudioManager implements MusicRestoreSink {
         }
         recordTimelineCommand(new AudioCommand.PlayNamespacedSfx(sfx));
         return true;
+    }
+
+    /** Whether a scene may admit a creator clip now (not during rewind replay or a held restore). */
+    boolean admitsSceneSfx() {
+        return !(suppressingRewindReplay() || heldReverseRestore.blocksSfxAdmission());
+    }
+
+    /** The decoded PCM of a declared creator clip, for hosts that mix it themselves. */
+    java.util.Optional<StreamedMusicPort.SfxPcm> namespacedSfxPcm(StreamedMusicPort.SfxRef sfx) {
+        java.util.Objects.requireNonNull(sfx, "sfx");
+        return streamedMusicPort.sfxPcm(sfx);
+    }
+
+    /** The player's SFX volume as a gain, for clips mixed after the main mix. */
+    float sceneSfxVolume() {
+        var config = configuredServicesOrNull();
+        int percent = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
+        return (float) volumeGain(percent) / AudioPresentationMixer.UNITY_GAIN;
     }
 
     public boolean playMusic(GameMusic music) {
@@ -1946,7 +1999,7 @@ public class AudioManager implements MusicRestoreSink {
         mutatorAccess.submit(() -> {
             if (fallbackCommand instanceof AudioCommand.PlayMusic music) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(nativeId), nativeId);
-                admitMusicWithoutRequestService(source, music.musicId());
+                admitMusicWithoutRequestService(source, music.musicId(), null);
                 return;
             }
             if (profile != null && profile.handleSystemCommand(nativeId, this)) {
@@ -2205,7 +2258,6 @@ public class AudioManager implements MusicRestoreSink {
      */
     private AudioCommand commandForNativeMusicRequest(
             BaseAudioSource source, int musicId) {
-        Objects.requireNonNull(source.profile(), "audio profile");
         return commandForMusicOrSystemRequest(source, musicId);
     }
 
@@ -3152,9 +3204,13 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     private AudioTimelineEntry recordTimelineCommand(AudioCommand command) {
+        return recordTimelineCommand(command, null);
+    }
+
+    private AudioTimelineEntry recordTimelineCommand(AudioCommand command, StreamedMusicPort.TrackRef packageTrack) {
         if (!suppressingRewindReplay()) {
-            AudioTimelineEntry entry = commandTimeline.record(command);
-            mirrorShadowCommand(() -> presentationBinding.shadowResolver.submit(command));
+            AudioTimelineEntry entry = commandTimeline.record(command, packageTrack);
+            mirrorShadowCommand(() -> presentationBinding.shadowResolver.submit(command, packageTrack));
             if (presentationBinding.shadowSmpsSession != null) {
                 presentationBinding.shadowSmpsSession.setNativeHistoryCursor(
                         com.openggf.audio.rewind.AudioTimelineInternalAccess.cursor(commandTimeline));
@@ -3221,15 +3277,10 @@ public class AudioManager implements MusicRestoreSink {
         return presentationBinding.shadowRegistry.isSoloed(type, channel);
     }
 
-    private void resetShadowRestoreIntent() {
-        shadowRestoreRequested = false;
-    }
-
     private void restoreShadowMusic() {
-        // Native E4 completion is intent authority too, independent of the external observer.
+        // The restore request belongs to the same snapshot as the saved song.
         mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
         presentationBinding.shadowRegistry.requestMusicOverrideRestore();
-        shadowRestoreRequested = true;
     }
 
     private String baseGameId(BaseAudioSource source) {
@@ -3771,7 +3822,6 @@ public class AudioManager implements MusicRestoreSink {
             var previous = shadowProducer;
             heldReverseRestore.invalidatePreparation();
             captureLeases.detachLiveCaptureAudioHandleForRebuild();
-            resetShadowRestoreIntent();
             retireMovementMix();
             adoptPresentationGraph(prepared.staged());
             if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
@@ -3847,7 +3897,6 @@ public class AudioManager implements MusicRestoreSink {
             shadowParity = null;
             shadowTuning = null;
             standaloneTuning = null;
-            resetShadowRestoreIntent();
             presentationCoordFlagHandlers = null;
             presentationCoordHandlerGameIds.clear();
         }
@@ -4662,11 +4711,11 @@ public class AudioManager implements MusicRestoreSink {
             restoreLogicalSnapshotNow(snapshot, false);
         }
 
-        private void replayTimelineCommandLogically(AudioCommand command) {
+        private void replayTimelineCommandLogically(AudioCommand command, StreamedMusicPort.TrackRef packageTrack) {
             if (command == null) {
                 return;
             }
-            stageDeferredPresentationCommand(command);
+            stageDeferredPresentationCommand(command, packageTrack, null, null);
             refreshDeferredReverseLogicalSnapshot();
         }
 
@@ -4677,12 +4726,8 @@ public class AudioManager implements MusicRestoreSink {
          * captured, so the live shadow and its rewind/history cursor remain
          * untouched until held release invokes the producer restore.
          */
-        private void stageDeferredPresentationCommand(AudioCommand command) {
-            stageDeferredPresentationCommand(command, null, null);
-        }
-
-        private void stageDeferredPresentationCommand(AudioCommand command, Boolean nativePause,
-                AudioPresentationForwardService.Snapshot nativeForward) {
+        private void stageDeferredPresentationCommand(AudioCommand command, StreamedMusicPort.TrackRef packageTrack,
+                Boolean nativePause, AudioPresentationForwardService.Snapshot nativeForward) {
             if (command == null && nativePause == null) {
                 return;
             }
@@ -4703,7 +4748,7 @@ public class AudioManager implements MusicRestoreSink {
                         throw failure;
                     }
                 } else {
-                    presentationBinding.shadowResolver.submit(command);
+                    presentationBinding.shadowResolver.submit(command, packageTrack);
                     presentationBinding.shadowProducer.applyPendingCommandsAtOwnerBoundary();
                     logicalPublication.setRingLeft(managerRingAfter(logicalPublication.rawRingLeft(), command));
                 }
@@ -4754,7 +4799,7 @@ public class AudioManager implements MusicRestoreSink {
                 nextVoice = Math.max(
                         nextVoice, selected.presentation().nextVoiceId());
                 stagedResolver.reserveVoiceIdsThrough(nextVoice);
-                if (command != null) stagedResolver.submit(command);
+                if (command != null) stagedResolver.submit(command, packageTrack);
                 boolean optionalFallbackSfx =
                         command instanceof AudioCommand.PlaySfx sfx
                                 && (sfx.route()
@@ -4898,7 +4943,7 @@ public class AudioManager implements MusicRestoreSink {
                     else throw rollback;
                 }
             }
-            stageDeferredPresentationCommand(null, paused, forward);
+            stageDeferredPresentationCommand(null, null, paused, forward);
             refreshDeferredReverseLogicalSnapshot();
         }
 
@@ -4919,7 +4964,7 @@ public class AudioManager implements MusicRestoreSink {
             var presentation = new AudioPresentationSnapshot(p.nextVoiceId(), p.voices(), p.activeMusic(),
                     p.overrideStack(), p.rawPcmVoiceId(), p.fmMuteMask(), p.fmSoloMask(), p.psgMuteMask(),
                     p.psgSoloMask(), p.sfxBlocked(), p.sfxBlockHeldThroughFadeIn(), p.pendingRestore(),
-                    p.speedShoesEnabled(), p.speedMultiplier(), p.ringLeft(), p.coordFlagRuntimeState(),
+                    p.deferredMusic(), p.speedShoesEnabled(), p.speedMultiplier(), p.ringLeft(), p.coordFlagRuntimeState(),
                     session, p.smpsLogical(), p.forwardTiming());
             publishDeferredNativeSelection(new AudioLogicalSnapshot(selected.ringLeft(),
                     selected.commandTimelineFrame(), selected.commandTimelineNextOrder(),

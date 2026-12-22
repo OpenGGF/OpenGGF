@@ -1,0 +1,168 @@
+{
+  "@@locale": "zh-Hant",
+  "@@name": "繁體中文",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "關卡練習",
+  "mod.title_entry": "關卡練習",
+  "mod.description": "與自己上一次嘗試競速，練習原版關卡。在主標題畫面新增「關卡練習」項目；每局遊玩原版第一幕，顯示計時器並與上次嘗試的幽靈同場競速。",
+  "scene.title": "關卡練習",
+  "empty.heading": "尚無可練習的遊戲",
+  "empty.body": "請先在標題畫面新增遊戲，然後再回來。",
+  "intro.body": "按原版規則遊玩遊戲的第一幕。特殊關卡與回溯保持開啟，你上一次的嘗試會作為幽靈與你並肩競速。",
+  "intro.retry": "遊玩關卡期間，按鍵盤上的 R 鍵即可重來。",
+  "card.best": "第一幕，最佳 {time}",
+  "card.no_best": "第一幕，尚無最佳成績",
+  "result.complete": "通關用時 {time}",
+  "result.complete_best": "通關用時 {time}，刷新最佳紀錄",
+  "result.load_failed": "無法載入該關卡",
+  "hint.game": "遊戲",
+  "hint.practise": "練習",
+  "hint.back": "返回",
+  "ghost.last": "上次",
+  "hud.timer_best": "{time}  最佳 {best}",
+  "save.preserved": "已保留原最佳成績；僅限本次工作階段",
+  "save.retrying": "最佳成績未儲存；正在重試",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4d531e1ce2e76d5bae11b490570db4d7d636d6aae05ed6ac6abc836055f685e1",
+      "reviewed": false
+    }
+  },
+  "@mod.title_entry": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "469b259862b55f83f03fb5b1cdada714de1e2c8400a6da2b411da4ed066bcc9b",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "reviewed": false
+    }
+  },
+  "@scene.title": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a398a649a6f72152e71778157e7e6fd5830f3205365da6981f395c66040321b6",
+      "reviewed": false
+    }
+  },
+  "@empty.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7acfaf29535b0809ff1b23ee879010a9f74169ece5eb209b5cf81716ae1af4b7",
+      "reviewed": false
+    }
+  },
+  "@empty.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b6c427a339d8136e9bbf46934d9485ceba529bd1d16fdc172a778b4a1f83582",
+      "reviewed": false
+    }
+  },
+  "@intro.body": {
+    "x-openggf": {
+      "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@intro.retry": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "04dc6882d3c5e0202cd2a63040028aeafc1c6a2ea53e3a0d731f32aae08e4eb5",
+      "reviewed": false
+    }
+  },
+  "@card.best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "reviewed": false
+    }
+  },
+  "@card.no_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "reviewed": false
+    }
+  },
+  "@result.complete": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2f5401a1e2e32b25d14c63878bfff4f42ed3631c8430e0f1957aede8e3cc95bb",
+      "reviewed": false
+    }
+  },
+  "@result.complete_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "177a71b5a1d8b6c06e2e948147eb298f1af85d6ad609e4f252630013e1672e12",
+      "reviewed": false
+    }
+  },
+  "@result.load_failed": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "25b76d27651f6315183bd9692e7cf52ac336fb785658922f12ed0e81c1bd5087",
+      "reviewed": false
+    }
+  },
+  "@hint.game": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "20878458cd195eb37ab514e8446f8de5e36607589917415e7f833a627a58db0f",
+      "reviewed": false
+    }
+  },
+  "@hint.practise": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8b941867ab7ca33de1a2d8310fbb4ac9e8d911df5318f38edb4b602a995aa36b",
+      "reviewed": false
+    }
+  },
+  "@hint.back": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "018f1c70cc16f65b831f9450daacbd567afd26dfec18d43b4ed135f4023130ef",
+      "reviewed": false
+    }
+  },
+  "@ghost.last": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "7ebfb07bf52cdb2fb161c80d98eec2c8f44a20257273a578a469a1be21e50213",
+      "reviewed": false
+    }
+  },
+  "@hud.timer_best": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f54237c8ce0a588ffe234df533a0edc6ab194f45ae8eb2ab5d38d2b0b296efb6",
+      "reviewed": false
+    }
+  },
+  "@save.preserved": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5cdc5faab38a1555156ba06b1fe65614ea5d066350a109abdd5deeba222f362a",
+      "reviewed": false
+    }
+  },
+  "@save.retrying": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ec57242f6eb3ecdbb33701e59f42394da2b64dbd5151d390d9ef2fa53acac357",
+      "reviewed": false
+    }
+  }
+}

@@ -16,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.nio.file.Path;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -23,6 +24,8 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(60)
@@ -161,6 +164,199 @@ public class TestMasterServer {
         assertEquals(200, ok.statusCode());
         assertTrue(java.nio.file.Files.readString(dir.resolve("admin-audit.jsonl"))
                 .contains("cheating"));
+    }
+
+    private Path operatorConfig(Path dir) throws Exception {
+        Path config = dir.resolve("operator.yaml");
+        Files.writeString(dir.resolve("operator-admin.secret"), "secret-admin-token\n");
+        Files.writeString(config, "adminPort: " + server.adminPort()
+                + "\nadminTokenFile: operator-admin.secret\n");
+        return config;
+    }
+
+    private static int hostAdmission(Path config, StringBuilder output, String... command) {
+        var out = new java.io.ByteArrayOutputStream();
+        var err = new java.io.ByteArrayOutputStream();
+        String[] args = new String[command.length + 2];
+        args[0] = "--config";
+        args[1] = config.toString();
+        System.arraycopy(command, 0, args, 2, command.length);
+        int status = HostAdmissionMain.run(args, new java.io.PrintStream(out, true),
+                new java.io.PrintStream(err, true));
+        output.setLength(0);
+        output.append(out).append(err);
+        return status;
+    }
+
+    private com.openggf.net.client.MasterClient connectClient(PlayerIdentity identity)
+            throws Exception {
+        return com.openggf.net.client.MasterClient.connect(
+                "ws://127.0.0.1:" + server.port() + "/master", identity, "HOST", "0.6:cafe", null)
+                .get(15, TimeUnit.SECONDS);
+    }
+
+    private java.util.concurrent.CompletableFuture<ControlMessage.RoomCreated> createRelay(
+            com.openggf.net.client.MasterClient client) {
+        return client.createRoom(new ControlMessage.RoomDescriptor("First", "s3k", 0, 0,
+                "OPEN", null, 8, false), "RELAY", 0, "0.6:cafe");
+    }
+
+    @Test
+    void operatorHostAdmissionIsAuditedSurvivesRestartAndCanBeWithdrawn(@TempDir Path dir)
+            throws Exception {
+        server = MasterServer.start(testConfig(), dir);
+        PlayerIdentity host = PlayerIdentity.loadOrCreate(dir.resolve("host"));
+        String fingerprint = host.fingerprint();
+        Path audit = dir.resolve("admin-audit.jsonl");
+        URI grant = URI.create("http://127.0.0.1:" + server.adminPort()
+                + "/admin/host-admission/grant");
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            String body = "{\"fingerprint\":\"" + fingerprint + "\",\"identityCheck\":\"call\","
+                    + "\"reason\":\"launch\"}";
+            assertEquals(401, client.send(HttpRequest.newBuilder(grant)
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                    HttpResponse.BodyHandlers.discarding()).statusCode());
+            assertEquals(400, client.send(HttpRequest.newBuilder(grant)
+                    .header("Authorization", "Bearer secret-admin-token")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                    HttpResponse.BodyHandlers.discarding()).statusCode(),
+                    "an admission names the operator who approved it");
+        }
+        Path config = operatorConfig(dir);
+        StringBuilder output = new StringBuilder();
+        assertEquals(1, hostAdmission(config, output, "withdraw", "--fingerprint", fingerprint,
+                "--withdrawn-by", "Operator B", "--reason", "nothing to withdraw"));
+        assertFalse(Files.exists(audit), "refused requests leave no audit record");
+
+        assertEquals(0, hostAdmission(config, output, "grant", "--fingerprint", fingerprint,
+                "--approved-by", "Operator A", "--identity-check", "fingerprint read back on a call",
+                "--reason", "launch host"), output.toString());
+        assertEquals(1, hostAdmission(config, output, "grant", "--fingerprint", fingerprint,
+                "--approved-by", "Operator A", "--identity-check", "again", "--reason", "again"));
+        assertTrue(output.toString().contains("already has an active host admission"), output.toString());
+        List<String> granted = Files.readAllLines(audit);
+        assertEquals(1, granted.size(), granted.toString());
+        for (String field : List.of("\"action\":\"host-admission:grant\"", fingerprint,
+                "Operator A", "fingerprint read back on a call", "launch host")) {
+            assertTrue(granted.getFirst().contains(field), granted.getFirst());
+        }
+
+        server.close();
+        server = MasterServer.start(testConfig(), dir);
+        config = operatorConfig(dir);
+        assertEquals(0, hostAdmission(config, output, "list"));
+        assertTrue(output.toString().contains(fingerprint) && output.toString().contains("\"active\" : true"),
+                output.toString());
+        try (var client = connectClient(host)) {
+            assertNotNull(createRelay(client).get(10, TimeUnit.SECONDS).roomId(),
+                    "the admitted host creates the first room after a restart");
+        }
+
+        assertEquals(0, hostAdmission(config, output, "withdraw", "--fingerprint", fingerprint,
+                "--withdrawn-by", "Operator B", "--reason", "ordinary hosts exist"), output.toString());
+        assertTrue(Files.readString(audit).contains("\"action\":\"host-admission:withdraw\""));
+        server.close();
+        server = MasterServer.start(testConfig(), dir);
+        try (var client = connectClient(host)) {
+            var refused = assertThrows(java.util.concurrent.ExecutionException.class,
+                    () -> createRelay(client).get(10, TimeUnit.SECONDS));
+            assertTrue(String.valueOf(refused.getCause().getMessage())
+                    .contains("new identities cannot create rooms"), refused.toString());
+        }
+    }
+
+    @Test
+    void operatorVerifierEnrollmentIsAuditedSurvivesRestartAndRevokesOneWorker(
+            @TempDir Path dir) throws Exception {
+        server = MasterServer.start(testConfig(), dir);
+        PlayerIdentity worker = PlayerIdentity.loadOrCreate(dir.resolve("worker"));
+        String fingerprint = worker.fingerprint();
+        Path audit = dir.resolve("admin-audit.jsonl");
+        Path config = operatorConfig(dir);
+        StringBuilder output = new StringBuilder();
+
+        assertEquals(2, verifierEnrollment(config, output, "enroll", "--fingerprint", fingerprint,
+                "--enrolled-by", "Operator A", "--reason", "no operator named"));
+        assertEquals(1, verifierEnrollment(config, output, "revoke", "--fingerprint", fingerprint,
+                "--revoked-by", "Operator A", "--reason", "nothing to revoke"));
+        assertFalse(Files.exists(audit), "refused requests leave no audit record");
+        assertThrows(VerifierRegistry.NotEnrolledException.class, () -> onBroker(() ->
+                server.verifiers().register(worker.publicKeyEncoded(), java.util.Set.of("fp"))));
+
+        assertEquals(0, verifierEnrollment(config, output, "enroll", "--fingerprint", fingerprint,
+                "--enrolled-by", "Operator A", "--operated-by", "pilot NAS",
+                "--reason", "first worker"), output.toString());
+        assertEquals(1, verifierEnrollment(config, output, "enroll", "--fingerprint", fingerprint,
+                "--enrolled-by", "Operator A", "--operated-by", "pilot NAS", "--reason", "again"));
+        assertTrue(output.toString().contains("already enrolled"), output.toString());
+
+        server.close();
+        server = MasterServer.start(testConfig(), dir);
+        config = operatorConfig(dir);
+        String jobId = onBroker(() -> {
+            server.verifiers().register(worker.publicKeyEncoded(), java.util.Set.of("fp"));
+            String id = server.verificationJobs().submit(new VerificationJobQueue.Job(null, "r", 1,
+                    "player", "r#1#2", "fp", "s3k:0:0", "sonic", 100, 1, 101,
+                    "aa", "bb", false, 0), Long.MAX_VALUE);
+            server.verificationJobs().onRecordingUploaded("aa", "player");
+            server.verificationJobs().lease(fingerprint, java.util.Set.of("fp")).orElseThrow();
+            return id;
+        });
+        assertEquals(0, verifierEnrollment(config, output, "list"));
+        assertTrue(output.toString().contains(fingerprint)
+                && output.toString().contains("\"active\" : true")
+                && output.toString().contains("\"registered\" : true")
+                && output.toString().contains("pilot NAS"), output.toString());
+
+        assertEquals(0, verifierEnrollment(config, output, "revoke", "--fingerprint", fingerprint,
+                "--revoked-by", "Operator B", "--reason", "host decommissioned"), output.toString());
+        assertTrue(output.toString().contains("returned 1 leased job"), output.toString());
+        assertEquals(VerificationJobQueue.State.QUEUED,
+                onBroker(() -> server.verificationJobs().stateOf(jobId)),
+                "a revoked worker's lease returns to the queue at once");
+        assertTrue(onBroker(() -> server.verifiers().registered(fingerprint)).isEmpty());
+        String log = Files.readString(audit);
+        for (String field : List.of("\"action\":\"verifier-enrollment:enroll\"",
+                "\"action\":\"verifier-enrollment:revoke\"", "pilot NAS", "host decommissioned")) {
+            assertTrue(log.contains(field), log);
+        }
+
+        server.close();
+        server = MasterServer.start(testConfig(), dir);
+        assertThrows(VerifierRegistry.NotEnrolledException.class, () -> onBroker(() ->
+                server.verifiers().register(worker.publicKeyEncoded(), java.util.Set.of("fp"))),
+                "revocation survives a restart");
+    }
+
+    private <T> T onBroker(java.util.concurrent.Callable<T> action) throws Exception {
+        var result = new java.util.concurrent.CompletableFuture<T>();
+        server.execute(() -> {
+            try {
+                result.complete(action.call());
+            } catch (Throwable failure) {
+                result.completeExceptionally(failure);
+            }
+        });
+        try {
+            return result.get(10, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException failure) {
+            if (failure.getCause() instanceof RuntimeException runtime) throw runtime;
+            throw failure;
+        }
+    }
+
+    private static int verifierEnrollment(Path config, StringBuilder output, String... command) {
+        var out = new java.io.ByteArrayOutputStream();
+        var err = new java.io.ByteArrayOutputStream();
+        String[] args = new String[command.length + 2];
+        args[0] = "--config";
+        args[1] = config.toString();
+        System.arraycopy(command, 0, args, 2, command.length);
+        int status = VerifierEnrollmentMain.run(args, new java.io.PrintStream(out, true),
+                new java.io.PrintStream(err, true));
+        output.setLength(0);
+        output.append(out).append(err);
+        return status;
     }
 
     @Test

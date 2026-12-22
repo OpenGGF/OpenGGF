@@ -10,7 +10,9 @@ import com.openggf.control.PhysicalInputEvent;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.RemoteMovementAudio;
+import com.openggf.game.CharacterPresentation.SignFrame;
 import com.openggf.game.GameServices;
+import com.openggf.game.RomDataSource;
 import com.openggf.game.ShieldType;
 import com.openggf.game.ghost.GhostRenderRegistry;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
@@ -31,8 +33,13 @@ import com.openggf.mods.run.RunStep;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
+import com.openggf.sprites.render.HostedPlayerBody;
+import com.openggf.sprites.render.HostedSignpost;
 import com.openggf.version.AppVersion;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -338,6 +345,7 @@ final class HostedRunController {
         // bases; clear them before the new level's first render.
         ghostRenderer.clearSlots();
         // The load built fresh player renderers; point them at the look before the first draw.
+        handle.resetAct();
         refreshLocalLook();
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         stopSpectating();
@@ -407,11 +415,14 @@ final class HostedRunController {
     }
 
     private static int romChecksumOrZero() {
+        // Cartridge launches pin their reader. Asking a bootstrap world's source
+        // for a ROM can open the configured default just to describe the run.
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        if (world == null || !(world.getDataSource() instanceof RomDataSource cartridge)) return 0;
         try {
-            return GameServices.rom().getRom().calculateChecksum();
-        } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to compute ROM checksum for the run fingerprint", e);
-            return 0;
+            return cartridge.rom().orElseThrow().calculateChecksum();
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Could not read the cartridge for the run fingerprint", failure);
         }
     }
 
@@ -468,7 +479,14 @@ final class HostedRunController {
             boolean act = handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT;
             var stop = act ? LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull()) : null;
             if (stop != null) stop.tick(frame.input().player1().heldMask());
-            boolean advance = host.admitStep(frame);
+            handle.boost.discardRequest();
+            handle.admitting = true;
+            boolean advance;
+            try {
+                advance = host.admitStep(frame);
+            } finally {
+                handle.admitting = false;
+            }
             if (!advance && act && stop == null) {
                 // The host can create a linked room and hold this very step.
                 // A single jump tap must also reach the newly placed runner.
@@ -478,6 +496,9 @@ final class HostedRunController {
             applySpectate();
             refreshLocalLook();
             holdPlayerInput(advance && host.holdsPlayerInput());
+            if (!advance || controlsHeld || inputHeld || retryRequested || leaveReason != null) {
+                handle.boost.discardRequest();
+            }
             admitted = advance;
         }
     }
@@ -548,6 +569,19 @@ final class HostedRunController {
         guarded(() -> host.afterStep(step));
     }
 
+    @FunctionalInterface
+    interface LevelStep extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Only an ordinary hosted level step can carry an impulse into collision processing. */
+    LevelStep beginLevelStep(InputHandler input) {
+        if (!isActive()) return null;
+        beforeStep(input);
+        handle.boost.beginStep(pendingHeldMask);
+        return handle.finishBoost;
+    }
+
     /** Captures player 1's admitted input for the step about to execute. */
     void beforeStep(InputHandler input) {
         if (handle != null) handle.beginMovementStep();
@@ -607,7 +641,13 @@ final class HostedRunController {
         // first chargeable gameplay frame follows it, even after a retry.
         if (step.bossArenaActive()) LevelFrameRuntimeAccess.arenaTriggered(level);
         debugAssistThisStep = false;
-        guarded(() -> host.afterStep(step));
+        guarded(() -> {
+            var boost = handle.boost;
+            for (var hit = boost.pollImpact(); hit != null; hit = boost.pollImpact()) {
+                host.onSpikeBreak(hit.x(), hit.y());
+            }
+            host.afterStep(step);
+        });
     }
 
     private com.openggf.game.arena.RaceClock actRaceClock(com.openggf.level.LevelManager level,
@@ -752,6 +792,7 @@ final class HostedRunController {
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
+        handle.resetAct();
         handle.closeMovementAudio();
         handle.active = false;
         var retiringLevel = GameServices.levelOrNull();
@@ -926,6 +967,12 @@ final class HostedRunController {
 
         private boolean active = true;
         private boolean levelReady;
+        private HostedPlayerBody body;
+        private final HostedSignpost signpost = new HostedSignpost();
+        private final HostedPlayerBoost boost = new HostedPlayerBoost();
+        // Capture this handle's boost once. Even a failed step must close the same contact window.
+        private final LevelStep finishBoost = boost::endStep;
+        private boolean admitting;
         private RemoteMovementAudio.Request movementRequest;
         private RemoteMovementAudio movementAudio;
 
@@ -1237,6 +1284,71 @@ final class HostedRunController {
         @Override
         public ShieldType playerShield() {
             return loadoutPlayer().getShieldType();
+        }
+
+        @Override
+        public PlayerMotion playerMotion() {
+            var player = loadoutPlayer();
+            var state = GameServices.gameStateOrNull();
+            return new PlayerMotion(player.getAngle() & 255, player.getGSpeed(), player.getXSpeed(),
+                    player.getYSpeed(), player.getYRadius(), player.getAir(),
+                    player.getDirection() == com.openggf.physics.Direction.LEFT,
+                    state != null && state.isReverseGravityActive(), player.getRolling(), player.isInWater(),
+                    player.isObjectControlSuppressesMovement(), player.poweredTier() != null);
+        }
+
+        @Override
+        public void setPlayerSprite(com.openggf.mods.scene.SceneSprite sprite) {
+            var player = loadoutPlayer();
+            if (sprite == null) {
+                clearSprite();
+                return;
+            }
+            // The picture and its palette belong to the scene, outside the rewind graph.
+            if (spec.policy().liveRewind()) {
+                throw new IllegalStateException("Custom player pictures require an act without live rewind");
+            }
+            int limit = HostedPlayerBody.LIMIT;
+            if (sprite.width() > limit || sprite.height() > limit
+                    || sprite.originX() < 0 || sprite.originX() >= sprite.width()
+                    || sprite.originY() < 0 || sprite.originY() >= sprite.height()) {
+                throw new IllegalArgumentException("Player picture must fit 96x96 and contain its origin");
+            }
+            if (body == null) body = new HostedPlayerBody();
+            body.submit(player.getSpriteRenderer(), sprite.width(), sprite.height(),
+                    sprite.originX(), sprite.originY(), sprite.image().pixels());
+        }
+
+        @Override
+        public void setSignpostFace(SignFrame face) {
+            var player = loadoutPlayer();
+            if (face != null && spec.policy().liveRewind()) {
+                throw new IllegalStateException("Custom signpost pictures require an act without live rewind");
+            }
+            signpost.set(player.getSpriteRenderer(), face);
+        }
+
+        @Override
+        public boolean boostPlayer() {
+            var player = loadoutPlayer();
+            if (spec.policy().liveRewind() || !admitting) {
+                throw new IllegalStateException("Boost only during step admission in an act without live rewind");
+            }
+            var level = GameServices.level();
+            return !controlsHeld && !retryRequested && leaveReason == null && !actCompleteSeen
+                    && !level.hasPendingInitialProcessSpritesPass()
+                    && com.openggf.game.internal.StagePaletteWait.pending(level) == null && boost.request(player);
+        }
+
+        private void resetAct() {
+            boost.clear();
+            clearSprite();
+            signpost.clear();
+        }
+
+        private void clearSprite() {
+            if (body != null) body.clear();
+            body = null;
         }
 
         private AbstractPlayableSprite loadoutPlayer() {

@@ -12,6 +12,8 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
+- [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.
 - [Three Openings](../examples/three-openings/README.md#reproducible-authoring-and-evidence) gives commands for [ChallengeProbe](../src/main/java/com/openggf/tools/challenge/ChallengeProbe.java) and [WorkerReplayDiagnostic](../src/main/java/com/openggf/tools/challenge/WorkerReplayDiagnostic.java). Compare solo and shared input, GPU frames, pre-focus audio and checkpoint replay across isolated game processes.
 - [Window capture](challenge/capture_host.py), [lifecycle checks](challenge/check_host_lifecycle.py) and [startup checks](challenge/check_window_startup.py) record the Three Openings host, its private audio output and worker recovery. Run them on an isolated display.
 
@@ -25,6 +27,7 @@ a navigation index. Nothing in the list was dropped.
 - [Boss Rush runway](../src/test/java/com/openggf/TestHostedCartridgeHandoff.java) measures a cold cartridge change with delayed preparation, motion, audio and EGL frames. [Runway timing](../src/test/java/com/openggf/TestRunwayTiming.java) compares two completed fights across different worker delays. [Runway background](../src/test/java/com/openggf/TestRunwayBackgroundContinuity.java) compares 900 waiting frames at each width with an independent native Green Hill render. See the [isolated run](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#reproducing-the-continuous-track) for inputs and limits. Originated in the 13 December 2026 approach spike.
 - [Boss arena survey](../src/test/java/com/openggf/level/BossArenaSurvey.java) reports settled walls and the widest difference between their noise margins. Add `-Dopenggf.test.trackArenas=true` to the [wide route checks](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas). Originated in the 14 December 2026 Angel Island framing review.
 - [Runway timing report](testing/report_runway_timing.py) matches paired capture logs with the test JVM’s HotSpot safepoints. Use `--stock-opening` for a separately booted Emerald Hill control. It flags metadata pauses during play, incomplete preparation, repeated passage pictures and skipped steps. Use `--pictures` to compare the first 141 published pictures across repeated trials at the same publication step. The optional `--loads START END` reports generated classes and committed metaspace for a window in seconds after release. See the [13 December HUD investigation](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#first-use-and-frame-pacing-13-december) for the logging options and examples.
+- [Stageplay facing prevalence probe](../src/test/java/com/openggf/stageplay/runtime/ProbeStageplayFacingPrevalence.java) renders every shot of the given Stageplay scenes through the capture path and reports, per Live player, the frames drawn facing against the authored intent, proved in pixels. Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=ProbeStageplayFacingPrevalence -Dprobe.out=/scratch/dir "-Dprobe.scenes=/abs/a.stageplay,/abs/b.screenplay.json" test`. Originated in the Stageplay settle-facing fix on 21 December 2026.
 - [Boss Rush entry probe](../src/test/java/com/openggf/BossRushEntryProbe.java) reports the live camera bounds, active act, player and native boss routine as you run right into a candidate arena. Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=BossRushEntryProbe '-Dopenggf.probe.entries=s3k,sonic,AIZ1,0,1,0,0xF60,0x2FB,2' test`. Separate entries with semicolons. Set `-Dopenggf.probe.keepRight=true` to keep holding right after the trigger.
 - [Boss Rush terrain probe](../src/test/java/com/openggf/tools/BossRushTerrainProbe.java) lists both decoded collision paths in a world rectangle. Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=BossRushTerrainProbe#s2 -Dopenggf.probe.zone=10 -Dopenggf.probe.act=0 -Dopenggf.probe.bounds=0x150,0x100,0x190,0x150 test` with the verified cartridge. Select `s1`, `s2` or `s3k` and zero-based zone and act. For multiple rectangles on the same cartridge, replace the three probe properties with `"-Dopenggf.probe.requests=0,1,0xf00,0x300,0x1080,0x380;1,0,0x3500,0x500,0x3580,0x700"`. Add `-Dopenggf.probe.clip=true` to clip the far edges to each map. Originated in the Silver Sonic tunnel investigation on 13 December 2026.
 
@@ -41,6 +44,8 @@ a navigation index. Nothing in the list was dropped.
   scoped protocol-load measurements (2026-10-21 racing stress task).
 
 ## Tools
+
+- [Character title music probe](../src/test/java/com/openggf/tools/audio/CharacterMusicProbe.java) records the cartridge or packed mod’s title song, SMPS events and per-frame channel state without a sound device. See the [timing check](../docs/architecture/validation/audio/2026-12-21-character-title-timing.md) for commands and examples.
 
 - [SMPS synthesis probe](../src/test/java/com/openggf/tools/audio/SmpsSynthesisProbe.java) checks stereo PCM hashes and times Fast FM and PSG through the paced driver. Run `com.openggf.tools.audio.SmpsSynthesisProbe <check|round-number> s1.gen s2.gen s3k.gen` on the test classpath. See the [2026-12-15 audio measurements and instructions](../docs/architecture/validation/audio/2026-12-15-fast-fm-psg.md).
 
@@ -93,6 +98,45 @@ a navigation index. Nothing in the list was dropped.
   native movie using [an offline check](bizhawk/compare_spill_motion.py).
   It distinguishes loss position, slot allocation, bounce timing and
   actor movement. Originated in the December 2026 release audit.
+
+- [Player snapshot writer](traces/PlayerSnapshotAudit.java) and
+  [reader](traces/compare_player_snapshots.py) check both actors before
+  report formatting, reject inconsistent repeats and compare movement
+  digests. [The support reader](traces/player_support_positions.py)
+  checks the object and collision piece under each player against
+  same-row native positions. Its `--slot-history` mode follows each player's
+  last contact across a dismount or level load, even while airborne.
+  The [S3K random seed reader](traces/s3k_random_samples.py)
+  compares adjacent observed seeds and locates capsule animals by slot,
+  subtype and position. With `--draws` it also checks the live calls
+  between adjacent samples against each seed. See the [December 2026 beta check](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#reproducing-the-player-observations)
+  for the disposable checkout, call sites and independent starts.
+
+- [CD stage observer](traces/TestCdLocalDynamicAudit.java) and
+  [CSV comparison](traces/compare_cd_actors.py) check the player, rides,
+  slots and nearby objects during ordinary playback and after rewind.
+  The observer can run ahead, discard those updates and resume with
+  forced rebuilding or normal object reuse. Both tools use local media. See the [CD audit procedure](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#reproducing-the-cd-observations).
+
+- [Group rewind checks](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#repeating-the-group-rewind-check)
+  compare the [test inventory](traces/TestRewindGraphInventory.java),
+  [restored slots in the suite](traces/ObservedRestore.java) and
+  [destructive restores during replay](traces/TrialGraph.java).
+  The [reader](traces/compare_rewind_graphs.py) distinguishes a missing
+  test from a lost object. Use disposable checkouts.
+
+- [Flying Battery controller trials](traces/TestFbzPadBranches.java)
+  replay a common prefix of a wide team movie, then try small changes
+  to the first player's inputs. See the [restore control and example](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#trying-a-route-change-on-flying-battery).
+
+- [Live rewind key test](traces/TestHeldRewind.java) drives ordinary play,
+  holds the configured key and replays the controls after release. It reports
+  player, camera and contact differences separately. Use local game media
+  and a disposable checkout. See the [December 2026 procedure](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#testing-the-rewind-key).
+
+- [S3K slot windows](bizhawk/S3kSlotWindow.cs) read the object table,
+  contact list and shared seed at selected inputs of a power-on BK2.
+  See the [recording procedure](bizhawk/README.md#inspecting-s3k-object-slots).
 
 - [Movement sample audit](traces/MovementSampleAudit.java) counts complete,
   partial and differing movement rows per actor from live `FrameComparison`
@@ -471,6 +515,8 @@ of the 2026-11-29 frame-deadline probe kit.
 
 - `TimeAttackRouteTool ROOT OUTPUT.ghost [MOVIE.bk2]` records GHZ1 poses from BK2 row 840 to natural completion (October 2026 capacity demonstration). The default movie is `ghz1_fullrun`. Other movies must match its first 840 input frames. Use `ROOT EMPTY_OUTPUT_DIR --batch MOVIE_DIR` to record each top-level BK2 in a fresh JVM. Each movie gets a matching `.ghost` file and log. Check for success before using the directory.
 - `TimeAttackCapacityVideoTool` (`racing-server capture-video OUTPUT ROOT PLAYERS [WINDOW_SECONDS] [ROUTE_OR_DIR]`) skips the setup guide and records startup, the master browser, full relay lobby and natural GHZ1 completion. The camera player always drives `ghz1_fullrun`. One route (the default) keeps the original surges around the camera. With multiple `.ghost` files, bots take turns in filename order, starting one frame apart and playing every pose at recorded speed. Supply at most one route per bot and allow time for the slowest route plus the stagger. These are authenticated test clients replaying poses, with unverified finishes.
+- `MultiplayerRehearsalTool` (`racing-server rehearse OUTPUT ROOT host|guest|solo relay|private|official|down|lan|solo SIGNAL_DIR [MASTER]`): two real display-free clients, coordinated by marker files, rehearse a master launch: NEW-identity create refusal, public relay create/discover/join/ready/race-to-finish/leave/rejoin, an official room joined, auto-started, raced, left and rejoined with nobody hosting, private-room password refusal and admission, a stopped service, manual LAN and offline solo. Writes `events.jsonl` and PNG stills per role; never prepares trust ([racing README](../racing/README.md#rehearsing-a-master); 0.8 production master preparation, 2026-12-18).
+- `DeterminismFingerprintTool` (`racing-server fingerprint [--version V] ROM...`): prints the determinism fingerprint players report for each ROM (engine version and Mega Drive checksum), which an official room's configuration pins ([official rooms](../racing/deploy/README.md#official-rooms); 0.8 official rooms, 2026-12-18).
 - `TimeAttackLobbyVideoTool` (`racing-server capture-lobby OUTPUT ROOT s1|s2|s3k`): skips the setup guide and records a hosted LAN room's lobby level with three loopback peers (international names/looks, lobby presence replaying the player's own poses at an offset); records the menu over the level, ready, hidden-menu play, menu return and the round hand-over as stills, `lobby.mp4` and `state.csv` with received lobby ghost positions (2026-10-22 lobby-level lane).
 
 Stageplay's `level`, `catalog`, `simulate` and live offscreen preview/capture owners
@@ -483,6 +529,7 @@ and [live-world plan](../docs/architecture/plans/2026-10-21-stageplay-live-world
 - `tools/test_reel/test_reel.py`: explicit-commit, per-case JUnit census, opt-in actual-fixture EGL recording and deterministic silent hard-cut assembly, including explicitly labelled non-drawable cards (TAS test reel, 2026-10-26); see [usage and adapter limits](test_reel/README.md). `tools/tas_audit/render_supportability_report.py` reconciles prospective repair groups against the exact executed unsupported scenarios; see [report inputs](tas_audit/README.md).
 
 - [Default native mod build](native-image/README.md): generated API/service retention, pinned Community toolchains and native qualification commands.
+- [Native Stageplay check](native-image/NativePreviewProbe.java) compares packaged and JVM previews of local scenes through a backwards seek and terrain query. See the [release check](native-image/README.md#stageplay-in-the-packaged-game).
 - [Native/JVM gameplay comparison](native-image/GameplayBenchmark.java) and [sequential matrix driver](performance/native_matrix.py): committed level-local BK2 input through the production GameLoop and completed offscreen rendering, process CPU/wall distributions, startup marker, JIT discard passes and trajectory/pixel controls; run only prebuilt artifacts under `run_isolated.py` (2026-10-27 native optimization study).
 - [Native gdb PC sampler](performance/gdb_native_sample.py): runs a prebuilt native-image child under gdb, interrupts through an external timer process, and records each thread’s PC/symbol; use symbol-only sidecars and `run_isolated.py`. PC frequencies are wall-time evidence, not exact method CPU costs (2026-10-27 runtime-loading/retention ablation).
 

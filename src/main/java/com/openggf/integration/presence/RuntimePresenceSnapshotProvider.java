@@ -1,12 +1,17 @@
 package com.openggf.integration.presence;
 
 import com.openggf.GameLoop;
+import com.openggf.NativeMenuPresentationAccess;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.BonusStageType;
+import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRouting;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelState;
+import com.openggf.game.StageVisit;
+import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
@@ -29,7 +34,8 @@ public final class RuntimePresenceSnapshotProvider implements PresenceSnapshotPr
     @Override
     public PresenceSnapshot capture() {
         GameMode mode = gameLoop.getCurrentGameMode();
-        if (!isGameplayMode(mode)) {
+        NativeMenuScreen.StageDisplay nativeStage = nativeStage(mode);
+        if (nativeStage == null && !isGameplayMode(mode)) {
             return PresenceSnapshot.menu(menuName(mode), menuGameName(mode));
         }
 
@@ -39,16 +45,58 @@ public final class RuntimePresenceSnapshotProvider implements PresenceSnapshotPr
         }
 
         String gameName = displayGameName(world.getGameModule());
+        if (nativeStage != null) {
+            return PresenceSnapshot.stage(gameName, nativeStage.stage(), nativeStage.teamName());
+        }
+        String teamName = displayTeamName();
+        if (mode == GameMode.SPECIAL_STAGE || mode == GameMode.SPECIAL_STAGE_RESULTS) {
+            return PresenceSnapshot.stage(gameName, specialStageName(mode), teamName);
+        }
+        if (mode == GameMode.BONUS_STAGE
+                || (mode == GameMode.TITLE_CARD && gameLoop.isEnteringRecordedBonusStage())) {
+            return PresenceSnapshot.stage(gameName, bonusStageName(), teamName);
+        }
+
         String zoneName = world.getGameModule().getZoneRegistry()
                 .getZoneName(world.getCurrentZone());
         int actNumber = world.getApparentAct() + 1;
-        String teamName = displayTeamName();
         LevelState levelState = resolveLevelState();
         String displayTime = levelState != null ? levelState.getDisplayTime() : null;
         long timerFrames = levelState != null ? levelState.getTimerFrames() : 0L;
 
         return PresenceSnapshot.gameplay(gameName, zoneName, actNumber, teamName,
                 displayTime, timerFrames);
+    }
+
+    private NativeMenuScreen.StageDisplay nativeStage(GameMode mode) {
+        // A native screen can own a stage across several loop modes, including its results.
+        return switch (mode) {
+            case SPECIAL_STAGE, BLUE_SPHERES, COMPETITION, COMPETITION_RESULTS -> {
+                var screen = NativeMenuPresentationAccess.screen(gameLoop);
+                yield screen == null ? null : screen.stageDisplay();
+            }
+            default -> null;
+        };
+    }
+
+    private StageVisit specialStageName(GameMode mode) {
+        // A retry can skip collected emeralds. The recording cursor may differ from
+        // the stage played, and the provider resets before the results screen opens.
+        boolean results = mode == GameMode.SPECIAL_STAGE_RESULTS;
+        int index;
+        if (results) {
+            index = gameLoop.getSpecialStageResultsIndex();
+        } else {
+            var provider = gameLoop.getActiveSpecialStageProvider();
+            index = provider != null && provider.isInitialized() ? provider.getCurrentStage() : -1;
+        }
+        return StageVisit.special(index < 0 ? null : index + 1,
+                gameLoop.getSpecialStageRewardKind() == EmeraldRewardKind.SUPER_EMERALD, results);
+    }
+
+    private static StageVisit bonusStageName() {
+        var provider = GameServices.bonusStageOrNull();
+        return StageVisit.bonus(provider == null ? BonusStageType.NONE : provider.getActiveType());
     }
 
     private static boolean isGameplayMode(GameMode mode) {
@@ -60,18 +108,19 @@ public final class RuntimePresenceSnapshotProvider implements PresenceSnapshotPr
                 || mode == GameMode.CREDITS_DEMO;
     }
 
-    private static String menuName(GameMode mode) {
+    private static PresenceMenu menuName(GameMode mode) {
         return switch (mode) {
-            case MASTER_TITLE_SCREEN -> "Master Title";
-            case TITLE_SCREEN -> "Title Screen";
-            case LEVEL_SELECT -> "Level Select";
-            case DATA_SELECT -> "Data Select";
-            case MOD_SCENE -> "Playing a Mod";
-            case LEGAL_DISCLAIMER -> "Legal Disclaimer";
-            case EDITOR -> "Level Editor";
-            case CREDITS_TEXT -> "Credits";
-            case TRY_AGAIN_END -> "Try Again";
-            case ENDING_CUTSCENE -> "Ending";
+            case MASTER_TITLE_SCREEN -> PresenceMenu.MASTER_TITLE;
+            case TITLE_SCREEN -> PresenceMenu.TITLE_SCREEN;
+            case LEVEL_SELECT -> PresenceMenu.LEVEL_SELECT;
+            case DATA_SELECT -> PresenceMenu.DATA_SELECT;
+            case BLUE_SPHERES -> PresenceMenu.BLUE_SPHERES;
+            case MOD_SCENE -> PresenceMenu.MOD_SCENE;
+            case LEGAL_DISCLAIMER -> PresenceMenu.LEGAL_DISCLAIMER;
+            case EDITOR -> PresenceMenu.EDITOR;
+            case CREDITS_TEXT -> PresenceMenu.CREDITS;
+            case TRY_AGAIN_END -> PresenceMenu.TRY_AGAIN;
+            case ENDING_CUTSCENE -> PresenceMenu.ENDING;
             default -> null;
         };
     }

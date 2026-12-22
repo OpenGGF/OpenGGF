@@ -11,9 +11,11 @@ import slaytherobotnik.core.EncounterDef;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Move;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
 import slaytherobotnik.core.Rng;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * Act 2: Hydrocity Zone. Its badniks take the roles of Slay the Spire's act 2 monsters:
@@ -103,6 +105,11 @@ public final class Hydrocity {
                 @Override
                 public String description() {
                     return "After " + amount() + " more attacks it is stunned for a turn.";
+                }
+
+                @Override
+                public Msg descriptionMsg() {
+                    return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
                 }
             });
         }
@@ -634,6 +641,11 @@ public final class Hydrocity {
             public String description() {
                 return "Whenever it loses HP to an attack, gains " + amount()
                         + " Block, plus 1 more for each time already this round.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }

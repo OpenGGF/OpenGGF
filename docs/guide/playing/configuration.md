@@ -20,6 +20,7 @@ stays off during that session. Close the game, check that the file is
 accessible, then restart before saving any changes.
 
 - [How do I change the interface language?](#how-do-i-change-the-interface-language)
+- [How do I show Miles instead of Tails?](#how-do-i-show-miles-instead-of-tails)
 - [How do I change the window size?](#how-do-i-change-the-window-size)
 - [How do I change fullscreen mode?](#how-do-i-change-fullscreen-mode)
 - [How do I skip the title screen?](#how-do-i-skip-the-title-screen)
@@ -49,6 +50,17 @@ can be chosen before any ROM loads. Confirming there saves immediately. The pref
 is `ui.language` in `config.yaml`; `auto`, `pt-BR` and `zh-Hant` are examples.
 Original game text remains ROM-owned. A partial translation uses English for missing
 or outdated messages.
+
+## How do I show Miles instead of Tails?
+
+Turn on **Settings > Display > Picture > Japanese graphics**, save your
+changes and start Sonic 2 or Sonic 3 & Knuckles. The games use the Japanese
+artwork from your ROM, including the Miles name on the lives counter and
+results screens. They also hide the trademark symbols the Japanese versions
+omit. You can keep any menu language and your usual PAL or NTSC timing.
+
+The setting is off by default. In `config.yaml`, set `display.japaneseGraphics`
+to `true` to enable it. A suspended game keeps its original graphics.
 
 ## How do I change the window size?
 
@@ -143,8 +155,13 @@ change each sidekick's character, add, move or remove sidekicks, then save Setti
 Hub launches use their per-game setup; these global character keys configure
 direct launches.
 
-The save screen (Data Select) offers its built-in teams, followed by any extra
-teams in `characters.dataSelectExtraCombos`, written as
+On the cartridge games' Data Select screen, press **Up** or **Down** on **No Save**
+or an empty slot to change teams. Built-in teams come first, followed by your
+extra teams and then characters from enabled mods. For example, enabling MICA
+and TALON adds the pair, MICA alone and TALON alone. A team already in your
+list keeps its place. Existing saves keep their own teams.
+
+The setting `characters.dataSelectExtraCombos` lists extra teams as
 `main,sidekick;main,sidekick` (for example `"sonic,knuckles;knuckles,tails"`).
 **Settings > Advanced > Extra character teams** edits them without typing: add a
 team, choose its player and sidekicks, and reorder or remove teams. Both team
@@ -228,9 +245,11 @@ With the S3K donor, Sonic 1, Sonic 2 and Sonic CD can use the borrowed Data Sele
 screen. Each host owns its save and progression rules. CD shows one campaign
 slot and a No Save option. Continue resumes at Act 1 Present of the stored zone
 with its Time Stones and good-future flags. The selected card shows a generated
-view of that stage from the loaded disc and uses the borrowed jewel icons for
-Time Stones. Deleting the CD campaign checkpoint preserves Time
-Attack records and unlocks. Choose CD's character team in Game Setup.
+view of that stage without the title card or HUD. The row above the character
+uses the Time Stone artwork, colours and order from CD's special stage results.
+Each stone keeps its place as you collect the others. Deleting the CD campaign
+checkpoint preserves Time Attack records and unlocks. Choose CD's character
+team in Game Setup.
 
 Cartridge save cards use host zone metadata and emerald colors. If a cartridge
 slot names a character the current donor cannot supply, the launch uses an

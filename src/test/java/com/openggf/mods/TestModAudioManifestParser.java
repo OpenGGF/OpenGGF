@@ -34,6 +34,64 @@ class TestModAudioManifestParser {
     }
 
     @Test
+    void cartridgeSelectionRoundTripsOnlyForSmpsTracks() throws Exception {
+        String yaml = """
+                formatVersion: 2
+                tracks:
+                  - id: title
+                    smpsPackage: audio/smps/title/
+                    forRom: S3
+                    gain: 1.0
+                    tempoEffects: false
+                sfx: []
+                """;
+        var parser = parser();
+        var songs = parser.parse(bytes(yaml));
+        assertArrayEquals(bytes(yaml), parser.writeCanonical(songs));
+        assertEquals("s3k", songs.tracks().getFirst().packageDriver("any"));
+        assertEquals("s3k", songs.tracks().getFirst().packageDriver("s3k"));
+        assertNull(songs.tracks().getFirst().packageDriver("s2"));
+        for (String invalid : new String[]{"KIS2", "KIS2_CHIP", "SCD", "any", "null"}) {
+            assertThrows(ModManifestException.class, () -> parser.parse(bytes(yaml.replace("S3", invalid))));
+        }
+        assertThrows(ModManifestException.class, () -> parser.parse(bytes(yaml.replace(
+                "smpsPackage: audio/smps/title/", "assetPath: audio/title.wav\n    loop: false\n    loopStartFrame: 0"))));
+    }
+
+    @Test
+    void characterSongsAreLocalAndUniquePerCartridgeAndUse() throws Exception {
+        String yaml = """
+                formatVersion: 2
+                tracks:
+                  - id: opening
+                    smpsPackage: audio/smps/opening/
+                    forRom: S3K
+                    titleFor: [lead, buddy]
+                    gain: 1.0
+                    tempoEffects: false
+                  - id: full
+                    smpsPackage: audio/smps/full/
+                    forRom: S3K
+                    soundTestFor: [lead]
+                    gain: 1.0
+                    tempoEffects: false
+                """;
+        var parser = parser();
+        var manifest = parser.parse(bytes(yaml));
+        assertEquals(List.of("lead", "buddy"), manifest.tracks().getFirst().titleFor());
+        assertEquals(List.of("lead"), manifest.tracks().getLast().soundTestFor());
+        assertEquals(manifest, parser.parse(parser.writeCanonical(manifest)));
+        for (String invalid : List.of("other:lead", "lead, lead", "", "null")) {
+            assertThrows(ModManifestException.class,
+                    () -> parser.parse(bytes(yaml.replace("lead, buddy", invalid))));
+        }
+        assertThrows(ModManifestException.class,
+                () -> parser.parse(bytes(yaml.replace("soundTestFor", "titleFor"))));
+        assertThrows(ModManifestException.class,
+                () -> parser.parse(bytes(yaml.replace("forRom: S3K", ""))));
+    }
+
+    @Test
     void anSfxMayDeclareARetroDacRenderingOfItsAssetAndWritesItCanonically() throws Exception {
         String yaml = """
                 formatVersion: 1

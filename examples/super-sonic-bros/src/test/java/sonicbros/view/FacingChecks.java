@@ -8,7 +8,7 @@ import sonicbros.content.Roster;
 import sonicbros.content.SelectPose;
 import sonicbros.sim.*;
 
-/** ROM-backed draw checks; invoked by TestSuperSonicBrosScene with the real packaged mod. */
+/** ROM-backed draw checks; invoked by {@link StageArtTest} with the S3K ROM. */
 public final class FacingChecks {
     private record Draw(SceneSprite sprite, float x, float y, SceneDraw style) { }
     private static final List<Draw> draws = new ArrayList<>();
@@ -100,7 +100,41 @@ public final class FacingChecks {
         // A spinning pose must retain its turn, even if a static use of that mapping is corrected.
         require((roster.byId("sonic").move(FighterDef.Slot.DSMASH).pose[17] & Roster.FLIP) == 0,
                 "Sonic full rotation is not globally normalised");
+        tailsTails(art, painter, roster);
         selectPoses(art, painter, roster);
+    }
+
+    /**
+     * Tails' tails follow Obj_Tails_Tail_AniSelection (sonic3k.asm:30116-30155): balance, its dummy neighbour and
+     * HaulAss frames draw none, and the ball's directional tails trail his velocity (loc_15A3C,
+     * sonic3k.asm:29603-29646). No Tails pose uses $A7/$A8, which the game only shows upside down without tails.
+     */
+    private static void tailsTails(Art art, FighterArt painter, Roster roster) {
+        FighterDef tails = roster.byId("tails");
+        java.util.List<int[]> poses = new ArrayList<>(List.of(tails.poses.fall(), tails.poses.jump()));
+        for (Move move : tails.moves.values()) poses.add(move.pose);
+        poses.add(new int[] {tails.forwardThrow.pose(), tails.backThrow.pose(), tails.upThrow.pose(), tails.downThrow.pose()});
+        for (int[] set : poses) for (int pose : set) {
+            require((pose & 0xFFFF) != 0xA7 && (pose & 0xFFFF) != 0xA8, "Tails never uses $A7/$A8");
+        }
+        for (int pose : new int[] {0x9A, 0x9B, 0xA4, 0xC3, 0xC4}) {
+            draw(painter, "tails", pose, 1, 0);
+            require(draws.size() == 1, "no tails behind Tails' frame " + Integer.toHexString(pose));
+        }
+        // {velocity x, y, facing, tails frame at tick 0, mirrored x, mirrored y}
+        int[][] cases = {{0, 3, 1, 0xD, 1, 1}, {0, 3, -1, 0xD, 0, 1}, {3, 0, 1, 5, 0, 0}, {-3, 0, -1, 5, 1, 0}};
+        for (int[] k : cases) {
+            painter.motionX = k[0];
+            painter.motionY = k[1];
+            draw(painter, "tails", tails.poses.fall()[0], k[2], 0);
+            painter.motionX = 0;
+            painter.motionY = 0;
+            require(draws.size() == 2, "falling Tails draws his tails");
+            Draw tail = draws.get(0);
+            require(same(tail.sprite, art.costumed("tails_tails", k[3], "tails", 0))
+                    && tail.style.flipX() == (k[4] == 1) && tail.style.flipY() == (k[5] == 1),
+                    "directional tails for velocity (" + k[0] + ", " + k[1] + ") facing " + k[2]);
+        }
     }
 
     /** The character select confirm poses draw real ROM frames, with their pieces where the ROM puts them. */

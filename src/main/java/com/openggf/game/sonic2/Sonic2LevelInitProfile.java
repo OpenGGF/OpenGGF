@@ -461,9 +461,7 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
             int zone = ctx.getLevel().getZoneIndex();
             int offset = address(rom, Sonic2Constants.LEVEL_DATA_DIR) + zone * Sonic2Constants.LEVEL_DATA_DIR_ENTRY_SIZE;
             int primary = rom.readByte(offset) & 0xFF;
-            // Retail 1P bypasses this load unless Player_mode == 2. OpenGGF
-            // currently has no separate two-player graphics flag owner, so the
-            // represented Tails-alone path selects the native Tails life cue.
+            // Retail 1P only queues the regional life cue for Player_mode == 2.
             java.util.OptionalInt lifePlc = playerArtModeAuthority.initialLifePlc();
             java.util.List<Sonic2PlcService.Operation> operations = new java.util.ArrayList<>();
             operations.add(Sonic2PlcService.clearOperation());

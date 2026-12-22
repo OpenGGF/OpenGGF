@@ -564,6 +564,7 @@ final class Sonic2SpecialStageTerrainPass {
                     int textureUnit = unit;
                     glActiveTexture(GL_TEXTURE0 + unit);
                     int texture2d = glGetInteger(GL_TEXTURE_BINDING_2D);
+                    // The unit is already active. Indexed sampler queries require direct state access.
                     int sampler = glGetInteger(GL_SAMPLER_BINDING);
                     state.pending.add(() -> {
                         try {

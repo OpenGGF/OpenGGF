@@ -13,4 +13,9 @@ public record OwnedTitleEntry(String ownerModId, String label, OwnedSceneFactory
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(scene, "scene");
     }
+
+    /** The label in the player's language ({@code mod.title_entry} in the owner's catalog), else {@link #label}. */
+    public String displayLabel() {
+        return scene.messages().textOr(com.openggf.mods.ModMessageCatalog.MOD_TITLE_ENTRY, label);
+    }
 }

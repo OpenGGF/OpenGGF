@@ -1,0 +1,850 @@
+{
+  "@@locale": "en",
+  "mod.description": "A Terraria-inspired mining and building adventure. Explore a world with selectable Small, Medium or Large lengths with eleven S3K-inspired biomes and their own enemies, craft equipment, awaken ancient wardens and restore the Starfall beacon. Native ROM terrain, Sonic, badniks and biome music from your S3K ROM.",
+  "@mod.description": {
+    "description": "Mod description in the Mod Manager."
+  },
+  "ui.close": "B / BACKSPACE: CLOSE",
+  "@ui.close": {
+    "description": "Overlay close hint."
+  },
+  "ui.page": "PAGE {page} / {total}",
+  "@ui.page": {
+    "description": "Page indicator.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "title.subtitle": "S3K EXPLORATION & CRAFTING",
+  "@title.subtitle": {
+    "description": "Subtitle above the title logo."
+  },
+  "title.continue": "CONTINUE YOUR WORLD",
+  "@title.continue": {
+    "description": "Title menu item when a saved world exists."
+  },
+  "title.begin": "BEGIN YOUR ADVENTURE",
+  "@title.begin": {
+    "description": "Title menu item when no saved world exists."
+  },
+  "title.new_frontier": "NEW FRONTIER",
+  "@title.new_frontier": {
+    "description": "Title menu item to create a new world."
+  },
+  "title.field_guide": "FIELD GUIDE",
+  "@title.field_guide": {
+    "description": "Title menu item to open help."
+  },
+  "title.return": "RETURN TO OPEN GGF",
+  "@title.return": {
+    "description": "Title menu item to return to OpenGGF title screen."
+  },
+  "title.tagline": "MINE  /  CRAFT  /  BUILD  /  DISCOVER",
+  "@title.tagline": {
+    "description": "Tagline on the title screen."
+  },
+  "title.controls": "ARROWS + ENTER OR CLICK TO CHOOSE",
+  "@title.controls": {
+    "description": "Controls hint on the title screen."
+  },
+  "status.recovered_backup": "Recovered your backup save.",
+  "@status.recovered_backup": {
+    "description": "Status when primary save failed and backup loaded."
+  },
+  "status.save_unreadable": "Save unreadable. Original files preserved.",
+  "@status.save_unreadable": {
+    "description": "Status when saves could not be parsed."
+  },
+  "status.save_failed": "SAVE FAILED. Retry from the pause menu.",
+  "@status.save_failed": {
+    "description": "Status when saving the world fails."
+  },
+  "status.world_saved": "WORLD SAVED",
+  "@status.world_saved": {
+    "description": "Status when the world is saved."
+  },
+  "hud.vitality": "VITALITY",
+  "@hud.vitality": {
+    "description": "HUD label for health/mana box."
+  },
+  "hud.biome_subregion": "{biome} / {subregion}",
+  "@hud.biome_subregion": {
+    "description": "HUD biome name with underground subregion.",
+    "placeholders": {
+      "biome": {
+        "type": "String"
+      },
+      "subregion": {
+        "type": "String"
+      }
+    }
+  },
+  "subregion.tombs": "TOMBS",
+  "@subregion.tombs": {
+    "description": "Sandopolis underground subregion name."
+  },
+  "subregion.crystal": "CRYSTAL",
+  "@subregion.crystal": {
+    "description": "Lava Reef deep subregion name."
+  },
+  "subregion.caverns": "CAVERNS",
+  "@subregion.caverns": {
+    "description": "Hydrocity deep subregion name."
+  },
+  "hud.sheltered_depth": "SHELTERED  /  DEPTH {depth}",
+  "@hud.sheltered_depth": {
+    "description": "HUD status when inside a safe shelter.",
+    "placeholders": {
+      "depth": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.day_depth": "DAY {day}  /  DEPTH {depth}",
+  "@hud.day_depth": {
+    "description": "HUD status showing current day and depth.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "depth": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.quest_progress": "QUEST {current} / {total}",
+  "@hud.quest_progress": {
+    "description": "HUD header for active quest number.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.starlight_restored": "STARLIGHT RESTORED",
+  "@hud.starlight_restored": {
+    "description": "HUD header once all quests are complete."
+  },
+  "hud.keep_exploring": "KEEP EXPLORING AND BUILDING",
+  "@hud.keep_exploring": {
+    "description": "HUD subtext once all quests are complete."
+  },
+  "hud.hints": "[TAB] PACK  [C] CRAFT  [J] QUESTS  [M] MAP",
+  "@hud.hints": {
+    "description": "Bottom-left HUD key hints."
+  },
+  "boss.sentinel.0": "EGGMAN / JUNGLE SENTINEL",
+  "@boss.sentinel.0": {
+    "description": "Boss bar name for shrine 1 sentinel."
+  },
+  "boss.sentinel.1": "EGGMAN / RUINS SENTINEL",
+  "@boss.sentinel.1": {
+    "description": "Boss bar name for shrine 2 sentinel."
+  },
+  "boss.sentinel.2": "EGGMAN / CORE SENTINEL",
+  "@boss.sentinel.2": {
+    "description": "Boss bar name for shrine 3 sentinel."
+  },
+  "popup.loot": "+{count} {item}",
+  "@popup.loot": {
+    "description": "Floating popup when mining or chopping loot.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "popup.healed": "HEALED",
+  "@popup.healed": {
+    "description": "Floating popup when consuming food or potion."
+  },
+  "craft.title": "THE WORKSHOP",
+  "@craft.title": {
+    "description": "Crafting screen heading."
+  },
+  "craft.station": "STATION: {station}",
+  "@craft.station": {
+    "description": "Required crafting station line.",
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "craft.cost": "{item}  {have} / {need}",
+  "@craft.cost": {
+    "description": "Ingredient requirement line.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "craft.action": "ENTER / A: CRAFT {count}",
+  "@craft.action": {
+    "description": "Button label when recipe can be crafted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "craft.missing": "RESOURCES OR STATION REQUIRED",
+  "@craft.missing": {
+    "description": "Button label when recipe cannot be crafted yet."
+  },
+  "craft.hint": "ARROWS / WHEEL: RECIPES   + = READY TO CRAFT",
+  "@craft.hint": {
+    "description": "Bottom hint in crafting screen."
+  },
+  "inventory.title": "EXPLORER'S BACKPACK",
+  "@inventory.title": {
+    "description": "Inventory screen heading."
+  },
+  "inventory.slot": "SLOT {slot}  Q / R / PAD C: SLOT",
+  "@inventory.slot": {
+    "description": "Hotbar slot selection hint.",
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "inventory.use_food": "H: USE SELECTED FOOD OR HEARTSTONE",
+  "@inventory.use_food": {
+    "description": "Hint to consume food or heartstone from inventory."
+  },
+  "inventory.assign": "ENTER / A: ASSIGN TO HOTBAR",
+  "@inventory.assign": {
+    "description": "Button to bind selected item to hotbar slot."
+  },
+  "journal.title": "THE STARFALL JOURNAL",
+  "@journal.title": {
+    "description": "Quest journal screen heading."
+  },
+  "journal.victory": "ANGEL ISLAND SHINES AGAIN",
+  "@journal.victory": {
+    "description": "Victory banner in journal after restoring the beacon."
+  },
+  "journal.stats": "SENTINELS {sentinels} / 3   BUILT {built}   FOES {foes}",
+  "@journal.stats": {
+    "description": "Journal footer summary stats.",
+    "placeholders": {
+      "sentinels": {
+        "type": "int"
+      },
+      "built": {
+        "type": "int"
+      },
+      "foes": {
+        "type": "int"
+      }
+    }
+  },
+  "map.title": "ATLAS OF THE FRONTIER",
+  "@map.title": {
+    "description": "World map screen heading."
+  },
+  "map.close": "M / B: CLOSE",
+  "@map.close": {
+    "description": "World map close hint."
+  },
+  "map.subtitle": "WORLD {width} X {height}   LOCAL DISCOVERIES",
+  "@map.subtitle": {
+    "description": "World map dimensions and status.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "map.legend": "ARROWS: PAN   WHITE: YOU   GREEN: CAMP   GOLD: SHRINE",
+  "@map.legend": {
+    "description": "World map legend."
+  },
+  "pause.title": "A MOMENT AT CAMP",
+  "@pause.title": {
+    "description": "Pause menu heading."
+  },
+  "pause.resume": "RETURN TO THE FRONTIER",
+  "@pause.resume": {
+    "description": "Pause menu: resume game."
+  },
+  "pause.backpack": "BACKPACK",
+  "@pause.backpack": {
+    "description": "Pause menu: open inventory."
+  },
+  "pause.crafting": "CRAFTING",
+  "@pause.crafting": {
+    "description": "Pause menu: open crafting."
+  },
+  "pause.journal": "QUEST JOURNAL",
+  "@pause.journal": {
+    "description": "Pause menu: open quest journal."
+  },
+  "pause.map": "WORLD MAP",
+  "@pause.map": {
+    "description": "Pause menu: open world map."
+  },
+  "pause.recall": "RECALL TO CAMP",
+  "@pause.recall": {
+    "description": "Pause menu: return to base camp."
+  },
+  "pause.guide": "FIELD GUIDE",
+  "@pause.guide": {
+    "description": "Pause menu: open help."
+  },
+  "pause.save_title": "SAVE AND RETURN TO TITLE",
+  "@pause.save_title": {
+    "description": "Pause menu: save world and exit to title."
+  },
+  "help.title": "FIELD GUIDE",
+  "@help.title": {
+    "description": "Help screen heading."
+  },
+  "help.line.0": "ARROWS / A,D: RUN   HOLD SPACE / W / PAD A: HIGH JUMP",
+  "@help.line.0": {
+    "description": "Help line 1."
+  },
+  "help.line.1": "MOUSE: AIM   HOLD LEFT / F / PAD C: USE SELECTED ITEM",
+  "@help.line.1": {
+    "description": "Help line 2."
+  },
+  "help.line.2": "RIGHT CLICK: BUILD   E / PAD UP: OPEN CACHE OR SHRINE",
+  "@help.line.2": {
+    "description": "Help line 3."
+  },
+  "help.line.3": "1-8 / WHEEL / Q,R: HOTBAR   TAB: BACKPACK   C: CRAFT",
+  "@help.line.3": {
+    "description": "Help line 4."
+  },
+  "help.line.4": "J: QUEST JOURNAL   M: MAP   H: HEAL   START / P: PAUSE",
+  "@help.line.4": {
+    "description": "Help line 5."
+  },
+  "help.line.5": "LAND ON BADNIKS TO SPIN ATTACK. DOWN: DROP THROUGH.",
+  "@help.line.5": {
+    "description": "Help line 6."
+  },
+  "help.line.6": "PACK: SELECT AN ITEM, Q/R/PAD C: SLOT, ENTER/A: ASSIGN",
+  "@help.line.6": {
+    "description": "Help line 7."
+  },
+  "help.line.7": "PACK H: CONSUME HEARTSTONES (+20 MAX HP) OR FOOD",
+  "@help.line.7": {
+    "description": "Help line 8."
+  },
+  "help.line.8": "PLACE STATIONS THEN STAND NEAR THEM TO CRAFT",
+  "@help.line.8": {
+    "description": "Help line 9."
+  },
+  "help.line.9": "BUILD A ROOF, 8 WALLS AND A LANTERN FOR A SAFE SHELTER",
+  "@help.line.9": {
+    "description": "Help line 10."
+  },
+  "help.line.10": "SIGILS AWAKEN SHRINE SENTINELS. FIND SHRINES UNDERGROUND.",
+  "@help.line.10": {
+    "description": "Help line 11."
+  },
+  "help.line.11": "PAUSE TO RECALL. DEATH KEEPS YOUR WORLD AND ITEMS.",
+  "@help.line.11": {
+    "description": "Help line 12."
+  },
+  "help.autosave": "AUTOSAVES EVERY 30 SECONDS. SAVE FROM PAUSE TO LEAVE.",
+  "@help.autosave": {
+    "description": "Help footer note about autosaving."
+  },
+  "new.title": "NEW FRONTIER",
+  "@new.title": {
+    "description": "New world screen heading."
+  },
+  "new.replace_warning": "THIS REPLACES YOUR ACTIVE WORLD.",
+  "@new.replace_warning": {
+    "description": "Warning when an existing save will be overwritten."
+  },
+  "new.choose_size": "CHOOSE YOUR WORLD SIZE",
+  "@new.choose_size": {
+    "description": "Prompt to pick world size."
+  },
+  "new.tiles": "{width} X {height} TILES",
+  "@new.tiles": {
+    "description": "Tile dimensions for a world size option.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "new.scale_note": "BIOMES SCALE WITH WORLD LENGTH",
+  "@new.scale_note": {
+    "description": "Note that biomes scale proportionally."
+  },
+  "new.begin": "ENTER / A: BEGIN",
+  "@new.begin": {
+    "description": "Button to confirm new world creation."
+  },
+  "new.controls": "ARROWS: SIZE   B / BACKSPACE: CANCEL",
+  "@new.controls": {
+    "description": "New world controls hint."
+  },
+  "size.small": "SMALL",
+  "@size.small": {
+    "description": "Small world size."
+  },
+  "size.medium": "MEDIUM",
+  "@size.medium": {
+    "description": "Medium world size."
+  },
+  "size.large": "LARGE",
+  "@size.large": {
+    "description": "Large world size."
+  },
+  "station.hand": "BY HAND",
+  "@station.hand": {
+    "description": "Crafting station: crafted without a table."
+  },
+  "station.bench": "WORKBENCH",
+  "@station.bench": {
+    "description": "Crafting station: Workbench."
+  },
+  "station.furnace": "FURNACE",
+  "@station.furnace": {
+    "description": "Crafting station: Furnace."
+  },
+  "station.anvil": "ANVIL",
+  "@station.anvil": {
+    "description": "Crafting station: Anvil."
+  },
+  "item.pick": "RUSTY PICK",
+  "@item.pick": {
+    "description": "Item name: starter pickaxe."
+  },
+  "item.axe": "WOODSMAN'S AXE",
+  "@item.axe": {
+    "description": "Item name: axe for chopping trees."
+  },
+  "item.sword": "COPPER SABER",
+  "@item.sword": {
+    "description": "Item name: starter sword."
+  },
+  "item.wood": "TIMBER",
+  "@item.wood": {
+    "description": "Item name: wood/timber."
+  },
+  "item.dirt": "EARTH",
+  "@item.dirt": {
+    "description": "Item name: dirt/earth block."
+  },
+  "item.stone": "STONE",
+  "@item.stone": {
+    "description": "Item name: stone block."
+  },
+  "item.copper": "COPPER ORE",
+  "@item.copper": {
+    "description": "Item name: raw copper ore."
+  },
+  "item.iron": "IRON ORE",
+  "@item.iron": {
+    "description": "Item name: raw iron ore."
+  },
+  "item.crystal": "CHAOS SHARD",
+  "@item.crystal": {
+    "description": "Item name: glowing crystal shard."
+  },
+  "item.gel": "POWER RING",
+  "@item.gel": {
+    "description": "Item name: power ring resource."
+  },
+  "item.berry": "WILD BERRY",
+  "@item.berry": {
+    "description": "Item name: wild berry food."
+  },
+  "item.torch": "LANTERN",
+  "@item.torch": {
+    "description": "Item name: light source."
+  },
+  "item.platform": "WOOD PLATFORM",
+  "@item.platform": {
+    "description": "Item name: one-way wood platform."
+  },
+  "item.wall": "TIMBER WALL",
+  "@item.wall": {
+    "description": "Item name: background shelter wall."
+  },
+  "item.bench": "WORKBENCH",
+  "@item.bench": {
+    "description": "Item name: workbench station."
+  },
+  "item.furnace": "FURNACE",
+  "@item.furnace": {
+    "description": "Item name: furnace station."
+  },
+  "item.anvil": "ANVIL",
+  "@item.anvil": {
+    "description": "Item name: anvil station."
+  },
+  "item.copper_bar": "COPPER INGOT",
+  "@item.copper_bar": {
+    "description": "Item name: smelted copper bar."
+  },
+  "item.iron_bar": "IRON INGOT",
+  "@item.iron_bar": {
+    "description": "Item name: smelted iron bar."
+  },
+  "item.copper_pick": "COPPER PICK",
+  "@item.copper_pick": {
+    "description": "Item name: tier 2 pickaxe."
+  },
+  "item.iron_pick": "IRON PICK",
+  "@item.iron_pick": {
+    "description": "Item name: tier 3 pickaxe."
+  },
+  "item.iron_sword": "IRON LONGSWORD",
+  "@item.iron_sword": {
+    "description": "Item name: upgraded sword."
+  },
+  "item.bow": "RANGER BOW",
+  "@item.bow": {
+    "description": "Item name: ranged bow weapon."
+  },
+  "item.arrow": "ARROW",
+  "@item.arrow": {
+    "description": "Item name: bow ammunition."
+  },
+  "item.staff": "CHAOS STAFF",
+  "@item.staff": {
+    "description": "Item name: magic staff weapon."
+  },
+  "item.armor": "IRON CUIRASS",
+  "@item.armor": {
+    "description": "Item name: defensive armor."
+  },
+  "item.potion": "HEALING DRAUGHT",
+  "@item.potion": {
+    "description": "Item name: healing potion."
+  },
+  "item.acorn": "ACORN",
+  "@item.acorn": {
+    "description": "Item name: replantable tree seed."
+  },
+  "item.heart": "HEARTSTONE",
+  "@item.heart": {
+    "description": "Item name: permanent max HP upgrade."
+  },
+  "item.sigil": "SENTINEL SIGIL",
+  "@item.sigil": {
+    "description": "Item name: shrine boss summoning item."
+  },
+  "item.relic": "EMERALD FRAGMENT",
+  "@item.relic": {
+    "description": "Item name: boss drop fragment."
+  },
+  "item.beacon": "STARLIGHT CORE",
+  "@item.beacon": {
+    "description": "Item name: final beacon restoration item."
+  },
+  "recipe.bench": "YOUR FIRST CRAFTING STATION",
+  "@recipe.bench": {
+    "description": "Recipe hint for Workbench."
+  },
+  "recipe.torch": "LIGHT CAVES AND KEEP FOES AWAY",
+  "@recipe.torch": {
+    "description": "Recipe hint for Lantern."
+  },
+  "recipe.platform": "JUMP THROUGH; DOWN DROPS BELOW",
+  "@recipe.platform": {
+    "description": "Recipe hint for Wood Platform."
+  },
+  "recipe.wall": "BACKGROUND WALLS MAKE A SHELTER",
+  "@recipe.wall": {
+    "description": "Recipe hint for Timber Wall."
+  },
+  "recipe.furnace": "SMELT ORE INTO USEFUL INGOTS",
+  "@recipe.furnace": {
+    "description": "Recipe hint for Furnace."
+  },
+  "recipe.copper_bar": "SMELT THREE PIECES OF COPPER",
+  "@recipe.copper_bar": {
+    "description": "Recipe hint for Copper Ingot."
+  },
+  "recipe.iron_bar": "SMELT THREE PIECES OF IRON",
+  "@recipe.iron_bar": {
+    "description": "Recipe hint for Iron Ingot."
+  },
+  "recipe.copper_pick": "MINE IRON AND CUT STONE FASTER",
+  "@recipe.copper_pick": {
+    "description": "Recipe hint for Copper Pick."
+  },
+  "recipe.anvil": "FORGE EQUIPMENT AND ARMOR",
+  "@recipe.anvil": {
+    "description": "Recipe hint for Anvil."
+  },
+  "recipe.iron_pick": "EXTRACT GLOWING CHAOS SHARDS",
+  "@recipe.iron_pick": {
+    "description": "Recipe hint for Iron Pick."
+  },
+  "recipe.iron_sword": "A WIDE ARC WITH HEAVY KNOCKBACK",
+  "@recipe.iron_sword": {
+    "description": "Recipe hint for Iron Longsword."
+  },
+  "recipe.bow": "RANGED ATTACKS CONSUME ARROWS",
+  "@recipe.bow": {
+    "description": "Recipe hint for Ranger Bow."
+  },
+  "recipe.arrow": "AMMUNITION FOR THE RANGER BOW",
+  "@recipe.arrow": {
+    "description": "Recipe hint for Arrow."
+  },
+  "recipe.armor": "REDUCES EVERY INCOMING HIT",
+  "@recipe.armor": {
+    "description": "Recipe hint for Iron Cuirass."
+  },
+  "recipe.potion": "RESTORES 50 HEALTH; H TO DRINK",
+  "@recipe.potion": {
+    "description": "Recipe hint for Healing Draught."
+  },
+  "recipe.staff": "REGENERATING CHAOS ENERGY",
+  "@recipe.staff": {
+    "description": "Recipe hint for Chaos Staff."
+  },
+  "recipe.sigil": "OFFER AT AN UNDERGROUND SHRINE",
+  "@recipe.sigil": {
+    "description": "Recipe hint for Sentinel Sigil."
+  },
+  "recipe.beacon": "TAKE TO THE BEACON AT BASE CAMP",
+  "@recipe.beacon": {
+    "description": "Recipe hint for Starlight Core."
+  },
+  "quest.0.name": "A PLACE TO BEGIN",
+  "@quest.0.name": {
+    "description": "Quest 1 title."
+  },
+  "quest.0.text": "GATHER 16 TIMBER. CHOP A TREE WITH YOUR AXE.",
+  "@quest.0.text": {
+    "description": "Quest 1 objective."
+  },
+  "quest.1.name": "TOOLS OF THE TRADE",
+  "@quest.1.name": {
+    "description": "Quest 2 title."
+  },
+  "quest.1.text": "CRAFT AND PLACE A WORKBENCH NEAR CAMP.",
+  "@quest.1.text": {
+    "description": "Quest 2 objective."
+  },
+  "quest.2.name": "FIRE IN THE DARK",
+  "@quest.2.name": {
+    "description": "Quest 3 title."
+  },
+  "quest.2.text": "GATHER STONE. CRAFT AND PLACE A FURNACE.",
+  "@quest.2.text": {
+    "description": "Quest 3 objective."
+  },
+  "quest.3.name": "A STRONGER EDGE",
+  "@quest.3.name": {
+    "description": "Quest 4 title."
+  },
+  "quest.3.text": "SMELT COPPER. FORGE A COPPER PICK AT THE BENCH.",
+  "@quest.3.text": {
+    "description": "Quest 4 objective."
+  },
+  "quest.4.name": "INTO THE DEEP",
+  "@quest.4.name": {
+    "description": "Quest 5 title."
+  },
+  "quest.4.text": "MINE IRON. MAKE AN ANVIL AND AN IRON PICK.",
+  "@quest.4.text": {
+    "description": "Quest 5 objective."
+  },
+  "quest.5.name": "EGGMAN'S SENTINELS",
+  "@quest.5.name": {
+    "description": "Quest 6 title."
+  },
+  "quest.5.text": "FORGE SIGILS. DEFEAT ALL THREE SHRINE SENTINELS.",
+  "@quest.5.text": {
+    "description": "Quest 6 objective."
+  },
+  "quest.6.name": "RESTORE ANGEL ISLAND",
+  "@quest.6.name": {
+    "description": "Quest 7 title."
+  },
+  "quest.6.text": "CRAFT THE STARLIGHT CORE. RESTORE THE CAMP BEACON.",
+  "@quest.6.text": {
+    "description": "Quest 7 objective."
+  },
+  "notice.welcome": "WELCOME TO THE FRONTIER. CHOP A TREE TO BEGIN.",
+  "@notice.welcome": {
+    "description": "Opening gameplay notice."
+  },
+  "notice.welcome_back": "WELCOME BACK. YOUR FRONTIER AWAITS.",
+  "@notice.welcome_back": {
+    "description": "Notice when loading a saved world."
+  },
+  "notice.not_collected": "YOU HAVE NOT COLLECTED THIS YET.",
+  "@notice.not_collected": {
+    "description": "Notice when trying to assign an unowned item."
+  },
+  "notice.need_bench": "STAND NEAR A WORKBENCH.",
+  "@notice.need_bench": {
+    "description": "Notice when crafting requires a nearby workbench."
+  },
+  "notice.need_furnace": "STAND NEAR A FURNACE.",
+  "@notice.need_furnace": {
+    "description": "Notice when crafting requires a nearby furnace."
+  },
+  "notice.need_anvil": "STAND NEAR AN ANVIL.",
+  "@notice.need_anvil": {
+    "description": "Notice when crafting requires a nearby anvil."
+  },
+  "notice.cannot_craft": "MISSING RESOURCES, OR ALREADY OWNED.",
+  "@notice.cannot_craft": {
+    "description": "Notice when crafting fails due to resources or duplicate unique item."
+  },
+  "notice.crafted": "CRAFTED {count} {item}.",
+  "@notice.crafted": {
+    "description": "Notice after crafting items.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "notice.equipped": "{item} ASSIGNED TO SLOT {slot}.",
+  "@notice.equipped": {
+    "description": "Notice after binding an item to a hotbar slot.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "notice.need_pick": "USE A PICK TO MINE TERRAIN.",
+  "@notice.need_pick": {
+    "description": "Notice when using the axe on terrain."
+  },
+  "notice.need_axe": "USE THE AXE TO FELL TREES.",
+  "@notice.need_axe": {
+    "description": "Notice when using a pick on trees."
+  },
+  "notice.need_copper_pick": "IRON NEEDS A COPPER PICK.",
+  "@notice.need_copper_pick": {
+    "description": "Notice when mining iron with rusty pick."
+  },
+  "notice.need_iron_pick": "CHAOS SHARDS NEED AN IRON PICK.",
+  "@notice.need_iron_pick": {
+    "description": "Notice when mining chaos shards without iron pick."
+  },
+  "notice.tree_planted": "A NEW TREE TAKES ROOT.",
+  "@notice.tree_planted": {
+    "description": "Notice when planting an acorn."
+  },
+  "notice.berries": "COLLECTED WILD BERRIES. H HEALS.",
+  "@notice.berries": {
+    "description": "Notice when picking berries from a bush."
+  },
+  "notice.cache": "EXPLORER'S CACHE: ORE, CRYSTALS, POTIONS, A HEARTSTONE!",
+  "@notice.cache": {
+    "description": "Notice when opening a chest."
+  },
+  "notice.sentinel_done": "THIS SENTINEL'S EMERALD FRAGMENT IS ALREADY YOURS.",
+  "@notice.sentinel_done": {
+    "description": "Notice when interacting with a cleared shrine."
+  },
+  "notice.sentinel_awake": "A SENTINEL IS ALREADY AWAKE.",
+  "@notice.sentinel_awake": {
+    "description": "Notice when a boss is already active."
+  },
+  "notice.need_sigil": "CRAFT A SENTINEL SIGIL AT AN ANVIL FIRST.",
+  "@notice.need_sigil": {
+    "description": "Notice when interacting with a shrine without a sigil."
+  },
+  "notice.sentinel_awaken.0": "THE JUNGLE SENTINEL AWAKENS!",
+  "@notice.sentinel_awaken.0": {
+    "description": "Boss awaken notice 1."
+  },
+  "notice.sentinel_awaken.1": "THE RUINS SENTINEL AWAKENS!",
+  "@notice.sentinel_awaken.1": {
+    "description": "Boss awaken notice 2."
+  },
+  "notice.sentinel_awaken.2": "THE CORE SENTINEL AWAKENS!",
+  "@notice.sentinel_awaken.2": {
+    "description": "Boss awaken notice 3."
+  },
+  "notice.beacon_restored": "THE BEACON SHINES. THE FRONTIER IS YOURS.",
+  "@notice.beacon_restored": {
+    "description": "Notice upon restoring the camp beacon."
+  },
+  "notice.beacon_needed": "THE BEACON NEEDS A STARLIGHT CORE. SEEK THREE SHRINE SENTINELS.",
+  "@notice.beacon_needed": {
+    "description": "Notice when interacting with camp beacon too early."
+  },
+  "notice.heartstone": "HEARTSTONE: MAXIMUM HEALTH +20.",
+  "@notice.heartstone": {
+    "description": "Notice after consuming a heartstone."
+  },
+  "notice.need_arrows": "CRAFT ARROWS AT THE WORKBENCH.",
+  "@notice.need_arrows": {
+    "description": "Notice when firing bow with no arrows."
+  },
+  "notice.recharging": "CHAOS ENERGY IS RECHARGING.",
+  "@notice.recharging": {
+    "description": "Notice when firing staff without enough mana."
+  },
+  "notice.sentinel_defeated": "SENTINEL DEFEATED! AN EMERALD FRAGMENT AND HEARTSTONE ARE YOURS.",
+  "@notice.sentinel_defeated": {
+    "description": "Notice upon defeating a shrine sentinel."
+  },
+  "notice.rescued": "RESCUED AT CAMP. YOUR BACKPACK AND WORLD ARE SAFE.",
+  "@notice.rescued": {
+    "description": "Notice after respawning at camp."
+  },
+  "notice.recall_blocked": "DEFEAT THE SENTINEL OR FLEE FIRST.",
+  "@notice.recall_blocked": {
+    "description": "Notice when trying to recall during a boss fight."
+  },
+  "notice.recalled": "RETURNED TO THE CAMP BEACON.",
+  "@notice.recalled": {
+    "description": "Notice after recalling to camp."
+  },
+  "notice.quest_next": "QUEST COMPLETE! NEXT: {quest}",
+  "@notice.quest_next": {
+    "description": "Notice when advancing to next quest.",
+    "placeholders": {
+      "quest": {
+        "type": "String"
+      }
+    }
+  },
+  "notice.starlight_restored": "STARLIGHT RESTORED. KEEP EXPLORING AND BUILDING!",
+  "@notice.starlight_restored": {
+    "description": "Notice when all quests are finished."
+  }
+}

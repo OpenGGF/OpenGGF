@@ -1,6 +1,7 @@
 package slaytherobotnik.run;
 
 import java.util.List;
+import slaytherobotnik.core.Msg;
 
 /**
  * The Tornado flight that opens each act: pick one bonus from the cargo hold (Neow in Slay
@@ -8,21 +9,21 @@ import java.util.List;
  */
 public final class StartRoom implements Room {
     /** One bonus. {@code apply} may open a deck choice. */
-    public record Option(String label, String detail, Runnable apply) {
+    public record Option(Msg label, Msg detail, Runnable apply) {
     }
 
     private final Run run;
-    private final String speech;
+    private final Msg speech;
     private final List<Option> options;
     private int chosen = -1;
 
-    StartRoom(Run run, String speech, List<Option> options) {
+    StartRoom(Run run, Msg speech, List<Option> options) {
         this.run = run;
         this.speech = speech;
         this.options = options;
     }
 
-    public String speech() { return speech; }
+    public Msg speech() { return speech; }
     public List<Option> options() { return options; }
     public boolean done() { return chosen >= 0; }
     public int chosen() { return chosen; }

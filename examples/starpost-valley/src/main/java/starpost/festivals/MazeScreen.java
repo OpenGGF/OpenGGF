@@ -73,8 +73,7 @@ final class MazeScreen extends FestivalScreen {
     @Override
     void step() {
         if (t == 10) {
-            caption("robotnik", "WELCOME TO MY HAUNTED SCRAP BRAIN. NINETY SECONDS TO FIND THE WAY OUT. "
-                    + "IT IS VERY DARK. I MAY HAVE OVERDONE IT.");
+            captionKey("robotnik", "fest.maze.welcome");
         }
         if (revealAt >= 0) {
             int since = t - revealAt;
@@ -83,7 +82,7 @@ final class MazeScreen extends FestivalScreen {
                 shell.sfx(Sfx.ERROR);
             }
             if (since == 70) {
-                caption("robotnik", "HO HO HO! SCARED? IT'S AN ANIMATRONIC. PROBABLY. I'M ALMOST CERTAIN I BUILT IT.");
+                captionKey("robotnik", "fest.maze.reveal");
             }
             if (since == 260) {
                 end();
@@ -91,7 +90,7 @@ final class MazeScreen extends FestivalScreen {
             return;
         }
         if (--left <= 0) {
-            caption("robotnik", "TIME'S UP! THE LIGHTS ARE COMING ON. THE THING AT THE END WILL HAVE TO WAIT. FOR YOU.");
+            captionKey("robotnik", "fest.maze.time_up");
             revealAt = t;
             return;
         }
@@ -218,10 +217,11 @@ final class MazeScreen extends FestivalScreen {
     private void end() {
         Game game = shell.game;
         List<String> lines = new ArrayList<>();
-        lines.add(finished ? "OUT IN " + clock(Maze.TICKS - left) + " WITH " + rings + " RINGS" : "LOST IN THE DARK. "
-                + rings + " RINGS FOUND");
-        lines.addAll(Maze.reward(game, festivals, rings, scrap, finished, Maze.TICKS - left));
-        finish(finished ? "YOU MADE IT OUT" : "LIGHTS UP", lines);
+        lines.add(finished
+                ? shell.t("fest.maze.res.out", java.util.Map.of("time", clock(Maze.TICKS - left), "rings", rings))
+                : shell.t("fest.maze.res.lost", java.util.Map.of("rings", rings)));
+        lines.addAll(Maze.reward(game, festivals, rings, scrap, finished, Maze.TICKS - left, shell.messages()));
+        finish(shell.t(finished ? "fest.maze.head.out" : "fest.maze.head.lost"), lines);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -293,7 +293,7 @@ final class MazeScreen extends FestivalScreen {
         canvas.draw(pose, x - cx, feet - (pose.height() - pose.originY()), style);
         darkness(canvas, x - cx, y - cy - 8);
         if (scared > 20) {
-            String text = eek > 0 ? "EEK! -" + eek : "EEK!";
+            String text = eek > 0 ? shell.t("fest.maze.eek_loss", java.util.Map.of("count", eek)) : shell.t("fest.maze.eek");
             canvas.text(text, Math.round(x - cx) - canvas.textWidth(text) / 2, Math.round(feet) - 56 - (70 - scared) / 3,
                     0xFFFF4949);
         }
@@ -371,6 +371,6 @@ final class MazeScreen extends FestivalScreen {
         var hud = shell.art.hud;
         hud.row(canvas, left < 600 && shell.ticks / 8 % 2 == 0 ? hud.timeRed : hud.time, clock(left), 16, 6, 0x28, 0);
         hud.row(canvas, hud.rings, Integer.toString(rings), 130, 6, 0x30, 3);
-        Text.right(canvas, "HOLD JUMP TO RUN", canvas.width() - 10, 10, Text.GREY);
+        Text.right(canvas, shell.t("fest.maze.hint_run"), canvas.width() - 10, 10, Text.GREY);
     }
 }

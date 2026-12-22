@@ -273,6 +273,8 @@ public final class Art implements AutoCloseable {
                     0x01A99A, 1), s3k(rom, PAL_AIZ));          // Map_Ring (spin 0-3, sparkle 4-7)
             case "explosion" -> cachedSprites(rom, RomSpriteRequest.of(0x19200A, Compression.NEMESIS, // ArtNem_Explosion
                     0x01E758, 0), s3k(rom, PAL_AIZ));          // Map_Explosion
+            case "boss_explosion" -> cachedSprites(rom, RomSpriteRequest.of(0x0D73CE, Compression.NEMESIS, // ArtNem_BossExplosion
+                    0x083FFC, 0), s3k(rom, PAL_AIZ));          // Map_BossExplosion (6 frames)
             case "starpost" -> cachedSprites(rom, RomSpriteRequest.of(0x192D2A, Compression.NEMESIS, // ArtNem_EnemyPtsStarPost
                     0x02D348, 0).withTileOffset(-8), s3k(rom, PAL_AIZ)); // Map_StarPost (art_tile ArtTile_StarPost+8)
             case "emeralds" -> kosm(rom, 0x387CA6, 0x364562, 3, emeraldPalette(rom)); // ArtKosM_AIZIntroEmeralds

@@ -172,7 +172,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
                 glActiveTexture(GL_TEXTURE0 + unit);
                 textures[unit] = glGetInteger(GL_TEXTURE_BINDING_2D);
             }
-            // Unit 6 is active here. OpenGL 4.1 exposes SAMPLER_BINDING through
+            // Unit 6 is active here. OpenGL 3.3 exposes SAMPLER_BINDING through
             // the active texture unit, not the indexed query supported by newer GL.
             shadowSampler = glGetInteger(GL_SAMPLER_BINDING);
             glActiveTexture(activeTexture);

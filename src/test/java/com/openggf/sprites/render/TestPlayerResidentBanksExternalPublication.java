@@ -73,7 +73,7 @@ class TestPlayerResidentBanksExternalPublication {
     @Test
     void queuedBankWaitsForDmaAndDoesNotDrawDiscardedArtOutsideTracePlayback() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             var graphics = new GraphicsManager();
             try {
                 graphics.init("shaders/shader_the_hedgehog.glsl");

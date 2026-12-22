@@ -3,6 +3,10 @@ package com.openggf.editor.project;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.game.MenuTextEditor;
+import com.openggf.graphics.text.HostText;
+import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.TextFace;
+import com.openggf.graphics.text.TextLanguage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,8 +45,16 @@ class TestEditorProjectMenu {
         assertEquals(initialRows.get("Who"),font.y.get("Who"),"Selecting Apply must not scroll the default form");
         assertTrue(font.text.containsAll(List.of("MOVE", "ENTER", "APPLY", "ESC", "CLOSE", "F1", "HELP")),
                 "Keep all four primary key-cap hints when scrolling to Apply");
-        assertTrue(font.y.get("Find route")-font.y.get("+ Advanced")>=19,
-                "Keep at least twenty displayed pixels clear above the primary button");
+        int gap = font.y.get("Find route") - font.y.get("+ Advanced");
+        assertTrue(gap >= 24, "Keep the label centred in a full-height button even with compact fields");
+
+        // With a status line, only a compact button fits below the same fields.
+        menu.setStatusLine("Ready", EditorProjectMenu.Tone.INFO);
+        font.y.clear();
+        menu.render(font, 320);
+        assertEquals(initialRows.get("Who"), font.y.get("Who"), "Keep the whole form on screen");
+        assertEquals(gap - 4, font.y.get("Find route") - font.y.get("+ Advanced"),
+                "Centre the label in the shorter button when the status line needs the space");
     }
 
     @Test
@@ -79,6 +91,29 @@ class TestEditorProjectMenu {
         input.refreshLogicalSnapshot();menu.update(input);input.update();press(menu,input,GLFW_KEY_ENTER);
         assertFalse(menu.capturesText());assertNull(menu.error());menu.submit();
         assertEquals(java.util.Map.of("x","240","y","600.5"),submitted.get());
+    }
+
+    @Test
+    void rightToLeftMenusKeepCoordinateOrderOnScreenAndInTheDocument() {
+        var previous = HostTextContext.current();
+        try {
+            HostTextContext.activate(TextLanguage.of("ur"));
+            var menu = new EditorProjectMenu();
+            var submitted = new AtomicReference<java.util.Map<String, String>>();
+            menu.showForm("Prop", List.of(
+                    new EditorProjectMenu.Field("x", "X", "7", MenuTextEditor.Mode.TEXT),
+                    new EditorProjectMenu.Field("y", "Y", "4", MenuTextEditor.Mode.TEXT)), "Apply", submitted::set);
+            menu.setPair("x", "y", "Offset");
+            var font = new RecordingFont();
+            menu.render(font, 400);
+            String pair = font.text.stream().filter(line -> line.contains(",")).findFirst().orElseThrow();
+            var shaped = HostText.shared().shape(pair, TextFace.COMPACT, HostTextContext.current());
+            assertTrue(shaped.caretX(pair.indexOf('7')) < shaped.caretX(pair.indexOf('4')));
+            menu.submit();
+            assertEquals(java.util.Map.of("x", "7", "y", "4"), submitted.get());
+        } finally {
+            HostTextContext.activate(previous);
+        }
     }
 
     @Test
@@ -152,6 +187,33 @@ class TestEditorProjectMenu {
     }
 
     @Test
+    void focusedPrimaryLeavesTheFollowingLabelClearAndReachable() {
+        var menu = new EditorProjectMenu();
+        var opened = new AtomicInteger();
+        menu.showActions("Cast", List.of(
+                new EditorProjectMenu.Action("Add", () -> fail("Wrong row")),
+                new EditorProjectMenu.Action("Lamp", "On stage", opened::incrementAndGet),
+                new EditorProjectMenu.Action("Back", () -> fail("Wrong row"))));
+        menu.setPrimaryAction(0);
+        var font = new RecordingFont();
+        menu.render(font, 400);
+        assertTrue(font.y.get("Lamp") - font.y.get("Add") >= 16,
+                "Leave the next label clear of the focused button");
+        var input = new InputHandler();
+        press(menu, input, GLFW_KEY_DOWN);
+        menu.render(font, 400);
+        assertTrue(font.y.get("Back") - font.y.get("On stage") >= 14,
+                "Leave space after the selected row's note");
+        // A click on the displayed note belongs to the same action as its label.
+        try (var pointer = org.mockito.Mockito.mockStatic(com.openggf.MenuPointerRuntime.class)) {
+            pointer.when(() -> com.openggf.MenuPointerRuntime.pointer(input, 400, 224))
+                    .thenReturn(new MenuInput.Pointer(22, font.y.get("On stage"), true, true, false, 0));
+            menu.update(input);
+        }
+        assertEquals(1, opened.get());
+    }
+
+    @Test
     void actionsWithNotesReadAsTwoLineRowsOnTheSharedPitch() {
         var menu=new EditorProjectMenu();
         menu.showActions("Editor projects",List.of(
@@ -160,9 +222,9 @@ class TestEditorProjectMenu {
                 new EditorProjectMenu.Action("Sonic 2",()->{})));
         menu.onShow(m->{});
         var font=new RecordingFont();menu.render(font,320);
-        assertEquals(9,font.y.get("Choose a game, zone and act to start from")-font.y.get("New blank level"),"the note sits under its label");
-        assertEquals(22,font.y.get("Open project")-font.y.get("New blank level"),"a noted row is 22 pixels");
-        assertEquals(22,font.y.get("Sonic 2")-font.y.get("Open project"),"the next row follows the note");
+        assertEquals(10,font.y.get("Choose a game, zone and act to start from")-font.y.get("New blank level"),"the note sits under its label");
+        assertEquals(com.openggf.game.MenuChrome.actionRowHeight(),font.y.get("Open project")-font.y.get("New blank level"),"noted actions share the menu pitch");
+        assertEquals(com.openggf.game.MenuChrome.actionRowHeight(),font.y.get("Sonic 2")-font.y.get("Open project"),"the next row follows the note");
         assertTrue(font.text.contains("Load a saved .ogfproject file"),"notes are drawn whole");
         assertTrue(menu.detailsText().contains("Open project: Load a saved .ogfproject file"),"details list each consequence");
         var input=new InputHandler();press(menu,input,GLFW_KEY_DOWN);press(menu,input,GLFW_KEY_DOWN);

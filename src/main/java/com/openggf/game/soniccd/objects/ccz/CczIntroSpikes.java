@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
@@ -30,7 +31,7 @@ import java.util.List;
  * velocity (:576-584) as Sonic 1's spikes do. Time Attack deletes the barrier before its routine runs.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczIntroSpikes extends CczObject implements ReevaluatingSolidObject, TouchResponseProvider,
+public final class CczIntroSpikes extends CczObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider,
         ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** IntroSpikesMotion: X and Y velocity of shard {@code var_3c} (:730-735). */
     private static final int[][] MOTION = {{0x200, -0x200}, {-0x100, -0x400}, {-0x100, -0x200}, {0x200, -0x400}};
@@ -52,6 +53,11 @@ public final class CczIntroSpikes extends CczObject implements ReevaluatingSolid
         super(spawn, "Intro spikes");
         this.shardType = shardType;
         if (frame >= 0) this.mapFrame = frame;
+    }
+
+    /** Leave the scripted barriers and the flying pieces to Metal Sonic. */
+    @Override public CczIntroSpikes spikeBody() {
+        return spawn.subtype() == 1 && shardType == 0 ? this : null;
     }
 
     @Override

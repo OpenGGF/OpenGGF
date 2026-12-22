@@ -353,9 +353,12 @@ CF-ANNOTATION TYPE com.openggf.game.dataselect.HostSlotPreview visible @com.open
 CF-ANNOTATION TYPE com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseCheckpoint visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$BossState visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$DirectedPlayerState visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$FloorDistance visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$PlayerState visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$TouchBox visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$TouchRole visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameController visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameDisposition visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings visible @com.openggf.game.ModApi
@@ -829,6 +832,7 @@ CF-ANNOTATION TYPE com.openggf.level.rings.SpillAnimationState visible @com.open
 CF-ANNOTATION TYPE com.openggf.level.scroll.BgTilemapUpdateMode visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.scroll.ZoneScrollHandler visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.spawn.SpawnPoint visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.ModMessages visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ModStorage visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.TrackKey visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.assets.PresentationImages visible @com.openggf.game.ModApi
@@ -965,6 +969,7 @@ CF-ANNOTATION TYPE com.openggf.mods.run.RunEndReason visible @com.openggf.game.M
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Destination visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Encounter visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$PlayerMotion visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Runway visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$RunwayJoin visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$StopView visible @com.openggf.game.ModApi
@@ -1059,6 +1064,8 @@ CF-ANNOTATION TYPE com.openggf.mods.ui.LevelOverlayCanvas visible @com.openggf.g
 CF-ANNOTATION TYPE com.openggf.mods.ui.MenuSounds visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.MenuTheme visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.NameFont visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.ui.NativeLettering visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.ui.NativeLettering$Face visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.PixelCanvas visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.SceneCanvasTransform visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.SceneMenuChrome visible @com.openggf.game.ModApi
@@ -1295,6 +1302,9 @@ CF-ANNOTATION TYPE com.openggf.sprites.playable.TailsCarryController$Snapshot vi
 CF-ANNOTATION TYPE com.openggf.sprites.render.PlayerSpriteRenderer visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayControl visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayControl$Status visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayCutscene visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayCutscene$Outcome visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayCutscene$Result visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDialogue visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDialogue$Layout visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDialogue$Row visible @com.openggf.game.ModApi
@@ -1309,6 +1319,7 @@ CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$CameraKey visible @co
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$Caption visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$ControllerLane visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueCue visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueFont visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueSkin visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$DialogueTyper visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$EndingAction visible @com.openggf.game.ModApi
@@ -2040,8 +2051,10 @@ CONSTRUCTOR com.openggf.game.dataselect.DataSelectPresentationProvider public  <
 CONSTRUCTOR com.openggf.game.dataselect.DataSelectSessionController public  <init>(com.openggf.game.dataselect.DataSelectHostProfile)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String,java.lang.Integer)
+CONSTRUCTOR com.openggf.game.mode.CourseControl$BossState public  <init>(int,int,int,int,boolean,boolean,boolean,int)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$FloorDistance public  <init>(int,int,boolean)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$PlayerState public  <init>(java.lang.String,int,int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,int,int,int,int,int)
+CONSTRUCTOR com.openggf.game.mode.CourseControl$TouchBox public  <init>(int,com.openggf.game.mode.CourseControl$TouchRole,int,int,int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  <init>(int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.String)
@@ -2487,6 +2500,7 @@ CONSTRUCTOR com.openggf.mods.run.RunHandle$Destination public  <init>(java.lang.
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Destination public  <init>(java.lang.String,com.openggf.mods.run.RunHandle$Encounter,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Destination public  <init>(java.lang.String,com.openggf.mods.run.RunHandle$Encounter,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Encounter public  <init>(int,int,int,int,int)
+CONSTRUCTOR com.openggf.mods.run.RunHandle$PlayerMotion public  <init>(int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,boolean,boolean)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Runway public  <init>(int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Runway public  <init>(int,int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$RunwayJoin public  <init>(int,int)
@@ -2751,6 +2765,7 @@ CONSTRUCTOR com.openggf.sprites.playable.TailsCarryController public  <init>(com
 CONSTRUCTOR com.openggf.sprites.playable.TailsCarryController$Snapshot public  <init>(short,short,boolean,boolean,int,com.openggf.sprites.playable.TailsCarryController$CarryContext)
 CONSTRUCTOR com.openggf.sprites.render.PlayerSpriteRenderer public  <init>(com.openggf.sprites.art.SpriteArtSet)
 CONSTRUCTOR com.openggf.sprites.render.PlayerSpriteRenderer public  <init>(com.openggf.sprites.art.SpriteArtSet,com.openggf.graphics.GraphicsManager)
+CONSTRUCTOR com.openggf.stageplay.StageplayCutscene$Result public  <init>(java.lang.String,com.openggf.stageplay.StageplayCutscene$Outcome,int,java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.StageplayDialogue$Layout public  <init>(java.lang.String,int,int,int,int,int,int,java.util.List<com.openggf.stageplay.StageplayDialogue$Row>)
 CONSTRUCTOR com.openggf.stageplay.StageplayDialogue$Row public  <init>(java.lang.String,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument public  <init>(int,java.lang.String,int,int,int,com.openggf.stageplay.StageplayDocument$SetSource,java.util.List<com.openggf.stageplay.StageplayDocument$Actor>,java.util.List<com.openggf.stageplay.StageplayDocument$CameraKey>,java.util.List<com.openggf.stageplay.StageplayDocument$Caption>,java.util.List<com.openggf.stageplay.StageplayDocument$AudioCue>)
@@ -2770,6 +2785,7 @@ CONSTRUCTOR com.openggf.stageplay.StageplayDocument$CameraKey public  <init>(int
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$Caption public  <init>(java.lang.String,int,int,java.lang.String,int,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueCue public  <init>(java.lang.String,int,int,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,int,int,int,java.lang.String,java.util.List<java.lang.Integer>)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueSkin public  <init>(java.lang.String,int,int,int,int,int,java.lang.String,int,boolean)
+CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueSkin public  <init>(java.lang.String,int,int,int,int,int,java.lang.String,int,boolean,java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$DialogueTyper public  <init>(java.lang.String,int,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$FrozenInputTrack public  <init>(java.lang.String,int,java.util.List<com.openggf.stageplay.StageplayDocument$LaneBinding>,java.util.List<java.lang.String>,java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$LaneBinding public  <init>(java.lang.String,com.openggf.stageplay.StageplayDocument$ControllerLane)
@@ -3581,6 +3597,9 @@ FIELD com.openggf.game.dataselect.DataSelectActionType public,static,final com.o
 FIELD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,static,final com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType IMAGE
 FIELD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,static,final com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType NUMBERED_ZONE
 FIELD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,static,final com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType TEXT_ONLY
+FIELD com.openggf.game.mode.CourseControl$TouchRole public,static,final com.openggf.game.mode.CourseControl$TouchRole BADNIK
+FIELD com.openggf.game.mode.CourseControl$TouchRole public,static,final com.openggf.game.mode.CourseControl$TouchRole BOSS
+FIELD com.openggf.game.mode.CourseControl$TouchRole public,static,final com.openggf.game.mode.CourseControl$TouchRole HAZARD
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition ADVANCE_CONTROLLED
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition ADVANCE_NATIVE_INPUT
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition HOLD
@@ -4536,6 +4555,10 @@ FIELD com.openggf.mods.ui.MenuTheme public,static,final int TEXT
 FIELD com.openggf.mods.ui.MenuTheme public,static,final java.lang.String ARROWS_LR
 FIELD com.openggf.mods.ui.NameFont public,static,final int BASELINE
 FIELD com.openggf.mods.ui.NameFont public,static,final int LINE_HEIGHT
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face HUD_DIGITS
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face HUD_LABELS
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face MENU
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face TITLE_CARD
 FIELD com.openggf.mods.ui.SceneMenuChrome$Tone public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone ERROR
 FIELD com.openggf.mods.ui.SceneMenuChrome$Tone public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone GOOD
 FIELD com.openggf.mods.ui.SceneMenuChrome$Tone public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone INFO
@@ -4750,6 +4773,9 @@ FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.open
 FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.openggf.stageplay.StageplayControl$Status PLAYING
 FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.openggf.stageplay.StageplayControl$Status REQUESTED
 FIELD com.openggf.stageplay.StageplayControl$Status public,static,final com.openggf.stageplay.StageplayControl$Status SKIPPED
+FIELD com.openggf.stageplay.StageplayCutscene$Outcome public,static,final com.openggf.stageplay.StageplayCutscene$Outcome COMPLETED
+FIELD com.openggf.stageplay.StageplayCutscene$Outcome public,static,final com.openggf.stageplay.StageplayCutscene$Outcome FAILED
+FIELD com.openggf.stageplay.StageplayCutscene$Outcome public,static,final com.openggf.stageplay.StageplayCutscene$Outcome SKIPPED
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int FONT_ADVANCE
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int GLYPH_HEIGHT
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int LINE_HEIGHT
@@ -4766,6 +4792,9 @@ FIELD com.openggf.stageplay.StageplayDocument$AudioKind public,static,final com.
 FIELD com.openggf.stageplay.StageplayDocument$AudioKind public,static,final com.openggf.stageplay.StageplayDocument$AudioKind VOICE
 FIELD com.openggf.stageplay.StageplayDocument$ControllerLane public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane P1
 FIELD com.openggf.stageplay.StageplayDocument$ControllerLane public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane P2
+FIELD com.openggf.stageplay.StageplayDocument$DialogueFont public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont S2_MENU
+FIELD com.openggf.stageplay.StageplayDocument$DialogueFont public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont S3K_MENU
+FIELD com.openggf.stageplay.StageplayDocument$DialogueFont public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont SCENE
 FIELD com.openggf.stageplay.StageplayDocument$EndingAction public,static,final com.openggf.stageplay.StageplayDocument$EndingAction GENTLE_STOP
 FIELD com.openggf.stageplay.StageplayDocument$EndingAction public,static,final com.openggf.stageplay.StageplayDocument$EndingAction HARD_STOP
 FIELD com.openggf.stageplay.StageplayDocument$EndingAction public,static,final com.openggf.stageplay.StageplayDocument$EndingAction OVERSHOOT
@@ -8098,7 +8127,10 @@ METHOD com.openggf.game.mode.CourseControl public  java.lang.String engineIdenti
 METHOD com.openggf.game.mode.CourseControl public  java.lang.String modContentSha256()
 METHOD com.openggf.game.mode.CourseControl public  java.lang.String romSha1()
 METHOD com.openggf.game.mode.CourseControl public  java.lang.String typedText()
+METHOD com.openggf.game.mode.CourseControl public  java.util.List<com.openggf.game.mode.CourseControl$BossState> bosses()
+METHOD com.openggf.game.mode.CourseControl public  java.util.List<com.openggf.game.mode.CourseControl$TouchBox> touchBoxes()
 METHOD com.openggf.game.mode.CourseControl public  java.util.Optional<java.lang.String> buttonLabel(int,com.openggf.control.ButtonPrompts$Button)
+METHOD com.openggf.game.mode.CourseControl public  void directAttack()
 METHOD com.openggf.game.mode.CourseControl public  void directPlayer(com.openggf.game.mode.CourseControl$DirectedPlayerState,int,int,int,int,boolean,boolean,boolean,int,int)
 METHOD com.openggf.game.mode.CourseControl public  void directPlayer(com.openggf.game.mode.CourseControl$DirectedPlayerState,int,int,int,int,boolean,boolean,int,int)
 METHOD com.openggf.game.mode.CourseControl public  void finishInitialPresentation()
@@ -8109,6 +8141,17 @@ METHOD com.openggf.game.mode.CourseControl public  void restartFromCheckpoint()
 METHOD com.openggf.game.mode.CourseControl public  void restore(com.openggf.game.mode.CourseCheckpoint)
 METHOD com.openggf.game.mode.CourseControl public  void selectCharacter(java.lang.String)
 METHOD com.openggf.game.mode.CourseControl public  void settle()
+METHOD com.openggf.game.mode.CourseControl$BossState public  boolean attackReady()
+METHOD com.openggf.game.mode.CourseControl$BossState public  boolean defeatPlaying()
+METHOD com.openggf.game.mode.CourseControl$BossState public  boolean defeated()
+METHOD com.openggf.game.mode.CourseControl$BossState public  int attackCycle()
+METHOD com.openggf.game.mode.CourseControl$BossState public  int hitsRemaining()
+METHOD com.openggf.game.mode.CourseControl$BossState public  int slot()
+METHOD com.openggf.game.mode.CourseControl$BossState public  int x()
+METHOD com.openggf.game.mode.CourseControl$BossState public  int y()
+METHOD com.openggf.game.mode.CourseControl$BossState public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.mode.CourseControl$BossState public,final  int hashCode()
+METHOD com.openggf.game.mode.CourseControl$BossState public,final  java.lang.String toString()
 METHOD com.openggf.game.mode.CourseControl$DirectedPlayerState public  java.lang.String character()
 METHOD com.openggf.game.mode.CourseControl$DirectedPlayerState public  java.lang.String gameId()
 METHOD com.openggf.game.mode.CourseControl$FloorDistance public  boolean found()
@@ -8137,6 +8180,17 @@ METHOD com.openggf.game.mode.CourseControl$PlayerState public  java.lang.String 
 METHOD com.openggf.game.mode.CourseControl$PlayerState public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.mode.CourseControl$PlayerState public,final  int hashCode()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public,final  java.lang.String toString()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public  com.openggf.game.mode.CourseControl$TouchRole role()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public  int heightRadius()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public  int slot()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public  int widthRadius()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public  int x()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public  int y()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.mode.CourseControl$TouchBox public,final  int hashCode()
+METHOD com.openggf.game.mode.CourseControl$TouchBox public,final  java.lang.String toString()
+METHOD com.openggf.game.mode.CourseControl$TouchRole public,static  com.openggf.game.mode.CourseControl$TouchRole valueOf(java.lang.String)
+METHOD com.openggf.game.mode.CourseControl$TouchRole public,static  com.openggf.game.mode.CourseControl$TouchRole[] values()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean allowsDebugRewind()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean capturesKeyboardText()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean consumeTitleRequest()
@@ -12455,6 +12509,9 @@ METHOD com.openggf.level.scroll.ZoneScrollHandler public,abstract  short getVscr
 METHOD com.openggf.level.scroll.ZoneScrollHandler public,abstract  void update(int[],int,int,int,int)
 METHOD com.openggf.level.spawn.SpawnPoint public,abstract  int x()
 METHOD com.openggf.level.spawn.SpawnPoint public,abstract  int y()
+METHOD com.openggf.mods.ModMessages public,abstract  java.lang.String languageTag()
+METHOD com.openggf.mods.ModMessages public,abstract  java.lang.String text(java.lang.String)
+METHOD com.openggf.mods.ModMessages public,abstract  java.lang.String text(java.lang.String,java.util.Map<java.lang.String,?>)
 METHOD com.openggf.mods.ModStorage public,abstract  boolean delete(java.lang.String)
 METHOD com.openggf.mods.ModStorage public,abstract  boolean write(java.lang.String,java.lang.String)
 METHOD com.openggf.mods.ModStorage public,abstract  boolean writeBytes(java.lang.String,byte[])
@@ -12502,6 +12559,7 @@ METHOD com.openggf.mods.code.ModContext public  void registerTitleEntry(java.lan
 METHOD com.openggf.mods.code.ModContext public  void registerZone(com.openggf.mods.code.ModZoneContribution)
 METHOD com.openggf.mods.code.ModContext public  void requireDisplayWidth(int)
 METHOD com.openggf.mods.code.ModContext public <T> void registerService(java.lang.String,java.lang.Class<T>,T)
+METHOD com.openggf.mods.code.ModContext public,synchronized  com.openggf.mods.ModMessages messages()
 METHOD com.openggf.mods.code.ModContext public,synchronized  com.openggf.mods.ModStorage storage()
 METHOD com.openggf.mods.code.ModHudProfileContribution public  com.openggf.game.ZoneKey destination()
 METHOD com.openggf.mods.code.ModHudProfileContribution public  com.openggf.level.objects.HudProfile profile()
@@ -13142,6 +13200,7 @@ METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.Run
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason[] values()
 METHOD com.openggf.mods.run.RunHandle public  boolean advanceEncounter(com.openggf.mods.run.RunHandle$Destination)
 METHOD com.openggf.mods.run.RunHandle public  boolean advanceEncounter(com.openggf.mods.run.RunHandle$Encounter)
+METHOD com.openggf.mods.run.RunHandle public  boolean boostPlayer()
 METHOD com.openggf.mods.run.RunHandle public  boolean bossDefeatPlaying()
 METHOD com.openggf.mods.run.RunHandle public  boolean encounterReady()
 METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(com.openggf.mods.run.RunHandle$Destination)
@@ -13150,6 +13209,7 @@ METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(int,int)
 METHOD com.openggf.mods.run.RunHandle public  boolean runwayRewardPending()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.audio.GameSound localMovementSound()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.game.ShieldType playerShield()
+METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$PlayerMotion playerMotion()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$RunwayJoin runwayJoin()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$StopView runwayStop()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$Viewport viewport()
@@ -13169,7 +13229,9 @@ METHOD com.openggf.mods.run.RunHandle public  void setHudTimeHundredths(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void setLevelCovered(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerAppearance(com.openggf.net.identity.PlayerAppearance)
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerLoadout(int,com.openggf.game.ShieldType)
+METHOD com.openggf.mods.run.RunHandle public  void setPlayerSprite(com.openggf.mods.scene.SceneSprite)
 METHOD com.openggf.mods.run.RunHandle public  void setRunwayMonitors(java.util.Map<java.lang.Integer,com.openggf.game.mutators.MonitorContent>)
+METHOD com.openggf.mods.run.RunHandle public  void setSignpostFace(com.openggf.game.CharacterPresentation$SignFrame)
 METHOD com.openggf.mods.run.RunHandle public  void startLinkedApproach()
 METHOD com.openggf.mods.run.RunHandle public  void startRunway(com.openggf.mods.run.RunHandle$Runway)
 METHOD com.openggf.mods.run.RunHandle public,abstract  boolean isActive()
@@ -13191,6 +13253,21 @@ METHOD com.openggf.mods.run.RunHandle$Encounter public  int zone()
 METHOD com.openggf.mods.run.RunHandle$Encounter public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.mods.run.RunHandle$Encounter public,final  int hashCode()
 METHOD com.openggf.mods.run.RunHandle$Encounter public,final  java.lang.String toString()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean airborne()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean facingLeft()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean inWater()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean objectDriven()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean powered()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean reverseGravity()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  boolean rolling()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  int angle()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  int groundSpeed()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  int xSpeed()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  int yRadius()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public  int ySpeed()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public,final  int hashCode()
+METHOD com.openggf.mods.run.RunHandle$PlayerMotion public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunHandle$Runway public  int floorY()
 METHOD com.openggf.mods.run.RunHandle$Runway public  int left()
 METHOD com.openggf.mods.run.RunHandle$Runway public  int right()
@@ -13230,6 +13307,7 @@ METHOD com.openggf.mods.run.RunHost public  void drawOverlay(com.openggf.mods.ui
 METHOD com.openggf.mods.run.RunHost public  void drawRunwayJoin(com.openggf.mods.ui.LevelOverlayCanvas,com.openggf.mods.run.RunHandle$RunwayJoin)
 METHOD com.openggf.mods.run.RunHost public  void onLevelReady(com.openggf.mods.run.RunLevelStart)
 METHOD com.openggf.mods.run.RunHost public  void onRunEnded(com.openggf.mods.run.RunEndReason)
+METHOD com.openggf.mods.run.RunHost public  void onSpikeBreak(int,int)
 METHOD com.openggf.mods.run.RunInput public  boolean levelFadingIn()
 METHOD com.openggf.mods.run.RunInput public  boolean resumedAfterPause()
 METHOD com.openggf.mods.run.RunInput public  com.openggf.control.PhysicalInput physicalInput()
@@ -13305,6 +13383,7 @@ METHOD com.openggf.mods.scene.ModScene public  void exit(com.openggf.mods.scene.
 METHOD com.openggf.mods.scene.ModScene public  void focusLost(com.openggf.mods.scene.SceneContext)
 METHOD com.openggf.mods.scene.ModScene public  void resume(com.openggf.mods.scene.SceneContext,com.openggf.mods.scene.ActResult)
 METHOD com.openggf.mods.scene.ModScene public  void resumed(com.openggf.mods.scene.SceneContext,com.openggf.mods.run.RunEndReason)
+METHOD com.openggf.mods.scene.ModScene public  void stageplayEnded(com.openggf.mods.scene.SceneContext,com.openggf.stageplay.StageplayCutscene$Result)
 METHOD com.openggf.mods.scene.ModScene public,abstract  void draw(com.openggf.mods.scene.SceneContext,com.openggf.mods.scene.SceneCanvas)
 METHOD com.openggf.mods.scene.ModScene public,abstract  void enter(com.openggf.mods.scene.SceneContext)
 METHOD com.openggf.mods.scene.ModScene public,abstract  void update(com.openggf.mods.scene.SceneContext)
@@ -13343,6 +13422,7 @@ METHOD com.openggf.mods.scene.SceneArt public  com.openggf.mods.scene.SceneRomAr
 METHOD com.openggf.mods.scene.SceneArt public  java.util.List<java.lang.String> availableGames()
 METHOD com.openggf.mods.scene.SceneArt public,abstract  com.openggf.mods.scene.SceneImage png(byte[])
 METHOD com.openggf.mods.scene.SceneArt public,abstract  com.openggf.mods.scene.SceneRomArt rom()
+METHOD com.openggf.mods.scene.SceneAudio public  boolean playGeneratedSfx(int,short[])
 METHOD com.openggf.mods.scene.SceneAudio public  boolean playMusic(java.lang.String,int)
 METHOD com.openggf.mods.scene.SceneAudio public  boolean playSfx(java.lang.String)
 METHOD com.openggf.mods.scene.SceneAudio public  void setMusicTempoPercent(int)
@@ -13364,6 +13444,7 @@ METHOD com.openggf.mods.scene.SceneBackdrop$Band public,final  boolean equals(ja
 METHOD com.openggf.mods.scene.SceneBackdrop$Band public,final  int hashCode()
 METHOD com.openggf.mods.scene.SceneBackdrop$Band public,final  java.lang.String toString()
 METHOD com.openggf.mods.scene.SceneBackground public,abstract  void draw(com.openggf.mods.scene.SceneCanvas,int,int,long)
+METHOD com.openggf.mods.scene.SceneCanvas public  int textHeight(java.lang.String)
 METHOD com.openggf.mods.scene.SceneCanvas public  java.util.Optional<com.openggf.mods.scene.SceneClip> clipBounds()
 METHOD com.openggf.mods.scene.SceneCanvas public  void drawBackdrop(com.openggf.mods.scene.SceneBackdrop,int,double,long)
 METHOD com.openggf.mods.scene.SceneCanvas public  void drawBackdrop(com.openggf.mods.scene.SceneBackdrop,int,int,int,int,int,double,long)
@@ -13393,19 +13474,23 @@ METHOD com.openggf.mods.scene.SceneClipboard$Result public,static  com.openggf.m
 METHOD com.openggf.mods.scene.SceneClipboard$Write public,abstract  com.openggf.mods.scene.SceneClipboard$Result result()
 METHOD com.openggf.mods.scene.SceneContext public  boolean censorMultiplayerProfanity()
 METHOD com.openggf.mods.scene.SceneContext public  boolean hudEdgeAnchored()
+METHOD com.openggf.mods.scene.SceneContext public  boolean keyboardLayoutAvailable()
 METHOD com.openggf.mods.scene.SceneContext public  boolean multiplayerChatDisabled()
 METHOD com.openggf.mods.scene.SceneContext public  boolean relaunch(com.openggf.mods.scene.SceneLaunch)
 METHOD com.openggf.mods.scene.SceneContext public  boolean startStockAct(int,int)
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.control.PhysicalInput physicalInput()
+METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.ModMessages messages()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneClipboard clipboard()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneGameplay gameplay()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneLaunch currentLaunch()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneMusic music()
 METHOD com.openggf.mods.scene.SceneContext public  com.openggf.mods.scene.SceneNetwork network()
+METHOD com.openggf.mods.scene.SceneContext public  int keyCharacter(int)
 METHOD com.openggf.mods.scene.SceneContext public  java.lang.String typedText()
 METHOD com.openggf.mods.scene.SceneContext public  java.util.Optional<java.lang.String> buttonLabel(com.openggf.control.ButtonPrompts$Button,boolean)
 METHOD com.openggf.mods.scene.SceneContext public  long focusLossGeneration()
 METHOD com.openggf.mods.scene.SceneContext public  void captureKeyboardText()
+METHOD com.openggf.mods.scene.SceneContext public  void playStageplay(com.openggf.stageplay.StageplayCutscene,boolean)
 METHOD com.openggf.mods.scene.SceneContext public  void startAct(com.openggf.mods.scene.ActLaunch)
 METHOD com.openggf.mods.scene.SceneContext public,abstract  boolean buttonDown(int)
 METHOD com.openggf.mods.scene.SceneContext public,abstract  boolean buttonPressed(int)
@@ -13505,6 +13590,7 @@ METHOD com.openggf.mods.scene.SceneMusicPart public,final  boolean equals(java.l
 METHOD com.openggf.mods.scene.SceneMusicPart public,final  int hashCode()
 METHOD com.openggf.mods.scene.SceneMusicPart public,final  java.lang.String toString()
 METHOD com.openggf.mods.scene.SceneMusicPlayer public  boolean cuePart(long,int,double,double,double,double)
+METHOD com.openggf.mods.scene.SceneMusicPlayer public  void setPartEcho(int,double,double)
 METHOD com.openggf.mods.scene.SceneMusicPlayer public,abstract  boolean finished()
 METHOD com.openggf.mods.scene.SceneMusicPlayer public,abstract  boolean paused()
 METHOD com.openggf.mods.scene.SceneMusicPlayer public,abstract  long samplePosition()
@@ -13784,6 +13870,19 @@ METHOD com.openggf.mods.ui.NameFont public,static  java.lang.String fit(java.lan
 METHOD com.openggf.mods.ui.NameFont public,static  void draw(com.openggf.mods.ui.PixelCanvas,java.lang.String,int,int,int)
 METHOD com.openggf.mods.ui.NameFont public,static  void glyphs(java.lang.String,int,int,com.openggf.mods.ui.CompactFont$RunSink)
 METHOD com.openggf.mods.ui.NameFont public,static  void preload()
+METHOD com.openggf.mods.ui.NativeLettering public  boolean has(char)
+METHOD com.openggf.mods.ui.NativeLettering public  com.openggf.mods.ui.NativeLettering$Face face()
+METHOD com.openggf.mods.ui.NativeLettering public  int height()
+METHOD com.openggf.mods.ui.NativeLettering public  int width(java.lang.String)
+METHOD com.openggf.mods.ui.NativeLettering public  int[] levelColours(com.openggf.level.objects.ObjectServices)
+METHOD com.openggf.mods.ui.NativeLettering public  void draw(com.openggf.mods.ui.PixelCanvas,java.lang.String,int,int,int,int[])
+METHOD com.openggf.mods.ui.NativeLettering public,static  com.openggf.mods.ui.NativeLettering load(com.openggf.level.objects.ObjectServices,com.openggf.mods.ui.NativeLettering$Face)
+METHOD com.openggf.mods.ui.NativeLettering public,static  com.openggf.mods.ui.NativeLettering load(com.openggf.mods.scene.SceneRomArt,com.openggf.mods.ui.NativeLettering$Face)
+METHOD com.openggf.mods.ui.NativeLettering public,static  int[] levelColours(com.openggf.level.objects.ObjectServices,int)
+METHOD com.openggf.mods.ui.NativeLettering$Face public,static  com.openggf.mods.ui.NativeLettering$Face valueOf(java.lang.String)
+METHOD com.openggf.mods.ui.NativeLettering$Face public,static  com.openggf.mods.ui.NativeLettering$Face[] values()
+METHOD com.openggf.mods.ui.PixelCanvas public  int textWidth(java.lang.String)
+METHOD com.openggf.mods.ui.PixelCanvas public  void text(java.lang.String,int,int,int)
 METHOD com.openggf.mods.ui.PixelCanvas public,abstract  int height()
 METHOD com.openggf.mods.ui.PixelCanvas public,abstract  int width()
 METHOD com.openggf.mods.ui.PixelCanvas public,abstract  void fill(int,int,int,int,int)
@@ -15684,10 +15783,26 @@ METHOD com.openggf.stageplay.StageplayControl public,abstract  void play()
 METHOD com.openggf.stageplay.StageplayControl public,abstract  void skip()
 METHOD com.openggf.stageplay.StageplayControl$Status public,static  com.openggf.stageplay.StageplayControl$Status valueOf(java.lang.String)
 METHOD com.openggf.stageplay.StageplayControl$Status public,static  com.openggf.stageplay.StageplayControl$Status[] values()
+METHOD com.openggf.stageplay.StageplayCutscene public  int durationFrames()
+METHOD com.openggf.stageplay.StageplayCutscene public  java.lang.String asset()
+METHOD com.openggf.stageplay.StageplayCutscene public  java.lang.String ownerModId()
+METHOD com.openggf.stageplay.StageplayCutscene public,static  com.openggf.stageplay.StageplayCutscene load(com.openggf.mods.code.ModContext,java.lang.String) THROWS java.io.IOException
+METHOD com.openggf.stageplay.StageplayCutscene$Outcome public,static  com.openggf.stageplay.StageplayCutscene$Outcome valueOf(java.lang.String)
+METHOD com.openggf.stageplay.StageplayCutscene$Outcome public,static  com.openggf.stageplay.StageplayCutscene$Outcome[] values()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  com.openggf.stageplay.StageplayCutscene$Outcome outcome()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  int frames()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  java.lang.String asset()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public  java.lang.String failure()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.StageplayCutscene$Result public,final  int hashCode()
+METHOD com.openggf.stageplay.StageplayCutscene$Result public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.StageplayDialogue public,static  boolean menuGlyph(java.lang.String)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDialogue$Layout layout(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDocument$DialogueSkin skin(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  com.openggf.stageplay.StageplayDocument$DialogueTyper typer(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
+METHOD com.openggf.stageplay.StageplayDialogue public,static  int advance(com.openggf.stageplay.StageplayDocument$DialogueFont,java.lang.String)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  int graphemeCount(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDialogue public,static  int textWidth(com.openggf.stageplay.StageplayDocument$DialogueFont,java.lang.String)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  java.lang.String speakerName(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  java.lang.String visibleText(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue,int)
 METHOD com.openggf.stageplay.StageplayDialogue public,static  java.util.List<java.lang.Integer> revealFrames(com.openggf.stageplay.StageplayDocument,com.openggf.stageplay.StageplayDocument$DialogueCue)
@@ -15843,7 +15958,14 @@ METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public  java.util.Lis
 METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public,final  int hashCode()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueCue public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public  int lineHeight()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public  java.lang.String gameId()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public  java.lang.String id()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public,static  com.openggf.stageplay.StageplayDocument$DialogueFont of(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public,static  com.openggf.stageplay.StageplayDocument$DialogueFont valueOf(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDocument$DialogueFont public,static  com.openggf.stageplay.StageplayDocument$DialogueFont[] values()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  boolean pointer()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  com.openggf.stageplay.StageplayDocument$DialogueFont dialogueFont()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int borderArgb()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int decorationBorder()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int nameArgb()
@@ -15851,6 +15973,7 @@ METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int padding(
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int panelArgb()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  int textArgb()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  java.lang.String decorationAsset()
+METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  java.lang.String font()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public  java.lang.String id()
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayDocument$DialogueSkin public,final  int hashCode()
@@ -16402,9 +16525,12 @@ NESTED com.openggf.game.arena.RaceEvent com.openggf.game.arena.RaceEvent$SwapApp
 NESTED com.openggf.game.arena.RaceEvent com.openggf.game.arena.RaceEvent$SwapFallback
 NESTED com.openggf.game.arena.RaceEventResult com.openggf.game.arena.RaceEventResult$Outcome
 NESTED com.openggf.game.dataselect.HostSlotPreview com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
+NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$BossState
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$DirectedPlayerState
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$FloorDistance
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$PlayerState
+NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$TouchBox
+NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$TouchRole
 NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$StockScrollSource
 NESTED com.openggf.game.modzone.ModLevelSettingsProvider com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption
 NESTED com.openggf.game.modzone.ModZoneRuntimeProfile com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy
@@ -16588,6 +16714,7 @@ NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.Tem
 NESTED com.openggf.mods.mutators.TransportPolicy com.openggf.mods.mutators.TransportPolicy$Kind
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Destination
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Encounter
+NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$PlayerMotion
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Runway
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$RunwayJoin
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$StopView
@@ -16613,6 +16740,7 @@ NESTED com.openggf.mods.ui.AtlasFont com.openggf.mods.ui.AtlasFont$GlyphCase
 NESTED com.openggf.mods.ui.CompactFont com.openggf.mods.ui.CompactFont$RunSink
 NESTED com.openggf.mods.ui.FocusRegions com.openggf.mods.ui.FocusRegions$Direction
 NESTED com.openggf.mods.ui.FocusRegions com.openggf.mods.ui.FocusRegions$Region
+NESTED com.openggf.mods.ui.NativeLettering com.openggf.mods.ui.NativeLettering$Face
 NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$Hint
 NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$Tone
 NESTED com.openggf.mods.ui.TextLayout com.openggf.mods.ui.TextLayout$Alignment
@@ -16764,6 +16892,8 @@ NESTED com.openggf.sprites.playable.SuperStateController com.openggf.sprites.pla
 NESTED com.openggf.sprites.playable.TailsCarryController com.openggf.sprites.playable.TailsCarryController$CarryContext
 NESTED com.openggf.sprites.playable.TailsCarryController com.openggf.sprites.playable.TailsCarryController$Snapshot
 NESTED com.openggf.stageplay.StageplayControl com.openggf.stageplay.StageplayControl$Status
+NESTED com.openggf.stageplay.StageplayCutscene com.openggf.stageplay.StageplayCutscene$Outcome
+NESTED com.openggf.stageplay.StageplayCutscene com.openggf.stageplay.StageplayCutscene$Result
 NESTED com.openggf.stageplay.StageplayDialogue com.openggf.stageplay.StageplayDialogue$Layout
 NESTED com.openggf.stageplay.StageplayDialogue com.openggf.stageplay.StageplayDialogue$Row
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$Actor
@@ -16776,6 +16906,7 @@ NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDo
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$Caption
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$ControllerLane
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueCue
+NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueFont
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueSkin
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$DialogueTyper
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$EndingAction
@@ -17530,6 +17661,14 @@ RECORD-COMPONENT com.openggf.game.dataselect.DataSelectExitTransition revealTerm
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview type com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneDisplayNumber java.lang.Integer
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneLabelText java.lang.String
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState attackCycle int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState attackReady boolean
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState defeatPlaying boolean
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState defeated boolean
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState hitsRemaining int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState slot int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState x int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState y int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance angle int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance distance int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance found boolean
@@ -17550,6 +17689,12 @@ RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState x int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState xSpeed int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState y int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState ySpeed int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox heightRadius int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox role com.openggf.game.mode.CourseControl$TouchRole
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox slot int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox widthRadius int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox x int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox y int
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings background com.openggf.game.modzone.ModLevelSettings$StockScrollSource
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings team com.openggf.game.GameplayLaunchTeam
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings waterHeight java.lang.Integer
@@ -18959,6 +19104,18 @@ RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter centreX int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter centreY int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter musicId int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter zone int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion airborne boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion angle int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion facingLeft boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion groundSpeed int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion inWater boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion objectDriven boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion powered boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion reverseGravity boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion rolling boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion xSpeed int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion yRadius int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$PlayerMotion ySpeed int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Runway floorY int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Runway left int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Runway right int
@@ -19620,6 +19777,10 @@ RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot cool
 RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot latchX short
 RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot latchY short
 RECORD-COMPONENT com.openggf.sprites.playable.TailsCarryController$Snapshot parentagePending boolean
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result asset java.lang.String
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result failure java.lang.String
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result frames int
+RECORD-COMPONENT com.openggf.stageplay.StageplayCutscene$Result outcome com.openggf.stageplay.StageplayCutscene$Outcome
 RECORD-COMPONENT com.openggf.stageplay.StageplayDialogue$Layout nameX int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDialogue$Layout nameY int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDialogue$Layout rows java.util.List<com.openggf.stageplay.StageplayDialogue$Row>
@@ -19716,6 +19877,7 @@ RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueCue y int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin borderArgb int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin decorationAsset java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin decorationBorder int
+RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin font java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin id java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin nameArgb int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$DialogueSkin padding int
@@ -20132,6 +20294,7 @@ TYPE class public,final com.openggf.mods.ui.LevelOverlayCanvas SUPER java.lang.O
 TYPE class public,final com.openggf.mods.ui.MenuSounds SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.MenuTheme SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.NameFont SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.ui.NativeLettering SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.SceneCanvasTransform SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.SceneMenuChrome SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.TextLayout SUPER java.lang.Object
@@ -20168,6 +20331,7 @@ TYPE class public,final com.openggf.sprites.NativePositionOps SUPER java.lang.Ob
 TYPE class public,final com.openggf.sprites.managers.TailsFlightController SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.playable.HomingAttack SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.playable.TailsCarryController SUPER java.lang.Object
+TYPE class public,final com.openggf.stageplay.StageplayCutscene SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayDialogue SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayPlayback SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayTimeline SUPER java.lang.Object
@@ -20371,6 +20535,7 @@ TYPE enum public,static,final com.openggf.game.ZoneProgressionPlan$Credits SUPER
 TYPE enum public,static,final com.openggf.game.arena.RaceClock$Failure SUPER java.lang.Enum<com.openggf.game.arena.RaceClock$Failure>
 TYPE enum public,static,final com.openggf.game.arena.RaceEventResult$Outcome SUPER java.lang.Enum<com.openggf.game.arena.RaceEventResult$Outcome>
 TYPE enum public,static,final com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType SUPER java.lang.Enum<com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType>
+TYPE enum public,static,final com.openggf.game.mode.CourseControl$TouchRole SUPER java.lang.Enum<com.openggf.game.mode.CourseControl$TouchRole>
 TYPE enum public,static,final com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy SUPER java.lang.Enum<com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy>
 TYPE enum public,static,final com.openggf.game.mutators.NativeObjectFieldTarget$Kind SUPER java.lang.Enum<com.openggf.game.mutators.NativeObjectFieldTarget$Kind>
 TYPE enum public,static,final com.openggf.game.patch.ModuleResolutionService$LaunchPolicy SUPER java.lang.Enum<com.openggf.game.patch.ModuleResolutionService$LaunchPolicy>
@@ -20429,6 +20594,7 @@ TYPE enum public,static,final com.openggf.mods.scene.ScenePeer$State SUPER java.
 TYPE enum public,static,final com.openggf.mods.state.ModSaveLoadResult$Status SUPER java.lang.Enum<com.openggf.mods.state.ModSaveLoadResult$Status>
 TYPE enum public,static,final com.openggf.mods.ui.AtlasFont$GlyphCase SUPER java.lang.Enum<com.openggf.mods.ui.AtlasFont$GlyphCase>
 TYPE enum public,static,final com.openggf.mods.ui.FocusRegions$Direction SUPER java.lang.Enum<com.openggf.mods.ui.FocusRegions$Direction>
+TYPE enum public,static,final com.openggf.mods.ui.NativeLettering$Face SUPER java.lang.Enum<com.openggf.mods.ui.NativeLettering$Face>
 TYPE enum public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone SUPER java.lang.Enum<com.openggf.mods.ui.SceneMenuChrome$Tone>
 TYPE enum public,static,final com.openggf.mods.ui.TextLayout$Alignment SUPER java.lang.Enum<com.openggf.mods.ui.TextLayout$Alignment>
 TYPE enum public,static,final com.openggf.net.client.ClientRaceSession$Phase SUPER java.lang.Enum<com.openggf.net.client.ClientRaceSession$Phase>
@@ -20445,8 +20611,10 @@ TYPE enum public,static,final com.openggf.sprites.playable.SidekickCpuController
 TYPE enum public,static,final com.openggf.sprites.playable.SidekickCpuController$State SUPER java.lang.Enum<com.openggf.sprites.playable.SidekickCpuController$State>
 TYPE enum public,static,final com.openggf.sprites.playable.TailsCarryController$CarryContext SUPER java.lang.Enum<com.openggf.sprites.playable.TailsCarryController$CarryContext>
 TYPE enum public,static,final com.openggf.stageplay.StageplayControl$Status SUPER java.lang.Enum<com.openggf.stageplay.StageplayControl$Status>
+TYPE enum public,static,final com.openggf.stageplay.StageplayCutscene$Outcome SUPER java.lang.Enum<com.openggf.stageplay.StageplayCutscene$Outcome>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$AudioKind SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$AudioKind>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$ControllerLane SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$ControllerLane>
+TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$DialogueFont SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$DialogueFont>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$EndingAction SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$EndingAction>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$EndingFacing SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$EndingFacing>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$Facing SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$Facing>
@@ -20576,6 +20744,7 @@ TYPE interface public,abstract com.openggf.level.render.SpriteFramePiece SUPER <
 TYPE interface public,abstract com.openggf.level.render.SpriteSheet<F extends com.openggf.level.render.SpriteFrame<? extends com.openggf.level.render.SpriteFramePiece>> SUPER <none>
 TYPE interface public,abstract com.openggf.level.scroll.ZoneScrollHandler SUPER <none>
 TYPE interface public,abstract com.openggf.level.spawn.SpawnPoint SUPER <none>
+TYPE interface public,abstract com.openggf.mods.ModMessages SUPER <none>
 TYPE interface public,abstract com.openggf.mods.ModStorage SUPER <none>
 TYPE interface public,abstract com.openggf.mods.code.GgfMod SUPER <none>
 TYPE interface public,abstract com.openggf.mods.code.RewindableZoneEvents<S> SUPER <none>
@@ -20963,8 +21132,10 @@ TYPE record public,static,final com.openggf.game.ZoneProgressionPlan$Successor S
 TYPE record public,static,final com.openggf.game.ZoneProgressionPlan$ZoneMetadata SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.arena.RaceEvent$SwapApply SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.arena.RaceEvent$SwapFallback SUPER java.lang.Record
+TYPE record public,static,final com.openggf.game.mode.CourseControl$BossState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.mode.CourseControl$FloorDistance SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.mode.CourseControl$PlayerState SUPER java.lang.Record
+TYPE record public,static,final com.openggf.game.mode.CourseControl$TouchBox SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettings$StockScrollSource SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.patch.ModuleResolutionService$MainCharacterAvailability SUPER java.lang.Record
@@ -21072,6 +21243,7 @@ TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$Acti
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$Availability SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Destination SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Encounter SUPER java.lang.Record
+TYPE record public,static,final com.openggf.mods.run.RunHandle$PlayerMotion SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Runway SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$RunwayJoin SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$StopView SUPER java.lang.Record
@@ -21192,6 +21364,7 @@ TYPE record public,static,final com.openggf.sprites.playable.PlayableSpriteContr
 TYPE record public,static,final com.openggf.sprites.playable.SidekickCpuController$NormalStepDiagnostics SUPER java.lang.Record
 TYPE record public,static,final com.openggf.sprites.playable.SuperStateController$RewindState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.sprites.playable.TailsCarryController$Snapshot SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.StageplayCutscene$Result SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDialogue$Layout SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDialogue$Row SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$Actor SUPER java.lang.Record
@@ -21590,9 +21763,12 @@ TYPE-ANNOTATION com.openggf.game.dataselect.HostSlotPreview @com.openggf.game.Mo
 TYPE-ANNOTATION com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseCheckpoint @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.mode.CourseControl$BossState @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$DirectedPlayerState @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$FloorDistance @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$PlayerState @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.mode.CourseControl$TouchBox @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.mode.CourseControl$TouchRole @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameController @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameDisposition @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings @com.openggf.game.ModApi
@@ -22066,6 +22242,7 @@ TYPE-ANNOTATION com.openggf.level.rings.SpillAnimationState @com.openggf.game.Mo
 TYPE-ANNOTATION com.openggf.level.scroll.BgTilemapUpdateMode @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.scroll.ZoneScrollHandler @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.spawn.SpawnPoint @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.ModMessages @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ModStorage @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.TrackKey @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.assets.PresentationImages @com.openggf.game.ModApi
@@ -22202,6 +22379,7 @@ TYPE-ANNOTATION com.openggf.mods.run.RunEndReason @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Destination @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Encounter @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.run.RunHandle$PlayerMotion @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Runway @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$RunwayJoin @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$StopView @com.openggf.game.ModApi
@@ -22296,6 +22474,8 @@ TYPE-ANNOTATION com.openggf.mods.ui.LevelOverlayCanvas @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.MenuSounds @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.MenuTheme @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.NameFont @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.ui.NativeLettering @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.ui.NativeLettering$Face @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.PixelCanvas @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.SceneCanvasTransform @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.SceneMenuChrome @com.openggf.game.ModApi
@@ -22532,6 +22712,9 @@ TYPE-ANNOTATION com.openggf.sprites.playable.TailsCarryController$Snapshot @com.
 TYPE-ANNOTATION com.openggf.sprites.render.PlayerSpriteRenderer @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayControl @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayControl$Status @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayCutscene @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayCutscene$Outcome @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayCutscene$Result @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDialogue @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDialogue$Layout @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDialogue$Row @com.openggf.game.ModApi
@@ -22546,6 +22729,7 @@ TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$CameraKey @com.openggf.g
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$Caption @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$ControllerLane @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueCue @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueFont @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueSkin @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$DialogueTyper @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$EndingAction @com.openggf.game.ModApi

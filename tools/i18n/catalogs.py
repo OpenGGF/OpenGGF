@@ -16,9 +16,13 @@ import tempfile
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = REPO_ROOT / 'src/main/resources/i18n'
+# Example mods ship the same catalog layout; default check/warn-gaps runs cover them too.
+# Mod catalogs: every examples/* project plus each project pom.xml bundles (openggf.bundled.mods).
+MOD_CATALOG = 'src/main/resources/i18n'
+BUNDLED_MODS = re.compile(r'<openggf\.bundled\.mods>(.*?)</openggf\.bundled\.mods>', re.S)
 MESSAGE_ID = re.compile(r'[A-Za-z][A-Za-z0-9_.-]*\Z')
 HASH = re.compile(r'[0-9a-f]{64}\Z')
-ORIGINS = {'human', 'claude-haiku-5-5', 'claude-opus-5-5', 'openai-codex-gpt-6', 'gemini-4-neon'}
+ORIGINS = {'human', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-opus-5-6', 'openai-codex-gpt-6', 'gemini-4-neon'}
 PLACEHOLDER_TYPES = {'String', 'string', 'int', 'long', 'double', 'num', 'number', 'Number'}
 
 
@@ -135,7 +139,8 @@ def validate_document(path: Path, document: dict, *, source: bool):
                 for name, item in value['placeholders'].items():
                     if not MESSAGE_ID.fullmatch(name) or not isinstance(item, dict):
                         raise CatalogError(f'{where}.placeholders: invalid placeholder {name}')
-                if not isinstance(item.get('type', 'String'), str) or item.get('type', 'String') not in PLACEHOLDER_TYPES:
+                    kind = item.get('type', 'String')
+                    if not isinstance(kind, str) or kind not in PLACEHOLDER_TYPES:
                         raise CatalogError(f'{where}.placeholders.{name}: unsupported type')
             stamp = value.get('x-openggf', {})
             if not isinstance(stamp, dict):
@@ -353,11 +358,20 @@ def changed_source_ids(root: Path, base_ref: str) -> set[str]:
 
 
 def warn_gaps(root: Path, *, base_ref: str | None = None, ci_annotations: bool = False,
-              details: bool = False) -> int:
-    """Validate catalogs (fail on structural errors) and emit non-blocking translation gap warnings."""
+              details: bool = False, expected: frozenset[str] = frozenset()) -> int:
+    """Validate catalogs (fail on structural errors) and emit non-blocking translation gap warnings.
+
+    expected names the languages this catalog should ship. A language with no file at all has no
+    report below, so without this a completely untranslated mod would print no warning.
+    """
     source, reports = inspect_effective(root)
     changed = changed_source_ids(root, base_ref) if base_ref else set()
     print(f'i18n translation gap check: {len(source)} English source messages across {len(reports)} locales.')
+    absent = sorted(expected - reports.keys())
+    if absent:
+        msg = (f'{catalog_name(root)} has no translation file for {len(absent)} of {len(expected)} languages: '
+               + ', '.join(absent))
+        print(f'::warning title=Untranslated catalog::{msg}' if ci_annotations else f'WARNING: {msg}')
     locales_with_gaps = []
     for report in reports.values():
         gaps = report.missing + report.stale + report.unreviewed_critical
@@ -391,6 +405,16 @@ def warn_gaps(root: Path, *, base_ref: str | None = None, ci_annotations: bool =
                     f'({len(per_key_gaps)} locale entries): {preview}')
             print(f'::warning title=New/changed untranslated keys::{note}' if ci_annotations else f'WARNING: {note}')
     return 0
+
+
+def catalog_name(root: Path) -> str:
+    """The project that owns a catalog root, such as examples/tractor-factor."""
+    path = root.resolve()
+    if path.as_posix().endswith('/' + MOD_CATALOG):
+        path = path.parents[len(Path(MOD_CATALOG).parts) - 1]
+    if path == REPO_ROOT:
+        return 'OpenGGF'
+    return path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else str(path)
 
 
 def write_json(path: Path, document: dict):
@@ -478,18 +502,46 @@ def show(source, reports, tag=None, details=False):
                 print('  ' + item)
 
 
-def runtime_check(root: Path) -> int:
+def runtime_check(roots: list[Path]) -> int:
     # Keep Maven admission/build isolation centralized. No shell, credentials or online translator.
-    argument = str(root.resolve()).replace('"', '\\"')
+    arguments = ' '.join('"' + str(root.resolve()).replace('"', '\\"') + '"' for root in roots)
     command = [sys.executable, str(REPO_ROOT / 'tools/testing/maven_queue.py'), '-Dmse=off',
                'compile', 'exec:java', '-Dexec.mainClass=com.openggf.i18n.CatalogTool',
-               '-Dexec.args="' + argument + '"']
+               '-Dexec.args=' + arguments]
     return subprocess.run(command, cwd=REPO_ROOT, check=False).returncode
+
+
+def mod_roots() -> list[Path]:
+    """Every first-party mod catalog root with an English source tree."""
+    projects = set(REPO_ROOT.glob('examples/*'))
+    pom = REPO_ROOT / 'pom.xml'
+    if pom.is_file():
+        for listed in BUNDLED_MODS.findall(pom.read_text(encoding='utf-8')):
+            projects.update(REPO_ROOT / name.strip() for name in listed.split(',') if name.strip())
+    return sorted(project / MOD_CATALOG for project in projects if (project / MOD_CATALOG / 'source').is_dir())
+
+
+def run_command(args, root: Path, expected: frozenset[str]) -> int:
+    if args.command == 'init':
+        initialize(root, args.tag, args.name)
+    elif args.command in ('stamp', 'review'):
+        stamp(root, args.tag, args.ids, reviewer=getattr(args, 'reviewer', None), origin=getattr(args, 'origin', None))
+    elif args.command == 'warn-gaps':
+        return warn_gaps(root, base_ref=args.base, ci_annotations=args.ci_annotations, details=args.details,
+                         expected=expected)
+    else:
+        source, reports = inspect(root)
+        show(source, reports, getattr(args, 'tag', None), args.details)
+        if args.command == 'check':
+            print('Quick checks passed. ICU syntax, argument equivalence and locale plural rules require --runtime.', flush=True)
+    return 0
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--root', type=Path, default=DEFAULT_ROOT, help='i18n resource directory')
+    parser.add_argument('--root', type=Path, default=None,
+                        help='i18n resource directory (default: the host catalog; check and warn-gaps '
+                             'then also cover every examples/* mod and every mod pom.xml bundles)')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('init', 'check', 'status', 'stamp', 'review', 'warn-gaps'):
         command = commands.add_parser(name)
@@ -512,27 +564,28 @@ def main(argv=None) -> int:
         if name == 'stamp':
             command.add_argument('--origin', choices=sorted(ORIGINS), help='required only when importing entries without provenance')
         if name == 'review':
-            command.add_argument('--reviewer', required=True, help='person who checked the exact translation against current source')
+            command.add_argument('--reviewer', required=True, help='who checked the exact translation against current source: a person, or a model '
+                                      'panel named as one together with who accepted its result')
     args = parser.parse_args(argv)
-    try:
-        root = args.root.resolve()
-        if args.command == 'init':
-            initialize(root, args.tag, args.name)
-        elif args.command in ('stamp', 'review'):
-            stamp(root, args.tag, args.ids, reviewer=getattr(args, 'reviewer', None), origin=getattr(args, 'origin', None))
-        elif args.command == 'warn-gaps':
-            return warn_gaps(root, base_ref=args.base, ci_annotations=args.ci_annotations, details=args.details)
-        else:
-            source, reports = inspect(root)
-            show(source, reports, getattr(args, 'tag', None), args.details)
-            if args.command == 'check':
-                print('Quick checks passed. ICU syntax, argument equivalence and locale plural rules require --runtime.', flush=True)
-                if args.runtime:
-                    return runtime_check(root)
-        return 0
-    except (CatalogError, OSError) as error:
-        print(f'Catalog error: {error}', file=sys.stderr)
-        return 2
+    roots = [args.root.resolve()] if args.root is not None else [DEFAULT_ROOT.resolve()]
+    if args.root is None and args.command in ('check', 'warn-gaps'):
+        roots += [root.resolve() for root in mod_roots()]
+    # First-party mods ship in the same languages as the host.
+    expected = frozenset(path.stem for path in (roots[0] / 'locales').glob('*.arb')) if len(roots) > 1 else frozenset()
+    result = 0
+    sound = []
+    for root in roots:
+        if len(roots) > 1:
+            print(f'== {root}', flush=True)
+        try:
+            result = max(result, run_command(args, root, expected))
+            sound.append(root)
+        except (CatalogError, OSError) as error:
+            print(f'Catalog error: {error}', file=sys.stderr)
+            result = 2
+    if args.command == 'check' and args.runtime and sound:
+        result = max(result, runtime_check(sound))
+    return result
 
 
 if __name__ == '__main__':

@@ -1,0 +1,32 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "mod.description": "Practica un acto original contra tu intento anterior. Agrega Práctica de actos al título principal; cada partida usa el acto tal como se lanzó, muestra un cronómetro y compite contra el fantasma de tu último intento.",
+  "empty.body": "Agrega tus juegos desde la pantalla de título y regresa después.",
+  "intro.body": "Juega el primer acto de un juego tal como se lanzó. Las etapas especiales y el rebobinado siguen activos, y tu intento anterior corre a tu lado.",
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@empty.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "3b6c427a339d8136e9bbf46934d9485ceba529bd1d16fdc172a778b4a1f83582",
+      "reviewed": false
+    }
+  },
+  "@intro.body": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "reviewed": false
+    }
+  }
+}

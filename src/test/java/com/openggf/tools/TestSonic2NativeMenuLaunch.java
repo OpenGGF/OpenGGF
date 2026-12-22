@@ -12,6 +12,8 @@ import com.openggf.game.sonic2.levelselect.LevelSelectManager;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.integration.presence.PresenceFormatter;
+import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -149,22 +151,7 @@ class TestSonic2NativeMenuLaunch {
         try (var session = new GameplayCaptureSession(settings)) {
             session.startAtTitle();
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
-            var modes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
-            assertTrue(modes.competitionAvailable(), "production qualification offers 2 PLAYER");
-            waitForTitle(session);
-            press(session, INPUT_DOWN, false);
-            assertEquals(1, ((TitleScreenManager) session.loop().getTitleScreenProvider()).getNativeMenuSelection());
-            assertNonblank(session.render());
-            press(session, 0, true);
-            for (int i=0;i<8;i++) session.step(null);
-            assertEquals(GameMode.TITLE_SCREEN,session.loop().getCurrentGameMode(),"2P title stays visible during its 22 ROM fade waits");
-            assertEquals(0,session.render().argb(0,0)&0xffffff,"a pure-blue backdrop fades by its own nonzero channel");
-            for (int i = 0; i < 300 && session.loop().getCurrentGameMode() != GameMode.COMPETITION_MENU; i++) {
-                session.step(null);
-            }
-            assertEquals(GameMode.COMPETITION_MENU, session.loop().getCurrentGameMode());
-            for (int i = 0; i < 60; i++) session.step(null);
-            assertNonblank(session.render());
+            enterTwoPlayerMenu(session);
             // LevelSelect2P: Start on the default EHZ cell (s2.asm:11844-11849).
             press(session, 0, true);
             for (int i = 0; i < 600 && session.loop().getCurrentGameMode() != GameMode.COMPETITION; i++) {
@@ -177,8 +164,105 @@ class TestSonic2NativeMenuLaunch {
         }
     }
 
+    @Test
+    void twoPlayerHalfpipeReportsTheStageThroughTheNativeVisitAndResults() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            enterTwoPlayerMenu(session);
+            var presence = new RuntimePresenceSnapshotProvider(session.loop(), GameServices.configuration());
+            var formatter = new PresenceFormatter();
+            // The bottom-right cell starts the three-stage competition on layout 5.
+            press(session, INPUT_DOWN | INPUT_RIGHT, true);
+            for (int i = 0; i < 600 && session.loop().getCurrentGameMode() != GameMode.COMPETITION; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.COMPETITION, session.loop().getCurrentGameMode());
+            assertEquals("2P Special Stage 5", formatter.format(presence.capture(), true, true).state());
+            for (int i = 0; i < 11_000 && session.loop().getCurrentGameMode() == GameMode.COMPETITION; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.COMPETITION_RESULTS, session.loop().getCurrentGameMode());
+            assertEquals("2P Special Stage 5 Results", formatter.format(presence.capture(), true, true).state());
+        }
+    }
+
+    private static void enterTwoPlayerMenu(GameplayCaptureSession session) {
+        var modes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+        assertTrue(modes.competitionAvailable(), "production qualification offers 2 PLAYER");
+        waitForTitle(session);
+        press(session, INPUT_DOWN, false);
+        assertEquals(1, ((TitleScreenManager) session.loop().getTitleScreenProvider()).getNativeMenuSelection());
+        assertNonblank(session.render());
+        press(session, 0, true);
+        for (int i = 0; i < 8; i++) session.step(null);
+        assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode(),
+                "2P title stays visible during its 22 ROM fade waits");
+        assertEquals(0, session.render().argb(0, 0) & 0xffffff,
+                "a pure-blue backdrop fades by its own nonzero channel");
+        for (int i = 0; i < 300 && session.loop().getCurrentGameMode() != GameMode.COMPETITION_MENU; i++) {
+            session.step(null);
+        }
+        assertEquals(GameMode.COMPETITION_MENU, session.loop().getCurrentGameMode());
+        for (int i = 0; i < 60; i++) session.step(null);
+        assertNonblank(session.render());
+    }
+
+    @Test
+    void japaneseGraphicsChangesOnlyTheMarksAndThePlayerText() throws Exception {
+        var overseas = regionalScreens(false);
+        var japan = regionalScreens(true);
+        assertOnlyAreaChanged(overseas.sega(), japan.sega(), 236, 84, 16, 8, "SEGA trademark");
+        assertOnlyAreaChanged(overseas.title(), japan.title(), 248, 112, 16, 8, "title trademark");
+        assertOnlyAreaChanged(overseas.team(), japan.team(), 96, 56, 128, 8, "team name");
+        assertOnlyAreaChanged(overseas.solo(), japan.solo(), 96, 56, 128, 8, "solo name");
+    }
+
+    private record RegionalScreens(RgbaImage sega, RgbaImage title, RgbaImage team, RgbaImage solo) { }
+
+    private static RegionalScreens regionalScreens(boolean japanese) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, japanese);
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            for (int i = 0; i < 120; i++) session.step(null);
+            assertEquals(TitleScreenProvider.State.SEGA_LOGO, session.loop().getTitleScreenProvider().getState());
+            var sega = session.render();
+            waitForTitle(session);
+            var title = session.render();
+            selectOptions(session);
+            var team = session.render();
+            press(session, INPUT_RIGHT, false);
+            press(session, INPUT_RIGHT, false);
+            var modes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+            assertEquals(!japanese, modes.overseasGraphics());
+            assertEquals(2, modes.optionsState().playerOption());
+            return new RegionalScreens(sega, title, team, session.render());
+        }
+    }
+
+    private static void assertOnlyAreaChanged(RgbaImage a, RgbaImage b, int x, int y, int w, int h, String name) {
+        boolean changed = false;
+        for (int row = 0; row < a.height(); row++) {
+            for (int col = 0; col < a.width(); col++) {
+                if (a.argb(col, row) == b.argb(col, row)) continue;
+                if (col < x || col >= x + w || row < y || row >= y + h) {
+                    fail(name + " changed a pixel outside its bounds at " + col + "," + row);
+                }
+                changed = true;
+            }
+        }
+        assertTrue(changed, name);
+    }
+
     private static void enterOptions(GameplayCaptureSession session) {
         waitForTitle(session);
+        selectOptions(session);
+    }
+
+    private static void selectOptions(GameplayCaptureSession session) {
         // ONE PLAYER -> 2 PLAYER -> OPTIONS: the 2 PLAYER row is offered now that Competition is qualified.
         press(session, INPUT_DOWN, false);
         assertEquals(1, ((TitleScreenManager) session.loop().getTitleScreenProvider()).getNativeMenuSelection());
