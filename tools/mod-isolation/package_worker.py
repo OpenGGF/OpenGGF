@@ -66,7 +66,10 @@ def stage_natives(source, runtime, os_name):
             name = Path(member.filename).name
             if name not in required:
                 continue
-            with src.open(member) as binary, (runtime / "bin" / name).open("xb") as output:
+            # Windows java.desktop already owns bin/freetype.dll. The supervisor
+            # gives LWJGL the absolute path to its own build, including its extensions.
+            installed = "openggf-freetype.dll" if name == "freetype.dll" else name
+            with src.open(member) as binary, (runtime / "bin" / installed).open("xb") as output:
                 shutil.copyfileobj(binary, output)
             loaded.add(name)
     missing = required - loaded

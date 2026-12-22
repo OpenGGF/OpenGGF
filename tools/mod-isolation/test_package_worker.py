@@ -61,10 +61,24 @@ class TestPackageWorker(unittest.TestCase):
             binaries.mkdir(parents=True)
             with self.subTest(system=system), mock.patch("package_worker.platform.machine", return_value=machine):
                 worker.stage_natives(self.jar, runtime, system)
-                self.assertEqual({path.name: path.read_bytes() for path in binaries.iterdir()},
-                                 {prefix + m + ext: b"expected" for m in modules})
+                expected = {prefix + m + ext: b"expected" for m in modules}
+                if system == "Windows":
+                    expected["openggf-freetype.dll"] = expected.pop("freetype.dll")
+                self.assertEqual({path.name: path.read_bytes() for path in binaries.iterdir()}, expected)
                 with self.assertRaises(FileExistsError):
                     worker.stage_natives(self.jar, runtime, system)
+
+    def test_windows_keeps_jlink_freetype_and_stages_the_lwjgl_build_separately(self):
+        binaries = self.root / "bin"
+        binaries.mkdir()
+        (binaries / "freetype.dll").write_bytes(b"java.desktop")
+        with zipfile.ZipFile(self.jar, "a") as distribution:
+            for module in ("lwjgl", "lwjgl_opengl", "lwjgl_stb", "freetype"):
+                distribution.writestr(f"windows/x64/org/lwjgl/{module}.dll", module.encode())
+        with mock.patch("package_worker.platform.machine", return_value="AMD64"):
+            worker.stage_natives(self.jar, self.root, "Windows")
+        self.assertEqual(b"java.desktop", (binaries / "freetype.dll").read_bytes())
+        self.assertEqual(b"freetype", (binaries / "openggf-freetype.dll").read_bytes())
 
     def test_incomplete_native_set_is_unusable(self):
         (self.root / "bin").mkdir()

@@ -60,6 +60,7 @@
 #define WORKER_MAIN_CLASS L"com.openggf.isolation.IsolatedGameMain"
 #define WORKER_JAR_REL L"\\lib\\openggf-worker.jar"
 #define WORKER_JAVA_REL L"\\bin\\java.exe"
+#define WORKER_FREETYPE_REL L"\\bin\\openggf-freetype.dll"
 
 /* Capability granted read/execute on the runtime directory. Only processes
  * this launcher creates carry it. Changing the string changes the SID. */
@@ -877,7 +878,11 @@ static int build_command_line(wchar_t *cmd, size_t cap, const struct runtime *rt
     for (int i = 0; fixed[i]; i++)
         if (!append(cmd, cap, &pos, L" \"") || !append(cmd, cap, &pos, fixed[i]) || !append(cmd, cap, &pos, L"\""))
             return 0;
-    if (!append(cmd, cap, &pos, L" \"-Djava.io.tmpdir=") || !append(cmd, cap, &pos, scratch) ||
+    /* Never bind LWJGL to the JDK's own bin\freetype.dll. package_worker.py
+     * installs its FreeType build under this separate name in the sealed image. */
+    if (!append(cmd, cap, &pos, L" \"-Dorg.lwjgl.freetype.libname=") || !append(cmd, cap, &pos, rt->root) ||
+        !append(cmd, cap, &pos, WORKER_FREETYPE_REL) ||
+        !append(cmd, cap, &pos, L"\" \"-Djava.io.tmpdir=") || !append(cmd, cap, &pos, scratch) ||
         !append(cmd, cap, &pos, L"\" \"-Duser.home=") || !append(cmd, cap, &pos, scratch) ||
         !append(cmd, cap, &pos, L"\" \"-Duser.dir=") || !append(cmd, cap, &pos, scratch) ||
         !append(cmd, cap, &pos, L"\" -cp \"") || !append(cmd, cap, &pos, rt->jar) ||

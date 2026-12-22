@@ -151,3 +151,19 @@ worker. They cannot predict frame drops or input latency on a physical
 phone. The earlier [three-scene timings](../validation/performance/2026-12-21-android-isolated-scenes.md)
 used different workloads and Android versions, so they cannot establish
 which approach is faster.
+
+## Hosted desktop checks
+
+The [platform checks](../../../tools/mod-isolation/platforms.md#hosted-platform-checks)
+use a disposable Java fixture before attempting a game. The Windows
+Server 2025 runner passed all 31 checks at `7e158120b9` and `176773df5e`.
+In the second run the worker allocated 320 MiB of native memory, exceeding
+the JVM's 256 MiB direct buffer cap. The next native allocation failed
+after 1,440 MiB in total under the 1,536 MiB Job Object limit.
+
+The first Windows game build at `176773df5e` exposed a packaging issue
+that the `java.base` fixture could not catch. The real image includes
+`java.desktop`, which already supplies `bin/freetype.dll`. Keep that
+library intact and bind LWJGL to its own FreeType build by absolute path.
+Overwriting either copy would make one consumer depend on another
+component's version and build options.

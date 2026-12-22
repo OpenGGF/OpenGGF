@@ -81,6 +81,9 @@ openggf-isolate[.exe] <absolute worker runtime directory>
   natives and the private OSMesa that `DesktopWorker` uses on Windows and
   macOS. The packager places them in the runtime’s `bin` directory.
   `IsolatedGameMain` points LWJGL there before loading the platform.
+  - On Windows the JDK keeps its own `bin/freetype.dll`. The launcher sets
+    `org.lwjgl.freetype.libname` to the absolute path of `bin/openggf-freetype.dll`
+    so LWJGL uses the build supplied with the engine.
   - On Windows, LWJGL's default extraction to `java.io.tmpdir` **will not
     load**. Files the worker writes carry the Low integrity label, and the
     launcher sets `IMAGE_LOAD_NO_LOW_LABEL`. This is deliberate: it stops
