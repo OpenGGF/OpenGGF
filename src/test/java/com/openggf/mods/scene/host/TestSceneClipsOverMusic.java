@@ -104,6 +104,33 @@ class TestSceneClipsOverMusic {
         player.stop();
     }
 
+    @Test void aClipAndThePartEchoAreHeardTogetherWithTheClockUnchanged() {
+        int chunks = 20, clipChunk = 10, from = clipChunk * CHUNK;
+        short[] dry = reference(start(), chunks);
+        SceneMusicPlayer echoOnly = start();
+        echoOnly.setPartEcho(RATE / 10, .4, 1);
+        short[] echoed = reference(echoOnly, chunks);
+        boolean ringing = false;
+        for (int index = from * 2; index < (from + CLIP_FRAMES) * 2 && !ringing; index++) ringing = echoed[index] != dry[index];
+        assertTrue(ringing, "the echo is ringing while the clip plays");
+
+        SceneMusicPlayer player = start();
+        player.setPartEcho(RATE / 10, .4, 1);
+        short[] mixed = new short[echoed.length];
+        for (int i = 0; i < chunks; i++) {
+            if (i == clipChunk) assertTrue(scene.context.audio().playSfx("cheer"), "a clip is admitted over the echo");
+            System.arraycopy(render(player, CHUNK), 0, mixed, i * CHUNK * 2, CHUNK * 2);
+        }
+        assertEquals((long) chunks * CHUNK, player.samplePosition(), "the song clock is unchanged");
+        for (int frame = 0; frame < chunks * CHUNK; frame++) for (int c = 0; c < 2; c++) {
+            int expected = frame >= from && frame < from + CLIP_FRAMES ? LEVEL : 0;
+            int index = frame * 2 + c;
+            if (Math.abs(echoed[index] + expected) < Short.MAX_VALUE)
+                assertEquals(expected, mixed[index] - echoed[index], "song, echo and clip together at frame " + frame);
+        }
+        player.stop();
+    }
+
     @Test void pauseFreezesTheClipAndResumeContinuesIt() {
         short[] song = reference(start(), 8);
         SceneMusicPlayer player = start();
