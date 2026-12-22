@@ -83,6 +83,13 @@ openggf-isolate[.exe] <absolute worker runtime directory>
   natives and the private OSMesa that `DesktopWorker` uses on Windows and
   macOS. The packager places them in the runtime’s `bin` directory.
   `IsolatedGameMain` points LWJGL there before loading the platform.
+  - Pass the full OSMesa filename from the sealed runtime to the
+    [Java 25 native loader](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/SymbolLookup.html#libraryLookup(java.lang.String,java.lang.foreign.Arena)).
+    Reject relative paths and other filesystem providers first. The
+    `Path` overload calls `toRealPath()`, which can try to list ancestors
+    outside the Windows worker's grants. The
+    [Windows loader](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryw)
+    accepts the absolute filename directly. Never fall back to a bare DLL name.
   - On Windows the JDK keeps its own `bin/freetype.dll`. The launcher sets
     `org.lwjgl.freetype.libname` to the absolute path of `bin/openggf-freetype.dll`
     so LWJGL uses the build supplied with the engine.
@@ -548,6 +555,13 @@ under the same supervisor and prints bounded, filtered diagnostics. The
 original failure still fails the job. The player always discards worker
 stderr. CI publishes no binaries. A distribution needs a separately
 maintained renderer.
+
+[The Windows job at `0143b8c49b`](https://github.com/OpenGGF/OpenGGF/actions/runs/50952144094/job/157293904167)
+passed all 31 containment checks and the standalone pixel test. The game
+worker reached renderer initialisation, where Java reported that it could
+not open the staged `osmesa.dll`. Keep the runtime's parent directories
+private. To qualify a change to this binding, require the restricted
+profile check and the Boss Rush visit as well as the standalone readback.
 
 At `ffe3960eb2`, the macOS 15 runner reached the signed helper but the
 standard Java launcher aborted before its first reply. At `c88edd79f8` the

@@ -183,6 +183,24 @@ into its own temporary snapshot. Check the stream hash before opening
 the ZIP and the saved bytes before reading the manifest. Keep the
 entry checks, bytecode validation and cleanup.
 
+At [`0143b8c49b` on Windows](https://github.com/OpenGGF/OpenGGF/actions/runs/50952144094/job/157293904167)
+the worker passed package intake and failed opening the renderer. The same
+library worked outside the AppContainer. JDK 25's `RawNativeLibraries.load(Path)`
+discards the I/O exception from `toRealPath()`. The
+[Windows implementation](https://github.com/openjdk/jdk25u/blob/master/src/java.base/windows/classes/sun/nio/fs/WindowsLinkSupport.java#L233-L265)
+looks up each path component. Use the validated absolute filename directly
+and keep the existing AppContainer grants. Changes to the binding and
+desktop worker now trigger the native checks.
+
+On Linux, a test path that threw `AccessDeniedException` from
+`toRealPath()` reproduced the same library error with the original
+binding. The revised binding rendered all 71,680 expected pixels with
+Mesa 25.0.7 without calling that method. It also rejected a relative
+name and a ZIP filesystem path spelled exactly like the real library.
+The pinned Windows DLL exposed all four OSMesa entry points and imported
+only Windows system DLLs directly. These checks leave native loading
+inside the AppContainer for the hosted Windows job.
+
 On macOS 15 at `ffe3960eb2`, the standard Java launcher aborted
 before the fixture replied. The log recorded denied directory reads but
 did not identify the cause of the abort. Keep the home directory and

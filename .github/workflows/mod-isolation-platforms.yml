@@ -8,6 +8,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
+      - 'src/main/java/com/openggf/desktop/DesktopWorker.java'
+      - 'src/main/java/com/openggf/desktop/SoftwareMesaContext.java'
       - 'tools/mod-isolation/**'
       - '.github/workflows/mod-isolation-platforms.yml'
   workflow_dispatch:

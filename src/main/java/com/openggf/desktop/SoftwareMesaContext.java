@@ -9,6 +9,7 @@ import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
+import java.nio.file.FileSystems;
 import java.nio.file.Path;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -31,10 +32,15 @@ final class SoftwareMesaContext implements AutoCloseable {
     private final MemorySegment context;
 
     static SoftwareMesaContext open(Path library, int width, int height) {
-        if (!library.isAbsolute()) throw new IllegalArgumentException("Absolute software renderer path required");
+        if (library.getFileSystem() != FileSystems.getDefault() || !library.isAbsolute()) {
+            throw new IllegalArgumentException("Absolute local software renderer path required");
+        }
         Configuration.OPENGL_EXPLICIT_INIT.set(true);
+        // JDK 25's Path overload calls toRealPath(), which enumerates ancestors
+        // outside the Windows worker's grants. Pass the supervisor-validated
+        // absolute filename directly to the OS loader. Never search by basename.
         // Mesa may register process-lifetime thread destructors. Each session has its own JVM.
-        var symbols = SymbolLookup.libraryLookup(library, Arena.global());
+        var symbols = SymbolLookup.libraryLookup(library.toString(), Arena.global());
         var arena = Arena.ofConfined();
         try {
             return new SoftwareMesaContext(symbols, arena, width, height);
