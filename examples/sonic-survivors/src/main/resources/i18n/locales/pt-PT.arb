@@ -5,7 +5,7 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "Um roguelike de sobrevivência focado em ressaltos para Sonic 2. Sobrevive a hordas crescentes de badniks com pontos de vida em arenas fechadas de cada ato, encadeia ressaltos para combos e Febre, sobe de nível com armas e bónus, evolui armas no máximo em arcas, enfrenta eventos de zona, guardiões e chefes até ao Death Egg. Deposita anéis para melhorias permanentes, desbloqueia metas, ativa as Regras de Eggman para maiores recompensas e joga partidas de 5 minutos, 10 minutos ou ilimitadas.",
+  "mod.description": "Um roguelike de sobrevivência focado em ressaltos para Sonic 2. Sobrevive a hordas crescentes de badniks com pontos de vida em arenas fechadas de cada ato, encadeia ressaltos para dano de combo e Febre, sobe de nível para obter armas e bónus ativados por ressaltos, evolui armas no máximo em arcas do tesouro, enfrenta eventos de zona e pelotões de guardiões, derrota o chefe de cada zona e avança por um percurso cada vez mais difícil até ao Death Egg. Deposita anéis para melhorias permanentes, desbloqueia melhorias ao atingir metas, ativa as Regras de Eggman para maiores recompensas e joga partidas de 5 minutos, 10 minutos ou ilimitadas.",
   "title.start_zone": "Início: {zone}",
   "title.bank_emeralds": "Banco {bank}   Esmeraldas {emeralds}/7",
   "title.bank_emeralds_levels": "Banco {bank}   Esmeraldas {emeralds}/7   +{levels} níveis",
@@ -49,9 +49,9 @@
   "banner.boss_defeated": "Chefe derrotado",
   "banner.eggman_escaping": "Está a fugir",
   "banner.chaos_emerald": "Esmeralda do Caos",
-  "banner.unlock_rules": "Derrota um chefe para as Regras de Eggman",
+  "banner.unlock_rules": "Vence um chefe e abre as Regras de Eggman",
   "banner.dez_finale_only": "Death Egg é sempre a batalha final",
-  "banner.unlock_modes": "Derrota um chefe para modos mais longos",
+  "banner.unlock_modes": "Vence um chefe e abre modos mais longos",
   "banner.shop_bought": "{item} {level}",
   "intro.defeat_silver_sonic": "Derrota Silver Sonic",
   "intro.survive": "Sobrevive",
@@ -74,7 +74,7 @@
   "chest.evolution": "Evolução",
   "chest.treasure": "Tesouro",
   "chest.item_level": "{name} Nv.{level}",
-  "chest.new_kind": "Novo {kind}",
+  "chest.new_kind": "Novo: {kind}",
   "chest.ring_hoard": "Tesouro de anéis",
   "chest.rings_count": "{count} anéis",
   "chest.continue": "Start: Continuar",
@@ -89,12 +89,12 @@
   "camp.locked": "Bloqueado",
   "camp.rules": "Regras de Eggman",
   "camp.rules_none": "Nenhuma",
-  "camp.rules_active": "{count} ativas  +{bonus} %",
+  "camp.rules_active": "{count} ativas  +{bonus}%",
   "camp.records": "Recordes",
   "camp.upgrades_unlocked": "{count}/{total} melhorias",
   "camp.back_title": "Voltar ao título",
   "camp.emeralds": "Esmeraldas do Caos {count}/{total}",
-  "camp.stats": "Partidas {runs}  Vitórias {wins}  Combo {combo}",
+  "camp.stats": "Partidas {runs}  Vitórias {wins}  Combo máx. {combo}",
   "camp.footer": "Cima/Baixo: Escolher   Start: Selecionar",
   "mode.0": "5 minutos",
   "mode.1": "10 minutos",
@@ -122,11 +122,11 @@
   "shop.6.effect": "4.ª carta",
   "shop.7.name": "Blindagem",
   "shop.7.effect": "Golpes leves",
-  "shop.8.name": "Caçador tesouro",
+  "shop.8.name": "Caça-tesouros",
   "shop.8.effect": "Prémio extra",
   "shop.9.name": "Avanço inicial",
   "shop.9.effect": "Nível grátis",
-  "emerald.all_seven": "Todas as sete: +25 % de dano",
+  "emerald.all_seven": "Todas as sete: +25% de dano",
   "emerald.line": "Esmeralda {name}: {effect}",
   "emerald.0.name": "verde",
   "emerald.0.effect": "Um nível grátis no início",
@@ -143,20 +143,20 @@
   "emerald.6.name": "ciano",
   "emerald.6.effect": "Uma ressurreição extra por partida",
   "rules.title": "Regras de Eggman",
-  "rules.subtitle_none": "Partidas mais duras guardam mais anéis",
-  "rules.subtitle_bonus": "Partidas mais duras guardam +{bonus} % anéis",
-  "rules.on": "Sim  +{bonus} %",
-  "rules.off": "Não  +{bonus} %",
+  "rules.subtitle_none": "As partidas mais difíceis rendem mais anéis",
+  "rules.subtitle_bonus": "As partidas mais difíceis rendem mais {bonus}% de anéis",
+  "rules.on": "Sim  +{bonus}%",
+  "rules.off": "Não  +{bonus}%",
   "rule.0.name": "Portagem pesada",
-  "rule.0.effect": "Golpes custam 50 % mais anéis",
+  "rule.0.effect": "Golpes custam mais 50% de anéis",
   "rule.1.name": "Sem Febre",
   "rule.1.effect": "Ressaltos nunca carregam Febre",
   "rule.2.name": "Horda de elite",
-  "rule.2.effect": "Elites chegam duas vezes mais depressa",
+  "rule.2.effect": "Elites chegam com o dobro da frequência",
   "rule.3.name": "Casco duro",
   "rule.3.effect": "Badniks e chefes mais resistentes",
   "rule.4.name": "Sem ímanes",
-  "rule.4.effect": "Atração apenas de monitores",
+  "rule.4.effect": "Íman de anéis só em monitores",
   "rule.5.name": "Anéis frágeis",
   "rule.5.effect": "Anéis perdidos nunca se espalham",
   "tab.0": "Recordes",
@@ -165,12 +165,12 @@
   "tab.3": "Bestiário",
   "records.runs": "Partidas",
   "records.wins": "Vitórias",
-  "records.best_zones": "Recorde zonas",
+  "records.best_zones": "Recorde de zonas",
   "records.best_combo": "Melhor combo",
   "records.best_level": "Melhor nível",
-  "records.best_kills": "Recorde badniks/partida",
+  "records.best_kills": "Recorde de badniks/partida",
   "records.total_kills": "Total de badniks",
-  "records.elites": "Elites derrotados",
+  "records.elites": "Elites derrotadas",
   "records.banked_total": "Total de anéis no banco",
   "records.emeralds": "Esmeraldas do Caos",
   "records.emeralds_val": "{count}/{total}",
@@ -187,7 +187,7 @@
   "clear.emerald_reward": "Esmeralda: {effect}",
   "clear.unlocked": "Desbloqueado: {items}",
   "clear.next_zone": "Próxima zona",
-  "clear.retire": "Retirar e depositar os anéis",
+  "clear.retire": "Terminar e depositar os anéis",
   "act.flavour.0": "Normal",
   "act.flavour.1": "Difícil  Mais anéis",
   "act.flavour.2": "Brutal  Anéis x2",
@@ -197,7 +197,7 @@
   "gameover.defeat": "Fim de jogo",
   "gameover.bank_total": "Total no banco {total}",
   "gameover.new_unlocks": "Novo: {items}",
-  "gameover.rules_bonus": "Regras de Eggman +{bonus} %",
+  "gameover.rules_bonus": "Regras de Eggman +{bonus}%",
   "gameover.try_again": "Tentar de novo",
   "gameover.title": "Título",
   "kind.0": "Ressalto",
@@ -205,8 +205,8 @@
   "kind.2": "Técnica",
   "kind.3": "Passiva",
   "upgrade.0.name": "Onda de choque",
-  "upgrade.0.effect": "Ressaltos atingem próximos. Dano {damage}",
-  "upgrade.1.name": "Rajada faíscas",
+  "upgrade.0.effect": "Ressaltos atingem inimigos próximos. Dano {damage}",
+  "upgrade.1.name": "Rajada de faíscas",
   "upgrade.1.effect": "Ressaltos lançam {count} faíscas. Dano {damage}",
   "upgrade.2.name": "Raio em cadeia",
   "upgrade.2.effect": "Ressaltos atingem {count} inimigos. Dano {damage}",
@@ -217,7 +217,7 @@
   "upgrade.5.name": "Onda sónica",
   "upgrade.5.effect": "Onda perfurante a cada {seconds} s",
   "upgrade.6.name": "Bando Flicky",
-  "upgrade.6.effect": "{count, plural, one{{count} Flicky mergulha a cada {seconds} s} other{{count} Flickys mergulham a cada {seconds} s}}",
+  "upgrade.6.effect": "{count, plural, one{{count} Flicky mergulha a cada {seconds} s} other{{count} Flickies mergulham a cada {seconds} s}}",
   "upgrade.7.name": "Investida guiada",
   "upgrade.7.effect": "Salta no ar para investir num inimigo",
   "upgrade.8.name": "Salto aéreo",
@@ -242,7 +242,7 @@
   "upgrade.17.effect": "Um escudo volta a cada {seconds} s",
   "upgrade.18.name": "Lança dupla",
   "upgrade.18.effect": "Ressaltos disparam lanças duplas. Dano {damage}",
-  "upgrade.19.name": "Chuva meteoros",
+  "upgrade.19.name": "Chuva de meteoros",
   "upgrade.19.effect": "{count} meteoros a cada 3 s. Dano {damage}",
   "upgrade.20.name": "Campo de pulso",
   "upgrade.20.effect": "Um pulso a cada 2 s. Dano {damage}",
@@ -270,12 +270,12 @@
   "evo.1.effect": "Dobro de faíscas perfurantes",
   "evo.2.name": "Rede de trovão",
   "evo.2.effect": "12 inimigos. Longo alcance. x2,5",
-  "evo.3.name": "Tempestade anéis",
+  "evo.3.name": "Tempestade de anéis",
   "evo.3.effect": "6 perseguidores perfurantes. x2",
   "evo.4.name": "Anéis de Saturno",
   "evo.4.effect": "8 anéis largos. Dano x2",
   "evo.5.name": "Ciclone sónico",
-  "evo.5.effect": "Ondas duplas duas vezes mais depressa",
+  "evo.5.effect": "Ondas duplas com o dobro da frequência",
   "evo.6.name": "Revoada Flicky",
   "evo.6.effect": "Revoada dupla. 8 de dano",
   "evo.7.name": "Lança cruzada",
@@ -284,14 +284,14 @@
   "evo.8.effect": "Cometas duplos a cada 2 s",
   "evo.9.name": "Pulso guardião",
   "evo.9.effect": "Pulso amplo destrói disparos",
-  "evo.10.name": "Investida luz",
+  "evo.10.name": "Investida da luz",
   "evo.10.effect": "Longa investida acaba em explosão",
-  "evo.11.name": "Estrela impacto",
+  "evo.11.name": "Estrela de impacto",
   "evo.11.effect": "Tremor triplo invulnerável",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dcb6075195f8d8668ef7ed0862b2d9139be35fdcd2846dea47d8d074bb7a8295",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -598,8 +598,8 @@
   },
   "@banner.unlock_rules": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0507f96b6ac4558370d698e592dc4943a79bd87e3271ed065bf33dc8079cd75c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -612,8 +612,8 @@
   },
   "@banner.unlock_modes": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f0f6f09c1764906ac140e0019f82a6941433f09c8024bd3addcb6df015bdd8e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -773,8 +773,8 @@
   },
   "@chest.new_kind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ea08d9acdb65f871ebc023e477993d7a0bf0e36bfa3792c301217df2e849555",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -878,8 +878,8 @@
   },
   "@camp.rules_active": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "49cd3e9c451e1ea1f611709d5c65fda28676301fa5dfc1bea473415654e5b8a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -913,8 +913,8 @@
   },
   "@camp.stats": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f0f7e066b9e6064dc6055585c116f2d0374b656ebe9c8f7978633cf65c9e8ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1109,8 +1109,8 @@
   },
   "@shop.8.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2d511ef1d8f31dfc5996c54a9e15225376ef37f9b0970f5b9cc664fe425f5f09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1137,8 +1137,8 @@
   },
   "@emerald.all_seven": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e5cadcc62bc84b91459c0fb3b2221f5f455c2ee9951f059b9ec1f0511080fd02",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1256,29 +1256,29 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.on": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "44b2f37f2be722e85691ab515f342084b9c22916af4ed8cefcbd8008d18cf00f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.off": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4e97cc06fd4fca18d00339408c45fa0c5018265a9ec67c931ffaaddf30edfdf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1291,8 +1291,8 @@
   },
   "@rule.0.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "52a9f733d7fca47d27ece875f04b10c6b20cd62f46e457d7dace757b85a82b2e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1319,8 +1319,8 @@
   },
   "@rule.2.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9a0d641897bc140098b4b60369f7e25f25147cceb992dac3aaa2ce677c0baaf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1347,8 +1347,8 @@
   },
   "@rule.4.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7d422cf4dcc7d6f360dd311cd222f35510d47248c1f4323a0e86c50907f2fab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1410,8 +1410,8 @@
   },
   "@records.best_zones": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4e704da8b0190231123c55f03db5f44a35c171eac75e32fbf1297626b0fcdc10",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1431,8 +1431,8 @@
   },
   "@records.best_kills": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06fd4fdab1307ad709ee05d31fed558cb29fa0f2f81d20a9e7ad72a08a34e25f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,8 +1445,8 @@
   },
   "@records.elites": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c851da37db33ac9b09bafa1eaa1a452aa5b8ca705ee76c92cda3555fc0479be5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1564,8 +1564,8 @@
   },
   "@clear.retire": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04f736516fff3527e903ca1482049b7f02ab1ec0f7ce1a8fff3ae62838951778",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1634,8 +1634,8 @@
   },
   "@gameover.rules_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "733b2c20206fe5ac437074df542ff77f7d5483d1bbd5e6030960dad9cc1d05c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1690,15 +1690,15 @@
   },
   "@upgrade.0.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e262dda523c1afe30fe9d56d8d49d897ce251ae55f3717f05696415795c91da7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@upgrade.1.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1eae5b1bf4ddd925d12bed5970aed6f82ae24b8b7294dfefc4435dd87c4f01bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1774,8 +1774,8 @@
   },
   "@upgrade.6.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1551a306c57c148fe166a836014037c5475cb395d7dad9b6bcc9ab82c4b32916",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1949,8 +1949,8 @@
   },
   "@upgrade.19.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c0b9d9e2e858db89025652abcd3b4c3235eab70a13ad0072381b90775d2862db",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2145,8 +2145,8 @@
   },
   "@evo.3.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ca9670a086de91a54faeb47b90ca8d3e14e7c5b700cc7fd5139a3c06aa7b177",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2180,8 +2180,8 @@
   },
   "@evo.5.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a26a976733b73fe00ee6b9230d0d97d8362a4ddd72299ec4a877e879250e8434",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2243,8 +2243,8 @@
   },
   "@evo.10.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "519e6a075d145c2dad1857d7af2d3d27e07672b5b9e75432de15cefaeff38161",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2257,8 +2257,8 @@
   },
   "@evo.11.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fd6151216213a155e4e55c870c1bc9cac6925aba386b724cf25641606f9471bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

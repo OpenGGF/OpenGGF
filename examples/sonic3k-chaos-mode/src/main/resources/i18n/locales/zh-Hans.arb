@@ -188,10 +188,10 @@
   "effect.gravity-hiccup.description": "重力短暂上下反转，随后弹回正常。",
   "effect.gravity-roulette.name": "重力轮盘",
   "effect.gravity-roulette.description": "短时间内连续多次重力反转。上、下、上…谁知道呢？",
-  "effect.checkpoint-roulette.name": "星标轮盘",
-  "effect.checkpoint-roulette.description": "传送到本幕随机一个星标。可能往前…也可能往后。",
-  "effect.last-starpost.name": "回到星标",
-  "effect.last-starpost.description": "传回上一个触碰过的星标。金环与时间保持不变。",
+  "effect.checkpoint-roulette.name": "星标柱轮盘",
+  "effect.checkpoint-roulette.description": "传送到本幕随机一个星标柱。可能往前…也可能往后。",
+  "effect.last-starpost.name": "回到星标柱",
+  "effect.last-starpost.description": "传回上一个触碰过的星标柱。金环与时间保持不变。",
   "effect.blink-step.name": "瞬移一步",
   "effect.blink-step.description": "索尼克向左或向右瞬移一小步到安全地面上。",
   "effect.buddy-swap.name": "互换位置",
@@ -484,8 +484,8 @@
   "mutator.relocation.description": "混沌模组拥有的参数化效果族；效果池选择独立于持久启用开关。",
   "mutator.relocation.kind.label": "样式",
   "mutator.relocation.kind.help": "经校验的语义模式",
-  "mutator.relocation.kind.choice.random-checkpoint": "随机星标",
-  "mutator.relocation.kind.choice.last-checkpoint": "上一个星标",
+  "mutator.relocation.kind.choice.random-checkpoint": "随机星标柱",
+  "mutator.relocation.kind.choice.last-checkpoint": "上一个星标柱",
   "mutator.relocation.kind.choice.blink": "瞬移步",
   "mutator.relocation.kind.choice.team-swap": "搭档互换",
   "mutator.relocation.kind.choice.delayed-return": "橡皮筋",
@@ -1915,29 +1915,29 @@
   },
   "@effect.checkpoint-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4621e4720cca17e7dd0d6e603767f21534183ab466e30d6f8877169b7f0d008",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.checkpoint-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728b7a4ba120b5c9a0a120d549285c9fdb0d040631cd0d200900b81e3310be6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c80c31a71843105ffe850285af6ae76e57766a02b4dc0c9f9b765e6668219a28",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "405f8d613278cc8e81d34e751c439e57dbb111830f90623b6ec7cbd5af759a68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +3987,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

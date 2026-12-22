@@ -10,8 +10,8 @@ import java.util.Map;
 /**
  * The story scenes that are performed as Stageplay cutscenes instead of written dialogue. Each one is
  * keyed by the story scene it replaces, so {@link Game#playStory} keeps deciding when it plays and
- * what follows; the written scene in {@code story.txt} stays as the fallback when a cutscene cannot
- * start (for example without the ROM its stage needs).
+ * what follows; the written scene in {@code story.txt} plays instead when a cutscene cannot start (for
+ * example without the ROM its stage needs) and in every language but English, which is all they speak.
  */
 public final class Cutscenes {
     private final Map<String, StageplayCutscene> byScene;

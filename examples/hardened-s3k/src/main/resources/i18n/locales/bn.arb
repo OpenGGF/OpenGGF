@@ -14,32 +14,32 @@
   "lesson.step1": "1 স্টারপোস্ট স্পর্শ করুন",
   "lesson.step2": "2 নিশানা আপনার দিকে গুটিয়ে আসে",
   "lesson.step3": "3 ঝলকে লক হলেই: সরে যান!",
-  "lesson.step4": "4 দুটি ঝাঁক এড়িয়ে বেরিয়ে যান",
+  "lesson.step4": "4 দুই দফা গোলা এড়িয়ে বেরিয়ে যান",
   "lesson.tip": "পোস্টের পাশের রিং আপনাকে বাঁচাবে",
   "lesson.controls": "{confirm} শুরু   {back} ফিরে যান",
   "menu.subtitle": "একক Sonic  /  সেভ নেই",
   "menu.begin": "অ্যামবুশ শুরু করুন",
   "menu.how_to_play": "খেলার নিয়ম",
   "menu.controls": "{direction} বাছাই   {confirm} নির্বাচন",
-  "hud.volleys": "ঝাঁক",
+  "hud.volleys": "দফা",
   "hud.caught": "ধরা পড়েছেন!",
   "coach.walk_in": "এগিয়ে যান, সংকেত লক্ষ্য করুন",
   "coach.touch_starpost": "স্টারপোস্ট স্পর্শ করুন",
   "coach.wait_lock": "লক হওয়ার অপেক্ষা করুন...",
   "coach.locked_move": "লক হয়েছে! এখনই সরুন!",
-  "coach.volley_one": "এড়ান! আরও একটি ঝাঁক বাকি",
-  "coach.volley_two": "শেষ ঝাঁক! দূরে থাকুন",
+  "coach.volley_one": "এড়ান! আরও এক দফা গোলা বাকি",
+  "coach.volley_two": "শেষ দফা গোলা! দূরে থাকুন",
   "coach.recovery": "ধৈর্য ধরুন, পথ খুলছে",
   "coach.go_exit": "চলুন! বেরিয়ে যান >",
   "coach.touch_post_exit": "পোস্ট ছুঁয়ে বেরিয়ে যান",
   "marker.exit": "বহির্গমন",
   "marker.wait": "অপেক্ষা",
   "entry.line1": "পোস্ট স্পর্শ করুন। সংকেত দেখুন।",
-  "entry.line2": "2টি ঝাঁক এড়িয়ে বেরিয়ে যান।",
+  "entry.line2": "2 দফা গোলা এড়িয়ে বেরিয়ে যান।",
   "result.clear.title": "অ্যামবুশ সম্পূর্ণ",
   "result.unavailable.title": "অনুপলব্ধ",
   "result.paused.title": "বিরতি",
-  "result.clear.subtitle": "দুটি ঝাঁকই এড়িয়েছেন",
+  "result.clear.subtitle": "দুই দফা গোলাই এড়িয়েছেন",
   "result.clear.stats": "{seconds} সে.   রিং {rings}",
   "result.failed.tip": "লক হওয়ার সাথে সাথে সরুন",
   "result.failed.with_post": "স্টারপোস্ট আপনার অবস্থান রাখে",
@@ -119,8 +119,8 @@
   },
   "@lesson.step4": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6eab15fb417dced643af10777fb486e4fc3d2b5ce076f5b9fdebc23bd544fcea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -168,8 +168,8 @@
   },
   "@hud.volleys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0c148a08301703754c91c09b1fc9fd680ffe55bfb6aa04339ccaa79113682dd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -210,15 +210,15 @@
   },
   "@coach.volley_one": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e8bc2d8e5275cd323c105eaab88c0e68eb87bec1eb82165d41fcaf89f766c8e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@coach.volley_two": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c872b6f874fd482458aadf556c08a2561bf7a4b318ec2d30747c2f75c18c2d98",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -266,8 +266,8 @@
   },
   "@entry.line2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1086ea16ac6fb72df22411aeabb8f6bc2e94d59f11d7eae4d4d6c2a3d2e63009",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -294,8 +294,8 @@
   },
   "@result.clear.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b66f4c6f20c69d6a15d3a23f362301966dcafd9dc2f7c2c56c9d68f81cf82b73",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

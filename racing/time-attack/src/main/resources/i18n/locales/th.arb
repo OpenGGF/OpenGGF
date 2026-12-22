@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "ไทม์แอตแท็ก",
-  "mod.description": "แข่งในด่านที่คัดสรรกับเงาเวลาที่ดีที่สุดของคุณ พร้อมเริ่มใหม่ทันที เวลาแยกช่วง และนำเข้าเงา หรือแข่งกับผู้เล่นอื่นผ่าน LAN หรือเซิร์ฟเวอร์หลัก ติดตั้งมากับ OpenGGF เปิดได้ที่ ส่วนเพิ่มเติม > ไทม์แอตแท็ก",
+  "mod.description": "แข่งในฉากที่คัดสรรกับเงาเวลาที่ดีที่สุดของคุณ พร้อมเริ่มใหม่ทันที เวลาแยกช่วง และนำเข้าเงา หรือแข่งกับผู้เล่นอื่นผ่าน LAN หรือเซิร์ฟเวอร์หลัก ติดตั้งมากับ OpenGGF เปิดได้ที่ ส่วนเพิ่มเติม > ไทม์แอตแท็ก",
   "mod.title_entry": "ไทม์แอตแท็ก",
   "common.on": "เปิด",
   "common.off": "ปิด",
@@ -55,11 +55,11 @@
   "monitor.randomised": "สุ่ม",
   "monitor.competition_items": "ไอเทมแข่งขัน",
   "monitor.off": "ปิด",
-  "chat_mode.full_chat": "แชทเต็มรูปแบบ",
-  "chat_mode.quick_chat": "แชทด่วน",
+  "chat_mode.full_chat": "แชตเต็มรูปแบบ",
+  "chat_mode.quick_chat": "แชตด่วน",
   "chat_mode.off": "ปิด",
-  "chat_mode.caps.full_chat": "แชทเต็มรูปแบบ",
-  "chat_mode.caps.quick_chat": "แชทด่วน",
+  "chat_mode.caps.full_chat": "แชตเต็มรูปแบบ",
+  "chat_mode.caps.quick_chat": "แชตด่วน",
   "chat_mode.caps.off": "ปิด",
   "ready_rule.required": "จำเป็น",
   "ready_rule.auto": "อัตโนมัติ",
@@ -179,9 +179,9 @@
   "settings.row.master_tls": "TLS เซิร์ฟเวอร์",
   "settings.row.minimap": "แผนที่ย่อ",
   "settings.row.retry_key": "ปุ่มเริ่มใหม่",
-  "settings.row.room_chat": "แชทห้อง",
+  "settings.row.room_chat": "แชตห้อง",
   "settings.value.name_not_set": "ยังไม่ตั้ง (ใช้คำนำหน้าไอดี)",
-  "settings.value.tls_insecure": "เชื่อถือทั้งหมด (ทดสอบในเครื่อง)",
+  "settings.value.tls_insecure": "เชื่อถือทุกใบรับรอง (ทดสอบในเครื่อง)",
   "settings.value.tls_verify": "ตรวจสอบใบรับรอง",
   "settings.value.master_default_none": "ค่าเริ่มต้นของบิลด์ (ไม่มี)",
   "settings.value.master_default": "ค่าเริ่มต้นของบิลด์ ({address})",
@@ -197,7 +197,7 @@
   "settings.retry_key.help": "ใช้ตัวอักษร ตัวเลข และปุ่มฟังก์ชันได้",
   "settings.hint.mode": "โหมด",
   "settings.hint.rebind": "เปลี่ยนปุ่ม",
-  "settings.note.chat_filters": "ตัวกรองและการซ่อนแชทอยู่ที่ การตั้งค่า > เกม",
+  "settings.note.chat_filters": "ตัวกรองและการซ่อนแชตอยู่ที่ การตั้งค่า > เกม",
   "settings.status.changed": "เปลี่ยนแล้ว",
   "settings.status.port_invalid": "พอร์ตต้องอยู่ระหว่าง 1-65535",
   "settings.pub.saved": "บันทึกแล้ว",
@@ -289,9 +289,9 @@
   "browser.row.join_code": "เข้าร่วมด้วยรหัส",
   "browser.row.refresh": "รีเฟรชห้อง",
   "browser.create_label": "{routing}, {chat}",
-  "browser.create_chat_off": "ปิดแชท",
-  "browser.create_chat_quick": "แชทด่วน",
-  "browser.create_chat_full": "แชทเต็ม",
+  "browser.create_chat_off": "ปิดแชต",
+  "browser.create_chat_quick": "แชตด่วน",
+  "browser.create_chat_full": "แชตเต็ม",
   "browser.hint.enter_code": "กรอกรหัส",
   "browser.hint.refresh": "รีเฟรช",
   "browser.hint.code": "รหัส",
@@ -301,7 +301,7 @@
   "browser.details.official_host": "ไม่มี: ห้องทางการที่เซิร์ฟเวอร์ดูแล รอบจะเริ่มอัตโนมัติ",
   "browser.details.players": "ผู้เล่น",
   "browser.details.routing": "เส้นทาง",
-  "browser.details.chat": "แชท",
+  "browser.details.chat": "แชต",
   "browser.details.results": "ผลลัพธ์",
   "browser.details.checks": "การตรวจสอบ",
   "browser.details.address": "ที่อยู่",
@@ -390,7 +390,7 @@
   "invite.details.expiry_label": "วันหมดอายุ",
   "invite.details.rotate_note": "รหัสใหม่จะแทนที่รหัสห้อง เลือกสองครั้งแล้วรหัสเดิมจะหยุดทำงาน",
   "lobby.connecting": "กำลังเชื่อมต่อ...",
-  "lobby.chat_editor.title": "แชทห้อง",
+  "lobby.chat_editor.title": "แชตห้อง",
   "lobby.notice.profile_wait": "การแก้โปรไฟล์จะมีผลเมื่อกลับล็อบบี้",
   "lobby.notice.waiting_ready": "รอให้ผู้เล่นทุกคนพร้อม",
   "lobby.notice.profile_next_join": "บันทึกแล้ว ห้องจะเห็นเมื่อคุณเข้าร่วมครั้งถัดไป",
@@ -399,7 +399,7 @@
   "lobby.official.ready_up": "กดพร้อมเพื่อเริ่ม",
   "lobby.official.starting_now": "กำลังเริ่มเดี๋ยวนี้",
   "lobby.official.starts_in": "เริ่มใน {seconds} วิ",
-  "lobby.status.room_chat": "แชทห้อง: {mode}",
+  "lobby.status.room_chat": "แชตห้อง: {mode}",
   "lobby.status.late_join": "คุณเข้าหลังเริ่มแข่ง จะได้แข่งในรอบถัดไป",
   "lobby.ready.everyone": "ทุกคนพร้อมแล้ว",
   "lobby.ready.optional": "การกดพร้อมไม่บังคับ",
@@ -414,9 +414,9 @@
   "lobby.action.start_round_waiting": "เริ่มรอบ (กำลังรอ)",
   "lobby.action.waiting_for_round": "รอรอบเริ่ม",
   "lobby.action.ready_rule": "กฎความพร้อม < {rule} >",
-  "lobby.action.chat": "แชท",
-  "lobby.action.quick_chat": "แชทด่วน",
-  "lobby.action.room_chat": "แชทห้อง < {mode} >",
+  "lobby.action.chat": "แชต",
+  "lobby.action.quick_chat": "แชตด่วน",
+  "lobby.action.room_chat": "แชตห้อง < {mode} >",
   "lobby.action.profile": "ชื่อและรูปลักษณ์",
   "lobby.action.invite": "คำเชิญห้อง",
   "lobby.action.results": "ผลลัพธ์",
@@ -431,12 +431,12 @@
   "lobby.card.next_track": "สนามถัดไป",
   "lobby.card.results": "ผลลัพธ์",
   "lobby.card.finish_order": "อันดับเข้าเส้นชัย",
-  "lobby.card.chat": "แชท",
+  "lobby.card.chat": "แชต",
   "lobby.card.chat_open": "{key}: เปิด",
   "lobby.card.chat_tab_details": "TAB: รายละเอียด",
   "lobby.card.chat_older": "เก่ากว่า",
-  "lobby.chat.hidden": "แชทถูกซ่อนใน การตั้งค่า > เกม",
-  "lobby.chat.off": "แชทห้องปิดอยู่",
+  "lobby.chat.hidden": "แชตถูกซ่อนใน การตั้งค่า > เกม",
+  "lobby.chat.off": "แชตห้องปิดอยู่",
   "lobby.chat.empty": "ยังไม่มีข้อความ",
   "lobby.header.next_vote": "ถัดไป  โหวตสนาม",
   "lobby.header.next_track": "ถัดไป  {game}  {track}",
@@ -450,10 +450,10 @@
   "lobby.phase.starting": "กำลังเริ่ม",
   "lobby.phase.running": "กำลังแข่ง",
   "lobby.details.title": "รายละเอียดห้อง",
-  "lobby.details.subtitle": "ห้อง ผู้เล่น และแชท",
+  "lobby.details.subtitle": "ห้อง ผู้เล่น และแชต",
   "lobby.details.section_room": "ห้อง",
   "lobby.details.section_players": "ผู้เล่น",
-  "lobby.details.section_chat": "แชท",
+  "lobby.details.section_chat": "แชต",
   "lobby.details.section_vote": "โหวต",
   "lobby.details.section_results": "ผลลัพธ์",
   "lobby.details.field.room": "ห้อง",
@@ -461,7 +461,7 @@
   "lobby.details.field.phase": "ช่วง",
   "lobby.details.field.start": "เริ่ม",
   "lobby.details.field.ready_rule": "กฎความพร้อม",
-  "lobby.details.field.room_chat": "แชทห้อง",
+  "lobby.details.field.room_chat": "แชตห้อง",
   "lobby.details.field.results": "ผลลัพธ์",
   "lobby.details.field.ready": "พร้อม",
   "lobby.details.field.notice": "ประกาศ",
@@ -490,17 +490,17 @@
   "race_menu.forfeit_leave": "ยอมแพ้และออก",
   "race_menu.restart": "เริ่มแข่งใหม่",
   "race_menu.leave": "ออกจากการแข่ง",
-  "race_menu.chat": "แชท",
-  "quick_chat.title": "แชทด่วน",
-  "quick_chat.hub_line1": "แชท",
+  "race_menu.chat": "แชต",
+  "quick_chat.title": "แชตด่วน",
+  "quick_chat.hub_line1": "แชต",
   "quick_chat.hub_line2": "ด่วน",
   "quick_chat.help_send": "1-8 ส่ง",
   "quick_chat.help_send_close": "1-8 ส่ง  {key} ปิด",
   "quick_chat.aim_prompt": "เล็งด้วยแกนขวา",
   "quick_chat.radial_hint": "แกนขวาเล็ง  RT ส่ง  R3 ปิด",
   "quick_chat.radial_hint_lobby": "แกนขวาเล็ง  RT ส่ง  {key} / R3 ปิด",
-  "quick_chat.race_hint": "{key} แชทด่วน",
-  "quick_chat.race_hint_pad": "{key} / กด RS แชทด่วน",
+  "quick_chat.race_hint": "{key} แชตด่วน",
+  "quick_chat.race_hint_pad": "{key} / กด RS แชตด่วน",
   "quick_chat.fallback_zone": "โซนนี้",
   "quick_chat.phrase.brutal": "โหดมาก!",
   "quick_chat.phrase.too_slow": "ช้าเกินไปแล้ว!",
@@ -566,7 +566,7 @@
   "arena_card.racers_chip": "{count, plural, other {นักแข่ง # คน}}",
   "arena_card.racers_section": "นักแข่ง",
   "arena_card.hint_menu": "เมนู",
-  "arena_card.hint_quick_chat": "แชทด่วน",
+  "arena_card.hint_quick_chat": "แชตด่วน",
   "arena_card.get_ready": "เตรียมพร้อม",
   "arena_card.fallback_track": "สนามแข่ง",
   "close.operator_closed": "เซิร์ฟเวอร์ปิดห้องนี้แล้ว",
@@ -639,8 +639,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -982,15 +982,15 @@
   },
   "@chat_mode.full_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "08e346b4612ccaa663b4f76d472c2dbe3526fb6f36a3773c915bce8b1f9a0242",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@chat_mode.quick_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8b7a04e2706c30f5f13e0083da2b9f0dcc4686edf8c45fe7639a3442c07a14e3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1003,15 +1003,15 @@
   },
   "@chat_mode.caps.full_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6bf3f4b0cddf31c0c2f136c21f6ce8bc7664056939e5d1c09ae3f855ccd98ea9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@chat_mode.caps.quick_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "531b25baa3d7339be8447f61193e33899cbfed1ea4e8d5a7bf30906ec42ae550",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1850,8 +1850,8 @@
   },
   "@settings.row.room_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a97b45c2ea56e60c780309ff476b947f4ba9b78eb43c8da9c5cc5271ffaee3fa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1976,8 +1976,8 @@
   },
   "@settings.note.chat_filters": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53a908e47c53fa39c9a073e3a66c0f8ec667f398650315d44f264f0708c58e51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2620,22 +2620,22 @@
   },
   "@browser.create_chat_off": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b6cddb4420c096cf62c73bf9cbbe3137bb9ecbb047a003157fef8e57e45c7140",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@browser.create_chat_quick": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ee7ca29da38b80a23ca73ff0815dec0fc7e6e0ec8d209c6f58ce8967ad38fa5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@browser.create_chat_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d74ca9e4a8deacc724e5f51d88995758dca240d0402e3f639623577b3610b7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2704,8 +2704,8 @@
   },
   "@browser.details.chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e59714fa464bbcce76ca5c3f246edec4d9449b7c02af14cedde6191a1c75f824",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3327,8 +3327,8 @@
   },
   "@lobby.chat_editor.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "47f23ebf014626cfe9d15b4c3e41c4256439f47f9d62bce79f9c873adbb14f69",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3390,8 +3390,8 @@
   },
   "@lobby.status.room_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9638638386adf66f6f1c931a2718fa1922f9faf00dc932600743f3b0d460bd07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3495,22 +3495,22 @@
   },
   "@lobby.action.chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "52e9a7d358c35701dc77d8da2c41a42604059a5133b2747aac6d89d8ab765f5d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.action.quick_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b0ced04b2067292610a4db250f7965bed49bfe7f818b51d430d9b254217e2bd5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.action.room_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "96316de1eb0f3d44edb9a495b2dfbb18841cefaf6d38ac4de0bb712ab2deb558",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3614,8 +3614,8 @@
   },
   "@lobby.card.chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ecdc2e9c49e9e0b22f8f24097769eeb7667da27f4dfda9cca4f39649569289c3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3642,15 +3642,15 @@
   },
   "@lobby.chat.hidden": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "004a3868261822afbc7e9e744f243b6ccae9dd787ffeece1cf8b095c74221b38",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.chat.off": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a4339243a672b61d9cc36ec6538dbe6654e6fe7d7c87d73cca6ba1228fc65a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3747,8 +3747,8 @@
   },
   "@lobby.details.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "587e5cfa1e302413d071beff478192ad29747461800abc1aea3af35b61c67ce9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3768,8 +3768,8 @@
   },
   "@lobby.details.section_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1b0fb48fd500c2ec4b56a455c85b696773116dcde5f8aab61c5282f3e362031",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3824,8 +3824,8 @@
   },
   "@lobby.details.field.room_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00b47cb85309a0df293369d1456d500ce583627d6b8487750f34881cb57fa42a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4027,22 +4027,22 @@
   },
   "@race_menu.chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9577375921dd2f2abd0a4c2cb5c298f5003f07ec568776d84e798685f662e11",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "577d7fb6f17116c07ef388e2c8c264f39e04036d08b89de60999d93f0236ed9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.hub_line1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d8b0cf791034ea71d3388dcc7f4c2431333e81ff6e90da8fcf48ae0ba2c02d0d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4090,15 +4090,15 @@
   },
   "@quick_chat.race_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eee5f5fbaf3346d89e15d70ab85f188795522c5c04b6ddd35ba6a343907b1851",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.race_hint_pad": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "adbf500a49bed1c147e9e0c012ebd107be4726fd1317d1612f3d00fa75afbb81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4559,8 +4559,8 @@
   },
   "@arena_card.hint_quick_chat": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1cef8873a99a68a8ddadf60d0ccd1ecd45eacb3a10d289f9680433fa224847d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

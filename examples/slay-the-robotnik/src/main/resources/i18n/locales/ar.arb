@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Slay the Robotnik",
-  "mod.description": "لعبة بناء بطاقات روغلايك بأسلوب Slay the Spire، تلعب فيها بسونيك وتيلز وناكلز عبر مناطق Sonic 3 & Knuckles. ابنِ مجموعتك، اجمع الآثار، وتسلق من جزيرة الملاك إلى ملاذ السماء. يتطلب ملف ROM الخاص بك للعبة Sonic 3 & Knuckles.",
+  "mod.description": "لعبة روغلايك لبناء مجموعات البطاقات بأسلوب Slay the Spire، تلعب فيها بسونيك وتيلز وناكلز عبر مناطق Sonic 3 & Knuckles. ابنِ مجموعتك، اجمع الآثار، وتسلق من جزيرة الملاك إلى ملاذ السماء. تتطلب ملف ROM الخاص بك للعبة Sonic 3 & Knuckles.",
   "ui.back": "رجوع",
   "ui.confirm": "تأكيد",
   "ui.leave": "مغادرة",
@@ -52,8 +52,8 @@
   "compendium.relic_sub": "أثر {tier}",
   "compendium.relic_sub_hero": "أثر {tier} ({hero})",
   "compendium.monitor_sub": "شاشة {rarity}",
-  "save.profile_preserved": "تم حفظ الملف؛ السجلات في الذاكرة فقط",
-  "save.run_preserved": "تم حفظ الجولة؛ جولة جديدة تستبدلها",
+  "save.profile_preserved": "أُبقي ملف التقدم كما هو؛ السجلات في الذاكرة فقط",
+  "save.run_preserved": "أُبقيت الجولة المحفوظة كما هي؛ جولة جديدة ستحل محلها",
   "save.run_unavailable": "الحفظ غير متاح؛ التقدم في الذاكرة فقط",
   "save.run_retrying": "تعذر حفظ الجولة؛ جارٍ إعادة المحاولة",
   "save.records_retrying": "تعذر حفظ السجلات؛ جارٍ إعادة المحاولة",
@@ -89,7 +89,7 @@
   "reward.choose_relic": "اختر أثراً",
   "reward.skip_rest": "تخطي الباقي",
   "reward.potions_full": "خانات الشاشات ممتلئة",
-  "reward.rings": "{amount} حلقات",
+  "reward.rings": "{amount, plural, zero {# حلقة} one {حلقة واحدة} two {حلقتان} few {# حلقات} many {# حلقة} other {# حلقة}}",
   "reward.add_card": "أضف بطاقة لمجموعتك",
   "reward.boss_relic": "اختر أثر الزعيم",
   "rest.title": "عمود النجمة",
@@ -117,7 +117,7 @@
   "shop.remove_card": "إزالة بطاقة: {price}",
   "shop.greeting.0": "هسس! تعال هنا! لا تخبر روبوتنيك، اتفقنا؟!",
   "shop.greeting.1": "حلقات مقابل عتاد، وعتاد مقابل حلقات. صفقة عادلة!",
-  "shop.greeting.2": "روبوتنيك لا يدفع للعمل الإضافي. أنت تفعل!",
+  "shop.greeting.2": "روبوتنيك لا يدفع أجر العمل الإضافي. أما أنت فتدفع!",
   "shop.thanks.0": "سررت بالتعامل معك!",
   "shop.thanks.1": "لا تخبر روبوتنيك، اتفقنا؟!",
   "shop.thanks.2": "تشينغ! حلقات، حلقات، حلقات!",
@@ -146,7 +146,7 @@
   "combat.popup.blocked": "صُدّ",
   "combat.popup.negated": "أُبطل",
   "combat.popup.power": "{delta} {name}",
-  "combat.popup.rings": "+{amount} حلقات",
+  "combat.popup.rings": "+{amount, plural, zero {# حلقة} one {# حلقة} two {# حلقة} few {# حلقات} many {# حلقة} other {# حلقة}}",
   "combat.msg.big_arm_grab": "بيغ آرم يمسك بك!",
   "combat.msg.mecha_emerald": "ميكا سونيك يستولي على الزمردة الرئيسية!",
   "combat.error.not_your_turn": "ليس دورك.",
@@ -263,8 +263,8 @@
   "keyword.Weak.tip": "يسبب ضرراً أقل بـ 25% بالهجمات. ينقص كل دور.",
   "keyword.Frail.name": "هش",
   "keyword.Frail.tip": "يكسب دفاعاً أقل بـ 25% من البطاقات. ينقص كل دور.",
-  "keyword.Artifact.name": "أثر",
-  "keyword.Artifact.tip": "يبطل التأثير السلبي التالي، واحداً لكل نقطة.",
+  "keyword.Artifact.name": "تميمة",
+  "keyword.Artifact.tip": "تبطل التأثير السلبي التالي، واحداً لكل نقطة.",
   "keyword.Intangible.name": "غير ملموس",
   "keyword.Intangible.tip": "يخفض كل الضرر المتلقى إلى 1 حتى بداية الدور القادم.",
   "start.zone_banner": "منطقة {zone}",
@@ -293,7 +293,7 @@
   "start.detail.upgrade_one": "رقِّ بطاقة.",
   "start.detail.transform_one": "حوّل بطاقة.",
   "start.detail.common_relic": "احصل على أثر شائع عشوائي.",
-  "start.detail.potions": "احصل على {count} شاشات عشوائية.",
+  "start.detail.potions": "احصل على {count, plural, zero {# شاشة عشوائية} one {شاشة عشوائية} two {شاشتين عشوائيتين} few {# شاشات عشوائية} many {# شاشة عشوائية} other {# شاشة عشوائية}}.",
   "start.detail.heal": "اشفِ {amount} صحة.",
   "start.detail.trade_parts": "اخسر أثر البداية. احصل على أثر زعيم عشوائي.",
   "start.reward.remove_two": "أزل بطاقتين.",
@@ -301,7 +301,7 @@
   "start.reward.rare_card": "اختر بطاقة نادرة.",
   "start.reward.rare_relic": "احصل على أثر نادر عشوائي.",
   "start.reward.rings": "اكسب {amount} حلقة.",
-  "start.cost.max_hp": "اخسر {amount} أقصى صحة.",
+  "start.cost.max_hp": "اخسر {amount} من أقصى صحتك.",
   "start.cost.rings": "اخسر كل الحلقات.",
   "start.cost.curse": "احصل على لعنة.",
   "start.cost.curse_named": "احصل على لعنة ({card}).",
@@ -340,7 +340,7 @@
   "card.curse.sprained_ankle.name": "التواء كاحل",
   "card.curse.sprained_ankle.text": "آه.",
   "card.curse.robotniks_laugh.name": "ضحكة روبوتنيك",
-  "card.curse.robotniks_laugh.text": "ما دامت بيدك، اخسر 1 صحة عند لعب أي بطاقة.",
+  "card.curse.robotniks_laugh.text": "ما دامت بيدك، اخسر 1 صحة كلما لعبت بطاقة.",
   "card.curse.self_doubt.name": "شك بالنفس",
   "card.curse.self_doubt.text": "نهاية دورك، اكسب 1 *ضعيف*.",
   "card.curse.rust.name": "صدأ",
@@ -356,16 +356,16 @@
   "card.colorless.blue_shield.name": "درع أزرق",
   "card.colorless.blue_shield.text": "اكسب {block} دفاع.",
   "card.colorless.super_ring.name": "حلقة خارقة",
-  "card.colorless.super_ring.text": "اكسب {magic} *أثر*.",
+  "card.colorless.super_ring.text": "اكسب {magic} *تميمة*.",
   "card.colorless.spring_trap.name": "فخ النابض",
   "card.colorless.spring_trap.text": "يفقد العدو {magic} *قوة* هذا الدور.",
   "card.colorless.ring_heist.name": "سرقة الحلقات",
-  "card.colorless.ring_heist.text": "ألحق {damage} ضرر. إن قتلت غير تابع، اكسب {magic} حلقة.",
+  "card.colorless.ring_heist.text": "ألحق {damage} ضرر. إن قتلت عدواً غير تابع، اكسب {magic} حلقة.",
   "card.colorless.invincibility.name": "مناعة مطلقة",
   "card.colorless.invincibility.text": "اكسب 1 *غير ملموس*.",
   "card.colorless.master_plan.name": "خطة محكمة",
   "card.colorless.master_plan.text": "اسحب {magic, plural, zero {# بطاقة} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}.",
-  "card.colorless.chili_dog_combo.name": "وجبة هوت دوغ",
+  "card.colorless.chili_dog_combo.name": "وجبة تشيلي دوغ",
   "card.colorless.chili_dog_combo.text": "اشفِ {magic} صحة.",
   "card.colorless.banana_peel.name": "قشرة موز",
   "card.colorless.banana_peel.text": "طبّق {magic} *مكشوف*.",
@@ -422,13 +422,13 @@
   "card.sonic.bubble_bounce.name": "ارتداد الفقاعة",
   "card.sonic.bubble_bounce.text": "ألحق {damage} ضرر. اكسب دفاعاً بقدر ما خسره العدو من صحة.",
   "card.sonic.peel_out.name": "انطلاقة خارقة",
-  "card.sonic.peel_out.text": "كلما استُنفدت بطاقة، اكسب {magic} دفاع.",
+  "card.sonic.peel_out.text": "كلما *استُنفدت* بطاقة، اكسب {magic} دفاع.",
   "card.sonic.gotta_juice.name": "انطلق بأقصى سرعة!",
-  "card.sonic.gotta_juice.text": "كلما استُنفدت بطاقة، اسحب بطاقة.",
+  "card.sonic.gotta_juice.text": "كلما *استُنفدت* بطاقة، اسحب بطاقة.",
   "card.sonic.way_past_cool.name": "رائع للغاية",
   "card.sonic.way_past_cool.text": "اكسب 1 *تركيز*.",
   "card.sonic.skid_turn.name": "انعطاف حاد",
-  "card.sonic.skid_turn.text": "*استنفاد* كل غير الهجمات بيدك. اكسب {block} دفاع لكل منها.",
+  "card.sonic.skid_turn.text": "*استنفاد* كل بطاقة غير هجومية بيدك. اكسب {block} دفاع لكل منها.",
   "card.sonic.spindash_charge.name": "شحن الدوران",
   "card.sonic.spindash_charge.text": "بطاقة *كومبو* التالية هذا الدور تتكرر {magic} مرات إضافية.",
   "card.sonic.super_peel_out.name": "انطلاقة فائقة",
@@ -442,7 +442,7 @@
   "card.sonic.blue_tornado.name": "الإعصار الأزرق",
   "card.sonic.blue_tornado.text": "أزل كل دفاع العدو. ألحق {damage} ضرر.",
   "card.sonic.rapid_fire.name": "إطلاق سريع",
-  "card.sonic.rapid_fire.text": "ألحق {damage} ضرر لعدو عشوائي لكل بطاقة *استنفاد* (مرة على الأقل).",
+  "card.sonic.rapid_fire.text": "ألحق {damage} ضرر لعدو عشوائي لكل بطاقة *استُنفدت* هذا القتال (مرة على الأقل).",
   "card.sonic.dodge_roll.name": "تدحرج مراوغ",
   "card.sonic.dodge_roll.text": "*كومبو* {combo}: اكسب {block} دفاع. اسحب بطاقة.",
   "card.sonic.super_sonic.name": "سوبر سونيك",
@@ -460,7 +460,7 @@
   "card.sonic.comeback.name": "عودة قوية",
   "card.sonic.comeback.text": "أعد بطاقة من المستنفدة إلى يدك.",
   "card.sonic.boost_mode.name": "وضع التعزيز",
-  "card.sonic.boost_mode.text": "المهارات تكلّف 0. كل مهارة تلعبها تُستنفد (*استنفاد*).",
+  "card.sonic.boost_mode.text": "المهارات تكلّف 0. كلما لعبت مهارة، *تُستنفد*.",
   "card.sonic.sharp_eye.name": "عين ثاقبة",
   "card.sonic.sharp_eye.text": "الأعداء *مكشوف* يتلقون 75% ضرراً إضافياً بدلاً من 50%.",
   "card.tails.tail_swipe.name": "ضربة الذيل",
@@ -474,10 +474,10 @@
   "card.tails.ring_bomb.name": "قنبلة حلقات",
   "card.tails.ring_bomb.text": "ألحق {damage} ضرر.",
   "card.tails.bomb_bag.name": "حقيبة القنابل",
-  "card.tails.bomb_bag.text": "أضف {magic, plural, zero {# *قنبلة حلقات*} one {*قنبلة حلقات* واحدة} two {قنبلتي *قنبلة حلقات*} few {# *قنابل حلقات*} many {# *قنبلة حلقات*} other {# *قنبلة حلقات*}} إلى يدك.",
+  "card.tails.bomb_bag.text": "أضف {magic, plural, one {*قنبلة حلقات* واحدة} other {*{magic, plural, zero {# قنبلة حلقات} one {قنبلة حلقات} two {قنبلتي حلقات} few {# قنابل حلقات} many {# قنبلة حلقات} other {# قنبلة حلقات}}*}} إلى يدك.",
   "card.tails.dummy_ring.name": "حلقة وهمية",
-  "card.tails.dummy_ring.text": "اكسب {block} دفاع. أضف {magic, plural, zero {# *قنبلة حلقات*} one {*قنبلة حلقات* واحدة} two {قنبلتي *قنبلة حلقات*} few {# *قنابل حلقات*} many {# *قنبلة حلقات*} other {# *قنبلة حلقات*}} إلى يدك.",
-  "card.tails.wrench_throw.name": "رمية المفتاح",
+  "card.tails.dummy_ring.text": "اكسب {block} دفاع. أضف {magic, plural, one {*قنبلة حلقات* واحدة} other {*{magic, plural, zero {# قنبلة حلقات} one {قنبلة حلقات} two {قنبلتي حلقات} few {# قنابل حلقات} many {# قنبلة حلقات} other {# قنبلة حلقات}}*}} إلى يدك.",
+  "card.tails.wrench_throw.name": "رمية مفتاح الربط",
   "card.tails.wrench_throw.text": "ألحق {damage} ضرر. اسحب بطاقة وارمِ بطاقة.",
   "card.tails.twin_tail_strike.name": "ضربة الذيلين",
   "card.tails.twin_tail_strike.text": "ألحق {damage} ضرر. اسحب بطاقة.",
@@ -546,12 +546,12 @@
   "card.tails.workbench.name": "طاولة العمل",
   "card.tails.workbench.text": "بداية دورك، اسحب بطاقة وارمِ بطاقة.",
   "card.tails.bomb_barrage.name": "وابل القنابل",
-  "card.tails.bomb_barrage.text": "ارمِ يدك. أضف *قنبلة حلقات* لكل بطاقة مرمية.",
-  "card.tails.bomb_barrage.text_up": "ارمِ يدك. أضف *قنبلة حلقات+* لكل بطاقة مرمية.",
+  "card.tails.bomb_barrage.text": "ارمِ يدك. أضف *قنبلة حلقات* إلى يدك لكل بطاقة مرمية.",
+  "card.tails.bomb_barrage.text_up": "ارمِ يدك. أضف *قنبلة حلقات+* إلى يدك لكل بطاقة مرمية.",
   "card.tails.proton_bomb.name": "قنبلة بروتون",
   "card.tails.proton_bomb.text": "ألحق {damage} ضرر لجميع الأعداء.",
   "card.tails.cyclone_volley.name": "وابل الإعصار",
-  "card.tails.cyclone_volley.text": "ألحق {damage} ضرر. ارمِ كل غير الهجمات بيدك.",
+  "card.tails.cyclone_volley.text": "ألحق {damage} ضرر. ارمِ كل بطاقة غير هجومية بيدك.",
   "card.tails.lock_on.name": "إقفال الهدف",
   "card.tails.lock_on.text": "الدور القادم، هجماتك تلحق ضرراً مضاعفاً.",
   "card.tails.system_hack.name": "اختراق النظام",
@@ -585,7 +585,7 @@
   "card.knuckles.wild_swing.text": "ألحق {damage} ضرر. اخلط *انبعاج* بكومة السحب.",
   "card.knuckles.signature_punch.name": "اللكمة المميزة",
   "card.knuckles.signature_punch.text": "ألحق {damage} ضرر (+{magic} لكل بطاقة تحتوي \"لكمة\").",
-  "card.knuckles.jab.name": "لكمة سريعة",
+  "card.knuckles.jab.name": "ضربة خاطفة",
   "card.knuckles.jab.text": "ألحق {damage} ضرر. اسحب {magic, plural, zero {# بطاقة} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}.",
   "card.knuckles.knuckle_crack.name": "طقطقة المفاصل",
   "card.knuckles.knuckle_crack.text": "اكسب {magic} *قوة*. نهاية دورك اخسر {magic} *قوة*.",
@@ -598,7 +598,7 @@
   "card.knuckles.wall_climb.text": "اكسب {block} دفاع. ضع بطاقة من الرمي أعلى السحب.",
   "card.knuckles.treasure_hunt.name": "البحث عن الكنز",
   "card.knuckles.treasure_hunt.text": "أضف بطاقة من كومة السحب إلى يدك.",
-  "card.knuckles.spiral_upper.name": "لكمة لولبية",
+  "card.knuckles.spiral_upper.name": "ضربة لولبية صاعدة",
   "card.knuckles.spiral_upper.text": "ألحق {damage} ضرر. طبّق {magic} *ضعيف* و{magic} *مكشوف*.",
   "card.knuckles.bare_knuckle.name": "قبضة عارية",
   "card.knuckles.bare_knuckle.text": "اخسر 2 صحة. ألحق {damage} ضرر.",
@@ -613,7 +613,7 @@
   "card.knuckles.tough_it_out.name": "تحمّل الألم",
   "card.knuckles.tough_it_out.text": "اخسر 3 صحة. اكسب {magic} طاقة.",
   "card.knuckles.spiked_knuckles.name": "قبضات شائكة",
-  "card.knuckles.spiked_knuckles.text": "اكسب {block} دفاع. عند تعرضك لهجوم هذا الدور، ردّ {magic} ضرر.",
+  "card.knuckles.spiked_knuckles.text": "اكسب {block} دفاع. كلما هوجمت هذا الدور، ردّ {magic} ضرر.",
   "card.knuckles.dig_in.name": "تثبّت",
   "card.knuckles.dig_in.text": "ضاعف دفاعك.",
   "card.knuckles.take_the_hit.name": "تلقَّ الضربة",
@@ -637,7 +637,7 @@
   "card.knuckles.maximum_heat.name": "حرارة قصوى",
   "card.knuckles.maximum_heat.text": "ألحق {damage} ضرر.",
   "card.knuckles.hunters_trophy.name": "غنيمة الصياد",
-  "card.knuckles.hunters_trophy.text": "ألحق {damage} ضرر. إن قتلت غير تابع: +{magic} أقصى صحة.",
+  "card.knuckles.hunters_trophy.text": "ألحق {damage} ضرر. إن قتلت عدواً غير تابع: أقصى صحة +{magic}.",
   "card.knuckles.ancestral_fury.name": "غضب الأسلاف",
   "card.knuckles.ancestral_fury.text": "ألحق {damage} ضرر لجميع الأعداء. اشفِ بقدر الضرر غير المصدود.",
   "card.knuckles.eternal_vigil.name": "يقظة أبدية",
@@ -665,8 +665,8 @@
   "relic.relic.emerald_idol.desc": "يسقط الأعداء حلقات أكثر بـ 25%.",
   "relic.relic.emerald_idol.flavor": "أُخذ من المذبح في الأنقاض. ولم تتقبل الأنقاض ذلك بلطف.",
   "relic.relic.mushroom_cap.name": "قبعة الفطر",
-  "relic.relic.mushroom_cap.desc": "بداية كل قتال، اكسب 1 *أثر*.",
-  "relic.relic.mushroom_cap.flavor": "مرنة. تفوح منها رائحة تل الفطر.",
+  "relic.relic.mushroom_cap.desc": "بداية كل قتال، اكسب 1 *تميمة*.",
+  "relic.relic.mushroom_cap.flavor": "مرنة. تنبعث منها رائحة خفيفة من تل الفطر.",
   "relic.relic.ancient_tablet.name": "لوح قديم",
   "relic.relic.ancient_tablet.desc": "بداية كل قتال، أضف بطاقة قدرة عشوائية ليدك. تكلّف 0 هذا الدور.",
   "relic.relic.ancient_tablet.flavor": "نقوش إكيدنا لقوة أقدم من الجزيرة.",
@@ -721,7 +721,7 @@
   "relic.relic.spin_fan.desc": "كلما لعبت 3 هجمات في دور واحد، اكسب 4 دفاع.",
   "relic.relic.flicky_rescue.name": "إنقاذ فليكي",
   "relic.relic.flicky_rescue.desc": "كلما دُمّر عدو: +1 طاقة واسحب بطاقة. يحلق طائر فليكي حراً.",
-  "relic.relic.chili_dog_stand.name": "كشك الهوت دوغ",
+  "relic.relic.chili_dog_stand.name": "كشك التشيلي دوغ",
   "relic.relic.chili_dog_stand.desc": "إن كانت صحتك 50% أو أقل نهاية القتال، اشفِ 12 صحة.",
   "relic.relic.turbo_ring.name": "حلقة التوربو",
   "relic.relic.turbo_ring.desc": "بداية دورك الثاني، اكسب 14 دفاع.",
@@ -739,7 +739,7 @@
   "relic.relic.metal_plating.desc": "كلما كنت ستخسر صحة، اخسر 1 أقل.",
   "relic.relic.tornado_wheel.name": "عجلة تورنادو",
   "relic.relic.tornado_wheel.desc": "بداية دورك الثالث، اكسب 18 دفاع.",
-  "relic.relic.shovel_claw.name": "مخلب الحفر",
+  "relic.relic.shovel_claw.name": "مخلب المجرفة",
   "relic.relic.shovel_claw.desc": "يمكنك الحفر عند أعمدة النجمة للحصول على أثر عشوائي.",
   "relic.relic.thermos.name": "حافظة حرارة",
   "relic.relic.thermos.desc": "يتم الآن الاحتفاظ بالطاقة بين الأدوار.",
@@ -769,7 +769,7 @@
   "relic.relic.spare_parts_bin.desc": "كلما استنفدت بطاقة، أضف بطاقة عشوائية من لونك إلى يدك.",
   "potion.potion.blue_shield.name": "شاشة الدرع الأزرق",
   "potion.potion.blue_shield.desc": "اكسب {potency} دفاع.",
-  "potion.potion.fire_shield.name": "شاشة درع النار",
+  "potion.potion.fire_shield.name": "شاشة درع اللهب",
   "potion.potion.fire_shield.desc": "ألحق {potency} ضرر لجميع الأعداء.",
   "potion.potion.lightning_shield.name": "شاشة درع البرق",
   "potion.potion.lightning_shield.desc": "ألحق {potency} ضرر.",
@@ -790,9 +790,9 @@
   "potion.potion.health_monitor.name": "شاشة الصحة",
   "potion.potion.health_monitor.desc": "اشفِ {potency}% من أقصى صحتك.",
   "potion.potion.energy_capsule.name": "شاشة كبسولة الطاقة",
-  "potion.potion.energy_capsule.desc": "اكسب {potency} أقصى صحة.",
+  "potion.potion.energy_capsule.desc": "أقصى صحة +{potency}.",
   "potion.potion.super_ring.name": "شاشة الحلقة الخارقة",
-  "potion.potion.super_ring.desc": "اكسب {potency} أثر.",
+  "potion.potion.super_ring.desc": "اكسب {potency} تميمة.",
   "potion.potion.invincibility.name": "شاشة المناعة",
   "potion.potion.invincibility.desc": "اكسب {potency} غير ملموس.",
   "potion.potion.extra_life.name": "شاشة حياة إضافية",
@@ -811,8 +811,8 @@
   "power.Weak.desc": "يلحق ضرراً أقل بـ 25% بالهجمات لـ {turns, plural, zero {# دور} one {دور واحد} two {دورين} few {# أدوار} many {# دوراً} other {# دور}}.",
   "power.Frail.name": "هش",
   "power.Frail.desc": "يكسب دفاعاً أقل بـ 25% من البطاقات لـ {turns, plural, zero {# دور} one {دور واحد} two {دورين} few {# أدوار} many {# دوراً} other {# دور}}.",
-  "power.Artifact.name": "أثر",
-  "power.Artifact.desc": "يبطل {amount, plural, zero {# تأثير سلبي} one {التأثير السلبي التالي} two {التأثيرين السلبيين التاليين} few {التأثيرات السلبية الـ # التالية} many {# تأثيراً سلبياً تالياً} other {# تأثير سلبي تالٍ}}.",
+  "power.Artifact.name": "تميمة",
+  "power.Artifact.desc": "تبطل {amount, plural, zero {# تأثير سلبي} one {التأثير السلبي التالي} two {التأثيرين السلبيين التاليين} few {التأثيرات السلبية الـ # التالية} many {# تأثيراً سلبياً تالياً} other {# تأثير سلبي تالٍ}}.",
   "power.Thorns.name": "أشواك",
   "power.Thorns.desc": "عند تعرضه لهجوم، يرد {amount} ضرر.",
   "power.Metallicize.name": "تمعدن",
@@ -825,7 +825,7 @@
   "power.Intangible.desc": "يخفض كل الضرر المتلقى إلى 1 حتى بداية دوره القادم.",
   "power.Barricade.name": "متراس",
   "power.Barricade.desc": "لا يزول الدفاع في بداية الدور.",
-  "power.Ritual.name": "طقس",
+  "power.Ritual.name": "طقوس",
   "power.Ritual.desc": "نهاية دوره، يكسب {amount} قوة.",
   "power.Energized.name": "مشحون",
   "power.Energized.desc": "اكسب {amount} طاقة في الدور القادم.",
@@ -1024,7 +1024,7 @@
   "move.aiz.caterkiller_sr.siphon": "امتصاص",
   "move.aiz.fire_breath.ignite": "إشعال",
   "move.aiz.fire_breath.scorch": "حرق",
-  "move.aiz.fire_breath.charge": "شحنة لهب",
+  "move.aiz.fire_breath.charge": "اندفاع ملتهب",
   "move.aiz.fire_breath.stoke": "إذكاء الفرن",
   "move.aiz.fire_breath.inferno": "جحيم",
   "move.aiz.fire_breath.firestorm": "عاصفة نار",
@@ -1116,7 +1116,7 @@
   "move.ssz.mecha_sonic.charge": "شحن",
   "move.ssz.mecha_sonic.transform": "الزمردة الرئيسية",
   "move.ssz.mecha_sonic.super_homing": "توجيه خارق",
-  "move.ssz.mecha_sonic.super_spin": "اندفاع خارق",
+  "move.ssz.mecha_sonic.super_spin": "اندفاع دوراني خارق",
   "move.ssz.mecha_sonic.glare": "نظرة الفوضى",
   "event.event.giant_ring.title": "الحلقة العملاقة",
   "event.event.starpost_medic.title": "المسعف المتجول",
@@ -1126,7 +1126,7 @@
   "event.event.hidden_palace_mural.title": "جدارية القصر الخفي",
   "event.event.badnik_scrapyard.title": "خردة البادنيك",
   "event.event.strange_mushrooms.title": "فطر غريب",
-  "event.event.ring_shrine.title": "ضريح الحلقات",
+  "event.event.ring_shrine.title": "مزار الحلقات",
   "event.event.workbench.title": "طاولة عمل مهجورة",
   "event.event.waterfall.title": "شلال التطهير",
   "event.event.special_stage.title": "بوابة المرحلة الخاصة",
@@ -1145,7 +1145,7 @@
   "event.requires_rings": "يتطلب {cost} حلقة.",
   "event.lose_hp": "اخسر {amount} صحة.",
   "event.take_damage": "تلقَّ {amount} ضرر.",
-  "event.lose_max_hp": "اخسر {amount} أقصى صحة.",
+  "event.lose_max_hp": "اخسر {amount} من أقصى صحتك.",
   "event.giant_ring.intro": "تطفو حلقة عملاقة في الهواء، تدور ببطء وتطن بقوة زمردات الفوضى. شيء ما يلمع على الجانب الآخر.",
   "event.giant_ring.opt.jump": "اقفز بداخلها",
   "event.giant_ring.opt.jump.detail": "اخسر 8 صحة. احصل على أثر عشوائي.",
@@ -1184,7 +1184,7 @@
   "event.slot_machine.result.tails": "تيلز! تيلز! تيلز! دفق من الحلقات يشفيك تماماً.",
   "event.slot_machine.result.robotnik": "روبوتنيك! روبوتنيك! روبوتنيك! تبتلع الآلة حلقاتك وتبصق <r>لعنة</r>.",
   "event.slot_machine.result.knuckles": "ناكلز! ناكلز! ناكلز! يُلكم شيء من مجموعتك ويُزال منها.",
-  "event.slot_machine.result.bar": "بار! بار! بار! تسقط كرة شائكة على قدمك. اخسر {amount} صحة.",
+  "event.slot_machine.result.bar": "بار! بار! بار! تسقط كرة شائكة من الآلة على قدمك. اخسر {amount} صحة.",
   "event.emerald_altar.intro": "في أعماق الأنقاض، يستقر تمثال أخضر على قاعدة حجرية. الأرضية حوله مهترئة بشكل مريب.",
   "event.emerald_altar.opt.take": "أخذ",
   "event.emerald_altar.opt.take.detail": "احصل على <g>{relic}</g>.",
@@ -1233,22 +1233,22 @@
   "event.strange_mushrooms.opt.eat": "أكل",
   "event.strange_mushrooms.opt.eat.detail": "اشفِ {amount} صحة. تصاب بـ <r>لعنة</r>: {card}.",
   "event.strange_mushrooms.eating": "تكسر قطعة من الفطر وتقضمها...",
-  "event.strange_mushrooms.eaten": "لذيذ. لكن ساقيك تشعران بغرابة.",
-  "event.ring_shrine.intro": "ضريح من الحلقات الذهبية في ركن هادئ. وعاء القرابين يفيض بالحلقات.",
+  "event.strange_mushrooms.eaten": "لذيذ. لكنك تشعر بشيء غريب في ساقيك.",
+  "event.ring_shrine.intro": "مزار من الحلقات الذهبية في ركن هادئ. وعاء القرابين يفيض بالحلقات.",
   "event.ring_shrine.opt.pray": "تضرّع",
   "event.ring_shrine.opt.pray.detail": "اكسب 100 حلقة.",
-  "event.ring_shrine.praying": "تحني رأسك أمام الضريح...",
+  "event.ring_shrine.praying": "تحني رأسك أمام المزار...",
   "event.ring_shrine.prayed": "تتدحرج حفنة من الحلقات إلى يديك.",
   "event.ring_shrine.opt.desecrate": "نهب",
   "event.ring_shrine.opt.desecrate.detail": "اكسب 275 حلقة. تصاب بـ <r>لعنة</r>: {card}.",
-  "event.ring_shrine.desecrating": "تمد يدك في الوعاء وتجرف كل حلقة أخيرة...",
+  "event.ring_shrine.desecrating": "تمد يدك في الوعاء وتغرف الحلقات كلها حتى آخر واحدة...",
   "event.ring_shrine.desecrated": "تفرغ الوعاء كله. في مكان ما، تبدأ الحلقات بالانزلاق من بين أصابعك.",
   "event.workbench.intro": "ترك أحدهم طاولة عمل هنا بأدوات مرتبة. تقول ملاحظة: سأعود بعد 5 دقائق. -ت.",
   "event.workbench.intro_tails": "طاولة عملك الخاصة! لا بد أنك نسيتها هنا المرة الماضية. الأدوات في مكانها تماماً.",
   "event.workbench.opt.tinker": "تعديل",
   "event.workbench.opt.tinker.detail": "رقِّ بطاقة.",
   "event.workbench.working": "تستعير الأدوات. يتطاير الشرر.",
-  "event.workbench.working_tails": "تلتقط مفتاحك وتبدأ العمل.",
+  "event.workbench.working_tails": "تلتقط مفتاح الربط وتبدأ العمل.",
   "event.workbench.done": "كالجديدة. بل أفضل.",
   "event.waterfall.intro": "شلال صافٍ ينهمر بجانب الطريق بنقاء متلألئ. تحته تشعر أنك تستطيع غسل شيء للأبد.",
   "event.waterfall.opt.wash": "غسل",
@@ -1281,8 +1281,8 @@
   "event.flicky_campfire.result.basic": "تبدو طيور فليكي محبطة بأدب.",
   "event.flicky_campfire.result.common": "تطقطق النار بسعادة. اشفِ 5 صحة.",
   "event.flicky_campfire.result.uncommon": "تزأر النار. تغني طيور فليكي وتُشفى تماماً.",
-  "event.flicky_campfire.result.rare": "تتحول النار إلى ذهب. تكسب 10 أقصى صحة وتُشفى تماماً.",
-  "event.archive_terminal.intro": "محطة في أرشيف القاعدة لا تزال تعمل. تمر ملفات روبوتنيك: خطط ومخططات ونصائح كثيرة للعناية بالشارب.",
+  "event.flicky_campfire.result.rare": "تتحول النار إلى ذهب. تزيد أقصى صحتك بـ 10 وتُشفى تماماً.",
+  "event.archive_terminal.intro": "محطة طرفية في أرشيف القاعدة لا تزال تعمل. تمر ملفات روبوتنيك: خطط ومخططات ونصائح كثيرة للعناية بالشارب.",
   "event.archive_terminal.opt.read": "قراءة",
   "event.archive_terminal.opt.read.detail": "اختر 1 من 20 بطاقة لإضافتها لمجموعتك.",
   "event.archive_terminal.downloading": "بدأ تنزيل الملف...",
@@ -1336,7 +1336,7 @@
   "event.echidna_tablets.stopped": "تنتزع عينيك بعيداً.",
   "event.robotnik_offer.intro": "يصدر صوت روبوتنيك من مكبر صوت. \"لِمَ العناء؟ دعني أطورك. أذرع معدنية! بلا آلام عضلات! ومع ضمان معقول جداً.\"",
   "event.robotnik_offer.opt.accept": "قبول",
-  "event.robotnik_offer.opt.accept.detail": "اخسر {amount} أقصى صحة. استبدل كل الهجمات الأساسية بـ 5 <g>{card}</g>.",
+  "event.robotnik_offer.opt.accept.detail": "اخسر {amount} من أقصى صحتك. استبدل كل الهجمات الأساسية بـ 5 <g>{card}</g>.",
   "event.robotnik_offer.accepting": "\"ابقَ ثابتاً! لن يؤلمك إطلاقاً.\" تندفع ذراعان معدنيتان...",
   "event.robotnik_offer.accepted": "\"ممتاز! عد لاحقاً لإكمال بقية الإجراء.\"",
   "event.robotnik_offer.opt.refuse": "رفض",
@@ -1351,8 +1351,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8272cdf1900c0e8fa7c8c2d884c11471ed80777493f98471af1138bfb4e2f4f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1673,15 +1673,15 @@
   },
   "@save.profile_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e27d523bec955e49602f6e5226d5b24e04d5c2b0aa4fe31891e46ff109f473ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.run_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "962f7a5332ebe3c0200da0ff249882f7214827b29d0f6aca21ebd577c09a1249",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1932,8 +1932,8 @@
   },
   "@reward.rings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "157826e623beaf318260ae0334b2db40be72974662d564b1cad9f074c4b393a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2128,8 +2128,8 @@
   },
   "@shop.greeting.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9934483140089fbb3edc4c83b59f8cb515fc8d42cdb26c1f9e136c608781105f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2331,8 +2331,8 @@
   },
   "@combat.popup.rings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "08b36f6622d98922fb771f3eaa18c7cd6a42ab4c48ec627ebcc59ec2d8fd8aaa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3150,15 +3150,15 @@
   },
   "@keyword.Artifact.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c89473a43f6f5eacdca9c245ffec5e415e28f73f240c1a5020199f5c94bdec55",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@keyword.Artifact.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac8ea57913448904c7530723245bce93e042144aaf3292b2b5adde58012208d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3360,8 +3360,8 @@
   },
   "@start.detail.potions": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1c9969177c8687338c0b9536d2e6f0398f208c43bb4fc009a000f8210f043b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3416,8 +3416,8 @@
   },
   "@start.cost.max_hp": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3650d707e4dc20352593b43a99f4df2f97d825697ddd0b5e2b4a91141d99c79e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3689,8 +3689,8 @@
   },
   "@card.curse.robotniks_laugh.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fdbb984af4917ca0a5de7be15591498fdc66b11e213debf4a69bc7584007310c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3801,8 +3801,8 @@
   },
   "@card.colorless.super_ring.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9545c951aafd30d6d64e5f60ffdc296511fb719c9b8d8303f2e04e2e5ef18852",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3829,8 +3829,8 @@
   },
   "@card.colorless.ring_heist.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b79228a8a0318f916b8d666e600f2064b9659b41d65455925d5cfee16f4d03f4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3864,8 +3864,8 @@
   },
   "@card.colorless.chili_dog_combo.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "34da7d287206eb0e70d461add100b13cf5e8f91af652a57bcd713e92d19d74b0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4263,8 +4263,8 @@
   },
   "@card.sonic.peel_out.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f3e2f64a43a8a0a0ad4ddbea9eae69400dc8b81299d71698794f0cadf0b9402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4277,8 +4277,8 @@
   },
   "@card.sonic.gotta_juice.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4853320361c0d0e2ba0e221ff392fb0f2c12685613f5825e83639c28aaddd611",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4305,8 +4305,8 @@
   },
   "@card.sonic.skid_turn.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ef1c66401049e43aeb375ae02d46773c69cc96fcdc6bc67d67737e0795aa41cb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4403,8 +4403,8 @@
   },
   "@card.sonic.rapid_fire.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53e66c83d22d4082c53dd75ff470f0c01b77ec59cec834422346025601b72a00",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4529,8 +4529,8 @@
   },
   "@card.sonic.boost_mode.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21450dd60303516ef339d396189a681805f4e35a4d056e05edb67e122a889d16",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4627,8 +4627,8 @@
   },
   "@card.tails.bomb_bag.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "91bdd6e340bb9d8dc11acdb3132f4573de820a3f823d945d35c6ae238a49eed0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4641,15 +4641,15 @@
   },
   "@card.tails.dummy_ring.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72c2d7ee310ef5b811fea94f5099a71918abefee1cc5dc9be1a34726a1dd0250",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.wrench_throw.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "457eee2214964de6abde1c35215cbfdae514da68376480be194956a631188bb5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5131,15 +5131,15 @@
   },
   "@card.tails.bomb_barrage.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e30bde67c6d30417716b8dbe0d39f26a3804824c13140a72808d8792b75ce84d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.bomb_barrage.text_up": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "402ffa0a8fb93f6d53d8ee0b67d33e50d6825806dca15229fab0558c96148aab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5166,8 +5166,8 @@
   },
   "@card.tails.cyclone_volley.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "827d96f65153d4771ac9da3590a70f7a0577e9f3e29d930ca38c864ffd0cb0cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5404,8 +5404,8 @@
   },
   "@card.knuckles.jab.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f29c596c385c17ad43a0c1afd3dbd5030f9aa13a83320d1263816c76dd79f904",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5495,8 +5495,8 @@
   },
   "@card.knuckles.spiral_upper.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8607108978f027b1b43cdca6c86052456b55d25e8258ed38c105f8f3a1e4503",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5600,8 +5600,8 @@
   },
   "@card.knuckles.spiked_knuckles.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9c6e89b4b13c4b9c9ce8d388c074aee1c45e0c518f867418410229acda933a61",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5768,8 +5768,8 @@
   },
   "@card.knuckles.hunters_trophy.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4a5d0a85dce3f2a633b50d4b4dc44b280d6e574a764fe4731d97e1f90271152",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5964,15 +5964,15 @@
   },
   "@relic.relic.mushroom_cap.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6239ccc7ee09a33daaa9919e7efa91a0d60ee3bf973a3f0a6627faa5ed83e177",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.mushroom_cap.flavor": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1df0d89374f72a2740ca46759349989335eff87580f7d2b4ccc38fcca72e11c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6356,8 +6356,8 @@
   },
   "@relic.relic.chili_dog_stand.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d926ea7f3cfe3f668b17a6724053377c0ebec85e37a0c4d9eec0fd554d5e33cd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6482,8 +6482,8 @@
   },
   "@relic.relic.shovel_claw.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0baba25cdc14b06081bc180b6716ff77f7ae147601a036c16149f21da07fb72",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6692,8 +6692,8 @@
   },
   "@potion.potion.fire_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a0bce8910dbfd5617e6eaf7da8a4826e2dd1df8805fa55693ff9b47a4660b22f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6839,8 +6839,8 @@
   },
   "@potion.potion.energy_capsule.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b2a55c77e0bcf3cec6bb582c0649832214da7962d96802503ce35f047fe964ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6853,8 +6853,8 @@
   },
   "@potion.potion.super_ring.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1606a4e30c47d1c69b47fe1402d8f270f93c87cf1985a105bf2aa9af9412b310",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6986,15 +6986,15 @@
   },
   "@power.Artifact.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af0a72703bb7fffbe1c3fce8c612321fb453ec1d97c86e581ae773d6f6be33d0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@power.Artifact.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a12144ddbbf20e4f7dce92633b80a0c953e2a35d17fbd79a01c054b1ad78d71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7084,8 +7084,8 @@
   },
   "@power.Ritual.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "47afd16cfd44d5a92f440759827c3a907a5206fe73be8d79e31a80a3cade6456",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8477,8 +8477,8 @@
   },
   "@move.aiz.fire_breath.charge": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ee7e4d2849c01c97c6c869635b0fe91fbfb8739b8f6a6f2062ffd5d3ac4953bb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9121,8 +9121,8 @@
   },
   "@move.ssz.mecha_sonic.super_spin": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b3f40ec2363119de21ba42e561e5c997ad8ccf1f34e23c54d7f02aeaee4574f9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9191,8 +9191,8 @@
   },
   "@event.event.ring_shrine.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "35a39012a428d40b75c3a1915e4e0f98fed6cf89377e168436f145e5f42e4c43",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9324,8 +9324,8 @@
   },
   "@event.lose_max_hp": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "60521de557b95572da061f75b84a251f5ad2864ad3b12b2fb75fb423897c04ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9597,8 +9597,8 @@
   },
   "@event.slot_machine.result.bar": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17e457434b2feb6a61922214a8dc83c1091a6ca478af3d7937bce079fe337dd7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9940,15 +9940,15 @@
   },
   "@event.strange_mushrooms.eaten": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "da32f300fcd916eca2811c13e709349e663e5914a57e1ed60bfe7da7df248992",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.ring_shrine.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27a6649ee816eb3805bbed500020f75ec2601956e628e50fe376ea881332770b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9968,8 +9968,8 @@
   },
   "@event.ring_shrine.praying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30a8b37dbeab4b3c80e045c1a80e29a4a3011fd96d6b950a36a78ee097ffd3c1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9996,8 +9996,8 @@
   },
   "@event.ring_shrine.desecrating": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "69eba90f19addccb283fa0e47019c8efbe90f86734d2d08ffdbb5273163ec0e1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10045,8 +10045,8 @@
   },
   "@event.workbench.working_tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "407aa03a0f891bffdb6789da1a0e00d6e785bc1d23e891c0ee34376c1376009f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10276,15 +10276,15 @@
   },
   "@event.flicky_campfire.result.rare": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "31a26f7840faf88724c1a3fab52a7d3fb186e177e36f10fa9673fe84b8e3eb4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.archive_terminal.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46d489c46aa7dcab2fd13866b612ad7b22e9ce60dcd0c50b104648ba6877ab64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10661,8 +10661,8 @@
   },
   "@event.robotnik_offer.opt.accept.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c216c63efe57448631b4351204270e839d29b8fe5797a8f93224eeb3032b95e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

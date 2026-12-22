@@ -298,8 +298,9 @@ All player-visible mod text (menus, battles, skills, items, accessories, dungeon
 journal entries and story dialogue) reads from `src/main/resources/i18n/` through
 `ModMessages` in OpenGGF's selected language, covering all 19 OpenGGF locales. ROM title
 cards and lettering stay native to the loaded ROMs; strings using characters outside the
-bitmap font fall back to `SceneCanvas.text` with locale-aware line wrapping. Check or update
-the catalogs with:
+bitmap font fall back to `SceneCanvas.text` with locale-aware line wrapping. The Stageplay
+cutscenes speak English only, so every other language plays their written scenes instead.
+Check or update the catalogs with:
 
 ```bash
 python3 tools/i18n/catalogs.py --root examples/three-islands/src/main/resources/i18n status

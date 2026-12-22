@@ -6,8 +6,8 @@
     "en"
   ],
   "mod.name": "Sonic3K کیوس موڈ",
-  "mod.description": "اصل Sonic 3 & Knuckles پر 105 کیوس اثرات کا موڈ کیٹلاگ، جس میں ریکارڈ شدہ شیڈولنگ، ٹائٹل/پاز پول انتخاب اور اختیاری منی گیمز شامل ہیں۔",
-  "support.start_label": "کیوس شروع کریں / اصل ڈیٹا منتخب کریں",
+  "mod.description": "اصل Sonic 3 & Knuckles پر اس mod کا اپنا 105 کیوس اثرات کا کیٹلاگ، جس میں ریکارڈ شدہ شیڈولنگ، ٹائٹل/وقفہ مینو میں پول کا انتخاب اور اختیاری محدود منی گیمز شامل ہیں۔",
+  "support.start_label": "کیوس شروع کریں / اصل ڈیٹا سلیکٹ",
   "support.location_label": "S3K زون {zone} ایکٹ {act}",
   "category.all": "سب",
   "category.visual": "بصری",
@@ -19,8 +19,8 @@
   "prefs.error.unavailable": "ترتیبات دستیاب نہیں: {status}",
   "prefs.error.not_saved": "ترتیبات محفوظ نہیں ہوئیں: {result}",
   "chat.ring.0": "زبردست رنگز!",
-  "chat.ring.1": "رنگ مل گئی!",
-  "chat.ring.2": "+1 رنگ، چلو!",
+  "chat.ring.1": "رِنگ مل گیا!",
+  "chat.ring.2": "+1 رِنگ، چلو!",
   "chat.ring.3": "ابھی تو بہت امیر ہو",
   "chat.landing.0": "شاندار لینڈنگ!",
   "chat.landing.1": "لینڈنگ 10/10",
@@ -57,10 +57,10 @@
   "menu.home.clear_active": "فعال اثرات صاف کریں",
   "menu.home.restart_act": "ایکٹ دوبارہ شروع کریں",
   "menu.help.title.start_chaos": "{seconds, plural, one {ہر سیکنڈ نئے سرپرائز کے ساتھ Sonic 3 & Knuckles کھیلیں۔ آگے سیو سلیکٹ آئے گا۔} other {ہر # سیکنڈ بعد نئے سرپرائز کے ساتھ Sonic 3 & Knuckles کھیلیں۔ آگے سیو سلیکٹ آئے گا۔}}",
-  "menu.help.title.play_normally": "عام Sonic 3 & Knuckles۔ آپ بعد میں پاز مینو سے کیوس آن کر سکتے ہیں۔",
+  "menu.help.title.play_normally": "عام Sonic 3 & Knuckles۔ آپ بعد میں وقفے کے مینو سے کیوس آن کر سکتے ہیں۔",
   "menu.help.configure": "منتخب کریں کون سے اثرات آئیں، کتنی بار، کتنے ایک ساتھ اور کتنی دیر تک۔",
   "menu.help.title.reset": "30 سیکنڈ وقفہ، عام دورانیہ، بیک وقت 2 اور ڈیفالٹ اثرات بحال کرتا ہے۔",
-  "menu.help.title.return_hub": "یہ موڈ چھوڑ کر OpenGGF ہب پر واپس جائیں۔",
+  "menu.help.title.return_hub": "یہ mod چھوڑ کر OpenGGF ہب پر واپس جائیں۔",
   "menu.help.pause.resume": "واپس ایکشن میں۔ تبدیلیاں جاری رکھنے پر لاگو ہوں گی۔",
   "menu.help.pause.disable": "نئے اثرات روکتا ہے اور جاری اثرات ختم کرتا ہے۔",
   "menu.help.pause.enable": "{seconds, plural, one {دوبارہ اثرات شروع کریں: ہر سیکنڈ ایک نیا سرپرائز۔} other {دوبارہ اثرات شروع کریں: ہر # سیکنڈ بعد نیا سرپرائز۔}}",
@@ -72,8 +72,8 @@
   "menu.list.all_selected": "سب منتخب ہیں",
   "menu.list.selected": "منتخب",
   "menu.list.available": "دستیاب",
-  "menu.notice.title_back": "عام کھیل یا ہب پر واپسی منتخب کریں۔",
-  "menu.notice.pause_back": "ترتیبات لاگو کرنے کے لیے کھیل جاری رکھیں منتخب کریں۔",
+  "menu.notice.title_back": "\"عام کھیل کھیلیں\" یا \"ہب پر واپس جائیں\" منتخب کریں۔",
+  "menu.notice.pause_back": "ترتیبات لاگو کرنے کے لیے \"کھیل جاری رکھیں\" منتخب کریں۔",
   "menu.notice.added_one": "شامل کیا گیا: {effect}",
   "menu.notice.removed_one": "ہٹا دیا گیا: {effect}",
   "menu.notice.added_count": "{count, plural, one {# اثر شامل کیا گیا} other {# اثرات شامل کیے گئے}}",
@@ -82,27 +82,27 @@
   "menu.notice.enabled": "کیوس فعال ہو گیا۔ کھیلنے کے لیے جاری رکھیں۔",
   "menu.notice.paused": "کیوس رک گیا۔ فعال اثرات صاف کر دیے گئے۔",
   "menu.notice.cleared": "فعال اثرات صاف کر دیے گئے۔",
-  "menu.hint.wait": "براہ کرم انتظار کریں...",
-  "menu.hint.home": "{dir} چنیں  {confirm} منتخب",
+  "menu.hint.wait": "براہِ کرم انتظار کریں...",
+  "menu.hint.home": "{dir} چنیں  {confirm} منتخب کریں",
   "menu.hint.search": "تلاش کے لیے ٹائپ کریں  Backspace مٹائیں  Enter مکمل",
   "menu.hint.config_adjust": "{dir} چنیں  {sideways} بدلیں  {back} مکمل",
-  "menu.hint.config_select": "{confirm} منتخب  {sideways} فہرستیں  {back} مکمل",
-  "menu.hint.list_add": "{confirm} شامل  {sideways} فہرستیں  {back} مکمل",
+  "menu.hint.config_select": "{confirm} منتخب کریں  {sideways} فہرستیں  {back} مکمل",
+  "menu.hint.list_add": "{confirm} شامل کریں  {sideways} فہرستیں  {back} مکمل",
   "menu.hint.list_remove": "{confirm} ہٹائیں  {sideways} فہرستیں  {back} مکمل",
   "menu.status.title": "Sonic 3 & Knuckles - آپ کا دن خراب کرنے کے {count} طریقے",
   "menu.status.paused_off": "رکا ہوا - کیوس بند ہے",
   "menu.status.paused_next": "رکا ہوا - اگلا اثر {time} میں",
   "menu.status.now": "ابھی: {effects}",
   "menu.summary": "{count, plural, one {ہر {interval}س / دورانیہ {duration} / بیک وقت {max} / # اثر} other {ہر {interval}س / دورانیہ {duration} / بیک وقت {max} / # اثرات}}",
-  "menu.configure.title": "کیوس ترتیب",
+  "menu.configure.title": "کیوس کی ترتیب",
   "menu.configure.count_on": "{selected}/{total} فعال",
   "menu.ctrl.interval": "وقفہ {value}",
   "menu.ctrl.duration": "دورانیہ {value}",
   "menu.ctrl.max_active": "زیادہ سے زیادہ {value}",
   "menu.ctrl.filter": "فلٹر {value}",
   "menu.ctrl.search": "تلاش: {query}",
-  "menu.ctrl.add_shown": "ظاہر شدہ شامل",
-  "menu.ctrl.add_all": "سب شامل",
+  "menu.ctrl.add_shown": "ظاہر شدہ شامل کریں",
+  "menu.ctrl.add_all": "سب شامل کریں",
   "menu.ctrl.remove_shown": "ظاہر شدہ ہٹائیں",
   "menu.ctrl.remove_all": "سب ہٹائیں",
   "menu.ctrl.done": "مکمل",
@@ -124,11 +124,11 @@
   "menu.empty_detail.all_selected": "سب منتخب ہیں۔",
   "menu.detail.instant": "فوری",
   "menu.detail.unavailable_here": "یہاں دستیاب نہیں: {reason}",
-  "sidegame.title.pong": "رنگ پونگ",
-  "sidegame.title.snake": "رنگ سنیک",
-  "sidegame.title.stack": "مونیٹر اسٹیک",
+  "sidegame.title.pong": "رِنگ پونگ",
+  "sidegame.title.snake": "رِنگ اسنیک",
+  "sidegame.title.stack": "مانیٹر اسٹیک",
   "sidegame.title.rhythm": "شیلڈ بیٹ",
-  "sidegame.title.defence": "بیڈنک دفاع",
+  "sidegame.title.defence": "بیڈنکس سے دفاع",
   "sidegame.hint.pong": "اوپر/نیچے: پیڈل ہلائیں",
   "sidegame.hint.snake": "ڈی-پیڈ: موڑیں اور رنگز کھائیں",
   "sidegame.hint.stack": "بائیں/دائیں ہلائیں  اوپر گھمائیں  A گرائیں",
@@ -139,32 +139,32 @@
   "sidegame.score.stack": "قطاریں {score}",
   "sidegame.score.rhythm": "بیٹس {score}",
   "sidegame.score.defence": "روکے {score}  اسپرنگز {springs}",
-  "sidegame.quit_hint": "START یا ESC: باہر نکلیں (بغیر جرمانہ)",
+  "sidegame.quit_hint": "START یا ESC: باہر نکلیں (کوئی جرمانہ نہیں)",
   "effect.bobble-head.name": "بڑا سر",
-  "effect.bobble-head.description": "بگ ہیڈ موڈ! سونک یا پوری ٹیم کا سر 150-200% بڑا ہو جاتا ہے۔ صرف بصری۔",
+  "effect.bobble-head.description": "بگ ہیڈ موڈ! سونک یا پوری ٹیم کا سر 150-200% سائز کا ہو جاتا ہے۔ صرف بصری۔",
   "effect.pulse-head.name": "دھڑکتے سر",
   "effect.pulse-head.description": "سر آہستہ آہستہ پھولتے اور سکڑتے ہیں۔ ہٹ باکس وہی رہتے ہیں۔",
   "effect.invisible-player.name": "سونک کہاں گیا؟",
-  "effect.invisible-player.description": "سونک غائب ہو جاتا ہے۔ وہ ابھی بھی وہیں ہے اور رنگز جمع کرتا ہے۔",
+  "effect.invisible-player.description": "سونک غائب ہو جاتا ہے۔ وہ اب بھی وہیں ہے، اب بھی ٹھوس ہے اور رنگز جمع کرتا ہے۔",
   "effect.rainbow-player.name": "ڈسکو سونک",
   "effect.rainbow-player.description": "سونک قوس قزح کے تمام رنگ بدلتا رہتا ہے۔ محض سجاوٹ، خوبصورت۔",
   "effect.negative-world.name": "نیگیٹو زون",
   "effect.negative-world.description": "دنیا فوٹو نیگیٹو بن جاتی ہے۔ HUD اور کیوس ڈسپلے قابل مطالعہ رہتے ہیں۔",
-  "effect.mirror-view.name": "آئینہ دنیا",
-  "effect.mirror-view.description": "تصویر دائیں بائیں الٹ جاتی ہے مگر کنٹرول نہیں بدلتے۔",
+  "effect.mirror-view.name": "آئینے کی دنیا",
+  "effect.mirror-view.description": "تصویر دائیں بائیں الٹ جاتی ہے مگر کنٹرول نہیں بدلتے۔ دایاں اب بھی دایاں ہے۔",
   "effect.upside-down-view.name": "الٹا سونک",
   "effect.upside-down-view.description": "پوری تصویر الٹی ہو جاتی ہے۔ کشش ثقل نہیں بدلتی، دماغ شاید چکرا جائے۔",
   "effect.quake-camera.name": "ہلکا زلزلہ",
-  "effect.quake-camera.description": "کیمرہ لرزتا ہے۔ آپ کے پیروں تلے زمین نہیں ہلتی۔",
-  "effect.zoom-pulse.name": "سانس لیتا کیمرہ",
-  "effect.zoom-pulse.description": "کیمرہ سونک کے گرد آہستہ زوم ان اور آؤٹ ہوتا ہے۔",
+  "effect.quake-camera.description": "کیمرا لرزتا ہے۔ آپ کے پیروں تلے زمین نہیں ہلتی۔",
+  "effect.zoom-pulse.name": "سانس لیتا کیمرا",
+  "effect.zoom-pulse.description": "کیمرا سونک کے گرد آہستہ زوم ان اور آؤٹ ہوتا ہے، جیسے لیول سانس لے رہا ہو۔",
   "effect.afterimages.name": "بہت سے سونک",
   "effect.afterimages.description": "24 تک منجمد سائے اسکرین بھر دیتے ہیں۔ اصل سونک صرف ایک ہے۔",
   "effect.moon-gravity.name": "چاند کی کشش",
   "effect.moon-gravity.description": "کشش 25-60% رہ جاتی ہے اور چھلانگیں دیر تک تیرتی ہیں۔ صرف سونک، خشک زمین پر۔",
   "effect.heavy-gravity.name": "سیسے کے جوتے",
   "effect.heavy-gravity.description": "کشش 150-200% ہو جاتی ہے اور گرنا بھاری لگتا ہے۔ صرف سونک، خشک زمین پر۔",
-  "effect.spring-legs.name": "اسپرنگ ٹانگیں",
+  "effect.spring-legs.name": "اسپرنگ والی ٹانگیں",
   "effect.spring-legs.description": "چھلانگ میں 20% اضافہ۔ شیلڈ اور مہارتیں معمول کے مطابق کام کرتی ہیں۔",
   "effect.ice-shoes.name": "برف کے جوتے",
   "effect.ice-shoes.description": "رگڑ 40% رہ جاتی ہے۔ رکنے میں وقت لگتا ہے، پہلے سے بریک لگائیں۔",
@@ -173,7 +173,7 @@
   "effect.fast-forward.name": "تیز رفتار",
   "effect.fast-forward.description": "پورا کھیل 150-200% رفتار سے چلتا ہے۔ سب کچھ، بیڈنکس سمیت۔",
   "effect.slow-motion.name": "سلو موشن",
-  "effect.slow-motion.description": "کھیل 50-75% سست ہو جاتا ہے۔ آرام سے منظر کا مزہ لیں۔",
+  "effect.slow-motion.description": "کھیل کی رفتار 50-75% رہ جاتی ہے۔ آرام سے منظر کا مزہ لیں۔",
   "effect.reverse-controls.name": "الٹے کنٹرول!",
   "effect.reverse-controls.description": "بایاں دایاں اور دایاں بایاں بن جاتا ہے۔ مینو متاثر نہیں ہوتے۔",
   "effect.bunny-hop.name": "مسلسل اچھلنا",
@@ -192,14 +192,14 @@
   "effect.checkpoint-roulette.description": "اس ایکٹ کے کسی بے ترتیب اسٹارپوسٹ پر پہنچ جائیں۔ آگے یا پیچھے۔",
   "effect.last-starpost.name": "آخری اسٹارپوسٹ",
   "effect.last-starpost.description": "آخری چھوئے گئے اسٹارپوسٹ پر واپس جائیں۔ رنگز اور وقت برقرار رہتے ہیں۔",
-  "effect.blink-step.name": "پلک جھپک قدم",
+  "effect.blink-step.name": "پلک جھپکتے ہی غائب",
   "effect.blink-step.description": "سونک بائیں یا دائیں محفوظ زمین پر مختصر چھلانگ مارتا ہے۔",
-  "effect.buddy-swap.name": "جگہ تبدیل",
+  "effect.buddy-swap.name": "جگہوں کا تبادلہ",
   "effect.buddy-swap.description": "سونک اور ساتھی جگہ بدلتے ہیں۔ قریب ساتھی کا ہونا ضروری ہے۔",
   "effect.rubber-band.name": "ربڑ بینڈ",
   "effect.rubber-band.description": "سونک موجودہ جگہ یاد رکھتا ہے... اور چند سیکنڈ بعد وہیں کھنچ آتا ہے۔",
   "effect.glitch-step.name": "گلیچ قدم",
-  "effect.glitch-step.description": "سونک کبھی کبھار چند پکسل آگے کود جاتا ہے۔ صرف محفوظ جگہ پر۔",
+  "effect.glitch-step.description": "سونک کبھی کبھار چند پکسل آگے کود جاتا ہے، جیسے کنکشن خراب ہو۔ صرف محفوظ جگہ پر۔",
   "effect.dvd-hud.name": "اچھلتا HUD",
   "effect.dvd-hud.description": "اسکور، وقت اور رنگز اسکرین پر اچھلتے ہیں۔ کیا کونے سے ٹکرائے گا؟",
   "effect.hud-orbit.name": "مداری HUD",
@@ -208,19 +208,19 @@
   "effect.shy-hud.description": "HUD شرماتا ہے۔ قریب جائیں تو دور سرک جاتا ہے۔",
   "effect.hud-scale.name": "سانس لیتا HUD",
   "effect.hud-scale.description": "HUD 75% اور 125% کے درمیان بڑا چھوٹا ہوتا ہے۔ نمبر سچے رہتے ہیں۔",
-  "effect.hud-shuffle.name": "HUD ادلا بدلی",
+  "effect.hud-shuffle.name": "HUD کی ادلا بدلی",
   "effect.hud-shuffle.description": "اسکور، وقت اور رنگز جگہ بدلتے ہیں۔ ہر لیبل اپنا نمبر رکھتا ہے۔",
   "effect.hud-hide.name": "میری رنگز کہاں؟",
   "effect.hud-hide.description": "HUD چند سیکنڈ کے لیے غائب ہو جاتا ہے۔ رنگز خود گنیں۔",
   "effect.giant-badniks.name": "بڑی مصیبت",
   "effect.giant-badniks.description": "بیڈنکس 150% بڑے نظر آتے ہیں۔ ہٹ باکس نہیں بدلتے۔",
   "effect.tiny-badniks.name": "ننھے بیڈنکس",
-  "effect.tiny-badniks.description": "بیڈنکس 75% چھوٹے ہو جاتے ہیں مگر چوٹ اتنی ہی دیتے ہیں۔",
+  "effect.tiny-badniks.description": "بیڈنکس کا سائز 75% رہ جاتا ہے مگر چوٹ اتنی ہی دیتے ہیں۔",
   "effect.spinning-badniks.name": "گھومتے بیڈنکس",
   "effect.spinning-badniks.description": "بیڈنکس اپنی جگہ آہستہ گھومتے ہیں۔ ان کی چال معمول کی رہتی ہے۔",
-  "effect.jelly-objects.name": "جیلی اشیاء",
+  "effect.jelly-objects.name": "جیلی جیسی اشیا",
   "effect.jelly-objects.description": "بیڈنکس اور آئٹمز جیلی کی طرح لرزتے ہیں۔ صرف بصری۔",
-  "effect.ring-magnet.name": "رنگ مقناطیس",
+  "effect.ring-magnet.name": "رِنگ مقناطیس",
   "effect.ring-magnet.description": "قریبی رنگز آپ کی طرف اڑ آتی ہیں۔ بجلی کی شیلڈ کی ضرورت نہیں۔",
   "effect.ring-repulsion.name": "بھاگو رنگز!",
   "effect.ring-repulsion.description": "قریبی رنگز آپ سے دور بھاگتی ہیں۔ پکڑ سکیں تو پکڑیں!",
@@ -228,7 +228,7 @@
   "effect.badnik-magnet.description": "آزاد بیڈنکس آپ کی طرف کھنچتے ہیں۔ گیند بنے رہیں۔",
   "effect.badnik-repulsion.name": "ذاتی فاصلہ",
   "effect.badnik-repulsion.description": "آزاد بیڈنکس آپ سے دور دھکیلے جاتے ہیں۔",
-  "effect.ring-orbit.name": "رنگ سیارچے",
+  "effect.ring-orbit.name": "رِنگ سیارچے",
   "effect.ring-orbit.description": "قریبی رنگز آپ کے گرد گھومتی ہیں۔ جمع کرنے کے لیے چھوئیں۔",
   "effect.projectile-magnet.name": "گولی مقناطیس",
   "effect.projectile-magnet.description": "دشمن کے فائر آپ کی طرف مڑتے ہیں۔ آہستہ، مگر مڑتے ہیں۔",
@@ -254,28 +254,28 @@
   "effect.time-moves-with-sonic.description": "وقت صرف سونک کے ہلنے پر چلتا ہے۔ دوڑیں تو تیز، رکیں تو سست۔",
   "effect.badnik-stasis.name": "بیڈنک منجمد",
   "effect.badnik-stasis.description": "چند بیڈنکس اپنی جگہ جم جاتے ہیں جبکہ باقی سب چلتا رہتا ہے۔",
-  "effect.badnik-budding.name": "بیڈنک تقسیم",
+  "effect.badnik-budding.name": "بیڈنک کی تقسیم",
   "effect.badnik-budding.description": "اگلا شکست خوردہ بیڈنک دو حصوں میں بٹ جاتا ہے۔ شکر ہے صرف ایک بار۔",
   "effect.sonic-says.name": "سونک کا حکم",
-  "effect.sonic-says.description": "سونک حکم دیتا ہے! اشارے پر کودیں یا جھکیں اور کیوس وقفہ پائیں۔",
-  "effect.monitor-breakout.name": "مونیٹر قید",
-  "effect.monitor-breakout.description": "آپ مونیٹرز میں گھر گئے! گھوم کر یا اسپن ڈیش سے باہر نکلیں۔",
+  "effect.sonic-says.description": "سونک حکم دیتا ہے! اشارے پر کودیں یا جھکیں اور کیوس سے وقفہ پائیں۔",
+  "effect.monitor-breakout.name": "مانیٹرز کی قید",
+  "effect.monitor-breakout.description": "آپ مانیٹرز میں گھر گئے! گھوم کر یا اسپن ڈیش سے باہر نکلیں۔",
   "effect.vine-time.name": "بیل کا وقت",
   "effect.vine-time.description": "اینجل آئی لینڈ کی بیل قریب آتی ہے۔ پکڑ کر جھولیں۔",
-  "effect.badnik-bounty.name": "بیڈنک انعام",
+  "effect.badnik-bounty.name": "بیڈنک کا انعام",
   "effect.badnik-bounty.description": "شکست خوردہ بیڈنکس کچھ دیر تک اضافی رنگز دیتے ہیں۔",
   "effect.shield-surprise.name": "سرپرائز شیلڈ",
   "effect.shield-surprise.description": "مفت آگ، بجلی یا بلبلہ شیلڈ۔ عام شیلڈ کی طرح استعمال کریں۔",
-  "effect.counterfeit-monitor.name": "نقلی مونیٹر",
-  "effect.counterfeit-monitor.description": "دلکش مونیٹر... مگر اندر ایگ مین ہے۔ توڑنے سے پہلے دیکھیں۔",
+  "effect.counterfeit-monitor.name": "نقلی مانیٹر",
+  "effect.counterfeit-monitor.description": "دلکش مانیٹر... مگر اندر ایگ مین ہے۔ توڑنے سے پہلے دیکھیں۔",
   "effect.dont-look-back.name": "پیچھے مت دیکھو",
   "effect.dont-look-back.description": "بیڈنک صرف تب حملہ کرتا ہے جب آپ اسے دیکھیں۔ منہ موڑ کر روکیں۔",
   "effect.keep-moving.name": "چلتے رہو",
   "effect.keep-moving.description": "دو سیکنڈ تک دوڑتے رہیں۔ سستی پر 3 رنگز تک کٹ سکتی ہیں۔",
   "effect.shoe-delivery.name": "جوتوں کی ترسیل",
-  "effect.shoe-delivery.description": "تیز رفتار جوتوں کا مفت جوڑا۔ تیز بھاگیں۔",
-  "effect.ten-second-superstar.name": "دس سیکنڈ سپر اسٹار",
-  "effect.ten-second-superstar.description": "اصل ستاروں کے ساتھ مختصر تحفظ۔ گڑھے اور کچلنا پھر بھی خطرناک ہیں۔",
+  "effect.shoe-delivery.description": "اسپیڈ شوز کا مفت جوڑا۔ تیز بھاگیں۔",
+  "effect.ten-second-superstar.name": "دس سیکنڈ کا سپر اسٹار",
+  "effect.ten-second-superstar.description": "اصل ستاروں کے ساتھ مختصر وقت کے لیے ناقابلِ تسخیر۔ گڑھے اور کچلنا پھر بھی خطرناک ہیں۔",
   "effect.free-air.name": "مفت ہوا",
   "effect.free-air.description": "کچھ دیر پانی کے اندر آرام سے سانس لیں۔ پانی کی فزکس وہی رہتی ہے۔",
   "effect.emergency-platform.name": "ہنگامی پلیٹ فارم",
@@ -288,17 +288,17 @@
   "effect.cruise-sonic.description": "سونک کچھ دیر خود دوڑتا ہے۔ چھلانگ آپ کے اختیار میں ہے۔",
   "effect.short-fuse-shots.name": "مختصر فائر",
   "effect.short-fuse-shots.description": "دشمن کے فائر کم فاصلے پر ہی بجھ جاتے ہیں۔",
-  "effect.ring-leak.name": "سوراخ جیبیں",
-  "effect.ring-leak.description": "چلنے پر جیب سے رنگز گرتی ہیں۔ مڑ کر اٹھائیں۔ آخری رنگ بچ رہتی ہے۔",
+  "effect.ring-leak.name": "پھٹی جیبیں",
+  "effect.ring-leak.description": "چلنے پر جیب سے رنگز گرتے ہیں۔ مڑ کر اٹھائیں۔ آخری رِنگ بچ رہتا ہے۔",
   "effect.animal-amnesty.name": "جانوروں کی معافی",
-  "effect.animal-amnesty.description": "بیڈنک مارے بغیر تھوڑا آگے بڑھیں اور کیوس وقفہ پائیں۔",
+  "effect.animal-amnesty.description": "بیڈنک مارے بغیر تھوڑا آگے بڑھیں اور کیوس سے وقفہ پائیں۔ امن پسندوں کو خوش آمدید۔",
   "effect.badnik-blind-spot.name": "اندھا زاویہ",
   "effect.badnik-blind-spot.description": "بیڈنکس گشت کرتے ہیں مگر آپ پر نشانہ نہیں باندھتے۔ چھونا پھر بھی نقصان دہ ہے۔",
   "effect.tails-taxi.name": "ٹیلز ٹیکسی",
   "effect.tails-taxi.description": "مددگار جھپٹ کر آپ کو چھوٹے خلا کے پار لے جاتا ہے۔",
-  "effect.rescue-buddy.name": "بچاؤ ساتھی",
+  "effect.rescue-buddy.name": "بچانے والا ساتھی",
   "effect.rescue-buddy.description": "عارضی ساتھی تھوڑی دیر مدد کے لیے اترتا ہے۔",
-  "effect.block-staircase.name": "بلاک سیڑھی",
+  "effect.block-staircase.name": "بلاکس کی سیڑھی",
   "effect.block-staircase.description": "اوپر چڑھنے کے لیے مضبوط بلاکس کی چھوٹی سیڑھی بنتی ہے۔",
   "effect.platform-hitchhike.name": "پلیٹ فارم لفٹ",
   "effect.platform-hitchhike.description": "سونک قریبی متحرک پلیٹ فارم پر مختصر سواری کے لیے کودتا ہے۔",
@@ -308,24 +308,24 @@
   "effect.rolling-rampage.description": "سونک گیند بن کر مسلسل لڑھکتا رہتا ہے۔ سب کچل دیں۔",
   "effect.eggman-blaster.name": "ایگ مین بلاسٹر",
   "effect.eggman-blaster.description": "بیڈنکس پر چند فائر کریں۔ گولیاں محدود ہیں، دھیان سے چلائیں۔",
-  "effect.firework-shots.name": "آتش بازی فائر",
+  "effect.firework-shots.name": "آتش بازی والے فائر",
   "effect.firework-shots.description": "دشمن کے فائر لگنے پر چھوٹے دھماکوں میں پھٹتے ہیں۔",
   "effect.chain-reaction.name": "زنجیری دھماکہ",
   "effect.chain-reaction.description": "شکست خوردہ بیڈنکس پھٹتے ہیں اور قریبی بیڈنک کو بھی اڑا سکتے ہیں۔",
   "effect.falling-debris.name": "گرتا ملبہ",
-  "effect.falling-debris.description": "اوپر دیکھو! مختصر انتباہ کے بعد قریب ملبہ گرتا ہے۔",
+  "effect.falling-debris.description": "اوپر سے ہوشیار رہیں! مختصر انتباہ کے بعد قریب ملبہ گرتا ہے۔",
   "effect.speed-trap.name": "رفتار کا جال",
   "effect.speed-trap.description": "زیادہ تیز دوڑیں تو انتباہ کے ساتھ ٹوٹنے والی رکاوٹ سامنے آتی ہے۔",
-  "effect.badnik-truce.name": "بیڈنک صلح",
+  "effect.badnik-truce.name": "بیڈنکس سے صلح",
   "effect.badnik-truce.description": "کچھ دیر بیڈنکس اور کھلاڑی ایک دوسرے کو نقصان نہیں پہنچاتے۔ باس نہیں مانتے۔",
   "effect.grounded.name": "زمین پر رہو",
   "effect.grounded.description": "ایک لمحے کے لیے نئی چھلانگ بند۔ دوڑنا، لڑھکنا اور اسپن ڈیش جاری ہیں۔",
   "effect.brake-check.name": "اچانک بریک",
   "effect.brake-check.description": "سونک فوری بریک لگا دیتا ہے۔ فوراً۔",
   "effect.landmark-hunt.name": "نشان کی تلاش",
-  "effect.landmark-hunt.description": "اسکرین پر دکھائے گئے مونیٹر تک پہنچیں اور کیوس وقفہ پائیں۔",
-  "effect.skill-chain.name": "مہارت کمبو",
-  "effect.skill-chain.description": "چھلانگ، رنگ اور بیڈنک ہٹ کو کمبو میں جوڑیں اور کیوس وقفہ پائیں۔",
+  "effect.landmark-hunt.description": "اسکرین پر دکھائے گئے مانیٹر تک پہنچیں اور کیوس سے وقفہ پائیں۔",
+  "effect.skill-chain.name": "مہارتوں کا کومبو",
+  "effect.skill-chain.description": "چھلانگ، رِنگ اور بیڈنک ہٹ کو کومبو میں جوڑیں اور کیوس سے وقفہ پائیں۔",
   "effect.jukebox-surprise.name": "جوک باکس سرپرائز",
   "effect.jukebox-surprise.description": "تقریباً تین سیکنڈ کے لیے S3K کا دوسرا گانا بج اٹھتا ہے۔",
   "effect.clang-landings.name": "دھاتی لینڈنگ",
@@ -336,26 +336,26 @@
   "effect.squashy-view.description": "آپ کے بٹن پوری تصویر کو دباتے اور کھینچتے ہیں۔ فزکس عام رہتی ہے۔",
   "effect.blueprint-zone.name": "بلو پرنٹ زون",
   "effect.blueprint-zone.description": "لیول نیلے خاکے میں بدل جاتا ہے۔ کھلاڑی اور خطرات واضح رہتے ہیں۔",
-  "effect.wrong-zone-scenery.name": "غلط زون پس منظر",
+  "effect.wrong-zone-scenery.name": "غلط زون کا پس منظر",
   "effect.wrong-zone-scenery.description": "پس منظر کسی اور زون سے لیا گیا ہے۔ زمین یہی ہے۔",
-  "effect.ring-bank-roulette.name": "رنگ بینک رولیٹ",
+  "effect.ring-bank-roulette.name": "رِنگ بینک رولیٹ",
   "effect.ring-bank-roulette.description": "بے ترتیب 10 رنگز تک جیتیں یا ہاریں۔ صفر سے نیچے نہیں جاتا۔",
-  "effect.ring-pong.name": "رنگ پونگ",
-  "effect.ring-pong.description": "رنگ کے ساتھ تیز پونگ گیم۔ تین بار واپس ماریں اور پانچ رنگز پائیں۔",
-  "effect.ring-snake.name": "رنگ سنیک",
-  "effect.ring-snake.description": "تیز سنیک گیم۔ رنگز کھائیں اور کیوس وقفہ پائیں۔",
-  "effect.monitor-stack.name": "مونیٹر اسٹیک",
-  "effect.monitor-stack.description": "گرتے مونیٹرز جوڑیں اور قطاریں صاف کر کے کیوس وقفہ پائیں۔",
+  "effect.ring-pong.name": "رِنگ پونگ",
+  "effect.ring-pong.description": "رِنگ کے ساتھ پونگ کا مختصر کھیل۔ تین بار واپس ماریں اور پانچ رنگز پائیں۔",
+  "effect.ring-snake.name": "رِنگ اسنیک",
+  "effect.ring-snake.description": "اسنیک کا مختصر کھیل۔ رنگز کھائیں اور کیوس سے وقفہ پائیں۔",
+  "effect.monitor-stack.name": "مانیٹر اسٹیک",
+  "effect.monitor-stack.description": "گرتے مانیٹرز جوڑیں اور قطاریں صاف کر کے کیوس سے وقفہ پائیں۔",
   "effect.shield-beat.name": "شیلڈ بیٹ",
-  "effect.shield-beat.description": "شیلڈ کی تال پر A، B یا C دبائیں اور کیوس وقفہ پائیں۔",
-  "effect.badnik-defence.name": "بیڈنک دفاع",
-  "effect.badnik-defence.description": "بیڈنکس پہنچنے سے پہلے لین میں اسپرنگ چلائیں اور کیوس وقفہ پائیں۔",
+  "effect.shield-beat.description": "شیلڈ کی تال پر A، B یا C دبائیں اور کیوس سے وقفہ پائیں۔",
+  "effect.badnik-defence.name": "بیڈنکس سے دفاع",
+  "effect.badnik-defence.description": "بیڈنکس کے پہنچنے سے پہلے لین میں اسپرنگ چلائیں اور کیوس سے وقفہ پائیں۔",
   "mutator.head.title": "کیوس: سر کا حجم",
   "mutator.head.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.head.kind.label": "انداز",
   "mutator.head.kind.help": "تصدیق شدہ موڈ",
   "mutator.head.kind.choice.fixed": "مستقل",
-  "mutator.head.kind.choice.pulse": "نبض",
+  "mutator.head.kind.choice.pulse": "دھڑکن",
   "mutator.head.percent.label": "طاقت",
   "mutator.head.percent.help": "منتخب انداز کے مطابق محدود",
   "mutator.head.target.label": "ہدف",
@@ -373,7 +373,7 @@
   "mutator.stealth.target.help": "اصل کھلاڑی یا اہل شے",
   "mutator.stealth.target.choice.leader": "قائد",
   "mutator.stealth.target.choice.all-team": "پوری ٹیم",
-  "mutator.sprite-presentation.title": "کیوس: اسپرائٹ منظر",
+  "mutator.sprite-presentation.title": "کیوس: اسپرائٹ کی پیشکش",
   "mutator.sprite-presentation.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.sprite-presentation.kind.label": "انداز",
   "mutator.sprite-presentation.kind.help": "تصدیق شدہ موڈ",
@@ -392,7 +392,7 @@
   "mutator.sprite-presentation.target.choice.badniks-and-pickups": "بیڈنکس اور آئٹمز",
   "mutator.sprite-presentation.period.label": "دور",
   "mutator.sprite-presentation.period.help": "اہل منطقی پیشکشیں",
-  "mutator.scene-presentation.title": "کیوس: منظر پیشکش",
+  "mutator.scene-presentation.title": "کیوس: منظر کی پیشکش",
   "mutator.scene-presentation.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.scene-presentation.kind.label": "انداز",
   "mutator.scene-presentation.kind.help": "تصدیق شدہ موڈ",
@@ -400,16 +400,16 @@
   "mutator.scene-presentation.kind.choice.mirror": "آئینہ",
   "mutator.scene-presentation.kind.choice.upside-down": "الٹا",
   "mutator.scene-presentation.kind.choice.shake": "لرزش",
-  "mutator.scene-presentation.kind.choice.zoom": "زوم نبض",
-  "mutator.scene-presentation.kind.choice.input-squash": "ان پٹ دباؤ",
+  "mutator.scene-presentation.kind.choice.zoom": "زوم کی دھڑکن",
+  "mutator.scene-presentation.kind.choice.input-squash": "ان پٹ سے دباؤ",
   "mutator.scene-presentation.kind.choice.outline": "بلو پرنٹ",
   "mutator.scene-presentation.kind.choice.scenery": "دوسرا پس منظر",
   "mutator.scene-presentation.period.label": "دور",
   "mutator.scene-presentation.period.help": "اہل منطقی پیشکشیں",
   "mutator.scene-presentation.magnitude.label": "بصری شدت",
   "mutator.scene-presentation.magnitude.help": "زیادہ سے زیادہ، انداز سے مزید محدود",
-  "mutator.scene-presentation.scenery.label": "پس منظر ذریعہ",
-  "mutator.scene-presentation.scenery.help": "تیار کردہ اصل ROM پس منظر بینک",
+  "mutator.scene-presentation.scenery.label": "پس منظر کا ذریعہ",
+  "mutator.scene-presentation.scenery.help": "اصل ROM کے پس منظر کا تیار بینک",
   "mutator.dry-gravity.title": "کیوس: خشکی کی کشش",
   "mutator.dry-gravity.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.dry-gravity.kind.label": "انداز",
@@ -422,7 +422,7 @@
   "mutator.player-motion.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.player-motion.kind.label": "انداز",
   "mutator.player-motion.kind.help": "تصدیق شدہ موڈ",
-  "mutator.player-motion.kind.choice.jump": "چھلانگ اضافہ",
+  "mutator.player-motion.kind.choice.jump": "چھلانگ میں اضافہ",
   "mutator.player-motion.kind.choice.traction": "گرفت",
   "mutator.player-motion.kind.choice.wind": "ہوا کا جھونکا",
   "mutator.player-motion.kind.choice.reverse": "الٹا",
@@ -432,7 +432,7 @@
   "mutator.player-motion.percent.label": "طاقت",
   "mutator.player-motion.percent.help": "منتخب انداز کے مطابق محدود",
   "mutator.player-motion.side.label": "سمت",
-  "mutator.player-motion.side.help": "اصل مقابلہ سمت",
+  "mutator.player-motion.side.help": "مقابلے کی اصل سمت",
   "mutator.player-motion.side.choice.ahead": "آگے",
   "mutator.player-motion.side.choice.behind": "پیچھے",
   "mutator.pacing.title": "کیوس: رفتار",
@@ -454,47 +454,47 @@
   "mutator.input-control.kind.choice.auto-jump": "خودکار چھلانگ",
   "mutator.input-control.kind.choice.delay": "تاخیر",
   "mutator.input-control.kind.choice.jump-gate": "نئی چھلانگ بند",
-  "mutator.input-control.delay.label": "ان پٹ تاخیر",
+  "mutator.input-control.delay.label": "ان پٹ میں تاخیر",
   "mutator.input-control.delay.help": "منظور شدہ اصل ٹکس",
-  "mutator.hurt-scatter.title": "کیوس: رنگز بکھرنا",
+  "mutator.hurt-scatter.title": "کیوس: رنگز کا بکھرنا",
   "mutator.hurt-scatter.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.hurt-scatter.kind.label": "انداز",
   "mutator.hurt-scatter.kind.help": "تصدیق شدہ موڈ",
   "mutator.hurt-scatter.kind.choice.full": "مکمل بکھراؤ",
-  "mutator.defeat-rebound.title": "کیوس: شکست اچھال",
+  "mutator.defeat-rebound.title": "کیوس: شکست پر اچھال",
   "mutator.defeat-rebound.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.defeat-rebound.kind.label": "انداز",
   "mutator.defeat-rebound.kind.help": "تصدیق شدہ موڈ",
   "mutator.defeat-rebound.kind.choice.boost": "تیز اچھال",
   "mutator.defeat-rebound.percent.label": "طاقت",
   "mutator.defeat-rebound.percent.help": "منتخب انداز کے مطابق محدود",
-  "mutator.defeat-rebound.cap.label": "اچھال حد",
-  "mutator.defeat-rebound.cap.help": "اصل عمودی رفتار حد (پکسل/ٹک)",
+  "mutator.defeat-rebound.cap.label": "اچھال کی حد",
+  "mutator.defeat-rebound.cap.help": "عمودی رفتار کی اصل حد (پکسل/ٹک)",
   "mutator.signed-gravity.title": "کیوس: کشش کی سمت",
   "mutator.signed-gravity.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.signed-gravity.kind.label": "انداز",
   "mutator.signed-gravity.kind.help": "تصدیق شدہ موڈ",
   "mutator.signed-gravity.kind.choice.reverse": "الٹا",
-  "mutator.signed-gravity.kind.choice.pulse": "نبض",
+  "mutator.signed-gravity.kind.choice.pulse": "دھڑکن",
   "mutator.signed-gravity.duration.label": "اصل دورانیہ",
   "mutator.signed-gravity.duration.help": "اثر اور اصل نظام سے محدود",
-  "mutator.signed-gravity.sequence.label": "کشش سلسلہ",
+  "mutator.signed-gravity.sequence.label": "کشش کا سلسلہ",
   "mutator.signed-gravity.sequence.help": "چار مراحل کا الٹ ماسک",
-  "mutator.relocation.title": "کیوس: جگہ تبدیلی",
+  "mutator.relocation.title": "کیوس: جگہ کی تبدیلی",
   "mutator.relocation.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.relocation.kind.label": "انداز",
   "mutator.relocation.kind.help": "تصدیق شدہ موڈ",
-  "mutator.relocation.kind.choice.random-checkpoint": "بے ترتیب پوسٹ",
-  "mutator.relocation.kind.choice.last-checkpoint": "آخری پوسٹ",
+  "mutator.relocation.kind.choice.random-checkpoint": "بے ترتیب اسٹارپوسٹ",
+  "mutator.relocation.kind.choice.last-checkpoint": "آخری اسٹارپوسٹ",
   "mutator.relocation.kind.choice.blink": "پلک جھپک",
-  "mutator.relocation.kind.choice.team-swap": "ساتھی تبدیلی",
+  "mutator.relocation.kind.choice.team-swap": "ساتھی سے تبادلہ",
   "mutator.relocation.kind.choice.delayed-return": "ربڑ بینڈ",
   "mutator.relocation.kind.choice.steps": "گلیچ قدم",
-  "mutator.hud-presentation.title": "کیوس: HUD منظر",
+  "mutator.hud-presentation.title": "کیوس: HUD کی پیشکش",
   "mutator.hud-presentation.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.hud-presentation.kind.label": "انداز",
   "mutator.hud-presentation.kind.help": "تصدیق شدہ موڈ",
-  "mutator.hud-presentation.kind.choice.bounce": "DVD اچھال",
+  "mutator.hud-presentation.kind.choice.bounce": "DVD جیسا اچھال",
   "mutator.hud-presentation.kind.choice.orbit": "مدار",
   "mutator.hud-presentation.kind.choice.evade": "شرمیلا HUD",
   "mutator.hud-presentation.kind.choice.scale": "پیمانہ",
@@ -508,14 +508,14 @@
   "mutator.object-field.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.object-field.kind.label": "انداز",
   "mutator.object-field.kind.help": "تصدیق شدہ موڈ",
-  "mutator.object-field.kind.choice.ring-attract": "رنگ مقناطیس",
-  "mutator.object-field.kind.choice.ring-repel": "رنگ دفع",
+  "mutator.object-field.kind.choice.ring-attract": "رِنگ مقناطیس",
+  "mutator.object-field.kind.choice.ring-repel": "رِنگ دافع",
   "mutator.object-field.kind.choice.badnik-attract": "بیڈنک مقناطیس",
-  "mutator.object-field.kind.choice.badnik-repel": "بیڈنک دفع",
-  "mutator.object-field.kind.choice.ring-orbit": "رنگ مدار",
+  "mutator.object-field.kind.choice.badnik-repel": "بیڈنک دافع",
+  "mutator.object-field.kind.choice.ring-orbit": "رِنگز کا مدار",
   "mutator.object-field.kind.choice.projectile-attract": "گولی مقناطیس",
   "mutator.object-field.kind.choice.projectile-repel": "گولی دافع",
-  "mutator.spring-response.title": "کیوس: اسپرنگ ردعمل",
+  "mutator.spring-response.title": "کیوس: اسپرنگ کا ردعمل",
   "mutator.spring-response.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.spring-response.kind.label": "انداز",
   "mutator.spring-response.kind.help": "تصدیق شدہ موڈ",
@@ -523,43 +523,43 @@
   "mutator.spring-response.kind.choice.weak": "نرم اسپرنگز",
   "mutator.spring-response.percent.label": "طاقت",
   "mutator.spring-response.percent.help": "منتخب انداز کے مطابق محدود",
-  "mutator.economy.title": "کیوس: رنگ معیشت",
+  "mutator.economy.title": "کیوس: رِنگز کی معیشت",
   "mutator.economy.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.economy.kind.label": "انداز",
   "mutator.economy.kind.help": "تصدیق شدہ موڈ",
   "mutator.economy.kind.choice.rain": "رنگز کی بارش",
-  "mutator.economy.kind.choice.bounty": "بیڈنک انعام",
-  "mutator.economy.kind.choice.leak": "رنگ رساؤ",
-  "mutator.economy.kind.choice.balance": "رنگ رولیٹ",
+  "mutator.economy.kind.choice.bounty": "بیڈنک کا انعام",
+  "mutator.economy.kind.choice.leak": "رِنگز کا رساؤ",
+  "mutator.economy.kind.choice.balance": "رِنگ رولیٹ",
   "mutator.encounter.title": "کیوس: آمنا سامنا",
   "mutator.encounter.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.encounter.kind.label": "انداز",
   "mutator.encounter.kind.help": "تصدیق شدہ موڈ",
   "mutator.encounter.kind.choice.bumper": "بمپر",
-  "mutator.encounter.kind.choice.ghost": "سینڈوپولس بھوت",
+  "mutator.encounter.kind.choice.ghost": "سینڈوپولس کا بھوت",
   "mutator.encounter.kind.choice.gust": "ہوا کا جھونکا",
-  "mutator.encounter.kind.choice.monitor-cage": "مونیٹر قید",
-  "mutator.encounter.kind.choice.vine": "اینجل آئی لینڈ بیل",
-  "mutator.encounter.kind.choice.fake-monitor": "نقلی مونیٹر",
+  "mutator.encounter.kind.choice.monitor-cage": "مانیٹرز کا پنجرہ",
+  "mutator.encounter.kind.choice.vine": "اینجل آئی لینڈ کی بیل",
+  "mutator.encounter.kind.choice.fake-monitor": "نقلی مانیٹر",
   "mutator.encounter.kind.choice.rescue-platform": "ہنگامی پلیٹ فارم",
-  "mutator.encounter.kind.choice.block-stack": "بلاک سیڑھی",
+  "mutator.encounter.kind.choice.block-stack": "بلاکس کی سیڑھی",
   "mutator.encounter.kind.choice.debris": "گرتا ملبہ",
   "mutator.encounter.kind.choice.speed-trap": "رفتار کا جال",
   "mutator.encounter.side.label": "سمت",
-  "mutator.encounter.side.help": "اصل مقابلہ سمت",
+  "mutator.encounter.side.help": "مقابلے کی اصل سمت",
   "mutator.encounter.side.choice.ahead": "آگے",
   "mutator.encounter.side.choice.behind": "پیچھے",
-  "mutator.enemy-rule.title": "کیوس: دشمن اصول",
+  "mutator.enemy-rule.title": "کیوس: دشمن کا اصول",
   "mutator.enemy-rule.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.enemy-rule.kind.label": "انداز",
   "mutator.enemy-rule.kind.help": "تصدیق شدہ موڈ",
   "mutator.enemy-rule.kind.choice.fire-cadence": "تیز فائرنگ",
   "mutator.enemy-rule.kind.choice.stasis": "بیڈنک منجمد",
-  "mutator.enemy-rule.kind.choice.budding": "بیڈنک تقسیم",
+  "mutator.enemy-rule.kind.choice.budding": "بیڈنک کی تقسیم",
   "mutator.enemy-rule.kind.choice.look-gate": "پیچھے مت دیکھو",
   "mutator.enemy-rule.kind.choice.blind-spot": "اندھا زاویہ",
   "mutator.enemy-rule.kind.choice.chain-reaction": "زنجیری دھماکہ",
-  "mutator.enemy-rule.kind.choice.truce": "بیڈنک صلح",
+  "mutator.enemy-rule.kind.choice.truce": "بیڈنکس سے صلح",
   "mutator.challenge.title": "کیوس: چیلنج",
   "mutator.challenge.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.challenge.kind.label": "انداز",
@@ -568,14 +568,14 @@
   "mutator.challenge.kind.choice.keep-moving": "چلتے رہو",
   "mutator.challenge.kind.choice.amnesty": "جانوروں کی معافی",
   "mutator.challenge.kind.choice.landmark": "نشان کی تلاش",
-  "mutator.challenge.kind.choice.skill-chain": "مہارت کمبو",
+  "mutator.challenge.kind.choice.skill-chain": "مہارتوں کا کومبو",
   "mutator.power-up.title": "کیوس: پاور اپ",
   "mutator.power-up.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.power-up.kind.label": "انداز",
   "mutator.power-up.kind.help": "تصدیق شدہ موڈ",
   "mutator.power-up.kind.choice.shield": "بے ترتیب شیلڈ",
   "mutator.power-up.kind.choice.speed-shoes": "اسپیڈ شوز",
-  "mutator.power-up.kind.choice.invincibility": "ناقابل تسخیر",
+  "mutator.power-up.kind.choice.invincibility": "ناقابلِ تسخیر",
   "mutator.power-up.kind.choice.air": "مفت ہوا",
   "mutator.power-up.duration.label": "اصل دورانیہ",
   "mutator.power-up.duration.help": "اثر اور اصل نظام سے محدود",
@@ -585,13 +585,13 @@
   "mutator.projectile.kind.help": "تصدیق شدہ موڈ",
   "mutator.projectile.kind.choice.short-range": "مختصر فائر",
   "mutator.projectile.kind.choice.player-fire": "ایگ مین بلاسٹر",
-  "mutator.projectile.kind.choice.impact-blast": "آتش بازی فائر",
+  "mutator.projectile.kind.choice.impact-blast": "آتش بازی والے فائر",
   "mutator.transport.title": "کیوس: سواری",
   "mutator.transport.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.transport.kind.label": "انداز",
   "mutator.transport.kind.help": "تصدیق شدہ موڈ",
   "mutator.transport.kind.choice.carry": "ٹیلز ٹیکسی",
-  "mutator.transport.kind.choice.companion": "بچاؤ ساتھی",
+  "mutator.transport.kind.choice.companion": "بچانے والا ساتھی",
   "mutator.transport.kind.choice.ride": "پلیٹ فارم لفٹ",
   "mutator.fluid.title": "کیوس: سیال",
   "mutator.fluid.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
@@ -611,11 +611,11 @@
   "mutator.chat.kind.label": "انداز",
   "mutator.chat.kind.help": "تصدیق شدہ موڈ",
   "mutator.chat.kind.choice.simulated": "مصنوعی چیٹ",
-  "mutator.pong.title": "کیوس: رنگ پونگ",
+  "mutator.pong.title": "کیوس: رِنگ پونگ",
   "mutator.pong.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.pong.kind.label": "انداز",
   "mutator.pong.kind.help": "تصدیق شدہ موڈ",
-  "mutator.pong.kind.choice.pong": "رنگ پونگ",
+  "mutator.pong.kind.choice.pong": "رِنگ پونگ",
   "mutator.pong.seed.label": "لے آؤٹ سیڈ",
   "mutator.pong.seed.help": "گیم پلے سے الگ بصری سیڈ",
   "mutator.pong.duration.label": "اصل دورانیہ",
@@ -624,10 +624,10 @@
   "mutator.sidegame.description": "کیوس کی پیرامیٹر والی فیملی؛ پول کا انتخاب مستقل فعال فلیگز سے آزاد ہے۔",
   "mutator.sidegame.kind.label": "انداز",
   "mutator.sidegame.kind.help": "تصدیق شدہ موڈ",
-  "mutator.sidegame.kind.choice.snake": "رنگ سنیک",
-  "mutator.sidegame.kind.choice.stack": "مونیٹر اسٹیک",
+  "mutator.sidegame.kind.choice.snake": "رِنگ اسنیک",
+  "mutator.sidegame.kind.choice.stack": "مانیٹر اسٹیک",
   "mutator.sidegame.kind.choice.rhythm": "شیلڈ بیٹ",
-  "mutator.sidegame.kind.choice.defence": "بیڈنک دفاع",
+  "mutator.sidegame.kind.choice.defence": "بیڈنکس سے دفاع",
   "mutator.sidegame.seed.label": "لے آؤٹ سیڈ",
   "mutator.sidegame.seed.help": "گیم پلے سے الگ بصری سیڈ",
   "mutator.sidegame.duration.label": "اصل دورانیہ",
@@ -641,15 +641,15 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8ce44c2dbd9066bafc60f3f58e7ad627ee865adea4fedda917d40f6d225adb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@support.start_label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7c07d8846311507153078efc8664c8918f4263e2f094823494d70d53ad58f00e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -732,15 +732,15 @@
   },
   "@chat.ring.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "976480d4ae11a2a2bdb92f6cd6587b370941bad8cad7b4b2ade3b8dd215d4bc8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@chat.ring.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bf178185e2e2da03ecf152d565f4793fd585deeb8fecf317476bf5ff91d7883c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -998,8 +998,8 @@
   },
   "@menu.help.title.play_normally": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "922cb6645c269477a873fd34989fd07808927aef0b519c6dd95b0e78ec37529b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1019,8 +1019,8 @@
   },
   "@menu.help.title.return_hub": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e508a7571568313f164ba897ddf0d53b7c4e3c447a3d17d6ed6a809eed3358e4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1103,15 +1103,15 @@
   },
   "@menu.notice.title_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "37127af2f691ff4bd24270ef8ecc94ece1893d9e04a1d19b768cede6395fcef5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.notice.pause_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cb9baa2fdfa2a942bebdeff7b130b6a9099f0cb27e52fdfeda1d4b4c557d8886",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1173,15 +1173,15 @@
   },
   "@menu.hint.wait": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72dfcbea39a93a4ce649b7e7a5330ae4b62872028b1ef3e2abfa390a50082f49",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.hint.home": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6976ee913b61c66be946536a02bf61eddb890d5bb0a91bc939a0ebc7b5c1a268",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1201,15 +1201,15 @@
   },
   "@menu.hint.config_select": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a22b780d99c8af1c333670daf53b2eee7b29de79bc59d8cca422fe9ffdcb2a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.hint.list_add": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "13cf57b6e3413ace0f1325aeb98d46bd7963e2b74c4d86ac024e980b9b3b43c6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1257,8 +1257,8 @@
   },
   "@menu.configure.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d2d7c3d8a7a23fef290f76ac69477553c353ddaefe1c57ba7ec0eeba438dd48",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1306,15 +1306,15 @@
   },
   "@menu.ctrl.add_shown": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00b924b9aa8cfc2982f47fd1f868c2d0841e4ad83742b5b6e9a62d3753b58a13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.ctrl.add_all": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "32b8d7b2ef167102d85170401bc383d9681091919485c71f8b5e5eb98c3a08ff",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1467,22 +1467,22 @@
   },
   "@sidegame.title.pong": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d01171261c812cbccfeacc55fb423b5a0f3e29c5c64f363006230d0325707ad8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@sidegame.title.snake": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01141a41add157274e20970d9d7c238565ec23f2ab4fdd7d7f9020752569c5f6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@sidegame.title.stack": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ea112a9341992fa0291e8ff4b0bcbac88f22b9eda7fa8c58584193f12289e97e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1495,8 +1495,8 @@
   },
   "@sidegame.title.defence": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d23dad774351fe1a4623f397bad008e3240769b488800eb4a82e2f1d05962ddf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1572,8 +1572,8 @@
   },
   "@sidegame.quit_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1586,8 +1586,8 @@
   },
   "@effect.bobble-head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ac7f1a15f7a797a75e5f4a2fc1d7910313249d7505a09b280abce0758658054",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1614,8 +1614,8 @@
   },
   "@effect.invisible-player.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90af07da2dfb2d098cb656e873527d097b2baf77c12d0db851a20c72f92313b0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1649,15 +1649,15 @@
   },
   "@effect.mirror-view.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "692f1e512646bb2da1c728fa7d76fa7995ad60326e26306464a2cad184d62128",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.mirror-view.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77dc202816adb704a92bf4773ec237ed8ff1552ec3a3b5f901a1ec36257ec2a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1684,22 +1684,22 @@
   },
   "@effect.quake-camera.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b6471c5f7f3615025cea3e8b2b30c007d8508046103f354cc5355db2615e5487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.zoom-pulse.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90e3fd9945a50d1be3c72fa8efd1e003132775d303ded791d800394fcef35f4a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.zoom-pulse.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a959f4ae518b51d9eec4f643a3230b4a1f45eb4c9767578119e8705005cf3137",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1747,8 +1747,8 @@
   },
   "@effect.spring-legs.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "05c6bdc3a14571a348502669ad3416081586359519b2a9c8c683f79f329f2b69",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1810,8 +1810,8 @@
   },
   "@effect.slow-motion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04b6755ef9cba6f88733a7d7f296dd7a59b3ca01803433480c1778dfac99a6e6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1943,8 +1943,8 @@
   },
   "@effect.blink-step.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a05a876a1eea4c0ae63c3e5f04e8e5d7acc358e602be6d39cf09a30d2562602",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1957,8 +1957,8 @@
   },
   "@effect.buddy-swap.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d402f6a82ed90a24ebad8f53d554e6a409a6eb15d12cfa03348c555699997dd1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1992,8 +1992,8 @@
   },
   "@effect.glitch-step.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "881a75412b8b0be339882e0bf443ca366df876523ed76cd174b90ffc68cbb59a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2055,8 +2055,8 @@
   },
   "@effect.hud-shuffle.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "220a226f7b2fd4b99101afc5feb7d8dc6a1d71146c3b305796116178574ef240",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2104,8 +2104,8 @@
   },
   "@effect.tiny-badniks.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6feea58a93a8e9d235b2c828d467cab055097efa41f00db933ad30ea2854c428",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2125,8 +2125,8 @@
   },
   "@effect.jelly-objects.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "950eccd1c48a6229c62e0f13900a2044f29516150e2c59f83bf5f667a4ff7225",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2139,8 +2139,8 @@
   },
   "@effect.ring-magnet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bf1d0c03176cf01f72aa2c2842798ceb50bf11c6e561b8d65c3dadceaf1af331",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2195,8 +2195,8 @@
   },
   "@effect.ring-orbit.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "105729224a7b8e9e0c496819c3dbbf9a80c721890350da24ee18bd9e736be2b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2377,8 +2377,8 @@
   },
   "@effect.badnik-budding.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "999932b5bf1fd1210c02303ffe41bb06267e585309e7a9f8d915e9a7477fa93d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2398,22 +2398,22 @@
   },
   "@effect.sonic-says.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dfc61edb8f607c32b11d360b0e928c523c4fe0d7e34db608cb24c4a6b7497447",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.monitor-breakout.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0155d411c75e618972e3743bb0602d4da9723e29d57a01a6df51edbb819dc799",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.monitor-breakout.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bf8fd73290bf9ce6bd057239fb20bbabe267788d579e5d27a243e573596cd84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2433,8 +2433,8 @@
   },
   "@effect.badnik-bounty.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8898ef693c211fbd4e98034f4f155a2591b27f9360b79739a04da29c5fd5735b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2461,15 +2461,15 @@
   },
   "@effect.counterfeit-monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78a74e0bbf514aae477eda3e3eba371f9c0afe4e7d605228614a28b475cad1dc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.counterfeit-monitor.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e39678ec6cb95799cfd6bd1b498adf915ccacfe2075fd18c16c3925e66ca5297",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2510,22 +2510,22 @@
   },
   "@effect.shoe-delivery.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c323fd3f16861582b95c5529700cd6b7ba93a01b0fd163a47fe491d041e9ac6f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ten-second-superstar.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c68ffdb7e3f782cce9335248ae372edb8f58abbb573c0607647e90d85e3339aa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ten-second-superstar.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dff72e309e4c34937fde9cb0b4025eb28c1b46992163a0417afded0dea14e64f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2615,15 +2615,15 @@
   },
   "@effect.ring-leak.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0623e75327967f379b80637e345a42901a52d1fe50b6deb7d526ed351232b08f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-leak.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb21f89f8903f99431d2ac045c64c96a497925bfc1b823b3c9ef856914ed165f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2636,8 +2636,8 @@
   },
   "@effect.animal-amnesty.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2014be4628c6d44d2628ae3e4841db16a9a5b2b5c31aca7cd7fb0ea66d58ce9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2671,8 +2671,8 @@
   },
   "@effect.rescue-buddy.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76e3e1c7379c464dba86b45ce6933a98035f92723abc72cce7edbc64ae1356e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2685,8 +2685,8 @@
   },
   "@effect.block-staircase.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4e5ce82cef07835a2da44b858c85cae55eca050e2508deafab39a1e4e1569579",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2755,8 +2755,8 @@
   },
   "@effect.firework-shots.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5b990ed7b7cb4e7ce586c1192a4587025fea12acbd5a9a14687f16a63c539098",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2790,8 +2790,8 @@
   },
   "@effect.falling-debris.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "165f44b224da78d43e01fc080a4adc4697e6272d4068191d21354112cbe450e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2811,8 +2811,8 @@
   },
   "@effect.badnik-truce.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "067d36919e7c71fd204528c38ed95e1018ad773d306d46da6b0b5ce1c7f5f581",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2860,22 +2860,22 @@
   },
   "@effect.landmark-hunt.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6415fdb711439a42cdb184087cdc0171ea9b91bff068e2c34d64c878ab2e9acd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.skill-chain.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "75b572542f6fae1c13f9753196b8d0d90021388db016d5c956388fdedd435bdd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.skill-chain.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99ba0ab2d587d0a65338fbaf5fa8b198e566e466430004f4353246f5b90e1e7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2951,8 +2951,8 @@
   },
   "@effect.wrong-zone-scenery.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "96544478debe3a58fc203be420a1cfbaaa35f4b6e4c7139bbbbcf5d1f4b54da9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2965,8 +2965,8 @@
   },
   "@effect.ring-bank-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "836a7ea7791eda485960d74aa77ffd231a370ed180dcec1f060c569b6280e342",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2979,43 +2979,43 @@
   },
   "@effect.ring-pong.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "02375f23c6a7e0f75b65d7f924cbbe510c3d183d50d18042c4513bdc76446f47",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-pong.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8abf67bcc8eeb6ec8d34ee6322625d548fa6dfd4205c76d5cf5bb76f4018dbe7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-snake.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c3041cfabf38bf371435aef1558513b65c31718ddae7fbf42178df4267ad541d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-snake.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bfe6d9ff9851142cc572282f15ee97c8f3ff2822778e7c5170e88242c50ab278",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.monitor-stack.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf8a94ea7fb4e8710fab15e5ea0309611d1690288d6adf203b888e7cdfe628d1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.monitor-stack.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a4324211876af1cbc5ad01d4fe18b062d1f3d8acfa3a7d32cc5f14495ae44f96",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3028,22 +3028,22 @@
   },
   "@effect.shield-beat.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bbe46b214ee02d79b86924b1bfedb5b1aba4c58dd06287b5cc90a9ecf74b62fe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.badnik-defence.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "03081e9353f5de08fd14f823563680028394291ccc5145d07c91f56bb36e2bdf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.badnik-defence.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "709fb175dfa2dac649cb7a60084f6639ebe6b8eac4697b81dcdcb1c5a6b0a7a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3084,8 +3084,8 @@
   },
   "@mutator.head.kind.choice.pulse": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d2b0aa4c2e24125bb47598b32507d037dc5907842f68b5c902a111c8f17128d0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3210,8 +3210,8 @@
   },
   "@mutator.sprite-presentation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9844b81b9c6370728a19b50209c28a1d8730efec173600a83d418e5a58f00583",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3343,8 +3343,8 @@
   },
   "@mutator.scene-presentation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ec3ba0a6fad30ce3de454815d13eb93425384d1f867fc8ad14430f1123f93871",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3399,15 +3399,15 @@
   },
   "@mutator.scene-presentation.kind.choice.zoom": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "953e706540931813d19bcad40f41151d4ee3c552bcf5041e8d3494700e43af70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.scene-presentation.kind.choice.input-squash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9766c32ce177657d5bd7703622f8d6dc0ebf0efa5a712a107c121dd71e28620",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3455,15 +3455,15 @@
   },
   "@mutator.scene-presentation.scenery.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1ffcecd128e5a6bd48dbf6dd8eaee770eb871c50939f3508e9a4aa97109167e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.scene-presentation.scenery.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1356d5c0a161796428684d10be81beeb525af6e237bc57ccd7230bf4ef1343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3553,8 +3553,8 @@
   },
   "@mutator.player-motion.kind.choice.jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0281aad71affa1d31ec81f549b68bd91a0fbc20a495dda0f8782a6770a289db7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3623,8 +3623,8 @@
   },
   "@mutator.player-motion.side.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58ab33b5d64151b6b2b62e37015faf1a47b7bb87b68264b57222d7ccf15dd025",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3777,8 +3777,8 @@
   },
   "@mutator.input-control.delay.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c12452324b40e06d761ed2bd67eda2ae0945f7f4668dd49e1fd7f4a7534cd896",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3791,8 +3791,8 @@
   },
   "@mutator.hurt-scatter.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "10afdfed38f17c7434af9b3738823480f8417ee6c502731c2c5678e8f834ef87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3826,8 +3826,8 @@
   },
   "@mutator.defeat-rebound.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac981c2daf6ef4310910b8b7d9ffc4d6f32050845bfbb075938dc307ad9289f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3875,15 +3875,15 @@
   },
   "@mutator.defeat-rebound.cap.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3836a94ed992a91f4260d5a651f840c947667e503c62562f92e9f541e19a9dc7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.defeat-rebound.cap.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f40ff98f2c9f32a352032d8e957ce133183eddeb2129b8ddb5914ad75de29075",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3924,8 +3924,8 @@
   },
   "@mutator.signed-gravity.kind.choice.pulse": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0bfb74b6fe3cccd3612d95d81baefa7446e19f9bacc0fcde10d595a5d583d63e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3945,8 +3945,8 @@
   },
   "@mutator.signed-gravity.sequence.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "23a432e8afae2d0452ba8bdabe4ff4098264e9890b40f77bb2680fe25c0b1c16",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3959,8 +3959,8 @@
   },
   "@mutator.relocation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e7760c89e89fefff73a473507ed3b0f8d2154db97e988ea817440108222a26b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +3987,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4008,8 +4008,8 @@
   },
   "@mutator.relocation.kind.choice.team-swap": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "40c17ef910dbe577dc969797a69ba10fed3a8694f077a52c2023f55a74b7104b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4029,8 +4029,8 @@
   },
   "@mutator.hud-presentation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3055babc5ff7fb625e31d37d49a4a003421ce5667e648698ececafac0373fd34",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4057,8 +4057,8 @@
   },
   "@mutator.hud-presentation.kind.choice.bounce": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e79cc56f62a7359b34e8fd6eeeef2498d6ec64d771a7e1a3a62c415ccf6ff693",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4155,15 +4155,15 @@
   },
   "@mutator.object-field.kind.choice.ring-attract": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "768e0410c931d9c4a3ecff81cea9e6d7209ab67b2b2fbfe5e2686c3f16d6277c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.object-field.kind.choice.ring-repel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d5893f093345b069cc9f3faaf9ee5748500a48eee512e19eefecc0927d819b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4176,15 +4176,15 @@
   },
   "@mutator.object-field.kind.choice.badnik-repel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7fff8f0ee178837559ba95f0db8b6d8c8c3bd92b4d7de706ae6124dabd82052c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.object-field.kind.choice.ring-orbit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5944f1bf83e3f270c82284445d11a3e85df96571bf81fc1afc379d33460eea46",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4204,8 +4204,8 @@
   },
   "@mutator.spring-response.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "160b9c744586161d6a1886cb2f6febdcb9f7b62e9edfdd77def3e0ec6a164832",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4260,8 +4260,8 @@
   },
   "@mutator.economy.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba6dcc748185014fa6d54df97ec1bb6892c8a7cc33cb82faceed3ad6a162fed2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4295,22 +4295,22 @@
   },
   "@mutator.economy.kind.choice.bounty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7226fde4d449a3daa49819b1ce66ef7dbcba5036e6a649ab6c259eb76a24d35e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.economy.kind.choice.leak": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "963f76e1a26a658e0da170775f804d3556637fd14f3eaa20a348fd8fbbcedcf8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.economy.kind.choice.balance": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2091fb505ef5894710d5214131a390ed2ab6539fa7eb7488e5078d86adfb211d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4351,8 +4351,8 @@
   },
   "@mutator.encounter.kind.choice.ghost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "09d3bb88526d7ae9fdfcb90c4a6f74ea97cb3ccc0ea0bd3319da32d61d1c98c9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4365,22 +4365,22 @@
   },
   "@mutator.encounter.kind.choice.monitor-cage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3c9f00716ccc46ea86836efbe31c323d5fe1cb783a6e34df50395781e28198f8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.encounter.kind.choice.vine": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd558756417e9e96414481b1b6583f932a7d1ba424ffbeb860200fba980cbbd1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.encounter.kind.choice.fake-monitor": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "749181f1b104072ef8a00794c669bbcaccfd934f09373759bdce3b42a9606319",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4393,8 +4393,8 @@
   },
   "@mutator.encounter.kind.choice.block-stack": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a39cc3e2aafad9317de32600b994ce5fede6c43c237539c515467c531e4187fa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4421,8 +4421,8 @@
   },
   "@mutator.encounter.side.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c23082fed34c64e1053f9a8cff37c750de61c7176c65530916b989edcdf06f6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4442,8 +4442,8 @@
   },
   "@mutator.enemy-rule.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f10e5e7f2779efe1a7135c50a2e0132cd69ac067417ef48ebe61f6028ad74fbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4484,8 +4484,8 @@
   },
   "@mutator.enemy-rule.kind.choice.budding": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d09bee340e215a29d80c09ecb24caceb4d8fa8868402563a19a8e00ae81a9313",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4512,8 +4512,8 @@
   },
   "@mutator.enemy-rule.kind.choice.truce": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f16ba119bd4bcfd795a210076004ec9a3f332e859117505cf6242abfbf3efc15",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4575,8 +4575,8 @@
   },
   "@mutator.challenge.kind.choice.skill-chain": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ff6806d683951a00fc1a1a496067233d0555a4afe4d4c3fd3a35215206bc1756",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4624,8 +4624,8 @@
   },
   "@mutator.power-up.kind.choice.invincibility": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "289b7239310def1e13f4e42478c08f6d2a9c9cc0c3ff0438c8db8cb9fd82636b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4694,8 +4694,8 @@
   },
   "@mutator.projectile.kind.choice.impact-blast": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efd38cd2f3f716264d9022da0755829cffec4c8e122eab0798a0ed9b71a805a9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4736,8 +4736,8 @@
   },
   "@mutator.transport.kind.choice.companion": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "897f821b642003222564dc63293f5c2814f8b7019ee30b93d87509813359f736",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4876,8 +4876,8 @@
   },
   "@mutator.pong.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b6860ad24d05c67f7a9aa1e7e40c0bc64c655da6b5826ef35bbab8474ce32320",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4904,8 +4904,8 @@
   },
   "@mutator.pong.kind.choice.pong": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "788bd4abd45da31daae85bbb57e4e56866a3a35ec91e90845dc280cb6399ec09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4967,15 +4967,15 @@
   },
   "@mutator.sidegame.kind.choice.snake": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6b4d92b77c9f0e4a679182607b2f2b1175d66d357dfdeea8a26d067932e4df2d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.sidegame.kind.choice.stack": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d85e8e0f496a798eae9b38fcc15362900dce64058333ec3ddc7e72284d646235",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4988,8 +4988,8 @@
   },
   "@mutator.sidegame.kind.choice.defence": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c559b96c8e5493e3c4d5b2f52ce97196618855f63db5e61355d0400974638e9c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

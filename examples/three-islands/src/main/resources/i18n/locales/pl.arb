@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "Fabularna, w pełni turowa gra JRPG rozgrywająca się na trzech wyspach. Zwiedzaj South Island, West Side Island i Angel Island w krainach i lochach zbudowanych z plików ROM, dołącz Tailsa i Knucklesa, łącz techniki podwójne i potrójne, zbierz Chaos Emeralds i powstrzymaj Silnik Konwergencji Dr. Eggmana na pokładzie Death Egg. Wykorzystuje grafikę i muzykę z twoich ROM-ów Sonic 1, Sonic 2 oraz Sonic 3 & Knuckles; wymaga Sonic 3 & Knuckles, a rozdziały bez ROM-ów są pomijane.",
+  "mod.description": "Fabularna, w pełni turowa gra JRPG rozgrywająca się na trzech wyspach. Zwiedzaj South Island, West Side Island i Angel Island w krainach i lochach zbudowanych z plików ROM, dołącz Tailsa i Knucklesa, łącz techniki podwójne i potrójne, zbierz Szmaragdy Chaosu i powstrzymaj Silnik Konwergencji Dr. Eggmana na pokładzie Death Egg. Wykorzystuje grafikę i muzykę z twoich ROM-ów Sonic 1, Sonic 2 oraz Sonic 3 & Knuckles; wymaga Sonic 3 & Knuckles, a rozdziały bez ROM-ów są pomijane.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "ae3b54015a588d6c6ed8a7063539ce876384e4cf7de5ca31df4c73692abf8834",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1941,11 +1941,11 @@
       "reviewed": false
     }
   },
-  "battle.hero.super": "Chaos Emeralds odpowiadają! Sonic zmienia się w Super Sonica!",
+  "battle.hero.super": "Szmaragdy Chaosu odpowiadają! Sonic zmienia się w Super Sonica!",
   "@battle.hero.super": {
     "x-openggf": {
       "sourceHash": "2046876bcc1173c9af79346b8f99017b2ee12c9a38b747f3ab39b3743b8b4bac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4253,11 +4253,11 @@
       "reviewed": false
     }
   },
-  "menu.root.quit": "Powrót do tytułu",
+  "menu.root.quit": "Ekran tytułowy",
   "@menu.root.quit": {
     "x-openggf": {
       "sourceHash": "7736b8dd2350c444a9057798de9b7f855af56d70a7454631845c45d3997a4ca7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4629,11 +4629,11 @@
       "reviewed": false
     }
   },
-  "gameover.title": "Powrót do tytułu",
+  "gameover.title": "Powrót do ekranu tytułowego",
   "@gameover.title": {
     "x-openggf": {
       "sourceHash": "acb36f00694b5f70bbc309d16015ba2f19ebc072dd6fb2ebb92b3a47a92f6a91",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4917,11 +4917,11 @@
       "reviewed": false
     }
   },
-  "story.slz_enter.2": "Roboty Eggmana zabrały sprzęt obserwatorium. Założyły soczewkę na przekaźnik i wsadziły Chaos Emerald w tamtą Bombę.",
+  "story.slz_enter.2": "Roboty Eggmana zabrały sprzęt obserwatorium. Założyły soczewkę na przekaźnik i wsadziły Szmaragd Chaosu w tamtą Bombę.",
   "@story.slz_enter.2": {
     "x-openggf": {
       "sourceHash": "a63992c4035dcca7573947791e86f14e3de9eebcbd135f4a17f500e0670b0ee6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5613,11 +5613,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_clear.6": "Tak. I wyjmij stąd ten Chaos Emerald. Jego bariera już nam niepotrzebna.",
+  "story.aiz_clear.6": "Tak. I wyjmij stąd ten Szmaragd Chaosu. Jego bariera już nam niepotrzebna.",
   "@story.aiz_clear.6": {
     "x-openggf": {
       "sourceHash": "6ec900934e68f7e3daf4d254be9d958a4a2bbd88045a67d86b234ee75623b246",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

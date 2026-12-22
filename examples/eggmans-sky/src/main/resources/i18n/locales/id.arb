@@ -3525,11 +3525,11 @@
       "reviewed": false
     }
   },
-  "menu.log.stat.deaths": "Kali dibangun ulang",
+  "menu.log.stat.deaths": "Jumlah pembangunan ulang",
   "@menu.log.stat.deaths": {
     "x-openggf": {
       "sourceHash": "c732a294676290ac51860a4173fcb0bb666f8ac989e51e8c7ba2a18396d2143c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

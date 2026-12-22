@@ -1141,7 +1141,7 @@
   "event.event.echidna_tablets.title": "Tablillas equidnas",
   "event.event.robotnik_offer.title": "La oferta de Robotnik",
   "event.opt.leave": "Salir",
-  "event.obtained": "¡Obtuviste {item}!",
+  "event.obtained": "¡Has obtenido {item}!",
   "event.requires_rings": "Requiere {cost} anillos.",
   "event.lose_hp": "Pierde {amount} PV.",
   "event.take_damage": "Recibe {amount} de daño.",
@@ -9296,8 +9296,8 @@
   },
   "@event.obtained": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "66c6bafad54d3e875a9d7fc5044d6a14ff8c493bff74f36addc905e51243bde7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

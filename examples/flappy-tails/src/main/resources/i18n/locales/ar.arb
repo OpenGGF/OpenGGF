@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Flappy Tails",
-  "mod.description": "يطير Tails عبر خمس مناطق من Sonic 3 & Knuckles بفيزياء الطيران الأصلية من ذاكرة ROM: أعمدة مقصوصة من أرض كل فصل وبطاقات عناوين وأشرار وميداليات وسجلات. كل ما تراه وتسمعه يأتي من ROM الخاصة بك.",
+  "mod.description": "يطير Tails عبر خمس مناطق من Sonic 3 & Knuckles بفيزياء الطيران الأصلية من ملف ROM: أعمدة مقصوصة من أرض كل فصل وبطاقات عناوين وبادنيك وميداليات وسجلات. كل ما تراه وتسمعه يأتي من ملف ROM الخاص بك.",
   "mode.classic.label": "كلاسيكي",
   "mode.classic.blurb": "لمسة واحدة وتنتهي الجولة",
   "mode.sonic.label": "قواعد Sonic",
@@ -15,20 +15,20 @@
   "medal.silver": "فضية",
   "medal.gold": "ذهبية",
   "medal.platinum": "بلاتينية",
-  "medal.super": "سوبر",
+  "medal.super": "خارقة",
   "medal.none": "بلا ميدالية",
   "toast.ring.bronze": "حلقة برونزية!",
   "toast.ring.silver": "حلقة فضية!",
   "toast.ring.gold": "حلقة ذهبية!",
   "toast.ring.platinum": "حلقة بلاتينية!",
-  "toast.ring.super": "حلقة سوبر!",
-  "toast.gates": "{count} بوابة",
+  "toast.ring.super": "حلقة خارقة!",
+  "toast.gates": "البوابات: {count}",
   "popup.ouch": "آخ!",
   "popup.whisker": "بشعرة!",
   "popup.close": "وشيك!",
   "banner.super_tails": "SUPER TAILS",
-  "save.preserved": "تم حفظ السجلات السابقة",
-  "save.preserved_visit": "تم حفظ السجلات السابقة / هذه الجلسة فقط",
+  "save.preserved": "تم الاحتفاظ بالسجلات السابقة",
+  "save.preserved_visit": "تم الاحتفاظ بالسجلات السابقة / هذه الجلسة فقط",
   "save.retrying": "لم تُحفظ السجلات - إعادة المحاولة",
   "pause.heading": "إيقاف مؤقت",
   "pause.controls": "START: متابعة    B: العودة إلى العنوان",
@@ -62,7 +62,7 @@
   "records.best_medal": "الأفضل {score}   {medal}",
   "records.furthest": "أبعد منطقة  {zone}",
   "records.totals": "الرحلات {flights}   البوابات {gates}   الحلقات {rings}",
-  "records.medals_note": "الميداليات: حلقة كل عشر بوابات حتى سوبر عند الخمسين",
+  "records.medals_note": "الميداليات: حلقة كل عشر بوابات حتى الخارقة عند الخمسين",
   "records.back": "B: رجوع",
   "@mod.name": {
     "x-openggf": {
@@ -73,8 +73,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "125b971979a2a4e338a3ffb22cfd11fd142c37bdd39f980ecba3f7901e320627",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -136,8 +136,8 @@
   },
   "@medal.super": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6901295db1d2e6edb206ce048b183f037a2e6fc640dcd055dfdc1b562a702686",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -178,15 +178,15 @@
   },
   "@toast.ring.super": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01b06d7eb21abb2eac9e7d3f4fe7e48b7255a21e5bd2958d5c86787f4a6e45b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.gates": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ab62baa206dc6f938e12771931d06a502b902401e2bf6f017dc6d96b93ab9332",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -220,15 +220,15 @@
   },
   "@save.preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "762a93bc1d1921b774d792e857adb99ff5437f8b118f60a70ba2819490cf1c5d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.preserved_visit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d46c5a5289c568ea1b51de03d459b114dd0083c12e8531219d9b6640af675d67",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -465,8 +465,8 @@
   },
   "@records.medals_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28a63a0a45433fab8409e4e046aaec1c43c0f2261e5cb7b3aa0210f3edfc32bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -56,14 +56,14 @@
   "menu.home.enable_chaos": "Activer Chaos",
   "menu.home.clear_active": "Effacer les effets actifs",
   "menu.home.restart_act": "Recommencer l'acte",
-  "menu.help.title.start_chaos": "{seconds, plural, one {Jouez à Sonic 3 & Knuckles avec une surprise chaque seconde. La sélection de sauvegarde suit.} other {Jouez à Sonic 3 & Knuckles avec une surprise toutes les # secondes. La sélection de sauvegarde suit.}}",
+  "menu.help.title.start_chaos": "{seconds, plural, =1 {Jouez à Sonic 3 & Knuckles avec une surprise chaque seconde. La sélection de sauvegarde suit.} one {Jouez à Sonic 3 & Knuckles avec une surprise toutes les # secondes. La sélection de sauvegarde suit.} other {Jouez à Sonic 3 & Knuckles avec une surprise toutes les # secondes. La sélection de sauvegarde suit.}}",
   "menu.help.title.play_normally": "Sonic 3 & Knuckles classique. Vous pourrez activer Chaos plus tard dans le menu pause.",
   "menu.help.configure": "Choisissez quels effets apparaissent, leur fréquence, leur nombre simultané et leur durée.",
   "menu.help.title.reset": "Rétablit l'intervalle de 30 s, les durées normales, 2 effets simultanés et le pool par défaut.",
   "menu.help.title.return_hub": "Quitter ce mod et revenir au hub OpenGGF.",
   "menu.help.pause.resume": "Retour à l'action. Les modifications s'appliquent à la reprise.",
   "menu.help.pause.disable": "Arrête les nouveaux effets et efface ceux en cours.",
-  "menu.help.pause.enable": "{seconds, plural, one {Relance le tirage d'effets : une nouvelle surprise chaque seconde.} other {Relance le tirage d'effets : une nouvelle surprise toutes les # secondes.}}",
+  "menu.help.pause.enable": "{seconds, plural, =1 {Relance le tirage d'effets : une nouvelle surprise chaque seconde.} one {Relance le tirage d'effets : une nouvelle surprise toutes les # secondes.} other {Relance le tirage d'effets : une nouvelle surprise toutes les # secondes.}}",
   "menu.help.pause.clear": "Met fin immédiatement à tous les effets en cours. Le chrono continue.",
   "menu.help.pause.restart": "Recommence cet acte depuis le début.",
   "menu.help.pause.return_hub": "Quitter la partie et revenir au hub OpenGGF.",
@@ -991,8 +991,8 @@
   },
   "@menu.help.title.start_chaos": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8f52cd5b0c7aede956917dff0642b23cda206a29f733dea953bc6b3ec678784",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1040,8 +1040,8 @@
   },
   "@menu.help.pause.enable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c905dfe5fdafb071106d48c83cd781a34862e63764fafc6c6e66b0abe060c149",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

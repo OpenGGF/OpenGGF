@@ -7,11 +7,11 @@
   ],
   "mod.name": "Treino de Ato",
   "mod.title_entry": "Treino de Ato",
-  "mod.description": "Pratica um ato original contra a tua tentativa anterior. Adiciona Treino de Ato ao título principal; cada corrida joga o ato original, mostra um cronómetro e compete contra o fantasma da última tentativa.",
+  "mod.description": "Pratica um ato original contra a tua tentativa anterior. Adiciona a entrada Treino de Ato ao centro do OpenGGF; em cada partida jogas o ato original, com cronómetro, contra o fantasma da tua última tentativa.",
   "scene.title": "TREINO DE ATO",
   "empty.heading": "Ainda não há jogos para praticar",
   "empty.body": "Adiciona os teus jogos no ecrã de título e volta depois.",
-  "intro.body": "Joga o primeiro ato de um jogo tal como foi lançado. Os níveis especiais e o retrocesso mantêm-se ativos, e a tua tentativa anterior corre ao teu lado.",
+  "intro.body": "Joga o primeiro ato de um jogo tal como foi lançado. As fases especiais e a rebobinagem mantêm-se ativas, e a tua tentativa anterior corre ao teu lado.",
   "intro.retry": "Durante o ato, a tecla R no teclado reinicia-o.",
   "card.best": "Primeiro ato, melhor {time}",
   "card.no_best": "Primeiro ato, ainda sem melhor tempo",
@@ -23,7 +23,7 @@
   "hint.back": "Voltar",
   "ghost.last": "ÚLTIMO",
   "hud.timer_best": "{time}  MELHOR {best}",
-  "save.preserved": "Melhor tempo preservado; apenas nesta visita",
+  "save.preserved": "Recorde anterior mantido; os novos só valem nesta visita",
   "save.retrying": "Melhor tempo não guardado; a tentar novamente",
   "@mod.name": {
     "x-openggf": {
@@ -41,8 +41,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -69,8 +69,8 @@
   },
   "@intro.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -153,8 +153,8 @@
   },
   "@save.preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cdc5faab38a1555156ba06b1fe65614ea5d066350a109abdd5deeba222f362a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

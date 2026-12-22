@@ -1149,11 +1149,11 @@
       "reviewed": false
     }
   },
-  "gear.chaos_ring.name": "কেয়স রিং",
+  "gear.chaos_ring.name": "ক্যাওস রিং",
   "@gear.chaos_ring.name": {
     "x-openggf": {
       "sourceHash": "fb42f51b5f1440af31907ce2d6de6fb80fe7648fe200024ae6868668b78411dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3269,11 +3269,11 @@
       "reviewed": false
     }
   },
-  "field.rescue_animal": "{animal} বাড়ির পথে রওনা হলো। উদ্ধারকৃত প্রাণী: {count}/10। +৫০ রিং।",
+  "field.rescue_animal": "{animal} বাড়ির পথে রওনা হলো। উদ্ধারকৃত প্রাণী: {count}/১০। +৫০ রিং।",
   "@field.rescue_animal": {
     "x-openggf": {
       "sourceHash": "295a59bdfdcb9d65c574d82b34de35319d0b5af580a9d2a820b7299f555a101c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3733,35 +3733,35 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.clue": "খনির সেতু ধসে পড়েছে। পাশের সুড়ঙ্গে তিনটি অবলম্বন চরকি ঘোরান।",
+  "puzzle.ext.mcz.clue": "খনির সেতু ধসে পড়েছে। পাশের সুড়ঙ্গের তিনটি ঠেকনা কপিকল ঘোরান।",
   "@puzzle.ext.mcz.clue": {
     "x-openggf": {
       "sourceHash": "09bc391cb72430894dec39c7484c7bf1919ebbb75b2b49884725cd2ae6eb557f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.label.0": "উপরের চরকি",
+  "puzzle.ext.mcz.label.0": "উপরের কপিকল",
   "@puzzle.ext.mcz.label.0": {
     "x-openggf": {
       "sourceHash": "eba97eeb3bd02f1fe228a788c8bb4fe619449458bd978faafd4938bfe1803921",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.label.1": "গভীর চরকি",
+  "puzzle.ext.mcz.label.1": "গভীর কপিকল",
   "@puzzle.ext.mcz.label.1": {
     "x-openggf": {
       "sourceHash": "e3ed99921a0ca84a3e50b5cb00ee5f1370f369a18b0622095f971025c4137d0c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.label.2": "সেতুর চরকি",
+  "puzzle.ext.mcz.label.2": "সেতুর কপিকল",
   "@puzzle.ext.mcz.label.2": {
     "x-openggf": {
       "sourceHash": "899129d67f2455d1b86ba89be4aa97c22e7d810d54989b9dd5413f9e15e6a565",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3901,19 +3901,19 @@
       "reviewed": false
     }
   },
-  "puzzle.int.ghz.clue": "জলকপাটের নিচে একটি ছোট পালক আটকে আছে। পাশের কক্ষের চরকি এটি তুলবে।",
+  "puzzle.int.ghz.clue": "জলকপাটের নিচে একটি ছোট পালক আটকে আছে। পাশের সমাধিকক্ষের কপিকল দিয়ে কপাটটি তোলা যাবে।",
   "@puzzle.int.ghz.clue": {
     "x-openggf": {
       "sourceHash": "6d609168e028fdc3c4d55eb635439e15062fc0c7b5a4f8a21736c6903a415a73",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.ghz.label.0": "জলকপাট চরকি",
+  "puzzle.int.ghz.label.0": "জলকপাটের কপিকল",
   "@puzzle.int.ghz.label.0": {
     "x-openggf": {
       "sourceHash": "844c886c33acaaf419ffd6691efbfdf9d9774c97f60a3289a5ab941fdfc2183d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4389,11 +4389,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.emeralds": "এমারেল্ড {count}/7",
+  "menu.stat.emeralds": "এমারেল্ড {count}/৭",
   "@menu.stat.emeralds": {
     "x-openggf": {
       "sourceHash": "c451e57407de4199e53cc4f2ddf58dc69c2626aa40d06d2d5b49940b7294c794",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4405,11 +4405,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.lv": "লেভেল {level}",
+  "menu.stat.lv": "Lv {level}",
   "@menu.stat.lv": {
     "x-openggf": {
       "sourceHash": "4c782f7345301b3ecf654ddcafecd4b3933d6f71f1583ab926cc893b2a45e3ec",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4429,11 +4429,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.next_xp": "পরবর্তী {xp}",
+  "menu.stat.next_xp": "বাকি {xp}",
   "@menu.stat.next_xp": {
     "x-openggf": {
       "sourceHash": "df23a1058e762c5f2c6788d5d1e1ee26769af2f9127720916830eca60da1b8e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4469,11 +4469,11 @@
       "reviewed": false
     }
   },
-  "menu.confirm_quit": "শিরোনাম পর্দায় ফিরবেন? অসংরক্ষিত অগ্রগতি হারাবে।",
+  "menu.confirm_quit": "শিরোনাম স্ক্রিনে ফিরবেন? অসংরক্ষিত অগ্রগতি হারাবে।",
   "@menu.confirm_quit": {
     "x-openggf": {
       "sourceHash": "f2deabf47e191cea0ab2c85c6baba27f1f2151d1dc79bf1d91d7cf51506fc5cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Slay the Robotnik",
-  "mod.description": "Slay the Spire کے انداز میں ایک ڈیک بلڈنگ روگ لائک گیم، جسے سونک، ٹیلز اور نکلز کے ساتھ Sonic 3 & Knuckles کے زونز میں کھیلا جاتا ہے۔ کارڈز کا ڈیک بنائیں، آثار جمع کریں، اور اینجل آئی لینڈ سے اسکائی سینکچوری تک چڑھیں۔ آپ کا اپنا Sonic 3 & Knuckles ROM درکار ہے۔",
+  "mod.description": "Slay the Spire کے انداز میں ایک ڈیک بلڈنگ روگ لائک گیم، جسے سونک، ٹیلز اور نکلز کے ساتھ Sonic 3 & Knuckles کے زونز میں کھیلا جاتا ہے۔ کارڈز کا ڈیک بنائیں، ریلکس جمع کریں، اور اینجل آئی لینڈ سے اسکائی سینکچوری تک چڑھیں۔ آپ کی اپنی Sonic 3 & Knuckles ROM درکار ہے۔",
   "ui.back": "واپس",
   "ui.confirm": "تصدیق کریں",
   "ui.leave": "رخصت ہوں",
@@ -20,7 +20,7 @@
   "title.settings": "ترتیبات",
   "title.play_s3k": "SONIC 3 & KNUCKLES کھیلیں",
   "title.master_title": "مرکزی عنوان",
-  "title.footer": "مداحوں کا بنایا ہوا - آپ کا SONIC 3 & KNUCKLES ROM استعمال کرتا ہے - V0.1",
+  "title.footer": "مداحوں کا بنایا ہوا - آپ کی SONIC 3 & KNUCKLES ROM استعمال کرتا ہے - V0.1",
   "title.zone.aiz": "اینجل آئی لینڈ زون",
   "title.zone.hcz": "ہائیڈروسٹی زون",
   "title.zone.lbz": "لانچ بیس زون",
@@ -45,12 +45,12 @@
   "compendium.tab.tails": "ٹیلز",
   "compendium.tab.knuckles": "نکلز",
   "compendium.tab.colorless": "بے رنگ",
-  "compendium.tab.relics": "آثار",
+  "compendium.tab.relics": "ریلکس",
   "compendium.tab.monitors": "مانیٹرز",
   "compendium.upgrades": "اپ گریڈز: {state, select, on {چالو} other {بند}}",
   "compendium.card_count": "{count, plural, one {# کارڈ} other {# کارڈز}}",
-  "compendium.relic_sub": "{tier} اثر",
-  "compendium.relic_sub_hero": "{tier} اثر ({hero})",
+  "compendium.relic_sub": "{tier} ریلک",
+  "compendium.relic_sub_hero": "{tier} ریلک ({hero})",
   "compendium.monitor_sub": "{rarity} مانیٹر",
   "save.profile_preserved": "پروفائل محفوظ ہے؛ ریکارڈز صرف میموری میں ہیں",
   "save.run_preserved": "پرانی مہم محفوظ ہے؛ نئی مہم اسے بدل سکتی ہے",
@@ -62,7 +62,7 @@
   "hud.hp.title": "HP {hp}/{maxHp}",
   "hud.hp.body": "آپ کی صحت، جو کمرے سے کمرے تک ساتھ رہتی ہے۔ 0 ہونے پر مہم ختم ہو جاتی ہے؛ شفا کے لیے اسٹارپوسٹ پر آرام کریں۔",
   "hud.rings.title": "رنگز",
-  "hud.rings.body": "لڑائیوں اور واقعات میں جیتے جاتے ہیں۔ ایگ روبو کی دکان میں کارڈز، آثار اور آئٹم مانیٹرز خریدنے پر خرچ کریں۔",
+  "hud.rings.body": "لڑائیوں اور واقعات میں جیتے جاتے ہیں۔ ایگ روبو کی دکان میں کارڈز، ریلکس اور آئٹم مانیٹرز خریدنے پر خرچ کریں۔",
   "hud.empty_monitor.title": "خالی مانیٹر خانہ",
   "hud.empty_monitor.body": "آپ کے جیتے یا خریدے ہوئے آئٹم مانیٹرز یہاں رہتے ہیں، لڑائی میں استعمال کے لیے تیار۔",
   "hud.floor": "منزل",
@@ -86,12 +86,12 @@
   "reward.title.treasure": "خزانہ",
   "reward.title.default": "انعامات",
   "reward.choose_card": "ایک کارڈ چنیں",
-  "reward.choose_relic": "ایک اثر چنیں",
+  "reward.choose_relic": "ایک ریلک چنیں",
   "reward.skip_rest": "باقی چھوڑ دیں",
   "reward.potions_full": "مانیٹر خانے بھرے ہیں",
   "reward.rings": "{amount} رنگز",
   "reward.add_card": "اپنے ڈیک میں کارڈ شامل کریں",
-  "reward.boss_relic": "باس اثر چنیں",
+  "reward.boss_relic": "باس ریلک چنیں",
   "rest.title": "اسٹارپوسٹ",
   "rest.healed_popup": "+{amount} HP",
   "rest.opt.rest": "آرام",
@@ -99,9 +99,9 @@
   "rest.opt.smith": "مرمت",
   "rest.opt.smith.detail": "اپنے ڈیک کا ایک کارڈ اپ گریڈ کریں۔",
   "rest.opt.dig": "کھدائی",
-  "rest.opt.dig.detail": "ایک بے ترتیب اثر حاصل کریں۔",
+  "rest.opt.dig.detail": "ایک بے ترتیب ریلک حاصل کریں۔",
   "rest.opt.smith.hammer_blocked": "یہ ہتھوڑا مرمت کے لیے بہت بھاری ہے۔",
-  "rest.done.rest": "آپ نے کچھ سانس لیا۔",
+  "rest.done.rest": "آپ نے ذرا دم لے لیا۔",
   "rest.done.smith": "بالکل نیا — بلکہ اور بھی بہتر۔",
   "rest.done.other": "مکمل۔",
   "treasure.size.Small": "چھوٹا ایگ کیپسول",
@@ -115,22 +115,22 @@
   "shop.sale": "سیل",
   "shop.removal_sold_out": "کارڈ ہٹانا ختم",
   "shop.remove_card": "کارڈ ہٹائیں: {price}",
-  "shop.greeting.0": "سسست! ادھر آؤ! روبوٹنک کو مت بتانا، سمجھے؟!",
+  "shop.greeting.0": "اے سنو! ادھر آؤ! روبوٹنک کو مت بتانا، سمجھے؟!",
   "shop.greeting.1": "سامان کے بدلے رنگز، رنگز کے بدلے سامان۔ کھرا سودا!",
   "shop.greeting.2": "روبوٹنک اوور ٹائم نہیں دیتا۔ تم دو گے!",
   "shop.thanks.0": "تمہارے ساتھ کاروبار کر کے مزا آیا!",
   "shop.thanks.1": "روبوٹنک کو مت بتانا، سمجھے؟!",
   "shop.thanks.2": "چھن چھن! رنگز، رنگز، رنگز!",
-  "shop.broke.0": "رنگز نہیں تو سودا نہیں، کانٹے دار چوہے۔",
+  "shop.broke.0": "رنگز نہیں تو سودا نہیں، خارپشت۔",
   "shop.broke.1": "تمہارے پاس اتنے رنگز نہیں ہیں!",
   "shop.belt_full": "تمہاری آئٹم بیلٹ بھری ہوئی ہے، دوست۔",
   "end.victory_title": "روبوٹنک زیر ہو گیا!",
   "end.game_over": "گیم اوور",
   "end.defeated_by": "{foe} کے ہاتھوں شکست",
-  "end.stat.floors": "طے شدہ منزلیں",
+  "end.stat.floors": "طے کی گئی منزلیں",
   "end.stat.enemies": "شکست خوردہ دشمن",
   "end.stat.elites": "شکست خوردہ ایلیٹ",
-  "end.stat.bosses": "شکست خوردہ باس",
+  "end.stat.bosses": "شکست خوردہ باسز",
   "end.stat.rings": "جمع شدہ رنگز",
   "end.stat.score": "اسکور",
   "combat.banner.your_turn": "آپ کی باری",
@@ -148,7 +148,7 @@
   "combat.popup.power": "{delta} {name}",
   "combat.popup.rings": "+{amount} رنگز",
   "combat.msg.big_arm_grab": "بگ آرم نے آپ کو جکڑ لیا!",
-  "combat.msg.mecha_emerald": "میکا سونک نے ماسٹر ایمرالڈ چھین لیا!",
+  "combat.msg.mecha_emerald": "میکا سونک نے ماسٹر ایمرلڈ چھین لیا!",
   "combat.error.not_your_turn": "یہ آپ کی باری نہیں ہے۔",
   "combat.error.make_choice": "پہلے اپنا انتخاب کریں۔",
   "combat.error.unplayable": "یہ کارڈ کھیلا نہیں جا سکتا۔",
@@ -203,7 +203,7 @@
   "pic.hyper": "ہائپر",
   "card.upgraded_name": "{name}+",
   "card.keyword_inline": "{keyword}۔",
-  "tip.card_ref.cost": "{cost} لاگت والا {type}۔ {body}",
+  "tip.card_ref.cost": "{cost} لاگت والا {type} کارڈ۔ {body}",
   "tip.card_ref.no_cost": "{type}۔ {body}",
   "card_type.Attack": "حملہ",
   "card_type.Skill": "مہارت",
@@ -228,15 +228,15 @@
   "room_type.Monster": "بیڈنکس",
   "room_type.Monster.hint": "بیڈنکس کے گروہ سے لڑیں۔",
   "room_type.Elite": "ایلیٹ",
-  "room_type.Elite.hint": "طاقتور دشمن۔ اثر پانے کے لیے شکست دیں۔",
+  "room_type.Elite.hint": "طاقتور دشمن۔ ریلک پانے کے لیے اسے شکست دیں۔",
   "room_type.Event": "نامعلوم",
   "room_type.Event.hint": "کچھ غیر متوقع منتظر ہے۔",
   "room_type.Treasure": "خزانہ",
-  "room_type.Treasure.hint": "اثر سے بھرا ہوا آئٹم کیپسول۔",
+  "room_type.Treasure.hint": "آئٹم کیپسول جس کے اندر ایک ریلک ہے۔",
   "room_type.Shop": "دکان",
-  "room_type.Shop.hint": "ایگ روبو رنگز کے بدلے کارڈز، آثار اور مانیٹرز بیچتا ہے۔",
+  "room_type.Shop.hint": "ایگ روبو رنگز کے بدلے کارڈز، ریلکس اور مانیٹرز بیچتا ہے۔",
   "room_type.Rest": "اسٹارپوسٹ",
-  "room_type.Rest.hint": "شفا کے لیے آرام کریں، یا کوئی کارڈ مرمت کریں۔",
+  "room_type.Rest.hint": "شفا کے لیے آرام کریں، یا کسی کارڈ کی مرمت کریں۔",
   "room_type.Boss": "باس",
   "room_type.Boss.hint": "باب کا باس۔ آگے بڑھنے کے لیے اسے ہرائیں۔",
   "keyword.Exhaust.name": "ختم",
@@ -263,7 +263,7 @@
   "keyword.Weak.tip": "حملوں سے 25% کم نقصان پہنچاتا ہے۔ ہر باری میں کم ہوتا ہے۔",
   "keyword.Frail.name": "نازک",
   "keyword.Frail.tip": "کارڈز سے 25% کم بلاک حاصل کرتا ہے۔ ہر باری میں کم ہوتا ہے۔",
-  "keyword.Artifact.name": "نوادر",
+  "keyword.Artifact.name": "آرٹیفیکٹ",
   "keyword.Artifact.tip": "اگلے منفی اثر کو رد کرتا ہے، فی پوائنٹ ایک۔",
   "keyword.Intangible.name": "غیر مادی",
   "keyword.Intangible.tip": "اگلی باری کے آغاز تک پہنچنے والے تمام نقصان کو 1 کر دیتا ہے۔",
@@ -292,16 +292,16 @@
   "start.detail.remove_one": "اپنے ڈیک سے ایک کارڈ ہٹائیں۔",
   "start.detail.upgrade_one": "ایک کارڈ اپ گریڈ کریں۔",
   "start.detail.transform_one": "ایک کارڈ تبدیل کریں۔",
-  "start.detail.common_relic": "ایک بے ترتیب عام اثر حاصل کریں۔",
+  "start.detail.common_relic": "ایک بے ترتیب عام ریلک حاصل کریں۔",
   "start.detail.potions": "{count} بے ترتیب مانیٹرز حاصل کریں۔",
   "start.detail.heal": "{amount} HP بحال کریں۔",
-  "start.detail.trade_parts": "اپنا ابتدائی اثر کھو دیں۔ ایک بے ترتیب باس اثر حاصل کریں۔",
+  "start.detail.trade_parts": "اپنا ابتدائی ریلک کھو دیں۔ ایک بے ترتیب باس ریلک حاصل کریں۔",
   "start.reward.remove_two": "2 کارڈز ہٹائیں۔",
   "start.reward.transform_two": "2 کارڈز تبدیل کریں۔",
   "start.reward.rare_card": "حاصل کرنے کے لیے ایک نایاب کارڈ چنیں۔",
-  "start.reward.rare_relic": "ایک بے ترتیب نایاب اثر حاصل کریں۔",
+  "start.reward.rare_relic": "ایک بے ترتیب نایاب ریلک حاصل کریں۔",
   "start.reward.rings": "{amount} رنگز حاصل کریں۔",
-  "start.cost.max_hp": "{amount} زیادہ سے زیادہ HP کھو دیں۔",
+  "start.cost.max_hp": "زیادہ سے زیادہ HP {amount} کم کریں۔",
   "start.cost.rings": "تمام رنگز کھو دیں۔",
   "start.cost.curse": "ایک لعنت حاصل کریں۔",
   "start.cost.curse_named": "ایک لعنت حاصل کریں ({card})۔",
@@ -310,9 +310,9 @@
   "hero.sonic.stat": "توجہ",
   "hero.sonic.blurb": "دنیا کا تیز ترین جاندار۔ کومبو حملوں کی زنجیر بناتا ہے، غیر محفوظ جمع کرتا ہے اور بجلی کی رفتار سے ڈیک چلاتا ہے۔",
   "hero.tails.stat": "پھرتی",
-  "hero.tails.blurb": "ذہین موجد۔ آلات چلانے کے لیے کارڈز رد کرتا ہے، رنگ بم پھینکتا ہے اور ہر وار روک لیتا ہے۔",
+  "hero.tails.blurb": "ذہین موجد۔ آلات چلانے کے لیے کارڈز رد کرتا ہے، رِنگ بم پھینکتا ہے اور ہر وار روک لیتا ہے۔",
   "hero.knuckles.stat": "طاقت",
-  "hero.knuckles.blurb": "ماسٹر ایمرالڈ کا محافظ۔ طاقت جمع کرتا ہے اور زوردار مکوں سے لڑائی ختم کر دیتا ہے۔",
+  "hero.knuckles.blurb": "ماسٹر ایمرلڈ کا محافظ۔ طاقت جمع کرتا ہے اور زوردار مکوں سے لڑائی ختم کر دیتا ہے۔",
   "act.1.name": "باب 1",
   "act.1.zone": "اینجل آئی لینڈ",
   "act.1.desc": "تیرتا ہوا جزیرہ، روبوٹنک کے بمبار طیاروں کے نیچے جل رہا ہے۔",
@@ -351,15 +351,15 @@
   "card.colorless.robo_arm.text": "{damage} نقصان پہنچائیں۔ {magic} HP بحال کریں۔",
   "card.colorless.speed_shoes.name": "اسپیڈ شوز",
   "card.colorless.speed_shoes.text": "{magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔",
-  "card.colorless.flicky_flock.name": "فلیکی جھنڈ",
+  "card.colorless.flicky_flock.name": "فلکیز کا جھنڈ",
   "card.colorless.flicky_flock.text": "*کومبو* {combo}: ایک بے ترتیب دشمن کو {damage} نقصان پہنچائیں۔",
   "card.colorless.blue_shield.name": "نیلی ڈھال",
   "card.colorless.blue_shield.text": "{block} بلاک حاصل کریں۔",
-  "card.colorless.super_ring.name": "سپر رنگ",
-  "card.colorless.super_ring.text": "{magic} *نوادر* حاصل کریں۔",
-  "card.colorless.spring_trap.name": "اسپرنگ پھندا",
+  "card.colorless.super_ring.name": "سپر رِنگ",
+  "card.colorless.super_ring.text": "{magic} *آرٹیفیکٹ* حاصل کریں۔",
+  "card.colorless.spring_trap.name": "اسپرنگ کا پھندا",
   "card.colorless.spring_trap.text": "اس باری دشمن {magic} *طاقت* کھو دیتا ہے۔",
-  "card.colorless.ring_heist.name": "رنگ لوٹ",
+  "card.colorless.ring_heist.name": "رِنگز کی لوٹ",
   "card.colorless.ring_heist.text": "{damage} نقصان پہنچائیں۔ اگر یہ کسی غیر ماتحت دشمن کو مار دے تو {magic} رنگز حاصل کریں۔",
   "card.colorless.invincibility.name": "ناقابلِ تسخیر",
   "card.colorless.invincibility.text": "1 *غیر مادی* حاصل کریں۔",
@@ -385,11 +385,11 @@
   "card.sonic.bumper_bounce.text": "*کومبو* {combo}: ایک بے ترتیب دشمن کو {damage} نقصان پہنچائیں۔",
   "card.sonic.tornado_spin.name": "ٹورنیڈو اسپن",
   "card.sonic.tornado_spin.text": "*کومبو* {combo}: تمام دشمنوں کو {damage} نقصان پہنچائیں۔",
-  "card.sonic.sonic_wind.name": "سونک ہوا",
+  "card.sonic.sonic_wind.name": "سونک ونڈ",
   "card.sonic.sonic_wind.text": "تمام دشمنوں کو {damage} نقصان پہنچائیں اور 1 *غیر محفوظ* لگائیں۔",
   "card.sonic.too_slow.name": "بہت سست!",
   "card.sonic.too_slow.text": "{magic} *غیر محفوظ* لگائیں۔",
-  "card.sonic.wall_jump.name": "دیوار چھلانگ",
+  "card.sonic.wall_jump.name": "دیوار سے چھلانگ",
   "card.sonic.wall_jump.text": "*کومبو* {combo}: {block} بلاک حاصل کریں۔",
   "card.sonic.insta_shield.name": "انسٹا شیلڈ",
   "card.sonic.insta_shield.text": "{block} بلاک حاصل کریں۔",
@@ -411,15 +411,15 @@
   "card.sonic.skid_stop.text": "{block} بلاک حاصل کریں۔ اپنے ہاتھ سے ایک کارڈ *ختم* کریں۔",
   "card.sonic.cheap_shot.name": "چالاک وار",
   "card.sonic.cheap_shot.text": "{damage} نقصان پہنچائیں۔ دشمن پر ہر *غیر محفوظ* کے بدلے {magic} اضافی نقصان پہنچاتا ہے۔",
-  "card.sonic.light_speed_dash.name": "روشنی کی رفتار ڈیش",
-  "card.sonic.light_speed_dash.text": "*کومبو* {combo}: {damage} نقصان پہنچائیں۔ اس باری کھیلے گئے ہر دوسرے حملے کے لیے ایک بار مزید دہراتا ہے۔",
+  "card.sonic.light_speed_dash.name": "لائٹ اسپیڈ ڈیش",
+  "card.sonic.light_speed_dash.text": "*کومبو* {combo}: {damage} نقصان پہنچائیں۔ اس باری کھیلے گئے باقی ہر حملے کے لیے ایک بار مزید دہراتا ہے۔",
   "card.sonic.boost.name": "بوسٹ",
   "card.sonic.boost.text": "*کومبو* {combo}: {damage} نقصان پہنچائیں۔",
   "card.sonic.fire_dash.name": "آتشیں ڈیش",
   "card.sonic.fire_dash.text": "{damage} نقصان پہنچائیں۔ اپنے ہاتھ کا ایک بے ترتیب کارڈ *ختم* کریں۔",
-  "card.sonic.thunder_jump.name": "بجلی چھلانگ",
+  "card.sonic.thunder_jump.name": "بجلی کی چھلانگ",
   "card.sonic.thunder_jump.text": "{block} بلاک حاصل کریں۔ *کومبو* {combo}: ایک بے ترتیب دشمن کو {damage} نقصان پہنچائیں۔",
-  "card.sonic.bubble_bounce.name": "بلبلہ اچھال",
+  "card.sonic.bubble_bounce.name": "بلبلے کی اچھال",
   "card.sonic.bubble_bounce.text": "{damage} نقصان پہنچائیں۔ دشمن کے کھوئے ہوئے HP کے برابر بلاک حاصل کریں۔",
   "card.sonic.peel_out.name": "پیل آؤٹ",
   "card.sonic.peel_out.text": "جب بھی کوئی کارڈ *ختم* ہو، {magic} بلاک حاصل کریں۔",
@@ -436,7 +436,7 @@
   "card.sonic.afterburner.name": "آفٹر برنر",
   "card.sonic.afterburner.text": "ایک کارڈ *ختم* کریں۔ {magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔",
   "card.sonic.show_off.name": "دکھاوا",
-  "card.sonic.show_off.text": "تمام دشمنوں کو {magic} *کمزور* اور {magic} *غیر محفوظ* لگائیں۔",
+  "card.sonic.show_off.text": "تمام دشمنوں پر {magic} *کمزور* اور {magic} *غیر محفوظ* لگائیں۔",
   "card.sonic.twirl_attack.name": "گھماؤ دار وار",
   "card.sonic.twirl_attack.text": "*کومبو* {combo}: {damage} نقصان پہنچائیں اور 1 *غیر محفوظ* لگائیں۔",
   "card.sonic.blue_tornado.name": "نیلا طوفان",
@@ -453,7 +453,7 @@
   "card.sonic.speed_lines.text": "جب بھی آپ کوئی کارڈ کھیلیں، 1 بلاک حاصل کریں۔",
   "card.sonic.max_speed.name": "انتہائی رفتار",
   "card.sonic.max_speed.text": "اپنی *توجہ* دگنی کریں۔",
-  "card.sonic.light_speed_attack.name": "روشنی کی رفتار حملہ",
+  "card.sonic.light_speed_attack.name": "لائٹ اسپیڈ اٹیک",
   "card.sonic.light_speed_attack.text": "*کومبو* {combo}: {damage} نقصان پہنچائیں۔ 2 *غیر محفوظ* لگائیں۔",
   "card.sonic.afterimage.name": "پسِ عکس",
   "card.sonic.afterimage.text": "{block} بلاک حاصل کریں۔ آپ کی اگلی باری کے آغاز پر بلاک ختم نہیں ہوتا۔",
@@ -471,23 +471,23 @@
   "card.tails.tail_flick.text": "{damage} نقصان پہنچائیں۔ {magic} *کمزور* لگائیں۔",
   "card.tails.tinker.name": "جوڑ توڑ",
   "card.tails.tinker.text": "{block} بلاک حاصل کریں۔ 1 کارڈ رد کریں۔",
-  "card.tails.ring_bomb.name": "رنگ بم",
+  "card.tails.ring_bomb.name": "رِنگ بم",
   "card.tails.ring_bomb.text": "{damage} نقصان پہنچائیں۔",
-  "card.tails.bomb_bag.name": "بم تھیلا",
-  "card.tails.bomb_bag.text": "اپنے ہاتھ میں {magic, plural, one {# *رنگ بم*} other {# *رنگ بم*}} شامل کریں۔",
-  "card.tails.dummy_ring.name": "نقلی رنگ",
-  "card.tails.dummy_ring.text": "{block} بلاک حاصل کریں۔ اپنے ہاتھ میں {magic, plural, one {# *رنگ بم*} other {# *رنگ بم*}} شامل کریں۔",
-  "card.tails.wrench_throw.name": "رینچ پھینک",
+  "card.tails.bomb_bag.name": "بموں کا تھیلا",
+  "card.tails.bomb_bag.text": "اپنے ہاتھ میں {magic, plural, one {# *رِنگ بم*} other {# *رِنگ بم*}} شامل کریں۔",
+  "card.tails.dummy_ring.name": "نقلی رِنگ",
+  "card.tails.dummy_ring.text": "{block} بلاک حاصل کریں۔ اپنے ہاتھ میں {magic, plural, one {# *رِنگ بم*} other {# *رِنگ بم*}} شامل کریں۔",
+  "card.tails.wrench_throw.name": "رینچ پھینکنا",
   "card.tails.wrench_throw.text": "{damage} نقصان پہنچائیں۔ 1 کارڈ نکالیں۔ 1 کارڈ رد کریں۔",
   "card.tails.twin_tail_strike.name": "دوہری دم کی ضرب",
   "card.tails.twin_tail_strike.text": "{damage} نقصان پہنچائیں۔ 1 کارڈ نکالیں۔",
-  "card.tails.tornado_flyby.name": "ٹورنیڈو پرواز",
+  "card.tails.tornado_flyby.name": "ٹورنیڈو کی پرواز",
   "card.tails.tornado_flyby.text": "{damage} نقصان پہنچائیں۔ اگلی باری، 1 توانائی حاصل کریں۔",
   "card.tails.thunder_shoot.name": "تھنڈر شوٹ",
   "card.tails.thunder_shoot.text": "تمام دشمنوں کو دو بار {damage} نقصان پہنچائیں۔",
-  "card.tails.hover.name": "معلیٰ پرواز",
+  "card.tails.hover.name": "معلق پرواز",
   "card.tails.hover.text": "{block} بلاک حاصل کریں۔ 2 کارڈز نکالیں۔",
-  "card.tails.propeller_flight.name": "پروپیلر پرواز",
+  "card.tails.propeller_flight.name": "پروپیلر کی پرواز",
   "card.tails.propeller_flight.text": "{block} بلاک حاصل کریں۔ اگلی باری، {block} بلاک حاصل کریں۔",
   "card.tails.rummage.name": "ٹٹولنا",
   "card.tails.rummage.text": "{magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔ 1 کارڈ رد کریں۔",
@@ -495,21 +495,21 @@
   "card.tails.recalibrate.text": "{magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔ {magic, plural, one {# کارڈ} other {# کارڈز}} رد کریں۔",
   "card.tails.duck_and_cover.name": "جھک کر بچاؤ",
   "card.tails.duck_and_cover.text": "{block} بلاک حاصل کریں۔",
-  "card.tails.hammer_tap.name": "ہتھوڑے کی ٹھوکر",
+  "card.tails.hammer_tap.name": "ہتھوڑے کی ضرب",
   "card.tails.hammer_tap.text": "{damage} نقصان پہنچائیں۔",
   "card.tails.booby_trap.name": "خفیہ پھندا",
   "card.tails.booby_trap.text": "{damage} نقصان پہنچائیں۔ اگر آپ نے اس باری کوئی کارڈ رد کیا ہے تو 2 توانائی حاصل کریں۔",
-  "card.tails.spark_shot.name": "چنگاری شاٹ",
+  "card.tails.spark_shot.name": "اسپارک شاٹ",
   "card.tails.spark_shot.text": "{damage} نقصان پہنچائیں۔ {magic} *کمزور* لگائیں۔",
   "card.tails.flight_plan.name": "پرواز کا منصوبہ",
   "card.tails.flight_plan.text": "اگلی باری، {magic} توانائی حاصل کریں۔",
   "card.tails.signal_jammer.name": "سگنل جیمر",
   "card.tails.signal_jammer.text": "اس باری تمام دشمن {magic} طاقت کھو دیتے ہیں۔",
   "card.tails.blast_radius.name": "دھماکے کا دائرہ",
-  "card.tails.blast_radius.text": "*رنگ بم* {magic} اضافی نقصان پہنچاتے ہیں۔",
+  "card.tails.blast_radius.text": "*رِنگ بم* {magic} اضافی نقصان پہنچاتے ہیں۔",
   "card.tails.remote_robot.name": "ریموٹ روبوٹ",
-  "card.tails.remote_robot.text": "اپنی باری کے آغاز پر، اپنے ہاتھ میں ایک *رنگ بم* شامل کریں۔",
-  "card.tails.junk_drawer.name": "کباڑ دراز",
+  "card.tails.remote_robot.text": "اپنی باری کے آغاز پر، اپنے ہاتھ میں ایک *رِنگ بم* شامل کریں۔",
+  "card.tails.junk_drawer.name": "کباڑ کی دراز",
   "card.tails.junk_drawer.text": "جب آپ یہ کارڈ رد کریں، {magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔",
   "card.tails.battery_pack.name": "بیٹری پیک",
   "card.tails.battery_pack.text": "جب آپ یہ کارڈ رد کریں، {magic} توانائی حاصل کریں۔",
@@ -520,7 +520,7 @@
   "card.tails.napalm_bomb.name": "نیپام بم",
   "card.tails.napalm_bomb.text": "اس باری رد کیے گئے ہر کارڈ کے بدلے لاگت 1 توانائی کم ہوتی ہے۔ 3 بار {damage} نقصان پہنچائیں۔",
   "card.tails.chain_reaction.name": "سلسلہ وار ردعمل",
-  "card.tails.chain_reaction.text": "اس باری کھیلے گئے ہر دوسرے حملے کے بدلے {damage} نقصان پہنچائیں۔",
+  "card.tails.chain_reaction.text": "اس باری کھیلے گئے باقی ہر حملے کے بدلے {damage} نقصان پہنچائیں۔",
   "card.tails.smoke_bomb.name": "دھوئیں کا بم",
   "card.tails.smoke_bomb.text": "{magic} *کمزور* لگائیں۔ {block} بلاک حاصل کریں۔",
   "card.tails.aerobatics.name": "فضائی کرتب",
@@ -533,12 +533,12 @@
   "card.tails.weak_spot.text": "{damage} نقصان پہنچائیں۔ اگر دشمن *کمزور* ہو تو 1 توانائی حاصل کریں اور 1 کارڈ نکالیں۔",
   "card.tails.anti_air_missile.name": "طیارہ شکن میزائل",
   "card.tails.anti_air_missile.text": "{damage} نقصان پہنچائیں۔ اگلی باری، 2 اضافی کارڈز نکالیں۔",
-  "card.tails.energy_cannon.name": "توانائی توپ",
+  "card.tails.energy_cannon.name": "توانائی کی توپ",
   "card.tails.energy_cannon.text": "X بار {damage} نقصان پہنچائیں۔",
   "card.tails.holding_pattern.name": "انتظار کا چکر",
   "card.tails.holding_pattern.text": "{block} بلاک حاصل کریں۔ اس باری اپنا ہاتھ *محفوظ* رکھیں۔",
   "card.tails.large_bomb.name": "بڑا بم",
-  "card.tails.large_bomb.text": "{damage} نقصان پہنچائیں۔ اس لڑائی میں کھیلے گئے ہر *رنگ بم* کے بدلے {magic} اضافی نقصان پہنچاتا ہے۔",
+  "card.tails.large_bomb.text": "{damage} نقصان پہنچائیں۔ اس لڑائی میں کھیلے گئے ہر *رِنگ بم* کے بدلے {magic} اضافی نقصان پہنچاتا ہے۔",
   "card.tails.super_tails.name": "سپر ٹیلز",
   "card.tails.super_tails.text": "جب بھی آپ کوئی کارڈ کھیلیں، تمام دشمنوں کو {magic} نقصان پہنچائیں۔",
   "card.tails.overdrive.name": "اوور ڈرائیو",
@@ -546,11 +546,11 @@
   "card.tails.workbench.name": "ورک بینچ",
   "card.tails.workbench.text": "اپنی باری کے آغاز پر، 1 کارڈ نکالیں اور 1 کارڈ رد کریں۔",
   "card.tails.bomb_barrage.name": "بم باری",
-  "card.tails.bomb_barrage.text": "اپنا ہاتھ رد کریں۔ رد کیے گئے ہر کارڈ کے بدلے اپنے ہاتھ میں 1 *رنگ بم* شامل کریں۔",
-  "card.tails.bomb_barrage.text_up": "اپنا ہاتھ رد کریں۔ رد کیے گئے ہر کارڈ کے بدلے اپنے ہاتھ میں 1 *رنگ بم+* شامل کریں۔",
+  "card.tails.bomb_barrage.text": "اپنا ہاتھ رد کریں۔ رد کیے گئے ہر کارڈ کے بدلے اپنے ہاتھ میں 1 *رِنگ بم* شامل کریں۔",
+  "card.tails.bomb_barrage.text_up": "اپنا ہاتھ رد کریں۔ رد کیے گئے ہر کارڈ کے بدلے اپنے ہاتھ میں 1 *رِنگ بم+* شامل کریں۔",
   "card.tails.proton_bomb.name": "پروٹون بم",
   "card.tails.proton_bomb.text": "تمام دشمنوں کو {damage} نقصان پہنچائیں۔",
-  "card.tails.cyclone_volley.name": "سائیکلون بوچھاڑ",
+  "card.tails.cyclone_volley.name": "طوفانی بوچھاڑ",
   "card.tails.cyclone_volley.text": "{damage} نقصان پہنچائیں۔ اپنے ہاتھ کے تمام غیر حملہ کارڈز رد کریں۔",
   "card.tails.lock_on.name": "لاک آن",
   "card.tails.lock_on.text": "اگلی باری، آپ کے حملے دگنا نقصان پہنچاتے ہیں۔",
@@ -558,10 +558,10 @@
   "card.tails.system_hack.text": "دشمن X طاقت کھو دیتا ہے۔ X *کمزور* لگائیں۔",
   "card.tails.system_hack.text_up": "دشمن X+1 طاقت کھو دیتا ہے۔ X+1 *کمزور* لگائیں۔",
   "card.tails.recycler.name": "ری سائیکلر",
-  "card.tails.recycler.text": "جب بھی آپ کوئی کارڈ رد کریں، اپنے ہاتھ میں ایک *رنگ بم* شامل کریں۔",
+  "card.tails.recycler.text": "جب بھی آپ کوئی کارڈ رد کریں، اپنے ہاتھ میں ایک *رِنگ بم* شامل کریں۔",
   "card.knuckles.punch.name": "مکا",
   "card.knuckles.punch.text": "{damage} نقصان پہنچائیں۔",
-  "card.knuckles.guard.name": "پہرہ",
+  "card.knuckles.guard.name": "دفاع",
   "card.knuckles.guard.text": "{block} بلاک حاصل کریں۔",
   "card.knuckles.hammer_punch.name": "ہتھوڑا مکا",
   "card.knuckles.hammer_punch.text": "{damage} نقصان پہنچائیں۔ {magic} *کمزور* لگائیں۔",
@@ -585,7 +585,7 @@
   "card.knuckles.wild_swing.text": "{damage} نقصان پہنچائیں۔ اپنے ڈرا ڈھیر میں ایک *ڈینٹ* شفل کریں۔",
   "card.knuckles.signature_punch.name": "خاص مکا",
   "card.knuckles.signature_punch.text": "{damage} نقصان پہنچائیں۔ آپ کے \"مکا\" والے ہر کارڈ کے بدلے {magic} زیادہ نقصان پہنچاتا ہے۔",
-  "card.knuckles.jab.name": "جیب",
+  "card.knuckles.jab.name": "تیز گھونسا",
   "card.knuckles.jab.text": "{damage} نقصان پہنچائیں۔ {magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔",
   "card.knuckles.knuckle_crack.name": "انگلیاں چٹخانا",
   "card.knuckles.knuckle_crack.text": "{magic} *طاقت* حاصل کریں۔ آپ کی باری کے آخر میں، {magic} *طاقت* کھو دیں۔",
@@ -594,7 +594,7 @@
   "card.knuckles.knuckle_up.name": "مٹھی کسنا",
   "card.knuckles.knuckle_up.text": "{block} بلاک حاصل کریں۔ بقیہ لڑائی کے لیے اپنے ہاتھ کا ایک کارڈ اپ گریڈ کریں۔",
   "card.knuckles.knuckle_up.text_up": "{block} بلاک حاصل کریں۔ بقیہ لڑائی کے لیے اپنے ہاتھ کے تمام کارڈز اپ گریڈ کریں۔",
-  "card.knuckles.wall_climb.name": "دیوار چڑھائی",
+  "card.knuckles.wall_climb.name": "دیوار پر چڑھائی",
   "card.knuckles.wall_climb.text": "{block} بلاک حاصل کریں۔ رد کردہ ڈھیر سے ایک کارڈ ڈرا ڈھیر کے اوپر رکھیں۔",
   "card.knuckles.treasure_hunt.name": "خزانے کی تلاش",
   "card.knuckles.treasure_hunt.text": "اپنے ڈرا ڈھیر سے ایک کارڈ ہاتھ میں لائیں۔",
@@ -622,9 +622,9 @@
   "card.knuckles.sizing_up.text": "اگر دشمن حملہ کرنے کا ارادہ رکھتا ہو تو {magic} *طاقت* حاصل کریں۔",
   "card.knuckles.knock_loose.name": "جھٹکے سے ڈھیلا",
   "card.knuckles.knock_loose.text": "دشمن {magic} *طاقت* کھو دیتا ہے۔",
-  "card.knuckles.emerald_radar.name": "ایمرالڈ ریڈار",
+  "card.knuckles.emerald_radar.name": "ایمرلڈ ریڈار",
   "card.knuckles.emerald_radar.text": "{magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔ اس باری آپ مزید کارڈز نہیں نکال سکتے۔",
-  "card.knuckles.echidna_pride.name": "ایکیڈنا وقار",
+  "card.knuckles.echidna_pride.name": "ایکیڈنا کا وقار",
   "card.knuckles.echidna_pride.text": "{magic} *طاقت* حاصل کریں۔",
   "card.knuckles.battle_scars.name": "جنگ کے زخم",
   "card.knuckles.battle_scars.text": "اپنی باری کے دوران جب بھی آپ HP کھوئیں، {magic} *طاقت* حاصل کریں۔",
@@ -646,7 +646,7 @@
   "card.knuckles.unbreakable.text": "{block} بلاک حاصل کریں۔",
   "card.knuckles.boiling_point.name": "نقطۂ ابال",
   "card.knuckles.boiling_point.text": "اپنی *طاقت* دگنی کریں۔",
-  "card.knuckles.altar_offering.name": "قربان گاہ نذرانہ",
+  "card.knuckles.altar_offering.name": "قربان گاہ کا نذرانہ",
   "card.knuckles.altar_offering.text": "6 HP کھو دیں۔ 2 توانائی حاصل کریں۔ {magic, plural, one {# کارڈ} other {# کارڈز}} نکالیں۔",
   "card.knuckles.tricked_again.name": "پھر دھوکا کھایا",
   "card.knuckles.tricked_again.text": "{magic} *غیر محفوظ* حاصل کریں۔ آپ کی باری کے آغاز پر، 1 توانائی حاصل کریں۔",
@@ -654,40 +654,40 @@
   "relic.relic.red_sneakers.desc": "ہر باری آپ کا کھیلا گیا پہلا کومبو کارڈ 1 بار مزید دہراتا ہے۔",
   "relic.relic.red_sneakers.flavor": "سونک کے مشہور جوتے۔ بس ایک ہی مقصد کے لیے بنے۔",
   "relic.relic.tinker_kit.name": "ٹنکر کٹ",
-  "relic.relic.tinker_kit.desc": "ہر لڑائی کے آغاز پر، اپنے ہاتھ میں 2 رنگ بم شامل کریں۔",
+  "relic.relic.tinker_kit.desc": "ہر لڑائی کے آغاز پر، اپنے ہاتھ میں 2 رِنگ بم شامل کریں۔",
   "relic.relic.tinker_kit.flavor": "پیچ کس، تار اور مشکوک تعداد میں رنگز۔",
-  "relic.relic.master_emerald_shard.name": "ماسٹر ایمرالڈ ٹکڑا",
+  "relic.relic.master_emerald_shard.name": "ماسٹر ایمرلڈ کا ٹکڑا",
   "relic.relic.master_emerald_shard.desc": "لڑائی کے اختتام پر، 6 HP بحال کریں۔",
   "relic.relic.master_emerald_shard.flavor": "عظیم جوہر کا ایک ذرہ۔ جب اس کا محافظ لڑتا ہے تو یہ گنگناتا ہے۔",
-  "relic.relic.circlet.name": "سنہری رنگ",
-  "relic.relic.circlet.desc": "بس ایک رنگ۔ بے حد چمکدار رنگ۔",
-  "relic.relic.emerald_idol.name": "زمرد بت",
+  "relic.relic.circlet.name": "سنہری رِنگ",
+  "relic.relic.circlet.desc": "بس ایک رِنگ۔ بے حد چمکدار رِنگ۔",
+  "relic.relic.emerald_idol.name": "زمرد کا بت",
   "relic.relic.emerald_idol.desc": "دشمن 25% زیادہ رنگز گراتے ہیں۔",
   "relic.relic.emerald_idol.flavor": "کھنڈرات کی قربان گاہ سے اٹھایا گیا۔ کھنڈرات کو یہ پسند نہ آیا۔",
-  "relic.relic.mushroom_cap.name": "کھمبی ٹوپی",
-  "relic.relic.mushroom_cap.desc": "ہر لڑائی کے آغاز پر، 1 *نوادر* حاصل کریں۔",
+  "relic.relic.mushroom_cap.name": "کھمبی کی ٹوپی",
+  "relic.relic.mushroom_cap.desc": "ہر لڑائی کے آغاز پر، 1 *آرٹیفیکٹ* حاصل کریں۔",
   "relic.relic.mushroom_cap.flavor": "لچکدار۔ مشروم ہل کی ہلکی خوشبو آتی ہے۔",
   "relic.relic.ancient_tablet.name": "قدیم لوح",
   "relic.relic.ancient_tablet.desc": "ہر لڑائی کے آغاز پر، اپنے ہاتھ میں ایک بے ترتیب قوت کارڈ شامل کریں۔ اس باری اس کی لاگت 0 ہے۔",
   "relic.relic.ancient_tablet.flavor": "جزیرے سے بھی پرانی طاقت کی ایکیڈنا نقش کاری۔",
-  "relic.relic.collectors_badge.name": "جمع کنندہ بیج",
+  "relic.relic.collectors_badge.name": "جمع کنندہ کا بیج",
   "relic.relic.collectors_badge.desc": "کارڈ انعامات میں 1 اضافی کارڈ پیش کیا جاتا ہے۔",
   "relic.relic.collectors_badge.flavor": "ثبوت کہ آپ نے جزیرے کے عجیب ترین روبوٹ کے ساتھ سودا کیا۔",
   "relic.relic.blue_shield.name": "نیلی ڈھال",
   "relic.relic.blue_shield.desc": "ہر لڑائی کا آغاز 10 بلاک کے ساتھ کریں۔",
   "relic.relic.spike_ball.name": "کانٹے دار گولا",
-  "relic.relic.spike_ball.desc": "ہر لڑائی کے آغاز پر، تمام دشمنوں کو 1 غیر محفوظ لگائیں۔",
+  "relic.relic.spike_ball.desc": "ہر لڑائی کے آغاز پر، تمام دشمنوں پر 1 غیر محفوظ لگائیں۔",
   "relic.relic.starting_line.name": "ابتدائی لکیر",
   "relic.relic.starting_line.desc": "ہر لڑائی کے آغاز پر، 2 اضافی کارڈز نکالیں۔",
   "relic.relic.spiked_shell.name": "کانٹے دار خول",
-  "relic.relic.spiked_shell.desc": "ہر لڑائی کا آغاز 3 کانٹے کے ساتھ کریں۔",
-  "relic.relic.ring_alarm.name": "رنگ الارم",
+  "relic.relic.spiked_shell.desc": "ہر لڑائی کا آغاز 3 کانٹوں کے ساتھ کریں۔",
+  "relic.relic.ring_alarm.name": "رِنگ الارم",
   "relic.relic.ring_alarm.desc": "ہر لڑائی میں پہلی بار HP کھونے پر، 3 کارڈز نکالیں۔",
   "relic.relic.lucky_flower.name": "خوش بخت پھول",
   "relic.relic.lucky_flower.desc": "ہر 3 باریوں پر، 1 توانائی حاصل کریں۔",
   "relic.relic.lamppost.name": "لیمپ پوسٹ",
   "relic.relic.lamppost.desc": "ہر لڑائی کی پہلی باری میں 1 توانائی حاصل کریں۔",
-  "relic.relic.power_bracelet.name": "طاقت کڑا",
+  "relic.relic.power_bracelet.name": "طاقت کا کڑا",
   "relic.relic.power_bracelet.desc": "ہر لڑائی کے آغاز پر، 1 طاقت حاصل کریں۔",
   "relic.relic.grip_gloves.name": "گرپ دستانے",
   "relic.relic.grip_gloves.desc": "ہر لڑائی کے آغاز پر، 1 پھرتی حاصل کریں۔",
@@ -703,47 +703,47 @@
   "relic.relic.comfy_cushion.desc": "اسٹارپوسٹ پر آرام کرنے سے 15 اضافی HP بحال ہوتے ہیں۔",
   "relic.relic.toy_tornado.name": "کھلونا ٹورنیڈو",
   "relic.relic.toy_tornado.desc": "جب بھی آپ کوئی مانیٹر استعمال کریں، 5 HP بحال کریں۔",
-  "relic.relic.ring_magnet.name": "رنگ مقناطیس",
+  "relic.relic.ring_magnet.name": "رِنگ مقناطیس",
   "relic.relic.ring_magnet.desc": "جب بھی آپ اپنے ڈیک میں کارڈ شامل کریں، 9 رنگز حاصل کریں۔",
   "relic.relic.tune_up_kit.name": "مرمت کٹ",
   "relic.relic.tune_up_kit.desc": "اٹھانے پر، 2 بے ترتیب حملے اپ گریڈ کریں۔",
-  "relic.relic.tool_belt.name": "اوزار بیلٹ",
+  "relic.relic.tool_belt.name": "اوزاروں کی بیلٹ",
   "relic.relic.tool_belt.desc": "اٹھانے پر، 2 بے ترتیب مہارتیں اپ گریڈ کریں۔",
-  "relic.relic.energy_drink.name": "توانائی مشروب",
+  "relic.relic.energy_drink.name": "انرجی ڈرنک",
   "relic.relic.energy_drink.desc": "ہر لڑائی کے آغاز پر، 2 HP بحال کریں۔",
-  "relic.relic.power_sneakers.name": "طاقت اسنیکرز",
+  "relic.relic.power_sneakers.name": "پاور اسنیکرز",
   "relic.relic.power_sneakers.desc": "ہر بار جب آپ ایک ہی باری میں 3 حملے کھیلیں، 1 طاقت حاصل کریں۔",
-  "relic.relic.wrist_guards.name": "کلائی محافظ",
+  "relic.relic.wrist_guards.name": "کلائی کے محافظ",
   "relic.relic.wrist_guards.desc": "ہر بار جب آپ ایک ہی باری میں 3 حملے کھیلیں، 1 پھرتی حاصل کریں۔",
-  "relic.relic.rhythm_badge.name": "تال بیج",
+  "relic.relic.rhythm_badge.name": "تال کا بیج",
   "relic.relic.rhythm_badge.desc": "ہر بار جب آپ ایک ہی باری میں 3 مہارتیں کھیلیں، 1 توجہ حاصل کریں۔",
   "relic.relic.spin_fan.name": "اسپن پنکھا",
   "relic.relic.spin_fan.desc": "ہر بار جب آپ ایک ہی باری میں 3 حملے کھیلیں، 4 بلاک حاصل کریں۔",
-  "relic.relic.flicky_rescue.name": "فلیکی بچاؤ",
-  "relic.relic.flicky_rescue.desc": "جب بھی کوئی دشمن تباہ ہو، 1 توانائی حاصل کریں اور 1 کارڈ نکالیں۔ ایک فلیکی آزاد اڑ جاتی ہے۔",
+  "relic.relic.flicky_rescue.name": "فلکی کا بچاؤ",
+  "relic.relic.flicky_rescue.desc": "جب بھی کوئی دشمن تباہ ہو، 1 توانائی حاصل کریں اور 1 کارڈ نکالیں۔ ایک فلکی آزاد اڑ جاتی ہے۔",
   "relic.relic.chili_dog_stand.name": "چلی ڈاگ اسٹینڈ",
   "relic.relic.chili_dog_stand.desc": "اگر لڑائی کے اختتام پر آپ کا HP 50% یا اس سے کم ہو تو 12 HP بحال کریں۔",
-  "relic.relic.turbo_ring.name": "ٹربو رنگ",
+  "relic.relic.turbo_ring.name": "ٹربو رِنگ",
   "relic.relic.turbo_ring.desc": "آپ کی دوسری باری کے آغاز پر، 14 بلاک حاصل کریں۔",
   "relic.relic.magnifying_glass.name": "عدسہ",
   "relic.relic.magnifying_glass.desc": "غیر محفوظ دشمن 50% کے بجائے 75% زیادہ نقصان اٹھاتے ہیں۔",
   "relic.relic.gadget_wrench.name": "گیجٹ رینچ",
   "relic.relic.gadget_wrench.desc": "ہر بار جب آپ ایک ہی باری میں 3 مہارتیں کھیلیں، تمام دشمنوں کو 5 نقصان پہنچائیں۔",
-  "relic.relic.big_ring.name": "بڑا رنگ",
+  "relic.relic.big_ring.name": "بڑا رِنگ",
   "relic.relic.big_ring.desc": "باس لڑائیوں کے آغاز پر، 25 HP بحال کریں۔",
-  "relic.relic.extra_life.name": "اضافی زندگی",
+  "relic.relic.extra_life.name": "اضافی جان",
   "relic.relic.extra_life.desc": "جب آپ مرنے والے ہوں، اس کے بجائے زیادہ سے زیادہ HP کے 50% تک بحال ہو جائیں (ایک بار کام کرتا ہے)۔",
   "relic.relic.spinning_top.name": "لٹو",
   "relic.relic.spinning_top.desc": "اپنی باری کے دوران جب بھی ہاتھ میں کوئی کارڈ نہ ہو، ایک کارڈ نکالیں۔",
   "relic.relic.metal_plating.name": "دھاتی تہہ",
   "relic.relic.metal_plating.desc": "جب بھی آپ HP کھونے والے ہوں، 1 کم کھوئیں۔",
-  "relic.relic.tornado_wheel.name": "ٹورنیڈو پہیہ",
+  "relic.relic.tornado_wheel.name": "ٹورنیڈو کا پہیہ",
   "relic.relic.tornado_wheel.desc": "آپ کی تیسری باری کے آغاز پر، 18 بلاک حاصل کریں۔",
   "relic.relic.shovel_claw.name": "بیلچہ پنجہ",
-  "relic.relic.shovel_claw.desc": "آپ ایک بے ترتیب اثر پانے کے لیے اسٹارپوسٹ پر کھدائی کر سکتے ہیں۔",
+  "relic.relic.shovel_claw.desc": "آپ ایک بے ترتیب ریلک پانے کے لیے اسٹارپوسٹ پر کھدائی کر سکتے ہیں۔",
   "relic.relic.thermos.name": "تھرمس",
   "relic.relic.thermos.desc": "اب باریوں کے درمیان توانائی محفوظ رہتی ہے۔",
-  "relic.relic.chaos_emerald.name": "کیوس ایمرالڈ",
+  "relic.relic.chaos_emerald.name": "کیوس ایمرلڈ",
   "relic.relic.chaos_emerald.desc": "ہر باری کے آغاز پر 1 توانائی حاصل کریں۔ تمام دشمن 1 طاقت کے ساتھ شروع کرتے ہیں۔",
   "relic.relic.overclocked_engine.name": "اوور کلاکڈ انجن",
   "relic.relic.overclocked_engine.desc": "ہر باری کے آغاز پر 1 توانائی حاصل کریں۔ اب آپ اسٹارپوسٹ پر آرام نہیں کر سکتے۔",
@@ -753,14 +753,14 @@
   "relic.relic.cracked_crown.desc": "ہر باری کے آغاز پر 1 توانائی حاصل کریں۔ کارڈ انعامات 2 کم کارڈز دکھاتے ہیں۔",
   "relic.relic.mystery_monitor.name": "پراسرار مانیٹر",
   "relic.relic.mystery_monitor.desc": "ہر باری 2 اضافی کارڈز نکالیں۔ نکالے گئے کارڈز کی لاگت بے ترتیب (0-3) ہوتی ہے۔",
-  "relic.relic.star_emblem.name": "ستارہ نشان",
-  "relic.relic.star_emblem.desc": "ایلیٹ شکست کھانے پر ایک اضافی اثر گراتے ہیں۔",
-  "relic.relic.light_speed_shoes.name": "روشنی کی رفتار جوتے",
+  "relic.relic.star_emblem.name": "ستارے کا نشان",
+  "relic.relic.star_emblem.desc": "ایلیٹ شکست کھانے پر ایک اضافی ریلک گراتے ہیں۔",
+  "relic.relic.light_speed_shoes.name": "روشنی کی رفتار والے جوتے",
   "relic.relic.light_speed_shoes.desc": "سرخ اسنیکرز کی جگہ لیتا ہے۔ ہر باری آپ کے کھیلے پہلے 2 کومبو کارڈز 1 بار مزید دہراتے ہیں۔",
   "relic.relic.workshop.name": "متحرک ورکشاپ",
-  "relic.relic.workshop.desc": "ٹنکر کٹ کی جگہ لیتا ہے۔ ہر لڑائی کے آغاز پر، اپنے ہاتھ میں 3 اپ گریڈ شدہ رنگ بم شامل کریں۔",
-  "relic.relic.master_emerald.name": "ماسٹر ایمرالڈ",
-  "relic.relic.master_emerald.desc": "ماسٹر ایمرالڈ ٹکڑے کی جگہ لیتا ہے۔ لڑائی کے اختتام پر، 12 HP بحال کریں۔",
+  "relic.relic.workshop.desc": "ٹنکر کٹ کی جگہ لیتا ہے۔ ہر لڑائی کے آغاز پر، اپنے ہاتھ میں 3 اپ گریڈ شدہ رِنگ بم شامل کریں۔",
+  "relic.relic.master_emerald.name": "ماسٹر ایمرلڈ",
+  "relic.relic.master_emerald.desc": "ماسٹر ایمرلڈ کے ٹکڑے کی جگہ لیتا ہے۔ لڑائی کے اختتام پر، 12 HP بحال کریں۔",
   "relic.relic.vip_card.name": "ایگ روبو VIP کارڈ",
   "relic.relic.vip_card.desc": "ایگ روبو کے تمام سامان پر 50% رعایت۔ \"روبوٹنک کو مت بتانا، سمجھے؟!\"",
   "relic.relic.clean_oil.name": "صاف تیل",
@@ -775,7 +775,7 @@
   "potion.potion.lightning_shield.desc": "{potency} نقصان پہنچائیں۔",
   "potion.potion.speed_shoes.name": "اسپیڈ شوز مانیٹر",
   "potion.potion.speed_shoes.desc": "{potency} توانائی حاصل کریں۔",
-  "potion.potion.ring_burst.name": "رنگ برسٹ مانیٹر",
+  "potion.potion.ring_burst.name": "رِنگ برسٹ مانیٹر",
   "potion.potion.ring_burst.desc": "{potency} کارڈز نکالیں۔",
   "potion.potion.power_monitor.name": "طاقت مانیٹر",
   "potion.potion.power_monitor.desc": "{potency} طاقت حاصل کریں۔",
@@ -790,13 +790,13 @@
   "potion.potion.health_monitor.name": "صحت مانیٹر",
   "potion.potion.health_monitor.desc": "اپنے زیادہ سے زیادہ HP کا {potency}% بحال کریں۔",
   "potion.potion.energy_capsule.name": "توانائی کیپسول مانیٹر",
-  "potion.potion.energy_capsule.desc": "{potency} زیادہ سے زیادہ HP حاصل کریں۔",
-  "potion.potion.super_ring.name": "سپر رنگ مانیٹر",
-  "potion.potion.super_ring.desc": "{potency} نوادر حاصل کریں۔",
+  "potion.potion.energy_capsule.desc": "زیادہ سے زیادہ HP {potency} بڑھائیں۔",
+  "potion.potion.super_ring.name": "سپر رِنگ مانیٹر",
+  "potion.potion.super_ring.desc": "{potency} آرٹیفیکٹ حاصل کریں۔",
   "potion.potion.invincibility.name": "ناقابلِ تسخیر مانیٹر",
   "potion.potion.invincibility.desc": "{potency} غیر مادی حاصل کریں۔",
   "potion.potion.extra_life.name": "1-Up مانیٹر",
-  "potion.potion.extra_life.desc": "جب آپ مرنے والے ہوں، اس کے بجائے زیادہ سے زیادہ HP کے {potency}% تک بحال ہو جائیں اور اسے رد کر دیں۔",
+  "potion.potion.extra_life.desc": "جب آپ مرنے والے ہوں، اس کے بجائے زیادہ سے زیادہ HP کے {potency}% تک بحال ہو جائیں اور اسے پھینک دیں۔",
   "potion.potion.super_monitor.name": "سپر مانیٹر",
   "potion.potion.super_monitor.desc": "بقیہ لڑائی کے لیے اپنے ہاتھ کے تمام کارڈز اپ گریڈ کریں۔",
   "power.Strength.name": "طاقت",
@@ -811,14 +811,14 @@
   "power.Weak.desc": "{turns, plural, one {# باری} other {# باریوں}} تک حملوں سے 25% کم نقصان پہنچاتا ہے۔",
   "power.Frail.name": "نازک",
   "power.Frail.desc": "{turns, plural, one {# باری} other {# باریوں}} تک کارڈز سے 25% کم بلاک حاصل کرتا ہے۔",
-  "power.Artifact.name": "نوادر",
+  "power.Artifact.name": "آرٹیفیکٹ",
   "power.Artifact.desc": "اگلے {amount, plural, one {# منفی اثر} other {# منفی اثرات}} کو رد کرتا ہے۔",
   "power.Thorns.name": "کانٹے",
   "power.Thorns.desc": "حملہ ہونے پر، بدلے میں {amount} نقصان پہنچاتا ہے۔",
   "power.Metallicize.name": "دھات کاری",
   "power.Metallicize.desc": "اپنی باری کے آخر میں، {amount} بلاک حاصل کرتا ہے۔",
   "power.PlatedArmor.name": "تہہ دار زرہ",
-  "power.PlatedArmor.desc": "اپنی باری کے آخر میں، {amount} بلاک حاصل کرتا ہے۔ غیر بلاک شدہ حملہ نقصان ملنے پر یہ 1 کم ہوتا ہے۔",
+  "power.PlatedArmor.desc": "اپنی باری کے آخر میں، {amount} بلاک حاصل کرتا ہے۔ حملے سے غیر بلاک شدہ نقصان ملنے پر یہ 1 کم ہوتا ہے۔",
   "power.Regen.name": "تجدید",
   "power.Regen.desc": "اپنی باری کے آخر میں، {amount} HP بحال کرتا ہے اور تجدید 1 کم ہوتی ہے۔",
   "power.Intangible.name": "غیر مادی",
@@ -827,7 +827,7 @@
   "power.Barricade.desc": "باری کے آغاز پر بلاک ختم نہیں ہوتا۔",
   "power.Ritual.name": "رسم",
   "power.Ritual.desc": "اپنی باری کے آخر میں، {amount} طاقت حاصل کرتا ہے۔",
-  "power.Energized.name": "پر توانائی",
+  "power.Energized.name": "توانائی سے بھرپور",
   "power.Energized.desc": "اگلی باری {amount} توانائی حاصل کریں۔",
   "power.DrawNextTurn.name": "کارڈ نکالیں",
   "power.DrawNextTurn.desc": "اگلی باری {amount, plural, one {# اضافی کارڈ} other {# اضافی کارڈز}} نکالیں۔",
@@ -862,9 +862,9 @@
   "power.tails.jammed.name": "جام",
   "power.tails.jammed.desc": "اپنی باری کے آخر میں، {amount} طاقت واپس پا لیتا ہے۔",
   "power.tails.blast_radius.name": "دھماکے کا دائرہ",
-  "power.tails.blast_radius.desc": "رنگ بم {amount} اضافی نقصان پہنچاتے ہیں۔",
+  "power.tails.blast_radius.desc": "رِنگ بم {amount} اضافی نقصان پہنچاتے ہیں۔",
   "power.tails.remote_robot.name": "ریموٹ روبوٹ",
-  "power.tails.remote_robot.desc": "اپنی باری کے آغاز پر، اپنے ہاتھ میں {amount, plural, one {# رنگ بم} other {# رنگ بم}} شامل کریں۔",
+  "power.tails.remote_robot.desc": "اپنی باری کے آغاز پر، اپنے ہاتھ میں {amount, plural, one {# رِنگ بم} other {# رِنگ بم}} شامل کریں۔",
   "power.tails.holding_pattern.name": "انتظار کا چکر",
   "power.tails.holding_pattern.desc": "اس باری اپنا ہاتھ محفوظ رکھیں۔",
   "power.tails.super_tails.name": "سپر ٹیلز",
@@ -876,7 +876,7 @@
   "power.tails.double_damage.name": "دگنا نقصان",
   "power.tails.double_damage.desc": "اس باری، آپ کے حملے دگنا نقصان پہنچاتے ہیں۔",
   "power.tails.recycler.name": "ری سائیکلر",
-  "power.tails.recycler.desc": "جب بھی آپ کوئی کارڈ رد کریں، اپنے ہاتھ میں {amount, plural, one {# رنگ بم} other {# رنگ بم}} شامل کریں۔",
+  "power.tails.recycler.desc": "جب بھی آپ کوئی کارڈ رد کریں، اپنے ہاتھ میں {amount, plural, one {# رِنگ بم} other {# رِنگ بم}} شامل کریں۔",
   "power.knuckles.spiked_knuckles.name": "کانٹے دار مٹھی",
   "power.knuckles.spiked_knuckles.desc": "اس باری جب بھی آپ پر حملہ ہو، بدلے میں {amount} نقصان پہنچائیں۔",
   "power.knuckles.battle_scars.name": "جنگ کے زخم",
@@ -893,12 +893,12 @@
   "power.aiz.split.desc": "آدھے یا اس سے کم HP پر پہنچنے پر، دو چھوٹے کیٹرکلرز میں تقسیم ہو جاتا ہے۔",
   "power.aiz.asleep.name": "سویا ہوا",
   "power.aiz.asleep.desc": "سو رہا ہے۔ 3 باریوں بعد یا HP کھونے پر جاگتا ہے۔",
-  "power.aiz.mode_shift.name": "موڈ تبدیلی",
+  "power.aiz.mode_shift.name": "موڈ کی تبدیلی",
   "power.aiz.mode_shift.desc": "{amount} مزید نقصان اٹھانے کے بعد، ہوور موڈ میں آ جاتا ہے۔",
-  "power.aiz.climb.name": "درخت چڑھائی",
+  "power.aiz.climb.name": "درخت پر چڑھائی",
   "power.aiz.climb.desc": "پہلی بار چوٹ لگنے پر، درخت پر چڑھ جاتا ہے اور {amount} بلاک حاصل کرتا ہے۔",
-  "power.aiz.spore_cloud.name": "تخم بادل",
-  "power.aiz.spore_cloud.desc": "تباہ ہونے پر، آپ کو {amount} غیر محفوظ لگاتا ہے۔",
+  "power.aiz.spore_cloud.name": "اسپور کا بادل",
+  "power.aiz.spore_cloud.desc": "تباہ ہونے پر، آپ پر {amount} غیر محفوظ لگاتا ہے۔",
   "power.aiz.enrage.name": "غضبناک",
   "power.aiz.enrage.desc": "جب بھی آپ کوئی مہارت کھیلیں، {amount} طاقت حاصل کرتا ہے۔",
   "power.hcz.dart.name": "جھپٹا",
@@ -909,7 +909,7 @@
   "power.hcz.slippery.desc": "جب بھی حملے سے HP کھوئے، {amount} بلاک حاصل کرتا ہے، اور اس راؤنڈ کی ہر پچھلی بار کے لیے 1 مزید۔",
   "power.lbz.grab.name": "جکڑنے والا",
   "power.lbz.grab.desc": "آپ کے ہر 12 کارڈز کھیلنے پر یہ آپ کو پکڑ لیتا ہے: آپ کی باری ختم ہو جاتی ہے اور اسے 2 طاقت ملتی ہے۔ ({count}/12)",
-  "power.lbz.power_surge.name": "قوت کا ابھار",
+  "power.lbz.power_surge.name": "پاور سرج",
   "power.lbz.power_surge.desc": "جب بھی آپ کوئی قوت کارڈ کھیلیں، {amount} طاقت حاصل کرتا ہے۔",
   "power.lbz.slow.name": "اوور کلاک",
   "power.lbz.slow.desc": "اس باری آپ کے کھیلے ہر کارڈ کے بدلے اس کے حملے 10% زیادہ نقصان پہنچاتے ہیں ({count})۔",
@@ -919,28 +919,28 @@
   "power.ssz.invincible.desc": "ہر باری زیادہ سے زیادہ {cap} HP کھوتا ہے (اس باری {left} باقی)۔",
   "encounter.aiz.rhinobot.name": "رائنوبوٹ",
   "encounter.aiz.monkey_pair.name": "منکی ڈیوڈز",
-  "encounter.aiz.caterkiller_pair.name": "کیٹرکلر جونیئر جوڑی",
+  "encounter.aiz.caterkiller_pair.name": "کیٹرکلر جونیئر کی جوڑی",
   "encounter.aiz.bloominator.name": "بلومینیٹر",
   "encounter.aiz.big_caterkiller.name": "کیٹرکلر جونیئر (بڑا)",
-  "encounter.aiz.monkey_troupe.name": "بندر ٹولی",
+  "encounter.aiz.monkey_troupe.name": "بندروں کی ٹولی",
   "encounter.aiz.wildlife.name": "جنگلی مخلوق",
   "encounter.aiz.flower_bed.name": "پھولوں کی کیاری",
-  "encounter.aiz.patrol.name": "بیڈنک گشت",
-  "encounter.aiz.caterkillers.name": "کیٹرکلر گھونسلہ",
+  "encounter.aiz.patrol.name": "بیڈنک کا گشت",
+  "encounter.aiz.caterkillers.name": "کیٹرکلر کا گھونسلہ",
   "encounter.aiz.mega_rhinobot.name": "میگا رائنوبوٹ",
-  "encounter.aiz.bloominator_grove.name": "بلومینیٹر باغیچہ",
+  "encounter.aiz.bloominator_grove.name": "بلومینیٹر کا باغیچہ",
   "encounter.aiz.caterkiller_sr.name": "کیٹرکلر سینیئر",
   "encounter.aiz.fire_breath.name": "فائر بریتھ",
   "encounter.aiz.flame_craft.name": "فلیم کرافٹ",
-  "encounter.hcz.jawz_school.name": "جوز غول",
+  "encounter.hcz.jawz_school.name": "جوز کا غول",
   "encounter.hcz.blastoid.name": "بلاسٹائیڈ",
   "encounter.hcz.turbo_spiker.name": "ٹربو اسپائکر",
   "encounter.hcz.pointdexter_pair.name": "پوائنٹ ڈیکسٹرز",
   "encounter.hcz.mega_chopper.name": "میگا چوپر",
-  "encounter.hcz.buggernaut_brood.name": "بگرناٹ گروہ",
-  "encounter.hcz.turret_and_jawz.name": "برج گشت",
+  "encounter.hcz.buggernaut_brood.name": "بگرناٹ کا گروہ",
+  "encounter.hcz.turret_and_jawz.name": "برج کا گشت",
   "encounter.hcz.spiker_and_puffer.name": "کانٹے دار چٹان",
-  "encounter.hcz.jawz_frenzy.name": "جوز جنون",
+  "encounter.hcz.jawz_frenzy.name": "جوز کا جنون",
   "encounter.hcz.chopper_and_turret.name": "گہرا پانی",
   "encounter.hcz.feeding_frenzy.name": "شکار کا جنون",
   "encounter.hcz.buggernaut_queen.name": "بگرناٹ ملکہ",
@@ -950,7 +950,7 @@
   "encounter.lbz.snale_trio.name": "اسنیل بلاسٹرز",
   "encounter.lbz.orbinaut.name": "آربیناٹ",
   "encounter.lbz.flybots.name": "فلائی بوٹ دستہ",
-  "encounter.lbz.ribot_twins.name": "ریبوٹ جڑواں",
+  "encounter.lbz.ribot_twins.name": "جڑواں ریبوٹ",
   "encounter.lbz.corkey.name": "کارکی برج",
   "encounter.lbz.orbinaut_escort.name": "آربیناٹ محافظ",
   "encounter.lbz.snale_squad.name": "اسنیل اسکواڈ",
@@ -1003,37 +1003,37 @@
   "move.aiz.rhinobot.skid": "تیز موڑ",
   "move.aiz.rhinobot.rev": "تیاری",
   "move.aiz.monkey_dude.hoot": "چیخ",
-  "move.aiz.monkey_dude.toss": "ناریل پھینک",
-  "move.aiz.bloominator.shot": "کانٹا شاٹ",
+  "move.aiz.monkey_dude.toss": "ناریل پھینکنا",
+  "move.aiz.bloominator.shot": "کانٹے کا فائر",
   "move.aiz.bloominator.bloom": "کھلنا",
-  "move.aiz.caterkiller_jr.spit": "تیل تھوک",
+  "move.aiz.caterkiller_jr.spit": "تیل تھوکنا",
   "move.aiz.caterkiller_jr.curl": "سمٹنا",
   "move.aiz.caterkiller_jr.bite": "کاٹ",
-  "move.aiz.big_caterkiller.lash": "کوڑا ضرب",
-  "move.aiz.big_caterkiller.spit": "تیل تھوک",
+  "move.aiz.big_caterkiller.lash": "کوڑے کی ضرب",
+  "move.aiz.big_caterkiller.spit": "تیل تھوکنا",
   "move.aiz.big_caterkiller.coil": "کنڈلی",
   "move.aiz.big_caterkiller.split": "تقسیم",
   "move.aiz.mega_rhinobot.bellow": "انجن کی دھاڑ",
   "move.aiz.mega_rhinobot.rush": "جھپٹا",
-  "move.aiz.mega_rhinobot.gore": "سینگ وار",
-  "move.aiz.grove_bloominator.pollen": "زرگل دھماکا",
-  "move.aiz.grove_bloominator.barrage": "بیج بوچھاڑ",
+  "move.aiz.mega_rhinobot.gore": "سینگ کا وار",
+  "move.aiz.grove_bloominator.pollen": "زرگل کا دھماکا",
+  "move.aiz.grove_bloominator.barrage": "بیجوں کی بوچھاڑ",
   "move.aiz.caterkiller_sr.sleep": "سویا ہوا",
   "move.aiz.caterkiller_sr.stunned": "حواس باختہ",
-  "move.aiz.caterkiller_sr.lash": "کوڑا ضرب",
+  "move.aiz.caterkiller_sr.lash": "کوڑے کی ضرب",
   "move.aiz.caterkiller_sr.siphon": "چوسنا",
   "move.aiz.fire_breath.ignite": "اشتعال",
   "move.aiz.fire_breath.scorch": "جھلسانا",
   "move.aiz.fire_breath.charge": "آتشیں دھاوا",
   "move.aiz.fire_breath.stoke": "بھٹی بھڑکانا",
-  "move.aiz.fire_breath.inferno": "جہنم شعلہ",
-  "move.aiz.fire_breath.firestorm": "آتش طوفان",
-  "move.aiz.flame_craft.charge": "بم تیاری",
+  "move.aiz.fire_breath.inferno": "جہنمی شعلے",
+  "move.aiz.fire_breath.firestorm": "آگ کا طوفان",
+  "move.aiz.flame_craft.charge": "بم تیار کرنا",
   "move.aiz.flame_craft.bomb": "بم باری",
-  "move.aiz.flame_craft.napalm": "نیپام چھڑکاؤ",
+  "move.aiz.flame_craft.napalm": "نیپام کا چھڑکاؤ",
   "move.aiz.flame_craft.sweep": "آگ کی لہر",
   "move.aiz.flame_craft.hover": "ہوور موڈ",
-  "move.aiz.flame_craft.dive": "غوطہ بم",
+  "move.aiz.flame_craft.dive": "غوطہ بمباری",
   "move.aiz.flame_craft.burners": "دوہرے برنر",
   "move.hcz.jawz.chomp": "کترنا",
   "move.hcz.jawz.dart": "تارپیڈو",
@@ -1043,8 +1043,8 @@
   "move.hcz.blastoid.harden": "سخت ہونا",
   "move.hcz.blastoid.cannon": "توپ",
   "move.hcz.blastoid.brace": "مورچہ",
-  "move.hcz.turbo_spiker.spin": "خول گردش",
-  "move.hcz.turbo_spiker.launch": "کانٹا فائر",
+  "move.hcz.turbo_spiker.spin": "خول کی گردش",
+  "move.hcz.turbo_spiker.launch": "کانٹے داغنا",
   "move.hcz.turbo_spiker.drain": "جکڑ",
   "move.hcz.turbo_spiker.stunned": "خول چٹخا",
   "move.hcz.pointdexter.inflate": "پھولنا",
@@ -1057,18 +1057,18 @@
   "move.hcz.buggernaut.hatch": "انڈے سینا",
   "move.hcz.buggernaut.rally": "فوج جمع کرنا",
   "move.hcz.buggernaut.sting": "ڈنک",
-  "move.hcz.baby_buggernaut.nip": "چٹکی کاٹ",
-  "move.hcz.frenzy_chopper.bite": "بڑا کاٹ",
+  "move.hcz.baby_buggernaut.nip": "ہلکی کاٹ",
+  "move.hcz.frenzy_chopper.bite": "بڑی کاٹ",
   "move.hcz.frenzy_chopper.frenzy": "جنون",
   "move.hcz.big_shaker.blades": "پروپیلر بلیڈ",
-  "move.hcz.big_shaker.slam": "پمپ ضرب",
+  "move.hcz.big_shaker.slam": "پمپ کی ضرب",
   "move.hcz.big_shaker.whirlpool": "بھنور",
   "move.hcz.big_shaker.charge": "دباؤ بڑھانا",
   "move.hcz.big_shaker.heavy": "تیز دھارا",
   "move.hcz.big_shaker.overdrive": "اوور ڈرائیو",
   "move.hcz.big_shaker.execute": "عظیم بھنور",
   "move.hcz.screw_mobile.mines": "ڈیپتھ چارجز",
-  "move.hcz.screw_mobile.dive": "ڈرل غوطہ",
+  "move.hcz.screw_mobile.dive": "ڈرل کا غوطہ",
   "move.hcz.screw_mobile.overclock": "اوور کلاک",
   "move.hcz.screw_mobile.flood": "کمرہ ڈبو دینا",
   "move.hcz.depth_charge.tick": "ٹک ٹک",
@@ -1077,79 +1077,79 @@
   "move.lbz.snale_blaster.volley": "بوچھاڑ",
   "move.lbz.snale_blaster.shell": "پسپائی",
   "move.lbz.snale_blaster.reform": "تعمیرِ نو",
-  "move.lbz.orbinaut.laser": "کانٹا لیزر",
+  "move.lbz.orbinaut.laser": "کانٹے دار لیزر",
   "move.lbz.orbinaut.claw": "مداری ضرب",
   "move.lbz.flybot.bomb": "بم باری",
   "move.lbz.flybot.dive": "فضائی فائرنگ",
   "move.lbz.ribot_red.punch": "جڑواں مکا",
-  "move.lbz.ribot_red.boost": "طاقت ربط",
+  "move.lbz.ribot_red.boost": "طاقت کا ربط",
   "move.lbz.ribot_blue.punch": "جڑواں مکا",
   "move.lbz.ribot_blue.jam": "جیمنگ سگنل",
   "move.lbz.corkey.charge": "چارجنگ",
-  "move.lbz.corkey.beam": "چھت لیزر",
+  "move.lbz.corkey.beam": "چھت کا لیزر",
   "move.lbz.ribot_commander.count": "الٹی گنتی ({count})",
   "move.lbz.ribot_commander.glare": "ہدف لاک",
   "move.lbz.ribot_commander.smash": "ہائیڈرولک ضرب",
-  "move.lbz.star_orbinaut.orbit": "ستارہ مدار",
-  "move.lbz.star_orbinaut.scythe": "کانٹا درانتی",
+  "move.lbz.star_orbinaut.orbit": "ستاروں کا مدار",
+  "move.lbz.star_orbinaut.scythe": "کانٹے دار درانتی",
   "move.lbz.star_orbinaut.burns": "تپتے ستارے",
-  "move.lbz.snale_mother.summon": "نسل",
+  "move.lbz.snale_mother.summon": "بچے نکالنا",
   "move.lbz.snale_mother.bite": "خول کچلنا",
-  "move.lbz.snale_mother.spit": "گولی بوچھاڑ",
+  "move.lbz.snale_mother.spit": "گولیوں کی بوچھاڑ",
   "move.lbz.snalelet.stab": "ٹکر",
   "move.lbz.snalelet.pop": "پھٹنا",
-  "move.lbz.big_arm.pinch": "چمٹا بوچھاڑ",
-  "move.lbz.big_arm.slam": "بازو ضرب",
-  "move.lbz.big_arm.ripple": "جھٹکا لہر",
+  "move.lbz.big_arm.pinch": "چمٹوں کی بوچھاڑ",
+  "move.lbz.big_arm.slam": "بازو کی ضرب",
+  "move.lbz.big_arm.ripple": "جھٹکے کی لہر",
   "move.lbz.big_arm.haste": "ہنگامی مرمت",
   "move.lbz.beam_rocket.beam": "بیم توپ",
-  "move.lbz.beam_rocket.barrage": "راکٹ بوچھاڑ",
+  "move.lbz.beam_rocket.barrage": "راکٹوں کی بوچھاڑ",
   "move.lbz.beam_rocket.ignite": "اشتعال",
-  "move.lbz.beam_rocket.scorch": "دھواں شعلہ",
-  "move.ssz.egg_robo_guard.smash": "ڈھال ٹکر",
+  "move.lbz.beam_rocket.scorch": "راکٹ کا شعلہ",
+  "move.ssz.egg_robo_guard.smash": "ڈھال کی ٹکر",
   "move.ssz.egg_robo_guard.fortify": "مضبوطی",
   "move.ssz.egg_robo_guard.bash": "زوردار ٹکر",
   "move.ssz.egg_robo_gunner.brace": "دوبارہ ترتیب",
-  "move.ssz.egg_robo_gunner.laser": "لیزر بوچھاڑ",
+  "move.ssz.egg_robo_gunner.laser": "لیزر کی بوچھاڑ",
   "move.ssz.mecha_sonic.spin": "اسپن ڈیش",
   "move.ssz.mecha_sonic.homing": "ہومنگ کانٹے",
   "move.ssz.mecha_sonic.charge": "چارج اپ",
-  "move.ssz.mecha_sonic.transform": "ماسٹر ایمرالڈ",
+  "move.ssz.mecha_sonic.transform": "ماسٹر ایمرلڈ",
   "move.ssz.mecha_sonic.super_homing": "سپر ہومنگ",
   "move.ssz.mecha_sonic.super_spin": "سپر اسپن ڈیش",
   "move.ssz.mecha_sonic.glare": "کیوس نگاہ",
-  "event.event.giant_ring.title": "عظیم رنگ",
-  "event.event.starpost_medic.title": "سیاح معالج",
+  "event.event.giant_ring.title": "دیوہیکل رِنگ",
+  "event.event.starpost_medic.title": "گشتی معالج",
   "event.event.monitor_row.title": "مانیٹرز کی قطار",
   "event.event.slot_machine.title": "سلاٹ مشین",
-  "event.event.emerald_altar.title": "زمرد قربان گاہ",
-  "event.event.hidden_palace_mural.title": "ہڈن پیلس دیواری نقش",
-  "event.event.badnik_scrapyard.title": "بیڈنک کباڑ خانہ",
+  "event.event.emerald_altar.title": "زمرد کی قربان گاہ",
+  "event.event.hidden_palace_mural.title": "ہڈن پیلس کا دیواری نقش",
+  "event.event.badnik_scrapyard.title": "بیڈنکس کا کباڑ خانہ",
   "event.event.strange_mushrooms.title": "عجیب کھمبیاں",
-  "event.event.ring_shrine.title": "رنگ مزار",
+  "event.event.ring_shrine.title": "رِنگز کا مزار",
   "event.event.workbench.title": "متروک ورک بینچ",
-  "event.event.waterfall.title": "پاک آبشار",
-  "event.event.special_stage.title": "اسپیشل اسٹیج دروازہ",
+  "event.event.waterfall.title": "پاک کرنے والی آبشار",
+  "event.event.special_stage.title": "اسپیشل اسٹیج کا وارپ",
   "event.event.mirror_monitor.title": "آئینہ مانیٹر",
   "event.event.clogged_pipe.title": "بند پائپ",
-  "event.event.flicky_campfire.title": "فلیکی الاؤ",
+  "event.event.flicky_campfire.title": "فلکیز کا الاؤ",
   "event.event.archive_terminal.title": "آرکائیو ٹرمینل",
   "event.event.robotnik_lab.title": "روبوٹنک کی لیب",
-  "event.event.chao_cart.title": "چاؤ ریڑھی",
+  "event.event.chao_cart.title": "چاؤ کی ریڑھی",
   "event.event.collector.title": "جمع کنندہ",
   "event.event.hyper_remote.title": "ہائپر ریموٹ",
-  "event.event.echidna_tablets.title": "ایکیڈنا الواح",
+  "event.event.echidna_tablets.title": "ایکیڈنا کی الواح",
   "event.event.robotnik_offer.title": "روبوٹنک کی پیشکش",
   "event.opt.leave": "رخصت ہوں",
   "event.obtained": "{item} حاصل ہوا!",
   "event.requires_rings": "{cost} رنگز درکار ہیں۔",
   "event.lose_hp": "{amount} HP کھو دیں۔",
   "event.take_damage": "{amount} نقصان اٹھائیں۔",
-  "event.lose_max_hp": "{amount} زیادہ سے زیادہ HP کھو دیں۔",
-  "event.giant_ring.intro": "ایک عظیم رنگ ہوا میں معلق آہستہ گھوم رہا ہے اور کیوس ایمرالڈز کی طاقت سے گنگنا رہا ہے۔ دوسری طرف کچھ چمک رہا ہے۔",
+  "event.lose_max_hp": "زیادہ سے زیادہ HP {amount} کم کریں۔",
+  "event.giant_ring.intro": "ایک دیوہیکل رِنگ ہوا میں معلق آہستہ گھوم رہا ہے اور کیوس ایمرلڈز کی طاقت سے گنگنا رہا ہے۔ دوسری طرف کچھ چمک رہا ہے۔",
   "event.giant_ring.opt.jump": "اندر کودیں",
-  "event.giant_ring.opt.jump.detail": "8 HP کھو دیں۔ ایک بے ترتیب اثر حاصل کریں۔",
-  "event.giant_ring.jumping": "آپ دوڑ کر آتے ہیں اور رنگ کے اندر چھلانگ لگا دیتے ہیں...",
+  "event.giant_ring.opt.jump.detail": "8 HP کھو دیں۔ ایک بے ترتیب ریلک حاصل کریں۔",
+  "event.giant_ring.jumping": "آپ دوڑ کر آتے ہیں اور رِنگ کے اندر چھلانگ لگا دیتے ہیں...",
   "event.giant_ring.result_relic": "دنیا نیلے اور سفید میں گھوم جاتی ہے۔ آپ ہاتھ میں {relic} تھامے باہر گرتے ہیں۔",
   "event.giant_ring.result_none": "دنیا نیلے اور سفید میں گھوم جاتی ہے۔ آپ خالی ہاتھ باہر گرتے ہیں۔",
   "event.starpost_medic.intro": "ابتدائی طبی امداد کا بکس اٹھائے ایک خرگوش اسٹارپوسٹ کے پاس سے ہاتھ ہلاتا ہے۔ \"مرہم پٹی کروائیں؟ یا میں کچھ بوجھ ہلکا کر دوں۔ صرف رنگز چلیں گے، معذرت!\"",
@@ -1162,23 +1162,23 @@
   "event.starpost_medic.purifying": "خرگوش آپ کے رنگز اور کارڈ لیتا ہے، اور ایک چھوٹی سی چھلانگ لگاتا ہے...",
   "event.starpost_medic.purified": "\"لیں، اب سب ہلکا ہو گیا!\"",
   "event.monitor_row.intro": "گھاس کی منڈیر پر تین مانیٹرز سلیقے سے قطار میں رکھے ہیں، گویا کسی نے آپ کے لیے چھوڑے ہوں۔ آپ کے پاس صرف ایک توڑنے کا وقت ہے۔",
-  "event.monitor_row.opt.super_ring": "سپر رنگ",
+  "event.monitor_row.opt.super_ring": "سپر رِنگ",
   "event.monitor_row.opt.super_ring.detail": "{amount} HP بحال کریں۔",
-  "event.monitor_row.jumping_ring": "آپ سپر رنگ مانیٹر پر اسپن جمپ کرتے ہیں...",
+  "event.monitor_row.jumping_ring": "آپ سپر رِنگ مانیٹر پر اسپن جمپ کرتے ہیں...",
   "event.monitor_row.healed": "رنگز پھوٹ کر آپ کے گرد گھومتے ہیں۔ آپ تروتازہ محسوس کرتے ہیں۔",
   "event.monitor_row.opt.one_up": "1-Up",
   "event.monitor_row.opt.one_up.detail": "زیادہ سے زیادہ HP +5۔",
   "event.monitor_row.jumping_one_up": "آپ 1-Up مانیٹر پر اسپن جمپ کرتے ہیں...",
   "event.monitor_row.sturdier": "ایک میٹھی دھن بجتی ہے۔ آپ خود کو زیادہ مضبوط محسوس کرتے ہیں۔",
   "event.monitor_row.opt.mystery": "? مانیٹر",
-  "event.monitor_row.opt.mystery.detail": "ایک بے ترتیب اثر پائیں۔ <r>ملعون</r> ہوں: {card}۔",
+  "event.monitor_row.opt.mystery.detail": "ایک بے ترتیب ریلک پائیں۔ <r>ملعون</r> ہوں: {card}۔",
   "event.monitor_row.jumping_mystery": "آپ جھلملاتے مانیٹر پر اسپن جمپ کرتے ہیں...",
   "event.monitor_row.cursed": "اسکرین پر روبوٹنک کا چہرہ جھلکتا ہے۔ آپ انعام جیب میں رکھتے ہیں، مگر قہقہہ آپ کا پیچھا کرتا ہے۔",
   "event.slot_machine.intro": "کیسینو نائٹ کی ایک سلاٹ مشین یہاں بہہ کر آ گئی ہے، اب بھی روشن اور گنگنا رہی ہے۔ اس کا لیور پہلو میں للچاتے ہوئے لٹک رہا ہے۔",
   "event.slot_machine.opt.pull": "لیور کھینچیں",
   "event.slot_machine.opt.pull.detail": "ریلیں گھمائیں۔",
   "event.slot_machine.spinning": "آپ لیور کھینچتے ہیں۔ ریلیں گھومنے لگتی ہیں...",
-  "event.slot_machine.result.ring": "رنگ! رنگ! رنگ! مشین {amount} رنگز دیتی ہے۔",
+  "event.slot_machine.result.ring": "رِنگ! رِنگ! رِنگ! مشین {amount} رنگز دیتی ہے۔",
   "event.slot_machine.result.sonic": "سونک! سونک! سونک! ایک انعام گرتا ہے: {relic}۔",
   "event.slot_machine.result.sonic_none": "سونک! سونک! سونک! ایک انعام گرتا ہے: کچھ نہیں۔",
   "event.slot_machine.result.tails": "ٹیلز! ٹیلز! ٹیلز! رنگز کی بوچھاڑ آپ کو مکمل شفا دیتی ہے۔",
@@ -1189,7 +1189,7 @@
   "event.emerald_altar.opt.take": "اٹھائیں",
   "event.emerald_altar.opt.take.detail": "<g>{relic}</g> حاصل کریں۔",
   "event.emerald_altar.taking": "آپ چبوترے سے بت اٹھاتے ہیں...",
-  "event.emerald_altar.trap": "چبوترہ کلک کی آواز کے ساتھ دھنس جاتا ہے۔ راہداری میں ایک بھاری چٹان گرجتی ہوئی آپ کی طرف لڑھک رہی ہے!",
+  "event.emerald_altar.trap": "چبوترہ کلک کی آواز کے ساتھ دھنس جاتا ہے۔ ایک بڑی چٹان گڑگڑاتی ہوئی راہداری میں آپ کی طرف لڑھکتی آ رہی ہے!",
   "event.emerald_altar.opt.outrun": "دوڑ کر بچیں",
   "event.emerald_altar.opt.outrun.detail": "<r>ملعون</r> ہوں: {card}۔",
   "event.emerald_altar.outrunning": "آپ پوری رفتار سے دوڑ پڑتے ہیں!",
@@ -1200,7 +1200,7 @@
   "event.emerald_altar.opt.hide": "چھپ جائیں",
   "event.emerald_altar.hiding": "آپ دیوار کی ایک درار میں سمٹ جاتے ہیں...",
   "event.emerald_altar.hide_done": "چٹان رگڑتی ہوئی گزر جاتی ہے اور آپ کو زخمی کر دیتی ہے۔",
-  "event.hidden_palace_mural.intro": "دیوار پر سنہری خارپشت کا دیواری نقش ہے۔ اس کے نیچے تین زمرد خانے چمک رہے ہیں، ہر ایک کے پاس ایک لفظ کھدا ہے۔",
+  "event.hidden_palace_mural.intro": "دیوار پر سنہری خارپشت کا دیواری نقش ہے۔ اس کے نیچے ایمرلڈ کے تین خانے چمک رہے ہیں، ہر ایک کے پاس ایک لفظ کھدا ہے۔",
   "event.hidden_palace_mural.opt.forget": "بھولیں",
   "event.hidden_palace_mural.opt.forget.detail": "اپنے ڈیک سے ایک کارڈ ہٹائیں۔",
   "event.hidden_palace_mural.opt.change": "بدلیں",
@@ -1219,7 +1219,7 @@
   "event.badnik_scrapyard.foe_default": "بیڈنک",
   "event.badnik_scrapyard.opt.search": "تلاش کریں",
   "event.badnik_scrapyard.opt.search.detail": "مال ڈھونڈیں۔ {foe} کے جاگنے کا <r>{chance}%</r> امکان۔",
-  "event.badnik_scrapyard.ambush_wait": "آپ ڈھیر میں ہاتھ ڈالتے ہیں۔ کوئی چیز واپس پکڑ لیتی ہے!",
+  "event.badnik_scrapyard.ambush_wait": "آپ ڈھیر میں ہاتھ ڈالتے ہیں۔ اندر سے کوئی چیز آپ کو پکڑ لیتی ہے!",
   "event.badnik_scrapyard.ambush": "ڈھیر پھٹ کر بکھر جاتا ہے۔ کباڑ سے {foe} اٹھ کھڑا ہوتا ہے!",
   "event.badnik_scrapyard.opt.fight": "لڑیں",
   "event.badnik_scrapyard.digging": "آپ ڈھیر ٹٹولتے ہیں...",
@@ -1228,7 +1228,7 @@
   "event.badnik_scrapyard.found_bolts": "صرف نٹ بولٹ۔ ڈھیر منحوس انداز میں ہلتا ہے۔",
   "event.strange_mushrooms.intro": "کھلے میدان میں دیوہیکل کھمبیاں جھوم رہی ہیں، فطری ہونے کے لیے کچھ زیادہ ہی لچکدار۔ ٹوپیوں کے نیچے کچھ سرسرا رہا ہے۔",
   "event.strange_mushrooms.opt.stomp": "روندیں",
-  "event.strange_mushrooms.opt.stomp.detail": "<r>بیڈنکس کو غصہ دلائیں۔</r> اثر کے لیے لڑائی جیتیں۔",
+  "event.strange_mushrooms.opt.stomp.detail": "<r>بیڈنکس کو غصہ دلائیں۔</r> ریلک کے لیے لڑائی جیتیں۔",
   "event.strange_mushrooms.stomping": "آپ سب سے بڑی ٹوپی پر کودتے ہیں۔ نیچے موجود کسی کو یہ پسند نہ آیا۔",
   "event.strange_mushrooms.opt.eat": "کھائیں",
   "event.strange_mushrooms.opt.eat.detail": "{amount} HP بحال کریں۔ <r>ملعون</r> ہوں: {card}۔",
@@ -1241,7 +1241,7 @@
   "event.ring_shrine.prayed": "مٹھی بھر رنگز لڑھک کر آپ کے ہاتھوں میں آ جاتے ہیں۔",
   "event.ring_shrine.opt.desecrate": "بے حرمتی کریں",
   "event.ring_shrine.opt.desecrate.detail": "275 رنگز حاصل کریں۔ <r>ملعون</r> ہوں: {card}۔",
-  "event.ring_shrine.desecrating": "آپ پیالے میں ہاتھ ڈال کر آخری رنگ تک سمیٹ لیتے ہیں...",
+  "event.ring_shrine.desecrating": "آپ پیالے میں ہاتھ ڈال کر آخری رِنگ تک سمیٹ لیتے ہیں...",
   "event.ring_shrine.desecrated": "آپ پورا پیالہ خالی کر دیتے ہیں۔ کہیں آپ کی انگلیوں سے رنگز پھسلنے لگتے ہیں۔",
   "event.workbench.intro": "کسی نے یہاں ایک ورک بینچ چھوڑا ہے، اوزار قرینے سے سجے ہیں۔ پرچی پر لکھا ہے: 5 منٹ میں واپس آتا ہوں۔ -T.",
   "event.workbench.intro_tails": "آپ کا اپنا ورک بینچ! یقیناً پچھلی بار یہیں رہ گیا تھا۔ اوزار وہیں ہیں جہاں آپ نے رکھے تھے۔",
@@ -1260,28 +1260,28 @@
   "event.special_stage.opt.enter.detail": "ایک کارڈ تبدیل کریں۔",
   "event.special_stage.entering": "آپ اسے حلقے میں اچھال دیتے ہیں...",
   "event.special_stage.done": "نیلا گولا، سرخ گولا، نیلا گولا... آپ کسی مختلف چیز کے ساتھ باہر آتے ہیں۔",
-  "event.mirror_monitor.intro": "ایک مانیٹر آپ کا عکس دکھاتا ہے۔ پھر پہلے کے ساتھ دوسرا عکس ابھر آتا ہے۔",
+  "event.mirror_monitor.intro": "ایک مانیٹر آپ کا عکس دکھاتا ہے۔ پھر پہلے عکس کے ساتھ ایک دوسرا عکس نمودار ہوتا ہے۔",
   "event.mirror_monitor.opt.copy": "نقل",
   "event.mirror_monitor.opt.copy.detail": "اپنے ڈیک کے ایک کارڈ کی نقل بنائیں۔",
   "event.mirror_monitor.copying": "آپ کارڈ اسکرین کے سامنے کرتے ہیں۔ آپ کا عکس ہاتھ بڑھاتا ہے...",
   "event.mirror_monitor.done": "اسکرین چنگاری کے ساتھ بجھ جاتی ہے۔ آپ کا ڈیک بھاری محسوس ہوتا ہے۔",
   "event.clogged_pipe.intro": "دیوار میں ایک موٹا پائپ گڑگڑا رہا ہے۔ اندر بہت سے تیز کباڑ کے پیچھے کچھ چمکدار پھنسا ہے۔",
   "event.clogged_pipe.opt.reach": "ہاتھ ڈالیں",
-  "event.clogged_pipe.opt.reach.detail": "{damage} HP کھو دیں۔ اثر ملنے کا <g>{chance}%</g> امکان۔",
+  "event.clogged_pipe.opt.reach.detail": "{damage} HP کھو دیں۔ ریلک ملنے کا <g>{chance}%</g> امکان۔",
   "event.clogged_pipe.reaching": "آپ پائپ کے اندر گہرائی تک ہاتھ بڑھاتے ہیں...",
   "event.clogged_pipe.prize_relic": "آپ کی انگلیاں کسی چیز کو پکڑ لیتی ہیں۔ آپ {relic} باہر کھینچ نکالتے ہیں!",
-  "event.clogged_pipe.prize_none": "آپ کی انگلیاں کسی چیز کو پکڑ لیتی ہیں۔ آپ ایک بھیگا ہوا رنگ باہر کھینچتے ہیں۔",
+  "event.clogged_pipe.prize_none": "آپ کی انگلیاں کسی چیز کو پکڑ لیتی ہیں۔ آپ ایک بھیگا ہوا رِنگ باہر کھینچتے ہیں۔",
   "event.clogged_pipe.cut": "آہ! صرف کباڑ۔ مگر اب وہ اور قریب ہے...",
-  "event.flicky_campfire.intro": "فلیکیوں کا ایک جھنڈ چھوٹے الاؤ کے گرد سمٹا ہے۔ وہ چہچہاتی ہیں اور بامعنی نظروں سے آپ کے ڈیک کو دیکھتی ہیں۔",
+  "event.flicky_campfire.intro": "فلکیز کا ایک جھنڈ چھوٹے الاؤ کے گرد سمٹا ہے۔ وہ چہچہاتی ہیں اور بامعنی نظروں سے آپ کے ڈیک کو دیکھتی ہیں۔",
   "event.flicky_campfire.opt.offer": "پیش کریں",
   "event.flicky_campfire.opt.offer.detail": "آگ میں ایک کارڈ پیش کریں۔",
   "event.flicky_campfire.offering": "آپ {card} آگ پر رکھتے ہیں...",
-  "event.flicky_campfire.result.curse_relic": "فلیکیاں لعنت کو چونچ مار کر ٹکڑے ٹکڑے کر دیتی ہیں اور آپ کو ایک تحفہ دیتی ہیں: {relic}۔",
-  "event.flicky_campfire.result.curse_none": "فلیکیاں لعنت کو چونچ مار کر ٹکڑے ٹکڑے کر دیتی ہیں اور آپ کو ایک تحفہ دیتی ہیں۔",
-  "event.flicky_campfire.result.basic": "فلیکیاں شائستگی سے مایوس دکھائی دیتی ہیں۔",
+  "event.flicky_campfire.result.curse_relic": "فلکیز لعنت کو چونچ مار کر ٹکڑے ٹکڑے کر دیتی ہیں اور آپ کو ایک تحفہ دیتی ہیں: {relic}۔",
+  "event.flicky_campfire.result.curse_none": "فلکیز لعنت کو چونچ مار کر ٹکڑے ٹکڑے کر دیتی ہیں اور آپ کو ایک تحفہ دیتی ہیں۔",
+  "event.flicky_campfire.result.basic": "فلکیز شائستگی سے مایوس دکھائی دیتی ہیں۔",
   "event.flicky_campfire.result.common": "آگ خوشی سے چٹختی ہے۔ 5 HP بحال کریں۔",
-  "event.flicky_campfire.result.uncommon": "آگ بھڑک اٹھتی ہے۔ فلیکیاں گاتی ہیں اور آپ مکمل شفا پا جاتے ہیں۔",
-  "event.flicky_campfire.result.rare": "آگ سنہری ہو جاتی ہے۔ آپ 10 زیادہ سے زیادہ HP پاتے ہیں اور مکمل شفا پا جاتے ہیں۔",
+  "event.flicky_campfire.result.uncommon": "آگ بھڑک اٹھتی ہے۔ فلکیز گاتی ہیں اور آپ مکمل شفا پا جاتے ہیں۔",
+  "event.flicky_campfire.result.rare": "آگ سنہری ہو جاتی ہے۔ آپ کا زیادہ سے زیادہ HP 10 بڑھ جاتا ہے اور آپ مکمل شفا پا جاتے ہیں۔",
   "event.archive_terminal.intro": "اڈے کے آرکائیو میں ایک ٹرمینل اب بھی چل رہا ہے۔ روبوٹنک کی فائلیں گزر رہی ہیں: جنگی منصوبے، نقشے اور مونچھوں کی دیکھ بھال کے حیران کن حد تک بہت سے نسخے۔",
   "event.archive_terminal.opt.read": "پڑھیں",
   "event.archive_terminal.opt.read.detail": "اپنے ڈیک میں شامل کرنے کے لیے 20 میں سے 1 کارڈ چنیں۔",
@@ -1291,26 +1291,26 @@
   "event.archive_terminal.opt.rest.detail": "{amount} HP بحال کریں۔",
   "event.archive_terminal.resting": "آپ گرم، گنگناتے سرورز کے پاس بیٹھتے ہیں۔ بس ایک منٹ کے لیے...",
   "event.archive_terminal.rested": "سرورز کی گنگناہٹ آپ کو نیند کی آغوش میں سلا دیتی ہے۔",
-  "event.robotnik_lab.intro": "ایک متروک لیبارٹری کی دیواروں پر بلبلے چھوڑتی نالیاں سجی ہیں۔ زیادہ تر پر لکھا ہے: مت پیئں۔",
+  "event.robotnik_lab.intro": "ایک متروک لیبارٹری کی دیواروں پر بلبلے چھوڑتی نالیاں سجی ہیں۔ زیادہ تر پر لکھا ہے: مت پیئیں۔",
   "event.robotnik_lab.opt.search": "تلاش کریں",
   "event.robotnik_lab.opt.search.detail": "3 بے ترتیب مانیٹرز ڈھونڈیں۔",
-  "event.robotnik_lab.searching": "آپ نکاسی لیور کھینچتے ہیں۔ نالیاں گڑگڑاتی ہوئی خالی ہو جاتی ہیں...",
+  "event.robotnik_lab.searching": "آپ نکاسی کے لیور کھینچتے ہیں۔ نالیاں گڑگڑاتی ہوئی خالی ہو جاتی ہیں...",
   "event.robotnik_lab.done": "آپ سب سے کم خطرناک رنگوں سے اپنی جیبیں بھر لیتے ہیں۔",
   "event.chao_cart.intro": "چھوٹے ایپرن میں ملبوس ایک چاؤ آپ کو آئٹم مانیٹرز سے بھری ریڑھی کی طرف بلاتا ہے۔",
   "event.chao_cart.opt.buy": "{count} خریدیں",
   "event.chao_cart.opt.buy.detail": "{cost} رنگز دیں۔ {count, plural, one {# مانیٹر} other {# مانیٹرز}} حاصل کریں۔",
   "event.chao_cart.paying": "آپ کاؤنٹر پر {cost} رنگز گن کر رکھتے ہیں۔",
   "event.chao_cart.done": "\"چاؤ!\" وہ ہلکا سا جھک کر مانیٹرز آپ کے حوالے کر دیتا ہے۔",
-  "event.collector.intro_none": "کئی بازوؤں والا ایک روبوٹ کھلونوں کے ڈھیر پر بیٹھا ہے۔ وہ آپ کو اوپر سے نیچے دیکھتا ہے، ناک چڑھاتا ہے اور پھر مانیٹر چمکانے لگتا ہے۔",
+  "event.collector.intro_none": "کئی بازوؤں والا ایک روبوٹ چھوٹی موٹی اشیا کے ڈھیر پر بیٹھا ہے۔ وہ آپ کو اوپر سے نیچے دیکھتا ہے، ناک چڑھاتا ہے اور پھر مانیٹر چمکانے لگتا ہے۔",
   "event.collector.intro": "کئی بازوؤں والا ایک روبوٹ اشیا کے ڈھیر پر بیٹھا ہے۔ \"تبادلہ؟ تبادلہ! مجھے... وہ چاہیے۔ یا وہ والا۔\" وہ آپ کے {first} اور {second} کی طرف اشارہ کرتا ہے۔",
   "event.collector.opt.trade": "تبادلہ",
   "event.collector.opt.trade.detail": "{relic} کھو دیں۔ <g>{badge}</g> حاصل کریں۔",
   "event.collector.trading": "آپ اپنا {relic} آگے بڑھاتے ہیں...",
   "event.collector.traded": "\"واہ۔ چمکدار۔ لو، یہ رکھو۔ یہ بیج ہے۔ اس کا مطلب ہے ہم دوست ہیں۔\"",
-  "event.hyper_remote.intro": "ایک خفیہ کنٹرول روم میں آپ کو روبوٹنک کی ایک خاص ایجاد ملتی ہے: 'ہائپر' لکھا ریموٹ۔ اس پر تین بٹن ہیں۔",
+  "event.hyper_remote.intro": "ایک خفیہ کنٹرول روم میں آپ کو روبوٹنک کی ایک خاص ایجاد ملتی ہے: \"ہائپر\" لکھا ریموٹ۔ اس پر تین بٹن ہیں۔",
   "event.hyper_remote.opt.rematch": "دوبارہ مقابلہ",
   "event.hyper_remote.opt.rematch.none": "کوئی جواب نہیں ملتا۔",
-  "event.hyper_remote.opt.rematch.detail": "{boss} سے دوبارہ لڑیں۔ ایک نایاب اثر حاصل کریں۔",
+  "event.hyper_remote.opt.rematch.detail": "{boss} سے دوبارہ لڑیں۔ ایک نایاب ریلک حاصل کریں۔",
   "event.hyper_remote.rematching": "آپ سرخ بٹن دباتے ہیں۔ الارم بج اٹھتے ہیں اور اسکرین پر {boss} چھا جاتا ہے۔",
   "event.hyper_remote.opt.jackpot": "جیک پاٹ",
   "event.hyper_remote.opt.jackpot.detail": "999 رنگز پائیں۔ <r>ملعون</r> ہوں: 2 {card}۔",
@@ -1320,28 +1320,28 @@
   "event.hyper_remote.opt.overclock.detail": "تمام کارڈز اپ گریڈ کریں۔ <r>ملعون</r> ہوں: {card}۔",
   "event.hyper_remote.overclock_wait": "آپ نیلا بٹن دباتے ہیں۔ ریموٹ آپ کے ہاتھ میں چنگاریاں چھوڑتا ہے۔",
   "event.hyper_remote.overclock_done": "آپ کے ڈیک کا ہر کارڈ توانائی سے دمک اٹھتا ہے۔ کہیں دور روبوٹنک ہنس رہا ہے۔",
-  "event.echidna_tablets.intro": "ایک خفیہ کمرے میں ایکیڈنا الواح سجی ہیں۔ دیکھنے پر نقش حرکت کرتے محسوس ہوتے ہیں۔",
+  "event.echidna_tablets.intro": "ایک خفیہ کمرے میں ایکیڈنا کی الواح سجی ہیں۔ دیکھنے پر نقش حرکت کرتے محسوس ہوتے ہیں۔",
   "event.echidna_tablets.opt.read": "پڑھیں",
   "event.echidna_tablets.opt.continue": "جاری رکھیں",
   "event.echidna_tablets.reading": "آپ نقش پڑھتے ہیں...",
-  "event.echidna_tablets.page1": "پہلی لوح ان ایکیڈنا کی داستان سناتی ہے جنہوں نے ماسٹر ایمرالڈ کی حفاظت کی۔",
+  "event.echidna_tablets.page1": "پہلی لوح ان ایکیڈنا کی داستان سناتی ہے جنہوں نے ماسٹر ایمرلڈ کی حفاظت کی۔",
   "event.echidna_tablets.page2": "دوسری ان کے لالچ اور اس کا جواب دینے والے کیوس کی داستان سناتی ہے۔",
   "event.echidna_tablets.last": "آخری لوح ڈھیلی ہے۔ اگر آپ اس کی حقیقت سہہ سکیں تو اسے لے جا سکتے ہیں۔",
   "event.echidna_tablets.opt.take": "لیں",
   "event.echidna_tablets.opt.take.detail": "10 HP کھو دیں۔ <g>{relic}</g> حاصل کریں۔",
   "event.echidna_tablets.taking": "آپ لوح کو اس کی بنیاد سے اٹھاتے ہیں...",
-  "event.echidna_tablets.taken": "آپ کا سر دھڑک رہا ہے، مگر یہ علم اب آپ کا ہے۔",
+  "event.echidna_tablets.taken": "آپ کا سر درد سے پھٹا جا رہا ہے، مگر یہ علم اب آپ کا ہے۔",
   "event.echidna_tablets.opt.stop": "رک جائیں",
   "event.echidna_tablets.stopping": "آپ زبردستی اپنی نگاہ ہٹاتے ہیں...",
   "event.echidna_tablets.stopped": "آپ آنکھیں پھیر لیتے ہیں۔",
   "event.robotnik_offer.intro": "اسپیکر سے روبوٹنک کی آواز گونجتی ہے۔ \"کیوں مشقت کرتے ہو؟ مجھے تمہیں بہتر بنانے دو۔ دھاتی بازو! نہ کوئی پٹھوں کا درد! اور بہت معقول وارنٹی۔\"",
   "event.robotnik_offer.opt.accept": "قبول کریں",
-  "event.robotnik_offer.opt.accept.detail": "{amount} زیادہ سے زیادہ HP کھو دیں۔ تمام بنیادی حملوں کو 5 <g>{card}</g> سے بدلیں۔",
+  "event.robotnik_offer.opt.accept.detail": "زیادہ سے زیادہ HP {amount} کم کریں۔ تمام بنیادی حملوں کو 5 <g>{card}</g> سے بدلیں۔",
   "event.robotnik_offer.accepting": "\"ہلنا مت! ذرا بھی تکلیف نہیں ہوگی۔\" دو دھاتی بازو جھولتے ہوئے آگے آتے ہیں...",
   "event.robotnik_offer.accepted": "\"شاندار! بقیہ کارروائی کے لیے دوبارہ ضرور آنا۔\"",
   "event.robotnik_offer.opt.refuse": "انکار کریں",
-  "event.robotnik_offer.refusing": "\"نقصان تمہارا ہی ہے، کترنے والے!\"",
-  "event.robotnik_offer.refused": "\"نقصان تمہارا ہی ہے، کترنے والے!\" اسپیکر کلک کے ساتھ بند ہو جاتا ہے۔",
+  "event.robotnik_offer.refusing": "\"نقصان تمہارا ہی ہے، چوہے!\"",
+  "event.robotnik_offer.refused": "\"نقصان تمہارا ہی ہے، چوہے!\" اسپیکر کلک کے ساتھ بند ہو جاتا ہے۔",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1351,8 +1351,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8272cdf1900c0e8fa7c8c2d884c11471ed80777493f98471af1138bfb4e2f4f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1449,8 +1449,8 @@
   },
   "@title.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79e81da44cf5ab0cbc4ab9a4ddd1c2d9a4fe77a3b126c67f84ffa29c365aa288",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1624,8 +1624,8 @@
   },
   "@compendium.tab.relics": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6af2ff35e17cefbc75c2670aa7236eaa2ead3a8c8f46afcf49bbce9bb61c8b1c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1652,15 +1652,15 @@
   },
   "@compendium.relic_sub": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d8e1417285ed75a0c59ef5c9eb2ad3c664ebb83e2e04ae60cf98a08899e6111f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@compendium.relic_sub_hero": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58de5fce380b2459bcf672346a451d7457bc70383d67ec071980d4f1ddb5bb92",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1743,8 +1743,8 @@
   },
   "@hud.rings.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b87515813694ac46ccf4bb6d649a8c4a58e7805a4ae4c6767e385071a374f87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1911,8 +1911,8 @@
   },
   "@reward.choose_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2acb89bbab63d7069205f9038d87c14b6a3801d12a86fcf70b11b3f04480a60a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1946,8 +1946,8 @@
   },
   "@reward.boss_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa9a6e12254b5077c15c02c9349082e8376bbbe18fa34e18636cf7b115df54be",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2002,8 +2002,8 @@
   },
   "@rest.opt.dig.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20188d03da96c59b7fa92c484483cad4e7c87636ca25dc1151317c7535f90f62",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2016,8 +2016,8 @@
   },
   "@rest.done.rest": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1134a8ef8dd97aaa85034a7715ac17c78b9d86f8b163d701c3d6c01cc7b8a6f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2114,8 +2114,8 @@
   },
   "@shop.greeting.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d3df66c0d17eecdbce9a92394555136ec1a62b3e501f6067023e1538ef410b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2156,8 +2156,8 @@
   },
   "@shop.broke.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bb106fabfd4716c29045e137360ca2109742bcd5e86586191ebe8176e266eb20",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2198,8 +2198,8 @@
   },
   "@end.stat.floors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "55f2e617f3354a8122e70b3f55e8683ee47b5d7ece309bc0848ed6fcac5e5b42",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2219,8 +2219,8 @@
   },
   "@end.stat.bosses": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "07c068252fd028fff2dd4afcce8c8d4d7e5fbc9d3c53863654da11fb1cc28ff9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2345,8 +2345,8 @@
   },
   "@combat.msg.mecha_emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ffb677e27e596af4ffa187b3e4046bb526e2ea58a561f6c5de8d08071a338cf7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2730,8 +2730,8 @@
   },
   "@tip.card_ref.cost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca1612ef4bc8e23cc550f2ef3db05a7754933f471b0cb925f3735fd17804f900",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2905,8 +2905,8 @@
   },
   "@room_type.Elite.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c29a11fdf5e87e6fc5091b39d5748ddd05c4508a6c5ffe826b61b9b609dc95e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,8 +2933,8 @@
   },
   "@room_type.Treasure.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f6502addab128a584c00ebda1e780c941d5616960ddbd27209633794c64e4e72",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2947,8 +2947,8 @@
   },
   "@room_type.Shop.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1ae1e9dab3bc5cef5f45c3cca657192f53a58d3e7db1da2f2a62ee0683cf866d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2961,8 +2961,8 @@
   },
   "@room_type.Rest.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a36d1469894cd3f04e5b7d2ae3db28db7e4195934eecf9206806f65730b7b03e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3150,8 +3150,8 @@
   },
   "@keyword.Artifact.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c89473a43f6f5eacdca9c245ffec5e415e28f73f240c1a5020199f5c94bdec55",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3353,8 +3353,8 @@
   },
   "@start.detail.common_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3fd8f4671a0269192e1a2a8d33afa120fe3f906c857d76f3c5a68916b4ed419c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3374,8 +3374,8 @@
   },
   "@start.detail.trade_parts": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "34f8ebb953326ac5f99928b707d73d381da2aaee7202a75d23e5071c5bd2734e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3402,8 +3402,8 @@
   },
   "@start.reward.rare_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "47df0615b66c996abaab1fbfdab2a96f8ad4b328f71e2059f6bbcadca1d607f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3416,8 +3416,8 @@
   },
   "@start.cost.max_hp": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3650d707e4dc20352593b43a99f4df2f97d825697ddd0b5e2b4a91141d99c79e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3479,8 +3479,8 @@
   },
   "@hero.tails.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e2a6c61ec6b436ee88bb696e65494d59594fc7da9a6a17355aac55be7515453",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3493,8 +3493,8 @@
   },
   "@hero.knuckles.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c74525c109bd1e8292a3c0aaee46b656127fa7046c0ee6c0e0161d5e8bd2e9ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3766,8 +3766,8 @@
   },
   "@card.colorless.flicky_flock.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "102b4fe880d4befca8457a7cbee030e0f1114045500635ced4509db5e9bef446",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3794,22 +3794,22 @@
   },
   "@card.colorless.super_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8c246e583d2c1bcf15c0a19499879ccbad4e660e3e77fb1d2dce389d07c01df3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.colorless.super_ring.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9545c951aafd30d6d64e5f60ffdc296511fb719c9b8d8303f2e04e2e5ef18852",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.colorless.spring_trap.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f5cfa7e9191cb190fc56cd0c3552e11a121ca25a8ea80f5416398b0e97d4fd92",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3822,8 +3822,8 @@
   },
   "@card.colorless.ring_heist.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c71c6dd3a682842e1b24b7f26aa913b866df5e5ff3a9664ea76be1d16b0b5ed3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4004,8 +4004,8 @@
   },
   "@card.sonic.sonic_wind.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "26ed32f2893ec275ec1b598b39fa6ac65209e4f8deea9f07d3bcb8e1420c793b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4032,8 +4032,8 @@
   },
   "@card.sonic.wall_jump.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c190dc25c1c49c4862dd3e90b7d67ad21b76bc395d232713b1c12677e8528ccc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4186,15 +4186,15 @@
   },
   "@card.sonic.light_speed_dash.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4c4a044bb6ba6d65ebd7ba490bc1033acb935d494d2838a975cbc87e08738c86",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.sonic.light_speed_dash.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14c9eb71e4b4b4c2f9d13327396764bc26788b62440d60d125016d92db05416f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4228,8 +4228,8 @@
   },
   "@card.sonic.thunder_jump.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b6583ef95cb3d6cb81c15e5e4b5e89848142d08f3e8352d13cd81688bc77a3e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4242,8 +4242,8 @@
   },
   "@card.sonic.bubble_bounce.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8cc52e49f938e32db096ac25495df0f610c5a460e9542ec7e99e58bd461d848",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4361,8 +4361,8 @@
   },
   "@card.sonic.show_off.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72428c5667d561bf8a8b71a94ed9fc5d8a5179a35cadd44f94078c67b05c5b74",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4480,8 +4480,8 @@
   },
   "@card.sonic.light_speed_attack.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21db97c3b54be5c0e57ab97e4c3c784b65edc9982c8c93850fb7d0573c170e00",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4606,8 +4606,8 @@
   },
   "@card.tails.ring_bomb.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a882390dd22987ef2b91ec3890b2ead21860c689c913de3fa5e624995dce5b2b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4620,36 +4620,36 @@
   },
   "@card.tails.bomb_bag.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "92cd1648d42d1c092c558d6736e8e6e457abed0ed66b09f37edaed7f14463cd7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.bomb_bag.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "91bdd6e340bb9d8dc11acdb3132f4573de820a3f823d945d35c6ae238a49eed0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.dummy_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2b4649b11cc611079f6ced4ab767f61401f8034e04822c624e69fc7b21493913",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.dummy_ring.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72c2d7ee310ef5b811fea94f5099a71918abefee1cc5dc9be1a34726a1dd0250",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.wrench_throw.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "457eee2214964de6abde1c35215cbfdae514da68376480be194956a631188bb5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4676,8 +4676,8 @@
   },
   "@card.tails.tornado_flyby.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b58d8a5c3b89c1b1ee58fa28fd6e52868861738d428cf6811ce0aac9c538f636",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4704,8 +4704,8 @@
   },
   "@card.tails.hover.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f32a2ac61fb9d51495f084db808f0f94e46cef1aebdcd49841f73d1ee90acefb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4718,8 +4718,8 @@
   },
   "@card.tails.propeller_flight.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0706ddb8b72a8ca0d08061033a253225c833576d51929576ace3b7d640642a6f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4774,8 +4774,8 @@
   },
   "@card.tails.hammer_tap.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "08719345e88335911ecdf844094ff2df89e14f37eef494bb77f5fd0c2c06cfb9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4802,8 +4802,8 @@
   },
   "@card.tails.spark_shot.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ae96422e53a2c7b026faabe863c93ea6b7c9b4e77334dd418d648553329c6bb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4851,8 +4851,8 @@
   },
   "@card.tails.blast_radius.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "106d969d08c783430e324285b5659f614877fc6017310aaeee2397e1e0d97e60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4865,15 +4865,15 @@
   },
   "@card.tails.remote_robot.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ef1fabdb5a460530fdf15dd182dfc816b6bd83f829148f96ef73cd25942355fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.junk_drawer.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "225406acbd1341e7c84379f208713ac858b62f3db2de6835d45ce93688a77984",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4949,8 +4949,8 @@
   },
   "@card.tails.chain_reaction.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9244b7b4019f439f1e1c244c99b68e9e6afd5e27ae7b32f7d9163a1dbb311fb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5040,8 +5040,8 @@
   },
   "@card.tails.energy_cannon.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5946b4780e455614ad7ecf35aeda7c6be0a43de15f0dfb3a739949dce202d65f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5075,8 +5075,8 @@
   },
   "@card.tails.large_bomb.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6cf5faee3ac10bca5cceaacd05f5a16a2851b8bba26dd44e927c04261b3ec452",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5131,15 +5131,15 @@
   },
   "@card.tails.bomb_barrage.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e30bde67c6d30417716b8dbe0d39f26a3804824c13140a72808d8792b75ce84d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.bomb_barrage.text_up": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "402ffa0a8fb93f6d53d8ee0b67d33e50d6825806dca15229fab0558c96148aab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5159,8 +5159,8 @@
   },
   "@card.tails.cyclone_volley.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d59e484988606ff785c19c32ed350131af3fa29990741a85506697e64cb7e33a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5215,8 +5215,8 @@
   },
   "@card.tails.recycler.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "50f102df13e59d0bba2f2a4cc4ce76e6d4859e4cf0efb3936e629f09a9814f3b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5236,8 +5236,8 @@
   },
   "@card.knuckles.guard.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2df7cee8993c3af929713c6884c9fa9d3ecfa55025bbfd4dc5eded6670d700e0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5404,8 +5404,8 @@
   },
   "@card.knuckles.jab.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f29c596c385c17ad43a0c1afd3dbd5030f9aa13a83320d1263816c76dd79f904",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5467,8 +5467,8 @@
   },
   "@card.knuckles.wall_climb.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "96ed5a7b83130dd5c75d2e3e92e0126e2c4e4fc7ec3d4b1a6f01b88c530ca931",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5663,8 +5663,8 @@
   },
   "@card.knuckles.emerald_radar.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9456ba2a5b64529f8b5b00222a90e99bed4268453f40c29ef97d255019cc2f1f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5677,8 +5677,8 @@
   },
   "@card.knuckles.echidna_pride.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1a63a04aa904d4aad85a9c7dd99c194da588cb0499e1c0375da3403105605cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5831,8 +5831,8 @@
   },
   "@card.knuckles.altar_offering.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d8c433110f1a3aa2edc544c86e0e23491724d437d6d9049a313e6297658a5099",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5887,8 +5887,8 @@
   },
   "@relic.relic.tinker_kit.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8cf8c495bcc5a6bed1f4061673cc2240019035f5702ecd2b4cb9b30f60d3ce00",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5901,8 +5901,8 @@
   },
   "@relic.relic.master_emerald_shard.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "40f97e51e30b3a2968945bf68d7dc1f6c9444e438777d2fdf51b7dbab717f34b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5922,22 +5922,22 @@
   },
   "@relic.relic.circlet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0bc7b499754b6f872d074295768674d0d922eb237e526510391d10255094e0ab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.circlet.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20a2e4bcc9e4042f1681e83a34d8fd7fb2395e652a1459e6d338c09f84b97bd8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.emerald_idol.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0329cd6d92359912d92e950cc1873b10da24c66799afddd65738fa79dd5de095",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5957,15 +5957,15 @@
   },
   "@relic.relic.mushroom_cap.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c34938f4263ddb2f27aa55824ce38fa9fb13dca59d8dae3f80bd9b0888f26be4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.mushroom_cap.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6239ccc7ee09a33daaa9919e7efa91a0d60ee3bf973a3f0a6627faa5ed83e177",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5999,8 +5999,8 @@
   },
   "@relic.relic.collectors_badge.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eae6cc460802ac2b307c69934a6a06ac4f1372a1b72ed70538dc33d08e7c50d8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6041,8 +6041,8 @@
   },
   "@relic.relic.spike_ball.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97aa10d6909cffde0df0340e8aa1044d72f2e9d08e41267f3d765bf0a5ef4635",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6069,15 +6069,15 @@
   },
   "@relic.relic.spiked_shell.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7964f0fa1afa5f2d6fc883d8cde435667e45a0847923f3d54133326a78affcbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.ring_alarm.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4f240464dac7048a20d4f7c913c9b233273c85f460329099971583284993a977",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6118,8 +6118,8 @@
   },
   "@relic.relic.power_bracelet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "957ed670152141c574643f7cbc3a685e9d66c8cf5f38997a95b39453fe32cf67",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6230,8 +6230,8 @@
   },
   "@relic.relic.ring_magnet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d5076ef5b3c1508a8d352dfd2fe805c499f9d49a57bc267622f4fc196f61ef5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6258,8 +6258,8 @@
   },
   "@relic.relic.tool_belt.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0507824e8dd568f8b619741bfc1befbe2ee436df0c6d58e461acc3b71860be2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6272,8 +6272,8 @@
   },
   "@relic.relic.energy_drink.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5db1807146586f3e20010d5727d8bc2c3c2f8cb78a281d398126fa9006a81d0d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6286,8 +6286,8 @@
   },
   "@relic.relic.power_sneakers.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e760379835f3801bc0df9e1cb20ed95c9e464e38debd646fc67e3deb6df2244f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6300,8 +6300,8 @@
   },
   "@relic.relic.wrist_guards.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "69442261533256dff4cee3a34b07040383a40b51005d8eccda7ab95c09ac239d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6314,8 +6314,8 @@
   },
   "@relic.relic.rhythm_badge.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9d29cc986b303bb6c25daea862f8697543201e1627ca2c91d94d108fc58551e3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6342,15 +6342,15 @@
   },
   "@relic.relic.flicky_rescue.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bae5854062041a6e25c2e34f0619c8efea993dafb420b5439931c3f293cea24d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.flicky_rescue.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f723f2bb4dc89051ef56c2f15cf4b9d5e49e965c352e915c3ed7ed0365c5bd89",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6370,8 +6370,8 @@
   },
   "@relic.relic.turbo_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fc171c3c643d40992c8501e985c2a39be98e688648b1f1d097ac58792323acb3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6412,8 +6412,8 @@
   },
   "@relic.relic.big_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "103f7626c8d18b6946ab7812cf0ab5bf9cacb7d22c7ecb6e91e4cc85056aec3d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6426,8 +6426,8 @@
   },
   "@relic.relic.extra_life.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f90572d9a4756b36c775760b189768d659c6baee6f90fd156872101ecf89cceb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6468,8 +6468,8 @@
   },
   "@relic.relic.tornado_wheel.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3914deb9c2002188d98e868493b0e27c5a94395e797b7369bf456f4e598cc444",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6489,8 +6489,8 @@
   },
   "@relic.relic.shovel_claw.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cd931906a5517563d5c17b20b630dde684d949b54a84e5df10ce295272b93954",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6510,8 +6510,8 @@
   },
   "@relic.relic.chaos_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "572ae826c7c7aadc8980bd894767e69c5762c02825d55273b401257205645caa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6580,22 +6580,22 @@
   },
   "@relic.relic.star_emblem.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ac4bd7cbbb1ddedbfb9d88847374b8094b370ff8595068360e6b52eb9bca562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.star_emblem.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a5e29e10b0b329bedf64a00db9a4f2b23fa3ab09ceeec07590bc882f64d9acbb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.light_speed_shoes.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "db37b4492e2dd9be708acd50e6bd7c48b97057c0732f37cdbacf06adbf4dabb1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6615,22 +6615,22 @@
   },
   "@relic.relic.workshop.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29ba30329ed303b047d80a62744112e389120d14beacf0dc731120ebfdcff4b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.master_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "91f0003e0bda2b2401de8e10528a306975d1dd56da20a4a281bb38a6858369a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.master_emerald.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3302cbe7f4ee87fae849d9ae985b2ad9d04c2fcf2bcc7b28edda286d08c8c2f8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6734,8 +6734,8 @@
   },
   "@potion.potion.ring_burst.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a0c13421fd27730ee325bc06e9bc26a0ebb63d6be62f56b8277a0c54f551d597",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6839,22 +6839,22 @@
   },
   "@potion.potion.energy_capsule.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b2a55c77e0bcf3cec6bb582c0649832214da7962d96802503ce35f047fe964ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@potion.potion.super_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4469ae6eeec0bb5a6756454aafdecd25cbefc1cc294f711bdb74be1423089610",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@potion.potion.super_ring.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1606a4e30c47d1c69b47fe1402d8f270f93c87cf1985a105bf2aa9af9412b310",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6881,8 +6881,8 @@
   },
   "@potion.potion.extra_life.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06b81ac90073c24ebecee35eb5a8103ba8e04f42946b832e8ece9787dc3ef926",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6986,8 +6986,8 @@
   },
   "@power.Artifact.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af0a72703bb7fffbe1c3fce8c612321fb453ec1d97c86e581ae773d6f6be33d0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7035,8 +7035,8 @@
   },
   "@power.PlatedArmor.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b993baa7a22821d58cd61f099fa11988bf30a768910090326c1b832f8c04d2aa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7098,8 +7098,8 @@
   },
   "@power.Energized.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c468ec761f89ccae265f6760a15261fd4a4b825b319569c890ac647facb9de26",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7343,8 +7343,8 @@
   },
   "@power.tails.blast_radius.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5fcc37c89c5d9ad845eca807b503faa50fa9e4831e0edcab62dd46552bd264c3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7357,8 +7357,8 @@
   },
   "@power.tails.remote_robot.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c86aecf59f3878c6fd4692eec3df86acd92cefc99a76ccc39a321c1164908989",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7441,8 +7441,8 @@
   },
   "@power.tails.recycler.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca2aa35705e62e30f71443de69c29226ab06d61da6e78a3b43539fb2332f6611",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7560,8 +7560,8 @@
   },
   "@power.aiz.mode_shift.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fc36be626479ad078b3b1a74f45c83e81b1254842f9eac5be44498495d7834e2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7574,8 +7574,8 @@
   },
   "@power.aiz.climb.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9fd990cd4a73fe8fffce16d316349cf7049ff15b415c74c95a72bea6d746b0f6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7588,15 +7588,15 @@
   },
   "@power.aiz.spore_cloud.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcf492248bda1e09a300d02d039fbbb40d76dc6ebc7128da6bcda1eebff0106d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@power.aiz.spore_cloud.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16bea846d506033a4785e126b66611164fe70de390284bd7b952a1d576b9ef84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7672,8 +7672,8 @@
   },
   "@power.lbz.power_surge.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dfb3dd826270a3f146df9750de22b5ffdda50c77fc17bc7c46f73769419af168",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7742,8 +7742,8 @@
   },
   "@encounter.aiz.caterkiller_pair.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6b05680a6756a2fdbb0d6eb49b5f2b9aa24ad20e46fd6d4f9aea6869a6880500",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7763,8 +7763,8 @@
   },
   "@encounter.aiz.monkey_troupe.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2776dfeb4546882ad871edf1a51c3813995fdb47e30bdaf60d409d98efa91788",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7784,15 +7784,15 @@
   },
   "@encounter.aiz.patrol.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "711d86e9a54acfc876a1142e68f2cffd272030adcad186e4d94dd2bfc6e89fa2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@encounter.aiz.caterkillers.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06e42a07b39740277099d89500abae409fd049dc8ed8c81b063c383c8818be77",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7805,8 +7805,8 @@
   },
   "@encounter.aiz.bloominator_grove.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ffb43ec00fdd129f3967fd004d3ebceb52b3d7819d5c46a993cb0f77d587c9ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7833,8 +7833,8 @@
   },
   "@encounter.hcz.jawz_school.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cd98088b8e688b5d4fe995a1d9fd9a851e396feafb96515f170eb6fe8664ca9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7868,15 +7868,15 @@
   },
   "@encounter.hcz.buggernaut_brood.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c7dd851bc4c25933305725e904503228453e8ae9b35ecc9ae371a865824a65f3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@encounter.hcz.turret_and_jawz.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e6eaf6dec67e03cd65cf01267320669875a294037fbda3154c1a1e9cee7705f4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7889,8 +7889,8 @@
   },
   "@encounter.hcz.jawz_frenzy.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "433af23c063b261be76a1a27565ab3ad2383ca23c895f2147f9dcdefbeb45cb8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7959,8 +7959,8 @@
   },
   "@encounter.lbz.ribot_twins.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c82fae02121c174ed474cd9949a546c07b0beda2223ffd14d00f1e76660f1716",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8330,15 +8330,15 @@
   },
   "@move.aiz.monkey_dude.toss": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1b2a1b4106eeeab7654e0fbfdb912c9e68ddd4ac0b7734a07a849c3a82c75a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.aiz.bloominator.shot": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3da4734700b95c3656d18c697815c3007c37e42a1e7338fe273b8ab264c44d84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8351,8 +8351,8 @@
   },
   "@move.aiz.caterkiller_jr.spit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "18d9f9299fb9e8d1611e269a05b01c719258ec26e8cb31952abd46aed45b4647",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8372,15 +8372,15 @@
   },
   "@move.aiz.big_caterkiller.lash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aa8c2dd574d55f0644b94726fa2eca2c8621f21c67515643ae285b866c1f4027",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.aiz.big_caterkiller.spit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5de8f1a5b7cec249280fa77dfc29910c5bf899bd8d0b5a952f1749ab3e3b8f5b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8414,22 +8414,22 @@
   },
   "@move.aiz.mega_rhinobot.gore": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2f0214ff408cc738e1f83aba6e9a1c03d26650860ac2dc48fee31dffa4f0f418",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.aiz.grove_bloominator.pollen": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36f4f4d5674297c4636f722cefa48153adacbf48b87c1f57b880ea48293d4b34",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.aiz.grove_bloominator.barrage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd10eac9d40b2122dfae01d5304f01122236b4471b4f9d9d3e6b0b333d93ec1b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8449,8 +8449,8 @@
   },
   "@move.aiz.caterkiller_sr.lash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51c6bd6781f7e24f3a5b0925b815d5f117682aa8a4c4e73d7913470a5424b451",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8491,22 +8491,22 @@
   },
   "@move.aiz.fire_breath.inferno": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a9b83bfe843f9dcd7e91a50f8dfa1dee7bb0ac2cb5084e0ea61e6ecd29fa15a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.aiz.fire_breath.firestorm": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28479de3a0a38b7aaecc49a14ae37558a2c8073103fcc26b054d3aece0f7670b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.aiz.flame_craft.charge": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06f1db486f4ccfe25260f2e9fc606169e4cf3997a786e10823705b350dc83715",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8519,8 +8519,8 @@
   },
   "@move.aiz.flame_craft.napalm": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aa3763ac9d407695ad1ec0411f9db630c6ddccddddd595efca463b8d7ffd0485",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8540,8 +8540,8 @@
   },
   "@move.aiz.flame_craft.dive": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5d7fbd3749380abec86dd2509a2790e28e910badebaea50f5f434f42e8ec62b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8610,15 +8610,15 @@
   },
   "@move.hcz.turbo_spiker.spin": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53673f81341527a48784297925c7cb29ded32cab319841cbd3cd39cef8014723",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.hcz.turbo_spiker.launch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "03864621503e8dcd3a5ae2a5c024519bd5c44736ec6a32ddd86a25191cab6ef2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8708,15 +8708,15 @@
   },
   "@move.hcz.baby_buggernaut.nip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "86c859a59f8ea33f90971a3fc09544237a8684ff76d540ad474ad5609b09afc6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.hcz.frenzy_chopper.bite": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b9c5f52c72919d7fed1191982023e73b1f717fdc7205761d7457dc4caa77c8b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8736,8 +8736,8 @@
   },
   "@move.hcz.big_shaker.slam": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "865ac9f93b5190847546e594034ebd3bf53fb2629d6b03652ba5ce5a842719c7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8785,8 +8785,8 @@
   },
   "@move.hcz.screw_mobile.dive": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "45806906f456c97433e943fe296122129e3f6bb983bdb164e064dffb01a51300",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8848,8 +8848,8 @@
   },
   "@move.lbz.orbinaut.laser": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b88f9c3dcb1bec31d49f61daf8d1d28b51867710780dddd52c58a944828a9a4e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8883,8 +8883,8 @@
   },
   "@move.lbz.ribot_red.boost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6b3cbd06bcf1406d8da76cb1659ab1e6a9d4696db6c0c18995bb4166b5f0c3c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8911,8 +8911,8 @@
   },
   "@move.lbz.corkey.beam": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a402fa1250b7efd82fd843a4d6a3f707d7360f8c4538819489fcc5325de9ee12",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8939,15 +8939,15 @@
   },
   "@move.lbz.star_orbinaut.orbit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "139e883ad7251c3cc6799db051af703da01a6e799123edcb1cc45a551104f878",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.lbz.star_orbinaut.scythe": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2813a2af7efddccc62369e56cf1122d2b12548be72195db17ce3084977b6e298",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8960,8 +8960,8 @@
   },
   "@move.lbz.snale_mother.summon": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "faeec8e33d70c480c78097d55356f4e1a306a8eefc3a8bb2754fef6bfabfda8a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8974,8 +8974,8 @@
   },
   "@move.lbz.snale_mother.spit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "184663d337818c8147855c1b7c1533f4b0524d4e8827ded7d36ce01a75472c23",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8995,22 +8995,22 @@
   },
   "@move.lbz.big_arm.pinch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c48b4218887833362d8ad613bbfb60e9ae3f8fad43e6400f143903acefab15d2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.lbz.big_arm.slam": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f994fc8f59bf0e6c0c1bc76faa21e0baa2a656d07be757713d39bc1864e85cbb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.lbz.big_arm.ripple": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e8e1e1d8597e7333e4e39104dbc04da190b63f9eaff1d4c1071215c3826b4917",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9030,8 +9030,8 @@
   },
   "@move.lbz.beam_rocket.barrage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5134fe3b016717ccca04bde5397f732a436cb625716ee3e6abe5d25489a2c43",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9044,15 +9044,15 @@
   },
   "@move.lbz.beam_rocket.scorch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "26bcb4e4cf453e2408f44df3a02abe8183df71195ab3fedf229d6d70df1da66b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.ssz.egg_robo_guard.smash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b36812c3f98f4a50317f3ad9f2fce1ecc02dd77335cb074118fddb6c8e0ace51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9079,8 +9079,8 @@
   },
   "@move.ssz.egg_robo_gunner.laser": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00e686d12a6b36ab82682d179464d7f8384d3f6e502aab86a9184c24233eb29a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9107,8 +9107,8 @@
   },
   "@move.ssz.mecha_sonic.transform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1c992ab313fb75734d5cd5437698c89eecfbe8207042a4893e09e6e81ab67d25",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9135,15 +9135,15 @@
   },
   "@event.event.giant_ring.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5b676954739e5a95e5cf189fcff91953fb8a3b06cf7758da228ccddf132e7746",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.event.starpost_medic.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "23e471b52ffe408ce3df41628f5465bacb648ec6a9e921dd31dcb90278936011",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9163,22 +9163,22 @@
   },
   "@event.event.emerald_altar.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "49d9af31c5f994597b14d85dcece98974d2938702c43689aa8044b50e76d2ca7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.event.hidden_palace_mural.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ad52702a07f11ce5fd87fd6f8ded6218b644e49a5296958190e2850ca45db68d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.event.badnik_scrapyard.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "100653652fd9648e2ea43bd28f836c8c3d4006ec8eeb5962d3083bb9867e4ce5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9191,8 +9191,8 @@
   },
   "@event.event.ring_shrine.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "35a39012a428d40b75c3a1915e4e0f98fed6cf89377e168436f145e5f42e4c43",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9205,15 +9205,15 @@
   },
   "@event.event.waterfall.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bea08ffc46c971a7df7b89e6a0bbcf6f51d6a65dcb5b2f8e2ac6bb97c431d867",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.event.special_stage.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f14df9cf0cd395aebcee29fdefae6e0477f2e646e11cfb426039e4c4ce843c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9233,8 +9233,8 @@
   },
   "@event.event.flicky_campfire.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d2b07e5162b04754a2da0aaed48132c75f2fab0d092eb7771d79cfb0addef24",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9254,8 +9254,8 @@
   },
   "@event.event.chao_cart.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf36ae4e75315f651b7137fa2bf813c896e603fd82bf8d1195c04398e76739ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9275,8 +9275,8 @@
   },
   "@event.event.echidna_tablets.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "84d185d7ce7812e9edac2a0f623f67313a2097ea6dd2d3969bd07f622c67c871",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9324,15 +9324,15 @@
   },
   "@event.lose_max_hp": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "60521de557b95572da061f75b84a251f5ad2864ad3b12b2fb75fb423897c04ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.giant_ring.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "482d6c3af027e3a03f68f4a87204b62f4188e87d779708cfa0bd5b4d8c193cd8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9345,15 +9345,15 @@
   },
   "@event.giant_ring.opt.jump.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28cd0843a2460c458bbbf97e4197de39f746e9127d9be2ca1b3ba7a4d44a7c79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.giant_ring.jumping": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "83cb10c6547cd3149e7c2fb6acb709c38cfa51de4d47ddb81f84577a92378338",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9443,8 +9443,8 @@
   },
   "@event.monitor_row.opt.super_ring": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3515e5043dec29de7748b499a8883504c3f2515a816ea3eade16614da2d191ab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9457,8 +9457,8 @@
   },
   "@event.monitor_row.jumping_ring": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9612fc8ce148a10b3675a06f83d8b9c932617f4da3eae0d1dbe656d74e9afcb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9506,8 +9506,8 @@
   },
   "@event.monitor_row.opt.mystery.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94bf2a19ff7a867e701e10c2cfcda6cc6844eff03156fe60374c2bf267619065",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9555,8 +9555,8 @@
   },
   "@event.slot_machine.result.ring": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ea81fa504cd2bde8fb0be5cd56f3b91e199dbe1e5e05febb13a15eb065dc93c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9632,8 +9632,8 @@
   },
   "@event.emerald_altar.trap": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7472d510fb6c9a66ec565997b03b82cdae944d620c841eae031ba03327b0afde",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9709,8 +9709,8 @@
   },
   "@event.hidden_palace_mural.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "233096ecc13e76fe11dbe3c14bbb239969377592afbc9d20598b85ad9cdcad35",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9842,8 +9842,8 @@
   },
   "@event.badnik_scrapyard.ambush_wait": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94a94381b915d4b6a39f631acfe8158b3630e40ab5a000b48cdec93347e3d7e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9905,8 +9905,8 @@
   },
   "@event.strange_mushrooms.opt.stomp.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "900f85a58082bc7a540ad3e70e36fe3d95f2594075ef9f3e49502aea71509fc7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9996,8 +9996,8 @@
   },
   "@event.ring_shrine.desecrating": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "69eba90f19addccb283fa0e47019c8efbe90f86734d2d08ffdbb5273163ec0e1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10129,8 +10129,8 @@
   },
   "@event.mirror_monitor.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1494a0e6371e8700306f3d557175de364dfca235b3d96effbeb7a30cfca394a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10178,8 +10178,8 @@
   },
   "@event.clogged_pipe.opt.reach.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "57e0d4b8eb52e603786b41a33a3f5da9534119116eb368531b0b0e5213b9f40e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10199,8 +10199,8 @@
   },
   "@event.clogged_pipe.prize_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f73467be3836bb671e55fcbae0d917fcfb117ad4c49b51011aecbad7c7125303",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10213,8 +10213,8 @@
   },
   "@event.flicky_campfire.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5a779f149a465eace1c072783ea821972cd230d2a30b8f858d5c7b92edcd662e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10241,22 +10241,22 @@
   },
   "@event.flicky_campfire.result.curse_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62d47f404af925b777a5c3c47cda44ee94e87376c7086aa801fca6086ea8b77b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.flicky_campfire.result.curse_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5d839367e9878e67a64d80798aeaca60abfbae3387c48cae771308a6888d5b5d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.flicky_campfire.result.basic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a722f96328ca75746615a6806cd8029475986b12c581da56415ddd7ef8c99a54",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10269,15 +10269,15 @@
   },
   "@event.flicky_campfire.result.uncommon": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a44104a14d2785cd0c3065daf953b35cb48a4cf6649590aabdc9f31af71888ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.flicky_campfire.result.rare": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "31a26f7840faf88724c1a3fab52a7d3fb186e177e36f10fa9673fe84b8e3eb4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10346,8 +10346,8 @@
   },
   "@event.robotnik_lab.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ef09d4448286ac3dfc7e57dc8ef0b659c5137493912f1d22ffd0cce7d6556cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10367,8 +10367,8 @@
   },
   "@event.robotnik_lab.searching": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "43db4a2bad6bb6c68154da9fee50184d13fb5dbb334d8a6a8a4b23a1c5a7b347",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10416,8 +10416,8 @@
   },
   "@event.collector.intro_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ee345d2b25e53462e63b17463d630b4693629bff77b14fe6becb2536f25e7944",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10458,8 +10458,8 @@
   },
   "@event.hyper_remote.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4202fc71edbe2530d0916e1db2800da89dba70782b09d81b7bcdbd97a6e4a5af",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10479,8 +10479,8 @@
   },
   "@event.hyper_remote.opt.rematch.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "66e9a128af212cf7e55f95cb3889c0a8ea12ca9677243fb407e41828296bcea3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10549,8 +10549,8 @@
   },
   "@event.echidna_tablets.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "57485cd217173b0cfb2cfa36861a272a33731be599a94c8f964276c857c5941d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10577,8 +10577,8 @@
   },
   "@event.echidna_tablets.page1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d5491927d3a70641a13e792e5e131341d08f2611caaacf520d0b14203ce06d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10619,8 +10619,8 @@
   },
   "@event.echidna_tablets.taken": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "389e29b2ce26fc609bd952a7ce0b8f6453da1e2596f1613f55dd3722de113dfe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10661,8 +10661,8 @@
   },
   "@event.robotnik_offer.opt.accept.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c216c63efe57448631b4351204270e839d29b8fe5797a8f93224eeb3032b95e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10689,15 +10689,15 @@
   },
   "@event.robotnik_offer.refusing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b3cf638f31cd45ca7bc138b23c7a800b0ef493eeacfcee4596557ce3ba13f19d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.robotnik_offer.refused": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "644225e75f8fa07b79354dd91e94a05c59e9a17d8594b8697019f789021d60a5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

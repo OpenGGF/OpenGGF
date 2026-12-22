@@ -56,14 +56,14 @@
   "menu.home.enable_chaos": "Включить Хаос",
   "menu.home.clear_active": "Убрать активные эффекты",
   "menu.home.restart_act": "Перезапустить акт",
-  "menu.help.title.start_chaos": "{seconds, plural, one {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждую секунду. Далее — выбор сохранения.} few {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждые # секунды. Далее — выбор сохранения.} many {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждые # секунд. Далее — выбор сохранения.} other {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждые # секунды. Далее — выбор сохранения.}}",
+  "menu.help.title.start_chaos": "{seconds, plural, =1 {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждую секунду. Далее — выбор сохранения.} one {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждую # секунду. Далее — выбор сохранения.} few {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждые # секунды. Далее — выбор сохранения.} many {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждые # секунд. Далее — выбор сохранения.} other {Играйте в Sonic 3 & Knuckles с новым сюрпризом каждые # секунды. Далее — выбор сохранения.}}",
   "menu.help.title.play_normally": "Обычная Sonic 3 & Knuckles. Хаос можно включить позже из меню паузы.",
   "menu.help.configure": "Выберите доступные эффекты, частоту, максимум одновременно и длительность.",
-  "menu.help.title.reset": "Восстанавливает интервал 30 с, обычную длительность, 2 сразу и стандартные эффекты.",
+  "menu.help.title.reset": "Восстанавливает интервал 30 с, обычную длительность, 2 эффекта одновременно и стандартные эффекты.",
   "menu.help.title.return_hub": "Выйти из этого мода и вернуться в хаб OpenGGF.",
   "menu.help.pause.resume": "Назад в игру. Изменения применятся при возобновлении.",
   "menu.help.pause.disable": "Останавливает новые эффекты и снимает текущие.",
-  "menu.help.pause.enable": "{seconds, plural, one {Снова запускает эффекты: новый сюрприз каждую секунду.} few {Снова запускает эффекты: новый сюрприз каждые # секунды.} many {Снова запускает эффекты: новый сюрприз каждые # секунд.} other {Снова запускает эффекты: новый сюрприз каждые # секунды.}}",
+  "menu.help.pause.enable": "{seconds, plural, =1 {Снова запускает эффекты: новый сюрприз каждую секунду.} one {Снова запускает эффекты: новый сюрприз каждую # секунду.} few {Снова запускает эффекты: новый сюрприз каждые # секунды.} many {Снова запускает эффекты: новый сюрприз каждые # секунд.} other {Снова запускает эффекты: новый сюрприз каждые # секунды.}}",
   "menu.help.pause.clear": "Мгновенно снимает все активные эффекты. Таймер продолжает идти.",
   "menu.help.pause.restart": "Начать этот акт заново с самого начала.",
   "menu.help.pause.return_hub": "Выйти из игры и вернуться в хаб OpenGGF.",
@@ -93,7 +93,7 @@
   "menu.status.paused_off": "Пауза — Хаос выключен",
   "menu.status.paused_next": "Пауза — следующий эффект через {time}",
   "menu.status.now": "Сейчас: {effects}",
-  "menu.summary": "{count, plural, one {Каждые {interval} с / длит. {duration} / {max} сразу / # эффект} few {Каждые {interval} с / длит. {duration} / {max} сразу / # эффекта} many {Каждые {interval} с / длит. {duration} / {max} сразу / # эффектов} other {Каждые {interval} с / длит. {duration} / {max} сразу / # эффекта}}",
+  "menu.summary": "{count, plural, one {Каждые {interval} с / длит. {duration} / до {max} одновременно / # эффект} few {Каждые {interval} с / длит. {duration} / до {max} одновременно / # эффекта} many {Каждые {interval} с / длит. {duration} / до {max} одновременно / # эффектов} other {Каждые {interval} с / длит. {duration} / до {max} одновременно / # эффекта}}",
   "menu.configure.title": "НАСТРОЙКА ХАОСА",
   "menu.configure.count_on": "{selected}/{total} ВКЛ.",
   "menu.ctrl.interval": "ИНТЕРВАЛ {value}",
@@ -108,7 +108,7 @@
   "menu.ctrl.done": "ГОТОВО",
   "menu.ctrl_help.interval": "{seconds, plural, one {Интервал между эффектами: новый каждую # секунду (1-120).} few {Интервал между эффектами: новый каждые # секунды (1-120).} many {Интервал между эффектами: новый каждые # секунд (1-120).} other {Интервал между эффектами: новый каждые # секунды (1-120).}}",
   "menu.ctrl_help.duration": "Длительность эффекта: {duration} от обычной длительности каждого эффекта (0,25-3X).",
-  "menu.ctrl_help.max_active": "{max, plural, one {До # эффекта сразу (1-5). Одновременно работает лишь один невизуальный эффект.} few {До # эффектов сразу (1-5). Одновременно работает лишь один невизуальный эффект.} many {До # эффектов сразу (1-5). Одновременно работает лишь один невизуальный эффект.} other {До # эффекта сразу (1-5). Одновременно работает лишь один невизуальный эффект.}}",
+  "menu.ctrl_help.max_active": "{max, plural, one {До # эффекта одновременно (1-5). Невизуальный эффект может быть только один.} few {До # эффектов одновременно (1-5). Невизуальный эффект может быть только один.} many {До # эффектов одновременно (1-5). Невизуальный эффект может быть только один.} other {До # эффекта одновременно (1-5). Невизуальный эффект может быть только один.}}",
   "menu.ctrl_help.filter": "Показывает в обоих списках только один тип эффектов.",
   "menu.ctrl_help.search_typing": "Введите часть названия эффекта.",
   "menu.ctrl_help.search_idle": "Нажмите {confirm} и введите часть названия эффекта.",
@@ -359,7 +359,7 @@
   "mutator.head.percent.label": "Сила",
   "mutator.head.percent.help": "Ограничена для выбранного стиля",
   "mutator.head.target.label": "Цель",
-  "mutator.head.target.help": "Нативный игрок или подходящий объект",
+  "mutator.head.target.help": "Оригинальный игрок или подходящий объект",
   "mutator.head.target.choice.leader": "Лидер",
   "mutator.head.target.choice.all-team": "Вся команда",
   "mutator.head.period.label": "Период",
@@ -370,7 +370,7 @@
   "mutator.stealth.kind.help": "Проверенный семантический режим",
   "mutator.stealth.kind.choice.hide": "Скрыть",
   "mutator.stealth.target.label": "Цель",
-  "mutator.stealth.target.help": "Нативный игрок или подходящий объект",
+  "mutator.stealth.target.help": "Оригинальный игрок или подходящий объект",
   "mutator.stealth.target.choice.leader": "Лидер",
   "mutator.stealth.target.choice.all-team": "Вся команда",
   "mutator.sprite-presentation.title": "Хаос: Вид спрайтов",
@@ -385,7 +385,7 @@
   "mutator.sprite-presentation.percent.label": "Сила",
   "mutator.sprite-presentation.percent.help": "Ограничена для выбранного стиля",
   "mutator.sprite-presentation.target.label": "Цель",
-  "mutator.sprite-presentation.target.help": "Нативный игрок или подходящий объект",
+  "mutator.sprite-presentation.target.help": "Оригинальный игрок или подходящий объект",
   "mutator.sprite-presentation.target.choice.leader": "Лидер",
   "mutator.sprite-presentation.target.choice.all-team": "Вся команда",
   "mutator.sprite-presentation.target.choice.badniks": "Бадники",
@@ -409,7 +409,7 @@
   "mutator.scene-presentation.magnitude.label": "Сила эффекта",
   "mutator.scene-presentation.magnitude.help": "Максимум, дополнительно ограничен стилем",
   "mutator.scene-presentation.scenery.label": "Источник фона",
-  "mutator.scene-presentation.scenery.help": "Подготовленный нативный банк фона из ROM",
+  "mutator.scene-presentation.scenery.help": "Подготовленный оригинальный банк фона из ROM",
   "mutator.dry-gravity.title": "Хаос: Сухая гравитация",
   "mutator.dry-gravity.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
   "mutator.dry-gravity.kind.label": "Стиль",
@@ -432,7 +432,7 @@
   "mutator.player-motion.percent.label": "Сила",
   "mutator.player-motion.percent.help": "Ограничена для выбранного стиля",
   "mutator.player-motion.side.label": "Направление",
-  "mutator.player-motion.side.help": "Нативная сторона встречи",
+  "mutator.player-motion.side.help": "Сторона встречи в оригинале",
   "mutator.player-motion.side.choice.ahead": "Впереди",
   "mutator.player-motion.side.choice.behind": "Сзади",
   "mutator.pacing.title": "Хаос: Темп",
@@ -445,7 +445,7 @@
   "mutator.pacing.percent.label": "Сила",
   "mutator.pacing.percent.help": "Ограничена для выбранного стиля",
   "mutator.pacing.audio.label": "Звук со скоростью",
-  "mutator.pacing.audio.help": "Только нативный темп",
+  "mutator.pacing.audio.help": "Только оригинальный темп",
   "mutator.input-control.title": "Хаос: Управление",
   "mutator.input-control.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
   "mutator.input-control.kind.label": "Стиль",
@@ -455,7 +455,7 @@
   "mutator.input-control.kind.choice.delay": "Задержка",
   "mutator.input-control.kind.choice.jump-gate": "Без новых прыжков",
   "mutator.input-control.delay.label": "Задержка ввода",
-  "mutator.input-control.delay.help": "Допустимые нативные тики",
+  "mutator.input-control.delay.help": "Допустимые оригинальные тики",
   "mutator.hurt-scatter.title": "Хаос: Разброс колец",
   "mutator.hurt-scatter.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
   "mutator.hurt-scatter.kind.label": "Стиль",
@@ -469,14 +469,14 @@
   "mutator.defeat-rebound.percent.label": "Сила",
   "mutator.defeat-rebound.percent.help": "Ограничена для выбранного стиля",
   "mutator.defeat-rebound.cap.label": "Предел отскока",
-  "mutator.defeat-rebound.cap.help": "Нативный вертикальный предел в пикселях/тик",
+  "mutator.defeat-rebound.cap.help": "Оригинальный предел вертикальной скорости в пикселях/тик",
   "mutator.signed-gravity.title": "Хаос: Знак гравитации",
   "mutator.signed-gravity.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
   "mutator.signed-gravity.kind.label": "Стиль",
   "mutator.signed-gravity.kind.help": "Проверенный семантический режим",
   "mutator.signed-gravity.kind.choice.reverse": "Реверс",
   "mutator.signed-gravity.kind.choice.pulse": "Пульс",
-  "mutator.signed-gravity.duration.label": "Нативная длительность",
+  "mutator.signed-gravity.duration.label": "Оригинальная длительность",
   "mutator.signed-gravity.duration.help": "Ограничена эффектом и движком",
   "mutator.signed-gravity.sequence.label": "Последовательность гравитации",
   "mutator.signed-gravity.sequence.help": "Сохранённая четырёхшаговая маска инверсии",
@@ -546,7 +546,7 @@
   "mutator.encounter.kind.choice.debris": "Обломки",
   "mutator.encounter.kind.choice.speed-trap": "Ловушка скорости",
   "mutator.encounter.side.label": "Направление",
-  "mutator.encounter.side.help": "Нативная сторона встречи",
+  "mutator.encounter.side.help": "Сторона встречи в оригинале",
   "mutator.encounter.side.choice.ahead": "Впереди",
   "mutator.encounter.side.choice.behind": "Сзади",
   "mutator.enemy-rule.title": "Хаос: Правило врагов",
@@ -577,7 +577,7 @@
   "mutator.power-up.kind.choice.speed-shoes": "Скоростные ботинки",
   "mutator.power-up.kind.choice.invincibility": "Неуязвимость",
   "mutator.power-up.kind.choice.air": "Бесплатный воздух",
-  "mutator.power-up.duration.label": "Нативная длительность",
+  "mutator.power-up.duration.label": "Оригинальная длительность",
   "mutator.power-up.duration.help": "Ограничена эффектом и движком",
   "mutator.projectile.title": "Хаос: Снаряд",
   "mutator.projectile.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
@@ -604,7 +604,7 @@
   "mutator.audio.kind.help": "Проверенный семантический режим",
   "mutator.audio.kind.choice.music": "Музыкальный сюрприз",
   "mutator.audio.kind.choice.clang": "Звонкие посадки",
-  "mutator.audio.cue.label": "Нативный звук",
+  "mutator.audio.cue.label": "Оригинальный звук",
   "mutator.audio.cue.help": "Подготовленный ID музыки или звука ROM S3K",
   "mutator.chat.title": "Хаос: Симуляция чата",
   "mutator.chat.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
@@ -618,7 +618,7 @@
   "mutator.pong.kind.choice.pong": "Ринг-понг",
   "mutator.pong.seed.label": "Сид раскладки",
   "mutator.pong.seed.help": "Сохранённый визуальный сид вне геймплея",
-  "mutator.pong.duration.label": "Нативная длительность",
+  "mutator.pong.duration.label": "Оригинальная длительность",
   "mutator.pong.duration.help": "Ограничена эффектом и движком",
   "mutator.sidegame.title": "Хаос: Мини-игра",
   "mutator.sidegame.description": "Параметризованное семейство Хаоса; выбор в пуле независим от постоянных переключателей.",
@@ -630,7 +630,7 @@
   "mutator.sidegame.kind.choice.defence": "Оборона от бадников",
   "mutator.sidegame.seed.label": "Сид раскладки",
   "mutator.sidegame.seed.help": "Сохранённый визуальный сид вне геймплея",
-  "mutator.sidegame.duration.label": "Нативная длительность",
+  "mutator.sidegame.duration.label": "Оригинальная длительность",
   "mutator.sidegame.duration.help": "Ограничена эффектом и движком",
   "@mod.name": {
     "x-openggf": {
@@ -991,8 +991,8 @@
   },
   "@menu.help.title.start_chaos": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8f52cd5b0c7aede956917dff0642b23cda206a29f733dea953bc6b3ec678784",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1012,8 +1012,8 @@
   },
   "@menu.help.title.reset": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1825914284fc197a18b98b6a804bfa123ca14bf4d33186c8e6778e9d867dd1f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1040,8 +1040,8 @@
   },
   "@menu.help.pause.enable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c905dfe5fdafb071106d48c83cd781a34862e63764fafc6c6e66b0abe060c149",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1250,8 +1250,8 @@
   },
   "@menu.summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a0548fe54aec0eb66e9f8e242de8d4618acc143d198f6f27722c5b158a7e790",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1355,8 +1355,8 @@
   },
   "@menu.ctrl_help.max_active": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "666fcad1f6319773d417d1579a49a9bfb7a530e16988b0702329b11f5fd4de05",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3112,8 +3112,8 @@
   },
   "@mutator.head.target.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "daf04f38b8a68952d2791b84b32ec6dbb78b4a408ef119f1966ffd523aa3a43d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3189,8 +3189,8 @@
   },
   "@mutator.stealth.target.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1dfd8e0470a7c5c5bd517e8e906f6ce9f56662ec476aec5de911d9ed8f611f0c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3294,8 +3294,8 @@
   },
   "@mutator.sprite-presentation.target.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16702918311c2de390b2de4d163f94d788d2932d95963a7e11b8ba7bacdb9eae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3462,8 +3462,8 @@
   },
   "@mutator.scene-presentation.scenery.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1356d5c0a161796428684d10be81beeb525af6e237bc57ccd7230bf4ef1343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3623,8 +3623,8 @@
   },
   "@mutator.player-motion.side.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58ab33b5d64151b6b2b62e37015faf1a47b7bb87b68264b57222d7ccf15dd025",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3714,8 +3714,8 @@
   },
   "@mutator.pacing.audio.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "70ad140ec024f164db3bad18623d4c50f2f36347b53c3946875322d650668819",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3784,8 +3784,8 @@
   },
   "@mutator.input-control.delay.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14a6cc98f6bc6fe611defe35da9a3ecfff7c1a54637d3b28525ed670667b53c2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3882,8 +3882,8 @@
   },
   "@mutator.defeat-rebound.cap.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f40ff98f2c9f32a352032d8e957ce133183eddeb2129b8ddb5914ad75de29075",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3931,8 +3931,8 @@
   },
   "@mutator.signed-gravity.duration.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9607f23d64e76a31fd60c96b821757c784bd65ed27fcdc1c2529a3dd0b2b7934",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4421,8 +4421,8 @@
   },
   "@mutator.encounter.side.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c23082fed34c64e1053f9a8cff37c750de61c7176c65530916b989edcdf06f6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4638,8 +4638,8 @@
   },
   "@mutator.power-up.duration.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8534deadc2c5d1f618be140a3074301f01d2ccce1cfc04cdfb169e33cb3913a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4827,8 +4827,8 @@
   },
   "@mutator.audio.cue.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "87fd919b0cab5880f18cedd5fdb327d14c98baadd143aa2f9051547d1291ad3a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4925,8 +4925,8 @@
   },
   "@mutator.pong.duration.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "68f5ad8a55107aeccb834c8bf82784644ecd083048307e25af506dfd93c778fa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5009,8 +5009,8 @@
   },
   "@mutator.sidegame.duration.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1a0fa82efdb1e17442be6c875eed79d287381c864262a273c7aea8053ceab7c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

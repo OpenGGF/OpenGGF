@@ -7,7 +7,7 @@
   ],
   "mod.name": "Pratica atto",
   "mod.title_entry": "Pratica atto",
-  "mod.description": "Allenati in un atto originale contro il tuo tentativo precedente. Aggiunge Pratica atto al titolo principale; ogni corsa avvia l'atto originale, mostra il cronometro e gareggia contro il fantasma dell'ultimo tentativo.",
+  "mod.description": "Allenati in un atto originale contro il tuo tentativo precedente. Aggiunge Pratica atto al titolo principale; ogni partita avvia l'atto originale, mostra il cronometro e gareggia contro il fantasma dell'ultimo tentativo.",
   "scene.title": "PRATICA ATTO",
   "empty.heading": "Nessun gioco disponibile per la pratica",
   "empty.body": "Aggiungi i tuoi giochi dalla schermata del titolo, poi torna qui.",
@@ -41,8 +41,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

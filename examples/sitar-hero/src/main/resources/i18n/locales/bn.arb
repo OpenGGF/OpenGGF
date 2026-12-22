@@ -41,7 +41,7 @@
   "title.hint.records": "গান, যন্ত্র ও স্তর অনুযায়ী সেরা স্কোর ও তারা",
   "title.hint.help": "ফ্রেট, স্ট্রাম, বঙ্গো, স্টার পাওয়ার ও রক মিটারের নিয়ম",
   "title.hint.settings": "কী পরিবর্তন, টাইমিং সমন্বয় ও ঝলক কমানো",
-  "title.hint.stock_sonic": "Sitar Hero ছেড়ে মূল গেমের শিরোনাম পর্দায় যান",
+  "title.hint.stock_sonic": "Sitar Hero ছেড়ে মূল গেমের শিরোনাম স্ক্রিনে যান",
   "title.keys": "তীর / মাউস: বাছাই   ENTER / A: নির্বাচন   ESC / B: প্রস্থান",
   "title.keys_native": "ENTER  A: নির্বাচন      ESC  B: প্রস্থান",
   "role.sitar.name": "সেতার",
@@ -61,8 +61,8 @@
   "choose.difficulty": "কঠিনতা বাছুন",
   "choose.song": "গান বাছুন",
   "choose.change_part_song": "যন্ত্র বদলান / {song}",
-  "choose.song_detail": "{game} / {seconds} সে",
-  "choose.career_song_detail": "{kind, select, main {মূল পরিবেশনা} other {অতিরিক্ত}}{cleared, select, yes { / সম্পন্ন} other {}} / {seconds} সে",
+  "choose.song_detail": "{game} / {seconds} সে.",
+  "choose.career_song_detail": "{kind, select, main {মূল পরিবেশনা} other {অতিরিক্ত}}{cleared, select, yes { / সম্পন্ন} other {}} / {seconds} সে.",
   "choose.list_count": "{current} / {total}",
   "choose.pads_kick": "৪ প্যাড + কিক",
   "choose.frets_strum": "{lanes, plural, one {# ফ্রেট + স্ট্রাম} other {# ফ্রেট + স্ট্রাম}}",
@@ -101,7 +101,7 @@
   "loading.soundcheck": "সাউন্ডচেক",
   "loading.next_up": "পরবর্তী গান",
   "loading.tap_calibration": "তাল সমন্বয়",
-  "loading.song_meta": "{game} / {seconds} সে / {mode}",
+  "loading.song_meta": "{game} / {seconds} সে. / {mode}",
   "loading.performer_line": "{performer} ({role}) / {difficulty}",
   "loading.performer_native": "{performer} ({role})   {difficulty}",
   "loading.get_ready": "প্রস্তুত হোন",
@@ -420,7 +420,7 @@
   "story.scene.s2_emerald_hill_intro.p.sonic": "প্রথম আয়োজন Tails বেছেছে। ব্রিজটা শুনলেই বুঝবে।",
   "story.scene.s2_emerald_hill_intro.p.robotnik": "আমার বাদকেরা পরামর্শ দিতে পারে। দুর্দান্তগুলো হয়তো আমার পেন্সিলের ছাঁটাই থেকে বাঁচবে।",
   "story.scene.s2_emerald_hill_intro.p.tails": "এমন ব্রিজ চাই যার উত্তর ভিড় দিতে পারবে। শুধু লম্বা সোলো নয়।",
-  "story.scene.s2_emerald_hill_intro.p.silver_sonic": "Silver Sonic গণনার পর্দার পাশে হাতে লেখা বোর্ড রাখে: সবার স্বাগতম।",
+  "story.scene.s2_emerald_hill_intro.p.silver_sonic": "Silver Sonic গণনার স্ক্রিনের পাশে হাতে লেখা বোর্ড রাখে: সবার স্বাগতম।",
   "story.scene.s2_emerald_hill_intro.p.knuckles": "বড় মঞ্চ। যারা ওপরে নেই তাদের জন্যও জায়গা রাখো।",
   "story.scene.s2_emerald_hill_intro.p.mecha_sonic": "Mecha Sonic পেছনের স্পিকার দেখে তা সরিয়ে দেয় যাতে পিকনিক বেঞ্চেও শোনা যায়।",
   "story.scene.s2_emerald_hill_intro.p.egg_robo": "Egg Robo বিনামূল্যে অনুষ্ঠানের বোর্ড শক্ত করে পুঁতে দেখে ড্রামার ঢাকা পড়ল কি না।",
@@ -574,7 +574,7 @@
   "story.scene.s2_finale_intro.p.sonic": "বিরতি দাও। আমরা একসাথে ফিরতে জানি।",
   "story.scene.s2_finale_intro.p.robotnik": "নির্দেশ সার্কিট বিচ্ছিন্ন। আমার সোলো পুরোপুরি সচল।",
   "story.scene.s2_finale_intro.p.tails": "তোমার বড় সোলো আর আমার ছোট ব্রিজ দুটোরই জায়গা আছে। আমি ইশারা দেব।",
-  "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের পর্দা নিভিয়ে পরিচালকের হাতের দিকে তাকায়।",
+  "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের স্ক্রিন নিভিয়ে পরিচালকের হাতের দিকে তাকায়।",
   "story.scene.s2_finale_intro.p.knuckles": "দরজা কাজ করছে। ব্যান্ড কাজ করছে। আজ রাতের জন্য যথেষ্ট যন্ত্র হয়েছে।",
   "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic অব্যবহৃত নিয়ন্ত্রণ স্তম্ভ ভাঁজ করে বাদকদের জায়গা করে দেয়।",
   "story.scene.s2_finale_intro.p.egg_robo": "Egg Robo বিশাল কাউন্টডাউন ডায়াল উল্টে হাতে লেখা ‘প্রস্তুত’ ফলক দেখায়।",
@@ -784,7 +784,7 @@
   "story.scene.s3k_finale_intro.p.sonic": "তোমার বড় প্রবেশের পর আমি আসব। তারপর Mecha-র জবাবের জায়গা রাখব।",
   "story.scene.s3k_finale_intro.p.robotnik": "দখল মুলতবি। আমার সোলো নয়।",
   "story.scene.s3k_finale_intro.p.tails": "এটা বইতে Emerald লাগবে না। সাধারণ লাইনেই সব অংশের জায়গা আছে।",
-  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের পর্দা কমিয়ে ব্যান্ডের কাছ থেকে শুরুর গণনা নেয়।",
+  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের স্ক্রিন ম্লান করে ব্যান্ডের কাছ থেকে শুরুর গণনা নেয়।",
   "story.scene.s3k_finale_intro.p.knuckles": "দ্বীপ নিরাপদ। এখন তার পাহারা না দিয়ে গান শুনতে পারি।",
   "story.scene.s3k_finale_intro.p.mecha_sonic": "Mecha Sonic শান্ত জবাবের জন্য নখ তুলে আগের সুর মেলা অবধি অপেক্ষা করে।",
   "story.scene.s3k_finale_intro.p.egg_robo": "Egg Robo পরিত্যক্ত নির্দেশ স্বরলিপি সরিয়ে কনসার্টের শেষ পাতা সমান করে।",
@@ -1076,8 +1076,8 @@
   },
   "@title.hint.stock_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29b19d8e1c72a30f135ef9425f634ce14bcb033ea6dc8443124de08aad58e663",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1216,15 +1216,15 @@
   },
   "@choose.song_detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9a2ac2cf63ba70763d1c6952a6d5692677fb79f1cf3d4dc245b6ca3cb72c9ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choose.career_song_detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e944862bea83fba84d5a32ccb0478d114625b6a8a88db07f1203cf281302b2ca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1496,8 +1496,8 @@
   },
   "@loading.song_meta": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ce7dc1ab64b9a52508e99c1220f304354d4b3557c6c0a9d9810701bb614c083",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3729,8 +3729,8 @@
   },
   "@story.scene.s2_emerald_hill_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5df01d8bca919dcdb1ec9b89cfb1a965b8837db487b8c84570b42f0c9ebb24a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4807,8 +4807,8 @@
   },
   "@story.scene.s2_finale_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6609dbe071e452f5a2ab2afa86459a80e3df6a9d10100bddf33a102b570fc97e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6277,8 +6277,8 @@
   },
   "@story.scene.s3k_finale_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "175e461b666acff0758971961894fb4bd12f54288c19cc5325b92e61e6cb63b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

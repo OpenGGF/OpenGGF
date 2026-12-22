@@ -111,7 +111,7 @@
   "card.hole.practice": "LOCH {hole} – {name} TRAINING",
   "card.handoff.player": "SPIELER {player}",
   "card.handoff.next_turn": "NÄCHSTER ZUG",
-  "card.handoff.turn": "{name, select, TAILS {TAILS' ZUG} other {{name}S ZUG}}",
+  "card.handoff.turn": "{name, select, TAILS {TAILS IST DRAN} other {{name} IST DRAN}}",
   "card.handoff.waiting": "WARTE AUF S{player} {name}",
   "card.handoff.requested": "BEREIT! WARTE AUF DEN HOST",
   "card.handoff.press_ready": "DRÜCKE {button} WENN BEREIT",
@@ -921,8 +921,8 @@
   },
   "@card.handoff.turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0e910e97d93d7b87425a1d4bf2d540f5508643e77c3c490dce8f194ae2fd42d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

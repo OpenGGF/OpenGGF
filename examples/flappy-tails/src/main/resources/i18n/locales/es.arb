@@ -21,7 +21,7 @@
   "toast.ring.silver": "¡ANILLO DE PLATA!",
   "toast.ring.gold": "¡ANILLO DE ORO!",
   "toast.ring.platinum": "¡ANILLO DE PLATINO!",
-  "toast.ring.super": "¡SÚPER ANILLO!",
+  "toast.ring.super": "¡SUPERANILLO!",
   "toast.gates": "{count} PUERTAS",
   "popup.ouch": "¡AY!",
   "popup.whisker": "¡POR UN PELO!",
@@ -178,8 +178,8 @@
   },
   "@toast.ring.super": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01b06d7eb21abb2eac9e7d3f4fe7e48b7255a21e5bd2958d5c86787f4a6e45b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

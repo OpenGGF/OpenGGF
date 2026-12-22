@@ -105,6 +105,8 @@ public final class Ui {
     public void list(SceneCanvas c, int x, int y, int w, int rows, List<String> labels, List<Boolean> enabled,
             int selected, List<String> right, long ticks) {
         int pitch = rowPitch(c, labels);
+        int above = 0;
+        for (String label : labels) above = Math.max(above, font.above(c, label));
         int first = Math.max(0, Math.min(selected - rows / 2, labels.size() - rows));
         for (int r = 0; r < rows && first + r < labels.size(); r++) {
             int i = first + r;
@@ -114,12 +116,12 @@ public final class Ui {
                 SceneMenuChrome.focus(c, x, ry, Math.max(4, w), Math.max(4, pitch - 2));
             }
             boolean on = enabled == null || enabled.get(i);
-            font.draw(c, labels.get(i), x + 9, ry, on ? (focused ? GOLD : TEXT) : DIM);
+            font.level(c, labels.get(i), x + 9, ry + above, on ? (focused ? GOLD : TEXT) : DIM);
             if (right != null && right.get(i) != null) {
                 String text = right.get(i);
-                font.draw(c, text, x + w - 2 - font.width(c, text), ry, on ? GOLD : DIM);
+                font.level(c, text, x + w - 2 - font.width(c, text), ry + above, on ? GOLD : DIM);
             }
-            if (focused) cursor(c, x + 7, ry, ticks);
+            if (focused) cursor(c, x + 7, ry + above, ticks);
         }
         if (first > 0) font.draw(c, "^", x + w - 6, y - 9, MUTED);
         if (first + rows < labels.size()) font.draw(c, "v", x + w - 6, y + rows * pitch - 1, MUTED);

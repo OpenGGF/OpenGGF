@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "通關字幕之後在碧山展開的農場生活冒險。需要《Sonic 3 & Knuckles》與《Sonic 1》ROM。",
+  "mod.description": "通關字幕之後在綠山展開的農場生活冒險。需要《Sonic 3 & Knuckles》與《Sonic 1》ROM。",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "8b13f068b512c50bb0929a1c0121075c32df2be2f8fc9090026ec325748e362c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -173,11 +173,11 @@
       "reviewed": false
     }
   },
-  "intro.note.other": "{farmer}！羅伯特尼克的壞蛋機器人糟蹋了半個碧山，你解救的小動物們都無處可去。自從那根舊星標柱熄滅以後，就再也沒人耕種這片山谷了。只要你願意，它就是你的！我給你留了一把灑水壺和一些金環蘿蔔種子。記得來鎮上的工坊找我。——塔爾斯",
+  "intro.note.other": "{farmer}！羅伯特尼克的壞蛋機器人糟蹋了半個綠山，你解救的小動物們都無處可去。自從那根舊星標柱熄滅以後，就再也沒人耕種這片山谷了。只要你願意，它就是你的！我給你留了一把灑水壺和一些金環蘿蔔種子。記得來鎮上的工坊找我。——塔爾斯",
   "@intro.note.other": {
     "x-openggf": {
       "sourceHash": "9a52ae02fabd011a1c782cf9434af6401253278dccbe34813d366908396ef3db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -357,11 +357,11 @@
       "reviewed": false
     }
   },
-  "toast.no_room_monitors": "道具監視器已滿",
+  "toast.no_room_monitors": "道具箱已滿",
   "@toast.no_room_monitors": {
     "x-openggf": {
       "sourceHash": "f509bb8c5706fd22ae4237f1b62d9dcf2327b4e5e920700f244f010f93e69050",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -669,11 +669,11 @@
       "reviewed": false
     }
   },
-  "chest.title": "道具監視器",
+  "chest.title": "道具箱",
   "@chest.title": {
     "x-openggf": {
       "sourceHash": "85bec191461da3586db108427dcb21bf168bc9cf259549735e766d5382d7f71c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -709,11 +709,11 @@
       "reviewed": false
     }
   },
-  "shop.no_room": "道具監視器已滿",
+  "shop.no_room": "道具箱已滿",
   "@shop.no_room": {
     "x-openggf": {
       "sourceHash": "63b47b5a15c169ce7a60b67c4f08b8484ad48514ff3731251582a7ccf88a1191",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -837,11 +837,11 @@
       "reviewed": false
     }
   },
-  "workshop.monitor_slots": "監視器格數 {count}",
+  "workshop.monitor_slots": "道具箱格數 {count}",
   "@workshop.monitor_slots": {
     "x-openggf": {
       "sourceHash": "cb0517ce42211c4ef34dac9c05d747b5eb69b4760be9ee1055ba9382f60731b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1437,11 +1437,11 @@
       "reviewed": false
     }
   },
-  "credits.line.0": "一段發生在碧山的",
+  "credits.line.0": "一段發生在綠山的",
   "@credits.line.0": {
     "x-openggf": {
       "sourceHash": "e79f71c14d864e3835efb4dff3698028f627e23231aa0e751a78ba5b0c0fccaf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2117,11 +2117,11 @@
       "reviewed": false
     }
   },
-  "barn.no_feed": "監視器裡沒有飼料",
+  "barn.no_feed": "道具箱裡沒有飼料",
   "@barn.no_feed": {
     "x-openggf": {
       "sourceHash": "ad7d8a5e5563c7972e7e4ee11f4b1a39fe2dc5ccc88122c4332a223786f63aba",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2285,11 +2285,11 @@
       "reviewed": false
     }
   },
-  "artisan.wants.jar": "監視器罐子需要作物或採集物",
+  "artisan.wants.jar": "道具箱罐子需要作物或採集物",
   "@artisan.wants.jar": {
     "x-openggf": {
       "sourceHash": "518d2b844dac47db8ec7d3b569db197c930f68115ab02e1b79c76d07cb43c9d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2717,11 +2717,11 @@
       "reviewed": false
     }
   },
-  "museum.donate.reward_waits": "有獎勵待領：請騰出監視器空間",
+  "museum.donate.reward_waits": "有獎勵待領：請騰出道具箱空間",
   "@museum.donate.reward_waits": {
     "x-openggf": {
       "sourceHash": "48c02bb47532cf2d38cef4afdbe23e4510009589b1a2315ea99b85a16df03ede",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3021,11 +3021,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_cap.step.0": "{farmer}！那難道是……星標柱帽？！你找到它了！它剛才在哪兒？",
+  "event.hazel_cap.step.0": "{farmer}！那難道是……星標柱帽？！你找到它了！它剛才在哪裡？",
   "@event.hazel_cap.step.0": {
     "x-openggf": {
       "sourceHash": "22611ef7be01b02b5a707f202124a2bf0d387cbf9c469560916100e4861b6358",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4917,11 +4917,11 @@
       "reviewed": false
     }
   },
-  "item.sunflower_seeds.name": "碧山向日葵種子",
+  "item.sunflower_seeds.name": "綠山向日葵種子",
   "@item.sunflower_seeds.name": {
     "x-openggf": {
       "sourceHash": "3e36f967f6aa989a5b28493c7c78ea09e0d79209d11874b77e51dbba81825fb7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4933,11 +4933,11 @@
       "reviewed": false
     }
   },
-  "item.sunflower.name": "碧山向日葵",
+  "item.sunflower.name": "綠山向日葵",
   "@item.sunflower.name": {
     "x-openggf": {
       "sourceHash": "8be1f57ca49d1d4fa2cd7311d693154de4aa3b4b1f7d9dcda727e985dd2ac4b6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5549,11 +5549,11 @@
       "reviewed": false
     }
   },
-  "item.palm_coconut.text": "從碧山的棕櫚樹上掉落。",
+  "item.palm_coconut.text": "從綠山的棕櫚樹上掉落。",
   "@item.palm_coconut.text": {
     "x-openggf": {
       "sourceHash": "bb60d47581b91c844736cbded5fd679f93331db4f2841cfd5a69556b9eeba93a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5781,11 +5781,11 @@
       "reviewed": false
     }
   },
-  "item.item_monitor.name": "道具監視器",
+  "item.item_monitor.name": "道具箱",
   "@item.item_monitor.name": {
     "x-openggf": {
       "sourceHash": "649a50331c6290b62b75bed551da4ebbd310a8caea9afbf13daee9dd9bdd5477",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6117,11 +6117,11 @@
       "reviewed": false
     }
   },
-  "item.green_sunfish.name": "碧山太陽魚",
+  "item.green_sunfish.name": "綠山太陽魚",
   "@item.green_sunfish.name": {
     "x-openggf": {
       "sourceHash": "641ac7678756108caf8d80d0bcb707174dbb410a99ab248551f71dd55a1d9f31",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6317,11 +6317,11 @@
       "reviewed": false
     }
   },
-  "item.chopper_shell.text": "碧山咬魚的外殼。釣起牠解救了一隻小動物。",
+  "item.chopper_shell.text": "綠山咬魚的外殼。釣起牠解救了一隻小動物。",
   "@item.chopper_shell.text": {
     "x-openggf": {
       "sourceHash": "cf839eadde3bd44542c4273f1bc1eaf3bc353965b95090ae6bb98f638ffa1c03",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6405,11 +6405,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.name": "碧山棕櫚樹苗",
+  "item.palm_sapling.name": "綠山棕櫚樹苗",
   "@item.palm_sapling.name": {
     "x-openggf": {
       "sourceHash": "330e69a3953b9a0c4cd59a93cf2925118e21a1961051a79ac30ecf775f956e11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6605,27 +6605,27 @@
       "reviewed": false
     }
   },
-  "item.jar_ring_radish.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_ring_radish.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_ring_radish.text": {
     "x-openggf": {
       "sourceHash": "97aa8c7a7f8a9e5aa741e7535af16e2c39bca2bf7ff340c568a7d88e4d81d608",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.jar_sunflower.name": "碧山向日葵罐頭",
+  "item.jar_sunflower.name": "綠山向日葵罐頭",
   "@item.jar_sunflower.name": {
     "x-openggf": {
       "sourceHash": "c62a7ef227632bff45e2ee81f582ffe84d401a0fc916a5ab0e0d2bcadfcd8557",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.jar_sunflower.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_sunflower.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_sunflower.text": {
     "x-openggf": {
       "sourceHash": "f0358ecdfe78f24ec6ebbc0bcab73901efd73c3754934aadd047ea38e7b3970f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6637,11 +6637,11 @@
       "reviewed": false
     }
   },
-  "item.jar_palm_bean.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_palm_bean.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_palm_bean.text": {
     "x-openggf": {
       "sourceHash": "c1823f05384d3d8f6e1cb3bf92a4c889163bb00d3417bff274332ca03910f257",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6653,11 +6653,11 @@
       "reviewed": false
     }
   },
-  "item.jar_checker_cauliflower.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_checker_cauliflower.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_checker_cauliflower.text": {
     "x-openggf": {
       "sourceHash": "0c102d04a3dbade424b3e2713cbe8f19afb59dc8e074b6070b88f0f4db790b8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6669,11 +6669,11 @@
       "reviewed": false
     }
   },
-  "item.jar_spring_tulip.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_spring_tulip.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_spring_tulip.text": {
     "x-openggf": {
       "sourceHash": "80998d8a8f9cf05082c77d861181cf2ec39077a7f6a0f8c37c83a19af1224e2e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6685,11 +6685,11 @@
       "reviewed": false
     }
   },
-  "item.jar_spin_spud.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_spin_spud.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_spin_spud.text": {
     "x-openggf": {
       "sourceHash": "a2b8c49e4c7993026f9c815a8b61532255d8e7dc3c0e7b92650e1000fca53d6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6701,11 +6701,11 @@
       "reviewed": false
     }
   },
-  "item.jar_emerald_melon.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_emerald_melon.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_emerald_melon.text": {
     "x-openggf": {
       "sourceHash": "dea3138e52bbfe51aa577b48fd5e96cb531ae6ca60e6319aafcf04f76c86ad6b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6733,11 +6733,11 @@
       "reviewed": false
     }
   },
-  "item.jar_motobug_tomato.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_motobug_tomato.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_motobug_tomato.text": {
     "x-openggf": {
       "sourceHash": "82dc9402f39bf17f49715ae28065921664a7b6de552e210c3a1db0fda83769b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6765,11 +6765,11 @@
       "reviewed": false
     }
   },
-  "item.jar_fire_pepper.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_fire_pepper.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_fire_pepper.text": {
     "x-openggf": {
       "sourceHash": "da803fc9c6fc84aa215d03aff3abc51d000f8ee3d09eb11bf941496f97dc44e9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6781,11 +6781,11 @@
       "reviewed": false
     }
   },
-  "item.jar_bluesphere_berry.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_bluesphere_berry.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_bluesphere_berry.text": {
     "x-openggf": {
       "sourceHash": "8786f677acf8143ab3c7bd915e19b79c1dd66ee25c171d337e21f06d0564e3de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6813,11 +6813,11 @@
       "reviewed": false
     }
   },
-  "item.jar_starpost_corn.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_starpost_corn.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_starpost_corn.text": {
     "x-openggf": {
       "sourceHash": "180bec9d3234b245fd1444aa60e19a380a4c3ed8c710ddb793e355bd416cc567",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6829,11 +6829,11 @@
       "reviewed": false
     }
   },
-  "item.jar_spring_yard_hops.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_spring_yard_hops.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_spring_yard_hops.text": {
     "x-openggf": {
       "sourceHash": "3e5771f09c8dfcb2792c6d90c8dec0edd66fd8a24007b575c01f6e0d96bc7ac4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6845,11 +6845,11 @@
       "reviewed": false
     }
   },
-  "item.jar_eggman_pumpkin.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_eggman_pumpkin.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_eggman_pumpkin.text": {
     "x-openggf": {
       "sourceHash": "3947d326079425821420332871d1794daa50a0a1cab93b57a8d2361e6bbe1f6f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6861,11 +6861,11 @@
       "reviewed": false
     }
   },
-  "item.jar_egg_plant.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_egg_plant.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_egg_plant.text": {
     "x-openggf": {
       "sourceHash": "64ea33ef74334e95474393a286567f56724b939077e6295486b1656954e980bb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6877,11 +6877,11 @@
       "reviewed": false
     }
   },
-  "item.jar_marble_grape.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_marble_grape.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_marble_grape.text": {
     "x-openggf": {
       "sourceHash": "d8f2c0c08b3a29cb5f5311c19ca49fe6f056497dad8aca807605ddaf7c9650c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6909,11 +6909,11 @@
       "reviewed": false
     }
   },
-  "item.jar_ruby_berry.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_ruby_berry.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_ruby_berry.text": {
     "x-openggf": {
       "sourceHash": "fa620213a393ce30bb8fb39dc67fbf30ca47c2e7887057e8520f23f4b35a6dba",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6941,11 +6941,11 @@
       "reviewed": false
     }
   },
-  "item.jar_totem_choke.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_totem_choke.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_totem_choke.text": {
     "x-openggf": {
       "sourceHash": "cc56730881cc77eaf306a840cf8d2ec54aac19e470611fa5dc05249ae3078c20",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6957,11 +6957,11 @@
       "reviewed": false
     }
   },
-  "item.jar_scrap_amaranth.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_scrap_amaranth.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_scrap_amaranth.text": {
     "x-openggf": {
       "sourceHash": "8dabb81fac7643778dd7f77a7a85f26dc73bd51c50879397a1e68eec6579fcac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6973,11 +6973,11 @@
       "reviewed": false
     }
   },
-  "item.jar_super_sunflower.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_super_sunflower.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_super_sunflower.text": {
     "x-openggf": {
       "sourceHash": "bcacd68683fe9b874872bee8b2f6aa200d9a4b00f103e88c838c853d063d8f7b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6989,11 +6989,11 @@
       "reviewed": false
     }
   },
-  "item.jar_totem_leek.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_totem_leek.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_totem_leek.text": {
     "x-openggf": {
       "sourceHash": "8bf9cfdd7109dc8bace097ca2d58b8a69c5205ed0ec4d32803869553b3ea33fc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7005,11 +7005,11 @@
       "reviewed": false
     }
   },
-  "item.jar_hill_daffodil.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_hill_daffodil.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_hill_daffodil.text": {
     "x-openggf": {
       "sourceHash": "4dc241eda8b1b55e4db6f3d1cd1192fd44a7500e2c8ce5fc2a82894f469afede",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7021,11 +7021,11 @@
       "reviewed": false
     }
   },
-  "item.jar_loop_berry.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_loop_berry.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_loop_berry.text": {
     "x-openggf": {
       "sourceHash": "6a8a51bed5cfcf0e2267fa9549dd2b7d686914a58da21a50ff870c9616dcf5dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7053,11 +7053,11 @@
       "reviewed": false
     }
   },
-  "item.jar_palm_coconut.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_palm_coconut.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_palm_coconut.text": {
     "x-openggf": {
       "sourceHash": "d1379af849678ffedb0b5c8db20c42a767cfe93d014980bcf15c3162a3aece04",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7085,11 +7085,11 @@
       "reviewed": false
     }
   },
-  "item.jar_snow_spud.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_snow_spud.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_snow_spud.text": {
     "x-openggf": {
       "sourceHash": "ffaf27a9cdd909a946a564be29ee7670c9f34fb90fa780ceea1d8db0d78f64ae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7101,11 +7101,11 @@
       "reviewed": false
     }
   },
-  "item.jar_frost_ring.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_frost_ring.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_frost_ring.text": {
     "x-openggf": {
       "sourceHash": "6e7598b2d8b07e06f069652e5f540d6ae22be6ad4d79d27dd99f66e4db1922cb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7117,11 +7117,11 @@
       "reviewed": false
     }
   },
-  "item.jar_chaos_cherry.text": "監視器罐醃製而成，永不變質。",
+  "item.jar_chaos_cherry.text": "道具箱罐醃製而成，永不變質。",
   "@item.jar_chaos_cherry.text": {
     "x-openggf": {
       "sourceHash": "550a4141bf3400f5d51fc52abdc043ed45720e77100bb3330786c523e17d2ea8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7189,11 +7189,11 @@
       "reviewed": false
     }
   },
-  "item.monitor_jar.name": "監視器罐子",
+  "item.monitor_jar.name": "道具箱罐子",
   "@item.monitor_jar.name": {
     "x-openggf": {
       "sourceHash": "c3c45eea343ba0ed5b107d1693bd9bad9c3b94a1d2c289b328fb0c52fcaafad3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7501,11 +7501,11 @@
       "reviewed": false
     }
   },
-  "item.totem_chip.text": "從碧山圖騰柱上剝落的木片。",
+  "item.totem_chip.text": "從綠山圖騰柱上剝落的木片。",
   "@item.totem_chip.text": {
     "x-openggf": {
       "sourceHash": "74d2403df475613d69a5d9fdde6fa0a8043d5fc3dd9a0ff28c63b98a08a47c47",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7589,19 +7589,19 @@
       "reviewed": false
     }
   },
-  "item.old_monitor.name": "舊監視器",
+  "item.old_monitor.name": "舊道具箱",
   "@item.old_monitor.name": {
     "x-openggf": {
       "sourceHash": "122dc946d0a98944f20508089650a036896f69a8086037544404f1cb38f1cffd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.old_monitor.text": "裂開的道具監視器。裡面曾經裝著什麼。",
+  "item.old_monitor.text": "裂開的道具箱。裡面曾經裝著什麼。",
   "@item.old_monitor.text": {
     "x-openggf": {
       "sourceHash": "101003cada0ba3342c71de2da202fc141c0407105940f276a7cf2062808a7e6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8557,19 +8557,19 @@
       "reviewed": false
     }
   },
-  "people.sonic.line.2": "早飯前我繞山谷跑了十二圈。然後吃了早飯。接著又跑了十二圈。",
+  "people.sonic.line.2": "早餐前我繞山谷跑了十二圈。然後吃了早餐。接著又跑了十二圈。",
   "@people.sonic.line.2": {
     "x-openggf": {
       "sourceHash": "729534022b3ae80e050d44139da61e785dccfad3d963d9aff7beaeb15494e0dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.sonic.line.3": "站在原地不動？就跟跑步一樣，只是哪兒也不去。我搞不懂。",
+  "people.sonic.line.3": "站在原地不動？就跟跑步一樣，只是哪裡也不去。我搞不懂。",
   "@people.sonic.line.3": {
     "x-openggf": {
       "sourceHash": "6fac0a978d605227048d3bbbeb64fde08023672961a8e328210e0c11a40dda36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8821,11 +8821,11 @@
       "reviewed": false
     }
   },
-  "people.sonic.again.0": "還在這兒呢？我也是。挺奇怪的對吧？",
+  "people.sonic.again.0": "還在這裡呢？我也是。挺奇怪的對吧？",
   "@people.sonic.again.0": {
     "x-openggf": {
       "sourceHash": "7cf1d33c38730f5f9c762cbbe43cbd1d312be3759a2cb296181d91f1a51902a0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8981,19 +8981,19 @@
       "reviewed": false
     }
   },
-  "people.tails.line.14": "雪不過是在等待的水。我在哪兒讀到過這句話。好像是我自己寫的。",
+  "people.tails.line.14": "雪不過是在等待的水。我在哪裡讀到過這句話。好像是我自己寫的。",
   "@people.tails.line.14": {
     "x-openggf": {
       "sourceHash": "99f426e5c9fd63f6a4a1f58c822bd9bf8227c9ad3f15b16abff837740624ee57",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.tails.line.15": "下雨了！正好。我可以測測屋頂哪兒漏雨。全漏。測試結束。",
+  "people.tails.line.15": "下雨了！正好。我可以測測屋頂哪裡漏雨。全漏。測試結束。",
   "@people.tails.line.15": {
     "x-openggf": {
       "sourceHash": "e2e800807f7498ddb9937ba3f0caf7fafab347bfeb077f169da65240f5d67e48",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9189,11 +9189,11 @@
       "reviewed": false
     }
   },
-  "people.tails.gift.neutral.0": "謝謝！我把它放到架子上，跟其他……玩意兒放一起。",
+  "people.tails.gift.neutral.0": "謝謝！我把它放到架子上，跟其他……東西放一起。",
   "@people.tails.gift.neutral.0": {
     "x-openggf": {
       "sourceHash": "c39cef9aa533c282183724a96e135b803ac9de53eba5a4aac0c1dd5f0b1aee7b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9221,11 +9221,11 @@
       "reviewed": false
     }
   },
-  "people.tails.again.0": "我還在這兒呢！龍捲風號可不會自己修好。",
+  "people.tails.again.0": "我還在這裡呢！龍捲風號可不會自己修好。",
   "@people.tails.again.0": {
     "x-openggf": {
       "sourceHash": "043c0c48833d0bb158c13476d643a453378bc167fcf9971df7c728fe423be8f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9325,11 +9325,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.6": "我站在這兒是因為崖台高。從上面什麼都能看見。主要是兔子。",
+  "people.knuckles.line.6": "我站在這裡是因為崖台高。從上面什麼都能看見。主要是兔子。",
   "@people.knuckles.line.6": {
     "x-openggf": {
       "sourceHash": "6653ad15230d3c69f47b761058f486beadefe972254d6f05fee9dd0cf5768d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9421,11 +9421,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.18": "塔爾斯。你該多睡會兒。凌晨兩點我從崖台上都能看見你的燈。",
+  "people.knuckles.line.18": "塔爾斯。你該多睡一會兒。凌晨兩點我從崖台上都能看見你的燈。",
   "@people.knuckles.line.18": {
     "x-openggf": {
       "sourceHash": "17adb318926f8666597802f37a0546611b069e039549de7f8cff52160c21bde5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9453,11 +9453,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.22": "在島上沒人跟我說話。在這兒人人都說。有點……吵。但我並不討厭。",
+  "people.knuckles.line.22": "在島上沒人跟我說話。在這裡人人都說。有點……吵。但我並不討厭。",
   "@people.knuckles.line.22": {
     "x-openggf": {
       "sourceHash": "8c3a3e2838372eb2042f7085938f98f09df66409f2b5afc56ee604221e3f7bce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9493,11 +9493,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.gift.love.0": "……這東西不錯。非常好。你從哪兒……算了。謝謝。",
+  "people.knuckles.gift.love.0": "……這東西不錯。非常好。你從哪裡……算了。謝謝。",
   "@people.knuckles.gift.love.0": {
     "x-openggf": {
       "sourceHash": "f19d45f48b4fb654adfe8a06127cee393fa545ed50c3637bac5debc54bd5114e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9509,11 +9509,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.gift.neutral.0": "你讓我拿這東西幹嘛？……行吧。我替它守著。",
+  "people.knuckles.gift.neutral.0": "你要我拿這東西做什麼？……好吧。我會守著它。",
   "@people.knuckles.gift.neutral.0": {
     "x-openggf": {
       "sourceHash": "89c766836e868909e959c0f046584290d192f3b8ccaedc62717a7dffdd6a5d7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9541,11 +9541,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.again.0": "還在這兒。還在守望。",
+  "people.knuckles.again.0": "還在這裡。還在守望。",
   "@people.knuckles.again.0": {
     "x-openggf": {
       "sourceHash": "b794b09fce0c0b033e4b974d437741ba5c71cf788fced22ba0953086b74fe07f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9733,11 +9733,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.19": "針鼴！還是那麼好騙嗎？我這兒有塊翡翠要賣你。綠色的。大部分是綠的。",
+  "people.robotnik.line.19": "針鼴！還是那麼好騙嗎？我這裡有塊翡翠要賣你。綠色的。大部分是綠的。",
   "@people.robotnik.line.19": {
     "x-openggf": {
       "sourceHash": "87ce50299e0eef306d90ac4adfc98534f4624ace5e8dcb1649077212553fd4cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9765,11 +9765,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.23": "咱倆悄悄說，我有個新計畫。非常邪惡。你肯定恨死它。我全告訴你。",
+  "people.robotnik.line.23": "偷偷跟你說，我有個新計畫。非常邪惡。你肯定恨死它。我全告訴你。",
   "@people.robotnik.line.23": {
     "x-openggf": {
       "sourceHash": "6d9a4901a64f49e840deb5cf7bf2fa5bec94966bb0cbacab7b5fb4ac08f61e6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9853,11 +9853,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.again.0": "是是，我還在這兒。羅伯超市永不打烊。除了七點以後。",
+  "people.robotnik.again.0": "是是，我還在這裡。羅伯超市永不打烊。除了七點以後。",
   "@people.robotnik.again.0": {
     "x-openggf": {
       "sourceHash": "f272b65bcf35f6787e1b801ce1ce28dc90fefae65c90f70975e58cf3f75e7250",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10285,11 +10285,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.12": "好冷啊。冬天弗利基都要南飛。我飛到你的路標這兒。它在旅館南邊嘛。",
+  "people.pip.line.12": "好冷啊。冬天弗利基都要南飛。我飛到你的路標這裡。它在旅館南邊嘛。",
   "@people.pip.line.12": {
     "x-openggf": {
       "sourceHash": "e7289cfdf42256059e32e9c79fc8640e9f8d3a01dfc28fe260044429160ea493",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10429,11 +10429,11 @@
       "reviewed": false
     }
   },
-  "people.pip.again.0": "還在這兒呢！就一秒！飛走啦！不，還在這兒！",
+  "people.pip.again.0": "還在這裡！就一秒！飛走啦！不，還在這裡！",
   "@people.pip.again.0": {
     "x-openggf": {
       "sourceHash": "736eaa5726e32f87a7a6a460037fc5b1ab836bc228cd26e6c5a072b2801b2fee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10485,11 +10485,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.2": "我每天早上都數種子。每天晚上也數。有時午飯時也數。以防萬一嘛。",
+  "people.dandel.line.2": "我每天早上都數種子。每天晚上也數。有時午餐時也數。以防萬一嘛。",
   "@people.dandel.line.2": {
     "x-openggf": {
       "sourceHash": "b63325cec2ad2b26817246fd42cac1c6409836cf49e0f425b2e51e4927520fa7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10717,19 +10717,19 @@
       "reviewed": false
     }
   },
-  "people.dandel.again.0": "還在營業！還在這兒！還在賣種子！",
+  "people.dandel.again.0": "還在營業！還在這裡！還在賣種子！",
   "@people.dandel.again.0": {
     "x-openggf": {
       "sourceHash": "2977fd79ef445e8b8b463875e95f77fd802aeeb49d156802b85eba602c70e548",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.dandel.again.1": "抱歉，剛才在數數。數到哪兒了？412。",
+  "people.dandel.again.1": "抱歉，剛才在數數。數到哪裡了？412。",
   "@people.dandel.again.1": {
     "x-openggf": {
       "sourceHash": "e91bddf30b26551e93462923e53724fe9cebcbc3eef6ccebc8b4309f2505284a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10757,11 +10757,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.perk": "每天早晨在你的監視器裡放一份辣椒熱狗",
+  "people.clementine.perk": "每天早晨在你的道具箱裡放一份辣椒熱狗",
   "@people.clementine.perk": {
     "x-openggf": {
       "sourceHash": "7087b0ee599ff88021218e2910aeefaa771872259156481703b2c5a68770c972",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10781,11 +10781,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.2": "廚房就是切碎了的農場。說起來咱倆是同行。",
+  "people.clementine.line.2": "廚房就是切碎了的農場。說起來我們倆是同行。",
   "@people.clementine.line.2": {
     "x-openggf": {
       "sourceHash": "b5069e58762cc5d40710747902b6ee19254bdabf001a7c47a750ab8d35d6f7ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10933,11 +10933,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.21": "早安，搭檔。你監視器裡有份辣椒熱狗。不許頂嘴。",
+  "people.clementine.line.21": "早安，搭檔。你道具箱裡有份辣椒熱狗。不許頂嘴。",
   "@people.clementine.line.21": {
     "x-openggf": {
       "sourceHash": "83d2c2c278a0e1304351148fcf755d7ed1adae7b11b8eea939880961674f7ec7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10965,11 +10965,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.gift.love.0": "喲，這可是好東西。我正知道它該派什麼用場。晚飯。你的晚飯。",
+  "people.clementine.gift.love.0": "喔，這可是好東西。我正好知道它能做什麼。晚餐。你的晚餐。",
   "@people.clementine.gift.love.0": {
     "x-openggf": {
       "sourceHash": "6a0f81863fbac5513323450a2595f36a61bcaf00c19cb522e5b637102944d3cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11085,11 +11085,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.4": "被抓走那會兒，他們把我關在黑暗裡很久。我不想提那事。",
+  "people.pud.line.4": "被抓走的時候，他們把我關在黑暗裡很久。我不想提那事。",
   "@people.pud.line.4": {
     "x-openggf": {
       "sourceHash": "30a9017de58c4fcf990d9626c2dc606fb6e26386b5b6f812173c18b579d1a317",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11301,11 +11301,11 @@
       "reviewed": false
     }
   },
-  "people.pud.gift.hate.0": "這是廢腦區的東西。我們就是被帶去那兒的。求你，拿走吧。",
+  "people.pud.gift.hate.0": "這是廢腦區的東西。我們就是被帶去那裡的。求你，拿走吧。",
   "@people.pud.gift.hate.0": {
     "x-openggf": {
       "sourceHash": "33726eea93de67e11008e487b95b68d11bfbb55f97b8eebc1682b618b1dec7e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11317,11 +11317,11 @@
       "reviewed": false
     }
   },
-  "people.pud.again.0": "還在這兒。不在裡面。在這兒。",
+  "people.pud.again.0": "還在這裡。不在裡面。在這裡。",
   "@people.pud.again.0": {
     "x-openggf": {
       "sourceHash": "da4bb680b09046beafa1c4174f9f89f1bb159fd53d2d285ce198204ddbca990f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11389,11 +11389,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.4": "海豹在碼頭上，就像彈簧在山坡上。天生就該在那兒。",
+  "people.barnaby.line.4": "海豹在碼頭上，就像彈簧在山坡上。天生就該在那裡。",
   "@people.barnaby.line.4": {
     "x-openggf": {
       "sourceHash": "43b2b4a72f8161f3a4b6a59cdd07a1e0cb1897da4a518a273e59d036a187c665",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11405,11 +11405,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.6": "春天。魚兒醒了。我也醒了。慢慢來。咱倆都一樣。",
+  "people.barnaby.line.6": "春天。魚兒醒了。我也醒了。慢慢來。我們倆都一樣。",
   "@people.barnaby.line.6": {
     "x-openggf": {
       "sourceHash": "09b55011393d4fa8faf6480b781bf07010b6a7ac12bd1925bdd0333343b1a480",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11565,11 +11565,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.26": "針鼴。你們一族也不會游泳吧？咱倆該在碼頭建個俱樂部。",
+  "people.barnaby.line.26": "針鼴。你們一族也不會游泳吧？我們倆該在碼頭建個社團。",
   "@people.barnaby.line.26": {
     "x-openggf": {
       "sourceHash": "de227563b568d20dc045a5481224ae22c931dbf8cacc253bd484b16a3cb54ae7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11637,19 +11637,19 @@
       "reviewed": false
     }
   },
-  "people.barnaby.bday_gift.0": "祝我生日快樂？真沒想到。這一週我不講帽子了，改講這事。",
+  "people.barnaby.bday_gift.0": "給我的生日禮物？真沒想到。這一週我不講帽子了，改講這事。",
   "@people.barnaby.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "69c9f6fa72d045d006005c0fbd225a962ea8b3fe5f0cac040fc489eee30b15b4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.barnaby.again.0": "還在這兒。還在釣魚。還是沒帽子。",
+  "people.barnaby.again.0": "還在這裡。還在釣魚。還是沒帽子。",
   "@people.barnaby.again.0": {
     "x-openggf": {
       "sourceHash": "af9fe61c764cbb70e4ea1370b6f257283dcd4881641b11283e1926d198c49477",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11693,11 +11693,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.1": "瀑布的水霧讓我的小屋保持涼爽。這是碧山唯一涼快的地方。",
+  "people.frost.line.1": "瀑布的水霧讓我的小屋保持涼爽。這是綠山唯一涼快的地方。",
   "@people.frost.line.1": {
     "x-openggf": {
       "sourceHash": "fbb99fefc9ae923a90c5bcfd3f4c50b3270a16f222ea89b750dc5303f47ef1d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11709,11 +11709,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.3": "我去哪兒都靠滑的。用肚皮滑。比走路快，還更有風度。",
+  "people.frost.line.3": "我去哪裡都靠滑的。用肚皮滑。比走路快，還更有風度。",
   "@people.frost.line.3": {
     "x-openggf": {
       "sourceHash": "731dd31c2cd0ea1520709f9bf61e070494b673a0cb85c7739f6dde79fac64725",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11941,11 +11941,11 @@
       "reviewed": false
     }
   },
-  "people.frost.again.0": "還在這兒。還是冷冰冰。很好。",
+  "people.frost.again.0": "還在這裡。還是冷冰冰。很好。",
   "@people.frost.again.0": {
     "x-openggf": {
       "sourceHash": "cfa9b45ab217637bd483dd4c1fe676c3a9f64b2e373e982c74810859889844b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12061,11 +12061,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.10": "秋天！我要埋椰子過冬。老忘埋哪兒了。所以這裡才這麼多棕櫚樹。",
+  "people.hazel.line.10": "秋天！我要埋椰子過冬。老忘埋哪裡了。所以這裡才這麼多棕櫚樹。",
   "@people.hazel.line.10": {
     "x-openggf": {
       "sourceHash": "6b16f4a40a8d15eb727d75b5584a1646572f076f0059d80ebe18a0ab64dd8b7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12789,19 +12789,19 @@
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.2": "不過你行啊，你能造個玩意兒。會說話的玩意兒。喏，我弄來些嗡嗡轟炸機耳朵。",
+  "event.sonic_2t.step.2": "不過你行啊，你能造個東西。會說話的東西。喏，我弄來些嗡嗡轟炸機耳朵。",
   "@event.sonic_2t.step.2": {
     "x-openggf": {
       "sourceHash": "5002d05276cadb70754473ebb48e4e6992e617f675e1e8683e039f425f283ba6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.3": "塔爾斯鼓搗了一小時。索尼克繞田地跑了四十圈。",
+  "event.sonic_2t.step.3": "塔爾斯敲敲打打了一小時。索尼克繞田地跑了四十圈。",
   "@event.sonic_2t.step.3": {
     "x-openggf": {
       "sourceHash": "e30b25a7bfe5b19ca11194151f3d75ddea5fc08f2ecfc38b657629c3ebec6e53",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12877,11 +12877,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2s.step.1": "瀑布、棕櫚、小鎮、圖騰崖台、迴環、遺跡、湖泊。畫完了。全在這兒。",
+  "event.sonic_2s.step.1": "瀑布、棕櫚、小鎮、圖騰崖台、迴環、遺跡、湖泊。畫完了。全在這裡。",
   "@event.sonic_2s.step.1": {
     "x-openggf": {
       "sourceHash": "3cfec09568f7357c6a76cd99bd62077e4efdd53a620c1de8e24484801a9b1cf0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12901,35 +12901,35 @@
       "reviewed": false
     }
   },
-  "event.sonic_4.step.1": "知道什麼挺怪的嗎？我老往這兒跑。我以前從不回頭去同一個地方。",
+  "event.sonic_4.step.1": "知道什麼挺怪的嗎？我老往這裡跑。我以前從不回頭去同一個地方。",
   "@event.sonic_4.step.1": {
     "x-openggf": {
       "sourceHash": "d90ffcbc805b1aaa526bbe54d3bd41c7a69f25d5351078c52f30db574554a81f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_4.step.2": "大概是因為你在這兒吧，夥伴。別大驚小怪的。",
+  "event.sonic_4.step.2": "大概是因為你在這裡吧，夥伴。別大驚小怪的。",
   "@event.sonic_4.step.2": {
     "x-openggf": {
       "sourceHash": "423ca591e5d9cdc9c2230660e8becf0c76194e0b7ecdb00840859811bc1290ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_4.step.3": "大概是得有人盯著你點兒。別大驚小怪的，納克斯。",
+  "event.sonic_4.step.3": "大概是得有人盯著你一點。別大驚小怪的，納克斯。",
   "@event.sonic_4.step.3": {
     "x-openggf": {
       "sourceHash": "c2342e92b225b8499b51044dd72e242ca6550979ba5f5c7021928866af246d54",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_4.step.4": "……你真大驚小怪了。行吧，得閃人了。晚安！",
+  "event.sonic_4.step.4": "……你真大驚小怪了。好吧，得閃人了。晚安！",
   "@event.sonic_4.step.4": {
     "x-openggf": {
       "sourceHash": "25eb910bd426207628b3e95a8a037a631fbd113cd54ee27e8d6af61054b74916",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13237,11 +13237,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_2.step.4": "……行吧。你只是在種地。但我盯著你呢，{farmer}。",
+  "event.knuckles_2.step.4": "……好吧。你只是在種地。但我盯著你呢，{farmer}。",
   "@event.knuckles_2.step.4": {
     "x-openggf": {
       "sourceHash": "63d1bd00ed98f9e60b5beb2ea3f6205b04a802b80f4ff032115821dcbba05b4e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13253,11 +13253,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_4.step.0": "想讓我信任你？那就證明你會找東西。這兒埋著一樣東西。",
+  "event.knuckles_4.step.0": "想讓我信任你？那就證明你會找東西。這裡埋著一樣東西。",
   "@event.knuckles_4.step.0": {
     "x-openggf": {
       "sourceHash": "3a43a045f24e5199d94ac899ed592c297b19d35b30e0683848efa529194790bd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13341,11 +13341,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.3": "可來到這兒以後，每天早上都有人朝我揮手。我以前不知道自己想要這個。",
+  "event.knuckles_8.step.3": "可來到這裡以後，每天早上都有人朝我揮手。我以前不知道自己想要這個。",
   "@event.knuckles_8.step.3": {
     "x-openggf": {
       "sourceHash": "d539215a6a75f36dc5df878a5c5c2736a1bbff9d47f6a23c1388a5a8a42f1ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13477,11 +13477,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_8.step.1": "我的第一張圖紙。摩托蟲。瞧，這兒。一個座位。還有個小扶手。",
+  "event.robotnik_8.step.1": "我的第一張圖紙。摩托蟲。瞧，這裡。一個座位。還有個小扶手。",
   "@event.robotnik_8.step.1": {
     "x-openggf": {
       "sourceHash": "47e2d97197344b0f5286acadd3d7f3909e9801fbe0da1000903e5a90534f40ea",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13685,11 +13685,11 @@
       "reviewed": false
     }
   },
-  "event.pip_4.step.5": "……媽媽說得對。這兒就是那片翠綠的地方。",
+  "event.pip_4.step.5": "……媽媽說得對。這裡就是那片翠綠的地方。",
   "@event.pip_4.step.5": {
     "x-openggf": {
       "sourceHash": "0de04cc005f977904d36fefb7382e030c7dd1aa06d6b50def4b36f7b81ecc866",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13709,11 +13709,11 @@
       "reviewed": false
     }
   },
-  "event.pip_6.step.2": "我們需要有人站在碼頭揮手，好讓我們知道家在哪兒。你願意嗎？",
+  "event.pip_6.step.2": "我們需要有人站在碼頭揮手，好讓我們知道家在哪裡。你願意嗎？",
   "@event.pip_6.step.2": {
     "x-openggf": {
       "sourceHash": "006eaa91eec409a44084abd491f0d8d750171a0f5c817f7d228bd967cae8b167",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13757,11 +13757,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_2.step.0": "一整週沒人買東西。大家都去羅伯超市了。那兒更便宜。太糟了。",
+  "event.dandel_2.step.0": "一整週沒人買東西。大家都去羅伯超市了。那裡更便宜。太糟了。",
   "@event.dandel_2.step.0": {
     "x-openggf": {
       "sourceHash": "ed8c10af983afe4fcdcf1fa8b8b3769d21387a2af311fd6e9571a70c5b6ebebf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13789,11 +13789,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_4.step.1": "要是我這兒賣你的作物怎麼樣？真正的山谷食物。羅伯超市種不出東西，全是碎石子。",
+  "event.dandel_4.step.1": "要是我這裡賣你的作物怎麼樣？真正的山谷食物。羅伯超市種不出東西，全是碎石子。",
   "@event.dandel_4.step.1": {
     "x-openggf": {
       "sourceHash": "8bb30b8d80c103bdc3d1edf80547f0cec4771dedd996a00dd0a24f59bfc4e95a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13933,11 +13933,11 @@
       "reviewed": false
     }
   },
-  "event.clementine_4.step.0": "我想過了。我所有的食譜都在這兒。",
+  "event.clementine_4.step.0": "我想過了。我所有的食譜都在這裡。",
   "@event.clementine_4.step.0": {
     "x-openggf": {
       "sourceHash": "d201423272234d0ef71f2e17d9cd6b01db04c8dcfce22feb526ba36c39147e3d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14053,27 +14053,27 @@
       "reviewed": false
     }
   },
-  "event.clementine_10.step.0": "早安。我帶了早飯，還有一個問題。先吃，吃完再問。",
+  "event.clementine_10.step.0": "早安。我帶了早餐，還有一個問題。先吃，吃完再問。",
   "@event.clementine_10.step.0": {
     "x-openggf": {
       "sourceHash": "1f9c890b16d4a6cadef832bb2ab7343a2b280941e336f126e3359a872157e689",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.clementine_10.step.1": "每天你種菜，我做菜。咱倆乾脆一起幹吧？",
+  "event.clementine_10.step.1": "每天你種菜，我做菜。我們倆乾脆一起幹吧？",
   "@event.clementine_10.step.1": {
     "x-openggf": {
       "sourceHash": "e1040c1d8c5973bca5835761f91db654a8b90a26087509c915cab3459b7bc157",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.clementine_10.step.2": "在這兒弄片菜園。每天早上你監視器裡都有熱呼呼的飯。",
+  "event.clementine_10.step.2": "在這裡弄片菜園。每天早上你道具箱裡都有熱呼呼的飯。",
   "@event.clementine_10.step.2": {
     "x-openggf": {
       "sourceHash": "7ec1407918c0c11ac09061700a00dffe770639c2ff66158d36cee9795b30aad4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14085,19 +14085,19 @@
       "reviewed": false
     }
   },
-  "event.clementine_10.step.4": "克萊門汀成為了你的搭檔。每天早晨她會在你的監視器裡放一份辣椒熱狗。",
+  "event.clementine_10.step.4": "克萊門汀成為了你的搭檔。每天早晨她會在你的道具箱裡放一份辣椒熱狗。",
   "@event.clementine_10.step.4": {
     "x-openggf": {
       "sourceHash": "b0b92e60c28a1b7e8974c8a0f65bfcbc462230c711890c731dec2dfc55134524",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.pud_2.step.0": "你要進那兒去？大晚上的？裡面好黑。非常黑。比外頭還黑。",
+  "event.pud_2.step.0": "你要進那裡去？大晚上的？裡面好黑。非常黑。比外頭還黑。",
   "@event.pud_2.step.0": {
     "x-openggf": {
       "sourceHash": "b6dd06a7a8e1245df34db2999b728e0d0870debb4e0bec573f3cf2caec386aa8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14141,11 +14141,11 @@
       "reviewed": false
     }
   },
-  "event.pud_4.step.2": "我來提燈。勇敢的部分交給你。咱們是好搭檔。",
+  "event.pud_4.step.2": "我來提燈。勇敢的部分交給你。我們是好搭檔。",
   "@event.pud_4.step.2": {
     "x-openggf": {
       "sourceHash": "9f2977c871d8f0d736ae1337b529fca9132e0c102ddbbd6d5ce615c3d744e039",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14245,11 +14245,11 @@
       "reviewed": false
     }
   },
-  "event.frost_4.step.0": "我沒選碧山。只是膠囊在這兒打開了。所以我就在這兒。",
+  "event.frost_4.step.0": "我沒選綠山。只是膠囊在這裡打開了。所以我就在這裡。",
   "@event.frost_4.step.0": {
     "x-openggf": {
       "sourceHash": "1792819f2e396d1ee435e95fc4fbf12e146b435eeb88cf82ac6f2f530a810768",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14413,11 +14413,11 @@
       "reviewed": false
     }
   },
-  "mail.welcome_sonic": "嘿夥伴！當農夫啦？為你驕傲。我就在附近。你懂的，哪兒都有我。附：給你留了份辣椒熱狗。差點留住。—— S",
+  "mail.welcome_sonic": "嘿夥伴！當農夫啦？為你驕傲。我就在附近。你懂的，哪裡都有我。附：給你留了份辣椒熱狗。差點留住。—— S",
   "@mail.welcome_sonic": {
     "x-openggf": {
       "sourceHash": "fc0eebd46622e32d7bb1dbe28bd55d2dc6acd7ca7e794a59f260da054437d491",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14813,11 +14813,11 @@
       "reviewed": false
     }
   },
-  "fest.valley_race.blurb": "繞碧山賽道跑一圈。羅伯特尼克派出了蛋頭飛車。",
+  "fest.valley_race.blurb": "繞綠山賽道跑一圈。羅伯特尼克派出了蛋頭飛車。",
   "@fest.valley_race.blurb": {
     "x-openggf": {
       "sourceHash": "bbd941fc5d6b3caf8e3f0146d6c6441fc856bbabb8b79565077b7ff1bb0410e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15061,11 +15061,11 @@
       "reviewed": false
     }
   },
-  "orchard.tree.palm_sapling": "碧山棕櫚樹",
+  "orchard.tree.palm_sapling": "綠山棕櫚樹",
   "@orchard.tree.palm_sapling": {
     "x-openggf": {
       "sourceHash": "29a12e0735ee905ae02e339c2ccf29a182695f009051376da8321ec44df9b7ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -94,7 +94,7 @@
   "camp.upgrades_unlocked": "{count}/{total} mejoras",
   "camp.back_title": "Volver al título",
   "camp.emeralds": "Esmeraldas Chaos {count}/{total}",
-  "camp.stats": "Partidas {runs}  Victorias {wins}  Combo {combo}",
+  "camp.stats": "Partidas {runs}  Victorias {wins}  Combo máx. {combo}",
   "camp.footer": "Arriba/Abajo: Elegir   Start: Seleccionar",
   "mode.0": "5 minutos",
   "mode.1": "10 minutos",
@@ -143,8 +143,8 @@
   "emerald.6.name": "cian",
   "emerald.6.effect": "Una resurrección extra por partida",
   "rules.title": "Reglas de Eggman",
-  "rules.subtitle_none": "Partidas más duras guardan más anillos",
-  "rules.subtitle_bonus": "Partidas más duras guardan +{bonus} % anillos",
+  "rules.subtitle_none": "Las partidas más difíciles dan más anillos",
+  "rules.subtitle_bonus": "Las partidas más difíciles dan un {bonus} % más de anillos",
   "rules.on": "Sí  +{bonus} %",
   "rules.off": "No  +{bonus} %",
   "rule.0.name": "Peaje duro",
@@ -193,7 +193,7 @@
   "act.flavour.2": "Brutal  Anillos x2",
   "unlock.list_two": "{first}, {second}",
   "unlock.list_more": "{first}, {second} +{more} más",
-  "gameover.victory": "Venciste a Eggman",
+  "gameover.victory": "Has vencido a Eggman",
   "gameover.defeat": "Fin de la partida",
   "gameover.bank_total": "Total banco {total}",
   "gameover.new_unlocks": "Nuevo: {items}",
@@ -205,11 +205,11 @@
   "kind.2": "Técnica",
   "kind.3": "Pasiva",
   "upgrade.0.name": "Onda expansiva",
-  "upgrade.0.effect": "Rebotes dañan alrededor. Daño {damage}",
+  "upgrade.0.effect": "Los rebotes dañan a los enemigos cercanos. Daño {damage}",
   "upgrade.1.name": "Estallido chispa",
-  "upgrade.1.effect": "Rebotes lanzan {count} chispas. Daño {damage}",
+  "upgrade.1.effect": "Los rebotes lanzan {count} chispas. Daño {damage}",
   "upgrade.2.name": "Rayo en cadena",
-  "upgrade.2.effect": "Rebotes alcanzan {count} enemigos. Daño {damage}",
+  "upgrade.2.effect": "Los rebotes alcanzan a {count} enemigos. Daño {damage}",
   "upgrade.3.name": "Anillos rastread.",
   "upgrade.3.effect": "{count, plural, one{{count} anillo rastreador al rebotar. Daño {damage}} other{{count} anillos rastreadores al rebotar. Daño {damage}}}",
   "upgrade.4.name": "Anillos orbitales",
@@ -241,7 +241,7 @@
   "upgrade.17.name": "Barrera",
   "upgrade.17.effect": "Vuelve un escudo cada {seconds} s",
   "upgrade.18.name": "Lanza doble",
-  "upgrade.18.effect": "Rebotes disparan lanzas dobles. Daño {damage}",
+  "upgrade.18.effect": "Los rebotes disparan lanzas dobles. Daño {damage}",
   "upgrade.19.name": "Lluvia meteoros",
   "upgrade.19.effect": "{count} meteoros cada 3 s. Daño {damage}",
   "upgrade.20.name": "Campo de pulso",
@@ -913,8 +913,8 @@
   },
   "@camp.stats": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f0f7e066b9e6064dc6055585c116f2d0374b656ebe9c8f7978633cf65c9e8ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1256,15 +1256,15 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1606,8 +1606,8 @@
   },
   "@gameover.victory": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "08862c35504128d769886d7c4329e181409978fd6d8b6c69f32f82b8941e9188",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1690,8 +1690,8 @@
   },
   "@upgrade.0.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e262dda523c1afe30fe9d56d8d49d897ce251ae55f3717f05696415795c91da7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1704,8 +1704,8 @@
   },
   "@upgrade.1.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "57f1e7949a7f90f28bc0335862908a84be7dc3c7e26ddc1b8a023d3c321b22d7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1718,8 +1718,8 @@
   },
   "@upgrade.2.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d91dbdb495691a05f8d756e2f4968cc97876e49e11fbdacbfa234657b4e475aa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1942,8 +1942,8 @@
   },
   "@upgrade.18.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "da79260b995167390b46af2b4a557e2b73f4785576764694635607921cadcad3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

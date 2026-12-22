@@ -148,7 +148,7 @@
   "results.draw": "¡EMPATE!",
   "results.player_wins": "¡GANA JUGADOR {player}!",
   "results.waiting_peer": "ESPERANDO RESULTADO DEL RIVAL",
-  "results.you_win": "¡GANASTE!",
+  "results.you_win": "¡HAS GANADO!",
   "results.peer_wins": "¡GANA EL RIVAL!",
   "results.score_value": "PUNTOS {score}",
   "results.new_best": "¡NUEVO RÉCORD!",
@@ -1825,8 +1825,8 @@
   },
   "@results.you_win": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e8b255daa99e671a554f2b66724d31234101a38eb9c26e7d6e7ba51ad12f9dfb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

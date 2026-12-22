@@ -63,7 +63,7 @@
   "results.row.total": "মোট",
   "results.stats.deaths_retries": "মৃত্যু {deaths}  /  পুনঃচেষ্টা {retries}",
   "results.stats.rings_shield_yes": "রিং {rings}  /  শিল্ড হ্যাঁ",
-  "results.stats.rings_shield_no": "রিং {rings}  /  শিল্ড না",
+  "results.stats.rings_shield_no": "রিং {rings}  /  শিল্ড নেই",
   "results.save_failed": "রেকর্ড সংরক্ষণ ব্যর্থ",
   "results.button.retry": "আবার চেষ্টা",
   "results.button.back": "ফিরে যান",
@@ -491,8 +491,8 @@
   },
   "@results.stats.rings_shield_no": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "846ea0041254f845d6b85b3918078f7e28967a33fa5727a2b7dc854469d33218",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

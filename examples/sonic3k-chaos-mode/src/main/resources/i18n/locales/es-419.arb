@@ -6,32 +6,6 @@
     "es"
   ],
   "prefs.error.unavailable": "Configuración no disponible: {status}",
-  "prefs.error.not_saved": "Configuración no guardada: {result}",
-  "menu.notice.pause_back": "Elige Reanudar partida para aplicar la configuración.",
-  "menu.notice.added_one": "Agregado: {effect}",
-  "menu.notice.added_count": "{count, plural, one {Se agregó # efecto} other {Se agregaron # efectos}}",
-  "menu.hint.search": "Escribe para buscar  Retroceso borrar  Enter listo",
-  "menu.hint.list_add": "{confirm} agregar  {sideways} listas  {back} listo",
-  "menu.ctrl.add_shown": "AGREGAR VISIBLES",
-  "menu.ctrl.add_all": "AGREGAR TODOS",
-  "menu.ctrl_help.search_idle": "Presiona {confirm} y escribe parte del nombre de un efecto.",
-  "menu.ctrl_help.done": "Vuelve al menú de Caos. La configuración se guarda al iniciar o reanudar.",
-  "sidegame.hint.rhythm": "PRESIONA A B C AL RITMO",
-  "sidegame.hint.defence": "A B C: LANZAR RESORTES",
-  "sidegame.score.defence": "FRENADOS {score}  RESORTES {springs}",
-  "effect.spring-legs.name": "Piernas de resorte",
-  "effect.super-springs.name": "Superresortes",
-  "effect.super-springs.description": "Los resortes te lanzan un 110-135% más fuerte. Sujétate bien.",
-  "effect.gentle-springs.name": "Resortes dormidos",
-  "effect.gentle-springs.description": "Resortes cansados: 75-90% de fuerza. Las rutas obligatorias mantienen impulso suficiente.",
-  "effect.shoe-delivery.name": "Entrega de tenis",
-  "effect.shoe-delivery.description": "Un par gratis de tenis de velocidad. A correr.",
-  "effect.shield-beat.description": "Presiona A, B o C al compás de los escudos para ganar un respiro del Caos.",
-  "effect.badnik-defence.description": "Lanza resortes por los carriles antes de que lleguen los badniks para ganar un respiro.",
-  "mutator.spring-response.title": "Caos: Respuesta de resortes",
-  "mutator.spring-response.kind.choice.strong": "Resortes fuertes",
-  "mutator.spring-response.kind.choice.weak": "Resortes suaves",
-  "mutator.power-up.kind.choice.speed-shoes": "Tenis de velocidad",
   "@prefs.error.unavailable": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -39,6 +13,7 @@
       "reviewed": false
     }
   },
+  "prefs.error.not_saved": "Configuración no guardada: {result}",
   "@prefs.error.not_saved": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -46,6 +21,7 @@
       "reviewed": false
     }
   },
+  "menu.notice.pause_back": "Elige Reanudar partida para aplicar la configuración.",
   "@menu.notice.pause_back": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -53,6 +29,7 @@
       "reviewed": false
     }
   },
+  "menu.notice.added_one": "Agregado: {effect}",
   "@menu.notice.added_one": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -60,6 +37,7 @@
       "reviewed": false
     }
   },
+  "menu.notice.added_count": "{count, plural, one {Se agregó # efecto} other {Se agregaron # efectos}}",
   "@menu.notice.added_count": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -67,6 +45,7 @@
       "reviewed": false
     }
   },
+  "menu.hint.search": "Escribe para buscar  Retroceso borrar  Enter listo",
   "@menu.hint.search": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -74,6 +53,7 @@
       "reviewed": false
     }
   },
+  "menu.hint.list_add": "{confirm} agregar  {sideways} listas  {back} listo",
   "@menu.hint.list_add": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -81,6 +61,7 @@
       "reviewed": false
     }
   },
+  "menu.ctrl.add_shown": "AGREGAR VISIBLES",
   "@menu.ctrl.add_shown": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -88,6 +69,7 @@
       "reviewed": false
     }
   },
+  "menu.ctrl.add_all": "AGREGAR TODOS",
   "@menu.ctrl.add_all": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -95,6 +77,7 @@
       "reviewed": false
     }
   },
+  "menu.ctrl_help.search_idle": "Presiona {confirm} y escribe parte del nombre de un efecto.",
   "@menu.ctrl_help.search_idle": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -102,6 +85,7 @@
       "reviewed": false
     }
   },
+  "menu.ctrl_help.done": "Vuelve al menú de Caos. La configuración se guarda al iniciar o reanudar.",
   "@menu.ctrl_help.done": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -109,6 +93,7 @@
       "reviewed": false
     }
   },
+  "sidegame.hint.rhythm": "PRESIONA A B C AL RITMO",
   "@sidegame.hint.rhythm": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -116,6 +101,7 @@
       "reviewed": false
     }
   },
+  "sidegame.hint.defence": "A B C: LANZAR RESORTES",
   "@sidegame.hint.defence": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -123,6 +109,7 @@
       "reviewed": false
     }
   },
+  "sidegame.score.defence": "FRENADOS {score}  RESORTES {springs}",
   "@sidegame.score.defence": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -130,6 +117,7 @@
       "reviewed": false
     }
   },
+  "effect.spring-legs.name": "Piernas de resorte",
   "@effect.spring-legs.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -137,6 +125,15 @@
       "reviewed": false
     }
   },
+  "effect.ring-repulsion.name": "¡Huyan, anillos!",
+  "@effect.ring-repulsion.name": {
+    "x-openggf": {
+      "sourceHash": "5f6235c99c1fd6a74668a4bfda614351ad04b45eb2dce5b54f4aaf8827b2214d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "effect.super-springs.name": "Superresortes",
   "@effect.super-springs.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -144,6 +141,7 @@
       "reviewed": false
     }
   },
+  "effect.super-springs.description": "Los resortes te lanzan un 110-135% más fuerte. Sujétate bien.",
   "@effect.super-springs.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -151,6 +149,7 @@
       "reviewed": false
     }
   },
+  "effect.gentle-springs.name": "Resortes dormidos",
   "@effect.gentle-springs.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -158,6 +157,7 @@
       "reviewed": false
     }
   },
+  "effect.gentle-springs.description": "Resortes cansados: 75-90% de fuerza. Las rutas obligatorias mantienen impulso suficiente.",
   "@effect.gentle-springs.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -165,6 +165,7 @@
       "reviewed": false
     }
   },
+  "effect.shoe-delivery.name": "Entrega de tenis",
   "@effect.shoe-delivery.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -172,6 +173,7 @@
       "reviewed": false
     }
   },
+  "effect.shoe-delivery.description": "Un par gratis de tenis de velocidad. A correr.",
   "@effect.shoe-delivery.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -179,6 +181,7 @@
       "reviewed": false
     }
   },
+  "effect.shield-beat.description": "Presiona A, B o C al compás de los escudos para ganar un respiro del Caos.",
   "@effect.shield-beat.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -186,6 +189,7 @@
       "reviewed": false
     }
   },
+  "effect.badnik-defence.description": "Lanza resortes por los carriles antes de que lleguen los badniks para ganar un respiro.",
   "@effect.badnik-defence.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -193,6 +197,7 @@
       "reviewed": false
     }
   },
+  "mutator.spring-response.title": "Caos: Respuesta de resortes",
   "@mutator.spring-response.title": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -200,6 +205,7 @@
       "reviewed": false
     }
   },
+  "mutator.spring-response.kind.choice.strong": "Resortes fuertes",
   "@mutator.spring-response.kind.choice.strong": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -207,6 +213,7 @@
       "reviewed": false
     }
   },
+  "mutator.spring-response.kind.choice.weak": "Resortes suaves",
   "@mutator.spring-response.kind.choice.weak": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -214,6 +221,7 @@
       "reviewed": false
     }
   },
+  "mutator.power-up.kind.choice.speed-shoes": "Tenis de velocidad",
   "@mutator.power-up.kind.choice.speed-shoes": {
     "x-openggf": {
       "origin": "gemini-4-neon",

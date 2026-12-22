@@ -11,8 +11,8 @@
   "scene.title": "تدريب الفصول",
   "empty.heading": "لا توجد ألعاب للتدريب بعد",
   "empty.body": "أضف ألعابك من شاشة العنوان ثم عد إلى هنا.",
-  "intro.body": "العب الفصل الأول من اللعبة كما صدر. تبقى المراحل الخاصة والإرجاع مفعّلين، ويتسابق شبح محاولتك السابقة بجانبك.",
-  "intro.retry": "أثناء الفصل، يضغط المفتاح R في لوحة المفاتيح لإعادة المحاولة.",
+  "intro.body": "العب الفصل الأول من اللعبة كما صدر. تبقى المراحل الخاصة والرجوع بالزمن مفعّلين، ويتسابق شبح محاولتك السابقة بجانبك.",
+  "intro.retry": "أثناء الفصل، اضغط المفتاح R في لوحة المفاتيح لإعادة المحاولة.",
   "card.best": "الفصل الأول، أفضل وقت {time}",
   "card.no_best": "الفصل الأول، لا يوجد أفضل وقت بعد",
   "result.complete": "اكتمل الفصل في {time}",
@@ -23,7 +23,7 @@
   "hint.back": "رجوع",
   "ghost.last": "السابق",
   "hud.timer_best": "{time}  الأفضل {best}",
-  "save.preserved": "تم حفظ الرقم السابق؛ هذه الجلسة فقط",
+  "save.preserved": "تم الإبقاء على الرقم السابق؛ الجديد لهذه الجلسة فقط",
   "save.retrying": "تعذّر حفظ الأفضل؛ جارٍ إعادة المحاولة",
   "@mod.name": {
     "x-openggf": {
@@ -69,15 +69,15 @@
   },
   "@intro.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@intro.retry": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04dc6882d3c5e0202cd2a63040028aeafc1c6a2ea53e3a0d731f32aae08e4eb5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -153,8 +153,8 @@
   },
   "@save.preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cdc5faab38a1555156ba06b1fe65614ea5d066350a109abdd5deeba222f362a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

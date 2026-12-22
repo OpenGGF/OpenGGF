@@ -53,7 +53,7 @@
   "result.option.start_fresh": "REPARTIR À ZÉRO",
   "result.abort.checkpoint": "Le point de contrôle prévu est indisponible",
   "result.abort.unavailable": "Affrontement indisponible",
-  "result.abort.closed": "Affrontement fermé",
+  "result.abort.closed": "Affrontement terminé",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -392,8 +392,8 @@
   },
   "@result.abort.closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

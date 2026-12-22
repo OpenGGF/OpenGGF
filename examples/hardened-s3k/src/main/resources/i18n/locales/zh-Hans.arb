@@ -5,17 +5,17 @@
   "@@parents": [
     "en"
   ],
-  "mod.name": "二号路标伏击战",
+  "mod.name": "二号星标柱伏击战",
   "mod.description": "在 Mushroom Hill 真实的第二个存档点旁展开的短小预警遭遇战。原生单人 Sonic、320px、关闭供体、无存档。JVM 原型，并非完整困难战役。",
-  "title.heading": "二号路标伏击战",
+  "title.heading": "二号星标柱伏击战",
   "title.zone": "MUSHROOM HILL ZONE  第一幕",
   "title.retry_hint": "游玩中按 {start}：重试菜单",
   "lesson.heading": "观察。等待。闪避。",
-  "lesson.step1": "1 触碰星标存档点",
+  "lesson.step1": "1 触碰星标柱",
   "lesson.step2": "2 准星会向你收拢",
   "lesson.step3": "3 闪烁锁定瞬间：快动！",
   "lesson.step4": "4 躲过 2 轮齐射后撤离",
-  "lesson.tip": "路标旁的金环能救你一命",
+  "lesson.tip": "星标柱旁的金环能救你一命",
   "lesson.controls": "{confirm} 开始   {back} 返回",
   "menu.subtitle": "单人 SONIC  /  无存档",
   "menu.begin": "开始伏击战",
@@ -24,17 +24,17 @@
   "hud.volleys": "齐射",
   "hud.caught": "中招了！",
   "coach.walk_in": "走进去，留意前摇",
-  "coach.touch_starpost": "触碰星标存档点",
+  "coach.touch_starpost": "触碰星标柱",
   "coach.wait_lock": "等待锁定...",
   "coach.locked_move": "已锁定！快闪开！",
   "coach.volley_one": "快躲！还有一轮齐射",
   "coach.volley_two": "最后一轮！保持距离",
   "coach.recovery": "稳住，出口即将开启",
   "coach.go_exit": "冲啊！前往出口 >",
-  "coach.touch_post_exit": "先碰路标，再撤离",
+  "coach.touch_post_exit": "先碰星标柱，再离开",
   "marker.exit": "出口",
   "marker.wait": "等待",
-  "entry.line1": "触碰路标，留意前摇。",
+  "entry.line1": "触碰星标柱，留意前摇。",
   "entry.line2": "躲过 2 轮齐射后撤离。",
   "result.clear.title": "伏击突破",
   "result.unavailable.title": "不可用",
@@ -42,22 +42,22 @@
   "result.clear.subtitle": "两轮齐射全部躲过",
   "result.clear.stats": "{seconds} 秒   金环 {rings}",
   "result.failed.tip": "锁定瞬间立刻移动",
-  "result.failed.with_post": "星标已保存你的位置",
-  "result.failed.no_post": "尚未碰路标：重新开始",
+  "result.failed.with_post": "星标柱已保存你的位置",
+  "result.failed.no_post": "尚未碰星标柱：重新开始",
   "result.paused.subtitle": "伏击正等着你",
-  "result.paused.with_post": "重试将回到星标处",
+  "result.paused.with_post": "重试将回到星标柱",
   "result.paused.no_post": "重试将从头开始",
   "result.option.resume": "继续",
   "result.option.return_title": "返回标题",
-  "result.option.retry_post": "从星标处重试",
+  "result.option.retry_post": "从星标柱重试",
   "result.option.start_fresh": "从头开始",
   "result.abort.checkpoint": "指定的检查点不可用",
   "result.abort.unavailable": "遭遇战不可用",
   "result.abort.closed": "遭遇战已关闭",
   "@mod.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4110723da255b1137047be3c1fdb2173451a1573c4c8ca661d797c16d45f2fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -70,8 +70,8 @@
   },
   "@title.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97027551078e917715468bad94afb95a613ef8970283b0663e8265159e23c1b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -98,8 +98,8 @@
   },
   "@lesson.step1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7583418f38a331041fd31d932f91dc40ddaece95c2051240c556fb758c13d88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -126,8 +126,8 @@
   },
   "@lesson.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0b00092f962e49508bacbd211058ac7655fa4f8ed3d52ea350c7f507b171486a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -189,8 +189,8 @@
   },
   "@coach.touch_starpost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b0521229a1a5ffad65225dd065d17a07ec4f1bd1d8cb7ccd0f7c7e2345235fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -238,8 +238,8 @@
   },
   "@coach.touch_post_exit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b41e6aed5ec52289c273391ca7ccdf5495bde5d254e5283bf474e8e6907a45c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -259,8 +259,8 @@
   },
   "@entry.line1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "42438efb16613b556047bed8be4f6f6d46901452ecac8da5c12a7629cbe4b216",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -315,15 +315,15 @@
   },
   "@result.failed.with_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "677dee542d8400ef65b94b3f30a5b10faddd1789701c1ddad590e5bee30484ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@result.failed.no_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bf426a6643f969a4d97ccb17f2c1197157d0acdc47fb1833093901471808dca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -336,8 +336,8 @@
   },
   "@result.paused.with_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "238cb43ac67142c3c11acaa7e7d400899fecc7a0da032d52c65cf8eba69b377d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -364,8 +364,8 @@
   },
   "@result.option.retry_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb8897d1aab0d1a54db106d5fefd361b9aff483e61733af0489cad9349001f79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

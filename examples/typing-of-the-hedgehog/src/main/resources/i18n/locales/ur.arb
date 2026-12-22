@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Typing of the Hedgehog",
-  "mod.description": "The Typing of the Dead کو خراجِ تحسین۔ سونک اپنی پیٹھ پر کی بورڈ باندھے آپ کے Sonic 1، Sonic 2 اور Sonic 3 & Knuckles رومز کے اصل مراحل میں دوڑتا ہے؛ دشمن الفاظ اٹھائے آتے ہیں اور انہیں ٹائپ کرنے سے حملہ ہوتا ہے۔ اسٹوری، آرکیڈ، باس رش، اینڈلیس اور ٹیلز کا ٹائپنگ اسکول شامل ہیں۔",
+  "mod.description": "The Typing of the Dead کو خراجِ تحسین۔ سونک اپنی پیٹھ پر کی بورڈ باندھے آپ کے پاس موجود ہر Sonic 1، Sonic 2 اور Sonic 3 & Knuckles ROM کے اصل ایکٹس میں دوڑتا ہے؛ بیڈنکس الفاظ اٹھائے آتے ہیں اور انہیں ٹائپ کرنے سے ان پر اسپن اٹیک ہوتا ہے۔ کہانی، آرکیڈ، باس رش، لامحدود اور ٹیلز کا ٹائپنگ اسکول شامل ہیں۔",
   "mod.title_entry": "Typing of the Hedgehog",
   "difficulty.easy": "آسان",
   "difficulty.normal": "عام",
@@ -19,11 +19,11 @@
   "mode.arcade": "آرکیڈ",
   "mode.boss_rush": "باس رش",
   "mode.endless": "لامحدود",
-  "common.on": "چالو",
+  "common.on": "آن",
   "common.off": "بند",
   "common.none": "کوئی نہیں",
   "common.back": "واپس",
-  "common.wpm": "{wpm} الفاظ/م",
+  "common.wpm": "{wpm} ا/م",
   "common.act_game": "ایکٹ {act}  {game}",
   "common.act_game_switch": "ایکٹ {act}  {game}  (گیم بدلے گا)",
   "common.act_diff_game": "ایکٹ {act}   {difficulty}   {game}",
@@ -31,14 +31,14 @@
   "card.demo": "ڈیمو",
   "card.now_entering": "داخل ہو رہے ہیں",
   "toast.save_failed": "پروفائل محفوظ نہ ہو سکا",
-  "toast.need_rom": "پہلے {game} کا ROM فراہم کریں",
-  "toast.unsupported_mode": "یہ اسٹیج {mode} کی حمایت نہیں کرتا",
+  "toast.need_rom": "پہلے {game} کی ROM فراہم کریں",
+  "toast.unsupported_mode": "اس اسٹیج میں {mode} دستیاب نہیں",
   "toast.switch_team_failed": "درست ٹیم کے ساتھ {game} پر منتقل نہ ہو سکا",
   "toast.switch_game_failed": "{game} پر منتقل نہ ہو سکا",
   "toast.act_cannot_start": "یہ ایکٹ یہاں شروع نہیں ہو سکتا",
   "toast.perfect_tier": "کامل x{combo}  +{bonus}",
   "keyboard.option": "کی بورڈ",
-  "keyboard.option_help": "ٹیلز کے کی بورڈ کی ترتیب۔ آٹو پڑھ سکنے پر آپ کے کمپیوٹر کی ترتیب اختیار کرتا ہے۔",
+  "keyboard.option_help": "ٹیلز کے کی بورڈ کی ترتیب۔ آٹو میں آپ کے کمپیوٹر کی ترتیب استعمال ہوتی ہے، اگر وہ پڑھی جا سکے۔",
   "keyboard.auto": "آٹو: {layout}",
   "keyboard.layout.detected": "آپ کی ترتیب",
   "keyboard.layout.us": "امریکی QWERTY",
@@ -81,9 +81,9 @@
   "keyboard.script.tibetan": "تبتی",
   "keyboard.script.ethiopic": "ایتھوپیائی",
   "title.prompt": "START ٹائپ کریں یا Enter دبائیں",
-  "title.tagline": "OpenGGF کا نمونہ موڈ",
+  "title.tagline": "OpenGGF کا نمونہ mod",
   "menu.title": "مرکزی مینو",
-  "menu.header.stats": "زمرد {emeralds}   اوسط {wpm} ا/م",
+  "menu.header.stats": "ایمرلڈز {emeralds}   اوسط {wpm} ا/م",
   "menu.item.story": "کہانی",
   "menu.item.arcade": "آرکیڈ",
   "menu.item.boss_rush": "باس رش",
@@ -94,19 +94,19 @@
   "menu.item.quit": "باہر نکلیں",
   "menu.desc.story": "آپ کے ہر سونک گیم کا ہر زون۔ ٹائپ کر کے بیڈنکس گرائیں!",
   "menu.desc.arcade": "ٹاپ 10 اسکور کے لیے مکمل شدہ ایکٹ دوبارہ کھیلیں۔",
-  "menu.desc.boss_rush": "روبوتنک کی مشینیں لگاتار۔ ہر جیت پر ایک ستارہ ملتا ہے۔",
-  "menu.desc.endless": "ایک پڑاؤ، لہر در لہر، جب تک چھلے ختم نہ ہوں۔",
+  "menu.desc.boss_rush": "روبوٹنک کی مشینیں لگاتار۔ ہر جیت پر ایک ستارہ ملتا ہے۔",
+  "menu.desc.endless": "ایک پڑاؤ، لہر در لہر، جب تک رِنگز ختم نہ ہوں۔",
   "menu.desc.school": "ٹیلز ٹائپنگ سکھاتا ہے: اسباق، مشقیں اور حتمی امتحان۔",
   "menu.desc.records": "بہترین اسکور، گریڈز اور کی بورڈ ہیٹ میپ۔",
-  "menu.desc.options": "مشکل، لغات، آواز اور مددگار سہولتیں۔",
-  "menu.desc.quit": "OpenGGF کے ٹائٹل اسکرین پر واپس جائیں۔",
+  "menu.desc.options": "دشواری، لغات، آواز اور مددگار سہولتیں۔",
+  "menu.desc.quit": "OpenGGF کی ٹائٹل اسکرین پر واپس جائیں۔",
   "menu.desc.locked": "اس موڈ کو کھولنے کے لیے کہانی کا ایک ایکٹ مکمل کریں۔",
   "menu.refuse.locked": "پہلے کہانی کا ایک ایکٹ مکمل کریں",
   "menu.footer": "دکھایا گیا انگریزی لفظ ٹائپ کریں یا تیر استعمال کریں",
   "story.title": "کہانی",
   "story.empty": "اس گیم کے لیے کوئی کہانی نہیں",
   "story.more_roms": "زیادہ ROM، زیادہ ابواب",
-  "story.status.cleared_emerald": "مکمل - زمرد جیتا",
+  "story.status.cleared_emerald": "مکمل - ایمرلڈ جیتا",
   "story.status.cleared": "مکمل",
   "story.status.open": "کھیلنے کے لیے GO ٹائپ کریں",
   "story.status.locked": "بند: پہلے پچھلے پڑاؤ مکمل کریں",
@@ -120,22 +120,22 @@
   "actlist.title.endless": "لامحدود",
   "actlist.title.boss_rush": "باس رش",
   "actlist.title.acts": "ایکٹس",
-  "actlist.header.difficulty": "مشکل  < {difficulty} >",
+  "actlist.header.difficulty": "دشواری  < {difficulty} >",
   "actlist.empty.title": "یہاں کھیلنے کے لیے کہانی کے ایکٹ مکمل کریں",
   "actlist.empty.back": "واپس جانے کے لیے Enter دبائیں",
   "actlist.subtitle.arcade": "مکمل ایکٹ چنیں اور اپنا ریکارڈ توڑیں۔",
   "actlist.subtitle.endless": "ایک پڑاؤ۔ بے شمار لہریں۔",
-  "actlist.subtitle.boss_rush": "روبوتنک کی مشینیں، ایک کے بعد ایک۔",
+  "actlist.subtitle.boss_rush": "روبوٹنک کی مشینیں، ایک کے بعد ایک۔",
   "actlist.game_rush": "{game} رش",
   "actlist.boss_count": "{count, plural, one {# باس لگاتار} other {# باس لگاتار}}",
-  "actlist.star_level": "ستارہ سطح {stars}",
+  "actlist.star_level": "ستارہ لیول {stars}",
   "actlist.top_ten": "ٹاپ 10  {difficulty}",
   "actlist.boss_stars_desc": "{zone} کے باس پر ہر جیت ایک ستارہ بڑھاتی ہے۔ زیادہ ستاروں پر مشکل جملے اور تیز مقابلے ہوں گے۔",
   "actlist.footer.boss_rush": "باس یا گیم ٹائپ کریں پھر GO",
   "actlist.footer.act": "ایکٹ ٹائپ کریں پھر GO",
   "options.title": "اختیارات",
   "options.header.saved": "خودکار محفوظ",
-  "options.row.difficulty": "مشکل",
+  "options.row.difficulty": "دشواری",
   "options.row.lore": "سونک کے الفاظ",
   "options.row.tricky": "پیچیدہ الفاظ",
   "options.row.user_words": "آپ کی فہرست",
@@ -144,17 +144,17 @@
   "options.row.no_fail": "بغیر ہار",
   "options.row.slow_motion": "سلو موشن",
   "options.row.voice": "آواز",
-  "options.value.on_count": "چالو ({count})",
+  "options.value.on_count": "آن ({count})",
   "options.value.off_count": "بند ({count})",
-  "options.desc.difficulty": "آسان: سست دشمن، چھوٹے الفاظ۔ ماہر: تیز، لمبے الفاظ اور جملے۔",
+  "options.desc.difficulty": "آسان: سست بیڈنکس، چھوٹے الفاظ۔ ماہر: تیز، لمبے الفاظ اور جملے۔",
   "options.desc.lore": "آپ کے گیمز کے نام شامل کریں: زون، بیڈنکس، باس اور آئٹمز۔",
-  "options.desc.tricky": "دوہرے حروف والے لمبے اور مشکل الفاظ شامل کریں۔",
+  "options.desc.tricky": "دوہرے حروف اور دور دور کی کنجیوں والے لمبے، مشکل الفاظ شامل کریں۔",
   "options.desc.user_words": "آپ کی اپنی فہرست، فی سطر ایک لفظ، {path} میں۔",
   "options.desc.capitals": "بڑے حروف Shift دبا کر ٹائپ کرنے ہوں گے۔",
   "options.desc.punctuation": "کوما، نقطے اور دیگر علامات بھی ٹائپ کرنی ہوں گی۔",
-  "options.desc.no_fail": "چھلے ختم ہونے سے ایکٹ کبھی ختم نہیں ہوتا۔",
-  "options.desc.slow_motion": "بیڈنکس 60 فیصد رفتار سے آتے ہیں۔",
-  "options.desc.voice": "اناؤنسر، روبوتنک اور ٹیلز: میگا ڈرائیو چپ، صاف یا خاموش۔",
+  "options.desc.no_fail": "رِنگز ختم ہونے سے ایکٹ کبھی ختم نہیں ہوتا۔",
+  "options.desc.slow_motion": "بیڈنکس 60% رفتار سے آتے ہیں۔",
+  "options.desc.voice": "اناؤنسر، روبوٹنک اور ٹیلز: میگا ڈرائیو چپ، صاف یا خاموش۔",
   "options.desc.back": "مرکزی مینو پر واپس جائیں۔",
   "options.refuse.user_words": "{path} میں الفاظ شامل کریں",
   "options.footer": "تبدیل کرنے کے لیے دکھایا گیا انگریزی لفظ ٹائپ کریں",
@@ -178,10 +178,10 @@
   "records.keys.best_perfect": "بہترین کامل  {count}",
   "records.footer.page": "بائیں/دائیں: صفحہ",
   "records.footer.acts": "بائیں/دائیں: صفحہ   اوپر/نیچے: گیم",
-  "results.head.endless": "لہریں بچ گئیں",
+  "results.head.endless": "پار کی گئی لہریں",
   "results.head.boss_win": "باس شکست کھا گیا!",
   "results.head.boss_lose": "باس بھاگ نکلا",
-  "results.head.clear": "سونک نے مرحلہ جیت لیا",
+  "results.head.clear": "سونک نے ایکٹ پار کر لیا",
   "results.head.game_over": "کھیل ختم",
   "results.label.score": "اسکور",
   "results.label.speed": "رفتار",
@@ -195,7 +195,7 @@
   "results.badge.top_ten": "ٹاپ 10: #{place}",
   "results.badge.emerald": "کیوس ایمرلڈ!",
   "results.badge.next_open": "اگلا پڑاؤ کھل گیا",
-  "results.badge.star_level": "ستارہ سطح {stars}",
+  "results.badge.star_level": "ستارہ لیول {stars}",
   "results.badge.rush_progress": "رش: {won} ہارے، {remaining} باقی",
   "results.badge.rush_complete": "رش مکمل! {score}",
   "results.badge.rush_complete_place": "رش مکمل! {score}  #{place}",
@@ -223,7 +223,7 @@
   "school.drill.numbers": "اعداد",
   "school.drill.capitals": "بڑے حروف",
   "school.drill.punctuation": "رموز اوقاف",
-  "school.drill.ring_rush": "رنگ رش",
+  "school.drill.ring_rush": "رِنگ رش",
   "school.drill.sudden_death": "فوری شکست",
   "school.drill.reflex": "پھرتی",
   "school.drill.long_words": "لمبے الفاظ",
@@ -241,8 +241,8 @@
   "school.desc.sudden_death": "پہلی غلطی تک لگاتار ٹائپ کریں۔",
   "school.desc.reflex": "اکیلے حروف چمکیں گے، غائب ہونے سے پہلے دبائیں۔",
   "school.desc.long_words": "یکساں رفتار سے مشکل لمبے الفاظ۔",
-  "school.desc.phrases": "پورے جملے، وقفوں سمیت۔",
-  "school.desc.boss_training": "بے عیب جملے، جوابات اور روبوتنک کا کوئز۔",
+  "school.desc.phrases": "پورے جملے، اسپیس سمیت۔",
+  "school.desc.boss_training": "بے عیب جملے، جوابات اور روبوٹنک کا کوئز۔",
   "school.desc.weak_keys": "ان کنجیوں کے الفاظ جن پر آپ زیادہ غلطی کرتے ہیں۔",
   "school.desc.final_exam": "سب کچھ ایک ساتھ۔ ہر مشق میں C ضروری ہے۔",
   "school.play.time": "وقت {time}",
@@ -253,9 +253,9 @@
   "school.play.ready": "تیار؟",
   "school.play.go": "شروع!",
   "school.play.wait": "انتظار کریں...",
-  "school.play.quiz_title": "روبوتنک کا کوئز",
+  "school.play.quiz_title": "روبوٹنک کا کوئز",
   "school.play.practice": "بغیر غلطی کے ٹائپ کریں",
-  "school.play.talk_back": "روبوتنک کہتا ہے... جواب دو!",
+  "school.play.talk_back": "روبوٹنک کہتا ہے... جواب ٹائپ کرو!",
   "school.result.header": "نتائج",
   "school.result.label.speed": "رفتار",
   "school.result.label.reaction": "ردِعمل",
@@ -286,13 +286,13 @@
   "tails.bottom_row": "{bottom} کے لیے انگلیاں نیچے موڑو۔",
   "tails.numbers": "اعداد سب سے اوپر والی قطار میں ہیں۔ ہاتھ پھیلاؤ!",
   "tails.capitals": "بڑے حروف کے لیے دوسرے ہاتھ سے Shift دباؤ!",
-  "tails.punctuation": "کوما اور علامات! اس بار سب ٹائپ کرنا ہے۔",
+  "tails.punctuation": "کوما، اپاسٹروفی اور چیخ پکار! اس بار سب ٹائپ کرنا ہے۔",
   "tails.ring_rush": "ساٹھ سیکنڈ۔ جتنے الفاظ ہو سکیں ٹائپ کرو!",
   "tails.sudden_death": "ایک غلطی اور کھیل ختم۔ دھیان سے، سونک!",
   "tails.reflex": "حروف چمکیں گے۔ تیزی سے دباؤ!",
   "tails.long_words": "بڑے الفاظ! یکساں رفتار برقرار رکھو۔",
   "tails.phrases": "پورے جملے۔ اسپیس مت بھولنا!",
-  "tails.boss_training": "روبوتنک کی تیاری: بے عیب جملے، جوابات اور اس کا کوئز!",
+  "tails.boss_training": "روبوٹنک کی تیاری: بے عیب جملے، جوابات اور اس کا احمقانہ کوئز!",
   "tails.weak_keys": "میں نے تمہاری ٹائپنگ دیکھی۔ کمزور کنجیوں کی مشق کرتے ہیں!",
   "tails.final_exam": "وقت آ گیا! جو کچھ سیکھا، سب ایک ساتھ۔",
   "tails.grade.a.0": "شاندار! تم اتنی ہی تیزی سے ٹائپ کرتے ہو جتنا دوڑتے ہو!",
@@ -314,12 +314,12 @@
   "tails.oops.1": "اگلے حرف پر نظر رکھو!",
   "tails.oops.2": "کوئی بات نہیں، آگے بڑھو!",
   "tails.round.won.0": "پکڑ لیا!",
-  "tails.round.won.1": "روبوتنک کو یہ پسند نہیں آئے گا!",
+  "tails.round.won.1": "روبوٹنک کو یہ پسند نہیں آئے گا!",
   "tails.round.won.2": "کامل!",
   "tails.round.lost.0": "وہ بچ نکلا! اگلا!",
   "tails.round.lost.1": "بہت سست! جاری رکھو!",
   "hud.score": "اسکور",
-  "hud.rings": "چھلے",
+  "hud.rings": "رِنگز",
   "hud.wpm": "ا/م",
   "hud.chain": "سلسلہ {chain}  x{mult}",
   "hud.perfect": "کامل {combo}",
@@ -339,8 +339,8 @@
   "hud.banner.section_fault": "حصے کی خرابی",
   "hud.banner.shield": "ڈھال!",
   "hud.banner.slow_motion": "سلو موشن!",
-  "hud.banner.invincible": "ناقابلِ شکست!",
-  "hud.banner.super_ring": "سپر رنگ!",
+  "hud.banner.invincible": "ناقابلِ تسخیر!",
+  "hud.banner.super_ring": "سپر رِنگ!",
   "hud.banner.extra_life": "اضافی جان!",
   "hud.banner.shield_lost": "ڈھال ٹوٹ گئی",
   "hud.banner.ouch": "آہ!",
@@ -348,11 +348,11 @@
   "hud.banner.game_over": "کھیل ختم",
   "hud.banner.trap": "یہ جال ہے!",
   "hud.banner.boss_defeated": "باس ہار گیا!",
-  "boss.fz.hit_pillar": "روبوتنک کے ستون پر وار کرو",
-  "hud.tally.title": "سونک نے مرحلہ جیت لیا",
+  "boss.fz.hit_pillar": "روبوٹنک کے ستون پر وار کرو",
+  "hud.tally.title": "سونک نے ایکٹ پار کر لیا",
   "hud.tally.speed_bonus": "رفتار بونس",
   "hud.tally.accuracy_bonus": "درستگی بونس",
-  "hud.tally.ring_bonus": "چھلے بونس",
+  "hud.tally.ring_bonus": "رِنگ بونس",
   "hud.tally.rescue_bonus": "بچاؤ بونس",
   "hud.tally.perfect_bonus": "کامل بونس",
   "hud.tally.best_perfect": "بہترین کامل",
@@ -371,8 +371,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e6dc15578cee712844cd528736d809a080f354aea3be0505747c4cf4817d9934",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -462,8 +462,8 @@
   },
   "@common.on": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06f466f4b33164f4102fdb0880359111dcba8d05f84665be15a7a156c078ec07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -490,8 +490,8 @@
   },
   "@common.wpm": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "281ff4d484f4b472fc53cc020bbe864a6454bc4dcf5a9e89125311c08e1681a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -546,15 +546,15 @@
   },
   "@toast.need_rom": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a8055db7925224008b11d3605b1651b7fb1c222ec049c36132b0c42194792d3e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.unsupported_mode": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1ad91ec0eb0eff865023a5c84a835bbe341bc756892febdc4574bbc294d5f25",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -595,8 +595,8 @@
   },
   "@keyboard.option_help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3fda9a0ee550ce492dcab149213ad1a5984b89decd03653c7065ed679b18e52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -896,8 +896,8 @@
   },
   "@title.tagline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a109f66be96bf1c723fa1060b17118cf59ab517fb75b6b0b10b76189298e4e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -910,8 +910,8 @@
   },
   "@menu.header.stats": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "733c5f7f49e9aa467163ffdb6efd4311e7d5f5bc880b72be6d128bcc0d79df3f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -987,15 +987,15 @@
   },
   "@menu.desc.boss_rush": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4a00ded1540691d7ed8feaccb16421917db547e90c7139f68c8e77377553afe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.desc.endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58f0dbd22ebc626417e73355b4f4cb525d7b2af77fc202a9dfec497fed086c9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1015,15 +1015,15 @@
   },
   "@menu.desc.options": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "598b9e04156472079c8db1e3ca9d1fcaf66f4e4a0595a148218c09d88922fc91",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.desc.quit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01f5c30217562243e4360469e76363de5ebaa0435bbc8b28f8ac3aa2af9d0b85",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1071,8 +1071,8 @@
   },
   "@story.status.cleared_emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bec1b699308924ed84f3da6f4134e23a3c40229dad57cc8e88b7cd59fcedc34",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1169,8 +1169,8 @@
   },
   "@actlist.header.difficulty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "89d94f49eee4f8d42350f9e8d6228874f2cfee7bbcf16e82f4c701db92d16da3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1204,8 +1204,8 @@
   },
   "@actlist.subtitle.boss_rush": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00ab43111d182b65926807756a79af77cbc34d468d34b4664030fb29a4037f05",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1225,8 +1225,8 @@
   },
   "@actlist.star_level": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c08f434398d824519a21a733d9a448537fe1abca16e05ecef926bc11acfbfbaf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1274,8 +1274,8 @@
   },
   "@options.row.difficulty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04256a5e847bcae46829040d7c3bdfd8826f342efe25ec8eb526cecd8882af9f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1337,8 +1337,8 @@
   },
   "@options.value.on_count": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2da7e9b25bb77803ae914f4c4d8da317e7e88b04e6ca72aca311929249e28e94",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1351,8 +1351,8 @@
   },
   "@options.desc.difficulty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7f901f267b33ff216d6b546edb089cde269c2a6ea27a94c7ffb25df2b6ecb524",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1365,8 +1365,8 @@
   },
   "@options.desc.tricky": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "080a10df22b9ca7b716d56a72b4dc25fba287bb45395b51a79bb9cf034bbfe45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1393,22 +1393,22 @@
   },
   "@options.desc.no_fail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ead467601cf69db2b87f8471a11554ae5c187452866cfc1e3fb99737c40b435e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@options.desc.slow_motion": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e21859a814b63496a4f0293551645e797f78b598e80c2d7d2493b308542dd3d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@options.desc.voice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fddc3dba9f1b0ab61047f221809ae1830d3b68d79f5c79b567cefccc29e047e7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1575,8 +1575,8 @@
   },
   "@results.head.endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f86b65449bb394a985ce3be702804d3ac17a3f34dbb988f2c9d36106e4c96b87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1596,8 +1596,8 @@
   },
   "@results.head.clear": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9864f3ffb9716b9b720849a2277e45ea41c8208b6ca33732082ab5cf9c6968c2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1694,8 +1694,8 @@
   },
   "@results.badge.star_level": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "143099f80c605bee222de9c77184afd6c38f0a68623f95a878eab530abece527",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1890,8 +1890,8 @@
   },
   "@school.drill.ring_rush": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72242b4955d30ef18e75df5e802ce33d2fdc5bc5dc5d88db814d3ca85f1744af",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2016,15 +2016,15 @@
   },
   "@school.desc.phrases": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6a0469b07f15b0caf3fa6e4519342dd805f1223610493b1d1091f94b225eb8a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@school.desc.boss_training": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "85def99ba8141cbb2a7e9f3ddeeab80ace1be3ce0fa99f535d97ed1d16f48f9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2100,8 +2100,8 @@
   },
   "@school.play.quiz_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "084bec4f40de70c2775b3c917b8a263392935e4d48636f4653a413e2762a188c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2114,8 +2114,8 @@
   },
   "@school.play.talk_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8d6bad8e41f3f7e8e09f85c37e3efbe03aeb737cc87814073460e13d84dba98",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2331,8 +2331,8 @@
   },
   "@tails.punctuation": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cfc907a9a855be4e3900d215fa89db55c66502c10d3c25d784de302bedfcfbb3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2373,8 +2373,8 @@
   },
   "@tails.boss_training": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "66dd77656808f1f4ef3f55de5837fae3dbda2d996804f73fcf73fa1efc540d77",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2527,8 +2527,8 @@
   },
   "@tails.round.won.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ea769f6cd6ae9760db45909057064c566998d351fed9ec02f3ecb48104033039",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2562,8 +2562,8 @@
   },
   "@hud.rings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "506278f3e3b30af12d1e6cab4fdcbbe3c9b3ff557606d2dee9489d113b48d883",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2702,15 +2702,15 @@
   },
   "@hud.banner.invincible": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "892527c93dd6038c0e8dcaf6ef87bab0e7814296cc53a148ad56b260285a62a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.banner.super_ring": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b84cbe88c25805d29f04f4796fd590582f3a4a9f42278eec6c37b6ff4893b11",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,15 +2765,15 @@
   },
   "@boss.fz.hit_pillar": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46957da56c45d38f5d2b90c6e3ecc9baa602ad11eff72816947182266a3fe13f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.tally.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "830f3270941920cbe167de2c06fbf0f0a16b9cf0a28d1e91010265158756bb58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2793,8 +2793,8 @@
   },
   "@hud.tally.ring_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "561fa74d32b9e9847f3a9304b21c71fbbd2a20c1891e093aa2e599159e5489b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

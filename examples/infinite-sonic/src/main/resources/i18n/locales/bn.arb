@@ -14,7 +14,7 @@
   "hud.speed_max": "গতি {speed}X  সর্বোচ্চ গতি",
   "hud.rings": "রিং {rings}",
   "hud.lives": "জীবন {lives}",
-  "hud.speed_up_in": "গতি বাড়বে {seconds} সে.",
+  "hud.speed_up_in": "{seconds} সে. পরে গতি বাড়বে",
   "hud.new_top_score": "নতুন শীর্ষ স্কোর!",
   "hud.ready": "প্রস্তুত",
   "hud.ready_hint": "শুরু করতে ডান বা লাফ",
@@ -27,8 +27,8 @@
   "menu.restart": "আবার শুরু",
   "menu.exit": "প্রস্থান",
   "board.zone_leaders": "জোন শীর্ষ তালিকা",
-  "board.top_ten": "শীর্ষ 10",
-  "board.top_ten_scores": "শীর্ষ 10 স্কোর",
+  "board.top_ten": "শীর্ষ ১০",
+  "board.top_ten_scores": "শীর্ষ ১০ স্কোর",
   "save.preserved": "লিডারবোর্ড অক্ষত; রেকর্ড মেমোরিতে আছে",
   "save.unavailable": "লিডারবোর্ড অনুপলব্ধ; রেকর্ড মেমোরিতে আছে",
   "save.retrying": "লিডারবোর্ড সেভ হয়নি; আবার চেষ্টা চলছে",
@@ -97,8 +97,8 @@
   },
   "@hud.speed_up_in": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1ff80f8c7f1ceb64ab3f8910d96d407b8394253b7111b00e032bfe0a3024ab8c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -188,15 +188,15 @@
   },
   "@board.top_ten": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9b37565378d21a8829d800d34f27d6d7c70505f9eb921241e817683a8aa515b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@board.top_ten_scores": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f14fa842123b1f06893b06dc2a2ad27bba83e171f5dc578b9982a5ad85d8fbb9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

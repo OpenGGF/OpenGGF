@@ -3,10 +3,9 @@ package tractor;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
-import com.openggf.mods.ui.CompactFont;
-import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.SceneMenuChrome;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.openggf.mods.ui.MenuTheme.*;
@@ -14,9 +13,13 @@ import static tractor.TractorScene.HIT;
 
 /** Screen-space menus and pit work. The tractor itself goes through the player's world draw. */
 final class Workshop {
+    /** Pixels a row label of the shed and a part's name can take. */
+    static final int LABEL = 58, PART = 132;
+    private static final int LINE = 16;
     private final String[] rows = {"shed.zone", "shed.act", "shed.route", "shed.parts"};
     private final String[] tourMenu = {"pause.resume", "pause.restart", "pause.skip", "pause.exit"};
     private final String[] actMenu = {"pause.resume", "pause.restart", "pause.exit"};
+    private final String[] words = {"hud.nitro", "hud.release", "hud.ready", "hud.maximum", "hud.call"};
     private final ModMessages messages;
     private final Farmyard yard = new Farmyard();
     private final Marquee marquee = new Marquee();
@@ -38,8 +41,11 @@ final class Workshop {
         }
         String prompt = keys.yes.isEmpty() ? messages.text("title.start")
                 : messages.text("title.press", Map.of("key", keys.yes));
-        CompactFont.shadowed(c, prompt, mid - CompactFont.width(prompt, 2) / 2, 199, 2,
-                tick / 32 % 2 == 0 ? GOLD : TEXT, 0xff932849);
+        var sign = Lettering.sign(c, prompt);
+        int scale = sign.height() > 13 || sign.width() * 2 + 2 * MARGIN > c.width() ? 1 : 2;
+        int left = mid - sign.width() * scale / 2, top = 206 - 7 * scale / 2;
+        sign.draw(c, left + scale, top + scale, scale, 0xff932849);
+        sign.draw(c, left, top, scale, tick / 32 % 2 == 0 ? GOLD : TEXT);
     }
 
     void shed(SceneCanvas c, Controls keys, Itinerary tour, Tractor tractor, Crew crew, int tick, boolean saved) {
@@ -60,9 +66,9 @@ final class Workshop {
             if (tick / 120 % 7 < 6) crew.visit(c, tick % 120, w / 2, 76, 1);
             c.unclip();
         }
-        String count = tour.stops() == 1 ? messages.text("shed.one")
-                : messages.text("shed.total", Map.of("count", tour.stops()));
-        CompactFont.draw(c, count, w - MARGIN - CompactFont.width(count, 1), 10, 1, CYAN);
+        var count = Lettering.sign(c, tour.stops() == 1 ? messages.text("shed.one")
+                : messages.text("shed.total", Map.of("count", tour.stops())));
+        count.draw(c, w - MARGIN - count.width(), 10, CYAN);
         String[] values = {messages.text(field.area()), field.entry(messages), messages.text(tour.mode.labelKey),
                 messages.text(tour.manual ? "shed.manual" : "shed.auto")};
         int x = Math.max(MARGIN + 3, (w - 360) / 2), width = w - 2 * x;
@@ -76,14 +82,14 @@ final class Workshop {
                     SceneMenuChrome.arrow(c, x + width - 12, y + 4, 1);
                 }
             }
-            NameFont.draw(c, NameFont.fit(messages.text(rows[i]), 58), x + 9, y + 1, selected ? GOLD : MUTED);
+            Lettering.line(c, messages.text(rows[i])).fit(c, LABEL).draw(c, x + 9, y + 4, selected ? GOLD : MUTED);
             int available = width - 82 - (i == 0 ? 50 : 15);
-            NameFont.draw(c, NameFont.fit(values[i], available), x + 82, y + 1, selected ? GOLD : TEXT);
+            Lettering.line(c, values[i]).fit(c, available).draw(c, x + 82, y + 4, selected ? GOLD : TEXT);
             if (i == 0) {
-                String label = messages.text("badge." + field.game().code);
+                var label = Lettering.sign(c, messages.text("badge." + field.game().code));
                 int bx = x + width - 34;
                 c.fill(bx - 14, y + 1, 28, 13, INK);
-                CompactFont.draw(c, label, bx - CompactFont.width(label, 1) / 2, y + 4, 1, CYAN);
+                label.draw(c, bx - label.width() / 2, y + 4, CYAN);
             }
         }
         String tip = tractor == null ? "shed.media" : tour.saveFailed ? "shed.save_failed"
@@ -98,17 +104,18 @@ final class Workshop {
     }
 
     void resume(SceneCanvas c, Controls keys, Itinerary tour, Itinerary.Bookmark bookmark, boolean resume) {
-        int x = c.width() / 2 - 140;
-        panel(c, x, 53, 280, 117);
-        centre(c, messages.text("resume.title"), 61, GOLD);
-        centre(c, messages.text("resume.stops", Map.of("visited", bookmark.visited(), "total", tour.stops())),
-                78, MUTED);
-        SceneMenuChrome.focus(c, x + 8, resume ? 101 : 134, 264, 24);
         String last = tour.fields.get(bookmark.position()).name(messages);
-        centre(c, NameFont.fit(messages.text("resume.continue", Map.of("field", last)), 258), 106,
-                resume ? GOLD : TEXT);
-        centre(c, NameFont.fit(messages.text("resume.new", Map.of("field", tour.current().name(messages))), 258),
-                139, resume ? TEXT : GOLD);
+        var older = Lettering.lines(c, messages.text("resume.continue", Map.of("field", last)), 258);
+        var newer = Lettering.lines(c, messages.text("resume.new", Map.of("field", tour.current().name(messages))), 258);
+        int x = c.width() / 2 - 140, y = 53 - (extra(older) + extra(newer)) / 2;
+        panel(c, x, y, 280, 117 + extra(older) + extra(newer));
+        centre(c, messages.text("resume.title"), y + 8, GOLD);
+        centre(c, messages.text("resume.stops", Map.of("visited", bookmark.visited(), "total", tour.stops())),
+                y + 25, MUTED);
+        int second = y + 86 + extra(older);
+        SceneMenuChrome.focus(c, x + 8, resume ? y + 48 : second - 5, 264, 24 + extra(resume ? older : newer));
+        centre(c, older, y + 53, resume ? GOLD : TEXT);
+        centre(c, newer, second, resume ? TEXT : GOLD);
         SceneMenuChrome.footer(c, keys.hints(messages, false, "action.drive", "action.back"));
     }
 
@@ -119,8 +126,9 @@ final class Workshop {
         if (run.paused) {
             String[] actions = tour.stops() > 1 ? tourMenu : actMenu;
             int x = c.width() / 2 - 114;
-            panel(c, x, 42, 228, 136);
-            centre(c, NameFont.fit(tour.current().name(messages), 216), 50, GOLD);
+            var name = Lettering.lines(c, tour.current().name(messages), 216);
+            panel(c, x, 42 - extra(name), 228, 136 + extra(name));
+            centre(c, name, 50 - extra(name), GOLD);
             centre(c, messages.text("pause.status", Map.of("stop", tour.visited + 1, "total", tour.stops(),
                     "clears", tour.clears)), 65, MUTED);
             for (int i = 0; i < actions.length; i++) {
@@ -133,32 +141,7 @@ final class Workshop {
         } else if (g.choosing()) {
             choose(c, keys, g, run.tractor, run.screenY(c) >= c.height() / 2);
         } else {
-            int x = c.width() - 91;
-            c.fill(x, 8, 83, 31, 0xd0040e31);
-            CompactFont.draw(c, messages.text("hud.level", Map.of("level", g.level())), x + 4, 11, 1, GOLD);
-            String goal = g.installed() >= g.parts.size() ? messages.text("hud.maximum")
-                    : g.waiting() ? messages.text("hud.ready")
-                    : messages.text("hud.progress", Map.of("rings", g.collected(),
-                            "goal", g.parts.get(g.installed()).cost()));
-            CompactFont.draw(c, goal, x + 79 - CompactFont.width(goal, 1), 11, 1, TEXT);
-            c.fill(x + 4, 21, 75, 2, FOCUS_FILL);
-            int progress = g.progress(75);
-            if (progress > 0) c.fill(x + 4, 21, progress, 2, GOLD);
-            tank(c, x + 4, keys, g.nitro);
-            int y = 41;
-            if (g.spares() != 0) {
-                ribbon(c, messages.text("hud.spares", Map.of("count", g.spares())), y, CYAN);
-                y += 15;
-            }
-            if (g.visiting()) {
-                String item = g.time() < Garage.FIT ? "hud.call"
-                        : g.time() < Garage.THUMBS ? "hud.upgrade" : "part." + g.part().key(g.cover());
-                ribbon(c, messages.text(item), y, g.time() < Garage.FIT ? TEXT : GOLD);
-                y += 15;
-            }
-            if (g.circleBonus() > 0) {
-                ribbon(c, messages.text("hud.circle", Map.of("bonus", g.circleBonus())), y, CYAN);
-            }
+            gauge(c, keys, g);
         }
     }
 
@@ -166,23 +149,63 @@ final class Workshop {
         return messages.text("shed.nitro", Map.of("key", keys.boostLabel));
     }
 
-    private void tank(SceneCanvas c, int x, Controls keys, Nitro tank) {
-        int colour = tank.active() ? GOLD : tank.lift() ? RED : CYAN;
-        String label = messages.text(tank.lift() ? "hud.release" : "hud.nitro");
-        CompactFont.draw(c, label, x, 25, 1, colour);
-        int keyWidth = CompactFont.width(keys.boostLabel, 1);
-        c.fill(x + 71 - keyWidth, 24, keyWidth + 4, 9, colour);
-        CompactFont.draw(c, keys.boostLabel, x + 73 - keyWidth, 25, 1, INK);
-        c.fill(x, 34, 75, 2, FOCUS_FILL);
-        int fill = tank.fuel() * 75 / Nitro.CAPACITY;
-        if (fill > 0) c.fill(x, 34, fill, 2, colour);
-        for (int i = 1; i < 5; i++) c.fill(x + 15 * i - 1, 34, 1, 2, INK);
+    private void gauge(SceneCanvas c, Controls keys, Garage g) {
+        // A language may need taller or longer words than the signwriter's, the same in every state.
+        int extra = 0;
+        for (String word : words) extra = Math.max(extra, sign(c, word).height() - 9);
+        int top = Lettering.sign(c, messages.text("hud.level", Map.of("level", g.parts.size() + 1))).width()
+                + Math.max(sign(c, "hud.maximum").width(), sign(c, "hud.ready").width());
+        int bottom = Lettering.sign(c, keys.boostLabel).width() + 4
+                + Math.max(sign(c, "hud.nitro").width(), sign(c, "hud.release").width());
+        int room = Math.max(75, Math.max(top, bottom) + 4);
+        int x = c.width() - 16 - room, drop = extra / 2;
+        c.fill(x, 8, room + 8, 31 + 2 * extra, 0xd0040e31);
+        Lettering.sign(c, messages.text("hud.level", Map.of("level", g.level()))).draw(c, x + 4, 11 + drop, GOLD);
+        var goal = g.installed() >= g.parts.size() ? sign(c, "hud.maximum") : g.waiting() ? sign(c, "hud.ready")
+                : Lettering.sign(c, messages.text("hud.progress", Map.of("rings", g.collected(),
+                        "goal", g.parts.get(g.installed()).cost())));
+        goal.draw(c, x + 4 + room - goal.width(), 11 + drop, TEXT);
+        c.fill(x + 4, 21 + extra, room, 2, FOCUS_FILL);
+        int progress = g.progress(room);
+        if (progress > 0) c.fill(x + 4, 21 + extra, progress, 2, GOLD);
+        tank(c, x + 4, 25 + extra + drop, room, 34 + 2 * extra, keys, g.nitro);
+        int y = 41 + 2 * extra;
+        if (g.spares() != 0) {
+            ribbon(c, messages.text("hud.spares", Map.of("count", g.spares())), y, extra, CYAN);
+            y += 15 + extra;
+        }
+        if (g.visiting()) {
+            String item = g.time() < Garage.FIT ? "hud.call"
+                    : g.time() < Garage.THUMBS ? "hud.upgrade" : "part." + g.part().key(g.cover());
+            ribbon(c, messages.text(item), y, extra, g.time() < Garage.FIT ? TEXT : GOLD);
+            y += 15 + extra;
+        }
+        if (g.circleBonus() > 0) {
+            ribbon(c, messages.text("hud.circle", Map.of("bonus", g.circleBonus())), y, extra, CYAN);
+        }
     }
 
-    private static void ribbon(SceneCanvas c, String text, int y, int colour) {
-        int width = CompactFont.width(text, 1) + 10;
-        c.fill(c.width() - width - 8, y, width, 13, 0xe0051136);
-        CompactFont.draw(c, text, c.width() - width - 3, y + 3, 1, colour);
+    private void tank(SceneCanvas c, int x, int y, int room, int bar, Controls keys, Nitro tank) {
+        int colour = tank.active() ? GOLD : tank.lift() ? RED : CYAN;
+        sign(c, tank.lift() ? "hud.release" : "hud.nitro").draw(c, x, y, colour);
+        var key = Lettering.sign(c, keys.boostLabel);
+        c.fill(x + room - 4 - key.width(), y - 1, key.width() + 4, 9, colour);
+        key.draw(c, x + room - 2 - key.width(), y, INK);
+        c.fill(x, bar, room, 2, FOCUS_FILL);
+        int fill = tank.fuel() * room / Nitro.CAPACITY;
+        if (fill > 0) c.fill(x, bar, fill, 2, colour);
+        for (int i = 1; i < 5; i++) c.fill(x + room * i / 5 - 1, bar, 1, 2, INK);
+    }
+
+    private Lettering sign(SceneCanvas c, String id) {
+        return Lettering.sign(c, messages.text(id));
+    }
+
+    private static void ribbon(SceneCanvas c, String text, int y, int extra, int colour) {
+        var sign = Lettering.sign(c, text);
+        int width = sign.width() + 10;
+        c.fill(c.width() - width - 8, y, width, 13 + extra, 0xe0051136);
+        sign.draw(c, c.width() - width - 3, y + 3 + extra / 2, colour);
     }
 
     private void choose(SceneCanvas c, Controls keys, Garage g, Tractor tractor, boolean above) {
@@ -195,10 +218,9 @@ final class Workshop {
             int left = x + 8 + 142 * i;
             if (g.cover() == cover) SceneMenuChrome.focus(c, left, y + 21, 138, 60);
             c.draw(tractor.part(g.slot(), cover), left + 69, y + 34, SceneDraw.plain());
-            centredAt(c, NameFont.fit(messages.text("part." + g.part().key(cover)), 132),
-                    left + 69, y + 46, g.cover() == cover ? GOLD : TEXT);
-            centredAt(c, NameFont.fit(messages.text(cover ? "parts.shield" : "parts.harvest"), 132),
-                    left + 69, y + 63, CYAN);
+            centre(c, messages.text("part." + g.part().key(cover)), left + 69, PART, y + 46,
+                    g.cover() == cover ? GOLD : TEXT);
+            centre(c, messages.text(cover ? "parts.shield" : "parts.harvest"), left + 69, PART, y + 63, CYAN);
         }
         SceneMenuChrome.footer(c, keys.hints(messages, true, "action.fit", null));
     }
@@ -226,7 +248,8 @@ final class Workshop {
             choose(c, keys, run.garage, run.tractor, false);
             return;
         }
-        centre(c, messages.text("inspection.cleared", Map.of("field", tour.current().name(messages))), 155, GOLD);
+        centre(c, messages.text("inspection.cleared", Map.of("field", tour.current().name(messages))),
+                c.width() / 2, c.width() - MARGIN, 155, GOLD);
         var g = run.garage;
         String verdict = g.visiting() ? "inspection.finish" : t < 0 ? "inspection.warning"
                 : run.scrap.count() != 0 ? "verdict.spikes"
@@ -234,14 +257,14 @@ final class Workshop {
         centre(c, messages.text(verdict), 173, TEXT);
         if (t >= 0) {
             int scale = t < 3 ? 4 : t < 6 ? 3 : 2;
-            String stamp = messages.text("inspection.failed");
-            while (scale > 1 && CompactFont.width(stamp, scale) + 12 > c.width()) scale--;
-            int w = CompactFont.width(stamp, scale);
-            int sx = c.width() / 2 - w / 2, sy = 46 + shake;
-            c.fill(sx - 6, sy - 5, w + 12, 7 * scale + 10, 0xff941634);
-            c.fill(sx - 4, sy - 3, w + 8, 1, TEXT);
-            c.fill(sx - 4, sy + 7 * scale + 2, w + 8, 1, TEXT);
-            CompactFont.draw(c, stamp, sx, sy, scale, TEXT);
+            var stamp = Lettering.sign(c, messages.text("inspection.failed"));
+            while (scale > 1 && (stamp.width() * scale + 12 > c.width() || stamp.height() * scale > 70)) scale--;
+            int w = stamp.width() * scale, h = stamp.height() * scale + 10;
+            int sx = c.width() / 2 - w / 2, sy = Math.max(HEADER_H, 41 - stamp.above() * scale) + shake;
+            c.fill(sx - 6, sy, w + 12, h, 0xff941634);
+            c.fill(sx - 4, sy + 2, w + 8, 1, TEXT);
+            c.fill(sx - 4, sy + h - 3, w + 8, 1, TEXT);
+            stamp.draw(c, sx, sy + 5 + stamp.above() * scale, scale, TEXT);
             centre(c, messages.text("inspection.reset"), 188, RED);
         }
         SceneMenuChrome.footer(c, keys.hints(messages, false, t >= 36 ? "action.continue" : null, "action.shed"));
@@ -257,9 +280,11 @@ final class Workshop {
             centre(c, messages.text("report.wrecks", Map.of("count", tour.clears)), 156, CYAN);
             SceneMenuChrome.footer(c, keys.hints(messages, false, "action.shed", null));
         } else if (page == TractorScene.Page.FAILED) {
-            centre(c, messages.text("report.failed", Map.of("field", tour.current().name(messages))), 117, RED);
-            centre(c, messages.text("report.check"), 139, TEXT);
-            if (tour.stops() > 1) centre(c, messages.text("report.skip"), 161, CYAN);
+            var failure = Lettering.lines(c, messages.text("report.failed",
+                    Map.of("field", tour.current().name(messages))), c.width() - 2 * MARGIN);
+            centre(c, failure, 117, RED);
+            centre(c, messages.text("report.check"), 139 + extra(failure), TEXT);
+            if (tour.stops() > 1) centre(c, messages.text("report.skip"), 161 + extra(failure), CYAN);
             SceneMenuChrome.footer(c, keys.hints(messages, false, "action.retry", "action.shed"));
         } else {
             centre(c, messages.text("report.next"), 118, GOLD);
@@ -275,10 +300,23 @@ final class Workshop {
     }
 
     private static void centre(SceneCanvas c, String text, int y, int colour) {
-        centredAt(c, NameFont.fit(text, c.width() - 16), c.width() / 2, y, colour);
+        centre(c, text, c.width() / 2, c.width() - 2 * MARGIN, y, colour);
     }
 
-    private static void centredAt(SceneCanvas c, String text, int mid, int y, int colour) {
-        NameFont.draw(c, text, mid - NameFont.width(text) / 2, y, colour);
+    private static void centre(SceneCanvas c, List<Lettering> lines, int y, int colour) {
+        for (int i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            line.draw(c, (c.width() - line.width()) / 2, y + 3 + i * LINE, colour);
+        }
+    }
+
+    /** Rows a text takes below its first line. */
+    private static int extra(List<Lettering> lines) {
+        return (lines.size() - 1) * LINE;
+    }
+
+    private static void centre(SceneCanvas c, String text, int mid, int room, int y, int colour) {
+        var line = Lettering.line(c, text).fit(c, room);
+        line.draw(c, mid - line.width() / 2, y + 3, colour);
     }
 }

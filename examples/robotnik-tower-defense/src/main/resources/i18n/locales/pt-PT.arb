@@ -23,24 +23,24 @@
   "door.hq": "QG DO MAL",
   "slogan.union": "GREVE",
   "slogan.pay": "PAGA!",
-  "defense.0.name": "CANHÃO SNALE",
+  "defense.0.name": "SNALE BLASTER",
   "defense.1.name": "MORTEIRO MACACO",
   "defense.2.name": "BUGGERNAUT",
-  "defense.3.name": "TURBO ESPINHO",
+  "defense.3.name": "TURBO SPIKER",
   "defense.4.name": "ORBINAUT",
   "defense.5.name": "EGG ROBO",
   "defense.0.short": "CANHÃO",
   "defense.1.short": "MORTEIRO",
   "defense.2.short": "ANTIAÉR.",
-  "defense.3.short": "ESPINHO",
+  "defense.3.short": "SPIKER",
   "defense.4.short": "ÓRBITA",
   "defense.5.short": "EGG ROBO",
   "defense.0.desc": "TIRO DIRETO BARATO. SOLO + AR.",
   "defense.1.desc": "DANO EM ÁREA NO SOLO. DISPERSA GRUPOS.",
   "defense.2.desc": "ANTIAÉREO RÁPIDO. IGNORA SOLO.",
   "defense.3.desc": "TIROS PERFURANTES. VENCEM ESCUDOS.",
-  "defense.4.desc": "DANO EM ÁREA + ABREVELA. CURTO ALCANCE.",
-  "defense.5.desc": "LONGO ALCANCE. ATINGE ATÉ 3 ALVOS.",
+  "defense.4.desc": "DANO EM ÁREA + LENTIDÃO. CURTO ALCANCE.",
+  "defense.5.desc": "LONGO ALCANCE. ATINGE 3 ALVOS EM CADEIA.",
   "wave.1.name": "O PIQUETE",
   "wave.2.name": "ENTREGA EXPRESSA",
   "wave.3.name": "EQUIPAMENTO DE SEGURANÇA",
@@ -50,21 +50,21 @@
   "wave.7.name": "DESLIGUEM AS MÁQUINAS",
   "wave.8.name": "ESQUADRÃO VOADOR",
   "wave.9.name": "FILEIRAS FECHADAS",
-  "wave.10.name": "SEM HORAS EXTRAS",
+  "wave.10.name": "HORAS EXTRA RECUSADAS",
   "wave.11.name": "AÇÃO COORDENADA",
   "wave.12.name": "ENTREGA ESPECIAL",
   "wave.13.name": "OCUPAÇÃO À PORTA",
-  "wave.14.name": "AMANHÃ TODOS FORA",
+  "wave.14.name": "AMANHÃ PARAMOS TODOS",
   "wave.15.name": "A GREVE GERAL",
   "wave.1.tip": "GREVISTAS: COMEÇA COM TIRO DIRETO.",
   "wave.2.tip": "ESTAFETAS SÃO RÁPIDOS. ABRANDA-OS.",
   "wave.3.tip": "ESCUDOS: TIROS PERFURANTES IGNORAM ARMADURA.",
-  "wave.4.tip": "VOADORES: BASES ALTAS + ANTIAÉREO.",
+  "wave.4.tip": "VOADORES: LOCAIS ALTOS + ANTIAÉREO.",
   "wave.5.tip": "MISTURA DEFESAS. VIGIA AMBAS AS ROTAS.",
   "wave.6.tip": "LÍDERES ACELERAM OS COLEGAS PRÓXIMOS.",
   "wave.7.tip": "SABOTADORES ENCRAVAM MÁQUINAS AO PASSAR.",
-  "wave.8.tip": "VOADORES: BASES ALTAS + ANTIAÉREO.",
-  "wave.9.tip": "LINHAS DE ESCUDO: ESPINHOS + MORTEIROS.",
+  "wave.8.tip": "VOADORES: LOCAIS ALTOS + ANTIAÉREO.",
+  "wave.9.tip": "LINHAS DE ESCUDO: SPIKERS + MORTEIROS.",
   "wave.10.tip": "MISTURA DEFESAS. VIGIA AMBAS AS ROTAS.",
   "wave.11.tip": "MISTURA DEFESAS. VIGIA AMBAS AS ROTAS.",
   "wave.12.tip": "MISTURA DEFESAS. VIGIA AMBAS AS ROTAS.",
@@ -88,10 +88,10 @@
   "action.bomb_ready": "[F] BOMBA PRONTA",
   "action.bomb_cooldown": "[F] BOMBA {seconds}S",
   "msg.pick_empty_site": "ESCOLHE UM LOCAL VAZIO. A / ENTER ABRE A LOJA.",
-  "msg.built.0": "CANHÃO SNALE CONSTRUÍDO",
+  "msg.built.0": "SNALE BLASTER CONSTRUÍDO",
   "msg.built.1": "MORTEIRO MACACO CONSTRUÍDO",
   "msg.built.2": "BUGGERNAUT CONSTRUÍDO",
-  "msg.built.3": "TURBO ESPINHO CONSTRUÍDO",
+  "msg.built.3": "TURBO SPIKER CONSTRUÍDO",
   "msg.built.4": "ORBINAUT CONSTRUÍDO",
   "msg.built.5": "EGG ROBO CONSTRUÍDO",
   "msg.site_occupied": "LOCAL OCUPADO. ESCOLHE UM LOCAL VAZIO.",
@@ -107,7 +107,7 @@
   "msg.bomb_fired": "BOMBA DE EMERGÊNCIA!",
   "msg.bomb_rules": "BOMBA: DURANTE UMA ONDA, QUANDO RECARREGADA.",
   "save.preserved_visit": "RECORDES PRESERVADOS / APENAS NESTA VISITA",
-  "save.retrying": "RECORDES NÃO GUARDADOS - A TENTAR",
+  "save.retrying": "RECORDES NÃO GUARDADOS - A TENTAR DE NOVO",
   "help.rules.heading": "DEFENDER A TUA BASE DO MAL",
   "help.machines.heading": "CONHECE AS TUAS MÁQUINAS",
   "help.rule.1": "SOBREVIVE A 15 ONDAS. MANTÉM A PORTA ACIMA DE ZERO.",
@@ -266,8 +266,8 @@
   },
   "@defense.0.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99759da9446ecad29011bd1455999cfe687e1606c923513f146b5549252c1472",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -287,8 +287,8 @@
   },
   "@defense.3.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2b44418d12526fc2841ba375c02701d1b175ec3411f99c26e9e27365a3c16d13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -329,8 +329,8 @@
   },
   "@defense.3.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4669b10af5125502346ad7d5c0f2ee6e4bf4d3b19ed3c28d446341c3159208be",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -378,15 +378,15 @@
   },
   "@defense.4.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f24f7608cb5f6df046ded7ce47bbdcd92e02e1c5ffabf33803f8c86ef708dd45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@defense.5.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a79d1828aa357beeab0811ebaa2307cd7fe488d77ea9da38942786fba77a152c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -455,8 +455,8 @@
   },
   "@wave.10.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1173da1c39e6607523dee9000be5d30a6d3a4d125bcffcf47737a01d18adb4b0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -483,8 +483,8 @@
   },
   "@wave.14.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6c3da550e84707b11f1ccad799eeedd18491591bf018c0e73d3e1bb10a89849",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -518,8 +518,8 @@
   },
   "@wave.4.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "55ee45f72e514c0c69ca15f70d93625c80a789c2b2c97b82f2b4231d393a6ce5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -546,15 +546,15 @@
   },
   "@wave.8.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcea5fd5122448f3dc87de1f2ba0d916c31b288cf42d59c3af86c1a21fb15fe6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.9.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d21ac39815fa3e5268c33b77505d57b77e17651501503553d788005c2a28b895",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -721,8 +721,8 @@
   },
   "@msg.built.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0b666c9b99189826e1a3662f28f0f394791e92cbfa55769cb1e8c5b676828419",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -742,8 +742,8 @@
   },
   "@msg.built.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f91f96f9247f66305c1f4cba7d64e378bfc06b5dc7e4f4706a599e7d8b9ba2e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -854,8 +854,8 @@
   },
   "@save.retrying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af31e20fae9f20a5658a137a30c7a03442edd78f126c5b953c2c9355a3083325",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Asalto de jefes",
-  "mod.description": "Enfréntate a los jefes de Sonic 1, Sonic 2 y Sonic 3 & Knuckles en una sola carrera. Se abre desde Extras > Asalto de jefes.",
+  "mod.description": "Enfréntate a los jefes de Sonic 1, Sonic 2 y Sonic 3 & Knuckles en una sola partida. Se abre desde Extras > Asalto de jefes.",
   "mod.title_entry": "Asalto de jefes",
   "common.fights_count": "{count, plural, one {# combate} other {# combates}}",
   "menu.title": "ASALTO DE JEFES",
@@ -17,9 +17,9 @@
   "menu.row.life_loss": "Al perder vida",
   "menu.row.character": "Personaje",
   "menu.row.pit_stops": "Paradas",
-  "menu.row.rest_stop_supplies": "Suministros de parada",
+  "menu.row.rest_stop_supplies": "Suministros en las paradas",
   "menu.row.carry_final": "Llevar al jefe final",
-  "menu.row.start_run": "Iniciar carrera",
+  "menu.row.start_run": "Iniciar partida",
   "menu.value.custom": "Personalizado",
   "menu.value.custom_save_failed": "Personal. (error al guardar)",
   "menu.value.none": "Ninguna",
@@ -36,7 +36,7 @@
   "settings.supplies.restock": "Reponer",
   "settings.supplies.shared_stock": "Reserva compartida",
   "settings.life_loss.retry_boss": "Reintentar jefe",
-  "settings.life_loss.restart_run": "Reiniciar carrera",
+  "settings.life_loss.restart_run": "Reiniciar partida",
   "picker.title": "RUTA PERSONALIZADA",
   "picker.summary_empty": "{character}  VACÍA",
   "picker.summary_fights": "{character}  {count, plural, one {# COMBATE} other {# COMBATES}}",
@@ -45,7 +45,7 @@
   "picker.empty_route": "Añade jefes a la izquierda para crear una ruta.",
   "picker.detail.moving": "Moviendo {boss}: Arriba/Abajo para ordenar, {confirm} para colocar",
   "picker.detail.remove": "Quitar a {boss} de la ruta",
-  "picker.detail.start": "Iniciar carrera personalizada ({count, plural, one {# combate} other {# combates}})",
+  "picker.detail.start": "Iniciar partida personalizada ({count, plural, one {# combate} other {# combates}})",
   "picker.unit.single": "{game}: {names}",
   "picker.unit.final": "{game}: {names} – final",
   "picker.unit.final_rings": "{game}: {names} – final ({rings}+ anillos)",
@@ -92,8 +92,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "758968c36348533d6b854fa1c1ef3baedea5ac03597fb28f7bf53f31e5a79488",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -169,8 +169,8 @@
   },
   "@menu.row.rest_stop_supplies": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7267c5bf77285fdc95c2a967b9cbfd8f73703ef3c5977774b2d0a5ca729c5c0d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -183,8 +183,8 @@
   },
   "@menu.row.start_run": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00f6c5f71c549c246bac7a68421cc096c25e632544faa848c435c590def55ca6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -302,8 +302,8 @@
   },
   "@settings.life_loss.restart_run": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9769a6b3903c928435482870c59c475cf1ceb7ff38f68440a6c87e42e663c71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -365,8 +365,8 @@
   },
   "@picker.detail.start": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d0549c14e8c8b8ef0bc630b851de5f9d1328989a50686c00449942d3c261e4c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

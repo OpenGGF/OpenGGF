@@ -5,7 +5,7 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "面向《索尼克 2》的彈跳驅動倖存者肉鴿模式。在從各關截取的封閉競技場中迎戰帶血量的區域機械敵人潮，連鎖踩踏積攢連擊傷害與狂熱，升級解鎖彈跳武器與增益，用寶箱進化滿級武器，挺過區域事件、守衛小隊與各關頭目直搗死亡蛋。將金環存入銀行購買永久強化，完成里程碑解鎖新升級，開啟蛋頭規則獲取更高收益，支援 5 分鐘、10 分鐘與無盡模式。",
+  "mod.description": "為《索尼克 2》打造的彈跳驅動倖存者 Roguelike 模式。在從各關截取的封閉競技場中迎戰帶血量的區域機械敵人潮，連鎖踩踏積攢連擊傷害與狂熱，升級解鎖彈跳武器與增益，用寶箱進化滿級武器，挺過區域事件、守衛小隊與各關頭目直搗死亡蛋。將金環存入銀行購買永久強化，完成里程碑解鎖新升級，開啟蛋頭規則獲取更高收益，支援 5 分鐘、10 分鐘與無盡模式。",
   "title.start_zone": "起點：{zone}",
   "title.bank_emeralds": "金環庫 {bank}   翡翠 {emeralds}/7",
   "title.bank_emeralds_levels": "金環庫 {bank}   翡翠 {emeralds}/7   +{levels} 級",
@@ -156,7 +156,7 @@
   "rule.3.name": "堅硬外殼",
   "rule.3.effect": "機械敵人與頭目更加耐打",
   "rule.4.name": "禁用磁鐵",
-  "rule.4.effect": "僅監視器可吸取金環",
+  "rule.4.effect": "僅道具箱可吸取金環",
   "rule.5.name": "脆弱金環",
   "rule.5.effect": "掉落的金環不會散落",
   "tab.0": "記錄",
@@ -290,8 +290,8 @@
   "evo.11.effect": "無敵三連震盪波",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dcb6075195f8d8668ef7ed0862b2d9139be35fdcd2846dea47d8d074bb7a8295",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1347,8 +1347,8 @@
   },
   "@rule.4.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7d422cf4dcc7d6f360dd311cd222f35510d47248c1f4323a0e86c50907f2fab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

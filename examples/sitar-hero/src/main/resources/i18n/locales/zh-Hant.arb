@@ -33,7 +33,7 @@
   "title.item.settings": "設定",
   "title.item.stock_sonic": "原版 Sonic",
   "title.hint.career": "巡演每款已安裝遊戲；通關主線曲目開啟下一站",
-  "title.hint.quick_play": "任選曲目與聲部；保存最高分與星級",
+  "title.hint.quick_play": "任選曲目與聲部；儲存最高分與星級",
   "title.hint.practice": "不會失敗也不計紀錄：照自己的節奏練習曲目",
   "title.hint.local_coop": "雙人同台合奏；只有雙方都耗盡才會失敗",
   "title.hint.local_duel": "雙人同台競技；分數更高者勝出",
@@ -126,7 +126,7 @@
   "hud.streak_best": "連擊 {streak} / 最高 {best}",
   "hud.streak_two_player": "P1 連擊 {p1} / P2 連擊 {p2}",
   "hud.player_score_mult": "分數 {score}  X{mult}",
-  "hud.keys_practice": "練習 / 不保存紀錄 / ESC：暫停",
+  "hud.keys_practice": "練習 / 不儲存紀錄 / ESC：暫停",
   "hud.keys_two_drums": "P1: ASDF + SPACE / P2: JKL; + P / ESC：暫停",
   "hud.keys_two_frets": "P1: ASDFG / P2: JKL;' / ESC：暫停",
   "hud.keys_solo": "ESC / START：暫停 / 星光能量使分數翻倍",
@@ -166,8 +166,8 @@
   "results.great_show": "精彩演出！",
   "results.save_preserved": "已保留原存檔 / 進度僅存於記憶體",
   "results.save_failed": "儲存失敗 / 紀錄保留於記憶體",
-  "results.demo_unsaved": "示範 / 不保存紀錄",
-  "results.record_saved": "紀錄已保存 / {clears, plural, other {已通關 # 首}}",
+  "results.demo_unsaved": "示範 / 不儲存紀錄",
+  "results.record_saved": "紀錄已儲存 / {clears, plural, other {已通關 # 首}}",
   "results.no_solo_record": "練習 / 多人 / 失敗：不計入單人紀錄",
   "results.keys": "ENTER / A：選擇 / ESC / B：返回選曲",
   "records.heading": "紀錄 / {role} / {difficulty}",
@@ -182,7 +182,7 @@
   "help.drums": "邦哥鼓：彩色鼓面到達判定線時敲擊。金色長條為底鼓。僅新按下有效，按住不會觸發。",
   "help.melodic": "旋律樂器：按住對應琴格並在判定線撥弦。長音需持續按住。連擊後白心音符可直接擊弦。",
   "help.star_power": "完成高亮樂句可充能星光能量，滿半格即可開啟使分數翻倍。失誤會降低搖滾槽並靜音你的聲部。",
-  "help.modes": "生涯：通關每個世界的主線曲目，進度跨樂器與難度通用。練習不保存。合作共享生存，對決比拚分數。",
+  "help.modes": "生涯：通關每個世界的主線曲目，進度跨樂器與難度通用。練習不儲存。合作共享生存，對決比拚分數。",
   "help.status": "可在設定中為兩名玩家改鍵並校準節拍",
   "help.keys": "ESC / B：標題",
   "error.heading": "無法啟動",
@@ -191,12 +191,12 @@
   "online.heading": "直連連線",
   "online.no_connection": "未連線",
   "online.lobby_host_hint": "ENTER：對方連線後選擇曲目與樂手",
-  "online.lobby_guest_hint": "ENTER：選擇樂手並確認主機提供的曲目以就緒",
+  "online.lobby_guest_hint": "ENTER：選擇樂手並確認房主提供的曲目以就緒",
   "online.lobby_status": "雙方需要各自相符的 ROM 與相同的模組版本",
   "online.lobby_keys": "ENTER / A：就緒 / ESC / B：中斷連線",
-  "online.item.host_coop": "建立合作主機",
-  "online.item.host_duel": "建立分數對決主機",
-  "online.item.join": "加入主機",
+  "online.item.host_coop": "建立合作房間",
+  "online.item.host_duel": "建立分數對決房間",
+  "online.item.join": "加入房間",
   "online.item.address": "位址 / {address}",
   "online.item.title": "返回標題",
   "online.status_default": "IP位址:連接埠 / 區網或轉發的 TCP 連接埠",
@@ -206,10 +206,10 @@
   "online.state.listening": "等待對手連線...",
   "online.state.closed": "連線已關閉",
   "online.state.failed": "連線失敗",
-  "online.match.waiting_result": "等待對方結果 / 主機發起重賽",
+  "online.match.waiting_result": "等待對方結果 / 房主發起重賽",
   "online.match.paused": "比賽已暫停",
   "online.match.playing": "比賽進行中",
-  "online.match.host_chooses": "已連線 / 由主機選曲",
+  "online.match.host_chooses": "已連線 / 由房主選曲",
   "online.match.count_in": "同步倒數中",
   "online.match.waiting_ready": "等待對方準備就緒",
   "online.err.disconnected": "對方已斷線。請返回標題重新連線。",
@@ -225,7 +225,7 @@
   "online.err.no_shared_rom": "沒有共同的 ROM，雙方至少需要一款相同的遊戲。",
   "online.err.chart_mismatch": "譜面或音訊取樣率不相符，請使用相同版本和取樣率。",
   "online.err.send_queue": "傳送佇列不可用，比賽已中止",
-  "settings.heading": "P{player} / {profile, select, drums {邦哥鼓} other {琴格}} / {device, select, pad {控制器} other {鍵盤}}",
+  "settings.heading": "P{player} / {profile, select, drums {邦哥鼓} other {琴格}} / {device, select, pad {手把} other {鍵盤}}",
   "settings.action.fret": "琴格 {index}",
   "settings.action.pad": "鼓面 {index}",
   "settings.action.kick": "底鼓",
@@ -252,15 +252,15 @@
   "settings.status_default": "ENTER / A：綁定    TAB：裝置    左 / 右：調整",
   "settings.keys_default": "DELETE：解除    ESC / B：儲存並返回",
   "calibration.heading": "節拍校準",
-  "calibration.instructions": "聆聽 ROM 鼓點。隨節拍敲擊 {key} / 控制器 A 至少 8 次，系統將取中位數設定輸入偏移。",
+  "calibration.instructions": "聆聽 ROM 鼓點。隨節拍敲擊 {key} / 手把 A 至少 8 次，系統將取中位數設定輸入偏移。",
   "calibration.taps": "{count, plural, other {# 次敲擊}}",
   "calibration.ready": "可以儲存",
   "calibration.keep_tapping": "繼續敲擊",
-  "calibration.status": "{key} / 控制器 A：隨鼓點敲擊",
+  "calibration.status": "{key} / 手把 A：隨鼓點敲擊",
   "calibration.keys": "ENTER：滿 8 次後儲存    ESC / B：取消",
   "notice.save_preserved": "已保留不支援或損壞的存檔；僅限本次工作階段",
   "notice.save_failed": "進度保留於記憶體；無法寫入存檔",
-  "notice.host_chooses_song": "下一首曲目由主機選擇",
+  "notice.host_chooses_song": "下一首曲目由房主選擇",
   "notice.tour_progress_follows": "巡演進度在所有樂器間通用",
   "notice.no_role_part": "這首 ROM 曲目沒有{role}聲部",
   "notice.clear_prev_world": "請先通關上一個世界的全部主線曲目",
@@ -270,7 +270,7 @@
   "notice.pause_requested": "已向雙方請求暫停",
   "notice.pause_released": "已取消暫停；等待對方解除暫停",
   "notice.speaker_unavailable": "音訊輸出不可用；請恢復音訊後重試",
-  "notice.wait_rematch": "請等待主機發起重賽",
+  "notice.wait_rematch": "請等待房主發起重賽",
   "notice.calibrate_interrupted": "輸入已中斷，請重新校準",
   "notice.calibration_saved": "校準已儲存",
   "notice.calibration_unsaved": "校準已在記憶體生效，但無法儲存設定",
@@ -333,7 +333,7 @@
   "story.scene.s1_spring_yard_intro.l.4": "那是自然。次一等的作曲家早就怪罪觀眾了。",
   "story.scene.s1_spring_yard_intro.l.5": "那請到你真是太好了。",
   "story.scene.s1_labyrinth_intro.title": "守住一塊乾爽角落",
-  "story.scene.s1_labyrinth_intro.p.sonic": "我就在這兒彈。沒人需要蹚水就為了看清舞台。",
+  "story.scene.s1_labyrinth_intro.p.sonic": "我就在這裡彈。沒人需要為了看清舞台而下水。",
   "story.scene.s1_labyrinth_intro.p.robotnik": "我給音箱櫃做了防水。我更希望在潑水測試前先聽到讚美。",
   "story.scene.s1_labyrinth_intro.p.tails": "把線架高，留出乾爽出口。這樣就能享受這奇特的聲學效果了。",
   "story.scene.s1_labyrinth_intro.p.silver_sonic": "Silver Sonic把雙腳縮上凳子，用手肘繼續打拍子。",
@@ -347,7 +347,7 @@
   "story.scene.s1_labyrinth_intro.l.4": "你連這個都想到了？",
   "story.scene.s1_labyrinth_intro.l.5": "我帶著昂貴樂器和你一起巡演。我想到的事情可多了。",
   "story.scene.s1_star_light_intro.title": "坦誠的試音",
-  "story.scene.s1_star_light_intro.p.sonic": "讓最後一個音飄一會兒。這兒好像沒人趕時間。",
+  "story.scene.s1_star_light_intro.p.sonic": "讓最後一個音飄一會兒。這裡好像沒人趕時間。",
   "story.scene.s1_star_light_intro.p.robotnik": "安靜的樂段保留。掌聲就只好等一等了。",
   "story.scene.s1_star_light_intro.p.tails": "這首不用加燈。我們聽得清星光。",
   "story.scene.s1_star_light_intro.p.silver_sonic": "Silver Sonic調暗眼燈，只在琴弦上留下一小片柔光。",
@@ -382,14 +382,14 @@
   "story.scene.s1_finale_intro.p.knuckles": "門開了。觀眾好了。開演。",
   "story.scene.s1_finale_intro.p.mecha_sonic": "Mecha Sonic把最後一根鬆散的控制線挪離樂手腳邊。",
   "story.scene.s1_finale_intro.p.egg_robo": "Egg Robo把遙控底座換成了樂譜架。",
-  "story.scene.s1_finale_intro.l.0": "你拆了我凱旋般的控制電路。為什麼還留在這兒？",
+  "story.scene.s1_finale_intro.l.0": "你拆了我凱旋般的控制電路。為什麼還留在這裡？",
   "story.scene.s1_finale_intro.l.1": "我們答應了給大家演出。而且你寫了個好結尾。",
   "story.scene.s1_finale_intro.l.2": "好結尾？裡面可是有三次轉調。",
   "story.scene.s1_finale_intro.l.3": "我聽出來了。我會給第三次留空。",
   "story.scene.s1_finale_intro.l.4": "Robotnik親自核對音準。敞開的大門框出等待的人群。",
   "story.scene.s1_finale_intro.l.5": "很好。盯著重拍，別盯著我的鬍子。",
   "story.scene.s1_encore_intro.title": "他們帶回來的歌",
-  "story.scene.s1_encore_intro.p.sonic": "他們在唱Star Light那一段。就從那兒開始吧。",
+  "story.scene.s1_encore_intro.p.sonic": "他們在唱Star Light那一段。就從那裡開始吧。",
   "story.scene.s1_encore_intro.p.robotnik": "我寫了段輕柔旋律，他們卻唱得這麼響亮。品味相當出眾。",
   "story.scene.s1_encore_intro.p.tails": "他們的和聲跟唱片不一樣。我挺喜歡的。",
   "story.scene.s1_encore_intro.p.silver_sonic": "Silver Sonic聽完觀眾的旋律，彈了一段輕柔的回應，而不是糾正。",
@@ -455,7 +455,7 @@
   "story.scene.s2_aquatic_ruin_intro.l.0": "我們要把一隻喇叭固定在那座拱門上。",
   "story.scene.s2_aquatic_ruin_intro.l.1": "先聽聽看吧。我不想在還沒搞懂的東西上鑽孔。",
   "story.scene.s2_aquatic_ruin_intro.l.2": "Tails彈了一句。遠處石階傳來兩聲柔和的迴音。",
-  "story.scene.s2_aquatic_ruin_intro.l.3": "行吧，不插電演出算你說服我了。",
+  "story.scene.s2_aquatic_ruin_intro.l.3": "好吧，不插電演出算你說服我了。",
   "story.scene.s2_aquatic_ruin_intro.l.4": "我本來自然也是正打算提議做一場原聲示範的。",
   "story.scene.s2_aquatic_ruin_intro.l.5": "好極了。那拔了電的喇叭就勞駕你搬回去吧。",
   "story.scene.s2_casino_night_intro.title": "駐場樂團，全場燈光",
@@ -487,7 +487,7 @@
   "story.scene.s2_hill_top_intro.l.4": "那是你的過門。給它留地方吧。",
   "story.scene.s2_hill_top_intro.l.5": "兩隻喇叭可以留作備用。以備藝術緊急情況。",
   "story.scene.s2_mystic_cave_intro.title": "後排的呼應",
-  "story.scene.s2_mystic_cave_intro.p.sonic": "他們在那兒呢。我從這頭給他們起拍。",
+  "story.scene.s2_mystic_cave_intro.p.sonic": "他們在那裡呢。我從這頭給他們起拍。",
   "story.scene.s2_mystic_cave_intro.p.robotnik": "我聽得一清二楚。他們在我獨奏前就鼓掌，情有可原的誤會。",
   "story.scene.s2_mystic_cave_intro.p.tails": "我們可以從最遠的長椅開始呼應。他們就知道自己也是其中一員。",
   "story.scene.s2_mystic_cave_intro.p.silver_sonic": "Silver Sonic把起拍燈轉向遠處的長椅，而不是前排。",
@@ -539,7 +539,7 @@
   "story.scene.s2_sky_chase_intro.l.0": "開場和弦的時候我能跳起來一下嗎？",
   "story.scene.s2_sky_chase_intro.l.1": "能是能。但我可不想在你耍帥的時候修正機身平衡。",
   "story.scene.s2_sky_chase_intro.l.2": "好吧。你帶隊，Tails。給我留個進來的點。",
-  "story.scene.s2_sky_chase_intro.l.3": "藍色聲部總算提了回靠譜的要求。",
+  "story.scene.s2_sky_chase_intro.l.3": "藍色聲部總算提了個合理的要求。",
   "story.scene.s2_sky_chase_intro.l.4": "博士你也一樣。那隻音箱櫃必須綁牢。",
   "story.scene.s2_sky_chase_intro.l.5": "它靠的是卓越工程固定。我靠的是這條安全帶。",
   "story.scene.s2_wing_fortress_intro.title": "完美的替身",
@@ -548,7 +548,7 @@
   "story.scene.s2_wing_fortress_intro.p.tails": "你可以幫我們演。不必代替我們。",
   "story.scene.s2_wing_fortress_intro.p.silver_sonic": "Silver Sonic合上替身樂譜，把椅子挪進樂團的半圓裡。",
   "story.scene.s2_wing_fortress_intro.p.knuckles": "錄音可注意不到有人想要再來一段。",
-  "story.scene.s2_wing_fortress_intro.p.mecha_sonic": "Mecha Sonic把回放監聽轉向樂團，等候他們的現場起拍。",
+  "story.scene.s2_wing_fortress_intro.p.mecha_sonic": "Mecha Sonic把監聽喇叭轉向樂團，等候他們的現場起拍。",
   "story.scene.s2_wing_fortress_intro.p.egg_robo": "Egg Robo放倒紙板Sonic，整齊折好，推來一隻真正的譜架。",
   "story.scene.s2_wing_fortress_intro.l.0": "Silver Sonic示範了一套全自動替身演出，連精準計時的機械鞠躬都一應俱全。",
   "story.scene.s2_wing_fortress_intro.l.1": "一整趟巡演都不用為過門爭吵了。",
@@ -593,7 +593,7 @@
   "story.scene.s2_encore_intro.p.mecha_sonic": "Mecha Sonic穩住小輪盤的支架，隨後鬆手讓它轉出開場第一圈。",
   "story.scene.s2_encore_intro.p.egg_robo": "Egg Robo展開手寫過門，小心翼翼不蹭花新添的鉛筆標註。",
   "story.scene.s2_encore_intro.l.0": "記得我的手寫過門嗎？我想在它後面接上觀眾的回應。",
-  "story.scene.s2_encore_intro.l.1": "你的編曲。我加入。",
+  "story.scene.s2_encore_intro.l.1": "這是你的編曲，算我一份。",
   "story.scene.s2_encore_intro.l.2": "結構扎實。不過少不了我的低音旋律。",
   "story.scene.s2_encore_intro.l.3": "Silver Sonic從墊得嚴嚴實實的箱子裡捧出那架鬆動的輪盤。",
   "story.scene.s2_encore_intro.l.4": "看來還有它。",
@@ -602,7 +602,7 @@
   "story.scene.s2_outro.p.sonic": "下回我有主意，起跳前先給你使眼色。",
   "story.scene.s2_outro.p.robotnik": "掌聲是我的演奏掙來的。失敗的接管屬於另一場工程討論。",
   "story.scene.s2_outro.p.tails": "編曲我會留著。我們一起改過，它變得更好了。",
-  "story.scene.s2_outro.p.silver_sonic": "Silver Sonic保存了現場演出，連同舊總譜裡沒有的那段寂靜。",
+  "story.scene.s2_outro.p.silver_sonic": "Silver Sonic錄下了現場演出，連同舊總譜裡沒有的那段寂靜。",
   "story.scene.s2_outro.p.knuckles": "你們給人群留了位置。他們都感覺到了。",
   "story.scene.s2_outro.p.mecha_sonic": "Mecha Sonic合上空蕩蕩的指令機櫃，改為拎起一隻樂器箱。",
   "story.scene.s2_outro.p.egg_robo": "Egg Robo把輪盤妥帖收在鼓旁，為未來的驚喜留出空位。",
@@ -613,7 +613,7 @@
   "story.scene.s2_outro.l.4": "Silver Sonic行了標準的鞠躬禮，又朝觀眾輕輕點了一下參差的腳尖。",
   "story.scene.s2_outro.l.5": "把那一下也留著吧。",
   "story.scene.s3k_angel_island_intro.title": "守護者的試音",
-  "story.scene.s3k_angel_island_intro.p.sonic": "免費演出，道路暢通。我幫忙帶人來，不把這兒踩壞。",
+  "story.scene.s3k_angel_island_intro.p.sonic": "免費演出，道路暢通。我幫忙帶人來，不把這裡踩壞。",
   "story.scene.s3k_angel_island_intro.p.robotnik": "我的音樂吸引觀眾。你的謹慎或許能免得他們踩到我的線。",
   "story.scene.s3k_angel_island_intro.p.tails": "我去查舞台線路。這裡的路Knuckles比我們熟。",
   "story.scene.s3k_angel_island_intro.p.silver_sonic": "Silver Sonic把琴箱放在標出的築巢區外，等候點頭示意。",
@@ -645,7 +645,7 @@
   "story.scene.s3k_marble_garden_intro.p.robotnik": "不規則舞台。很好。我的獨奏從不依賴直角。",
   "story.scene.s3k_marble_garden_intro.p.tails": "那隻小支架不會擋住雕刻。我用那個。",
   "story.scene.s3k_marble_garden_intro.p.silver_sonic": "Silver Sonic量了量樹根間的縫隙，小心收起支架的一條腿。",
-  "story.scene.s3k_marble_garden_intro.p.knuckles": "你的喇叭留這兒。真正的Emerald不跟著巡演。",
+  "story.scene.s3k_marble_garden_intro.p.knuckles": "你的喇叭留這裡。真正的Emerald不跟著巡演。",
   "story.scene.s3k_marble_garden_intro.p.mecha_sonic": "Mecha Sonic把綠色音箱櫃抬過樹根，放到批准的石板上。",
   "story.scene.s3k_marble_garden_intro.p.egg_robo": "Egg Robo把碩大的綠色音箱櫃轉到側面，露出原本被遮住的花園。",
   "story.scene.s3k_marble_garden_intro.l.0": "Robotnik揭開一隻翠綠音箱櫃。Knuckles把支架移離老樹根。",
@@ -673,7 +673,7 @@
   "story.scene.s3k_icecap_intro.p.robotnik": "這些暖風機是給樂器用的。樂手順帶沾點光罷了。",
   "story.scene.s3k_icecap_intro.p.tails": "柔和些的調音在雪地上更傳得開。就這麼定吧。",
   "story.scene.s3k_icecap_intro.p.silver_sonic": "Silver Sonic用金屬手掌捂暖弦鈕，再輕輕把樂器遞回。",
-  "story.scene.s3k_icecap_intro.p.knuckles": "慢段我來彈。我知道從這兒往外怎麼迴響。",
+  "story.scene.s3k_icecap_intro.p.knuckles": "慢段我來彈。我知道從這裡往外怎麼迴響。",
   "story.scene.s3k_icecap_intro.p.mecha_sonic": "Mecha Sonic把暖風機轉向共用調音凳，把自己的位置留在冷風裡。",
   "story.scene.s3k_icecap_intro.p.egg_robo": "Egg Robo分發暖烘烘的撥片袋，把最後一個留給最小的琴箱。",
   "story.scene.s3k_icecap_intro.l.0": "嚴寒讓每件樂器都跑了音。Robotnik在支架下裝了小型暖風機。",
@@ -681,7 +681,7 @@
   "story.scene.s3k_icecap_intro.l.2": "給Tails吧。細碎的樂句歸他。",
   "story.scene.s3k_icecap_intro.l.3": "那慢速回應交給你。你懂這道山脊的迴聲。",
   "story.scene.s3k_icecap_intro.l.4": "懂。我很樂意。",
-  "story.scene.s3k_icecap_intro.l.5": "太好了。趁咱們四個凍僵前把編曲敲定了。",
+  "story.scene.s3k_icecap_intro.l.5": "太好了。趁我們四個凍僵前把編曲敲定了。",
   "story.scene.s3k_launch_base_intro.title": "舞台不是發射台",
   "story.scene.s3k_launch_base_intro.p.sonic": "快節奏收尾，然後慢慢散場。留時間讓大家抱孩子。",
   "story.scene.s3k_launch_base_intro.p.robotnik": "那陣震動是刻意配平的。配平之後能給點掌聲就更好了。",
@@ -745,7 +745,7 @@
   "story.scene.s3k_lava_reef_intro.p.silver_sonic": "Silver Sonic把「安保」標籤和擴大機端子一比對，隨手擱下了假標籤。",
   "story.scene.s3k_lava_reef_intro.p.knuckles": "演完可以還你。在別處，別在我島上。",
   "story.scene.s3k_lava_reef_intro.p.mecha_sonic": "Tails穩住音響電路時，Mecha Sonic將斷開的Emerald線纜舉離地面。",
-  "story.scene.s3k_lava_reef_intro.p.egg_robo": "Egg Robo揭下「安保」標籤，擺在露出的指令圖旁。",
+  "story.scene.s3k_lava_reef_intro.p.egg_robo": "Egg Robo揭下「保全」標籤，擺在露出的指令圖旁。",
   "story.scene.s3k_lava_reef_intro.l.0": "Knuckles順著暗線找到一台Emerald擴大機。圖紙顯示它會在最終廣播裡夾帶指令脈衝。",
   "story.scene.s3k_lava_reef_intro.l.1": "這不是外圍警報。你把它通向了Master Emerald。",
   "story.scene.s3k_lava_reef_intro.l.2": "全島觀眾只不過是全球觀眾的彩排。",
@@ -763,7 +763,7 @@
   "story.scene.s3k_sky_sanctuary_intro.l.0": "Mecha Sonic分毫不差地重複了Sonic的華彩，隨後舉著一隻爪子停住。",
   "story.scene.s3k_sky_sanctuary_intro.l.1": "你不必照搬我的。那個空隙裡，你想放什麼？",
   "story.scene.s3k_sky_sanctuary_intro.l.2": "一段緩慢而簡練的樂句響起。金屬手掌輕輕落回琴弦。",
-  "story.scene.s3k_sky_sanctuary_intro.l.3": "這給咱們其他人留出了多美的空間啊。",
+  "story.scene.s3k_sky_sanctuary_intro.l.3": "這給我們其他人留出了多美的空間啊。",
   "story.scene.s3k_sky_sanctuary_intro.l.4": "頗有品味的變奏。我的造物顯然比批評者承認的更精妙。",
   "story.scene.s3k_sky_sanctuary_intro.l.5": "那就讓它彈完吧。我想聽那段回應。",
   "story.scene.s3k_death_egg_intro.title": "兩條線，兩個抉擇",
@@ -779,7 +779,7 @@
   "story.scene.s3k_death_egg_intro.l.2": "我順著線路查的。標籤只是才追上事實。",
   "story.scene.s3k_death_egg_intro.l.3": "聲音線碰不到Emerald。用普通電源就能播這場音樂會。",
   "story.scene.s3k_death_egg_intro.l.4": "那我們就幹大家衝著來的正事吧。",
-  "story.scene.s3k_death_egg_intro.l.5": "他們是衝我的壓軸來的。我定要讓這成為英明之選。",
+  "story.scene.s3k_death_egg_intro.l.5": "他們是衝著我的壓軸來的。我會讓這成為他們最明智的決定。",
   "story.scene.s3k_finale_intro.title": "世界可以自由聆聽",
   "story.scene.s3k_finale_intro.p.sonic": "我接在你盛大登場後面。再給Mecha的回應留出空位。",
   "story.scene.s3k_finale_intro.p.robotnik": "接管延期。我的獨奏可不延期。",
@@ -797,19 +797,19 @@
   "story.scene.s3k_encore_intro.title": "島上再來一首",
   "story.scene.s3k_encore_intro.p.sonic": "慢開場由Knuckles來挑。剩下的我們一路接回家。",
   "story.scene.s3k_encore_intro.p.robotnik": "我獻的是輕柔旋律，不是道歉。請聽出其中區別。",
-  "story.scene.s3k_encore_intro.p.tails": "副歌過後森林會留一縷輕迴聲。這回咱們等等它。",
+  "story.scene.s3k_encore_intro.p.tails": "副歌過後森林會留一縷輕迴聲。這次我們等等它。",
   "story.scene.s3k_encore_intro.p.silver_sonic": "Silver Sonic把最小的喇叭搬回築巢區附近，留出恭敬的距離。",
   "story.scene.s3k_encore_intro.p.knuckles": "開頭輕點。鳥巢還在你擴大機後面。",
   "story.scene.s3k_encore_intro.p.mecha_sonic": "Mecha Sonic把最小的監聽轉離鳥巢，面向回來的觀眾。",
   "story.scene.s3k_encore_intro.p.egg_robo": "Egg Robo收起巨型聚光燈，在第一隻譜架旁放下一盞小提燈。",
   "story.scene.s3k_encore_intro.l.0": "島上再來一場。小舞台，就在通暢的小路旁。",
   "story.scene.s3k_encore_intro.l.1": "你這是又請我們回來了？",
-  "story.scene.s3k_encore_intro.l.2": "我想聽那段慢副歌。你們在這兒從沒演過。",
+  "story.scene.s3k_encore_intro.l.2": "我想聽那段慢副歌。你們在這裡從沒演奏過。",
   "story.scene.s3k_encore_intro.l.3": "那就拿它開場吧。這回不用大音箱櫃。",
   "story.scene.s3k_encore_intro.l.4": "小音箱櫃也是我的。我就笑納你們對它的熱情了。",
   "story.scene.s3k_encore_intro.l.5": "很好。那你來搬。",
   "story.scene.s3k_outro.title": "音樂贏得安可",
-  "story.scene.s3k_outro.p.sonic": "下回來之前，我們先問清楚舞台該擺哪兒再往裡推。",
+  "story.scene.s3k_outro.p.sonic": "下次來之前，我們先問清楚舞台該擺哪裡，再推進去。",
   "story.scene.s3k_outro.p.robotnik": "歡呼是獻給音樂會的。我失敗的接管可不會有安可。",
   "story.scene.s3k_outro.p.tails": "我把那段輕柔回應留在了總譜裡。不必填滿每一處空白。",
   "story.scene.s3k_outro.p.silver_sonic": "Silver Sonic向觀眾鞠躬，又轉身朝樂團行了同樣鄭重的禮。",
@@ -1020,8 +1020,8 @@
   },
   "@title.hint.quick_play": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59053930ae4924815f80240d4f8d1499dee122e1dc20f759cea55651f3f82fb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1671,8 +1671,8 @@
   },
   "@hud.keys_practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d854a15c1a7a96f394c2205ba5ab1a8393e3dfeafe11044ac79a091db208981e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1951,15 +1951,15 @@
   },
   "@results.demo_unsaved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93d6641597e46ff779423d2ee444503aa0a0e83d1df79e721e6a41ec7a484552",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.record_saved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f939118c18d1c8d19b5fa42f7af54dadd3de2924b3b61f3a4ef540a403a5c402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2063,8 +2063,8 @@
   },
   "@help.modes": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1924f3f2d44d51a70a69c25cfe3323ea953e481bc9bf30beeb88573db3728089",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2126,8 +2126,8 @@
   },
   "@online.lobby_guest_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f09388b0181588e518f974a160f88029fa0c0f0b68c0daebd908f7f0fdc6a54d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2147,22 +2147,22 @@
   },
   "@online.item.host_coop": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f6b4e774858f837eafd8fd7dfc7e304fde68f17530ab609a3c1b429175cac40",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.item.host_duel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a67fd0d3a2854c25d931b0da46975a66610f643edbf3804dfb369526c5349bc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.item.join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "41bb1b8f1d6cf4ae5739a62f9dd99e31968d58dd803119ba99466cfad9d5f244",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2231,8 +2231,8 @@
   },
   "@online.match.waiting_result": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b796bb6e2f807ac628d8b868186c3974da082e54c9729dade331d0e539a2548d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2252,8 +2252,8 @@
   },
   "@online.match.host_chooses": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca2496aedb94dc814e2d375bb9ebab05581304277353a4796c95147a6343261d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2364,8 +2364,8 @@
   },
   "@settings.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "de8fbe77d803918782d5dbcc2b812014beaca33fce195bc2113c0d0c1b59e3e1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2553,8 +2553,8 @@
   },
   "@calibration.instructions": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6a63997e026f145c990b9cc32e04b58881bf500ecb94031fbeef7de23266465c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2581,8 +2581,8 @@
   },
   "@calibration.status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79bb755fc9034f777e1ae1600d93dbe05d7709a974863f2c86cfa45e89981035",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2609,8 +2609,8 @@
   },
   "@notice.host_chooses_song": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6f82a4c308de8e841e029e1835ceada8b03f4a1f8a16297219efe930a8040bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2679,8 +2679,8 @@
   },
   "@notice.wait_rematch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9c7e465ca1b33da4a18c21c3ccbe5da29372b5d35d6a4a833f9f50dfb2e7e680",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3120,8 +3120,8 @@
   },
   "@story.scene.s1_labyrinth_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aa5a4e46ee1e215cb07a222c0d4b8485b89d30bafb102d72a03f022769314b7f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3218,8 +3218,8 @@
   },
   "@story.scene.s1_star_light_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "45cba91e321ef12058c16f40b9cdeb78dff95db3ed2f486da91fd4144e213af0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3463,8 +3463,8 @@
   },
   "@story.scene.s1_finale_intro.l.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "91b91a8ecfb12308caafde295135893cd2e486c6518d4b862780c6c61e7dcf0f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3512,8 +3512,8 @@
   },
   "@story.scene.s1_encore_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f5cade9c39cedfd96e4c4af17f76210abee5138ccbf7257fb22207cb45890306",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3974,8 +3974,8 @@
   },
   "@story.scene.s2_aquatic_ruin_intro.l.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7359449d177a31b9d212781a0b000df9648f616dbe3b00690c78156ecb827cd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4198,8 +4198,8 @@
   },
   "@story.scene.s2_mystic_cave_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d10a9fb08023610ace49ef04877fb074afa8cda4ec36c56da8c580b1866cab2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4562,8 +4562,8 @@
   },
   "@story.scene.s2_sky_chase_intro.l.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac605987d5d44fffba6d574275be9e868fced4fb620260c86605a1eefad06411",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4625,8 +4625,8 @@
   },
   "@story.scene.s2_wing_fortress_intro.p.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a84ec5d5437ea1668e691f33c3150e5878382eb53bbcc9d3e897b42aeb377861",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4940,8 +4940,8 @@
   },
   "@story.scene.s2_encore_intro.l.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "df62bdf1fc1099ae3d54fc4ff51b4214c39471b6d762f1690114b386b3af1b9e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5003,8 +5003,8 @@
   },
   "@story.scene.s2_outro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d749758289c08ae4922a4dc9d1d3532015ecffb5407201f6a83021465c99006",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5080,8 +5080,8 @@
   },
   "@story.scene.s3k_angel_island_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74e7023223212b53ef7367e606c56b172304d634de44a341c472959f2eceee08",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5304,8 +5304,8 @@
   },
   "@story.scene.s3k_marble_garden_intro.p.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e16555d085ae6a134bf6a0b7c89ac7f973c609aae9362ac526702c7585da98ff",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5500,8 +5500,8 @@
   },
   "@story.scene.s3k_icecap_intro.p.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2abf32d370007c04bd4e2b6a679c3e379ea7b5fa649cb23aee08195c4e7f3a77",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5556,8 +5556,8 @@
   },
   "@story.scene.s3k_icecap_intro.l.5": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba43c71dd7fef7c349d6b9af02ed5b3b83a1b20011d3bdefabf6a5d1ba67ef81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6004,8 +6004,8 @@
   },
   "@story.scene.s3k_lava_reef_intro.p.egg_robo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4cc5dc7c404ac4c898b343b6b5350e6404ee94c13815b458b1d95b9b4e6d7858",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6130,8 +6130,8 @@
   },
   "@story.scene.s3k_sky_sanctuary_intro.l.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c50ab1c3b669aaa8f5fd08733040f75645825ee56a02ae9efbd8f21a31c109e7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6242,8 +6242,8 @@
   },
   "@story.scene.s3k_death_egg_intro.l.5": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a0000e0315c98070841e188039d8b56757e5045da3b60179b49c17ac64095ea5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6368,8 +6368,8 @@
   },
   "@story.scene.s3k_encore_intro.p.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a2022071d10f745796ab49ddb4b2dfb73ae666f64f64c946d2646d067bed1bb9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6417,8 +6417,8 @@
   },
   "@story.scene.s3k_encore_intro.l.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78c305fb1c9168247358a1c9412083401be81ffa52f658eee4ce0ad89868fe7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6452,8 +6452,8 @@
   },
   "@story.scene.s3k_outro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9dcd62c5a09cfda56cd2a3671fc3db2c0f543785b44155d2dbbeb45990008a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

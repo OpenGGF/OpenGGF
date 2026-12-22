@@ -2853,11 +2853,11 @@
       "reviewed": false
     }
   },
-  "spot.treasure_monitor": "寶箱監視器",
+  "spot.treasure_monitor": "寶藏道具箱",
   "@spot.treasure_monitor": {
     "x-openggf": {
       "sourceHash": "6098c8e2054c53db137b97bf90197e8f278e535b485deb77154ef81f0f1a3be0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2981,11 +2981,11 @@
       "reviewed": false
     }
   },
-  "spot.overgrown_monitor": "草叢中的監視器",
+  "spot.overgrown_monitor": "草叢中的道具箱",
   "@spot.overgrown_monitor": {
     "x-openggf": {
       "sourceHash": "eee7d3519d5a3073305fa8a593a998a589b42f8ad75f3c184d7f24aefd697026",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3245,11 +3245,11 @@
       "reviewed": false
     }
   },
-  "field.monitor_empty": "監視器是空的。",
+  "field.monitor_empty": "道具箱是空的。",
   "@field.monitor_empty": {
     "x-openggf": {
       "sourceHash": "c7a82274cf08e4432f78665de2661827add1f401b7cef609e516a31e201ca1f1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5157,11 +5157,11 @@
       "reviewed": false
     }
   },
-  "story.village_west.1": "還有地方可以坐著歇會兒，你們兩個看起來都累了。",
+  "story.village_west.1": "還有地方可以坐著歇一會兒，你們兩個看起來都累了。",
   "@story.village_west.1": {
     "x-openggf": {
       "sourceHash": "7799f3aa953dddf3c3d552fc867e618cda6007d88d4dd505076d92367b203b10",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6917,11 +6917,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_friend.2": "都出來了，我們就在這兒等水位平穩下來。",
+  "story.hcz_friend.2": "都出來了，我們就在這裡等水位平穩下來。",
   "@story.hcz_friend.2": {
     "x-openggf": {
       "sourceHash": "1bf891fcda291caaef535fab7139b93439187bc4e4a437c9c596a462265850f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7389,11 +7389,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_garden_verse.1": "舊作息表寫著：「日落收工，日出開工，日正當中吃午飯。」",
+  "story.ghz_garden_verse.1": "舊作息表寫著：「日落收工，日出開工，日正當中吃午餐。」",
   "@story.ghz_garden_verse.1": {
     "x-openggf": {
       "sourceHash": "d802e61a9fb7cb95307cd67f4c8dc0f3588e51cfb2e8cb5484fc5426140035e0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7677,11 +7677,11 @@
       "reviewed": false
     }
   },
-  "story.gear_tutorial.0": "看來有人在這個監視器裡放了裝備。",
+  "story.gear_tutorial.0": "看來有人在這個道具箱裡放了裝備。",
   "@story.gear_tutorial.0": {
     "x-openggf": {
       "sourceHash": "15284a0ed2178fa152e929cf0293f5e293745d290d797616d410027e5ae75a3b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8101,11 +8101,11 @@
       "reviewed": false
     }
   },
-  "story.syz_echo.3": "行吧，既然巨環漏出了舊戰影，那我就用老辦法封掉它。",
+  "story.syz_echo.3": "好吧，既然巨環漏出了舊戰影，那我就用老辦法封掉它。",
   "@story.syz_echo.3": {
     "x-openggf": {
       "sourceHash": "21d1528c985c4544602d3af329cc98b12754b7a55cf23996408061dd6ddf93f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

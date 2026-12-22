@@ -70,10 +70,10 @@
   "choose.keys_career": "ENTER / A: เล่น / I / X: พาร์ตและระดับ / ESC / B: แผนที่โลก",
   "choose.keys_default": "ENTER / A: เลือก / TAB: ตั้งค่า / ESC / B: กลับ",
   "career.choose_journey": "เลือกเส้นทางทัวร์",
-  "career.tour_progress": "ผ่านหลัก {cleared} / {worlds, plural, other {# โลก}}",
-  "career.tour_complete_detail": "ผ่านหลัก {cleared} / จบทัวร์แล้ว",
+  "career.tour_progress": "ผ่านเพลงหลัก {cleared} / {worlds, plural, other {# โลก}}",
+  "career.tour_complete_detail": "ผ่านเพลงหลัก {cleared} / จบทัวร์แล้ว",
   "career.locked_world": "ล็อกอยู่ / {world}",
-  "career.world_detail": "{index} / หลัก {cleared}/{required}{complete, select, yes { / ผ่าน} other {}}",
+  "career.world_detail": "{index} / เพลงหลัก {cleared}/{required}{complete, select, yes { / ผ่าน} other {}}",
   "career.worlds_counter": "{current}/{total} โลก",
   "career.tour_route": "เส้นทางทัวร์",
   "career.side_gigs": "{count, plural, other {งานเสริม # เพลง}}",
@@ -1279,15 +1279,15 @@
   },
   "@career.tour_progress": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c93dbf1378d3efd2fcfef78502c325e710dad6628b4564cede9cfccd5e94f635",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@career.tour_complete_detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a8923f0f5c5b86a768972c8dbe0f8ef0d5743338150da36213f3e1c5472953c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1300,8 +1300,8 @@
   },
   "@career.world_detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "acae827c4fd3893a0b6ac5f35f5e2b24222f6aff117b9e1ae308e06ff2dafb85",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

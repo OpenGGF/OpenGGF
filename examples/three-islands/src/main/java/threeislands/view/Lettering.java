@@ -222,6 +222,19 @@ public final class Lettering {
         text(c, text, x, y, ink, false);
     }
 
+    /**
+     * How far the letters of {@code text} stand below the y it is drawn at, beyond where the
+     * level-select font puts them: 0 in that font, a few pixels in scripts with marks above.
+     */
+    public int above(SceneCanvas c, String text) {
+        return textFits(text) ? 0 : Math.max(0, (c.textHeight(text) - MENU_PITCH) / 2);
+    }
+
+    /** {@link #text} with the letters level with level-select text drawn at {@code y}. */
+    public void level(SceneCanvas c, String text, int x, int y, Ink ink) {
+        text(c, text, x, y - above(c, text), ink);
+    }
+
     /** Draws {@code text}, forcing {@link SceneCanvas#text} when part of a multi-line fallback block. */
     public void text(SceneCanvas c, String text, int x, int y, Ink ink, boolean forceCanvas) {
         if (text == null || text.isEmpty()) return;

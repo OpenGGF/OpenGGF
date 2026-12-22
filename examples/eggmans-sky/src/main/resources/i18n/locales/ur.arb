@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "Dr. Eggman کی مرکزی کردار والی No Man's Sky طرز کی خلائی مہم جوئی۔ اپنے پاس موجود ہر Sonic ROM کے زونز سے بنے سیاروں کی کہکشاں میں Egg Mobile اڑائیں، خلائی بیڈنکس اور پودوں کو اسکین کریں، وسائل کھودیں اور صاف کریں، اپنا جہاز اپ گریڈ کریں، Sonic کے گشتی دستوں سے بچ نکلیں اور کہکشاں کے مرکز کی طرف وارپ کریں۔ Sonic 3 & Knuckles ضروری ہے؛ Sonic 1 اور Sonic 2 مزید دنیائیں شامل کرتے ہیں۔",
+  "mod.description": "Dr. Eggman کے مرکزی کردار والی No Man's Sky طرز کی خلائی مہم جوئی۔ اپنے پاس موجود ہر Sonic ROM کے زونز سے بنے سیاروں کی کہکشاں میں Egg Mobile اڑائیں، خلائی بیڈنکس اور پودوں کو اسکین کریں، وسائل کھودیں اور ریفائن کریں، اپنا جہاز اپ گریڈ کریں، Sonic کے گشتی دستوں سے بچ نکلیں اور کہکشاں کے مرکز کی طرف وارپ کریں۔ Sonic 3 & Knuckles ضروری ہے؛ Sonic 1 اور Sonic 2 مزید دنیائیں شامل کرتے ہیں۔",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "8b483f57dc7cf87f4dc8b0f88ea47cb2b99595acdb70cefbf074f70f0a66e5d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -29,11 +29,11 @@
       "reviewed": false
     }
   },
-  "notice.save_unreadable": "سیو فائل ناقابلِ مطالعہ: نئی مہم اسے بدل دے گی",
+  "notice.save_unreadable": "سیو فائل پڑھی نہ جا سکی: نئی مہم اسے بدل دے گی",
   "@notice.save_unreadable": {
     "x-openggf": {
       "sourceHash": "844b003d8bfcc3937047e6bb7ac72a25334418f0414b18e467d066e7f9155f2f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -101,11 +101,11 @@
       "reviewed": false
     }
   },
-  "title.help.0.body": "تیر/WASD زمین کے اوپر منڈلاتی Egg Mobile اڑاتے ہیں۔ Space/Z (یا ماؤس) کان کنی لیزر چلاتا ہے؛ گرمی کا دھیان رکھیں۔ X اسکین پلس بھیجتا ہے۔ تجزیاتی وائزر کے لیے X دبائے رکھیں: رنگز کے لیے مخلوقات، پودے اور چٹانیں درج کریں۔ C بوسٹ دیتا ہے۔ اڑان کے لیے اوپر + C دبائے رکھیں (ایندھن چاہیے)۔ 1-4 کیز لائف سپورٹ، خطرے سے بچاؤ، ایندھن اور ڈھانچہ چارج کرتی ہیں۔ Enter مینو کھولتا ہے: ریفائن، کرافٹ، ریچارج، لاگ۔",
+  "title.help.0.body": "تیر/WASD زمین کے اوپر منڈلاتی Egg Mobile اڑاتے ہیں۔ Space/Z (یا ماؤس) کان کنی کا لیزر چلاتا ہے؛ گرمی کا دھیان رکھیں۔ X اسکین پلس بھیجتا ہے۔ تجزیاتی وائزر کے لیے X دبائے رکھیں: رنگز کے لیے مخلوقات، پودے اور چٹانیں درج کریں۔ C بوسٹ دیتا ہے۔ اڑان کے لیے اوپر + C دبائے رکھیں (ایندھن چاہیے)۔ کلیدیں 1-4 لائف سپورٹ، خطرے سے بچاؤ، ایندھن اور ڈھانچہ چارج کرتی ہیں۔ Enter مینو کھولتا ہے: ریفائن، کرافٹ، ریچارج، لاگ۔",
   "@title.help.0.body": {
     "x-openggf": {
       "sourceHash": "7603419e46a93309add46884eb92ffd2f93d0bdc399bc0b87a65c2e466a10671",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "لائف سپورٹ ہر جگہ گھٹتی ہے؛ گرم، برفیلے، زہریلے اور تابکار سیارے حفاظتی ڈھال کم کرتے ہیں۔ غاریں پناہ دیتی ہیں۔ لالچ سے کھدائی یا جانوروں کو نقصان پہنچانے سے مطلوبہ سطح بڑھتی ہے: Flickies، Tails، Sonic، Knuckles... اور پھر Super Sonic۔ لیزر سے ان کے رنگز گرائیں یا ان کے جانے تک زیرِ زمین چھپ جائیں۔ مانیٹرز، Egg Capsules اور Starposts مدد کرتے ہیں۔",
+  "title.help.1.body": "لائف سپورٹ ہر جگہ گھٹتی ہے؛ گرم، برفیلے، زہریلے اور تابکار سیارے خطرے سے بچاؤ کم کرتے ہیں۔ غاریں پناہ دیتی ہیں۔ لالچ سے کھدائی یا جانوروں کو نقصان پہنچانے سے وانٹڈ لیول بڑھتا ہے: Flickies، Tails، Sonic، Knuckles... اور پھر Super Sonic۔ لیزر سے ان کے رنگز گرائیں یا ان کے جانے تک زیرِ زمین چھپ جائیں۔ مانیٹرز، Egg Capsules اور اسٹار پوسٹس مدد کرتے ہیں۔",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -365,11 +365,11 @@
       "reviewed": false
     }
   },
-  "biome.tomb_world": "مقبرہ دنیا",
+  "biome.tomb_world": "مقبروں کی دنیا",
   "@biome.tomb_world": {
     "x-openggf": {
       "sourceHash": "457556390bcba7b7d1d25e4e33f19b8667571febfd2304edabcf3c5d8de38f89",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -429,19 +429,19 @@
       "reviewed": false
     }
   },
-  "biome.overgrown_ruins": "بیلوں ڈھکے کھنڈرات",
+  "biome.overgrown_ruins": "بیلوں سے ڈھکے کھنڈرات",
   "@biome.overgrown_ruins": {
     "x-openggf": {
       "sourceHash": "71677f8672fa260ed3d8511515a916a82a611673a3ed1aea6df76d2aae97387a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "biome.casino": "کسینو",
+  "biome.casino": "کیسینو",
   "@biome.casino": {
     "x-openggf": {
       "sourceHash": "0b6a3111886fb6d2ecb428da1a8eca6daade326d70bfdad68748ba3efe652c80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -477,11 +477,11 @@
       "reviewed": false
     }
   },
-  "biome.marble_ruins": "سنگِ مرمر کھنڈرات",
+  "biome.marble_ruins": "سنگِ مرمر کے کھنڈرات",
   "@biome.marble_ruins": {
     "x-openggf": {
       "sourceHash": "37bd8285558decb6e332c32794deeeaf715bd81197701c2c18dbdfe635c13bca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -493,11 +493,11 @@
       "reviewed": false
     }
   },
-  "biome.drowned_labyrinth": "ڈوبا بھول بھلیاں",
+  "biome.drowned_labyrinth": "ڈوبی بھول بھلیاں",
   "@biome.drowned_labyrinth": {
     "x-openggf": {
       "sourceHash": "7a87e5db7f9d51a2bfac15cf302c3590504cf2c4175f154b70c9bcfad0764782",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -701,11 +701,11 @@
       "reviewed": false
     }
   },
-  "weather.spores": "اسپور بادل",
+  "weather.spores": "اسپور کے بادل",
   "@weather.spores": {
     "x-openggf": {
       "sourceHash": "1e8120526dd666fa1ec8b690ee286bb30ea85ee9d4a86557565db42589b0a040",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -813,11 +813,11 @@
       "reviewed": false
     }
   },
-  "planet.sentinels.1": "ہیرو گشت",
+  "planet.sentinels.1": "ہیروز کا گشت",
   "@planet.sentinels.1": {
     "x-openggf": {
       "sourceHash": "aa569f904b8df5387e2fcf25d36ea832e69edbf88c70cf5d1773fdea89212e1a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1197,11 +1197,11 @@
       "reviewed": false
     }
   },
-  "item.carbon.info": "پودوں سے حاصل ہوتا ہے۔ گاڑھے کاربن میں صاف ہوتا ہے۔",
+  "item.carbon.info": "پودوں سے حاصل ہوتا ہے۔ ریفائن کرنے پر گاڑھا کاربن بنتا ہے۔",
   "@item.carbon.info": {
     "x-openggf": {
       "sourceHash": "8dfeb09ab66ad6293e43cbcedb6715b2a691fd8a9feab72e52183b55728a323f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1277,11 +1277,11 @@
       "reviewed": false
     }
   },
-  "item.oxygen.info": "آکسیجن پودوں سے۔ لائف سپورٹ چارج کرتی ہے۔",
+  "item.oxygen.info": "آکسیجن کے پودوں سے۔ لائف سپورٹ چارج کرتی ہے۔",
   "@item.oxygen.info": {
     "x-openggf": {
       "sourceHash": "44653441312568264d31693fdc75054e88362312fe9f7ad7880910a69b22cd07",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1293,11 +1293,11 @@
       "reviewed": false
     }
   },
-  "item.sodium.info": "سوڈیم پودوں سے۔ خطرے سے بچاؤ چارج کرتا ہے۔",
+  "item.sodium.info": "سوڈیم کے پودوں سے۔ خطرے سے بچاؤ چارج کرتا ہے۔",
   "@item.sodium.info": {
     "x-openggf": {
       "sourceHash": "946068ae7ba686108bd1a500e401d7f9ce76dc14f31da3eb14135227b3e9fd78",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1389,11 +1389,11 @@
       "reviewed": false
     }
   },
-  "item.copper.info": "پیلے ستارے کی دھات۔ کرومیٹک دھات میں صاف ہوتی ہے۔",
+  "item.copper.info": "پیلے ستارے کی دھات۔ ریفائن کرنے پر کرومیٹک دھات بنتی ہے۔",
   "@item.copper.info": {
     "x-openggf": {
       "sourceHash": "62c798c85eec9c2612ce2c98f7dd4ed8523cd66dfea4a1de69455445f8f997f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1485,11 +1485,11 @@
       "reviewed": false
     }
   },
-  "item.badnik_scrap.info": "برآمد شدہ روبوٹ پرزے۔",
+  "item.badnik_scrap.info": "روبوٹ کے برآمد شدہ پرزے۔",
   "@item.badnik_scrap.info": {
     "x-openggf": {
       "sourceHash": "9f211b2511df84179e68bee2078a44df247aaad5b4492ef3b20e09bd1ff2457d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1501,11 +1501,11 @@
       "reviewed": false
     }
   },
-  "item.echidna_relic.info": "کھنڈرات سے ملا قدیم نوادر۔",
+  "item.echidna_relic.info": "کھنڈرات سے ملی ایک قدیم نادر شے۔",
   "@item.echidna_relic.info": {
     "x-openggf": {
       "sourceHash": "3b19614e40e983a9bb6f4fa7dd9b7f72ce41bc2717c056322d4295722f94fac1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1525,11 +1525,11 @@
       "reviewed": false
     }
   },
-  "item.frost_crystal.name": "پالا کرسٹل",
+  "item.frost_crystal.name": "پالے کا کرسٹل",
   "@item.frost_crystal.name": {
     "x-openggf": {
       "sourceHash": "8babb62c3e78fd0ba9af294d33e02aee9767818d8921de1869a86592d2f1f9ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1749,19 +1749,19 @@
       "reviewed": false
     }
   },
-  "tech.hull.name": "ڈھانچہ بکتر",
+  "tech.hull.name": "ڈھانچے کا بکتر",
   "@tech.hull.name": {
     "x-openggf": {
       "sourceHash": "2fc6cd683fef1703b377b6287ccb119b391d5aa23fbe96f826790882b95052d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "tech.hull.info": "فی سطح +25 ڈھانچہ",
+  "tech.hull.info": "فی لیول +25 ڈھانچہ",
   "@tech.hull.info": {
     "x-openggf": {
       "sourceHash": "a73bc7a680a3098ab36eb3b7246e7cb3d351cbb1a5b3feba84e4596942bca9b4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1773,11 +1773,11 @@
       "reviewed": false
     }
   },
-  "tech.shield.info": "ذاتی ڈھال؛ تیز ریچارج",
+  "tech.shield.info": "ذاتی شیلڈ؛ تیز ریچارج",
   "@tech.shield.info": {
     "x-openggf": {
       "sourceHash": "b76dd8ab45f140b81f9b744f2fa8d4e2606eef96af62e22c7eebfb8d92228405",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1797,27 +1797,27 @@
       "reviewed": false
     }
   },
-  "tech.hazard.name": "خطرہ شیلڈنگ",
+  "tech.hazard.name": "خطرات سے شیلڈنگ",
   "@tech.hazard.name": {
     "x-openggf": {
       "sourceHash": "5d7ff168e508e7b336ce899d1018a95e2cafcfc4d013f1298493e6d2d9b98630",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "tech.hazard.info": "خطرات 25% آہستہ کم کرتے ہیں",
+  "tech.hazard.info": "خطرات بچاؤ کو 25% آہستہ گھٹاتے ہیں",
   "@tech.hazard.info": {
     "x-openggf": {
       "sourceHash": "87f5fb7cdb1f81b17c5102eb5eb5a19a595e67962c53344f815216ec94ae6356",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "tech.beam.name": "کان کنی لیزر طاقت",
+  "tech.beam.name": "کان کنی لیزر کی طاقت",
   "@tech.beam.name": {
     "x-openggf": {
       "sourceHash": "759c71a07f401ed8ccdac283c5b53548addc71f79de96a643927f20a1eab5c7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1973,11 +1973,11 @@
       "reviewed": false
     }
   },
-  "tech.magnet.name": "رنگ مقناطیس",
+  "tech.magnet.name": "رِنگ مقناطیس",
   "@tech.magnet.name": {
     "x-openggf": {
       "sourceHash": "195b228bc2584365439e4000332b5a24bb4bbc1e5edf403c1aa809d13ecc562b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1997,11 +1997,11 @@
       "reviewed": false
     }
   },
-  "tech.cloak.info": "مطلوبہ سطح 30% آہستہ بڑھتی ہے",
+  "tech.cloak.info": "وانٹڈ لیول 30% آہستہ بڑھتا ہے",
   "@tech.cloak.info": {
     "x-openggf": {
       "sourceHash": "e4eb8b865257c39dc22c640147bb3f54d3ff8562fb149a82bd5f56d47836dd0d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2029,11 +2029,11 @@
       "reviewed": false
     }
   },
-  "tech.deflector.info": "+40% جہاز شیلڈ",
+  "tech.deflector.info": "+40% جہاز کی شیلڈ",
   "@tech.deflector.info": {
     "x-openggf": {
       "sourceHash": "671415394bda0251e7e8d3afaa51ea1b2e05274e6b2d10f0b4efd1ceb9952d23",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2045,11 +2045,11 @@
       "reviewed": false
     }
   },
-  "tech.cannon.info": "+40% جہاز نقصان",
+  "tech.cannon.info": "جہاز کا حملہ +40%",
   "@tech.cannon.info": {
     "x-openggf": {
       "sourceHash": "b92eeda4b39a396dddc4cae4e24d994edea87db3ece2056c5bd21386ee943cd4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2437,11 +2437,11 @@
       "reviewed": false
     }
   },
-  "surface.hazard_low": "بچاؤ کم ہے - 2 دبائیں",
+  "surface.hazard_low": "خطرے سے بچاؤ کم ہے - 2 دبائیں",
   "@surface.hazard_low": {
     "x-openggf": {
       "sourceHash": "85c33524b9ecbe8c130bd474079b08ec2e0339d355ed9ded9ea9d1425338c326",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2461,19 +2461,19 @@
       "reviewed": false
     }
   },
-  "surface.wanted_level": "مطلوبہ سطح {level}",
+  "surface.wanted_level": "وانٹڈ لیول {level}",
   "@surface.wanted_level": {
     "x-openggf": {
       "sourceHash": "b799c8e3e05d5e2b516960d6e99d80513e4c17bdd94ea6a035e4031b8f4c9363",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.wanted_cleared": "مطلوبہ سطح ختم",
+  "surface.wanted_cleared": "وانٹڈ لیول ختم",
   "@surface.wanted_cleared": {
     "x-openggf": {
       "sourceHash": "466d651c85c6c626d1b3e13fa23e887ea7142a4cf02310cb3ea0f7fc27b0fa03",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2525,27 +2525,27 @@
       "reviewed": false
     }
   },
-  "surface.monitor.super_ring": "سپر رنگ!",
+  "surface.monitor.super_ring": "سپر رِنگ!",
   "@surface.monitor.super_ring": {
     "x-openggf": {
       "sourceHash": "f59e555309d14265ac0032d9e6f191dab4e44517bab42e0ce01a65036b99f4cb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.monitor.fire_barrier": "آتش ڈھال!",
+  "surface.monitor.fire_barrier": "آتشی شیلڈ!",
   "@surface.monitor.fire_barrier": {
     "x-openggf": {
       "sourceHash": "82ef0a3843cb7710ca8bceac2cdaedae2d441f53bbb978173e30b172324ac1ca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.monitor.thunder_barrier": "بجلی ڈھال!",
+  "surface.monitor.thunder_barrier": "برقی شیلڈ!",
   "@surface.monitor.thunder_barrier": {
     "x-openggf": {
       "sourceHash": "973ae76e0b861fc999f0b0ba7e8c6d45c2e1dd60038b5c95f6ee2bc7803affc4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2629,11 +2629,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.relic": "پتھر سے ایک نوادر نکل کر گرا۔",
+  "surface.ruins.relic": "پتھر سے ایک قدیم نادر شے نکل کر گری۔",
   "@surface.ruins.relic": {
     "x-openggf": {
       "sourceHash": "467473563b9b408aa88d668a54d6807dbc0b65ad5b9740625ea17a1d038bc05f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2717,19 +2717,19 @@
       "reviewed": false
     }
   },
-  "surface.giant_ring.title": "دیو قامت رنگ",
+  "surface.giant_ring.title": "دیوہیکل رِنگ",
   "@surface.giant_ring.title": {
     "x-openggf": {
       "sourceHash": "ffdc31f0835a0dd0b43e02e5669ee030757c4d65bc385e8aa7ad8f0075e09a93",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.giant_ring.line1": "رنگ چرائی گئی کیوس توانائی سے گونج رہا ہے۔",
+  "surface.giant_ring.line1": "رِنگ چرائی گئی کیوس توانائی سے گونج رہا ہے۔",
   "@surface.giant_ring.line1": {
     "x-openggf": {
       "sourceHash": "1f8918a6c5b915802a285a16a37f01122bad8628afc825511e5700519a816c6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2749,11 +2749,11 @@
       "reviewed": false
     }
   },
-  "surface.giant_ring.enter": "رنگ میں داخل ہوں",
+  "surface.giant_ring.enter": "رِنگ میں داخل ہوں",
   "@surface.giant_ring.enter": {
     "x-openggf": {
       "sourceHash": "d7da5504a0e0c10430eadd9514d25d24e5bb5040538f3fcec2ca7d049423fe95",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2813,11 +2813,11 @@
       "reviewed": false
     }
   },
-  "surface.objective.2": "Enter: مینو > {dihydrogen} اور {ferrite} صاف کریں",
+  "surface.objective.2": "Enter: مینو > {dihydrogen} اور {ferrite} ریفائن کریں",
   "@surface.objective.2": {
     "x-openggf": {
       "sourceHash": "1ae5ceff082f3b23b539a581db18388841c363126829f8c692c131f969822e91",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2877,11 +2877,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.ring": "رنگ",
+  "surface.scan.ring": "رِنگ",
   "@surface.scan.ring": {
     "x-openggf": {
       "sourceHash": "30adaf23e535b73c2211902aedc5e5d227eab0d7bc8ef042ea9883ab8cae8606",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3125,11 +3125,11 @@
       "reviewed": false
     }
   },
-  "menu.tab.refine": "صفائی",
+  "menu.tab.refine": "ریفائن",
   "@menu.tab.refine": {
     "x-openggf": {
       "sourceHash": "7b91bc11996031ae5dce4adbc30a9a76c79c8e7f358fad776161ddf10199ae34",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3221,11 +3221,11 @@
       "reviewed": false
     }
   },
-  "menu.cargo.refines": "صفائی: {inCount} > {outCount} {output}",
+  "menu.cargo.refines": "ریفائن: {inCount} > {outCount} {output}",
   "@menu.cargo.refines": {
     "x-openggf": {
       "sourceHash": "d053d47c05920f36ccb7348b4c8e5b7a2301dc23b11d40e1e96ed81a2d4ca3e6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3309,11 +3309,11 @@
       "reviewed": false
     }
   },
-  "menu.refine.empty": "کارگو میں ابھی کچھ صاف کرنے لائق نہیں۔",
+  "menu.refine.empty": "کارگو میں ابھی کچھ ریفائن کرنے لائق نہیں۔",
   "@menu.refine.empty": {
     "x-openggf": {
       "sourceHash": "cf82d9261748904df7ec74a3fb434e5f76666934c7931dffe5746467e97d9dd9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3381,11 +3381,11 @@
       "reviewed": false
     }
   },
-  "menu.recharge.title_keys": "سسٹم ریچارج (پرواز کے دوران 1-4 کیز کام کرتی ہیں)",
+  "menu.recharge.title_keys": "سسٹم ریچارج (پرواز کے دوران کلیدیں 1-4 کام کرتی ہیں)",
   "@menu.recharge.title_keys": {
     "x-openggf": {
       "sourceHash": "7cdf63e84fb6d08f30a0b0379eacc620b1d571c19baa4677136faa3fc79f184b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3429,11 +3429,11 @@
       "reviewed": false
     }
   },
-  "menu.log.title": "A/Enter: دریافت جرنل - کہکشاں {number}",
+  "menu.log.title": "A/Enter: دریافتوں کا جرنل - کہکشاں {number}",
   "@menu.log.title": {
     "x-openggf": {
       "sourceHash": "6e5ab9111dcd078da8039c2310302d71b4a353806ae3188585887e20bf2ef368",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3525,11 +3525,11 @@
       "reviewed": false
     }
   },
-  "menu.log.stat.deaths": "دوبارہ تعمیر",
+  "menu.log.stat.deaths": "کتنی بار دوبارہ بنا",
   "@menu.log.stat.deaths": {
     "x-openggf": {
       "sourceHash": "c732a294676290ac51860a4173fcb0bb666f8ac989e51e8c7ba2a18396d2143c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.autosave_note": "گیم Starposts، لینڈنگ، لانچ اور ڈاکنگ پر بھی محفوظ ہوتی ہے۔",
+  "menu.sys.autosave_note": "گیم اسٹار پوسٹس، لینڈنگ، لانچ اور ڈاکنگ پر بھی محفوظ ہوتا ہے۔",
   "@menu.sys.autosave_note": {
     "x-openggf": {
       "sourceHash": "ec458fb0bcd4f417c2252a3680fe42fd544f97b36c449983338a5f46a2eda032",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3653,11 +3653,11 @@
       "reviewed": false
     }
   },
-  "batch.title.refine": "{item} صاف کریں",
+  "batch.title.refine": "{item} ریفائن کریں",
   "@batch.title.refine": {
     "x-openggf": {
       "sourceHash": "b87f7836bca813ea463fa68b9bcc31931d18c07d89ab90672e615a0905df49cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3733,11 +3733,11 @@
       "reviewed": false
     }
   },
-  "batch.refined": "{count} {item} صاف کیا گیا",
+  "batch.refined": "{count} {item} ریفائن کیا گیا",
   "@batch.refined": {
     "x-openggf": {
       "sourceHash": "f83204d854f0f55f00b513754f224ea6cf3fd6d47c744987a7e551abac677796",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3749,19 +3749,19 @@
       "reviewed": false
     }
   },
-  "batch.footer": "A/Enter: منتخب   B/X: واپس",
+  "batch.footer": "A/Enter: چنیں   B/X: واپس",
   "@batch.footer": {
     "x-openggf": {
       "sourceHash": "2e442644803c6cac89136754900bba5aa33759d0b297f8332f505c70fe65ce34",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "journal.title": "دریافت جرنل",
+  "journal.title": "دریافتوں کا جرنل",
   "@journal.title": {
     "x-openggf": {
       "sourceHash": "0d0180db2cb3156f3e9c10f648f7e3d0da6b7cd4f854a0b20e10f94138efd6af",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4069,11 +4069,11 @@
       "reviewed": false
     }
   },
-  "space.controls": "تیر رخ  Space فائر  C دبائیں بوسٹ/پلس  X اسکین  Enter مینو",
+  "space.controls": "تیر رخ  Space فائر  C دبائے رکھیں بوسٹ/پلس  X اسکین  Enter مینو",
   "@space.controls": {
     "x-openggf": {
       "sourceHash": "9c262e4a991d98025b012657f50ab4d69d7619a36debbb64c591766bdb671522",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4213,11 +4213,11 @@
       "reviewed": false
     }
   },
-  "warp.giant_ring": "دیو قامت رنگ وارپ",
+  "warp.giant_ring": "دیوہیکل رِنگ سے وارپ",
   "@warp.giant_ring": {
     "x-openggf": {
       "sourceHash": "405729b28963ee4535da7cf150aab63ea3aa23f515a9d97a5f274e8d5dd158c0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4293,11 +4293,11 @@
       "reviewed": false
     }
   },
-  "station.tab.buy": "خرید",
+  "station.tab.buy": "خریدیں",
   "@station.tab.buy": {
     "x-openggf": {
       "sourceHash": "21f631aaca52d5d91ce6420bf8769ce5087951b0757742b12fe91ed6311d30c3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4533,11 +4533,11 @@
       "reviewed": false
     }
   },
-  "station.tech.max_level": "زیادہ سے زیادہ سطح",
+  "station.tech.max_level": "زیادہ سے زیادہ لیول",
   "@station.tech.max_level": {
     "x-openggf": {
       "sourceHash": "8a7e8fca93bcee753eb9e26506952e207c6a7964383812fcd535a81c59ced4d8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4613,11 +4613,11 @@
       "reviewed": false
     }
   },
-  "station.service.shield_life": "شیلڈ اور جان",
+  "station.service.shield_life": "شیلڈ اور لائف",
   "@station.service.shield_life": {
     "x-openggf": {
       "sourceHash": "19ccaeb44b75f6e678b321fbd58f18a3d9f49830147516c509830514da38441e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4725,11 +4725,11 @@
       "reviewed": false
     }
   },
-  "station.leave.back_hint": "واپس بھی اڑان منتخب کرتا ہے",
+  "station.leave.back_hint": "\"واپس\" بھی اڑان منتخب کرتا ہے",
   "@station.leave.back_hint": {
     "x-openggf": {
       "sourceHash": "c50b9c95a279db4804c540a9531483f1f6d766e61acafdb8c552f6b4d020349f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

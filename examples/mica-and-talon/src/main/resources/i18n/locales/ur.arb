@@ -6,24 +6,24 @@
     "en"
   ],
   "mod.name": "MICA اور TALON",
-  "mod.description": "اصل MICA اور TALON کردار موڈ کی مثال۔",
-  "patch.gilded_settings": "MICA گلڈڈ ترتیبات",
-  "screen.title": "MICA ترتیبات",
+  "mod.description": "خود تخلیق کردہ کرداروں MICA اور TALON کے mod کی مثال۔",
+  "patch.gilded_settings": "MICA کی گلڈڈ ترتیبات",
+  "screen.title": "MICA کی ترتیبات",
   "mutator.gilded.title": "گلڈڈ روپ کی ترتیبات",
   "mutator.gilded.description": "اگلی مکمل لوڈنگ پر MICA کے طاقتور روپ کے اصول بدلیں۔",
   "mutator.gilded.s1.label": "Sonic 1 گلڈڈ",
-  "mutator.gilded.s1.help": "موڈ کا مقرر کردہ روپ؛ ڈونر ROM درکار نہیں۔",
+  "mutator.gilded.s1.help": "mod کا مقرر کردہ روپ؛ ماخذ گیم کی ROM درکار نہیں۔",
   "mutator.gilded.s2.label": "Sonic 2 گلڈڈ",
-  "mutator.gilded.s2.help": "اصل سات زمرد کی شرط۔",
+  "mutator.gilded.s2.help": "اصل گیم کی سات ایمرلڈز کی شرط۔",
   "mutator.gilded.s3k.label": "Sonic 3K گلڈڈ",
-  "mutator.gilded.s3k.help": "اصل Chaos/Super زمرد کی شرائط۔",
-  "mutator.gilded.emeralds.label": "S1 زمرد کی شرط",
-  "mutator.gilded.emeralds.help": "صرف موڈ کے مقرر کردہ S1 اصول کو بدلتا ہے۔",
-  "mutator.gilded.rings.label": "انگوٹھیوں کی شرط",
-  "mutator.gilded.rings.help": "تبدیل ہونے کے لیے کم از کم انگوٹھیاں۔",
+  "mutator.gilded.s3k.help": "اصل گیم کی کیوس/سپر ایمرلڈز کی شرائط۔",
+  "mutator.gilded.emeralds.label": "S1 ایمرلڈز کی شرط",
+  "mutator.gilded.emeralds.help": "صرف mod کے مقرر کردہ S1 اصول کو بدلتا ہے۔",
+  "mutator.gilded.rings.label": "رِنگز کی شرط",
+  "mutator.gilded.rings.help": "تبدیل ہونے کے لیے کم از کم رِنگز۔",
   "mutator.gilded.music.label": "S1 روپ کی موسیقی",
   "mutator.gilded.music.help": "S1 میں اصل Super دھن موجود نہیں۔",
-  "mutator.gilded.music.choice.invincibility": "ناقابلِ شکست",
+  "mutator.gilded.music.choice.invincibility": "ناقابلِ تسخیر",
   "mutator.gilded.music.choice.special-stage": "اسپیشل اسٹیج",
   "@mod.name": {
     "x-openggf": {
@@ -34,22 +34,22 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2f205c73473fd6c8daec88c3015f7bf4a9e32ad72d5be013498e722a6f39feeb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@patch.gilded_settings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76c4d3d3b8f5c17926ed7040b787681fd39a192352894bd7ec6b34c4eca76239",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@screen.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aaa7ff4e9dac9ece30a6ecf685a1d57683a66f725a0cc148541fdbae4162f526",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -76,8 +76,8 @@
   },
   "@mutator.gilded.s1.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "708b856db1cbaf7f69f3e1f0b5f23245e8a5757da28d9ef68fbbf34fa822121a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -90,8 +90,8 @@
   },
   "@mutator.gilded.s2.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1f62e20977d3ef2d74ccbc9d0e5315bc3e824b4a264ba85a6b8ff9f040b48d4b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -104,36 +104,36 @@
   },
   "@mutator.gilded.s3k.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c03d3d42020c7fbb1cbad82e232eb75fc6906312eb001e7cfe0f1981a085b36",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.emeralds.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1faf1aeda4cf331bd1c9e8a40da5761d92f385a99ea65376451239e4f947f276",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.emeralds.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e92563ff92f499b4aa7a58fa69e0796b6dfcfb3fa379c49472c11223ca209f9b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.rings.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "918b7718ba8f150efc236330f1107e7aa32d89724e85890d19d1faecfafb1a80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.rings.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "518ddeec6312dee78be71a7707b324be17942dac693c1ceec71e306c7de3e752",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -153,8 +153,8 @@
   },
   "@mutator.gilded.music.choice.invincibility": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "07c8948cdc56bc6ff2cf1daf70009a0717a23de2581f0b6332fddf02e5fa82c1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

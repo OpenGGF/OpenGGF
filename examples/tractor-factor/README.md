@@ -128,9 +128,15 @@ data or recorded game audio.
 
 ## Translating the shed
 
-The [English catalogue](src/main/resources/i18n/source/tractor-factor.arb)
-includes zone names, parts, button hints and the inspector's excuses.
-Follow [Translate a mod](../../docs/guide/contributing/translations.md#translate-a-mod)
-to add a language. Check the menus at 320 pixels wide. The meter, badges,
-footer and inspection stamp use compact Latin lettering. The title logo
-is hand drawn. Changing the labels leaves the tour order and bookmarks intact.
+The shed, the gauge and the inspector's excuses come in all 19 OpenGGF languages
+and follow the language chosen in Settings. The words live in the
+[English catalogue](src/main/resources/i18n/source/tractor-factor.arb) and
+`src/main/resources/i18n/locales/<tag>.arb`. Follow
+[Translate a mod](../../docs/guide/contributing/translations.md#translate-a-mod)
+to change them or add a language.
+
+Check the menus at 320 pixels wide. `WorkshopTextTest` measures the tight spots:
+a row label in the shed has 58 pixels and a part 132. The gauge grows with its
+words. Letters the compact capitals lack come from OpenGGF's menu lettering. The
+title logo is hand drawn and stays in English. Changing the labels leaves the tour
+order and bookmarks intact.

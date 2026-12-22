@@ -5,26 +5,26 @@
   "@@parents": [
     "en"
   ],
-  "mod.name": "首領連戰",
-  "mod.description": "在一次連續挑戰中迎戰 Sonic 1、Sonic 2 與 Sonic 3 & Knuckles 的首領。從「額外內容 > 首領連戰」開啟。",
-  "mod.title_entry": "首領連戰",
+  "mod.name": "頭目連戰",
+  "mod.description": "在一次連續挑戰中迎戰 Sonic 1、Sonic 2 與 Sonic 3 & Knuckles 的頭目。從「額外內容 > 頭目連戰」開啟。",
+  "mod.title_entry": "頭目連戰",
   "common.fights_count": "{count, plural, other {# 場戰鬥}}",
-  "menu.title": "首領連戰",
-  "menu.no_games": "請先從標題畫面新增 Sonic 1、Sonic 2 或 Sonic 3 & Knuckles 再遊玩首領連戰。",
+  "menu.title": "頭目連戰",
+  "menu.no_games": "請先從標題畫面新增 Sonic 1、Sonic 2 或 Sonic 3 & Knuckles 再遊玩頭目連戰。",
   "menu.row.games": "遊戲",
   "menu.row.starting_rings": "初始金環",
   "menu.row.lives": "生命數",
-  "menu.row.life_loss": "失命規則",
+  "menu.row.life_loss": "失去生命時",
   "menu.row.character": "角色",
   "menu.row.pit_stops": "補給站",
   "menu.row.rest_stop_supplies": "補給物資",
-  "menu.row.carry_final": "帶入最終首領",
+  "menu.row.carry_final": "帶入最終頭目",
   "menu.row.start_run": "開始挑戰",
   "menu.value.custom": "自訂",
   "menu.value.custom_save_failed": "自訂（儲存失敗）",
   "menu.value.none": "無",
   "menu.value.load_failed": "載入失敗",
-  "menu.value.choose_bosses": "選擇首領",
+  "menu.value.choose_bosses": "選擇頭目",
   "settings.pit_stops.every_boss": "每戰後",
   "settings.pit_stops.every_2nd": "每 2 戰",
   "settings.pit_stops.every_3rd": "每 3 戰",
@@ -35,14 +35,14 @@
   "settings.carry.none": "無",
   "settings.supplies.restock": "每次補充",
   "settings.supplies.shared_stock": "共用庫存",
-  "settings.life_loss.retry_boss": "重試目前首領",
+  "settings.life_loss.retry_boss": "重試目前頭目",
   "settings.life_loss.restart_run": "重新開始全程",
   "picker.title": "自訂路線",
   "picker.summary_empty": "{character}  空",
   "picker.summary_fights": "{character}  {count, plural, other {# 戰}}",
-  "picker.pane.bosses": "首領",
+  "picker.pane.bosses": "頭目",
   "picker.pane.route": "路線",
-  "picker.empty_route": "從左側新增首領以組建路線。",
+  "picker.empty_route": "從左側新增頭目以組建路線。",
   "picker.detail.moving": "正在移動 {boss} – 上/下排序，{confirm} 放置",
   "picker.detail.remove": "從路線中移除 {boss}",
   "picker.detail.start": "開始自訂挑戰（{count, plural, other {# 場戰鬥}}）",
@@ -55,9 +55,9 @@
   "hud.rest_stop.next": "下一戰 {name} >",
   "hud.rest_stop.last": "上一戰 {time}",
   "hud.rest_stop.stock": "庫存 {rings}環 {shields}盾",
-  "results.title.clear": "首領連戰通關",
-  "results.title.game_over": "首領連戰  /  遊戲結束",
-  "results.col.encounter": "首領戰",
+  "results.title.clear": "頭目連戰通關",
+  "results.title.game_over": "頭目連戰  /  遊戲結束",
+  "results.col.encounter": "頭目戰",
   "results.col.split": "分段",
   "results.col.vs_best": "較最佳紀錄",
   "results.row.total": "總計",
@@ -81,26 +81,26 @@
   "hint.remove": "移除",
   "hint.route": "路線",
   "hint.done": "完成",
-  "hint.bosses": "首領",
-  "hint.bosses_remove": "首領/移除",
+  "hint.bosses": "頭目",
+  "hint.bosses_remove": "頭目/移除",
   "@mod.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9210a40446c50a4ce1b085c6ba70548fd8fccee427705fae7cdf839f23271e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "758968c36348533d6b854fa1c1ef3baedea5ac03597fb28f7bf53f31e5a79488",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.title_entry": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b67bf36aab397e376fce9e4b66e9b136f8b9e3ac8747e4867118e343689192ca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -113,15 +113,15 @@
   },
   "@menu.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8a74af7c67cc7ca4083a49316dfc095851dcb5ea2a12c9223278bb372b7ed608",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.no_games": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c18b715a308df76d2b8d1eb3ff6dd026508ac5cfff051de211d74bfc67a19ad6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -148,8 +148,8 @@
   },
   "@menu.row.life_loss": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "34ecbd08bd06b996365d215c3da8b7c010bbb7761d6fd8e54e90b08728f98481",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -176,8 +176,8 @@
   },
   "@menu.row.carry_final": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1f084a7144c2763df15aaf7f4915bcb875ee9ef7524f1c16b637b2cb3521ad90",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -218,8 +218,8 @@
   },
   "@menu.value.choose_bosses": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5b26746d6171b7c33763eb34b4725b170bb8b229176b51221aec54e2ebc25e63",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -295,8 +295,8 @@
   },
   "@settings.life_loss.retry_boss": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d3b2f174d3b2e4345b49d7bed797ae986b9d5ed9c212fc87fc55e477cf0b901",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -330,8 +330,8 @@
   },
   "@picker.pane.bosses": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c35b453c4505ff6144586e3b0c1d33b2de6660b3ded83ea5472fdcef20e606f0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -344,8 +344,8 @@
   },
   "@picker.empty_route": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4678c8d5a32c13b0aa2a3f3563ae90d10ce797736018a1a3179c511c1eb3012a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -435,22 +435,22 @@
   },
   "@results.title.clear": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3c502c8197dc9be32c9ee55ed9e55d249fc103ac17dd829d634c8c09f5e2d1a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.title.game_over": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1d3d500c459cd1501eff6c658fde3915e557f1f393fe83dfe69530661a3f5d46",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.col.encounter": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6a4dfb15ed2e23ce80687ab385bab5451c31cfdac510bc65be2a7255d2e775ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -617,15 +617,15 @@
   },
   "@hint.bosses": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a0c3427795e0a9cc20537af792493c2460055f416431404837d94cddc667f0c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.bosses_remove": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "55995dcc3302ebfdc1a6126fa74817053205de3c5e42a5010dc3b44b49c735c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

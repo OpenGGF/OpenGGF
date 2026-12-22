@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "OpenGGF Stageplay ڈیمو",
-  "mod.description": "پندرہ سیکنڈ کا ایک منظر جو قابلِ دوبارہ استعمال Stageplay ڈیٹا کے طور پر تیار کیا گیا ہے۔ پہلا ایکٹ کارکردگی کے لیے رکتا ہے اور پھر جاری ہو جاتا ہے۔",
+  "mod.description": "پندرہ سیکنڈ کا ایک سین جو دوبارہ قابلِ استعمال Stageplay ڈیٹا کے طور پر تیار کیا گیا ہے۔ پہلا ایکٹ پرفارمنس کے لیے رکتا ہے، پھر جاری ہو جاتا ہے۔",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -16,8 +16,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

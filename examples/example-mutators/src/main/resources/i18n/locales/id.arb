@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Lab Mutator",
-  "mod.description": "Katalog Lab Mutator asli untuk Sonic 1, Sonic 2, dan Sonic 3 & Knuckles, dengan siklus hidup per opsi, judul/seni/suara ROM asli, jeda/mulai ulang, dan putar balik sesi.",
+  "mod.description": "Katalog Lab Mutator asli untuk Sonic 1, Sonic 2, dan Sonic 3 & Knuckles, dengan siklus hidup per opsi, judul/seni/suara ROM asli, jeda/mulai ulang, dan rewind sesi.",
   "lab.patch.display_name": "Lab Mutator / {game}",
   "lab.screen.title": "LAB MUTATOR",
   "lab.start_zone": "Mulai {zone}",
@@ -87,7 +87,7 @@
   "mutator.no-powerups.broken_shell.label": "Cangkang rusak",
   "mutator.no-powerups.broken_shell.help": "Menghapus jenis monitor ini pada muat penuh berikutnya. Jenis yang tidak didukung tidak tersedia.",
   "mutator.no-checkpoints.title": "Tanpa Pos Pemeriksaan",
-  "mutator.no-checkpoints.description": "Kalah kembali ke awal babak. Tiang dan titik balik tahap khusus tetap bekerja.",
+  "mutator.no-checkpoints.description": "Kalah kembali ke awal babak. Starpost dan titik balik tahap khusus tetap bekerja.",
   "mutator.no-rings.title": "Tanpa Cincin",
   "mutator.no-rings.description": "Menghapus cincin level utama dan hadiah cincin saat muat penuh. Teka-teki tahap tetap punya cincin.",
   "mutator.game-speed.title": "Pengubah Kecepatan Game",
@@ -106,18 +106,18 @@
   "mutator.violent-explosions.percent.help": "150 hingga 300 persen pantulan vertikal asli. Kecepatan mendatar tetap asli.",
   "mutator.violent-explosions.cap.label": "Batas kecepatan vertikal",
   "mutator.violent-explosions.cap.help": "Membatasi pantulan vertikal yang diperkuat dalam piksel per tick asli.",
-  "mutator.homing-attack.title": "Serangan Membidik",
+  "mutator.homing-attack.title": "Homing Attack",
   "mutator.homing-attack.description": "Lompat lagi di udara untuk mengincar bos, badnik, atau objek pecah terdekat. Tanpa target: dash udara.",
   "mutator.homing-attack.mode.label": "Mode",
-  "mutator.homing-attack.mode.help": "Membidik menyerang seperti lompatan. Instagib menambah jejak api, bos sekali pukul, dan musuh hancur.",
-  "mutator.homing-attack.mode.choice.homing": "Membidik",
+  "mutator.homing-attack.mode.help": "Homing menyerang seperti lompatan. Instagib menambah jejak api, bos sekali pukul, dan musuh hancur.",
+  "mutator.homing-attack.mode.choice.homing": "Homing",
   "mutator.homing-attack.mode.choice.instagib": "Instagib",
   "mutator.homing-attack.sonic.label": "Sonic",
-  "mutator.homing-attack.sonic.help": "Sonic dapat membidik saat memimpin tim.",
+  "mutator.homing-attack.sonic.help": "Sonic dapat melakukan homing attack saat memimpin tim.",
   "mutator.homing-attack.tails.label": "Tails",
-  "mutator.homing-attack.tails.help": "Tails dapat membidik saat memimpin; tanpa target ia tetap terbang.",
+  "mutator.homing-attack.tails.help": "Tails dapat melakukan homing attack saat memimpin; tanpa target ia tetap terbang.",
   "mutator.homing-attack.knuckles.label": "Knuckles",
-  "mutator.homing-attack.knuckles.help": "Knuckles dapat membidik saat memimpin; tanpa target ia tetap meluncur.",
+  "mutator.homing-attack.knuckles.help": "Knuckles dapat melakukan homing attack saat memimpin; tanpa target ia tetap meluncur.",
   "mutator.beta-flight.title": "Terbang Beta",
   "mutator.beta-flight.description": "Knuckles terbang seperti objek tak terpakai dari kartrid Sonic 3 CES Des 1993: tekan lompat untuk mengepak tanpa batas waktu. Arah hanya memutarnya.",
   "mutator.beta-flight.fixed-steering.label": "Kendali Diperbaiki",
@@ -132,7 +132,7 @@
   "mutator.start-rings.delay.help": "Detik bermain sebelum cincin tiba. 0 langsung memberikannya.",
   "mutator.start-time.title": "Mulai dengan Waktu",
   "mutator.start-time.description": "Mulai tiap babak dengan waktu sudah berjalan. Ulang dari pos pemeriksaan menyimpan waktunya.",
-  "mutator.start-time.seconds.label": "Waktu di jam",
+  "mutator.start-time.seconds.label": "Waktu awal",
   "mutator.start-time.seconds.help": "Detik di awal babak: 300 adalah 5:00, 570 adalah 9:30, 30 detik sebelum waktu habis.",
   "mutator.start-score.title": "Mulai dengan Skor",
   "mutator.start-score.description": "Mulai permainan baru dengan poin sudah terkumpul. Berlaku saat permainan baru dimulai.",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -730,8 +730,8 @@
   },
   "@mutator.no-checkpoints.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "73ecbf24a9c8975aeb58caf9e50ca4e9a84ee3a9b97b64b6f9ed6755a612c227",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -863,8 +863,8 @@
   },
   "@mutator.homing-attack.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4689618e3153940ec1658f35ddcb80d0b287b2e31a049b0f241ae7ee56d95397",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -884,15 +884,15 @@
   },
   "@mutator.homing-attack.mode.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21be63796c9cdbd4e37ad3aa401a6118c88cfeb4bcdb69d54ebe14c4efa4958f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.homing-attack.mode.choice.homing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b498f5e0d7f36c870dc4335790c1c0bef5e7412f66db945d7da43096f5b2b8a5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -912,8 +912,8 @@
   },
   "@mutator.homing-attack.sonic.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e1924b1405645d72d21a6bcaa25162b217952016230e7ec2bd4e86efd347b48",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -926,8 +926,8 @@
   },
   "@mutator.homing-attack.tails.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7091805bd65378bf95d937572cfaf388a3357537a3efe28879c3b5a63fc83219",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -940,8 +940,8 @@
   },
   "@mutator.homing-attack.knuckles.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "382cef7c43dfb0924286978efa73d59e18c163a130cad4b3ee31a4de2e238e51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1045,8 +1045,8 @@
   },
   "@mutator.start-time.seconds.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "659af26c1fa88afb004f8f9e16985332523ffdd6218cf9e00e807f8194f94b82",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

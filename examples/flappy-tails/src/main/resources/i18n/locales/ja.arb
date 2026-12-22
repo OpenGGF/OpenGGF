@@ -28,7 +28,7 @@
   "popup.close": "ギリギリ！",
   "banner.super_tails": "SUPER TAILS",
   "save.preserved": "既存の記録を保持中",
-  "save.preserved_visit": "既存の記録を保持中 / 今回のみ有効",
+  "save.preserved_visit": "既存の記録を保持中 / 今回は保存なし",
   "save.retrying": "記録を保存できません・再試行中",
   "pause.heading": "一時停止",
   "pause.controls": "START: 再開    B: タイトルへ戻る",
@@ -227,8 +227,8 @@
   },
   "@save.preserved_visit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d46c5a5289c568ea1b51de03d459b114dd0083c12e8531219d9b6640af675d67",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

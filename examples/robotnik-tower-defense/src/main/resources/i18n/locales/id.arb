@@ -26,13 +26,13 @@
   "defense.0.name": "BLASTER SNALE",
   "defense.1.name": "MORTIR MONYET",
   "defense.2.name": "BUGGERNAUT",
-  "defense.3.name": "TURBO DURI",
+  "defense.3.name": "TURBO SPIKER",
   "defense.4.name": "ORBINAUT",
   "defense.5.name": "EGG ROBO",
   "defense.0.short": "BLASTER",
   "defense.1.short": "MORTIR",
   "defense.2.short": "ANTI-UD.",
-  "defense.3.short": "DURI",
+  "defense.3.short": "SPIKER",
   "defense.4.short": "ORBIT",
   "defense.5.short": "EGG ROBO",
   "defense.0.desc": "TEMBAKAN LANGSUNG MURAH. DARAT + UDARA.",
@@ -64,7 +64,7 @@
   "wave.6.tip": "KOORDINATOR MEMPERCEPAT REKANNYA.",
   "wave.7.tip": "SABOTIR MEMACETKAN MESIN YANG DILALUI.",
   "wave.8.tip": "TERBANG: POS ATAS + ANTI-UDARA.",
-  "wave.9.tip": "BARISAN PERISAI: DURI + MORTIR.",
+  "wave.9.tip": "BARISAN PERISAI: SPIKER + MORTIR.",
   "wave.10.tip": "PADUKAN PERTAHANAN. JAGA KEDUA JALUR.",
   "wave.11.tip": "PADUKAN PERTAHANAN. JAGA KEDUA JALUR.",
   "wave.12.tip": "PADUKAN PERTAHANAN. JAGA KEDUA JALUR.",
@@ -91,7 +91,7 @@
   "msg.built.0": "BLASTER SNALE DIBANGUN",
   "msg.built.1": "MORTIR MONYET DIBANGUN",
   "msg.built.2": "BUGGERNAUT DIBANGUN",
-  "msg.built.3": "TURBO DURI DIBANGUN",
+  "msg.built.3": "TURBO SPIKER DIBANGUN",
   "msg.built.4": "ORBINAUT DIBANGUN",
   "msg.built.5": "EGG ROBO DIBANGUN",
   "msg.site_occupied": "POS TERISI. PILIH POS KOSONG.",
@@ -105,7 +105,7 @@
   "msg.repaired": "PINTU DIPERBAIKI: +40 HP.",
   "msg.repair_rules": "PERBAIKI: ANTAR GELOMBANG, PINTU RUSAK, $25.",
   "msg.bomb_fired": "BOM DARURAT!",
-  "msg.bomb_rules": "BOM: SAAT GELOMBANG AKTIF DAN TERISI PENUH.",
+  "msg.bomb_rules": "BOM: SAAT GELOMBANG BERLANGSUNG, JIKA SUDAH TERISI.",
   "save.preserved_visit": "REKOR LAMA DIPERTAHANKAN / SESI INI SAJA",
   "save.retrying": "REKOR BELUM TERSIMPAN - MENCOBA LAGI",
   "help.rules.heading": "MEMPERTAHANKAN MARKAS JAHATMU",
@@ -287,8 +287,8 @@
   },
   "@defense.3.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2b44418d12526fc2841ba375c02701d1b175ec3411f99c26e9e27365a3c16d13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -329,8 +329,8 @@
   },
   "@defense.3.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4669b10af5125502346ad7d5c0f2ee6e4bf4d3b19ed3c28d446341c3159208be",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -553,8 +553,8 @@
   },
   "@wave.9.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d21ac39815fa3e5268c33b77505d57b77e17651501503553d788005c2a28b895",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -742,8 +742,8 @@
   },
   "@msg.built.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f91f96f9247f66305c1f4cba7d64e378bfc06b5dc7e4f4706a599e7d8b9ba2e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -840,8 +840,8 @@
   },
   "@msg.bomb_rules": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "25b516f864b4cce6506b041e5588cebd7e856260cc5269c321abbc110e612d49",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -429,7 +429,7 @@
   "card.sonic.way_past_cool.text": "Zyskaj 1 *Skupienie*.",
   "card.sonic.skid_turn.name": "Poślizg",
   "card.sonic.skid_turn.text": "*Wyczerp* wszystkie nie-Ataki na ręce. +{block} Bloku za każdą.",
-  "card.sonic.spindash_charge.name": "Ładunek Spin Dash",
+  "card.sonic.spindash_charge.name": "Ładowanie Spin Dasha",
   "card.sonic.spindash_charge.text": "Następna karta *Kombo* w tej turze powtarza się {magic} razy więcej.",
   "card.sonic.super_peel_out.name": "Ekstrastart",
   "card.sonic.super_peel_out.text": "{damage} obrażeń. Podwój *Podatność* wroga.",
@@ -498,7 +498,7 @@
   "card.tails.hammer_tap.name": "Stuk młotkiem",
   "card.tails.hammer_tap.text": "Zadaj {damage} obrażeń.",
   "card.tails.booby_trap.name": "Mina-pułapka",
-  "card.tails.booby_trap.text": "{damage} obrażeń. Jeśli odrzuciłeś kartę w turze, +2 Energii.",
+  "card.tails.booby_trap.text": "{damage} obrażeń. Jeśli w tej turze odrzucono kartę, +2 Energii.",
   "card.tails.spark_shot.name": "Strzał iskry",
   "card.tails.spark_shot.text": "{damage} obrażeń. Nałóż {magic} *Osłabienia*.",
   "card.tails.flight_plan.name": "Plan lotu",
@@ -847,7 +847,7 @@
   "power.sonic.peel_out.desc": "Gdy karta zostaje Wyczerpana, zyskaj {amount} Bloku.",
   "power.sonic.gotta_juice.name": "Pełna para!",
   "power.sonic.gotta_juice.desc": "Gdy karta zostaje Wyczerpana, dobierz {amount, plural, one {# kartę} few {# karty} many {# kart} other {# kart}}.",
-  "power.sonic.spindash_charge.name": "Ładunek Spin Dash",
+  "power.sonic.spindash_charge.name": "Ładowanie Spin Dasha",
   "power.sonic.spindash_charge.desc": "Następna karta Kombo w tej turze powtarza się o {amount, plural, one {# raz} few {# razy} many {# razy} other {# razy}} więcej.",
   "power.sonic.super_sonic.name": "Super Sonic",
   "power.sonic.super_sonic.desc": "Na początku każdej tury zyskaj {amount} Skupienia.",
@@ -1215,7 +1215,7 @@
   "event.hidden_palace_mural.result.change": "Gniazdo mieni się wszystkimi barwami.",
   "event.hidden_palace_mural.result.grow": "Gniazdo rozbłyska złotem.",
   "event.badnik_scrapyard.intro": "Sterta rozbitych badników dymi przy ścieżce. Głęboko w środku coś jeszcze drga, ale mogą tam być przydatne części.",
-  "event.badnik_scrapyard.clean": "Przeszukałeś już stertę do czysta.",
+  "event.badnik_scrapyard.clean": "Sterta jest już przeszukana do czysta.",
   "event.badnik_scrapyard.foe_default": "badnik",
   "event.badnik_scrapyard.opt.search": "Przeszukaj",
   "event.badnik_scrapyard.opt.search.detail": "Szukaj łupu. <r>{chance}%</r> szans, że {foe} się obudzi.",
@@ -4312,8 +4312,8 @@
   },
   "@card.sonic.spindash_charge.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "91a835d9701c9c1ae0757c15280b60243a8e10e664378faeba77aa30672ca695",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4795,8 +4795,8 @@
   },
   "@card.tails.booby_trap.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0959d0ab6033dfd234d20bb80b5a09ad7ff6a40254cedac111b5744337748163",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7238,8 +7238,8 @@
   },
   "@power.sonic.spindash_charge.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "edb0c024c3fdc2f011b2a33b6b3d033d85f42fe1a89013bae232f640911c1713",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9814,8 +9814,8 @@
   },
   "@event.badnik_scrapyard.clean": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21a8644c1cfd7f447a0348044f2f774ca430bd984793c00a9323ee4994253f19",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

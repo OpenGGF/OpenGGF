@@ -221,11 +221,11 @@
       "reviewed": false
     }
   },
-  "ui.rings_count": "{count, plural, one {1 रिंग} other {# रिंग}}",
+  "ui.rings_count": "{count, plural, one {# रिंग} other {# रिंग}}",
   "@ui.rings_count": {
     "x-openggf": {
       "sourceHash": "49b7fef820eb4d66402455a7a3b5444bf349de9aebfd687af1260a3f56562c18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -509,27 +509,27 @@
       "reviewed": false
     }
   },
-  "inv.valley_animals": "{count, plural, one {घाटी: 1 जानवर} other {घाटी: # जानवर}}",
+  "inv.valley_animals": "{count, plural, one {घाटी: # जानवर} other {घाटी: # जानवर}}",
   "@inv.valley_animals": {
     "x-openggf": {
       "sourceHash": "f5ab430077169a171b319060b95266cc20d49710a4905053b228465d84a0c9d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash": "{count, plural, one {{name}: डैश 1 कतार जोतता है} other {{name}: डैश # कतारें जोतता है}}",
+  "inv.sneakers_dash": "{count, plural, one {{name}: डैश # कतार जोतता है} other {{name}: डैश # कतारें जोतता है}}",
   "@inv.sneakers_dash": {
     "x-openggf": {
       "sourceHash": "33f73b274ed02b7aa7a78aa36aa139e5b33b671611ae969141a6092413ebd922",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash_water": "{count, plural, one {{name}: डैश 1 कतार जोतता है और पानी पर दौड़ता है} other {{name}: डैश # कतारें जोतता है और पानी पर दौड़ता है}}",
+  "inv.sneakers_dash_water": "{count, plural, one {{name}: डैश # कतार जोतता है और पानी पर दौड़ता है} other {{name}: डैश # कतारें जोतता है और पानी पर दौड़ता है}}",
   "@inv.sneakers_dash_water": {
     "x-openggf": {
       "sourceHash": "57562fb99f01b58f43e00a2f78397399b2442896a9e37aabccff38dfcb878398",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -733,11 +733,11 @@
       "reviewed": false
     }
   },
-  "ship.footer": "{rings, plural, one {साइनपोस्ट में: 1 रिंग} other {साइनपोस्ट में: # रिंग}}",
+  "ship.footer": "{rings, plural, one {साइनपोस्ट में: # रिंग} other {साइनपोस्ट में: # रिंग}}",
   "@ship.footer": {
     "x-openggf": {
       "sourceHash": "38c4939708bd6b7c200acae3d830df622f0002bf15fbcc37e9c3d274ba0caacb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -885,11 +885,11 @@
       "reviewed": false
     }
   },
-  "workshop.geode_inside": "{count, plural, one {अंदर मिला: {item}} other {अंदर मिले: # {item}}}",
+  "workshop.geode_inside": "{count, plural, =1 {अंदर मिला: {item}} one {अंदर मिला: # {item}} other {अंदर मिले: # {item}}}",
   "@workshop.geode_inside": {
     "x-openggf": {
       "sourceHash": "18fa12c9c0dac0387db7d1491fb24c640320cd648306a4ecdb1c5a1161395e94",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1301,11 +1301,11 @@
       "reviewed": false
     }
   },
-  "dayend.dropped_rings": "{rings, plural, one {1 रिंग गिरा। आधी रफ़्तार} other {# रिंग गिरे। आधी रफ़्तार}}",
+  "dayend.dropped_rings": "{rings, plural, one {# रिंग गिरा। आधी रफ़्तार} other {# रिंग गिरे। आधी रफ़्तार}}",
   "@dayend.dropped_rings": {
     "x-openggf": {
       "sourceHash": "be0a083943433800e01593725ebd357db8de81982e7be0bdd4188043b257cf6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {पुष्टि: अगला पत्र (1 शेष)} other {पुष्टि: अगला पत्र (# शेष)}}",
+  "mail.next_letter": "{count, plural, one {पुष्टि: अगला पत्र (# शेष)} other {पुष्टि: अगला पत्र (# शेष)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2197,35 +2197,35 @@
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_petted": "{days, plural, one {{species}, 1 दिन। आज खाया। दुलारा गया।} other {{species}, # दिन। आज खाया। दुलारा गया।}}",
+  "barn.animal_note.fed_petted": "{days, plural, one {{species}, # दिन। आज खाया। दुलारा गया।} other {{species}, # दिन। आज खाया। दुलारा गया।}}",
   "@barn.animal_note.fed_petted": {
     "x-openggf": {
       "sourceHash": "fabca873e1e8a258b42ea6b4cb46b304baeb28c1e02973ccc33650b2aaa179a5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_wants": "{days, plural, one {{species}, 1 दिन। आज खाया। दुलार चाहता है।} other {{species}, # दिन। आज खाया। दुलार चाहता है।}}",
+  "barn.animal_note.fed_wants": "{days, plural, one {{species}, # दिन। आज खाया। दुलार चाहता है।} other {{species}, # दिन। आज खाया। दुलार चाहता है।}}",
   "@barn.animal_note.fed_wants": {
     "x-openggf": {
       "sourceHash": "6d1722fc92f482c692e949780041c7e5e740ad32335c46c0671a78d2fa7bc1f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, 1 दिन। भूखा है! दुलारा गया।} other {{species}, # दिन। भूखा है! दुलारा गया।}}",
+  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, # दिन। भूखा है! दुलारा गया।} other {{species}, # दिन। भूखा है! दुलारा गया।}}",
   "@barn.animal_note.hungry_petted": {
     "x-openggf": {
       "sourceHash": "bc7092ed50d7203d5340eb90396b287b4cc051098e67f7cfd0387ee065a64641",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, 1 दिन। भूखा है! दुलार चाहता है।} other {{species}, # दिन। भूखा है! दुलार चाहता है।}}",
+  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, # दिन। भूखा है! दुलार चाहता है।} other {{species}, # दिन। भूखा है! दुलार चाहता है।}}",
   "@barn.animal_note.hungry_wants": {
     "x-openggf": {
       "sourceHash": "ce187acd28fbc1b900e529d781848b15e42811bd4c880b7d26f9653e1233efe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2317,11 +2317,11 @@
       "reviewed": false
     }
   },
-  "artisan.got": "{count, plural, one {{item} मिला!} other {# {item} मिले!}}",
+  "artisan.got": "{count, plural, =1 {{item} मिला!} one {# {item} मिला!} other {# {item} मिले!}}",
   "@artisan.got": {
     "x-openggf": {
       "sourceHash": "06a5a5a9bf14f681f34d7dd213951d801b1defc847d50698ef40d6ce850fc648",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2429,11 +2429,11 @@
       "reviewed": false
     }
   },
-  "fish.contest_over": "{points, plural, one {प्रतियोगिता समाप्त: 1 अंक} other {प्रतियोगिता समाप्त: # अंक}}",
+  "fish.contest_over": "{points, plural, one {प्रतियोगिता समाप्त: # अंक} other {प्रतियोगिता समाप्त: # अंक}}",
   "@fish.contest_over": {
     "x-openggf": {
       "sourceHash": "229d1acbd28efd662eb55935c76a2bea14161d3b4582db52ded0e3c6fef43654",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2621,11 +2621,11 @@
       "reviewed": false
     }
   },
-  "orchard.days_to_grow": "{days, plural, one {{tree}: उगने में 1 दिन} other {{tree}: उगने में # दिन}}",
+  "orchard.days_to_grow": "{days, plural, one {{tree}: उगने में # दिन} other {{tree}: उगने में # दिन}}",
   "@orchard.days_to_grow": {
     "x-openggf": {
       "sourceHash": "637870113f0daf4d0dc508088a7f60e011e54dd36b96b6cbb75505d848a5686e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,27 +2853,27 @@
       "reviewed": false
     }
   },
-  "museum.dug_up": "{count, plural, one {खोदकर मिला: {item}} other {खोदकर मिले: # {item}}}",
+  "museum.dug_up": "{count, plural, =1 {खोदकर मिला: {item}} one {खोदकर मिला: # {item}} other {खोदकर मिले: # {item}}}",
   "@museum.dug_up": {
     "x-openggf": {
       "sourceHash": "8959e4e866b8cab44461623c2325b5828c7f194bd229e134b0e93f3e6d72e1d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.hazel_palm_toast": "हेज़ल ने तुम्हें ताड़ का पौधा दिया",
+  "museum.hazel_palm_toast": "हेज़ल ने तुम्हें नारियल का पौधा दिया",
   "@museum.hazel_palm_toast": {
     "x-openggf": {
       "sourceHash": "6c1aa6dbb98997b49620616c09f98a09801ef02062988dded0895308e88724dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.hint.cap_missing": "हेज़ल कस्बे के पूर्व में ताड़ के नीचे चीज़ें गाड़कर भूल जाती है।",
+  "museum.hint.cap_missing": "हेज़ल कस्बे के पूर्व में नारियल के पेड़ों के नीचे चीज़ें गाड़कर भूल जाती है।",
   "@museum.hint.cap_missing": {
     "x-openggf": {
       "sourceHash": "6ad4a9c699bbf82ef5579310e25d4a2fb7a134f10129b7751e4e9632b39af153",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3029,11 +3029,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_cap.step.1": "तुम पूर्व के ताड़ के पेड़ों की ओर इशारा करते हो। वही ताड़ जहाँ हेज़ल नारियल गाड़ती है।",
+  "event.hazel_cap.step.1": "तुम पूर्व के नारियल के पेड़ों की ओर इशारा करते हो। वही पेड़ जहाँ हेज़ल नारियल गाड़ती है।",
   "@event.hazel_cap.step.1": {
     "x-openggf": {
       "sourceHash": "e3c2ef9080e1c834edca6d50f01d12bf47dac5d102db233a4dad94773f8a3d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3333,11 +3333,11 @@
       "reviewed": false
     }
   },
-  "board.req.pop": "{count, plural, one {1 बैडनिक तोड़ें} other {# बैडनिक्स तोड़ें}}",
+  "board.req.pop": "{count, plural, one {# बैडनिक तोड़ें} other {# बैडनिक्स तोड़ें}}",
   "@board.req.pop": {
     "x-openggf": {
       "sourceHash": "6860f3767b686b7505f476811d045e9428f0b29c0676b166b30dcce73b45b4a9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3357,19 +3357,19 @@
       "reviewed": false
     }
   },
-  "board.req.sub": "{days, plural, one {{name} के लिए, 1 दिन शेष} other {{name} के लिए, # दिन शेष}}",
+  "board.req.sub": "{days, plural, one {{name} के लिए, # दिन शेष} other {{name} के लिए, # दिन शेष}}",
   "@board.req.sub": {
     "x-openggf": {
       "sourceHash": "4cf3ed109b7dfaa3a6c00d8b492702a394b1884c05e1898bc83cf0db1e9a1fe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.req.sub_active": "{days, plural, one {{name} के लिए, 1 दिन शेष - {progress}} other {{name} के लिए, # दिन शेष - {progress}}}",
+  "board.req.sub_active": "{days, plural, one {{name} के लिए, # दिन शेष - {progress}} other {{name} के लिए, # दिन शेष - {progress}}}",
   "@board.req.sub_active": {
     "x-openggf": {
       "sourceHash": "2ad9f1a13f506b1cfd94474a25c8398af9805b86de284f0f9e30a4c9e1fa1a3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "fest.points_count": "{count, plural, one {1 अंक} other {# अंक}}",
+  "fest.points_count": "{count, plural, one {# अंक} other {# अंक}}",
   "@fest.points_count": {
     "x-openggf": {
       "sourceHash": "6b56f23b310008603fd46511233c737d53665e252d4bfca9adbc0b183ee78a8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3789,11 +3789,11 @@
       "reviewed": false
     }
   },
-  "fest.best.flocks": "{count, plural, one {1 झुंड ने हाथ हिलाया} other {# झुंडों ने हाथ हिलाया}}",
+  "fest.best.flocks": "{count, plural, one {# झुंड ने हाथ हिलाया} other {# झुंडों ने हाथ हिलाया}}",
   "@fest.best.flocks": {
     "x-openggf": {
       "sourceHash": "6bfe08d9be1236dfe0e15ada966d5634a515ffb36843be3370505745bf5f3351",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4325,11 +4325,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.kinds": "{count, plural, one {1 प्रकार} other {# प्रकार}}",
+  "fest.grange.kinds": "{count, plural, one {# प्रकार} other {# प्रकार}}",
   "@fest.grange.kinds": {
     "x-openggf": {
       "sourceHash": "9ef5b69ebc8c72a3518363a3646da404c6c04421720f8f7944bd97b23c206454",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5541,19 +5541,19 @@
       "reviewed": false
     }
   },
-  "item.palm_coconut.name": "ताड़ नारियल",
+  "item.palm_coconut.name": "नारियल",
   "@item.palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "ead1f6150f38556d47bb71567a3bf5d082fc8fc044171b399a918ffc9e0ea881",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.palm_coconut.text": "ग्रीन हिल के ताड़ से गिरता है।",
+  "item.palm_coconut.text": "ग्रीन हिल के नारियल के पेड़ों से गिरता है।",
   "@item.palm_coconut.text": {
     "x-openggf": {
       "sourceHash": "bb60d47581b91c844736cbded5fd679f93331db4f2841cfd5a69556b9eeba93a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5589,11 +5589,11 @@
       "reviewed": false
     }
   },
-  "item.palm_wood.name": "ताड़ की लकड़ी",
+  "item.palm_wood.name": "नारियल की लकड़ी",
   "@item.palm_wood.name": {
     "x-openggf": {
       "sourceHash": "10103133fa2919d81d54df7fab68116b837bbb2d8eaf76c2ed5f1394ac3180cb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6405,11 +6405,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.name": "ग्रीन हिल ताड़ पौधा",
+  "item.palm_sapling.name": "ग्रीन हिल नारियल पौधा",
   "@item.palm_sapling.name": {
     "x-openggf": {
       "sourceHash": "330e69a3953b9a0c4cd59a93cf2925118e21a1961051a79ac30ecf775f956e11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7045,11 +7045,11 @@
       "reviewed": false
     }
   },
-  "item.jar_palm_coconut.name": "ताड़ नारियल जार",
+  "item.jar_palm_coconut.name": "नारियल जार",
   "@item.jar_palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "d0dd71f70c3e6b09b3b75b660303a73ed77255126dadb9607086264ad4724352",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7061,11 +7061,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_palm_coconut.name": "ताड़ नारियल फ़िज़",
+  "item.fizz_palm_coconut.name": "नारियल फ़िज़",
   "@item.fizz_palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "1466bcaf663cfb084f6adfd6c7f9e2d8c0e8d1a07f73d2aa7ff2252c145ccb77",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7957,11 +7957,11 @@
       "reviewed": false
     }
   },
-  "prof.forester.desc": "25% अधिक ताड़ की लकड़ी।",
+  "prof.forester.desc": "25% अधिक नारियल की लकड़ी।",
   "@prof.forester.desc": {
     "x-openggf": {
       "sourceHash": "ba48941df7c6dfbccf126fc909d0546ac45d0ba219b7607a74f37fb9903f2c45",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12061,11 +12061,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.10": "पतझड़! सर्दी के लिए नारियल गाड़ रही हूँ। भूल जाती हूँ कहाँ। इसीलिए इतने ताड़ हैं।",
+  "people.hazel.line.10": "पतझड़! सर्दी के लिए नारियल गाड़ रही हूँ। भूल जाती हूँ कहाँ। इसीलिए नारियल के इतने पेड़ हैं।",
   "@people.hazel.line.10": {
     "x-openggf": {
       "sourceHash": "6b16f4a40a8d15eb727d75b5584a1646572f076f0059d80ebe18a0ab64dd8b7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12125,11 +12125,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.18": "अब भी स्टार पोस्ट कैप नहीं मिली। हर ताड़ के नीचे देखा। ज़्यादातर। पूर्व वाले दूर हैं।",
+  "people.hazel.line.18": "अब भी स्टार पोस्ट कैप नहीं मिली। नारियल के हर पेड़ के नीचे देखा। ज़्यादातर। पूर्व वाले दूर हैं।",
   "@people.hazel.line.18": {
     "x-openggf": {
       "sourceHash": "bf9be178597aa9034eec6b1a3043098d99a9370706768e156ca1e86b5b30f1d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12877,11 +12877,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2s.step.1": "झरना, ताड़, कस्बा, टोटेम चट्टान, लूप, खंडहर, झील। खत्म। बस इतना।",
+  "event.sonic_2s.step.1": "झरना, नारियल के पेड़, कस्बा, टोटेम चट्टान, लूप, खंडहर, झील। खत्म। बस इतना।",
   "@event.sonic_2s.step.1": {
     "x-openggf": {
       "sourceHash": "3cfec09568f7357c6a76cd99bd62077e4efdd53a620c1de8e24484801a9b1cf0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15061,11 +15061,11 @@
       "reviewed": false
     }
   },
-  "orchard.tree.palm_sapling": "ग्रीन हिल ताड़",
+  "orchard.tree.palm_sapling": "ग्रीन हिल नारियल",
   "@orchard.tree.palm_sapling": {
     "x-openggf": {
       "sourceHash": "29a12e0735ee905ae02e339c2ccf29a182695f009051376da8321ec44df9b7ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

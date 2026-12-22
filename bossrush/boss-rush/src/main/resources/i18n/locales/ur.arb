@@ -21,7 +21,7 @@
   "menu.row.carry_final": "آخری باس تک لے جائیں",
   "menu.row.start_run": "دوڑ شروع کریں",
   "menu.value.custom": "حسبِ منشا",
-  "menu.value.custom_save_failed": "حسبِ منشا (محفوظ ناکام)",
+  "menu.value.custom_save_failed": "حسبِ منشا (محفوظ نہ ہو سکا)",
   "menu.value.none": "کوئی نہیں",
   "menu.value.load_failed": "لوڈ ناکام",
   "menu.value.choose_bosses": "باسز چنیں",
@@ -52,16 +52,16 @@
   "picker.unit.multi": "{game}: {names} ({count, plural, one {# مقابلہ} other {# مقابلے}})",
   "picker.unit.multi_final": "{game}: {names} ({count, plural, one {# مقابلہ} other {# مقابلے}}) – حتمی",
   "picker.unit.multi_final_rings": "{game}: {names} ({count, plural, one {# مقابلہ} other {# مقابلے}}) – حتمی ({rings}+ رِنگز)",
-  "hud.rest_stop.next": "اگلا {name} >",
+  "hud.rest_stop.next": "‎>‎ اگلا {name}",
   "hud.rest_stop.last": "پچھلا {time}",
   "hud.rest_stop.stock": "ذخیرہ {rings}R {shields}S",
   "results.title.clear": "باس رش مکمل",
   "results.title.game_over": "باس رش  /  گیم اوور",
   "results.col.encounter": "مقابلہ",
-  "results.col.split": "وقفہ",
-  "results.col.vs_best": "بمقابلہ بہترین",
+  "results.col.split": "اسپلٹ",
+  "results.col.vs_best": "بمقابلہ ذاتی بہترین",
   "results.row.total": "کل",
-  "results.stats.deaths_retries": "شکست {deaths}  /  دوبارہ {retries}",
+  "results.stats.deaths_retries": "اموات {deaths}  /  دوبارہ {retries}",
   "results.stats.rings_shield_yes": "رِنگز {rings}  /  ڈھال ہاں",
   "results.stats.rings_shield_no": "رِنگز {rings}  /  ڈھال نہیں",
   "results.save_failed": "ریکارڈ محفوظ نہ ہو سکا",
@@ -69,11 +69,11 @@
   "results.button.back": "واپس",
   "hint.select": "منتخب کریں",
   "hint.change": "بدلیں",
-  "hint.edit_route": "راستہ ترمیم",
+  "hint.edit_route": "راستے میں ترمیم",
   "hint.choose": "چنیں",
   "hint.start": "شروع",
   "hint.back": "واپس",
-  "hint.splits": "وقفے",
+  "hint.splits": "اسپلٹس",
   "hint.move": "منتقل کریں",
   "hint.place": "رکھیں",
   "hint.cancel": "منسوخ",
@@ -197,8 +197,8 @@
   },
   "@menu.value.custom_save_failed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1913ea6314037bdd3971fb0e2c5027a956df628c80a82b3201409ac6757c377",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -414,8 +414,8 @@
   },
   "@hud.rest_stop.next": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc77e7f67fcca521466258b0ceeea105a32af7be7bff2fdd54f820d6230f723f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -456,15 +456,15 @@
   },
   "@results.col.split": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17cf42741829e0765dc297d13fa7d918ab757cc2c2e3d64406aa3d1cea1f08f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.col.vs_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "105098bec523a62a5de3e3c84f9364178525d952d96ffbb4c908a0e6cc5af0a6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -477,8 +477,8 @@
   },
   "@results.stats.deaths_retries": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "67786e0908021088c555fbecde0785ed8490050177a63e051eb693d293e2da77",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -533,8 +533,8 @@
   },
   "@hint.edit_route": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8dbd612e1f26fff2c0c2d59f81abb58bfbc2c29cfcbff3fd8a5a3e6cc9b097f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -561,8 +561,8 @@
   },
   "@hint.splits": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a4cd05131717579031075901cbcf7ce3561ef17c5f08e4261bb3643bfb004ae8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

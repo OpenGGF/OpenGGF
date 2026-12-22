@@ -63,7 +63,7 @@
   "hud.hp.body": "Sua vida, mantida de sala em sala. A partida acaba em 0; descanse em um Poste Estrela para curar.",
   "hud.rings.title": "ANÉIS",
   "hud.rings.body": "Ganhos em combates e eventos. Gaste na loja do Egg Robo em cartas, relíquias e monitores.",
-  "hud.empty_monitor.title": "ESPAÇO DE MONITOR VAZIO",
+  "hud.empty_monitor.title": "SLOT DE MONITOR VAZIO",
   "hud.empty_monitor.body": "Monitores ganhos ou comprados ficam aqui, prontos para usar em combate.",
   "hud.floor": "ANDAR",
   "hud.act.body": "Ato {act} de {acts}. O andar conta cada sala alcançada; o chefe espera no fim do mapa (M).",
@@ -88,7 +88,7 @@
   "reward.choose_card": "ESCOLHA UMA CARTA",
   "reward.choose_relic": "ESCOLHA UMA RELÍQUIA",
   "reward.skip_rest": "PULAR O RESTO",
-  "reward.potions_full": "ESPAÇOS DE MONITOR CHEIOS",
+  "reward.potions_full": "SLOTS DE MONITOR CHEIOS",
   "reward.rings": "{amount} ANÉIS",
   "reward.add_card": "ADICIONAR CARTA AO BARALHO",
   "reward.boss_relic": "ESCOLHA UMA RELÍQUIA DE CHEFE",
@@ -187,9 +187,9 @@
   "choice.add_to_deck": "Escolha uma carta para adicionar ao baralho.",
   "choice.offer": "Escolha uma carta para oferecer.",
   "choice.copy": "Escolha uma carta para copiar.",
-  "choice.remove": "Escolha {count, plural, one {uma carta} other {# cartas}} para remover.",
-  "choice.upgrade": "Escolha {count, plural, one {uma carta} other {# cartas}} para melhorar.",
-  "choice.transform": "Escolha {count, plural, one {uma carta} other {# cartas}} para transformar.",
+  "choice.remove": "Escolha {count, plural, =1 {uma carta} one {# carta} other {# cartas}} para remover.",
+  "choice.upgrade": "Escolha {count, plural, =1 {uma carta} one {# carta} other {# cartas}} para melhorar.",
+  "choice.transform": "Escolha {count, plural, =1 {uma carta} one {# carta} other {# cartas}} para transformar.",
   "choice.discard": "Descarte {count, plural, one {# carta} other {# cartas}}.",
   "choice.exhaust": "Exaura {count, plural, one {# carta} other {# cartas}}.",
   "choice.exhaust_any": "Exaura quantas cartas quiser.",
@@ -358,7 +358,7 @@
   "card.colorless.super_ring.name": "Super Anel",
   "card.colorless.super_ring.text": "Ganhe {magic} *Artefato*.",
   "card.colorless.spring_trap.name": "Armadilha mola",
-  "card.colorless.spring_trap.text": "O inimigo perde {magic} *Força* neste turno.",
+  "card.colorless.spring_trap.text": "O inimigo perde {magic} de *Força* neste turno.",
   "card.colorless.ring_heist.name": "Roubo de anéis",
   "card.colorless.ring_heist.text": "{damage} de dano. Se matar um não-lacaio, +{magic} anéis.",
   "card.colorless.invincibility.name": "Invencibilidade",
@@ -402,7 +402,7 @@
   "card.sonic.spring.name": "Mola",
   "card.sonic.spring.text": "Ganhe {block} de Bloqueio. Compre 1 carta.",
   "card.sonic.rev_up.name": "Acelerar",
-  "card.sonic.rev_up.text": "Ganhe {magic} *Foco* neste turno.",
+  "card.sonic.rev_up.text": "Ganhe {magic} de *Foco* neste turno.",
   "card.sonic.spin_ball.name": "Bola giratória",
   "card.sonic.spin_ball.text": "*Combo* {combo}: Cause {damage} de dano.",
   "card.sonic.jump_dash.name": "Salto veloz",
@@ -422,11 +422,11 @@
   "card.sonic.bubble_bounce.name": "Quique bolha",
   "card.sonic.bubble_bounce.text": "{damage} de dano. Ganhe Bloqueio igual aos PV perdidos pelo inimigo.",
   "card.sonic.peel_out.name": "Arrancada",
-  "card.sonic.peel_out.text": "Sempre que uma carta for *Exaurida*, ganhe {magic} Bloqueio.",
+  "card.sonic.peel_out.text": "Sempre que uma carta for *Exaurida*, ganhe {magic} de Bloqueio.",
   "card.sonic.gotta_juice.name": "A todo vapor!",
   "card.sonic.gotta_juice.text": "Sempre que uma carta for *Exaurida*, compre 1 carta.",
   "card.sonic.way_past_cool.name": "Radical demais",
-  "card.sonic.way_past_cool.text": "Ganhe 1 *Foco*.",
+  "card.sonic.way_past_cool.text": "Ganhe 1 de *Foco*.",
   "card.sonic.skid_turn.name": "Derrapada",
   "card.sonic.skid_turn.text": "*Exaurir* todas as não-Ataque na mão. +{block} Bloqueio cada.",
   "card.sonic.spindash_charge.name": "Carga Spin Dash",
@@ -444,13 +444,13 @@
   "card.sonic.rapid_fire.name": "Disparo rápido",
   "card.sonic.rapid_fire.text": "{damage} de dano a inimigo aleatório por carta *Exaurida* (mín. 1).",
   "card.sonic.dodge_roll.name": "Cambalhota",
-  "card.sonic.dodge_roll.text": "*Combo* {combo}: Ganhe {block} Bloqueio. Compre 1 carta.",
+  "card.sonic.dodge_roll.text": "*Combo* {combo}: Ganhe {block} de Bloqueio. Compre 1 carta.",
   "card.sonic.super_sonic.name": "Super Sonic",
-  "card.sonic.super_sonic.text": "No início de cada turno, ganhe 1 *Foco*.",
+  "card.sonic.super_sonic.text": "No início de cada turno, ganhe 1 de *Foco*.",
   "card.sonic.spin_cyclone.name": "Ciclone giratório",
   "card.sonic.spin_cyclone.text": "*Combo* X: Cause {damage} de dano em TODOS os inimigos.",
   "card.sonic.speed_lines.name": "Linhas velozes",
-  "card.sonic.speed_lines.text": "Sempre que jogar uma carta, ganhe 1 Bloqueio.",
+  "card.sonic.speed_lines.text": "Sempre que jogar uma carta, ganhe 1 de Bloqueio.",
   "card.sonic.max_speed.name": "Velocidade máxima",
   "card.sonic.max_speed.text": "Dobre seu *Foco*.",
   "card.sonic.light_speed_attack.name": "Ataque da luz",
@@ -504,7 +504,7 @@
   "card.tails.flight_plan.name": "Plano de voo",
   "card.tails.flight_plan.text": "No próximo turno, ganhe {magic} de Energia.",
   "card.tails.signal_jammer.name": "Bloqueador",
-  "card.tails.signal_jammer.text": "TODOS os inimigos perdem {magic} Força neste turno.",
+  "card.tails.signal_jammer.text": "TODOS os inimigos perdem {magic} de Força neste turno.",
   "card.tails.blast_radius.name": "Raio explosivo",
   "card.tails.blast_radius.text": "*Bombas de Anel* causam +{magic} de dano.",
   "card.tails.remote_robot.name": "Robô remoto",
@@ -522,9 +522,9 @@
   "card.tails.chain_reaction.name": "Reação em cadeia",
   "card.tails.chain_reaction.text": "{damage} de dano por cada outro Ataque jogado no turno.",
   "card.tails.smoke_bomb.name": "Bomba de fumaça",
-  "card.tails.smoke_bomb.text": "Aplique {magic} *Fraco*. Ganhe {block} Bloqueio.",
+  "card.tails.smoke_bomb.text": "Aplique {magic} *Fraco*. Ganhe {block} de Bloqueio.",
   "card.tails.aerobatics.name": "Acrobacias",
-  "card.tails.aerobatics.text": "Ganhe {magic} *Destreza*.",
+  "card.tails.aerobatics.text": "Ganhe {magic} de *Destreza*.",
   "card.tails.minefield.name": "Campo minado",
   "card.tails.minefield.text": "Quando atacado, devolva {magic} de dano.",
   "card.tails.rocket_booster.name": "Propulsor",
@@ -555,8 +555,8 @@
   "card.tails.lock_on.name": "Mira travada",
   "card.tails.lock_on.text": "No próximo turno, seus Ataques causam o dobro de dano.",
   "card.tails.system_hack.name": "Hack de sistema",
-  "card.tails.system_hack.text": "Inimigo perde X Força. Aplique X *Fraco*.",
-  "card.tails.system_hack.text_up": "Inimigo perde X+1 Força. Aplique X+1 *Fraco*.",
+  "card.tails.system_hack.text": "Inimigo perde X de Força. Aplique X *Fraco*.",
+  "card.tails.system_hack.text_up": "Inimigo perde X+1 de Força. Aplique X+1 *Fraco*.",
   "card.tails.recycler.name": "Reciclador",
   "card.tails.recycler.text": "Ao descartar uma carta, adicione 1 *Bomba de Anel* à mão.",
   "card.knuckles.punch.name": "Soco",
@@ -588,7 +588,7 @@
   "card.knuckles.jab.name": "Jab",
   "card.knuckles.jab.text": "{damage} de dano. Compre {magic, plural, one {# carta} other {# cartas}}.",
   "card.knuckles.knuckle_crack.name": "Estalar dedos",
-  "card.knuckles.knuckle_crack.text": "+{magic} *Força*. No fim do turno, perca {magic} *Força*.",
+  "card.knuckles.knuckle_crack.text": "+{magic} *Força*. No fim do turno, perca {magic} de *Força*.",
   "card.knuckles.glide.name": "Planar",
   "card.knuckles.glide.text": "Ganhe {block} de Bloqueio. Compre 1 carta.",
   "card.knuckles.knuckle_up.name": "Punhos firmes",
@@ -617,23 +617,23 @@
   "card.knuckles.dig_in.name": "Fincar pé",
   "card.knuckles.dig_in.text": "Dobre seu Bloqueio.",
   "card.knuckles.take_the_hit.name": "Absorver golpe",
-  "card.knuckles.take_the_hit.text": "Adicione 2 *Amassados* à mão. Ganhe {block} Bloqueio.",
+  "card.knuckles.take_the_hit.text": "Adicione 2 *Amassados* à mão. Ganhe {block} de Bloqueio.",
   "card.knuckles.sizing_up.name": "Avaliar rival",
-  "card.knuckles.sizing_up.text": "Se o inimigo pretende atacar, ganhe {magic} *Força*.",
+  "card.knuckles.sizing_up.text": "Se o inimigo pretende atacar, ganhe {magic} de *Força*.",
   "card.knuckles.knock_loose.name": "Desarmar",
-  "card.knuckles.knock_loose.text": "O inimigo perde {magic} *Força*.",
+  "card.knuckles.knock_loose.text": "O inimigo perde {magic} de *Força*.",
   "card.knuckles.emerald_radar.name": "Radar esmeralda",
   "card.knuckles.emerald_radar.text": "Compre {magic, plural, one {# carta} other {# cartas}}. Não pode comprar mais no turno.",
   "card.knuckles.echidna_pride.name": "Orgulho équidna",
-  "card.knuckles.echidna_pride.text": "Ganhe {magic} *Força*.",
+  "card.knuckles.echidna_pride.text": "Ganhe {magic} de *Força*.",
   "card.knuckles.battle_scars.name": "Cicatrizes",
-  "card.knuckles.battle_scars.text": "Quando perder PV no seu turno, ganhe {magic} *Força*.",
+  "card.knuckles.battle_scars.text": "Quando perder PV no seu turno, ganhe {magic} de *Força*.",
   "card.knuckles.guardians_duty.name": "Dever do guardião",
   "card.knuckles.guardians_duty.text": "No fim do turno, ganhe {magic} de Bloqueio.",
   "card.knuckles.fired_up.name": "Em chamas",
   "card.knuckles.fired_up.text": "No fim do turno, perca 1 PV e {magic} de dano em TODOS.",
   "card.knuckles.hyper_knuckles.name": "Hyper Knuckles",
-  "card.knuckles.hyper_knuckles.text": "No início de cada turno, ganhe {magic} *Força*.",
+  "card.knuckles.hyper_knuckles.text": "No início de cada turno, ganhe {magic} de *Força*.",
   "card.knuckles.maximum_heat.name": "Calor máximo",
   "card.knuckles.maximum_heat.text": "Cause {damage} de dano.",
   "card.knuckles.hunters_trophy.name": "Troféu de caça",
@@ -698,7 +698,7 @@
   "relic.relic.emergency_shield.name": "Escudo de emergência",
   "relic.relic.emergency_shield.desc": "Se terminar o turno sem Bloqueio, ganhe 6 de Bloqueio.",
   "relic.relic.item_box.name": "Caixa de itens",
-  "relic.relic.item_box.desc": "Ganhe 2 espaços de monitor.",
+  "relic.relic.item_box.desc": "Ganhe 2 slots de monitor.",
   "relic.relic.comfy_cushion.name": "Almofada macia",
   "relic.relic.comfy_cushion.desc": "Descansar no Poste Estrela cura 15 PV adicionais.",
   "relic.relic.toy_tornado.name": "Tornado de brinquedo",
@@ -712,13 +712,13 @@
   "relic.relic.energy_drink.name": "Energético",
   "relic.relic.energy_drink.desc": "No início de cada combate, cure 2 PV.",
   "relic.relic.power_sneakers.name": "Tênis de força",
-  "relic.relic.power_sneakers.desc": "Sempre que jogar 3 Ataques num turno, ganhe 1 Força.",
+  "relic.relic.power_sneakers.desc": "Sempre que jogar 3 Ataques num turno, ganhe 1 de Força.",
   "relic.relic.wrist_guards.name": "Munhequeiras",
-  "relic.relic.wrist_guards.desc": "Sempre que jogar 3 Ataques num turno, ganhe 1 Destreza.",
+  "relic.relic.wrist_guards.desc": "Sempre que jogar 3 Ataques num turno, ganhe 1 de Destreza.",
   "relic.relic.rhythm_badge.name": "Insígnia de ritmo",
-  "relic.relic.rhythm_badge.desc": "Sempre que jogar 3 Habilidades num turno, ganhe 1 Foco.",
+  "relic.relic.rhythm_badge.desc": "Sempre que jogar 3 Habilidades num turno, ganhe 1 de Foco.",
   "relic.relic.spin_fan.name": "Ventilador",
-  "relic.relic.spin_fan.desc": "Sempre que jogar 3 Ataques num turno, ganhe 4 Bloqueio.",
+  "relic.relic.spin_fan.desc": "Sempre que jogar 3 Ataques num turno, ganhe 4 de Bloqueio.",
   "relic.relic.flicky_rescue.name": "Resgate Flicky",
   "relic.relic.flicky_rescue.desc": "Ao destruir um inimigo: +1 Energia e compre 1. Um Flicky voa livre.",
   "relic.relic.chili_dog_stand.name": "Barraca de chili dog",
@@ -744,7 +744,7 @@
   "relic.relic.thermos.name": "Garrafa térmica",
   "relic.relic.thermos.desc": "A Energia agora é mantida entre turnos.",
   "relic.relic.chaos_emerald.name": "Esmeralda do Caos",
-  "relic.relic.chaos_emerald.desc": "+1 Energia todo início de turno. TODOS os inimigos começam com 1 Força.",
+  "relic.relic.chaos_emerald.desc": "+1 Energia todo início de turno. TODOS os inimigos começam com 1 de Força.",
   "relic.relic.overclocked_engine.name": "Motor turbinado",
   "relic.relic.overclocked_engine.desc": "+1 Energia todo início de turno. Não pode descansar em Postes Estrela.",
   "relic.relic.piko_hammer.name": "Martelo Piko Piko",
@@ -812,13 +812,13 @@
   "power.Frail.name": "Frágil",
   "power.Frail.desc": "Ganha 25% menos Bloqueio de cartas por {turns, plural, one {# turno} other {# turnos}}.",
   "power.Artifact.name": "Artefato",
-  "power.Artifact.desc": "Anula {amount, plural, one {a próxima penalidade} other {as próximas # penalidades}}.",
+  "power.Artifact.desc": "Anula {amount, plural, =1 {a próxima penalidade} one {# penalidade} other {as próximas # penalidades}}.",
   "power.Thorns.name": "Espinhos",
   "power.Thorns.desc": "Quando atacado, devolve {amount} de dano.",
   "power.Metallicize.name": "Metalizar",
   "power.Metallicize.desc": "No fim do turno, ganha {amount} de Bloqueio.",
   "power.PlatedArmor.name": "Armadura de placas",
-  "power.PlatedArmor.desc": "No fim do turno, ganha {amount} Bloqueio. Dano de ataque não bloqueado reduz em 1.",
+  "power.PlatedArmor.desc": "No fim do turno, ganha {amount} de Bloqueio. Dano de ataque não bloqueado reduz em 1.",
   "power.Regen.name": "Regeneração",
   "power.Regen.desc": "No fim do turno, cura {amount} PV e Regeneração diminui em 1.",
   "power.Intangible.name": "Intangível",
@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "Bancada",
   "power.tails.workbench.desc": "No início do turno, compre {amount, plural, one {# carta} other {# cartas}} e descarte {amount, plural, one {# carta} other {# cartas}}.",
   "power.tails.lock_on.name": "Mira travada",
-  "power.tails.lock_on.desc": "{turns, plural, one {No próximo turno, seus Ataques causam o dobro de dano.} other {Nos próximos # turnos, seus Ataques causam o dobro de dano.}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {No próximo turno, seus Ataques causam o dobro de dano.} one {Por # turno, seus Ataques causam o dobro de dano.} other {Nos próximos # turnos, seus Ataques causam o dobro de dano.}}",
   "power.tails.double_damage.name": "Dano dobrado",
   "power.tails.double_damage.desc": "Neste turno, seus Ataques causam o dobro de dano.",
   "power.tails.recycler.name": "Reciclador",
@@ -896,7 +896,7 @@
   "power.aiz.mode_shift.name": "Troca de modo",
   "power.aiz.mode_shift.desc": "Após mais {amount} de dano, muda para o Modo Pairar.",
   "power.aiz.climb.name": "Subir na árvore",
-  "power.aiz.climb.desc": "Ao primeiro golpe, sobe numa árvore e ganha {amount} Bloqueio.",
+  "power.aiz.climb.desc": "Ao primeiro golpe, sobe numa árvore e ganha {amount} de Bloqueio.",
   "power.aiz.spore_cloud.name": "Nuvem de esporos",
   "power.aiz.spore_cloud.desc": "Ao ser destruído, aplica {amount} de Vulnerável em você.",
   "power.aiz.enrage.name": "Fúria",
@@ -906,9 +906,9 @@
   "power.hcz.painful_bites.name": "Mordidas dolorosas",
   "power.hcz.painful_bites.desc": "Ao causar dano não bloqueado, embaralha um Amassado no descarte.",
   "power.hcz.slippery.name": "Escorregadio",
-  "power.hcz.slippery.desc": "Ao perder PV por ataque, ganha {amount} Bloqueio (+1 por vez anterior na rodada).",
+  "power.hcz.slippery.desc": "Ao perder PV por ataque, ganha {amount} de Bloqueio (+1 por vez anterior na rodada).",
   "power.lbz.grab.name": "Agarrão",
-  "power.lbz.grab.desc": "A cada 12 cartas jogadas, agarra você: seu turno acaba e ganha 2 Força. ({count}/12)",
+  "power.lbz.grab.desc": "A cada 12 cartas jogadas, agarra você: seu turno acaba e ganha 2 de Força. ({count}/12)",
   "power.lbz.power_surge.name": "Surto de energia",
   "power.lbz.power_surge.desc": "Sempre que você jogar um Poder, ganha {amount} de Força.",
   "power.lbz.slow.name": "Overclock",
@@ -1750,8 +1750,8 @@
   },
   "@hud.empty_monitor.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0291a5956a16dda2ea7e1c18ce82545a40d9e17e7e80713b1f1da410d253add3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1925,8 +1925,8 @@
   },
   "@reward.potions_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3840e82c444b0a59ff9810fb661dfcbd93eeba62f567ffe0f8f63cadec846a29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2618,22 +2618,22 @@
   },
   "@choice.remove": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4038f7e3f29bada34a7ce9e700a9aefd6bd65be8319735c69deca99b277d1483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.upgrade": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3542b9a5bf3b3ad771f26dd4a39591eddbb7cc9fe36199fab056928d49038144",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.transform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f088ae876938f40f6ecd11389976a16057df118b8bf48b65dc79e386e29b01a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3815,8 +3815,8 @@
   },
   "@card.colorless.spring_trap.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa5649122060da25e37856e72b3bcf6543c8d4ad4be1d6a2f07e313ffe2de0e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4123,8 +4123,8 @@
   },
   "@card.sonic.rev_up.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30246816c47e508c37f72f647c9f417a6ab3e716348b81c8cd5fd424d0bd672e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4263,8 +4263,8 @@
   },
   "@card.sonic.peel_out.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f3e2f64a43a8a0a0ad4ddbea9eae69400dc8b81299d71698794f0cadf0b9402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4291,8 +4291,8 @@
   },
   "@card.sonic.way_past_cool.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "552fa902f327283c046078d76051b16158958c87d5206639bdbbdc641c0a2a61",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4417,8 +4417,8 @@
   },
   "@card.sonic.dodge_roll.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba9c5b70759118022246369989885b3ac42d28b35beceecd537810a2291c92b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4431,8 +4431,8 @@
   },
   "@card.sonic.super_sonic.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5014e39d82693a37b30fb59609fd47eaf71f59be18c341725b480896ff115ec",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4459,8 +4459,8 @@
   },
   "@card.sonic.speed_lines.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bb005761e3808fdcedbcb3c8a5b04e9472e6ae06c61e1ffa07583ee2187cab51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4837,8 +4837,8 @@
   },
   "@card.tails.signal_jammer.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "38ded2695f967914700f5f51d3f6fc0c82327f415f407dde8ed0a07222c7e574",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4963,8 +4963,8 @@
   },
   "@card.tails.smoke_bomb.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b0f0b6132631c704911d025b74f97a37ea576d2e9be323c155faaf83d694606",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4977,8 +4977,8 @@
   },
   "@card.tails.aerobatics.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcd58f57ffbcaff03d5a916da7f2ccb4a2ec7acda75a9257f037cd4ed8155323",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5194,15 +5194,15 @@
   },
   "@card.tails.system_hack.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0349a4535ca5fb9f57dc9cd732e7da6cf417ba69cd0aa55706bb546f3b02683d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.tails.system_hack.text_up": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "70da10afa0afc45b7192e16558fa0c8c761913d45e44c3f3ed9460c85c808870",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5425,8 +5425,8 @@
   },
   "@card.knuckles.knuckle_crack.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a767eb4347c016f4c981987350fdbfa91594d1d798e027deb92b2eaded8ea613",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5628,8 +5628,8 @@
   },
   "@card.knuckles.take_the_hit.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "492a5f5ad2177c5a0c485bca8f9632e66bb989f466b0a70ece06f0773db985df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5642,8 +5642,8 @@
   },
   "@card.knuckles.sizing_up.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9b1e8007b216aefddd8856c3e59dd9ec888e73625ab7e29635ff4d60e05e47b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5656,8 +5656,8 @@
   },
   "@card.knuckles.knock_loose.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8d35728daed8ec07d048107f8260f3a4a45be452afbde81d1f3b49cd6c183ed8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5684,8 +5684,8 @@
   },
   "@card.knuckles.echidna_pride.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "32f4a61b0d192dad9988cb8f32254a755eb369e4b08d5cd3765442e8542bd7bb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5698,8 +5698,8 @@
   },
   "@card.knuckles.battle_scars.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80b3b9bee560680993e8f70120597909893f6dc7735889e8f41fd7846a5ee57f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5740,8 +5740,8 @@
   },
   "@card.knuckles.hyper_knuckles.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1f2ecb9d2b5c7f936773eca1176879e6da99bbb8721a88ac0b666f3e5660aba2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6195,8 +6195,8 @@
   },
   "@relic.relic.item_box.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2dbee7aeb4d4c29ce41f93e52d1d2de71432c3bba959a305562d8ebf0c21ca12",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6293,8 +6293,8 @@
   },
   "@relic.relic.power_sneakers.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c93dae6640b31c1e8b603ad41ec5bb08e236c75082a319cd1074f4ecf5e8706",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6307,8 +6307,8 @@
   },
   "@relic.relic.wrist_guards.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0726d45b9d5bc8edd16e737370e8863dcb468b63025c7ae134683a4f22853196",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6321,8 +6321,8 @@
   },
   "@relic.relic.rhythm_badge.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36878f21ca548fdbd53add3acc5fa35d6e8c4fa5e5121283b9fc65d520b3f930",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6335,8 +6335,8 @@
   },
   "@relic.relic.spin_fan.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7757cb299ff8f3f3b5f6682b5b7e3bc557cd9bbb240092d2830c9beaa8dd9301",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6517,8 +6517,8 @@
   },
   "@relic.relic.chaos_emerald.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e5814acd7a3d23951080fa08afad8a9dad989765cde284ded2ae2043997254",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6993,8 +6993,8 @@
   },
   "@power.Artifact.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a12144ddbbf20e4f7dce92633b80a0c953e2a35d17fbd79a01c054b1ad78d71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7035,8 +7035,8 @@
   },
   "@power.PlatedArmor.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b993baa7a22821d58cd61f099fa11988bf30a768910090326c1b832f8c04d2aa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7581,8 +7581,8 @@
   },
   "@power.aiz.climb.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46cd382bdea20d22992c226793897a617ead34ae1b670ea2ff84f32ebd4a9682",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7651,8 +7651,8 @@
   },
   "@power.hcz.slippery.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "02cd3ebff2591c25a582988be5d8607075288c6e13641bda68a7ce7ff3585cf2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7665,8 +7665,8 @@
   },
   "@power.lbz.grab.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f93eed19fcf4187b79548a9ad82eb7726f54433296bcbe577e52255076c1a29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

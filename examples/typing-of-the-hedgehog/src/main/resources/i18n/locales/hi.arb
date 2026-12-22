@@ -193,7 +193,7 @@
   "results.rank": "रैंक",
   "results.badge.new_record": "नया रिकॉर्ड!",
   "results.badge.top_ten": "टॉप 10: #{place}",
-  "results.badge.emerald": "केऑस एमराल्ड!",
+  "results.badge.emerald": "कैओस एमराल्ड!",
   "results.badge.next_open": "अगला पड़ाव खुला",
   "results.badge.star_level": "स्टार स्तर {stars}",
   "results.badge.rush_progress": "रश: {won} जीते, {remaining} शेष",
@@ -224,7 +224,7 @@
   "school.drill.capitals": "बड़े अक्षर",
   "school.drill.punctuation": "विराम चिह्न",
   "school.drill.ring_rush": "रिंग रश",
-  "school.drill.sudden_death": "एक चूक बाहर",
+  "school.drill.sudden_death": "एक चूक और बाहर",
   "school.drill.reflex": "फुर्ती",
   "school.drill.long_words": "लंबे शब्द",
   "school.drill.phrases": "वाक्यांश",
@@ -1680,8 +1680,8 @@
   },
   "@results.badge.emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f240af7764eef2f7699012f7ef110721f27bb6ce3a533fe9fd15a77087a9034c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1897,8 +1897,8 @@
   },
   "@school.drill.sudden_death": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c4a5d2e6f3be645b295fcbeffa9119a44c255f2d93105f3c08845320884d34b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

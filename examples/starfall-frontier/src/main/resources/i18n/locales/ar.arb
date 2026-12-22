@@ -8,10 +8,10 @@
   "mod.description": "مغامرة تعدين وبناء مستوحاة من Terraria. استكشف عالماً بطول صغير أو متوسط أو كبير يضم أحد عشر إقليماً مستوحى من S3K بأعدائها الخاصة، اصنع العتاد، أيقظ الحراس القدامى وأعد إشعال منارة Starfall. التضاريس وسونيك والبادنيك وموسيقى الأقاليم أصلية من ملف S3K ROM الخاص بك.",
   "ui.close": "B / BACKSPACE: إغلاق",
   "ui.page": "صفحة {page} / {total}",
-  "title.subtitle": "استكشاف وصناعة S3K",
+  "title.subtitle": "استكشاف وصناعة في عالم S3K",
   "title.continue": "متابعة عالمك",
   "title.begin": "ابدأ المغامرة",
-  "title.new_frontier": "حدود جديدة",
+  "title.new_frontier": "برية جديدة",
   "title.field_guide": "الدليل الميداني",
   "title.return": "العودة إلى OpenGGF",
   "title.tagline": "تعدين / صناعة / بناء / استكشاف",
@@ -44,17 +44,17 @@
   "craft.hint": "الأسهم / العجلة: الوصفات   + = جاهز للصناعة",
   "inventory.title": "حقيبة المستكشف",
   "inventory.slot": "الخانة {slot}  Q / R / Pad C: تغيير الخانة",
-  "inventory.use_food": "H: استخدام الطعام أو حجر القلب",
+  "inventory.use_food": "H: استخدام الطعام المحدد أو حجر القلب",
   "inventory.assign": "Enter / A: تعيين للشريط السريع",
   "journal.title": "مذكرات Starfall",
   "journal.victory": "Angel Island تشرق من جديد",
   "journal.stats": "الحراس {sentinels} / 3   المبني {built}   الأعداء {foes}",
-  "map.title": "أطلس الحدود",
+  "map.title": "أطلس البرية",
   "map.close": "M / B: إغلاق",
   "map.subtitle": "العالم {width} x {height}   الاكتشافات المحلية",
   "map.legend": "الأسهم: تحريك   أبيض: أنت   أخضر: المعسكر   ذهبي: المزار",
   "pause.title": "استراحة في المعسكر",
-  "pause.resume": "العودة إلى الحدود",
+  "pause.resume": "العودة إلى البرية",
   "pause.backpack": "الحقيبة",
   "pause.crafting": "الصناعة",
   "pause.journal": "سجل المهام",
@@ -73,13 +73,13 @@
   "help.line.7": "الحقيبة H: استخدام أحجار القلب (+20 صحة قصوى) أو الطعام",
   "help.line.8": "ضع محطات الصناعة وقف بالقرب منها للصنع",
   "help.line.9": "ابنِ سقفاً و8 جدران وفانوساً لصنع مأوى آمن",
-  "help.line.10": "الأختام توقظ حراس المزارات تحت الأرض.",
-  "help.line.11": "الإيقاف المؤقت للعودة للمعسكر. الهزيمة تحفظ عالمك وأغراضك.",
+  "help.line.10": "الأختام توقظ حراس المزارات. ابحث عن المزارات تحت الأرض.",
+  "help.line.11": "الإيقاف المؤقت للعودة للمعسكر. تحتفظ بعالمك وأغراضك بعد الموت.",
   "help.autosave": "حفظ تلقائي كل 30 ثانية. احفظ من الإيقاف المؤقت قبل المغادرة.",
-  "new.title": "حدود جديدة",
+  "new.title": "برية جديدة",
   "new.replace_warning": "سيستبدل هذا عالمك النشط.",
   "new.choose_size": "اختر حجم العالم",
-  "new.tiles": "{width} x {height} مربع",
+  "new.tiles": "{width} x {height} بلاطة",
   "new.scale_note": "تتناسب الأقاليم مع طول العالم",
   "new.begin": "Enter / A: ابدأ",
   "new.controls": "الأسهم: الحجم   B / Backspace: إلغاء",
@@ -112,7 +112,7 @@
   "item.copper_pick": "معول نحاسي",
   "item.iron_pick": "معول حديدي",
   "item.iron_sword": "سيف حديدي طويل",
-  "item.bow": "قوس الجوال",
+  "item.bow": "قوس الجوّال",
   "item.arrow": "سهم",
   "item.staff": "عصا الفوضى",
   "item.armor": "درع حديدي",
@@ -134,7 +134,7 @@
   "recipe.iron_pick": "يستخرج شظايا الفوضى المضيئة",
   "recipe.iron_sword": "قوس ضرب واسع مع ارتداد قوي",
   "recipe.bow": "الهجمات البعيدة تستهلك أسهماً",
-  "recipe.arrow": "ذخيرة لقوس الجوال",
+  "recipe.arrow": "ذخيرة لقوس الجوّال",
   "recipe.armor": "يقلل ضرر كل ضربة واردة",
   "recipe.potion": "يستعيد 50 صحة؛ H للشرب",
   "recipe.staff": "طاقة فوضى تتجدد تلقائياً",
@@ -146,16 +146,16 @@
   "quest.1.text": "اصنع طاولة عمل وضعها قرب المعسكر.",
   "quest.2.name": "نار في الظلام",
   "quest.2.text": "اجمع الحجر. اصنع فرناً وضعه.",
-  "quest.3.name": "حد أقوى",
+  "quest.3.name": "نصل أقوى",
   "quest.3.text": "اصهر النحاس. اصنع معولاً نحاسياً على الطاولة.",
   "quest.4.name": "إلى الأعماق",
   "quest.4.text": "عدّن الحديد. اصنع سنداناً ومعولاً حديدياً.",
   "quest.5.name": "حراس إغمان",
-  "quest.5.text": "اطرق الأختام. اهزم حراس المزارات الثلاثة.",
+  "quest.5.text": "اصنع الأختام. اهزم حراس المزارات الثلاثة.",
   "quest.6.name": "استعادة Angel Island",
   "quest.6.text": "اصنع نواة ضوء النجوم. أعد إشعال منارة المعسكر.",
-  "notice.welcome": "مرحباً في الحدود. اقطع شجرة لتبدأ.",
-  "notice.welcome_back": "مرحباً بعودتك. حدودك بانتظارك.",
+  "notice.welcome": "مرحباً بك في البرية. اقطع شجرة لتبدأ.",
+  "notice.welcome_back": "مرحباً بعودتك. البرية بانتظارك.",
   "notice.not_collected": "لم تجمع هذا العنصر بعد.",
   "notice.need_bench": "قف بالقرب من طاولة عمل.",
   "notice.need_furnace": "قف بالقرب من فرن.",
@@ -176,13 +176,13 @@
   "notice.sentinel_awaken.0": "حارس الأدغال يستيقظ!",
   "notice.sentinel_awaken.1": "حارس الأطلال يستيقظ!",
   "notice.sentinel_awaken.2": "حارس النواة يستيقظ!",
-  "notice.beacon_restored": "المنارة تضيء. الحدود أصبحت لك.",
-  "notice.beacon_needed": "المنارة تحتاج نواة ضوء النجوم. ابحث عن ثلاثة حراس.",
+  "notice.beacon_restored": "المنارة تضيء. البرية أصبحت لك.",
+  "notice.beacon_needed": "المنارة تحتاج إلى نواة ضوء النجوم. ابحث عن حراس المزارات الثلاثة.",
   "notice.heartstone": "حجر القلب: الصحة القصوى +20.",
   "notice.need_arrows": "اصنع أسهماً على طاولة العمل.",
   "notice.recharging": "طاقة الفوضى قيد إعادة الشحن.",
   "notice.sentinel_defeated": "تمت هزيمة الحارس! حصلت على شظية زمرد وحجر قلب.",
-  "notice.rescued": "تم إنقاذك إلى المعسكر. حقيبتك وعالمك بأمان.",
+  "notice.rescued": "تم إنقاذك ونقلك إلى المعسكر. حقيبتك وعالمك بأمان.",
   "notice.recall_blocked": "اهزم الحارس أو اهرب أولاً.",
   "notice.recalled": "عدت إلى منارة المعسكر.",
   "notice.quest_next": "اكتملت المهمة! التالي: {quest}",
@@ -210,8 +210,8 @@
   },
   "@title.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "486cb662592a3dcd7ae8f02b9cdb24dfccbc734d04c79d75a2537f187be9e895",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -231,8 +231,8 @@
   },
   "@title.new_frontier": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "45596e698cd353f3af23fa5dfd2b1aaacc6975115c4e77b467a194778a11082b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -462,8 +462,8 @@
   },
   "@inventory.use_food": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae9b313f56d2fa94376c4f9899368642053958ad5af47b24b6916dcc97ce2c81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -497,8 +497,8 @@
   },
   "@map.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6a2878f7fddc1b3b06c829176984bd70d78a9aa5c3a823d24c3b302d4e9cc221",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -532,8 +532,8 @@
   },
   "@pause.resume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4fcbdef15deef88dd7a374db626a9c2622b7add8d12ac715b22ea4f68730ba60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -665,15 +665,15 @@
   },
   "@help.line.10": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9067792f7afe00ce5e63f4b7a0c790922c282bfba06c629d7a529d3cf7c4d46",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.line.11": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3d7bd25522593b1d92b95e21d48a0074c4af2ec2d220197e30a49c8f49693318",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -686,8 +686,8 @@
   },
   "@new.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8399469ca0b00fdb104ae1f13aa965620d99c158aa0bbdd98bc20891beab21e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -707,8 +707,8 @@
   },
   "@new.tiles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "348fe5dfcfc01ed781158c9180152be7a8ac3a927137c18a9e0521aa9134bc1c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -938,8 +938,8 @@
   },
   "@item.bow": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7247aaf965cab6f7a6632f2c02529fe7155c6c1f381d380c2d4c2c737ede8e1f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1092,8 +1092,8 @@
   },
   "@recipe.arrow": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "831162dc93c2be25a31e6dec718985f5a6f0301425c5e6635b595648c4dd01ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1176,8 +1176,8 @@
   },
   "@quest.3.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99a2c416d0ccd33b03426ea5ecfd5a0c44546a44befa3c7884b3d300542a55fd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1211,8 +1211,8 @@
   },
   "@quest.5.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9fa265aa11b71704669d8ae81d50a466d95b05abbb41de164ecb2110cd0aaaa4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1232,15 +1232,15 @@
   },
   "@notice.welcome": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c944ea45efcf6747cf9816f9390fe5e260d2b7b5629538baba149c69dcfb7d20",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@notice.welcome_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0ed33d6fc5d1a854c47ed4ed34ec707e07c679ab06710d2f86e4feefc99f6d64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1386,15 +1386,15 @@
   },
   "@notice.beacon_restored": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b17524818d34f4b9e732204a80a701a9f3d5ccc65ec3db8d96dc6e67755aea50",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@notice.beacon_needed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f3d03a4a0837726ab1f6c8af217ce95809e33fc08cec8d825ffc1b8572e7a0f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1428,8 +1428,8 @@
   },
   "@notice.rescued": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd3b084639540b41c6c39814ef17ef67cd3c7d7c4622079e536c555339de90eb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

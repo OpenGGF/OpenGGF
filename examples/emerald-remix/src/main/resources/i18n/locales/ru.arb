@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Emerald Ремикс",
-  "mod.description": "Sonic 2 с пересобранным из разметки вашего собственного ROM актом Emerald Hill Act 1 и оригинальной зоной Clover Valley после Emerald Hill.",
+  "mod.description": "Sonic 2 с изменённым первым актом Emerald Hill, собранным из разметки вашего собственного ROM, и новой оригинальной зоной Clover Valley после Emerald Hill.",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -16,8 +16,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bcd82b8d552c4b283e099f49f87b7be6f57190209ab87f5ed72be2d6af3bd65",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

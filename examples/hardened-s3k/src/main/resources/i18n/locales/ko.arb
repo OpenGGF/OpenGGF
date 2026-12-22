@@ -10,7 +10,7 @@
   "title.heading": "포스트 투 매복",
   "title.zone": "MUSHROOM HILL ZONE  액트 1",
   "title.retry_hint": "플레이 중 {start}: 재시도 메뉴",
-  "lesson.heading": "보고. 기다리고. 피하라.",
+  "lesson.heading": "살펴라. 기다려라. 움직여라.",
   "lesson.step1": "1 스타포스트에 닿기",
   "lesson.step2": "2 조준선이 좁혀져 온다",
   "lesson.step3": "3 깜빡이며 고정되면: 이동!",
@@ -91,8 +91,8 @@
   },
   "@lesson.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94bdac7e84f153f421bd108466ff6ff9b26fb309e8f1d7a1ef2544e712d75f14",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

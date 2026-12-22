@@ -187,9 +187,9 @@
   "choice.add_to_deck": "ডেকে যোগ করার জন্য একটি কার্ড বেছে নিন।",
   "choice.offer": "উৎসর্গ করার জন্য একটি কার্ড বেছে নিন।",
   "choice.copy": "অনুলিপি করার জন্য একটি কার্ড বেছে নিন।",
-  "choice.remove": "সরানোর জন্য {count, plural, one {একটি কার্ড} other {#টি কার্ড}} বেছে নিন।",
-  "choice.upgrade": "আপগ্রেড করার জন্য {count, plural, one {একটি কার্ড} other {#টি কার্ড}} বেছে নিন।",
-  "choice.transform": "রূপান্তর করার জন্য {count, plural, one {একটি কার্ড} other {#টি কার্ড}} বেছে নিন।",
+  "choice.remove": "সরানোর জন্য {count, plural, =1 {একটি কার্ড} one {#টি কার্ড} other {#টি কার্ড}} বেছে নিন।",
+  "choice.upgrade": "আপগ্রেড করার জন্য {count, plural, =1 {একটি কার্ড} one {#টি কার্ড} other {#টি কার্ড}} বেছে নিন।",
+  "choice.transform": "রূপান্তর করার জন্য {count, plural, =1 {একটি কার্ড} one {#টি কার্ড} other {#টি কার্ড}} বেছে নিন।",
   "choice.discard": "{count, plural, one {#টি কার্ড} other {#টি কার্ড}} ফেলে দিন।",
   "choice.exhaust": "{count, plural, one {#টি কার্ড} other {#টি কার্ড}} নিঃশেষ করুন।",
   "choice.exhaust_any": "যতগুলো খুশি কার্ড নিঃশেষ করুন।",
@@ -743,7 +743,7 @@
   "relic.relic.shovel_claw.desc": "এলোমেলো রেলিক পেতে স্টারপোস্টে খুঁড়তে পারবেন।",
   "relic.relic.thermos.name": "থার্মোস",
   "relic.relic.thermos.desc": "এখন পালা বদলালেও এনার্জি জমা থাকে।",
-  "relic.relic.chaos_emerald.name": "কেওস এমেরাল্ড",
+  "relic.relic.chaos_emerald.name": "ক্যাওস এমেরাল্ড",
   "relic.relic.chaos_emerald.desc": "প্রতি পালার শুরুতে ১ এনার্জি পান। সব শত্রু ১ শক্তি নিয়ে শুরু করে।",
   "relic.relic.overclocked_engine.name": "ওভারক্লকড ইঞ্জিন",
   "relic.relic.overclocked_engine.desc": "প্রতি পালার শুরুতে ১ এনার্জি পান। স্টারপোস্টে আর বিশ্রাম নিতে পারবেন না।",
@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "ওয়ার্কবেঞ্চ",
   "power.tails.workbench.desc": "আপনার পালার শুরুতে, {amount, plural, one {#টি কার্ড} other {#টি কার্ড}} তুলুন এবং {amount, plural, one {#টি কার্ড} other {#টি কার্ড}} ফেলে দিন।",
   "power.tails.lock_on.name": "লক-অন",
-  "power.tails.lock_on.desc": "{turns, plural, one {পরের পালায়, আপনার আক্রমণ দ্বিগুণ ক্ষতি দেয়।} other {আপনার পরের # পালায়, আপনার আক্রমণ দ্বিগুণ ক্ষতি দেয়।}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {পরের পালায়, আপনার আক্রমণ দ্বিগুণ ক্ষতি দেয়।} one {আপনার পরের # পালায়, আপনার আক্রমণ দ্বিগুণ ক্ষতি দেয়।} other {আপনার পরের # পালায়, আপনার আক্রমণ দ্বিগুণ ক্ষতি দেয়।}}",
   "power.tails.double_damage.name": "দ্বিগুণ ক্ষতি",
   "power.tails.double_damage.desc": "এই পালায়, আপনার আক্রমণ দ্বিগুণ ক্ষতি দেয়।",
   "power.tails.recycler.name": "রিসাইক্লার",
@@ -908,7 +908,7 @@
   "power.hcz.slippery.name": "পিচ্ছিল",
   "power.hcz.slippery.desc": "যখনই আক্রমণে HP হারায়, {amount} ব্লক পায়, এবং এই রাউন্ডের প্রতিটি পূর্বের বারের জন্য আরও ১।",
   "power.lbz.grab.name": "আঁকড়ে ধরা",
-  "power.lbz.grab.desc": "আপনার খেলা প্রতি ১২টি কার্ড পর এটি আপনাকে ধরে ফেলে: আপনার পালা শেষ হয় এবং এটি ২ শক্তি পায়। ({count}/12)",
+  "power.lbz.grab.desc": "আপনার খেলা প্রতি ১২টি কার্ড পর এটি আপনাকে ধরে ফেলে: আপনার পালা শেষ হয় এবং এটি ২ শক্তি পায়। ({count}/১২)",
   "power.lbz.power_surge.name": "শক্তি প্রবাহ",
   "power.lbz.power_surge.desc": "যখনই কোনো ক্ষমতা কার্ড খেলেন, {amount} শক্তি পায়।",
   "power.lbz.slow.name": "ওভারক্লক",
@@ -1117,7 +1117,7 @@
   "move.ssz.mecha_sonic.transform": "মাস্টার এমেরাল্ড",
   "move.ssz.mecha_sonic.super_homing": "সুপার হোমিং",
   "move.ssz.mecha_sonic.super_spin": "সুপার স্পিন ড্যাশ",
-  "move.ssz.mecha_sonic.glare": "কেওস দৃষ্টি",
+  "move.ssz.mecha_sonic.glare": "ক্যাওস দৃষ্টি",
   "event.event.giant_ring.title": "বিশাল রিং",
   "event.event.starpost_medic.title": "ভ্রাম্যমাণ চিকিৎসক",
   "event.event.monitor_row.title": "মনিটরের সারি",
@@ -1146,7 +1146,7 @@
   "event.lose_hp": "{amount} HP হারান।",
   "event.take_damage": "{amount} ক্ষতি নিন।",
   "event.lose_max_hp": "{amount} সর্বোচ্চ HP হারান।",
-  "event.giant_ring.intro": "একটি বিশাল রিং শূন্যে ভাসছে, ধীরে ঘুরছে আর কেওস এমেরাল্ডের শক্তিতে গুনগুন করছে। অন্য পাশে কিছু একটা ঝিলিক দিচ্ছে।",
+  "event.giant_ring.intro": "একটি বিশাল রিং শূন্যে ভাসছে, ধীরে ঘুরছে আর ক্যাওস এমেরাল্ডের শক্তিতে গুনগুন করছে। অন্য পাশে কিছু একটা ঝিলিক দিচ্ছে।",
   "event.giant_ring.opt.jump": "ভেতরে লাফ দিন",
   "event.giant_ring.opt.jump.detail": "৮ HP হারান। একটি এলোমেলো রেলিক পান।",
   "event.giant_ring.jumping": "আপনি দৌড়ে এসে রিংয়ের ভেতরে লাফ দেন...",
@@ -1173,7 +1173,7 @@
   "event.monitor_row.opt.mystery": "? মনিটর",
   "event.monitor_row.opt.mystery.detail": "একটি এলোমেলো রেলিক পান। <r>অভিশপ্ত</r> হোন: {card}।",
   "event.monitor_row.jumping_mystery": "আপনি ঝিরঝিরে মনিটরের ওপর স্পিন-জাম্প করেন...",
-  "event.monitor_row.cursed": "পর্দায় রোবটনিকের মুখ ভেসে ওঠে। আপনি পুরস্কার পকেটে ভরেন, কিন্তু হাসির শব্দ পিছু ছাড়ে না।",
+  "event.monitor_row.cursed": "স্ক্রিনে রোবটনিকের মুখ ভেসে ওঠে। আপনি পুরস্কার পকেটে ভরেন, কিন্তু হাসির শব্দ পিছু ছাড়ে না।",
   "event.slot_machine.intro": "ক্যাসিনো নাইটের একটি স্লট মেশিন এখানে ভেসে এসেছে, এখনো জ্বলছে ও গুনগুন করছে। পাশের লিভারটি লোভনীয়ভাবে ঝুলছে।",
   "event.slot_machine.opt.pull": "লিভার টানুন",
   "event.slot_machine.opt.pull.detail": "চাকা ঘোরান।",
@@ -1263,8 +1263,8 @@
   "event.mirror_monitor.intro": "একটি মনিটরে আপনার নিজের প্রতিবিম্ব দেখা যায়। তারপর প্রথমটির পাশে দ্বিতীয় প্রতিবিম্ব ভেসে ওঠে।",
   "event.mirror_monitor.opt.copy": "অনুলিপি",
   "event.mirror_monitor.opt.copy.detail": "আপনার ডেকের একটি কার্ড অনুলিপি করুন।",
-  "event.mirror_monitor.copying": "আপনি পর্দার সামনে কার্ডটি ধরেন। আপনার প্রতিবিম্ব হাত বাড়িয়ে দেয়...",
-  "event.mirror_monitor.done": "পর্দা ঝিরঝির করে নিভে যায়। আপনার ডেক ভারী মনে হয়।",
+  "event.mirror_monitor.copying": "আপনি স্ক্রিনের সামনে কার্ডটি ধরেন। আপনার প্রতিবিম্ব হাত বাড়িয়ে দেয়...",
+  "event.mirror_monitor.done": "স্ক্রিন ঝিরঝির করে নিভে যায়। আপনার ডেক ভারী মনে হয়।",
   "event.clogged_pipe.intro": "দেয়ালে একটি মোটা পাইপ ঘড়ঘড় করছে। অনেক ধারালো লোহালক্কড়ের পেছনে চকচকে কিছু আটকে আছে।",
   "event.clogged_pipe.opt.reach": "হাত ঢোকান",
   "event.clogged_pipe.opt.reach.detail": "{damage} HP হারান। রেলিক পাওয়ার <g>{chance}%</g> সম্ভাবনা।",
@@ -1311,7 +1311,7 @@
   "event.hyper_remote.opt.rematch": "পুনরায় লড়াই",
   "event.hyper_remote.opt.rematch.none": "কোনো সাড়া মেলে না।",
   "event.hyper_remote.opt.rematch.detail": "{boss}-এর সাথে আবার লড়ুন। একটি বিরল রেলিক পান।",
-  "event.hyper_remote.rematching": "আপনি লাল বোতাম চাপেন। অ্যালার্ম বেজে ওঠে, আর পর্দা জুড়ে {boss} ভেসে ওঠে।",
+  "event.hyper_remote.rematching": "আপনি লাল বোতাম চাপেন। অ্যালার্ম বেজে ওঠে, আর স্ক্রিন জুড়ে {boss} ভেসে ওঠে।",
   "event.hyper_remote.opt.jackpot": "জ্যাকপট",
   "event.hyper_remote.opt.jackpot.detail": "৯৯৯ রিং পান। <r>অভিশপ্ত</r> হোন: ২ {card}।",
   "event.hyper_remote.jackpot_wait": "আপনি হলুদ বোতাম চাপেন। ছাদে কিছু একটা গড়গড় করে ওঠে...",
@@ -1325,7 +1325,7 @@
   "event.echidna_tablets.opt.continue": "চালিয়ে যান",
   "event.echidna_tablets.reading": "আপনি খোদাইগুলো পড়ছেন...",
   "event.echidna_tablets.page1": "প্রথম শিলালিপিতে সেই একিডনাদের কথা আছে যারা মাস্টার এমেরাল্ড রক্ষা করত।",
-  "event.echidna_tablets.page2": "দ্বিতীয়টিতে আছে তাদের লোভ এবং তার জবাবে আসা কেওসের কথা।",
+  "event.echidna_tablets.page2": "দ্বিতীয়টিতে আছে তাদের লোভ এবং তার জবাবে আসা ক্যাওসের কথা।",
   "event.echidna_tablets.last": "শেষ শিলালিপিটি আলগা। এটি যা দেখায় তা সহ্য করতে পারলে নিতে পারেন।",
   "event.echidna_tablets.opt.take": "নিন",
   "event.echidna_tablets.opt.take.detail": "১০ HP হারান। <g>{relic}</g> পান।",
@@ -2618,22 +2618,22 @@
   },
   "@choice.remove": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4038f7e3f29bada34a7ce9e700a9aefd6bd65be8319735c69deca99b277d1483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.upgrade": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3542b9a5bf3b3ad771f26dd4a39591eddbb7cc9fe36199fab056928d49038144",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.transform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f088ae876938f40f6ecd11389976a16057df118b8bf48b65dc79e386e29b01a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6510,8 +6510,8 @@
   },
   "@relic.relic.chaos_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "572ae826c7c7aadc8980bd894767e69c5762c02825d55273b401257205645caa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7665,8 +7665,8 @@
   },
   "@power.lbz.grab.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f93eed19fcf4187b79548a9ad82eb7726f54433296bcbe577e52255076c1a29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9128,8 +9128,8 @@
   },
   "@move.ssz.mecha_sonic.glare": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c59bfbe3247a65cb2c6c02c2779c12b1fde349750d6c542ce90f1a008bcdf21b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9331,8 +9331,8 @@
   },
   "@event.giant_ring.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "482d6c3af027e3a03f68f4a87204b62f4188e87d779708cfa0bd5b4d8c193cd8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9520,8 +9520,8 @@
   },
   "@event.monitor_row.cursed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "95b19d34f6a54618263d5a928085a1d6119bc341b9a677bea6661df3c3b69606",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10150,15 +10150,15 @@
   },
   "@event.mirror_monitor.copying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "66c14ac82bf4a97cdf94b561932991e2b51bc188c09973984f0f962d81370210",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.mirror_monitor.done": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "84da111ec5987c3c0e33a55d116a5ad2e8db20c558a1f7554cd0195ee14f8352",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10486,8 +10486,8 @@
   },
   "@event.hyper_remote.rematching": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "648ff4773e18cf92788ee67942c919da2a18ab8cde47bfb819a04c68eefb4eac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10584,8 +10584,8 @@
   },
   "@event.echidna_tablets.page2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e3622bab6c8ed624941dbd1df6caafbff4944e724f6abc761c4878579c4e29df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

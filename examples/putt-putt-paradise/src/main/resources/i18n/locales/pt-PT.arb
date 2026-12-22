@@ -25,8 +25,8 @@
   "setup.address": "ANFITRIÃO/IP#CÓDIGO",
   "setup.port": "PORTA",
   "setup.host_access": "ACESSO DO ANFITRIÃO",
-  "setup.rewinds_hole": "RECUOS / BURACO",
-  "setup.rewinds_turn": "RECUOS / TURNO",
+  "setup.rewinds_hole": "REBOBINAR / BURACO",
+  "setup.rewinds_turn": "REBOBINAR / TURNO",
   "setup.start": "PRONTO – INICIAR",
   "setup.back": "VOLTAR AOS MODOS",
   "setup.value.act": "EHZ {act}",
@@ -34,12 +34,12 @@
   "setup.value.off": "DESL.",
   "setup.value.lan_invite": "LAN + CONVITE",
   "setup.value.loopback_only": "APENAS LOCAL",
-  "setup.error.address": "INTRODUZ UM IP OU ANFITRIÃO",
+  "setup.error.address": "INTRODUZ UM IP OU NOME DE ANFITRIÃO",
   "setup.error.port": "A PORTA DEVE SER 1-65535",
   "setup.error.launch": "VERIFICA ENDEREÇO E PORTA",
   "setup.help.editing": "ESCREVE PARA SUBSTITUIR  BACKSPACE EDITA",
   "setup.help.rewinds": "* ILIMITADO  LIMITE POR JOGADOR",
-  "setup.help.online": "IGUALA ROM, ECRÃ + REGRAS DE RECUO",
+  "setup.help.online": "IGUALA ROM, ECRÃ + REGRAS DE REBOBINAGEM",
   "setup.help.options": "ESQUERDA/DIREITA ALTERA OPÇÕES",
   "hud.hole": "EMERALD HILL {hole}",
   "hud.mode.practice": "TREINO",
@@ -66,7 +66,7 @@
   "stage.charging": "A CARREGAR",
   "stage.ready": "PRONTO",
   "stage.watch": "SEGUIR A BOLA",
-  "stage.rewind": "RECUAR",
+  "stage.rewind": "REBOBINAR",
   "stage.waiting": "A AGUARDAR",
   "stage.handoff": "PREPARA-TE",
   "hud.shot.putt_left": "< PUTT",
@@ -81,7 +81,7 @@
   "hud.spin.back": "BAIXO",
   "hud.guide.putt": "GUIA: PUTT FORÇA MÁXIMA",
   "hud.guide.chip": "GUIA: FORÇA MÁX. + EFEITO",
-  "hint.rewinding": "A RECUAR A TACADA AO INÍCIO",
+  "hint.rewinding": "A REBOBINAR A TACADA ATÉ AO INÍCIO",
   "hint.other_turn": "VEZ DO OUTRO JOGADOR – START PAUSA",
   "hint.other_turn_short": "VEZ DO OUTRO JOGADOR",
   "hint.watch": "SEGUE A BOLA – START PAUSA",
@@ -93,15 +93,15 @@
   "hint.full_power": "FORÇA MÁXIMA – A LANÇAR",
   "hint.committed": "TACADA CONFIRMADA – A LANÇAR",
   "hint.survey": "VER CAMPO: SETAS MOVER  C VOLTAR",
-  "hint.rewind_menu": "MENU START PARA RECUAR",
-  "hint.rewind_menu_left": "{count, plural, one {MENU START PARA RECUAR (# RESTANTE)} other {MENU START PARA RECUAR (# RESTANTES)}}",
-  "hint.rewind_menu_unlimited": "MENU START PARA RECUAR (ILIMITADO)",
-  "hint.rewind_control": "{control} RECUAR  START PAUSA",
-  "hint.rewind_control_short": "{control} RECUAR",
-  "hint.rewind_control_left": "{count, plural, one {{control} RECUAR (# RESTANTE)  START PAUSA} other {{control} RECUAR (# RESTANTES)  START PAUSA}}",
-  "hint.rewind_control_left_short": "{count, plural, one {{control} RECUAR (# RESTANTE)} other {{control} RECUAR (# RESTANTES)}}",
-  "hint.rewind_control_unlimited": "{control} RECUAR (ILIMITADO)  START PAUSA",
-  "hint.rewind_control_unlimited_short": "{control} RECUAR (ILIMITADO)",
+  "hint.rewind_menu": "MENU START PARA REBOBINAR",
+  "hint.rewind_menu_left": "{count, plural, one {MENU START PARA REBOBINAR (# RESTANTE)} other {MENU START PARA REBOBINAR (# RESTANTES)}}",
+  "hint.rewind_menu_unlimited": "MENU START PARA REBOBINAR (ILIMITADO)",
+  "hint.rewind_control": "{control} REBOBINAR  START PAUSA",
+  "hint.rewind_control_short": "{control} REBOBINAR",
+  "hint.rewind_control_left": "{count, plural, one {{control} REBOBINAR (# RESTANTE)  START PAUSA} other {{control} REBOBINAR (# RESTANTES)  START PAUSA}}",
+  "hint.rewind_control_left_short": "{count, plural, one {{control} REBOBINAR (# RESTANTE)} other {{control} REBOBINAR (# RESTANTES)}}",
+  "hint.rewind_control_unlimited": "{control} REBOBINAR (ILIMITADO)  START PAUSA",
+  "hint.rewind_control_unlimited_short": "{control} REBOBINAR (ILIMITADO)",
   "hint.handoff_waiting": "A AGUARDAR J{player} {name} – START PAUSA",
   "hint.handoff_waiting_short": "A AGUARDAR J{player} {name}",
   "hint.handoff_requested": "PRONTO – A AGUARDAR O ANFITRIÃO",
@@ -125,15 +125,15 @@
   "toast.finish.in_the_hole": "NO BURACO!",
   "toast.finish.solo_summary": "{name} – {strokes, plural, one {# TACADA} other {# TACADAS}}",
   "toast.finish.next_plays": "{name} – {strokes, plural, one {# TACADA} other {# TACADAS}} – J{next} CONTINUA",
-  "toast.refund.unlimited": "TACADA DEVOLVIDA – RECUOS ILIMITADOS",
-  "toast.refund.limited": "TACADA DEVOLVIDA – {count, plural, one {# RECUO RESTANTE} other {# RECUOS RESTANTES}}",
+  "toast.refund.unlimited": "TACADA DEVOLVIDA – REBOBINAGENS ILIMITADAS",
+  "toast.refund.limited": "TACADA DEVOLVIDA – {count, plural, one {# REBOBINAGEM RESTANTE} other {# REBOBINAGENS RESTANTES}}",
   "pause.title": "EM PAUSA",
   "pause.resume": "RETOMAR",
-  "pause.rewind": "RECUAR TACADA",
-  "pause.rewind_unavailable": "RECUO INDISPONÍVEL",
+  "pause.rewind": "REBOBINAR TACADA",
+  "pause.rewind_unavailable": "REBOBINAGEM INDISPONÍVEL",
   "pause.concede": "DESISTIR",
   "pause.main_menu": "MENU PRINCIPAL",
-  "pause.rewinds_left": "RECUOS RESTANTES  BURACO {hole}  TURNO {turn}",
+  "pause.rewinds_left": "REBOBINAGENS  BURACO {hole}  TURNO {turn}",
   "pause.hint": "SETAS ESCOLHER  A CONFIRMAR  START RETOMAR",
   "results.title.over": "FIM DA PARTIDA",
   "results.title.match": "RESULTADO FINAL",
@@ -172,7 +172,7 @@
   "online.status.not_ready": "NÃO ESTÁ PRONTO",
   "online.status.host_closed": "ANFITRIÃO FECHOU – VERIFICA AS VERSÕES",
   "online.status.connect_failed": "FALHA NA LIGAÇÃO",
-  "online.status.remote_closed": "PAR DESLIGADO",
+  "online.status.remote_closed": "OUTRO JOGADOR DESLIGOU-SE",
   "error.spawn_unsettled": "POSIÇÃO INICIAL NÃO ESTABILIZOU",
   "error.room": "SALA: {detail}",
   "error.invalid_view": "VISTA DO CAMPO INVÁLIDA",
@@ -319,15 +319,15 @@
   },
   "@setup.rewinds_hole": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4067a361d3c878f91b8f97b34d6eeab5955dbe6feef0137b61aded1d861398a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@setup.rewinds_turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "05dd9c658e4853d45275a366b1d065b9fcf662cdf63b250338d0d08c25e2cf4a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -382,8 +382,8 @@
   },
   "@setup.error.address": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "984c7a230d73241fc02315848fd6d1490d934e597b8f473b45b1044103c66402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -417,8 +417,8 @@
   },
   "@setup.help.online": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd2b41c080535b8ba8e10c9c9236afff50539792fe109c9a644a7bc195b22514",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -606,8 +606,8 @@
   },
   "@stage.rewind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b6976791f886239a105085c75ef0384a295767b4c0739124e70b7ef3d45d790",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -711,8 +711,8 @@
   },
   "@hint.rewinding": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4abc9eccab9dc2f152b51beaa9d3c785e03e30470dec5168310ccd74f92b96b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -795,64 +795,64 @@
   },
   "@hint.rewind_menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "98dcf4750aab73b737b25852b4cb9bd1a7d5c0f713d3cb5e38074c69b8710190",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_menu_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1266a417ccffc0d23b65692c0e63820f1193f147a4f02bcbf896951ca9ccfd60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_menu_unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bbfa6ddf232a898cef6ea606131b34ad95253b3a70502e3f5f3fa3be4c5d8402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8dd62a88d898b57c65e3a4f802f3734413cfd898edd0a29d7c6bfb88deb5a37f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f83140ff649a204432866118953092584f3a70ddf2a8bd9db5676877c2c42c48",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04372bb1fe3ab8a7577b6db503e0822ac2926f25afe51451361728d69e9696ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_left_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bdc8d6bc8ff84d2bf249f038ec69250d4d6d933fbab45f2bc9a5dafbaf4f9dd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5e18671d4648112aeb29742ec35e77eff72ab9016676e9e7980094faac626ac4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_unlimited_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d315e4a8651815b853d9336e946d9298d75d11a054a8527136349962f711fc6e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1019,15 +1019,15 @@
   },
   "@toast.refund.unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ed36b05e2c2b93aef2171be5a8fda41c2458bf040223e0cc3af674454fa22012",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.refund.limited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "590e7531ee5de095fee24eae1e8cf947053effde8b2c120fc0316a6a5fbb6489",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1047,15 +1047,15 @@
   },
   "@pause.rewind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d36f247b110b5eb62685cbbcfb18484c2fad437c3c0eaa91bec66e1c12889a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pause.rewind_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c5e83ead0c85b213f9a61a58d6e4e3864d15fb8142fedd64ac9be70e32bb2f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1075,8 +1075,8 @@
   },
   "@pause.rewinds_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "98c7f39f511fe1d696930b3b5bf7bb2fda6e19bd10fb27f52cc3ae4757a75453",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1348,8 +1348,8 @@
   },
   "@online.status.remote_closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "148a4a931939df0fa6d2f77fc831459075ca3816019748d79d9e7905234d0b7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -123,7 +123,7 @@
   "device.gamepad": "गेमपैड {number}",
   "device.gamepad_generic": "गेमपैड",
   "classic.heading": "क्लासिक",
-  "classic.subtitle": "द्वीपों के पार छह राउंड। आप कितनी दूर जा सकते हैं?",
+  "classic.subtitle": "सभी द्वीपों पर छह राउंड। आप कितनी दूर जा सकते हैं?",
   "classic.diff.easy": "आसान",
   "classic.diff.normal": "सामान्य",
   "classic.diff.hard": "कठिन",
@@ -1169,8 +1169,8 @@
   },
   "@classic.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1d0a7614b795e0749d9435afa3b4156bb3b705f3e68cd43a41d197bf307eb09a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

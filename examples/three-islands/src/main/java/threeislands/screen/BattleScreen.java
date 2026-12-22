@@ -1206,6 +1206,7 @@ public final class BattleScreen implements Screen {
         parts.add(new Object[] {round, Lettering.Ink.GREY});
         int used = l.textWidth(c, round);
         int stripPitch = l.lineHeight(c, round);
+        int stripAbove = l.above(c, round);
         for (int i = 0; i < order.size(); i++) {
             Combatant who = order.get(i);
             String name = who.displayName(game.messages);
@@ -1216,14 +1217,15 @@ public final class BattleScreen implements Screen {
             parts.add(new Object[] {name, ink2});
             used += nw;
             stripPitch = Math.max(stripPitch, l.lineHeight(c, name));
+            stripAbove = Math.max(stripAbove, l.above(c, name));
         }
         int stripH = stripPitch + 4;
         int stripW = Math.min(w - 8, used + 16);
         l.plate(c, 4, y, stripW, stripH);
         int px = x;
-        int sy = y + (stripH - (stripPitch - 2)) / 2;
+        int sy = y + (stripH - (stripPitch - 2)) / 2 + stripAbove;
         for (Object[] part : parts) {
-            l.text(c, (String) part[0], px, sy, (Lettering.Ink) part[1]);
+            l.level(c, (String) part[0], px, sy, (Lettering.Ink) part[1]);
             px += l.textWidth(c, (String) part[0]) + 8;
         }
     }
@@ -1245,6 +1247,7 @@ public final class BattleScreen implements Screen {
         Lettering l = game.lettering;
         List<BattleCommand> cmds = commandList();
         int cmdPitch = Lettering.MENU_PITCH;
+        int cmdAbove = 0;
         int commandsWidth = 0;
         List<String> cmdLabels = new ArrayList<>();
         for (BattleCommand cmd : cmds) {
@@ -1253,15 +1256,23 @@ public final class BattleScreen implements Screen {
             cmdLabels.add(shown);
             commandsWidth += l.textWidth(c, shown) + 12;
             cmdPitch = Math.max(cmdPitch, l.lineHeight(c, shown));
+            cmdAbove = Math.max(cmdAbove, l.above(c, shown));
         }
         String epLabel = game.messages.text("battle.stat.ep");
         int partyPitch = Math.max(Lettering.MENU_PITCH, l.lineHeight(c, epLabel));
-        int width = 84 + 172;
+        int partyAbove = l.above(c, epLabel);
+        // Where the energy figures end: further right when the language's label is a long one.
+        int epEnd = 158;
+        for (Combatant hero : battle.party) {
+            epEnd = Math.max(epEnd, 124 + l.textWidth(c, epLabel) + l.textWidth(c, String.valueOf(hero.ep)));
+        }
+        int width = 84 + epEnd + 14;
         for (Combatant hero : battle.party) {
             String tags = tags(game, hero);
             if (!tags.isEmpty()) {
-                width = Math.max(width, 84 + 172 + l.textWidth(c, tags));
+                width = Math.max(width, 84 + epEnd + 14 + l.textWidth(c, tags));
                 partyPitch = Math.max(partyPitch, l.lineHeight(c, tags));
+                partyAbove = Math.max(partyAbove, l.above(c, tags));
             }
         }
         // Keep exact 30/40/50px height for 1/2/3 heroes (top = 190/180/170) with a clean divider rule.
@@ -1283,7 +1294,7 @@ public final class BattleScreen implements Screen {
                 if (selected) l.highlight(c, x - 3, y - 2, lw + 6, cmdPitch + 1);
                 Lettering.Ink ink = !enabled ? Lettering.Ink.GREY
                         : selected && (mode != Mode.COMMAND || ticks / 8 % 4 != 0) ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
-                l.text(c, label, x, y, ink);
+                l.level(c, label, x, y + cmdAbove, ink);
                 x += lw + gap;
             }
         } else if (!actionKey.isEmpty() && mode == Mode.ANIMATE) {
@@ -1292,10 +1303,10 @@ public final class BattleScreen implements Screen {
         c.fill(8, top + cmdPitch + 5, width - 8, 1, Ui.DIVIDER);
         for (int i = 0; i < battle.party.size(); i++) {
             Combatant hero = battle.party.get(i);
-            int ry = top + cmdPitch + 7 + i * partyPitch;
+            int ry = top + cmdPitch + 7 + i * partyPitch + partyAbove;
             boolean acting = battle.actor() == hero && choosing;
             Lettering.Ink name = !hero.alive() ? Lettering.Ink.RED : acting ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
-            l.text(c, hero.displayName(game.messages), 12, ry, name);
+            l.level(c, hero.displayName(game.messages), 12, ry, name);
             int bx = 84;
             c.fill(bx, ry + 1, 82, 6, Ui.PLATE_INK);
             int fill = hero.maxHp <= 0 ? 0 : (int) Math.round(80.0 * Math.max(0, hero.hp) / hero.maxHp);
@@ -1306,11 +1317,11 @@ public final class BattleScreen implements Screen {
             }
             String hp = String.valueOf(Math.max(0, hero.hp));
             l.text(c, hp, bx + 112 - l.textWidth(c, hp), ry, Lettering.Ink.WHITE);
-            l.text(c, epLabel, bx + 120, ry, Lettering.Ink.YELLOW);
+            l.level(c, epLabel, bx + 120, ry, Lettering.Ink.YELLOW);
             String ep = String.valueOf(hero.ep);
-            l.text(c, ep, bx + 158 - l.textWidth(c, ep), ry, Lettering.Ink.WHITE);
+            l.text(c, ep, bx + epEnd - l.textWidth(c, ep), ry, Lettering.Ink.WHITE);
             String tags = tags(game, hero);
-            if (!tags.isEmpty()) l.text(c, tags, bx + 168, ry, Lettering.Ink.YELLOW);
+            if (!tags.isEmpty()) l.level(c, tags, bx + epEnd + 10, ry, Lettering.Ink.YELLOW);
         }
         if (mode == Mode.SKILL) nativeList(game, c, top, skillLabels(game), skillCosts(game), skillEnabled(), skillIndex);
         if (mode == Mode.ITEM) {
@@ -1353,9 +1364,11 @@ public final class BattleScreen implements Screen {
             List<Boolean> enabled, int selected) {
         Lettering l = game.lettering;
         int pitch = Lettering.MENU_PITCH + 1;
+        int above = 0;
         int width = 0;
         for (int i = 0; i < labels.size(); i++) {
             pitch = Math.max(pitch, l.lineHeight(c, labels.get(i)) + 1);
+            above = Math.max(above, l.above(c, labels.get(i)));
             width = Math.max(width, l.textWidth(c, labels.get(i)) + 16 + (right == null ? 0 : l.textWidth(c, right.get(i))));
         }
         int maxRows = Math.max(3, (bottom - 58) / pitch);
@@ -1372,8 +1385,8 @@ public final class BattleScreen implements Screen {
             boolean ok = enabled == null || enabled.get(i);
             if (on) l.highlight(c, 8, ry - 2, width + 10, pitch);
             Lettering.Ink ink = !ok ? Lettering.Ink.GREY : on ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
-            l.text(c, labels.get(i), 12, ry, ink);
-            if (right != null) l.text(c, right.get(i), 12 + width - l.textWidth(c, right.get(i)), ry, ink);
+            l.level(c, labels.get(i), 12, ry + above, ink);
+            if (right != null) l.level(c, right.get(i), 12 + width - l.textWidth(c, right.get(i)), ry + above, ink);
         }
     }
 

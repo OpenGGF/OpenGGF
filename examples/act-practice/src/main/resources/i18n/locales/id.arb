@@ -11,7 +11,7 @@
   "scene.title": "LATIHAN BABAK",
   "empty.heading": "Belum ada gim untuk dilatih",
   "empty.body": "Tambahkan gim Anda dari layar judul, lalu kembali lagi.",
-  "intro.body": "Mainkan babak pertama gim sesuai versi rilisnya. Special Stage dan putar balik tetap aktif, dan percobaan sebelumnya berlomba di samping Anda.",
+  "intro.body": "Mainkan babak pertama gim sesuai versi rilisnya. Special Stage dan rewind tetap aktif, dan percobaan sebelumnya berlomba di samping Anda.",
   "intro.retry": "Selama babak, tombol R di papan tik mengulanginya.",
   "card.best": "Babak pertama, terbaik {time}",
   "card.no_best": "Babak pertama, belum ada waktu terbaik",
@@ -69,8 +69,8 @@
   },
   "@intro.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

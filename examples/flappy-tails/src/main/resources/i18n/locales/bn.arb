@@ -42,7 +42,7 @@
   "menu.practice": "অনুশীলন   < {zone} >",
   "menu.records": "রেকর্ডসমূহ",
   "menu.exit": "প্রস্থান",
-  "menu.hint.practice": "যেকোনো পৌঁছানো জোন থেকে অনুশীলন। রেকর্ড নয়",
+  "menu.hint.practice": "যে জোনে পৌঁছেছেন সেখান থেকে অনুশীলন। রেকর্ড হবে না",
   "menu.hint.records": "সেরা স্কোর, পদক ও মোট পরিসংখ্যান",
   "menu.hint.exit": "Sonic 3 & Knuckles-এ ফিরুন",
   "title.tagline": "ROM-এর আসল উড্ডয়ন। এক বোতাম। কোনো ছাড় নেই।",
@@ -325,8 +325,8 @@
   },
   "@menu.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94b1839f3de603921a209608e68c34d1e524ef2a2a418ef6bbaa8d7fe656e044",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

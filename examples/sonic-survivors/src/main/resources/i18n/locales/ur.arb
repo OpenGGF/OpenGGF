@@ -5,27 +5,27 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "Sonic 2 کے لیے باؤنس پر مبنی سروائیورز روگ لائک۔ ہر ایکٹ کے بند میدانوں میں بڑھتے ہوئے بیڈنک لشکروں سے بچیں، مسلسل باؤنس سے کومبو نقصان اور فیور بنائیں، لیول اپ کر کے ہتھیار اور طاقتیں لیں، خزانے کے صندوقوں سے زیادہ سے زیادہ ہتھیاروں کا ارتقا کریں، زون واقعات، محافظ دستوں اور باسز کو شکست دے کر Death Egg تک پہنچیں۔ مستقل اپ گریڈز کے لیے رنگز بینک کریں، سنگ میل کھولیں، زیادہ انعام کے لیے ایگ مین کے اصول چلائیں اور 5 منٹ، 10 منٹ یا لامحدود راؤنڈ کھیلیں۔",
+  "mod.description": "Sonic 2 کے لیے باؤنس پر مبنی سروائیورز روگ لائک۔ ہر ایکٹ سے بنے بند میدانوں میں زون کے بیڈنکس کے بڑھتے ہوئے لشکروں سے بچیں، مسلسل باؤنس سے کومبو نقصان اور فیور بنائیں، لیول اپ کر کے باؤنس سے چلنے والے ہتھیار اور طاقتیں لیں، خزانے کے صندوقوں سے مکمل اپ گریڈ شدہ ہتھیاروں کا ارتقا کریں، زون کے واقعات اور محافظ دستوں کا سامنا کریں، ہر زون کے باس کو شکست دیں اور مشکل تر ہوتے راستے سے Death Egg تک پہنچیں۔ مستقل اپ گریڈز کے لیے رنگز جمع کریں، سنگ میل پورے کر کے اپ گریڈز کھولیں، زیادہ انعام کے لیے ایگ مین کے اصول آزمائیں اور 5 منٹ، 10 منٹ یا لامحدود راؤنڈ کھیلیں۔",
   "title.start_zone": "آغاز: {zone}",
-  "title.bank_emeralds": "بینک {bank}   زمرد {emeralds}/7",
-  "title.bank_emeralds_levels": "بینک {bank}   زمرد {emeralds}/7   +{levels} لیول",
+  "title.bank_emeralds": "بینک {bank}   ایمرلڈز {emeralds}/7",
+  "title.bank_emeralds_levels": "بینک {bank}   ایمرلڈز {emeralds}/7   +{levels} لیول",
   "hud.lv": "لیول {level}",
   "hud.fever": "فیور",
   "hud.revive": "احیا *{count}",
-  "hud.ko": "شکست {count}",
+  "hud.ko": "ہرائے {count}",
   "hud.combo": "کومبو",
   "hud.evolution_ready": "ارتقا تیار",
   "boss.arz": "ملکہ Whisp",
   "boss.wfz": "Balkiry ایس",
-  "boss.ooz": "تیل محافظ",
-  "event.0": "ناریل بارش",
+  "boss.ooz": "تیل کا محافظ",
+  "event.0": "ناریل کی بارش",
   "event.1": "کیمیائی بارش",
-  "event.2": "Whisp طوفان",
+  "event.2": "Whisp کا طوفان",
   "event.3": "جیک پاٹ",
   "event.4": "لاوا پھٹنا",
   "event.5": "پتھر گرنا",
-  "event.6": "تیل شعلہ",
-  "event.7": "Asteron میدان",
+  "event.6": "تیل کا شعلہ",
+  "event.7": "Asteron کا میدان",
   "event.8": "فضائی حملہ",
   "encounter.regroup": "وقفہ",
   "encounter.surge": "یورش",
@@ -56,18 +56,18 @@
   "intro.defeat_silver_sonic": "Silver Sonic کو ہرائیں",
   "intro.survive": "زندہ رہیں",
   "intro.survive_time": "{time} زندہ رہیں",
-  "intro.hint_endless": "واپسی رنگز بینک کر کے باہر نکالتی ہے",
+  "intro.hint_endless": "واپس: رنگز جمع کریں اور باہر نکلیں",
   "intro.hint_bounce": "بیڈنکس پر کودیں",
   "levelup.title": "لیول اپ",
   "levelup.more": "مزید {count}",
   "levelup.reroll": "دوبارہ چنیں  باقی {count}",
   "levelup.slots": "ہتھیار {weapons}/{maxWeapons}   طاقتیں {buffs}/{maxBuffs}",
-  "levelup.evolves_with": "ارتقا ساتھی: {partner}",
+  "levelup.evolves_with": "ارتقا کا ساتھی: {partner}",
   "levelup.footer": "اوپر/نیچے: انتخاب   Start: تصدیق",
   "card.overdrive.name": "اوور ڈرائیو",
   "card.overdrive.taken": "{count} لیا گیا",
   "card.overdrive.effect": "بلڈ مکمل۔ تھوڑا مزید نقصان",
-  "card.ring_bonus.name": "رنگ بونس",
+  "card.ring_bonus.name": "رِنگ بونس",
   "card.ring_bonus.effect": "بلڈ مکمل۔ ابھی {count} رنگز",
   "card.new": "نیا",
   "card.level_up": "لیول {from} تا {to}",
@@ -75,15 +75,15 @@
   "chest.treasure": "خزانہ",
   "chest.item_level": "{name} لیول {level}",
   "chest.new_kind": "نیا {kind}",
-  "chest.ring_hoard": "رنگ خزانہ",
+  "chest.ring_hoard": "رِنگز کا خزانہ",
   "chest.rings_count": "{count} رنگز",
   "chest.continue": "Start: جاری رکھیں",
   "camp.zone_header": "کیمپ  {zone}",
   "camp.start": "راؤنڈ شروع کریں",
   "camp.tails_perk": "پرواز  وسیع مقناطیس",
   "camp.sonic_perk": "تیز فیور  بڑے کومبو",
-  "camp.shop": "رنگ دکان",
-  "camp.shop_affordable": "{count} دستیاب",
+  "camp.shop": "رِنگز کی دکان",
+  "camp.shop_affordable": "{count} خرید سکتے ہیں",
   "camp.shop_save_up": "رنگز جمع کریں",
   "camp.mode": "موڈ: {mode}",
   "camp.locked": "بند",
@@ -95,13 +95,13 @@
   "camp.back_title": "عنوان پر واپس",
   "camp.emeralds": "کیوس ایمرلڈز {count}/{total}",
   "camp.stats": "راؤنڈ {runs}  جیت {wins}  بہترین کومبو {combo}",
-  "camp.footer": "اوپر/نیچے: انتخاب   Start: منتخب",
+  "camp.footer": "اوپر/نیچے: انتخاب   Start: منتخب کریں",
   "mode.0": "5 منٹ",
   "mode.1": "10 منٹ",
   "mode.2": "لامحدود",
   "mode.boss_finale": "آخری باس",
   "common.back_to_camp": "کیمپ پر واپس",
-  "shop.title": "رنگ دکان",
+  "shop.title": "رِنگز کی دکان",
   "shop.kept": "ہر راؤنڈ میں برقرار",
   "shop.level_of": "{level}/{max}",
   "shop.max": "مکمل",
@@ -117,25 +117,25 @@
   "shop.4.name": "نمو",
   "shop.4.effect": "زیادہ تجربہ",
   "shop.5.name": "احیا",
-  "shop.5.effect": "اضافی زندگی",
+  "shop.5.effect": "اضافی احیا",
   "shop.6.name": "صلاحیت",
   "shop.6.effect": "چوتھا کارڈ",
   "shop.7.name": "زرہ پلیٹ",
   "shop.7.effect": "ہلکی چوٹ",
-  "shop.8.name": "خزانہ شکاری",
+  "shop.8.name": "خزانے کا شکاری",
   "shop.8.effect": "اضافی انعام",
   "shop.9.name": "ابتدائی برتری",
   "shop.9.effect": "مفت لیول اپ",
   "emerald.all_seven": "ساتوں مکمل: +25% نقصان",
-  "emerald.line": "{name} زمرد: {effect}",
+  "emerald.line": "{name} ایمرلڈ: {effect}",
   "emerald.0.name": "سبز",
   "emerald.0.effect": "آغاز پر ایک مفت لیول اپ",
   "emerald.1.name": "پیلا",
-  "emerald.1.effect": "ہر زون میں اضافی ری رول",
+  "emerald.1.effect": "ہر زون میں دوبارہ چننے کا اضافی موقع",
   "emerald.2.name": "نیلا",
-  "emerald.2.effect": "بلند کومبو حد",
+  "emerald.2.effect": "کومبو کی اونچی حد",
   "emerald.3.name": "گلابی",
-  "emerald.3.effect": "ہر بیڈنک پر اضافی رنگ",
+  "emerald.3.effect": "ہر بیڈنک پر اضافی رِنگ",
   "emerald.4.name": "سرخ",
   "emerald.4.effect": "چوٹ پر کم رنگز ضائع ہوں",
   "emerald.5.name": "سرمئی",
@@ -143,7 +143,7 @@
   "emerald.6.name": "فیروزی",
   "emerald.6.effect": "ہر راؤنڈ میں اضافی احیا",
   "rules.title": "ایگ مین کے اصول",
-  "rules.subtitle_none": "مشکل راؤنڈز میں زیادہ رنگز بینک ہوں",
+  "rules.subtitle_none": "مشکل راؤنڈز میں زیادہ رنگز جمع ہوتے ہیں",
   "rules.subtitle_bonus": "مشکل راؤنڈز میں +{bonus}% زیادہ رنگز",
   "rules.on": "چالو  +{bonus}%",
   "rules.off": "بند  +{bonus}%",
@@ -156,7 +156,7 @@
   "rule.3.name": "سخت خول",
   "rule.3.effect": "زیادہ مضبوط بیڈنکس اور باسز",
   "rule.4.name": "بغیر مقناطیس",
-  "rule.4.effect": "رنگ کھنچاؤ صرف مانیٹرز سے",
+  "rule.4.effect": "رِنگز کا کھنچاؤ صرف مانیٹرز سے",
   "rule.5.name": "نازک رنگز",
   "rule.5.effect": "گمشدہ رنگز نہیں بکھرتے",
   "tab.0": "ریکارڈز",
@@ -165,13 +165,13 @@
   "tab.3": "دشمن نامہ",
   "records.runs": "راؤنڈز",
   "records.wins": "فتوحات",
-  "records.best_zones": "بہترین زونز",
+  "records.best_zones": "سب سے زیادہ مکمل زونز",
   "records.best_combo": "بہترین کومبو",
   "records.best_level": "بلند ترین لیول",
   "records.best_kills": "ایک راؤنڈ میں بیڈنکس",
   "records.total_kills": "کل بیڈنکس",
   "records.elites": "شکست خوردہ ایلیٹ",
-  "records.banked_total": "کل بینک شدہ رنگز",
+  "records.banked_total": "کل جمع شدہ رنگز",
   "records.emeralds": "کیوس ایمرلڈز",
   "records.emeralds_val": "{count}/{total}",
   "records.longest_unlimited": "طویل ترین لامحدود بقا",
@@ -184,13 +184,13 @@
   "results.level": "لیول",
   "results.zones_cleared": "مکمل زونز",
   "results.time": "وقت",
-  "clear.emerald_reward": "زمرد: {effect}",
+  "clear.emerald_reward": "کیوس ایمرلڈ: {effect}",
   "clear.unlocked": "کھل گیا: {items}",
   "clear.next_zone": "اگلا زون",
-  "clear.retire": "ختم کریں اور رنگز بینک کریں",
+  "clear.retire": "ختم کریں اور رنگز جمع کریں",
   "act.flavour.0": "عام",
   "act.flavour.1": "سخت  زیادہ رنگز",
-  "act.flavour.2": "شدید  دوگنا رنگز",
+  "act.flavour.2": "شدید  دوگنے رنگز",
   "unlock.list_two": "{first}، {second}",
   "unlock.list_more": "{first}، {second} +{more} مزید",
   "gameover.victory": "ایگ مین ہار گیا",
@@ -206,12 +206,12 @@
   "kind.3": "مستقل",
   "upgrade.0.name": "شاک ویو",
   "upgrade.0.effect": "باؤنس قریبی دشمن اڑائے۔ نقصان {damage}",
-  "upgrade.1.name": "چنگاری دھماکا",
+  "upgrade.1.name": "چنگاریوں کا دھماکا",
   "upgrade.1.effect": "باؤنس {count} چنگاریاں پھینکے۔ نقصان {damage}",
   "upgrade.2.name": "زنجیری بجلی",
   "upgrade.2.effect": "باؤنس {count} دشمنوں کو جھٹکا دے۔ نقصان {damage}",
   "upgrade.3.name": "تلاش کار رنگز",
-  "upgrade.3.effect": "{count, plural, one{ہر باؤنس پر {count} تلاش کار رنگ۔ نقصان {damage}} other{ہر باؤنس پر {count} تلاش کار رنگز۔ نقصان {damage}}}",
+  "upgrade.3.effect": "{count, plural, one{ہر باؤنس پر {count} تلاش کار رِنگ۔ نقصان {damage}} other{ہر باؤنس پر {count} تلاش کار رنگز۔ نقصان {damage}}}",
   "upgrade.4.name": "مداری رنگز",
   "upgrade.4.effect": "{count} رنگز گرد گھومیں۔ نقصان {damage}",
   "upgrade.5.name": "سونک بوم",
@@ -234,31 +234,31 @@
   "upgrade.13.effect": "ہتھیار تیزی سے ریچارج ہوں",
   "upgrade.14.name": "لالچ",
   "upgrade.14.effect": "زیادہ رنگز اور زیادہ تجربہ",
-  "upgrade.15.name": "اسپرنگ ایڑیاں",
+  "upgrade.15.name": "اسپرنگ والی ایڑیاں",
   "upgrade.15.effect": "اونچا باؤنس اور سخت ٹکر",
-  "upgrade.16.name": "کومبو محافظ",
+  "upgrade.16.name": "کومبو کا محافظ",
   "upgrade.16.effect": "اترنے پر بھی کومبو برقرار رہے",
   "upgrade.17.name": "رکاوٹ",
   "upgrade.17.effect": "ہر {seconds} سیکنڈ میں ڈھال لوٹے",
   "upgrade.18.name": "جڑواں نیزہ",
   "upgrade.18.effect": "باؤنس دو نیزے چلائے۔ نقصان {damage}",
-  "upgrade.19.name": "شہاب بارش",
+  "upgrade.19.name": "شہابوں کی بارش",
   "upgrade.19.effect": "ہر 3 سیکنڈ میں {count} شہاب۔ نقصان {damage}",
   "upgrade.20.name": "پلس فیلڈ",
   "upgrade.20.effect": "ہر 2 سیکنڈ میں لہر۔ نقصان {damage}",
   "upgrade.21.name": "ایمپلیفائر",
-  "upgrade.21.effect": "علاقائی ہتھیار دور تک مار کریں",
-  "upgrade.22.name": "دوسرا دم",
+  "upgrade.21.effect": "وسیع اثر والے ہتھیار دور تک مار کریں",
+  "upgrade.22.name": "تازہ دم",
   "upgrade.22.effect": "چوٹ کے بعد طویل تحفظ",
-  "upgrade.23.name": "تیز مطالعہ",
-  "upgrade.23.effect": "ہر رنگ سے زیادہ تجربہ",
-  "unlock.2.short": "300 شکست",
+  "upgrade.23.name": "تیز فہم",
+  "upgrade.23.effect": "ہر رِنگ سے زیادہ تجربہ",
+  "unlock.2.short": "300 ہرائیں",
   "unlock.6.short": "EHZ مکمل",
   "unlock.7.short": "15 کومبو",
   "unlock.9.short": "CPZ مکمل",
   "unlock.16.short": "25 کومبو",
   "unlock.17.short": "ARZ مکمل",
-  "unlock.18.short": "1500 شکست",
+  "unlock.18.short": "1500 ہرائیں",
   "unlock.19.short": "HTZ مکمل",
   "unlock.20.short": "CNZ مکمل",
   "unlock.21.short": "20 ایلیٹ",
@@ -267,12 +267,12 @@
   "evo.0.name": "عظیم زلزلہ",
   "evo.0.effect": "بڑے دھماکے۔ 2.5x نقصان",
   "evo.1.name": "اسٹار نووا",
-  "evo.1.effect": "دوگنا چیرتی چنگاریاں",
-  "evo.2.name": "بجلی جال",
+  "evo.1.effect": "دوگنی چنگاریاں، چیرتی ہوئی",
+  "evo.2.name": "بجلی کا جال",
   "evo.2.effect": "12 دشمن۔ لمبی رینج۔ 2.5x",
-  "evo.3.name": "رنگ طوفان",
+  "evo.3.name": "رِنگز کا طوفان",
   "evo.3.effect": "6 چیرتے تلاش کار۔ 2x",
-  "evo.4.name": "زحل رنگز",
+  "evo.4.name": "زحل کے رِنگز",
   "evo.4.effect": "8 وسیع رنگز۔ 2x نقصان",
   "evo.5.name": "سونک گردباد",
   "evo.5.effect": "دوگنی رفتار سے جڑواں لہریں",
@@ -280,18 +280,18 @@
   "evo.6.effect": "دوگنا جھنڈ۔ 8 نقصان",
   "evo.7.name": "کراس نیزہ",
   "evo.7.effect": "چاروں سمتوں میں نیزے",
-  "evo.8.name": "دم دار طوفان",
-  "evo.8.effect": "ہر 2 سیکنڈ میں دوگنا دم دار ستارے",
+  "evo.8.name": "دم دار ستاروں کا طوفان",
+  "evo.8.effect": "ہر 2 سیکنڈ میں دوگنے دم دار ستارے",
   "evo.9.name": "محافظ لہر",
   "evo.9.effect": "وسیع لہر گولیاں ختم کرے",
-  "evo.10.name": "روشنی ڈیش",
+  "evo.10.name": "لائٹ اسپیڈ ڈیش",
   "evo.10.effect": "لمبا ڈیش دھماکے پر ختم ہو",
   "evo.11.name": "امپیکٹ اسٹار",
   "evo.11.effect": "ناقابلِ تسخیر تہرا زلزلہ",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dcb6075195f8d8668ef7ed0862b2d9139be35fdcd2846dea47d8d074bb7a8295",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -304,15 +304,15 @@
   },
   "@title.bank_emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30b601adf3b7ec5f2583b3b433592124b5a8c678923935d6add8d1f203c790d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.bank_emeralds_levels": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fd4cd6807611cf4716a3a30701119fd27294e29fe41840a880165618bec649a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -339,8 +339,8 @@
   },
   "@hud.ko": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b49e25750ea6a87096cdcc953a06a61c91b7340140495b49ca3f00f420dc3f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -374,15 +374,15 @@
   },
   "@boss.ooz": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "529def6f3605d6a6841034adf3a757574863699d20a1542c3ffdc0a7fbec81b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28de4f7ec1f820378e806a95ac67cd7cb042314ed2b6b91fffd819fb2d15e9eb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -395,8 +395,8 @@
   },
   "@event.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93edabd752e1b7a8addf9d895c34970018879be24912fc3bd16e1d7b986f319c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -423,15 +423,15 @@
   },
   "@event.6": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa3b01dc031ee9c39e074e1186fe0dd2580a42606ff78e6cba20c272590e671f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.7": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4f9f31eaf772c5d984f7f52b43935f2e7d0a9ccd768713d0f83bc9af55f437ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -647,8 +647,8 @@
   },
   "@intro.hint_endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d20da18648b01c55fc48ec30e4772eec0e40e8d30e208a5b3758e034da500fa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -689,8 +689,8 @@
   },
   "@levelup.evolves_with": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "55b7e8d8d36abea0c9f481319f83a60897d70208fada0d43944c5c9c68f13b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -724,8 +724,8 @@
   },
   "@card.ring_bonus.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7a48bc3bad0cdcdcd88fd49d09f3027769e3c6cbd0883e5e750760f2f0cdddb1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -780,8 +780,8 @@
   },
   "@chest.ring_hoard": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06d808cf34f6cd6dc38cef05147fe77fe31adfaca39989f9298962945c3973b0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -829,15 +829,15 @@
   },
   "@camp.shop": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "040a1b21b5a8761e8d7e6dfd90c9768aa75cf43f82c135242baad3ad5fdac845",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@camp.shop_affordable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "701fff81a953d090cab2879cab51516a8739601efad331ffd22c593a1ea9365c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -920,8 +920,8 @@
   },
   "@camp.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ed4464b86714550546b17362bb90a0e384d037686960e32c772a497e20e25fd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -962,8 +962,8 @@
   },
   "@shop.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c8ea893239d816927390c3a359147219958b40b8031dde28ff75e42aa28525ff",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1074,8 +1074,8 @@
   },
   "@shop.5.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46f6aee93fd6bae451088f319677a82fe1b4a199e957011927ab9863f9885356",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1109,8 +1109,8 @@
   },
   "@shop.8.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2d511ef1d8f31dfc5996c54a9e15225376ef37f9b0970f5b9cc664fe425f5f09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1144,8 +1144,8 @@
   },
   "@emerald.line": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e32041c89fc5650f099f857ac88424436cf2c943e1e979da1e93b1084a7524d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1172,8 +1172,8 @@
   },
   "@emerald.1.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2b0f28c1aed9c5ecde160a42f0e0b29eeb18cf1051befac3c6e12d4112da879b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1186,8 +1186,8 @@
   },
   "@emerald.2.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3d38f7dea1a3d4d7ecf6bd40c5e8e770ff422fa8e52341dc07479a95f643de8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1200,8 +1200,8 @@
   },
   "@emerald.3.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77fdb6ea2e5fc0663c89c2c74cbca5183dfc95ae81d6cfeae5d6410e56ab31c9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1256,8 +1256,8 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1347,8 +1347,8 @@
   },
   "@rule.4.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7d422cf4dcc7d6f360dd311cd222f35510d47248c1f4323a0e86c50907f2fab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1410,8 +1410,8 @@
   },
   "@records.best_zones": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4e704da8b0190231123c55f03db5f44a35c171eac75e32fbf1297626b0fcdc10",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1452,8 +1452,8 @@
   },
   "@records.banked_total": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1120dce647831c4192290ac8f0163725e8f84010a653edd927aead654ce6eb21",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1543,8 +1543,8 @@
   },
   "@clear.emerald_reward": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d74beb4954a0d5e0b3f3abb5445653ef1bdc8971eb480c6bc81eac52c869259",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1564,8 +1564,8 @@
   },
   "@clear.retire": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04f736516fff3527e903ca1482049b7f02ab1ec0f7ce1a8fff3ae62838951778",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1585,8 +1585,8 @@
   },
   "@act.flavour.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a28150e7634da8291579b97cd602fed3785a9b8d0fa157ad11851862ca1d5a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1697,8 +1697,8 @@
   },
   "@upgrade.1.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1eae5b1bf4ddd925d12bed5970aed6f82ae24b8b7294dfefc4435dd87c4f01bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1732,8 +1732,8 @@
   },
   "@upgrade.3.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5fadf82dad00a2912bac8a6a0f9643547318e3dd7a6261ee5b0d4d715b247365",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1893,8 +1893,8 @@
   },
   "@upgrade.15.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9aa701b38bf64c9c4f6e185429e0549c839c0a2f48c36007d4451dff8b3f64a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1907,8 +1907,8 @@
   },
   "@upgrade.16.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "518edff601cb7fc697bd5bd7080c394791abf92ded5d8cb2409e89e763575417",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1949,8 +1949,8 @@
   },
   "@upgrade.19.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c0b9d9e2e858db89025652abcd3b4c3235eab70a13ad0072381b90775d2862db",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1984,15 +1984,15 @@
   },
   "@upgrade.21.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a20274839a8ee319b74982c9145dcf1e81ab220b6c0986cf8d075138455493ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@upgrade.22.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d09e0eb58fab8c7c38b86f1a220888774d1231ba194762231c9bb95f2035323e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2005,22 +2005,22 @@
   },
   "@upgrade.23.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "48019750cd3a54cf9aa08c0e47ff7227ba4778df8bff15d41d1a015191dc10c3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@upgrade.23.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8713b5c17448ae77ecfeaf9f2ee61c22af1d9addf3542e918de717e5e271a2b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@unlock.2.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "24c71eb994a301ca1477896df4f774106655acbb9c61270cdec4652f12ee9367",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2061,8 +2061,8 @@
   },
   "@unlock.18.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "301cf6d11236cff1b431510487620f71050cb57151ea0c244f6710a4209465e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2124,15 +2124,15 @@
   },
   "@evo.1.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "88ed16167c3c58c8e7784d66cad2038001adb88884e55deb1b62b2268fe4fb9e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@evo.2.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3d778230f090cfc84ea9a334fd9cd469b0d041811ab5374ff1b0d591f6101943",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2145,8 +2145,8 @@
   },
   "@evo.3.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ca9670a086de91a54faeb47b90ca8d3e14e7c5b700cc7fd5139a3c06aa7b177",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2159,8 +2159,8 @@
   },
   "@evo.4.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1e13d59ce06f8f283b371dd9598e9346f1d9f617b8e37abf57af8fe3198d69c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2215,15 +2215,15 @@
   },
   "@evo.8.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ecbbd9a4a4940300f0160d41dd534e9df594a71aeb80b0062ad5c92942143395",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@evo.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6de62443efa94bb1d2702dc0a062d2b36c2067d34c5ed43a364057a4c77ac910",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2243,8 +2243,8 @@
   },
   "@evo.10.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "519e6a075d145c2dad1857d7af2d3d27e07672b5b9e75432de15cefaeff38161",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

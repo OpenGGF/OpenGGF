@@ -181,7 +181,7 @@
   "settings.row.retry_key": "重试按键",
   "settings.row.room_chat": "房间聊天",
   "settings.value.name_not_set": "未设置（身份前缀）",
-  "settings.value.tls_insecure": "信任全部（本地测试）",
+  "settings.value.tls_insecure": "信任所有证书（本地测试）",
   "settings.value.tls_verify": "验证证书",
   "settings.value.master_default_none": "构建默认（无）",
   "settings.value.master_default": "构建默认（{address}）",
@@ -251,7 +251,7 @@
   "pools.hint.rename": "重命名",
   "pools.editor.name.title": "投票池名称",
   "pools.editor.name.prompt": "为房间选择投票池时显示",
-  "pools.list.note": "新建投票池会复制默认池。菜单中的“投票池”行用于选择房主使用的池。",
+  "pools.list.note": "新建投票池会复制默认池。菜单中的“投票池”行用于选择你开设的房间所使用的投票池。",
   "pools.count.acts": "{count} / {max} 个关卡",
   "pools.count.tracks": "{count} / {max} 条赛道",
   "pools.choose_min": "至少选择 {min} 项",
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2354,8 +2354,8 @@
   },
   "@pools.list.note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd5c56602acc39c3ad7c66c5e09e17685f72a9676deb1abb06881d6fce6cf253",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

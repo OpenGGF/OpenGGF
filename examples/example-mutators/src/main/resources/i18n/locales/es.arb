@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Laboratorio de Mutadores",
-  "mod.description": "El catálogo original de Laboratorio de Mutadores para Sonic 1, Sonic 2 y Sonic 3 & Knuckles, con ciclo de vida por opción, título/arte/sonido nativos de ROM, pausa/reinicio y rebobinado.",
+  "mod.description": "El catálogo original de Laboratorio de Mutadores para Sonic 1, Sonic 2 y Sonic 3 & Knuckles, con ciclo de vida por opción, título/gráficos/sonido nativos de ROM, pausa/reinicio y rebobinado.",
   "lab.patch.display_name": "Laboratorio de Mutadores / {game}",
   "lab.screen.title": "LABORATORIO DE MUTADORES",
   "lab.start_zone": "Iniciar {zone}",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -39,7 +39,7 @@
   "setup.error.launch": "VÉRIFIEZ ADRESSE ET PORT",
   "setup.help.editing": "TAPER REMPLACE  RETOUR ARRIÈRE EFFACE",
   "setup.help.rewinds": "* ILLIMITÉ  QUOTA PAR GOLFEUR",
-  "setup.help.online": "MÊME ROM, AFFICHAGE + RÈGLES DE RETOUR",
+  "setup.help.online": "MÊMES ROM, AFFICHAGE, REMBOBINAGE",
   "setup.help.options": "GAUCHE/DROITE MODIFIE LES OPTIONS",
   "hud.hole": "EMERALD HILL {hole}",
   "hud.mode.practice": "ENTRAÎNEMENT",
@@ -163,14 +163,14 @@
   "online.status.fingerprints_mismatch": "RÈGLES OU VERSION DIFFÉRENTES",
   "online.status.room_occupied": "SALON OCCUPÉ",
   "online.status.reconnect_character_mismatch": "PERSONNAGE DIFFÉRENT À LA RECONNEXION",
-  "online.status.invalid_handshake": "POIGNÉE DE MAIN INVALIDE",
+  "online.status.invalid_handshake": "CONNEXION AU SALON INVALIDE",
   "online.status.reconnect_expired": "DÉLAI DE RECONNEXION EXPIRÉ",
   "online.status.guest_left": "L'INVITÉ EST PARTI",
   "online.status.host_left": "L'HÔTE EST PARTI",
   "online.status.conceded": "ABANDONNÉ",
   "online.status.room_held": "SALON EN ATTENTE",
   "online.status.not_ready": "PAS PRÊT",
-  "online.status.host_closed": "HÔTE FERMÉ – VÉRIFIEZ LES VERSIONS",
+  "online.status.host_closed": "L'HÔTE A COUPÉ – VÉRIFIEZ LES VERSIONS",
   "online.status.connect_failed": "ÉCHEC DE CONNEXION",
   "online.status.remote_closed": "PAIR DÉCONNECTÉ",
   "error.spawn_unsettled": "POSITION DE DÉPART INSTABLE",
@@ -417,8 +417,8 @@
   },
   "@setup.help.online": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd2b41c080535b8ba8e10c9c9236afff50539792fe109c9a644a7bc195b22514",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1285,8 +1285,8 @@
   },
   "@online.status.invalid_handshake": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cecc861950cd65ff86f18957abcb3729a323c2bbb2bc2a359427c870594624f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1334,8 +1334,8 @@
   },
   "@online.status.host_closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

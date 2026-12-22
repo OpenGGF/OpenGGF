@@ -131,8 +131,8 @@
   "menu.value.pool_not_raceable": "Pula niedostępna",
   "menu.value.cutoff_after_winner": "{seconds} s po zwycięzcy",
   "menu.value.invite_entered": "Wpisane",
-  "menu.value.invite_not_entered": "Nie wpisane",
-  "menu.value.invite_entered_details": "Wpisane (ukryte; wybierz Zaproszenie, aby je zmienić)",
+  "menu.value.invite_not_entered": "Nie wpisano",
+  "menu.value.invite_entered_details": "Wpisane (ukryte; wybierz „Zaproszenie”, aby je zmienić)",
   "menu.action.start_run": "ROZPOCZNIJ BIEG",
   "menu.action.create_lan": "UTWÓRZ POKÓJ LAN",
   "menu.action.join_lan": "DOŁĄCZ DO POKOJU LAN",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Klawisz restartu",
   "settings.row.room_chat": "Czat pokoju",
   "settings.value.name_not_set": "Nie ustawiono (prefiks ID)",
-  "settings.value.tls_insecure": "Ufaj każdemu (test lokalny)",
+  "settings.value.tls_insecure": "Ufaj każdemu certyfikatowi (test lokalny)",
   "settings.value.tls_verify": "Weryfikuj certyfikat",
   "settings.value.master_default_none": "Domyślny (brak)",
   "settings.value.master_default": "Domyślny ({address})",
@@ -236,7 +236,7 @@
   "profile.details.rom_shown": "Pokazane w palecie",
   "profile.details.rom_not_readable": "Nieczytelne na tej stronie; niezmienione pozycje zachowują oryginalne kolory gry",
   "profile.details.legend_note": "W palecie kropka oznacza kolor ROM, a złoty pasek oznacza kolory ciała.",
-  "profile.details.save_note": "Zapisz zachowuje zmiany; Odrzuć zmiany lub Wstecz je anuluje.",
+  "profile.details.save_note": "„Zapisz” zachowuje zmiany; „Odrzuć zmiany” lub „Wstecz” je anuluje.",
   "pools.title": "PULE GŁOSOWANIA",
   "pools.subtitle": "Każde głosowanie oferuje 3 akty z puli pokoju",
   "pools.title_new": "NOWA PULA",
@@ -316,7 +316,7 @@
   "access.private.lan_only": "Goście potrzebują hasła",
   "access.private.master": "Ukryty w przeglądarce pokoi. Wymagane hasło.",
   "access.sharing": "Członkowie pokoju widzą nazwy i czasy.",
-  "access.spot_check": "Serwer może zażądać nagranych wejść.",
+  "access.spot_check": "Serwer może zażądać zapisu sterowania.",
   "access.shared_times_caps": "UDOSTĘPNIONE CZASY",
   "access.times_shared.verified": "Czasy udostępnione w pokoju · Zweryfikowane",
   "access.times_shared.unverified": "Czasy udostępnione w pokoju · Niezweryfikowane",
@@ -386,7 +386,7 @@
   "invite.expiry.time_and_hides": "Wygasa {time}  Ukrywa za {seconds}s",
   "invite.details.host_only": "Tylko host może zapraszać.",
   "invite.details.code_label": "Kod",
-  "invite.details.hidden_value": "Ukryty na tej stronie; wybierz Pokaż na stronie zaproszenia, aby go zobaczyć",
+  "invite.details.hidden_value": "Ukryty na tej stronie; wybierz „Pokaż” na stronie zaproszenia, aby go zobaczyć",
   "invite.details.expiry_label": "Ważność",
   "invite.details.rotate_note": "Nowy kod zastępuje kod pokoju: wybierz go dwukrotnie, a obecny przestanie działać.",
   "lobby.connecting": "Łączenie...",
@@ -1514,15 +1514,15 @@
   },
   "@menu.value.invite_not_entered": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca7b1911b5f5fa353fe7648e53a93469318efe938171117e37fb99d04b8d5d53",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.value.invite_entered_details": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "808d593fcbde6e9f38042c01fde3e80cadd2dc950e6ba6cf9c3691aae53f5bde",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2249,8 +2249,8 @@
   },
   "@profile.details.save_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17071910c8b2a3b5dfeace1ef8f307408e960cad7d2472014880e7340bc35df5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2809,8 +2809,8 @@
   },
   "@access.spot_check": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e92653bffb33db609d31bd1113ff2de772421412676b0b6409e6ff5bc50347ec",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3299,8 +3299,8 @@
   },
   "@invite.details.hidden_value": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f605cebd23a083f34c38d870f1b4a42639d76a08c8c3603daa3f868506b2bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

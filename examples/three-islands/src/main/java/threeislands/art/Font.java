@@ -52,6 +52,19 @@ public final class Font {
         return ownFont(text) ? LINE : Math.max(LINE, canvas.textHeight(text) + 1);
     }
 
+    /**
+     * How far the letters of {@code text} stand below the y it is drawn at, beyond where the mod's
+     * own font puts them: 0 in that font, a few pixels in scripts that carry marks above.
+     */
+    public int above(SceneCanvas canvas, String text) {
+        return ownFont(text) ? 0 : Math.max(0, (canvas.textHeight(text) - HEIGHT - 1) / 2);
+    }
+
+    /** {@link #draw} with the letters level with own-font text drawn at {@code y}. */
+    public void level(SceneCanvas canvas, String text, int x, int y, int argb) {
+        draw(canvas, text, x, y - above(canvas, text), argb);
+    }
+
     public void draw(SceneCanvas canvas, String text, int x, int y, int argb) {
         draw(canvas, text, x, y, argb, 1);
     }

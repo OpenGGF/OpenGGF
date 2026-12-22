@@ -4245,11 +4245,11 @@
       "reviewed": false
     }
   },
-  "menu.root.save_starposts": "บันทึกเกม (ที่ Starpost)",
+  "menu.root.save_starposts": "บันทึกเกม: Starpost",
   "@menu.root.save_starposts": {
     "x-openggf": {
       "sourceHash": "0c8f9ee5911fd539f003ab174e40eaf05107950a2d4548bbbeebf18e022d7006",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

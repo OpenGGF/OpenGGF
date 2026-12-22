@@ -6,21 +6,21 @@
     "en"
   ],
   "mod.name": "Putt Putt Paradise",
-  "mod.description": "ميني غولف Sonic 2. سدد ضربات البات والتشيب بشخصيتي Sonic وTails عبر Emerald Hill مع شحن سبين داش موقوت وأدوار متناوبة.",
+  "mod.description": "ميني غولف Sonic 2. سدد ضربات البات والتشيب بشخصيتي Sonic وTails عبر Emerald Hill، مع شحن موقوت للاندفاع الدوراني وأدوار متناوبة.",
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "ميني غولف SONIC 2",
   "menu.controls.keyboard": "الأسهم / الفأرة  ENTER اختيار  ESC رجوع",
   "menu.controls.gamepad": "{directions}  {confirm} اختيار  {back} رجوع",
-  "menu.modes.heading": "EMERALD HILL الكامل المرحلتان 1 + 2",
+  "menu.modes.heading": "EMERALD HILL الكامل الفصلان 1 + 2",
   "menu.modes.tagline": "بات. تشيب. تدحرج نحو النهاية.",
   "mode.practice": "تدريب",
-  "mode.local": "محلي للاعبين",
+  "mode.local": "محلي للاعبين اثنين",
   "mode.host": "استضافة مباراة عبر الشبكة",
   "mode.join": "انضمام لمباراة عبر الشبكة",
   "setup.your_character": "شخصيتك",
   "setup.player_one": "اللاعب 1",
   "setup.player_two": "اللاعب 2",
-  "setup.practice_act": "مرحلة التدريب",
+  "setup.practice_act": "فصل التدريب",
   "setup.viewport": "عرض الشاشة",
   "setup.address": "المضيف/IP#الرمز",
   "setup.port": "المنفذ",
@@ -63,16 +63,16 @@
   "stage.aim": "تصويب",
   "stage.spin": "نقطة الضرب",
   "stage.power": "تحديد القوة",
-  "stage.charging": "جاري الشحن",
+  "stage.charging": "جارٍ الشحن",
   "stage.ready": "جاهز",
   "stage.watch": "متابعة الكرة",
   "stage.rewind": "إرجاع",
   "stage.waiting": "انتظار",
   "stage.handoff": "استعد",
-  "hud.shot.putt_left": "< بات",
-  "hud.shot.putt_right": "> بات",
-  "hud.shot.chip_left": "< تشيب {degrees}°",
-  "hud.shot.chip_right": "> تشيب {degrees}°",
+  "hud.shot.putt_left": "‎<‎ بات",
+  "hud.shot.putt_right": "‎>‎ بات",
+  "hud.shot.chip_left": "‎<‎ تشيب {degrees}°",
+  "hud.shot.chip_right": "‎>‎ تشيب {degrees}°",
   "hud.pill.putt": "بات {percent}%",
   "hud.pill.chip": "تشيب {degrees}° {percent}%",
   "hud.meter.spin": "دوران {value}",
@@ -81,7 +81,7 @@
   "hud.spin.back": "خلفي",
   "hud.guide.putt": "الدليل: بات بأقصى قوة",
   "hud.guide.chip": "الدليل: أقصى قوة + دوران",
-  "hint.rewinding": "جاري إرجاع الضربة إلى بدايتها",
+  "hint.rewinding": "جارٍ إرجاع الضربة إلى بدايتها",
   "hint.other_turn": "دور اللاعب الآخر – START إيقاف",
   "hint.other_turn_short": "دور اللاعب الآخر",
   "hint.watch": "راقب الكرة – START إيقاف",
@@ -151,11 +151,11 @@
   "results.message.room_ended": "انتهت الغرفة – START للقائمة",
   "online.lan.header": "مضيف LAN – منفذ {port}",
   "online.lan.invite": "الدعوة {code}",
-  "online.lan.join_hint": "الانضمام: IP#الرمز + نفس المنفذ",
+  "online.lan.join_hint": "الانضمام: IP المضيف#الرمز + نفس المنفذ",
   "online.lan.warning": "شارك بسرية – شبكة LAN غير مشفرة",
   "online.paused": "متوقف – START للاستئناف",
   "online.status.waiting_for_peer": "بانتظار لاعب",
-  "online.status.connecting": "جاري الاتصال",
+  "online.status.connecting": "جارٍ الاتصال",
   "online.status.reconnecting": "إعادة الاتصال",
   "online.status.waiting_for_ready": "بانتظار الجاهزية",
   "online.status.ready": "جاهز",
@@ -170,7 +170,7 @@
   "online.status.conceded": "انسحب",
   "online.status.room_held": "الغرفة متوقفة",
   "online.status.not_ready": "غير جاهز",
-  "online.status.host_closed": "أغلق المضيف – تحقق من تطابق الإصدار",
+  "online.status.host_closed": "أغلق المضيف الاتصال – تحقق من تطابق الإصدار",
   "online.status.connect_failed": "فشل الاتصال",
   "online.status.remote_closed": "انقطع الاتصال",
   "error.spawn_unsettled": "لم تستقر نقطة البداية",
@@ -186,8 +186,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "be17f7e158438100b7e52b48d2799a5d2612b6f1b9b0023e79f069af0a0558e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -221,8 +221,8 @@
   },
   "@menu.modes.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "429d803b35373c1e87398319ae9c4b4e9fc5771bb256db7c46265472ad0a6d89",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -242,8 +242,8 @@
   },
   "@mode.local": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "818d32c51b261fcee5b9bf2ec8e65f531941e053e808a35ca95820533d0e1fa3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -284,8 +284,8 @@
   },
   "@setup.practice_act": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2aa2c05bf0bdd2cc56f90822ec22369d040aa463c52492bef17c5bb62bec670c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -585,8 +585,8 @@
   },
   "@stage.charging": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3cfa573da64e25f433c45cb9fc38b6af2e27c29b8031cdbdeabf8a40f9f2cbe4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -627,29 +627,29 @@
   },
   "@hud.shot.putt_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1008b13cb2fcbaddc6f59f03f956184af5331a7db9eb30bd0eb21bf46df92aad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.shot.putt_right": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aeeb2cb2b78977675b3ba448f8427303bb4e34ce66d55523c908cdc3706285a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.shot.chip_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5856e4b51432e8f9fe051e447b1f7f8bcbadc7ca5163cdee0dd8ed254d8c9d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.shot.chip_right": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "18eae7becec5cb0ddfb52f1ece8e86615cd91c620a8f468a04a0e84708793875",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -711,8 +711,8 @@
   },
   "@hint.rewinding": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4abc9eccab9dc2f152b51beaa9d3c785e03e30470dec5168310ccd74f92b96b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1201,8 +1201,8 @@
   },
   "@online.lan.join_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f694a3467b4247773bcaa25d91a032aa1ea33a72a0db624d3f96f0afcbbf7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1229,8 +1229,8 @@
   },
   "@online.status.connecting": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "64d16e0734ecc0ecbbcfc46eef00fbc49486aaeb6d6265c1ad6100f841b4f2a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1334,8 +1334,8 @@
   },
   "@online.status.host_closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

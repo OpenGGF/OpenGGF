@@ -7,8 +7,8 @@
   ],
   "mod.description": "Sonic 2 के लिए बाउंस-आधारित सर्वाइवर्स रोगलाइक। प्रत्येक एक्ट के बंद अखाड़ों में बढ़ते बैडनिक झुंडों से बचें, लगातार बाउंस से कॉम्बो क्षति और फ़ीवर बढ़ाएं, लेवल अप कर बाउंस हथियार और शक्तियां पाएं, खज़ाने के संदूकों से पूर्ण हथियारों का विकास करें, ज़ोन घटनाओं, रक्षक दस्तों और बॉस को हराकर Death Egg तक पहुंचें। स्थायी अपग्रेड के लिए रिंग्स जमा करें, मील के पत्थर अनलॉक करें, बड़े पुरस्कारों के लिए एगमैन के नियम चुनें और 5 मिनट, 10 मिनट या असीमित मोड खेलें।",
   "title.start_zone": "प्रारंभ: {zone}",
-  "title.bank_emeralds": "बैंक {bank}   पन्ने {emeralds}/7",
-  "title.bank_emeralds_levels": "बैंक {bank}   पन्ने {emeralds}/7   +{levels} लेवल",
+  "title.bank_emeralds": "बैंक {bank}   एमरल्ड {emeralds}/7",
+  "title.bank_emeralds_levels": "बैंक {bank}   एमरल्ड {emeralds}/7   +{levels} लेवल",
   "hud.lv": "ले.{level}",
   "hud.fever": "फ़ीवर",
   "hud.revive": "पुनर्जीवन *{count}",
@@ -48,7 +48,7 @@
   "banner.gotcha_eggman": "पकड़े गए एगमैन",
   "banner.boss_defeated": "बॉस पराजित",
   "banner.eggman_escaping": "भाग रहा है",
-  "banner.chaos_emerald": "केओस एमरल्ड",
+  "banner.chaos_emerald": "कैओस एमरल्ड",
   "banner.unlock_rules": "एगमैन के नियम खोलने हेतु बॉस हराएं",
   "banner.dez_finale_only": "Death Egg हमेशा अंतिम बॉस युद्ध है",
   "banner.unlock_modes": "लंबे मोड खोलने हेतु बॉस हराएं",
@@ -56,7 +56,7 @@
   "intro.defeat_silver_sonic": "Silver Sonic को हराएं",
   "intro.survive": "जीवित रहें",
   "intro.survive_time": "{time} जीवित रहें",
-  "intro.hint_endless": "बैक दबाने से रिंग्स जमा होकर बाहर निकलते हैं",
+  "intro.hint_endless": "बैक दबाने पर रिंग्स जमा होंगी और आप बाहर निकलेंगे",
   "intro.hint_bounce": "बैडनिक पर कूदें",
   "levelup.title": "लेवल अप",
   "levelup.more": "{count} और",
@@ -93,7 +93,7 @@
   "camp.records": "रिकॉर्ड",
   "camp.upgrades_unlocked": "अपग्रेड {count}/{total}",
   "camp.back_title": "शीर्षक पर लौटें",
-  "camp.emeralds": "केओस एमरल्ड {count}/{total}",
+  "camp.emeralds": "कैओस एमरल्ड {count}/{total}",
   "camp.stats": "दौर {runs}  जीत {wins}  सर्वश्रेष्ठ कॉम्बो {combo}",
   "camp.footer": "ऊपर/नीचे: चुनें   Start: पुष्टि",
   "mode.0": "5 मिनट",
@@ -127,7 +127,7 @@
   "shop.9.name": "अग्रिम शुरुआत",
   "shop.9.effect": "मुफ़्त लेवल अप",
   "emerald.all_seven": "सभी सात: +25% क्षति",
-  "emerald.line": "{name} पन्ना: {effect}",
+  "emerald.line": "{name} एमरल्ड: {effect}",
   "emerald.0.name": "हरा",
   "emerald.0.effect": "शुरुआत में मुफ़्त लेवल अप",
   "emerald.1.name": "पीला",
@@ -172,7 +172,7 @@
   "records.total_kills": "कुल बैडनिक",
   "records.elites": "पराजित एलीट",
   "records.banked_total": "कुल जमा रिंग्स",
-  "records.emeralds": "केओस एमरल्ड",
+  "records.emeralds": "कैओस एमरल्ड",
   "records.emeralds_val": "{count}/{total}",
   "records.longest_unlimited": "सबसे लंबा असीमित बचाव",
   "records.evo_max": "अधिकतम {weapon}",
@@ -184,7 +184,7 @@
   "results.level": "लेवल",
   "results.zones_cleared": "पूर्ण ज़ोन",
   "results.time": "समय",
-  "clear.emerald_reward": "पन्ना: {effect}",
+  "clear.emerald_reward": "कैओस एमरल्ड: {effect}",
   "clear.unlocked": "अनलॉक: {items}",
   "clear.next_zone": "अगला ज़ोन",
   "clear.retire": "रुकें और रिंग्स बैंक करें",
@@ -221,7 +221,7 @@
   "upgrade.7.name": "होमिंग डैश",
   "upgrade.7.effect": "हवा में कूदकर शत्रु पर झपटें",
   "upgrade.8.name": "एयर जंप",
-  "upgrade.8.effect": "{times, plural, one{हवा में फिर कूदें} other{हवा में फिर कूदें ({times} बार)}}",
+  "upgrade.8.effect": "{times, plural, =1{हवा में फिर कूदें} one{हवा में फिर कूदें ({times} बार)} other{हवा में फिर कूदें ({times} बार)}}",
   "upgrade.9.name": "ग्राउंड पाउंड",
   "upgrade.9.effect": "हवा में नीचे दबाकर पटकें। क्षति {damage}",
   "upgrade.10.name": "शक्ति",
@@ -273,7 +273,7 @@
   "evo.3.name": "रिंग तूफ़ान",
   "evo.3.effect": "6 भेदक खोजी। 2x",
   "evo.4.name": "शनि वलय",
-  "evo.4.effect": "8 चौड़े रिंग्स। 2x क्षति",
+  "evo.4.effect": "8 चौड़ी रिंग्स। 2x क्षति",
   "evo.5.name": "सोनिक चक्रवात",
   "evo.5.effect": "दोगुनी तेज़ी से जुड़वां तरंगें",
   "evo.6.name": "Flicky झुंड",
@@ -304,15 +304,15 @@
   },
   "@title.bank_emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30b601adf3b7ec5f2583b3b433592124b5a8c678923935d6add8d1f203c790d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.bank_emeralds_levels": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fd4cd6807611cf4716a3a30701119fd27294e29fe41840a880165618bec649a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -591,8 +591,8 @@
   },
   "@banner.chaos_emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "54bc59359c6d5c9504cda31f8899d7fa291bc8144a8d484a50171b4ca251ce19",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -647,8 +647,8 @@
   },
   "@intro.hint_endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d20da18648b01c55fc48ec30e4772eec0e40e8d30e208a5b3758e034da500fa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -906,8 +906,8 @@
   },
   "@camp.emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a1bdf0fab6e5b1ce465693999fb11ae7035371fbf0a502abb8f0a95aaa234a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1144,8 +1144,8 @@
   },
   "@emerald.line": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e32041c89fc5650f099f857ac88424436cf2c943e1e979da1e93b1084a7524d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1459,8 +1459,8 @@
   },
   "@records.emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7feff5b572f6454b07172775543df875c87e5b70e6d2c3001247b090e44c7dad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1543,8 +1543,8 @@
   },
   "@clear.emerald_reward": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d74beb4954a0d5e0b3f3abb5445653ef1bdc8971eb480c6bc81eac52c869259",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1802,8 +1802,8 @@
   },
   "@upgrade.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36380e30906195964150d0e3606c0593a42d9627c78d3594167686e0904c28a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2166,8 +2166,8 @@
   },
   "@evo.4.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "819290d97710049dd38a49fcc19cacb33534c644a3b2e08f1c99a691bceb8af4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

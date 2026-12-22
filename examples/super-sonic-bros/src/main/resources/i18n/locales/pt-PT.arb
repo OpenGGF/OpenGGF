@@ -15,7 +15,7 @@
   "common.random": "ALEATÓRIO",
   "common.cpu": "CPU",
   "common.player": "J{number}",
-  "title.press_start": "PREME START",
+  "title.press_start": "PRIME START",
   "title.tagline": "UM JOGO DE LUTA FEITO POR FÃS. CADA SPRITE E MÚSICA VEM DA TUA ROM",
   "menu.versus": "VERSUS",
   "menu.classic": "CLÁSSICO",
@@ -26,10 +26,10 @@
   "menu.exit": "SAIR",
   "menu.footer": "CIMA/BAIXO ESCOLHER   Z/A CONFIRMAR   X/B VOLTAR",
   "select.heading": "ESCOLHE O TEU LUTADOR",
-  "select.ready": "PRONTO PARA LUTAR!  PREME START",
+  "select.ready": "PRONTO PARA LUTAR!  PRIME START",
   "select.footer": "ENTRAR: ATAQUE EM QUALQUER COMANDO   TAB: ADICIONAR CPU",
   "select.panel.empty": "VAZIO",
-  "select.panel.join": "PREME ATAQUE PARA ENTRAR",
+  "select.panel.join": "PRIME ATAQUE PARA ENTRAR",
   "select.panel.add_cpu": "ATACA AQUI PARA UMA CPU",
   "select.panel.choose": "ESCOLHE!",
   "select.panel.costume": "< {name} >",
@@ -40,7 +40,7 @@
   "stage.subtitle.aiz": "SALIÊNCIA DA SELVA",
   "stage.subtitle.hcz": "TERRAÇO EM RUÍNAS",
   "stage.subtitle.mgz": "SANTUÁRIO NA COLINA",
-  "stage.subtitle.cnz": "CONVÉS DE REBOTE",
+  "stage.subtitle.cnz": "CONVÉS DOS BUMPERS",
   "stage.subtitle.icz": "PRATELEIRA DE CRISTAL",
   "stage.subtitle.lbz": "PASSADIÇO DE LANÇAMENTO",
   "stage.subtitle.mhz": "CLAREIRA DOS COGUMELOS",
@@ -80,22 +80,22 @@
   "rules.help.mode.stock": "VENCE O ÚLTIMO LUTADOR COM VIDAS RESTANTES",
   "rules.help.mode.time": "QUEM TIVER MAIS KOS NO FIM DO TEMPO VENCE (QUEDAS CUSTAM UM PONTO)",
   "rules.help.mode.stamina": "PONTOS DE VIDA EM VEZ DE DANO: CHEGAS A ZERO E ESTÁS FORA",
-  "rules.help.monitors": "FREQUÊNCIA COM QUE MONITORES CAEM NO CENÁRIO",
+  "rules.help.monitors": "FREQUÊNCIA COM QUE OS MONITORES CAEM NO CENÁRIO",
   "rules.help.team_battle": "VERMELHO VS AZUL VS VERDE: DEFINE EQUIPAS NO ECRÃ DE LUTADORES",
-  "rules.help.friendly_fire": "SE COLEGAS DE EQUIPA SE PODEM ATINGIR",
+  "rules.help.friendly_fire": "SE OS COLEGAS DE EQUIPA SE PODEM ATINGIR",
   "rules.help.up_to_jump": "PREMIR CIMA TAMBÉM SALTA (CPUS NUNCA USAM)",
   "rules.help.damage_ratio": "MULTIPLICA TODO O DANO",
   "rules.help.stage_hazards": "BUMPERS, PLATAFORMAS ELÁSTICAS E ÁGUA A SUBIR",
   "rules.help.fighter_voices": "VOZES DE EXEMPLO IA: LUTADORES DIZEM UMA FALA DE VITÓRIA",
   "rules.help.announcer_voice": "VOZ DE EXEMPLO IA: O LOCUTOR NARRA CADA COMBATE",
   "item.super_ring.name": "SUPER ANEL",
-  "item.fire_shield.name": "ESCUDO DE CHAMA",
-  "item.bubble_shield.name": "ESCUDO BOLHA",
-  "item.lightning_shield.name": "ESCUDO TROVÃO",
+  "item.fire_shield.name": "ESCUDO DE FOGO",
+  "item.bubble_shield.name": "ESCUDO DE BOLHA",
+  "item.lightning_shield.name": "ESCUDO ELÉTRICO",
   "item.invincibility.name": "INVENCIBILIDADE",
   "item.speed_shoes.name": "SAPATILHAS VELOZES",
   "item.eggman.name": "EGGMAN",
-  "item.super_emerald.name": "SUPER EMERALD",
+  "item.super_emerald.name": "SUPER ESMERALDA",
   "item.super_ring.help": "CURA 15%",
   "item.fire_shield.help": "BLOQUEIA UM GOLPE, +15% DE ATAQUE",
   "item.bubble_shield.help": "BLOQUEIA UM GOLPE, MAIS DIFÍCIL DE LANÇAR",
@@ -174,7 +174,7 @@
   "results.place.2": "2.º",
   "results.place.3": "3.º",
   "results.place.other": "{place}.º",
-  "results.continue": "PREME ATAQUE PARA CONTINUAR",
+  "results.continue": "PRIME ATAQUE PARA CONTINUAR",
   "moves.dummy": "BONECO",
   "moves.input.jab": "ATAQUE",
   "moves.input.ftilt": "MANTER LADO + ATAQUE",
@@ -222,16 +222,16 @@
   "howto.technique.heading": "TÉCNICA",
   "howto.technique.body": "TOCA NUMA DIREÇÃO COM ATAQUE PARA UM SMASH (MANTÉM PARA CARREGAR). ESCUDO + ATAQUE AGARRA. ESCUDO + DIREÇÃO ROLA OU ESQUIVA.",
   "howto.monitors.heading": "MONITORES",
-  "howto.monitors.body": "PARTE UM MONITOR COM QUALQUER ATAQUE: SUPER ANEL CURA, ESCUDOS BLOQUEIAM UM GOLPE, SAPATILHAS DÃO VELOCIDADE, ESTRELAS TORNAM INVENCÍVEL, O ‘S’ ATIVA FORMA SUPER E O DE EGGMAN EXPLODE. CUIDADO!",
+  "howto.monitors.body": "PARTE UM MONITOR COM QUALQUER ATAQUE: O SUPER ANEL CURA, OS ESCUDOS BLOQUEIAM UM GOLPE, AS SAPATILHAS DÃO VELOCIDADE, AS ESTRELAS TORNAM-TE INVENCÍVEL, O ‘S’ DÁ-TE A FORMA SUPER E O DO EGGMAN EXPLODE. CUIDADO!",
   "howto.defence.heading": "DEFESA",
-  "howto.defence.body": "OS ESCUDOS ENCOLHEM AO LEVAR GOLPES; SE PARTIR FICAS TONTO. PREME ESCUDO AO TOCAR NO CHÃO PARA AMORTECER E INCLINA PARA LONGE DO PERIGO AO VOAR.",
-  "fighter.sonic.blurb": "RÁPIDO, LEVE E ESCORREGADIO. ENTRA COM SPIN DASH, SEGUE COM HOMING ATTACK E O INSTA-ESCUDO REFLETE TIROS.",
+  "howto.defence.body": "OS ESCUDOS ENCOLHEM AO LEVAR GOLPES; SE UM SE PARTIR, FICAS TONTO. PRIME ESCUDO AO TOCAR NO CHÃO PARA AMORTECER E INCLINA PARA LONGE DO PERIGO AO VOAR.",
+  "fighter.sonic.blurb": "RÁPIDO, LEVE E ESCORREGADIO. ENTRA COM SPIN DASH, SEGUE COM ATAQUE TELEGUIADO E O INSTA-ESCUDO REFLETE TIROS.",
   "fighter.tails.blurb": "VOADOR PESO-PLUMA: TRÊS SALTOS, LONGA RECUPERAÇÃO EM VOO E BOMBAS ANEL FALSAS.",
   "fighter.knuckles.blurb": "PESO-PESADO. PLANA PARA VOLTAR E CARREGA CALOR MÁXIMO RESISTINDO A GOLPES.",
   "fighter.robotnik.blurb": "O MAIS PESADO. FLUTUA NO EGG MOBILE COM BOMBAS, MÍSSEIS E BOLA DE DEMOLIÇÃO.",
   "fighter.mecha.blurb": "O RIVAL DE AÇO DE SONIC: MAIS PESADO E FORTE, COM LASER E CAMPO REFLETOR.",
   "fighter.eggrobo.blurb": "SOLDADO ROBÔ DE ROBOTNIK: BLASTER À DISTÂNCIA, SOCO FOGUETE E SOBRECARGA BLINDADA.",
-  "fighter.rhinobot.blurb": "O BADNIK INVESTIDOR DE ANGEL ISLAND: O MAIS RÁPIDO A CORRER, RENTE AO CHÃO, PURO CHIFRE.",
+  "fighter.rhinobot.blurb": "O BADNIK DE ANGEL ISLAND QUE INVESTE CONTRA TUDO: O MAIS RÁPIDO A CORRER, RENTE AO CHÃO, PURO CHIFRE.",
   "move.common.grab": "AGARRÃO",
   "move.sonic.jab": "JAB RÁPIDO",
   "move.sonic.ftilt": "PONTAPÉ LATERAL",
@@ -244,7 +244,7 @@
   "move.sonic.nair": "ATAQUE GIRATÓRIO",
   "move.sonic.fair": "PONTAPÉ MORTAL",
   "move.sonic.bair": "PONTAPÉ TRASEIRO",
-  "move.sonic.uair": "GIRO EM ALTA",
+  "move.sonic.uair": "PIRUETA ASCENDENTE",
   "move.sonic.dair": "PISÃO",
   "move.sonic.homing": "ATAQUE TELEGUIADO",
   "move.sonic.spindash": "SPIN DASH",
@@ -283,7 +283,7 @@
   "move.knuckles.maxheat": "CALOR MÁXIMO",
   "move.knuckles.glide": "PLANAGEM",
   "move.knuckles.spiral": "GANCHO ESPIRAL",
-  "move.knuckles.quake": "TERREMOTO",
+  "move.knuckles.quake": "TERRAMOTO",
   "move.robotnik.jab": "CHOQUE DE CÁPSULA",
   "move.robotnik.ftilt": "SOCO PISTÃO",
   "move.robotnik.utilt": "CHAMA DE ESCAPE",
@@ -427,8 +427,8 @@
   },
   "@title.press_start": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f6d7bf60a0a12d0cf1cabbc8694a551c55e523ad09806709f4fb596f955b5c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -504,8 +504,8 @@
   },
   "@select.ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ddb6fa38cf2de2faed7f91b774bdf6835637afc07397febca09c3180abbafe30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -525,8 +525,8 @@
   },
   "@select.panel.join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3026b370c79eb220360bd4fb2597141e4e8d96fb35c232c5578a9120e0959365",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -602,8 +602,8 @@
   },
   "@stage.subtitle.cnz": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d168128f31ec3abfd9732672265e45565a1fae26fec5527fd8931060566cb5d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -875,8 +875,8 @@
   },
   "@rules.help.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4be3b64039627ad4aacd15a46b6a411e74aa1e0bcdacb9be3a87d0977bdf487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -889,8 +889,8 @@
   },
   "@rules.help.friendly_fire": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d8d8e585f383943625ad55b4ee431b64b3b6b1feb012fc0793a9d4867044d7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -931,22 +931,22 @@
   },
   "@item.fire_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e71c4c37c463f412f0b288624655c68452e92d25af2becb6f71c9abb897ab86",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.bubble_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bf298a9a38ada415577ffde764fff610e90e38548988439e0c5ad5660a25a85e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.lightning_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ff96981762261c42a2a64c9fb21d4c5861ea928e8f0e650a6a0c7056414286e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -973,8 +973,8 @@
   },
   "@item.super_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "87ee58f5a6732a2e8429c521f8a9c2325633f78a18e407c0a5690b7bb1fe56c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1526,8 +1526,8 @@
   },
   "@results.continue": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af67dd2850116dc23c076db98c1abf00ea88c0d179ecd0d08df3a4899e99fc4e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1862,8 +1862,8 @@
   },
   "@howto.monitors.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1876,15 +1876,15 @@
   },
   "@howto.defence.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d043a2ded44c574cccf49577f70a921406f300a1331dcf9b356a896f8cd910e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@fighter.sonic.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1ce5d69740d33222fddd0d0ae506caeee2521911588b5ebd29d65814f278239",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1925,8 +1925,8 @@
   },
   "@fighter.rhinobot.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "faf0a8f70e19c3e5ffc73a79e51839d6120a5c71a05d97914d2d10c6fdd9872c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2016,8 +2016,8 @@
   },
   "@move.sonic.uair": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "690437bc48a0e72b03e2ffe3b508f648bda5ff55476f5f993c461861adfec90c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2289,8 +2289,8 @@
   },
   "@move.knuckles.quake": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b92159689a72e551cfde4db07a0daf238ee3121bcf9cfa41d1a9c949d1819b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

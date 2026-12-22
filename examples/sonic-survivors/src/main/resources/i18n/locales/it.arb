@@ -143,8 +143,8 @@
   "emerald.6.name": "ciano",
   "emerald.6.effect": "Una rinascita extra per partita",
   "rules.title": "Regole di Eggman",
-  "rules.subtitle_none": "Partite più dure depositano più anelli",
-  "rules.subtitle_bonus": "Partite più dure depositano +{bonus} % anelli",
+  "rules.subtitle_none": "Le partite più difficili fruttano più anelli",
+  "rules.subtitle_bonus": "Le partite più difficili fruttano +{bonus} % anelli",
   "rules.on": "Sì  +{bonus} %",
   "rules.off": "No  +{bonus} %",
   "rule.0.name": "Pedaggio duro",
@@ -1256,15 +1256,15 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

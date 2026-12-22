@@ -2237,11 +2237,11 @@
       "reviewed": false
     }
   },
-  "barn.rocky_no_room": "Kein Platz für {name}s Fisch",
+  "barn.rocky_no_room": "Kein Platz für den Fisch von {name}",
   "@barn.rocky_no_room": {
     "x-openggf": {
       "sourceHash": "ab466793eaae76cfaf338f19d734c492e4c44a09403ecfbf8dfbb077e5b21222",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3493,19 +3493,19 @@
       "reviewed": false
     }
   },
-  "board.cal.fest_bday": "{day}. {season}: {festival}. Auch {name}s Geburtstag",
+  "board.cal.fest_bday": "{day}. {season}: {festival}. Auch Geburtstag von {name}",
   "@board.cal.fest_bday": {
     "x-openggf": {
       "sourceHash": "b06aca43fd427f67235793066349b7d876182a99f202e5f3fabe5d899245c1ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.cal.bday": "{day}. {season}: {name}s Geburtstag",
+  "board.cal.bday": "{day}. {season}: Geburtstag von {name}",
   "@board.cal.bday": {
     "x-openggf": {
       "sourceHash": "550ad0ecc13ccb5528ea27590a6d66f591ce3cc2ba48e374614fab33a85a4af1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3901,11 +3901,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.winner_farmer": "Die schönste Blume im Tal ist... {farmer}s! Schau sie dir an! Sie ist so gelb!",
+  "fest.parade.winner_farmer": "Die schönste Blume im Tal gehört... {farmer}! Schau sie dir an! Sie ist so gelb!",
   "@fest.parade.winner_farmer": {
     "x-openggf": {
       "sourceHash": "e4ea6eeec4090cd72f38e91dbb5eeec8258932d70b8cc0a96584f5c6829c5bd6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3965,11 +3965,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.card_title": "{name}s KARTE",
+  "fest.parade.card_title": "KARTE VON {name}",
   "@fest.parade.card_title": {
     "x-openggf": {
       "sourceHash": "119e39fb1fcc027511a4348a2a14ef9f5b047d77a08743aa0049820cba82125f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

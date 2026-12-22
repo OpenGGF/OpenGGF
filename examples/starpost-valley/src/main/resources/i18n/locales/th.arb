@@ -10149,11 +10149,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.again.0": "ผมยังอยู่ตรงนี้ครับ อยู่ที่นี่เสมอ ยกเว้นวันอาทิตย์ในตอนนี้",
+  "people.rusty.again.0": "ผมยังอยู่ตรงนี้ครับ อยู่ที่นี่เสมอ แต่เดี๋ยวนี้ยกเว้นวันอาทิตย์แล้วครับ",
   "@people.rusty.again.0": {
     "x-openggf": {
       "sourceHash": "34dead41cb386be2c9d92147d97ef7ee142a9758ecf91200854b11ab083dd370",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

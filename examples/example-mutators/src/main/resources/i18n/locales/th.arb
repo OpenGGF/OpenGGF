@@ -74,7 +74,7 @@
   "mutator.no-powerups.eggman.help": "ลบมอนิเตอร์ชนิดนี้ในการโหลดเต็มรูปแบบครั้งถัดไป ชนิดที่ไม่รองรับจะใช้ไม่ได้",
   "mutator.no-powerups.super.label": "ซูเปอร์มอนิเตอร์",
   "mutator.no-powerups.super.help": "ลบมอนิเตอร์ชนิดนี้ในการโหลดเต็มรูปแบบครั้งถัดไป ชนิดที่ไม่รองรับจะใช้ไม่ได้",
-  "mutator.no-powerups.static.label": "มอนิเตอร์ซ่า",
+  "mutator.no-powerups.static.label": "มอนิเตอร์จอซ่า",
   "mutator.no-powerups.static.help": "ลบมอนิเตอร์ชนิดนี้ในการโหลดเต็มรูปแบบครั้งถัดไป ชนิดที่ไม่รองรับจะใช้ไม่ได้",
   "mutator.no-powerups.s_monitor.label": "มอนิเตอร์ S",
   "mutator.no-powerups.s_monitor.help": "ลบมอนิเตอร์ชนิดนี้ในการโหลดเต็มรูปแบบครั้งถัดไป ชนิดที่ไม่รองรับจะใช้ไม่ได้",
@@ -639,8 +639,8 @@
   },
   "@mutator.no-powerups.static.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa69db6440ed163865bdac0f1e3d9ca51686577b33ff81e0375907f6cae10470",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

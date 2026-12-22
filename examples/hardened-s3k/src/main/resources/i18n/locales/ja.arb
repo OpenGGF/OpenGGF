@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "第2ポストの待ち伏せ",
-  "mod.description": "Mushroom Hill の2つ目の実在チェックポイント横で行う、予兆付きの短時間バトルです。ソロ Sonic・320px・ドナーなし・セーブなし。JVM向け試作版であり完全なキャンペーンではありません。",
+  "mod.description": "Mushroom Hill の2つ目の実在チェックポイント横で行う、予兆付きの短時間バトルです。ソロ Sonic・320px・借用元なし・セーブなし。JVM向け試作版であり完全なキャンペーンではありません。",
   "title.heading": "第2ポストの待ち伏せ",
   "title.zone": "MUSHROOM HILL ZONE  ACT 1",
   "title.retry_hint": "プレイ中 {start}: リトライメニュー",
@@ -63,8 +63,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "149f96c8819e888cdfc2a3814dea30cb63b48b3c8c00b701834a800eff0816b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

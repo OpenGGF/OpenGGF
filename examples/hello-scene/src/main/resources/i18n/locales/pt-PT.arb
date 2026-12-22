@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Cena de boas-vindas",
-  "mod.description": "A mais pequena cena de mod útil. O Sonic corre e salta sobre o cenário de Angel Island a apanhar anéis, desenhado e jogado a partir da sua ROM de Sonic 3 & Knuckles. Um ponto de partida para o seu próprio mod de cena.",
+  "mod.description": "A mais pequena cena de mod útil. O Sonic corre e salta sobre o cenário de Angel Island a apanhar anéis, com gráficos e som da tua ROM de Sonic 3 & Knuckles. Um ponto de partida para o teu próprio mod de cena.",
   "hud.rings": "ANÉIS {count}",
   "hud.best": "RECORDE {score}",
   "help.controls": "SETAS OU CLIQUE: CORRER   A: SALTAR",
@@ -22,8 +22,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "7e3fefa85ddae6a8b3ed24b8c5fdca24ffd744b25f636c9c8cc25ee4a4776e57",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -281,7 +281,7 @@
   "tails.welcome.2": "기본 자리에 손가락을 올리고 시작하자!",
   "tails.exam.locked": "모든 훈련에서 C 이상을 받아야 최종 시험이 열려!",
   "tails.exam.open": "최종 시험 준비 완료! 행운을 빌어!",
-  "tails.home_row": "{homeLeft}와 {homeRight}에 손가락을 올려. {bumpLeft}와 {bumpRight} 돌기를 느껴 봐!",
+  "tails.home_row": "{homeLeft}, {homeRight}에 손가락을 올려. {bumpLeft}, {bumpRight} 돌기를 느껴 봐!",
   "tails.top_row": "기본 자리에서 위로 뻗었다가 바로 돌아와!",
   "tails.bottom_row": "손가락을 아래로 내려 {bottom}을(를) 쳐 봐.",
   "tails.numbers": "숫자는 맨 윗줄에 있어. 손가락을 쭉 뻗어!",
@@ -2296,8 +2296,8 @@
   },
   "@tails.home_row": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f03ff5c08dbe3f16edb19e16dd4091005038bece42a30bc8ec2cf5bb3f5c93f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "Верстак",
   "power.tails.workbench.desc": "В начале хода возьмите {amount, plural, one {# карту} few {# карты} many {# карт} other {# карт}} и сбросьте {amount, plural, one {# карту} few {# карты} many {# карт} other {# карт}}.",
   "power.tails.lock_on.name": "Захват цели",
-  "power.tails.lock_on.desc": "{turns, plural, one {В следующем ходу ваши Атаки наносят двойной урон.} few {Следующие # хода ваши Атаки наносят двойной урон.} many {Следующие # ходов ваши Атаки наносят двойной урон.} other {Следующие # ходов ваши Атаки наносят двойной урон.}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {В следующем ходу ваши Атаки наносят двойной урон.} one {Следующий # ход ваши Атаки наносят двойной урон.} few {Следующие # хода ваши Атаки наносят двойной урон.} many {Следующие # ходов ваши Атаки наносят двойной урон.} other {Следующие # ходов ваши Атаки наносят двойной урон.}}",
   "power.tails.double_damage.name": "Двойной урон",
   "power.tails.double_damage.desc": "В этом ходу ваши Атаки наносят двойной урон.",
   "power.tails.recycler.name": "Утилизатор",
@@ -1129,7 +1129,7 @@
   "event.event.ring_shrine.title": "Святилище колец",
   "event.event.workbench.title": "Заброшенный верстак",
   "event.event.waterfall.title": "Очищающий водопад",
-  "event.event.special_stage.title": "Портал спецуровня",
+  "event.event.special_stage.title": "Портал спецэтапа",
   "event.event.mirror_monitor.title": "Зеркальный монитор",
   "event.event.clogged_pipe.title": "Засорившаяся труба",
   "event.event.flicky_campfire.title": "Костёр Флики",
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9212,8 +9212,8 @@
   },
   "@event.event.special_stage.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f14df9cf0cd395aebcee29fdefae6e0477f2e646e11cfb426039e4c4ce843c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

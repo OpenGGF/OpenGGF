@@ -9349,11 +9349,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.9": "여름 폭풍엔 좋은 점이 하나 있지. 누가 천둥을 무서워하는지 알 수 있어. 난 아니다.",
+  "people.knuckles.line.9": "여름 폭풍엔 좋은 점이 하나 있지. 누가 천둥을 무서워하는지 알 수 있어. 난 아니야.",
   "@people.knuckles.line.9": {
     "x-openggf": {
       "sourceHash": "bd2200a01c92e53735ea71d5ee2288d7813811786ab076a03887a2953cfbfb36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13277,11 +13277,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_4.step.3": "...칭찬이 아니다. 측정이다. 합격이야.",
+  "event.knuckles_4.step.3": "...칭찬이 아니야. 측정이야. 합격이야.",
   "@event.knuckles_4.step.3": {
     "x-openggf": {
       "sourceHash": "554af5d0cb3d7e4e0c1378add639d7cb78e8ac993919188bbbc1a34efda60147",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13365,11 +13365,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_2.step.0": "이리 오게! 이리 와! 거기 농부! 안목이 있어 보이는군.",
+  "event.robotnik_2.step.0": "이리 오게! 어서 오게! 거기 농부! 안목이 있어 보이는군.",
   "@event.robotnik_2.step.0": {
     "x-openggf": {
       "sourceHash": "7af956f37e728820d237c5c135fddbbd11b9d76dc4b503418ec0c69eb3b1c199",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14461,11 +14461,11 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_offer_2": "내 제안은 유효하네. 1,000링. 자네 무를 보았지. 적당하더군. 가격은 더 올리지 않겠다. 올리겠지만 곧은 아니야. - 닥터 I. R.",
+  "mail.robotnik_offer_2": "내 제안은 유효하네. 1,000링. 자네 무를 보았지. 그럭저럭 쓸 만하더군. 가격은 다시 올리지 않겠네. 올리긴 하겠지만, 당분간은 아닐세. - 닥터 I. R.",
   "@mail.robotnik_offer_2": {
     "x-openggf": {
       "sourceHash": "f604bf47afb13202f38a91d2e59dbe1315b5bb78955668728d30d80a0a33931f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14605,11 +14605,11 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_after_4": "자넨 내 후한 제안을 거절했지. 하지만 기억하게: 로보마트는 인내심이 강하다. 아니, 안 강하다. 로보마트는 자네가 마음을 바꾸길 기다리고 있다. 빨리. - 닥터 I. R.",
+  "mail.robotnik_after_4": "자넨 내 후한 제안을 거절했지. 하지만 기억하게. 로보마트는 인내심이 강하네. 아니, 강하지 않네. 로보마트는 자네가 마음을 바꾸길 기다리고 있네. 빨리. - 닥터 I. R.",
   "@mail.robotnik_after_4": {
     "x-openggf": {
       "sourceHash": "66e78854408428d4a938bfac71db595752b66b2388df3ca1cd335013025c8c93",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -7,7 +7,7 @@
   ],
   "mod.name": "Modo Caos Sonic3K",
   "mod.description": "Catálogo próprio de 105 efeitos de Caos sobre o Sonic 3 & Knuckles nativo, com agendamento capturado, seleção no título/pausa e minijogos limitados opcionais.",
-  "support.start_label": "Iniciar Caos / seleção nativa de dados",
+  "support.start_label": "Iniciar Caos / ecrã nativo de jogos guardados",
   "support.location_label": "S3K Zona {zone} Ato {act}",
   "category.all": "TODOS",
   "category.visual": "VISUAL",
@@ -21,7 +21,7 @@
   "chat.ring.0": "BELOS ANÉIS!",
   "chat.ring.1": "ANEL APANHADO!",
   "chat.ring.2": "+1 ANEL, VAMOS!",
-  "chat.ring.3": "RICO DEMAIS AGORA",
+  "chat.ring.3": "TÃO RICO AGORA",
   "chat.landing.0": "ATERRAGEM PERFEITA!",
   "chat.landing.1": "ATERRAGEM 10/10",
   "chat.landing.2": "LIMPO!",
@@ -37,8 +37,8 @@
   "hud.panel.breather": "FOLGA {time}",
   "hud.panel.next": "PRÓXIMO {time}",
   "hud.banner.kicker.ordinary": "CAOS!",
-  "hud.banner.kicker.disruptive": "OPA...",
-  "hud.banner.kicker.major": "SEGURA FIRME!",
+  "hud.banner.kicker.disruptive": "OH-OH...",
+  "hud.banner.kicker.major": "SEGURA-TE BEM!",
   "hud.banner.now": "AGORA",
   "hud.receipt.done": "{effect} - FEITO!",
   "hud.receipt.quit": "{effect} - SAIU",
@@ -56,23 +56,23 @@
   "menu.home.enable_chaos": "Ativar Caos",
   "menu.home.clear_active": "Limpar efeitos ativos",
   "menu.home.restart_act": "Reiniciar ato",
-  "menu.help.title.start_chaos": "{seconds, plural, one {Joga Sonic 3 & Knuckles com uma surpresa nova a cada segundo. A seleção de gravação vem a seguir.} other {Joga Sonic 3 & Knuckles com uma surpresa nova a cada # segundos. A seleção de gravação vem a seguir.}}",
-  "menu.help.title.play_normally": "Sonic 3 & Knuckles normal. Podes ligar o Caos mais tarde no menu de pausa.",
-  "menu.help.configure": "Escolha quais efeitos podem aparecer, a frequência, quantos juntos e a duração.",
-  "menu.help.title.reset": "Repõe intervalo de 30 segundos, durações normais, 2 juntos e os efeitos predefinidos.",
-  "menu.help.title.return_hub": "Sair deste mod e voltar ao hub do OpenGGF.",
+  "menu.help.title.start_chaos": "{seconds, plural, one {Joga Sonic 3 & Knuckles com uma surpresa nova a cada segundo. A escolha do jogo guardado vem a seguir.} other {Joga Sonic 3 & Knuckles com uma surpresa nova a cada # segundos. A escolha do jogo guardado vem a seguir.}}",
+  "menu.help.title.play_normally": "Sonic 3 & Knuckles normal. Podes ativar o Caos mais tarde no menu de pausa.",
+  "menu.help.configure": "Escolhe que efeitos podem aparecer, com que frequência, quantos ao mesmo tempo e quanto duram.",
+  "menu.help.title.reset": "Repõe o intervalo de 30 segundos, as durações normais, 2 ao mesmo tempo e os efeitos predefinidos.",
+  "menu.help.title.return_hub": "Sai deste mod e volta ao hub do OpenGGF.",
   "menu.help.pause.resume": "De volta à ação. As alterações aplicam-se ao retomar.",
   "menu.help.pause.disable": "Interrompe novos efeitos e limpa os que estão ativos agora.",
   "menu.help.pause.enable": "{seconds, plural, one {Volta a sortear efeitos: uma surpresa nova a cada segundo.} other {Volta a sortear efeitos: uma surpresa nova a cada # segundos.}}",
-  "menu.help.pause.clear": "Encerra na hora todos os efeitos ativos. O cronômetro segue rodando.",
+  "menu.help.pause.clear": "Termina de imediato todos os efeitos ativos. O cronómetro continua a contar.",
   "menu.help.pause.restart": "Começa este ato novamente do início.",
-  "menu.help.pause.return_hub": "Sair do jogo e voltar ao hub do OpenGGF.",
+  "menu.help.pause.return_hub": "Sai do jogo e volta ao hub do OpenGGF.",
   "menu.list.no_matches": "Sem resultados",
   "menu.list.nothing_selected": "Nada selecionado",
   "menu.list.all_selected": "Tudo selecionado",
   "menu.list.selected": "SELECIONADOS",
   "menu.list.available": "DISPONÍVEIS",
-  "menu.notice.title_back": "Escolha Jogar normalmente ou Voltar ao hub.",
+  "menu.notice.title_back": "Escolhe Jogar normalmente ou Voltar ao hub.",
   "menu.notice.pause_back": "Escolhe Retomar jogo para aplicar as definições.",
   "menu.notice.added_one": "Adicionado: {effect}",
   "menu.notice.removed_one": "Removido: {effect}",
@@ -82,14 +82,14 @@
   "menu.notice.enabled": "Caos ativado. Retoma para jogar.",
   "menu.notice.paused": "Caos pausado. Efeitos ativos limpos.",
   "menu.notice.cleared": "Efeitos ativos limpos.",
-  "menu.hint.wait": "Aguarde...",
+  "menu.hint.wait": "Aguarda...",
   "menu.hint.home": "{dir} escolher  {confirm} selecionar",
   "menu.hint.search": "Escreve para procurar  Backspace apagar  Enter concluir",
   "menu.hint.config_adjust": "{dir} escolher  {sideways} mudar  {back} pronto",
   "menu.hint.config_select": "{confirm} selecionar  {sideways} listas  {back} pronto",
   "menu.hint.list_add": "{confirm} adicionar  {sideways} listas  {back} pronto",
   "menu.hint.list_remove": "{confirm} remover  {sideways} listas  {back} pronto",
-  "menu.status.title": "Sonic 3 & Knuckles - {count} jeitos de estragar seu dia",
+  "menu.status.title": "Sonic 3 & Knuckles - {count} maneiras de te estragar o dia",
   "menu.status.paused_off": "Pausado - Caos desligado",
   "menu.status.paused_next": "Pausado - próximo efeito em {time}",
   "menu.status.now": "Agora: {effects}",
@@ -108,7 +108,7 @@
   "menu.ctrl.done": "PRONTO",
   "menu.ctrl_help.interval": "{seconds, plural, one {Tempo entre efeitos: um novo a cada # segundo (1-120).} other {Tempo entre efeitos: um novo a cada # segundos (1-120).}}",
   "menu.ctrl_help.duration": "Duração do efeito: {duration} da duração normal de cada efeito (0,25-3X).",
-  "menu.ctrl_help.max_active": "{max, plural, one {Até # efeito ao mesmo tempo (1-5). Só um efeito não visual roda por vez.} other {Até # efeitos ao mesmo tempo (1-5). Só um efeito não visual roda por vez.}}",
+  "menu.ctrl_help.max_active": "{max, plural, one {Até # efeito ao mesmo tempo (1-5). Só funciona um efeito não visual de cada vez.} other {Até # efeitos ao mesmo tempo (1-5). Só funciona um efeito não visual de cada vez.}}",
   "menu.ctrl_help.filter": "Mostra apenas um tipo de efeito nas duas listas.",
   "menu.ctrl_help.search_typing": "Escreve parte do nome de um efeito.",
   "menu.ctrl_help.search_idle": "Prime {confirm} e escreve parte do nome de um efeito.",
@@ -134,224 +134,224 @@
   "sidegame.hint.stack": "ESQ/DIR MOVER  CIMA GIRAR  A SOLTAR",
   "sidegame.hint.rhythm": "PRIME A B C NO RITMO",
   "sidegame.hint.defence": "A B C: LANÇAR MOLAS",
-  "sidegame.score.pong": "REBATIDAS {score}/3",
+  "sidegame.score.pong": "DEVOLUÇÕES {score}/3",
   "sidegame.score.snake": "ANÉIS {score}",
   "sidegame.score.stack": "LINHAS {score}",
   "sidegame.score.rhythm": "BATIDAS {score}",
   "sidegame.score.defence": "PARADOS {score}  MOLAS {springs}",
   "sidegame.quit_hint": "START OU ESC: SAIR (SEM PENALIDADE)",
   "effect.bobble-head.name": "Cabeçudo",
-  "effect.bobble-head.description": "Modo cabeçudo! Sonic ou toda a equipe ganha uma cabeça de 150-200%. Só visual.",
+  "effect.bobble-head.description": "Modo cabeçudo! O Sonic, ou toda a equipa, fica com uma cabeça de 150-200%. Só visual.",
   "effect.pulse-head.name": "Cabeças pulsantes",
-  "effect.pulse-head.description": "As cabeças inflam e encolhem devagar. As hitboxes continuam iguais.",
+  "effect.pulse-head.description": "As cabeças incham e encolhem numa pulsação lenta e perturbadora. As hitboxes ficam iguais.",
   "effect.invisible-player.name": "Onde está o Sonic?",
   "effect.invisible-player.description": "Sonic fica invisível. Continua lá, sólido e a apanhar anéis.",
   "effect.rainbow-player.name": "Sonic disco",
   "effect.rainbow-player.description": "Sonic passa por todas as cores do arco-íris. Puramente cosmético e estiloso.",
   "effect.negative-world.name": "Zona negativa",
-  "effect.negative-world.description": "O mundo vira negativo fotográfico. O HUD e o painel do Caos seguem legíveis.",
+  "effect.negative-world.description": "O mundo transforma-se num negativo fotográfico. O HUD e o painel do Caos continuam legíveis.",
   "effect.mirror-view.name": "Universo espelhado",
-  "effect.mirror-view.description": "A imagem inverte esquerda e direita, os controles não. Direita segue direita.",
-  "effect.upside-down-view.name": "Sonic ponta-cabeça",
-  "effect.upside-down-view.description": "A imagem inteira fica de ponta-cabeça. A gravidade não, mas sua mente talvez.",
+  "effect.mirror-view.description": "A imagem inverte a esquerda e a direita, mas os controlos não. Direita continua a ser direita.",
+  "effect.upside-down-view.name": "Sonic australiano",
+  "effect.upside-down-view.description": "A imagem inteira fica de pernas para o ar. A gravidade não, mas o teu cérebro talvez.",
   "effect.quake-camera.name": "Pequeno tremor",
-  "effect.quake-camera.description": "A câmera sacode. O chão sob seus pés nem se mexe.",
-  "effect.zoom-pulse.name": "Câmera viva",
-  "effect.zoom-pulse.description": "A câmera dá zoom devagar em volta do Sonic, como se a fase respirasse.",
-  "effect.afterimages.name": "Sonics demais",
-  "effect.afterimages.description": "Até 24 rastros congelados tomam a tela. Apenas um é o Sonic real.",
+  "effect.quake-camera.description": "A câmara treme. O chão debaixo dos teus pés nem se mexe.",
+  "effect.zoom-pulse.name": "Câmara que respira",
+  "effect.zoom-pulse.description": "A câmara aproxima-se e afasta-se devagar do Sonic, como se o nível respirasse.",
+  "effect.afterimages.name": "Demasiados Sonics",
+  "effect.afterimages.description": "Até 24 imagens congeladas invadem o ecrã. Só uma delas é o verdadeiro Sonic.",
   "effect.moon-gravity.name": "Gravidade lunar",
-  "effect.moon-gravity.description": "A gravidade cai para 25-60%. Os pulos flutuam muito. Só Sonic, fora da água.",
+  "effect.moon-gravity.description": "A gravidade desce para 25-60%. Os saltos flutuam imenso tempo. Só o Sonic, fora de água.",
   "effect.heavy-gravity.name": "Botas de chumbo",
-  "effect.heavy-gravity.description": "A gravidade sobe para 150-200% e cada queda pesa. Só Sonic, fora da água.",
+  "effect.heavy-gravity.description": "A gravidade sobe para 150-200% e cada queda pesa. Só o Sonic, fora de água.",
   "effect.spring-legs.name": "Pernas de mola",
-  "effect.spring-legs.description": "Os pulos ganham 20% de impulso. Escudos e habilidades seguem normais.",
-  "effect.ice-shoes.name": "Sapatos de gelo",
+  "effect.spring-legs.description": "Os saltos ganham 20% de impulso. Escudos e habilidades funcionam normalmente.",
+  "effect.ice-shoes.name": "Sapatilhas de gelo",
   "effect.ice-shoes.description": "O atrito desce para 40%. Travar demora, por isso planeia as paragens cedo.",
-  "effect.sticky-shoes.name": "Sapatos aderentes",
-  "effect.sticky-shoes.description": "Solas superaderentes: larga o botão e Sonic trava quase de imediato.",
+  "effect.sticky-shoes.name": "Sapatilhas aderentes",
+  "effect.sticky-shoes.description": "Solas superaderentes: larga o botão e o Sonic para quase de imediato.",
   "effect.fast-forward.name": "Avanço rápido",
-  "effect.fast-forward.description": "O jogo todo roda a 150-200% da velocidade. Tudo. Até os badniks.",
-  "effect.slow-motion.name": "Câmera lenta",
-  "effect.slow-motion.description": "O jogo cai para 50-75% de velocidade. Vá com calma e curta a paisagem.",
-  "effect.reverse-controls.name": "Controles invertidos!",
-  "effect.reverse-controls.description": "Esquerda vira direita e direita vira esquerda. Menus ficam normais.",
+  "effect.fast-forward.description": "O jogo inteiro corre a 150-200% da velocidade. Tudo. Até os badniks.",
+  "effect.slow-motion.name": "Câmara lenta",
+  "effect.slow-motion.description": "O jogo abranda para 50-75% da velocidade. Vai com calma e aprecia a paisagem.",
+  "effect.reverse-controls.name": "Controlos trocados!",
+  "effect.reverse-controls.description": "A esquerda é direita e a direita é esquerda. Os menus ficam normais; o jogo, não.",
   "effect.bunny-hop.name": "Saltos sem parar",
-  "effect.bunny-hop.description": "Sempre que Sonic aterra, volta a saltar. O balanço continua a contar.",
-  "effect.ring-confetti.name": "Confete de anéis",
-  "effect.ring-confetti.description": "Levar dano espalha todos os seus anéis em vez de 32. Recolha rápido!",
+  "effect.bunny-hop.description": "Sempre que o Sonic aterra, volta a saltar. O impulso continua a contar.",
+  "effect.ring-confetti.name": "Confetes de anéis",
+  "effect.ring-confetti.description": "Levar um golpe espalha todos os anéis que tens, em vez de só 32. Apanha-os depressa!",
   "effect.badnik-pogo.name": "Pogo badnik",
-  "effect.badnik-pogo.description": "Acertar um badnik faz você quicar 150-250% mais alto. Boing.",
+  "effect.badnik-pogo.description": "Saltar em cima de um badnik faz-te ressaltar 150-250% mais alto. Boing.",
   "effect.wind-gust.name": "Rajada surpresa",
-  "effect.wind-gust.description": "Um vento constante empurra Sonic para frente ou para trás. Resista.",
+  "effect.wind-gust.description": "Um vento constante empurra o Sonic para a frente ou para trás. Inclina-te contra ele.",
   "effect.gravity-hiccup.name": "Soluço de gravidade",
-  "effect.gravity-hiccup.description": "A gravidade inverte por um instante e logo volta ao normal.",
+  "effect.gravity-hiccup.description": "A gravidade inverte-se por um instante e logo volta ao normal.",
   "effect.gravity-roulette.name": "Roleta gravitacional",
   "effect.gravity-roulette.description": "Uma rajada curta de inversões de gravidade. Cima, baixo, cima... quem sabe?",
-  "effect.checkpoint-roulette.name": "Roleta de postes",
-  "effect.checkpoint-roulette.description": "Teleporte para um poste aleatório do ato. Pode ser na frente... ou não.",
-  "effect.last-starpost.name": "Volta ao poste",
-  "effect.last-starpost.description": "Teleporte ao último poste tocado. Seus anéis e tempo ficam intactos.",
-  "effect.blink-step.name": "Piscou, sumiu",
-  "effect.blink-step.description": "Sonic pisca um salto curto para a esquerda ou direita em chão seguro.",
+  "effect.checkpoint-roulette.name": "Roleta de Starposts",
+  "effect.checkpoint-roulette.description": "Teletransporte para um Starpost aleatório deste ato. Pode ser mais à frente... ou não.",
+  "effect.last-starpost.name": "Volta ao Starpost",
+  "effect.last-starpost.description": "Teletransporte para o último Starpost em que tocaste. Os teus anéis e o tempo ficam intactos.",
+  "effect.blink-step.name": "Piscas os olhos e perdes",
+  "effect.blink-step.description": "O Sonic teletransporta-se um pouco para a esquerda ou para a direita, sempre para chão seguro.",
   "effect.buddy-swap.name": "Troca de lugar",
-  "effect.buddy-swap.description": "Sonic e seu parceiro trocam de lugar. Precisa de um aliado por perto.",
+  "effect.buddy-swap.description": "O Sonic e o seu companheiro trocam de lugar. Precisa de um acompanhante por perto.",
   "effect.rubber-band.name": "Elástico",
-  "effect.rubber-band.description": "Sonic lembra onde está agora... e volta de estalo alguns segundos depois.",
-  "effect.glitch-step.name": "Passo bugado",
-  "effect.glitch-step.description": "Sonic pula alguns pixels de vez em quando, como lag. Só pousos seguros.",
-  "effect.dvd-hud.name": "HUD quicando",
-  "effect.dvd-hud.description": "Pontos, tempo e anéis quicam pela tela. Vai bater no canto?",
+  "effect.rubber-band.description": "O Sonic memoriza onde está agora... e é puxado de volta para lá alguns segundos depois.",
+  "effect.glitch-step.name": "Passo avariado",
+  "effect.glitch-step.description": "O Sonic salta uns píxeis de vez em quando, como numa má ligação. Só aterra em sítios seguros.",
+  "effect.dvd-hud.name": "HUD saltitante",
+  "effect.dvd-hud.description": "Pontos, tempo e anéis ressaltam pelo ecrã. Será que acertam no canto?",
   "effect.hud-orbit.name": "HUD em órbita",
-  "effect.hud-orbit.description": "O HUD orbita ao redor de Sonic como uma pequena lua.",
+  "effect.hud-orbit.description": "O HUD anda à volta do Sonic como uma pequena lua.",
   "effect.shy-hud.name": "HUD tímido",
-  "effect.shy-hud.description": "O HUD é tímido. Chegue perto e ele foge de você.",
+  "effect.shy-hud.description": "O HUD é tímido. Aproxima-te e ele foge de ti.",
   "effect.hud-scale.name": "HUD pulsante",
-  "effect.hud-scale.description": "O HUD cresce e encolhe entre 75% e 125%. Os números seguem reais.",
+  "effect.hud-scale.description": "O HUD cresce e encolhe entre 75% e 125%. Os números continuam certos.",
   "effect.hud-shuffle.name": "Dança das cadeiras HUD",
-  "effect.hud-shuffle.description": "Pontos, tempo e anéis trocam de lugar. Cada rótulo mantém seu número.",
+  "effect.hud-shuffle.description": "Pontos, tempo e anéis trocam de lugar. Cada rótulo mantém o seu número.",
   "effect.hud-hide.name": "Onde estão os meus anéis?",
   "effect.hud-hide.description": "O HUD desaparece por alguns segundos. Conta os teus anéis de cabeça.",
-  "effect.giant-badniks.name": "Encrenca gigante",
-  "effect.giant-badniks.description": "Badniks parecem 150% maiores. Suas hitboxes não mudam.",
+  "effect.giant-badniks.name": "Sarilho gigante",
+  "effect.giant-badniks.description": "Os badniks parecem 150% maiores. As suas hitboxes não mudam.",
   "effect.tiny-badniks.name": "Badniks de bolso",
-  "effect.tiny-badniks.description": "Badniks encolhem para 75%. Continuam batendo com a mesma força.",
+  "effect.tiny-badniks.description": "Os badniks encolhem para 75%. Continuam a bater com a mesma força.",
   "effect.spinning-badniks.name": "Badniks cata-vento",
-  "effect.spinning-badniks.description": "Badniks giram devagar no lugar. O movimento deles segue normal.",
+  "effect.spinning-badniks.description": "Os badniks giram devagar no lugar. O movimento deles continua normal.",
   "effect.jelly-objects.name": "Objetos de gelatina",
-  "effect.jelly-objects.description": "Badniks e itens balançam como gelatina. Puramente visual.",
-  "effect.ring-magnet.name": "Ímã de anéis",
-  "effect.ring-magnet.description": "Anéis próximos voam até você. Sem precisar de escudo elétrico.",
-  "effect.ring-repulsion.name": "Foge, anel!",
-  "effect.ring-repulsion.description": "Anéis próximos fogem de você. Pegue se conseguir!",
-  "effect.badnik-magnet.name": "Ímã de badniks",
-  "effect.badnik-magnet.description": "Badniks livres deslizam na sua direção. Melhor ficar rolando.",
+  "effect.jelly-objects.description": "Os badniks e os itens tremem como gelatina. Puramente visual.",
+  "effect.ring-magnet.name": "Íman de anéis",
+  "effect.ring-magnet.description": "Os anéis próximos voam até ti. Sem precisares de escudo elétrico.",
+  "effect.ring-repulsion.name": "Fujam, anéis!",
+  "effect.ring-repulsion.description": "Os anéis próximos fogem de ti. Apanha-os se conseguires!",
+  "effect.badnik-magnet.name": "Íman de badniks",
+  "effect.badnik-magnet.description": "Os badniks à solta deslizam na tua direção. É melhor estares a rebolar.",
   "effect.badnik-repulsion.name": "Espaço pessoal",
-  "effect.badnik-repulsion.description": "Badniks livres são empurrados para longe de você.",
+  "effect.badnik-repulsion.description": "Os badniks à solta são empurrados para longe de ti.",
   "effect.ring-orbit.name": "Anéis satélites",
-  "effect.ring-orbit.description": "Anéis próximos entram em órbita ao seu redor. Toque neles para coletar.",
-  "effect.projectile-magnet.name": "Ímã de tiros",
-  "effect.projectile-magnet.description": "Tiros inimigos fazem curva na sua direção. De leve, mas fazem.",
+  "effect.ring-orbit.description": "Os anéis próximos entram em órbita à tua volta. Toca neles para os apanhares.",
+  "effect.projectile-magnet.name": "Íman de tiros",
+  "effect.projectile-magnet.description": "Os tiros inimigos curvam na tua direção. Ao de leve, mas curvam.",
   "effect.projectile-repulsion.name": "Repelente de tiros",
-  "effect.projectile-repulsion.description": "Tiros inimigos são desviados para longe. Escudos seguem refletindo.",
+  "effect.projectile-repulsion.description": "Os tiros inimigos são desviados para longe de ti. Os escudos continuam a defletir normalmente.",
   "effect.super-springs.name": "Supermolas",
-  "effect.super-springs.description": "Molas lançam você 110-135% mais forte. Segure firme.",
+  "effect.super-springs.description": "As molas lançam-te com 110-135% da força. Segura-te bem.",
   "effect.gentle-springs.name": "Molas sonolentas",
-  "effect.gentle-springs.description": "Molas cansadas: 75-90% de força. Rotas obrigatórias seguem viáveis.",
+  "effect.gentle-springs.description": "As molas estão cansadas: 75-90% da força. Os percursos obrigatórios continuam possíveis.",
   "effect.ring-rain.name": "Chuva de anéis",
-  "effect.ring-rain.description": "Anéis reais chovem na diagonal pela tela toda. Pegue o que puder!",
+  "effect.ring-rain.description": "Chovem anéis verdadeiros na diagonal por todo o ecrã. Apanha o que puderes!",
   "effect.bumper-ahead.name": "Bumper à frente!",
-  "effect.bumper-ahead.description": "Um bumper de Carnival Night surge bem na sua frente. Boing!",
+  "effect.bumper-ahead.description": "Um bumper da Carnival Night surge mesmo à tua frente. Boing!",
   "effect.bumper-behind.name": "Bumper atrás!",
-  "effect.bumper-behind.description": "Um bumper de Carnival Night surge bem atrás de você. Boing!",
+  "effect.bumper-behind.description": "Um bumper da Carnival Night surge mesmo atrás de ti. Boing!",
   "effect.projectile-overdrive.name": "Sobrecarga badnik",
-  "effect.projectile-overdrive.description": "Badniks atiradores recarregam mais rápido e disparam com mais frequência.",
+  "effect.projectile-overdrive.description": "Os badniks que disparam recarregam mais depressa e disparam mais vezes.",
   "effect.soz-ghost-party.name": "Festa fantasma",
-  "effect.soz-ghost-party.description": "Fantasmas de Sandopolis invadem a fase e perseguem você por um tempo.",
+  "effect.soz-ghost-party.description": "Os fantasmas de Sandopolis invadem a festa e perseguem-te durante algum tempo.",
   "effect.windy-day.name": "Dia ventoso",
-  "effect.windy-day.description": "Uma rajada de Cluckoid manda-te a voar. Segura bem os sapatos.",
-  "effect.time-moves-with-sonic.name": "Tempo segue Sonic",
-  "effect.time-moves-with-sonic.description": "O tempo só anda quando Sonic anda. Corra e tudo acelera; pare e tudo arrasta.",
+  "effect.windy-day.description": "A rajada de vento de um Cluckoid manda-te pelos ares. Segura bem as sapatilhas.",
+  "effect.time-moves-with-sonic.name": "O tempo segue o Sonic",
+  "effect.time-moves-with-sonic.description": "O tempo só anda quando o Sonic anda. Corre e o mundo acelera; para e tudo se arrasta.",
   "effect.badnik-stasis.name": "Estase badnik",
-  "effect.badnik-stasis.description": "Alguns badniks congelam no lugar enquanto todo o resto segue.",
+  "effect.badnik-stasis.description": "Alguns badniks ficam congelados no lugar enquanto tudo o resto continua.",
   "effect.badnik-budding.name": "Badnik duplicado",
-  "effect.badnik-budding.description": "O próximo badnik derrotado se divide em dois. Só uma vez, ainda bem.",
-  "effect.sonic-says.name": "Sonic manda",
-  "effect.sonic-says.description": "Sonic dá uma ordem! Pule ou abaixe quando mandado para ganhar uma folga.",
+  "effect.badnik-budding.description": "O próximo badnik que derrotares divide-se em dois. Só uma vez, felizmente.",
+  "effect.sonic-says.name": "O Sonic manda",
+  "effect.sonic-says.description": "O Sonic dá uma ordem! Salta ou agacha-te quando ele mandar para ganhares uma folga do Caos.",
   "effect.monitor-breakout.name": "Cerco de monitores",
-  "effect.monitor-breakout.description": "Você foi cercado por monitores! Role ou faça spindash para sair.",
-  "effect.vine-time.name": "Hora do cipó",
-  "effect.vine-time.description": "Um cipó de Angel Island surge por perto. Agarre para se balançar.",
+  "effect.monitor-breakout.description": "Estás cercado por monitores! Rebola ou usa o Spin Dash para saíres.",
+  "effect.vine-time.name": "Hora da liana",
+  "effect.vine-time.description": "Uma liana de Angel Island surge por perto. Agarra-a para te balançares.",
   "effect.badnik-bounty.name": "Recompensa badnik",
-  "effect.badnik-bounty.description": "Badniks derrotados dão anéis bônus por um curto período.",
+  "effect.badnik-bounty.description": "Os badniks derrotados dão anéis de bónus durante algum tempo.",
   "effect.shield-surprise.name": "Escudo surpresa",
-  "effect.shield-surprise.description": "Um escudo de fogo, raio ou bolha grátis. Use como qualquer outro.",
+  "effect.shield-surprise.description": "Um escudo de fogo, elétrico ou de bolha grátis. Usa-o como qualquer outro.",
   "effect.counterfeit-monitor.name": "Monitor falso",
-  "effect.counterfeit-monitor.description": "Um monitor tentador aparece... mas Eggman está dentro. Olhe antes de quebrar.",
-  "effect.dont-look-back.name": "Não olhe para trás",
-  "effect.dont-look-back.description": "Um badnik só ataca enquanto você olha para ele. Vire-se para pará-lo.",
-  "effect.keep-moving.name": "Continue correndo",
-  "effect.keep-moving.description": "Mantenha ritmo de corrida por dois segundos. Enrolar custa até 3 anéis.",
+  "effect.counterfeit-monitor.description": "Aparece um monitor tentador... mas o Eggman está lá dentro. Olha antes de o partires.",
+  "effect.dont-look-back.name": "Não olhes para trás",
+  "effect.dont-look-back.description": "Um badnik só ataca enquanto estás virado para ele. Vira-te de costas para o parar.",
+  "effect.keep-moving.name": "Não pares de correr",
+  "effect.keep-moving.description": "Mantém o ritmo de corrida durante dois segundos. Se empatares, custa-te até 3 anéis.",
   "effect.shoe-delivery.name": "Entrega de sapatilhas",
-  "effect.shoe-delivery.description": "Um par grátis de sapatilhas de velocidade. Acelera.",
-  "effect.ten-second-superstar.name": "Superstar 10 seg.",
-  "effect.ten-second-superstar.description": "Curta invencibilidade com estrelas reais. Buracos e esmagamentos ainda matam.",
+  "effect.shoe-delivery.description": "Um par de sapatilhas velozes grátis. Acelera.",
+  "effect.ten-second-superstar.name": "Superestrela de 10 s",
+  "effect.ten-second-superstar.description": "Invencibilidade curta com as estrelas verdadeiras. Os buracos e os esmagamentos ainda matam.",
   "effect.free-air.name": "Ar grátis",
-  "effect.free-air.description": "Respire tranquilo debaixo d'água por um tempo. A física da água não muda.",
+  "effect.free-air.description": "Respira à vontade debaixo de água durante algum tempo. A física da água não muda.",
   "effect.emergency-platform.name": "Plataforma de emergência",
-  "effect.emergency-platform.description": "Caindo? Uma plataforma temporária surge abaixo e não some sob seus pés.",
-  "effect.delayed-controls.name": "Controles atrasados",
-  "effect.delayed-controls.description": "Seus botões chegam com 100-150 ms de atraso. Menus continuam instantâneos.",
-  "effect.wrong-way-momentum.name": "Embalo invertido",
-  "effect.wrong-way-momentum.description": "O embalo lateral do Sonic inverte num instante. Os botões seguem normais.",
-  "effect.cruise-sonic.name": "Sonic piloto automático",
-  "effect.cruise-sonic.description": "Sonic corre sozinho por um tempo. Você ainda controla os pulos.",
+  "effect.emergency-platform.description": "Vais a cair? Surge uma plataforma temporária debaixo de ti, e não desaparece sob os teus pés.",
+  "effect.delayed-controls.name": "Controlos atrasados",
+  "effect.delayed-controls.description": "Os teus botões chegam com 100-150 ms de atraso. Os menus continuam instantâneos.",
+  "effect.wrong-way-momentum.name": "Impulso invertido",
+  "effect.wrong-way-momentum.description": "O impulso lateral do Sonic inverte-se num instante. Os botões continuam normais.",
+  "effect.cruise-sonic.name": "Sonic em piloto automático",
+  "effect.cruise-sonic.description": "O Sonic corre sozinho durante algum tempo. Tu continuas a mandar nos saltos.",
   "effect.short-fuse-shots.name": "Tiros curtos",
-  "effect.short-fuse-shots.description": "Tiros inimigos se apagam após uma distância menor.",
+  "effect.short-fuse-shots.description": "Os tiros inimigos apagam-se ao fim de uma distância mais curta.",
   "effect.ring-leak.name": "Bolsos furados",
-  "effect.ring-leak.description": "Anéis caem dos bolsos enquanto você anda. Volte para pegar. O último fica.",
-  "effect.animal-amnesty.name": "Anistia animal",
-  "effect.animal-amnesty.description": "Avance um trecho sem derrotar badniks para ganhar uma folga do Caos.",
+  "effect.ring-leak.description": "Os anéis caem-te dos bolsos enquanto andas. Volta atrás para os apanhares. Ficas com o último.",
+  "effect.animal-amnesty.name": "Amnistia animal",
+  "effect.animal-amnesty.description": "Avança um pouco sem derrotar badniks para ganhares uma folga do Caos. Pacifistas são bem-vindos.",
   "effect.badnik-blind-spot.name": "Ponto cego badnik",
-  "effect.badnik-blind-spot.description": "Badniks patrulham mas param de mirar em você. Encostar ainda machuca.",
+  "effect.badnik-blind-spot.description": "Os badniks continuam a patrulhar, mas deixam de te apontar. Tocar-lhes ainda dói.",
   "effect.tails-taxi.name": "Táxi Tails",
-  "effect.tails-taxi.description": "Um ajudante desce para carregar você por um pequeno vão.",
-  "effect.rescue-buddy.name": "Parceiro de resgate",
-  "effect.rescue-buddy.description": "Um aliado temporário aparece para dar uma força por um tempo.",
+  "effect.tails-taxi.description": "Um ajudante desce para te levar por cima de um pequeno vão.",
+  "effect.rescue-buddy.name": "Companheiro de resgate",
+  "effect.rescue-buddy.description": "Um acompanhante temporário aparece para te ajudar durante algum tempo.",
   "effect.block-staircase.name": "Escada de blocos",
   "effect.block-staircase.description": "Uma pequena pilha de blocos sólidos surge para ajudar a subir.",
-  "effect.platform-hitchhike.name": "Carona na plataforma",
-  "effect.platform-hitchhike.description": "Sonic pula numa plataforma móvel próxima para um passeio curto.",
+  "effect.platform-hitchhike.name": "Boleia na plataforma",
+  "effect.platform-hitchhike.description": "O Sonic salta para uma plataforma móvel próxima e apanha uma boleia curta.",
   "effect.flash-flood.name": "Cheia relâmpago",
-  "effect.flash-flood.description": "Inundação local! Nada com física subaquática. Descansa, consegues respirar.",
+  "effect.flash-flood.description": "Inundação local! Nada com física subaquática. Não te preocupes, consegues respirar.",
   "effect.rolling-rampage.name": "Fúria rolante",
-  "effect.rolling-rampage.description": "Sonic vira bola e continua rolando. Passe por cima de tudo.",
+  "effect.rolling-rampage.description": "O Sonic enrola-se numa bola e não para de rebolar. Dá cabo de tudo.",
   "effect.eggman-blaster.name": "Blaster do Eggman",
-  "effect.eggman-blaster.description": "Dispare alguns tiros nos badniks. Munição limitada, mire bem.",
+  "effect.eggman-blaster.description": "Dispara alguns tiros contra os badniks. A munição é limitada, por isso escolhe bem os alvos.",
   "effect.firework-shots.name": "Tiros de artifício",
-  "effect.firework-shots.description": "Tiros inimigos estouram em pequenas explosões ao atingir algo.",
+  "effect.firework-shots.description": "Os tiros inimigos rebentam em pequenas explosões ao atingir algo.",
   "effect.chain-reaction.name": "Reação em cadeia",
-  "effect.chain-reaction.description": "Badniks derrotados explodem e podem levar um vizinho junto.",
-  "effect.falling-debris.name": "Entulho caindo",
-  "effect.falling-debris.description": "Olhe para cima! Destroços caem por perto após um breve aviso.",
+  "effect.chain-reaction.description": "Os badniks derrotados explodem e podem levar consigo um badnik próximo.",
+  "effect.falling-debris.name": "Queda de destroços",
+  "effect.falling-debris.description": "Cuidado aí em cima! Caem destroços por perto após um breve aviso.",
   "effect.speed-trap.name": "Radar de velocidade",
-  "effect.speed-trap.description": "Rápido demais? Um obstáculo quebrável surge na frente com aviso.",
+  "effect.speed-trap.description": "Se fores demasiado depressa, surge à tua frente um obstáculo quebrável. Recebes um aviso.",
   "effect.badnik-truce.name": "Trégua badnik",
-  "effect.badnik-truce.description": "Badniks e jogadores não se machucam por um tempo. Chefes não aceitam trégua.",
+  "effect.badnik-truce.description": "Os badniks e os jogadores não se podem magoar durante algum tempo. Os chefes nunca assinam tréguas.",
   "effect.grounded.name": "No chão",
-  "effect.grounded.description": "Sem pulos novos por um instante. Correr, rolar e spindash seguem liberados.",
+  "effect.grounded.description": "Sem novos saltos por um instante. Ainda podes correr, rebolar e usar o Spin Dash.",
   "effect.brake-check.name": "Travagem brusca",
-  "effect.brake-check.description": "Sonic trava a fundo. De imediato.",
-  "effect.landmark-hunt.name": "Caça ao marco",
-  "effect.landmark-hunt.description": "Chegue ao monitor mostrado na tela para ganhar uma curta folga do Caos.",
-  "effect.skill-chain.name": "Combo de habilidade",
-  "effect.skill-chain.description": "Encadeie pulo, anel e acerto em badnik para ganhar uma folga do Caos.",
+  "effect.brake-check.description": "O Sonic trava a fundo. De imediato.",
+  "effect.landmark-hunt.name": "Caça ao monitor",
+  "effect.landmark-hunt.description": "Chega ao monitor mostrado no ecrã para ganhares uma curta folga do Caos.",
+  "effect.skill-chain.name": "Combo de habilidades",
+  "effect.skill-chain.description": "Encadeia um salto, um anel e um golpe num badnik para ganhares uma folga do Caos.",
   "effect.jukebox-surprise.name": "Jukebox surpresa",
-  "effect.jukebox-surprise.description": "Outra música de S3K invade o som por cerca de três segundos.",
+  "effect.jukebox-surprise.description": "Outra música de S3K interrompe a atual durante cerca de três segundos.",
   "effect.clang-landings.name": "Aterragens metálicas",
-  "effect.clang-landings.description": "Aterragens e spindashes por vezes fazem um estrondo cómico.",
+  "effect.clang-landings.description": "As aterragens e os Spin Dashes fazem por vezes um estrondo cómico.",
   "effect.imaginary-chat.name": "Chat imaginário",
   "effect.imaginary-chat.description": "Uma plateia fictícia reage aos teus anéis e aterragens. Não é um chat real!",
-  "effect.squashy-view.name": "Tela elástica",
-  "effect.squashy-view.description": "Seus comandos achatam e esticam toda a imagem. A física segue normal.",
-  "effect.blueprint-zone.name": "Zona planta azul",
-  "effect.blueprint-zone.description": "A fase vira um desenho técnico. Jogadores e perigos continuam visíveis.",
+  "effect.squashy-view.name": "Vista elástica",
+  "effect.squashy-view.description": "Os teus comandos achatam e esticam a imagem toda. A física continua normal.",
+  "effect.blueprint-zone.name": "Zona em desenho técnico",
+  "effect.blueprint-zone.description": "O nível transforma-se num desenho técnico. Jogadores e perigos continuam visíveis.",
   "effect.wrong-zone-scenery.name": "Cenário trocado",
-  "effect.wrong-zone-scenery.description": "O fundo vem emprestado de outra zona. O chão continua sendo este.",
+  "effect.wrong-zone-scenery.description": "O fundo vem emprestado de outra zona. O chão continua a ser o desta.",
   "effect.ring-bank-roulette.name": "Roleta do banco",
-  "effect.ring-bank-roulette.description": "Ganhe ou perca até 10 anéis ao acaso. Nunca abaixo de zero.",
+  "effect.ring-bank-roulette.description": "Ganha ou perde até 10 anéis ao acaso. Nunca abaixo de zero.",
   "effect.ring-pong.name": "Ring Pong",
-  "effect.ring-pong.description": "Uma partida rápida de Pong com um anel. Rebata três vezes por cinco anéis.",
+  "effect.ring-pong.description": "Uma partida rápida de Pong com um anel. Devolve-o três vezes para ganhares cinco anéis.",
   "effect.ring-snake.name": "Ring Snake",
-  "effect.ring-snake.description": "Uma partida rápida de Snake. Coma anéis para ganhar uma folga do Caos.",
+  "effect.ring-snake.description": "Uma partida rápida de Snake. Come anéis para ganhares uma folga do Caos.",
   "effect.monitor-stack.name": "Pilha de monitores",
-  "effect.monitor-stack.description": "Empilhe monitores e limpe linhas para ganhar uma folga do Caos.",
+  "effect.monitor-stack.description": "Empilha os monitores que caem e limpa linhas para ganhares uma folga do Caos.",
   "effect.shield-beat.name": "Ritmo de escudo",
   "effect.shield-beat.description": "Prime A, B ou C ao ritmo dos escudos para ganhar uma folga do Caos.",
   "effect.badnik-defence.name": "Defesa badnik",
-  "effect.badnik-defence.description": "Lance molas nas pistas antes que os badniks cheguem para uma folga do Caos.",
+  "effect.badnik-defence.description": "Lança molas pelas pistas antes que os badniks cheguem até ti. Ganha uma folga do Caos.",
   "mutator.head.title": "Caos: Tamanho da cabeça",
-  "mutator.head.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.head.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.head.kind.label": "Estilo",
   "mutator.head.kind.help": "Modo semântico validado",
   "mutator.head.kind.choice.fixed": "Fixo",
@@ -361,24 +361,24 @@
   "mutator.head.target.label": "Alvo",
   "mutator.head.target.help": "Jogador nativo ou objeto qualificado",
   "mutator.head.target.choice.leader": "Líder",
-  "mutator.head.target.choice.all-team": "Toda a equipe",
+  "mutator.head.target.choice.all-team": "Toda a equipa",
   "mutator.head.period.label": "Período",
   "mutator.head.period.help": "Apresentações lógicas elegíveis",
   "mutator.stealth.title": "Caos: Furtividade",
-  "mutator.stealth.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.stealth.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.stealth.kind.label": "Estilo",
   "mutator.stealth.kind.help": "Modo semântico validado",
   "mutator.stealth.kind.choice.hide": "Ocultar",
   "mutator.stealth.target.label": "Alvo",
   "mutator.stealth.target.help": "Jogador nativo ou objeto qualificado",
   "mutator.stealth.target.choice.leader": "Líder",
-  "mutator.stealth.target.choice.all-team": "Toda a equipe",
+  "mutator.stealth.target.choice.all-team": "Toda a equipa",
   "mutator.sprite-presentation.title": "Caos: Visual de sprites",
-  "mutator.sprite-presentation.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.sprite-presentation.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.sprite-presentation.kind.label": "Estilo",
   "mutator.sprite-presentation.kind.help": "Modo semântico validado",
   "mutator.sprite-presentation.kind.choice.tint": "Arco-íris",
-  "mutator.sprite-presentation.kind.choice.trail": "Rastros",
+  "mutator.sprite-presentation.kind.choice.trail": "Pós-imagens",
   "mutator.sprite-presentation.kind.choice.scale": "Escala",
   "mutator.sprite-presentation.kind.choice.rotate": "Girar",
   "mutator.sprite-presentation.kind.choice.squash": "Achatar",
@@ -387,22 +387,22 @@
   "mutator.sprite-presentation.target.label": "Alvo",
   "mutator.sprite-presentation.target.help": "Jogador nativo ou objeto qualificado",
   "mutator.sprite-presentation.target.choice.leader": "Líder",
-  "mutator.sprite-presentation.target.choice.all-team": "Toda a equipe",
+  "mutator.sprite-presentation.target.choice.all-team": "Toda a equipa",
   "mutator.sprite-presentation.target.choice.badniks": "Badniks",
   "mutator.sprite-presentation.target.choice.badniks-and-pickups": "Badniks e itens",
   "mutator.sprite-presentation.period.label": "Período",
   "mutator.sprite-presentation.period.help": "Apresentações lógicas elegíveis",
   "mutator.scene-presentation.title": "Caos: Visual de cena",
-  "mutator.scene-presentation.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.scene-presentation.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.scene-presentation.kind.label": "Estilo",
   "mutator.scene-presentation.kind.help": "Modo semântico validado",
   "mutator.scene-presentation.kind.choice.negative": "Negativo",
   "mutator.scene-presentation.kind.choice.mirror": "Espelho",
-  "mutator.scene-presentation.kind.choice.upside-down": "Ponta-cabeça",
+  "mutator.scene-presentation.kind.choice.upside-down": "De pernas para o ar",
   "mutator.scene-presentation.kind.choice.shake": "Tremor",
   "mutator.scene-presentation.kind.choice.zoom": "Pulso de zoom",
-  "mutator.scene-presentation.kind.choice.input-squash": "Achatar com entrada",
-  "mutator.scene-presentation.kind.choice.outline": "Planta azul",
+  "mutator.scene-presentation.kind.choice.input-squash": "Achatar com comandos",
+  "mutator.scene-presentation.kind.choice.outline": "Desenho técnico",
   "mutator.scene-presentation.kind.choice.scenery": "Cenário trocado",
   "mutator.scene-presentation.period.label": "Período",
   "mutator.scene-presentation.period.help": "Apresentações lógicas elegíveis",
@@ -411,7 +411,7 @@
   "mutator.scene-presentation.scenery.label": "Fonte de cenário",
   "mutator.scene-presentation.scenery.help": "Banco de fundo nativo da ROM preparado",
   "mutator.dry-gravity.title": "Caos: Gravidade seca",
-  "mutator.dry-gravity.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.dry-gravity.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.dry-gravity.kind.label": "Estilo",
   "mutator.dry-gravity.kind.help": "Modo semântico validado",
   "mutator.dry-gravity.kind.choice.low": "Baixa",
@@ -419,15 +419,15 @@
   "mutator.dry-gravity.percent.label": "Força",
   "mutator.dry-gravity.percent.help": "Limitada ao estilo selecionado",
   "mutator.player-motion.title": "Caos: Movimento do jogador",
-  "mutator.player-motion.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.player-motion.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.player-motion.kind.label": "Estilo",
   "mutator.player-motion.kind.help": "Modo semântico validado",
-  "mutator.player-motion.kind.choice.jump": "Impulso de pulo",
+  "mutator.player-motion.kind.choice.jump": "Impulso de salto",
   "mutator.player-motion.kind.choice.traction": "Tração",
   "mutator.player-motion.kind.choice.wind": "Rajada de vento",
   "mutator.player-motion.kind.choice.reverse": "Invertido",
   "mutator.player-motion.kind.choice.cruise": "Automático",
-  "mutator.player-motion.kind.choice.roll": "Rolagem forçada",
+  "mutator.player-motion.kind.choice.roll": "Rebolar forçado",
   "mutator.player-motion.kind.choice.stop": "Travagem brusca",
   "mutator.player-motion.percent.label": "Força",
   "mutator.player-motion.percent.help": "Limitada ao estilo selecionado",
@@ -436,42 +436,42 @@
   "mutator.player-motion.side.choice.ahead": "À frente",
   "mutator.player-motion.side.choice.behind": "Atrás",
   "mutator.pacing.title": "Caos: Ritmo",
-  "mutator.pacing.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.pacing.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.pacing.kind.label": "Estilo",
   "mutator.pacing.kind.help": "Modo semântico validado",
   "mutator.pacing.kind.choice.fast": "Avanço rápido",
-  "mutator.pacing.kind.choice.slow": "Câmera lenta",
-  "mutator.pacing.kind.choice.motion": "Seguir Sonic",
+  "mutator.pacing.kind.choice.slow": "Câmara lenta",
+  "mutator.pacing.kind.choice.motion": "Seguir o Sonic",
   "mutator.pacing.percent.label": "Força",
   "mutator.pacing.percent.help": "Limitada ao estilo selecionado",
   "mutator.pacing.audio.label": "Áudio segue velocidade",
   "mutator.pacing.audio.help": "Apenas ritmo nativo",
-  "mutator.input-control.title": "Caos: Controle de entrada",
-  "mutator.input-control.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.input-control.title": "Caos: Controlo de entrada",
+  "mutator.input-control.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.input-control.kind.label": "Estilo",
   "mutator.input-control.kind.help": "Modo semântico validado",
   "mutator.input-control.kind.choice.reverse": "Invertido",
-  "mutator.input-control.kind.choice.auto-jump": "Pulo automático",
+  "mutator.input-control.kind.choice.auto-jump": "Salto automático",
   "mutator.input-control.kind.choice.delay": "Atraso",
-  "mutator.input-control.kind.choice.jump-gate": "Sem pulo novo",
+  "mutator.input-control.kind.choice.jump-gate": "Sem novo salto",
   "mutator.input-control.delay.label": "Atraso de entrada",
   "mutator.input-control.delay.help": "Ticks nativos admitidos",
   "mutator.hurt-scatter.title": "Caos: Queda de anéis",
-  "mutator.hurt-scatter.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.hurt-scatter.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.hurt-scatter.kind.label": "Estilo",
   "mutator.hurt-scatter.kind.help": "Modo semântico validado",
-  "mutator.hurt-scatter.kind.choice.full": "Soltar tudo",
-  "mutator.defeat-rebound.title": "Caos: Ricochete de derrota",
-  "mutator.defeat-rebound.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.hurt-scatter.kind.choice.full": "Largar tudo",
+  "mutator.defeat-rebound.title": "Caos: Ressalto ao derrotar",
+  "mutator.defeat-rebound.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.defeat-rebound.kind.label": "Estilo",
   "mutator.defeat-rebound.kind.help": "Modo semântico validado",
-  "mutator.defeat-rebound.kind.choice.boost": "Ricochete turbinado",
+  "mutator.defeat-rebound.kind.choice.boost": "Ressalto reforçado",
   "mutator.defeat-rebound.percent.label": "Força",
   "mutator.defeat-rebound.percent.help": "Limitada ao estilo selecionado",
-  "mutator.defeat-rebound.cap.label": "Limite de ricochete",
-  "mutator.defeat-rebound.cap.help": "Limite vertical nativo em pixels/tick",
+  "mutator.defeat-rebound.cap.label": "Limite do ressalto",
+  "mutator.defeat-rebound.cap.help": "Limite vertical nativo em píxeis/tick",
   "mutator.signed-gravity.title": "Caos: Gravidade alternada",
-  "mutator.signed-gravity.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.signed-gravity.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.signed-gravity.kind.label": "Estilo",
   "mutator.signed-gravity.kind.help": "Modo semântico validado",
   "mutator.signed-gravity.kind.choice.reverse": "Invertido",
@@ -481,42 +481,42 @@
   "mutator.signed-gravity.sequence.label": "Sequência de gravidade",
   "mutator.signed-gravity.sequence.help": "Máscara capturada de quatro inversões",
   "mutator.relocation.title": "Caos: Realocação",
-  "mutator.relocation.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.relocation.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.relocation.kind.label": "Estilo",
   "mutator.relocation.kind.help": "Modo semântico validado",
-  "mutator.relocation.kind.choice.random-checkpoint": "Poste aleatório",
-  "mutator.relocation.kind.choice.last-checkpoint": "Último poste",
+  "mutator.relocation.kind.choice.random-checkpoint": "Starpost aleatório",
+  "mutator.relocation.kind.choice.last-checkpoint": "Último Starpost",
   "mutator.relocation.kind.choice.blink": "Passo relâmpago",
-  "mutator.relocation.kind.choice.team-swap": "Troca de parceiro",
+  "mutator.relocation.kind.choice.team-swap": "Troca de companheiro",
   "mutator.relocation.kind.choice.delayed-return": "Elástico",
-  "mutator.relocation.kind.choice.steps": "Passos bugados",
+  "mutator.relocation.kind.choice.steps": "Passos avariados",
   "mutator.hud-presentation.title": "Caos: Visual do HUD",
-  "mutator.hud-presentation.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.hud-presentation.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.hud-presentation.kind.label": "Estilo",
   "mutator.hud-presentation.kind.help": "Modo semântico validado",
-  "mutator.hud-presentation.kind.choice.bounce": "Quique DVD",
+  "mutator.hud-presentation.kind.choice.bounce": "Ressalto DVD",
   "mutator.hud-presentation.kind.choice.orbit": "Órbita",
   "mutator.hud-presentation.kind.choice.evade": "HUD tímido",
   "mutator.hud-presentation.kind.choice.scale": "Escala",
-  "mutator.hud-presentation.kind.choice.shuffle": "Embaralhar",
+  "mutator.hud-presentation.kind.choice.shuffle": "Baralhar",
   "mutator.hud-presentation.kind.choice.hide": "Ocultar",
   "mutator.hud-presentation.period.label": "Período",
   "mutator.hud-presentation.period.help": "Apresentações lógicas elegíveis",
   "mutator.hud-presentation.seed.label": "Semente de layout",
   "mutator.hud-presentation.seed.help": "Semente visual capturada fora da jogabilidade",
   "mutator.object-field.title": "Caos: Campo de objetos",
-  "mutator.object-field.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.object-field.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.object-field.kind.label": "Estilo",
   "mutator.object-field.kind.help": "Modo semântico validado",
-  "mutator.object-field.kind.choice.ring-attract": "Ímã de anéis",
+  "mutator.object-field.kind.choice.ring-attract": "Íman de anéis",
   "mutator.object-field.kind.choice.ring-repel": "Repulsão de anéis",
-  "mutator.object-field.kind.choice.badnik-attract": "Ímã de badniks",
+  "mutator.object-field.kind.choice.badnik-attract": "Íman de badniks",
   "mutator.object-field.kind.choice.badnik-repel": "Repulsão de badniks",
   "mutator.object-field.kind.choice.ring-orbit": "Órbita de anéis",
-  "mutator.object-field.kind.choice.projectile-attract": "Ímã de tiros",
+  "mutator.object-field.kind.choice.projectile-attract": "Íman de tiros",
   "mutator.object-field.kind.choice.projectile-repel": "Repelente de tiros",
   "mutator.spring-response.title": "Caos: Resposta de molas",
-  "mutator.spring-response.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.spring-response.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.spring-response.kind.label": "Estilo",
   "mutator.spring-response.kind.help": "Modo semântico validado",
   "mutator.spring-response.kind.choice.strong": "Molas fortes",
@@ -524,82 +524,82 @@
   "mutator.spring-response.percent.label": "Força",
   "mutator.spring-response.percent.help": "Limitada ao estilo selecionado",
   "mutator.economy.title": "Caos: Economia de anéis",
-  "mutator.economy.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.economy.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.economy.kind.label": "Estilo",
   "mutator.economy.kind.help": "Modo semântico validado",
   "mutator.economy.kind.choice.rain": "Chuva de anéis",
   "mutator.economy.kind.choice.bounty": "Recompensa badnik",
-  "mutator.economy.kind.choice.leak": "Vazamento de anéis",
+  "mutator.economy.kind.choice.leak": "Fuga de anéis",
   "mutator.economy.kind.choice.balance": "Roleta de anéis",
   "mutator.encounter.title": "Caos: Encontro",
-  "mutator.encounter.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.encounter.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.encounter.kind.label": "Estilo",
   "mutator.encounter.kind.help": "Modo semântico validado",
   "mutator.encounter.kind.choice.bumper": "Bumper",
   "mutator.encounter.kind.choice.ghost": "Fantasma de Sandopolis",
   "mutator.encounter.kind.choice.gust": "Rajada de vento",
   "mutator.encounter.kind.choice.monitor-cage": "Cerco de monitores",
-  "mutator.encounter.kind.choice.vine": "Cipó de Angel Island",
+  "mutator.encounter.kind.choice.vine": "Liana de Angel Island",
   "mutator.encounter.kind.choice.fake-monitor": "Monitor falso",
   "mutator.encounter.kind.choice.rescue-platform": "Plataforma de emergência",
   "mutator.encounter.kind.choice.block-stack": "Escada de blocos",
-  "mutator.encounter.kind.choice.debris": "Entulho",
+  "mutator.encounter.kind.choice.debris": "Destroços",
   "mutator.encounter.kind.choice.speed-trap": "Radar de velocidade",
   "mutator.encounter.side.label": "Direção",
   "mutator.encounter.side.help": "Lado nativo do encontro",
   "mutator.encounter.side.choice.ahead": "À frente",
   "mutator.encounter.side.choice.behind": "Atrás",
   "mutator.enemy-rule.title": "Caos: Regra inimiga",
-  "mutator.enemy-rule.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.enemy-rule.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.enemy-rule.kind.label": "Estilo",
   "mutator.enemy-rule.kind.help": "Modo semântico validado",
   "mutator.enemy-rule.kind.choice.fire-cadence": "Sobrecarga de fogo",
   "mutator.enemy-rule.kind.choice.stasis": "Estase badnik",
   "mutator.enemy-rule.kind.choice.budding": "Badnik duplicado",
-  "mutator.enemy-rule.kind.choice.look-gate": "Não olhe para trás",
+  "mutator.enemy-rule.kind.choice.look-gate": "Não olhes para trás",
   "mutator.enemy-rule.kind.choice.blind-spot": "Ponto cego",
   "mutator.enemy-rule.kind.choice.chain-reaction": "Reação em cadeia",
   "mutator.enemy-rule.kind.choice.truce": "Trégua badnik",
   "mutator.challenge.title": "Caos: Desafio",
-  "mutator.challenge.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.challenge.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.challenge.kind.label": "Estilo",
   "mutator.challenge.kind.help": "Modo semântico validado",
-  "mutator.challenge.kind.choice.task": "Sonic manda",
-  "mutator.challenge.kind.choice.keep-moving": "Continue correndo",
-  "mutator.challenge.kind.choice.amnesty": "Anistia animal",
-  "mutator.challenge.kind.choice.landmark": "Caça ao marco",
-  "mutator.challenge.kind.choice.skill-chain": "Combo de habilidade",
+  "mutator.challenge.kind.choice.task": "O Sonic manda",
+  "mutator.challenge.kind.choice.keep-moving": "Não pares de correr",
+  "mutator.challenge.kind.choice.amnesty": "Amnistia animal",
+  "mutator.challenge.kind.choice.landmark": "Caça ao monitor",
+  "mutator.challenge.kind.choice.skill-chain": "Combo de habilidades",
   "mutator.power-up.title": "Caos: Melhoria",
-  "mutator.power-up.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.power-up.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.power-up.kind.label": "Estilo",
   "mutator.power-up.kind.help": "Modo semântico validado",
   "mutator.power-up.kind.choice.shield": "Escudo aleatório",
-  "mutator.power-up.kind.choice.speed-shoes": "Sapatilhas de velocidade",
+  "mutator.power-up.kind.choice.speed-shoes": "Sapatilhas velozes",
   "mutator.power-up.kind.choice.invincibility": "Invencibilidade",
   "mutator.power-up.kind.choice.air": "Ar grátis",
   "mutator.power-up.duration.label": "Duração nativa",
   "mutator.power-up.duration.help": "Limitada pelo efeito e pelo dono nativo",
   "mutator.projectile.title": "Caos: Projétil",
-  "mutator.projectile.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.projectile.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.projectile.kind.label": "Estilo",
   "mutator.projectile.kind.help": "Modo semântico validado",
   "mutator.projectile.kind.choice.short-range": "Tiros curtos",
   "mutator.projectile.kind.choice.player-fire": "Blaster do Eggman",
   "mutator.projectile.kind.choice.impact-blast": "Tiros de artifício",
   "mutator.transport.title": "Caos: Transporte",
-  "mutator.transport.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.transport.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.transport.kind.label": "Estilo",
   "mutator.transport.kind.help": "Modo semântico validado",
   "mutator.transport.kind.choice.carry": "Táxi Tails",
-  "mutator.transport.kind.choice.companion": "Parceiro de resgate",
-  "mutator.transport.kind.choice.ride": "Carona na plataforma",
+  "mutator.transport.kind.choice.companion": "Companheiro de resgate",
+  "mutator.transport.kind.choice.ride": "Boleia na plataforma",
   "mutator.fluid.title": "Caos: Fluido",
-  "mutator.fluid.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.fluid.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.fluid.kind.label": "Estilo",
   "mutator.fluid.kind.help": "Modo semântico validado",
   "mutator.fluid.kind.choice.flood": "Cheia relâmpago",
   "mutator.audio.title": "Caos: Áudio",
-  "mutator.audio.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.audio.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.audio.kind.label": "Estilo",
   "mutator.audio.kind.help": "Modo semântico validado",
   "mutator.audio.kind.choice.music": "Jukebox surpresa",
@@ -607,12 +607,12 @@
   "mutator.audio.cue.label": "Som nativo",
   "mutator.audio.cue.help": "ID preparado de música ou som da ROM S3K",
   "mutator.chat.title": "Caos: Chat simulado",
-  "mutator.chat.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.chat.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.chat.kind.label": "Estilo",
   "mutator.chat.kind.help": "Modo semântico validado",
   "mutator.chat.kind.choice.simulated": "Chat simulado",
   "mutator.pong.title": "Caos: Ring Pong",
-  "mutator.pong.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.pong.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.pong.kind.label": "Estilo",
   "mutator.pong.kind.help": "Modo semântico validado",
   "mutator.pong.kind.choice.pong": "Ring Pong",
@@ -621,7 +621,7 @@
   "mutator.pong.duration.label": "Duração nativa",
   "mutator.pong.duration.help": "Limitada pelo efeito e pelo dono nativo",
   "mutator.sidegame.title": "Caos: Minijogo",
-  "mutator.sidegame.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
+  "mutator.sidegame.description": "Família parametrizada do Caos; a seleção no conjunto não depende das opções de ativação persistentes.",
   "mutator.sidegame.kind.label": "Estilo",
   "mutator.sidegame.kind.help": "Modo semântico validado",
   "mutator.sidegame.kind.choice.snake": "Ring Snake",
@@ -648,8 +648,8 @@
   },
   "@support.start_label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7c07d8846311507153078efc8664c8918f4263e2f094823494d70d53ad58f00e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -746,8 +746,8 @@
   },
   "@chat.ring.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "638f02f8575a9e7c4d5f2386e3061aecbfb95af1a106f8c10408047fddd219fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -858,15 +858,15 @@
   },
   "@hud.banner.kicker.disruptive": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c40569682aa5ac2922766f1bd978981e1dcc44f58d84ae144fcb420c34c5d193",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.banner.kicker.major": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8a5870557fa4764f1fc2787e941b1486584e3f2eaafe57f40c2ed41d3e02d80c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -991,36 +991,36 @@
   },
   "@menu.help.title.start_chaos": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8f52cd5b0c7aede956917dff0642b23cda206a29f733dea953bc6b3ec678784",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.help.title.play_normally": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "922cb6645c269477a873fd34989fd07808927aef0b519c6dd95b0e78ec37529b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.help.configure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4014825db154930e2596868a2b1cf033f78236b1080a8dcfcc58ce81067e679b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.help.title.reset": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1825914284fc197a18b98b6a804bfa123ca14bf4d33186c8e6778e9d867dd1f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.help.title.return_hub": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e508a7571568313f164ba897ddf0d53b7c4e3c447a3d17d6ed6a809eed3358e4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1047,8 +1047,8 @@
   },
   "@menu.help.pause.clear": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3155a447ee4d051cbf10fecb2d3249a7ba9d732123da09780aed063325bc4a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1061,8 +1061,8 @@
   },
   "@menu.help.pause.return_hub": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77f6e8b6370ed9722e6b65bea1b44d9cc9194f354feb4509c2389bc172c9943a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1103,8 +1103,8 @@
   },
   "@menu.notice.title_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "37127af2f691ff4bd24270ef8ecc94ece1893d9e04a1d19b768cede6395fcef5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1173,8 +1173,8 @@
   },
   "@menu.hint.wait": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72dfcbea39a93a4ce649b7e7a5330ae4b62872028b1ef3e2abfa390a50082f49",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1222,8 +1222,8 @@
   },
   "@menu.status.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9245d2ccc7659e50022a87eaae609318c36b1bf5076f76f2a17bdb53f018a54",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1355,8 +1355,8 @@
   },
   "@menu.ctrl_help.max_active": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "666fcad1f6319773d417d1579a49a9bfb7a530e16988b0702329b11f5fd4de05",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1537,8 +1537,8 @@
   },
   "@sidegame.score.pong": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4ed7159b463674118fa0f4c2cf14bb0fac71c48e88d3c7375030785078ed01ae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1586,8 +1586,8 @@
   },
   "@effect.bobble-head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ac7f1a15f7a797a75e5f4a2fc1d7910313249d7505a09b280abce0758658054",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1600,8 +1600,8 @@
   },
   "@effect.pulse-head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5dd3e35cbdd4e087022d062285ea844ec17a8ba8ceb4a3bd5d448f562c301f7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1642,8 +1642,8 @@
   },
   "@effect.negative-world.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a521790ba5e4cf57e34143de9ac5b036e385e7cb0a7b0d2563a6e70368c50ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1656,22 +1656,22 @@
   },
   "@effect.mirror-view.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77dc202816adb704a92bf4773ec237ed8ff1552ec3a3b5f901a1ec36257ec2a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.upside-down-view.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cfcba9040ca0257736e9dd6b502b577b3418f17fbd7169b55c1ef6a83cff6fc2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.upside-down-view.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d6e38705a6d7c54581fa8622c6a0c8977cb07efd581f572b756e54e0be806c1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1684,36 +1684,36 @@
   },
   "@effect.quake-camera.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b6471c5f7f3615025cea3e8b2b30c007d8508046103f354cc5355db2615e5487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.zoom-pulse.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90e3fd9945a50d1be3c72fa8efd1e003132775d303ded791d800394fcef35f4a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.zoom-pulse.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a959f4ae518b51d9eec4f643a3230b4a1f45eb4c9767578119e8705005cf3137",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.afterimages.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "68db4593603e018b83b6f9d5fd4104be26a67c6ef0762b730ec223d6e642f703",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.afterimages.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "67654e42dfc3a95e390656d51761dd9e2571dea2191c44b50942cd9cb2e5e142",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1726,8 +1726,8 @@
   },
   "@effect.moon-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fda39d9993b46797ad954ac9c7afa89570643769681730d025fcd82c04c32dc2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1740,8 +1740,8 @@
   },
   "@effect.heavy-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e3c4e85d2492f2ce8d833724ef23a60f1fc4a0576234d71b7acdafbcdb6073c2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1754,15 +1754,15 @@
   },
   "@effect.spring-legs.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6105ac63786bc4062c884557daf3ac63f4d617736ff395bc17ed971d83f4c67d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ice-shoes.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "390334781ccc64794d486ceccc128f489f5e6a92241852e983cb474087d26e0b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1775,15 +1775,15 @@
   },
   "@effect.sticky-shoes.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c2f9f5504ce550b6365cb8c2066e6cc3cb8e3d4bbf7e651ff40d51a52c1c3b62",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.sticky-shoes.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c97c8f6bf4d3ec5b08a90d8fba32b2361f12007e39985edf5aca1342476b53d2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1796,36 +1796,36 @@
   },
   "@effect.fast-forward.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f3348c7dcfc8271e5d8bbb268a61f07f84e587915a7f267005de2a905dc30b9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.slow-motion.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ad3adddebf6a68b2f745fb03ada172a290b1a008299489115db239113415391b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.slow-motion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04b6755ef9cba6f88733a7d7f296dd7a59b3ca01803433480c1778dfac99a6e6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.reverse-controls.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b81a2f93587f5549228ab86d2484a98424a9203063c82ddd817f7615d7973850",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.reverse-controls.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7fefa00673748bb738e63b80bc75f36af0cf0d2b1378d1e18f1b2fb2239b9995",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1838,22 +1838,22 @@
   },
   "@effect.bunny-hop.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "70c31308cf3739e59aa24ac3a6e2414e428b038d5b5224e4eea4efcb1094695a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-confetti.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b823fadeb644fd36d9245a4b7a1d4e931075a7a09baee19f55c07699c2a5d83d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-confetti.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21fe824a5320ca24aa9ffc2855b7ad5a97f6c0f3ea70aee1598b7e72eeebc5df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1866,8 +1866,8 @@
   },
   "@effect.badnik-pogo.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f06c56dd45684c4b85a868020c71aadba1c05dfe84b29af13be59e59f40ac00d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1880,8 +1880,8 @@
   },
   "@effect.wind-gust.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c108298b1698db06f3af3d6424ae41ba171f3ee88cbe8bb8708dc1511ef951d8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1894,8 +1894,8 @@
   },
   "@effect.gravity-hiccup.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8f8f6cfe7b04f8f1ee7554e9cee50c286ce965ec0bc3b32ba6758839453530a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1915,43 +1915,43 @@
   },
   "@effect.checkpoint-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4621e4720cca17e7dd0d6e603767f21534183ab466e30d6f8877169b7f0d008",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.checkpoint-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728b7a4ba120b5c9a0a120d549285c9fdb0d040631cd0d200900b81e3310be6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c80c31a71843105ffe850285af6ae76e57766a02b4dc0c9f9b765e6668219a28",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "405f8d613278cc8e81d34e751c439e57dbb111830f90623b6ec7cbd5af759a68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.blink-step.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a05a876a1eea4c0ae63c3e5f04e8e5d7acc358e602be6d39cf09a30d2562602",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.blink-step.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f71d6e4c7a1e9294532c0c58095545a756ea1c0ee3abbb6836b1518589fa413",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1964,8 +1964,8 @@
   },
   "@effect.buddy-swap.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7ca1ddd7660be8c24ad6b99314bc5e5d1fe007d7ed3815d1560fef0747603d99",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1978,36 +1978,36 @@
   },
   "@effect.rubber-band.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "54943e679a10536f0e7fbac8a0aa9125a49c97f98a9d0ad32cead341994d1e05",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.glitch-step.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d8f2a3c9a4ae606d2af75f07d1af700e89065a238c9c3595708be0b6ee67907f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.glitch-step.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "881a75412b8b0be339882e0bf443ca366df876523ed76cd174b90ffc68cbb59a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.dvd-hud.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2bdc51e22e74519b2e0f3b3cb284b83ca7065c26bc533b3f9d723349f4bb1926",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.dvd-hud.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c7110558c6bdfa722cc52c6a16f1da4cf10cb71d0aa0eeeed78b2f336ebce76",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2020,8 +2020,8 @@
   },
   "@effect.hud-orbit.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76ea1241c3aec3169fab7c3e50166ec5392e40a94a458fe728ef9e52a764d49c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2034,8 +2034,8 @@
   },
   "@effect.shy-hud.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2f65d61caa74808c751a7965b40b7302cd5a9f427e3deee07e5eea644d319d34",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2048,8 +2048,8 @@
   },
   "@effect.hud-scale.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "87894c2318576fa9487a6353b772efe8fd9b460b6eca6f4df64bb25ab8f74d57",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2062,8 +2062,8 @@
   },
   "@effect.hud-shuffle.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46b42d36ca002d8eb82a09521a0b985ca2fd83cc87a04b6b01ab7721a0defeb7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2083,15 +2083,15 @@
   },
   "@effect.giant-badniks.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb72aeeca1c2418486d4874f36db2814a1beb73af0436e4040e6dfc1144191f6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.giant-badniks.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "779c9d623010f9085686993c2fbd4c54827c7adc06e47c93663ea4b2b3c78ef0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2104,8 +2104,8 @@
   },
   "@effect.tiny-badniks.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6feea58a93a8e9d235b2c828d467cab055097efa41f00db933ad30ea2854c428",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2118,8 +2118,8 @@
   },
   "@effect.spinning-badniks.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1db4699fee80ab6e91fee879cb7f7a6e5f63389f63ac1872834da81128bb967e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2132,50 +2132,50 @@
   },
   "@effect.jelly-objects.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27d59e44387834757fbaf4d88448fb7eb4507b406496fb0b26ac872f1b6ece50",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-magnet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bf1d0c03176cf01f72aa2c2842798ceb50bf11c6e561b8d65c3dadceaf1af331",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-magnet.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d91ba1a6117fde770b5b3e95a23a214d6ba41ba3a5f1766276ab5102d327ff3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-repulsion.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f6235c99c1fd6a74668a4bfda614351ad04b45eb2dce5b54f4aaf8827b2214d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ring-repulsion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "758f519359ad16efa861bbcca1702f4bc35335613772f1295851e3a5354f5a65",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.badnik-magnet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2f587735726584fc2b6dbd8a010ca6ed97faa5a74984f57c448627d5f018996e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.badnik-magnet.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2101c38d799c490945fb299454228862ce432d04eb0f5576537e983e9c0fa416",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2188,8 +2188,8 @@
   },
   "@effect.badnik-repulsion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a27374b9b7b6a792456e7a8550af2880bd2ca3bcd974bc364a5492404d78b0c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2202,22 +2202,22 @@
   },
   "@effect.ring-orbit.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "def32e2cc15be9fcc8747dccca8baf361b55bcad6a62ea7c05ad27bc6ff8629a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.projectile-magnet.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "939c7fe0ade6df750ee3be53867e982bfa0d98cf462162407c88c0f365b749ab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.projectile-magnet.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7c67949c2ce3a29a74b26879bf52434463439f39d36fa43fdc16b203291a7be0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2230,8 +2230,8 @@
   },
   "@effect.projectile-repulsion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "992f5439517c90cbf043900162268c766b849805cbbccab69fdd979bfef1733e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2244,8 +2244,8 @@
   },
   "@effect.super-springs.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7ad0a0983e91879e74b1885c151fa7b902c62f1480f007e2c1959de584b20df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2258,8 +2258,8 @@
   },
   "@effect.gentle-springs.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eaa577a0b44f37afcc73ae57b9998725178308e97922e22727edbd00849682d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2272,8 +2272,8 @@
   },
   "@effect.ring-rain.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c75a3c8166c92a987c08ecdfe895b96cc0d064a2fb4b0cb96622ff3370b7632",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2286,8 +2286,8 @@
   },
   "@effect.bumper-ahead.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7bfe9f8f645db5239b687cbb692aa876e77ea2a7c0e4858c9d30f8bae7d7289",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2300,8 +2300,8 @@
   },
   "@effect.bumper-behind.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b12460e91fd5a91327ee0f60ccb688348cf2c0e3ffd0a713e3f762cfc2e3698c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2314,8 +2314,8 @@
   },
   "@effect.projectile-overdrive.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "82c22a495b697efabd25b6f1b8c6b46b4d654d7d2c9367158dd12880783b37ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2328,8 +2328,8 @@
   },
   "@effect.soz-ghost-party.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ccbdc940e5fbd7506fdf3a4a86284f3bda0fb883ae7583cb5eb7b88cef4dd6a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2342,22 +2342,22 @@
   },
   "@effect.windy-day.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c2535e4c4434bacf1b1e1020ae565b69861090967326c4adde423c7a2da44f1e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.time-moves-with-sonic.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "65f091385d1c8ec218f16858100c867221699979aac6ec219340cfde1a94d7c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.time-moves-with-sonic.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "abdbb7893543cb6428813b526d6c6c44fced6a65f9da2ee833994fb4aefe13ba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2370,8 +2370,8 @@
   },
   "@effect.badnik-stasis.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "be254312c14a11aead25e1dbfec001faf5349e74fb4471939bfdec464e9a7705",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2384,22 +2384,22 @@
   },
   "@effect.badnik-budding.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c2dffd3f19ac9dcb7741e7437a4bc6309c562cba84a150b5479ab42b257f487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.sonic-says.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf02e61ef6c9eeca53661e60ba7cdc6741189f832b6e4238a486549fad4ca0cb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.sonic-says.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dfc61edb8f607c32b11d360b0e928c523c4fe0d7e34db608cb24c4a6b7497447",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2412,22 +2412,22 @@
   },
   "@effect.monitor-breakout.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bf8fd73290bf9ce6bd057239fb20bbabe267788d579e5d27a243e573596cd84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.vine-time.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e3c412c43684d49e54592e2c2f18887689a47fee0005256f92dcd538d5e66e60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.vine-time.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9812a9cd0ba0a0afc6bbe7b946a6ca5bcea6f8d6388fd0af9d1a559a5225ea0a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2440,8 +2440,8 @@
   },
   "@effect.badnik-bounty.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a19f76e5a66567ff810ecf9f46b6376c93cb8490811ea62ef5a54ccb1231506",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2454,8 +2454,8 @@
   },
   "@effect.shield-surprise.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7f48e97ebba6551f9bd940c1a41f6d65f0d544328ec70839a3e2c43ba146365",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2468,36 +2468,36 @@
   },
   "@effect.counterfeit-monitor.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e39678ec6cb95799cfd6bd1b498adf915ccacfe2075fd18c16c3925e66ca5297",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.dont-look-back.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f2abce0e944e7eb0098f0f910866e2ee8c2cca3031cd3ca43a8f5a8d45a948ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.dont-look-back.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9b46f73da65b399b66982cdb410b2e4a1edcbe7c4636d2677b2d73477f51ce18",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.keep-moving.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ffc88552a6ad756a61da5dbe93ea88c8a79ebf3b14334efacb6b815f42c8ca0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.keep-moving.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "48e846863f5faef2ec590c96a059a5caac81e656b3e8b9aeb5a7a9ba67fad0e7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2510,22 +2510,22 @@
   },
   "@effect.shoe-delivery.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c323fd3f16861582b95c5529700cd6b7ba93a01b0fd163a47fe491d041e9ac6f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ten-second-superstar.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c68ffdb7e3f782cce9335248ae372edb8f58abbb573c0607647e90d85e3339aa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.ten-second-superstar.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dff72e309e4c34937fde9cb0b4025eb28c1b46992163a0417afded0dea14e64f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2538,8 +2538,8 @@
   },
   "@effect.free-air.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "596d9bb6d2135b3377e063874135efedc9363759efcd1ca7cdf0d90e22007479",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2552,50 +2552,50 @@
   },
   "@effect.emergency-platform.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c7f5ca199a3c4f76655902aa6332d36b4be102ee872e5b0fdb1557159be2d70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.delayed-controls.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0faa1da52d1383a515f50f039ac0e8c6813dd6e6594426cdb38540f4c070dff9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.delayed-controls.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "42c82da45520e635a996a61e751b3f2dc24bee559e5c2eb51a6d97c084aca0f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.wrong-way-momentum.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9c9eaabe2ca7e266a311abf3613cd386420dfab0b1cc3cb179b9ddd80c5bd6c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.wrong-way-momentum.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "998217bc7291d86dfb0c3db67afb6f3a24e7aea7e3f86047f3938b65e21c78eb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.cruise-sonic.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "483aabf4e9a469ebbc408e84df3bd78f5f8d2aa04c4687f4161d1d637eecb7d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.cruise-sonic.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8463adad4f3102c49a01c02cdaed9bd76751378656352af485cf53f77d70a97e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2608,8 +2608,8 @@
   },
   "@effect.short-fuse-shots.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5c8400033b8ca24bf27697e06318b027075ff44b4a551e806002c8a5b25ebad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2622,22 +2622,22 @@
   },
   "@effect.ring-leak.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb21f89f8903f99431d2ac045c64c96a497925bfc1b823b3c9ef856914ed165f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.animal-amnesty.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c1b1f23c0c72c10813d05de74cea7d1c977554c82ffa1461ddefd15d81b3c3a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.animal-amnesty.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2014be4628c6d44d2628ae3e4841db16a9a5b2b5c31aca7cd7fb0ea66d58ce9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2650,8 +2650,8 @@
   },
   "@effect.badnik-blind-spot.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d48c22d6cedfe35bc77bd18f398eec75a9d9cd7109aca59b0acfaf6f440daac4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2664,22 +2664,22 @@
   },
   "@effect.tails-taxi.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "44a48b3a45bbc60efbdc025a95a90e0b013ee9444118e0a40d38fcc0c16d2c9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.rescue-buddy.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76e3e1c7379c464dba86b45ce6933a98035f92723abc72cce7edbc64ae1356e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.rescue-buddy.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb460eb78f642b633d5a2904920f43e2811760dda55eb6dce49ab1282544f8f4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2699,15 +2699,15 @@
   },
   "@effect.platform-hitchhike.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c014689bcf36a48de02a627dbfc0701a3822e7e071ea12109b41dee5f5154871",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.platform-hitchhike.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5d1a0087177a2b09e4728c23509a5af33c65c04f58526003d59348ef3f2eeb3b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2720,8 +2720,8 @@
   },
   "@effect.flash-flood.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5a7f2057afde9caa2da9f4ef3e92e3041442c16db76d46683e8f0ffb3adc1344",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2734,8 +2734,8 @@
   },
   "@effect.rolling-rampage.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8a1a170e986ba1f760fd8f025e3c0969f1e69b3db06ea7e17ea7035440bc8460",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2748,8 +2748,8 @@
   },
   "@effect.eggman-blaster.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c2ffb53678250b18339896d815727d13943f37c199a3c8079118db4eaf602dbf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2762,8 +2762,8 @@
   },
   "@effect.firework-shots.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8692497c372c0bfcc8b337f6d4ee07fb8896e37189cffd396b87a16c0f940080",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2776,22 +2776,22 @@
   },
   "@effect.chain-reaction.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca12b690f74caeb80b683d5086c24355751f5e289bbf82dece0f38dc90fdf6b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.falling-debris.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "50387b54e86224aa438ec03f182b49df0cb8bb00c4f585801a2bd8554152c5b1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.falling-debris.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "165f44b224da78d43e01fc080a4adc4697e6272d4068191d21354112cbe450e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2804,8 +2804,8 @@
   },
   "@effect.speed-trap.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "54d38d0ebf8e91580595c0fb5f021db273c35f13df78347fe4e4f5eba6c5ab33",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2818,8 +2818,8 @@
   },
   "@effect.badnik-truce.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "794eaa04337dbd76db194f44180f1a11a56ee6a460ac4f4db014275fa6109a3f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2832,8 +2832,8 @@
   },
   "@effect.grounded.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fe31d9761b00fcaf76c48e8c50d460826c8d5cfcc93554a23c87096622b666ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2846,36 +2846,36 @@
   },
   "@effect.brake-check.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b23642e38fe52c9978ef5e7ac1d30ec4f7fdeea2fa213e81ccc1d9677bdd894",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.landmark-hunt.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "49ef5185a335fb86df712d701e0874e1c04a79712b54a9e2273069379c1e4eda",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.landmark-hunt.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6415fdb711439a42cdb184087cdc0171ea9b91bff068e2c34d64c878ab2e9acd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.skill-chain.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "75b572542f6fae1c13f9753196b8d0d90021388db016d5c956388fdedd435bdd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.skill-chain.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99ba0ab2d587d0a65338fbaf5fa8b198e566e466430004f4353246f5b90e1e7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2888,8 +2888,8 @@
   },
   "@effect.jukebox-surprise.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "43d0703cb7d06869eed84d5513f4c167debb05a9085313fd46e42ee1b18fd8ba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2902,8 +2902,8 @@
   },
   "@effect.clang-landings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bbd68f8d23efdcecf8dd004b0e49858d2e012a362720c77d56ff48a3c60d7568",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2923,29 +2923,29 @@
   },
   "@effect.squashy-view.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d0405cb7012403cf8828ee821f341a233a48cf1597b6c07c77bdf5feae4abfe4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.squashy-view.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1c339f55feee3042b9303f972cb46fab468ca238e42abe18497d02997d48f078",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.blueprint-zone.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "57d48173f8793d6f15880f86e8e139e801af3ab2d8b74c18a41882c37293b372",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.blueprint-zone.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d0ae26be8458515921eb56436957fcda51f9584d30ff1a97f4fb4e4722f10043",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2958,8 +2958,8 @@
   },
   "@effect.wrong-zone-scenery.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06bcc053ff04ac9ca4d88a7de04f8db378485d415f05d256e5010dca26a4aa3d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2972,8 +2972,8 @@
   },
   "@effect.ring-bank-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6bff248eb748619e48f081f7bb698a83e8ebb1bf620a0cbc63df86aaf8a4527c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2986,8 +2986,8 @@
   },
   "@effect.ring-pong.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8abf67bcc8eeb6ec8d34ee6322625d548fa6dfd4205c76d5cf5bb76f4018dbe7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3000,8 +3000,8 @@
   },
   "@effect.ring-snake.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bfe6d9ff9851142cc572282f15ee97c8f3ff2822778e7c5170e88242c50ab278",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3014,8 +3014,8 @@
   },
   "@effect.monitor-stack.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a4324211876af1cbc5ad01d4fe18b062d1f3d8acfa3a7d32cc5f14495ae44f96",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3042,8 +3042,8 @@
   },
   "@effect.badnik-defence.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "709fb175dfa2dac649cb7a60084f6639ebe6b8eac4697b81dcdcb1c5a6b0a7a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3056,8 +3056,8 @@
   },
   "@mutator.head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9108362142b7c2679ab0c50ac6d445f227882e9c07e03a266e149830f5bc94c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3126,8 +3126,8 @@
   },
   "@mutator.head.target.choice.all-team": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d3c8736606f50c1095de0159ba76dcb21917f98b347f8fa697811b9d2c450896",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3154,8 +3154,8 @@
   },
   "@mutator.stealth.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77c99ec33fc462fc8c51b4c9fd196fb91a1dce471ccfb80129483bbe3b57cdfc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3203,8 +3203,8 @@
   },
   "@mutator.stealth.target.choice.all-team": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "006b3f445f661a5c7160842a77aba853703111074d6e98cb6d67d3e1bd8e4fbf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3217,8 +3217,8 @@
   },
   "@mutator.sprite-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b24063e847432924db7f9ccaa63b6b2048fb627f391185ee0ef6d0986106e990",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3245,8 +3245,8 @@
   },
   "@mutator.sprite-presentation.kind.choice.trail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d241486c4e174c46aadcd05bd951e627a970ccd5b2cc7c72ee58c95e56fc61a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3308,8 +3308,8 @@
   },
   "@mutator.sprite-presentation.target.choice.all-team": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ec72c1006240e344704b4a52649ed8110795cd2a8525cd55a911514b3daf399",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3350,8 +3350,8 @@
   },
   "@mutator.scene-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14001b0699803aa02b557bda468d49ad991c7c6a82aa606f8c32751cff1bdc80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3385,8 +3385,8 @@
   },
   "@mutator.scene-presentation.kind.choice.upside-down": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e0e72804ecffe0c9291ff3e9c68dd516cded34bebf5381ac474a8f29d0006707",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3406,15 +3406,15 @@
   },
   "@mutator.scene-presentation.kind.choice.input-squash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9766c32ce177657d5bd7703622f8d6dc0ebf0efa5a712a107c121dd71e28620",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.scene-presentation.kind.choice.outline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7ad8a02a8634b4f2fe6d7d46b0aa518cb5ff63a4218d326924b5e14c523a7933",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3476,8 +3476,8 @@
   },
   "@mutator.dry-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6cf7f433ccf80cf8fefb47c49a612db5d45af78e31be1972d64634f1690b06ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3532,8 +3532,8 @@
   },
   "@mutator.player-motion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81bc7900878373fd901c1c39435785b6ec9247b6cf56a4f8d3f2056623c32c30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3553,8 +3553,8 @@
   },
   "@mutator.player-motion.kind.choice.jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0281aad71affa1d31ec81f549b68bd91a0fbc20a495dda0f8782a6770a289db7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3588,8 +3588,8 @@
   },
   "@mutator.player-motion.kind.choice.roll": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5aa345b1c0ee9369fa246d93c7aec51905f8e7d4a44358a1b0dfe7cb9735ef79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3651,8 +3651,8 @@
   },
   "@mutator.pacing.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf5e68aece7dd5dce02ff097e7898cb2945d6086d00ad7cd2e23168f543bdf72",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3679,15 +3679,15 @@
   },
   "@mutator.pacing.kind.choice.slow": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "89852876985ca30a26821b1039fa86951107d27ee07ac9fee028ebb8ff1e271a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.pacing.kind.choice.motion": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81e520ac0f282a6cc6cc36c6e2baa2e60633fefb95b322843ed5ae94ae0e7e66",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3721,15 +3721,15 @@
   },
   "@mutator.input-control.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "799d1d62d06c0757b512b75f21d86e0a466fd5d6facddd16c0456d9c7e3d3e3d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.input-control.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bce8dcc3d126697d94b78b2c45da579303cdbe5ad99b7b197775844b674bd179",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3756,8 +3756,8 @@
   },
   "@mutator.input-control.kind.choice.auto-jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a5d058b572f197bb5b111704888396b42f5e22ba760907e39ca55992bdaf9ee8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3770,8 +3770,8 @@
   },
   "@mutator.input-control.kind.choice.jump-gate": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "66f9f0c0b5a234f798e11cd4c70e7e83f26c3707b490dd10a5fe1d24a0377053",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3798,8 +3798,8 @@
   },
   "@mutator.hurt-scatter.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7242ce3dfa207e48cfb3e62735414ecdc35745ab02838e5489f2280728e12fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3819,22 +3819,22 @@
   },
   "@mutator.hurt-scatter.kind.choice.full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2f5484165e4a1f41c8d9a17baead7c0bb22407d9377088a56b6ec02f0897d5fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.defeat-rebound.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac981c2daf6ef4310910b8b7d9ffc4d6f32050845bfbb075938dc307ad9289f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.defeat-rebound.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f3d245db2459270757fd806a92de0fa1a55e49714a0472e8de2cece6c266c4a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3854,8 +3854,8 @@
   },
   "@mutator.defeat-rebound.kind.choice.boost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fbcc9d869a955daa6db02b533d5108f5e005475d255e026544fc4c21024a04cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3875,15 +3875,15 @@
   },
   "@mutator.defeat-rebound.cap.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3836a94ed992a91f4260d5a651f840c947667e503c62562f92e9f541e19a9dc7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.defeat-rebound.cap.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f40ff98f2c9f32a352032d8e957ce133183eddeb2129b8ddb5914ad75de29075",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3896,8 +3896,8 @@
   },
   "@mutator.signed-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "84a9e23af853c85ae4d1ade23b5e622b09222b3a0a1ed73932a9e2846069f243",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3966,8 +3966,8 @@
   },
   "@mutator.relocation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e1995742d373d60936587a418880b14b269ba719813cbb31f59390c90271f86",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +3987,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4008,8 +4008,8 @@
   },
   "@mutator.relocation.kind.choice.team-swap": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "40c17ef910dbe577dc969797a69ba10fed3a8694f077a52c2023f55a74b7104b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4022,8 +4022,8 @@
   },
   "@mutator.relocation.kind.choice.steps": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16bebe6954da6d3af3fc0248cdc5735ea771509891c131426b95785ad3e0f5ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4036,8 +4036,8 @@
   },
   "@mutator.hud-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61d341c92e273572debe37590e660882c8950f7e475b13e5cf8bde35fe7a22c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4057,8 +4057,8 @@
   },
   "@mutator.hud-presentation.kind.choice.bounce": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e79cc56f62a7359b34e8fd6eeeef2498d6ec64d771a7e1a3a62c415ccf6ff693",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4085,8 +4085,8 @@
   },
   "@mutator.hud-presentation.kind.choice.shuffle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "661f4dd1f167900d3f983e2eb2a3874e9978741e682b56cb1e826659b53d29ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4134,8 +4134,8 @@
   },
   "@mutator.object-field.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90d81707d6ace62514a8b96caf4125262b159cab03b48df845e0bcdbffb0da8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4155,8 +4155,8 @@
   },
   "@mutator.object-field.kind.choice.ring-attract": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "768e0410c931d9c4a3ecff81cea9e6d7209ab67b2b2fbfe5e2686c3f16d6277c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4169,8 +4169,8 @@
   },
   "@mutator.object-field.kind.choice.badnik-attract": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ef64c56fe3787e5b7860e0e297b081603938ef06502a878f5073c4d07e0669f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4190,8 +4190,8 @@
   },
   "@mutator.object-field.kind.choice.projectile-attract": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f5bb349ae707b255a662a376db0d5e759aa3443bcff73405691aa7c541d1873f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4211,8 +4211,8 @@
   },
   "@mutator.spring-response.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "737fabc56beda74f940b47a402be444901e288fa309fd515dd02fc316fc5aeb2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4267,8 +4267,8 @@
   },
   "@mutator.economy.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a732e93a998e667102109e6c0590d12bf45ce2076cae49f1cf215a6633838bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4302,8 +4302,8 @@
   },
   "@mutator.economy.kind.choice.leak": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "963f76e1a26a658e0da170775f804d3556637fd14f3eaa20a348fd8fbbcedcf8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4323,8 +4323,8 @@
   },
   "@mutator.encounter.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c3281f5a4ea2722e0527f8e7f31d9b9f01d03ed638adc72e81845638ffcecd8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4372,8 +4372,8 @@
   },
   "@mutator.encounter.kind.choice.vine": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd558756417e9e96414481b1b6583f932a7d1ba424ffbeb860200fba980cbbd1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4400,8 +4400,8 @@
   },
   "@mutator.encounter.kind.choice.debris": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99953ddded32ce0c83e68c31e7d7e3d3d446a11b5cccb2522a01236a2a1dcb84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4449,8 +4449,8 @@
   },
   "@mutator.enemy-rule.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ce8b841259076518f0ad20b2b57531e45c4511cbdeb978ea257f08903861ba3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4491,8 +4491,8 @@
   },
   "@mutator.enemy-rule.kind.choice.look-gate": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ad4081037ce37fd8577e8b192ca67028e390120cd28a4c89a2334a1fa86d2ffc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4526,8 +4526,8 @@
   },
   "@mutator.challenge.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8cf36562941bb76d13829f8be6c544cef787da0f48bd65cddc50e8b2f0b812b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4547,36 +4547,36 @@
   },
   "@mutator.challenge.kind.choice.task": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dfa38859ac419a2688a4fadf430e0dfe9070243f324f7517344c0edd38ccd0c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.challenge.kind.choice.keep-moving": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d6b49fb4017f197dd36d8daec9171f55e376e730267cc1c3d63d26cbc1a1bf4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.challenge.kind.choice.amnesty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00124f13a42aa6fb541275a475eb225371ec61953fd35afab363135314845362",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.challenge.kind.choice.landmark": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c2b78c1617e5de1b5ed7bf14b89c6a661480156e820c777b815bbf75f7e0458",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.challenge.kind.choice.skill-chain": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ff6806d683951a00fc1a1a496067233d0555a4afe4d4c3fd3a35215206bc1756",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4589,8 +4589,8 @@
   },
   "@mutator.power-up.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "282b95f481e3c13dfee3f0d5617854c719dbf8f448e39615a302d927f11c3385",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4617,8 +4617,8 @@
   },
   "@mutator.power-up.kind.choice.speed-shoes": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2dce158df8af0b25a190e0439ae26d05f6e9e6356dc3bc91cbde7c66c43689cb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4659,8 +4659,8 @@
   },
   "@mutator.projectile.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9deb5cd0e8db7799248a0ac2774c6dc354b22a2c0668a9f76bba586972450dd9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4708,8 +4708,8 @@
   },
   "@mutator.transport.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e8c2321599cc6d163a41eb9750fa5a240645de73222ca7320e8449e79453939d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4736,15 +4736,15 @@
   },
   "@mutator.transport.kind.choice.companion": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "897f821b642003222564dc63293f5c2814f8b7019ee30b93d87509813359f736",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.transport.kind.choice.ride": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "311c17b5cd124a5dfc9f1c6e35ad27fe09c0778c2f20d908aec0ec6d4068e8d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4757,8 +4757,8 @@
   },
   "@mutator.fluid.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3cb2a5da3ac1e11e71ed81bfcd308064dac80020eec17afd3cc0f2a56e9fedd3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4792,8 +4792,8 @@
   },
   "@mutator.audio.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcf625b0050c34b0f687e8d5668a4c8dd60e9548f1d8ae34d850d1ad11d626f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4848,8 +4848,8 @@
   },
   "@mutator.chat.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27a89b1ec39eae578b16348fa2507cd296aecc9769bfcd53616e586629d3517b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4883,8 +4883,8 @@
   },
   "@mutator.pong.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a00f1822640c809187ed60496190dc22ebf8fb7774472d2ad780631f59bf4eb1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4946,8 +4946,8 @@
   },
   "@mutator.sidegame.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00ddfa930a202992cb8e0350bb1dc2a08c744ee262849d996cc1833f2b3d7c3a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

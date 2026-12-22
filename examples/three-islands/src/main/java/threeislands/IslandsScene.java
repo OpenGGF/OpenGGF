@@ -170,7 +170,7 @@ public final class IslandsScene implements ModScene, DebuggableScene {
                     game.replayStory(parts[1], under, () -> game.swap(under));
                 }
                 case "cutscene" -> {
-                    if (!game.hasCutscene(parts[1])) return false;
+                    if (!game.cutscenes.has(parts[1])) return false;
                     Screen under = game.screen();
                     game.playCutscene(parts[1], under, () -> game.swap(under));
                 }

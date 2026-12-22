@@ -73,7 +73,7 @@
   "menu.list.selected": "TERPILIH",
   "menu.list.available": "TERSEDIA",
   "menu.notice.title_back": "Pilih Main biasa atau Kembali ke hub.",
-  "menu.notice.pause_back": "Pilih Lanjutkan permainan untuk menerapkan pengaturan.",
+  "menu.notice.pause_back": "Pilih \"Lanjutkan permainan\" untuk menerapkan pengaturan.",
   "menu.notice.added_one": "Ditambahkan: {effect}",
   "menu.notice.removed_one": "Dihapus: {effect}",
   "menu.notice.added_count": "{count, plural, other {# efek ditambahkan}}",
@@ -188,10 +188,10 @@
   "effect.gravity-hiccup.description": "Gravitasi terbalik sesaat lalu kembali normal.",
   "effect.gravity-roulette.name": "Rolet Gravitasi",
   "effect.gravity-roulette.description": "Serangkaian pembalikan gravitasi singkat. Atas, bawah, atas... siapa tahu?",
-  "effect.checkpoint-roulette.name": "Rolet Pos Bintang",
-  "effect.checkpoint-roulette.description": "Berpindah ke pos bintang acak di babak ini. Bisa maju... atau mundur.",
-  "effect.last-starpost.name": "Kembali ke Pos",
-  "effect.last-starpost.description": "Berpindah ke pos bintang terakhir yang disentuh. Cincin dan waktu tetap.",
+  "effect.checkpoint-roulette.name": "Rolet Starpost",
+  "effect.checkpoint-roulette.description": "Berpindah ke starpost acak di babak ini. Bisa maju... atau mundur.",
+  "effect.last-starpost.name": "Kembali ke Starpost",
+  "effect.last-starpost.description": "Berpindah ke starpost terakhir yang disentuh. Cincin dan waktu tetap.",
   "effect.blink-step.name": "Kedipan Kilat",
   "effect.blink-step.description": "Sonic meloncat sekejap ke kiri atau kanan ke pijakan aman.",
   "effect.buddy-swap.name": "Tukar Tempat",
@@ -401,7 +401,7 @@
   "mutator.scene-presentation.kind.choice.upside-down": "Terbalik",
   "mutator.scene-presentation.kind.choice.shake": "Guncang",
   "mutator.scene-presentation.kind.choice.zoom": "Denyut zoom",
-  "mutator.scene-presentation.kind.choice.input-squash": "Pipih input",
+  "mutator.scene-presentation.kind.choice.input-squash": "Efek gepeng saat input",
   "mutator.scene-presentation.kind.choice.outline": "Cetak biru",
   "mutator.scene-presentation.kind.choice.scenery": "Latar zona lain",
   "mutator.scene-presentation.period.label": "Periode",
@@ -484,8 +484,8 @@
   "mutator.relocation.description": "Keluarga berparameter milik Chaos; pemilihan daftar terpisah dari sakelar permanen.",
   "mutator.relocation.kind.label": "Gaya",
   "mutator.relocation.kind.help": "Mode semantik tervalidasi",
-  "mutator.relocation.kind.choice.random-checkpoint": "Pos acak",
-  "mutator.relocation.kind.choice.last-checkpoint": "Pos terakhir",
+  "mutator.relocation.kind.choice.random-checkpoint": "Starpost acak",
+  "mutator.relocation.kind.choice.last-checkpoint": "Starpost terakhir",
   "mutator.relocation.kind.choice.blink": "Kedipan kilat",
   "mutator.relocation.kind.choice.team-swap": "Tukar rekan",
   "mutator.relocation.kind.choice.delayed-return": "Karet gelang",
@@ -1110,8 +1110,8 @@
   },
   "@menu.notice.pause_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cb9baa2fdfa2a942bebdeff7b130b6a9099f0cb27e52fdfeda1d4b4c557d8886",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1915,29 +1915,29 @@
   },
   "@effect.checkpoint-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4621e4720cca17e7dd0d6e603767f21534183ab466e30d6f8877169b7f0d008",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.checkpoint-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728b7a4ba120b5c9a0a120d549285c9fdb0d040631cd0d200900b81e3310be6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c80c31a71843105ffe850285af6ae76e57766a02b4dc0c9f9b765e6668219a28",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "405f8d613278cc8e81d34e751c439e57dbb111830f90623b6ec7cbd5af759a68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3406,8 +3406,8 @@
   },
   "@mutator.scene-presentation.kind.choice.input-squash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9766c32ce177657d5bd7703622f8d6dc0ebf0efa5a712a107c121dd71e28620",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +3987,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -117,7 +117,7 @@
   "menu.row.race_mode": "競速模式",
   "menu.row.policy": "角色限制",
   "menu.row.window": "回合時長",
-  "menu.row.monitors": "監視器",
+  "menu.row.monitors": "道具箱",
   "menu.row.cutoff": "截止時間",
   "menu.row.start_in": "開賽倒數",
   "menu.row.laps": "圈數",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "重試按鍵",
   "settings.row.room_chat": "房間聊天",
   "settings.value.name_not_set": "未設定（身分前綴）",
-  "settings.value.tls_insecure": "信任全部（本機測試）",
+  "settings.value.tls_insecure": "信任所有憑證（本機測試）",
   "settings.value.tls_verify": "驗證憑證",
   "settings.value.master_default_none": "建置預設（無）",
   "settings.value.master_default": "建置預設（{address}）",
@@ -298,7 +298,7 @@
   "browser.details.section_selected": "已選房間",
   "browser.details.section_actions": "操作",
   "browser.details.host": "房主",
-  "browser.details.official_host": "無：由伺服器執行的官方房間，回合會自動開始。",
+  "browser.details.official_host": "無：由伺服器主持的官方房間，回合會自動開始。",
   "browser.details.players": "玩家",
   "browser.details.routing": "路由",
   "browser.details.chat": "聊天",
@@ -1416,8 +1416,8 @@
   },
   "@menu.row.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7c70f84bbae706eef1c2035fce32fe91d73a2cd0e9bbf65ac04104911af1c27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2683,8 +2683,8 @@
   },
   "@browser.details.official_host": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "18997b201d340da1569cd39ada91b7a5a9776e26c3f7ac27af9e56bc3a7207fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -5,10 +5,10 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "لعبة بقاء روغلايك تعتمد على الارتداد للعبة Sonic 2. انجُ من جحافل متصاعدة من البادنيك ذات نقاط صحة داخل ساحات مغلقة مقتطعة من كل فصل، اربط الارتدادات لمضاعفة الضرر وشحن الحماسة، ارتقِ بمستواك لتحصل على أسلحة وتعزيزات، طوّر الأسلحة القصوى عبر صناديق الكنز، تحمّل أحداث المناطق وفرق الحراس والزعماء وصولاً إلى Death Egg. أودع الحلقات لشراء ترقيات دائمة، افتح الإنجازات، فعّل قواعد إغمان لمكافآت أكبر والعب جولات 5 دقائق أو 10 دقائق أو بلا حدود.",
+  "mod.description": "لعبة بقاء روغلايك تعتمد على الارتداد للعبة Sonic 2. انجُ من جحافل متصاعدة من البادنيك ذات نقاط صحة داخل ساحات مغلقة مقتطعة من كل فصل، اربط الارتدادات لمضاعفة الضرر وشحن الحماسة، ارتقِ بمستواك لتحصل على أسلحة وتعزيزات، طوّر الأسلحة القصوى عبر صناديق الكنز، تحمّل أحداث المناطق وفرق الحراس، واهزم زعيم كل منطقة في طريق يزداد صعوبة وصولاً إلى Death Egg. اجمع الحلقات في البنك لشراء ترقيات دائمة، افتح ترقيات جديدة عبر الإنجازات، فعّل قواعد إغمان لمكافآت أكبر والعب جولات 5 دقائق أو 10 دقائق أو بلا حدود.",
   "title.start_zone": "البداية: {zone}",
   "title.bank_emeralds": "البنك {bank}   الزمرد {emeralds}/7",
-  "title.bank_emeralds_levels": "البنك {bank}   الزمرد {emeralds}/7   +{levels} مستويات",
+  "title.bank_emeralds_levels": "البنك {bank}   الزمرد {emeralds}/7   المستويات +{levels}",
   "hud.lv": "م.{level}",
   "hud.fever": "حماسة",
   "hud.revive": "إحياء *{count}",
@@ -56,7 +56,7 @@
   "intro.defeat_silver_sonic": "اهزم Silver Sonic",
   "intro.survive": "انجُ",
   "intro.survive_time": "انجُ {time}",
-  "intro.hint_endless": "زر العودة يودع حلقاتك وينهي الجولة",
+  "intro.hint_endless": "زر الرجوع يحفظ حلقاتك وينهي الجولة",
   "intro.hint_bounce": "ارتد فوق البادنيك",
   "levelup.title": "ارتقاء مستوى",
   "levelup.more": "{count} متبقية",
@@ -143,8 +143,8 @@
   "emerald.6.name": "السماوية",
   "emerald.6.effect": "إحياء إضافي في كل جولة",
   "rules.title": "قواعد إغمان",
-  "rules.subtitle_none": "الجولات الأصعب تودع حلقات أكثر",
-  "rules.subtitle_bonus": "الجولات الأصعب تودع +{bonus}% حلقات",
+  "rules.subtitle_none": "الجولات الأصعب تكسبك حلقات أكثر",
+  "rules.subtitle_bonus": "الجولات الأصعب تكسبك حلقات أكثر بنسبة {bonus}%",
   "rules.on": "مفعّل  +{bonus}%",
   "rules.off": "معطّل  +{bonus}%",
   "rule.0.name": "ضريبة ثقيلة",
@@ -216,25 +216,25 @@
   "upgrade.4.effect": "{count} حلقات تدور حولك. ضرر {damage}",
   "upgrade.5.name": "دوي صوتي",
   "upgrade.5.effect": "موجة خارقة كل {seconds} ث",
-  "upgrade.6.name": "سرب Flicky",
-  "upgrade.6.effect": "{count, plural, zero{لا طيور Flicky كل {seconds} ث} one{طائر Flicky واحد ينقض كل {seconds} ث} two{طائرا Flicky ينقضان كل {seconds} ث} few{{count} طيور Flicky تنقض كل {seconds} ث} many{{count} طائر Flicky ينقض كل {seconds} ث} other{{count} طائر Flicky ينقض كل {seconds} ث}}",
+  "upgrade.6.name": "سرب فليكي",
+  "upgrade.6.effect": "{count, plural, zero{لا طيور فليكي كل {seconds} ث} one{طائر فليكي واحد ينقض كل {seconds} ث} two{طائرا فليكي ينقضان كل {seconds} ث} few{{count} طيور فليكي تنقض كل {seconds} ث} many{{count} طائر فليكي ينقض كل {seconds} ث} other{{count} طائر فليكي ينقض كل {seconds} ث}}",
   "upgrade.7.name": "اندفاع موجه",
   "upgrade.7.effect": "اقفز في الهواء للاندفاع نحو عدو",
   "upgrade.8.name": "قفزة هوائية",
   "upgrade.8.effect": "{times, plural, zero{لا قفزة إضافية} one{اقفز مجدداً في الهواء} two{اقفز مجدداً في الهواء مرتين} few{اقفز مجدداً في الهواء ({times} مرات)} many{اقفز مجدداً في الهواء ({times} مرة)} other{اقفز مجدداً في الهواء ({times} مرة)}}",
   "upgrade.9.name": "ضربة أرضية",
-  "upgrade.9.effect": "أسفل في الهواء للسحق. ضرر {damage}",
+  "upgrade.9.effect": "اضغط أسفل في الهواء لضربة ساحقة. ضرر {damage}",
   "upgrade.10.name": "قوة",
   "upgrade.10.effect": "ضرر أعلى من كل هجوم",
   "upgrade.11.name": "مغناطيس",
   "upgrade.11.effect": "يجذب الحلقات من مسافة أبعد",
   "upgrade.12.name": "درع",
   "upgrade.12.effect": "الضربات تكلف حلقات أقل",
-  "upgrade.13.name": "عجلة",
+  "upgrade.13.name": "تسريع",
   "upgrade.13.effect": "الأسلحة تشحن بشكل أسرع",
   "upgrade.14.name": "طمع",
   "upgrade.14.effect": "حلقات أكثر وخبرة أكثر",
-  "upgrade.15.name": "كعوب زنبركية",
+  "upgrade.15.name": "كعوب نابضة",
   "upgrade.15.effect": "ارتدادات أعلى وسحق أقوى",
   "upgrade.16.name": "حافظ السلسلة",
   "upgrade.16.effect": "سلسلتك تصمد عند الهبوط",
@@ -252,13 +252,13 @@
   "upgrade.22.effect": "حماية أطول بعد تلقي ضربة",
   "upgrade.23.name": "تعلم سريع",
   "upgrade.23.effect": "خبرة أكبر من كل حلقة",
-  "unlock.2.short": "300 هزم",
+  "unlock.2.short": "هزم 300",
   "unlock.6.short": "إكمال EHZ",
   "unlock.7.short": "سلسلة 15",
   "unlock.9.short": "إكمال CPZ",
   "unlock.16.short": "سلسلة 25",
   "unlock.17.short": "إكمال ARZ",
-  "unlock.18.short": "1500 هزم",
+  "unlock.18.short": "هزم 1500",
   "unlock.19.short": "إكمال HTZ",
   "unlock.20.short": "إكمال CNZ",
   "unlock.21.short": "20 نخبة",
@@ -276,7 +276,7 @@
   "evo.4.effect": "8 حلقات واسعة. ضرر 2x",
   "evo.5.name": "إعصار صوتي",
   "evo.5.effect": "موجتان بضعف التكرار",
-  "evo.6.name": "قطيع Flicky",
+  "evo.6.name": "أسراب فليكي",
   "evo.6.effect": "سرب مضاعف. ضرر 8",
   "evo.7.name": "رمح متقاطع",
   "evo.7.effect": "رماح في أربعة اتجاهات",
@@ -290,8 +290,8 @@
   "evo.11.effect": "زلزال ثلاثي منيع",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dcb6075195f8d8668ef7ed0862b2d9139be35fdcd2846dea47d8d074bb7a8295",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -311,8 +311,8 @@
   },
   "@title.bank_emeralds_levels": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fd4cd6807611cf4716a3a30701119fd27294e29fe41840a880165618bec649a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -647,8 +647,8 @@
   },
   "@intro.hint_endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d20da18648b01c55fc48ec30e4772eec0e40e8d30e208a5b3758e034da500fa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1256,15 +1256,15 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1767,15 +1767,15 @@
   },
   "@upgrade.6.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ed47abe09f71ff2ff2372ca15ba417db2a1c8b08cdacc614a42634cf1f78ac3c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@upgrade.6.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1551a306c57c148fe166a836014037c5475cb395d7dad9b6bcc9ab82c4b32916",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1816,8 +1816,8 @@
   },
   "@upgrade.9.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ecc52ed285164528273d6704071207f7f8a1f7575453aef4cdeccb811774652f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1865,8 +1865,8 @@
   },
   "@upgrade.13.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a60e673fe612e3ec214fb369d8624ec95c2caecd9be3cdf1c5efee7eb473238",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1893,8 +1893,8 @@
   },
   "@upgrade.15.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9aa701b38bf64c9c4f6e185429e0549c839c0a2f48c36007d4451dff8b3f64a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2019,8 +2019,8 @@
   },
   "@unlock.2.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "24c71eb994a301ca1477896df4f774106655acbb9c61270cdec4652f12ee9367",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2061,8 +2061,8 @@
   },
   "@unlock.18.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "301cf6d11236cff1b431510487620f71050cb57151ea0c244f6710a4209465e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2187,8 +2187,8 @@
   },
   "@evo.6.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b10c788ed6cbd5dd3d95fb972528cf6f2747da90a42a673031f490b22c32e1c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

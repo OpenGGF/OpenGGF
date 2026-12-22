@@ -24,9 +24,9 @@
   "setup.viewport": "畫面寬度",
   "setup.address": "主機/IP#邀請碼",
   "setup.port": "連接埠",
-  "setup.host_access": "主機存取",
-  "setup.rewinds_hole": "倒帶 / 球洞",
-  "setup.rewinds_turn": "倒帶 / 回合",
+  "setup.host_access": "連線範圍",
+  "setup.rewinds_hole": "回溯 / 球洞",
+  "setup.rewinds_turn": "回溯 / 回合",
   "setup.start": "準備就緒 – 開始",
   "setup.back": "返回模式選擇",
   "setup.value.act": "EHZ {act}",
@@ -39,12 +39,12 @@
   "setup.error.launch": "請檢查位址與連接埠",
   "setup.help.editing": "輸入即取代  倒退鍵編輯",
   "setup.help.rewinds": "* 無限  每位球手獨立次數",
-  "setup.help.online": "需符合 ROM、畫面寬度與倒帶規則",
+  "setup.help.online": "需符合 ROM、畫面寬度與回溯規則",
   "setup.help.options": "左/右鍵切換選項",
   "hud.hole": "EMERALD HILL {hole}",
   "hud.mode.practice": "練習",
   "hud.mode.local": "本機對戰",
-  "hud.mode.host": "連線主機",
+  "hud.mode.host": "連線房主",
   "hud.mode.join": "連線客機",
   "hud.player_chip": "P{player} {name}",
   "hud.player_short": "P{player}",
@@ -66,7 +66,7 @@
   "stage.charging": "蓄力中",
   "stage.ready": "就緒",
   "stage.watch": "觀球",
-  "stage.rewind": "倒帶",
+  "stage.rewind": "回溯",
   "stage.waiting": "等待中",
   "stage.handoff": "準備擊球",
   "hud.shot.putt_left": "< 推桿",
@@ -81,7 +81,7 @@
   "hud.spin.back": "下旋",
   "hud.guide.putt": "軌跡：滿力推桿",
   "hud.guide.chip": "軌跡：滿力 + 旋轉",
-  "hint.rewinding": "正在倒帶回本桿起點",
+  "hint.rewinding": "正在回溯至本桿起點",
   "hint.other_turn": "對手回合 – START 暫停",
   "hint.other_turn_short": "對手回合",
   "hint.watch": "觀看球路 – START 暫停",
@@ -93,18 +93,18 @@
   "hint.full_power": "滿力 – 發射",
   "hint.committed": "擊球確認 – 發射",
   "hint.survey": "查看地形：方向鍵移動  C 返回",
-  "hint.rewind_menu": "按 START 選單倒帶",
-  "hint.rewind_menu_left": "{count, plural, other {按 START 選單倒帶（剩 # 次）}}",
-  "hint.rewind_menu_unlimited": "按 START 選單倒帶（無限）",
-  "hint.rewind_control": "{control} 倒帶  START 暫停",
-  "hint.rewind_control_short": "{control} 倒帶",
-  "hint.rewind_control_left": "{count, plural, other {{control} 倒帶（剩 # 次）  START 暫停}}",
-  "hint.rewind_control_left_short": "{count, plural, other {{control} 倒帶（剩 # 次）}}",
-  "hint.rewind_control_unlimited": "{control} 倒帶（無限）  START 暫停",
-  "hint.rewind_control_unlimited_short": "{control} 倒帶（無限）",
+  "hint.rewind_menu": "按 START 選單回溯",
+  "hint.rewind_menu_left": "{count, plural, other {按 START 選單回溯（剩 # 次）}}",
+  "hint.rewind_menu_unlimited": "按 START 選單回溯（無限）",
+  "hint.rewind_control": "{control} 回溯  START 暫停",
+  "hint.rewind_control_short": "{control} 回溯",
+  "hint.rewind_control_left": "{count, plural, other {{control} 回溯（剩 # 次）  START 暫停}}",
+  "hint.rewind_control_left_short": "{count, plural, other {{control} 回溯（剩 # 次）}}",
+  "hint.rewind_control_unlimited": "{control} 回溯（無限）  START 暫停",
+  "hint.rewind_control_unlimited_short": "{control} 回溯（無限）",
   "hint.handoff_waiting": "等待 P{player} {name} – START 暫停",
   "hint.handoff_waiting_short": "等待 P{player} {name}",
-  "hint.handoff_requested": "已就緒 – 等待主機",
+  "hint.handoff_requested": "已就緒 – 等待房主",
   "hint.handoff_ready": "就緒後按 {button}  START 暫停",
   "hint.handoff_ready_short": "就緒後按 {button}",
   "card.hole.title": "EMERALD HILL",
@@ -113,7 +113,7 @@
   "card.handoff.next_turn": "下一回合",
   "card.handoff.turn": "{name, select, TAILS {TAILS 的回合} other {{name} 的回合}}",
   "card.handoff.waiting": "等待 P{player} {name}",
-  "card.handoff.requested": "已就緒！等待主機",
+  "card.handoff.requested": "已就緒！等待房主",
   "card.handoff.press_ready": "準備好後按 {button}",
   "toast.tee_off": "開球！",
   "toast.penalty.title": "罰桿 +1",
@@ -125,15 +125,15 @@
   "toast.finish.in_the_hole": "進洞！",
   "toast.finish.solo_summary": "{name} – {strokes, plural, other {# 桿}}",
   "toast.finish.next_plays": "{name} – {strokes, plural, other {# 桿}} – P{next} 繼續",
-  "toast.refund.unlimited": "桿數退還 – 無限倒帶",
-  "toast.refund.limited": "桿數退還 – {count, plural, other {剩餘 # 次倒帶}}",
+  "toast.refund.unlimited": "桿數退還 – 無限回溯",
+  "toast.refund.limited": "桿數退還 – {count, plural, other {剩餘 # 次回溯}}",
   "pause.title": "已暫停",
   "pause.resume": "繼續",
-  "pause.rewind": "倒帶本桿",
-  "pause.rewind_unavailable": "無法倒帶",
+  "pause.rewind": "回溯本桿",
+  "pause.rewind_unavailable": "無法回溯",
   "pause.concede": "認輸",
   "pause.main_menu": "主選單",
-  "pause.rewinds_left": "剩餘倒帶  球洞 {hole}  回合 {turn}",
+  "pause.rewinds_left": "剩餘回溯  球洞 {hole}  回合 {turn}",
   "pause.hint": "方向鍵選擇  A 確認  START 繼續",
   "results.title.over": "比賽結束",
   "results.title.match": "比賽結果",
@@ -149,9 +149,9 @@
   "results.prompt.menu": "按 START 返回選單",
   "results.message.dnf": "棄權 – 按 START 返回選單",
   "results.message.room_ended": "房間已結束 – 按 START 返回選單",
-  "online.lan.header": "區網主機 – 連接埠 {port}",
+  "online.lan.header": "區網房主 – 連接埠 {port}",
   "online.lan.invite": "邀請碼 {code}",
-  "online.lan.join_hint": "加入格式：主機IP#邀請碼 + 相同連接埠",
+  "online.lan.join_hint": "加入格式：房主IP#邀請碼 + 相同連接埠",
   "online.lan.warning": "請私下分享 – 明文區網連線",
   "online.paused": "已暫停 – 按 START 繼續",
   "online.status.waiting_for_peer": "等待對手加入",
@@ -166,11 +166,11 @@
   "online.status.invalid_handshake": "無效的房間交握",
   "online.status.reconnect_expired": "重連時間已過",
   "online.status.guest_left": "客機已離開",
-  "online.status.host_left": "主機已離開",
+  "online.status.host_left": "房主已離開",
   "online.status.conceded": "已認輸",
   "online.status.room_held": "房間暫停中",
   "online.status.not_ready": "尚未就緒",
-  "online.status.host_closed": "主機已中斷 – 請檢查版本一致",
+  "online.status.host_closed": "房主已中斷連線 – 請檢查版本一致",
   "online.status.connect_failed": "連線失敗",
   "online.status.remote_closed": "對方已中斷",
   "error.spawn_unsettled": "開球點未能穩定",
@@ -312,22 +312,22 @@
   },
   "@setup.host_access": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2cbea005e591da13f16f8952d17ad40f1baf48a15525ce22e607affa92624ea2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@setup.rewinds_hole": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4067a361d3c878f91b8f97b34d6eeab5955dbe6feef0137b61aded1d861398a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@setup.rewinds_turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "05dd9c658e4853d45275a366b1d065b9fcf662cdf63b250338d0d08c25e2cf4a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -417,8 +417,8 @@
   },
   "@setup.help.online": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd2b41c080535b8ba8e10c9c9236afff50539792fe109c9a644a7bc195b22514",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -452,8 +452,8 @@
   },
   "@hud.mode.host": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "873a8889677be09e3de14a3462d5b784d6a470ec66eb11a1a893e3b742b74fc1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -606,8 +606,8 @@
   },
   "@stage.rewind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b6976791f886239a105085c75ef0384a295767b4c0739124e70b7ef3d45d790",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -711,8 +711,8 @@
   },
   "@hint.rewinding": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4abc9eccab9dc2f152b51beaa9d3c785e03e30470dec5168310ccd74f92b96b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -795,64 +795,64 @@
   },
   "@hint.rewind_menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "98dcf4750aab73b737b25852b4cb9bd1a7d5c0f713d3cb5e38074c69b8710190",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_menu_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1266a417ccffc0d23b65692c0e63820f1193f147a4f02bcbf896951ca9ccfd60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_menu_unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bbfa6ddf232a898cef6ea606131b34ad95253b3a70502e3f5f3fa3be4c5d8402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8dd62a88d898b57c65e3a4f802f3734413cfd898edd0a29d7c6bfb88deb5a37f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f83140ff649a204432866118953092584f3a70ddf2a8bd9db5676877c2c42c48",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04372bb1fe3ab8a7577b6db503e0822ac2926f25afe51451361728d69e9696ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_left_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bdc8d6bc8ff84d2bf249f038ec69250d4d6d933fbab45f2bc9a5dafbaf4f9dd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5e18671d4648112aeb29742ec35e77eff72ab9016676e9e7980094faac626ac4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_unlimited_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d315e4a8651815b853d9336e946d9298d75d11a054a8527136349962f711fc6e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -872,8 +872,8 @@
   },
   "@hint.handoff_requested": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "50af7ca15d94ae805fd4aedb0569f0478ad7f689a6fed243bb1dc43af6be9a35",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -935,8 +935,8 @@
   },
   "@card.handoff.requested": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30b4262783ef2b44c12f3ab7080a670b42df237c8faee8558a065d4581dc6e98",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1019,15 +1019,15 @@
   },
   "@toast.refund.unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ed36b05e2c2b93aef2171be5a8fda41c2458bf040223e0cc3af674454fa22012",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.refund.limited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "590e7531ee5de095fee24eae1e8cf947053effde8b2c120fc0316a6a5fbb6489",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1047,15 +1047,15 @@
   },
   "@pause.rewind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d36f247b110b5eb62685cbbcfb18484c2fad437c3c0eaa91bec66e1c12889a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pause.rewind_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c5e83ead0c85b213f9a61a58d6e4e3864d15fb8142fedd64ac9be70e32bb2f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1075,8 +1075,8 @@
   },
   "@pause.rewinds_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "98c7f39f511fe1d696930b3b5bf7bb2fda6e19bd10fb27f52cc3ae4757a75453",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1187,8 +1187,8 @@
   },
   "@online.lan.header": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1201,8 +1201,8 @@
   },
   "@online.lan.join_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f694a3467b4247773bcaa25d91a032aa1ea33a72a0db624d3f96f0afcbbf7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1306,8 +1306,8 @@
   },
   "@online.status.host_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93b623a9e87a059a0a8fbe0bece6035de9b8b34cf8db37c594b2fef4ff7da1e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1334,8 +1334,8 @@
   },
   "@online.status.host_closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

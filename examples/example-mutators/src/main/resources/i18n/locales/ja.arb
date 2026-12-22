@@ -38,8 +38,8 @@
   "mutator.big-head.rings.help": "0リングで通常サイズ、100リングで設定サイズまで拡大。リングを失うと縮みます。",
   "mutator.big-head.player.label": "プレイヤー",
   "mutator.big-head.player.help": "操作キャラクターに適用。ステルス時は頭も隠れます。",
-  "mutator.big-head.sidekicks.label": "相棒",
-  "mutator.big-head.sidekicks.help": "プレイヤーとは独立してチームの相棒に適用します。",
+  "mutator.big-head.sidekicks.label": "サイドキック",
+  "mutator.big-head.sidekicks.help": "プレイヤーとは独立してチームのサイドキックに適用します。",
   "mutator.big-head.badniks.label": "バドニク",
   "mutator.big-head.badniks.help": "ロボット敵の頭に適用。飛び道具と当たり判定は元のまま。",
   "mutator.big-head.bosses.label": "ボス",
@@ -387,15 +387,15 @@
   },
   "@mutator.big-head.sidekicks.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "23307c10f9ecfa60d9f84cfeda23d7a9c5675b9117bae7f870f6fd0c57ba04e2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.sidekicks.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5cac48523f5e9e5600818ef9abb07ca1cacf5aeb8ce5c6c8a50e61887b0e338",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -809,7 +809,7 @@
   "story.scene.s3k_encore_intro.l.4": "A caixa pequena também é minha. Aceito o entusiasmo de vocês por ela.",
   "story.scene.s3k_encore_intro.l.5": "Ótimo. Você pode carregar.",
   "story.scene.s3k_outro.title": "A música ganha bis",
-  "story.scene.s3k_outro.p.sonic": "Na próxima visita, perguntamos onde vai o palco antes de empurrá-lo para dentro.",
+  "story.scene.s3k_outro.p.sonic": "Na próxima visita, vamos perguntar onde vai o palco antes de empurrá-lo para dentro.",
   "story.scene.s3k_outro.p.robotnik": "A ovação foi pelo concerto. Minha tomada de poder fracassada não receberá bis.",
   "story.scene.s3k_outro.p.tails": "Mantive a resposta quieta na partitura. Não precisamos preencher cada espaço.",
   "story.scene.s3k_outro.p.silver_sonic": "Silver Sonic faz reverência à plateia, depois se vira e faz a mesma reverência cuidadosa à banda.",
@@ -6452,8 +6452,8 @@
   },
   "@story.scene.s3k_outro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9dcd62c5a09cfda56cd2a3671fc3db2c0f543785b44155d2dbbeb45990008a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

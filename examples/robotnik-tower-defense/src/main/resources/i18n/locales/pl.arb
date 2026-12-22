@@ -65,7 +65,7 @@
   "wave.7.tip": "SABOTAŻYŚCI ZACINAJĄ MASZYNY PO DRODZE.",
   "wave.8.tip": "LOTNICY: GÓRNE STANOWISKA + P-LOT.",
   "wave.9.tip": "TARCZOWNICY: KOLCE + MOŹDZIERZE.",
-  "wave.10.tip": "ŁĄCZ WIEŻYCZKI. PILNUJ OBU TRAS.",
+  "wave.10.tip": "STAWIAJ RÓŻNE WIEŻYCZKI. PILNUJ OBU TRAS.",
   "wave.11.tip": "ŁĄCZ WIEŻYCZKI. PILNUJ OBU TRAS.",
   "wave.12.tip": "ŁĄCZ WIEŻYCZKI. PILNUJ OBU TRAS.",
   "wave.13.tip": "ŁĄCZ WIEŻYCZKI. PILNUJ OBU TRAS.",
@@ -560,8 +560,8 @@
   },
   "@wave.10.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74a876f8262a6bda0fc3a504aa4864f184dcc0031651afc85f051e5686b55cf7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

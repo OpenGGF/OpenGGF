@@ -299,7 +299,7 @@
   "move.robotnik.dair": "BOMBENABWURF",
   "move.robotnik.bomb": "EGG-BOMBE",
   "move.robotnik.missile": "EGG-RAKETE",
-  "move.robotnik.thrusters": "ÜBERDRUCKDÜSEN",
+  "move.robotnik.thrusters": "OVERDRIVE-DÜSEN",
   "move.robotnik.mine": "STACHELMINE",
   "move.robotnik.grab": "KLAUENGRIFF",
   "move.mecha.jab": "KLAUENJAB",
@@ -2401,8 +2401,8 @@
   },
   "@move.robotnik.thrusters": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4ba0200fd6edc676e4fccd6ddf8c5f8afebc9581108ed9c22bac61de603257b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

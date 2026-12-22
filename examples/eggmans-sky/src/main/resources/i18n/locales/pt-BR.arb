@@ -1917,11 +1917,11 @@
       "reviewed": false
     }
   },
-  "tech.cargo.info": "+4 espaços de inventário",
+  "tech.cargo.info": "+4 slots de inventário",
   "@tech.cargo.info": {
     "x-openggf": {
       "sourceHash": "061f7d0464c25790f1ec80e6dab4ed1030d4dc0b81023ef9278093bd722ee3f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2581,11 +2581,11 @@
       "reviewed": false
     }
   },
-  "surface.capsule.expanded.sub": "Carga do Egg Mobile: {slots} espaços",
+  "surface.capsule.expanded.sub": "Carga do Egg Mobile: {slots} slots",
   "@surface.capsule.expanded.sub": {
     "x-openggf": {
       "sourceHash": "15a9b26ea6eff58ef71ddbff6d1c6992cd4027e92032871123e54e5fdda0bdab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3261,11 +3261,11 @@
       "reviewed": false
     }
   },
-  "menu.cargo.help": "Minere, colha e saqueie para encher a carga. Cápsulas e estações dão mais espaços.",
+  "menu.cargo.help": "Minere, colha e saqueie para encher a carga. Cápsulas e estações dão mais slots.",
   "@menu.cargo.help": {
     "x-openggf": {
       "sourceHash": "1346b9ededf508682d89471bbed4ae34d52f1373dedca8c0b9676acd928e9ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

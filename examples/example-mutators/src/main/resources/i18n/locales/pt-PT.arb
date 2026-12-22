@@ -6,59 +6,59 @@
     "en"
   ],
   "mod.name": "Laboratório de Mutadores",
-  "mod.description": "O catálogo original do Laboratório de Mutadores para Sonic 1, Sonic 2 e Sonic 3 & Knuckles, com ciclo de vida por opção, título/arte/som nativos da ROM, pausa/reinício e retrocesso.",
+  "mod.description": "O catálogo original do Laboratório de Mutadores para Sonic 1, Sonic 2 e Sonic 3 & Knuckles, com definições comuns de ciclo de vida por opção, título/arte/som nativos da ROM, pausa/retoma/reinício e rebobinagem da sessão.",
   "lab.patch.display_name": "Laboratório de Mutadores / {game}",
   "lab.screen.title": "LABORATÓRIO DE MUTADORES",
   "lab.start_zone": "Iniciar {zone}",
   "lab.location.named": "{game} / {zone} {act}",
   "lab.location.zone": "{game} / Zona {zone} {act}",
-  "lab.unavailable.no_bonus_stages": "{game} não tem níveis bónus. Esta opção aplica-se a Sonic 3 & Knuckles.",
+  "lab.unavailable.no_bonus_stages": "{game} não tem fases de bónus. Esta opção aplica-se a Sonic 3 & Knuckles.",
   "lab.unavailable.beta_flight": "Voo Beta é para Knuckles em Sonic 3 & Knuckles.",
   "lab.unavailable.unknown_monitor": "Tipo de monitor nativo desconhecido.",
   "lab.unavailable.monitor_not_present": "Este tipo de monitor não existe em {game}.",
   "mutator.gravity.title": "Gravidade",
-  "mutator.gravity.description": "Ajusta a aceleração de queda em terra de Sonic. Saltos, água, dano e scripts seguem nativos.",
+  "mutator.gravity.description": "Ajusta a aceleração de queda do Sonic fora de água. Saltos, água, dano e movimentos programados mantêm-se nativos.",
   "mutator.gravity.percent.label": "Aceleração de queda",
-  "mutator.gravity.percent.help": "25 a 200 por cento da queda nativa (marca dourada: 100). O impulso do salto segue nativo.",
+  "mutator.gravity.percent.help": "25 a 200 por cento da aceleração de queda nativa (marca dourada: 100). O impulso do salto mantém-se nativo.",
   "mutator.ringfall.title": "Manipulador de anéis",
   "mutator.ringfall.description": "Escolhe quantos anéis recuperáveis caem ao sofrer dano. Continuas a perder todo o inventário.",
-  "mutator.ringfall.percent.label": "Anéis derrubados",
+  "mutator.ringfall.percent.label": "Anéis largados",
   "mutator.ringfall.percent.help": "Percentagem da dispersão nativa (máx. 32), ou de todos com Largar todo o inventário.",
   "mutator.ringfall.full.label": "Largar todo o inventário",
-  "mutator.ringfall.full.help": "Remove o limite nativo de 32 anéis: cada anel carregado pode quicar e ser recuperado.",
+  "mutator.ringfall.full.help": "Remove o limite nativo de 32 anéis: cada anel que tinhas pode ressaltar e ser recuperado.",
   "mutator.ringfall.capped.label": "Usar limite rígido",
   "mutator.ringfall.capped.help": "Limita os anéis recuperáveis mesmo quando a percentagem geraria mais.",
-  "mutator.ringfall.cap.label": "Máximo derrubado",
-  "mutator.ringfall.cap.help": "Usado apenas com o limite rígido ligado. Aplica-se a cada nova queda.",
+  "mutator.ringfall.cap.label": "Máximo largado",
+  "mutator.ringfall.cap.help": "Usado apenas com o limite rígido ligado. Aplica-se a cada nova perda de anéis.",
   "mutator.big-head.title": "Modo Cabeçudo",
-  "mutator.big-head.description": "Aumenta as cabeças escolhidas; corpo e hitbox seguem nativos. Combine alvos livremente.",
+  "mutator.big-head.description": "Aumenta as cabeças escolhidas; corpo e hitbox mantêm-se nativos. Combina os alvos livremente.",
   "mutator.big-head.percent.label": "Tamanho da cabeça",
-  "mutator.big-head.percent.help": "100 a 200 por cento sobre o pescoço. Com Escalar com anéis, é o tamanho com 100 anéis.",
-  "mutator.big-head.rings.label": "Escalar com anéis",
-  "mutator.big-head.rings.help": "Tamanho normal com 0 anéis, crescendo até Tamanho da cabeça com 100. Perder anéis encolhe.",
+  "mutator.big-head.percent.help": "100 a 200 por cento, a partir do pescoço. Com Crescer com anéis, é o tamanho com 100 anéis.",
+  "mutator.big-head.rings.label": "Crescer com anéis",
+  "mutator.big-head.rings.help": "Tamanho normal com 0 anéis, a crescer até ao Tamanho da cabeça com 100. Perder anéis encolhe-a.",
   "mutator.big-head.player.label": "Jogador",
-  "mutator.big-head.player.help": "Afeta o personagem controlado. Furtividade também oculta a cabeça.",
-  "mutator.big-head.sidekicks.label": "Aliados",
-  "mutator.big-head.sidekicks.help": "Afeta os companheiros de equipe, independente do jogador.",
+  "mutator.big-head.player.help": "Afeta a personagem que controlas. A Furtividade também oculta a cabeça.",
+  "mutator.big-head.sidekicks.label": "Acompanhantes",
+  "mutator.big-head.sidekicks.help": "Afeta os companheiros de equipa, independentemente do jogador.",
   "mutator.big-head.badniks.label": "Badniks",
-  "mutator.big-head.badniks.help": "Afeta cabeças de inimigos robôs; projéteis e colisão seguem nativos.",
+  "mutator.big-head.badniks.help": "Afeta as cabeças dos inimigos robôs; projéteis e colisão mantêm-se nativos.",
   "mutator.big-head.bosses.label": "Chefes",
-  "mutator.big-head.bosses.help": "Afeta cabeças de chefes; veículos, armas e colisão seguem nativos.",
+  "mutator.big-head.bosses.help": "Afeta as cabeças dos chefes; veículos, armas e colisão mantêm-se nativos.",
   "mutator.stealth.title": "Furtividade",
-  "mutator.stealth.description": "Oculta o sprite do jogador; efeitos ligados ficam à parte. Danos, HUD e som permanecem.",
+  "mutator.stealth.description": "Oculta o sprite do jogador; os efeitos associados são uma opção à parte. Danos, HUD e som permanecem.",
   "mutator.stealth.target.label": "Alvo",
-  "mutator.stealth.target.help": "Oculta o líder ou todos os membros nativos compatíveis da equipe.",
+  "mutator.stealth.target.help": "Oculta o líder ou todos os membros nativos compatíveis da equipa.",
   "mutator.stealth.target.choice.leader": "Líder",
-  "mutator.stealth.target.choice.all_team": "Toda a equipe",
-  "mutator.stealth.effects.label": "Ocultar efeitos ligados",
-  "mutator.stealth.effects.help": "Oculta também escudo, poeira de spindash e estrelas de invencibilidade; derrapagens ficam.",
+  "mutator.stealth.target.choice.all_team": "Toda a equipa",
+  "mutator.stealth.effects.label": "Ocultar efeitos associados",
+  "mutator.stealth.effects.help": "Oculta também o escudo, a poeira do Spin Dash e as estrelas de invencibilidade; a poeira das derrapagens fica.",
   "mutator.no-powerups.title": "Sem melhorias",
-  "mutator.no-powerups.description": "Remove os monitores marcados ao reiniciar por completo. Um em que você pisa fica até lá.",
+  "mutator.no-powerups.description": "Remove os monitores assinalados num reinício completo. Aquele em que estiveres fica até lá.",
   "mutator.no-powerups.life.label": "Vida extra",
   "mutator.no-powerups.life.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
   "mutator.no-powerups.rings.label": "Dez anéis",
   "mutator.no-powerups.rings.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
-  "mutator.no-powerups.speed_shoes.label": "Sapatilhas de velocidade",
+  "mutator.no-powerups.speed_shoes.label": "Sapatilhas velozes",
   "mutator.no-powerups.speed_shoes.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
   "mutator.no-powerups.invincibility.label": "Invencibilidade",
   "mutator.no-powerups.invincibility.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
@@ -68,13 +68,13 @@
   "mutator.no-powerups.fire_shield.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
   "mutator.no-powerups.lightning_shield.label": "Escudo elétrico",
   "mutator.no-powerups.lightning_shield.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
-  "mutator.no-powerups.bubble_shield.label": "Escudo bolha",
+  "mutator.no-powerups.bubble_shield.label": "Escudo de bolha",
   "mutator.no-powerups.bubble_shield.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
   "mutator.no-powerups.eggman.label": "Eggman",
   "mutator.no-powerups.eggman.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
-  "mutator.no-powerups.super.label": "Super monitor",
+  "mutator.no-powerups.super.label": "Monitor Super",
   "mutator.no-powerups.super.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
-  "mutator.no-powerups.static.label": "Monitor estático",
+  "mutator.no-powerups.static.label": "Monitor com estática",
   "mutator.no-powerups.static.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
   "mutator.no-powerups.s_monitor.label": "Monitor S",
   "mutator.no-powerups.s_monitor.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
@@ -87,73 +87,73 @@
   "mutator.no-powerups.broken_shell.label": "Carcaças partidas",
   "mutator.no-powerups.broken_shell.help": "Remove este tipo de monitor no próximo carregamento completo. Tipos não suportados ficam indisponíveis.",
   "mutator.no-checkpoints.title": "Sem checkpoints",
-  "mutator.no-checkpoints.description": "Morrer volta ao início do ato. Postes e retornos de fases especiais seguem funcionando.",
+  "mutator.no-checkpoints.description": "Morrer faz-te voltar ao início do ato. Os Starposts e as posições de regresso das fases especiais e de bónus continuam a funcionar.",
   "mutator.no-rings.title": "Sem anéis",
-  "mutator.no-rings.description": "Remove anéis do nível e recompensas ao recarregar. Quebra-cabeças mantêm seus anéis.",
+  "mutator.no-rings.description": "Remove os anéis do nível principal e as recompensas de anéis num carregamento completo. Os puzzles das fases mantêm os seus anéis.",
   "mutator.game-speed.title": "Velocidade do jogo",
-  "mutator.game-speed.description": "De um quarto até quatro vezes a velocidade. A física roda em passos nativos inteiros.",
+  "mutator.game-speed.description": "De um quarto até quatro vezes a velocidade. A física corre em passos nativos inteiros.",
   "mutator.game-speed.percent.label": "Velocidade",
-  "mutator.game-speed.percent.help": "25 a 400 por cento. Em câmera lenta, pulos aguardam um passo nativo.",
+  "mutator.game-speed.percent.help": "25 a 400 por cento. Em câmara lenta, os saltos aguardam um passo nativo.",
   "mutator.game-speed.audio.label": "Áudio segue velocidade",
   "mutator.game-speed.audio.help": "Altera velocidade e tom da música e sons. Desligado mantém o ritmo normal.",
-  "mutator.no-special-stages.title": "Sem níveis especiais",
-  "mutator.no-special-stages.description": "Impede novas entradas em níveis especiais ou santuário. Uma entrada já aceite termina normal.",
-  "mutator.no-bonus-stages.title": "Sem níveis bónus",
-  "mutator.no-bonus-stages.description": "Impede novas entradas em níveis bónus de Sonic 3 & Knuckles. Postes e especiais ficam separados.",
+  "mutator.no-special-stages.title": "Sem fases especiais",
+  "mutator.no-special-stages.description": "Impede novas entradas em fases especiais ou no santuário. Uma entrada já aceite termina normalmente.",
+  "mutator.no-bonus-stages.title": "Sem fases de bónus",
+  "mutator.no-bonus-stages.description": "Impede novas entradas em fases de bónus de Sonic 3 & Knuckles. Checkpoints e fases especiais são opções à parte.",
   "mutator.violent-explosions.title": "Explosões violentas",
-  "mutator.violent-explosions.description": "Derrotar badniks faz você quicar mais alto. Explosões, chefes e perigos seguem nativos.",
-  "mutator.violent-explosions.percent.label": "Ricochete de derrota",
-  "mutator.violent-explosions.percent.help": "150 a 300 por cento do ricochete vertical nativo. Velocidade horizontal segue nativa.",
+  "mutator.violent-explosions.description": "Derrotar badniks faz-te ressaltar mais alto. Explosões, chefes e outros perigos mantêm-se nativos.",
+  "mutator.violent-explosions.percent.label": "Ricochete ao derrotar",
+  "mutator.violent-explosions.percent.help": "150 a 300 por cento do ricochete vertical nativo. A velocidade horizontal mantém-se nativa.",
   "mutator.violent-explosions.cap.label": "Limite vertical",
-  "mutator.violent-explosions.cap.help": "Limita o ricochete vertical amplificado em pixels por tick nativo.",
+  "mutator.violent-explosions.cap.help": "Limita o ricochete vertical amplificado em píxeis por tick nativo.",
   "mutator.homing-attack.title": "Ataque teleguiado",
-  "mutator.homing-attack.description": "Salta de novo no ar para visar o chefe, badnik ou bloco próximo. Sem alvo: avanço aéreo.",
+  "mutator.homing-attack.description": "Salta de novo no ar para atingires o chefe, badnik ou objeto quebrável mais próximo. Sem alvo: avanço aéreo.",
   "mutator.homing-attack.mode.label": "Modo",
   "mutator.homing-attack.mode.help": "Teleguiado acerta como um salto. Instagib traz rasto de fogo, chefes num golpe e inimigos destruídos.",
   "mutator.homing-attack.mode.choice.homing": "Teleguiado",
   "mutator.homing-attack.mode.choice.instagib": "Instagib",
   "mutator.homing-attack.sonic.label": "Sonic",
-  "mutator.homing-attack.sonic.help": "Sonic pode usar ataque teleguiado quando lidera a equipe.",
+  "mutator.homing-attack.sonic.help": "O Sonic pode usar o ataque teleguiado quando lidera a equipa.",
   "mutator.homing-attack.tails.label": "Tails",
-  "mutator.homing-attack.tails.help": "Tails pode usar como líder; sem alvo ele continua voando.",
+  "mutator.homing-attack.tails.help": "O Tails pode usá-lo quando lidera; sem alvo, continua a voar.",
   "mutator.homing-attack.knuckles.label": "Knuckles",
-  "mutator.homing-attack.knuckles.help": "Knuckles pode usar como líder; sem alvo ele continua planando.",
+  "mutator.homing-attack.knuckles.help": "O Knuckles pode usá-lo quando lidera; sem alvo, continua a planar.",
   "mutator.beta-flight.title": "Voo Beta",
-  "mutator.beta-flight.description": "Knuckles voa como o objeto não usado do cartucho Sonic 3 CES (dez. 1993): pule para bater asas sem limite. Direcionar apenas o vira.",
+  "mutator.beta-flight.description": "O Knuckles voa como o objeto não utilizado do cartucho Sonic 3 da CES (dez. 1993): prime saltar para bater as asas, sem limite de tempo. A direção só o vira; mantém a velocidade de arranque.",
   "mutator.beta-flight.fixed-steering.label": "Direção corrigida",
-  "mutator.beta-flight.fixed-steering.help": "Esquerda e direita aceleram e travam no voo. Desligado mantém a direção original.",
+  "mutator.beta-flight.fixed-steering.help": "Esquerda e direita aceleram-no e travam-no em voo. Desligado mantém a direção do cartucho, que só o vira.",
   "mutator.beta-flight.super-jump.label": "Super salto",
   "mutator.beta-flight.super-jump.help": "Super e Hyper Knuckles saltam mais alto como no objeto CES. Desligado usa o salto de S&K.",
   "mutator.start-rings.title": "Começar com anéis",
-  "mutator.start-rings.description": "Comece cada ato e cada vida com anéis. Chegar a 100 ou 200 assim não dá vida extra.",
+  "mutator.start-rings.description": "Começa cada ato e cada vida com anéis. Chegar a 100 ou 200 assim não dá vida extra.",
   "mutator.start-rings.rings.label": "Anéis",
   "mutator.start-rings.rings.help": "Anéis adicionados no início de cada ato e vida.",
   "mutator.start-rings.delay.label": "Atraso",
-  "mutator.start-rings.delay.help": "Segundos de jogo antes de os anéis chegarem. 0 entrega na hora.",
+  "mutator.start-rings.delay.help": "Segundos de jogo antes de os anéis chegarem. Com 0, chegam de imediato.",
   "mutator.start-time.title": "Começar com tempo",
-  "mutator.start-time.description": "Comece cada ato com tempo já no relógio. Reiniciar em checkpoint mantém o tempo salvo.",
+  "mutator.start-time.description": "Começa cada ato com tempo já no relógio. Recomeçar num checkpoint mantém o tempo do checkpoint.",
   "mutator.start-time.seconds.label": "Tempo no relógio",
   "mutator.start-time.seconds.help": "Segundos no início do ato: 300 é 5:00, 570 é 9:30, 30 segundos antes de acabar o tempo.",
   "mutator.start-score.title": "Começar com pontos",
-  "mutator.start-score.description": "Comece um novo jogo com pontos já marcados. Aplica-se ao iniciar um novo jogo.",
+  "mutator.start-score.description": "Começa um novo jogo com pontos já marcados. Aplica-se ao iniciar um novo jogo.",
   "mutator.start-score.score.label": "Pontuação",
   "mutator.start-score.score.help": "Pontos no início de um novo jogo, em passos de 10.",
   "mutator.start-lives.title": "Começar com vidas",
-  "mutator.start-lives.description": "Comece um novo jogo com o número escolhido de vidas. Aplica-se ao iniciar um novo jogo.",
+  "mutator.start-lives.description": "Começa um novo jogo com o número escolhido de vidas. Aplica-se ao iniciar um novo jogo.",
   "mutator.start-lives.lives.label": "Vidas",
-  "mutator.start-lives.lives.help": "Vidas no início de um novo jogo, até o limite de 99.",
+  "mutator.start-lives.lives.help": "Vidas no início de um novo jogo, até ao limite de 99 do contador.",
   "mutator.hungry-for-rings.title": "Fome de anéis",
-  "mutator.hungry-for-rings.description": "Após uma carência perdes anéis com o tempo. Ficar baixo demais por muito tempo mata.",
+  "mutator.hungry-for-rings.description": "Após um período de carência, perdes anéis com o tempo. Se tiveres poucos anéis durante demasiado tempo, morres.",
   "mutator.hungry-for-rings.grace.label": "Tempo de carência",
-  "mutator.hungry-for-rings.grace.help": "Segundos de jogo em cada ato e vida antes de drenar anéis.",
+  "mutator.hungry-for-rings.grace.help": "Segundos de jogo no início de cada ato e vida antes de começares a perder anéis.",
   "mutator.hungry-for-rings.loss.label": "Anéis perdidos",
   "mutator.hungry-for-rings.loss.help": "Anéis retirados a cada etapa de drenagem.",
   "mutator.hungry-for-rings.period.label": "Drenar a cada",
   "mutator.hungry-for-rings.period.help": "Segundos entre cada drenagem.",
   "mutator.hungry-for-rings.threshold.label": "Fome ao atingir",
-  "mutator.hungry-for-rings.threshold.help": "Ter esta quantidade de anéis ou menos inicia a contagem vermelha.",
+  "mutator.hungry-for-rings.threshold.help": "Ter esta quantidade de anéis ou menos inicia a contagem decrescente vermelha.",
   "mutator.hungry-for-rings.starve.label": "Morrer após",
-  "mutator.hungry-for-rings.starve.help": "Segundos igual ou abaixo do limite antes de morrer.",
+  "mutator.hungry-for-rings.starve.help": "Segundos com esse número de anéis ou menos até morreres.",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -205,8 +205,8 @@
   },
   "@lab.unavailable.no_bonus_stages": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16c358ecd9ddc13c0fbe32b3c4bda577308c3ec8e41a0b2cda81e3d8a38ce99a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -240,8 +240,8 @@
   },
   "@mutator.gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "270910d17ccb6cd05e77a968e0d3ed2d663f76f17410758c8b2a5cd9eaf7aee7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -254,8 +254,8 @@
   },
   "@mutator.gravity.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b10cd58cc56a330829c9fc12f6ac5e72c71b477ff5056043c39bf37e379b74b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -275,8 +275,8 @@
   },
   "@mutator.ringfall.percent.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6210525d69ff8f3a6a2c5eaa6ed8347186f8e2c73348ac528753bcc57b60e829",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -296,8 +296,8 @@
   },
   "@mutator.ringfall.full.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fddffe8c4eea401b3d7b37dc60a626710d80dec687aa4171c0c120403c07d4b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -317,15 +317,15 @@
   },
   "@mutator.ringfall.cap.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1a1f49ba31c47458ebd9598d0810642731dae07fc00efb5f2baca6db66f3f126",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.ringfall.cap.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc48019d1760df8f14bbc26a66bbc76c4a6ce6c68a404d85c0cf3c4bad88faae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -338,8 +338,8 @@
   },
   "@mutator.big-head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7da03f7ccf84f007784c66316b8c5d4149cf088388e69a4b27365fcba0f9dfa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -352,22 +352,22 @@
   },
   "@mutator.big-head.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd1a13807d66cc1cc9d769af0c452c2aafc674007c930709c3171c82a002d978",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.rings.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9fe0e53c0c26c097988bf91ea99ea84759a78688f0f22448c4f5618e8007e605",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.rings.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eebb701d8b0a84f5460abe867335fbed9883d42219fb86897f886ff5c8bf316a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -380,22 +380,22 @@
   },
   "@mutator.big-head.player.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d690d728683ba372bf9315ca03142e89b87c1058915d8891c0b51d79c35ab2f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.sidekicks.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "23307c10f9ecfa60d9f84cfeda23d7a9c5675b9117bae7f870f6fd0c57ba04e2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.sidekicks.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5cac48523f5e9e5600818ef9abb07ca1cacf5aeb8ce5c6c8a50e61887b0e338",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -408,8 +408,8 @@
   },
   "@mutator.big-head.badniks.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "958a522b48548b251978e92de8a7c83fd075c8b23f7e63f6d0c4a8e969c24fc8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -422,8 +422,8 @@
   },
   "@mutator.big-head.bosses.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "68d44c0649520998c3b8b7ebbce0938799d4df0353d137b9943be5452c0e50cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -436,8 +436,8 @@
   },
   "@mutator.stealth.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1b7a4d1996283acc47d41348c882f7ce654abe257c69d5426f40edc7c6fbd29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -450,8 +450,8 @@
   },
   "@mutator.stealth.target.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efa45b6f6acec08c6d397820f77c38af6eee583255a0f4aa72a3cbea63ccc869",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -464,22 +464,22 @@
   },
   "@mutator.stealth.target.choice.all_team": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9da9d811e4c11639494346f9897dc17ed0c6bea987c3f4495810534bb8d6b6b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.stealth.effects.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b82e2d2eaf7e5a872793dd6f3ebf80e3c782f8ed03e7b97532c0fa789844cc3e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.stealth.effects.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7f1b1337add12ef582f8c69876e45f603760341c5da8ebefc298864532694933",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -492,8 +492,8 @@
   },
   "@mutator.no-powerups.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f488e26386397193f23941db1418c4fe090699d68d90a8998a5e292792db930a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -527,8 +527,8 @@
   },
   "@mutator.no-powerups.speed_shoes.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90ed77623645430fef88d05b8cb375a8b5a257563582a6d83898f992581e86fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -597,8 +597,8 @@
   },
   "@mutator.no-powerups.bubble_shield.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58294c137b8f1239a1e195b5e94e6f483dbc958a765f70be8ee7209f7e501d58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -625,8 +625,8 @@
   },
   "@mutator.no-powerups.super.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7046aeebd7cdf542da020ded108b22f8cbe260beadab5d4209c8b7c6b6220f6a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -639,8 +639,8 @@
   },
   "@mutator.no-powerups.static.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa69db6440ed163865bdac0f1e3d9ca51686577b33ff81e0375907f6cae10470",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -730,8 +730,8 @@
   },
   "@mutator.no-checkpoints.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "73ecbf24a9c8975aeb58caf9e50ca4e9a84ee3a9b97b64b6f9ed6755a612c227",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -744,8 +744,8 @@
   },
   "@mutator.no-rings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c0a2aae0864306befc5ee5697d599e861c87b52913b595c1972c378b7a670a21",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -758,8 +758,8 @@
   },
   "@mutator.game-speed.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ea8f44c743f7f8494654603017fd4435f1b09e12c2ddc112d01e1b85d313b3d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -772,8 +772,8 @@
   },
   "@mutator.game-speed.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "192a19c8c74b64841c6843045bfdb01ff89745fb64d0a7f6326356617ff3b049",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -793,29 +793,29 @@
   },
   "@mutator.no-special-stages.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79af6bf6978fe84ac81dff9bd8e693c1fa01a17c64f82cad3c61a3940418ade7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-special-stages.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4f55b24c66c22f5b6681d1f87e38e8c97c3309fef848f01a0a46f6ff677a8a23",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-bonus-stages.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8fed69182e5c237c3a951314537f6b0b4077c8311bed0300b3fa587a1144af9e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-bonus-stages.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bd5d083e0fab1d61e7025fdfbed91ee193110d27b9ed58aeea0ba51af89b8ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -828,22 +828,22 @@
   },
   "@mutator.violent-explosions.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "60a6519ab3d8186d985c922cddde4f31199f87b077f181616f6162dcf1954421",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.violent-explosions.percent.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "43aa7e0c8e6a590b6b5a180c596638378e2929cf197220daf4402ae413468906",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.violent-explosions.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "847dc0bbaaafde596f82d97d69274ca841f756e9bdad22bcb50bf0fdc50be0a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -856,8 +856,8 @@
   },
   "@mutator.violent-explosions.cap.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e4ef00bb44d526a0d046237a877d65454471d54b8fa916cb2dd43a4cabb0f4f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -870,8 +870,8 @@
   },
   "@mutator.homing-attack.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93ef5b509b3f94d9f00cdfb8c3f66c2289be65ec5b96bd865f6ee301aa214636",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -912,8 +912,8 @@
   },
   "@mutator.homing-attack.sonic.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e1924b1405645d72d21a6bcaa25162b217952016230e7ec2bd4e86efd347b48",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -926,8 +926,8 @@
   },
   "@mutator.homing-attack.tails.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7091805bd65378bf95d937572cfaf388a3357537a3efe28879c3b5a63fc83219",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -940,8 +940,8 @@
   },
   "@mutator.homing-attack.knuckles.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "382cef7c43dfb0924286978efa73d59e18c163a130cad4b3ee31a4de2e238e51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -954,8 +954,8 @@
   },
   "@mutator.beta-flight.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e3ba7743e8f108062d1c0aa9c947e80faa011c25274a147c01d3b8872167f70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -968,8 +968,8 @@
   },
   "@mutator.beta-flight.fixed-steering.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5cae2af6cbfdf94e930d0ccf2df2b062cf5d8863253bb6f4e531ac7e717508f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -996,8 +996,8 @@
   },
   "@mutator.start-rings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e8ae7e5f757332b7bd5123da4719ebd30e58544a197eb80df38ed053d82f6c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1024,8 +1024,8 @@
   },
   "@mutator.start-rings.delay.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae08ad21175f30f4bd5a4384f19789ab7608eab9cecb0509729dd24e8bd4f9a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1038,8 +1038,8 @@
   },
   "@mutator.start-time.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "389aafe208b32474de5eacc64b554a7352f1451e1ac91b20134624eee97a85f9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1066,8 +1066,8 @@
   },
   "@mutator.start-score.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b15fe0e48e9ec6213e566901cf40a7fe669d65b4d1f8924316094ebcf03cd43e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1094,8 +1094,8 @@
   },
   "@mutator.start-lives.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "772bc1c499e2537efd66260a13e25cbaa4a5bace896a2968d15f5e408f654bcb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1108,8 +1108,8 @@
   },
   "@mutator.start-lives.lives.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd619ed0878654e99832b708f327ca789bdf92eb18fdbf272a286495b20115d9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1122,8 +1122,8 @@
   },
   "@mutator.hungry-for-rings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ac10ca2ec0c0bd99a4140b9e1b802e5d93f34bcc10d463ab9368731912f8a17",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1136,8 +1136,8 @@
   },
   "@mutator.hungry-for-rings.grace.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8452a63e641e3ddcbf7ac513e37e6adceaee324fd9a8b39dfc5a1286bc239ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1178,8 +1178,8 @@
   },
   "@mutator.hungry-for-rings.threshold.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6be9f737bd705a34e8d27e673103df0548478395fb6ac9eaa53e0d8ad45f02fe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1192,8 +1192,8 @@
   },
   "@mutator.hungry-for-rings.starve.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7b3d4d2b5ea822cfd0f8e7554d0279888ea09e48b402c7dde41ca40f0cae78ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

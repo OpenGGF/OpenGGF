@@ -64,6 +64,17 @@ class CutsceneFlowTest {
     }
 
     @Test
+    void playersInOtherLanguagesGetTheTranslatedWrittenScene() throws Exception {
+        for (String scene : Cutscenes.scenes().keySet()) {
+            Harness h = new Harness();
+            h.language = "pt-BR";
+            h.game.playStory(scene, null, () -> { });
+            assertTrue(h.played.isEmpty(), scene + " would play in English");
+            assertInstanceOf(StoryScreen.class, h.game.screen(), scene);
+        }
+    }
+
+    @Test
     void cutscenesCannotOverlapOrEndUnrequested() throws Exception {
         Harness h = new Harness();
         assertThrows(IllegalStateException.class,
@@ -107,6 +118,7 @@ class CutsceneFlowTest {
         final Storage storage = new Storage();
         final List<Played> played = new ArrayList<>();
         final Game game;
+        String language = "en";
 
         Harness() throws Exception {
             SceneArt art = (SceneArt) Proxy.newProxyInstance(SceneArt.class.getClassLoader(),
@@ -118,7 +130,7 @@ class CutsceneFlowTest {
             ModMessages messages = new ModMessages() {
                 public String text(String id) { return id; }
                 public String text(String id, Map<String, ?> args) { return id; }
-                public String languageTag() { return "en"; }
+                public String languageTag() { return language; }
             };
             SceneContext context = (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(),
                     new Class<?>[] {SceneContext.class}, (proxy, method, args) -> switch (method.getName()) {

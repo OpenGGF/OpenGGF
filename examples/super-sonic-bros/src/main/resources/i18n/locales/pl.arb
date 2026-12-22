@@ -95,7 +95,7 @@
   "item.invincibility.name": "NIEZNISZCZALNOŚĆ",
   "item.speed_shoes.name": "SZYBKIE BUTY",
   "item.eggman.name": "EGGMAN",
-  "item.super_emerald.name": "SUPER EMERALD",
+  "item.super_emerald.name": "SUPER SZMARAGD",
   "item.super_ring.help": "LECZY 15%",
   "item.fire_shield.help": "BLOKUJE JEDEN CIOS, +15% SIŁY ATAKU",
   "item.bubble_shield.help": "BLOKUJE JEDEN CIOS, TRUDNIEJ WYRZUCIĆ",
@@ -299,7 +299,7 @@
   "move.robotnik.dair": "ZRZUT BOMBY",
   "move.robotnik.bomb": "EGG-BOMBA",
   "move.robotnik.missile": "EGG-RAKIETA",
-  "move.robotnik.thrusters": "SILNIKI NADBIEGU",
+  "move.robotnik.thrusters": "SILNIKI NA MAKSA",
   "move.robotnik.mine": "MINA KOLCZASTA",
   "move.robotnik.grab": "CHWYT SZPONEM",
   "move.mecha.jab": "SZPONOWY JAB",
@@ -973,8 +973,8 @@
   },
   "@item.super_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "87ee58f5a6732a2e8429c521f8a9c2325633f78a18e407c0a5690b7bb1fe56c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2401,8 +2401,8 @@
   },
   "@move.robotnik.thrusters": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4ba0200fd6edc676e4fccd6ddf8c5f8afebc9581108ed9c22bac61de603257b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

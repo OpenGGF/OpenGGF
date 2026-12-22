@@ -23,7 +23,7 @@
   "hint.back": "戻る",
   "ghost.last": "前回",
   "hud.timer_best": "{time}  ベスト {best}",
-  "save.preserved": "既存ベストを保持中（今回のみ有効）",
+  "save.preserved": "既存ベストを保持中 / 今回は保存なし",
   "save.retrying": "ベストを保存できません・再試行中",
   "@mod.name": {
     "x-openggf": {
@@ -153,8 +153,8 @@
   },
   "@save.preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cdc5faab38a1555156ba06b1fe65614ea5d066350a109abdd5deeba222f362a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

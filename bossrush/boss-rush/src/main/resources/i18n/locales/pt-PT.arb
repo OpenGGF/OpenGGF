@@ -61,7 +61,7 @@
   "results.col.split": "Parcial",
   "results.col.vs_best": "Vs. recorde",
   "results.row.total": "Total",
-  "results.stats.deaths_retries": "Mortes {deaths}  /  Tentativas {retries}",
+  "results.stats.deaths_retries": "Mortes {deaths}  /  Repetições {retries}",
   "results.stats.rings_shield_yes": "Anéis {rings}  /  Escudo sim",
   "results.stats.rings_shield_no": "Anéis {rings}  /  Escudo não",
   "results.save_failed": "Falha ao guardar recorde",
@@ -477,8 +477,8 @@
   },
   "@results.stats.deaths_retries": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "67786e0908021088c555fbecde0785ed8490050177a63e051eb693d293e2da77",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

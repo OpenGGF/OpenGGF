@@ -6,29 +6,29 @@
     "en"
   ],
   "mod.name": "Flappy Tails",
-  "mod.description": "Tails آپ کے ROM کی اصل اڑان فزکس کے ساتھ Sonic 3 & Knuckles کے پانچ زونز میں اڑتا ہے: ہر ایکٹ کی زمین سے تراشے گئے ستون، ٹائٹل کارڈز، بیڈنکس، تمغے اور ریکارڈز۔ سب کچھ آپ کے اپنے ROM سے آتا ہے۔",
+  "mod.description": "Tails آپ کی ROM کی اصل اڑان فزکس کے ساتھ Sonic 3 & Knuckles کے پانچ زونز میں اڑتا ہے: ہر ایکٹ کی زمین سے تراشے گئے ستون، ٹائٹل کارڈز، بیڈنکس، تمغے اور ریکارڈز۔ سب کچھ آپ کی اپنی ROM سے آتا ہے۔",
   "mode.classic.label": "کلاسک",
   "mode.classic.blurb": "ایک ٹکر اور کھیل ختم",
   "mode.sonic.label": "Sonic اصول",
-  "mode.sonic.blurb": "انگوٹھیاں بچاتی ہیں۔ اڑان تھکاتی ہے",
+  "mode.sonic.blurb": "رِنگز بچاتے ہیں۔ اڑان تھکاتی ہے",
   "medal.bronze": "کانسی",
   "medal.silver": "چاندی",
   "medal.gold": "سونا",
   "medal.platinum": "پلاٹینم",
   "medal.super": "سپر",
   "medal.none": "کوئی تمغہ نہیں",
-  "toast.ring.bronze": "کانسی کی انگوٹھی!",
-  "toast.ring.silver": "چاندی کی انگوٹھی!",
-  "toast.ring.gold": "سونے کی انگوٹھی!",
-  "toast.ring.platinum": "پلاٹینم انگوٹھی!",
-  "toast.ring.super": "سپر انگوٹھی!",
+  "toast.ring.bronze": "کانسی کا رِنگ!",
+  "toast.ring.silver": "چاندی کا رِنگ!",
+  "toast.ring.gold": "سونے کا رِنگ!",
+  "toast.ring.platinum": "پلاٹینم کا رِنگ!",
+  "toast.ring.super": "سپر رِنگ!",
   "toast.gates": "{count} دروازے",
   "popup.ouch": "آہ!",
   "popup.whisker": "بال بال بچے!",
   "popup.close": "بہت قریب!",
   "banner.super_tails": "SUPER TAILS",
   "save.preserved": "موجودہ ریکارڈز محفوظ ہیں",
-  "save.preserved_visit": "ریکارڈز محفوظ / صرف اس سیشن کے لیے",
+  "save.preserved_visit": "موجودہ ریکارڈز برقرار / نئے صرف اس سیشن تک",
   "save.retrying": "ریکارڈز محفوظ نہیں ہوئے - دوبارہ کوشش",
   "pause.heading": "وقفہ",
   "pause.controls": "START: جاری رکھیں    B: عنوان پر واپس",
@@ -50,7 +50,7 @@
   "results.game_over": "کھیل ختم",
   "results.score": "اسکور",
   "results.best": "بہترین",
-  "results.rings": "انگوٹھیاں {count}",
+  "results.rings": "رِنگز {count}",
   "results.fell_in": "{zone} میں گرے",
   "results.hit.ground": "زمین سے ٹکرائے",
   "results.hit.pillar": "ستون سے ٹکرائے",
@@ -61,8 +61,8 @@
   "records.heading": "ریکارڈز",
   "records.best_medal": "بہترین {score}   {medal}",
   "records.furthest": "سب سے دور  {zone}",
-  "records.totals": "اڑانیں {flights}   دروازے {gates}   انگوٹھیاں {rings}",
-  "records.medals_note": "تمغے: ہر دس دروازوں پر ایک انگوٹھی، پچاس پر سپر",
+  "records.totals": "اڑانیں {flights}   دروازے {gates}   رِنگز {rings}",
+  "records.medals_note": "تمغے: ہر دس دروازوں پر ایک رِنگ، پچاس پر سپر",
   "records.back": "B: واپس",
   "@mod.name": {
     "x-openggf": {
@@ -73,8 +73,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "125b971979a2a4e338a3ffb22cfd11fd142c37bdd39f980ecba3f7901e320627",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -101,8 +101,8 @@
   },
   "@mode.sonic.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a00a50e0a0451ed490f14428e73f40e4cdf516a1078a37d6b02c0c67dd86d94d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -150,36 +150,36 @@
   },
   "@toast.ring.bronze": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "217970cf35bc8d75beabd80b943c2e5f6a8402cebac31eca7b7f562ac75ccedb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.ring.silver": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6975a482e8039b41eafaec8f9586e448da9cdb692c120cf090109fb3950064d0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.ring.gold": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b66dd84c04e03e3e504194599cfa9d5ce7cbea7d98307d5800ba081636c3740",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.ring.platinum": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f4997df16655fc2ff2865c768713c34f866b42dd2085c411fb8fc9fec637055",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.ring.super": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01b06d7eb21abb2eac9e7d3f4fe7e48b7255a21e5bd2958d5c86787f4a6e45b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -227,8 +227,8 @@
   },
   "@save.preserved_visit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d46c5a5289c568ea1b51de03d459b114dd0083c12e8531219d9b6640af675d67",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -381,8 +381,8 @@
   },
   "@results.rings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d6d96beca0fb1195084c6624e6c09991db501b54131de8fad3b3d04cb625873c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -458,15 +458,15 @@
   },
   "@records.totals": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "37b20d7d4eda08a51ed81d7ca7bb8fe6d508efbe40f0a0cc64e935ca121d9a43",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@records.medals_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28a63a0a45433fab8409e4e046aaec1c43c0f2261e5cb7b3aa0210f3edfc32bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

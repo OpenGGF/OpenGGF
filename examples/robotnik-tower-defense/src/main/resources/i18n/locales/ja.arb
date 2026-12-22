@@ -106,7 +106,7 @@
   "msg.repair_rules": "修理：準備中かつ損傷時のみ（$25）。",
   "msg.bomb_fired": "緊急爆弾を投下！",
   "msg.bomb_rules": "爆弾：ウェーブ中かつ装填完了時に使用可。",
-  "save.preserved_visit": "既存の記録を保持中 / 今回のみ有効",
+  "save.preserved_visit": "既存の記録を保持中 / 今回は保存なし",
   "save.retrying": "記録を保存できません・再試行中",
   "help.rules.heading": "悪の基地を防衛せよ",
   "help.machines.heading": "防衛兵器カタログ",
@@ -847,8 +847,8 @@
   },
   "@save.preserved_visit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "10261c43bd0a5d9dba528bc143098463ab35763ba40448834bd699d9fba9ed63",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

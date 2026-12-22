@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "Um JRPG narrativo totalmente por turnos através de três ilhas. Explora South Island, West Side Island e Angel Island em áreas e masmorras construídas a partir das ROMs, recruta Tails e Knuckles, combina técnicas duplas e triplas, reúne as Chaos Emeralds e trava o Motor de Convergência do Dr. Eggman a bordo do Death Egg. Usa arte e música das tuas ROMs de Sonic 1, Sonic 2 e Sonic 3 & Knuckles; requer Sonic 3 & Knuckles e os capítulos sem ROM são ignorados.",
+  "mod.description": "Um JRPG narrativo totalmente por turnos através de três ilhas. Explora South Island, West Side Island e Angel Island em áreas e masmorras construídas a partir das ROMs, recruta Tails e Knuckles, combina técnicas duplas e triplas, reúne as Esmeraldas do Caos e detém o Motor de Convergência do Dr. Eggman a bordo do Death Egg. Usa arte e música das tuas ROMs de Sonic 1, Sonic 2 e Sonic 3 & Knuckles; requer Sonic 3 & Knuckles e os capítulos sem ROM são ignorados.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "ae3b54015a588d6c6ed8a7063539ce876384e4cf7de5ca31df4c73692abf8834",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -485,11 +485,11 @@
       "reviewed": false
     }
   },
-  "skill.homing_attack.desc": "Ressalta de inimigo em inimigo, acertando todos.",
+  "skill.homing_attack.desc": "Ressalta de inimigo em inimigo, atingindo todos.",
   "@skill.homing_attack.desc": {
     "x-openggf": {
       "sourceHash": "78b974a6c042d1b165200be62ed3661975ad54c4a4a3f69a20ea551f7201e398",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -661,11 +661,11 @@
       "reviewed": false
     }
   },
-  "skill.glide_smash.desc": "Plana rente ao campo acertando todos os inimigos.",
+  "skill.glide_smash.desc": "Plana rente ao campo atingindo todos os inimigos.",
   "@skill.glide_smash.desc": {
     "x-openggf": {
       "sourceHash": "0b59e99a4b4c6099d7b5722aa2c0d9e1598cfdd74fcb2f063c9ea216faa359d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -989,11 +989,11 @@
       "reviewed": false
     }
   },
-  "gear.spiked_bracers.name": "Braçadeiras com Espigões",
+  "gear.spiked_bracers.name": "Pulseiras com Picos",
   "@gear.spiked_bracers.name": {
     "x-openggf": {
       "sourceHash": "c4d1aa6f6fb42ed7e4125a8c4449e9fe5a97ab117337ebc6e9e522490eac0e8f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1077,11 +1077,11 @@
       "reviewed": false
     }
   },
-  "gear.aqua_charm.desc": "Ataques encharcam com Água. DEF +3. Imune a encharcado.",
+  "gear.aqua_charm.desc": "Ataques encharcam com Água. DEF +3. Não pode ficar encharcado.",
   "@gear.aqua_charm.desc": {
     "x-openggf": {
       "sourceHash": "fab5a2c06ec28c75776435525182b3443f0f2dd4d8f423a72ee1b40db6b5d927",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1341,11 +1341,11 @@
       "reviewed": false
     }
   },
-  "enemy.attack.yadrin": "{enemy} investe os seus espigões contra {target}!",
+  "enemy.attack.yadrin": "{enemy} investe contra {target} com os espigões!",
   "@enemy.attack.yadrin": {
     "x-openggf": {
       "sourceHash": "e10681c37b5cfc8e77ebdbab58eb56755f86b578dd7d5db23575f615f8cf622f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1541,11 +1541,11 @@
       "reviewed": false
     }
   },
-  "enemy.attack.pointdexter": "{enemy} incha os seus espigões contra {target}!",
+  "enemy.attack.pointdexter": "{enemy} eriça os espigões contra {target}!",
   "@enemy.attack.pointdexter": {
     "x-openggf": {
       "sourceHash": "5bfdb48104dec9f945c96670a38398d67e801a139a69b0871e2617ce1c2eb626",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1621,19 +1621,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.bomb_king": "{enemy} faz explodir {target}!",
+  "enemy.attack.bomb_king": "{enemy} atinge {target} com uma explosão!",
   "@enemy.attack.bomb_king": {
     "x-openggf": {
       "sourceHash": "133743647f8cd12c70488c912a3a108dec36a744c59a5f63cddbe3cd80df6209",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.bomb_king": "{enemy} faz explodir todo o grupo!",
+  "enemy.sweep.bomb_king": "{enemy} atinge todo o grupo com uma explosão!",
   "@enemy.sweep.bomb_king": {
     "x-openggf": {
       "sourceHash": "136c0fbffa20afc3bb52b07b8b234e40b5724158db7226d32222766b82b7687d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1941,11 +1941,11 @@
       "reviewed": false
     }
   },
-  "battle.hero.super": "As Chaos Emeralds respondem! Sonic transforma-se em Super Sonic!",
+  "battle.hero.super": "As Esmeraldas do Caos respondem! Sonic transforma-se em Super Sonic!",
   "@battle.hero.super": {
     "x-openggf": {
       "sourceHash": "2046876bcc1173c9af79346b8f99017b2ee12c9a38b747f3ab39b3743b8b4bac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2069,11 +2069,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.seize": "{enemy} agarra {target}! Bate com força para o largar!",
+  "battle.enemy.seize": "{enemy} agarra {target}! Bate-lhe com força para que o solte!",
   "@battle.enemy.seize": {
     "x-openggf": {
       "sourceHash": "3fc028097dd2273c355e35cb70f529dd9a5696c07880036bba84f4e436304fa2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2165,11 +2165,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.empower.mecha": "Mecha Sonic drena o poder da Master Emerald e torna-se dourado! Move-se duas vezes mais depressa!",
+  "battle.enemy.empower.mecha": "Mecha Sonic drena o poder da Esmeralda Mestre e torna-se dourado! Move-se duas vezes mais depressa!",
   "@battle.enemy.empower.mecha": {
     "x-openggf": {
       "sourceHash": "b3cbb379a933e04c706c0417b412bb7fcd4230b605f877840bea7df1f518b8f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2181,11 +2181,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.squeeze": "{enemy} espreme {target}!",
+  "battle.enemy.squeeze": "{enemy} aperta {target}!",
   "@battle.enemy.squeeze": {
     "x-openggf": {
       "sourceHash": "803c400f8faf9b55fef579dc0d176a39d578284f98e028af38f711a6d3449726",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2333,11 +2333,11 @@
       "reviewed": false
     }
   },
-  "battle.inflict.fire": "{target} pega fogo!",
+  "battle.inflict.fire": "{target} começa a arder!",
   "@battle.inflict.fire": {
     "x-openggf": {
       "sourceHash": "49ba550ceca0cc9ed9c38061afc3732515fd2dd048e5f229621c41d2e7ad4c8d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,11 +2933,11 @@
       "reviewed": false
     }
   },
-  "spot.badnik_patrol": "Patrulha Badnik",
+  "spot.badnik_patrol": "Patrulha de badniks",
   "@spot.badnik_patrol": {
     "x-openggf": {
       "sourceHash": "61bf335b339778509f6bc59b40d309d578c1d1dda31dc595b13c5e4d0263072b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3125,11 +3125,11 @@
       "reviewed": false
     }
   },
-  "field.mark.set": "Definido",
+  "field.mark.set": "Pronto",
   "@field.mark.set": {
     "x-openggf": {
       "sourceHash": "79122621caf436076e747252dc007495180c2281a1ec603e43988364ffd246bd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3525,11 +3525,11 @@
       "reviewed": false
     }
   },
-  "puzzle.rotate.solved": "{label} roda com um clique para {direction}. Todos os mostradores alinham-se e o selo cede. A passagem está agora aberta.",
+  "puzzle.rotate.solved": "{label} roda com um clique para {direction}. Todos os mostradores se alinham e o selo cede. A passagem está agora aberta.",
   "@puzzle.rotate.solved": {
     "x-openggf": {
       "sourceHash": "3debb35f36807d6fc3fc6eac58c846fd512c68417934eea8da0c9cbf934f6fd7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3589,19 +3589,19 @@
       "reviewed": false
     }
   },
-  "puzzle.inst.rotate": "{clue} Cada volta move um mostrador um quarto no sentido horário: norte, este, sul, oeste. Todos começam virados a norte.",
+  "puzzle.inst.rotate": "{clue} Cada ação roda um mostrador um quarto de volta no sentido horário: norte, este, sul, oeste. Todos começam virados a norte.",
   "@puzzle.inst.rotate": {
     "x-openggf": {
       "sourceHash": "016066d4eb3fb5f4d0036191c6e0a83d71ae776ba95b093256e08e70da95accc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.inst.circuit": "{clue} Todas as três lâmpadas devem brilhar em conjunto. {a} inverte um e dois; {b} dois e três; {c} apenas três. Cada controlo é reversível.",
+  "puzzle.inst.circuit": "{clue} Todas as três lâmpadas devem brilhar em conjunto. {a} inverte as lâmpadas um e dois; {b} a dois e a três; {c} apenas a três. Cada controlo é reversível.",
   "@puzzle.inst.circuit": {
     "x-openggf": {
       "sourceHash": "0330614dfdfd039b89320a2e601d38b7691fb7184ed97de6b0ca056d1d96da31",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3733,11 +3733,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.clue": "A ponte da mina desabou. Enrola os três guinchos de suporte nos poços laterais.",
+  "puzzle.ext.mcz.clue": "A ponte da mina desabou. Aciona os três guinchos de suporte nos poços laterais.",
   "@puzzle.ext.mcz.clue": {
     "x-openggf": {
       "sourceHash": "09bc391cb72430894dec39c7484c7bf1919ebbb75b2b49884725cd2ae6eb557f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3749,11 +3749,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.label.1": "Guincho profundo",
+  "puzzle.ext.mcz.label.1": "Guincho do fundo",
   "@puzzle.ext.mcz.label.1": {
     "x-openggf": {
       "sourceHash": "e3ed99921a0ca84a3e50b5cb00ee5f1370f369a18b0622095f971025c4137d0c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4061,19 +4061,19 @@
       "reviewed": false
     }
   },
-  "puzzle.int.mcz.label.2": "Braseiro profundo",
+  "puzzle.int.mcz.label.2": "Braseiro do fundo",
   "@puzzle.int.mcz.label.2": {
     "x-openggf": {
       "sourceHash": "a85ba17e0ffdf92ad178aa3508475cb91a5ce079c64975e4800f650e2b665207",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.aiz.clue": "Três selos memoriais emudeceram. Visita os nichos ancestrais e renova os seus votos.",
+  "puzzle.int.aiz.clue": "Três selos memoriais emudeceram. Visita as alcovas dos antepassados e renova os seus votos.",
   "@puzzle.int.aiz.clue": {
     "x-openggf": {
       "sourceHash": "9551bc8ed0b9e6ffd7d6e70d7696e9bb5682d275b0588b5694ab62ed5750767c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4429,11 +4429,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.next_xp": "Seg. {xp}",
+  "menu.stat.next_xp": "Próx. {xp}",
   "@menu.stat.next_xp": {
     "x-openggf": {
       "sourceHash": "df23a1058e762c5f2c6788d5d1e1ee26769af2f9127720916830eca60da1b8e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4749,11 +4749,11 @@
       "reviewed": false
     }
   },
-  "story.prologue.0": "As máquinas de Eggman bloquearam a estrada para a cidade. Não conseguimos passar ninguém.",
+  "story.prologue.0": "As máquinas de Eggman bloquearam a estrada para a cidade. Não conseguimos fazer passar ninguém.",
   "@story.prologue.0": {
     "x-openggf": {
       "sourceHash": "48964c507964a6e3cab434b0b1e2b514a58e115f80aac7485a33e51b21a0240b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4917,11 +4917,11 @@
       "reviewed": false
     }
   },
-  "story.slz_enter.2": "Os robôs de Eggman levaram o equipamento do observatório. Puseram uma lente no relé e uma Chaos Emerald naquela Bomba.",
+  "story.slz_enter.2": "Os robôs de Eggman levaram o equipamento do observatório. Puseram uma lente no relé e uma Esmeralda do Caos naquela Bomba.",
   "@story.slz_enter.2": {
     "x-openggf": {
       "sourceHash": "a63992c4035dcca7573947791e86f14e3de9eebcbd135f4a17f500e0670b0ee6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5349,11 +5349,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_enter.2": "Tenham cuidado. Não há muito espaço para nos desviarmos.",
+  "story.mcz_enter.2": "Temos de ter cuidado. Não há muito espaço para nos desviarmos.",
   "@story.mcz_enter.2": {
     "x-openggf": {
       "sourceHash": "44a15829615b29960c58f7d5213ddbf7471ddab21692b049ce0de2b5d3d5273d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5525,11 +5525,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_boss.2": "O doutor disse que manteria a ilha estável até devolver a Master Emerald.",
+  "story.aiz_boss.2": "O doutor disse que manteria a ilha estável até devolver a Esmeralda Mestre.",
   "@story.aiz_boss.2": {
     "x-openggf": {
       "sourceHash": "d0840b7d632a513df8ec0129a8c9484938fe1b6a39ae9f4c2d4d8ba77ef113dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5573,11 +5573,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_clear.1": "Aqui. A estação dele registou a Master Emerald a bordo do Death Egg e depois ordenou extrair mais potência dela.",
+  "story.aiz_clear.1": "Aqui. A estação de abastecimento dele registou a Esmeralda Mestre a bordo do Death Egg. Depois ordenou extrair mais energia dela.",
   "@story.aiz_clear.1": {
     "x-openggf": {
       "sourceHash": "512fc9c46af1028f339ab138b7f8d40aea10aacffbc5500885896dff51091416",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5613,19 +5613,19 @@
       "reviewed": false
     }
   },
-  "story.aiz_clear.6": "Sim. E tira esta Chaos Emerald daqui. Já não precisaremos da barreira dele.",
+  "story.aiz_clear.6": "Sim. E retirar-lhe esta Esmeralda do Caos. Já não precisaremos da barreira dele.",
   "@story.aiz_clear.6": {
     "x-openggf": {
       "sourceHash": "6ec900934e68f7e3daf4d254be9d958a4a2bbd88045a67d86b234ee75623b246",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.aiz_clear.7": "Vou convosco. Preciso de recuperar a Master Emerald.",
+  "story.aiz_clear.7": "Vou convosco. Preciso de recuperar a Esmeralda Mestre.",
   "@story.aiz_clear.7": {
     "x-openggf": {
       "sourceHash": "000081d8b261ad47ba2ca93a2043cf0c0bac79dcd29d803def3a1133f16b8969",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5637,11 +5637,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_enter.0": "Estes canais correm sob a ilha. Os antigos descarregadores impedem as câmaras baixas de inundar.",
+  "story.hcz_enter.0": "Estes canais correm sob a ilha. Os antigos descarregadores impedem que as câmaras inferiores se inundem.",
   "@story.hcz_enter.0": {
     "x-openggf": {
       "sourceHash": "031227e5d993c9743f72bfb8f537140c09df3db66ba02b77d8a1151b62d6411d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5661,11 +5661,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_boss.0": "Disseste que estavas a reparar a Master Emerald.",
+  "story.hcz_boss.0": "Disseste que estavas a reparar a Esmeralda Mestre.",
   "@story.hcz_boss.0": {
     "x-openggf": {
       "sourceHash": "166ba9b37295da77a04369370b102c989d2790e5090e81e297d9a0fc1397ef1c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5837,11 +5837,11 @@
       "reviewed": false
     }
   },
-  "story.death_egg_arrive.1": "Logo precisamos de outra saída antes de o desligar.",
+  "story.death_egg_arrive.1": "Então precisamos de outra saída antes de o desligar.",
   "@story.death_egg_arrive.1": {
     "x-openggf": {
       "sourceHash": "2c835d8ca9d7a2f84533989498b5fdf3320fca2566e477f4b94d5dabbad8c4c7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5853,11 +5853,11 @@
       "reviewed": false
     }
   },
-  "story.death_egg_arrive.3": "Bem. Garantamos que todos conseguimos regressar a casa.",
+  "story.death_egg_arrive.3": "Ótimo. Vamos garantir que todos conseguimos regressar a casa.",
   "@story.death_egg_arrive.3": {
     "x-openggf": {
       "sourceHash": "3894dae44035900fb1bcdeed0fba6477c75ada94ee67a7b36da78741d3ba2799",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5885,11 +5885,11 @@
       "reviewed": false
     }
   },
-  "story.dez_enter.1": "E temos de reduzir a carga antes de eu retirar a Master Emerald.",
+  "story.dez_enter.1": "E temos de reduzir a carga antes de eu retirar a Esmeralda Mestre.",
   "@story.dez_enter.1": {
     "x-openggf": {
       "sourceHash": "1f02df628c5cfa2364246583ad9eafbb3d7f7e1930ce9170949bfa2f8c0539a9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5973,11 +5973,11 @@
       "reviewed": false
     }
   },
-  "story.dez_clear.0": "O núcleo parou. Vou retirar a Master Emerald.",
+  "story.dez_clear.0": "O núcleo parou. Vou retirar a Esmeralda Mestre.",
   "@story.dez_clear.0": {
     "x-openggf": {
       "sourceHash": "710593fda1a10868e61b992a55f0ec60303f032ad9cf99d5be30f387f0cfc621",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6029,11 +6029,11 @@
       "reviewed": false
     }
   },
-  "story.ending.2": "Bem. E a Master Emerald está segura. Vou precisar de ajuda para a devolver ao altar.",
+  "story.ending.2": "Bem. E a Esmeralda Mestre está segura. Vou precisar de ajuda para a devolver ao altar.",
   "@story.ending.2": {
     "x-openggf": {
       "sourceHash": "621d1db13a513b33a9f4b99028cb83e08f5a19823ac1e1eceb32425175fea3b2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6117,11 +6117,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_memory.1": "Espera lá fora. Estás ferida?",
+  "story.ghz_memory.1": "Está à espera lá fora. Estás ferida?",
   "@story.ghz_memory.1": {
     "x-openggf": {
       "sourceHash": "eb67842ed3049927ea171523c6d5e1b09a1d926f49f5fc4c7246a6d772a68ba3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6141,11 +6141,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_memory.4": "Um robô trouxe-a da máquina lá fora. Havia um encaixe vermelho onde servia.",
+  "story.ghz_memory.4": "Um robô trouxe-a da máquina lá fora. Há lá um encaixe vermelho onde ela servia.",
   "@story.ghz_memory.4": {
     "x-openggf": {
       "sourceHash": "fe41cd39367c52848fc95358e7ca38b8f703ceb2e8dded24936cbd3f1ecf4b9a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6205,11 +6205,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_signal.0": "A alavanca encaixa no soquete vermelho. Diz «Alimentação do escudo».",
+  "story.ghz_signal.0": "A alavanca entra no encaixe vermelho. Diz «Alimentação do escudo».",
   "@story.ghz_signal.0": {
     "x-openggf": {
       "sourceHash": "9f597df09180c62b48187c4cb61cf6af8818e82d4217f200657f5fb7296cee33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6373,19 +6373,19 @@
       "reviewed": false
     }
   },
-  "story.syz_memory.0": "Estes não são registos comuns. O mapa mostra todas as três ilhas movidas para a base de Eggman.",
+  "story.syz_memory.0": "Estes não são registos de carga comuns. O mapa mostra as três ilhas a serem deslocadas para a base de Eggman.",
   "@story.syz_memory.0": {
     "x-openggf": {
       "sourceHash": "95ef23bd77dcf1b02e575ae8ce08f97e568d74d7318d2b5e6eb5f2cd5a3a99ee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.syz_memory.1": "Há também uma ordem à parte para a Master Emerald: «Recolha autorizada pelo guardião da ilha.»",
+  "story.syz_memory.1": "Há também uma ordem à parte para a Esmeralda Mestre: «Recolha autorizada pelo guardião da ilha.»",
   "@story.syz_memory.1": {
     "x-openggf": {
       "sourceHash": "22ecdc75c470761cffe43b9ec807675d387188db7350dc3216d394578d8e61da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6701,11 +6701,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_memory.0": "O livro da mina inclui uma entrega ao Death Egg: «Master Emerald recebida de Angel Island.»",
+  "story.mcz_memory.0": "O livro da mina inclui uma entrega ao Death Egg: «Esmeralda Mestre recebida de Angel Island.»",
   "@story.mcz_memory.0": {
     "x-openggf": {
       "sourceHash": "957e8efb58de60016ee8e88dd1d34e0886d3b2f7e8ecc6e4abf681e3bb45aa06",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6765,11 +6765,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_camp.1": "Queres voltar um pouco?",
+  "story.mcz_camp.1": "Queres voltar para trás por um bocado?",
   "@story.mcz_camp.1": {
     "x-openggf": {
       "sourceHash": "039655ef0134f9bbd1cc90c3522128c64a6ccab13dcf0a363086b9fb78467878",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6821,11 +6821,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_memory.1": "Algo sobre a Master Emerald?",
+  "story.aiz_memory.1": "Algo sobre a Esmeralda Mestre?",
   "@story.aiz_memory.1": {
     "x-openggf": {
       "sourceHash": "6785c8f585d3efb1cb23b552940301ac9ddd793a5041767a87856ad60441997e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6869,11 +6869,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_signal.2": "Guardei o relatório seco. Mostramo-lo ao guardião quando for seguro.",
+  "story.aiz_signal.2": "Mantive o relatório seco. Mostramo-lo ao guardião quando for seguro.",
   "@story.aiz_signal.2": {
     "x-openggf": {
       "sourceHash": "606b458bcff8c9f406be7b2f7f81a552dac552e1f0e558affac1aac35bb0cdc6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6973,11 +6973,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_signal.3": "Bem. Deixa o descarregador aberto.",
+  "story.hcz_signal.3": "Ótimo. Deixa o descarregador aberto.",
   "@story.hcz_signal.3": {
     "x-openggf": {
       "sourceHash": "1799265bfaec77d4f22b554e081d81bb05ec7175a3efbba820ec6e1fedd4282d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6989,11 +6989,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_camp.1": "Ele tinha máquinas e plantas. Fez parecer convincente.",
+  "story.hcz_camp.1": "Ele tinha máquinas e plantas. Fez tudo parecer convincente.",
   "@story.hcz_camp.1": {
     "x-openggf": {
       "sourceHash": "ffd09267084409e33dd171e0d7dade25d51befc79cddfb3afc4e1e509d78f96c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7029,11 +7029,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_friend.2": "Há um anel de serviço. Os operários usam-no quando os elevadores param.",
+  "story.lbz_friend.2": "Há um anel de serviço. Os trabalhadores usam-no quando os elevadores estão parados.",
   "@story.lbz_friend.2": {
     "x-openggf": {
       "sourceHash": "b018a2c6bb5b3cc0dacbbf33a80eca60308544ea5f7724c9972003f0a29ef9a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7053,11 +7053,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_memory.2": "Não enquanto puxar tanta força da Master Emerald. Posso desligá-lo mal a carga baixe.",
+  "story.lbz_memory.2": "Não enquanto puxar tanta energia da Esmeralda Mestre. Posso desligá-lo mal a carga baixe.",
   "@story.lbz_memory.2": {
     "x-openggf": {
       "sourceHash": "8dd8c89e4ce259ce820968f9575fdc7c1bdb376e60a48170cbdf748296b147fb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7181,19 +7181,19 @@
       "reviewed": false
     }
   },
-  "story.dez_signal.0": "Posições originais carregadas. O canal de retorno está pronto, mas o núcleo ainda segura as ilhas.",
+  "story.dez_signal.0": "Posições originais carregadas. O canal de retorno está pronto, mas o núcleo ainda mantém as ilhas no lugar.",
   "@story.dez_signal.0": {
     "x-openggf": {
       "sourceHash": "c135845c05cf7f66c8e777650042b0d51ed852749a414f99ab9fc7ef26c0d7f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.dez_signal.1": "Quando parar, a carga deve baixar o bastante para eu retirar a Master Emerald.",
+  "story.dez_signal.1": "Quando parar, a carga deve baixar o bastante para eu retirar a Esmeralda Mestre.",
   "@story.dez_signal.1": {
     "x-openggf": {
       "sourceHash": "fe94288b016abb03f74d41ee4277e06c625dafeb5e1bb12e9261c50c1e4f0e00",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7213,11 +7213,11 @@
       "reviewed": false
     }
   },
-  "story.dez_camp.0": "Verifiquei os controlos das cápsulas. Correm em baterias próprias se a corrente falhar.",
+  "story.dez_camp.0": "Verifiquei os controlos das cápsulas. Funcionam com baterias próprias se a corrente falhar.",
   "@story.dez_camp.0": {
     "x-openggf": {
       "sourceHash": "6a60247bab1538cdda01cb285c264c4085af8b77c6eda264707df9c49ecaf106",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7317,11 +7317,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_dungeon_enter.1": "Vamos limpá-los. Cuidado com os cantos.",
+  "story.aiz_dungeon_enter.1": "Nós tratamos deles. Cuidado com os cantos.",
   "@story.aiz_dungeon_enter.1": {
     "x-openggf": {
       "sourceHash": "314e2abec589da0cac1f318d9181fc77d0561e65cbf54e37128e6847e8917ed3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7501,19 +7501,19 @@
       "reviewed": false
     }
   },
-  "story.angel_purpose.0": "Temos de encontrar a Master Emerald e travar o motor, e perceber o que mantém esta ilha no ar.",
+  "story.angel_purpose.0": "Temos de encontrar a Esmeralda Mestre e parar o motor, e perceber o que mantém esta ilha no ar.",
   "@story.angel_purpose.0": {
     "x-openggf": {
       "sourceHash": "b72a01548805750489fba5e81d20285d5768fb83073f79efcc4266249511abdb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.death_egg_purpose.0": "Preparar um regresso seguro das ilhas, travar o núcleo e recuperar a Master Emerald. As cápsulas são a nossa saída.",
+  "story.death_egg_purpose.0": "Preparar um regresso seguro das ilhas, parar o núcleo e recuperar a Esmeralda Mestre. As cápsulas de fuga são a nossa saída.",
   "@story.death_egg_purpose.0": {
     "x-openggf": {
       "sourceHash": "96a6f01c28ff0c6a3b66c2e64927505f224fdb1eb37fc9307d91dc92062abc6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7533,11 +7533,11 @@
       "reviewed": false
     }
   },
-  "story.slz_relay_sealed.0": "A lente está trancada. Não quero parti-la se houver uma libertação.",
+  "story.slz_relay_sealed.0": "A lente está trancada. Não quero parti-la se houver maneira de a soltar.",
   "@story.slz_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "2c2418418f4add956fdaec51fa39655f01de5a5fd9e31171d88005970bb5130a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7557,11 +7557,11 @@
       "reviewed": false
     }
   },
-  "story.syz_friend_after.0": "Obrigado por verificares o cais. Esperarei que seja seguro antes de voltar pelo stock.",
+  "story.syz_friend_after.0": "Obrigado por verificares o cais. Esperarei que seja seguro antes de voltar para buscar o stock.",
   "@story.syz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "e86e312c0325ef4a805cbec756ae7525ce4ca3bea1ef90171fff90fd77c2292d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7653,11 +7653,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_friend_after.0": "Se embarcarem, digam aos operários para seguirem para as cápsulas de fuga. Mostraram-lhes como usar à chegada.",
+  "story.lbz_friend_after.0": "Se embarcarem, digam aos operários para seguirem para as cápsulas de fuga. Mostraram-lhes como as usar quando chegaram.",
   "@story.lbz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "c52d11089f2caf81e064248fe241a92961ce09f2dcf3e4f372967dfbfdaab332",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7693,11 +7693,11 @@
       "reviewed": false
     }
   },
-  "story.gear_tutorial.2": "Amuletos elementais protegem também contra o estado desse elemento: queimadura, encharcado ou atordoamento.",
+  "story.gear_tutorial.2": "Amuletos elementais protegem também contra o estado desse elemento: queimadura, encharcamento ou atordoamento.",
   "@story.gear_tutorial.2": {
     "x-openggf": {
       "sourceHash": "9c419301936a9e968798fa32096671cbcc28be62677fa71759147815b6ce72bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7749,11 +7749,11 @@
       "reviewed": false
     }
   },
-  "story.slz_animal.2": "A foca avança alegre pela alameda, grasnando contente.",
+  "story.slz_animal.2": "A foca afasta-se aos saltos pela alameda, a grunhir de contente.",
   "@story.slz_animal.2": {
     "x-openggf": {
       "sourceHash": "0edc141a98f6ea4b40c5f86b4ef75c84405f20fd9faa41f2912e189d5dfca915",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8069,11 +8069,11 @@
       "reviewed": false
     }
   },
-  "story.animals_10.4": "Aceita só. Vê-se bem que querem.",
+  "story.animals_10.4": "Aceita e pronto. Vê-se bem que é isso que querem.",
   "@story.animals_10.4": {
     "x-openggf": {
       "sourceHash": "1bc2fb002c3f74e0491b254645f593d5e9a944d300569996cb5fac7462c69a67",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8109,11 +8109,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_echo.0": "Luz transborda da boca da gruta. O Chefe Coconuts e a Rainha Grabber flutuam para fora, pálidos e violetas.",
+  "story.mcz_echo.0": "Uma luz transborda da boca da gruta. O Chefe Coconuts e a Rainha Grabber flutuam para fora, pálidos e violetas.",
   "@story.mcz_echo.0": {
     "x-openggf": {
       "sourceHash": "da4a2ec23df2a9d11afd60722ba155f82b1a13954fa4481fcfd2adc6c504a2d1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8133,11 +8133,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_echo.3": "As minhas leituras dizem que mais forte. Não temos de lutar contra eles.",
+  "story.mcz_echo.3": "Segundo as minhas leituras, ainda mais forte. Não temos de lutar contra eles.",
   "@story.mcz_echo.3": {
     "x-openggf": {
       "sourceHash": "1ceb18196bd943f1e653e40e64b0483b91395ebbbaf1d72921554e832349af8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8149,11 +8149,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_echo.0": "O anel de serviço faisca. A Nave de Chamas e a Broca Móvel pairam juntas no ar, feitas de luz violeta.",
+  "story.lbz_echo.0": "O anel de serviço faísca. A Nave de Chamas e a Broca Móvel pairam juntas no ar, feitas de luz violeta.",
   "@story.lbz_echo.0": {
     "x-openggf": {
       "sourceHash": "3ef923b99aa324f21a186c3b239ba01c70e991945fc11bd5bd1faeeeca99fbb8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8165,11 +8165,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_echo.2": "Ecos. O motor do Death Egg dobra os anéis. Acabarão por desaparecer sozinhos.",
+  "story.lbz_echo.2": "Ecos. O motor do Death Egg está a distorcer os anéis. Acabarão por desaparecer sozinhos.",
   "@story.lbz_echo.2": {
     "x-openggf": {
       "sourceHash": "7ec21ea0fd9af360284a3b55a48c708ab24ee27e56d6d07a695f8b35b364e91e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8181,11 +8181,11 @@
       "reviewed": false
     }
   },
-  "story.dez_echo.0": "Luz violeta reúne-se perto do núcleo. Silver Sonic sai dela ao lado de um segundo Mecha Sonic.",
+  "story.dez_echo.0": "Uma luz violeta concentra-se perto do núcleo. Silver Sonic sai dela ao lado de um segundo Mecha Sonic.",
   "@story.dez_echo.0": {
     "x-openggf": {
       "sourceHash": "7e666453f10e9c4abce3618b1832007434a9e72b2fef03a674a3f5ad0f701176",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

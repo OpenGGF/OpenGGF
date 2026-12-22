@@ -96,7 +96,7 @@
   "world.s3k-encore": "На бис: Angel Island",
   "story.backstage": "ЗА КУЛИСАМИ",
   "story.stage_business": "{speaker} / ДЕЙСТВИЕ",
-  "story.footer_status": "Турне Роботника / {performer} ({role})",
+  "story.footer_status": "Турне Robotnik / {performer} ({role})",
   "story.footer_keys": "ENTER / A / КЛИК: ДАЛЕЕ / ESC / B: ПРОПУСТИТЬ / R: ПОВТОР",
   "loading.soundcheck": "САУНДЧЕК",
   "loading.next_up": "ДАЛЕЕ",
@@ -361,7 +361,7 @@
   "story.scene.s1_star_light_intro.l.4": "Ты принимаешь заказы?",
   "story.scene.s1_star_light_intro.l.5": "Между соло. Твои тянутся порядочно.",
   "story.scene.s1_scrap_brain_intro.title": "По второму кабелю",
-  "story.scene.s1_scrap_brain_intro.p.sonic": "Линия группы остаётся. Эта линия управления уходит.",
+  "story.scene.s1_scrap_brain_intro.p.sonic": "Кабель группы остаётся. А этот кабель управления убираем.",
   "story.scene.s1_scrap_brain_intro.p.robotnik": "Осторожнее с пайкой! На этот кабель ушло больше времени, чем на весь твой саундчек.",
   "story.scene.s1_scrap_brain_intro.p.tails": "Две цепи. Одна для музыки, другая для ворот. Мы договаривались только о первой.",
   "story.scene.s1_scrap_brain_intro.p.silver_sonic": "Silver Sonic проводит пальцем вдоль кабеля управления, затем вынимает только эту вилку.",
@@ -372,7 +372,7 @@
   "story.scene.s1_scrap_brain_intro.l.1": "Твоя басовая колонка плавает. А выключатель аплодисментов запирает людей внутри?",
   "story.scene.s1_scrap_brain_intro.l.2": "Он удерживает восторженную публику.",
   "story.scene.s1_scrap_brain_intro.l.3": "Публика имеет право уйти, Док. У нас был уговор.",
-  "story.scene.s1_scrap_brain_intro.l.4": "Отключение этой линии испортит мой эффектный финал.",
+  "story.scene.s1_scrap_brain_intro.l.4": "Отключение этого кабеля испортит мой эффектный финал.",
   "story.scene.s1_scrap_brain_intro.l.5": "Оно испортит замок. А с финалом справится твоя музыка.",
   "story.scene.s1_finale_intro.title": "Финал, который стоит услышать",
   "story.scene.s1_finale_intro.p.sonic": "Хочу услышать финал, который ты написал. Целиком.",
@@ -1461,8 +1461,8 @@
   },
   "@story.footer_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b28544f075aa3c106d1f078b8a1cde793d598e4a959df0e674131b679bcc5cc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3316,8 +3316,8 @@
   },
   "@story.scene.s1_scrap_brain_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cd2d0014e05a75509f3d6ec47701b4d3ed9cc3e9aaefb4d1d9aec39617ae0e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3393,8 +3393,8 @@
   },
   "@story.scene.s1_scrap_brain_intro.l.4": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0d9cac719b228cd97b95e152ede9475836a1920eefcdce27b2b66afba887669",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -86,7 +86,7 @@
   "action.sell": "[X] বিক্রি",
   "action.repair": "[R] মেরামত $25",
   "action.bomb_ready": "[F] বোমা প্রস্তুত",
-  "action.bomb_cooldown": "[F] বোমা {seconds}সে",
+  "action.bomb_cooldown": "[F] বোমা {seconds} সে.",
   "msg.pick_empty_site": "একটি খালি জায়গা বাছুন। A / ENTER দোকান খোলে।",
   "msg.built.0": "স্নেইল ব্লাস্টার তৈরি হয়েছে",
   "msg.built.1": "মাঙ্কি মর্টার তৈরি হয়েছে",
@@ -122,7 +122,7 @@
   "help.rule.10": "E ঢেউ, U উন্নতি, X বিক্রি, R মেরামত, F বোমা।",
   "help.rule.11": "১-৬ টাওয়ার বাছাই, P/START বিরতি, H সাহায্য খোলে।",
   "help.rule.12": "বোমা: ক্ষতি + ধাক্কা। ২০ সেকেন্ডে পুনরায় চার্জ হয়।",
-  "help.rule.13": "বিরতি ও সাহায্য পর্দায় সব ঘড়ি থেমে থাকে।",
+  "help.rule.13": "বিরতি ও সাহায্য স্ক্রিনে সব ঘড়ি থেমে থাকে।",
   "help.machine_header": "{name}  ${cost}",
   "help.enemy.organisers": "লাল পতাকা: সংগঠকরা সঙ্গীদের গতি বাড়ায়।",
   "help.enemy.saboteurs": "সবুজ যন্ত্র: নাশকতাকারীরা কাছের টাওয়ার জ্যাম করে।",
@@ -136,7 +136,7 @@
   "result.won.quote": "আমি অত্যন্ত কঠোর ভাষায় একটি মেমো পাঠাব।",
   "result.lost.quote": "ফ্লিকিরা উৎপাদনের উপায় দখল করে নিয়েছে।",
   "result.score_wave": "স্কোর {score}   ঢেউ {wave}/{total}",
-  "result.repelled_door": "তাড়ানো {kills}   দরজা {hp}/200",
+  "result.repelled_door": "তাড়ানো {kills}   দরজা {hp}/২০০",
   "result.controls": "A / ক্লিক: আবার চেষ্টা    B / ডান ক্লিক: শিরোনাম",
   "@mod.name": {
     "x-openggf": {
@@ -707,8 +707,8 @@
   },
   "@action.bomb_cooldown": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "39453c83914571d67b45104a9d20291b5856483956ece1ee6cd510a6bc99beea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -959,8 +959,8 @@
   },
   "@help.rule.13": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b2228874bbe42f8aa1200789cab44e4f6346d7adfff02293c27e4be8fe0e62a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1057,8 +1057,8 @@
   },
   "@result.repelled_door": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b993c6697f089ea598ca667653d8e63e4b990627b88866be80f7caea67f06880",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

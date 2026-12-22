@@ -2349,11 +2349,11 @@
       "reviewed": false
     }
   },
-  "surface.launch_recharge_hint": "{dihydrogen} 또는 {fuel}로 충전",
+  "surface.launch_recharge_hint": "{dihydrogen} 또는 {fuel}(으)로 충전",
   "@surface.launch_recharge_hint": {
     "x-openggf": {
       "sourceHash": "6b8f849a72ddc5945e6f609e2ad2d143f2c6887e05e4dbc7aadf1c28a7eda4e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

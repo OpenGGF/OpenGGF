@@ -2805,11 +2805,11 @@
       "reviewed": false
     }
   },
-  "spot.refuge_starpost": "避难所Starpost",
+  "spot.refuge_starpost": "避难所星标柱",
   "@spot.refuge_starpost": {
     "x-openggf": {
       "sourceHash": "7230f857ece0406f124cf8dafbc0ac71aadc29c5941bae10ddfa3e7aa6f110af",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2917,19 +2917,19 @@
       "reviewed": false
     }
   },
-  "spot.shrine_starpost": "神祠Starpost",
+  "spot.shrine_starpost": "神祠星标柱",
   "@spot.shrine_starpost": {
     "x-openggf": {
       "sourceHash": "f4c45eaac593624cae1e480e4dfe656f99b926c7868de99e7cca0241fce07a36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.skywalk_starpost": "高架Starpost",
+  "spot.skywalk_starpost": "高架星标柱",
   "@spot.skywalk_starpost": {
     "x-openggf": {
       "sourceHash": "8e4dda2e4592ff2eb61564ae4bfd1c9266fffaecc59922ce6db961bd5dd69262",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4245,11 +4245,11 @@
       "reviewed": false
     }
   },
-  "menu.root.save_starposts": "保存（在Starpost处）",
+  "menu.root.save_starposts": "保存（在星标柱处）",
   "@menu.root.save_starposts": {
     "x-openggf": {
       "sourceHash": "0c8f9ee5911fd539f003ab174e40eaf05107950a2d4548bbbeebf18e022d7006",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4301,11 +4301,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.save_at_starpost": "与Starpost互动即可休息并保存。",
+  "menu.msg.save_at_starpost": "与星标柱互动即可休息并保存。",
   "@menu.msg.save_at_starpost": {
     "x-openggf": {
       "sourceHash": "59ad822a5e18d668b89f981173017c4bc809a5ea851cbb40dd1aaaa49cd248d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

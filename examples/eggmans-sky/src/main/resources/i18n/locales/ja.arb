@@ -1277,11 +1277,11 @@
       "reviewed": false
     }
   },
-  "item.oxygen.info": "酸素植物から採取。生命維持を補給。",
+  "item.oxygen.info": "酸素植物から採取。生命維持を回復。",
   "@item.oxygen.info": {
     "x-openggf": {
       "sourceHash": "44653441312568264d31693fdc75054e88362312fe9f7ad7880910a69b22cd07",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1293,11 +1293,11 @@
       "reviewed": false
     }
   },
-  "item.sodium.info": "ナトリウム植物から採取。環境防護を補給。",
+  "item.sodium.info": "ナトリウム植物から採取。環境防護を回復。",
   "@item.sodium.info": {
     "x-openggf": {
       "sourceHash": "946068ae7ba686108bd1a500e401d7f9ce76dc14f31da3eb14135227b3e9fd78",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1597,11 +1597,11 @@
       "reviewed": false
     }
   },
-  "item.egg_fuel.info": "発進スラスターを補給する。",
+  "item.egg_fuel.info": "発進スラスターに燃料を補給する。",
   "@item.egg_fuel.info": {
     "x-openggf": {
       "sourceHash": "b09e61d22938506723a6d46b6f20a4e13b4bc6e869a2f49debff3f227c743ef8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1741,11 +1741,11 @@
       "reviewed": false
     }
   },
-  "item.shield_cell.info": "飛行中にディフレクターを補給。",
+  "item.shield_cell.info": "飛行中にディフレクターを回復。",
   "@item.shield_cell.info": {
     "x-openggf": {
       "sourceHash": "d501a2c65f470b0097b66224c7733af3f1b582c5effd7b15d9bce51df571424c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4669,19 +4669,19 @@
       "reviewed": false
     }
   },
-  "station.service.thrusters_filled": "発進スラスターを補給しました",
+  "station.service.thrusters_filled": "発進スラスターに燃料を補給しました",
   "@station.service.thrusters_filled": {
     "x-openggf": {
       "sourceHash": "c93058a16390ff1df2c0b633b62d0df3351e79d3f32149ad0036f5e39cfc3ef5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.recharged": "シールドと生命維持を補給しました",
+  "station.service.recharged": "シールドと生命維持を回復しました",
   "@station.service.recharged": {
     "x-openggf": {
       "sourceHash": "928381e3bc680cd1b65a51e6e485c1312c839d38e18301b9f0f38f4677c104d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

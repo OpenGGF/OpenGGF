@@ -46,12 +46,12 @@
   "compendium.tab.knuckles": "納克魯斯",
   "compendium.tab.colorless": "無色",
   "compendium.tab.relics": "遺物",
-  "compendium.tab.monitors": "監視器",
+  "compendium.tab.monitors": "道具箱",
   "compendium.upgrades": "顯示升級：{state, select, on {開} other {關}}",
   "compendium.card_count": "{count, plural, other {# 張卡牌}}",
   "compendium.relic_sub": "{tier}遺物",
   "compendium.relic_sub_hero": "{tier}遺物（{hero}）",
-  "compendium.monitor_sub": "{rarity}監視器",
+  "compendium.monitor_sub": "{rarity}道具箱",
   "save.profile_preserved": "檔案已保留；戰績僅儲存在記憶體中",
   "save.run_preserved": "舊存檔已保留；開始新局將覆蓋它",
   "save.run_unavailable": "無法使用存檔；進度僅儲存在記憶體中",
@@ -62,9 +62,9 @@
   "hud.hp.title": "HP {hp}/{maxHp}",
   "hud.hp.body": "你的生命值，會在房間之間保留。歸零時冒險結束；在星標柱休息可回復。",
   "hud.rings.title": "圓環",
-  "hud.rings.body": "從戰鬥與事件中贏得。可在蛋頭機械人的商店購買卡牌、遺物與道具監視器。",
-  "hud.empty_monitor.title": "空監視器欄位",
-  "hud.empty_monitor.body": "贏得或購買的道具監視器會存放在這裡，隨時可在戰鬥中使用。",
+  "hud.rings.body": "從戰鬥與事件中贏得。可在蛋頭機械人的商店購買卡牌、遺物與道具箱。",
+  "hud.empty_monitor.title": "空道具箱欄位",
+  "hud.empty_monitor.body": "贏得或購買的道具箱會存放在這裡，隨時可在戰鬥中使用。",
   "hud.floor": "層數",
   "hud.act.body": "第 {act}/{acts} 幕。層數記錄你抵達過的每個房間；本幕頭目在地圖（M）盡頭等著你。",
   "hud.act.body_last": "第 {act}/{acts} 幕（最終幕）。層數記錄你抵達過的每個房間；本幕頭目在地圖（M）盡頭等著你。",
@@ -88,7 +88,7 @@
   "reward.choose_card": "選擇一張卡牌",
   "reward.choose_relic": "選擇一件遺物",
   "reward.skip_rest": "略過其餘獎勵",
-  "reward.potions_full": "監視器欄位已滿",
+  "reward.potions_full": "道具箱欄位已滿",
   "reward.rings": "{amount} 圓環",
   "reward.add_card": "將一張卡牌加入牌組",
   "reward.boss_relic": "選擇一件頭目遺物",
@@ -156,7 +156,7 @@
   "combat.error.no_target": "沒有可選目標。",
   "combat.error.choose_target": "請選擇一個目標。",
   "combat.error.all_attacks": "手牌中必須全部為攻擊牌。",
-  "combat.error.auto_monitor": "該監視器會在需要時自動觸發。",
+  "combat.error.auto_monitor": "該道具箱會在需要時自動觸發。",
   "combat.veto.entangled": "你被纏住了！",
   "combat.intent.attack": "意圖發動攻擊，造成 {damage} 點傷害。",
   "combat.intent.attack_more": "意圖發動攻擊，造成 {damage} 點傷害並附帶其他效果。",
@@ -234,7 +234,7 @@
   "room_type.Treasure": "寶箱",
   "room_type.Treasure.hint": "裝有遺物的道具膠囊。",
   "room_type.Shop": "商店",
-  "room_type.Shop.hint": "蛋頭機械人用圓環販售卡牌、遺物與監視器。",
+  "room_type.Shop.hint": "蛋頭機械人用圓環販售卡牌、遺物與道具箱。",
   "room_type.Rest": "星標柱",
   "room_type.Rest.hint": "休息回復生命，或調校一張卡牌。",
   "room_type.Boss": "頭目",
@@ -280,7 +280,7 @@
   "start.opt.tune_up": "調校",
   "start.opt.rewire": "重接線纜",
   "start.opt.lucky_find": "意外之喜",
-  "start.opt.item_monitors": "道具監視器",
+  "start.opt.item_monitors": "道具箱",
   "start.opt.overload": "引擎過載",
   "start.opt.trade_parts": "置換零件",
   "start.opt.patch_up": "緊急修補",
@@ -293,7 +293,7 @@
   "start.detail.upgrade_one": "升級一張卡牌。",
   "start.detail.transform_one": "變化一張卡牌。",
   "start.detail.common_relic": "隨機獲得一件普通遺物。",
-  "start.detail.potions": "隨機獲得 {count} 個監視器。",
+  "start.detail.potions": "隨機獲得 {count} 個道具箱。",
   "start.detail.heal": "回復 {amount} HP。",
   "start.detail.trade_parts": "失去你的初始遺物。隨機獲得一件頭目遺物。",
   "start.reward.remove_two": "移除 2 張卡牌。",
@@ -697,12 +697,12 @@
   "relic.relic.pinball_flipper.desc": "你每打出的第 10 張攻擊牌造成雙倍傷害。",
   "relic.relic.emergency_shield.name": "應急護盾",
   "relic.relic.emergency_shield.desc": "如果回合結束時你沒有格擋，獲得 6 點格擋。",
-  "relic.relic.item_box.name": "道具箱",
-  "relic.relic.item_box.desc": "增加 2 個監視器欄位。",
+  "relic.relic.item_box.name": "物品箱",
+  "relic.relic.item_box.desc": "增加 2 個道具箱欄位。",
   "relic.relic.comfy_cushion.name": "舒適坐墊",
   "relic.relic.comfy_cushion.desc": "在星標柱休息時額外回復 15 點 HP。",
   "relic.relic.toy_tornado.name": "旋風號模型",
-  "relic.relic.toy_tornado.desc": "每當你使用監視器時，回復 5 點 HP。",
+  "relic.relic.toy_tornado.desc": "每當你使用道具箱時，回復 5 點 HP。",
   "relic.relic.ring_magnet.name": "圓環磁鐵",
   "relic.relic.ring_magnet.desc": "每當你將卡牌加入牌組時，獲得 9 圓環。",
   "relic.relic.tune_up_kit.name": "調校工具組",
@@ -751,7 +751,7 @@
   "relic.relic.piko_hammer.desc": "每回合開始時獲得 1 點能量。你無法再於星標柱調校卡牌。",
   "relic.relic.cracked_crown.name": "碎裂王冠",
   "relic.relic.cracked_crown.desc": "每回合開始時獲得 1 點能量。卡牌獎勵減少 2 張可選項。",
-  "relic.relic.mystery_monitor.name": "神祕監視器",
+  "relic.relic.mystery_monitor.name": "神祕道具箱",
   "relic.relic.mystery_monitor.desc": "每回合額外抽 2 張牌。抽到的牌耗能隨機變為 0-3。",
   "relic.relic.star_emblem.name": "星之徽記",
   "relic.relic.star_emblem.desc": "擊敗菁英時額外掉落一件遺物。",
@@ -767,37 +767,37 @@
   "relic.relic.clean_oil.desc": "在你的回合開始時，清除自身的虛弱、易傷與脆弱。",
   "relic.relic.spare_parts_bin.name": "備用零件箱",
   "relic.relic.spare_parts_bin.desc": "每當你消耗一張牌時，將一張你本色的隨機卡牌加入手牌。",
-  "potion.potion.blue_shield.name": "藍色護盾監視器",
+  "potion.potion.blue_shield.name": "藍色護盾道具箱",
   "potion.potion.blue_shield.desc": "獲得 {potency} 點格擋。",
-  "potion.potion.fire_shield.name": "烈焰護盾監視器",
+  "potion.potion.fire_shield.name": "烈焰護盾道具箱",
   "potion.potion.fire_shield.desc": "對所有敵人造成 {potency} 點傷害。",
-  "potion.potion.lightning_shield.name": "雷電護盾監視器",
+  "potion.potion.lightning_shield.name": "雷電護盾道具箱",
   "potion.potion.lightning_shield.desc": "造成 {potency} 點傷害。",
-  "potion.potion.speed_shoes.name": "極速跑鞋監視器",
+  "potion.potion.speed_shoes.name": "極速跑鞋道具箱",
   "potion.potion.speed_shoes.desc": "獲得 {potency} 點能量。",
-  "potion.potion.ring_burst.name": "圓環爆發監視器",
+  "potion.potion.ring_burst.name": "圓環爆發道具箱",
   "potion.potion.ring_burst.desc": "抽 {potency} 張牌。",
-  "potion.potion.power_monitor.name": "力量監視器",
+  "potion.potion.power_monitor.name": "力量道具箱",
   "potion.potion.power_monitor.desc": "獲得 {potency} 點力量。",
-  "potion.potion.glove_monitor.name": "手套監視器",
+  "potion.potion.glove_monitor.name": "手套道具箱",
   "potion.potion.glove_monitor.desc": "獲得 {potency} 點敏捷。",
-  "potion.potion.focus_monitor.name": "集中監視器",
+  "potion.potion.focus_monitor.name": "集中道具箱",
   "potion.potion.focus_monitor.desc": "獲得 {potency} 點集中。",
-  "potion.potion.robotnik_monitor.name": "羅博特尼克監視器",
+  "potion.potion.robotnik_monitor.name": "羅博特尼克道具箱",
   "potion.potion.robotnik_monitor.desc": "給予 {potency} 層易傷。（把羅博特尼克的臉對準敵人！）",
-  "potion.potion.static_monitor.name": "靜電監視器",
+  "potion.potion.static_monitor.name": "靜電道具箱",
   "potion.potion.static_monitor.desc": "給予 {potency} 層虛弱。",
-  "potion.potion.health_monitor.name": "生命監視器",
+  "potion.potion.health_monitor.name": "生命道具箱",
   "potion.potion.health_monitor.desc": "回復最大 HP 的 {potency}%。",
-  "potion.potion.energy_capsule.name": "能量膠囊監視器",
+  "potion.potion.energy_capsule.name": "能量膠囊道具箱",
   "potion.potion.energy_capsule.desc": "獲得 {potency} 點最大 HP。",
-  "potion.potion.super_ring.name": "超級圓環監視器",
+  "potion.potion.super_ring.name": "超級圓環道具箱",
   "potion.potion.super_ring.desc": "獲得 {potency} 層人工製品。",
-  "potion.potion.invincibility.name": "無敵監視器",
+  "potion.potion.invincibility.name": "無敵道具箱",
   "potion.potion.invincibility.desc": "獲得 {potency} 層無實體。",
-  "potion.potion.extra_life.name": "1-Up 監視器",
-  "potion.potion.extra_life.desc": "當你將要陣亡時，改為回復至最大 HP 的 {potency}% 並消耗此監視器。",
-  "potion.potion.super_monitor.name": "超級監視器",
+  "potion.potion.extra_life.name": "1-Up 道具箱",
+  "potion.potion.extra_life.desc": "當你將要陣亡時，改為回復至最大 HP 的 {potency}% 並消耗此道具箱。",
+  "potion.potion.super_monitor.name": "超級道具箱",
   "potion.potion.super_monitor.desc": "在本場戰鬥中升級手牌中的所有牌。",
   "power.Strength.name": "力量",
   "power.Strength.desc": "{sign, select, pos {使攻擊傷害提高 {amount} 點。} other {使攻擊傷害降低 {amount} 點。}}",
@@ -1120,7 +1120,7 @@
   "move.ssz.mecha_sonic.glare": "混沌凝視",
   "event.event.giant_ring.title": "巨大圓環",
   "event.event.starpost_medic.title": "流浪醫護兵",
-  "event.event.monitor_row.title": "一排監視器",
+  "event.event.monitor_row.title": "一排道具箱",
   "event.event.slot_machine.title": "吃角子老虎機",
   "event.event.emerald_altar.title": "翡翠祭壇",
   "event.event.hidden_palace_mural.title": "隱藏神殿壁畫",
@@ -1130,7 +1130,7 @@
   "event.event.workbench.title": "廢棄工作台",
   "event.event.waterfall.title": "淨化瀑布",
   "event.event.special_stage.title": "特殊關卡傳送環",
-  "event.event.mirror_monitor.title": "鏡面監視器",
+  "event.event.mirror_monitor.title": "鏡面道具箱",
   "event.event.clogged_pipe.title": "堵塞的管道",
   "event.event.flicky_campfire.title": "弗利基營火",
   "event.event.archive_terminal.title": "檔案終端機",
@@ -1161,18 +1161,18 @@
   "event.starpost_medic.opt.purify.detail": "支付 {cost} 圓環。移除一張卡牌。",
   "event.starpost_medic.purifying": "兔子接過你的圓環與卡牌，輕輕蹦了一下……",
   "event.starpost_medic.purified": "「好啦，這下輕快多了！」",
-  "event.monitor_row.intro": "三台監視器整齊地排在草坡邊緣，彷彿是有人特意留給你的。你只來得及砸開一台。",
+  "event.monitor_row.intro": "三個道具箱整齊地排在草坡邊緣，彷彿是有人特意留給你的。你只來得及砸開一個。",
   "event.monitor_row.opt.super_ring": "超級圓環",
   "event.monitor_row.opt.super_ring.detail": "回復 {amount} 點 HP。",
-  "event.monitor_row.jumping_ring": "你旋轉躍起，砸向超級圓環監視器……",
+  "event.monitor_row.jumping_ring": "你旋轉躍起，砸向超級圓環道具箱……",
   "event.monitor_row.healed": "圓環迸發而出，繞著你旋轉。你頓時神清氣爽。",
   "event.monitor_row.opt.one_up": "1-Up",
   "event.monitor_row.opt.one_up.detail": "最大 HP +5。",
-  "event.monitor_row.jumping_one_up": "你旋轉躍起，砸向 1-Up 監視器……",
+  "event.monitor_row.jumping_one_up": "你旋轉躍起，砸向 1-Up 道具箱……",
   "event.monitor_row.sturdier": "一陣清脆的提示音響起。你感覺更強壯了。",
-  "event.monitor_row.opt.mystery": "？監視器",
+  "event.monitor_row.opt.mystery": "？道具箱",
   "event.monitor_row.opt.mystery.detail": "隨機獲得一件遺物。遭受<r>詛咒</r>：{card}。",
-  "event.monitor_row.jumping_mystery": "你旋轉躍起，砸向那台滿螢幕雜訊的監視器……",
+  "event.monitor_row.jumping_mystery": "你旋轉躍起，砸向那個滿螢幕雜訊的道具箱……",
   "event.monitor_row.cursed": "螢幕上閃過羅博特尼克的臉。你收下了戰利品，但那陣狂笑卻揮之不去。",
   "event.slot_machine.intro": "一台賭場之夜的老虎機沖刷到了這裡，燈還亮著，仍在嗡嗡運轉。側面的拉桿正誘人地垂著。",
   "event.slot_machine.opt.pull": "拉下拉桿",
@@ -1260,7 +1260,7 @@
   "event.special_stage.opt.enter.detail": "變化一張卡牌。",
   "event.special_stage.entering": "你將它拋進星環……",
   "event.special_stage.done": "藍球、紅球、藍球……回來時變成了截然不同的東西。",
-  "event.mirror_monitor.intro": "一台監視器映出了你的倒影。緊接著，第一個倒影旁出現了第二個倒影。",
+  "event.mirror_monitor.intro": "一個道具箱映出了你的倒影。緊接著，第一個倒影旁出現了第二個倒影。",
   "event.mirror_monitor.opt.copy": "複製",
   "event.mirror_monitor.opt.copy.detail": "複製牌組中的一張卡牌。",
   "event.mirror_monitor.copying": "你將卡牌舉到螢幕前。螢幕裡的倒影也伸出手來……",
@@ -1293,20 +1293,20 @@
   "event.archive_terminal.rested": "伺服器的低鳴聲把你送入了夢鄉。",
   "event.robotnik_lab.intro": "廢棄實驗室的牆邊擺滿冒著氣泡的試管，大多數都貼著「切勿飲用」的標籤。",
   "event.robotnik_lab.opt.search": "搜尋",
-  "event.robotnik_lab.opt.search.detail": "尋找 3 個隨機監視器。",
+  "event.robotnik_lab.opt.search.detail": "尋找 3 個隨機道具箱。",
   "event.robotnik_lab.searching": "你拉下排放拉桿，試管咕嚕咕嚕地排空……",
   "event.robotnik_lab.done": "你挑了幾種看起來最不嚇人的顏色塞進口袋。",
-  "event.chao_cart.intro": "一隻穿著小圍裙的巧歐朝你招手，牠身邊的小推車堆滿了道具監視器。",
+  "event.chao_cart.intro": "一隻穿著小圍裙的巧歐朝你招手，牠身邊的小推車堆滿了道具箱。",
   "event.chao_cart.opt.buy": "購買 {count} 個",
-  "event.chao_cart.opt.buy.detail": "支付 {cost} 圓環。獲得 {count, plural, other {# 個監視器}}。",
+  "event.chao_cart.opt.buy.detail": "支付 {cost} 圓環。獲得 {count, plural, other {# 個道具箱}}。",
   "event.chao_cart.paying": "你在櫃檯上數出 {cost} 圓環。",
-  "event.chao_cart.done": "「巧歐！」牠鞠了個小躬，把監視器遞給了你。",
-  "event.collector.intro_none": "一個多臂機器人坐在滿堆小玩意上。它上下打量了你一番，哼了一聲，繼續擦拭它的監視器。",
+  "event.chao_cart.done": "「巧歐！」牠鞠了個小躬，把道具箱遞給了你。",
+  "event.collector.intro_none": "一個多臂機器人坐在滿堆小玩意上。它上下打量了你一番，哼了一聲，繼續擦拭它的道具箱。",
   "event.collector.intro": "一個多臂機器人坐在滿堆小玩意上。「交換？交換！我想要……那個。或者那個。」它指著你的{first}和{second}。",
   "event.collector.opt.trade": "交換",
   "event.collector.opt.trade.detail": "失去{relic}。獲得<g>{badge}</g>。",
   "event.collector.trading": "你遞出了你的{relic}……",
-  "event.collector.traded": "「噢，亮晶晶的。喏，拿去吧。這是枚徽章，代表咱們是朋友了。」",
+  "event.collector.traded": "「噢，亮晶晶的。喏，拿去吧。這是枚徽章，代表我們是朋友了。」",
   "event.hyper_remote.intro": "在一間隱密的控制室裡，你發現了羅博特尼克的得意發明之一：一只標著「超級」的遙控器，上面有三個按鈕。",
   "event.hyper_remote.opt.rematch": "再戰",
   "event.hyper_remote.opt.rematch.none": "毫無回應。",
@@ -1631,8 +1631,8 @@
   },
   "@compendium.tab.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2b4d7c7a129835b4d86c2f593035f2875b1bea2b014d783a2cc07f420c82a25a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1666,8 +1666,8 @@
   },
   "@compendium.monitor_sub": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b46f54409b6eabb019f5bcedaed4d127edeb840c09dba1bc28dea76d82082886",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1743,22 +1743,22 @@
   },
   "@hud.rings.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b87515813694ac46ccf4bb6d649a8c4a58e7805a4ae4c6767e385071a374f87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.empty_monitor.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0291a5956a16dda2ea7e1c18ce82545a40d9e17e7e80713b1f1da410d253add3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.empty_monitor.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51c56044f00df551719e2893eca49683bb2fe7388c1fd0ef0207e2554520d78c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1925,8 +1925,8 @@
   },
   "@reward.potions_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3840e82c444b0a59ff9810fb661dfcbd93eeba62f567ffe0f8f63cadec846a29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2401,8 +2401,8 @@
   },
   "@combat.error.auto_monitor": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc0cbf085afaf3835876f70edf903346f43571707daf5cec7cbd7872c3342eb9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2947,8 +2947,8 @@
   },
   "@room_type.Shop.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1ae1e9dab3bc5cef5f45c3cca657192f53a58d3e7db1da2f2a62ee0683cf866d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3269,8 +3269,8 @@
   },
   "@start.opt.item_monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6fba7d27e520ac707de54223f0f61fc90444466dd3e3e0d8e76a47054c44738b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3360,8 +3360,8 @@
   },
   "@start.detail.potions": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1c9969177c8687338c0b9536d2e6f0398f208c43bb4fc009a000f8210f043b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6188,15 +6188,15 @@
   },
   "@relic.relic.item_box.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ea8c066d4f539d5130262a8445a24921ecad2824e5ee1ff7a50703f81a2d4129",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@relic.relic.item_box.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2dbee7aeb4d4c29ce41f93e52d1d2de71432c3bba959a305562d8ebf0c21ca12",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6223,8 +6223,8 @@
   },
   "@relic.relic.toy_tornado.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5387dd54c50c76f1aa98adb4e44e8590dd41a5d371a05a842e4538561da26db",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6566,8 +6566,8 @@
   },
   "@relic.relic.mystery_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a9b385c4a9479f7cc8cc77fae3f6523fb328baf3f4c7b9df2ef8f37e4562abe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6678,8 +6678,8 @@
   },
   "@potion.potion.blue_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "18a1ea979b539a77ec5b8aee1e04f030554ef30948d2d9f9bb7bf9ec7e29b25b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6692,8 +6692,8 @@
   },
   "@potion.potion.fire_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a0bce8910dbfd5617e6eaf7da8a4826e2dd1df8805fa55693ff9b47a4660b22f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6706,8 +6706,8 @@
   },
   "@potion.potion.lightning_shield.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51528547386212c05d192818c79fb8cc6b1227248d44ce245a243d6f26dee354",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6720,8 +6720,8 @@
   },
   "@potion.potion.speed_shoes.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ab6efbed339f22fadee3c9044e6a55fa82b8f88d49028bc878b156f8d4248e87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6734,8 +6734,8 @@
   },
   "@potion.potion.ring_burst.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a0c13421fd27730ee325bc06e9bc26a0ebb63d6be62f56b8277a0c54f551d597",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6748,8 +6748,8 @@
   },
   "@potion.potion.power_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "387b09f4f63b9653f69c8bf418431edabec43704a13abbc5fa62fa1f6971cafc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6762,8 +6762,8 @@
   },
   "@potion.potion.glove_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "503241af537b9a3f4d7d8c497e6d58cf5749c84e533c36456b5e1382c9141426",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6776,8 +6776,8 @@
   },
   "@potion.potion.focus_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "85956686113572a9cfba5d5cfc693cdc2323a170e8e99b0f24184f105bb42eda",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6790,8 +6790,8 @@
   },
   "@potion.potion.robotnik_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e42d63716c600e5019f05865b590629a633e43aeb60f6179c9dc69f5109d723c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6804,8 +6804,8 @@
   },
   "@potion.potion.static_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b2a3fb1665c4afbb7751d95c17e060be26927a8b6790a350fc4fd1b268972b7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6818,8 +6818,8 @@
   },
   "@potion.potion.health_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "758d4ca78284cffc1f8331561b50af3a433a22d181a523a4271657c2c794ae83",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6832,8 +6832,8 @@
   },
   "@potion.potion.energy_capsule.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d45249025c7ea652cee53b96045531b77069a900d1552f76dbc80c24fc45e8a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6846,8 +6846,8 @@
   },
   "@potion.potion.super_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4469ae6eeec0bb5a6756454aafdecd25cbefc1cc294f711bdb74be1423089610",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6860,8 +6860,8 @@
   },
   "@potion.potion.invincibility.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4712c8c4acd7d3a059762bd4ee2ac50c579638293560ffac58483611a6ca2538",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6874,22 +6874,22 @@
   },
   "@potion.potion.extra_life.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eadfe0501b9a051202bb1e7d4d3576f9cced30d91440997a4ac6ed0f0b47d753",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@potion.potion.extra_life.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06b81ac90073c24ebecee35eb5a8103ba8e04f42946b832e8ece9787dc3ef926",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@potion.potion.super_monitor.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bf0ccfdea6f3df523672184f5175aaa4b72ab5670f7781e8aa28426d4860183e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9149,8 +9149,8 @@
   },
   "@event.event.monitor_row.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ef78b24c29dd91d1ce388a7c3dea6feb7b0aecd4b1401149e3b4068432dc7eeb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9219,8 +9219,8 @@
   },
   "@event.event.mirror_monitor.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "054e93d68f85ba7e0b1d491b54c2b4be7f85d70a59da6e0a458707310f84ba2a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9436,8 +9436,8 @@
   },
   "@event.monitor_row.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "773c78ce7332ee777f8780086c1124e6539f4f1dd60dd85556e50bac359c32c6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9457,8 +9457,8 @@
   },
   "@event.monitor_row.jumping_ring": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9612fc8ce148a10b3675a06f83d8b9c932617f4da3eae0d1dbe656d74e9afcb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9485,8 +9485,8 @@
   },
   "@event.monitor_row.jumping_one_up": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a751b5e272d78b1b0af46ab74928641a0b2eeca9fcc86c2c178dc62f810cd30d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9499,8 +9499,8 @@
   },
   "@event.monitor_row.opt.mystery": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "75c94787293de1577a990cb0ad33b99b1b4749fadd5983d7f8ac38a6306ee672",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9513,8 +9513,8 @@
   },
   "@event.monitor_row.jumping_mystery": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ad68e463f20031b02432347ba0043240829be2b81f5ebc9964176e9be23c72cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10129,8 +10129,8 @@
   },
   "@event.mirror_monitor.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1494a0e6371e8700306f3d557175de364dfca235b3d96effbeb7a30cfca394a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10360,8 +10360,8 @@
   },
   "@event.robotnik_lab.opt.search.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b0c4f9a34037d68ebea6f5ddd4b25ec14fd1bc2b8914b811ec63eba4936dc706",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10381,8 +10381,8 @@
   },
   "@event.chao_cart.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f6c4a2ad1ff5bdd046033c94a9a1d2bd20859bffd744f5632b5590bb8f4c4395",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10395,8 +10395,8 @@
   },
   "@event.chao_cart.opt.buy.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "24ece5acc7064ac4fa793c6aaeb61b8fd5493e6c8dc87784a882401dfbc57524",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10409,15 +10409,15 @@
   },
   "@event.chao_cart.done": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c39cd82b93de1c9919aff9ac38d7a4892b3826e18a32b4500eadf5fbd596e483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.collector.intro_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ee345d2b25e53462e63b17463d630b4693629bff77b14fe6becb2536f25e7944",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10451,8 +10451,8 @@
   },
   "@event.collector.traded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d45892caa0842b26d8b0eb385ebc439f43ee2811b7fc5a1ccf276ea2c733cfc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

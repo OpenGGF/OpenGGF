@@ -88,7 +88,7 @@
   "rules.help.stage_hazards": "PARACHOQUES, PLATAFORMAS REBOTANTES Y AGUA CRECIENTE",
   "rules.help.fighter_voices": "VOCES DE EJEMPLO IA: LOS LUCHADORES DICEN UNA FRASE AL GANAR",
   "rules.help.announcer_voice": "VOZ DE EJEMPLO IA: EL LOCUTOR NARRA CADA COMBATE",
-  "item.super_ring.name": "SÚPER ANILLO",
+  "item.super_ring.name": "SUPERANILLO",
   "item.fire_shield.name": "ESCUDO DE LLAMA",
   "item.bubble_shield.name": "ESCUDO BURBUJA",
   "item.lightning_shield.name": "ESCUDO TRUENO",
@@ -222,10 +222,10 @@
   "howto.technique.heading": "TÉCNICA",
   "howto.technique.body": "TOCA DIRECCIÓN + ATAQUE PARA UN SMASH (MANTÉN PARA CARGAR). ESCUDO + ATAQUE AGARRA. ESCUDO + DIRECCIÓN RUEDA O ESQUIVA.",
   "howto.monitors.heading": "MONITORES",
-  "howto.monitors.body": "ROMPE UN MONITOR CON CUALQUIER ATAQUE: SÚPER ANILLO CURA, LOS ESCUDOS BLOQUEAN UN GOLPE, ZAPATILLAS DAN VELOCIDAD, ESTRELLAS HACEN INVENCIBLE, LA «S» TE HACE SUPER Y EL DE EGGMAN EXPLOTA. ¡CUIDADO!",
+  "howto.monitors.body": "ROMPE UN MONITOR CON CUALQUIER ATAQUE: SUPERANILLO CURA, LOS ESCUDOS BLOQUEAN UN GOLPE, ZAPATILLAS DAN VELOCIDAD, ESTRELLAS HACEN INVENCIBLE, LA «S» TE HACE SUPER Y EL DE EGGMAN EXPLOTA. ¡CUIDADO!",
   "howto.defence.heading": "DEFENSA",
   "howto.defence.body": "LOS ESCUDOS SE ENCOGEN AL RECIBIR GOLPES; SI SE ROMPE QUEDAS MAREADO. PULSA ESCUDO AL CAER AL SUELO PARA AMORTIGUAR Y INCLINA LEJOS DEL PELIGRO AL SALIR LANZADO.",
-  "fighter.sonic.blurb": "RÁPIDO, LIGERO Y ESCURRIDIZO. ENTRA CON SPIN DASH, SIGUE CON HOMING ATTACK E INSTA-ESCUDO DEVUELVE DISPAROS.",
+  "fighter.sonic.blurb": "RÁPIDO, LIGERO Y ESCURRIDIZO. ENTRA CON SPIN DASH, SIGUE CON ATAQUE DIRIGIDO; EL INSTA-ESCUDO DEVUELVE LOS DISPAROS.",
   "fighter.tails.blurb": "VOLADOR LIGERO: TRES SALTOS, LARGA RECUPERACIÓN VOLANDO Y BOMBAS ANILLO FALSAS.",
   "fighter.knuckles.blurb": "GOLPEADOR PESADO. PLANEA PARA RECUPERARSE Y CARGA CALOR MÁXIMO AGUANTANDO GOLPES.",
   "fighter.robotnik.blurb": "EL LUCHADOR MÁS PESADO. FLOTA EN EL EGG MOBILE CON BOMBAS, MISILES Y BOLA DE DEMOLICIÓN.",
@@ -327,7 +327,7 @@
   "move.robo.dash": "CARGA JET",
   "move.robo.fsmash": "DISPARO A QUEMARROPA",
   "move.robo.usmash": "CHORRO ASCENDENTE",
-  "move.robo.dsmash": "GOLPE TERRESTRE",
+  "move.robo.dsmash": "GOLPE AL SUELO",
   "move.robo.nair": "BOT GIRATORIO",
   "move.robo.fair": "EXPLOSIÓN AÉREA",
   "move.robo.bair": "COHETE TRASERO",
@@ -924,8 +924,8 @@
   },
   "@item.super_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76accf698436cd9829dcb458a724a08bec98eb9f86964ba4b2c7270eff13f486",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1862,8 +1862,8 @@
   },
   "@howto.monitors.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1883,8 +1883,8 @@
   },
   "@fighter.sonic.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1ce5d69740d33222fddd0d0ae506caeee2521911588b5ebd29d65814f278239",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2597,8 +2597,8 @@
   },
   "@move.robo.dsmash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74beac898ad2f1e55aa1f321cd7f4a29c875aa7893dfa364157e17e172e5d158",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

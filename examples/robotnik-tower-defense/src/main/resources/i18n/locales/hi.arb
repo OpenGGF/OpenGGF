@@ -60,16 +60,16 @@
   "wave.2.tip": "कूरियर तेज़ हैं। उनकी रफ़्तार धीमी करें।",
   "wave.3.tip": "ढाल: भेदी वार कवच को अनदेखा करते हैं।",
   "wave.4.tip": "उड़ने वाले: ऊँचे स्थान और हवाई तोप लगाएँ।",
-  "wave.5.tip": "रक्षाएँ मिलाएँ। दोनों रास्तों पर नज़र रखें।",
+  "wave.5.tip": "अलग-अलग तरह की रक्षा लगाएँ। दोनों रास्तों पर नज़र रखें।",
   "wave.6.tip": "संगठक पास के साथियों की गति बढ़ाते हैं।",
   "wave.7.tip": "तोड़फोड़ करने वाले पास की मशीनें जाम करते हैं।",
   "wave.8.tip": "उड़ने वाले: ऊँचे स्थान और हवाई तोप लगाएँ।",
   "wave.9.tip": "ढाल पंक्तियाँ: स्पाइकर और मोर्टार।",
-  "wave.10.tip": "रक्षाएँ मिलाएँ। दोनों रास्तों पर नज़र रखें।",
-  "wave.11.tip": "रक्षाएँ मिलाएँ। दोनों रास्तों पर नज़र रखें।",
-  "wave.12.tip": "रक्षाएँ मिलाएँ। दोनों रास्तों पर नज़र रखें।",
-  "wave.13.tip": "रक्षाएँ मिलाएँ। दोनों रास्तों पर नज़र रखें।",
-  "wave.14.tip": "रक्षाएँ मिलाएँ। दोनों रास्तों पर नज़र रखें।",
+  "wave.10.tip": "अलग-अलग तरह की रक्षा लगाएँ। दोनों रास्तों पर नज़र रखें।",
+  "wave.11.tip": "अलग-अलग तरह की रक्षा लगाएँ। दोनों रास्तों पर नज़र रखें।",
+  "wave.12.tip": "अलग-अलग तरह की रक्षा लगाएँ। दोनों रास्तों पर नज़र रखें।",
+  "wave.13.tip": "अलग-अलग तरह की रक्षा लगाएँ। दोनों रास्तों पर नज़र रखें।",
+  "wave.14.tip": "अलग-अलग तरह की रक्षा लगाएँ। दोनों रास्तों पर नज़र रखें।",
   "wave.15.tip": "हर तरह के दुश्मन। बम तैयार रखें!",
   "detail.tower": "{name} स्तर{level}  क्षति {damage}  दूरी {range}  अप ${upgrade}  बेचें ${sell}",
   "tip.select_upgrade": "अपग्रेड करने के लिए टावर चुनें।",
@@ -86,7 +86,7 @@
   "action.sell": "[X] बेचें",
   "action.repair": "[R] मरम्मत $25",
   "action.bomb_ready": "[F] बम तैयार",
-  "action.bomb_cooldown": "[F] बम {seconds}से",
+  "action.bomb_cooldown": "[F] बम {seconds} से.",
   "msg.pick_empty_site": "खाली जगह चुनें। A / ENTER दुकान खोलता है।",
   "msg.built.0": "स्नेल ब्लास्टर बनाया गया",
   "msg.built.1": "मंकी मोर्टार बनाया गया",
@@ -525,8 +525,8 @@
   },
   "@wave.5.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "320cfc9735489b5cc92f8720d3bd4f4ff36f61327e780cf21eb96b722e66f57d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -560,36 +560,36 @@
   },
   "@wave.10.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74a876f8262a6bda0fc3a504aa4864f184dcc0031651afc85f051e5686b55cf7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.11.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c02686b6fdb088be065fda8cea1fd952d8c6da516d97ebf602c87373fc15c5e0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.12.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f3d873acf1708ae5cb42b77c8a08f9cbda17e0c3e05e9844e6e91d888870b06",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.13.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "89324d98396debf5f3bf18201a9502b126c2da0efb3e25a4178fe238c9b108a9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.14.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fedb31fceeffa2059d18ab230fad633bc48bf80c27c066848363b1504b995a88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -707,8 +707,8 @@
   },
   "@action.bomb_cooldown": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "39453c83914571d67b45104a9d20291b5856483956ece1ee6cd510a6bc99beea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

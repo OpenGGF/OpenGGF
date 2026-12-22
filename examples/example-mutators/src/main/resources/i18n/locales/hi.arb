@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "म्यूटेटर लैब",
-  "mod.description": "Sonic 1, Sonic 2 और Sonic 3 & Knuckles के लिए मूल म्यूटेटर लैब कैटलॉग, जिसमें विकल्प-वार जीवनचक्र, मूल ROM शीर्षक/कला/ध्वनि, पॉज़/रीस्टार्ट और सत्र रिवाइंड शामिल हैं।",
+  "mod.description": "Sonic 1, Sonic 2 और Sonic 3 & Knuckles के लिए मूल म्यूटेटर लैब कैटलॉग, जिसमें विकल्प-वार जीवनचक्र, मूल ROM शीर्षक/कला/ध्वनि, पॉज़/रीस्टार्ट और सत्र रीवाइंड शामिल हैं।",
   "lab.patch.display_name": "म्यूटेटर लैब / {game}",
   "lab.screen.title": "म्यूटेटर लैब",
   "lab.start_zone": "{zone} शुरू करें",
@@ -145,7 +145,7 @@
   "mutator.hungry-for-rings.title": "रिंग्स की भूख",
   "mutator.hungry-for-rings.description": "रियायत अवधि के बाद समय के साथ रिंग्स घटती हैं। अधिक देर कम रिंग्स पर मृत्यु हो जाती है।",
   "mutator.hungry-for-rings.grace.label": "रियायत अवधि",
-  "mutator.hungry-for-rings.grace.help": "हर ऐक्ट और जीवन की शुरुआत में रिंग घटने से पहले के सेकंड।",
+  "mutator.hungry-for-rings.grace.help": "हर ऐक्ट और जीवन की शुरुआत में रिंग्स घटने से पहले के सेकंड।",
   "mutator.hungry-for-rings.loss.label": "घटती रिंग्स",
   "mutator.hungry-for-rings.loss.help": "हर घटाव चरण पर ली जाने वाली रिंग्स।",
   "mutator.hungry-for-rings.period.label": "घटाव हर",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1136,8 +1136,8 @@
   },
   "@mutator.hungry-for-rings.grace.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8452a63e641e3ddcbf7ac513e37e6adceaee324fd9a8b39dfc5a1286bc239ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

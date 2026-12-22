@@ -143,8 +143,8 @@
   "emerald.6.name": "cyan",
   "emerald.6.effect": "Une résurrection bonus par partie",
   "rules.title": "Règles d'Eggman",
-  "rules.subtitle_none": "Plus dur rapporte plus d'anneaux",
-  "rules.subtitle_bonus": "Plus dur rapporte +{bonus} % d'anneaux",
+  "rules.subtitle_none": "Parties plus dures : plus d'anneaux",
+  "rules.subtitle_bonus": "Parties plus dures : +{bonus} % d'anneaux",
   "rules.on": "Oui  +{bonus} %",
   "rules.off": "Non  +{bonus} %",
   "rule.0.name": "Lourd tribut",
@@ -221,7 +221,7 @@
   "upgrade.7.name": "Ruée guidée",
   "upgrade.7.effect": "Saut en l'air pour foncer sur un ennemi",
   "upgrade.8.name": "Saut aérien",
-  "upgrade.8.effect": "{times, plural, one{Resauter en plein air} other{Resauter en plein air ({times} fois)}}",
+  "upgrade.8.effect": "{times, plural, =1{Resauter en plein air} one{Resauter en plein air ({times} fois)} other{Resauter en plein air ({times} fois)}}",
   "upgrade.9.name": "Écrasement",
   "upgrade.9.effect": "Bas en l'air pour frapper le sol. Dégâts {damage}",
   "upgrade.10.name": "Puissance",
@@ -1256,15 +1256,15 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1802,8 +1802,8 @@
   },
   "@upgrade.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36380e30906195964150d0e3606c0593a42d9627c78d3594167686e0904c28a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Sitar Hero",
-  "mod.description": "Gra rytmiczna z nawet 79 pełnymi utworami z Twoich ROM-ów Sonic 1, Sonic 2 i Sonic 3 & Knuckles. Zwiedź każdy świat w karierze, ćwicz lub graj lokalnie i bezpośrednio w sieci w kooperacji i pojedynkach na sitarze, bongosach, syntezatorze lub harfie z siedmioma natywnymi muzykami.",
+  "mod.description": "Gra rytmiczna z nawet 79 pełnymi utworami z Twoich ROM-ów Sonic 1, Sonic 2 i Sonic 3 & Knuckles. Zwiedź każdy świat w karierze, ćwicz lub graj lokalnie i bezpośrednio w sieci w kooperacji i pojedynkach na sitarze, bongosach, syntezatorze lub harfie z siedmioma muzykami prosto z ROM-u.",
   "header.tour": "TRASA",
   "header.arcade": "ARCADE",
   "header.loading": "ŁADOWANIE",
@@ -212,7 +212,7 @@
   "online.match.host_chooses": "Połączono / host wybiera utwór",
   "online.match.count_in": "Zsynchronizowane odliczanie",
   "online.match.waiting_ready": "Oczekiwanie na gotowość partnera",
-  "online.err.disconnected": "Partner rozłączony. Wróć do tytułu i połącz ponownie.",
+  "online.err.disconnected": "Partner rozłączony. Wróć do ekranu tytułowego i połącz ponownie.",
   "online.err.invalid_message": "Nieprawidłowa wiadomość; mecz przerwany",
   "online.err.handshake_timeout": "Przekroczono czas powitania; mecz przerwany",
   "online.err.peer_timeout": "Przekroczono czas odpowiedzi; mecz przerwany",
@@ -576,7 +576,7 @@
   "story.scene.s2_finale_intro.p.tails": "Jest miejsce na twoje wielkie solo i mój mały mostek. Dam znak przejęcia.",
   "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic gasi wyświetlacz idealnego tempa i zamiast niego obserwuje dłonie dyrygenta.",
   "story.scene.s2_finale_intro.p.knuckles": "Drzwi działają. Zespół działa. Wystarczy maszyn na dziś wieczór.",
-  "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic składa nieużywany pulpit sterowniczy i robi miejsce muzykom na żywo.",
+  "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic składa nieużywany pulpit sterowniczy i robi miejsce muzykom grającym na żywo.",
   "story.scene.s2_finale_intro.p.egg_robo": "Egg Robo odwraca ogromną tarczę odliczania, odsłaniając ręcznie napisaną tabliczkę GOTOWI.",
   "story.scene.s2_finale_intro.l.0": "Zamierzasz zaryzykować mój finał dla nieplanowanej ciszy?",
   "story.scene.s2_finale_intro.l.1": "Oddech. Spojrzymy na siebie i wrócimy razem.",
@@ -809,7 +809,7 @@
   "story.scene.s3k_encore_intro.l.4": "Mała kolumna też jest moja. Przyjmuję wasz entuzjazm dla niej.",
   "story.scene.s3k_encore_intro.l.5": "Świetnie. Możesz ją nieść.",
   "story.scene.s3k_outro.title": "Muzyka dostaje bis",
-  "story.scene.s3k_outro.p.sonic": "Przy następnej wizycie zapytamy, gdzie stoi scena, zanim ją wtoczymy.",
+  "story.scene.s3k_outro.p.sonic": "Przy następnej wizycie zapytamy, gdzie ma stać scena, zanim ją wtoczymy.",
   "story.scene.s3k_outro.p.robotnik": "Owacja była za koncert. Moje nieudane przejęcie nie dostanie bisu.",
   "story.scene.s3k_outro.p.tails": "Zostawiłem cichą odpowiedź w partyturze. Nie musimy wypełniać każdej przestrzeni.",
   "story.scene.s3k_outro.p.silver_sonic": "Silver Sonic kłania się tłumowi, po czym odwraca się i składa ten sam staranny ukłon zespołowi.",
@@ -831,8 +831,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27ec81c77f735ea9c78ab8db8c437018b68da5860fa09cc9a8983d132f323cdd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2273,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4821,8 +4821,8 @@
   },
   "@story.scene.s2_finale_intro.p.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3f99634469be24a9ddefb032280174b97f76a0ce8681edba526330d6501727",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6452,8 +6452,8 @@
   },
   "@story.scene.s3k_outro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9dcd62c5a09cfda56cd2a3671fc3db2c0f543785b44155d2dbbeb45990008a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

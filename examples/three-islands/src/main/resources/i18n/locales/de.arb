@@ -4429,11 +4429,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.next_xp": "Nächste {xp}",
+  "menu.stat.next_xp": "Noch {xp}",
   "@menu.stat.next_xp": {
     "x-openggf": {
       "sourceHash": "df23a1058e762c5f2c6788d5d1e1ee26769af2f9127720916830eca60da1b8e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

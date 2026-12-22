@@ -26,6 +26,8 @@ import threeislands.view.Ui;
 public final class MenuScreen implements Screen {
     private enum Mode { ROOT, ITEMS, ITEM_TARGET, SKILL_HERO, SKILLS, SKILL_TARGET, EQUIP_HERO, EQUIP, CONFIRM_QUIT }
     private enum RootAction { ITEMS, SKILLS, EQUIP, JOURNAL, SAVE, QUIT, CLOSE }
+    /** How long a party card shows its stats, then its accessory, when they share a row. */
+    private static final int CARD_TURN_TICKS = 180;
 
     private final Screen under;
     private final boolean onMap;
@@ -412,26 +414,32 @@ public final class MenuScreen implements Screen {
         int leftW = 156;
         int cardX = 8 + leftW + 6;
         int cardW = w - cardX - 8;
+        String footerText = messageTicks > 0 && message != null ? message.format(game.messages) : null;
         boolean subMenu = mode == Mode.ITEMS || mode == Mode.ITEM_TARGET
                 || mode == Mode.SKILLS || mode == Mode.SKILL_TARGET || mode == Mode.EQUIP;
         if (!subMenu) {
             List<String> roots = rootLabels(game);
-            int rootPitch = game.ui.rowPitch(c, roots);
-            int rootRows = Math.min(roots.size(), Math.max(4, 114 / rootPitch));
-            int rootBoxH = rootRows * rootPitch + 12;
-            game.ui.window(c, 8, 8, leftW, rootBoxH);
-            game.ui.list(c, 14, 14, leftW - 12, rootRows, roots, null, root, null, mode == Mode.ROOT ? ticks : -1);
             String ringText = game.messages.text("menu.stat.rings", Map.of("count", progress.rings()));
             String emText = game.messages.text("menu.stat.emeralds", Map.of("count", progress.emeraldCount()));
             long minutes = progress.playTicks() / 3600;
             String timeText = game.messages.text("menu.stat.time",
                     Map.of("hours", (int) (minutes / 60), "minutes", String.format("%02d", minutes % 60)));
             int statPitch = Math.max(12, Math.max(game.font.lineHeight(c, ringText), game.font.lineHeight(c, emText)));
-            int statTop = Math.min(8 + rootBoxH + 4, 178 - (statPitch * 3 + 12));
-            game.ui.window(c, 8, statTop, leftW, statPitch * 3 + 12);
-            game.font.draw(c, ringText, 16, statTop + 6, Ui.GOLD);
-            game.font.draw(c, emText, 16, statTop + 6 + statPitch, Ui.TEXT);
-            game.font.draw(c, timeText, 16, statTop + 6 + statPitch * 2, Ui.DIM);
+            int statH = statPitch * 3 + 12;
+            // The totals stand below the list. Taller scripts push them down into the notice band,
+            // so there they step aside while a notice shows; the list scrolls if it still needs to.
+            int rootPitch = game.ui.rowPitch(c, roots);
+            int rootRows = Math.min(roots.size(), Math.max(4, (h - 20 - statH - 12) / rootPitch));
+            int rootBoxH = rootRows * rootPitch + 12;
+            game.ui.window(c, 8, 8, leftW, rootBoxH);
+            game.ui.list(c, 14, 14, leftW - 12, rootRows, roots, null, root, null, mode == Mode.ROOT ? ticks : -1);
+            int statTop = 8 + rootBoxH + 4;
+            if (footerText == null || statTop + statH <= h - footerHeight(game, c, footerText) - 6) {
+                game.ui.window(c, 8, statTop, leftW, statH);
+                game.font.draw(c, ringText, 16, statTop + 6, Ui.GOLD);
+                game.font.draw(c, emText, 16, statTop + 6 + statPitch, Ui.TEXT);
+                game.font.draw(c, timeText, 16, statTop + 6 + statPitch * 2, Ui.DIM);
+            }
         }
         // Party cards (right column, strictly clear of left column and bottom footer).
         int cardH = 54;
@@ -451,27 +459,34 @@ public final class MenuScreen implements Screen {
             int tx = cardX + 46;
             game.font.shadowed(c, hero.id.label, tx, y + 4, Ui.GOLD);
             String lv = game.messages.text("menu.stat.lv", Map.of("level", hero.level()));
-            game.font.draw(c, lv, tx + Math.max(50, game.font.width(c, hero.id.label) + 6), y + 4, Ui.TEXT);
+            game.font.level(c, lv, tx + Math.max(50, game.font.width(c, hero.id.label) + 6), y + 4, Ui.TEXT);
             int labelW = Math.max(16, Math.max(game.font.width(c, hpLabel), game.font.width(c, epLabel)) + 4);
             int barX = tx + labelW;
             int barW = Math.max(36, Math.min(58, cardX + cardW - barX - 58));
-            game.font.draw(c, hpLabel, tx, y + 15, Ui.DIM);
+            game.font.level(c, hpLabel, tx, y + 15, Ui.DIM);
             game.ui.bar(c, barX, y + 18, barW, 4, hero.hp(), hero.maxHp(), 0);
             game.font.draw(c, hero.hp() + "/" + hero.maxHp(), barX + barW + 4, y + 15, Ui.TEXT);
-            game.font.draw(c, epLabel, tx, y + 25, Ui.DIM);
+            game.font.level(c, epLabel, tx, y + 25, Ui.DIM);
             game.ui.bar(c, barX, y + 28, barW, 4, hero.ep(), hero.maxEp(), Ui.EP);
             game.font.draw(c, hero.ep() + "/" + hero.maxEp(), barX + barW + 4, y + 25, Ui.TEXT);
             String statsLine = game.messages.text("menu.stat.stats",
                     Map.of("atk", hero.atk(), "def", hero.def(), "spd", hero.spd()));
-            game.font.draw(c, statsLine, tx, y + 35, Ui.MUTED);
             String gearText = hero.gear() == null ? game.messages.text("menu.stat.no_accessory") : hero.gear().label(game.messages);
-            game.font.draw(c, gearText, tx, y + 44, hero.gear() == null ? Ui.DIM : Ui.GOLD);
+            if (Math.max(game.font.above(c, statsLine), game.font.above(c, gearText)) <= 1) {
+                game.font.level(c, statsLine, tx, y + 35, Ui.MUTED);
+                game.font.level(c, gearText, tx, y + 44, hero.gear() == null ? Ui.DIM : Ui.GOLD);
+            } else if (hero.gear() != null && ticks / CARD_TURN_TICKS % 2 == 1) {
+                // One row for both in taller scripts: the accessory and the stats take turns.
+                game.font.level(c, gearText, tx, y + 39, Ui.GOLD);
+            } else {
+                game.font.level(c, statsLine, tx, y + 39, Ui.MUTED);
+            }
             if (hero.level() < Hero.MAX_LEVEL) {
                 String next = game.messages.text("menu.stat.next_xp", Map.of("xp", Hero.xpToNext(hero.level()) - hero.xp()));
-                game.font.draw(c, next, cardX + cardW - 8 - game.font.width(c, next), y + 4, Ui.DIM);
+                game.font.level(c, next, cardX + cardW - 8 - game.font.width(c, next), y + 4, Ui.DIM);
             }
         }
-        String footerText = null;
+        String help = null;
         if (mode == Mode.ITEMS || mode == Mode.ITEM_TARGET) {
             List<Item> items = items(game);
             List<String> labels = new ArrayList<>();
@@ -484,7 +499,7 @@ public final class MenuScreen implements Screen {
             }
             drawSubList(game, c, game.messages.text("menu.root.items"), leftW, labels, enabled,
                     Math.min(itemIndex, Math.max(0, items.size() - 1)), counts, mode == Mode.ITEMS ? ticks : -1);
-            if (!items.isEmpty()) footerText = items.get(Math.min(itemIndex, items.size() - 1)).description(game.messages);
+            if (!items.isEmpty()) help = items.get(Math.min(itemIndex, items.size() - 1)).description(game.messages);
         }
         if (mode == Mode.SKILLS || mode == Mode.SKILL_TARGET) {
             List<Skill> skills = skills(game, party.get(heroIndex));
@@ -498,7 +513,7 @@ public final class MenuScreen implements Screen {
             }
             drawSubList(game, c, game.messages.text("menu.root.skills"), leftW, labels, enabled,
                     skillIndex, costs, mode == Mode.SKILLS ? ticks : -1);
-            footerText = skills.get(skillIndex).description(game.messages);
+            help = skills.get(skillIndex).description(game.messages);
         }
         if (mode == Mode.EQUIP) {
             List<Gear> choices = gearChoices(game);
@@ -515,7 +530,7 @@ public final class MenuScreen implements Screen {
                     Math.min(gearIndex, choices.size() - 1), owners, ticks);
             Gear chosen = choices.get(Math.min(gearIndex, choices.size() - 1));
             String stats = preview(game, hero, chosen);
-            footerText = chosen == null
+            help = chosen == null
                     ? game.messages.text("menu.equip.remove_preview", Map.of("stats", stats))
                     : game.messages.text("menu.equip.gear_preview", Map.of("desc", chosen.description(game.messages), "stats", stats));
         }
@@ -534,7 +549,7 @@ public final class MenuScreen implements Screen {
             game.font.draw(c, ask, ax + 10, py + 7, Ui.TEXT);
             game.font.centered(c, hint, w / 2, py + 12 + lh, Ui.GOLD);
         }
-        if (messageTicks > 0 && message != null) footerText = message.format(game.messages);
+        if (footerText == null) footerText = help;
         if (footerText != null) footer(game, c, footerText);
     }
 
@@ -551,11 +566,17 @@ public final class MenuScreen implements Screen {
         game.ui.list(c, 14, 8 + headH + 6, leftW - 12, rows, labels, enabled, selected, right, focusTicks);
     }
 
+    /** Height of the notice band's plate: room for one or two lines of {@code text}. */
+    private static int footerHeight(Game game, SceneCanvas c, String text) {
+        int lines = game.ui.paragraphHeight(c, text, c.width() - 32, 2, game.lang());
+        return Math.max(24, Math.max(Math.min(34, lines + 12), lines + 2));
+    }
+
     private void footer(Game game, SceneCanvas c, String text) {
         int w = c.width();
         int h = c.height();
         int th = game.ui.paragraphHeight(c, text, w - 32, 2, game.lang());
-        int boxH = Math.max(24, Math.min(34, th + 12));
+        int boxH = footerHeight(game, c, text);
         int top = h - boxH - 6;
         game.ui.window(c, 8, top, w - 16, boxH);
         game.ui.paragraph(c, text, 16, top + (boxH - th) / 2, w - 32, Ui.TEXT, 2, game.lang());

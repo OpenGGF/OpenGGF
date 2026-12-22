@@ -221,7 +221,7 @@
   "upgrade.7.name": "Наводящий рывок",
   "upgrade.7.effect": "Прыжок в воздухе для рывка к врагу",
   "upgrade.8.name": "Прыжок в воздухе",
-  "upgrade.8.effect": "{times, plural, one{Повторный прыжок в воздухе} few{Повторный прыжок в воздухе ({times} раза)} many{Повторный прыжок в воздухе ({times} раз)} other{Повторный прыжок в воздухе ({times} раз)}}",
+  "upgrade.8.effect": "{times, plural, =1{Повторный прыжок в воздухе} one{Повторный прыжок в воздухе ({times} раз)} few{Повторный прыжок в воздухе ({times} раза)} many{Повторный прыжок в воздухе ({times} раз)} other{Повторный прыжок в воздухе ({times} раз)}}",
   "upgrade.9.name": "Удар о землю",
   "upgrade.9.effect": "Вниз в воздухе обрушивает удар. Урон {damage}",
   "upgrade.10.name": "Сила",
@@ -244,7 +244,7 @@
   "upgrade.18.effect": "Отскок пускает два копья. Урон {damage}",
   "upgrade.19.name": "Метеорный дождь",
   "upgrade.19.effect": "{count} метеоров каждые 3 с. Урон {damage}",
-  "upgrade.20.name": "Поле импульса",
+  "upgrade.20.name": "Импульсное поле",
   "upgrade.20.effect": "Импульс каждые 2 с. Урон {damage}",
   "upgrade.21.name": "Усилитель",
   "upgrade.21.effect": "Атаки по площади бьют шире",
@@ -1802,8 +1802,8 @@
   },
   "@upgrade.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36380e30906195964150d0e3606c0593a42d9627c78d3594167686e0904c28a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1963,8 +1963,8 @@
   },
   "@upgrade.20.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "796c4583138c06536a5c779dd878e80c7f3f9c462f394b7fbcfe970465cabc42",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

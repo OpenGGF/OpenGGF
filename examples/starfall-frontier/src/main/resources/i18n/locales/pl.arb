@@ -5,7 +5,7 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "Inspirowana Terrarią przygoda z kopaniem i budowaniem. Przemierzaj świat o wybranej długości (Mały, Średni lub Duży) z jedenastoma biomami wzorowanymi na S3K i ich wrogami, twórz ekwipunek, budź pradawnych strażników i odbuduj latarnię Starfall. Natywny teren, Sonic, badniki i muzyka z twojego ROM-u S3K.",
+  "mod.description": "Inspirowana Terrarią przygoda z kopaniem i budowaniem. Przemierzaj świat o wybranej długości (Mały, Średni lub Duży) z jedenastoma biomami wzorowanymi na S3K i ich wrogami, twórz ekwipunek, budź pradawnych strażników i odbuduj latarnię Starfall. Oryginalny teren, Sonic, badniki i muzyka z twojego ROM-u S3K.",
   "ui.close": "B / BACKSPACE: Zamknij",
   "ui.page": "Strona {page} / {total}",
   "title.subtitle": "Eksploracja i rzemiosło S3K",
@@ -156,7 +156,7 @@
   "quest.6.text": "Wytwórz rdzeń blasku gwiazd. Odnów latarnię obozu.",
   "notice.welcome": "Witaj na granicy. Zetnij drzewo, aby zacząć.",
   "notice.welcome_back": "Witaj z powrotem. Twoja granica czeka.",
-  "notice.not_collected": "Jeszcze nie zdobyłeś tego przedmiotu.",
+  "notice.not_collected": "Tego przedmiotu jeszcze nie zdobyto.",
   "notice.need_bench": "Stań blisko stołu warsztatowego.",
   "notice.need_furnace": "Stań blisko pieca.",
   "notice.need_anvil": "Stań blisko kowadła.",
@@ -189,8 +189,8 @@
   "notice.starlight_restored": "Blask gwiazd przywrócony. Odkrywaj i buduj dalej!",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1014eb7bf4ecb40009f0334070cd57f709fca4fdd9760ee8901a0a97bb115bb8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1246,8 +1246,8 @@
   },
   "@notice.not_collected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3cab9ffbb722ee7655daa535dde73a8a2b5c4fec237de669ead6117568e19051",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

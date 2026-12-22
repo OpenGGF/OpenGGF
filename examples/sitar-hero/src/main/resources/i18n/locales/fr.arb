@@ -214,7 +214,7 @@
   "online.match.waiting_ready": "En attente du pair",
   "online.err.disconnected": "Pair déconnecté. Retournez au titre pour vous reconnecter.",
   "online.err.invalid_message": "Message pair invalide ; partie arrêtée",
-  "online.err.handshake_timeout": "Délai de poignée de main dépassé ; partie arrêtée",
+  "online.err.handshake_timeout": "Délai de connexion au pair dépassé ; partie arrêtée",
   "online.err.peer_timeout": "Délai d’attente du pair dépassé ; partie arrêtée",
   "online.err.prep_timeout": "Délai de préparation du titre dépassé ; partie arrêtée",
   "online.err.sync_timeout": "Délai de synchronisation horloge dépassé ; partie arrêtée",
@@ -461,7 +461,7 @@
   "story.scene.s2_casino_night_intro.title": "Groupe maison, lumières de salle",
   "story.scene.s2_casino_night_intro.p.sonic": "Laisse la roue faire sa petite danse. On peut quand même garder la mesure.",
   "story.scene.s2_casino_night_intro.p.robotnik": "Un trait brillant, puis une chute précise. La différence entre l’éclat et un médiator lâché.",
-  "story.scene.s2_casino_night_intro.p.tails": "Les lumières ont besoin d’un rythme plus lent. Le groupe ne devrait pas les courir après.",
+  "story.scene.s2_casino_night_intro.p.tails": "Les lumières ont besoin d’un rythme plus lent. Le groupe ne devrait pas leur courir après.",
   "story.scene.s2_casino_night_intro.p.silver_sonic": "La révérence parfaite de Silver Sonic fait tourner une roulette desserrée. Il observe, puis s’incline au dernier clic.",
   "story.scene.s2_casino_night_intro.p.knuckles": "J’aime la ligne de basse. Pas besoin que le plafond clignote en même temps.",
   "story.scene.s2_casino_night_intro.p.mecha_sonic": "Mecha Sonic rattrape un jeton qui roule sous une griffe et le rend au premier rang stupéfait.",
@@ -2287,8 +2287,8 @@
   },
   "@online.err.handshake_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1ee1dec3dd53f1e456f142a0533e50046a3dcc1e6a7586a2b5b1185a94525491",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4016,8 +4016,8 @@
   },
   "@story.scene.s2_casino_night_intro.p.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a58b1225dcfed0981705f4d516e409a40a615df08a51168858be416ba8582697",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -193,7 +193,7 @@
   "results.rank": "RANGA",
   "results.badge.new_record": "NOWY REKORD!",
   "results.badge.top_ten": "TOP 10: #{place}",
-  "results.badge.emerald": "CHAOS EMERALD!",
+  "results.badge.emerald": "SZMARAGD CHAOSU!",
   "results.badge.next_open": "KOLEJNY ETAP OTWARTY",
   "results.badge.star_level": "POZIOM GWIAZDEK {stars}",
   "results.badge.rush_progress": "RUSH: {won} POKON., ZOSTAŁO {remaining}",
@@ -250,7 +250,7 @@
   "school.play.hud.score": "{wpm} SŁ/M  CEL {acc}%  SERIA {chain}  PKT {score}",
   "school.play.hud.perf": "{wpm} SŁ/M  CEL {acc}%  SERIA {chain}  IDEAŁ {perf}",
   "school.play.hud.full": "{wpm} SŁ/M  CEL {acc}%  SERIA {chain}  IDEAŁ {perf}  PKT {score}",
-  "school.play.ready": "GOTOWY?",
+  "school.play.ready": "ZACZYNAMY?",
   "school.play.go": "START!",
   "school.play.wait": "CZEKAJ...",
   "school.play.quiz_title": "QUIZ ROBOTNIKA",
@@ -277,10 +277,10 @@
   "school.result.space_key": "SPACJA",
   "school.result.hint": "ENTER: WRÓĆ DO KLASY   AGAIN: SPRÓBUJ ZNOWU",
   "tails.welcome.0": "Cześć Sonic! Witaj w mojej Szkole pisania!",
-  "tails.welcome.1": "Gotowy na lekcję? Wybierz kurs lub ćwiczenie!",
+  "tails.welcome.1": "Zaczynamy lekcję? Wybierz kurs lub ćwiczenie!",
   "tails.welcome.2": "Palce na rząd bazowy i zaczynamy!",
   "tails.exam.locked": "Zdobądź co najmniej C w każdym ćwiczeniu, by otworzyć Egzamin!",
-  "tails.exam.open": "Jesteś gotowy na Egzamin końcowy. Powodzenia!",
+  "tails.exam.open": "Czas na Egzamin końcowy. Powodzenia!",
   "tails.home_row": "Połóż palce na {homeLeft} i {homeRight}. Poczuj wypustki na {bumpLeft} i {bumpRight}!",
   "tails.top_row": "Sięgaj w górę z rzędu bazowego i od razu wracaj!",
   "tails.bottom_row": "Zegnij palce w dół po {bottom}.",
@@ -294,7 +294,7 @@
   "tails.phrases": "Całe zdania. Nie zapomnij o spacjach!",
   "tails.boss_training": "Ćwicz przed Robotnikiem: bezbłędne zdania, riposty i jego quiz!",
   "tails.weak_keys": "Przyjrzałem się twojemu pisaniu. Poćwiczmy słabe klawisze!",
-  "tails.final_exam": "To już! Wszystko, czego się nauczyłeś, naraz.",
+  "tails.final_exam": "To już! Cała twoja wiedza naraz.",
   "tails.grade.a.0": "Niesamowite! Piszesz tak szybko, jak biegasz!",
   "tails.grade.a.1": "Wow, Sonic! Najwyższa ocena!",
   "tails.grade.b.0": "Świetna robota! Prawie idealnie!",
@@ -1680,8 +1680,8 @@
   },
   "@results.badge.emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f240af7764eef2f7699012f7ef110721f27bb6ce3a533fe9fd15a77087a9034c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2079,8 +2079,8 @@
   },
   "@school.play.ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59326132eb5df1a0d0abc1af370d935dbfd2e0823c2451ed257f004f1d690000",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2268,8 +2268,8 @@
   },
   "@tails.welcome.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "18fa6004107af59e09c59a32068a941991c4d076c1b7e881009b716ed6be13cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2289,8 +2289,8 @@
   },
   "@tails.exam.open": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "92e3b69e5dc98436dbb7746fe23232eac497656ed42557c9a81d86a0d8da1cdf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2387,8 +2387,8 @@
   },
   "@tails.final_exam": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5822a255bc4087f9da9305a602aaeedfa5659b92f106ff06e1a4081dae53e7bd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -221,11 +221,11 @@
       "reviewed": false
     }
   },
-  "ui.rings_count": "{count, plural, one {1 ANEL} other {# ANÉIS}}",
+  "ui.rings_count": "{count, plural, one {# ANEL} other {# ANÉIS}}",
   "@ui.rings_count": {
     "x-openggf": {
       "sourceHash": "49b7fef820eb4d66402455a7a3b5444bf349de9aebfd687af1260a3f56562c18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -509,27 +509,27 @@
       "reviewed": false
     }
   },
-  "inv.valley_animals": "{count, plural, one {VALE: 1 ANIMAL} other {VALE: # ANIMAIS}}",
+  "inv.valley_animals": "{count, plural, one {VALE: # ANIMAL} other {VALE: # ANIMAIS}}",
   "@inv.valley_animals": {
     "x-openggf": {
       "sourceHash": "f5ab430077169a171b319060b95266cc20d49710a4905053b228465d84a0c9d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash": "{count, plural, one {{name}: O DASH ARA 1 FILEIRA} other {{name}: O DASH ARA # FILEIRAS}}",
+  "inv.sneakers_dash": "{count, plural, one {{name}: O DASH ARA # FILEIRA} other {{name}: O DASH ARA # FILEIRAS}}",
   "@inv.sneakers_dash": {
     "x-openggf": {
       "sourceHash": "33f73b274ed02b7aa7a78aa36aa139e5b33b671611ae969141a6092413ebd922",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash_water": "{count, plural, one {{name}: O DASH ARA 1 FILEIRA E CORRE SOBRE A ÁGUA} other {{name}: O DASH ARA # FILEIRAS E CORRE SOBRE A ÁGUA}}",
+  "inv.sneakers_dash_water": "{count, plural, one {{name}: O DASH ARA # FILEIRA E CORRE SOBRE A ÁGUA} other {{name}: O DASH ARA # FILEIRAS E CORRE SOBRE A ÁGUA}}",
   "@inv.sneakers_dash_water": {
     "x-openggf": {
       "sourceHash": "57562fb99f01b58f43e00a2f78397399b2442896a9e37aabccff38dfcb878398",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -733,11 +733,11 @@
       "reviewed": false
     }
   },
-  "ship.footer": "{rings, plural, one {NA PLACA: 1 ANEL} other {NA PLACA: # ANÉIS}}",
+  "ship.footer": "{rings, plural, one {NA PLACA: # ANEL} other {NA PLACA: # ANÉIS}}",
   "@ship.footer": {
     "x-openggf": {
       "sourceHash": "38c4939708bd6b7c200acae3d830df622f0002bf15fbcc37e9c3d274ba0caacb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -837,11 +837,11 @@
       "reviewed": false
     }
   },
-  "workshop.monitor_slots": "ESPAÇOS DE MONITOR {count}",
+  "workshop.monitor_slots": "SLOTS DE MONITOR {count}",
   "@workshop.monitor_slots": {
     "x-openggf": {
       "sourceHash": "cb0517ce42211c4ef34dac9c05d747b5eb69b4760be9ee1055ba9382f60731b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -885,11 +885,11 @@
       "reviewed": false
     }
   },
-  "workshop.geode_inside": "{count, plural, one {DENTRO: {item}} other {DENTRO: # {item}}}",
+  "workshop.geode_inside": "{count, plural, =1 {DENTRO: {item}} one {DENTRO: # {item}} other {DENTRO: # {item}}}",
   "@workshop.geode_inside": {
     "x-openggf": {
       "sourceHash": "18fa12c9c0dac0387db7d1491fb24c640320cd648306a4ecdb1c5a1161395e94",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1301,11 +1301,11 @@
       "reviewed": false
     }
   },
-  "dayend.dropped_rings": "{rings, plural, one {PERDEU 1 ANEL. METADE DO IMPULSO} other {PERDEU # ANÉIS. METADE DO IMPULSO}}",
+  "dayend.dropped_rings": "{rings, plural, one {PERDEU # ANEL. METADE DO IMPULSO} other {PERDEU # ANÉIS. METADE DO IMPULSO}}",
   "@dayend.dropped_rings": {
     "x-openggf": {
       "sourceHash": "be0a083943433800e01593725ebd357db8de81982e7be0bdd4188043b257cf6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {CONFIRMAR: PRÓXIMA CARTA (FALTA 1)} other {CONFIRMAR: PRÓXIMA CARTA (FALTAM #)}}",
+  "mail.next_letter": "{count, plural, one {CONFIRMAR: PRÓXIMA CARTA (FALTA #)} other {CONFIRMAR: PRÓXIMA CARTA (FALTAM #)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2197,35 +2197,35 @@
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_petted": "{days, plural, one {{species}, 1 dia. Alimentado hoje. Recebeu carinho.} other {{species}, # dias. Alimentado hoje. Recebeu carinho.}}",
+  "barn.animal_note.fed_petted": "{days, plural, one {{species}, # dia. Alimentado hoje. Recebeu carinho.} other {{species}, # dias. Alimentado hoje. Recebeu carinho.}}",
   "@barn.animal_note.fed_petted": {
     "x-openggf": {
       "sourceHash": "fabca873e1e8a258b42ea6b4cb46b304baeb28c1e02973ccc33650b2aaa179a5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_wants": "{days, plural, one {{species}, 1 dia. Alimentado hoje. Quer carinho.} other {{species}, # dias. Alimentado hoje. Quer carinho.}}",
+  "barn.animal_note.fed_wants": "{days, plural, one {{species}, # dia. Alimentado hoje. Quer carinho.} other {{species}, # dias. Alimentado hoje. Quer carinho.}}",
   "@barn.animal_note.fed_wants": {
     "x-openggf": {
       "sourceHash": "6d1722fc92f482c692e949780041c7e5e740ad32335c46c0671a78d2fa7bc1f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, 1 dia. Com fome! Recebeu carinho.} other {{species}, # dias. Com fome! Recebeu carinho.}}",
+  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, # dia. Com fome! Recebeu carinho.} other {{species}, # dias. Com fome! Recebeu carinho.}}",
   "@barn.animal_note.hungry_petted": {
     "x-openggf": {
       "sourceHash": "bc7092ed50d7203d5340eb90396b287b4cc051098e67f7cfd0387ee065a64641",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, 1 dia. Com fome! Quer carinho.} other {{species}, # dias. Com fome! Quer carinho.}}",
+  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, # dia. Com fome! Quer carinho.} other {{species}, # dias. Com fome! Quer carinho.}}",
   "@barn.animal_note.hungry_wants": {
     "x-openggf": {
       "sourceHash": "ce187acd28fbc1b900e529d781848b15e42811bd4c880b7d26f9653e1233efe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2317,11 +2317,11 @@
       "reviewed": false
     }
   },
-  "artisan.got": "{count, plural, one {PEGOU {item}!} other {PEGOU # {item}!}}",
+  "artisan.got": "{count, plural, =1 {PEGOU {item}!} one {PEGOU # {item}!} other {PEGOU # {item}!}}",
   "@artisan.got": {
     "x-openggf": {
       "sourceHash": "06a5a5a9bf14f681f34d7dd213951d801b1defc847d50698ef40d6ce850fc648",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2429,11 +2429,11 @@
       "reviewed": false
     }
   },
-  "fish.contest_over": "{points, plural, one {TORNEIO ENCERRADO: 1 PONTO} other {TORNEIO ENCERRADO: # PONTOS}}",
+  "fish.contest_over": "{points, plural, one {TORNEIO ENCERRADO: # PONTO} other {TORNEIO ENCERRADO: # PONTOS}}",
   "@fish.contest_over": {
     "x-openggf": {
       "sourceHash": "229d1acbd28efd662eb55935c76a2bea14161d3b4582db52ded0e3c6fef43654",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2621,11 +2621,11 @@
       "reviewed": false
     }
   },
-  "orchard.days_to_grow": "{days, plural, one {{tree}: 1 DIA PARA CRESCER} other {{tree}: # DIAS PARA CRESCER}}",
+  "orchard.days_to_grow": "{days, plural, one {{tree}: # DIA PARA CRESCER} other {{tree}: # DIAS PARA CRESCER}}",
   "@orchard.days_to_grow": {
     "x-openggf": {
       "sourceHash": "637870113f0daf4d0dc508088a7f60e011e54dd36b96b6cbb75505d848a5686e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,11 +2853,11 @@
       "reviewed": false
     }
   },
-  "museum.dug_up": "{count, plural, one {DESENTERRADO: {item}} other {DESENTERRADOS: # {item}}}",
+  "museum.dug_up": "{count, plural, =1 {DESENTERRADO: {item}} one {DESENTERRADO: # {item}} other {DESENTERRADOS: # {item}}}",
   "@museum.dug_up": {
     "x-openggf": {
       "sourceHash": "8959e4e866b8cab44461623c2325b5828c7f194bd229e134b0e93f3e6d72e1d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3333,11 +3333,11 @@
       "reviewed": false
     }
   },
-  "board.req.pop": "{count, plural, one {ESTOURE 1 BADNIK} other {ESTOURE # BADNIKS}}",
+  "board.req.pop": "{count, plural, one {ESTOURE # BADNIK} other {ESTOURE # BADNIKS}}",
   "@board.req.pop": {
     "x-openggf": {
       "sourceHash": "6860f3767b686b7505f476811d045e9428f0b29c0676b166b30dcce73b45b4a9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3357,19 +3357,19 @@
       "reviewed": false
     }
   },
-  "board.req.sub": "{days, plural, one {PARA {name}, FALTA 1 DIA} other {PARA {name}, FALTAM # DIAS}}",
+  "board.req.sub": "{days, plural, one {PARA {name}, FALTA # DIA} other {PARA {name}, FALTAM # DIAS}}",
   "@board.req.sub": {
     "x-openggf": {
       "sourceHash": "4cf3ed109b7dfaa3a6c00d8b492702a394b1884c05e1898bc83cf0db1e9a1fe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.req.sub_active": "{days, plural, one {PARA {name}, FALTA 1 DIA – {progress}} other {PARA {name}, FALTAM # DIAS – {progress}}}",
+  "board.req.sub_active": "{days, plural, one {PARA {name}, FALTA # DIA – {progress}} other {PARA {name}, FALTAM # DIAS – {progress}}}",
   "@board.req.sub_active": {
     "x-openggf": {
       "sourceHash": "2ad9f1a13f506b1cfd94474a25c8398af9805b86de284f0f9e30a4c9e1fa1a3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "fest.points_count": "{count, plural, one {1 PONTO} other {# PONTOS}}",
+  "fest.points_count": "{count, plural, one {# PONTO} other {# PONTOS}}",
   "@fest.points_count": {
     "x-openggf": {
       "sourceHash": "6b56f23b310008603fd46511233c737d53665e252d4bfca9adbc0b183ee78a8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3789,11 +3789,11 @@
       "reviewed": false
     }
   },
-  "fest.best.flocks": "{count, plural, one {1 BANDO ACENOU} other {# BANDOS ACENARAM}}",
+  "fest.best.flocks": "{count, plural, one {# BANDO ACENOU} other {# BANDOS ACENARAM}}",
   "@fest.best.flocks": {
     "x-openggf": {
       "sourceHash": "6bfe08d9be1236dfe0e15ada966d5634a515ffb36843be3370505745bf5f3351",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4325,11 +4325,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.kinds": "{count, plural, one {1 TIPO} other {# TIPOS}}",
+  "fest.grange.kinds": "{count, plural, one {# TIPO} other {# TIPOS}}",
   "@fest.grange.kinds": {
     "x-openggf": {
       "sourceHash": "9ef5b69ebc8c72a3518363a3646da404c6c04421720f8f7944bd97b23c206454",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11421,11 +11421,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.8": "Os Choppers tão mordendo. Não peixes, Choppers. Levanta os pés.",
+  "people.barnaby.line.8": "Os Choppers tão mordendo. Não os peixes, os Choppers. Levanta os pés.",
   "@people.barnaby.line.8": {
     "x-openggf": {
       "sourceHash": "b959c0a9bc8c19063325a2ea8f936f03c29c29f06a7df38eec78f6a09eb778ae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11845,11 +11845,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.20": "Dei pro Rusty uma bola de neve do ano passado. Disse ser o presente mais frio. Eu sei.",
+  "people.frost.line.20": "Dei pro Rusty uma bola de neve do ano passado. Ele disse que foi o presente mais frio da vida. Eu sei.",
   "@people.frost.line.20": {
     "x-openggf": {
       "sourceHash": "627bdf7f35730c6461c79b748bfef6376677badce18bac8ba950298e93f3cb7f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

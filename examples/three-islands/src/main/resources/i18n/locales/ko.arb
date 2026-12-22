@@ -37,11 +37,11 @@
       "reviewed": false
     }
   },
-  "notice.rom_missing": "{game} ROM을 찾을 수 없습니다: {island}은 건너뜁니다.",
+  "notice.rom_missing": "{game} ROM을 찾을 수 없습니다: {island} 건너뜀.",
   "@notice.rom_missing": {
     "x-openggf": {
       "sourceHash": "766ec054339484b7193a93e87ec44ecbd69fd7c0d5760759284ad34237e2690c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3597,11 +3597,11 @@
       "reviewed": false
     }
   },
-  "puzzle.inst.circuit": "{clue} 세 램프가 모두 켜져야 한다. {a}는 1과 2를, {b}는 2와 3을, {c}는 3만 전환한다. 각 장치는 되돌릴 수 있다.",
+  "puzzle.inst.circuit": "{clue} 세 램프가 모두 켜져야 한다. {a}은(는) 1과 2를, {b}은(는) 2와 3을, {c}은(는) 3만 전환한다. 각 장치는 되돌릴 수 있다.",
   "@puzzle.inst.circuit": {
     "x-openggf": {
       "sourceHash": "0330614dfdfd039b89320a2e601d38b7691fb7184ed97de6b0ca056d1d96da31",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4533,19 +4533,19 @@
       "reviewed": false
     }
   },
-  "shop.msg.already_owned": "이미 가지고 있다. 메뉴에서 장착하세요.",
+  "shop.msg.already_owned": "이미 가지고 있다. 메뉴에서 장착할 수 있다.",
   "@shop.msg.already_owned": {
     "x-openggf": {
       "sourceHash": "39009e54647c941a0373f0520b764a0b50aa3605a9edfb582d9ee8da9ba4665c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "shop.msg.bought_gear": "{gear}을(를) 구매했다. 메뉴에서 장착하세요.",
+  "shop.msg.bought_gear": "{gear}을(를) 구매했다. 메뉴에서 장착할 수 있다.",
   "@shop.msg.bought_gear": {
     "x-openggf": {
       "sourceHash": "d180c041f4aa2258730a07853f248ac7a8688e2c1697e7197e4d20b6d0b82394",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

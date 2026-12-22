@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "مشهد الترحيب",
-  "mod.description": "أصغر مشهد تعديل مفيد. يركض سونيك ويقفز فوق خلفية جزيرة الملاك ويجمع الحلقات، وتأتي الرسوم والأصوات من نسخة ROM الخاصة بك من Sonic 3 & Knuckles. نقطة انطلاق لتعديل المشهد الخاص بك.",
+  "mod.description": "أصغر مشهد مود مفيد. يركض سونيك ويقفز فوق خلفية جزيرة الملاك ويجمع الحلقات، وتأتي الرسوم والأصوات من نسخة ROM الخاصة بك من Sonic 3 & Knuckles. نقطة انطلاق لمشهد المود الخاص بك.",
   "hud.rings": "الحلقات {count}",
   "hud.best": "الأفضل {score}",
   "help.controls": "الأسهم أو النقر: ركض   A: قفز",
@@ -22,8 +22,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "7e3fefa85ddae6a8b3ed24b8c5fdca24ffd744b25f636c9c8cc25ee4a4776e57",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

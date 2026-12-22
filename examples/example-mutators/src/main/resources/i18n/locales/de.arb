@@ -55,41 +55,41 @@
   "mutator.no-powerups.title": "Keine Power-ups",
   "mutator.no-powerups.description": "Entfernt angehakte Monitore bei komplettem Neustart. Einer unter dir bleibt bis dahin.",
   "mutator.no-powerups.life.label": "Extraleben",
-  "mutator.no-powerups.life.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.life.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.rings.label": "Zehn Ringe",
-  "mutator.no-powerups.rings.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.rings.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.speed_shoes.label": "Turboschuhe",
-  "mutator.no-powerups.speed_shoes.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.speed_shoes.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.invincibility.label": "Unbesiegbarkeit",
-  "mutator.no-powerups.invincibility.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.invincibility.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.basic_shield.label": "Normalschild",
-  "mutator.no-powerups.basic_shield.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.basic_shield.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.fire_shield.label": "Feuerschild",
-  "mutator.no-powerups.fire_shield.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.fire_shield.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.lightning_shield.label": "Blitzschild",
-  "mutator.no-powerups.lightning_shield.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.lightning_shield.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.bubble_shield.label": "Blasenschild",
-  "mutator.no-powerups.bubble_shield.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.bubble_shield.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.eggman.label": "Eggman",
-  "mutator.no-powerups.eggman.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.eggman.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.super.label": "Super-Monitor",
-  "mutator.no-powerups.super.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.super.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.static.label": "Stör-Monitor",
-  "mutator.no-powerups.static.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.static.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.s_monitor.label": "S-Monitor",
-  "mutator.no-powerups.s_monitor.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.s_monitor.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.goggles.label": "Taucherbrille",
-  "mutator.no-powerups.goggles.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.goggles.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.teleport.label": "Teleport",
-  "mutator.no-powerups.teleport.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.teleport.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.random.label": "Zufallsmonitor",
-  "mutator.no-powerups.random.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.random.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-powerups.broken_shell.label": "Zerbrochene Hüllen",
-  "mutator.no-powerups.broken_shell.help": "Entfernt diesen Monitortyp beim nächsten Vollladen. Nicht unterstützte Typen sind deaktiviert.",
+  "mutator.no-powerups.broken_shell.help": "Entfernt diesen Monitortyp beim nächsten vollständigen Laden. Nicht unterstützte Typen sind deaktiviert.",
   "mutator.no-checkpoints.title": "Keine Checkpoints",
   "mutator.no-checkpoints.description": "Tod setzt an den Aktanfang zurück. Pfosten und Rückkehrpunkte aus Spezial-Stages wirken weiter.",
   "mutator.no-rings.title": "Keine Ringe",
-  "mutator.no-rings.description": "Entfernt Level-Ringe und Ringbelohnungen beim Vollladen. Rätsel behalten ihre Ringe.",
+  "mutator.no-rings.description": "Entfernt Level-Ringe und Ringbelohnungen beim vollständigen Laden. Rätsel behalten ihre Ringe.",
   "mutator.game-speed.title": "Spieltempo-Regler",
   "mutator.game-speed.description": "Vierteltempo bis vierfaches Tempo. Physik läuft in ganzen Original-Schritten.",
   "mutator.game-speed.percent.label": "Spieltempo",
@@ -98,7 +98,7 @@
   "mutator.game-speed.audio.help": "Ändert Tempo und Tonhöhe von Musik und Sounds. Aus behält das normale Audiotempo.",
   "mutator.no-special-stages.title": "Keine Special Stages",
   "mutator.no-special-stages.description": "Verhindert neue Eingänge in Special Stages oder Heiligtum. Bereits begonnene laufen normal zu Ende.",
-  "mutator.no-bonus-stages.title": "Keine Bonus Stages",
+  "mutator.no-bonus-stages.title": "Keine Bonus-Stages",
   "mutator.no-bonus-stages.description": "Verhindert neue Bonus-Stages in Sonic 3 & Knuckles. Checkpoints und Special Stages sind getrennt.",
   "mutator.violent-explosions.title": "Heftige Explosionen",
   "mutator.violent-explosions.description": "Besiegte Badniks katapultieren dich höher. Explosionen, Bosse und andere Gefahren bleiben original.",
@@ -506,8 +506,8 @@
   },
   "@mutator.no-powerups.life.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "de6db2c14e286d257f715779ff15b63b329e2eb19d167c5a34d6e3c907cd33c7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -520,8 +520,8 @@
   },
   "@mutator.no-powerups.rings.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d69ba2ad13e9ada02fd48090ef634b5aeb4f7fd6c1b743bce71365e415e25982",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -534,8 +534,8 @@
   },
   "@mutator.no-powerups.speed_shoes.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fe259dee5fa9fff519b8550d780d7d2e756bd1bdfac5e75d7f2df635d3b11121",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -548,8 +548,8 @@
   },
   "@mutator.no-powerups.invincibility.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "89f6120d722e089c42dd55088a3302b75f73cccb4d6e40c925714b3cf797e232",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -562,8 +562,8 @@
   },
   "@mutator.no-powerups.basic_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fde180614a968d19212f1d7077152971bcf95c2a24b0ee36d0e3c88148933123",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -576,8 +576,8 @@
   },
   "@mutator.no-powerups.fire_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "471b6967c6828769f700bd0a3dc3f2b3f3edc0079952e3b7198e6467ffb7e7d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -590,8 +590,8 @@
   },
   "@mutator.no-powerups.lightning_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "420a91e0fd929abeb8209a8c11a32114fe62ceb9737b1ceaa53f0e0d86586c02",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -604,8 +604,8 @@
   },
   "@mutator.no-powerups.bubble_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b826150710af5d925bdffe2345791c44f87c2174a32772e43384aa24d5c96a93",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -618,8 +618,8 @@
   },
   "@mutator.no-powerups.eggman.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f949d7bb9d8d5feaf48b0b9cf13979d1103b04edae8501b71d92c21111b1539f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -632,8 +632,8 @@
   },
   "@mutator.no-powerups.super.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e81432da0fb896c5adccb8d93d065cc8623bac8e69b82ac12e0b1345e0ef9f44",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -646,8 +646,8 @@
   },
   "@mutator.no-powerups.static.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "239736f17276b0388e2a8a2e9e57189b4c93a3eb9f62c4ffdfbed49b710e9066",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -660,8 +660,8 @@
   },
   "@mutator.no-powerups.s_monitor.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7dd7da9746b842afcb463fb85321f9bfdd42508cfe42aaabe465e4955c40f50a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -674,8 +674,8 @@
   },
   "@mutator.no-powerups.goggles.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cd44b1472981f12d53328e7a38b6de1ad6de339ec875883d6b1529fddf936d33",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -688,8 +688,8 @@
   },
   "@mutator.no-powerups.teleport.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d15366502cf311a3fbca8b4508e8b4a25cd921dc3700ca74f45202d75fc9ac07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -702,8 +702,8 @@
   },
   "@mutator.no-powerups.random.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "24723db672ee0d090243e42ff0cd9b5814c6a0a28315fe44383a92f93f30ff63",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -716,8 +716,8 @@
   },
   "@mutator.no-powerups.broken_shell.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a728331d2835cced932b964e0558599fa9d9c90fa10e9cb0ddc4045d8ca135d7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -744,8 +744,8 @@
   },
   "@mutator.no-rings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c0a2aae0864306befc5ee5697d599e861c87b52913b595c1972c378b7a670a21",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -807,8 +807,8 @@
   },
   "@mutator.no-bonus-stages.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8fed69182e5c237c3a951314537f6b0b4077c8311bed0300b3fa587a1144af9e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

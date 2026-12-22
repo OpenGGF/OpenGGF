@@ -221,7 +221,7 @@
   "upgrade.7.name": "Avanço guiado",
   "upgrade.7.effect": "Pule no ar para investir no inimigo",
   "upgrade.8.name": "Pulo aéreo",
-  "upgrade.8.effect": "{times, plural, one{Pule outra vez no ar} other{Pule outra vez no ar ({times} vezes)}}",
+  "upgrade.8.effect": "{times, plural, =1{Pule outra vez no ar} one{Pule outra vez no ar ({times} vez)} other{Pule outra vez no ar ({times} vezes)}}",
   "upgrade.9.name": "Impacto no solo",
   "upgrade.9.effect": "Baixo no ar esmaga o chão. Dano {damage}",
   "upgrade.10.name": "Poder",
@@ -1802,8 +1802,8 @@
   },
   "@upgrade.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36380e30906195964150d0e3606c0593a42d9627c78d3594167686e0904c28a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

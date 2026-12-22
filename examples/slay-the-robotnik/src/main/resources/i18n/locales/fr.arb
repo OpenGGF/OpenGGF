@@ -187,9 +187,9 @@
   "choice.add_to_deck": "Choisissez une carte à ajouter au deck.",
   "choice.offer": "Choisissez une carte à offrir.",
   "choice.copy": "Choisissez une carte à copier.",
-  "choice.remove": "Choisissez {count, plural, one {une carte} other {# cartes}} à retirer.",
-  "choice.upgrade": "Choisissez {count, plural, one {une carte} other {# cartes}} à améliorer.",
-  "choice.transform": "Choisissez {count, plural, one {une carte} other {# cartes}} à transformer.",
+  "choice.remove": "Choisissez {count, plural, =1 {une carte} one {# carte} other {# cartes}} à retirer.",
+  "choice.upgrade": "Choisissez {count, plural, =1 {une carte} one {# carte} other {# cartes}} à améliorer.",
+  "choice.transform": "Choisissez {count, plural, =1 {une carte} one {# carte} other {# cartes}} à transformer.",
   "choice.discard": "Défaussez {count, plural, one {# carte} other {# cartes}}.",
   "choice.exhaust": "Épuisez {count, plural, one {# carte} other {# cartes}}.",
   "choice.exhaust_any": "Épuisez autant de cartes que voulu.",
@@ -421,7 +421,7 @@
   "card.sonic.thunder_jump.text": "{block} Armure. *Combo* {combo} : {damage} dégâts à ennemi aléatoire.",
   "card.sonic.bubble_bounce.name": "Rebond bulle",
   "card.sonic.bubble_bounce.text": "{damage} dégâts. Gagnez l'Armure égale aux PV perdus par l'ennemi.",
-  "card.sonic.peel_out.name": "Démarrage turbo",
+  "card.sonic.peel_out.name": "Peel Out",
   "card.sonic.peel_out.text": "Lorsqu'une carte est *Épuisée*, gagnez {magic} Armure.",
   "card.sonic.gotta_juice.name": "Plein gaz !",
   "card.sonic.gotta_juice.text": "Lorsqu'une carte est *Épuisée*, piochez 1 carte.",
@@ -431,7 +431,7 @@
   "card.sonic.skid_turn.text": "*Épuiser* toutes les non-Attaques en main. +{block} Armure chacune.",
   "card.sonic.spindash_charge.name": "Charge Spin Dash",
   "card.sonic.spindash_charge.text": "Votre prochaine carte *Combo* ce tour se répète {magic} fois de plus.",
-  "card.sonic.super_peel_out.name": "Super démarrage",
+  "card.sonic.super_peel_out.name": "Super Peel Out",
   "card.sonic.super_peel_out.text": "{damage} dégâts. Doublez le *Vulnérable* de l'ennemi.",
   "card.sonic.afterburner.name": "Postcombustion",
   "card.sonic.afterburner.text": "*Épuiser* 1 carte. Piochez {magic, plural, one {# carte} other {# cartes}}.",
@@ -812,7 +812,7 @@
   "power.Frail.name": "Fragile",
   "power.Frail.desc": "Gagne 25% d'Armure en moins par les cartes pendant {turns, plural, one {# tour} other {# tours}}.",
   "power.Artifact.name": "Artéfact",
-  "power.Artifact.desc": "Annule {amount, plural, one {le prochain malus} other {les # prochains malus}}.",
+  "power.Artifact.desc": "Annule {amount, plural, =1 {le prochain malus} one {# malus} other {les # prochains malus}}.",
   "power.Thorns.name": "Épines",
   "power.Thorns.desc": "Lorsqu'attaqué, renvoie {amount} dégâts.",
   "power.Metallicize.name": "Métallisation",
@@ -843,7 +843,7 @@
   "power.DexterityDownAtEnd.desc": "En fin de tour, perdez {amount} Dextérité.",
   "power.sonic.focus_down.name": "Baisse de Concentration",
   "power.sonic.focus_down.desc": "En fin de tour, perdez {amount} Concentration.",
-  "power.sonic.peel_out.name": "Démarrage turbo",
+  "power.sonic.peel_out.name": "Peel Out",
   "power.sonic.peel_out.desc": "Lorsqu'une carte est Épuisée, gagnez {amount} Armure.",
   "power.sonic.gotta_juice.name": "Plein gaz !",
   "power.sonic.gotta_juice.desc": "Lorsqu'une carte est Épuisée, piochez {amount, plural, one {# carte} other {# cartes}}.",
@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "Établi",
   "power.tails.workbench.desc": "Au début de votre tour, piochez {amount, plural, one {# carte} other {# cartes}} et défaussez {amount, plural, one {# carte} other {# cartes}}.",
   "power.tails.lock_on.name": "Verrouillage",
-  "power.tails.lock_on.desc": "{turns, plural, one {Au prochain tour, vos Attaques infligent le double de dégâts.} other {Pendant vos # prochains tours, vos Attaques infligent le double de dégâts.}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {Au prochain tour, vos Attaques infligent le double de dégâts.} one {Pendant # tour, vos Attaques infligent le double de dégâts.} other {Pendant vos # prochains tours, vos Attaques infligent le double de dégâts.}}",
   "power.tails.double_damage.name": "Dégâts doublés",
   "power.tails.double_damage.desc": "Ce tour, vos Attaques infligent le double de dégâts.",
   "power.tails.recycler.name": "Recycleur",
@@ -2618,22 +2618,22 @@
   },
   "@choice.remove": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4038f7e3f29bada34a7ce9e700a9aefd6bd65be8319735c69deca99b277d1483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.upgrade": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3542b9a5bf3b3ad771f26dd4a39591eddbb7cc9fe36199fab056928d49038144",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.transform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f088ae876938f40f6ecd11389976a16057df118b8bf48b65dc79e386e29b01a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4256,8 +4256,8 @@
   },
   "@card.sonic.peel_out.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f61e5c6d115c934fe01df24880cfcef50256e67e579a5471b32af578f0d7be8f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4326,8 +4326,8 @@
   },
   "@card.sonic.super_peel_out.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "71f8b86a8aca1dbcc151b25923f865507759c50d7f43661cce498ee80954c3bb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6993,8 +6993,8 @@
   },
   "@power.Artifact.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a12144ddbbf20e4f7dce92633b80a0c953e2a35d17fbd79a01c054b1ad78d71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7210,8 +7210,8 @@
   },
   "@power.sonic.peel_out.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1b3014374e303d8cb6c85260d2dd3f29262bdd131cf041e84d7fd714c50b14e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

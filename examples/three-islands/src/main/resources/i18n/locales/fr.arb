@@ -1637,19 +1637,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.egg_mobile": "{enemy} tire son blaster sur {target} !",
+  "enemy.attack.egg_mobile": "{enemy} tire au blaster sur {target} !",
   "@enemy.attack.egg_mobile": {
     "x-openggf": {
       "sourceHash": "fdbb4a0b4d404833defa58007239db701669d2c67cd619708e6d4336fedee7ff",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.egg_mobile": "{enemy} tire son blaster sur tout le groupe !",
+  "enemy.sweep.egg_mobile": "{enemy} tire au blaster sur tout le groupe !",
   "@enemy.sweep.egg_mobile": {
     "x-openggf": {
       "sourceHash": "107b1cd9e31374fc6ccb0abc3c3a7f2c9d3a323ebdb8d520844ec32fb8ec28e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -133,11 +133,11 @@
       "reviewed": false
     }
   },
-  "title.help.2.body": "Steruj strzałkami lub myszą. Space strzela. Przytrzymaj C dla dopalacza, trzymaj dalej dla napędu impulsowego. Zanurkuj ku planecie, by wylądować. Wleć do Egg Station, by handlować, ulepszać i brać zlecenia. Wytwarzaj Ogniwa Skoku i skacz z mapy galaktyki (menu). Ruiny echidn ujawniają sanktuaria Chaos Emeraldów. Zanieś wszystkie siedem do jądra galaktyki. Chwała Imperium Eggmana!",
+  "title.help.2.body": "Steruj strzałkami lub myszą. Space strzela. Przytrzymaj C dla dopalacza, trzymaj dalej dla napędu impulsowego. Zanurkuj ku planecie, by wylądować. Wleć do Egg Station, by handlować, ulepszać i brać zlecenia. Wytwarzaj Ogniwa Skoku i skacz z mapy galaktyki (menu). Ruiny echidn ujawniają sanktuaria Szmaragdów Chaosu. Zanieś wszystkie siedem do jądra galaktyki. Chwała Imperium Eggmana!",
   "@title.help.2.body": {
     "x-openggf": {
       "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2613,11 +2613,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.signal_heading": "Glify pulsują na zielono: sygnał Chaos Emeralda!",
+  "surface.ruins.signal_heading": "Glify pulsują na zielono: sygnał Szmaragdu Chaosu!",
   "@surface.ruins.signal_heading": {
     "x-openggf": {
       "sourceHash": "85d5d42cf96d0ed585521dbf9fd8ef749429602ce99282c283bcab643912ccee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2661,11 +2661,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.1": "Tu strażnicy zapieczętowali Emeraldy przed człowiekiem o wspaniałych wąsach. Nie podziałało.",
+  "surface.ruins.lore.1": "Tu strażnicy zapieczętowali Szmaragdy przed człowiekiem o wspaniałych wąsach. Nie podziałało.",
   "@surface.ruins.lore.1": {
     "x-openggf": {
       "sourceHash": "efb821be91aea2f3f9bcc8a5ad95823eb3b85fd6491384d17a97ebcec85e94de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2701,11 +2701,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.6": "Tablica rachunków: 7 Emeraldów, 1 mistrz, 0 mile widzianych jeży.",
+  "surface.ruins.lore.6": "Tablica rachunków: 7 Szmaragdów, 1 mistrz, 0 mile widzianych jeży.",
   "@surface.ruins.lore.6": {
     "x-openggf": {
       "sourceHash": "6f4c8b579fd60d98c7285a6a4f77539b099e67d958bd42ea084b13364730a775",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,11 +2765,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.all.title": "Wszystkie siedem Chaos Emeraldów!",
+  "surface.emerald.all.title": "Wszystkie siedem Szmaragdów Chaosu!",
   "@surface.emerald.all.title": {
     "x-openggf": {
       "sourceHash": "6618fc4c80cf57d9c9e8705a6d5dcb360e1de3e5d6818d06cf53a6ee1080627c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.found.title": "Chaos Emerald {count} z 7",
+  "surface.emerald.found.title": "Szmaragd Chaosu {count} z 7",
   "@surface.emerald.found.title": {
     "x-openggf": {
       "sourceHash": "9333d6510ed83ea2210062dfaf9b738df2622af5d2d66dee334d1889b93207c0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2837,11 +2837,11 @@
       "reviewed": false
     }
   },
-  "surface.objective.shrine": "Sygnał Chaos Emeralda: {where}",
+  "surface.objective.shrine": "Sygnał Szmaragdu Chaosu: {where}",
   "@surface.objective.shrine": {
     "x-openggf": {
       "sourceHash": "5623bdff0a377b2b1aba6606a17d4ef662538959778596c6d1c6e242bcae02da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2885,11 +2885,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.emerald": "EMERALD",
+  "surface.scan.emerald": "SZMARAGD",
   "@surface.scan.emerald": {
     "x-openggf": {
       "sourceHash": "41c19909d474fb9cf2dca1ea7ff09e83a67aa297d02672330b736f780bcace1b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3437,27 +3437,27 @@
       "reviewed": false
     }
   },
-  "menu.log.emeralds": "Chaos Emeraldy",
+  "menu.log.emeralds": "Szmaragdy Chaosu",
   "@menu.log.emeralds": {
     "x-openggf": {
       "sourceHash": "e9883d5386f8a6dc0ce5b9d4d67e3962a13e86a8ac98d6900b8b46b9159f45e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_none": "Sygnał Emeralda: Brak. Odczytaj ruiny echidn.",
+  "menu.log.signal_none": "Sygnał Szmaragdu: Brak. Odczytaj ruiny echidn, aby go znaleźć.",
   "@menu.log.signal_none": {
     "x-openggf": {
       "sourceHash": "afcc442b8e7ea849efdf6fbfebab9dddba74865a087d456689165f66e49394a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_where": "Sygnał Emeralda: {system}, planeta {planet}",
+  "menu.log.signal_where": "Sygnał Szmaragdu: {system}, planeta {planet}",
   "@menu.log.signal_where": {
     "x-openggf": {
       "sourceHash": "35a8baca04034823c3d65d7715b4f3eeaadfbe1c8de3170323743daaa4b1ae97",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4101,11 +4101,11 @@
       "reviewed": false
     }
   },
-  "galaxy.core_locked": "Jądro cię odpycha. Przynieś wszystkie siedem Chaos Emeraldów.",
+  "galaxy.core_locked": "Jądro cię odpycha. Przynieś wszystkie siedem Szmaragdów Chaosu.",
   "@galaxy.core_locked": {
     "x-openggf": {
       "sourceHash": "20b1aeeb713f1dcbba730dcc6302960c7e24ce9c789c0842701b21fa48dfce80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4173,11 +4173,11 @@
       "reviewed": false
     }
   },
-  "galaxy.emerald_signal": "Sygnał Emeralda!",
+  "galaxy.emerald_signal": "Sygnał Szmaragdu!",
   "@galaxy.emerald_signal": {
     "x-openggf": {
       "sourceHash": "f98df5bdb383367146e311e8e396435c6a9501a953e2f5a29f3e9a750575dca4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

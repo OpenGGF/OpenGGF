@@ -68,7 +68,7 @@
   "stage.watch": "ショット確認",
   "stage.rewind": "巻き戻し",
   "stage.waiting": "待機中",
-  "stage.handoff": "ターン交代",
+  "stage.handoff": "準備はいい？",
   "hud.shot.putt_left": "< パット",
   "hud.shot.putt_right": "> パット",
   "hud.shot.chip_left": "< チップ {degrees}°",
@@ -620,8 +620,8 @@
   },
   "@stage.handoff": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "92481c7c0aecf0f17e309ef1a2ad7dfc7d5f1088ef6b6ec79750e274f6b52d59",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

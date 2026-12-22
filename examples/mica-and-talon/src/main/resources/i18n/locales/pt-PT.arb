@@ -11,20 +11,20 @@
   "screen.title": "DEFINIÇÕES MICA",
   "mutator.gilded.title": "Definições da forma Dourada",
   "mutator.gilded.description": "Substitui as regras da forma potenciada da MICA no próximo carregamento completo.",
-  "mutator.gilded.s1.label": "Sonic 1 Dourada",
-  "mutator.gilded.s1.help": "Forma definida pelo mod; não precisa de ROM dadora.",
-  "mutator.gilded.s2.label": "Sonic 2 Dourada",
+  "mutator.gilded.s1.label": "Forma Dourada em Sonic 1",
+  "mutator.gilded.s1.help": "Forma definida pelo mod; não precisa de ROM doadora.",
+  "mutator.gilded.s2.label": "Forma Dourada em Sonic 2",
   "mutator.gilded.s2.help": "Requisito nativo de sete esmeraldas.",
-  "mutator.gilded.s3k.label": "Sonic 3K Dourada",
-  "mutator.gilded.s3k.help": "Requisitos nativos das Esmeraldas do Caos/Super.",
+  "mutator.gilded.s3k.label": "Forma Dourada em Sonic 3K",
+  "mutator.gilded.s3k.help": "Requisitos nativos de Esmeraldas do Caos e Super Esmeraldas.",
   "mutator.gilded.emeralds.label": "Esmeraldas exigidas (S1)",
   "mutator.gilded.emeralds.help": "Altera apenas a regra de S1 definida pelo mod.",
   "mutator.gilded.rings.label": "Anéis exigidos",
-  "mutator.gilded.rings.help": "Mínimo de anéis para transformar.",
+  "mutator.gilded.rings.help": "Mínimo de anéis para se transformar.",
   "mutator.gilded.music.label": "Música da forma (S1)",
   "mutator.gilded.music.help": "S1 não tem tema Super nativo.",
   "mutator.gilded.music.choice.invincibility": "Invencibilidade",
-  "mutator.gilded.music.choice.special-stage": "Nível Especial",
+  "mutator.gilded.music.choice.special-stage": "Fase Especial",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -69,22 +69,22 @@
   },
   "@mutator.gilded.s1.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c40281163fe60ac7a0386e8f5d820ff3e9bcc1611097314e0b404b8cb0e75b09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.s1.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "708b856db1cbaf7f69f3e1f0b5f23245e8a5757da28d9ef68fbbf34fa822121a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.s2.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fce22cc4a261557e37dd282a96f43611682416e2ad8f3062bd30b3b7f96e22da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -97,15 +97,15 @@
   },
   "@mutator.gilded.s3k.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c985432dcf01941ee5dc7db6bd69f82953d2406071f8ca676e8505d2c449efb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.s3k.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c03d3d42020c7fbb1cbad82e232eb75fc6906312eb001e7cfe0f1981a085b36",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -132,8 +132,8 @@
   },
   "@mutator.gilded.rings.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "518ddeec6312dee78be71a7707b324be17942dac693c1ceec71e306c7de3e752",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -160,8 +160,8 @@
   },
   "@mutator.gilded.music.choice.special-stage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97eca080f573b385ab33f8ea2098bed631e7a6c1383fb83c04371f2ca2c1b3f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }
