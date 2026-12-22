@@ -32,10 +32,10 @@
   "title.item.help": "طريقة اللعب",
   "title.item.settings": "الإعدادات",
   "title.item.stock_sonic": "لعبة Sonic الأصلية",
-  "title.hint.career": "جُل كل الألعاب المثبتة؛ إنهاء العروض الرئيسية يفتح العالم التالي",
+  "title.hint.career": "جُل كل ألعابك؛ العروض الرئيسية تفتح العالم التالي",
   "title.hint.quick_play": "أي أغنية وآلة؛ تُحفظ أفضل النقاط والنجوم",
   "title.hint.practice": "بلا فشل ولا سجلات: تعلم الأغنية على مهلك",
-  "title.hint.local_coop": "يتشارك لاعبان أغنية واحدة؛ تفشل الفرقة فقط إذا سقط كلاهما",
+  "title.hint.local_coop": "لاعبان وأغنية واحدة؛ لا تفشل الفرقة إلا إذا سقطا معًا",
   "title.hint.local_duel": "يتشارك لاعبان أغنية واحدة؛ الأعلى نقاطًا يفوز",
   "title.hint.online": "تعاون أو مبارزة عبر LAN أو منفذ مفتوح",
   "title.hint.records": "أفضل النقاط والنجوم لكل أغنية وآلة وصعوبة",
@@ -82,21 +82,22 @@
   "career.keys_tours": "ENTER / A: جولة / ESC / B: المستوى",
   "career.keys_worlds": "ENTER / A: حفلة / R / Y: إعادة المشهد / ESC / B: الجولات",
   "career.keys_worlds_complete": "A: حفلة / R Y: مشهد / F X: ختام / B: جولات",
-  "tour.s1.title": "جولة Sonic 1 العالمية",
+  "tour.s1.title": "جولة Sonic 1",
   "tour.s1.subtitle": "رحلة عبر South Island",
-  "tour.s2.title": "جولة Sonic 2 العالمية",
+  "tour.s2.title": "جولة Sonic 2",
   "tour.s2.subtitle": "رحلة عبر West Side Island",
-  "tour.s3k.title": "جولة Sonic 3 & Knuckles العالمية",
-  "tour.s3k.subtitle": "من Angel Island إلى البث الختامي",
+  "tour.s3k.title": "جولة Sonic 3 & Knuckles",
+  "tour.s3k.subtitle": "Angel Island حتى البث الختامي",
   "world.s1-finale": "Final Zone",
   "world.s1-encore": "إعادة South Island",
   "world.s2-finale": "المعركة الختامية",
   "world.s2-encore": "إعادة West Side Island",
   "world.s3k-finale": "المعركة الختامية / Doomsday",
   "world.s3k-encore": "إعادة Angel Island",
+  "world.encore": "الإعادة",
   "story.backstage": "خلف الكواليس",
   "story.stage_business": "{speaker} / حركة مسرحية",
-  "story.footer_status": "جولة Robotnik العالمية / {performer} على {role}",
+  "story.footer_status": "جولة Robotnik / {performer} على {role}",
   "story.footer_keys": "ENTER / A / نقر: التالي / ESC / B: تخطي / R بالخريطة: إعادة",
   "loading.soundcheck": "فحص الصوت",
   "loading.next_up": "العرض التالي",
@@ -159,12 +160,12 @@
   "results.item.choose_song": "اختيار أغنية",
   "results.item.continue_tour": "متابعة الجولة",
   "results.item.choose_performer": "اختيار عازف",
-  "results.item.title": "العنوان",
+  "results.item.title": "شاشة العنوان",
   "results.p2_score": "نقاط P2 {score}",
   "results.p2_stats": "{percent}% / {stars, plural, zero {# نجوم} one {نجمة واحدة} two {نجمتان} few {# نجوم} many {# نجمة} other {# نجمة}}",
   "results.try_again": "حاول مجددًا!",
   "results.great_show": "عرض رائع!",
-  "results.save_preserved": "بقي ملف الحفظ الموجود كما هو / التقدم في الذاكرة فقط",
+  "results.save_preserved": "بقي ملف الحفظ كما هو / التقدم في الذاكرة فقط",
   "results.save_failed": "فشل الحفظ / السجلات باقية في الذاكرة",
   "results.demo_unsaved": "تجريبي / لم يُحفظ السجل",
   "results.record_saved": "تم الحفظ / {clears, plural, zero {# إتمام} one {إتمام واحد} two {إتمامان} few {# إتمامات} many {# إتمامًا} other {# إتمام}}",
@@ -183,7 +184,7 @@
   "help.melodic": "الآلات اللحنية: اضغط الأوتار المطابقة واضرب عند الخط. استمر في الضغط للنغمات الطويلة. النغمات بيضاء المركز تُعزف متصلة بعد سلسلة ناجحة.",
   "help.star_power": "أكمل الجمل المضيئة لشحن قوة النجوم، وفعّلها عند نصف الشريط لمضاعفة النقاط. الأخطاء تخفض الروك وتكتم آلتك.",
   "help.modes": "المسيرة: أنهِ العروض الرئيسية لكل عالم. تقدم الجولة مشترك بين كل الآلات والمستويات. التدريب لا يحفظ. في التعاون ينجو اللاعبان معًا، وفي المبارزة تُقارن النقاط.",
-  "help.status": "خصّص الأزرار وعاير التوقيت لكلا اللاعبين من الإعدادات",
+  "help.status": "خصّص الأزرار واضبط توقيت اللاعبين من الإعدادات",
   "help.keys": "ESC / B: العنوان",
   "error.heading": "تعذر البدء",
   "error.status": "تم الحفاظ على اختيارك",
@@ -192,16 +193,16 @@
   "online.no_connection": "لا يوجد اتصال",
   "online.lobby_host_hint": "ENTER: اختر الأغنية والعازف بعد اتصال الطرف الآخر",
   "online.lobby_guest_hint": "ENTER: اختر العازف ثم أكّد الأغنية التي يعرضها المضيف لتصبح جاهزًا",
-  "online.lobby_status": "يحتاج كل لاعب إلى ملف ROM مطابق ونفس إصدار المود",
+  "online.lobby_status": "يلزم لكل لاعب ملف ROM مطابق وإصدار المود نفسه",
   "online.lobby_keys": "ENTER / A: جاهز / ESC / B: قطع الاتصال",
   "online.item.host_coop": "استضافة تعاون",
   "online.item.host_duel": "استضافة مبارزة",
   "online.item.join": "انضمام لمضيف",
   "online.item.address": "العنوان / {address}",
-  "online.item.title": "العنوان",
+  "online.item.title": "شاشة العنوان",
   "online.status_default": "عنوان IP:المنفذ / شبكة LAN أو منفذ TCP مفتوح",
   "online.keys_editing": "اكتب / BACKSPACE / ; للنقطتين / ENTER: حفظ",
-  "online.keys_default": "ENTER / A: اختيار / ESC / B: العنوان",
+  "online.keys_default": "ENTER / A: اختيار / ESC / B: شاشة العنوان",
   "online.state.connecting": "جارٍ الاتصال...",
   "online.state.listening": "بانتظار اتصال اللاعب الآخر...",
   "online.state.closed": "أُغلق الاتصال",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "متصل / المضيف يختار الأغنية",
   "online.match.count_in": "عد تنازلي متزامن",
   "online.match.waiting_ready": "بانتظار جاهزية الطرف الآخر",
-  "online.err.disconnected": "انقطع اتصال الطرف الآخر. عد للعنوان وأعد الاتصال.",
+  "online.err.disconnected": "انقطع اتصال الطرف الآخر. عد إلى شاشة العنوان وأعد الاتصال.",
   "online.err.invalid_message": "رسالة غير صالحة؛ توقفت المباراة",
   "online.err.handshake_timeout": "انتهت مهلة المصافحة؛ توقفت المباراة",
   "online.err.peer_timeout": "انتهت مهلة الاتصال؛ توقفت المباراة",
@@ -258,13 +259,13 @@
   "calibration.keep_tapping": "واصل النقر",
   "calibration.status": "{key} / PAD A: انقر مع الطبول",
   "calibration.keys": "ENTER: حفظ بعد 8 نقرات    ESC / B: إلغاء",
-  "notice.save_preserved": "بقي ملف الحفظ التالف/غير المدعوم كما هو؛ التقدم لهذه الجلسة فقط",
+  "notice.save_preserved": "بقي الحفظ غير الصالح كما هو؛ التقدم مؤقت",
   "notice.save_failed": "بقي التقدم في الذاكرة؛ تعذر الحفظ",
   "notice.host_chooses_song": "المضيف يختار الأغنية التالية",
   "notice.tour_progress_follows": "تقدم الجولة مشترك بين كل الآلات",
   "notice.no_role_part": "لا تحتوي أغنية ROM هذه على آلة {role}",
   "notice.clear_prev_world": "أنهِ كل العروض الرئيسية في العالم السابق",
-  "notice.connection_unavailable": "الاتصال غير متاح: {detail}",
+  "notice.connection_unavailable": "لا اتصال: {detail}",
   "notice.input_interrupted": "انقطع الإدخال",
   "notice.audio_interrupted": "انقطع الصوت",
   "notice.pause_requested": "طُلب الإيقاف المؤقت لكلا اللاعبين",
@@ -1034,8 +1035,8 @@
   },
   "@title.hint.local_coop": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76444d9d805038c77ac06be8bc2c975808166b64eac76b8d2dc19ba54bfcf38f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1363,8 +1364,8 @@
   },
   "@tour.s1.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "70b971694c13eee099bc1fdab87eb4e63cf6e5313aae88e650c3be115ab61d0b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1377,8 +1378,8 @@
   },
   "@tour.s2.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a8bf1b7acb822d9c3e8ff2244f11fe79280acd8e6986c93942629c47ddc325e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1391,15 +1392,15 @@
   },
   "@tour.s3k.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27667cebc1648f98e421e6a0164f7a97db8573edf35b64f5c024e8eea230d024",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@tour.s3k.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b93854b66bb11963a7291e67c1788cf1d564c5cd806e69a66a0f67983ab97532",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1461,8 +1469,8 @@
   },
   "@story.footer_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b28544f075aa3c106d1f078b8a1cde793d598e4a959df0e674131b679bcc5cc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2133,8 +2141,8 @@
   },
   "@online.lobby_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4ee252627dd4a9272e1d974048d06f1ebaaf585936e3938f708ca42a05d2555",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2196,8 +2204,8 @@
   },
   "@online.keys_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4c7fbd33ddc2d980c38a239f5ff2ac893da1e816f9c4078d1c47a3e21d1ebbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,8 +2645,8 @@
   },
   "@notice.connection_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "138144ca7dab8371ada9df79bb0e76804b4f65344f4ff88bd1a918a5d26f289e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

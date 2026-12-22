@@ -33,12 +33,12 @@
   "title.item.settings": "ตั้งค่า",
   "title.item.stock_sonic": "Sonic ดั้งเดิม",
   "title.hint.career": "ทัวร์ทุกเกมที่ติดตั้ง ผ่านเพลงหลักเพื่อเปิดโลกถัดไป",
-  "title.hint.quick_play": "เลือกเล่นได้ทุกเพลงและเครื่องดนตรี บันทึกคะแนนและดาวสูงสุด",
+  "title.hint.quick_play": "เลือกเพลงและเครื่องดนตรีได้อิสระ เก็บสถิติสูงสุด",
   "title.hint.practice": "ไม่แพ้และไม่บันทึกสถิติ ฝึกเพลงตามจังหวะของคุณ",
   "title.hint.local_coop": "เล่นร่วมกันสองคน วงจะแพ้ก็ต่อเมื่อหมดพลังทั้งคู่",
   "title.hint.local_duel": "เล่นเพลงเดียวกันสองคน ใครคะแนนสูงกว่าชนะ",
   "title.hint.online": "เล่นร่วมมือหรือดวลผ่าน LAN หรือพอร์ตที่เปิดไว้",
-  "title.hint.records": "ดูคะแนนและดาวสูงสุดแยกตามเพลง เครื่องดนตรี และความยาก",
+  "title.hint.records": "คะแนนและดาวสูงสุดตามเพลง เครื่องดนตรี และระดับ",
   "title.hint.help": "คู่มือเฟรต ดีด บองโก Star Power และเกจร็อก",
   "title.hint.settings": "ตั้งปุ่ม ปรับเทียบจังหวะ ลดแสงกะพริบ",
   "title.hint.stock_sonic": "ออกจาก Sitar Hero กลับสู่หน้าจอหลักของเกม",
@@ -87,16 +87,17 @@
   "tour.s2.title": "เวิลด์ทัวร์ Sonic 2",
   "tour.s2.subtitle": "การเดินทางข้าม West Side Island",
   "tour.s3k.title": "เวิลด์ทัวร์ Sonic 3 & Knuckles",
-  "tour.s3k.subtitle": "จาก Angel Island สู่การออกอากาศครั้งสุดท้าย",
+  "tour.s3k.subtitle": "Angel Island สู่รายการส่งท้าย",
   "world.s1-finale": "โซนสุดท้าย",
   "world.s1-encore": "อังกอร์ South Island",
   "world.s2-finale": "ศึกสุดท้าย",
   "world.s2-encore": "อังกอร์ West Side Island",
   "world.s3k-finale": "ศึกสุดท้าย / ดูมส์เดย์",
   "world.s3k-encore": "อังกอร์ Angel Island",
+  "world.encore": "อังกอร์",
   "story.backstage": "หลังเวที",
   "story.stage_business": "{speaker} / ท่าทางบนเวที",
-  "story.footer_status": "เวิลด์ทัวร์ของ Robotnik / {performer} เล่น{role}",
+  "story.footer_status": "ทัวร์ของ Robotnik / {performer} เล่น{role}",
   "story.footer_keys": "ENTER / A / คลิก: ถัดไป / ESC / B: ข้าม / R บนแผนที่: ดูซ้ำ",
   "loading.soundcheck": "ซาวด์เช็ก",
   "loading.next_up": "เพลงถัดไป",
@@ -163,7 +164,7 @@
   "results.p2_score": "P2 คะแนน {score}",
   "results.p2_stats": "{percent}% / {stars, plural, other {# ดาว}}",
   "results.try_again": "ลองอีกครั้ง!",
-  "results.great_show": "การแสดงยอดเยี่ยม!",
+  "results.great_show": "โชว์สุดยอด!",
   "results.save_preserved": "คงไฟล์เซฟเดิมไว้ / เก็บความคืบหน้าในหน่วยความจำ",
   "results.save_failed": "บันทึกไม่สำเร็จ / เก็บสถิติไว้ในหน่วยความจำ",
   "results.demo_unsaved": "เดโม / ไม่บันทึกสถิติ",
@@ -200,7 +201,7 @@
   "online.item.address": "ที่อยู่ / {address}",
   "online.item.title": "หน้าหลัก",
   "online.status_default": "IP:PORT / เครือข่าย LAN หรือพอร์ต TCP ที่เปิดไว้",
-  "online.keys_editing": "พิมพ์ / BACKSPACE / ; แทนโคลอน / ENTER: บันทึก",
+  "online.keys_editing": "BACKSPACE / ; แทนโคลอน / ENTER: บันทึก",
   "online.keys_default": "ENTER / A: เลือก / ESC / B: หน้าหลัก",
   "online.state.connecting": "กำลังเชื่อมต่อ...",
   "online.state.listening": "รออีกฝ่ายเชื่อมต่อ...",
@@ -258,13 +259,13 @@
   "calibration.keep_tapping": "เคาะต่อไป",
   "calibration.status": "{key} / PAD A: เคาะตามจังหวะกลอง",
   "calibration.keys": "ENTER: บันทึกหลังครบ 8 ครั้ง    ESC / B: ยกเลิก",
-  "notice.save_preserved": "คงไฟล์เซฟเดิมที่เสียหาย/ไม่รองรับไว้ เฉพาะรอบนี้เท่านั้น",
+  "notice.save_preserved": "คงเซฟเดิมที่เสียหาย/ไม่รองรับไว้ เฉพาะรอบนี้เท่านั้น",
   "notice.save_failed": "เก็บความคืบหน้าไว้ในหน่วยความจำ บันทึกไฟล์ไม่สำเร็จ",
   "notice.host_chooses_song": "โฮสต์เป็นผู้เลือกเพลงถัดไป",
   "notice.tour_progress_follows": "ความคืบหน้าทัวร์ใช้ได้กับทุกเครื่องดนตรี",
   "notice.no_role_part": "เพลงรอมนี้ไม่มีพาร์ต {role}",
   "notice.clear_prev_world": "ผ่านเพลงหลักทั้งหมดของโลกก่อนหน้าก่อน",
-  "notice.connection_unavailable": "เชื่อมต่อไม่ได้: {detail}",
+  "notice.connection_unavailable": "ต่อไม่ได้: {detail}",
   "notice.input_interrupted": "อินพุตถูกขัดจังหวะ",
   "notice.audio_interrupted": "เสียงถูกขัดจังหวะ",
   "notice.pause_requested": "ส่งคำขอพักเกมให้ทั้งสองฝ่ายแล้ว",
@@ -1020,8 +1021,8 @@
   },
   "@title.hint.quick_play": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59053930ae4924815f80240d4f8d1499dee122e1dc20f759cea55651f3f82fb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1055,8 +1056,8 @@
   },
   "@title.hint.records": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78d5474009c0d50b13d3f4c485a96d7439a14b14c0fee7ea5acca2beaec465cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1398,8 +1399,8 @@
   },
   "@tour.s3k.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b93854b66bb11963a7291e67c1788cf1d564c5cd806e69a66a0f67983ab97532",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1461,8 +1469,8 @@
   },
   "@story.footer_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b28544f075aa3c106d1f078b8a1cde793d598e4a959df0e674131b679bcc5cc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1930,8 +1938,8 @@
   },
   "@results.great_show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14733322c092bcfb79ec8ea76f35c770451cbfe5fbcf02d3cba6d8a3f706b63f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2189,8 +2197,8 @@
   },
   "@online.keys_editing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4f5f6115286835579ae3069392b7be28df504ead505c0d30ff00a88aee8d714",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2595,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,8 +2645,8 @@
   },
   "@notice.connection_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "138144ca7dab8371ada9df79bb0e76804b4f65344f4ff88bd1a918a5d26f289e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

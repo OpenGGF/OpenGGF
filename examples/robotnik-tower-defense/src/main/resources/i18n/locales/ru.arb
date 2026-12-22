@@ -137,7 +137,7 @@
   "result.lost.quote": "ФЛИКИ ЗАХВАТИЛИ СРЕДСТВА ПРОИЗВОДСТВА.",
   "result.score_wave": "СЧЁТ {score}   ВОЛНА {wave}/{total}",
   "result.repelled_door": "ОТБИТО {kills}   ДВЕРЬ {hp}/200",
-  "result.controls": "A / КЛИК: ЗАНОВО    B / ПКМ: ТИТУЛ",
+  "result.controls": "A / КЛИК: ЗАНОВО    B / ПКМ: В МЕНЮ",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

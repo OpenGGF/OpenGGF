@@ -144,7 +144,7 @@
   "menu.hint.create": "তৈরি",
   "menu.hint.join": "যোগ দিন",
   "menu.hint.browse": "দেখুন",
-  "menu.hint.title": "শিরোনাম",
+  "menu.hint.title": "টাইটেল",
   "menu.hint.lobby_menu": "লবি মেনু",
   "menu.ghost.summary_saved": "সেরা ঘোস্ট সংরক্ষিত   আমদানিকৃত ঘোস্ট: {count}",
   "menu.ghost.summary_none": "এখনো সেরা ঘোস্ট নেই   আমদানিকৃত ঘোস্ট: {count}",
@@ -1605,8 +1605,8 @@
   },
   "@menu.hint.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3203269d4e890c03cf759d09bc76e2f4b58d6a7da68c7e5cd75f2f185a4385fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -94,6 +94,7 @@
   "world.s2-encore": "Bis de West Side Island",
   "world.s3k-finale": "Batalla Final / Doomsday",
   "world.s3k-encore": "Bis de Angel Island",
+  "world.encore": "Bis",
   "story.backstage": "ENTRE BAMBALINAS",
   "story.stage_business": "{speaker} / ACCIÓN ESCÉNICA",
   "story.footer_status": "Gira mundial de Robotnik / {performer} con {role}",
@@ -168,7 +169,7 @@
   "results.save_failed": "ERROR AL GUARDAR / RÉCORDS EN MEMORIA",
   "results.demo_unsaved": "DEMO / RÉCORD NO GUARDADO",
   "results.record_saved": "RÉCORD GUARDADO / {clears, plural, one {# SUPERADO} other {# SUPERADOS}}",
-  "results.no_solo_record": "PRÁCTICA / MULTIJUGADOR / FALLO: SIN RÉCORD INDIVIDUAL",
+  "results.no_solo_record": "PRÁCTICA / MULTI / FALLO: SIN RÉCORD INDIVIDUAL",
   "results.keys": "ENTER / A: ELEGIR / ESC / B: ELEGIR TEMA",
   "records.heading": "RÉCORDS / {role} / {difficulty}",
   "records.none": "AÚN SIN SUPERAR / JUEGA CARRERA O PARTIDA RÁPIDA",
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1965,8 +1973,8 @@
   },
   "@results.no_solo_record": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20145d7e765c6cdd5ccddd5af3ff07fc4eb7092f976cbe9ece7f0f8a0e3a2be0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

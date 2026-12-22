@@ -12,8 +12,9 @@ import sitarhero.model.RhythmSession;
 /** Presentation checks compiled with the external example, like RhythmChecks. */
 public final class UiChecks {
     public static void main(String[] args) {
-        menuTextKeepsClausesAndSpellsPercent(); missFlashesTheMissedLanesTargets();
-        System.out.println("2 external UI checks passed");
+        menuTextKeepsClausesAndSpellsPercent(); missFlashesTheMissedLanesTargets(); longLinesTakeNarrowLettersBeforeTheyAreCut();
+        footersKeepTheKeysThatMatter();
+        System.out.println("4 external UI checks passed");
     }
 
     /** The game's menu font has no semicolon or percent sign: hints keep their full stop. */
@@ -47,6 +48,46 @@ public final class UiChecks {
         targets.clear();
         view.draw(canvas, session, 1_200, 1_000, new ControlSettings(), false, 4, 0, 20, 200, 160, 30);
         for (int[] target : targets) yes(target[1] != HighwayView.MISSED_TARGET, "the flash is brief");
+    }
+
+    /** The host draws 10 pixels a letter here and the narrow letters take about 6, so half as many again fit before a cut. */
+    private static void longLinesTakeNarrowLettersBeforeTheyAreCut() {
+        var latin = canvas(12);
+        eq("\u00c9TAPE", SitarUi.fit(latin, "\u00c9TAPE", 50));
+        String whole = SitarUi.fit(latin, "MUSICIEN PR\u00caT", 100);
+        yes(NativeType.narrow(whole), "too wide for the usual letters: " + whole);
+        eq("MUSICIEN PR\u00caT", NativeType.words(whole));
+        yes(SitarUi.width(latin, whole) <= 100, "narrow letters fit");
+        String cut = SitarUi.fit(latin, "MUSICIEN PR\u00caT", 50);
+        yes(cut.endsWith("\u2026") && SitarUi.width(latin, cut) <= 50, "cut last: " + cut);
+        // One row that needs narrow letters takes its neighbours with it.
+        for (String row : SitarUi.fitRows(latin, List.of("\u00c9TAPE", "MUSICIEN PR\u00caT"), 100, false))
+            yes(NativeType.narrow(row), "one face for rows that belong together: " + row);
+        // Joined scripts have no narrow letters; a French mark never starts a line.
+        yes(!NativeType.narrow(SitarUi.fit(canvas(20), "\u0646\u06cc\u0627 \u0631\u06cc\u06a9\u0627\u0631\u0688", 50)), "Urdu keeps the host's letters");
+        eq(List.of("NOUVEAU", "RECORD !"), SitarMessages.wrapLines("NOUVEAU RECORD !", 140, text -> text.length() * 10, "fr"));
+        eq(List.of("SONIC ON SITAR /", "EASY"), SitarMessages.wrapLines("SONIC ON SITAR / EASY", 170, text -> text.length() * 10, "en"));
+    }
+
+    /** A footer grows to three rows at most, and Enter's and Escape's hints are the last to go. */
+    private static void footersKeepTheKeysThatMatter() {
+        eq("ENTER / A: SELECT   ESC / B: BACK",
+                SitarUi.keptHints("ENTER / A: SELECT / TAB: SETTINGS / ESC / B: BACK", 240, text -> text.length() * 6));
+        int one = SitarUi.footerHeight(canvas(12), "SONIC / SITAR", "", "de"), two = SitarUi.footerHeight(canvas(12), "SONIC / SITAR", "ESC / B: ZUR\u00dcCK", "de");
+        int most = SitarUi.footerHeight(canvas(12), "IP-ADRESSE:PORT / LAN ODER TCP-PORTFREIGABE",
+                "TIPPEN / R\u00dcCKTASTE / ; F\u00dcR DOPPELPUNKT / ENTER: SPEICHERN", "de");
+        yes(one < two && two < most && most <= 38, "footer heights " + one + ", " + two + ", " + most);
+    }
+
+    /** A canvas without ROM lettering, whose own text is 10 pixels a letter and {@code height} high. */
+    private static SceneCanvas canvas(int height) {
+        return (SceneCanvas) Proxy.newProxyInstance(UiChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "width" -> 320;
+                    case "textWidth" -> ((String) values[0]).length() * 10;
+                    case "textHeight" -> height;
+                    default -> method.getReturnType() == int.class ? 0 : null;
+                });
     }
 
     private static void eq(Object expected, Object actual) {

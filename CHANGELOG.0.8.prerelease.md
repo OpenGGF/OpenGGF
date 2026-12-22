@@ -1709,7 +1709,8 @@ under the matching area heading; see the
   A second pass then corrected about 8,000 translations in OpenGGF and its mods, plus the
   spacing before punctuation in 1,400 French ones. Every Urdu, European Portuguese and
   Arabic message was read again, and recurring mistakes were fixed across the other
-  languages, such as wrong game terms and counts that said "1" for 0, 21 or 31. 49 more
+  languages, such as wrong game terms, a word for "heading" or "rank" where a menu leads
+  back to the title screen, and counts that said "1" for 0, 21 or 31. 49 more
   sensitive messages went to the same three models. The mod details page now says in your
   language why a mod is not running. Buttons in the Mod Manager and the hub's top tabs
   make room for longer words instead of cutting them. The legal notice no longer leaves a
@@ -1728,7 +1729,9 @@ under the matching area heading; see the
   the results of Chaos Mode's sidegames and two Post Two Ambush messages were still in
   English and are now translated. English players gain too: scores with a comma no longer
   cost Infinite Sonic its own lettering, and Chaos Mode's Badnik Defence shows the
-  springs left to launch, which its score line had always cut off.
+  springs left to launch, which its score line had always cut off. In a 320-pixel window
+  Sitar Hero now shows whole or sensibly shortened song, tour and world names, results and
+  key hints where it used to cut them, and the other player's score in online play.
   Boss Rush's custom route no longer shows boxes reading FSI and PDI around names in
   Arabic and Urdu. Replacing an existing Stageplay scene with Save As asks for
   confirmation again instead of failing. The translation checks now catch counts that

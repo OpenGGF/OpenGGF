@@ -3,11 +3,13 @@ package sitarhero.ui;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.ui.CompactFont;
+import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.TextLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -15,6 +17,7 @@ import java.util.regex.Pattern;
  * Creator-side pixel UI. On a canvas from {@link NativeType#wrap} ASCII text uses the running
  * game's own ROM lettering; elsewhere ASCII uses the mod's 5x7 font. Any translated string
  * outside those glyph sets falls back to {@link SceneCanvas#text} with {@code textHeight} pitch.
+ * A line too wide for its place takes {@link NameFont}'s narrow letters before it is cut.
  */
 public final class SitarUi {
     public static final int GOLD = 0xFFFFD45B, CREAM = 0xFFFFF3CB, CYAN = 0xFF69DFFF;
@@ -34,7 +37,7 @@ public final class SitarUi {
         if (text == null) return true;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == ' ') continue;
+            if (c == ' ' || c == '\n') continue;
             if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) continue;
             if (COMPACT_PUNCTUATION.indexOf(c) >= 0) continue;
             return false;
@@ -44,12 +47,14 @@ public final class SitarUi {
 
     public static int width(SceneCanvas c, String text) {
         if (text == null || text.isEmpty()) return 0;
+        if (NativeType.narrow(text)) return NameFont.width(NativeType.words(text));
         if (nativeType(c)) return c.textWidth(text);
         return compactCovers(text) ? CompactFont.width(text, 1) : c.textWidth(text);
     }
 
     public static int lineHeight(SceneCanvas c, String text) {
         if (text == null || text.isEmpty()) return 8;
+        if (NativeType.narrow(text)) return lineHeight(c, NativeType.words(text));
         if (nativeType(c)) return c.textHeight(text);
         return compactCovers(text) ? 8 : c.textHeight(text);
     }
@@ -58,6 +63,8 @@ public final class SitarUi {
     private static boolean tall(int height) { return height > 18; }
     /** Whether {@code text} is in one of the tallest scripts: Arabic, Urdu, Hindi, Bengali or Thai. */
     public static boolean tall(SceneCanvas c, String text) { return tall(lineHeight(c, text)); }
+    /** Whether {@code text} needs a roomier row than Latin letters: the {@link #tall} scripts and Chinese, Japanese and Korean. */
+    public static boolean high(SceneCanvas c, String text) { return lineHeight(c, text) > 14; }
     /** Rows the letters of a line {@code height} high take. */
     private static int rows(int height) { return tall(height) ? 16 : height; }
     /** Empty rows above those letters. */
@@ -69,13 +76,53 @@ public final class SitarUi {
     }
     /** Where to draw {@code text} so that its letters sit in the middle of the {@code h} rows from {@code y}. */
     public static int middle(SceneCanvas c, String text, int y, int h) {
-        int height = lineHeight(c, text);
+        // Block letters stand in one cell, whatever line height the canvas gives them.
+        int height = !NativeType.narrow(text) && coversBlock(c, text) ? CELL : lineHeight(c, text);
         return y + (h - rows(height)) / 2 - rise(height);
     }
 
-    /** {@code text} cut with an ellipsis (three dots) to fit {@code pixels}. */
+    /** {@link #middle} for a line of a block drawn in one face. */
+    public static int middleUniform(SceneCanvas c, String text, int y, int h, boolean forceHost) {
+        int height = heightUniform(c, text, forceHost);
+        return y + (h - rows(height)) / 2 - rise(height);
+    }
+
+    /**
+     * {@code text} in narrow letters for {@code pixels}, or null where those would not help: the
+     * joined scripts have none, and the mod's own 5x7 letters are as narrow.
+     */
+    private static String narrowed(SceneCanvas c, String text, int pixels, boolean forceHost) {
+        String words = narrowWords(c, text, forceHost);
+        return words == null ? null : NativeType.narrowed(NameFont.fit(words, Math.max(0, pixels)));
+    }
+
+    private static String narrowWords(SceneCanvas c, String text, boolean forceHost) {
+        if (!forceHost && !nativeType(c) && compactCovers(text) || tall(heightUniform(c, text, forceHost))) return null;
+        String words = text.replace("\u2060", "").replace('\u00A0', ' ').replace('\u202F', ' ');
+        return !words.isEmpty() && words.codePoints().allMatch(NameFont::covers) ? words : null;
+    }
+
+    /** Pixels {@code text} needs to stay whole: {@link #fitUniform} cuts it in any less. */
+    public static int leastWidth(SceneCanvas c, String text, boolean forceHost) {
+        if (text == null || text.isEmpty()) return 0;
+        int usual = widthUniform(c, !forceHost && nativeType(c) ? NativeType.menuText(text) : text, forceHost);
+        String words = narrowWords(c, text, forceHost);
+        return words == null ? usual : Math.min(usual, NameFont.width(words));
+    }
+
+    /** Whether {@code text} fits {@code pixels} in the usual letters. */
+    public static boolean fits(SceneCanvas c, String text, int pixels) {
+        return width(c, nativeType(c) ? NativeType.menuText(text) : text) <= pixels;
+    }
+
+    /** {@code text} to fit {@code pixels}: in narrow letters when the usual ones are too wide, then cut with an ellipsis. */
     public static String fit(SceneCanvas c, String text, int pixels) {
         if (text == null || text.isEmpty()) return "";
+        if (NativeType.narrow(text)) return NativeType.narrowed(NameFont.fit(NativeType.words(text), Math.max(0, pixels)));
+        String usual = nativeType(c) && NativeType.asciiMenu(text) ? NativeType.menuText(text) : text;
+        if (width(c, usual) <= pixels) return usual;
+        String narrow = narrowed(c, text, pixels, false);
+        if (narrow != null) return narrow;
         if (!nativeType(c)) {
             if (compactCovers(text)) return CompactFont.fit(text, pixels, 1);
             return TextLayout.ellipsis(text, Math.max(0, pixels), c::textWidth);
@@ -94,17 +141,22 @@ public final class SitarUi {
 
     public static void text(SceneCanvas c, String text, int x, int y, int color) {
         if (text == null || text.isEmpty()) return;
+        if (NativeType.narrow(text) && !nativeType(c)) {
+            String words = NativeType.words(text);
+            NativeType.drawNarrow(c, words, x, y - (compactCovers(words) ? 3 : 1), color, color & 0xFF000000 | INK & 0xFFFFFF);
+            return;
+        }
         if (nativeType(c) || !compactCovers(text)) { c.text(text, x, y, color); return; }
         pixels(c, text, x + 1, y + 1, 1, INK); pixels(c, text, x, y, 1, color);
     }
     /**
      * Text laid straight over the venue, with no panel behind it: on a native canvas the
-     * menu font gets a one-pixel black rim, so white and yellow words stay legible over
-     * clouds, water and grass. The mod's own font and host-shaped Unicode text already carry an ink shadow/outline.
+     * menu font and narrow letters get a one-pixel black rim, so white and yellow words stay legible
+     * over clouds, water and grass. The mod's own font and host-shaped Unicode text already carry an ink shadow/outline.
      */
     public static void overlay(SceneCanvas c, String text, int x, int y, int color) {
         if (text == null || text.isEmpty()) return;
-        if (nativeType(c) && NativeType.asciiMenu(text)) {
+        if (nativeType(c) && (NativeType.narrow(text) || NativeType.asciiMenu(text))) {
             int rim = color & 0xFF000000;
             c.text(text, x - 1, y, rim); c.text(text, x + 1, y, rim);
             c.text(text, x, y - 1, rim); c.text(text, x, y + 1, rim);
@@ -117,15 +169,15 @@ public final class SitarUi {
 
     public static void label(SceneCanvas c, String text, int x, int y, int area, int color) {
         if (text == null || text.isEmpty()) return;
-        if (nativeType(c)) { text(c, fit(c, text, area), x, y, color); return; }
+        if (nativeType(c) || NativeType.narrow(text)) { text(c, fit(c, text, area), x, y, color); return; }
         if (compactCovers(text)) {
-            int count = Math.max(0, area / 10);
-            String fitted = text.length() > count
-                    ? (count <= 3 ? ".".repeat(count) : text.substring(0, count - 3) + "...") : text;
-            c.text(fitted.toUpperCase(Locale.ROOT), x, y, color);
+            // The wide letters' capitals start two rows down; the 5x7 font takes over when they do not fit.
+            if (text.length() * 10 > area && width(c, text) <= area) { text(c, text, x, y + 2, color); return; }
+            if (width(c, text) > area) { text(c, fit(c, text, area), x, y + 2, color); return; }
+            c.text(text.toUpperCase(Locale.ROOT), x, y, color);
             return;
         }
-        c.text(TextLayout.ellipsis(text, Math.max(0, area), c::textWidth), x, y, color);
+        text(c, fit(c, text, area), x, y, color);
     }
 
     /** Pixels {@link #label} needs to draw {@code text} uncut. */
@@ -144,23 +196,39 @@ public final class SitarUi {
 
     public static int widthUniform(SceneCanvas c, String text, boolean forceHost) {
         if (text == null || text.isEmpty()) return 0;
+        if (NativeType.narrow(text)) return width(c, text);
         return forceHost ? c.textWidth(uniformPayload(c, text, true)) : width(c, text);
     }
 
     public static int heightUniform(SceneCanvas c, String text, boolean forceHost) {
         if (text == null || text.isEmpty()) return 8;
+        if (NativeType.narrow(text)) return heightUniform(c, NativeType.words(text), forceHost);
         return forceHost ? c.textHeight(uniformPayload(c, text, true)) : lineHeight(c, text);
     }
 
     public static String fitUniform(SceneCanvas c, String text, int pixels, boolean forceHost) {
-        if (!forceHost) return fit(c, text, pixels);
+        if (!forceHost || text != null && NativeType.narrow(text)) return fit(c, text, pixels);
         if (text == null || text.isEmpty()) return "";
+        if (widthUniform(c, text, true) <= pixels) return text;
+        String narrow = narrowed(c, text, pixels, true);
+        if (narrow != null) return narrow;
         return TextLayout.ellipsis(text, Math.max(0, pixels), v -> widthUniform(c, v, true));
+    }
+
+    /** Rows that belong together, each to fit {@code pixels}: all in narrow letters when one of them needs those. */
+    public static List<String> fitRows(SceneCanvas c, List<String> rows, int pixels, boolean forceHost) {
+        boolean whole = rows.stream().allMatch(row -> widthUniform(c, row, forceHost) <= pixels);
+        return rows.stream().map(row -> {
+            String narrow = whole ? null : narrowed(c, row, pixels, forceHost);
+            return narrow != null ? narrow : fitUniform(c, row, pixels, forceHost);
+        }).toList();
     }
 
     public static void drawUniform(SceneCanvas c, String text, int x, int y, int color, boolean forceHost) {
         if (text == null || text.isEmpty()) return;
-        if (forceHost) c.text(uniformPayload(c, text, true), x, y, color);
+        // Among host letters, whose capitals start two rows down, narrow ones keep the same baseline.
+        if (NativeType.narrow(text)) text(c, text, x, forceHost && coversBlock(c, NativeType.words(text)) ? y + 2 : y, color);
+        else if (forceHost) c.text(uniformPayload(c, text, true), x, y, color);
         else text(c, text, x, y, color);
     }
 
@@ -201,6 +269,16 @@ public final class SitarUi {
             y += linePitch(lineHeight(c, line));
         }
         return y;
+    }
+
+    /** {@link #wrapped} for a place {@code room} rows high: in narrow letters when the usual ones need more. */
+    public static void wrappedIn(SceneCanvas c, String text, int x, int y, int area, int room, int color, String languageTag) {
+        String words = wrappedHeight(c, text, area, languageTag) <= room ? null : narrowWords(c, text, !coversBlock(c, text));
+        if (words == null) { wrapped(c, text, x, y, area, color, languageTag); return; }
+        for (String line : SitarMessages.wrapLines(words, area, NameFont::width, languageTag)) {
+            text(c, NativeType.narrowed(line), x, y, color);
+            y += NameFont.LINE_HEIGHT;
+        }
     }
 
     public static void frame(SceneCanvas c, int x, int y, int w, int h, int color) {
@@ -274,13 +352,16 @@ public final class SitarUi {
             cardBand(c, 0, 0, c.width(), 32);
             logo(c, 12, 8, 1);
             if (step > 0) {
-                int x = c.width() - 12;
+                int right = c.width() - 12, room = right - 18 - logoWidth(c, 1);
+                List<String> shown = oneLine(c, List.of(steps), room - 18);
+                if (shown == null) { currentStep(c, steps[step - 1], step, right, room); return; }
+                int gap = Math.min(10, (room - shown.stream().mapToInt(name -> width(c, name)).sum()) / 3), x = right;
                 for (int i = 4; i >= 1; i--) {
-                    String s = fit(c, steps[i - 1], 60);
+                    String s = shown.get(i - 1);
                     int sh = lineHeight(c, s);
                     x -= width(c, s);
                     text(c, s, x, Math.max(3, (29 - sh) / 2), i == step ? GOLD : DIM);
-                    x -= 10;
+                    x -= gap;
                 }
             } else {
                 String sec = fit(c, section, c.width() - 150);
@@ -301,11 +382,14 @@ public final class SitarUi {
                 boxes[i] = Math.max(41, width(c, steps[i]) + 6);
                 own += boxes[i]; widest = Math.max(widest, boxes[i]);
             }
-            if (widest <= 54 || own > area) Arrays.fill(boxes, Math.min(54, area / 4));
+            List<String> shown = own > area && widest > area / 4 + 2 ? oneLine(c, List.of(steps), area - 16) : null;
+            int rim = shown == null ? 0 : Math.min(6, (area - shown.stream().mapToInt(name -> width(c, name)).sum()) / 4);
+            if (shown != null) for (int i = 0; i < 4; i++) boxes[i] = width(c, shown.get(i)) + rim;
+            else if (widest <= 54 || own > area) Arrays.fill(boxes, Math.min(54, area / 4));
             int x = c.width() - 8 - 3 * 4 - Arrays.stream(boxes).sum();
             for (int i = 1; i <= 4; i++) {
                 int boxW = boxes[i - 1];
-                String s = fit(c, steps[i - 1], boxW - 4);
+                String s = shown != null ? shown.get(i - 1) : fit(c, steps[i - 1], boxW - 4);
                 int sh = lineHeight(c, s);
                 int boxH = Math.max(16, Math.min(24, sh + 4));
                 int boxY = (34 - boxH) / 2;
@@ -321,55 +405,161 @@ public final class SitarUi {
         }
     }
 
+    /** A title at the right end of the top bar, on two lines where one would cut it. */
+    public static void barTitle(SceneCanvas c, String text, int color, String languageTag) {
+        int room = c.width() - 32 - logoWidth(c, 2), bar = nativeType(c) ? 29 : 34;
+        boolean host = !coversBlock(c, text);
+        List<String> rows = List.of(text);
+        if (leastWidth(c, text, host) > room) {
+            String words = narrowWords(c, text, host);
+            List<String> two = twoLines(!host && nativeType(c) ? NativeType.menuText(text) : text, room,
+                    row -> widthUniform(c, row, host), languageTag);
+            if (two == null && words != null) two = twoLines(words, room, NameFont::width, languageTag);
+            if (two != null) rows = two;
+        }
+        rows = fitRows(c, rows, room, host);
+        int height = rows.stream().mapToInt(row -> heightUniform(c, row, host)).max().orElse(8), pitch = Math.min(14, height + 2);
+        int y = rows.size() == 1 ? Math.max(4, (32 - height) / 2) : (bar - pitch - height) / 2;
+        for (String row : rows) {
+            drawUniform(c, row, c.width() - 12 - widthUniform(c, row, host), y, color, host);
+            y += pitch;
+        }
+    }
+
+    /** {@code text} on two lines of about the same length, or null where {@code room} is too narrow for that. */
+    private static List<String> twoLines(String text, int room, ToIntFunction<String> width, String languageTag) {
+        for (int area = Math.min(room, width.applyAsInt(text) / 2); ; area = Math.min(room, area + 6)) {
+            List<String> rows = SitarMessages.wrapLines(text, area, width, languageTag);
+            if (rows.size() < 3 && fit(rows, area, width)) return rows;
+            if (area == room) return null;
+        }
+    }
+
+    /** {@code names} in one face for {@code pixels} in all, or null when even narrow letters are too wide. */
+    private static List<String> oneLine(SceneCanvas c, List<String> names, int pixels) {
+        boolean host = !names.stream().allMatch(name -> coversBlock(c, name));
+        if (names.stream().mapToInt(name -> widthUniform(c, name, host)).sum() <= pixels) return names;
+        List<String> narrow = new ArrayList<>();
+        for (String name : names) {
+            String words = narrowWords(c, name, host);
+            if (words == null) return null;
+            narrow.add(NativeType.narrowed(words));
+        }
+        return narrow.stream().mapToInt(name -> width(c, name)).sum() <= pixels ? narrow : null;
+    }
+
+    /** The step's name before four pips, where the names of all four would run into the logo. */
+    private static void currentStep(SceneCanvas c, String name, int step, int right, int room) {
+        int x = right - 4 * 10 + 3;
+        for (int i = 1; i <= 4; i++) c.fill(x + (i - 1) * 10, 11, 7, 7, i == step ? GOLD : i < step ? CREAM : CARD_LIGHT);
+        String shown = fit(c, name, room - 46);
+        text(c, shown, x - 9 - width(c, shown), Math.max(3, (29 - lineHeight(c, shown)) / 2), GOLD);
+    }
+
     public static void cardBand(SceneCanvas c, int x, int y, int w, int h) {
         c.fill(x, y, w, h - 3, CARD_BLUE);
         c.fill(x, y + h - 3, w, 3, CARD_YELLOW);
         c.fill(x, y, 6, h - 3, CARD_RED);
     }
 
+    /** A line of the footer and where it is drawn; {@code keys} for the key hints' rows. */
+    private record FootRow(String text, int y, boolean keys) { }
+    /** The footer band's first row and its lines, all in the host's letters when {@code host}. */
+    private record Foot(int top, boolean host, List<FootRow> rows) { }
+
     /** Height in pixels of the footer band that {@link #footer} draws. */
     public static int footerHeight(SceneCanvas c, String first, String second, String languageTag) {
-        boolean footHost = !coversBlock(c, first) || (!second.isEmpty() && !coversBlock(c, second));
-        int h1 = heightUniform(c, first, footHost);
-        int h2 = second.isEmpty() ? 0 : heightUniform(c, second, footHost);
-        boolean tall = h1 > 10 || h2 > 10;
+        return 224 - foot(c, first, second, languageTag).top();
+    }
+
+    /** {@link #footer} for a page that fills the screen: two rows of narrow letters rather than three of the usual ones. */
+    public static void lowFooter(SceneCanvas c, String first, String second, String languageTag) {
+        Foot foot = foot(c, first, second, languageTag);
+        if (foot.rows().size() > 2) {
+            Foot narrow = narrowFoot(narrowWords(c, first, foot.host()), narrowWords(c, second, foot.host()),
+                    c.width() - 24, foot.host(), languageTag);
+            if (narrow != null && narrow.rows().size() == 2) foot = narrow;
+        }
+        draw(c, foot);
+    }
+
+    /**
+     * The footer's layout: a status and the key hints, on three rows at most. What does not fit in the
+     * usual letters goes in narrow ones; scripts without those leave out key hints.
+     */
+    private static Foot foot(SceneCanvas c, String first, String second, String languageTag) {
+        boolean host = !coversBlock(c, first) || (!second.isEmpty() && !coversBlock(c, second));
+        int h1 = heightUniform(c, first, host);
+        int h2 = second.isEmpty() ? 0 : heightUniform(c, second, host);
+        boolean tall = h1 > 10 || h2 > 10, single = Math.max(h1, h2) > 14;
         boolean nativeLook = nativeType(c);
         int room = c.width() - 24;
-        if (second.isEmpty()) {
-            if (nativeLook && widthUniform(c, first, footHost) > room) {
-                List<String> lines = SitarMessages.wrapLines(first, room, s -> widthUniform(c, s, footHost), languageTag);
-                if (lines.size() >= 2) {
-                    int lh = Math.max(10, rows(heightUniform(c, lines.get(0), footHost)) + 1);
-                    return Math.max(24, lh * 2 + 4);
-                }
-            }
-            return tall ? rows(h1) + 5 : 14;
+        ToIntFunction<String> width = row -> widthUniform(c, row, host);
+        List<String> keys = single && !second.isEmpty() ? List.of(second) : footerRows(second, room, width, languageTag);
+        List<String> status = keys.size() > 1 || single && !keys.isEmpty() ? List.of(first)
+                : footerRows(first, room, width, languageTag);
+        if (!fit(status, room, width) || !fit(keys, room, width)) {
+            Foot narrow = narrowFoot(narrowWords(c, first, host), second.isEmpty() ? "" : narrowWords(c, second, host),
+                    room, host, languageTag);
+            if (narrow != null) return narrow;
+            if (!keys.isEmpty()) keys = List.of(keptHints(second, room, width));
+            status = single && !keys.isEmpty() ? List.of(keptHints(first, room, width)) : footerRows(first, room, width, languageTag);
         }
-        int keys = footerRows(c, second, room, footHost, languageTag).size();
-        int extra = 10 * (statusRows(c, first, keys, room, footHost, languageTag).size() + keys - 2);
-        return (tall ? rows(h1) + rows(h2) + 5 : nativeLook ? 24 : 26) + extra;
+        List<FootRow> rows = new ArrayList<>();
+        if (keys.isEmpty() && status.size() > 1) {
+            int lh = Math.max(10, rows(h1) + 1), top = 224 - Math.max(24, lh * 2 + 4), y = top + 3 - rise(h1);
+            for (String row : status) { rows.add(new FootRow(fitUniform(c, row, room, host), y, false)); y += lh; }
+            return new Foot(top, host, rows);
+        }
+        int extra = 10 * Math.max(0, status.size() + keys.size() - 2);
+        int top = 224 - extra - (keys.isEmpty() ? tall ? rows(h1) + 5 : 14
+                : tall ? rows(h1) + rows(h2) + 5 : nativeLook ? 24 : 26);
+        int y = top + (tall ? 2 - rise(h1) : nativeLook || keys.isEmpty() ? 3 : 4);
+        for (String row : status) { rows.add(new FootRow(fitUniform(c, row, room, host), y, false)); y += 10; }
+        y += tall ? rise(h1) + rows(h1) - 9 - rise(h2) : nativeLook ? 0 : 1;
+        for (String row : keys) { rows.add(new FootRow(fitUniform(c, row, room, host), y, true)); y += 10; }
+        return new Foot(top, host, rows);
+    }
+
+    /** The footer in narrow letters, or null where three rows are too few or a line has none of them. */
+    private static Foot narrowFoot(String first, String second, int room, boolean host, String languageTag) {
+        if (first == null || second == null) return null;
+        List<String> keys = footerRows(second, room, NameFont::width, languageTag);
+        List<String> status = footerRows(first, room, NameFont::width, languageTag);
+        if (status.size() + keys.size() > 3 && !keys.isEmpty()) keys = List.of(keptHints(second, room, NameFont::width));
+        if (status.size() + keys.size() > 3 || !fit(status, room, NameFont::width) || !fit(keys, room, NameFont::width)) return null;
+        int pitch = NameFont.LINE_HEIGHT - 2, y = 213 - pitch * (status.size() + keys.size() - 1), top = y - 4;
+        List<FootRow> rows = new ArrayList<>();
+        for (String row : status) { rows.add(new FootRow(NativeType.narrowed(row), narrowTop(row, y, host), false)); y += pitch; }
+        for (String row : keys) { rows.add(new FootRow(NativeType.narrowed(row), narrowTop(row, y, host), true)); y += pitch; }
+        return new Foot(top, host, rows);
+    }
+
+    /** Where {@link #drawUniform} takes narrow {@code words} whose capitals are to start at {@code capitals}. */
+    private static int narrowTop(String words, int capitals, boolean host) { return host ? capitals - 2 : capitals; }
+
+    private static boolean fit(List<String> rows, int room, ToIntFunction<String> width) {
+        return rows.stream().allMatch(row -> width.applyAsInt(row) <= room);
     }
 
     /**
      * One footer line as the rows it needs: two when it is wider than {@code room}, split between key
-     * hints where it has several. The tallest scripts keep one row and are cut instead.
+     * hints where it has several.
      */
-    private static List<String> footerRows(SceneCanvas c, String text, int room, boolean host, String languageTag) {
+    private static List<String> footerRows(String text, int room, ToIntFunction<String> width, String languageTag) {
         if (text.isEmpty()) return List.of();
-        if (widthUniform(c, text, host) <= room || heightUniform(c, text, host) > 14) return List.of(fitUniform(c, text, room, host));
+        if (width.applyAsInt(text) <= room) return List.of(text);
         List<String> rows = new ArrayList<>();
         for (String hint : hints(text)) {
             String joined = rows.isEmpty() ? hint : rows.getLast() + "   " + hint;
-            if (!rows.isEmpty() && widthUniform(c, joined, host) <= room) rows.set(rows.size() - 1, joined);
+            if (!rows.isEmpty() && width.applyAsInt(joined) <= room) rows.set(rows.size() - 1, joined);
             else rows.add(hint);
         }
-        if (rows.size() == 1) {
-            if (widthUniform(c, rows.getFirst(), host) <= room) return rows;
-            rows = SitarMessages.wrapLines(text, room, s -> widthUniform(c, s, host), languageTag);
-        }
-        String last = String.join(" ", rows.subList(1, rows.size()));
-        return rows.size() < 2 ? List.of(fitUniform(c, text, room, host))
-                : List.of(fitUniform(c, rows.getFirst(), room, host), fitUniform(c, last, room, host));
+        if (rows.size() == 1 && width.applyAsInt(rows.getFirst()) > room)
+            // "ENTER: SAVE" stays together.
+            rows = SitarMessages.wrapLines(text.replace(": ", ":\u00A0"), room, row -> width.applyAsInt(row.replace(":\u00A0", ": ")), languageTag)
+                    .stream().map(row -> row.replace(":\u00A0", ": ")).toList();
+        return rows.size() < 3 ? rows : List.of(rows.getFirst(), String.join(" ", rows.subList(1, rows.size())));
     }
 
     /** The separate hints of a keys line: "ENTER / A: SELECT / ESC / B: BACK" holds two. */
@@ -386,9 +576,19 @@ public final class SitarUi {
         return out;
     }
 
-    /** The status rows above {@code keys} key rows: three rows in all at most. */
-    private static List<String> statusRows(SceneCanvas c, String text, int keys, int room, boolean host, String languageTag) {
-        return keys > 1 ? List.of(fitUniform(c, text, room, host)) : footerRows(c, text, room, host, languageTag);
+    /** A keys line without the hints {@code room} is too narrow for: in a menu, Enter's and Escape's stay longest. */
+    static String keptHints(String line, int room, ToIntFunction<String> width) {
+        List<String> all = hints(line);
+        boolean menu = all.stream().anyMatch(hint -> hint.startsWith("ENTER"));
+        String kept = line;
+        while (all.size() > 1 && width.applyAsInt(kept) > room) {
+            int out = all.size() - 1;
+            for (int i = out; menu && i >= 0; i--)
+                if (!all.get(i).startsWith("ENTER") && !all.get(i).startsWith("ESC")) { out = i; break; }
+            all.remove(out);
+            kept = String.join("   ", all);
+        }
+        return kept;
     }
 
     /** The bottom band: a status line, then a second line ({@code second} empty for a one-line band). */
@@ -397,43 +597,15 @@ public final class SitarUi {
     }
 
     public static void footer(SceneCanvas c, String first, String second, String languageTag) {
-        boolean footHost = !coversBlock(c, first) || (!second.isEmpty() && !coversBlock(c, second));
-        int h1 = heightUniform(c, first, footHost);
-        int h2 = second.isEmpty() ? 0 : heightUniform(c, second, footHost);
-        boolean tall = h1 > 10 || h2 > 10;
+        draw(c, foot(c, first, second, languageTag));
+    }
+
+    private static void draw(SceneCanvas c, Foot foot) {
         boolean nativeLook = nativeType(c);
-        int room = c.width() - 24;
-        if (second.isEmpty()) {
-            if (nativeLook && widthUniform(c, first, footHost) > room) {
-                List<String> lines = SitarMessages.wrapLines(first, room, s -> widthUniform(c, s, footHost), languageTag);
-                if (lines.size() >= 2) {
-                    int height = heightUniform(c, lines.get(0), footHost);
-                    int lh = Math.max(10, rows(height) + 1);
-                    int bandH = Math.max(24, lh * 2 + 4);
-                    int top = 224 - bandH, y = top + 3 - rise(height);
-                    c.fill(0, top, c.width(), bandH, 0xE0000024); c.fill(0, top, c.width(), 1, CARD_BLUE);
-                    drawUniform(c, lines.get(0), 12, y, DIM, footHost);
-                    drawUniform(c, fitUniform(c, lines.get(1), room, footHost), 12, y + lh, DIM, footHost);
-                    return;
-                }
-            }
-            int bandH = tall ? rows(h1) + 5 : 14;
-            int top = 224 - bandH;
-            c.fill(0, top, c.width(), bandH, nativeLook ? 0xE0000024 : 0xF5030B22);
-            c.fill(0, top, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
-            drawUniform(c, fitUniform(c, first, room, footHost), 12, top + (tall ? 2 - rise(h1) : 3), nativeLook ? DIM : CYAN, footHost);
-            return;
-        }
-        List<String> keys = footerRows(c, second, room, footHost, languageTag);
-        List<String> status = statusRows(c, first, keys.size(), room, footHost, languageTag);
-        int extra = 10 * (status.size() + keys.size() - 2);
-        int top = 224 - extra - (tall ? rows(h1) + rows(h2) + 5 : nativeLook ? 24 : 26);
-        c.fill(0, top, c.width(), 224 - top, nativeLook ? 0xE0000024 : 0xF5030B22);
-        c.fill(0, top, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
-        int y = top + (tall ? 2 - rise(h1) : nativeLook ? 3 : 4);
-        for (String row : status) { drawUniform(c, row, 12, y, nativeLook ? DIM : CYAN, footHost); y += 10; }
-        y += tall ? rise(h1) + rows(h1) - 9 - rise(h2) : nativeLook ? 0 : 1;
-        for (String row : keys) { drawUniform(c, row, 12, y, CREAM, footHost); y += 10; }
+        c.fill(0, foot.top(), c.width(), 224 - foot.top(), nativeLook ? 0xE0000024 : 0xF5030B22);
+        c.fill(0, foot.top(), c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
+        for (FootRow row : foot.rows())
+            drawUniform(c, row.text(), 12, row.y(), row.keys() ? CREAM : nativeLook ? DIM : CYAN, foot.host());
     }
 
     public static void logo(SceneCanvas c, int x, int y) { logo(c, x, y, 2); }
@@ -457,7 +629,8 @@ public final class SitarUi {
     }
 
     public static void heading(SceneCanvas c, String text, int x, int y, int scale, int color) {
-        if (nativeType(c)) c.text(NativeType.styled('T', scale, text), x, y, color);
+        if (NativeType.narrow(text)) text(c, text, x, y, color);
+        else if (nativeType(c)) c.text(NativeType.styled('T', scale, text), x, y, color);
         else if (compactCovers(text)) big(c, text, x + CompactFont.width(text, scale + 1) / 2, y, scale + 1, color);
         else c.text(text, x, y, color);
     }
@@ -507,12 +680,28 @@ public final class SitarUi {
         pixels(c, text, x, y, scale, color);
     }
 
+    /** Pixels a {@link #callout}'s number takes, with the gap after it. */
+    private static int calloutNumber(SceneCanvas c, String number) {
+        return number.isEmpty() ? 0 : nativeType(c) ? c.textWidth(NativeType.styled('D', 1, number)) + 8 : CompactFont.width(number, 2) + 6;
+    }
+
+    /** Whether a {@link #callout}'s words fit the screen in heading letters; longer ones take the menu's. */
+    private static boolean calloutHeading(SceneCanvas c, String number, String words) {
+        return calloutNumber(c, number) + headingWidth(c, words, 1) + 28 <= c.width() - 16;
+    }
+
+    /** Pixels wide the band of an open {@link #callout} is. */
+    public static int calloutWidth(SceneCanvas c, String number, String words) {
+        int rest = calloutNumber(c, number) + 28, room = c.width() - 16 - rest;
+        return rest + (calloutHeading(c, number, words) ? headingWidth(c, words, 1) : width(c, fit(c, words, room)));
+    }
+
     public static void callout(SceneCanvas c, String number, String words, int centreX, int y, double open, boolean warning) {
-        boolean digits = !number.isEmpty();
-        int numberWidth = digits ? (nativeType(c) ? c.textWidth(NativeType.styled('D', 1, number)) + 8 : CompactFont.width(number, 2) + 6) : 0;
-        int wordsH = nativeType(c) ? c.textHeight(NativeType.styled('T', 1, words)) : lineHeight(c, words);
+        boolean digits = !number.isEmpty(), heading = calloutHeading(c, number, words);
+        int numberWidth = calloutNumber(c, number);
+        int wordsH = nativeType(c) && heading ? c.textHeight(NativeType.styled('T', 1, words)) : lineHeight(c, words);
         int bandH = Math.max(22, wordsH + 6);
-        int w = Math.min(c.width() - 16, numberWidth + headingWidth(c, words, 1) + 28);
+        int w = calloutWidth(c, number, words);
         int bw = (int) Math.round(w * Math.max(0, Math.min(1, open))), x = centreX - bw / 2;
         if (bw <= 0) return;
         c.fill(x, y, bw, bandH, warning ? CARD_RED : CARD_BLUE);
@@ -525,8 +714,10 @@ public final class SitarUi {
             else big(c, number, tx + CompactFont.width(number, 2) / 2, y + (bandH - 14) / 2, 2, GOLD);
             tx += numberWidth;
         }
-        String fittedWords = fit(c, words, Math.max(20, w - 24 - numberWidth));
-        heading(c, fittedWords, tx, y + Math.max(2, (bandH - wordsH) / 2), 1, CREAM);
+        String fittedWords = fit(c, words, Math.max(20, w - 28 - numberWidth));
+        int ty = y + Math.max(2, (bandH - wordsH) / 2);
+        if (heading) heading(c, fittedWords, tx, ty, 1, CREAM);
+        else text(c, fittedWords, tx, ty, CREAM);
     }
 
     /**

@@ -57,7 +57,7 @@
   "results.hit.badnik": "ব্যাডনিকে ধাক্কা",
   "results.medal": "পদক",
   "results.new_best": "নতুন সেরা!",
-  "results.controls": "A: আবার উড়ুন     B: শিরোনাম",
+  "results.controls": "A: আবার উড়ুন     B: টাইটেল",
   "records.heading": "রেকর্ডসমূহ",
   "records.best_medal": "সেরা {score}   {medal}",
   "records.furthest": "সর্বোচ্চ দূরত্ব  {zone}",
@@ -430,8 +430,8 @@
   },
   "@results.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c00d810d05144ada3f5ba17a3b39908ed71fb565a87d6a394b047f430548009f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

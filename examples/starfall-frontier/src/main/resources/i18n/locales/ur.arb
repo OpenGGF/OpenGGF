@@ -61,7 +61,7 @@
   "pause.map": "دنیا کا نقشہ",
   "pause.recall": "کیمپ واپسی",
   "pause.guide": "رہنما کتابچہ",
-  "pause.save_title": "محفوظ کر کے عنوان پر جائیں",
+  "pause.save_title": "محفوظ کر کے ٹائٹل پر جائیں",
   "help.title": "رہنما کتابچہ",
   "help.line.0": "تیر / A,D: دوڑیں   Space / W / Pad A دبائے رکھیں: اونچی چھلانگ",
   "help.line.1": "ماؤس: نشانہ   بایاں کلک / F / Pad C دبائے رکھیں: منتخب شے استعمال کریں",
@@ -581,8 +581,8 @@
   },
   "@pause.save_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "028d70506a5e136bde29519e5a4550fdb42c9f0a292ae62783569178143795e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -32,11 +32,11 @@
   "title.item.help": "कैसे खेलें",
   "title.item.settings": "सेटिंग्स",
   "title.item.stock_sonic": "मूल Sonic",
-  "title.hint.career": "हर स्थापित गेम का टूर करें; मुख्य गीत अगली दुनिया खोलते हैं",
-  "title.hint.quick_play": "कोई भी गीत और वाद्य; सर्वश्रेष्ठ स्कोर व सितारे सहेजे जाते हैं",
+  "title.hint.career": "हर स्थापित गेम का टूर; मुख्य गीत अगली दुनिया खोलते हैं",
+  "title.hint.quick_play": "कोई भी गीत और वाद्य; श्रेष्ठ स्कोर व सितारे सहेजे जाते हैं",
   "title.hint.practice": "कोई हार नहीं, कोई रिकॉर्ड नहीं: अपनी गति से सीखें",
-  "title.hint.local_coop": "दो खिलाड़ी एक गीत साथ बजाएँ; दोनों हारने पर ही शो खत्म",
-  "title.hint.local_duel": "दो खिलाड़ी एक गीत पर मुकाबला करें; अधिक स्कोर जीतेगा",
+  "title.hint.local_coop": "दो खिलाड़ी एक गीत साथ बजाएँ; दोनों हारें तभी शो खत्म",
+  "title.hint.local_duel": "दो खिलाड़ी एक ही गीत बजाएँ; अधिक स्कोर वाला जीतेगा",
   "title.hint.online": "LAN या खुले पोर्ट पर सहयोग या द्वंद्व खेलें",
   "title.hint.records": "गीत, वाद्य और स्तर के अनुसार सर्वश्रेष्ठ स्कोर व सितारे",
   "title.hint.help": "फ्रेट, स्ट्रम, बोंगो, स्टार पावर और रॉक मीटर की जानकारी",
@@ -94,6 +94,7 @@
   "world.s2-encore": "West Side Island एन्कोर",
   "world.s3k-finale": "अंतिम मुकाबला / डूम्सडे",
   "world.s3k-encore": "Angel Island एन्कोर",
+  "world.encore": "एन्कोर",
   "story.backstage": "मंच के पीछे",
   "story.stage_business": "{speaker} / मंच गतिविधि",
   "story.footer_status": "Robotnik का वर्ल्ड टूर / {performer} ({role})",
@@ -159,7 +160,7 @@
   "results.item.choose_song": "गीत चुनें",
   "results.item.continue_tour": "टूर जारी रखें",
   "results.item.choose_performer": "कलाकार चुनें",
-  "results.item.title": "शीर्षक",
+  "results.item.title": "टाइटल",
   "results.p2_score": "P2 स्कोर {score}",
   "results.p2_stats": "{percent}% / {stars, plural, one {# तारा} other {# तारे}}",
   "results.try_again": "फिर कोशिश करें!",
@@ -177,14 +178,14 @@
   "records.best_streak": "श्रेष्ठ लड़ी {streak}{fc, select, yes { / पूर्ण कॉम्बो} other {}}",
   "records.main_clears": "मुख्य गीत पूर्ण {cleared}/{total}",
   "records.status": "ऊपर / नीचे: गीत / बाएँ / दाएँ: कठिनाई",
-  "records.keys": "TAB: वाद्य / ESC / B: शीर्षक",
+  "records.keys": "TAB: वाद्य / ESC / B: टाइटल",
   "help.heading": "कैसे खेलें",
   "help.drums": "बोंगो: रंगीन पैड लाइन पर आने पर दबाएँ। सुनहरी पट्टी किक पेडल है। केवल नई थपकी गिनी जाती है।",
   "help.melodic": "मेलोडी: सही फ्रेट दबाएँ और लाइन पर स्ट्रम करें। लंबे स्वर थामे रखें। लगातार हिट के बाद सफेद केंद्र बिना स्ट्रम बजते हैं।",
-  "help.star_power": "चमकदार वाक्यांश पूरे कर स्टार पावर भरें और आधे मीटर पर दोगुने स्कोर के लिए चलाएँ। चूक से रॉक घटता है।",
-  "help.modes": "करियर: हर दुनिया के मुख्य गीत पार करें। प्रगति सभी वाद्यों में साथ चलती है। अभ्यास सहेजा नहीं जाता।",
+  "help.star_power": "चमकदार वाक्यांश पूरे कर स्टार पावर भरें और आधे मीटर पर दोगुने स्कोर के लिए चलाएँ। चूक से रॉक घटता है और आपका वाद्य चुप हो जाता है।",
+  "help.modes": "करियर: हर दुनिया के मुख्य गीत पार करें। प्रगति सभी वाद्यों और स्तरों में साथ चलती है। अभ्यास सहेजा नहीं जाता। सहयोग में दोनों साथ टिकते या हारते हैं; द्वंद्व में स्कोर की तुलना होती है।",
   "help.status": "सेटिंग्स में दोनों खिलाड़ियों के बटन और टाइमिंग सेट करें",
-  "help.keys": "ESC / B: शीर्षक",
+  "help.keys": "ESC / B: टाइटल",
   "error.heading": "प्रारंभ नहीं हो सका",
   "error.status": "आपका चयन सुरक्षित है",
   "error.keys": "ENTER / A: लौटें",
@@ -192,16 +193,16 @@
   "online.no_connection": "कोई कनेक्शन नहीं",
   "online.lobby_host_hint": "ENTER: साथी जुड़ने के बाद गीत और कलाकार चुनें",
   "online.lobby_guest_hint": "ENTER: कलाकार चुनें फिर होस्ट के गीत की पुष्टि करें",
-  "online.lobby_status": "दोनों के पास समान ROM और एक ही मॉड बिल्ड होना चाहिए",
+  "online.lobby_status": "दोनों के पास समान ROM और मॉड बिल्ड होना चाहिए",
   "online.lobby_keys": "ENTER / A: तैयार / ESC / B: डिस्कनेक्ट",
   "online.item.host_coop": "सहयोग होस्ट करें",
   "online.item.host_duel": "स्कोर द्वंद्व होस्ट करें",
   "online.item.join": "होस्ट से जुड़ें",
   "online.item.address": "पता / {address}",
-  "online.item.title": "शीर्षक",
+  "online.item.title": "टाइटल",
   "online.status_default": "IP पता:पोर्ट / LAN या खुला TCP पोर्ट",
   "online.keys_editing": "लिखें / BACKSPACE / ; कोलन हेतु / ENTER: सहेजें",
-  "online.keys_default": "ENTER / A: चुनें / ESC / B: शीर्षक",
+  "online.keys_default": "ENTER / A: चुनें / ESC / B: टाइटल",
   "online.state.connecting": "कनेक्ट हो रहा है...",
   "online.state.listening": "साथी के जुड़ने की प्रतीक्षा...",
   "online.state.closed": "कनेक्शन बंद",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "जुड़ गया / होस्ट गीत चुन रहा है",
   "online.match.count_in": "समकालिक उल्टी गिनती",
   "online.match.waiting_ready": "साथी की तैयारी की प्रतीक्षा",
-  "online.err.disconnected": "साथी डिस्कनेक्ट हो गया। शीर्षक पर लौटकर पुनः जुड़ें।",
+  "online.err.disconnected": "साथी डिस्कनेक्ट हो गया। टाइटल स्क्रीन पर लौटकर पुनः जुड़ें।",
   "online.err.invalid_message": "अमान्य संदेश; मैच समाप्त",
   "online.err.handshake_timeout": "हैंडशेक समय समाप्त; मैच समाप्त",
   "online.err.peer_timeout": "साथी का समय समाप्त; मैच समाप्त",
@@ -264,7 +265,7 @@
   "notice.tour_progress_follows": "टूर प्रगति सभी वाद्यों के साथ चलती है",
   "notice.no_role_part": "इस ROM गीत में {role} भाग नहीं है",
   "notice.clear_prev_world": "पिछली दुनिया के सभी मुख्य गीत पार करें",
-  "notice.connection_unavailable": "कनेक्शन अनुपलब्ध: {detail}",
+  "notice.connection_unavailable": "कनेक्शन नहीं: {detail}",
   "notice.input_interrupted": "इनपुट बाधित हुआ",
   "notice.audio_interrupted": "ऑडियो बाधित हुआ",
   "notice.pause_requested": "दोनों खिलाड़ियों के लिए पॉज़ अनुरोधित",
@@ -288,7 +289,7 @@
   "story.quip.success.tails": "हाँ! ब्रिज में वह छोटा बदलाव काम कर गया!",
   "story.quip.success.silver_sonic": "सटीक अभिवादन। एक पैर अब भी ताल दे रहा है।",
   "story.quip.success.knuckles": "अच्छा शो था। शायद अगले सेट तक रुकूँ।",
-  "story.quip.success.mecha_sonic": "आखिरी स्वर शांत होता है। अभिवादन एक बीट ज़्यादा ठहरता है।",
+  "story.quip.success.mecha_sonic": "आखिरी स्वर शांत। अभिवादन एक बीट ज़्यादा ठहरता है।",
   "story.quip.success.egg_robo": "झांझ से सलामी। गुलदस्ता सँभालकर रख दिया जाता है।",
   "story.scene.s1_green_hill_intro.title": "बिना बाड़ का मंच",
   "story.scene.s1_green_hill_intro.p.sonic": "आगे की वह जगह खाली छोड़ दो। छोटे बच्चे मॉनिटर के ऊपर से देख नहीं पाते।",
@@ -1013,15 +1014,15 @@
   },
   "@title.hint.career": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c862014cac653bd840fadf70623ce87011d0d3c1a81bf7baceecc3ca81631fe1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.hint.quick_play": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59053930ae4924815f80240d4f8d1499dee122e1dc20f759cea55651f3f82fb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1034,15 +1035,15 @@
   },
   "@title.hint.local_coop": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76444d9d805038c77ac06be8bc2c975808166b64eac76b8d2dc19ba54bfcf38f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.hint.local_duel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7ded0605026e3eced73a971f2a9a30924dcff144883df2348631d18c397acccc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2028,8 +2036,8 @@
   },
   "@records.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2056,15 +2064,15 @@
   },
   "@help.star_power": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36632d6f8cbd27bc957976d17f9e8b071a94a478f4b112bbad9425270d8cf086",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.modes": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1924f3f2d44d51a70a69c25cfe3323ea953e481bc9bf30beeb88573db3728089",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2077,8 +2085,8 @@
   },
   "@help.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3830a25c659f95df0f694f056b4e0826d92bfd9704221bd2143c25a8cd7956c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2133,8 +2141,8 @@
   },
   "@online.lobby_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4ee252627dd4a9272e1d974048d06f1ebaaf585936e3938f708ca42a05d2555",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2196,8 +2204,8 @@
   },
   "@online.keys_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4c7fbd33ddc2d980c38a239f5ff2ac893da1e816f9c4078d1c47a3e21d1ebbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,8 +2645,8 @@
   },
   "@notice.connection_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "138144ca7dab8371ada9df79bb0e76804b4f65344f4ff88bd1a918a5d26f289e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2805,8 +2813,8 @@
   },
   "@story.quip.success.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5a0dab5ac88fe934315e428dc641b98cda82bffb704be527cee797c119ea32c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

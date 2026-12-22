@@ -137,7 +137,7 @@
   "result.lost.quote": "फ़्लिकियों ने उत्पादन के साधनों पर कब्ज़ा कर लिया।",
   "result.score_wave": "स्कोर {score}   लहर {wave}/{total}",
   "result.repelled_door": "भगाए {kills}   द्वार {hp}/200",
-  "result.controls": "A / क्लिक: फिर खेलें    B / राइट क्लिक: शीर्षक",
+  "result.controls": "A / क्लिक: फिर खेलें    B / राइट क्लिक: टाइटल",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

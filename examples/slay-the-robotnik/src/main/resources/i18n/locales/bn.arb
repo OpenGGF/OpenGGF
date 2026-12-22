@@ -19,7 +19,7 @@
   "title.records": "রেকর্ড",
   "title.settings": "সেটিংস",
   "title.play_s3k": "SONIC 3 & KNUCKLES",
-  "title.master_title": "মূল শিরোনাম",
+  "title.master_title": "মূল টাইটেল",
   "title.footer": "ভক্ত-নির্মিত - আপনার SONIC 3 & KNUCKLES ROM ব্যবহার করে - V0.1",
   "title.zone.aiz": "অ্যাঞ্জেল আইল্যান্ড জোন",
   "title.zone.hcz": "হাইড্রোসিটি জোন",
@@ -1442,8 +1442,8 @@
   },
   "@title.master_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d96ada8d1c1514f4a0f1ad67d3164c49903111f6df84a17f6a69f3e5d4505da1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -130,14 +130,14 @@
   "pause.heading": "کارروائی موقوف",
   "pause.resume": "جاری رکھیں",
   "pause.restart": "محاصرہ دوبارہ شروع",
-  "pause.title": "عنوان پر واپس",
+  "pause.title": "ٹائٹل پر واپس",
   "result.won.heading": "اڈہ محفوظ ہو گیا!",
   "result.lost.heading": "دروازہ ٹوٹ گیا!",
   "result.won.quote": "میں نہایت سخت الفاظ میں ایک یادداشت جاری کروں گا۔",
   "result.lost.quote": "فلکیز نے ذرائع پیداوار پر قبضہ کر لیا۔",
   "result.score_wave": "اسکور {score}   لہر {wave}/{total}",
   "result.repelled_door": "پسپا {kills}   دروازہ {hp}/200",
-  "result.controls": "A / کلک: دوبارہ    B / رائٹ کلک: عنوان",
+  "result.controls": "A / کلک: دوبارہ    B / رائٹ کلک: ٹائٹل",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1015,8 +1015,8 @@
   },
   "@pause.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1bc007fff851812bfb4cb7a676b3ebce535ad3d07c35bf44512eb4ee8f5639",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

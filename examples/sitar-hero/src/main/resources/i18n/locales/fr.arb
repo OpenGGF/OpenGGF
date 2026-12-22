@@ -64,7 +64,7 @@
   "choose.song_detail": "{game} / {seconds} S",
   "choose.career_song_detail": "{kind, select, main {ACTE PRINCIPAL} other {CONCERT BONUS}}{cleared, select, yes { / RÉUSSI} other {}} / {seconds} S",
   "choose.list_count": "{current} SUR {total}",
-  "choose.pads_kick": "4 PADS + GROSSE CAISSE",
+  "choose.pads_kick": "4 PADS + PÉDALE",
   "choose.frets_strum": "{lanes, plural, one {# frette+gratté} other {# frettes+gratté}}",
   "choose.part_and_level": "PARTIE & NIVEAU",
   "choose.keys_career": "ENTRÉE / A : JOUER / I / X : PARTIE & NIVEAU / ÉCHAP / B : CARTE",
@@ -94,6 +94,7 @@
   "world.s2-encore": "Rappel de West Side Island",
   "world.s3k-finale": "Combat Final / Doomsday",
   "world.s3k-encore": "Rappel d’Angel Island",
+  "world.encore": "Rappel",
   "story.backstage": "COULISSES",
   "story.stage_business": "{speaker} / JEU DE SCÈNE",
   "story.footer_status": "Tournée de Robotnik / {performer} au {role}",
@@ -1237,8 +1238,8 @@
   },
   "@choose.pads_kick": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c115b1a1c74c4b7ba38837a95e577e4d17dd978109b03fbe5f1eca9544ca080",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

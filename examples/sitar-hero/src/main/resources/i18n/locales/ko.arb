@@ -94,6 +94,7 @@
   "world.s2-encore": "웨스트 사이드 앙코르",
   "world.s3k-finale": "최종 결전 / 둠스데이",
   "world.s3k-encore": "엔젤 아일랜드 앙코르",
+  "world.encore": "앙코르",
   "story.backstage": "무대 뒤",
   "story.stage_business": "{speaker} / 무대 동작",
   "story.footer_status": "Robotnik의 월드 투어 / {performer} ({role})",
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

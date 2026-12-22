@@ -144,7 +144,7 @@
   "menu.hint.create": "बनाएँ",
   "menu.hint.join": "जुड़ें",
   "menu.hint.browse": "खोजें",
-  "menu.hint.title": "शीर्षक",
+  "menu.hint.title": "टाइटल",
   "menu.hint.lobby_menu": "लॉबी मेनू",
   "menu.ghost.summary_saved": "सर्वश्रेष्ठ घोस्ट सहेजा गया   आयातित घोस्ट: {count}",
   "menu.ghost.summary_none": "अभी कोई सर्वश्रेष्ठ घोस्ट नहीं   आयातित घोस्ट: {count}",
@@ -1605,8 +1605,8 @@
   },
   "@menu.hint.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3203269d4e890c03cf759d09bc76e2f4b58d6a7da68c7e5cd75f2f185a4385fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

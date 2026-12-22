@@ -94,6 +94,7 @@
   "world.s2-encore": "Encore de West Side Island",
   "world.s3k-finale": "Batalha Final / Doomsday",
   "world.s3k-encore": "Encore de Angel Island",
+  "world.encore": "Encore",
   "story.backstage": "BASTIDORES",
   "story.stage_business": "{speaker} / AÇÃO EM PALCO",
   "story.footer_status": "Digressão mundial de Robotnik / {performer} em {role}",
@@ -164,7 +165,7 @@
   "results.p2_stats": "{percent}% / {stars, plural, one {# ESTRELA} other {# ESTRELAS}}",
   "results.try_again": "TENTA OUTRA VEZ!",
   "results.great_show": "GRANDE ESPETÁCULO!",
-  "results.save_preserved": "FICHEIRO EXISTENTE PRESERVADO / PROGRESSO EM MEMÓRIA",
+  "results.save_preserved": "FICHEIRO ANTERIOR MANTIDO / PROGRESSO EM MEMÓRIA",
   "results.save_failed": "FALHA AO GUARDAR / RECORDES EM MEMÓRIA",
   "results.demo_unsaved": "DEMO / RECORDE NÃO GUARDADO",
   "results.record_saved": "RECORDE GUARDADO / {clears, plural, one {# CONCLUÍDA} other {# CONCLUÍDAS}}",
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1937,8 +1945,8 @@
   },
   "@results.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0234e89fe03b13bceb158d2f006307c6c9b33d74746e38252cbce0eef0a4ab4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

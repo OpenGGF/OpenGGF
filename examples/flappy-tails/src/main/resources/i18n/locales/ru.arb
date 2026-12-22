@@ -31,7 +31,7 @@
   "save.preserved_visit": "РЕКОРДЫ СОХРАНЕНЫ / ТОЛЬКО ЭТОТ СЕАНС",
   "save.retrying": "РЕКОРДЫ НЕ СОХРАНЕНЫ — ПОВТОР",
   "pause.heading": "ПАУЗА",
-  "pause.controls": "START: ПРОДОЛЖИТЬ    B: НА ТИТУЛ",
+  "pause.controls": "START: ПРОДОЛЖИТЬ    B: В МЕНЮ",
   "hud.flight": "ПОЛЁТ",
   "hud.best": "РЕКОРД {score}",
   "hud.lap": "КРУГ {lap}",
@@ -57,7 +57,7 @@
   "results.hit.badnik": "УДАР О БАДНИКА",
   "results.medal": "МЕДАЛЬ",
   "results.new_best": "НОВЫЙ РЕКОРД!",
-  "results.controls": "A: ЛЕТЕТЬ СНОВА     B: ТИТУЛ",
+  "results.controls": "A: ЛЕТЕТЬ СНОВА     B: В МЕНЮ",
   "records.heading": "РЕКОРДЫ",
   "records.best_medal": "РЕКОРД {score}   {medal}",
   "records.furthest": "ДАЛЬШЕ ВСЕГО  {zone}",
@@ -248,8 +248,8 @@
   },
   "@pause.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b94308756caf37c8b51fa2e6a169058d14868318f1ec50cc99537202d8092e58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -430,8 +430,8 @@
   },
   "@results.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c00d810d05144ada3f5ba17a3b39908ed71fb565a87d6a394b047f430548009f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

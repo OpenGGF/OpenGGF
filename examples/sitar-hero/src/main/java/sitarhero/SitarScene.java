@@ -7,6 +7,7 @@ import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
+import com.openggf.mods.ui.NameFont;
 import sitarhero.audio.HouseAudio;
 import sitarhero.audio.HouseAudio.Cue;
 import sitarhero.chart.ChartCurator;
@@ -51,7 +52,9 @@ public final class SitarScene implements ModScene, DebuggableScene {
     int settingsVisible = 8, settingsRowPitch = 16;
     /** The title menu's rows as last drawn: taller scripts show fewer, taller rows. */
     int titleTop = TITLE_TOP, titleWidth = TITLE_WIDTH, titlePitch = TITLE_ROW, titleVisible = Integer.MAX_VALUE;
-    int resultsMenuTop = 123, resultsMenuPitch = 16;
+    int resultsMenuTop = 123, resultsMenuPitch = 16, resultsMenuWidth = 232;
+    /** The pause menu's rows as last drawn. */
+    int pauseTop = 79, pausePitch = 26;
     /** The world board's rows and buttons as last drawn. */
     int worldPitch = 24, worldVisible = 5, replayTop = 171, finaleTop = 184, boardButton = 12;
 
@@ -189,6 +192,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
 
     @Override public void enter(SceneContext ctx) {
         context = ctx;
+        NameFont.preload();
         games = ctx.art().availableGames();
         roster = Roster.availablePerformers(games);
         tours = CareerTours.available(catalogue.available(games));
@@ -411,7 +415,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (screen == Screen.CALIBRATION) { calibrate(); return; }
         if (screen == Screen.SETTINGS) { settings(); return; }
         if (screen == Screen.PAUSED) {
-            menuMove(3); mouseRows(3, (context.width() - 248) / 2 + 10, 83, 228, 26);
+            menuMove(3); mouseRows(3, (context.width() - 248) / 2 + 10, pauseTop, 228, pausePitch);
             if (accept()) {
                 if (selected == 0) resume();
                 else if (selected == 1) retry();
@@ -431,7 +435,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (context.keyPressed(SceneKeys.TAB)) { settingsReturn = screen; screen = Screen.SETTINGS; selected = 0; return; }
         if (screen == Screen.TOURS || screen == Screen.WORLDS || screen == Screen.STORY) { careerMenu(); return; }
         if (screen == Screen.RESULTS) {
-            menuMove(4); mouseRows(4, 18, resultsMenuTop, context.width() - 168, resultsMenuPitch);
+            menuMove(4); mouseRows(4, 18, resultsMenuTop, resultsMenuWidth, resultsMenuPitch);
             if (accept()) {
                 if (selected == 0) retry();
                 else if (selected == 1) returnToSongs();

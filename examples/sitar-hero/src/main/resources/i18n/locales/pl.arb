@@ -76,7 +76,7 @@
   "career.world_detail": "{index} / {cleared}/{required} GŁÓWNYCH{complete, select, yes { / ZAL.} other {}}",
   "career.worlds_counter": "{current}/{total} ŚWIATÓW",
   "career.tour_route": "TRASA KONCERTÓW",
-  "career.side_gigs": "{count, plural, one {# WYSTĘP DODATKOWY} few {# WYSTĘPY DODATKOWE} many {# WYSTĘPÓW DODATKOWYCH} other {# WYSTĘPU DODATKOWEGO}}",
+  "career.side_gigs": "{count, plural, one {# WYSTĘP EKSTRA} few {# WYSTĘPY EKSTRA} many {# WYSTĘPÓW EKSTRA} other {# WYSTĘPU EKSTRA}}",
   "career.replay_scene": "POWTÓRZ SCENĘ",
   "career.tour_finale": "FINAŁ TRASY",
   "career.keys_tours": "ENTER / A: TRASA / ESC / B: POZIOM",
@@ -94,6 +94,7 @@
   "world.s2-encore": "Bis West Side Island",
   "world.s3k-finale": "Ostateczna Bitwa / Doomsday",
   "world.s3k-encore": "Bis Angel Island",
+  "world.encore": "Bis",
   "story.backstage": "ZA KULISAMI",
   "story.stage_business": "{speaker} / RUCH SCENICZNY",
   "story.footer_status": "Trasa Robotnika / {performer} ({role})",
@@ -159,7 +160,7 @@
   "results.item.choose_song": "Wybierz utwór",
   "results.item.continue_tour": "Kontynuuj trasę",
   "results.item.choose_performer": "Wybierz muzyka",
-  "results.item.title": "Tytuł",
+  "results.item.title": "Ekran tytułowy",
   "results.p2_score": "G2 WYNIK {score}",
   "results.p2_stats": "{percent}% / {stars, plural, one {# GWIAZDKA} few {# GWIAZDKI} many {# GWIAZDEK} other {# GWIAZDKI}}",
   "results.try_again": "SPRÓBUJ ZNOWU!",
@@ -198,7 +199,7 @@
   "online.item.host_duel": "Hostuj pojedynek",
   "online.item.join": "Dołącz do hosta",
   "online.item.address": "Adres / {address}",
-  "online.item.title": "Tytuł",
+  "online.item.title": "Ekran tytułowy",
   "online.status_default": "ADRES IP:PORT / LAN LUB PRZEKIEROWANY PORT TCP",
   "online.keys_editing": "PISZ / BACKSPACE / ; JAKO DWUKROPEK / ENTER: ZAPISZ",
   "online.keys_default": "ENTER / A: WYBIERZ / ESC / B: TYTUŁ",
@@ -1321,8 +1322,8 @@
   },
   "@career.side_gigs": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72fa3b3839e293b2cdd2f9757cb0f2dce31dcaa815c3fa9b2fe782df9f66b1e3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

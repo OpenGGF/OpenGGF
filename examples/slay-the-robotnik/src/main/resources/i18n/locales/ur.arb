@@ -19,7 +19,7 @@
   "title.records": "ریکارڈز",
   "title.settings": "ترتیبات",
   "title.play_s3k": "SONIC 3 & KNUCKLES",
-  "title.master_title": "مرکزی عنوان",
+  "title.master_title": "مرکزی ٹائٹل",
   "title.footer": "مداحوں کا بنایا ہوا - آپ کی SONIC 3 & KNUCKLES ROM استعمال کرتا ہے - V0.1",
   "title.zone.aiz": "اینجل آئی لینڈ زون",
   "title.zone.hcz": "ہائیڈروسٹی زون",
@@ -1442,8 +1442,8 @@
   },
   "@title.master_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d96ada8d1c1514f4a0f1ad67d3164c49903111f6df84a17f6a69f3e5d4505da1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

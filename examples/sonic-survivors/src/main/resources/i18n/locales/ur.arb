@@ -101,7 +101,7 @@
   "camp.rules_active": "{count} چالو  +{bonus}%",
   "camp.records": "ریکارڈز",
   "camp.upgrades_unlocked": "اپ گریڈز {count}/{total}",
-  "camp.back_title": "عنوان پر واپس",
+  "camp.back_title": "ٹائٹل پر واپس",
   "camp.emeralds": "کیوس ایمرلڈز {count}/{total}",
   "camp.stats": "راؤنڈ {runs}  جیت {wins}  بہترین کومبو {combo}",
   "camp.footer": "اوپر/نیچے: انتخاب   Start: منتخب کریں",
@@ -208,7 +208,7 @@
   "gameover.new_unlocks": "نیا: {items}",
   "gameover.rules_bonus": "ایگ مین کے اصول +{bonus}%",
   "gameover.try_again": "دوبارہ کوشش",
-  "gameover.title": "عنوان",
+  "gameover.title": "ٹائٹل",
   "kind.0": "باؤنس",
   "kind.1": "خودکار",
   "kind.2": "حربہ",
@@ -971,8 +971,8 @@
   },
   "@camp.back_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "82c55f27ce48cfc46e2cccb90db48d7dd82f630a950e9fdab515373515c2fd83",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1720,8 +1720,8 @@
   },
   "@gameover.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "83a15b9fd8bd534b4c620117c384d028a2d9768a76c5282a791f0009db8a6aee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

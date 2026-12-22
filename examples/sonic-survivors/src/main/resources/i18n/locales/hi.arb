@@ -208,7 +208,7 @@
   "gameover.new_unlocks": "नया: {items}",
   "gameover.rules_bonus": "एगमैन के नियम +{bonus}%",
   "gameover.try_again": "फिर प्रयास करें",
-  "gameover.title": "शीर्षक",
+  "gameover.title": "टाइटल",
   "kind.0": "बाउंस",
   "kind.1": "स्वचालित",
   "kind.2": "चाल",
@@ -1720,8 +1720,8 @@
   },
   "@gameover.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "83a15b9fd8bd534b4c620117c384d028a2d9768a76c5282a791f0009db8a6aee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

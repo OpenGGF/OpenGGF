@@ -63,7 +63,7 @@
   "choose.change_part_song": "切換聲部 / {song}",
   "choose.song_detail": "{game} / {seconds} 秒",
   "choose.career_song_detail": "{kind, select, main {主線演出} other {支線演出}}{cleared, select, yes { / 已通關} other {}} / {seconds} 秒",
-  "choose.list_count": "第 {current} / {total} 首",
+  "choose.list_count": "第 {current} / {total} 項",
   "choose.pads_kick": "4 鼓面 + 底鼓",
   "choose.frets_strum": "{lanes, plural, other {# 琴格 + 撥弦}}",
   "choose.part_and_level": "聲部與難度",
@@ -94,6 +94,7 @@
   "world.s2-encore": "West Side Island 安可",
   "world.s3k-finale": "最終決戰 / 末日",
   "world.s3k-encore": "Angel Island 安可",
+  "world.encore": "安可",
   "story.backstage": "後台",
   "story.stage_business": "{speaker} / 舞台動作",
   "story.footer_status": "Robotnik 的世界巡演 / {performer} 演奏{role}",
@@ -1230,8 +1231,8 @@
   },
   "@choose.list_count": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "15703cab761b9de26b3113f2e2451a615bbdbd8ada8aa78dd43380597bbd2e64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

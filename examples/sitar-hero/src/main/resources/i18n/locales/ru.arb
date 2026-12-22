@@ -34,7 +34,7 @@
   "title.item.stock_sonic": "Обычный Sonic",
   "title.hint.career": "Тур по каждой установленной игре; главные акты открывают следующий мир",
   "title.hint.quick_play": "Любой трек и инструмент; лучшие очки и звёзды сохраняются",
-  "title.hint.practice": "Без проигрыша и рекордов: разучивайте трек в своём темпе",
+  "title.hint.practice": "Без провала и рекордов: разучивайте трек в своём темпе",
   "title.hint.local_coop": "Два игрока на одном треке; группа проигрывает, только если выдохнутся оба",
   "title.hint.local_duel": "Два игрока на одном треке; побеждает больший счёт",
   "title.hint.online": "Кооп или дуэль по локальной сети или открытому порту",
@@ -94,6 +94,7 @@
   "world.s2-encore": "На бис: West Side Island",
   "world.s3k-finale": "Финальный бой / Doomsday",
   "world.s3k-encore": "На бис: Angel Island",
+  "world.encore": "На бис",
   "story.backstage": "ЗА КУЛИСАМИ",
   "story.stage_business": "{speaker} / ДЕЙСТВИЕ",
   "story.footer_status": "Турне Robotnik / {performer} ({role})",
@@ -118,7 +119,7 @@
   "hud.star": "STAR",
   "hud.ready_exclaim": "ГОТОВО!",
   "hud.build_it": "КОПИТЕ",
-  "hud.no_fail": "БЕЗ ПРОИГРЫША",
+  "hud.no_fail": "БЕЗ ПРОВАЛА",
   "hud.peer_score": "ПАРТНЁР {score}",
   "hud.demo": "ДЕМО",
   "hud.autoplay": "АВТОИГРА",
@@ -177,14 +178,14 @@
   "records.best_streak": "ЛУЧШАЯ СЕРИЯ {streak}{fc, select, yes { / ПОЛНОЕ КОМБО} other {}}",
   "records.main_clears": "ПРОЙДЕНО ГЛАВНЫХ АКТОВ {cleared}/{total}",
   "records.status": "ВВЕРХ / ВНИЗ: ТРЕК / ВЛЕВО / ВПРАВО: СЛОЖНОСТЬ",
-  "records.keys": "TAB: ИНСТРУМЕНТ / ESC / B: ТИТУЛ",
+  "records.keys": "TAB: ИНСТРУМЕНТ / ESC / B: В МЕНЮ",
   "help.heading": "КАК ИГРАТЬ",
   "help.drums": "БОНГО: бейте по цветным пэдам на линии. Золотая полоса — бас-бочка. Считаются только новые удары.",
   "help.melodic": "МЕЛОДИЯ: зажимайте лады и бейте медиатором на линии. Держите длинные ноты. Белый центр можно брать хаммер-оном в серии.",
   "help.star_power": "Яркие фразы заряжают Star Power. Активируйте с половины шкалы для удвоения очков. Промахи снижают РОК и глушат вашу партию.",
   "help.modes": "Карьера: проходите главные акты каждого мира на любом инструменте. Тренировка не сохраняет рекорды. В коопе выживание общее.",
   "help.status": "НАСТРОЙТЕ КЛАВИШИ И КАЛИБРОВКУ ДЛЯ ОБОИХ ИГРОКОВ В НАСТРОЙКАХ",
-  "help.keys": "ESC / B: ТИТУЛ",
+  "help.keys": "ESC / B: В МЕНЮ",
   "error.heading": "НЕ УДАЛОСЬ ЗАПУСТИТЬ",
   "error.status": "Ваш выбор сохранён",
   "error.keys": "ENTER / A: НАЗАД",
@@ -198,10 +199,10 @@
   "online.item.host_duel": "Создать дуэль",
   "online.item.join": "Войти к хосту",
   "online.item.address": "Адрес / {address}",
-  "online.item.title": "Титул",
+  "online.item.title": "В меню",
   "online.status_default": "IP-АДРЕС:ПОРТ / LAN ИЛИ ПРОБРОШЕННЫЙ TCP-ПОРТ",
   "online.keys_editing": "ВВОД / BACKSPACE / ; ДЛЯ ДВОЕТОЧИЯ / ENTER: СОХРАНИТЬ",
-  "online.keys_default": "ENTER / A: ВЫБОР / ESC / B: ТИТУЛ",
+  "online.keys_default": "ENTER / A: ВЫБОР / ESC / B: В МЕНЮ",
   "online.state.connecting": "Подключение...",
   "online.state.listening": "Ожидание партнёра...",
   "online.state.closed": "Соединение закрыто",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "Подключено / хост выбирает трек",
   "online.match.count_in": "Синхронизированный отсчёт",
   "online.match.waiting_ready": "Ожидание готовности партнёра",
-  "online.err.disconnected": "Партнёр отключился. Вернитесь на титул и подключитесь вновь.",
+  "online.err.disconnected": "Партнёр отключился. Вернитесь на титульный экран и подключитесь вновь.",
   "online.err.invalid_message": "Неверное сообщение; матч остановлен",
   "online.err.handshake_timeout": "Таймаут рукопожатия; матч остановлен",
   "online.err.peer_timeout": "Таймаут партнёра; матч остановлен",
@@ -1027,8 +1028,8 @@
   },
   "@title.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc4e0194291252cffafc5efcf2122c5b6d9b6c3a9be632572e8dcf6a5b39267d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1615,8 +1623,8 @@
   },
   "@hud.no_fail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c83ac92e72f5bd2fc9f33ce48d810d810e49dd2bacb2d18afae82842d3ad2ab9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2028,8 +2036,8 @@
   },
   "@records.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2077,8 +2085,8 @@
   },
   "@help.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3830a25c659f95df0f694f056b4e0826d92bfd9704221bd2143c25a8cd7956c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2196,8 +2204,8 @@
   },
   "@online.keys_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4c7fbd33ddc2d980c38a239f5ff2ac893da1e816f9c4078d1c47a3e21d1ebbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

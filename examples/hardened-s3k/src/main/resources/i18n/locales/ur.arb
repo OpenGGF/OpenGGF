@@ -48,7 +48,7 @@
   "result.paused.with_post": "دوبارہ کوشش اسٹار پوسٹ پر لوٹائے گی",
   "result.paused.no_post": "دوبارہ کوشش شروع سے ہوگی",
   "result.option.resume": "جاری رکھیں",
-  "result.option.return_title": "عنوان پر واپس",
+  "result.option.return_title": "ٹائٹل پر واپس",
   "result.option.retry_post": "اسٹار پوسٹ سے دوبارہ",
   "result.option.start_fresh": "شروع سے کھیلیں",
   "result.abort.checkpoint": "متعین چیک پوائنٹ دستیاب نہیں ہے",
@@ -359,8 +359,8 @@
   },
   "@result.option.return_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f685e9834adfb6a7701bb02a5aeb66047d9b9f8a33c2233a63aae6e95fea4465",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

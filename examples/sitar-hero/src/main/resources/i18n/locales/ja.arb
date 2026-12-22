@@ -94,6 +94,7 @@
   "world.s2-encore": "ウェストサイド アンコール",
   "world.s3k-finale": "最終決戦 / ドゥームズデイ",
   "world.s3k-encore": "エンジェルアイランド アンコール",
+  "world.encore": "アンコール",
   "story.backstage": "舞台裏",
   "story.stage_business": "{speaker} / ステージ演出",
   "story.footer_status": "Robotnik のワールドツアー / {performer}（{role}）",
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -144,7 +144,7 @@
   "menu.hint.create": "Создать",
   "menu.hint.join": "Войти",
   "menu.hint.browse": "Список",
-  "menu.hint.title": "Титул",
+  "menu.hint.title": "В меню",
   "menu.hint.lobby_menu": "Меню лобби",
   "menu.ghost.summary_saved": "Лучший призрак сохранён   Импортировано призраков: {count}",
   "menu.ghost.summary_none": "Лучшего призрака пока нет   Импортировано призраков: {count}",
@@ -1605,8 +1605,8 @@
   },
   "@menu.hint.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3203269d4e890c03cf759d09bc76e2f4b58d6a7da68c7e5cd75f2f185a4385fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

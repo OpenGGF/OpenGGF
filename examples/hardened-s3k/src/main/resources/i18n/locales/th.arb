@@ -48,7 +48,7 @@
   "result.paused.with_post": "ลองใหม่จะกลับไปที่เสาดาว",
   "result.paused.no_post": "ลองใหม่จะเริ่มตั้งแต่ต้น",
   "result.option.resume": "เล่นต่อ",
-  "result.option.return_title": "กลับหน้าชื่อเรื่อง",
+  "result.option.return_title": "กลับหน้าไตเติล",
   "result.option.retry_post": "ลองใหม่จากเสาดาว",
   "result.option.start_fresh": "เริ่มตั้งแต่ต้น",
   "result.abort.checkpoint": "จุดเช็กพอยต์ที่กำหนดไม่พร้อมใช้งาน",
@@ -359,8 +359,8 @@
   },
   "@result.option.return_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f685e9834adfb6a7701bb02a5aeb66047d9b9f8a33c2233a63aae6e95fea4465",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

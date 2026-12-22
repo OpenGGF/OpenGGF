@@ -208,7 +208,7 @@
   "gameover.new_unlocks": "নতুন: {items}",
   "gameover.rules_bonus": "এগম্যানের নিয়ম +{bonus}%",
   "gameover.try_again": "আবার চেষ্টা করুন",
-  "gameover.title": "শিরোনাম",
+  "gameover.title": "টাইটেল",
   "kind.0": "বাউন্স",
   "kind.1": "স্বয়ংক্রিয়",
   "kind.2": "কৌশল",
@@ -1720,8 +1720,8 @@
   },
   "@gameover.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "83a15b9fd8bd534b4c620117c384d028a2d9768a76c5282a791f0009db8a6aee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

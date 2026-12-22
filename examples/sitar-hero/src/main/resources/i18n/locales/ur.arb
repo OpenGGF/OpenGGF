@@ -32,16 +32,16 @@
   "title.item.help": "کھیلنے کا طریقہ",
   "title.item.settings": "ترتیبات",
   "title.item.stock_sonic": "اصل Sonic",
-  "title.hint.career": "ہر انسٹال شدہ گیم کا ٹور کریں؛ مرکزی شو اگلی دنیا کھولتے ہیں",
-  "title.hint.quick_play": "کوئی بھی دھن اور ساز؛ بہترین اسکور اور ستارے محفوظ ہوتے ہیں",
+  "title.hint.career": "ہر گیم کا ٹور کریں؛ مرکزی شو اگلی دنیا کھولتے ہیں",
+  "title.hint.quick_play": "کوئی بھی دھن اور ساز؛ اسکور اور ستارے محفوظ",
   "title.hint.practice": "کوئی شکست یا ریکارڈ نہیں: اپنی رفتار سے سیکھیں",
-  "title.hint.local_coop": "دو کھلاڑی ایک دھن ساتھ بجائیں؛ دونوں ناکام ہونے پر ہی ہار",
-  "title.hint.local_duel": "دو کھلاڑی ایک دھن پر مقابلہ کریں؛ زیادہ اسکور جیتتا ہے",
+  "title.hint.local_coop": "دو کھلاڑی، ایک دھن؛ ہار صرف دونوں کے ناکام ہونے پر",
+  "title.hint.local_duel": "دو کھلاڑی، ایک دھن؛ زیادہ اسکور والا جیتے گا",
   "title.hint.online": "LAN یا فارورڈ پورٹ کے ذریعے تعاون یا مقابلہ",
-  "title.hint.records": "دھن، ساز اور درجہ کے لحاظ سے بہترین اسکور اور ستارے",
-  "title.hint.help": "فریٹ، اسٹرم، بونگو، اسٹار پاور اور راک میٹر کی تفصیل",
+  "title.hint.records": "ہر دھن، ساز اور درجے کے بہترین اسکور اور ستارے",
+  "title.hint.help": "فریٹ، اسٹرم، بونگو، اسٹار پاور اور راک میٹر",
   "title.hint.settings": "بٹن بدلیں، ٹائمنگ درست کریں، چمک کم کریں",
-  "title.hint.stock_sonic": "Sitar Hero چھوڑ کر گیم کے اصل عنوان پر جائیں",
+  "title.hint.stock_sonic": "Sitar Hero چھوڑ کر گیم کی ٹائٹل اسکرین پر جائیں",
   "title.keys": "تیر / ماؤس: انتخاب   ENTER / A: تصدیق   ESC / B: باہر",
   "title.keys_native": "ENTER  A: انتخاب      ESC  B: باہر",
   "role.sitar.name": "ستار",
@@ -87,13 +87,14 @@
   "tour.s2.title": "Sonic 2 ورلڈ ٹور",
   "tour.s2.subtitle": "West Side Island کا موسیقی کا سفر",
   "tour.s3k.title": "Sonic 3 & Knuckles ورلڈ ٹور",
-  "tour.s3k.subtitle": "Angel Island سے آخری نشریات تک",
+  "tour.s3k.subtitle": "Angel Island تا آخری نشریات",
   "world.s1-finale": "Final Zone",
   "world.s1-encore": "South Island اینکور",
   "world.s2-finale": "آخری معرکہ",
   "world.s2-encore": "West Side Island اینکور",
   "world.s3k-finale": "آخری معرکہ / Doomsday",
   "world.s3k-encore": "Angel Island اینکور",
+  "world.encore": "اینکور",
   "story.backstage": "پسِ پردہ",
   "story.stage_business": "{speaker} / اسٹیج حرکت",
   "story.footer_status": "Robotnik کا ورلڈ ٹور / {performer} ({role})",
@@ -159,7 +160,7 @@
   "results.item.choose_song": "دھن منتخب کریں",
   "results.item.continue_tour": "ٹور جاری رکھیں",
   "results.item.choose_performer": "فنکار منتخب کریں",
-  "results.item.title": "عنوان",
+  "results.item.title": "ٹائٹل",
   "results.p2_score": "P2 اسکور {score}",
   "results.p2_stats": "{percent}% / {stars, plural, one {# ستارہ} other {# ستارے}}",
   "results.try_again": "پھر کوشش کریں!",
@@ -177,14 +178,14 @@
   "records.best_streak": "بہترین تسلسل {streak}{fc, select, yes { / مکمل کومبو} other {}}",
   "records.main_clears": "مرکزی شو مکمل {cleared}/{total}",
   "records.status": "اوپر / نیچے: دھن / بائیں / دائیں: درجہ",
-  "records.keys": "TAB: ساز / ESC / B: عنوان",
+  "records.keys": "TAB: ساز / ESC / B: ٹائٹل",
   "help.heading": "کھیلنے کا طریقہ",
   "help.drums": "بونگو: رنگین پیڈ لکیر پر آنے پر دبائیں۔ سنہری پٹی کک پیڈل ہے۔ صرف نیا دباؤ شمار ہوتا ہے، دبائے رکھنا نہیں۔",
   "help.melodic": "دھن کے ساز: درست فریٹ دبا کر لکیر پر اسٹرم کریں۔ لمبے سُر تھامے رکھیں۔ سفید مرکز والے نوٹ تسلسل میں بغیر اسٹرم بجتے ہیں۔",
   "help.star_power": "روشن جملے مکمل کر کے اسٹار پاور بھریں اور آدھے میٹر پر دوگنے اسکور کے لیے چلائیں۔ چوک سے راک کم ہوتا ہے اور آپ کا ساز خاموش ہو جاتا ہے۔",
   "help.modes": "کیریئر: ہر دنیا کے مرکزی شو مکمل کریں۔ پیش رفت ہر ساز اور درجے کے ساتھ رہتی ہے۔ مشق محفوظ نہیں ہوتی۔ تعاون میں بقا مشترک ہے؛ مقابلے میں اسکور کا موازنہ ہوتا ہے۔",
-  "help.status": "ترتیبات میں دونوں کھلاڑیوں کے بٹن اور ٹائمنگ درست کریں",
-  "help.keys": "ESC / B: عنوان",
+  "help.status": "دونوں کھلاڑیوں کے بٹن اور ٹائمنگ ترتیبات میں بدلیں",
+  "help.keys": "ESC / B: ٹائٹل",
   "error.heading": "شروع نہ ہو سکا",
   "error.status": "آپ کا انتخاب محفوظ ہے",
   "error.keys": "ENTER / A: واپس",
@@ -192,16 +193,16 @@
   "online.no_connection": "کوئی رابطہ نہیں",
   "online.lobby_host_hint": "ENTER: ساتھی جڑنے کے بعد دھن اور فنکار چنیں",
   "online.lobby_guest_hint": "ENTER: فنکار چنیں پھر ہوسٹ کی دھن کی تصدیق کریں",
-  "online.lobby_status": "ہر کھلاڑی کے پاس اپنی یکساں ROM اور ایک ہی mod بلڈ ہونا چاہیے",
+  "online.lobby_status": "دونوں کے پاس یکساں ROM اور mod بلڈ ہونا چاہیے",
   "online.lobby_keys": "ENTER / A: تیار / ESC / B: رابطہ منقطع",
   "online.item.host_coop": "تعاون ہوسٹ کریں",
   "online.item.host_duel": "اسکور مقابلہ ہوسٹ کریں",
   "online.item.join": "ہوسٹ میں شامل ہوں",
   "online.item.address": "پتہ / {address}",
-  "online.item.title": "عنوان",
+  "online.item.title": "ٹائٹل",
   "online.status_default": "IP پتہ:پورٹ / LAN یا فارورڈ TCP پورٹ",
-  "online.keys_editing": "ٹائپ / BACKSPACE / ; کولن کے لیے / ENTER: محفوظ",
-  "online.keys_default": "ENTER / A: انتخاب / ESC / B: عنوان",
+  "online.keys_editing": "BACKSPACE / ; کولن کے لیے / ENTER: محفوظ",
+  "online.keys_default": "ENTER / A: انتخاب / ESC / B: ٹائٹل",
   "online.state.connecting": "جڑ رہا ہے...",
   "online.state.listening": "ساتھی کے جڑنے کا انتظار...",
   "online.state.closed": "رابطہ بند",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "جڑ گیا / ہوسٹ دھن چن رہا ہے",
   "online.match.count_in": "ہم آہنگ الٹی گنتی",
   "online.match.waiting_ready": "ساتھی کی تیاری کا انتظار",
-  "online.err.disconnected": "ساتھی منقطع ہو گیا۔ عنوان پر لوٹ کر دوبارہ جڑیں۔",
+  "online.err.disconnected": "ساتھی منقطع ہو گیا۔ ٹائٹل اسکرین پر لوٹ کر دوبارہ جڑیں۔",
   "online.err.invalid_message": "غلط پیغام؛ میچ رک گیا",
   "online.err.handshake_timeout": "ہینڈ شیک کا وقت ختم؛ میچ رک گیا",
   "online.err.peer_timeout": "ساتھی کا جواب نہ آیا؛ میچ رک گیا",
@@ -258,18 +259,18 @@
   "calibration.keep_tapping": "ٹیپ جاری رکھیں",
   "calibration.status": "{key} / PAD A: ڈرم کے ساتھ ٹیپ کریں",
   "calibration.keys": "ENTER: 8 ٹیپس کے بعد محفوظ    ESC / B: منسوخ",
-  "notice.save_preserved": "غیر تعاون یافتہ/خراب سیو محفوظ رکھا گیا؛ صرف اس نشست کے لیے",
+  "notice.save_preserved": "پرانا/خراب سیو محفوظ ہے؛ پیش رفت عارضی ہے",
   "notice.save_failed": "پیش رفت میموری میں ہے؛ فائل محفوظ نہ ہو سکی",
   "notice.host_chooses_song": "اگلی دھن ہوسٹ منتخب کرتا ہے",
   "notice.tour_progress_follows": "ٹور پیش رفت تمام سازوں پر برقرار رہتی ہے",
   "notice.no_role_part": "اس ROM دھن میں {role} کا حصہ نہیں ہے",
   "notice.clear_prev_world": "پچھلی دنیا کے تمام مرکزی شو مکمل کریں",
-  "notice.connection_unavailable": "رابطہ دستیاب نہیں: {detail}",
+  "notice.connection_unavailable": "رابطہ نہیں: {detail}",
   "notice.input_interrupted": "ان پٹ منقطع ہو گیا",
   "notice.audio_interrupted": "آڈیو منقطع ہو گیا",
   "notice.pause_requested": "دونوں کھلاڑیوں کے لیے توقف کی درخواست",
   "notice.pause_released": "توقف ختم؛ اگر ساتھی رکا ہو تو انتظار کریں",
-  "notice.speaker_unavailable": "اسپیکر دستیاب نہیں؛ آڈیو بحال کر کے دوبارہ کوشش کریں",
+  "notice.speaker_unavailable": "آڈیو دستیاب نہیں؛ بحال کر کے دوبارہ کوشش کریں",
   "notice.wait_rematch": "ہوسٹ کی دوبارہ میچ پیشکش کا انتظار کریں",
   "notice.calibrate_interrupted": "ان پٹ منقطع؛ دوبارہ کیلیبریٹ کریں",
   "notice.calibration_saved": "کیلیبریشن محفوظ ہو گئی",
@@ -277,7 +278,7 @@
   "error.supply_rom": "تعاون یافتہ Sonic ROM فراہم کریں",
   "error.prep_failed": "دھن کی تیاری ناکام: {detail}",
   "story.quip.retry.sonic": "ایک بار اور؟ اس میں زبردست تال سنائی دی تھی۔",
-  "story.quip.retry.robotnik": "محض ریہرسل تھی۔ ظاہر ہے۔ اچھے حصے رکھ لیتے ہیں۔",
+  "story.quip.retry.robotnik": "محض ریہرسل۔ ظاہر ہے۔ اچھے حصے رکھ لیتے ہیں۔",
   "story.quip.retry.tails": "مجھے پتا ہے کہاں چوک ہوئی۔ پھر کوشش کریں؟",
   "story.quip.retry.silver_sonic": "ٹائمنگ لاگ محفوظ۔ قدم دوبارہ درست۔ تیار۔",
   "story.quip.retry.knuckles": "اس حصے پر ایک اور کوشش چاہیے۔ مجھے بھی۔",
@@ -288,8 +289,8 @@
   "story.quip.success.tails": "ہاں! برج میں وہ چھوٹی تبدیلی کامیاب رہی!",
   "story.quip.success.silver_sonic": "عین درست سلام۔ ایک پاؤں اب بھی تال دے رہا ہے۔",
   "story.quip.success.knuckles": "عمدہ شو تھا۔ شاید اگلے سیٹ تک رک جاؤں۔",
-  "story.quip.success.mecha_sonic": "آخری سُر مدھم پڑتا ہے۔ سلام ایک بیٹ زیادہ ٹھہرتا ہے۔",
-  "story.quip.success.egg_robo": "جھانجھ سے سلامی۔ گلدستہ احتیاط سے شیلف پر رکھا جاتا ہے۔",
+  "story.quip.success.mecha_sonic": "آخری سُر مدھم۔ سلام ایک بیٹ زیادہ ٹھہرتا ہے۔",
+  "story.quip.success.egg_robo": "جھانجھ سے سلامی۔ گلدستہ احتیاط سے شیلف پر۔",
   "story.scene.s1_green_hill_intro.title": "باڑ کے بغیر اسٹیج",
   "story.scene.s1_green_hill_intro.p.sonic": "آگے کی وہ جگہ خالی رکھو۔ چھوٹے بچے مانیٹر کے اوپر سے نہیں دیکھ پاتے۔",
   "story.scene.s1_green_hill_intro.p.robotnik": "میرا ابتدائی سولو پیدل چل کر آنے کے قابل ہے۔ ان کے لیے بھی جو آہستہ چلنے پر بضد ہیں۔",
@@ -1020,8 +1021,8 @@
   },
   "@title.hint.quick_play": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59053930ae4924815f80240d4f8d1499dee122e1dc20f759cea55651f3f82fb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1034,15 +1035,15 @@
   },
   "@title.hint.local_coop": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76444d9d805038c77ac06be8bc2c975808166b64eac76b8d2dc19ba54bfcf38f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.hint.local_duel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7ded0605026e3eced73a971f2a9a30924dcff144883df2348631d18c397acccc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1055,15 +1056,15 @@
   },
   "@title.hint.records": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78d5474009c0d50b13d3f4c485a96d7439a14b14c0fee7ea5acca2beaec465cc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.hint.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1455322fec57287f8f163f480d142038a44c0c3ca1a139c6439df66d26f57f51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1076,8 +1077,8 @@
   },
   "@title.hint.stock_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29b19d8e1c72a30f135ef9425f634ce14bcb033ea6dc8443124de08aad58e663",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1398,8 +1399,8 @@
   },
   "@tour.s3k.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b93854b66bb11963a7291e67c1788cf1d564c5cd806e69a66a0f67983ab97532",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1442,6 +1443,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "a20d7e5385ba00da7c987d94f89036eaf3e4de563d47a18b397bd140daf27105",
+      "reviewed": false
+    }
+  },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2028,8 +2036,8 @@
   },
   "@records.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2070,15 +2078,15 @@
   },
   "@help.status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af89580fb7c8699b68f0dbc4a1cbca7ebc5fb186e82a26171e4e5e8a9c7398b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3830a25c659f95df0f694f056b4e0826d92bfd9704221bd2143c25a8cd7956c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2189,15 +2197,15 @@
   },
   "@online.keys_editing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4f5f6115286835579ae3069392b7be28df504ead505c0d30ff00a88aee8d714",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.keys_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4c7fbd33ddc2d980c38a239f5ff2ac893da1e816f9c4078d1c47a3e21d1ebbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2595,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,8 +2645,8 @@
   },
   "@notice.connection_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "138144ca7dab8371ada9df79bb0e76804b4f65344f4ff88bd1a918a5d26f289e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2672,8 +2680,8 @@
   },
   "@notice.speaker_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cfa4262d1593fd729ac70a2e41f22ef152d634928e2e2045c5785dc709f28b7d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2728,8 +2736,8 @@
   },
   "@story.quip.retry.robotnik": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "890bb2737ff7c41e3a37b3a7fe3b04f0d75ee5bf7fbfe96566ff8c09d8ee20b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2812,8 +2820,8 @@
   },
   "@story.quip.success.egg_robo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a31d29fa43bbff67a1a753a760569b6dfeecd1fb2b9d44b3fb4f30073fba372",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

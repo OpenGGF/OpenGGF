@@ -137,7 +137,7 @@
   "result.lost.quote": "ফ্লিকিরা উৎপাদনের উপায় দখল করে নিয়েছে।",
   "result.score_wave": "স্কোর {score}   ঢেউ {wave}/{total}",
   "result.repelled_door": "তাড়ানো {kills}   দরজা {hp}/২০০",
-  "result.controls": "A / ক্লিক: আবার চেষ্টা    B / ডান ক্লিক: শিরোনাম",
+  "result.controls": "A / ক্লিক: আবার চেষ্টা    B / ডান ক্লিক: টাইটেল",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }
