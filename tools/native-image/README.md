@@ -8,8 +8,12 @@ Windows x64, Linux x64 and macOS ARM64 archives and SHA-256 digests are pinned i
 `toolchain.py`, from the [official Community release](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.4.4.1.1).
 Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 
-The shared recipe selects `-Os` and a 5 GiB compiler heap on macOS, keeping
-its standard `macos-15` runner. Linux and Windows use the default optimization
+The standard `macos-15` runner has 7 GiB of RAM. The macOS recipe uses
+`-Os`, a 5.5 GiB compiler heap (`-J-Xmx5632m`) and compact object headers
+on the compiler JVM (`-J-XX:+UseCompactObjectHeaders`). The release workflow
+allows 90 minutes for this step. The game keeps its existing runtime settings
+and the same mod retention policy as Linux and Windows.
+Linux and Windows use the default optimization
 level (`-O2`) and an 8 GiB compiler heap on their 16 GiB standard runners.
 All platforms use G1, three active processors and two compiler workers to bound
 compiler and collection overhead. The Linux comparison peaked at 9.14 GiB RSS

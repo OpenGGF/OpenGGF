@@ -4350,6 +4350,9 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- The Apple Silicon release build gives the native compiler more heap and
+  time to finish. It keeps the same mod support and runs on GitHub's free
+  Mac runner.
 - Native downloads include `config.yaml.example`. Extracting an update
   preserves your own `config.yaml`, including your Discord preference.
   When you run the native build from another folder, it looks for
